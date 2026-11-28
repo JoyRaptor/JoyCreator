@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- UI-TOPBAR: hover labels for the pin and Joybot buttons, now in the play row on wide and sideways screens. -->
+    <string name="studio_topbar_pin_hover">Open the asset browser</string>
+    <string name="studio_topbar_joybot_hover">Ask Joybot for help</string>
+</resources>

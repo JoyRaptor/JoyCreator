@@ -471,6 +471,7 @@ public final class SceneRoom {
         private float x0, y0;
         private double ix, iy;
         private boolean moved, camDrag, scaling;
+        private int moves;
         private float lx, ly;
         private final android.view.ScaleGestureDetector pinch;
 
@@ -542,6 +543,8 @@ public final class SceneRoom {
                     camDrag = id == null && cameraByHand();
                     lx = e.getX();
                     ly = e.getY();
+                    moves = 0;
+                    android.util.Log.i("SceneTouch", "down " + (int) e.getX() + "," + (int) e.getY() + " picked=" + id + " camera=" + camDrag + " stage=" + stage + " frame=" + (frameRect != null));
                     if (drag != null) {
                         JSONObject it = scene.item(drag);
                         x0 = e.getX();
@@ -553,6 +556,7 @@ public final class SceneRoom {
                 }
                 case MotionEvent.ACTION_MOVE:
                     if (camDrag) {                                   // drag the empty stage: the camera follows the finger
+                        moves++;
                         clock.freeCam(scene.frame(), -(e.getX() - lx) / v[0], -(e.getY() - ly) / v[0], 1);
                         lx = e.getX();
                         ly = e.getY();
@@ -577,6 +581,7 @@ public final class SceneRoom {
                     return true;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
+                    android.util.Log.i("SceneTouch", "up camera=" + camDrag + " moves=" + moves + " shot=" + shotKey());
                     if (drag != null && moved) changed();
                     drag = null;
                     camDrag = false;

@@ -470,10 +470,24 @@ public final class SceneRoom {
         private String drag;
         private float x0, y0;
         private double ix, iy;
-        private boolean moved;
+        private boolean moved, camDrag, scaling;
+        private float lx, ly;
+        private final android.view.ScaleGestureDetector pinch;
 
         Touch(Context c) {
             super(c);
+            pinch = new android.view.ScaleGestureDetector(c, new android.view.ScaleGestureDetector.SimpleOnScaleGestureListener() {
+                @Override
+                public boolean onScaleBegin(android.view.ScaleGestureDetector d) {
+                    return cameraByHand();
+                }
+
+                @Override
+                public boolean onScale(android.view.ScaleGestureDetector d) {
+                    if (cameraByHand()) clock.freeCam(scene.frame(), 0, 0, d.getScaleFactor());     // pinch: the camera goes in or out
+                    return true;
+                }
+            });
         }
 
         private double ux(float px) {
@@ -504,6 +518,15 @@ public final class SceneRoom {
         @Override
         public boolean onTouchEvent(MotionEvent e) {
             if (scene == null || v == null) return false;
+            pinch.onTouchEvent(e);
+            if (pinch.isInProgress()) {
+                scaling = true;
+                return true;
+            }
+            if (scaling) {                                   // fingers coming up after a pinch do not drag the camera
+                if (e.getActionMasked() == MotionEvent.ACTION_UP || e.getActionMasked() == MotionEvent.ACTION_CANCEL) scaling = false;
+                return true;
+            }
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN: {
                     String id = pick(e.getX(), e.getY());
@@ -516,6 +539,9 @@ public final class SceneRoom {
                     }
                     drag = id != null && stage == 1 ? id : null;
                     moved = false;
+                    camDrag = id == null && cameraByHand();
+                    lx = e.getX();
+                    ly = e.getY();
                     if (drag != null) {
                         JSONObject it = scene.item(drag);
                         x0 = e.getX();
@@ -526,6 +552,12 @@ public final class SceneRoom {
                     return true;
                 }
                 case MotionEvent.ACTION_MOVE:
+                    if (camDrag) {                                   // drag the empty stage: the camera follows the finger
+                        clock.freeCam(scene.frame(), -(e.getX() - lx) / v[0], -(e.getY() - ly) / v[0], 1);
+                        lx = e.getX();
+                        ly = e.getY();
+                        return true;
+                    }
                     if (drag != null) {
                         JSONObject it = scene.item(drag);
                         if (it == null) return true;
@@ -547,6 +579,7 @@ public final class SceneRoom {
                 case MotionEvent.ACTION_CANCEL:
                     if (drag != null && moved) changed();
                     drag = null;
+                    camDrag = false;
                     return true;
                 default:
                     return true;
@@ -726,6 +759,31 @@ public final class SceneRoom {
     // ── shots ──
     public List<SceneClock.ShotInfo> shots() {
         return clock == null ? new ArrayList<SceneClock.ShotInfo>() : clock.shots(players);
+    }
+
+    /** The camera can be taken by hand: Perform, with the frame on. */
+    boolean cameraByHand() {
+        return scene != null && clock != null && stage == 3 && frameRect != null;
+    }
+
+    public String shotLabel() {
+        return clock == null ? "" : clock.shotName(players, clock.shot);
+    }
+
+    /** Keep the view the camera has now as a shot of this scene. */
+    public void keepShot() {
+        if (clock == null) return;
+        JSONObject s = clock.keepShot("View " + (scene.shots().length() + 1));
+        if (s != null) {
+            changed();
+            host.toast(c.getString(com.fadcam.R.string.avatar_sc_kept, s.optString("name")));
+        }
+    }
+
+    public void dropShot(String id) {
+        if (clock == null) return;
+        clock.dropShot(id);
+        changed();
     }
 
     public String shotKey() {

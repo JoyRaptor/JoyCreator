@@ -101,4 +101,6 @@
     <string name="avatar_sc_pic_front">Foreground</string>
     <string name="avatar_sc_pic_front_hover">A picture from a file in front of everyone, like leaves at the edge</string>
     <string name="avatar_sc_pic_failed">That picture could not be read.</string>
+    <string name="avatar_sc_drop_shot">Remove the shot “%1$s”?</string>
+    <string name="avatar_sc_drop">Remove</string>
 </resources>

@@ -56,6 +56,9 @@ public class GaplessEligibilityTest {
             int next = act.indexOf("// ── Move drawer", ext);
             check(ext > 0 && next > ext && act.substring(ext, next).contains("refreshTotalTimeDisplay()"),
                     "extending a loop updates the total time (it read 00:18 beside a 22 s clip)");
+            check(act.contains("&& !playerManager.isGapless()) {")
+                    && act.contains("if (clip.isLoopModeLooping() && playerManager.isGapless()) {"),
+                    "at the end of an engine-played ping-pong the playlist has ended: no seek back to 0 (it restarted the clip at 22 s)");
         } catch (java.io.IOException e) { check(false, "read sources: " + e); }
 
         System.out.println("GaplessEligibility: " + pass + " passed, " + fail + " failed");

@@ -12760,8 +12760,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
             long trimmedDur = clip.getTrimmedDurationMs();
             long visualDuration = clip.getVisualDurationMs();
 
-            if (clip.isLoopModeLooping() && clip.getLoopMode() == Clip.LOOP_MODE_PING_PONG) {
+            if (clip.isLoopModeLooping() && clip.getLoopMode() == Clip.LOOP_MODE_PING_PONG
+                    && !playerManager.isGapless()) {
                 // LEGACY (gapless flag OFF) PING_PONG preview = honest FORWARD-TAIL replay.
+                // NOT while the gapless engine plays: its playlist already holds the backward legs, so
+                // reaching the end means the whole playlist ended (handled below). Seeking to 0 here
+                // restarted a single ping-pong clip from its first frame at 22 s (STU-F7, Note 9, 11-28).
                 // The true reversed leg is a baked ffmpeg segment played only by the gapless engine
                 // (L2). When the flag is off (or a bake isn't ready) the preview must NOT fake
                 // reverse: Media3 REQUIRES playbackSpeed > 0, so the old setPlaybackSpeed(-1f) hack
@@ -12797,8 +12801,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 return;
             }
 
-            if (clip.isLoopModeLooping() && clip.getLoopMode() == Clip.LOOP_MODE_NORMAL
-                    && playerManager.isGapless()) {
+            if (clip.isLoopModeLooping() && playerManager.isGapless()) {
                 // L1: the gapless engine's playlist already contains this clip's before/after
                 // loop reps as warm ExoPlayer windows — wraps are crossed natively (no polling,
                 // no cold seekTo(0)) and internal rep-to-rep seams are suppressed by the engine

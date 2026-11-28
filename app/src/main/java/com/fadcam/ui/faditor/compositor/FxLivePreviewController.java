@@ -1650,6 +1650,9 @@ public final class FxLivePreviewController {
      * keyframed pose until release — documented, test-only until the Bend tool lands.
      */
     @Nullable
+    /** When the puppet stamp's inputs were last logged (ANI-1 diagnosis). */
+    private static long lastPuppetInputsLogMs;
+
     private static FxPreviewTextureView.Pip withMeshInputs(
             @NonNull com.fadcam.ui.faditor.model.TextOverlayItem o,
             @NonNull FxPreviewTextureView.Pip p,
@@ -1703,6 +1706,18 @@ public final class FxLivePreviewController {
             // passes, so the two surfaces cannot disagree.
             float mirrorX = o.mirrorSignX();
             float mirrorY = o.mirrorSignY();
+            // ANI-1 (Note 9, 11-28): a puppet collapsed during a live take while the same saved puppet stamps
+            // correctly on the emulator (PuppetStampGlTest). What the stamp is handed on the phone, twice a second at
+            // most and only for a puppet: the picture it samples, the placement, the mesh time.
+            if (copy.topology() instanceof com.fadcam.ui.faditor.transform.mesh.PuppetTopology) {
+                long now = android.os.SystemClock.uptimeMillis();
+                if (now - lastPuppetInputsLogMs >= 500L) {
+                    lastPuppetInputsLogMs = now;
+                    FLog.i("PuppetStampInputs", "still " + still.getWidth() + "x" + still.getHeight() + ", frame " + size[0] + "x" + size[1]
+                            + ", centre " + cx + "," + cy + ", w " + wNorm + " h " + hNorm + ", rot " + rot + ", preset " + preset.scaleX
+                            + "x" + preset.scaleY + " +" + dxNorm + "," + dyNorm + ", mesh time " + localMs + " (playhead " + playheadMs + ")");
+                }
+            }
             FxPreviewTextureView.MeshInputs mi = new FxPreviewTextureView.MeshInputs(
                     copy, localMs, cx, cy, wNorm, hNorm,
                     pivOffX, pivOffY, applyPivot, rot,

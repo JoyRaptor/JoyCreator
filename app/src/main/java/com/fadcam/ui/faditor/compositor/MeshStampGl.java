@@ -79,6 +79,8 @@ public final class MeshStampGl {
     private final int[] previousFramebuffer = new int[1];
 
     private int frameW = 1, frameH = 1;
+    /** When a puppet stamp was last logged (ANI-1 diagnosis). */
+    private long lastPuppetLogMs;
     /** The size the stamp texture's storage was last allocated at (see {@link #fitStamp}). */
     private int stampW = 0, stampH = 0;
     private int stampTexId = 0;
@@ -239,6 +241,22 @@ public final class MeshStampGl {
             lastUploadedEngine = drawEngine;
             lastTopologyStamp = b.topologyStamp();
             lastDrawOrderStamp = b.drawOrderStamp;
+        }
+        // ANI-1 diagnosis (Note 9, 11-28): what a puppet's stamp draws, twice a second at most: the engine's mesh extent
+        // (fractions of the picture), the placement it is folded to, and the frame.
+        if (spec.topology() instanceof com.fadcam.ui.faditor.transform.mesh.PuppetTopology) {
+            long now = android.os.SystemClock.uptimeMillis();
+            if (now - lastPuppetLogMs >= 500L) {
+                lastPuppetLogMs = now;
+                float x0 = Float.MAX_VALUE, x1 = -Float.MAX_VALUE, y0 = Float.MAX_VALUE, y1 = -Float.MAX_VALUE;
+                for (int v = 0; v < b.vertexCount(); v++) {
+                    x0 = Math.min(x0, b.positions[v * 2]); x1 = Math.max(x1, b.positions[v * 2]);
+                    y0 = Math.min(y0, b.positions[v * 2 + 1]); y1 = Math.max(y1, b.positions[v * 2 + 1]);
+                }
+                FLog.i("PuppetStampInputs", "stamp: mesh x " + x0 + ".." + x1 + " y " + y0 + ".." + y1 + " (" + b.vertexCount() + " verts, "
+                        + b.indexCount() / 3 + " tris), folded " + java.util.Arrays.toString(folded4) + ", frame " + frameW + "x" + frameH
+                        + ", source " + src.getWidth() + "x" + src.getHeight() + ", time " + time + (exposure ? " us" : " ms"));
+            }
         }
         int vc = b.vertexCount() * 2;
         posBuf.position(0);

@@ -121,6 +121,8 @@ public class AvatarSceneTakeTest {
             Emu.sleep(1500);
             shot(out, "8-camera-by-hand");
             assertEquals("the camera is by hand", "free", shotKeyNow(a[0]));
+            Emu.shell("input touchscreen swipe 1020 1000 300 1000 400");      // the Shots strip scrolls: bring its last card (the +) into view
+            Emu.sleep(800);
             Emu.tap(must(root, "Keep the view the camera has now"));
             Emu.sleep(1500);
             assertEquals("the kept view is a shot of the scene", shotsBefore + 1, shotCount(a[0]));

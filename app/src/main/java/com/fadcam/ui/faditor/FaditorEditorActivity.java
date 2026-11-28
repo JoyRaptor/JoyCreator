@@ -8691,6 +8691,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 mode, clip.getLoopBeforeMs(), clip.getLoopAfterMs()));
         refreshLoopDrawer();
         editorTimeline.setTimeline(project.getTimeline(), selectedClipIndex);
+        refreshTotalTimeDisplay();   // a loop mode change can change the length (STU-F7)
         // L1: mode/extension changed the clip's loop-rep windows (or its gapless eligibility
         // entirely, e.g. switching to/from OFF/PING_PONG/STILL) — rebuild the gapless playlist
         // the same way the drag path (onLoopTrimFinished) and undo/redo
@@ -8730,6 +8731,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 mode, clip.getLoopBeforeMs(), clip.getLoopAfterMs()));
         refreshLoopDrawer();
         editorTimeline.setTimeline(project.getTimeline(), selectedClipIndex);
+        refreshTotalTimeDisplay();   // the extension is length: the total read 00:18 beside a 22 s clip (STU-F7)
         // L1: same reasoning as applyLoopMode above — the extension length changed, so the
         // gapless engine's playlist (rep count/boundaries) is stale until rebuilt.
         if (!clip.isImageClip()) {
@@ -12758,8 +12760,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
             long trimmedDur = clip.getTrimmedDurationMs();
             long visualDuration = clip.getVisualDurationMs();
 
-            if (clip.isLoopModeLooping() && clip.getLoopMode() == Clip.LOOP_MODE_PING_PONG) {
+            if (clip.isLoopModeLooping() && clip.getLoopMode() == Clip.LOOP_MODE_PING_PONG
+                    && !playerManager.isGapless()) {
                 // LEGACY (gapless flag OFF) PING_PONG preview = honest FORWARD-TAIL replay.
+                // NOT while the gapless engine plays: its playlist already holds the backward legs, so
+                // reaching the end means the whole playlist ended (handled below). Seeking to 0 here
+                // restarted a single ping-pong clip from its first frame at 22 s (STU-F7, Note 9, 11-28).
                 // The true reversed leg is a baked ffmpeg segment played only by the gapless engine
                 // (L2). When the flag is off (or a bake isn't ready) the preview must NOT fake
                 // reverse: Media3 REQUIRES playbackSpeed > 0, so the old setPlaybackSpeed(-1f) hack
@@ -12795,8 +12801,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 return;
             }
 
-            if (clip.isLoopModeLooping() && clip.getLoopMode() == Clip.LOOP_MODE_NORMAL
-                    && playerManager.isGapless()) {
+            if (clip.isLoopModeLooping() && playerManager.isGapless()) {
                 // L1: the gapless engine's playlist already contains this clip's before/after
                 // loop reps as warm ExoPlayer windows — wraps are crossed natively (no polling,
                 // no cold seekTo(0)) and internal rep-to-rep seams are suppressed by the engine
@@ -31781,6 +31786,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         }
                         @Override public String loadedVideoClipId() {
                             return playerManager == null ? null : playerManager.getLoadedClipId();
+                        }
+                        @Override public long legacyLoopOffsetMs() {
+                            // The legacy loop wrap (onPlaybackTick isAtEnd) adds one pass per
+                            // seekTo(0); the gapless engine never advances it.
+                            return playerManager == null || playerManager.isGapless()
+                                    ? -1L : loopVisualOffsetMs;
                         }
                         @Override public com.fadcam.ui.faditor.model.Clip clipAtPlayhead() {
                             return clipUnderPlayhead();

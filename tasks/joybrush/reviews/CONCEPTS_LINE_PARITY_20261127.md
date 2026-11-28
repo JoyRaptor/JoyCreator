@@ -143,3 +143,14 @@ Fixes go to `joy-creator` in steps, each with host tests. Progress is logged bel
 - **Owed:**
   - A phone check that one press of Undo puts a trimmed line back whole. That is one engine edit, so one undo entry, but it is not provable on the JVM, where the engine's tile work needs GL.
   - These two erasers have no live preview while dragging: the cut shows on lift.
+
+## 11-28: a line erased in its middle becomes two lines (4a, landed 242ff9324, Engine perf lane)
+
+- **What the artist gets.** The Part of a line eraser now cuts a line in its middle into two editable lines, as ONE undo step. "Cutting a line in two isn't possible yet" is gone. There is no old behaviour to keep selectable: before, this eraser refused a middle cut.
+- **How.** The later piece takes the place right after its line in time order, and everything above (lines, and pixel slabs as copies) moves up one to make room (`lines/LineCutPlan`, `gl/lines/LineCutMoves`). The order of everything stays the same, and so does the file format. `LineItems.apply` now lets every changed line go before putting each one at its target, so lines changing places never meet each other's seq.
+- **Limit.** The pieces are redrawn as lines of their own, as the trim eraser's pieces are, so their dabs start again at the cut. Pixels along the cut line itself can shift slightly. On the emulator that was up to 50 of 255 on one tile, with every tile off the line's row unchanged.
+- **Proof:**
+  - Host: `LineCutPlanTest` 6, `LineCutMovesTest` 2, `StrokeEraserToolTest` cut case. jb-androidkit 1408/1408, jb-android 644/644.
+  - Both new checks fail first: with the cut dropped, and with the old LineItems order. The probes are on branches `claude/linecut-failfirst` and `claude/linecut-failfirst2`, never landed.
+  - Cloud emulator SelectBench `partCut`, 26/26 on the landed merge: two pieces, one undo step, the later piece under L3, tiles off L2's row unchanged, Undo and Redo exact.
+- **Owed.** The pen on the Note 9 (offline 11-28).

@@ -433,6 +433,14 @@ public final class FxLivePreviewController {
             Clip spine = host.clipAtPlayhead();
             if (spine != null && spine.hasActiveFx()) objectFx = true;
         }
+        // A SPRITE's own effects route too (owner 11-28): its picture then comes from this chain's quad, which runs
+        // the stack, and its Canvas view hands over. Without this a project whose only effect is on a sprite never
+        // switched the chain on, and the sprite showed plain.
+        if (!objectFx) {
+            for (SpriteOverlayItem sp : timeline.getSpriteOverlays()) {
+                if (sp.hasActiveFx()) { objectFx = true; break; }
+            }
+        }
         // A project that STACKS overlay videos routes too, even with no grade and no effect
         // anywhere. This chain is the only tier that can show more than one live PiP — the
         // sibling View path has one TextureView, so it plays the top clip and reduces the rest

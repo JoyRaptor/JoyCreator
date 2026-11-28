@@ -701,6 +701,19 @@ public class SpriteOverlayItem implements com.fadcam.ui.faditor.model.LinkFollow
         return hasMesh() || hasCornerPin();
     }
 
+    // ── Per-object effects (owner, 11-28: "I can't add any effects to them") ──────────────────
+
+    /** Today's rule: a sprite keeps no effects (each call hands out a stack nobody keeps). */
+    @NonNull
+    public com.fadcam.ui.faditor.fx.FxStack getOrCreateFx() { return new com.fadcam.ui.faditor.fx.FxStack(); }
+
+    @Nullable
+    public com.fadcam.ui.faditor.fx.FxStack getFx() { return null; }
+
+    public void setFx(@Nullable com.fadcam.ui.faditor.fx.FxStack v) { }
+
+    public boolean hasActiveFx() { return false; }
+
     /** True when a bend is authored. Checked before any GL object exists, so no bend costs zero. */
     public boolean hasMesh() {
         return mesh != null && mesh.hasWarp();

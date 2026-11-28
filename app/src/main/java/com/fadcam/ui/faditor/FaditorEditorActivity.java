@@ -6166,7 +6166,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
             title = getString(R.string.faditor_editor_title);
         }
         editorTitle.setText(title.trim());
-        editorTitle.setEllipsize(TextUtils.TruncateAt.MARQUEE);
+        // In the play row (wide screens) a long name ends in "..."; only the upright phone's top bar scrolls it.
+        boolean inPlayRow = topBarPlacement != null && topBarPlacement.isInPlayRow();
+        editorTitle.setEllipsize(inPlayRow ? TextUtils.TruncateAt.END : TextUtils.TruncateAt.MARQUEE);
         editorTitle.setMarqueeRepeatLimit(-1);
         editorTitle.setSelected(true);
     }

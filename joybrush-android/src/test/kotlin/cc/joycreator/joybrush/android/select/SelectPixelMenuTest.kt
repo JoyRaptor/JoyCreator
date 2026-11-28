@@ -88,12 +88,17 @@ class SelectPixelMenuTest {
         return Fixture(root, row, popovers, controller, capability)
     }
 
-    @Test fun pixelRowAndMoreAreAbsentWithoutARealMenuCapability() {
+    // Trace to lines (4c, 11-28): paint always has a real action, "Make editable lines", so its More is always offered.
+    @Test fun pixelMoreAlwaysOffersMakeEditableLines() {
         val f = fixture(canAdjustColour = false)
         assertTrue(f.controller.tool.selection is SelectionState.Pixels)
-        assertEquals(View.GONE, f.row.visibility)
-        assertFalse(descendants(f.row).any { it.contentDescription == "More actions for the selected paint" })
-        assertFalse(f.popovers.isOpen)
+        assertEquals(View.VISIBLE, f.row.visibility)
+        val more = descendants(f.row).single { it.contentDescription == "More actions for the selected paint" }
+        assertTrue(more.performClick())
+        assertTrue(f.popovers.isOpen)
+        layout(f.root)
+        assertTrue(descendants(f.root).filterIsInstance<TextView>().any { it.text.toString() == "Make editable lines" })
+        assertFalse(descendants(f.root).filterIsInstance<TextView>().any { it.text.toString() == "Adjust colour" })
     }
 
     @Test fun pixelMoreOpensTheRealAdjustColourMenuWhenCapabilityIsAvailable() {
@@ -113,8 +118,11 @@ class SelectPixelMenuTest {
         f.allowAdjustColour.value = false
 
         assertTrue(more.performClick())
-        assertFalse(f.popovers.isOpen)
+        // still re-checked at the click: no Adjust colour once it is gone, and the menu still has its real action
+        assertTrue(f.popovers.isOpen)
+        layout(f.root)
         assertFalse(descendants(f.root).filterIsInstance<TextView>().any { it.text.toString() == "Adjust colour" })
+        assertTrue(descendants(f.root).filterIsInstance<TextView>().any { it.text.toString() == "Make editable lines" })
     }
 
     @Test fun copiedLinesKeepPasteAvailableFromAPixelSelection() {
@@ -132,7 +140,10 @@ class SelectPixelMenuTest {
         val more = descendants(f.row).single { it.contentDescription == "More actions for the selected paint" }
         LineSelectionClipboard.clearForTests()
         assertTrue(more.performClick())
-        assertFalse(f.popovers.isOpen)
+        // a cleared clipboard is re-checked at the click: no Paste
+        assertTrue(f.popovers.isOpen)
+        layout(f.root)
+        assertFalse(descendants(f.root).filterIsInstance<TextView>().any { it.text.toString() == "Paste" })
     }
 
     private fun layout(root: View) {

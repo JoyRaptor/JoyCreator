@@ -144,6 +144,7 @@ merged plan's.
 - [ ] **Owner look #1:** a mix-and-match page (presets, Mix, exposure shapes) plus a phone session.
       Claude, or Codex if Claude is out.
   - [x] 2026-11-27 card design locked: A1 B3 C1 D1 E1 F1 + frame labels + long trails folded into the strip, Streak preset, Fade/Look in More (spec §K, `tasks/design/UI-Motion-blur-card-options.html`). Card build and long trails are owed; Claude builds them after Codex's handoff (owner, 11-27).
+  - [x] 2026-11-28 spec §K.3 built (icon on/off, hold to peek, Export only, exact frame at rest) on `claude/stu7-display-modes-20261128`; owed: land, Note 9 look (render time at rest, the frame's fit over Canvas items), owner verdict.
 - [x] **C4 = §9 step 3:** gated shared compositor landed at `3c0179278`. See the [Snapdragon acceptance report](../motionblur/C4_SNAPDRAGON_ACCEPTANCE_REPORT.md) and [C4 design](../motionblur/C4_COMPOSITOR_DESIGN.md). True Layer Order remains behind its internal switch.
 - [ ] **C5 = §9 step 4:** puppets and avatars.
 - [ ] **C6 = §9 step 5:** filmed video. **Done:** the Java oracle (`FlowField`, `LumaImage`, `PyramidFlowEstimator`,

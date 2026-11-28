@@ -4215,7 +4215,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         });
 
         // Asset Browser button — opens the pinned-folder asset panel
-        androidx.appcompat.widget.TooltipCompat.setTooltipText(findViewById(R.id.btn_asset_browser), getString(R.string.faditor_asset_browser));
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(findViewById(R.id.btn_asset_browser), getString(R.string.studio_topbar_pin_hover));
         findViewById(R.id.btn_asset_browser).setOnClickListener(v -> showAssetBrowser());
 
         // AI Assistant button — opens the chat assistant with project context
@@ -4239,8 +4239,23 @@ public class FaditorEditorActivity extends AppCompatActivity {
             com.fadcam.ui.lobby.arrival.JoybotOpen.start(this, v, intent);
         });
         androidx.appcompat.widget.TooltipCompat.setTooltipText(findViewById(R.id.btn_ai_assistant),
-                "Joybot, your helper — he glows green when he has an idea for this project,"
-                        + " amber when something needs your attention");
+                getString(R.string.studio_topbar_joybot_hover));
+        // UI-TOPBAR: on a tablet and on a phone held sideways the five top-bar controls live in the play row (direction 4).
+        topBarPlacement = new com.fadcam.ui.faditor.tools.TopBarPlacement(this);
+        topBarPlacement.apply();
+    }
+
+    @Nullable private com.fadcam.ui.faditor.tools.TopBarPlacement topBarPlacement;
+
+    /** UI-TOPBAR: a turn of the screen moves the controls live: no restart, nothing lost. */
+    @Override
+    public void onConfigurationChanged(@NonNull android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        if (topBarPlacement != null) {
+            topBarPlacement.apply();
+            View root = findViewById(R.id.editor_root);
+            if (root != null) root.post(this::replaceObjectDrawer);
+        }
     }
 
     /**

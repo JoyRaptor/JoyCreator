@@ -4848,6 +4848,54 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     }
 
 
+    /**
+     * Trace to lines (Concepts parity 4c): the ACTIVE layer's pixels under [mask], straight ARGB, weighted by the mask's
+     * coverage and cropped to its bounds, handed back on the UI thread with the box's document corner (null: nothing
+     * selected or nothing could be read). Read only: it changes nothing in the drawing or its history.
+     */
+    fun readSelectedPixels(mask: cc.joycreator.joybrush.core.select.SelectionMask,
+                           done: (cc.joycreator.joybrush.core.trace.TraceImage?, Int, Int) -> Unit) {
+        val box = mask.bounds()
+        if (box == null || box.w <= 0 || box.h <= 0) { post { done(null, 0, 0) }; return }
+        val layerId = activeLayer
+        onGl {
+            val image = try {
+                val argb = IntArray(box.w * box.h)
+                val size = cc.joycreator.joybrush.core.paint.Tiles.SIZE
+                for (key in mask.tileKeys) {
+                    val cover = mask.tile(key) ?: continue
+                    val px = engine.readTile(layerId, key) ?: continue
+                    val ox = cc.joycreator.joybrush.core.paint.Tiles.tx(key) * size
+                    val oy = cc.joycreator.joybrush.core.paint.Tiles.ty(key) * size
+                    for (iy in 0 until size) {
+                        val y = oy + iy - box.y
+                        if (y < 0 || y >= box.h) continue
+                        for (ix in 0 until size) {
+                            val x = ox + ix - box.x
+                            if (x < 0 || x >= box.w) continue
+                            val i = iy * size + ix
+                            val c = cover[i].toInt() and 0xFF
+                            if (c == 0) continue
+                            val a = px[i * 4 + 3].toInt() and 0xFF
+                            if (a == 0) continue
+                            // premultiplied in the tile: back to straight colour, then the selection's own edge
+                            val r = ((px[i * 4].toInt() and 0xFF) * 255 / a).coerceAtMost(255)
+                            val g = ((px[i * 4 + 1].toInt() and 0xFF) * 255 / a).coerceAtMost(255)
+                            val b = ((px[i * 4 + 2].toInt() and 0xFF) * 255 / a).coerceAtMost(255)
+                            val alpha = a * c / 255
+                            argb[y * box.w + x] = (alpha shl 24) or (r shl 16) or (g shl 8) or b
+                        }
+                    }
+                }
+                cc.joycreator.joybrush.core.trace.TraceImage(box.w, box.h, argb)
+            } catch (e: Throwable) {
+                android.util.Log.w("JoyBrushTrace", "could not read the selection", e)
+                null
+            }
+            post { done(image, box.x, box.y) }
+        }
+    }
+
     private fun onGl(allowLost: Boolean = false, block: () -> Unit) {
         val epoch = graphicsEpoch
         queueEvent {

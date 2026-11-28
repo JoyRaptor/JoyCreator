@@ -29,6 +29,8 @@ public final class TopBarPlacement {
     private boolean inRow;
     private int barMinHeight = -1;
     private final ViewGroup.LayoutParams[] saved = new ViewGroup.LayoutParams[5];
+    /** The five views themselves: once removed from the screen they cannot be found by id, so they are held here. */
+    private final View[] moved = new View[5];
 
     private static final int[] IDS = {R.id.btn_close, R.id.btn_asset_browser, R.id.editor_title, R.id.btn_export, R.id.btn_ai_assistant};
 
@@ -64,6 +66,7 @@ public final class TopBarPlacement {
         if (!inRow) {
             for (int i = 0; i < IDS.length; i++) {
                 View v = a.findViewById(IDS[i]);
+                moved[i] = v;
                 if (v != null) saved[i] = v.getLayoutParams();
             }
             if (barMinHeight < 0) barMinHeight = bar.getMinimumHeight();
@@ -108,7 +111,7 @@ public final class TopBarPlacement {
             lead.removeAllViews();
             tail.removeAllViews();
             for (int i = 0; i < IDS.length; i++) {
-                View v = a.findViewById(IDS[i]);
+                View v = moved[i];
                 if (v == null) continue;
                 if (v.getParent() instanceof ViewGroup) ((ViewGroup) v.getParent()).removeView(v);
                 if (saved[i] != null) v.setLayoutParams(saved[i]);
@@ -116,7 +119,7 @@ public final class TopBarPlacement {
             }
             if (lead.getParent() instanceof ViewGroup) ((ViewGroup) lead.getParent()).removeView(lead);
             if (tail.getParent() instanceof ViewGroup) ((ViewGroup) tail.getParent()).removeView(tail);
-            TextView title = a.findViewById(R.id.editor_title);
+            TextView title = moved[2] instanceof TextView ? (TextView) moved[2] : null;
             if (title != null) {
                 title.setMaxWidth(Integer.MAX_VALUE);
                 title.setEllipsize(TextUtils.TruncateAt.MARQUEE);

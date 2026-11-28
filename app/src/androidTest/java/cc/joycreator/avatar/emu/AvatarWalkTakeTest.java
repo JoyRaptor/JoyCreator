@@ -81,7 +81,9 @@ public class AvatarWalkTakeTest {
             Emu.sleep(500);
             Emu.ins().runOnMainSync(() -> a[0].togglePlay());
             double played = 0;
-            for (int i = 0; i < 40; i++) {
+            Take taken = ((cc.joycreator.avatar.perform.Inputs) field(a[0], "inputs")).recorder.take();
+            int laps = taken == null ? 40 : (int) Math.ceil((taken.seconds() + 1.5) / 0.06);   // as long as the take, and a little more (the emulator is slow)
+            for (int i = 0; i < laps; i++) {
                 Emu.sleep(60);
                 played = Math.max(played, rootX(a[0]));
             }

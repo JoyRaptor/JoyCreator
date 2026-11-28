@@ -31043,8 +31043,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * stays where it is at the BOTTOM (over the spine and audio, which matter less while
      * animating a sprite); {@code withPalette} raises it alongside.
      *
-     * <p>No Blend, Mask, Key or Effects tab: the sprite renderer has none of those, and a tab
-     * that changes nothing is worse than no tab.</p>
+     * <p>No Blend, Mask or Key tab: the sprite renderer has none of those, and a tab that changes
+     * nothing is worse than no tab. Effects: the sprite's own stack (owner 11-28), as text's.</p>
      */
     private void showSpriteDrawer(@NonNull final com.fadcam.ui.faditor.sprite.SpriteOverlayItem s,
                                   boolean withPalette) {
@@ -31077,13 +31077,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
         tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
                 title, getString(R.string.drawer_tab_transform), R.drawable.ic_transform_24,
                 ctx -> buildSpriteTransformTab(s, host)));
-        // STU-7 §K: sprites have no shader stack, so their Effects tab holds the Motion Blur
-        // card alone (or its tile while it is off). No tab at all while motion blur is hidden.
-        if (!motionBlurHidden(this)) {
-            tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
-                    title, getString(R.string.drawer_tab_effects), R.drawable.ic_fx_24,
-                    ctx -> withMotionBlurCard(ctx, s.getId(), null)));
-        }
+        // The sprite's own effects (owner 11-28: "I can't add any effects to them"), the same panel text uses, with
+        // the Motion Blur card above it as before.
+        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
+                title, getString(R.string.drawer_tab_effects), R.drawable.ic_fx_24,
+                ctx -> buildSpriteFxTab(ctx, s)));
         tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
                 title, getString(R.string.drawer_tab_lanes), R.drawable.ic_lanes_24,
                 ctx -> buildLanesTab(com.fadcam.ui.faditor.layers.TimedItem.ofSprite(s))));
@@ -35462,6 +35460,45 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
         return withMotionBlurCard(ctx, item.getId(), com.fadcam.ui.faditor.tools.FxPanel.build(
                 ctx, textFx, host, com.fadcam.ui.faditor.fx.FxPreviewTier.Subject.OBJECT));
+    }
+
+    /** The Effects tab of a sprite's drawer: its own stack in the shared Effects panel, as {@link #buildTextFxTab}. */
+    private View buildSpriteFxTab(@NonNull android.content.Context ctx,
+                                  @NonNull com.fadcam.ui.faditor.sprite.SpriteOverlayItem s) {
+        final com.fadcam.ui.faditor.fx.FxStack spriteFx = s.getOrCreateFx();
+        com.fadcam.ui.faditor.tools.FxPanel.Host host =
+                new com.fadcam.ui.faditor.tools.FxPanel.Host() {
+            @Override public void editGradientInPreview(
+                    @Nullable com.fadcam.ui.faditor.fx.FxStack curveStack,
+                    @Nullable com.fadcam.ui.faditor.fx.FxInstance curveCard,
+                    @Nullable com.fadcam.ui.faditor.fx.FxParam curveParam) {
+                setGradientPreviewEdit(this, curveStack, curveCard, curveParam);
+            }
+            @Override public boolean isEditingGradientInPreview(
+                    @Nullable com.fadcam.ui.faditor.fx.FxInstance curveCard,
+                    @Nullable com.fadcam.ui.faditor.fx.FxParam curveParam) {
+                return isGradientPreviewEdit(curveCard, curveParam);
+            }
+            @Override public void onFxChanged() {
+                s.setFx(spriteFx);
+                // A first effect moves the sprite onto the GL path (wantsGl), so the preview's plan is rebuilt.
+                refreshSpritePreviewData();
+                requestGlPreviewResync();
+                scheduleAutoSave();
+            }
+            @Override public void recordUndo(@NonNull String label, @NonNull Runnable redo,
+                                             @NonNull Runnable undo) {
+                undoManager.recordAction(new EditActions.LambdaAction(label, redo, undo));
+            }
+            @Override public long playheadMs() { return Math.max(0, lastPlayheadAbsoluteMs); }
+            @Override public void seekTo(long ms) {
+                if (editorTimeline != null) editorTimeline.seekToTimelineMs(ms);
+            }
+            @Override public View objectEffectTile(@NonNull android.content.Context tc, @NonNull Runnable close) { return motionBlurTile(tc, s.getId(), close); }
+            @Override public boolean hasObjectEffect() { return motionBlurOn(s.getId()); }
+        };
+        return withMotionBlurCard(ctx, s.getId(), com.fadcam.ui.faditor.tools.FxPanel.build(
+                ctx, spriteFx, host, com.fadcam.ui.faditor.fx.FxPreviewTier.Subject.OBJECT));
     }
 
     // ── IMAGE-OVERLAY DRAWER ─────────────────────────────────────────────────────────────

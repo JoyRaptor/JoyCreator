@@ -229,6 +229,7 @@ public class SpriteOverlayItem implements com.fadcam.ui.faditor.model.LinkFollow
         // A copy gets its OWN bend, not a shared reference — aliasing one would make bending the
         // copy silently bend the original, the same trap the avatar track note below describes.
         c.mesh = mesh != null ? mesh.copy() : null;
+        c.fx = fx != null ? fx.copy() : null;   // the duplicate's own effects, never the same stack
         c.installMeshCurve();
         // The recorded puppet motion is the person's performance: a copy gets its OWN copy of
         // it (audit STUDIO-02). It used to be dropped, which left a duplicate (or the right
@@ -698,21 +699,34 @@ public class SpriteOverlayItem implements com.fadcam.ui.faditor.model.LinkFollow
      * program and allocates no framebuffer.
      */
     public boolean wantsGl() {
-        return hasMesh() || hasCornerPin();
+        return hasMesh() || hasCornerPin() || hasActiveFx();
     }
 
     // ── Per-object effects (owner, 11-28: "I can't add any effects to them") ──────────────────
 
-    /** Today's rule: a sprite keeps no effects (each call hands out a stack nobody keeps). */
+    /**
+     * This sprite's own effect stack, the same model text, pictures, clips and adjustment layers carry (same registry,
+     * compiler and panel). Null until something is added, so every older sprite saves byte-identically. A sprite with
+     * active effects is drawn by the GL path ({@link #wantsGl}), whose quad runs the stack on the sprite's own pixels.
+     */
+    @Nullable private com.fadcam.ui.faditor.fx.FxStack fx;
+
+    /** This sprite's own effect stack, created on first access. @see #fx */
     @NonNull
-    public com.fadcam.ui.faditor.fx.FxStack getOrCreateFx() { return new com.fadcam.ui.faditor.fx.FxStack(); }
+    public com.fadcam.ui.faditor.fx.FxStack getOrCreateFx() {
+        if (fx == null) fx = new com.fadcam.ui.faditor.fx.FxStack();
+        return fx;
+    }
 
+    /** @see #fx */
     @Nullable
-    public com.fadcam.ui.faditor.fx.FxStack getFx() { return null; }
+    public com.fadcam.ui.faditor.fx.FxStack getFx() { return fx; }
 
-    public void setFx(@Nullable com.fadcam.ui.faditor.fx.FxStack v) { }
+    /** Once attached the instance stays (as {@code TextOverlayItem.setFx}): the Effects panel holds it and undo restores into it. */
+    public void setFx(@Nullable com.fadcam.ui.faditor.fx.FxStack v) { fx = v; }
 
-    public boolean hasActiveFx() { return false; }
+    /** True when this sprite's own effects would change any pixel. */
+    public boolean hasActiveFx() { return fx != null && !fx.active().isEmpty(); }
 
     /** True when a bend is authored. Checked before any GL object exists, so no bend costs zero. */
     public boolean hasMesh() {

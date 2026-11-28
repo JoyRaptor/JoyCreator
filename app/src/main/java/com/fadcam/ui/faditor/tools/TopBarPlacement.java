@@ -92,6 +92,8 @@ public final class TopBarPlacement {
             t2.setMarginEnd(Math.round(6 * d));
             timeTotal.setLayoutParams(t2);
             bar.setMinimumHeight(0);
+            // The emptied bar still kept the status-bar strip (fitsSystemWindows padding): remove it entirely.
+            bar.setVisibility(View.GONE);
             inRow = true;
         }
         TextView title = a.findViewById(R.id.editor_title);
@@ -142,6 +144,7 @@ public final class TopBarPlacement {
                 timeTotal.setLayoutParams(t2);
             }
             if (barMinHeight >= 0) bar.setMinimumHeight(barMinHeight);
+            bar.setVisibility(View.VISIBLE);
             bar.requestLayout();
         }
         inRow = false;

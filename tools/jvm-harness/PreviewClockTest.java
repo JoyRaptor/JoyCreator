@@ -184,6 +184,29 @@ public class PreviewClockTest {
         check("preview: the poll opens the blend by the pass-aware rule",
                 act.contains("PreviewClock.blendOpensAtInPass("));
 
+        // A seek into a loop extension (STU-F7 seek, 11-28): Jump to time 0:19 on an 18 s clip ping-ponged to 22 s landed
+        // on 18.021, the end of the file, because the seek was clamped to the trimmed source. The player's seekInClip
+        // takes the whole visual length (it picks the forward or the backward rep), so the seek must too.
+        Clip pongSeek = clip(18_000, 1f);
+        pongSeek.setLoopMode(Clip.LOOP_MODE_PING_PONG);
+        pongSeek.setLoopAfterMs(4_000);
+        Timeline seekTl = timeline(new Clip[]{pongSeek}, new long[0][]);
+        check("a seek to 0:19 on a 22 s ping-pong goes 19 s into the clip's visual length, got "
+                + PreviewClock.seekMediaMs(seekTl, 0, 19_000L), PreviewClock.seekMediaMs(seekTl, 0, 19_000L) == 19_000L);
+        check("a seek past the end stops at the end of the extension",
+                PreviewClock.seekMediaMs(seekTl, 0, 30_000L) == 22_000L);
+        Clip before = clip(10_000, 2f);
+        before.setLoopMode(Clip.LOOP_MODE_NORMAL);
+        before.setLoopBeforeMs(2_000);
+        Timeline beforeTl = timeline(new Clip[]{before}, new long[0][]);
+        check("a loop before the clip counts too, in media ms at 2x: 1 s in is 2000",
+                PreviewClock.seekMediaMs(beforeTl, 0, 1_000L) == 2_000L);
+        Timeline plainTl = timeline(new Clip[]{clip(10_000, 1f)}, new long[0][]);
+        check("a clip without a loop still stops at its own end",
+                PreviewClock.seekMediaMs(plainTl, 0, 12_000L) == 10_000L);
+        check("the timeline seek uses it, and does not write a clamped fraction back over the playhead",
+                act.contains("PreviewClock.seekMediaMs(") && act.contains("if (!isDragging && !clip.hasLoopExtension()) {"));
+
         System.out.println("PreviewClockTest: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }

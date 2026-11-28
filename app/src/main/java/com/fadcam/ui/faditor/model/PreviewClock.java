@@ -54,6 +54,18 @@ public final class PreviewClock {
         return speed > 0f ? (long) (local * speed) : local;
     }
 
+    /**
+     * Where a seek to timeline time {@code editorMs} goes in clip {@code idx}, in the unit the player's seekInClip takes:
+     * media ms from the start of the clip's VISUAL length. Today's rule: within its trimmed source only.
+     */
+    public static long seekMediaMs(@NonNull Timeline tl, int idx, long editorMs) {
+        if (idx < 0 || idx >= tl.getClipCount()) return Math.max(0L, editorMs);
+        Clip c = tl.getClip(idx);
+        long media = clipMediaMs(tl, idx, editorMs);
+        if (c == null) return media;
+        return Math.min(media, Math.max(0L, c.getOutPointMs() - c.getInPointMs()));
+    }
+
     /** The transition on the seam after clip {@code seam}, as the export reads it (the FIRST listed). */
     @Nullable
     public static Transition transitionAt(@NonNull Timeline tl, int seam) {

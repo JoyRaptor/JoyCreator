@@ -472,6 +472,8 @@ public final class SceneRoom {
         private double ix, iy;
         private boolean moved, camDrag, scaling;
         private int moves;
+        private boolean panning;
+        private String tapPick;
         private float lx, ly;
         private final android.view.ScaleGestureDetector pinch;
 
@@ -531,6 +533,18 @@ public final class SceneRoom {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN: {
                     String id = pick(e.getX(), e.getY());
+                    if (cameraByHand()) {                           // Perform with the frame: a drag pans the camera wherever it starts; a tap on someone picks them
+                        camDrag = true;
+                        panning = false;
+                        tapPick = id;
+                        drag = null;
+                        moved = false;
+                        lx = x0 = e.getX();
+                        ly = y0 = e.getY();
+                        moves = 0;
+                        android.util.Log.i("SceneTouch", "down " + (int) e.getX() + "," + (int) e.getY() + " picked=" + id + " camera=true");
+                        return true;
+                    }
                     if (id != null && !id.equals(sel)) {
                         select(id);
                         dirtyCard = true;
@@ -540,7 +554,7 @@ public final class SceneRoom {
                     }
                     drag = id != null && stage == 1 ? id : null;
                     moved = false;
-                    camDrag = id == null && cameraByHand();
+                    camDrag = false;
                     lx = e.getX();
                     ly = e.getY();
                     moves = 0;
@@ -555,8 +569,15 @@ public final class SceneRoom {
                     return true;
                 }
                 case MotionEvent.ACTION_MOVE:
-                    if (camDrag) {                                   // drag the empty stage: the camera follows the finger
+                    if (camDrag) {                                   // drag: the camera follows the finger once it has moved past a tap
                         moves++;
+                        if (!panning) {
+                            if (Math.hypot(e.getX() - x0, e.getY() - y0) < 8 * dp) return true;
+                            panning = true;
+                            lx = e.getX();
+                            ly = e.getY();
+                            return true;
+                        }
                         clock.freeCam(scene.frame(), -(e.getX() - lx) / v[0], -(e.getY() - ly) / v[0], 1);
                         lx = e.getX();
                         ly = e.getY();
@@ -581,7 +602,14 @@ public final class SceneRoom {
                     return true;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
-                    android.util.Log.i("SceneTouch", "up camera=" + camDrag + " moves=" + moves + " shot=" + shotKey());
+                    android.util.Log.i("SceneTouch", "up camera=" + camDrag + " moves=" + moves + " panned=" + panning + " shot=" + shotKey());
+                    if (camDrag && !panning && e.getActionMasked() == MotionEvent.ACTION_UP) {      // a tap: pick whoever is under the finger (or nobody)
+                        if (tapPick != null) select(tapPick);
+                        else if (sel != null) {
+                            sel = null;
+                            dirtyCard = true;
+                        }
+                    }
                     if (drag != null && moved) changed();
                     drag = null;
                     camDrag = false;

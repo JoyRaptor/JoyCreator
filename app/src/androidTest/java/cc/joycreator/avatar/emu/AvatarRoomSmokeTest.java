@@ -45,10 +45,10 @@ public class AvatarRoomSmokeTest {
         try (ActivityScenario<AvatarRoomActivity> sc = ActivityScenario.launch(AvatarRoomActivity.class)) {
             Emu.sleep(4000);                                   // the stage's first frames (SwiftShader compiles slowly)
             AvatarRoomActivity[] a = new AvatarRoomActivity[1];
-            sc.onActivity(x -> a[0] = x);
+            a[0] = Emu.resumed(AvatarRoomActivity.class, 60_000);       // (not onActivity: it waits for an idle screen the room may never give)
             shot(a[0], out, "topps-open", log);
             stages(a[0], out, "topps", log);
-            sc.onActivity(x -> x.openBuiltIn(CharacterAssets.PIP));
+            Emu.ins().runOnMainSync(() -> a[0].openBuiltIn(CharacterAssets.PIP));
             Emu.sleep(3000);
             shot(a[0], out, "pip-open", log);
             stages(a[0], out, "pip", log);

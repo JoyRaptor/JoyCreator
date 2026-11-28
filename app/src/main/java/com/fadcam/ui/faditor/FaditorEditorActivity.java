@@ -33071,7 +33071,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         boolean left = com.fadcam.ui.faditor.tools.DrawerPlace.left(this);
         // Below the app's own header, which stays in place beside a panel (it is not covered).
-        int top = editor.getTop() + (topBar != null ? topBar.getTop() + topBar.getHeight() : 0);
+        int top = editor.getTop() + (topBar != null && topBar.getVisibility() != View.GONE ? topBar.getTop() + topBar.getHeight() : 0);
         // K5: small drawers stacked above it in the same column.
         top += smallStackPx;
         View root = (View) editor.getParent();
@@ -33155,7 +33155,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         int mainEdge = com.fadcam.ui.faditor.tools.DrawerPlace.left(this) ? -1 : 1;
         boolean objBeside = objectDrawer != null && objectDrawer.isShowing() && objectDrawer.side() != 0;
         int edge = com.fadcam.ui.faditor.tools.DrawerPlace.split(this) && objBeside ? -mainEdge : mainEdge;
-        int top = editor.getTop() + (topBar != null ? topBar.getTop() + topBar.getHeight() : 0);
+        int top = editor.getTop() + (topBar != null && topBar.getVisibility() != View.GONE ? topBar.getTop() + topBar.getHeight() : 0);
         int panelW = dp(com.fadcam.ui.faditor.tools.DrawerPlace.PANEL_DP), gap = dp(6), stack = 0;
         boolean any = false;
         StringBuilder key = new StringBuilder().append(side).append(edge).append(objBeside)
@@ -33330,6 +33330,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             topBar.post(() -> setTopBarHiddenForDrawer(true));
             return;
         }
+        if (topBarInPlayRow()) return;
         float target = hidden ? -topBar.getHeight() : 0f;
         if (topBar.getTranslationY() == target) return;
         topBar.animate().translationY(target).alpha(hidden ? 0f : 1f).setDuration(220)
@@ -33338,7 +33339,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 // in its strip, and the drawer's own controls sit exactly there.
                 .withEndAction(() -> topBar.setVisibility(hidden ? View.INVISIBLE : View.VISIBLE))
                 .start();
-        if (!hidden) topBar.setVisibility(View.VISIBLE);
+        if (!hidden && !topBarInPlayRow()) topBar.setVisibility(View.VISIBLE);
+    }
+
+    /** On wide screens the top bar's controls live in the play row and the bar itself stays gone. */
+    private boolean topBarInPlayRow() {
+        return topBarPlacement != null && topBarPlacement.isInPlayRow();
     }
 
     /**
@@ -44013,7 +44019,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // Cover the top bar while choosing a transition (AI/pin/close/export aren't needed here) — this
         // also raises the drawer up. The top bar is restored when the drawer closes.
         View topBar = findViewById(R.id.editor_top_bar);
-        if (topBar != null) topBar.setVisibility(show ? View.GONE : View.VISIBLE);
+        if (topBar != null) topBar.setVisibility(show || topBarInPlayRow() ? View.GONE : View.VISIBLE);
         transitionPanel.setVisibility(View.VISIBLE);
         transitionPanel.animate()
                 .translationY(show ? 0f : -getResources().getDisplayMetrics().heightPixels)

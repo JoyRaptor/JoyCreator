@@ -14,7 +14,8 @@ echo "== a long name"
 tap_text "editor_title" >/dev/null 2>&1; settle 3; shot rename_open
 adb shell input keyevent KEYCODE_MOVE_END; for i in $(seq 1 40); do adb shell input keyevent KEYCODE_DEL; done
 adb shell input text "My_very_long_project_name_test"; settle 1
-tap_text "OK" >/dev/null 2>&1 || tap_text "Rename" >/dev/null 2>&1 || tap_text "Save" >/dev/null 2>&1; settle 3
+key KEYCODE_BACK; settle 2      # hides the keyboard so the dialog button shows
+tap_text "=Rename" >/dev/null 2>&1; settle 3
 shot sideways_long_name
 adb shell settings put system user_rotation 0; settle 6
 shot upright_again

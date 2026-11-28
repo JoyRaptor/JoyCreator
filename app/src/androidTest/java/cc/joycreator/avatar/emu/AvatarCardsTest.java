@@ -360,9 +360,56 @@ public class AvatarCardsTest {
         if (content.getChildCount() > 1) content.removeViewAt(content.getChildCount() - 1);
     }
 
+    /** The most the stage showed in any picture so far (pixels that are not its near-black ground, every fourth on a side). */
+    private int mostDrawn;
+
+    /**
+     * Topps went missing from the stage in one cards run in six (11-28: from Motion on, the selection box still drawn) and not in
+     * the others, so every picture now counts what the stage shows and, when under half of the most it has shown, fails the test
+     * with the walker's numbers and any not-a-number, instead of leaving it to a person looking at the pictures.
+     */
+    private void watchCharacter(Bitmap s, String name) throws Exception {
+        int[] r = new int[4];
+        ui(() -> {
+            View gl = (View) get("glStage");
+            int[] at = new int[2];
+            gl.getLocationOnScreen(at);
+            r[0] = at[0];
+            r[1] = at[1];
+            r[2] = at[0] + gl.getWidth();
+            r[3] = at[1] + gl.getHeight();
+        });
+        int drawn = 0;
+        for (int y = Math.max(0, r[1]); y < Math.min(s.getHeight(), r[3]); y += 4)
+            for (int x = Math.max(0, r[0]); x < Math.min(s.getWidth(), r[2]); x += 4) {
+                int c = s.getPixel(x, y);
+                if (((c >> 16) & 255) + ((c >> 8) & 255) + (c & 255) > 90) drawn++;
+            }
+        mostDrawn = Math.max(mostDrawn, drawn);
+        log.append("      stage shows ").append(drawn).append(" (most so far ").append(mostDrawn).append(")\n");
+        if (mostDrawn > 1000 && drawn < mostDrawn / 2) {
+            StringBuilder b = new StringBuilder("the character left the stage at " + name + ": " + drawn + " of " + mostDrawn + " pixels;");
+            ui(() -> {
+                try {
+                    Object w = get("walker");
+                    for (String f : new String[]{"x", "y", "tx", "ty", "baseY"})
+                        b.append(' ').append(f).append('=').append(w.getClass().getField(f).getDouble(w));
+                    b.append(" stageIndex=").append(get("stageIndex"));
+                    b.append(" glStage visible=").append(((View) get("glStage")).getVisibility());
+                } catch (Exception e) {
+                    b.append(" (could not read: ").append(e).append(')');
+                }
+            });
+            b.append(" ").append(Emu.notANumber(room));
+            Log.w(TAG, b.toString());
+            problems.append(b).append('\n');
+        }
+    }
+
     private void shot(String name) throws Exception {
         Bitmap s = Emu.screen();
         assertNotNull("no screenshot", s);
+        if (!name.startsWith("door-") && !name.equals("menu") && !name.contains("sheet")) watchCharacter(s, name);   // (those cover the stage)
         Emu.save(s, new File(out, name + ".png"));
         s.recycle();
         log.append(name).append('\n');

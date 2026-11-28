@@ -81,6 +81,7 @@ public final class MeshStampGl {
     private int frameW = 1, frameH = 1;
     /** When a puppet stamp was last logged (ANI-1 diagnosis). */
     private long lastPuppetLogMs;
+    private static boolean dumpedPuppet;
     /** The size the stamp texture's storage was last allocated at (see {@link #fitStamp}). */
     private int stampW = 0, stampH = 0;
     private int stampTexId = 0;
@@ -256,6 +257,14 @@ public final class MeshStampGl {
                 FLog.i("PuppetStampInputs", "stamp: mesh x " + x0 + ".." + x1 + " y " + y0 + ".." + y1 + " (" + b.vertexCount() + " verts, "
                         + b.indexCount() / 3 + " tris), folded " + java.util.Arrays.toString(folded4) + ", frame " + frameW + "x" + frameH
                         + ", source " + src.getWidth() + "x" + src.getHeight() + ", time " + time + (exposure ? " us" : " ms"));
+                if (!dumpedPuppet) {
+                    // Once per process: exactly what goes to the GPU, so it can be drawn again off the phone.
+                    dumpedPuppet = true;
+                    short[] list = (b.drawIndices != null && b.drawIndices.length >= b.indexCount()) ? b.drawIndices : b.indices;
+                    FLog.i("PuppetStampInputs", "dump positions " + java.util.Arrays.toString(java.util.Arrays.copyOf(b.positions, b.vertexCount() * 2)));
+                    FLog.i("PuppetStampInputs", "dump uvs " + java.util.Arrays.toString(java.util.Arrays.copyOf(b.uvs, b.vertexCount() * 2)));
+                    FLog.i("PuppetStampInputs", "dump draw " + java.util.Arrays.toString(java.util.Arrays.copyOf(list, b.indexCount())));
+                }
             }
         }
         int vc = b.vertexCount() * 2;

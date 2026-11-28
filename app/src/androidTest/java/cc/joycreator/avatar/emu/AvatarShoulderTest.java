@@ -61,7 +61,7 @@ public class AvatarShoulderTest {
         try (ActivityScenario<AvatarRoomActivity> sc = ActivityScenario.launch(AvatarRoomActivity.class)) {
             Emu.sleep(4000);
             AvatarRoomActivity[] ar = new AvatarRoomActivity[1];
-            sc.onActivity(x -> ar[0] = x);
+            ar[0] = Emu.resumed(AvatarRoomActivity.class, 60_000);       // (not onActivity: it waits for an idle screen the room may never give)
             AvatarRoomActivity a = ar[0];
             TextView[] tabs = (TextView[]) field(a, "stageTabs");
             Emu.tap(tabs[3]);                                            // Perform

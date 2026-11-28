@@ -47,6 +47,14 @@ public final class SignalMap {
         // a hand a finger put somewhere (hLx, hLy / hRx, hRy, character pixels; the pilot's unflat): no value = at rest
         if (m.get("hLx") instanceof Number && m.get("hLy") instanceof Number) s.hand.put("L", new Signals.Hand(num(m, "hLx"), num(m, "hLy")));
         if (m.get("hRx") instanceof Number && m.get("hRy") instanceof Number) s.hand.put("R", new Signals.Hand(num(m, "hRx"), num(m, "hRy")));
+        if (m.get("rootX") instanceof Number) {                           // where the body is (a walk, a drag): from the take, or what the walker last said
+            s.rootX = num(m, "rootX");
+            s.rootY = num(m, "rootY");
+            s.rootScale = m.get("rootS") instanceof Number ? ((Number) m.get("rootS")).doubleValue() : 1;
+            s.walk = num(m, "walk");
+            s.foot.put("FL", num(m, "fLr"));
+            s.foot.put("FR", num(m, "fRr"));
+        }
         Object v = m.get("vis");
         s.viseme = v instanceof String ? (String) v : v instanceof Number ? shape(((Number) v).intValue()) : "Neutral";      // (a pilot take stores the shape's number)
         for (Map.Entry<String, Object> e : m.entrySet()) {

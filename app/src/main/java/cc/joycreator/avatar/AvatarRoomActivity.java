@@ -2170,9 +2170,12 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             if (dirPrompts.step(System.nanoTime()) || !inputs.faceOn()) finishDirections();
             else showDirection();
         }
-        if (walker != null && (walker.canWalk() || walker.travels())) {
+        boolean takeWalks = inputs.recorder.playing() && !inputs.recorder.recording() && inputs.recorder.take() != null && inputs.recorder.take().ch.containsKey("rootX");
+        if (walker != null && !takeWalks && (walker.canWalk() || walker.travels())) {
             walker.step(dt, S, glStage.anchors(), glStage.tips());
             S.flip = inputs.flip();
+            Double fl = S.foot.get("FL"), fr = S.foot.get("FR");
+            inputs.body(S.rootX, S.rootY, S.rootScale, S.walk, fl == null ? 0 : fl, fr == null ? 0 : fr, walker.held || Math.abs(walker.vx) > 0.5);       // the next frame records it
         }
         if (sceneRoom != null && sceneRoom.isOpen()) sceneRoom.handSignals(S);       // the scene draws the one in hand from these
         glStage.frame(S, true, dt, stage.viewScale(), stage.viewX(), stage.viewY());

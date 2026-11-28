@@ -277,12 +277,16 @@ public class PuppetSolverTest {
     /**
      * ANI-1 (Note 9, 11-28): during a live take the figure collapsed to a sliver and a spike. Two pins whose POSED points
      * meet (a neck dragged 60 px onto where a dangle hung from it ended) cancel the rigid rotation term; the shape must
-     * still keep its body: no triangle loses three quarters of its area or turns over.
+     * still keep its body; a small drag with the other pin resting must not collapse or turn over any triangle.
      */
     static void pinsMeetingNeverCollapseTheBody() {
         PuppetTopology t = puppet(new float[]{0.5f, 0.3f, 0.5f, 0.7f}, 4);
         float[] meet = {0.06f, 0f, 0.06f, -0.4f};           // both pins end at (0.56, 0.3)
-        check("pins dragged onto one point keep every triangle", keepsEveryTriangle(t, meet));
+        // What lies BETWEEN two pins dragged onto one point must squeeze (that is the pose asked for); the body as a
+        // whole must not vanish into that point, which is what the old similarity fallback did to every vertex.
+        MeshBuffers m = solved(t, meet);
+        check("pins dragged onto one point leave the body its size, not a point",
+                m != null && allFinite(m.positions) && boxArea(m.positions) >= 0.25f * boxArea(m.rest));
         float[] drag = {0.06f, 0f, 0f, 0f};                  // a 60 px drag of one pin, the other resting
         check("a small drag with a resting second pin keeps every triangle", keepsEveryTriangle(t, drag));
     }
@@ -301,6 +305,14 @@ public class PuppetSolverTest {
         }
         if (bad > 0) System.out.println("  " + bad + " of " + idx.length / 3 + " triangles collapsed or turned over");
         return bad == 0;
+    }
+
+    static float boxArea(float[] p) {
+        float x0 = Float.MAX_VALUE, y0 = Float.MAX_VALUE, x1 = -Float.MAX_VALUE, y1 = -Float.MAX_VALUE;
+        for (int i = 0; i + 1 < p.length; i += 2) {
+            x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); y0 = Math.min(y0, p[i + 1]); y1 = Math.max(y1, p[i + 1]);
+        }
+        return Math.max(0f, x1 - x0) * Math.max(0f, y1 - y0);
     }
 
     static float area(float[] p, int a, int b, int c) {

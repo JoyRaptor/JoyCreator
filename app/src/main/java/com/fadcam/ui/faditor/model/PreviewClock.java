@@ -56,14 +56,18 @@ public final class PreviewClock {
 
     /**
      * Where a seek to timeline time {@code editorMs} goes in clip {@code idx}, in the unit the player's seekInClip takes:
-     * media ms from the start of the clip's VISUAL length. Today's rule: within its trimmed source only.
+     * media ms from the start of the clip's VISUAL length, loop extensions included (the engine picks the forward or the
+     * backward rep). Clamped to that length. The seek used to be clamped to the trimmed source, so Jump to time 0:19 on an
+     * 18 s clip ping-ponged to 22 s landed on 18.021 (STU-F7, Note 9, 11-28).
      */
     public static long seekMediaMs(@NonNull Timeline tl, int idx, long editorMs) {
         if (idx < 0 || idx >= tl.getClipCount()) return Math.max(0L, editorMs);
         Clip c = tl.getClip(idx);
-        long media = clipMediaMs(tl, idx, editorMs);
-        if (c == null) return media;
-        return Math.min(media, Math.max(0L, c.getOutPointMs() - c.getInPointMs()));
+        if (c == null) return clipMediaMs(tl, idx, editorMs);
+        long local = Math.max(0L, Math.min(editorMs - tl.getClipStartMs(idx), c.getVisualDurationMs()));
+        float speed = c.getSpeedMultiplier();
+        long media = speed > 0f ? (long) (local * speed) : local;
+        return c.hasLoopExtension() ? media : Math.min(media, Math.max(0L, c.getOutPointMs() - c.getInPointMs()));
     }
 
     /** The transition on the seam after clip {@code seam}, as the export reads it (the FIRST listed). */

@@ -3296,6 +3296,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 long sourceMs = (long)(fractionInSegment * clip.getSourceDurationMs());
                 long trimDuration = clip.getOutPointMs() - clip.getInPointMs();
                 long seekPosition = Math.max(0, Math.min(sourceMs - clip.getInPointMs(), trimDuration));
+                if (clip.hasLoopExtension()) {
+                    // A source fraction cannot name a moment in a loop extension (it clamps at the file's end):
+                    // the timeline already holds the time, so seek by it across the clip's whole visual length.
+                    seekPosition = com.fadcam.ui.faditor.model.PreviewClock.seekMediaMs(
+                            tl, segmentIndex, editorTimeline.getPlayheadPositionMs());
+                }
                 // MISSING video clip: skip ExoPlayer seek (no media loaded)
                 boolean isMissingVideo = !clip.isGeneratedSlide() && !clip.isImageClip()
                         && !isSourceResolvable(clip.getSourceUri());
@@ -3351,7 +3357,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 // Update both timeline playhead position AND time display
                 // Only update playhead fraction when NOT dragging to avoid calculated-position jumping
                 // During drag, updatePlayheadFromX already set correct playheadPositionMs
-                if (!isDragging) {
+                if (!isDragging && !clip.hasLoopExtension()) {
+                    // (A looped clip's playhead is already where the person put it; its source fraction would pull it
+                    // back to the end of the file.)
                     editorTimeline.setPlayheadFraction(fractionInSegment);
                 }
                 updateCurrentTimeDisplay(seekPosition);

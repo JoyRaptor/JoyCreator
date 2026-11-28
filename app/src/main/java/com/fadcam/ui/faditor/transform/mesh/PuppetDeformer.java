@@ -225,22 +225,14 @@ public final class PuppetDeformer implements MeshDeformer {
                 pos[v * 2] = qsx + fx * s;
                 pos[v * 2 + 1] = qsy + fy * s;
             } else {
-                // Degenerate: the vertex sits on the weighted centroid (ulen 0), or the pins are
-                // collinear in a way that cancels the rotation (flen 0). Fall back to SIMILARITY,
-                // which has an answer here, rather than refusing to place the vertex.
-                float mu = 0f;
-                for (int i = 0; i < pinCount; i++) {
-                    float phx = px[i] - psx, phy = py[i] - psy;
-                    mu += w[i] * (phx * phx + phy * phy);
-                }
-                if (mu > 1e-12f) {
-                    pos[v * 2] = qsx + fx / mu;
-                    pos[v * 2 + 1] = qsy + fy / mu;
-                } else {
-                    // Every pin is at the same place: nothing is determined but the translation.
-                    pos[v * 2] = vx + (qsx - psx);
-                    pos[v * 2 + 1] = vy + (qsy - psy);
-                }
+                // Degenerate: the vertex sits on the weighted centroid (ulen 0), or the posed pins
+                // cancel the rotation (flen 0: two pins dragged onto one point, a dangle that ends
+                // where its anchor went). The rotation is then undetermined, so there is none: the
+                // vertex keeps its offset from the centroid and only travels with it. Until 11-28 this
+                // fell back to SIMILARITY, whose scale is that same vanishing term: every vertex went
+                // onto the centroid and the whole body collapsed to a point and a spike (ANI-1, Note 9).
+                pos[v * 2] = qsx + ux;
+                pos[v * 2 + 1] = qsy + uy;
             }
         }
         return true;

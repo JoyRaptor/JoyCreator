@@ -40,6 +40,7 @@ public class PuppetSolverTest {
         influenceIsLocal();
         noPinsIsIdentity();
         degenerateCasesNeverNaN();
+        pinsMeetingNeverCollapseTheBody();
         poseTrackNeedsNoNewCode();
         costStudy();
         System.out.println(failed == 0 ? "ALL GREEN (" + passed + "/" + (passed + failed) + ")"
@@ -273,6 +274,39 @@ public class PuppetSolverTest {
     }
 
     /** NEGATIVE CONTROL: the cases with no mathematical answer must still produce numbers. */
+    /**
+     * ANI-1 (Note 9, 11-28): during a live take the figure collapsed to a sliver and a spike. Two pins whose POSED points
+     * meet (a neck dragged 60 px onto where a dangle hung from it ended) cancel the rigid rotation term; the shape must
+     * still keep its body: no triangle loses three quarters of its area or turns over.
+     */
+    static void pinsMeetingNeverCollapseTheBody() {
+        PuppetTopology t = puppet(new float[]{0.5f, 0.3f, 0.5f, 0.7f}, 4);
+        float[] meet = {0.06f, 0f, 0.06f, -0.4f};           // both pins end at (0.56, 0.3)
+        check("pins dragged onto one point keep every triangle", keepsEveryTriangle(t, meet));
+        float[] drag = {0.06f, 0f, 0f, 0f};                  // a 60 px drag of one pin, the other resting
+        check("a small drag with a resting second pin keeps every triangle", keepsEveryTriangle(t, drag));
+    }
+
+    static boolean keepsEveryTriangle(PuppetTopology t, float[] pose) {
+        MeshBuffers b = solved(t, pose);
+        if (b == null || !allFinite(b.positions)) return false;
+        short[] idx = new short[t.indexCount()];
+        t.buildRest(null, null, idx);
+        int bad = 0;
+        for (int i = 0; i + 2 < idx.length; i += 3) {
+            int a = idx[i], c = idx[i + 1], d = idx[i + 2];
+            float rest = area(b.rest, a, c, d), now = area(b.positions, a, c, d);
+            if (Math.abs(rest) < 1e-9f) continue;
+            if (now * Math.signum(rest) < 0.25f * Math.abs(rest)) bad++;
+        }
+        if (bad > 0) System.out.println("  " + bad + " of " + idx.length / 3 + " triangles collapsed or turned over");
+        return bad == 0;
+    }
+
+    static float area(float[] p, int a, int b, int c) {
+        return 0.5f * ((p[b * 2] - p[a * 2]) * (p[c * 2 + 1] - p[a * 2 + 1]) - (p[c * 2] - p[a * 2]) * (p[b * 2 + 1] - p[a * 2 + 1]));
+    }
+
     static void degenerateCasesNeverNaN() {
         // All pins stacked on the same point: rotation is completely unconstrained.
         PuppetTopology stacked = puppet(new float[]{0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f}, 4);

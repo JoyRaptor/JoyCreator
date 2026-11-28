@@ -117,8 +117,10 @@ public class AvatarSceneTakeTest {
             shot(out, "7-wide-again");
             // the camera by hand: drag the empty stage, then keep the view as a shot of the scene
             int shotsBefore = shotCount(a[0]);
-            Emu.shell("input touchscreen swipe 140 480 340 560 400");
-            Emu.sleep(1500);
+            for (int tries = 0; tries < 4 && !"free".equals(shotKeyNow(a[0])); tries++) {        // an injected swipe can miss: try again
+                Emu.shell("input touchscreen swipe 140 480 340 560 400");
+                Emu.sleep(1500);
+            }
             shot(out, "8-camera-by-hand");
             assertEquals("the camera is by hand", "free", shotKeyNow(a[0]));
             Emu.shell("input touchscreen swipe 1020 1000 300 1000 400");      // the Shots strip scrolls: bring its last card (the +) into view

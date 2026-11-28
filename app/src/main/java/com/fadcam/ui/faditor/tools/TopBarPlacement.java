@@ -84,10 +84,12 @@ public final class TopBarPlacement {
             RelativeLayout.LayoutParams t1 = (RelativeLayout.LayoutParams) time.getLayoutParams();
             t1.removeRule(RelativeLayout.ALIGN_PARENT_START);
             t1.addRule(RelativeLayout.END_OF, lead.getId());
+            t1.setMarginStart(Math.round(10 * d));      // a gap between the title and the time
             time.setLayoutParams(t1);
             RelativeLayout.LayoutParams t2 = (RelativeLayout.LayoutParams) timeTotal.getLayoutParams();
             t2.removeRule(RelativeLayout.ALIGN_PARENT_END);
             t2.addRule(RelativeLayout.START_OF, tail.getId());
+            t2.setMarginEnd(Math.round(6 * d));
             timeTotal.setLayoutParams(t2);
             bar.setMinimumHeight(0);
             inRow = true;
@@ -129,12 +131,14 @@ public final class TopBarPlacement {
                 RelativeLayout.LayoutParams t1 = (RelativeLayout.LayoutParams) time.getLayoutParams();
                 t1.removeRule(RelativeLayout.END_OF);
                 t1.addRule(RelativeLayout.ALIGN_PARENT_START);
+                t1.setMarginStart(0);
                 time.setLayoutParams(t1);
             }
             if (timeTotal != null && timeTotal.getLayoutParams() instanceof RelativeLayout.LayoutParams) {
                 RelativeLayout.LayoutParams t2 = (RelativeLayout.LayoutParams) timeTotal.getLayoutParams();
                 t2.removeRule(RelativeLayout.START_OF);
                 t2.addRule(RelativeLayout.ALIGN_PARENT_END);
+                t2.setMarginEnd(0);
                 timeTotal.setLayoutParams(t2);
             }
             if (barMinHeight >= 0) bar.setMinimumHeight(barMinHeight);
@@ -151,7 +155,7 @@ public final class TopBarPlacement {
         int w = title ? ViewGroup.LayoutParams.WRAP_CONTENT : Math.round((id == R.id.btn_close ? 44 : 40) * d);
         int h = title ? ViewGroup.LayoutParams.WRAP_CONTENT : Math.round((id == R.id.btn_close ? 44 : 40) * d);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(w, h);
-        if (title) lp.setMarginStart(Math.round(4 * d));
+        if (title) { lp.setMarginStart(Math.round(4 * d)); lp.setMarginEnd(Math.round(4 * d)); }
         into.addView(v, lp);
     }
 }

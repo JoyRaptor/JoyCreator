@@ -99,7 +99,7 @@
     <string name="avatar_hover_take_back">Take back the last pass</string>
     <string name="avatar_hover_clear_take">Throw this take away</string>
     <string name="avatar_hover_strip">Drag to move through the take</string>
-    <string name="avatar_no_take">No take yet. Tap the red dot, then perform.</string>
+    <string name="avatar_no_take">No take yet. Tap the red dot.</string>
     <string name="avatar_step_record">Record a pass</string>
     <string name="avatar_step_take_back">Take back the last pass</string>
     <string name="avatar_step_clear_take">Throw the take away</string>

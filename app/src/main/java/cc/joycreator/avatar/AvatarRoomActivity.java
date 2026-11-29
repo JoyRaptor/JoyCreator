@@ -2149,6 +2149,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         } catch (Exception e) {
             Log.w(TAG, "the take's voice could not be kept", e);
         }
+        Log.i(TAG, "endRecord: take " + (t == null ? "none" : t.n + " frames") + ", mic heard " + voiceCap.heardAnything() + ", voice kept " + (voice != null) + ", in scene " + (sceneRoom != null && sceneRoom.isOpen()));
         voiceCap.cancel();
         commitTake(getString(R.string.avatar_step_record), voice);
     }
@@ -2174,6 +2175,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                     Log.w(TAG, "the scene take's voice could not be kept", e);
                 }
             }
+            Log.i(TAG, "scene take kept: voice " + (sv == null ? "none" : sv.optInt("n") + " samples"));
             sceneRoom.takeKept(st, sv);
             return;
         }

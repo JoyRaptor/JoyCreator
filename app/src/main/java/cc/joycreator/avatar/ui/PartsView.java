@@ -95,6 +95,10 @@ public final class PartsView extends ScrollView {
             return null;
         }
 
+        /** Sets the part's turn (degrees) and size (1 = as drawn); NaN leaves one of them as it is. One named undo step. */
+        default void fit(String id, double rot, double sc) {
+        }
+
         /** "Put it back": clears the part's move, turn and size, as one step. */
         void putBack(String id);
 
@@ -264,6 +268,11 @@ public final class PartsView extends ScrollView {
             column.addView(putBackRow(node));
             return;
         }
+        final String id = node.id;                                        // Size and Turn by number, for a thumb that cannot hold a corner still (one undo step each)
+        column.addView(MotionSections.slider(getContext(), getContext().getString(R.string.avatar_fit_size), 20, 300, 1, n[3] * 100, v -> Math.round(v) + "%",
+                getContext().getString(R.string.avatar_hover_fit_size), v -> host.fit(id, Double.NaN, v / 100), dp));
+        column.addView(MotionSections.slider(getContext(), getContext().getString(R.string.avatar_fit_turn), -180, 180, 1, n[2], v -> Math.round(v) + "\u00b0",
+                getContext().getString(R.string.avatar_hover_fit_turn), v -> host.fit(id, v, Double.NaN), dp));
         if (n[0] == 0 && n[1] == 0 && n[2] == 0 && n[3] == 1) return;
         column.addView(body(readout(n, getContext().getString(R.string.avatar_fit_moved))));
         column.addView(putBackRow(node));

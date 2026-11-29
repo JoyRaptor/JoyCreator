@@ -32,6 +32,16 @@ public final class RoomMenu {
     public interface Host {
         String characterName();
 
+        /** Where the open character is saved in the folder (null: not saved yet, or one of the built-in ones). */
+        default String openPath() {
+            return null;
+        }
+
+        /** Has the open character changed since it was saved? */
+        default boolean openUnsaved() {
+            return false;
+        }
+
         /** One of the characters that come with the app ({@code CharacterAssets.TOPPS} or {@code PIP}). */
         void openBuiltIn(String asset);
 
@@ -84,12 +94,17 @@ public final class RoomMenu {
         scroll.setHorizontalScrollBarEnabled(false);
         LinearLayout row = new LinearLayout(c);
         row.setPadding(0, px(dp, 12), 0, px(dp, 12));
+        final String nowName = host.characterName(), nowPath = host.openPath();
+        final boolean nowUnsaved = host.openUnsaved();
         row.addView(card(c, dp, c.getString(R.string.avatar_topps), c.getString(R.string.avatar_hover_open_one, c.getString(R.string.avatar_topps)),
-                v -> { d.dismiss(); host.openBuiltIn(cc.joycreator.avatar.file.CharacterAssets.TOPPS); }));
+                v -> { d.dismiss(); host.openBuiltIn(cc.joycreator.avatar.file.CharacterAssets.TOPPS); },
+                caption(c, nowPath == null && c.getString(R.string.avatar_topps).equals(nowName), nowUnsaved, true)));
         row.addView(card(c, dp, c.getString(R.string.avatar_pip), c.getString(R.string.avatar_hover_open_one, c.getString(R.string.avatar_pip)),
-                v -> { d.dismiss(); host.openBuiltIn(cc.joycreator.avatar.file.CharacterAssets.PIP); }));
+                v -> { d.dismiss(); host.openBuiltIn(cc.joycreator.avatar.file.CharacterAssets.PIP); },
+                caption(c, nowPath == null && c.getString(R.string.avatar_pip).equals(nowName), nowUnsaved, true)));
         for (CharacterStore.Entry e : mine) {
-            View cardView = card(c, dp, e.name, c.getString(R.string.avatar_hover_open_one, e.name), v -> { d.dismiss(); host.openFromFolder(e); });
+            View cardView = card(c, dp, e.name, c.getString(R.string.avatar_hover_open_one, e.name), v -> { d.dismiss(); host.openFromFolder(e); },
+                    caption(c, nowPath != null && nowPath.equals(e.path), nowUnsaved, false));
             cardView.setOnLongClickListener(v -> {                                    // hold a card: Rename, Copy, Remove
                 String[] acts = {c.getString(R.string.avatar_card_rename), c.getString(R.string.avatar_card_copy), c.getString(R.string.avatar_card_remove)};
                 new android.app.AlertDialog.Builder(c, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(e.name).setItems(acts, (dl, which) -> {
@@ -141,15 +156,28 @@ public final class RoomMenu {
         d.show();
     }
 
-    private static View card(Context c, float dp, String name, String hover, View.OnClickListener tap) {
+    /** The line under a card's name: which one is open (and whether it has changed since it was saved), or that it comes with the app. */
+    static String caption(Context c, boolean open, boolean unsaved, boolean builtIn) {
+        if (open) return c.getString(unsaved ? R.string.avatar_card_open_unsaved : R.string.avatar_card_open_now);
+        return builtIn ? c.getString(R.string.avatar_card_built_in) : null;
+    }
+
+    private static View card(Context c, float dp, String name, String hover, View.OnClickListener tap, String caption) {
         TextView t = text(c, name, 12, Studio.LABEL);
+        if (caption != null) {
+            android.text.SpannableString s = new android.text.SpannableString(name + "\n" + caption);
+            s.setSpan(new android.text.style.RelativeSizeSpan(0.75f), name.length() + 1, s.length(), 0);
+            s.setSpan(new android.text.style.ForegroundColorSpan(Studio.INK_DIM), name.length() + 1, s.length(), 0);
+            t.setText(s);
+        }
         t.setGravity(Gravity.CENTER);
-        t.setMaxLines(2);
+        t.setMaxLines(3);
         GradientDrawable g = new GradientDrawable();
         g.setCornerRadius(10 * dp);
         g.setColor(Studio.RAISED);
         t.setBackground(g);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(dp, 58), px(dp, 52));
+        t.setMinHeight(px(dp, 52));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(dp, 58), android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.rightMargin = px(dp, 8);
         t.setLayoutParams(lp);
         t.setOnClickListener(tap);

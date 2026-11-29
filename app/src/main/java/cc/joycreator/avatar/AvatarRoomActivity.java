@@ -872,6 +872,23 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     }
 
     @Override
+    public String openPath() {
+        return characterPath;
+    }
+
+    @Override
+    public boolean openUnsaved() {
+        return unsaved;
+    }
+
+    @Override
+    public void fit(String id, double rot, double sc) {
+        if (character == null || character.find(id) == null) return;
+        double[] n = numbers(id);
+        commitBox(id, n[0], n[1], Double.isNaN(rot) ? n[2] : rot, Double.isNaN(sc) ? n[3] : sc);
+    }
+
+    @Override
     public double[] placement(String id) {
         return character.find(id) == null ? null : numbers(id);
     }

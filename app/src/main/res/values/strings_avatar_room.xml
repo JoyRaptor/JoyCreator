@@ -172,6 +172,13 @@
     <string name="avatar_put_back">Put it back</string>
     <string name="avatar_hover_put_back">Put it back: clear its move, turn and size</string>
     <string name="avatar_size_and_turn">Size and turn</string>
+    <string name="avatar_fit_size">Size</string>
+    <string name="avatar_hover_fit_size">How big the part is, in percent of how it was drawn</string>
+    <string name="avatar_fit_turn">Turn</string>
+    <string name="avatar_hover_fit_turn">How far the part is turned, in degrees</string>
+    <string name="avatar_card_open_now">open now</string>
+    <string name="avatar_card_open_unsaved">open, not saved</string>
+    <string name="avatar_card_built_in">built in</string>
     <string name="avatar_fit_moved">Moved %1$d, %2$d · turned %3$d° · size %4$d%%</string>
     <string name="avatar_box_hint">Drag inside the box to move the part, a corner to resize it, the ring below it to turn it.</string>
     <string name="avatar_step_box_move">Move %1$s</string>

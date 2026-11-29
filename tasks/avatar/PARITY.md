@@ -1,3 +1,5 @@
+> **Handoff 11-28: read `tasks/avatar/HANDOFF_ROOM_20261128.md` first (open rows, audit items, tests, traps).**
+
 # Avatar Studio: pilot v31 vs the phone room (parity list)
 
 Made 11-27 by reading the pilot (`tools/avatarlab/`) against the phone room (`app/src/main/java/cc/joycreator/avatar/`,

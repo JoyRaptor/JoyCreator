@@ -396,7 +396,7 @@ public final class LandmarksScreen implements StageView.LandmarkLayer {
     private TextView body(String s) {
         TextView t = new TextView(c);
         t.setText(s);
-        t.setTextSize(13);
+        t.setTextSize(com.fadcam.ui.faditor.SheetKit.DESC_SP);                                  // Studio's description size
         t.setTextColor(Studio.INK_DIM);
         RoomType.body(t);
         t.setPadding(0, px(6), 0, px(6));

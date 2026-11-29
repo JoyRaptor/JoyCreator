@@ -11,6 +11,7 @@ joystick sheet), halved and saved as JPEG.
 | `studio-reference/` | Studio taken the same way (`explore_studio`, phone and tablet): its library and New Project sheet | joy-creator `47fb6a6fa` |
 | `after-phone/` | after looks 1 to 3: Studio's icons, greys and faces | `3131dbf02` (landed in `30fcceab5`) |
 | `after-phone-2/` | after the Perform trim, one room chip, whole take bar, drawing tiles (Pixel 4, portrait) | `002614291` |
+| `after-phone-3/` | Perform shows only the character, chip rows fade at the edge, descriptions in Studio's 12 sp (Pixel 4, portrait) | `3ed3e68b2` |
 | `after-landscape/` | the same, Pixel 4 landscape | `7143d24db` |
 | `after-tablet/` | the same on a tablet (Pixel Tablet, portrait) | `501221210` |
 
@@ -32,5 +33,12 @@ What changed (each its own commit):
    line wraps to two lines; the Set up tiles show the whole drawing (the head's first one was a white box: its upper lid); one
    `RoomChip` for every card's chips. `AvatarCardsTest` checks all three and fails on the old code.
 
-Still to do: sizes and spacing card by card against Studio's sheets, Topps missing from the stage in one
+6. **Perform shows only the character; rows fade; description size (11-28, the lead's second list)**: the cyan box and the over-bright
+   face in Perform were the Spotlight look of the part left in hand (everything else dimmed, the part not), not a texture bug: the
+   stage no longer draws the part in hand in Perform. The sideways chip rows (moods, buttons, the chip row, Motion's) fade at the edge
+   (`RoomChip.fadeEdges`) instead of cutting a word. Running description text is `SheetKit.DESC_SP` (12 sp), was 13.
+   Checked by `AvatarCardsTest` on the phone (all pass); not run against the old code (the checks fail by construction there:
+   the stage had no switch to read, the text was 13 sp).
+
+Still to do: sizes and spacing card by card against Studio's sheets (first card, description size, done), Topps missing from the stage in one
 run (not reproduced since; see the hand-over).

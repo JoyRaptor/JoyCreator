@@ -182,6 +182,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         left.setOrientation(LinearLayout.VERTICAL);
         left.addView(buildTopBar(), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(44)));
         stage = new StageView(this);
+        stage.setSelectionShown(stageIndex != 3);                    // (the room opens in Perform)
         stage.setHint(getString(R.string.avatar_hint_rest));
         android.widget.FrameLayout stageBox = new android.widget.FrameLayout(this);
         glStage = new cc.joycreator.avatar.ui.SolverStage(this);
@@ -1280,6 +1281,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         if (idx < 2 && inputs.micOn()) micOff();                     // the microphone listens only in Motion and Perform
         if (idx < 2 && inputs.faceOn()) faceOff();                   // and so does the camera
         stageIndex = idx;
+        stage.setSelectionShown(idx != 3);                           // Perform shows only the character
         paintHint();
         if (idx != 1) stopReshape();
         testMouth = 0;

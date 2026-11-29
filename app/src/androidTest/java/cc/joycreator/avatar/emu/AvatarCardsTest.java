@@ -67,6 +67,7 @@ public class AvatarCardsTest {
             shot("setup-mouth-lower");
             scrollTo(0f);
             part("head", "setup-head");
+            descriptionsAreStudiosSize("setup-head");
             firstDrawingTileShowsTheDrawing();
             part("browL", "setup-brow");
             part("jaw", "setup-jaw");
@@ -103,6 +104,7 @@ public class AvatarCardsTest {
             Emu.tap(tabs[2]);
             Emu.sleep(1500);
             shot("motion-top");
+            descriptionsAreStudiosSize("motion-top");
             scrollTo(0.4f);
             shot("motion-walk");
             scrollTo(0.8f);
@@ -117,6 +119,7 @@ public class AvatarCardsTest {
             shot("perform-joystick");
             takeBarWordsShowWhole();
             performChipsHaveRoom();
+            performShowsOnlyTheCharacter();
             ui(() -> room.inHand((String) get("inHand")));              // put the part in hand away: its outline hides the picture
             Emu.sleep(800);
             shot("perform-joystick-clear");
@@ -218,6 +221,65 @@ public class AvatarCardsTest {
         });
         log.append("perform chips: ").append(wrong.length() == 0 ? "room" : wrong).append('\n');
         if (wrong.length() > 0) problems.append("Perform is crowded:").append(wrong).append('\n');
+    }
+
+    /**
+     * Perform shows only the character (the lead, 11-28: a cyan box and Spotlight sat round Topps' face, the head left in hand from
+     * Set up; everything else dimmed, the face not): the stage does not draw the part in hand in Perform, and the mood row, which
+     * scrolls sideways, fades at its edge instead of cutting a word ("Chee", "Sad").
+     */
+    private void performShowsOnlyTheCharacter() throws Exception {
+        StringBuilder wrong = new StringBuilder();
+        Emu.ins().runOnMainSync(() -> {
+            try {
+                Object stage = field(room, "stage");
+                boolean shown = true;                                    // (a stage that has no such switch draws it)
+                try {
+                    shown = (Boolean) field(stage, "selectionShown");
+                } catch (NoSuchFieldException none) {
+                }
+                if (field(room, "inHand") == null) wrong.append(" no part was in hand to check with;");
+                else if (shown) wrong.append(" the part in hand is drawn in Perform;");
+                TextView neutral = withText((View) field(room, "performPanel"), "Neutral");
+                android.view.ViewParent row = neutral == null ? null : neutral.getParent();
+                android.view.ViewParent scroller = row == null ? null : row.getParent();
+                if (!(scroller instanceof android.widget.HorizontalScrollView)) wrong.append(" no mood row;");
+                else if (!((android.widget.HorizontalScrollView) scroller).isHorizontalFadingEdgeEnabled())
+                    wrong.append(" the mood row is cut off at its edge, not faded;");
+            } catch (Exception e) {
+                wrong.append(" (could not read Perform: ").append(e).append(')');
+            }
+        });
+        log.append("perform clean: ").append(wrong.length() == 0 ? "ok" : wrong).append('\n');
+        if (wrong.length() > 0) problems.append("Perform is not clean:").append(wrong).append('\n');
+    }
+
+    /**
+     * The cards' running description text is Studio's description size, 12 sp ({@code SheetKit.DESC_SP}), not 13 (AVA look, sizes
+     * card by card): no sentence-length text on the card is drawn at 13 sp.
+     */
+    private void descriptionsAreStudiosSize(String card) throws Exception {
+        StringBuilder wrong = new StringBuilder();
+        Emu.ins().runOnMainSync(() -> {
+            try {
+                float sp = room.getResources().getDisplayMetrics().scaledDensity;
+                scanSizes((View) field(room, "panelBody"), sp, wrong);
+            } catch (Exception e) {
+                wrong.append(" (could not read the card: ").append(e).append(')');
+            }
+        });
+        log.append("sizes ").append(card).append(": ").append(wrong.length() == 0 ? "ok" : wrong).append('\n');
+        if (wrong.length() > 0) problems.append("Description text is not Studio's size on ").append(card).append(':').append(wrong).append('\n');
+    }
+
+    private static void scanSizes(View v, float scaledDensity, StringBuilder wrong) {
+        if (v instanceof TextView && v.getVisibility() == View.VISIBLE) {
+            TextView t = (TextView) v;
+            if (t.getText().length() > 40 && Math.abs(t.getTextSize() / scaledDensity - 13f) < 0.2f)
+                wrong.append(" \"").append(t.getText().subSequence(0, 24)).append("...\" is 13 sp;");
+        }
+        if (v instanceof ViewGroup)
+            for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) scanSizes(((ViewGroup) v).getChildAt(i), scaledDensity, wrong);
     }
 
     private static android.graphics.Rect onScreen(View v) {

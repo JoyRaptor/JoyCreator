@@ -4,6 +4,7 @@ import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.TextOverlayItem;
 import com.fadcam.ui.faditor.model.Timeline;
 import com.fadcam.ui.faditor.sprite.SpriteOverlayItem;
+import com.fadcam.ui.faditor.sprite.SpriteSheet;
 import com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec;
 
 import java.util.ArrayList;
@@ -22,6 +23,9 @@ import java.util.List;
  * </ul>
  */
 public final class LanePlanTest {
+    /** The sheet base()'s sprite draws from: a plain grid atlas. */
+    private static final List<SpriteSheet> SHEETS =
+            List.of(new SpriteSheet("sheet1", "Sheet", "content://test/sheet.png"));
     private static String mutant = "";
     private static int assertions;
 
@@ -148,22 +152,22 @@ public final class LanePlanTest {
         adjustment.setLayerId("adjustment");
         t.addAdjustmentLayer(adjustment);
         t.getOrCreateTrackFlags("adjustment").zIndex = 9;
-        check(!plan(t).supportsOrderedPreview(false), "legacy preview keeps incompatible adjustment order");
-        check(plan(t).supportsOrderedPreview(true), "ordered preview accepts one picture and adjustment plan");
+        check(!plan(t).supportsOrderedPreview(false, SHEETS), "legacy preview keeps incompatible adjustment order");
+        check(plan(t).supportsOrderedPreview(true, SHEETS), "ordered preview accepts one picture and adjustment plan");
         var firstPip = new Clip(null, 5000);
         firstPip.setLayerId("video");
         t.addOverlayClip(firstPip);
-        check(kinds(plan(t)).contains("PIP") && plan(t).supportsOrderedPreview(true),
+        check(kinds(plan(t)).contains("PIP") && plan(t).supportsOrderedPreview(true, SHEETS),
                 "ordinary single PiP fits the ordered decoder domain");
         var secondPip = new Clip(null, 5000);
         secondPip.setLayerId("video-upper");
         t.addOverlayClip(secondPip);
-        check(!plan(t).supportsOrderedPreview(true), "stacked PiP keeps the original decoder fallback");
+        check(!plan(t).supportsOrderedPreview(true, SHEETS), "stacked PiP keeps the original decoder fallback");
 
         Timeline rigid = base();
-        check(plan(rigid).supportsOrderedPreview(true), "plain title and rigid sprite can share the ordered plan");
+        check(plan(rigid).supportsOrderedPreview(true, SHEETS), "plain title and rigid sprite can share the ordered plan");
         rigid.getOverlayClips().get(0).setOverlayBlendMode("SCREEN");
-        boolean supported = mutant.equals("--ignore-preview-domain") || plan(rigid).supportsOrderedPreview(true);
+        boolean supported = mutant.equals("--ignore-preview-domain") || plan(rigid).supportsOrderedPreview(true, SHEETS);
         check(!supported, "unsupported producer forces whole-frame preview fallback");
     }
 
@@ -174,15 +178,15 @@ public final class LanePlanTest {
         mesh.handles()[0] += .1f;
         sprite.setMesh(mesh);
         boolean accepted = mutant.equals("--reject-ordered-mesh")
-                ? false : plan(t).supportsOrderedPreview(true);
+                ? false : plan(t).supportsOrderedPreview(true, SHEETS);
         check(accepted, "direct authored mesh stays in the True Layer Order plan");
 
         sprite.setFadeInMs(1);
-        check(!plan(t).supportsOrderedPreview(true),
+        check(!plan(t).supportsOrderedPreview(true, SHEETS),
                 "unsupported mesh fade forces the whole-plan fallback");
         sprite.setFadeInMs(0);
         sprite.setCornerPin(new float[]{.1f, 0f, 0f, 0f, 0f, 0f, 0f, 0f});
-        check(!plan(t).supportsOrderedPreview(true),
+        check(!plan(t).supportsOrderedPreview(true, SHEETS),
                 "corner-pinned mesh forces the whole-plan fallback");
     }
 

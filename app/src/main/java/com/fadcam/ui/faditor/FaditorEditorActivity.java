@@ -31804,6 +31804,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         @Override public boolean trueLayerOrder() {
                             return project != null && project.isTrueLayerOrder();
                         }
+                        @Override public java.util.List<com.fadcam.ui.faditor.sprite.SpriteSheet> spriteSheets() {
+                            return project != null ? project.getSpriteSheets()
+                                    : java.util.Collections.emptyList();
+                        }
                         @Override public boolean gaplessVideoPlayer() {
                             return playerManager != null && playerManager.isGapless();
                         }

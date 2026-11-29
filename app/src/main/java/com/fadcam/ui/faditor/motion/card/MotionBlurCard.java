@@ -61,6 +61,19 @@ public final class MotionBlurCard {
         void showExactFrame();
         /** While held, show the frame without the blur. */
         void compare(boolean sharp);
+        /** §K.3: the icon is grey; the card keeps its settings and nothing is drawn. */
+        default boolean isOff() { return false; }
+        /** §K.3: the blur is exported but never drawn in the editor. */
+        default boolean isExportOnly() { return false; }
+        /** The icon was tapped. One undo step. */
+        default void setOff(boolean off) { }
+        /** The Export only chip was tapped. One undo step. */
+        default void setExportOnly(boolean exportOnly) { }
+        /**
+         * §K.3: while the icon is held, show the other state: sharp when the editor draws the
+         * blur, the exact frame with the blur on when it is off or export only.
+         */
+        default void peek(boolean held) { compare(held); }
         /**
          * The one plain line saying why this object stays sharp in the preview and what to do,
          * or 0 when the preview shows its blur.
@@ -153,9 +166,20 @@ public final class MotionBlurCard {
         });
         head.addView(caret);
 
-        View swatch = swatch(ctx, d);
-        ObjectDrawer.Kit.describe(swatch, ctx.getString(R.string.studio_motion_hold_compare));
-        holdToCompare(swatch, host);
+        // §K.3: the swatch is the on/off switch (tap) and the compare (hold).
+        boolean off = host.isOff();
+        boolean exportOnly = host.isExportOnly();
+        Swatch swatch = new Swatch(ctx, d);
+        swatch.off = off;
+        ObjectDrawer.Kit.describe(swatch, ctx.getString(off
+                ? R.string.studio_motion_icon_off : R.string.studio_motion_icon_on));
+        swatch.setOnClickListener(v -> {
+            host.setOff(!host.isOff());
+            // In the editor the host rebuilds the slot (and this card leaves it); a card still
+            // in place repaints itself.
+            if (card.getParent() != null) rebuild.run();
+        });
+        tapOrHold(swatch, host);
         LinearLayout.LayoutParams swLp = new LinearLayout.LayoutParams(
                 Math.round(28 * d), Math.round(28 * d));
         swLp.setMarginStart(Math.round(2 * d));
@@ -163,11 +187,26 @@ public final class MotionBlurCard {
 
         TextView name = new TextView(ctx);
         name.setText(R.string.studio_motion_blur);
-        name.setTextColor(Studio.DRAWER_INK);
+        name.setTextColor(off ? Studio.DRAWER_LABEL : Studio.DRAWER_INK);
         name.setTextSize(13f);
+        name.setSingleLine(true);
         name.setPadding(Math.round(6 * d), 0, 0, 0);
         head.addView(name, new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        // Export only: a tick-box kind of choice, so the app-wide ARMED cyan knock-out when on.
+        TextView exportChip = ObjectDrawer.Kit.chip(ctx, ctx.getString(R.string.studio_motion_export_only));
+        ObjectDrawer.Kit.setChipOn(exportChip, exportOnly, Studio.ARMED);
+        ObjectDrawer.Kit.pressable(exportChip);
+        exportChip.setTextSize(10f);
+        exportChip.setPadding(Math.round(9 * d), exportChip.getPaddingTop(),
+                Math.round(9 * d), exportChip.getPaddingBottom());
+        ObjectDrawer.Kit.describe(exportChip, ctx.getString(R.string.studio_motion_export_only_hint));
+        exportChip.setOnClickListener(v -> {
+            host.setExportOnly(!host.isExportOnly());
+            if (card.getParent() != null) rebuild.run();
+        });
+        head.addView(exportChip);
 
         TextView del = iconBtn(ctx, "✕", d);
         ObjectDrawer.Kit.describe(del, ctx.getString(R.string.studio_motion_remove));
@@ -493,7 +532,14 @@ public final class MotionBlurCard {
         card.addView(foot);
 
         show.run();
+        // Off: every setting stays and stays editable, dimmed so the grey icon reads at once.
+        if (off) {
+            for (int i = 1; i < card.getChildCount(); i++) card.getChildAt(i).setAlpha(OFF_ALPHA);
+        }
     }
+
+    /** How far an Off card's rows fade (the header keeps full strength: it is the way back). */
+    static final float OFF_ALPHA = 0.45f;
 
     /**
      * A shutter edit applied where it belongs: as a key at the playhead once the shutter has
@@ -648,17 +694,43 @@ public final class MotionBlurCard {
         return ctx.getString(R.string.studio_motion_shutter_value, c.angle(), ctx.getString(timing));
     }
 
+    /** A press held this long is a peek, not a tap (shorter than a long press: it is a compare). */
+    static final long HOLD_MS = 280;
+
+    /**
+     * §K.3: a tap toggles on/off (through the click listener, so TalkBack's double tap does the
+     * same); a hold shows the other state until the finger lifts, and then does NOT toggle.
+     */
+    /** The main thread's queue (a View's own post waits for a window; this does not). */
+    private static final android.os.Handler MAIN = new android.os.Handler(android.os.Looper.getMainLooper());
+
     @SuppressLint("ClickableViewAccessibility")
-    private static void holdToCompare(@NonNull View v, @NonNull Host host) {
+    private static void tapOrHold(@NonNull Swatch v, @NonNull Host host) {
+        final boolean[] held = {false};
+        Runnable startPeek = () -> {
+            held[0] = true;
+            v.peeking = true;
+            v.invalidate();
+            host.peek(true);
+        };
         v.setOnTouchListener((view, e) -> {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN -> {
+                    held[0] = false;
                     view.setPressed(true);
-                    host.compare(true);
+                    MAIN.postDelayed(startPeek, HOLD_MS);
                 }
                 case MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    MAIN.removeCallbacks(startPeek);
                     view.setPressed(false);
-                    host.compare(false);
+                    if (held[0]) {
+                        held[0] = false;
+                        v.peeking = false;
+                        v.invalidate();
+                        host.peek(false);
+                    } else if (e.getActionMasked() == MotionEvent.ACTION_UP) {
+                        view.performClick();
+                    }
                 }
                 default -> { }
             }
@@ -666,35 +738,54 @@ public final class MotionBlurCard {
         });
     }
 
-    /** The card's swatch: a small Studio-gradient tile with a streaked dot, Studio's own mark. */
-    @NonNull
-    private static View swatch(@NonNull Context ctx, float d) {
-        return new View(ctx) {
-            final android.graphics.Paint paint = new android.graphics.Paint(
-                    android.graphics.Paint.ANTI_ALIAS_FLAG);
-            final android.graphics.RectF r = new android.graphics.RectF();
-            @Override protected void onDraw(@NonNull android.graphics.Canvas c) {
-                float w = getWidth(), h = getHeight();
-                paint.setShader(null);
-                paint.setColor(isPressed() ? 0x33FFFFFF : 0x1AFFFFFF);
-                r.set(0, 0, w, h);
-                c.drawRoundRect(r, 7 * d, 7 * d, paint);
-                if (isPressed()) {
-                    paint.setColor(Studio.GO);
-                    c.drawCircle(w * 0.62f, h / 2, h * 0.18f, paint);
-                    return;
-                }
-                paint.setShader(new android.graphics.LinearGradient(w * 0.12f, 0, w * 0.8f, 0,
-                        Studio.alpha(Studio.GO, 0), Studio.GO_END,
-                        android.graphics.Shader.TileMode.CLAMP));
-                r.set(w * 0.12f, h / 2 - h * 0.18f, w * 0.8f, h / 2 + h * 0.18f);
-                c.drawRoundRect(r, h * 0.18f, h * 0.18f, paint);
+    /**
+     * The card's icon: Studio's streaked dot in the Studio gradient when on, grey when off.
+     * While held it shows the state being peeked at (a sharp dot, or the streak in colour).
+     */
+    static final class Swatch extends View {
+        boolean off;
+        boolean peeking;
+        private final float d;
+        private final android.graphics.Paint paint = new android.graphics.Paint(
+                android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.RectF r = new android.graphics.RectF();
+
+        Swatch(@NonNull Context ctx, float d) {
+            super(ctx);
+            this.d = d;
+        }
+
+        /** In colour: on, or an Off card being peeked at with its blur. Grey only when off. */
+        boolean inColour() { return !off || peeking; }
+
+        @Override protected void onDraw(@NonNull android.graphics.Canvas c) {
+            float w = getWidth(), h = getHeight();
+            paint.setShader(null);
+            paint.setColor(isPressed() ? 0x33FFFFFF : 0x1AFFFFFF);
+            r.set(0, 0, w, h);
+            c.drawRoundRect(r, 7 * d, 7 * d, paint);
+            boolean colour = inColour();
+            if (!off && peeking) {
+                // peeking at an On card: the frame is sharp, so the icon is the dot alone
+                paint.setColor(Studio.GO);
+                c.drawCircle(w * 0.62f, h / 2, h * 0.18f, paint);
+                return;
             }
-            @Override public void setPressed(boolean pressed) {
-                super.setPressed(pressed);
-                invalidate();
-            }
-        };
+            int head = colour ? Studio.GO_END : Studio.DRAWER_LABEL;
+            int tail = colour ? Studio.alpha(Studio.GO, 0) : Studio.alpha(Studio.DRAWER_LABEL, 0);
+            // Full strength: the tile's 10% white above left the paint's alpha at 0x1A, which
+            // drew the streak at a tenth of its colour (the icon read dull even when on).
+            paint.setAlpha(0xFF);
+            paint.setShader(new android.graphics.LinearGradient(w * 0.12f, 0, w * 0.8f, 0,
+                    tail, head, android.graphics.Shader.TileMode.CLAMP));
+            r.set(w * 0.12f, h / 2 - h * 0.18f, w * 0.8f, h / 2 + h * 0.18f);
+            c.drawRoundRect(r, h * 0.18f, h * 0.18f, paint);
+        }
+
+        @Override public void setPressed(boolean pressed) {
+            super.setPressed(pressed);
+            invalidate();
+        }
     }
 
     /** FxPanel's borderless icon action: 13sp glyph, a 44dp target, no box. */

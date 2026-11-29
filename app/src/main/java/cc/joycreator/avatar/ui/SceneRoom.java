@@ -800,11 +800,42 @@ public final class SceneRoom {
     // ── export (the room's export button, with a scene open) ──
     public void exportSheet() {
         if (scene == null) return;
-        String[] items = {c.getString(com.fadcam.R.string.avatar_sc_export_file), c.getString(com.fadcam.R.string.avatar_sc_export_frame)};
+        String[] items = {c.getString(com.fadcam.R.string.avatar_sc_export_file), c.getString(com.fadcam.R.string.avatar_sc_export_frame),
+                c.getString(com.fadcam.R.string.avatar_sc_export_studio), c.getString(com.fadcam.R.string.avatar_sc_export_video)};
         new android.app.AlertDialog.Builder(c).setTitle(com.fadcam.R.string.avatar_sc_export_title).setItems(items, (d, i) -> {
             if (i == 0) shareFile();
-            else shareFrame();
+            else if (i == 1) shareFrame();
+            else sendToStudio(i == 3);
         }).setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    /**
+     * Send to Studio, not flattened: the scene as it is now (no folder needed) is kept as a file Studio's characters can read again, and
+     * Studio opens a new project at the frame's shape with every thing of the scene as its own layer. {@code video} also opens Studio's
+     * export sheet, so a scene's video is Studio's own exporter on that project.
+     */
+    public void sendToStudio(final boolean video) {
+        final Scene s = scene;
+        if (s == null) return;
+        final Map<String, JSONObject> read = new LinkedHashMap<>();
+        for (Map.Entry<String, CharacterDoc> e : docs.entrySet()) read.put(e.getKey(), e.getValue().json);
+        final Map<String, JSONObject> chars = SceneFile.mergeCharacters(read, carriedRaw);
+        final Map<String, Take> tk = new HashMap<>(takes);
+        final Map<String, String> pd = new LinkedHashMap<>(pictureData);
+        JoyFolderHome.io().execute(() -> {
+            try {
+                String text = SceneFile.write(s, tk, chars, pd).toString();
+                final java.io.File f = cc.joycreator.avatar.studio.StudioScene.stash(c, text);
+                main.post(() -> {
+                    android.content.Intent it = new android.content.Intent(c, com.fadcam.ui.faditor.FaditorEditorActivity.class);
+                    it.putExtra(cc.joycreator.avatar.studio.RoomExportSheet.EXTRA_DROP_SCENE, f.getAbsolutePath());
+                    it.putExtra(cc.joycreator.avatar.studio.RoomExportSheet.EXTRA_OPEN_EXPORT, video);
+                    c.startActivity(it);
+                });
+            } catch (Exception | OutOfMemoryError e) {
+                main.post(() -> host.toast(c.getString(com.fadcam.R.string.avatar_sc_export_failed)));
+            }
+        });
     }
 
     /** The scene's own file (it carries its characters, takes and pictures), saved first so it is current, then handed to the share sheet. */

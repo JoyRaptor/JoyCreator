@@ -106,5 +106,7 @@
     <string name="avatar_sc_export_title">Export this scene</string>
     <string name="avatar_sc_export_file">Joy Creator file: the scene with its characters, takes and pictures</string>
     <string name="avatar_sc_export_frame">One frame: a picture of the scene as the frame shows it now</string>
+    <string name="avatar_sc_export_studio">Send to Studio: every thing in the scene as its own layer</string>
+    <string name="avatar_sc_export_video">Video: make it in Studio, one clip as long as the longest take</string>
     <string name="avatar_sc_export_failed">That could not be made. Try again.</string>
 </resources>

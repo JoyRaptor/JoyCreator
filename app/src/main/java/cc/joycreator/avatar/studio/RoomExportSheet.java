@@ -46,6 +46,8 @@ public final class RoomExportSheet {
     public static final String EXTRA_DROP_CHARACTER = "ava_drop_character";
     public static final String EXTRA_DROP_KEY_COLOUR = "ava_drop_key_colour";
     public static final String EXTRA_OPEN_EXPORT = "ava_open_export";
+    /** Send to Studio from a scene: the absolute path of the scene file's kept copy ({@link StudioScene#stash}). */
+    public static final String EXTRA_DROP_SCENE = "ava_drop_scene";
 
     private RoomExportSheet() {}
 

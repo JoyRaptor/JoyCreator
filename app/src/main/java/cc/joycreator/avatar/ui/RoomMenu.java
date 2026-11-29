@@ -177,7 +177,9 @@ public final class RoomMenu {
         g.setColor(Studio.RAISED);
         t.setBackground(g);
         t.setMinHeight(px(dp, 52));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(dp, 58), android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        t.setMinWidth(px(dp, 58));
+        t.setPadding(px(dp, 6), 0, px(dp, 6), 0);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.rightMargin = px(dp, 8);
         t.setLayoutParams(lp);
         t.setOnClickListener(tap);

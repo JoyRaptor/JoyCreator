@@ -1458,6 +1458,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     private void micOn() {
         if (mic == null) mic = new com.fadcam.ui.faditor.avatar.MicVisemeSource();
+        mic.setPcmTap((s, n, r) -> voiceCap.block(s, n, r, System.nanoTime()));          // what it hears in a pass becomes the take's voice
         mic.start(this);
         inputs.mic(true);
         performPanel.tick();
@@ -2086,20 +2087,53 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         if (inputs.recorder.recording()) endRecord();
         else {
             inputs.recorder.stop();
+            Take had = inputs.recorder.take();
+            passFresh = had == null || had.n == 0;
+            org.json.JSONObject dt = character == null ? null : character.json.optJSONObject("take");
+            voiceBackup = dt == null ? null : dt.optJSONObject("voice");
+            voiceBackupKept = true;
             inputs.record();
+            voiceCap.begin(System.nanoTime());
             wasRecording = true;
         }
         performPanel.tick();
     }
 
+    /** The take's voice as it was when the pass began (null: none), for taking the pass back; whether this pass began a fresh take. */
+    private org.json.JSONObject voiceBackup;
+    private boolean voiceBackupKept, passFresh;
+
+    /** An adjustment of the take's JSON (its voice) after it is written. */
+    private interface TakeTweak {
+        void apply(org.json.JSONObject take) throws Exception;
+    }
+    private final cc.joycreator.avatar.perform.VoiceCapture voiceCap = new cc.joycreator.avatar.perform.VoiceCapture();
+
     /** Ends a pass and keeps the take as ONE named undo step. */
     private void endRecord() {
         inputs.recorder.stop();
         wasRecording = false;
-        commitTake(getString(R.string.avatar_step_record));
+        final Take t = inputs.recorder.take();
+        TakeTweak voice = null;
+        try {
+            if (t != null && t.n > 0 && voiceCap.heardAnything()) {                // the Mic was on in this pass: its sound over the old voice (none, for a fresh take)
+                org.json.JSONObject old = passFresh || character == null || character.json.optJSONObject("take") == null ? null : character.json.optJSONObject("take").optJSONObject("voice");
+                final org.json.JSONObject nv = cc.joycreator.avatar.perform.TakeVoiceFile.compose(voiceCap, t.seconds(), old, inputs.recorder.clock());
+                if (nv != null) voice = tk -> tk.put("voice", nv);
+            } else if (passFresh) voice = tk -> tk.remove("voice");                  // a fresh take with no sound has none of the old take's
+        } catch (Exception e) {
+            Log.w(TAG, "the take's voice could not be kept", e);
+        }
+        voiceCap.cancel();
+        commitTake(getString(R.string.avatar_step_record), voice);
     }
 
     private void commitTake(String stepName) {
+        commitTake(stepName, null);
+    }
+
+    /** {@code tweak} adjusts the take's JSON after it is written (its voice); without one the voice is kept, made as long as the take. */
+    private void commitTake(String stepName, TakeTweak tweak) {
         if (sceneRoom != null && sceneRoom.isOpen() && sceneRoom.hand() != null) {      // in a scene the take belongs to the scene
             sceneRoom.takeKept(inputs.recorder.take());
             return;
@@ -2108,7 +2142,12 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         final Take t = inputs.recorder.take();
         edit.apply(stepName, doc -> {
             if (t == null || t.n == 0) doc.json.remove("take");
-            else doc.json.put("take", t.toJson(doc.json.optJSONObject("take")));          // (a take's voice stays through a pass)
+            else {
+                org.json.JSONObject tj = t.toJson(doc.json.optJSONObject("take"));          // (a take's voice stays through a pass)
+                if (tweak != null) tweak.apply(tj);
+                cc.joycreator.avatar.perform.TakeVoiceFile.fit(tj, t.seconds());
+                doc.json.put("take", tj);
+            }
         });
     }
 
@@ -2123,7 +2162,13 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     @Override
     public void takeBack() {
         if (inputs.recorder.recording() || !inputs.recorder.undoPass()) return;
-        commitTake(getString(R.string.avatar_step_take_back));
+        final org.json.JSONObject back = voiceBackup;
+        TakeTweak voice = !voiceBackupKept ? null : tk -> {          // the pass's voice goes with it
+            if (back == null) tk.remove("voice");
+            else tk.put("voice", back);
+        };
+        voiceBackupKept = false;
+        commitTake(getString(R.string.avatar_step_take_back), voice);
         performPanel.tick();
     }
 
@@ -2203,6 +2248,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         Object tx = sig.get("turnX"), ty = sig.get("turnY");
         if (tx instanceof Number && ty instanceof Number) performPanel.showHead(((Number) tx).doubleValue(), ((Number) ty).doubleValue());
         performPanel.tick();
+        if (wasRecording && inputs.recorder.recording()) voiceCap.mic(inputs.micOn(), inputs.recorder.clock(), System.nanoTime());
         if (wasRecording && !inputs.recorder.recording()) endRecord();     // the pass ended itself (the take's limit)
     }
 

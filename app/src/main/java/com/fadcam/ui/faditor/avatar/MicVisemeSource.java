@@ -53,6 +53,17 @@ public final class MicVisemeSource {
     private volatile boolean running;
     private boolean toastShown;
 
+    /** Gets every block of sound read (on the capture thread; the array is only valid during the call): a take's voice is made from it. */
+    public interface PcmTap {
+        void onPcm(short[] samples, int count, int rate);
+    }
+
+    @androidx.annotation.Nullable private volatile PcmTap pcmTap;
+
+    public void setPcmTap(@androidx.annotation.Nullable PcmTap tap) {
+        pcmTap = tap;
+    }
+
     private volatile float latestAudioDb = Float.NaN;
     private volatile int latestVisemeClass = TrackingFrame.NO_VISEME;
 
@@ -143,6 +154,8 @@ public final class MicVisemeSource {
                 break; // recorder went away underneath us — stop() will clean up
             }
             if (read > 0) {
+                PcmTap tap = pcmTap;
+                if (tap != null) tap.onPcm(chunk, read, SAMPLE_RATE);
                 short[] toPush = read == chunk.length ? chunk
                         : java.util.Arrays.copyOf(chunk, read);
                 analyzer.push(toPush, SAMPLE_RATE);

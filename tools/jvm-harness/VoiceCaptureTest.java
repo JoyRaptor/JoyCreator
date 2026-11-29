@@ -1,0 +1,67 @@
+import cc.joycreator.avatar.perform.TakeVoice;
+import cc.joycreator.avatar.perform.VoiceCapture;
+import cc.joycreator.avatar.perform.Wav;
+
+import java.util.Arrays;
+
+/** P17: what the microphone heard in a pass becomes the take's voice, in the pass's own time. Run: bash tools/jvm-harness/run-avatar-voice.sh */
+public class VoiceCaptureTest {
+    static int pass, fail;
+
+    static void ok(boolean c, String what) {
+        if (c) pass++;
+        else {
+            fail++;
+            System.out.println("FAIL " + what);
+        }
+    }
+
+    static void feed(VoiceCapture cap, double endSeconds, int n, short v) {
+        short[] s = new short[n];
+        Arrays.fill(s, v);
+        cap.block(s, n, 16000, (long) (endSeconds * 1e9));
+    }
+
+    static double at(Wav.Pcm p, double t) {
+        return p.d[(int) Math.round(t * p.rate)];
+    }
+
+    public static void main(String[] a) {
+        // a second of sound heard in tenths, the Mic on from 0.2 s to 0.8 s of the take, over an old quiet voice
+        VoiceCapture cap = new VoiceCapture();
+        cap.begin(0);
+        float[] oldD = new float[(int) (1.5 * TakeVoice.RATE)];
+        Arrays.fill(oldD, 0.1f);
+        Wav.Pcm old = new Wav.Pcm(TakeVoice.RATE, oldD);
+        cap.mic(false, 0.0, 0);
+        for (int k = 1; k <= 10; k++) {
+            feed(cap, k * 0.1, 1600, (short) 16384);
+            if (k == 2) cap.mic(true, 0.2, (long) (0.2e9));
+            if (k == 8) cap.mic(false, 0.8, (long) (0.8e9));
+        }
+        ok(cap.heardAnything(), "a pass with the Mic on heard something");
+        Wav.Pcm v = cap.finish(1.5, old, 1.0);
+        ok(v != null && v.d.length == (int) (1.5 * TakeVoice.RATE), "the voice is exactly as long as the take");
+        ok(v != null && Math.abs(at(v, 0.5) - 0.5) < 0.02, "inside the stretch the voice is what was heard");
+        ok(v != null && Math.abs(at(v, 0.1) - 0.1) < 0.02 && Math.abs(at(v, 1.2) - 0.1) < 0.02, "outside it the old voice stays");
+
+        // the Mic switched on late: the sound lands where it was heard, the rest is silence
+        cap = new VoiceCapture();
+        cap.begin(0);
+        cap.mic(false, 0.0, 0);
+        cap.mic(true, 0.5, (long) (0.5e9));
+        feed(cap, 0.6, 1600, (short) 16384);
+        Wav.Pcm late = cap.finish(1.0, null, 0.6);
+        ok(late != null && Math.abs(at(late, 0.55) - 0.5) < 0.02 && Math.abs(at(late, 0.2)) < 0.001, "a late start leaves silence before it and the sound at its own time");
+
+        // a pass without the Mic leaves the voice alone
+        cap = new VoiceCapture();
+        cap.begin(0);
+        cap.mic(false, 0.3, (long) 3e8);
+        ok(!cap.heardAnything() && cap.finish(1.0, null, 1.0) == null, "a pass without the Mic keeps no voice");
+        ok(!cap.active(), "and the capture is over");
+
+        System.out.println((fail > 0 ? "FAILED " : "PASSED ") + pass + " checks, " + fail + " failures");
+        System.exit(fail > 0 ? 1 : 0);
+    }
+}

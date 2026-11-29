@@ -161,7 +161,7 @@ public final class MotionCardScreenshotTest {
         });
     }
 
-    /** The highest HSV saturation of any opaque pixel the view draws. */
+    /** The highest HSV saturation of any visible pixel the view draws (colours unpremultiplied). */
     private static float saturation(View v) {
         AtomicReference<Float> out = new AtomicReference<>(0f);
         MotionEmu.ins().runOnMainSync(() -> {
@@ -173,7 +173,8 @@ public final class MotionCardScreenshotTest {
             for (int y = 0; y < h; y++) {
                 for (int x = 0; x < w; x++) {
                     int c = b.getPixel(x, y);
-                    if ((c >>> 24) < 0x80) continue;
+                    // the streak fades in from transparent: count any pixel that shows at all
+                    if ((c >>> 24) < 0x20) continue;
                     android.graphics.Color.colorToHSV(c, hsv);
                     if (hsv[2] > 0.25f) best = Math.max(best, hsv[1]);
                 }

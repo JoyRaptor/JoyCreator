@@ -143,3 +143,40 @@ Fixes go to `joy-creator` in steps, each with host tests. Progress is logged bel
 - **Owed:**
   - A phone check that one press of Undo puts a trimmed line back whole. That is one engine edit, so one undo entry, but it is not provable on the JVM, where the engine's tile work needs GL.
   - These two erasers have no live preview while dragging: the cut shows on lift.
+
+## 11-28: a line erased in its middle becomes two lines (4a, landed 242ff9324, Engine perf lane)
+
+- **What the artist gets.** The Part of a line eraser now cuts a line in its middle into two editable lines, as ONE undo step. "Cutting a line in two isn't possible yet" is gone. There is no old behaviour to keep selectable: before, this eraser refused a middle cut.
+- **How.** The later piece takes the place right after its line in time order, and everything above (lines, and pixel slabs as copies) moves up one to make room (`lines/LineCutPlan`, `gl/lines/LineCutMoves`). The order of everything stays the same, and so does the file format. `LineItems.apply` now lets every changed line go before putting each one at its target, so lines changing places never meet each other's seq.
+- **Limit.** The pieces are redrawn as lines of their own, as the trim eraser's pieces are, so their dabs start again at the cut. Pixels along the cut line itself can shift slightly. On the emulator that was up to 50 of 255 on one tile, with every tile off the line's row unchanged.
+- **Proof:**
+  - Host: `LineCutPlanTest` 6, `LineCutMovesTest` 2, `StrokeEraserToolTest` cut case. jb-androidkit 1408/1408, jb-android 644/644.
+  - Both new checks fail first: with the cut dropped, and with the old LineItems order. The probes are on branches `claude/linecut-failfirst` and `claude/linecut-failfirst2`, never landed.
+  - Cloud emulator SelectBench `partCut`, 26/26 on the landed merge: two pieces, one undo step, the later piece under L3, tiles off L2's row unchanged, Undo and Redo exact.
+- **Owed.** The pen on the Note 9 (offline 11-28).
+
+## 4c Trace to lines, 11-28 (Claude Opus 5.5): landed as a fallback; the one-step replace is owed to the engine lane
+
+**Landed (877d998dd).** Select > More > "Make editable lines" on any paint selection. `JbCanvasView.readSelectedPixels`
+(new, read only) reads the active layer's tiles under the mask on the GL thread, un-premultiplies them, weights them by
+the mask and crops them to its bounds. `RasterTracer` (core `trace/`, 3ba397487) traces off the main thread: centre lines
+for thin marks, edges for filled shapes, grainy pencil handled. `TracedStrokes` makes ordinary `StrokeRecord`s with the
+current brush; each point's pressure is set so the brush's own replay gives its traced width. They are added through
+`SelectTool.addAndSelect`, `LineEdit.Add`, ONE undo step. **The paint stays under the lines.** Phone check owed: lasso
+paint, More, Make editable lines, one Undo.
+
+**Owed, for the engine lane (design note).** Replace the paint with the lines as ONE undo step. Nothing groups two
+`undo.push` calls today, so this needs one new `editLines` branch, the same way `LineEdit.Split` got one:
+- `LineEdit.Trace(records: List<AddressedStroke>, brushes, assets, erase: SelectionMask)`.
+- In `editLines`, ERASE FIRST, inside the same edit: the selection's tiles as an erase write, exactly what the fill pen
+  in erase mode does (`FillPenRaster.plan(mask, argb, 1f, MaskPaint.ERASE, ownership) { readTile(layer, it) }` gives the
+  tile changes; on a plane that holds items, `fillSlabs(..., FillRequest(mask, argb, 1f, ERASE))` gives the erase slabs
+  at `nextSeq`). It must come first because a new line takes the tile as it is NOW as its base the first time it
+  crosses a tile (editLines' base capture); erasing after would bake the old paint into the lines' bases.
+- Then the line adds, at seqs after the erase slab, so the lines sit over the erased area in time order.
+- ONE `UndoLog.Step(tileChanges, lines = …, slabs = eraseSlabs + …)`, pushed once. Undo puts the paint back and takes
+  the lines away; Redo the reverse.
+- The UI side is ready: `SelectController.addTracedLines` would submit `LineEdit.Trace` instead of `addAndSelect`
+  (one call site). Keep "paint stays" selectable beside it if the owner wants both (keep-old-behaviour rule).
+- Tests: a Robolectric or engine test that a traced selection leaves no paint under the lines, and that ONE undo
+  restores the exact tiles and removes every traced line.

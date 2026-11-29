@@ -30,7 +30,7 @@ ARGS=$(mktemp); RUNARGS=$(mktemp)
   echo '-sourcepath "tools/jvm-harness/stubs;app/src/main/java;studiokit/src/main/java"'; } > "$ARGS"
 printf -- '-cp "%s;%s"\n' "$OUT" "$GSON" > "$RUNARGS"
 
-javac @"$ARGS" tools/jvm-harness/PuppetContourTest.java tools/jvm-harness/PuppetSolverTest.java tools/jvm-harness/PuppetWeightsTest.java tools/jvm-harness/PuppetIslandTest.java tools/jvm-harness/PuppetKnobsTest.java tools/jvm-harness/PuppetRigSolverTest.java tools/jvm-harness/PuppetDrawOrderTest.java tools/jvm-harness/PuppetDepthFieldTest.java tools/jvm-harness/PuppetDangleBakeTest.java tools/jvm-harness/PuppetHoleTest.java tools/jvm-harness/PuppetRigTest.java tools/jvm-harness/PuppetTapeTest.java tools/jvm-harness/PuppetKeysTest.java tools/jvm-harness/PuppetRetimeTest.java tools/jvm-harness/MeshEasingFitTest.java tools/jvm-harness/DangleTest.java tools/jvm-harness/PinWarpTest.java tools/jvm-harness/AvatarReplayStateTest.java || exit 1
+javac @"$ARGS" tools/jvm-harness/PuppetContourTest.java tools/jvm-harness/PuppetSolverTest.java tools/jvm-harness/PuppetWeightsTest.java tools/jvm-harness/PuppetIslandTest.java tools/jvm-harness/PuppetKnobsTest.java tools/jvm-harness/PuppetRigSolverTest.java tools/jvm-harness/PuppetDrawOrderTest.java tools/jvm-harness/PuppetDepthFieldTest.java tools/jvm-harness/PuppetDangleBakeTest.java tools/jvm-harness/PuppetHoleTest.java tools/jvm-harness/PuppetTangledRingTest.java tools/jvm-harness/PuppetRigTest.java tools/jvm-harness/PuppetTapeTest.java tools/jvm-harness/PuppetKeysTest.java tools/jvm-harness/PuppetRetimeTest.java tools/jvm-harness/MeshEasingFitTest.java tools/jvm-harness/DangleTest.java tools/jvm-harness/PinWarpTest.java tools/jvm-harness/AvatarReplayStateTest.java || exit 1
 javac @"$ARGS" tools/jvm-harness/RecordedAvatarReplayTest.java || exit 1
 
 # Positive control on the COMPILE itself: an empty out dir means the command never ran, which a
@@ -61,6 +61,7 @@ java @"$RUNARGS" PuppetDrawOrderTest || exit 1
 java @"$RUNARGS" PuppetDepthFieldTest || exit 1
 java @"$RUNARGS" PuppetDangleBakeTest || exit 1
 java @"$RUNARGS" PuppetHoleTest || exit 1
+java @"$RUNARGS" PuppetTangledRingTest || exit 1
 # The RIG's bookkeeping (SPEC_20260915_PUPPET_UI): names, chains, and the index renumbering
 # that corrupts a rig silently when a pin is deleted. PuppetPin/PuppetRig import nothing, which
 # is what lets them run here — enforced just below.

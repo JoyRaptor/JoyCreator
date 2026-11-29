@@ -433,6 +433,14 @@ public final class FxLivePreviewController {
             Clip spine = host.clipAtPlayhead();
             if (spine != null && spine.hasActiveFx()) objectFx = true;
         }
+        // A SPRITE's own effects route too (owner 11-28): its picture then comes from this chain's quad, which runs
+        // the stack, and its Canvas view hands over. Without this a project whose only effect is on a sprite never
+        // switched the chain on, and the sprite showed plain.
+        if (!objectFx) {
+            for (SpriteOverlayItem sp : timeline.getSpriteOverlays()) {
+                if (sp.hasActiveFx()) { objectFx = true; break; }
+            }
+        }
         // A project that STACKS overlay videos routes too, even with no grade and no effect
         // anywhere. This chain is the only tier that can show more than one live PiP — the
         // sibling View path has one TextureView, so it plays the top clip and reduces the rest
@@ -1316,7 +1324,8 @@ public final class FxLivePreviewController {
             }
             FxPreviewTextureView.Pip p = FxPreviewTextureView.Pip.ofImage(
                     cx, cy, wNorm / 2f, hNorm / 2f, rot, alpha,
-                    null, playheadMs, null, 0f, size[0], size[1], sp.getId(), tex, 1f, pins);
+                    // The sprite's own effects run on its quad (owner 11-28), as an image's do.
+                    sp.getFx(), playheadMs, null, 0f, size[0], size[1], sp.getId(), tex, 1f, pins);
             if (!sp.hasMesh()) return p;
 
             sp.installMeshCurve();
@@ -1521,7 +1530,7 @@ public final class FxLivePreviewController {
                 scale * cell.aspect() * height / (2f * width) * (item.isFlipH() ? -1f : 1f),
                 scale * 0.5f * (item.isFlipV() ? -1f : 1f),
                 -item.animatedRotation(timeMs), RigidSpriteMotion.opacity(item, timeMs),
-                null, timeMs, null, 0f, width, height,
+                item.getFx(), timeMs, null, 0f, width, height,
                 item.getId() + "#cell" + cell.window().cell(), cell.bitmap(), 1f);
     }
 
@@ -1891,7 +1900,7 @@ public final class FxLivePreviewController {
                 float rot = -sso.animatedRotation(playheadMs);
                 FxPreviewTextureView.Pip pip = FxPreviewTextureView.Pip.ofImage(
                         cx, cy, halfW, halfH, rot, alpha,
-                        null, playheadMs, null, 0f, videoW, videoH, sso.getId(), tex, 1f);
+                        sso.getFx(), playheadMs, null, 0f, videoW, videoH, sso.getId(), tex, 1f);
                 out.add(pip);
             }
         }

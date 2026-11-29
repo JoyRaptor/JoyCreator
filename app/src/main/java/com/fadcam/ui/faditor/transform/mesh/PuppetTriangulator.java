@@ -221,6 +221,11 @@ public final class PuppetTriangulator {
         // rather than in simplify because any caller may hand us a closed ring.
         float[] poly = dedupe(ring);
         if (poly == null || poly.length < 6) return null;
+        // A CROSSING RING HAS NO EARS. Pieces that touch trace to one outline with small bow-tie
+        // loops where their grown edges meet; ear clipping then stalls and keeps a partial mesh
+        // (ANI-1: the owner's figure kept 44% of its area, and posing collapsed the rest).
+        poly = RingUntangle.untangle(poly);
+        if (poly == null || poly.length < 6) return null;
         if (AlphaContour.signedArea2(poly) < 0f) AlphaContour.reverse(poly);
 
         // THE SILHOUETTE IS MADE OF STRAIGHT LINES, and a simplified contour makes them long.
@@ -549,17 +554,19 @@ public final class PuppetTriangulator {
         int n = rings.length;
         if (n < 2) return rings;
 
-        // Nesting depth: how many OTHER rings contain this one's first point.
+        // Nesting depth: how many OTHER rings hold MOST of this one's points. Not just its first
+        // point: two touching pieces grow outlines that overlap a little, and a head whose first
+        // point dipped into the body's outline at the neck was taken for a hole and cut out of
+        // the body (ANI-1, the owner's figure). A real hole lies wholly inside its outline.
         int[] depth = new int[n];
         int[] parent = new int[n];
         java.util.Arrays.fill(parent, -1);
         for (int i = 0; i < n; i++) {
             if (rings[i] == null || rings[i].length < 6) continue;
-            float px = rings[i][0], py = rings[i][1];
             float bestArea = Float.MAX_VALUE;
             for (int j = 0; j < n; j++) {
                 if (i == j || rings[j] == null || rings[j].length < 6) continue;
-                if (!contains(rings[j], px, py)) continue;
+                if (!mostlyInside(rings[i], rings[j])) continue;
                 depth[i]++;
                 // The parent is the SMALLEST ring that contains it, so a hole inside a shape
                 // inside a hole attaches to the right one.
@@ -585,6 +592,15 @@ public final class PuppetTriangulator {
             out.add(outer);
         }
         return out.isEmpty() ? rings : out.toArray(new float[out.size()][]);
+    }
+
+    /** True when more than half of {@code inner}'s points lie inside {@code outer}. */
+    private static boolean mostlyInside(float[] inner, float[] outer) {
+        int n = inner.length / 2, in = 0;
+        for (int k = 0; k < n; k++) {
+            if (contains(outer, inner[k * 2], inner[k * 2 + 1])) in++;
+        }
+        return in * 2 > n;
     }
 
     /**

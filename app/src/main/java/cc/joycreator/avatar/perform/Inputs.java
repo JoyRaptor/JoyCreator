@@ -39,7 +39,8 @@ public final class Inputs implements Walker.Body {
     public static final String[] HAND_LANES = {"hLx", "hLy", "hRx", "hRy"};
 
     private static final List<String> BODY_NAMES = java.util.Arrays.asList("turnX", "turnY", "roll", "sway", "bounce", "lookX", "lookY", "mouth", "vis",
-            "browL", "browR", "blinkL", "blinkR", "lidUp", "lidLow", "lidTilt", "wind");
+            "browL", "browR", "blinkL", "blinkR", "lidUp", "lidLow", "lidTilt", "wind",
+            "flip", "rootX", "rootY", "rootS", "walk", "fLr", "fRr");
 
     public final TakeRecorder recorder = new TakeRecorder();
     private final List<String> buttonIds = new ArrayList<>();
@@ -348,6 +349,23 @@ public final class Inputs implements Walker.Body {
 
     /** The Breeze slider: -1 (left) to 1 (right). */
     /** The breeze now, -1..1 (the Weather slider is drawn at it, so a rebuilt card never says "still" while the wind blows). */
+    private double bodyX, bodyY, bodyS = 1, bodyWalk, bodyFl, bodyFr;
+    private boolean bodyActive;
+
+    /**
+     * Where the walker has put the body (the pilot's rootX, rootY, rootS, walk and the feet's roll), and whether a finger or a walk
+     * is driving it now: while it is, a pass writes these lanes, and a take plays them back (X6 P9: walking was never recorded).
+     */
+    public void body(double x, double y, double s, double walk, double footL, double footR, boolean active) {
+        bodyX = x;
+        bodyY = y;
+        bodyS = s;
+        bodyWalk = walk;
+        bodyFl = footL;
+        bodyFr = footR;
+        bodyActive = active;
+    }
+
     public double windNow() {
         return wind;
     }
@@ -414,6 +432,7 @@ public final class Inputs implements Walker.Body {
             o.add("facepins");
             o.add("puff");
         }
+        if (bodyActive) o.add("body");
         if (faceDrive.puffing()) o.add("puff");
         if (shouldersSeen) o.add("shoulders");
         if (nowMs < moodUntil) o.add("mood");
@@ -516,6 +535,12 @@ public final class Inputs implements Walker.Body {
         m.put("turnY", ty);
         m.put("roll", ro);
         m.put("flip", flipped ? 1.0 : 0.0);
+        m.put("rootX", bodyX);
+        m.put("rootY", bodyY);
+        m.put("rootS", bodyS);
+        m.put("walk", bodyWalk);
+        m.put("fLr", bodyFl);
+        m.put("fRr", bodyFr);
         m.put("sway", sway);
         m.put("bounce", bounce);
         m.put("lookX", lookX);

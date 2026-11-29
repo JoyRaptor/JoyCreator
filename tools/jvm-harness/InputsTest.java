@@ -165,6 +165,28 @@ public class InputsTest {
         for (int i = 0; i < 10; i++) tick(q);
         q.recorder.stop();
         ok(lane(q.recorder.take(), "g:t1", 0) == 0.0 && lane(q.recorder.take(), "g:t1", 15) == 1.0, "a button press is recorded on its own lane");
+        // walking is recorded: a first pass writes every lane (as the pilot's), a second pass only replaces the body where it is driven
+        {
+            Inputs b = new Inputs();
+            b.setSettings(new org.json.JSONObject().put("idle", false).put("blinkAuto", false).put("breathe", false));
+            b.record();
+            long t0 = 0;
+            for (int i = 0; i < 20; i++) {
+                b.body(0, 0, 1, 0, 0, 0, false);                               // a first pass: nobody drives the body
+                b.frame(1 / 30.0, t0 += 33);
+            }
+            b.recorder.stop();
+            b.recorder.scrubTo(0);
+            b.record();                                                        // a second pass over it
+            for (int i = 0; i < 20; i++) {
+                b.body(100.0, 0, 1, 0.5, 0, 0, i >= 10);                      // driven from the tenth frame on
+                b.frame(1 / 30.0, t0 += 33);
+            }
+            b.recorder.stop();
+            java.util.List<Object> rx = b.recorder.take() == null ? null : b.recorder.take().ch.get("rootX");
+            ok(rx != null && rx.size() >= 20 && rx.get(12) instanceof Number && ((Number) rx.get(12)).doubleValue() > 90 && ((Number) rx.get(18)).doubleValue() > 90, "a second pass records where the body walks (rootX)");
+            ok(rx != null && rx.get(5) instanceof Number && ((Number) rx.get(5)).doubleValue() < 1, "and leaves the body alone where nobody drove it");
+        }
         // the Weather slider is drawn at the wind that is blowing, and Let go calms it
         {
             Inputs w = new Inputs();

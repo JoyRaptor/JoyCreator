@@ -3479,6 +3479,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 long sourceMs = (long)(fractionInSegment * clip.getSourceDurationMs());
                 long trimDuration = clip.getOutPointMs() - clip.getInPointMs();
                 long seekPosition = Math.max(0, Math.min(sourceMs - clip.getInPointMs(), trimDuration));
+                if (clip.hasLoopExtension()) {
+                    // A source fraction cannot name a moment in a loop extension (it clamps at the file's end):
+                    // the timeline already holds the time, so seek by it across the clip's whole visual length.
+                    seekPosition = com.fadcam.ui.faditor.model.PreviewClock.seekMediaMs(
+                            tl, segmentIndex, editorTimeline.getPlayheadPositionMs());
+                }
                 // MISSING video clip: skip ExoPlayer seek (no media loaded)
                 boolean isMissingVideo = !clip.isGeneratedSlide() && !clip.isImageClip()
                         && !isSourceResolvable(clip.getSourceUri());
@@ -3534,7 +3540,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 // Update both timeline playhead position AND time display
                 // Only update playhead fraction when NOT dragging to avoid calculated-position jumping
                 // During drag, updatePlayheadFromX already set correct playheadPositionMs
-                if (!isDragging) {
+                if (!isDragging && !clip.hasLoopExtension()) {
+                    // (A looped clip's playhead is already where the person put it; its source fraction would pull it
+                    // back to the end of the file.)
                     editorTimeline.setPlayheadFraction(fractionInSegment);
                 }
                 updateCurrentTimeDisplay(seekPosition);
@@ -4390,7 +4398,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         });
 
         // Asset Browser button — opens the pinned-folder asset panel
-        androidx.appcompat.widget.TooltipCompat.setTooltipText(findViewById(R.id.btn_asset_browser), getString(R.string.faditor_asset_browser));
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(findViewById(R.id.btn_asset_browser), getString(R.string.studio_topbar_pin_hover));
         findViewById(R.id.btn_asset_browser).setOnClickListener(v -> showAssetBrowser());
 
         // AI Assistant button — opens the chat assistant with project context
@@ -4414,8 +4422,23 @@ public class FaditorEditorActivity extends AppCompatActivity {
             com.fadcam.ui.lobby.arrival.JoybotOpen.start(this, v, intent);
         });
         androidx.appcompat.widget.TooltipCompat.setTooltipText(findViewById(R.id.btn_ai_assistant),
-                "Joybot, your helper — he glows green when he has an idea for this project,"
-                        + " amber when something needs your attention");
+                getString(R.string.studio_topbar_joybot_hover));
+        // UI-TOPBAR: on a tablet and on a phone held sideways the five top-bar controls live in the play row (direction 4).
+        topBarPlacement = new com.fadcam.ui.faditor.tools.TopBarPlacement(this);
+        topBarPlacement.apply();
+    }
+
+    @Nullable private com.fadcam.ui.faditor.tools.TopBarPlacement topBarPlacement;
+
+    /** UI-TOPBAR: a turn of the screen moves the controls live: no restart, nothing lost. */
+    @Override
+    public void onConfigurationChanged(@NonNull android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        if (topBarPlacement != null) {
+            topBarPlacement.apply();
+            View root = findViewById(R.id.editor_root);
+            if (root != null) root.post(this::replaceObjectDrawer);
+        }
     }
 
     /**
@@ -6326,7 +6349,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
             title = getString(R.string.faditor_editor_title);
         }
         editorTitle.setText(title.trim());
-        editorTitle.setEllipsize(TextUtils.TruncateAt.MARQUEE);
+        // In the play row (wide screens) a long name ends in "..."; only the upright phone's top bar scrolls it.
+        boolean inPlayRow = topBarPlacement != null && topBarPlacement.isInPlayRow();
+        editorTitle.setEllipsize(inPlayRow ? TextUtils.TruncateAt.END : TextUtils.TruncateAt.MARQUEE);
         editorTitle.setMarqueeRepeatLimit(-1);
         editorTitle.setSelected(true);
     }
@@ -8874,6 +8899,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 mode, clip.getLoopBeforeMs(), clip.getLoopAfterMs()));
         refreshLoopDrawer();
         editorTimeline.setTimeline(project.getTimeline(), selectedClipIndex);
+        refreshTotalTimeDisplay();   // a loop mode change can change the length (STU-F7)
         // L1: mode/extension changed the clip's loop-rep windows (or its gapless eligibility
         // entirely, e.g. switching to/from OFF/PING_PONG/STILL) — rebuild the gapless playlist
         // the same way the drag path (onLoopTrimFinished) and undo/redo
@@ -8913,6 +8939,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 mode, clip.getLoopBeforeMs(), clip.getLoopAfterMs()));
         refreshLoopDrawer();
         editorTimeline.setTimeline(project.getTimeline(), selectedClipIndex);
+        refreshTotalTimeDisplay();   // the extension is length: the total read 00:18 beside a 22 s clip (STU-F7)
         // L1: same reasoning as applyLoopMode above — the extension length changed, so the
         // gapless engine's playlist (rep count/boundaries) is stale until rebuilt.
         if (!clip.isImageClip()) {
@@ -12947,8 +12974,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
             long trimmedDur = clip.getTrimmedDurationMs();
             long visualDuration = clip.getVisualDurationMs();
 
-            if (clip.isLoopModeLooping() && clip.getLoopMode() == Clip.LOOP_MODE_PING_PONG) {
+            if (clip.isLoopModeLooping() && clip.getLoopMode() == Clip.LOOP_MODE_PING_PONG
+                    && !playerManager.isGapless()) {
                 // LEGACY (gapless flag OFF) PING_PONG preview = honest FORWARD-TAIL replay.
+                // NOT while the gapless engine plays: its playlist already holds the backward legs, so
+                // reaching the end means the whole playlist ended (handled below). Seeking to 0 here
+                // restarted a single ping-pong clip from its first frame at 22 s (STU-F7, Note 9, 11-28).
                 // The true reversed leg is a baked ffmpeg segment played only by the gapless engine
                 // (L2). When the flag is off (or a bake isn't ready) the preview must NOT fake
                 // reverse: Media3 REQUIRES playbackSpeed > 0, so the old setPlaybackSpeed(-1f) hack
@@ -12984,8 +13015,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 return;
             }
 
-            if (clip.isLoopModeLooping() && clip.getLoopMode() == Clip.LOOP_MODE_NORMAL
-                    && playerManager.isGapless()) {
+            if (clip.isLoopModeLooping() && playerManager.isGapless()) {
                 // L1: the gapless engine's playlist already contains this clip's before/after
                 // loop reps as warm ExoPlayer windows — wraps are crossed natively (no polling,
                 // no cold seekTo(0)) and internal rep-to-rep seams are suppressed by the engine
@@ -31231,8 +31261,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * stays where it is at the BOTTOM (over the spine and audio, which matter less while
      * animating a sprite); {@code withPalette} raises it alongside.
      *
-     * <p>No Blend, Mask, Key or Effects tab: the sprite renderer has none of those, and a tab
-     * that changes nothing is worse than no tab.</p>
+     * <p>No Blend, Mask or Key tab: the sprite renderer has none of those, and a tab that changes
+     * nothing is worse than no tab. Effects: the sprite's own stack (owner 11-28), as text's.</p>
      */
     private void showSpriteDrawer(@NonNull final com.fadcam.ui.faditor.sprite.SpriteOverlayItem s,
                                   boolean withPalette) {
@@ -31265,13 +31295,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
         tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
                 title, getString(R.string.drawer_tab_transform), R.drawable.ic_transform_24,
                 ctx -> buildSpriteTransformTab(s, host)));
-        // STU-7 §K: sprites have no shader stack, so their Effects tab holds the Motion Blur
-        // card alone (or its tile while it is off). No tab at all while motion blur is hidden.
-        if (!motionBlurHidden(this)) {
-            tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
-                    title, getString(R.string.drawer_tab_effects), R.drawable.ic_fx_24,
-                    ctx -> withMotionBlurCard(ctx, s.getId(), null)));
-        }
+        // The sprite's own effects (owner 11-28: "I can't add any effects to them"), the same panel text uses, with
+        // the Motion Blur card above it as before.
+        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
+                title, getString(R.string.drawer_tab_effects), R.drawable.ic_fx_24,
+                ctx -> buildSpriteFxTab(ctx, s)));
         tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
                 title, getString(R.string.drawer_tab_lanes), R.drawable.ic_lanes_24,
                 ctx -> buildLanesTab(com.fadcam.ui.faditor.layers.TimedItem.ofSprite(s))));
@@ -33236,7 +33264,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         boolean left = com.fadcam.ui.faditor.tools.DrawerPlace.left(this);
         // Below the app's own header, which stays in place beside a panel (it is not covered).
-        int top = editor.getTop() + (topBar != null ? topBar.getTop() + topBar.getHeight() : 0);
+        int top = editor.getTop() + (topBar != null && topBar.getVisibility() != View.GONE ? topBar.getTop() + topBar.getHeight() : 0);
         // K5: small drawers stacked above it in the same column.
         top += smallStackPx;
         View root = (View) editor.getParent();
@@ -33320,7 +33348,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         int mainEdge = com.fadcam.ui.faditor.tools.DrawerPlace.left(this) ? -1 : 1;
         boolean objBeside = objectDrawer != null && objectDrawer.isShowing() && objectDrawer.side() != 0;
         int edge = com.fadcam.ui.faditor.tools.DrawerPlace.split(this) && objBeside ? -mainEdge : mainEdge;
-        int top = editor.getTop() + (topBar != null ? topBar.getTop() + topBar.getHeight() : 0);
+        int top = editor.getTop() + (topBar != null && topBar.getVisibility() != View.GONE ? topBar.getTop() + topBar.getHeight() : 0);
         int panelW = dp(com.fadcam.ui.faditor.tools.DrawerPlace.PANEL_DP), gap = dp(6), stack = 0;
         boolean any = false;
         StringBuilder key = new StringBuilder().append(side).append(edge).append(objBeside)
@@ -33495,6 +33523,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             topBar.post(() -> setTopBarHiddenForDrawer(true));
             return;
         }
+        if (topBarInPlayRow()) return;
         float target = hidden ? -topBar.getHeight() : 0f;
         if (topBar.getTranslationY() == target) return;
         topBar.animate().translationY(target).alpha(hidden ? 0f : 1f).setDuration(220)
@@ -33503,7 +33532,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 // in its strip, and the drawer's own controls sit exactly there.
                 .withEndAction(() -> topBar.setVisibility(hidden ? View.INVISIBLE : View.VISIBLE))
                 .start();
-        if (!hidden) topBar.setVisibility(View.VISIBLE);
+        if (!hidden && !topBarInPlayRow()) topBar.setVisibility(View.VISIBLE);
+    }
+
+    /** On wide screens the top bar's controls live in the play row and the bar itself stays gone. */
+    private boolean topBarInPlayRow() {
+        return topBarPlacement != null && topBarPlacement.isInPlayRow();
     }
 
     /**
@@ -35650,6 +35684,45 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
         return withMotionBlurCard(ctx, item.getId(), com.fadcam.ui.faditor.tools.FxPanel.build(
                 ctx, textFx, host, com.fadcam.ui.faditor.fx.FxPreviewTier.Subject.OBJECT));
+    }
+
+    /** The Effects tab of a sprite's drawer: its own stack in the shared Effects panel, as {@link #buildTextFxTab}. */
+    private View buildSpriteFxTab(@NonNull android.content.Context ctx,
+                                  @NonNull com.fadcam.ui.faditor.sprite.SpriteOverlayItem s) {
+        final com.fadcam.ui.faditor.fx.FxStack spriteFx = s.getOrCreateFx();
+        com.fadcam.ui.faditor.tools.FxPanel.Host host =
+                new com.fadcam.ui.faditor.tools.FxPanel.Host() {
+            @Override public void editGradientInPreview(
+                    @Nullable com.fadcam.ui.faditor.fx.FxStack curveStack,
+                    @Nullable com.fadcam.ui.faditor.fx.FxInstance curveCard,
+                    @Nullable com.fadcam.ui.faditor.fx.FxParam curveParam) {
+                setGradientPreviewEdit(this, curveStack, curveCard, curveParam);
+            }
+            @Override public boolean isEditingGradientInPreview(
+                    @Nullable com.fadcam.ui.faditor.fx.FxInstance curveCard,
+                    @Nullable com.fadcam.ui.faditor.fx.FxParam curveParam) {
+                return isGradientPreviewEdit(curveCard, curveParam);
+            }
+            @Override public void onFxChanged() {
+                s.setFx(spriteFx);
+                // A first effect moves the sprite onto the GL path (wantsGl), so the preview's plan is rebuilt.
+                refreshSpritePreviewData();
+                requestGlPreviewResync();
+                scheduleAutoSave();
+            }
+            @Override public void recordUndo(@NonNull String label, @NonNull Runnable redo,
+                                             @NonNull Runnable undo) {
+                undoManager.recordAction(new EditActions.LambdaAction(label, redo, undo));
+            }
+            @Override public long playheadMs() { return Math.max(0, lastPlayheadAbsoluteMs); }
+            @Override public void seekTo(long ms) {
+                if (editorTimeline != null) editorTimeline.seekToTimelineMs(ms);
+            }
+            @Override public View objectEffectTile(@NonNull android.content.Context tc, @NonNull Runnable close) { return motionBlurTile(tc, s.getId(), close); }
+            @Override public boolean hasObjectEffect() { return motionBlurOn(s.getId()); }
+        };
+        return withMotionBlurCard(ctx, s.getId(), com.fadcam.ui.faditor.tools.FxPanel.build(
+                ctx, spriteFx, host, com.fadcam.ui.faditor.fx.FxPreviewTier.Subject.OBJECT));
     }
 
     // ── IMAGE-OVERLAY DRAWER ─────────────────────────────────────────────────────────────
@@ -44139,7 +44212,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // Cover the top bar while choosing a transition (AI/pin/close/export aren't needed here) — this
         // also raises the drawer up. The top bar is restored when the drawer closes.
         View topBar = findViewById(R.id.editor_top_bar);
-        if (topBar != null) topBar.setVisibility(show ? View.GONE : View.VISIBLE);
+        if (topBar != null) topBar.setVisibility(show || topBarInPlayRow() ? View.GONE : View.VISIBLE);
         transitionPanel.setVisibility(View.VISIBLE);
         transitionPanel.animate()
                 .translationY(show ? 0f : -getResources().getDisplayMetrics().heightPixels)

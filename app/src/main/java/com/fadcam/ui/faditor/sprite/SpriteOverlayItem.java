@@ -231,6 +231,7 @@ public class SpriteOverlayItem implements com.fadcam.ui.faditor.model.LinkFollow
         // A copy gets its OWN bend, not a shared reference — aliasing one would make bending the
         // copy silently bend the original, the same trap the avatar track note below describes.
         c.mesh = mesh != null ? mesh.copy() : null;
+        c.fx = fx != null ? fx.copy() : null;   // the duplicate's own effects, never the same stack
         c.installMeshCurve();
         // The recorded puppet motion is the person's performance: a copy gets its OWN copy of
         // it (audit STUDIO-02). It used to be dropped, which left a duplicate (or the right
@@ -542,18 +543,25 @@ public class SpriteOverlayItem implements com.fadcam.ui.faditor.model.LinkFollow
     }
 
     /**
-     * G2 (gesture contract §2): keyframe-aware single-property write — mirrors
-     * {@code TextOverlayItem.addPropertyKeyframeAt} exactly (anchor the shared
-     * X/Y/SCALE pose tracks at this time, then write the one property; values
-     * clamped like the static setters).
+     * G2 (gesture contract §2): keyframe-aware single-property write, the same as
+     * {@code TextOverlayItem.addPropertyKeyframeAt}: SEED the shared X/Y/SCALE pose tracks at this
+     * time (so the timeline's X track has a diamond here), then write the one property; values
+     * clamped like the static setters.
+     *
+     * <p>Seed only, and from the pose the sprite HAS at this time (its own keyed values). This used
+     * to overwrite X, Y and SCALE at t on every write with the STATIC fields, the bug text lost on
+     * 08-12 (96ecf35fe) and the sprite kept: the transform box writes scale, rotation, X, then Y,
+     * so writing Y put X back to its static value (a dragged sprite stuck on one axis) and a
+     * rotate put position and size back to their statics, so the picture left the box (owner,
+     * 11-28: "the rotation box rotates out of the sprite").</p>
      */
     public void addPropertyKeyframeAt(@NonNull String property, long timelineMs, float value) {
         long t = localTime(timelineMs);
         com.fadcam.ui.faditor.keyframe.Easing ease =
                 com.fadcam.ui.faditor.keyframe.Easing.EASE_IN_OUT;
-        keyframes.getOrCreate(KeyframeSet.X).put(t, centerX, ease);
-        keyframes.getOrCreate(KeyframeSet.Y).put(t, centerY, ease);
-        keyframes.getOrCreate(KeyframeSet.SCALE).put(t, sizeFraction, ease);
+        seedPoseTrack(KeyframeSet.X, ownCenterX(timelineMs), t, ease);
+        seedPoseTrack(KeyframeSet.Y, ownCenterY(timelineMs), t, ease);
+        seedPoseTrack(KeyframeSet.SCALE, keyframes.valueAt(KeyframeSet.SCALE, t, sizeFraction), t, ease);
         float v = value;
         switch (property) {
             case KeyframeSet.OPACITY:
@@ -566,6 +574,16 @@ public class SpriteOverlayItem implements com.fadcam.ui.faditor.model.LinkFollow
                 break; // x/y/rotation are unclamped, like the static setters
         }
         keyframes.getOrCreate(property).put(t, v, ease);
+    }
+
+    /** Put {@code value} on {@code property} at {@code t} only when that track has no key there: an existing key is the person's. */
+    private void seedPoseTrack(@NonNull String property, float value, long t,
+                               @NonNull com.fadcam.ui.faditor.keyframe.Easing ease) {
+        com.fadcam.ui.faditor.keyframe.KeyframeTrack tr = keyframes.getOrCreate(property);
+        for (com.fadcam.ui.faditor.keyframe.Keyframe k : tr.keyframes) {
+            if (k.timeMs == t) return;
+        }
+        tr.put(t, value, ease);
     }
 
     // ── Undo snapshot (one undo step per preview gesture, house rule) ─────
@@ -696,8 +714,34 @@ public class SpriteOverlayItem implements com.fadcam.ui.faditor.model.LinkFollow
      * program and allocates no framebuffer.
      */
     public boolean wantsGl() {
-        return hasMesh() || hasCornerPin();
+        return hasMesh() || hasCornerPin() || hasActiveFx();
     }
+
+    // ── Per-object effects (owner, 11-28: "I can't add any effects to them") ──────────────────
+
+    /**
+     * This sprite's own effect stack, the same model text, pictures, clips and adjustment layers carry (same registry,
+     * compiler and panel). Null until something is added, so every older sprite saves byte-identically. A sprite with
+     * active effects is drawn by the GL path ({@link #wantsGl}), whose quad runs the stack on the sprite's own pixels.
+     */
+    @Nullable private com.fadcam.ui.faditor.fx.FxStack fx;
+
+    /** This sprite's own effect stack, created on first access. @see #fx */
+    @NonNull
+    public com.fadcam.ui.faditor.fx.FxStack getOrCreateFx() {
+        if (fx == null) fx = new com.fadcam.ui.faditor.fx.FxStack();
+        return fx;
+    }
+
+    /** @see #fx */
+    @Nullable
+    public com.fadcam.ui.faditor.fx.FxStack getFx() { return fx; }
+
+    /** Once attached the instance stays (as {@code TextOverlayItem.setFx}): the Effects panel holds it and undo restores into it. */
+    public void setFx(@Nullable com.fadcam.ui.faditor.fx.FxStack v) { fx = v; }
+
+    /** True when this sprite's own effects would change any pixel. */
+    public boolean hasActiveFx() { return fx != null && !fx.active().isEmpty(); }
 
     /** True when a bend is authored. Checked before any GL object exists, so no bend costs zero. */
     public boolean hasMesh() {

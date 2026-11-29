@@ -27,7 +27,7 @@ the app. Puppet code has barely changed since 9-17, so this card is still accura
 - [ ] Phone-prove the basics above on the Note 9 with a throwaway rigged picture.
 - [ ] Finish ledger §C: C1 timeline grab bar (the diagnostic prints `moves=`); C2 the overlapping corner widget
       (needs the owner's screenshot, S11); C3 the "Everything" chip (owner, S11); C4 face/voice drivers (its own spec);
-      C5 holes in traced artwork and C6 sliver triangles (engine); C7 hover labels (app-wide) [C7 puppet + sprite + avatar screens: done 2026-11-04, see strings_hover_puppet.xml; not compiled].
+      C5 holes in traced artwork and C6 sliver triangles (engine; C6's collapse fixed 11-28, see below); C7 hover labels (app-wide) [C7 puppet + sprite + avatar screens: done 2026-11-04, see strings_hover_puppet.xml; not compiled].
 - [ ] Sprite read-back, the "three missing doors": saved animations as chips, cell names on chips and the tape,
       a sheet library across projects ([SPEC_20260910_SEMANTIC_CELLS](../SPEC_20260910_SEMANTIC_CELLS.md) §5). The old roadmap put this after launch; ask the owner.
 - [ ] Sprite warp net looks detached from the sprite (owner report 10-15; see [STU-4](STU-4_studio_sweep_leftovers.md)).
@@ -86,3 +86,17 @@ the app. Puppet code has barely changed since 9-17, so this card is still accura
 - ✅ Pin placed; ✅ Dangle placed on a tail tip (sim controls show); ✅ **keyed pin**: the header diamond turns green and fills, one undo step.
 - ✅ Live take recorded (one undo step) after tapping the puppet badge (a drag without it moves the layer).
 - ❌ After a ~300 px drag the figure collapses into slivers (head and body shrink, legs a spike, tail unchanged): the open engine row C6. Replay, tape drags and bone tap not done; re-run with a small drag.
+
+### Collapse fixed, 11-28 evening (puppet-collapse lane, build 39a5f030d; same folder)
+- **Cause:** the rest mesh never covered the figure. The traced body outline crosses itself at nine small loops
+  where touching pieces' grown edges meet, so ear clipping stalled and kept a partial mesh; and the head's outline
+  dips into the body's at the neck, so it was taken for a hole and cut out. Triangles covered 44% of the outline.
+  Found from the Note 9's GPU dump (`before_rest_mesh_from_gpu_dump.png`, `saved_outlines_self_crossing.png`).
+- **Fix:** `transform/mesh/RingUntangle` cuts self-crossing loops before ear clipping; a ring is a hole only when
+  most of its points lie inside another (`PuppetTriangulator.bridgeHoles`). Saved puppets re-mesh from their stored
+  outlines on load: no rebuild needed. Test `PuppetTangledRingTest` (owner's rings): 43.7% before, 97.8% after.
+- ✅ Note 9: "Untitled 11" opens whole at 0:00 (`fix_open_at_0_39a5f030d.png`); a live ~60 px Neck drag keeps the
+  figure's shape, and the replay too (`fix_live_take_and_replay_39a5f030d.mp4`, `fix_take_contact_sheet_39a5f030d.png`).
+  Cloud Studio 111/111.
+- Open: a lone Dangle pin with no bone does not swing (the bake needs a bone chain, and runs only on a mesh
+  rebuild, not after a take). Tape drags and bone tap still not phone-run.

@@ -3418,6 +3418,8 @@ public class ProjectStorage {
                             // A bend that cannot serialize costs the bend, never the sprite.
                         }
                     }
+                    // The sprite's own effects (owner 11-28). Additive: written only when it has some.
+                    if (so.getFx() != null && !so.getFx().isEmpty()) sj.add("fx", so.getFx().toJson());
                     // §4.5 per-object eye/lock (write-if-true).
                     if (so.isHidden()) sj.addProperty("objHidden", true);
                     if (so.isLocked()) sj.addProperty("objLocked", true);
@@ -4581,6 +4583,12 @@ public class ProjectStorage {
                                 try {
                                     so.setMesh(com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec
                                             .fromJson(sj.getAsJsonObject("mesh")));
+                                } catch (Exception ignored) { }
+                            }
+                            // Its own effects: a stack that cannot be read costs the effects, never the sprite.
+                            if (hasValue(sj, "fx")) {
+                                try {
+                                    so.setFx(com.fadcam.ui.faditor.fx.FxStack.fromJson(sj.getAsJsonObject("fx")));
                                 } catch (Exception ignored) { }
                             }
                             // §4.5 per-object eye/lock (tolerant: absent = false).

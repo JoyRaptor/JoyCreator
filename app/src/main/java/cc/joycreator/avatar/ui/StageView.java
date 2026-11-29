@@ -20,6 +20,9 @@ public final class StageView extends View {
     private final Paint hint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private String hintText = "";
     private String selected;
+    /** False in Perform (the lead, 11-28): a part left in hand from Set up or Arrange showed its cyan box and Spotlight (everything
+     *  else dimmed, the part undimmed) over the performance. Perform shows only the character. */
+    private boolean selectionShown = true;
     private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     public StageView(Context c) {
@@ -87,6 +90,12 @@ public final class StageView extends View {
     /** The live signals for this frame (the take's lane names); the stage draws them as far as its drawing can. */
     public void setSignals(java.util.Map<String, Object> signals) {
         if (pose != null) pose.setSignals(signals);
+        invalidate();
+    }
+
+    public void setSelectionShown(boolean on) {
+        if (selectionShown == on) return;
+        selectionShown = on;
         invalidate();
     }
 
@@ -561,7 +570,7 @@ public final class StageView extends View {
             c.scale(s, s);
             if (marks != null) drawMarks(c, dp);
             else if (!glBacked) pose.draw(c);
-            if (selected != null && marks == null) {
+            if (selected != null && marks == null && selectionShown) {
                 CharacterDoc.Node n = doc.find(selected);
                 android.graphics.RectF r = n == null ? null : pose.bounds(n);
                 if (r != null) drawSelection(c, r, dp, s);

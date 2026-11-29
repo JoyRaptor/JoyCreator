@@ -117,6 +117,7 @@ public class AvatarCardsTest {
             shot("perform-joystick");
             takeBarWordsShowWhole();
             performChipsHaveRoom();
+            performShowsOnlyTheCharacter();
             ui(() -> room.inHand((String) get("inHand")));              // put the part in hand away: its outline hides the picture
             Emu.sleep(800);
             shot("perform-joystick-clear");
@@ -218,6 +219,39 @@ public class AvatarCardsTest {
         });
         log.append("perform chips: ").append(wrong.length() == 0 ? "room" : wrong).append('\n');
         if (wrong.length() > 0) problems.append("Perform is crowded:").append(wrong).append('\n');
+    }
+
+    /**
+     * Perform shows only the character (the lead, 11-28: a cyan box and Spotlight sat round Topps' face, the head left in hand from
+     * Set up; everything else dimmed, the face not): the stage does not draw the part in hand in Perform, and the mood row, which
+     * scrolls sideways, fades at its edge instead of cutting a word ("Chee", "Sad").
+     */
+    private void performShowsOnlyTheCharacter() throws Exception {
+        StringBuilder wrong = new StringBuilder();
+        Emu.ins().runOnMainSync(() -> {
+            try {
+                Object stage = field(room, "stage");
+                boolean shown = true;                                    // (a stage that has no such switch draws it)
+                try {
+                    shown = (Boolean) field(stage, "selectionShown");
+                } catch (NoSuchFieldException none) {
+                }
+                if (field(room, "inHand") == null) wrong.append(" no part was in hand to check with;");
+                else if (shown) wrong.append(" the part in hand is drawn in Perform;");
+                TextView neutral = withText((View) field(room, "performPanel"), "Neutral");
+                android.view.ViewParent row = neutral == null ? null : neutral.getParent();
+                android.view.ViewParent scroller = row == null ? null : row.getParent();
+                if (!(scroller instanceof android.widget.HorizontalScrollView)) wrong.append(" no mood row;");
+                else if (!((android.widget.HorizontalScrollView) scroller).isHorizontalFadingEdgeEnabled())
+                    wrong.append(" the mood row is cut off at its edge, not faded;");
+            } catch (Exception e) {
+                wrong.append(" (could not read Perform: ").append(e).append(')');
+            }
+        });
+        log.append("perform clean: ").append(wrong.length() == 0 ? "ok" : wrong).append('
+');
+        if (wrong.length() > 0) problems.append("Perform is not clean:").append(wrong).append('
+');
     }
 
     private static android.graphics.Rect onScreen(View v) {

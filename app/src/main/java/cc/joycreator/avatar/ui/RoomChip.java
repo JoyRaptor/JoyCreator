@@ -43,6 +43,14 @@ public final class RoomChip {
         return t;
     }
 
+    /** A sideways row of chips that fades at its edge where more is off screen (as Studio's tab strip), not cut off mid-word. */
+    public static android.widget.HorizontalScrollView fadeEdges(android.widget.HorizontalScrollView hs) {
+        hs.setHorizontalScrollBarEnabled(false);
+        hs.setHorizontalFadingEdgeEnabled(true);
+        hs.setFadingEdgeLength(SheetKit.dp(hs.getContext(), 24));
+        return hs;
+    }
+
     /** ON = solid cyan with the words cut out to the ground colour; at rest, Studio's raised grey. */
     public static void paint(TextView t, boolean on) {
         GradientDrawable g = new GradientDrawable();

@@ -281,8 +281,7 @@ public final class PerformPanel extends ScrollView {
 
         // Mic, Face and its settings, the joystick and the walk's settings: one row in words under the pads (the lead, 11-28: as
         // pictures between the pads they were squeezed against the stick pad, and Walk settings sat alone on a row of its own)
-        HorizontalScrollView chipScroll = new HorizontalScrollView(c);
-        chipScroll.setHorizontalScrollBarEnabled(false);
+        HorizontalScrollView chipScroll = RoomChip.fadeEdges(new HorizontalScrollView(c));
         LinearLayout chipRow = new LinearLayout(c);
         chipScroll.addView(chipRow);
         micChip = chip(c, c.getString(R.string.avatar_mic), c.getString(R.string.avatar_hover_mic), v -> host.toggleMic());
@@ -322,8 +321,7 @@ public final class PerformPanel extends ScrollView {
         // moods: only for a character that has eyelids
         if (hasRole(doc, "lidU") || hasRole(doc, "lidL")) {
             column.addView(label(c.getString(R.string.avatar_moods)));
-            HorizontalScrollView hs = new HorizontalScrollView(c);
-            hs.setHorizontalScrollBarEnabled(false);
+            HorizontalScrollView hs = RoomChip.fadeEdges(new HorizontalScrollView(c));
             LinearLayout chips = new LinearLayout(c);
             for (String m : Inputs.MOODS.keySet()) {
                 TextView t = chip(c, m, c.getString(R.string.avatar_hover_mood, m.toLowerCase(Locale.ROOT)), v -> {
@@ -342,8 +340,7 @@ public final class PerformPanel extends ScrollView {
         JSONArray triggers = doc.json.optJSONArray("triggers");
         if (triggers != null && triggers.length() > 0) {
             column.addView(label(c.getString(R.string.avatar_buttons)));
-            HorizontalScrollView hs = new HorizontalScrollView(c);
-            hs.setHorizontalScrollBarEnabled(false);
+            HorizontalScrollView hs = RoomChip.fadeEdges(new HorizontalScrollView(c));
             LinearLayout chips = new LinearLayout(c);
             for (int i = 0; i < triggers.length(); i++) {
                 JSONObject t = triggers.optJSONObject(i);

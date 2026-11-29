@@ -300,8 +300,7 @@ public final class MotionSections {
     }
 
     static View scroll(Context c, LinearLayout row) {
-        HorizontalScrollView hs = new HorizontalScrollView(c);
-        hs.setHorizontalScrollBarEnabled(false);
+        HorizontalScrollView hs = RoomChip.fadeEdges(new HorizontalScrollView(c));
         hs.addView(row);
         return hs;
     }

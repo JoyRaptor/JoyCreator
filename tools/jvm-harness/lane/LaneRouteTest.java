@@ -37,6 +37,7 @@ public final class LaneRouteTest {
         agree("a transition elsewhere", transitionElsewhere(), 2);
         agree("a video on an image lane", videoOnImageLane(), 1);
         previewGateIsTheSharedPlanRule();
+        exportAsksTheSharedRule();
         System.out.println("LaneRouteTest: " + assertions + " assertions");
     }
 
@@ -61,6 +62,34 @@ public final class LaneRouteTest {
             check(plan.supportsOrderedPreview(true, f.sheets)
                             == (LaneRoute.planFallback(plan, true, f.sheets) == null),
                     "LanePlan's preview gate is LaneRoute's plan rule");
+        }
+    }
+
+    /**
+     * S2: ExportManager's ordered-export decision is LaneRoute's, not a list of its own. ExportManager
+     * cannot run off device, so this pins its source: the ordered block asks LaneRoute.fallback and
+     * keeps none of the checks it used to make itself.
+     */
+    static void exportAsksTheSharedRule() {
+        String src = read("app/src/main/java/com/fadcam/ui/faditor/export/ExportManager.java");
+        int end = src.indexOf("\"LANE_FALLBACK \"");
+        check(end > 0 && src.indexOf("\"LANE_FALLBACK \"", end + 1) < 0, "ExportManager logs one LANE_FALLBACK");
+        int at = src.lastIndexOf("var timeline = project.getTimeline();", end);
+        check(at > 0 && end - at < 4000, "found ExportManager's ordered-route block");
+        String block = src.substring(at, end);
+        check(block.contains("LaneRoute.fallback(") && block.contains("LaneRoute.Piece.export("),
+                "ExportManager's ordered decision asks LaneRoute.fallback with its export piece");
+        check(!block.contains("projectExportFallback") && !block.contains("getWaveformOverlays")
+                        && !block.contains("getSpeedMultiplier"),
+                "ExportManager keeps no ordered-route rule of its own");
+    }
+
+    static String read(String path) {
+        try {
+            return new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(path)),
+                    java.nio.charset.StandardCharsets.UTF_8);
+        } catch (java.io.IOException e) {
+            throw new AssertionError("cannot read " + path);
         }
     }
 

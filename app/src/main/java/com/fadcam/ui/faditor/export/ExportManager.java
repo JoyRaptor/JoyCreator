@@ -54,6 +54,7 @@ import com.fadcam.ui.faditor.model.Transition;
 import com.fadcam.ui.faditor.compositor.LayerPreviewController;
 import com.fadcam.ui.faditor.compositor.RecordedAvatarMotion;
 import com.fadcam.ui.faditor.compositor.lane.LanePlan;
+import com.fadcam.ui.faditor.compositor.lane.LaneRoute;
 import com.fadcam.ui.faditor.layers.BlendMode;
 import com.fadcam.ui.faditor.layers.TimedItem;
 import com.fadcam.ui.faditor.layers.Track;
@@ -7413,20 +7414,13 @@ public class ExportManager {
             }
             if (debugLaneCompositor) {
                 var timeline = project.getTimeline();
-                String unavailable = null;
-                LanePlan lanePlan = null;
-                if (isTransitionItem || isLoopBeforeItem || buildingCutPiece || clip.hasLoopExtension()
-                        || clip.hasRemovedSpans() || clip.getSpeedMultiplier() != 1f) {
-                    unavailable = "transition, loop, cut or retime";
-                } else if (!timeline.getWaveformOverlays().isEmpty()) {
-                    unavailable = "waveforms";
-                } else {
-                    lanePlan = LanePlan.of(timeline);
-                    if (debugProjectLaneOrder) {
-                        unavailable = lanePlan.projectExportFallback(project.isTrueLayerOrder());
-                    }
-                }
-                if (lanePlan != null && unavailable == null) {
+                // The one rule the preview also asks (STU-7 S1). Forcing the route skips only the
+                // project's legacy-order policy: it is asked as a true-order project.
+                LanePlan lanePlan = LanePlan.of(timeline);
+                String unavailable = LaneRoute.fallback(timeline, lanePlan,
+                        LaneRoute.Piece.export(clip, isTransitionItem, isLoopBeforeItem, buildingCutPiece),
+                        !debugProjectLaneOrder || project.isTrueLayerOrder(), project.getSpriteSheets());
+                if (unavailable == null) {
                     long offset = editorTimeOffsetForChunk(timeline, clip, timelineCursorMs);
                     var candidate = LaneCompositeGlEffect.create(context, lanePlan,
                             timeline.getTotalDurationMs(), offset, timelineCursorMs, shutterPieceDurationMs,

@@ -1650,3 +1650,16 @@ was away) as "decided: …" so it can be overturned later.
 - **Next:**
   - S5: the preview uses `LaneRoute` (`orderedPreviewPlan`, the image-lane check at ~560); per-piece transitions need a `Piece.preview` in-transition flag; `LaneRoute` takes the frame height for the title size check.
   - Then S6–S8 after K.3 lands.
+
+### 2026-11-28 Claude (Opus 5.5) → STU-7 K.3 landed; winding down until the reset
+- **K.3 landed** (`claude/stu7-display-modes-20261128` tip `34a6189a1`):
+  - tap the card icon for on/off (grey when off, settings kept); hold to peek;
+  - Export only chip;
+  - exact frame at rest (`motion/rest/*`, `RestFrameView` above the Canvas items and below the handles).
+- **Proof:** Studio CI 112/112; emulator 12/12 (46217484540); suite `motionmodes` 31 checks; fail-first emulator run 46177369721.
+- **Untested on the phone:** the at-rest render time and feel, and hold-to-peek. The frame-at-rest wiring has no instrumented test. "Changes the picture" uses the shutter only, not whether the object moves.
+- **Resume after the reset:**
+  1. Owner Note 9 look and `MotionTimingTest` re-time.
+  2. True layer order S5: the preview on `LaneRoute`; per-piece transitions need a `Piece.preview` in-transition flag; frame height for titles.
+  3. Then S6–S8 and the effect-layer card.
+  4. Video trails beyond one frame.

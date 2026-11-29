@@ -71,7 +71,7 @@ public class AvatarSceneStudioTest {
         JSONObject written = SceneFile.write(s, takes, chars, new HashMap<>());
         // Topps' take carries a voice in the file (three seconds of tone, as the pilot writes it): Studio must get it as sound
         if (!"mute".equals(Emu.fault())) {
-            float[] tone = new float[8000 * 3];   // exactly as long as the 3 s take (the format's voice-len rule)
+            float[] tone = new float[8000];   // one second against a 3 s take: the reader pads it with silence, the scene still opens (the format's voice-len rule)
             for (int i = 0; i < tone.length; i++) tone[i] = (float) (0.3 * Math.sin(i * 0.3));
             String wav = "data:audio/wav;base64," + android.util.Base64.encodeToString(cc.joycreator.avatar.perform.Wav.encode(tone, 8000), android.util.Base64.NO_WRAP);
             written.getJSONObject("takes").getJSONObject(topps.optString("id")).put("voice", new JSONObject().put("rate", 8000).put("n", tone.length).put("wav", wav));

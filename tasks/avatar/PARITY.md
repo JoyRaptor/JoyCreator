@@ -23,7 +23,7 @@ Skipped on purpose: Landmarks (replaces "Match two angles"), face-capture intern
 | 12 | ⬜ | Motion, Showing now | Showing now strip, Flip elbow, Mend its pins | none | M |
 | 13 | ✅ | Motion, ground and walking | Drops to all fours, Jumps, Which limbs walk, Stride, Step height, Rise and fall, Heel to toe, Lean, Arm swing, Falls back, Smaller far away, Turns to face, Ground, Floats (`al-ground.js`) | none | L |
 | 14 | ⬜ | Set up, colour sets | From a picture, Add by hand, See it, Pick on the picture, Becomes/Reaches/More colour/Lighter, How it arrives (`al-tone.js`) | none (shader and Inputs support them) | L |
-| 15 | 🟡 | Perform, walking | Walking / Floating label and the walk settings | Walk settings chip under the pads (built 11-28); the chip reads Walk settings or Float settings by whether it has legs (11-28) | M |
+| 15 | ✅ | Perform, walking | Walking / Floating label and the walk settings | Walk settings chip under the pads (built 11-28); the chip reads Walk settings or Float settings by whether it has legs (11-28) | M |
 | 16 | 🟡 | Set up, shapes | Add pins around it, How far, Bouncy, Add a shape, Handles in Perform | Reshape with pins only (built 11-27); no named shapes | L |
 | 17 | ✅ | Motion, follows | Follows: signal to property, Bouncy, Back and forth, How much | none | L |
 | 18 | ⬜ | Arrange, masks | Show only inside, Hide where | none | M |

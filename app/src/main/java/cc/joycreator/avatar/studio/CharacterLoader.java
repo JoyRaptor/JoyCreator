@@ -58,6 +58,18 @@ public final class CharacterLoader {
         return ASSET + assetPath;
     }
 
+    /** A character that travels inside a scene file (Send to Studio, scenes): {@code scenefile:<absolute path>#<cast item id>}. */
+    public static final String SCENE = "scenefile:";
+
+    public static String sceneRef(String sceneFilePath, String castId) {
+        return SCENE + sceneFilePath + "#" + castId;
+    }
+
+    /** A built-in or scene-carried character: its file never changes under Studio, so it is never looked at again. */
+    static boolean fixed(String ref) {
+        return ref.startsWith(ASSET) || ref.startsWith(SCENE);
+    }
+
     /** The character, or null when it cannot be found or read (the item then shows its standing picture). */
     public static Loaded load(Context c, String ref) {
         if (ref == null) return null;
@@ -67,7 +79,7 @@ public final class CharacterLoader {
         }
         // the room saved the character again (its file changed): read it again, so Studio's preview and export both
         // draw the character as it is now, never one each (X6 M6)
-        if (kept != null && (ref.startsWith(ASSET) || !changed(c.getApplicationContext(), kept))) return kept;
+        if (kept != null && (fixed(ref) || !changed(c.getApplicationContext(), kept))) return kept;
         Loaded l = read(c.getApplicationContext(), ref);
         if (l != null) synchronized (CACHE) {
             CACHE.put(ref, l);
@@ -92,7 +104,7 @@ public final class CharacterLoader {
 
     /** The character as Studio has it now: {@code l} itself, or a newer read when its file changed (null: unchanged). */
     public static Loaded newer(Context c, Loaded l) {
-        if (l == null || l.ref.startsWith(ASSET) || !changed(c.getApplicationContext(), l)) return null;
+        if (l == null || fixed(l.ref) || !changed(c.getApplicationContext(), l)) return null;
         Loaded n = read(c.getApplicationContext(), l.ref);
         if (n != null) synchronized (CACHE) {
             CACHE.put(l.ref, n);
@@ -114,6 +126,20 @@ public final class CharacterLoader {
         try {
             if (ref.startsWith(ASSET)) {
                 return new Loaded(ref, CharacterAssets.load(c, ref.substring(ASSET.length())), null, 0);
+            }
+            if (ref.startsWith(SCENE)) {
+                int hash = ref.lastIndexOf('#');
+                if (hash < 0) return null;
+                byte[] raw;
+                try (java.io.FileInputStream in = new java.io.FileInputStream(ref.substring(SCENE.length(), hash)); java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream()) {
+                    byte[] buf = new byte[65536];
+                    for (int n; (n = in.read(buf)) > 0; ) bo.write(buf, 0, n);
+                    raw = bo.toByteArray();
+                }
+                cc.joycreator.avatar.scene.SceneFile.Parsed sp = cc.joycreator.avatar.scene.SceneFile.read(new String(raw, java.nio.charset.StandardCharsets.UTF_8));
+                org.json.JSONObject cj = sp.characters.get(ref.substring(hash + 1));
+                CharacterDoc cd = cj == null ? null : cc.joycreator.avatar.file.CharacterOpen.read(cj.toString());
+                return cd == null ? null : new Loaded(ref, cd, null, 0);
             }
             long modified = modifiedOf(c, ref);
             CharacterDoc d = CharacterStore.read(c, ref);

@@ -62,6 +62,33 @@ public final class SolverPoser implements CharacterPoser {
         breathRate = set == null ? 0.28 : set.optDouble("breathRate", 0.28);
     }
 
+    /**
+     * The box the character fills at rest, in its own drawing space (the room's {@code boxOf} of its first solve): what a scene sizes
+     * and stands the character by. Null when it cannot be solved here (the whole drawing is then used).
+     */
+    public static double[] restBox(CharacterDoc doc, CharacterPictures pictures) {
+        try {
+            BitmapPics pics = BitmapPics.read(doc.json, (id, src) -> pictures.get(id));
+            CharacterSolver.Opt opt = new CharacterSolver.Opt();
+            opt.live = true;
+            opt.dt = 1 / 60.0;
+            SolveOut out = new CharacterSolver(doc.json, pics).eval(new Signals(), opt);
+            double x0 = 1e18, y0 = 1e18, x1 = -1e18, y1 = -1e18;
+            for (cc.joycreator.avatar.solve.Item it : out.items) {
+                if (it.ghost || it.v == null) continue;
+                for (int i = 0; i + 1 < it.v.length; i += 2) {
+                    x0 = Math.min(x0, it.v[i]);
+                    x1 = Math.max(x1, it.v[i]);
+                    y0 = Math.min(y0, it.v[i + 1]);
+                    y1 = Math.max(y1, it.v[i + 1]);
+                }
+            }
+            return x0 > x1 ? null : new double[]{x0, y0, x1, y1};
+        } catch (RuntimeException | OutOfMemoryError e) {
+            return null;
+        }
+    }
+
     @Override
     public synchronized void draw(Canvas c, Map<String, Object> signals, double seconds) {
         if (broken) {

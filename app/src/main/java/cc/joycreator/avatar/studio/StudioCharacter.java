@@ -132,7 +132,13 @@ public final class StudioCharacter {
             take = new Take();
             take.n = EMPTY_TAKE_FRAMES;
         }
-        File voice = tj != null ? writeVoice(c, tj.optJSONObject("voice"), uid) : null;
+        return prepareLoaded(c, ref, l, take, tj == null ? null : tj.optJSONObject("voice"), uid, assetsDir);
+    }
+
+    /** A drop made ready from a character already read and the take it plays (a scene's cast carries its takes beside the characters). */
+    public static Prepared prepareLoaded(Context c, String ref, CharacterLoader.Loaded l, Take take, JSONObject voiceJson, String uid, File assetsDir) throws Exception {
+        CharacterDoc doc = l.doc;
+        File voice = writeVoice(c, voiceJson, uid);
 
         // the standing picture: the take's first frame, posed by whatever poser is installed
         float s = PICTURE_SIDE / (float) Math.max(doc.w, doc.h);

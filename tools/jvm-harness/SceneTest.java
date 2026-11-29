@@ -7,6 +7,7 @@ import cc.joycreator.avatar.perform.Take;
 import cc.joycreator.avatar.scene.SceneClock;
 import cc.joycreator.avatar.scene.SceneFile;
 import cc.joycreator.avatar.scene.SceneGeometry;
+import cc.joycreator.avatar.scene.SceneToStudio;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -459,6 +460,30 @@ public class SceneTest {
         Scene flat13 = Scene.blank("u13f", "Flat", null);
         flat13.doc.put("floor", new JSONObject().put("near", 0.8).put("far", 0.8).put("shrink", 0.5));
         ok(!Double.isNaN(flat13.backOf(800)) && !Double.isNaN(flat13.depth(800)), "13 a floor with no depth in it never gives a number that is not one");
+
+        // 14 Send to Studio, not flattened: each thing lands where the room draws it, back to front, relative to the frame
+        Scene s14 = Scene.blank("u14", "Studio", "meadow");
+        s14.shape("9:16");
+        JSONObject a14 = s14.addCast("A", null, "topps"), b14 = s14.addCast("B", null, "pip");
+        s14.set(a14.optString("id"), java.util.Map.of("x", (Object) 560, "y", (Object) 900), "place");
+        s14.set(b14.optString("id"), java.util.Map.of("x", (Object) 700, "y", (Object) 700), "place");
+        java.util.Map<String, SceneToStudio.Cast> cs14 = new java.util.HashMap<>();
+        cs14.put(a14.optString("id"), new SceneToStudio.Cast(1000, 2000, null, null));
+        cs14.put(b14.optString("id"), new SceneToStudio.Cast(1000, 2000, null, null));
+        java.util.Map<String, int[]> pics14 = new java.util.HashMap<>();
+        pics14.put("set:meadow", new int[]{1280, 720});
+        s14.made().put("img", "set:meadow");
+        java.util.List<SceneToStudio.Layer> L14 = SceneToStudio.plan(s14, pics14, cs14);
+        double[] fr14 = SceneGeometry.frame("9:16");
+        double d14 = s14.depth(900), expectCx = (560 - fr14[0]) / fr14[2];
+        if (plant.equals("studioframe")) expectCx = 560 / fr14[2];
+        SceneToStudio.Layer last14 = L14.get(L14.size() - 1);
+        ok(L14.size() == 3 && "back".equals(L14.get(0).kind) && "cast".equals(L14.get(1).kind) && "cast".equals(L14.get(2).kind), "14 the set is behind, then the cast");
+        ok(L14.get(1).id.equals(b14.optString("id")) && last14.id.equals(a14.optString("id")), "14 the one standing further back (higher on the floor) is drawn first");
+        ok(near(last14.cx, expectCx, 1e-9), "14 a character's middle is placed within the frame, not the whole stage");
+        ok(near(last14.height, 0.42 * d14, 1e-9), "14 a character's height follows its depth, as the room draws it");
+        ok(near(last14.cy, 900 / 1080.0 - 0.42 * d14 / 2, 1e-9), "14 a character's feet stand on where it was put");
+        ok(L14.get(0).height >= 1.0 - 1e-9 && L14.get(0).cx > 0 && near(L14.get(0).cx, 0.5, 1e-9), "14 the set covers the frame from the middle");
     }
 
     static String strip(String t) {
@@ -466,7 +491,7 @@ public class SceneTest {
     }
 
     public static void main(String[] a) throws Exception {
-        String[] plants = {"depth", "clamp", "undo", "follow", "lane", "filetake", "air", "shrink", "framefold", "shotkeep", "order", "s1", "s2", "s4"};
+        String[] plants = {"depth", "clamp", "undo", "follow", "lane", "filetake", "air", "shrink", "framefold", "shotkeep", "order", "s1", "s2", "s4", "studioframe"};
         plant = "";
         run();
         int cleanFail = fail, cleanPass = pass;

@@ -2219,8 +2219,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
             return;
         }
 
-        // Avatar Studio's Send to Studio / Video: a new project made for the character
-        if (getIntent().getStringExtra(cc.joycreator.avatar.studio.RoomExportSheet.EXTRA_DROP_CHARACTER) != null) {
+        // Avatar Studio's Send to Studio / Video: a new project made for the character, or for a whole scene
+        if (getIntent().getStringExtra(cc.joycreator.avatar.studio.RoomExportSheet.EXTRA_DROP_CHARACTER) != null
+                || getIntent().getStringExtra(cc.joycreator.avatar.studio.RoomExportSheet.EXTRA_DROP_SCENE) != null) {
             initViews();
             project = StudioLayerOrder.newProject(this, new ProjectStorage(this).uniqueName(getString(R.string.ava_studio_new_project)));
             wireBookmarks();
@@ -2228,6 +2229,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             continueLoadFromSavedProject();
             syncTimelineOverlays();
             dropCharacterFromIntent();
+            dropSceneFromIntent();
             return;
         }
 
@@ -45623,6 +45625,41 @@ public class FaditorEditorActivity extends AppCompatActivity {
         });
     }
 
+    /**
+     * Avatar Studio sent a whole scene (slice 3): the project takes the scene's frame, a black clip as long as the longest take is the
+     * spine, and each backdrop, object, character and foreground becomes its own layer, back to front, at the room's sizes. All of it is
+     * one undo step. The camera lane, haze and wind are not carried (a still view of the scene).
+     */
+    private void dropSceneFromIntent() {
+        final String path = getIntent().getStringExtra(cc.joycreator.avatar.studio.RoomExportSheet.EXTRA_DROP_SCENE);
+        if (path == null || project == null) return;
+        final boolean export = getIntent().getBooleanExtra(cc.joycreator.avatar.studio.RoomExportSheet.EXTRA_OPEN_EXPORT, false);
+        getIntent().removeExtra(cc.joycreator.avatar.studio.RoomExportSheet.EXTRA_DROP_SCENE);   // once, not on every rebuild
+        java.io.File assetsDir = new java.io.File(projectStorage.projectDir(project.getId()), "assets");
+        cc.joycreator.avatar.studio.StudioScene.prepare(this, new java.io.File(path), assetsDir, sc -> {
+            if (isFinishing() || project == null) return;
+            if (sc == null) {
+                Toast.makeText(this, R.string.ava_studio_scene_failed, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            final boolean empty = project.getTimeline().getClipCount() == 0;
+            if (empty) {
+                project.setCanvasPreset(sc.shape);
+                insertBlankClipAfterSelected(sc.lengthMs);
+            }
+            final long at = empty ? 0 : Math.max(0, lastPlayheadAbsoluteMs);
+            boolean first = true;
+            for (cc.joycreator.avatar.studio.StudioScene.Layer l : sc.layers) {
+                // everything joins the step before it: the black clip, then each layer after the first
+                if (!first || empty) undoManager.mergeNextIntoTop();
+                first = false;
+                insertStudioLayer(l.sheetId(), l.name, l.picture, l.character, at, sc.lengthMs,
+                        (float) l.plan.cx, (float) l.plan.cy, (float) l.plan.height, l.plan.flip, false);
+            }
+            if (export) showExportConfirmation();
+        });
+    }
+
     /** Makes the character ready off the main thread, then drops it at the playhead. */
     private void dropStudioCharacter(@NonNull String ref) {
         if (project == null) return;
@@ -45643,31 +45680,45 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * its take, carrying its take; its voice as an audio clip at the same start. All of it is one undo step.
      */
     private void insertStudioCharacter(@NonNull cc.joycreator.avatar.studio.StudioCharacter.Prepared p, long atMs) {
+        insertStudioLayer(p.sheetId(), p.name, p.picture, p, atMs, p.lengthMs, 0.5f, 0.5f, 0.6f, false, true);
+    }
+
+    /**
+     * One picture on its own lane, a character's when {@code p} is given: centre and height as fractions of the frame, {@code lengthMs}
+     * long from {@code atMs}. {@code toast} selects it and says what was added (a scene sends many and says nothing for each).
+     */
+    private void insertStudioLayer(@NonNull String sheetId, @NonNull String name, @NonNull java.io.File picture,
+                                   @Nullable cc.joycreator.avatar.studio.StudioCharacter.Prepared p, long atMs, long lengthMs,
+                                   float cx, float cy, float height, boolean flip, boolean toast) {
         final Timeline tl = project.getTimeline();
-        com.fadcam.ui.faditor.sprite.SpriteSheet sheet = project.spriteSheetById(p.sheetId());
+        com.fadcam.ui.faditor.sprite.SpriteSheet sheet = project.spriteSheetById(sheetId);
         final boolean newSheet = sheet == null;
         if (newSheet) {
-            sheet = new com.fadcam.ui.faditor.sprite.SpriteSheet(p.sheetId(), p.name,
-                    android.net.Uri.fromFile(p.picture).toString());
+            sheet = new com.fadcam.ui.faditor.sprite.SpriteSheet(sheetId, name,
+                    android.net.Uri.fromFile(picture).toString());
             sheet.setGrid(1, 1);   // the whole picture is the one cell
         } else {
-            sheet.setSheetUri(android.net.Uri.fromFile(p.picture).toString());
+            sheet.setSheetUri(android.net.Uri.fromFile(picture).toString());
         }
         final com.fadcam.ui.faditor.sprite.SpriteSheet fSheet = sheet;
         final com.fadcam.ui.faditor.sprite.SpriteOverlayItem item =
                 com.fadcam.ui.faditor.sprite.SpriteOverlayItem.create(sheet.getId());
         item.setLayerId(Timeline.spriteLayerIdFor(item));
         item.getFrameTrack().put(com.fadcam.ui.faditor.sprite.FrameTrack.Key.ofCell(0, 0));
-        item.setTimeRange(atMs, atMs + p.lengthMs);
-        item.setName(p.name);
-        item.setSizeFraction(0.6f);   // a character stands most of the frame tall, not sprite-small
-        item.setCharacterRef(p.ref);
-        item.setCharacterUid(p.uid);
-        item.setCharacterTake(p.takeJson);
+        item.setTimeRange(atMs, atMs + lengthMs);
+        item.setName(name);
+        item.setSizeFraction(height);   // a character stands most of the frame tall, not sprite-small
+        item.setCenter(cx, cy);
+        item.setFlipH(flip);
+        if (p != null) {
+            item.setCharacterRef(p.ref);
+            item.setCharacterUid(p.uid);
+            item.setCharacterTake(p.takeJson);
+        }
         final com.fadcam.ui.faditor.model.AudioClip voice;
-        if (p.voice != null) {
-            voice = new com.fadcam.ui.faditor.model.AudioClip(android.net.Uri.fromFile(p.voice), p.lengthMs);
-            voice.setLabel(getString(R.string.ava_studio_character_voice, p.name));
+        if (p != null && p.voice != null) {
+            voice = new com.fadcam.ui.faditor.model.AudioClip(android.net.Uri.fromFile(p.voice), lengthMs);
+            voice.setLabel(getString(R.string.ava_studio_character_voice, name));
             voice.setOffsetMs(atMs);
         } else {
             voice = null;
@@ -45686,10 +45737,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
         };
         add.run();
         undoManager.recordAction(new EditActions.LambdaAction(
-                getString(R.string.ava_studio_character_undo, p.name), add, remove));
+                getString(R.string.ava_studio_character_undo, name), add, remove));
         scheduleAutoSave();
-        selectAndRevealNewObject(item.getId());
-        Toast.makeText(this, getString(R.string.ava_studio_character_added, p.name), Toast.LENGTH_SHORT).show();
+        if (toast) {
+            selectAndRevealNewObject(item.getId());
+            Toast.makeText(this, getString(R.string.ava_studio_character_added, name), Toast.LENGTH_SHORT).show();
+        }
     }
 
     // ── Slice 2b: acting from a video, and the performing pop-up ──

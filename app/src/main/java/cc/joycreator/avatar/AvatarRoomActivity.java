@@ -872,6 +872,11 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     }
 
     @Override
+    public double[] placement(String id) {
+        return character.find(id) == null ? null : numbers(id);
+    }
+
+    @Override
     public void putBack(String id) {
         CharacterDoc.Node n = character.find(id);
         if (n == null) return;

@@ -90,6 +90,11 @@ public final class PartsView extends ScrollView {
         /** The stance row and card on Arrange. */
         StanceCard.Host stances();
 
+        /** The part's move, turn and size as {dx, dy, degrees, scale} for the readout; null when the host cannot say. */
+        default double[] placement(String id) {
+            return null;
+        }
+
         /** "Put it back": clears the part's move, turn and size, as one step. */
         void putBack(String id);
 
@@ -251,6 +256,31 @@ public final class PartsView extends ScrollView {
 
     // ── Arrange: in front or behind ───────────────────────────────────────────────────────────────
 
+    private void fitSection(CharacterDoc.Node node) {
+        column.addView(label(getContext().getString(R.string.avatar_size_and_turn)));
+        column.addView(body(getContext().getString(R.string.avatar_box_hint)));
+        double[] n = host.placement(node.id);
+        if (n == null) {                                                  // a host that cannot say: the old way, always there
+            column.addView(putBackRow(node));
+            return;
+        }
+        if (n[0] == 0 && n[1] == 0 && n[2] == 0 && n[3] == 1) return;
+        column.addView(body(readout(n, getContext().getString(R.string.avatar_fit_moved))));
+        column.addView(putBackRow(node));
+    }
+
+    /** The part's own numbers as a person reads them: moved, turned, size. */
+    static String readout(double[] n, String pattern) {
+        return String.format(java.util.Locale.US, pattern, Math.round(n[0]), Math.round(n[1]), Math.round(n[2]), Math.round(n[3] * 100));
+    }
+
+    private View putBackRow(CharacterDoc.Node node) {
+        LinearLayout box = new LinearLayout(getContext());
+        box.setPadding(0, px(8), 0, 0);
+        box.addView(chip(getContext().getString(R.string.avatar_put_back), false, v -> host.putBack(node.id), getContext().getString(R.string.avatar_hover_put_back)));
+        return box;
+    }
+
     private void arrange(CharacterDoc doc, CharacterDoc.Node node) {
         final CharacterDoc.Node[] parent = {null};
         doc.walk((n, d, p) -> {
@@ -263,12 +293,7 @@ public final class PartsView extends ScrollView {
         cc.joycreator.avatar.file.Stack.Read stackRead = drawn.isEmpty() ? null : cc.joycreator.avatar.file.Stack.read(doc.json, drawn, node.id);
         if (stackRead != null && stackRead.mine(node.json) >= 0 && (poseId != null || stackRead.whole)) {
             stackSection(doc, node, stackRead, poseId);
-            LinearLayout box2 = new LinearLayout(getContext());
-            box2.setPadding(0, px(8), 0, 0);
-            box2.addView(chip(getContext().getString(R.string.avatar_put_back), false, v -> host.putBack(node.id), getContext().getString(R.string.avatar_hover_put_back)));
-            column.addView(label(getContext().getString(R.string.avatar_size_and_turn)));
-            column.addView(body(getContext().getString(R.string.avatar_box_hint)));
-            column.addView(box2);
+            fitSection(node);
             reshapeSection(doc, node, poseId);
             return;
         }
@@ -284,12 +309,7 @@ public final class PartsView extends ScrollView {
         column.addView(scroll);
         LinearLayout buttons = new LinearLayout(getContext());
         buttons.setPadding(0, px(8), 0, 0);
-        LinearLayout box = new LinearLayout(getContext());
-        box.setPadding(0, px(8), 0, 0);
-        box.addView(chip(getContext().getString(R.string.avatar_put_back), false, v -> host.putBack(node.id), getContext().getString(R.string.avatar_hover_put_back)));
-        column.addView(label(getContext().getString(R.string.avatar_size_and_turn)));
-        column.addView(body(getContext().getString(R.string.avatar_box_hint)));
-        column.addView(box);
+        fitSection(node);
         buttons.addView(chip(getContext().getString(R.string.avatar_very_back), false, v -> host.restack(node.id, Integer.MIN_VALUE), getContext().getString(R.string.avatar_hover_very_back)));
         buttons.addView(chip(getContext().getString(R.string.avatar_back_one), false, v -> host.restack(node.id, -1), getContext().getString(R.string.avatar_hover_back_one)));
         buttons.addView(chip(getContext().getString(R.string.avatar_forward_one), false, v -> host.restack(node.id, 1), getContext().getString(R.string.avatar_hover_forward_one)));

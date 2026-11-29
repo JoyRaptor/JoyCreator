@@ -23,7 +23,7 @@ Skipped on purpose: Landmarks (replaces "Match two angles"), face-capture intern
 | 12 | ⬜ | Motion, Showing now | Showing now strip, Flip elbow, Mend its pins | none | M |
 | 13 | ✅ | Motion, ground and walking | Drops to all fours, Jumps, Which limbs walk, Stride, Step height, Rise and fall, Heel to toe, Lean, Arm swing, Falls back, Smaller far away, Turns to face, Ground, Floats (`al-ground.js`) | none | L |
 | 14 | ⬜ | Set up, colour sets | From a picture, Add by hand, See it, Pick on the picture, Becomes/Reaches/More colour/Lighter, How it arrives (`al-tone.js`) | none (shader and Inputs support them) | L |
-| 15 | 🟡 | Perform, walking | Walking / Floating label and the walk settings | Walk settings chip under the pads (built 11-28); Walking / Floating label owed | M |
+| 15 | 🟡 | Perform, walking | Walking / Floating label and the walk settings | Walk settings chip under the pads (built 11-28); the chip reads Walk settings or Float settings by whether it has legs (11-28) | M |
 | 16 | 🟡 | Set up, shapes | Add pins around it, How far, Bouncy, Add a shape, Handles in Perform | Reshape with pins only (built 11-27); no named shapes | L |
 | 17 | ✅ | Motion, follows | Follows: signal to property, Bouncy, Back and forth, How much | none | L |
 | 18 | ⬜ | Arrange, masks | Show only inside, Hide where | none | M |
@@ -31,7 +31,7 @@ Skipped on purpose: Landmarks (replaces "Match two angles"), face-capture intern
 | 20 | 🟡 | Motion, loop / stream | Loop speed; Stream (How many, Each lasts, Drifts, Fades out, Sways) | none | M |
 | 21 | ⬜ | Set up, round shape | per layer: Turns, Nods, lies flat, stands off, on the back | round head sliders only | M |
 | 22 | 🟡 | Set up, what it is | What is this?, Rename, Remove, Pin it again | Rename and Remove (built 11-28); What is this? and Pin it again owed | M |
-| 23 | ⬜ | Arrange, size and turn | Fit it by hand, readout, Size/Turn/Mirror sliders | heading + hint; Put it back always shown | S |
+| 23 | 🟡 | Arrange, size and turn | Fit it by hand, readout, Size/Turn/Mirror sliders | readout "Moved, turned, size" and Put it back only when moved (built 11-28, not seen); Size/Turn/Mirror sliders owed | S |
 | 24 | ⬜ | Whole stage | labelled body map, path tabs | chips row, one path line (spec A2) | L |
 | 25 | ⬜ | Arrange, stance row | picture per stance, A new stance sheet | chips in the card | M |
 | 26 | ⬜ | Set up, pins | named pins (Neck, Shoulder, Elbow, Hand, Hips, ...) | unnamed dots | M |
@@ -46,7 +46,7 @@ Skipped on purpose: Landmarks (replaces "Match two angles"), face-capture intern
 | 35 | 🟡 | Perform | Let go of everything (built 11-27); Show-off loop; voice meter | Let go only | S each |
 | 36 | ⬜ | Perform | More to turn pads; Turn right round | one head pad | M |
 | 37 | ✅ | Perform words | Mood (eyelids and brows); Weather with readout; hover texts | Mood, Breeze, shorter hovers | S |
-| 38 | ⬜ | Perform take strip | lane bars, writing: head, face; recording… | time only | S |
+| 38 | ✅ | Perform take strip | lane bars, writing: head, face; recording… | a bar per lane and "writing: ..." (built 11-28, not seen; lane logic checked in InputsTest) | S |
 | 39 | 🟡 | Menu | Create new avatar card, open now/unsaved/built in, long-press Rename/Copy/Remove | long-press a card: Rename, Copy, Remove (built 11-28); the Create new avatar card and open now / unsaved labels owed | M |
 | 40 | 🟡 | Menu | Add pictures, What can this do?, door sentences, One long card per part | door sentences, one prefix and What can this do? built 11-27; Add pictures to the open character and One long card toggle owed | M |
 

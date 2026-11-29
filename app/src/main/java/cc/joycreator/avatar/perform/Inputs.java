@@ -428,6 +428,7 @@ public final class Inputs implements Walker.Body {
         if (handHeld[0]) o.add("handL");
         if (handHeld[1]) o.add("handR");
         if (talking || micOn) o.add("mouth");
+        if (talking) o.add("mood");                        // Hold to talk owns the brows and lids too (the pilot's held.face; X6 P14)
         if (faceSeen) {                                    // (the pilot's owned(): only while the face drives and is seen)
             o.add("head");
             o.add("mouth");

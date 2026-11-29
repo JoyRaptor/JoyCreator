@@ -100,6 +100,16 @@
     <string name="avatar_hover_clear_take">Throw this take away</string>
     <string name="avatar_hover_strip">Drag to move through the take</string>
     <string name="avatar_no_take">No take yet. Tap the red dot.</string>
+    <string name="avatar_take_recording">recording...</string>
+    <string name="avatar_take_writing">writing: %1$s</string>
+    <string name="avatar_lane_head">Head</string>
+    <string name="avatar_lane_mouth">Mouth</string>
+    <string name="avatar_lane_mood">Mood</string>
+    <string name="avatar_lane_blink">Blink</string>
+    <string name="avatar_lane_handL">Left hand</string>
+    <string name="avatar_lane_handR">Right hand</string>
+    <string name="avatar_lane_body">Body and feet</string>
+    <string name="avatar_lane_other">Buttons, wind, pins</string>
     <string name="avatar_step_record">Record a pass</string>
     <string name="avatar_step_take_back">Take back the last pass</string>
     <string name="avatar_step_clear_take">Throw the take away</string>
@@ -162,6 +172,7 @@
     <string name="avatar_put_back">Put it back</string>
     <string name="avatar_hover_put_back">Put it back: clear its move, turn and size</string>
     <string name="avatar_size_and_turn">Size and turn</string>
+    <string name="avatar_fit_moved">Moved %1$d, %2$d · turned %3$d° · size %4$d%%</string>
     <string name="avatar_box_hint">Drag inside the box to move the part, a corner to resize it, the ring below it to turn it.</string>
     <string name="avatar_step_box_move">Move %1$s</string>
     <string name="avatar_step_box_turn">Turn %1$s</string>
@@ -309,6 +320,8 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="avatar_step_remove_follow">Remove a follow</string>
     <string name="avatar_walk_settings">Walk settings</string>
     <string name="avatar_hover_walk_settings">Stride, body bob, heel and toe</string>
+    <string name="avatar_float_settings">Float settings</string>
+    <string name="avatar_hover_float_settings">How far it leans into the move</string>
     <string name="avatar_rename">Rename</string>
     <string name="avatar_hover_rename">Give this part another name</string>
     <string name="avatar_remove">Remove</string>

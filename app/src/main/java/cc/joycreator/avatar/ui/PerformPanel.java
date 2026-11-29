@@ -19,6 +19,7 @@ import androidx.appcompat.widget.TooltipCompat;
 
 import cc.joycreator.avatar.file.CharacterDoc;
 import cc.joycreator.avatar.perform.Inputs;
+import cc.joycreator.avatar.perform.TakeLanes;
 
 import com.fadcam.R;
 import com.fadcam.ui.faditor.Studio;
@@ -306,7 +307,8 @@ public final class PerformPanel extends ScrollView {
         }
         boolean walkSettings = host.faceWalkDrawer() != null && host.motion() != null;   // the walk's settings, there while performing
         if (walkSettings) {
-            TextView wchip = chip(c, c.getString(R.string.avatar_walk_settings), c.getString(R.string.avatar_hover_walk_settings), v -> {
+            boolean walks = doc.json.optJSONObject("settings") != null && doc.json.optJSONObject("settings").optJSONObject("walk") != null;
+            TextView wchip = chip(c, c.getString(walks ? R.string.avatar_walk_settings : R.string.avatar_float_settings), c.getString(walks ? R.string.avatar_hover_walk_settings : R.string.avatar_hover_float_settings), v -> {
                 walkOpen = !walkOpen;
                 bind(doc, takeBar);
             });
@@ -567,7 +569,20 @@ public final class PerformPanel extends ScrollView {
         return parts;
     }
 
-    /** The take strip: drag to move through the take (silent), the time and length written on it. */
+    private static int laneName(String lane) {
+        switch (lane) {
+            case "head": return R.string.avatar_lane_head;
+            case "mouth": return R.string.avatar_lane_mouth;
+            case "mood": return R.string.avatar_lane_mood;
+            case "blink": return R.string.avatar_lane_blink;
+            case "handL": return R.string.avatar_lane_handL;
+            case "handR": return R.string.avatar_lane_handR;
+            case "body": return R.string.avatar_lane_body;
+            default: return R.string.avatar_lane_other;
+        }
+    }
+
+    /** The take strip: drag to move through the take (silent), the time and length written on it, a bar per lane. */
     private final class TakeStrip extends View {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
 
@@ -586,6 +601,18 @@ public final class PerformPanel extends ScrollView {
             c.drawRoundRect(new RectF(0, 0, w, h), r, r, p);
             double dur = in.recorder.duration(), now = in.recorder.clock();
             double total = Math.max(dur, in.recorder.recording() ? now : 0);
+            java.util.List<String> writing = in.recorder.recording() ? TakeLanes.writing(in.owners(System.currentTimeMillis())) : java.util.Collections.<String>emptyList();
+            if (in.recorder.take() != null && total > 0) {                // one thin bar per lane that holds anything, pink while it is being written
+                java.util.Map<String, Integer> len = TakeLanes.lengths(in.recorder.take());
+                float lh = (h - 8 * dp) / TakeLanes.LANES.length;
+                for (int i = 0; i < TakeLanes.LANES.length; i++) {
+                    Integer n = len.get(TakeLanes.LANES[i]);
+                    if (n == null) continue;
+                    p.setColor(writing.contains(TakeLanes.LANES[i]) ? Studio.LIVE : Studio.RAISED);
+                    float bw = Math.max(3 * dp, (float) ((w - 8 * dp) * Math.min(1, (n / (double) in.recorder.take().fps) / total)));
+                    c.drawRoundRect(new RectF(4 * dp, 4 * dp + i * lh + 0.5f, 4 * dp + bw, 4 * dp + (i + 1) * lh - 0.5f), 1.5f * dp, 1.5f * dp, p);
+                }
+            }
             if (total > 0) {
                 p.setColor(in.recorder.recording() ? Studio.LIVE : Studio.ARMED);
                 float x = (float) (6 * dp + (w - 12 * dp) * Math.min(1, now / total));
@@ -593,10 +620,18 @@ public final class PerformPanel extends ScrollView {
             }
             p.setColor(Studio.INK_DIM);
             p.setTextSize(11 * dp);
-            String t = total <= 0 ? getContext().getString(R.string.avatar_no_take) : String.format(Locale.US, "%.1f / %.1f s", now, total);
+            String t = total <= 0 ? getContext().getString(in.recorder.recording() ? R.string.avatar_take_recording : R.string.avatar_no_take) : String.format(Locale.US, "%.1f / %.1f s", now, total);
             String[] lines = lines(t, p, w - 20 * dp);
             if (lines.length == 1) c.drawText(lines[0], 10 * dp, h / 2 + 4 * dp, p);
             else for (int k = 0; k < lines.length; k++) c.drawText(lines[k], 10 * dp, h / 2 - 2 * dp + 13 * dp * k, p);
+            if (!writing.isEmpty()) {                                     // the pilot's "writing: head, face" line
+                java.util.List<String> names = new java.util.ArrayList<>();
+                for (String l : writing) names.add(getContext().getString(laneName(l)));
+                p.setColor(Studio.LIVE);
+                p.setTextAlign(Paint.Align.RIGHT);
+                c.drawText(getContext().getString(R.string.avatar_take_writing, android.text.TextUtils.join(", ", names)), w - 8 * dp, 11 * dp, p);
+                p.setTextAlign(Paint.Align.LEFT);
+            }
         }
 
         @Override

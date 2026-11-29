@@ -57,12 +57,29 @@ public class InputsTest {
         ok(((Number) f.get("blinkL")).doubleValue() == 1.0, "a blink closes the eyes");
         for (int i = 0; i < 12; i++) f = tick(in);
         ok(((Number) f.get("blinkL")).doubleValue() == 0.0 && !in.owners(now).contains("blink"), "and opens them again");
+        Inputs tk = new Inputs();
+        tk.talk(true);
+        ok(tk.owners(now).contains("mouth") && tk.owners(now).contains("mood"), "Hold to talk owns the mouth and also the brows and lids (a pass records them)");
+        tk.talk(false);
+        ok(!tk.owners(now).contains("mood"), "and lets go of the mood when released");
         in.blinkHold(true);
         for (int i = 0; i < 40; i++) f = tick(in);
         ok(in.blinkHeld() && ((Number) f.get("blinkL")).doubleValue() == 1.0, "Hold the blink keeps the eyes shut as long as it is held");
         in.blinkHold(false);
         f = tick(in);
         ok(!in.blinkHeld() && ((Number) f.get("blinkL")).doubleValue() == 0.0, "and letting go opens them");
+
+        // the take strip's lanes: a bar per lane that holds anything; the lanes being written named
+        Take lt = new Take();
+        lt.n = 30;
+        for (String k : new String[]{"turnX", "mouth", "fLx", "g:t1"}) {
+            List<Object> l = new java.util.ArrayList<>();
+            for (int i = 0; i < ("mouth".equals(k) ? 12 : 30); i++) l.add(0.0);
+            lt.ch.put(k, l);
+        }
+        java.util.Map<String, Integer> ln = cc.joycreator.avatar.perform.TakeLanes.lengths(lt);
+        ok(ln.get("head") == 30 && ln.get("mouth") == 12 && ln.get("body") == 30 && ln.get("other") == 30 && ln.get("blink") == null && ln.size() == 4, "the strip has a bar per lane that holds anything: a foot goes in Body and feet, a button in Buttons");
+        ok(cc.joycreator.avatar.perform.TakeLanes.writing(new java.util.HashSet<>(Arrays.asList("footL", "head", "wind"))).equals(Arrays.asList("head", "body", "other")), "the lanes being written are named in drawing order");
 
         in.setButton("t1", true);
         f = tick(in);

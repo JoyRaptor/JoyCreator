@@ -13,6 +13,7 @@ javac -nowarn -encoding UTF-8 -d "$OUT" \
   app/src/main/java/cc/joycreator/avatar/file/Js.java \
   app/src/main/java/cc/joycreator/avatar/perform/Take.java \
   app/src/main/java/cc/joycreator/avatar/perform/TakeRecorder.java \
+  app/src/main/java/cc/joycreator/avatar/perform/TakeLanes.java \
   app/src/main/java/cc/joycreator/avatar/perform/Inputs.java \
   app/src/main/java/cc/joycreator/avatar/perform/Walker.java \
   app/src/main/java/cc/joycreator/avatar/perform/DepthWalk.java \

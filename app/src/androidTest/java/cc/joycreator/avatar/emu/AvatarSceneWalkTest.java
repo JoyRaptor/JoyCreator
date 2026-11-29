@@ -83,6 +83,12 @@ public class AvatarSceneWalkTest {
                 if (reach == null) Emu.sleep(500);
             }
             assertNotNull("the one in hand has a reach on the scene's stage", reach);
+            Object gl = field(a[0], "sceneRoom") == null ? null : field(field(a[0], "sceneRoom"), "gl");
+            java.util.Map<String, double[]> bx = gl == null ? null : boxesOf(gl);
+            StringBuilder bs = new StringBuilder();
+            if (bx != null) for (java.util.Map.Entry<String, double[]> e : bx.entrySet()) bs.append(e.getKey()).append('=').append(java.util.Arrays.toString(e.getValue())).append(' ');
+            log.append("boxes ").append(bs).append(" walker x=").append(w.x).append(" tx=").append(w.tx).append(" lim=").append(java.util.Arrays.toString(w.lim)).append('
+');
             assertTrue("it can go both ways (" + reach[0] + " .. " + reach[1] + ")", reach[0] < 0 && reach[1] > 0);
             log.append("reach ").append(reach[0]).append(" .. ").append(reach[1]).append('\n');
             Emu.sleep(500);
@@ -112,6 +118,13 @@ public class AvatarSceneWalkTest {
             Log.i(Emu.TAG, log.toString());
             try (java.io.FileOutputStream f = new java.io.FileOutputStream(new File(out, "scene-walk.txt"))) { f.write(log.toString().getBytes("UTF-8")); } catch (java.io.IOException ignored) { }
         }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static java.util.Map<String, double[]> boxesOf(Object gl) throws Exception {
+        java.lang.reflect.Method m = gl.getClass().getDeclaredMethod("boxes");
+        m.setAccessible(true);
+        return (java.util.Map<String, double[]>) m.invoke(gl);
     }
 
     private static void shot(File out, String name) {

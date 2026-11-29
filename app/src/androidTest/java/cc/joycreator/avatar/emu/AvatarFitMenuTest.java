@@ -111,6 +111,7 @@ public class AvatarFitMenuTest {
         Emu.sleep(1500);
         Bitmap s3 = Emu.screen();
         Emu.save(s3, new File(out, "3-menu.png"));
-        assertTrue("the menu says which cards come with the app", Emu.find("built in", 5000) != null || Emu.find("Topps", 2000) != null && Emu.find("open", 2000) != null);
+        android.view.accessibility.AccessibilityNodeInfo topps = Emu.find("Topps", 5000);
+        assertTrue("the menu says which cards come with the app (the Topps card reads: " + (topps == null ? "not found" : topps.getText()) + ")", topps != null && String.valueOf(topps.getText()).contains("built in"));
     }
 }

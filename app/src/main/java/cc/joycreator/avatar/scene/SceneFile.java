@@ -3,6 +3,8 @@ package cc.joycreator.avatar.scene;
 import cc.joycreator.avatar.file.CharacterFile;
 import cc.joycreator.avatar.file.FormatCheck;
 import cc.joycreator.avatar.perform.Take;
+import cc.joycreator.avatar.perform.TakeVoiceFile;
+import cc.joycreator.avatar.perform.TakeVoiceFile;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -56,6 +58,7 @@ public final class SceneFile {
             }
             CharacterFile.Upgraded up = CharacterFile.upgradeScene(doc);
             p.upgraded.addAll(up.report);
+            fitVoices(up.doc);                                   // a voice that is not as long as its take is padded with silence or trimmed, never a reason for a scene not to open
             JSONObject carriedNow = up.doc.optJSONObject("characters");
             for (FormatCheck.Problem q : FormatCheck.check(up.doc)) {
                 String id = q.where == null || !q.where.contains(" › ") ? null : q.where.substring(0, q.where.indexOf(" › "));
@@ -94,6 +97,29 @@ public final class SceneFile {
             p.problems.add("This is not a scene file: " + e.getMessage());
         }
         return p;
+    }
+
+    /**
+     * Every take's voice made as long as its take (the format's voice-len rule), in the scene's takes and in the characters it carries: a pass
+     * over part of a take, a take cut short or a file from another tool can leave them apart. The writer fits as it saves; this is for what
+     * it reads.
+     */
+    static void fitVoices(JSONObject doc) {
+        JSONObject takes = doc.optJSONObject("takes"), chars = doc.optJSONObject("characters");
+        for (Iterator<String> it = keys(takes); it.hasNext(); ) fit(takes.optJSONObject(it.next()));
+        for (Iterator<String> it = keys(chars); it.hasNext(); ) {
+            JSONObject c = chars.optJSONObject(it.next());
+            if (c != null) fit(c.optJSONObject("take"));
+        }
+    }
+
+    private static void fit(JSONObject take) {
+        if (take == null || take.optJSONObject("voice") == null || take.optInt("n", 0) <= 0) return;
+        try {
+            TakeVoiceFile.fit(take, take.optInt("n") / (double) Math.max(1, take.optInt("fps", Take.FPS)));
+        } catch (JSONException | RuntimeException ignored) {
+            // a voice that cannot be read stays as it is: the format check names it
+        }
     }
 
     private static Iterator<String> keys(JSONObject o) {

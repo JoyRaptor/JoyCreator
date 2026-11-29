@@ -1,7 +1,5 @@
 package cc.joycreator.avatar.perform;
 
-import android.util.Base64;
-
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -24,14 +22,14 @@ public final class TakeVoiceFile {
         String w = voice.optString("wav", "");
         if (!w.startsWith(PREFIX)) return null;
         try {
-            return Wav.decode(Base64.decode(w.substring(PREFIX.length()), Base64.DEFAULT));
-        } catch (RuntimeException e) {
+            return Wav.decode(B64.decode(w.substring(PREFIX.length())));
+        } catch (RuntimeException e) {          // (not base64, or not a WAV the decoder reads)
             return null;
         }
     }
 
     public static JSONObject write(Wav.Pcm p) throws JSONException {
-        String wav = PREFIX + Base64.encodeToString(Wav.encode(p.d, p.rate), Base64.NO_WRAP);
+        String wav = PREFIX + B64.encode(Wav.encode(p.d, p.rate));
         return new JSONObject().put("rate", p.rate).put("n", p.d.length).put("wav", wav);
     }
 

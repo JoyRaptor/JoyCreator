@@ -493,6 +493,26 @@ public class SceneTest {
         double[] o15 = StageWalk.reach(-1000, 0.5);
         ok(o15[0] == 0 && o15[1] > 0, "15 a character placed outside the stage can always walk back in (zero is inside its room)");
         ok(near(StageWalk.at(960, 100, 0.5), 1010, 1e-9), "15 where it stands is its place plus its walk scaled to the stage");
+
+        // 16 a voice that is not as long as its take never stops a scene opening: padded with silence, or trimmed, to the take
+        for (double vsec : new double[]{1, 5}) {
+            Scene s16 = Scene.blank("u16", "Voice", null);
+            JSONObject c16 = s16.addCast("A", null, "topps");
+            Take t16 = new Take();
+            t16.n = 3 * Take.FPS;
+            java.util.Map<String, Take> tk16 = new java.util.HashMap<>();
+            tk16.put(c16.optString("id"), t16);
+            JSONObject doc16 = SceneFile.write(s16, tk16, null, null);
+            float[] tone = new float[(int) (8000 * vsec)];
+            for (int i = 0; i < tone.length; i++) tone[i] = (float) (0.3 * Math.sin(i * 0.3));
+            doc16.getJSONObject("takes").getJSONObject(c16.optString("id")).put("voice", new JSONObject().put("rate", 8000).put("n", tone.length)
+                .put("wav", "data:audio/wav;base64," + cc.joycreator.avatar.perform.B64.encode(cc.joycreator.avatar.perform.Wav.encode(tone, 8000))));
+            SceneFile.Parsed p16 = SceneFile.read(doc16.toString());
+            JSONObject v16 = p16.voices.get(c16.optString("id"));
+            cc.joycreator.avatar.perform.Wav.Pcm pc16 = v16 == null ? null : cc.joycreator.avatar.perform.TakeVoiceFile.read(v16);
+            double want16 = plant.equals("voicelen") ? vsec : 3;
+            ok(p16.ok() && pc16 != null && near(pc16.seconds(), want16, 0.05), "16 a " + (int) vsec + " s voice on a 3 s take opens and is made as long as the take (" + (pc16 == null ? "no voice, " + p16.problems : pc16.seconds() + " s") + ")");
+        }
     }
 
     static String strip(String t) {
@@ -500,7 +520,7 @@ public class SceneTest {
     }
 
     public static void main(String[] a) throws Exception {
-        String[] plants = {"depth", "clamp", "undo", "follow", "lane", "filetake", "air", "shrink", "framefold", "shotkeep", "order", "s1", "s2", "s4", "studioframe", "stagewalk"};
+        String[] plants = {"depth", "clamp", "undo", "follow", "lane", "filetake", "air", "shrink", "framefold", "shotkeep", "order", "s1", "s2", "s4", "studioframe", "stagewalk", "voicelen"};
         plant = "";
         run();
         int cleanFail = fail, cleanPass = pass;

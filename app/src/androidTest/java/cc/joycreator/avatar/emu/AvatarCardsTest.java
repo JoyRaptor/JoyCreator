@@ -67,6 +67,7 @@ public class AvatarCardsTest {
             shot("setup-mouth-lower");
             scrollTo(0f);
             part("head", "setup-head");
+            descriptionsAreStudiosSize("setup-head");
             firstDrawingTileShowsTheDrawing();
             part("browL", "setup-brow");
             part("jaw", "setup-jaw");
@@ -103,6 +104,7 @@ public class AvatarCardsTest {
             Emu.tap(tabs[2]);
             Emu.sleep(1500);
             shot("motion-top");
+            descriptionsAreStudiosSize("motion-top");
             scrollTo(0.4f);
             shot("motion-walk");
             scrollTo(0.8f);
@@ -252,6 +254,36 @@ public class AvatarCardsTest {
 ');
         if (wrong.length() > 0) problems.append("Perform is not clean:").append(wrong).append('
 ');
+    }
+
+    /**
+     * The cards' running description text is Studio's description size, 12 sp ({@code SheetKit.DESC_SP}), not 13 (AVA look, sizes
+     * card by card): no sentence-length text on the card is drawn at 13 sp.
+     */
+    private void descriptionsAreStudiosSize(String card) throws Exception {
+        StringBuilder wrong = new StringBuilder();
+        Emu.ins().runOnMainSync(() -> {
+            try {
+                float sp = room.getResources().getDisplayMetrics().scaledDensity;
+                scanSizes((View) field(room, "panelBody"), sp, wrong);
+            } catch (Exception e) {
+                wrong.append(" (could not read the card: ").append(e).append(')');
+            }
+        });
+        log.append("sizes ").append(card).append(": ").append(wrong.length() == 0 ? "ok" : wrong).append('
+');
+        if (wrong.length() > 0) problems.append("Description text is not Studio's size on ").append(card).append(':').append(wrong).append('
+');
+    }
+
+    private static void scanSizes(View v, float scaledDensity, StringBuilder wrong) {
+        if (v instanceof TextView && v.getVisibility() == View.VISIBLE) {
+            TextView t = (TextView) v;
+            if (t.getText().length() > 40 && Math.abs(t.getTextSize() / scaledDensity - 13f) < 0.2f)
+                wrong.append(" \"").append(t.getText().subSequence(0, 24)).append("...\" is 13 sp;");
+        }
+        if (v instanceof ViewGroup)
+            for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) scanSizes(((ViewGroup) v).getChildAt(i), scaledDensity, wrong);
     }
 
     private static android.graphics.Rect onScreen(View v) {

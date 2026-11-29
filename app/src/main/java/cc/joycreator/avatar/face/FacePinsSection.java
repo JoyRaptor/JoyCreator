@@ -180,7 +180,7 @@ public final class FacePinsSection extends LinearLayout {
     private TextView body(String s) {
         TextView t = new TextView(getContext());
         t.setText(s);
-        t.setTextSize(13);
+        t.setTextSize(com.fadcam.ui.faditor.SheetKit.DESC_SP);                                  // Studio's description size
         t.setTextColor(Studio.INK_DIM);
         t.setPadding(0, px(4), 0, px(6));
         return cc.joycreator.avatar.ui.RoomType.body(t);

@@ -312,12 +312,12 @@ public final class MotionSections {
     }
 
     static TextView note(Context c, String s, float dp) {
-        TextView t = text(c, s, 13, Studio.INK_DIM);
+        TextView t = text(c, s, com.fadcam.ui.faditor.SheetKit.DESC_SP, Studio.INK_DIM);
         t.setPadding(0, Math.round(6 * dp), 0, Math.round(6 * dp));
         return t;
     }
 
-    static TextView text(Context c, String s, int sp, int color) {
+    static TextView text(Context c, String s, float sp, int color) {
         TextView t = new TextView(c);
         t.setText(s);
         t.setTextSize(sp);

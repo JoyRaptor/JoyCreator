@@ -470,7 +470,7 @@ public final class PartsView extends ScrollView {
     private TextView body(String s) {
         TextView t = new TextView(getContext());
         t.setText(s);
-        t.setTextSize(13);
+        t.setTextSize(com.fadcam.ui.faditor.SheetKit.DESC_SP);                                  // Studio's description size
         t.setTextColor(Studio.INK_DIM);
         RoomType.body(t);
         t.setPadding(0, px(8), 0, px(8));

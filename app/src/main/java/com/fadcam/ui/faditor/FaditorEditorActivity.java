@@ -45913,7 +45913,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         final com.fadcam.ui.faditor.model.AudioClip voice;
         if (p != null && p.voice != null) {
-            voice = new com.fadcam.ui.faditor.model.AudioClip(android.net.Uri.fromFile(p.voice), lengthMs);
+            voice = new com.fadcam.ui.faditor.model.AudioClip(android.net.Uri.fromFile(p.voice), p.lengthMs);   // (as long as its take, lined up with it)
             voice.setLabel(getString(R.string.ava_studio_character_voice, name));
             voice.setOffsetMs(atMs);
         } else {

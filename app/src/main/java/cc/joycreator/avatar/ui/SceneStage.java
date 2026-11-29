@@ -108,6 +108,43 @@ public final class SceneStage extends GLSurfaceView implements GLSurfaceView.Ren
         requestRender();
     }
 
+    /** A picture of part of the glass (pixels, top-left origin), taken at the end of the next frame. */
+    public interface Grabbed {
+        void got(Bitmap b);
+    }
+
+    private volatile int[] grabRect;
+    private volatile Grabbed grabTo;
+
+    public void grab(int x, int y, int w, int h, Grabbed to) {
+        grabRect = new int[]{x, y, w, h};
+        grabTo = to;
+        requestRender();
+    }
+
+    private void takeGrab() {
+        int[] g = grabRect;
+        final Grabbed to = grabTo;
+        grabRect = null;
+        grabTo = null;
+        if (g == null || to == null) return;
+        int x = Math.max(0, g[0]), y = Math.max(0, g[1]), w = Math.min(g[2], width - x), h = Math.min(g[3], height - y);
+        if (w <= 0 || h <= 0) {
+            post(() -> to.got(null));
+            return;
+        }
+        java.nio.ByteBuffer bb = java.nio.ByteBuffer.allocateDirect(w * h * 4).order(java.nio.ByteOrder.nativeOrder());
+        android.opengl.GLES20.glReadPixels(x, height - y - h, w, h, android.opengl.GLES20.GL_RGBA, android.opengl.GLES20.GL_UNSIGNED_BYTE, bb);
+        bb.rewind();
+        Bitmap raw = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        raw.copyPixelsFromBuffer(bb);
+        android.graphics.Matrix flip = new android.graphics.Matrix();
+        flip.preScale(1, -1);                                              // GL reads from the bottom
+        final Bitmap up = Bitmap.createBitmap(raw, 0, 0, w, h, flip, false);
+        raw.recycle();
+        post(() -> to.got(up));
+    }
+
     public void setTexture(Bitmap t) {
         backdrop.setTexture(t);
     }
@@ -202,6 +239,7 @@ public final class SceneStage extends GLSurfaceView implements GLSurfaceView.Ren
                 }
             }
             if (nb.size() != boxes.size()) boxes = nb;
+            takeGrab();
         } catch (RuntimeException e) {
             Log.w(TAG, "the scene's GPU drawing stopped", e);
             broken = true;

@@ -427,6 +427,10 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     /** The export sheet (slice 2's RoomExportSheet): the character is saved first, so the file it works from is current. */
     private void openExport() {
+        if (sceneRoom != null && sceneRoom.isOpen()) {                       // a scene in hand exports as a scene
+            sceneRoom.exportSheet();
+            return;
+        }
         if (character == null) return;
         final java.util.Map<String, Object> sig = lastSignals;
         saveCurrent(rel -> {

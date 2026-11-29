@@ -2105,7 +2105,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     /** An adjustment of the take's JSON (its voice) after it is written. */
     private interface TakeTweak {
-        void apply(org.json.JSONObject take) throws Exception;
+        void apply(org.json.JSONObject take) throws org.json.JSONException;
     }
     private final cc.joycreator.avatar.perform.VoiceCapture voiceCap = new cc.joycreator.avatar.perform.VoiceCapture();
 

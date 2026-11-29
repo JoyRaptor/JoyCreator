@@ -92,7 +92,9 @@ public class AvatarSceneVoiceTest {
             Emu.ins().runOnMainSync(() -> {
                 if (heard) inputs.mic(true);
                 a[0].toggleRecord();
+                if (heard) cap.mic(true, inputs.recorder.clock(), System.nanoTime());   // the Mic is open from the start of the pass
             });
+            log.append("mic on after Record: ").append(inputs.micOn()).append(", capture active: ").append(cap.active()).append('\n');
             long until = System.currentTimeMillis() + 2500;
             short[] tone = new short[2400];
             for (int i = 0; i < tone.length; i++) tone[i] = (short) (12000 * Math.sin(2 * Math.PI * 330 * i / 24000.0));

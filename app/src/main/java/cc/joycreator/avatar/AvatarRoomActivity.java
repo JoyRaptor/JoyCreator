@@ -797,6 +797,41 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         return inputs.blinkHeld();
     }
 
+    /** The eyes drawn at this angle (an eye that has any drawing showing now), by id. */
+    private java.util.List<String> eyesHere() {
+        final java.util.List<String> ids = new java.util.ArrayList<>();
+        final cc.joycreator.avatar.ui.PoseRenderer r = stage == null ? null : stage.renderer();
+        if (r == null || character == null) return ids;
+        character.walk((n, d, p) -> {
+            if (("eyeL".equals(n.role) || "eyeR".equals(n.role)) && !"art".equals(n.type) && r.shown(n).size() > 1) ids.add(n.id);
+        });
+        return ids;
+    }
+
+    @Override
+    public int blinkOffPx() {
+        final cc.joycreator.avatar.ui.PoseRenderer r = stage == null ? null : stage.renderer();
+        if (r == null || character == null) return 0;
+        java.util.List<org.json.JSONObject> eyes = new java.util.ArrayList<>();
+        for (String id : eyesHere()) eyes.add(character.find(id).json);
+        double far = 0;
+        for (cc.joycreator.avatar.file.BlinkCentre.Off o : cc.joycreator.avatar.file.BlinkCentre.worth(eyes, r.pics())) far = Math.max(far, Math.abs(o.dx));
+        return (int) Math.round(far);
+    }
+
+    @Override
+    public void centreBlink() {
+        final cc.joycreator.avatar.ui.PoseRenderer r = stage == null ? null : stage.renderer();
+        if (r == null || character == null) return;
+        final java.util.List<String> ids = eyesHere();
+        edit.apply(getString(R.string.avatar_step_centre_blink), d -> {
+            java.util.List<org.json.JSONObject> eyes = new java.util.ArrayList<>();
+            for (String id : ids) eyes.add(d.find(id).json);
+            cc.joycreator.avatar.file.BlinkCentre.centre(cc.joycreator.avatar.file.BlinkCentre.worth(eyes, r.pics()));
+        });
+        Toast.makeText(this, R.string.avatar_blink_centred, Toast.LENGTH_SHORT).show();
+    }
+
     @Override
     public void remove(String nodeId, String path, String stepName) {
         edit.apply(stepName, d -> {

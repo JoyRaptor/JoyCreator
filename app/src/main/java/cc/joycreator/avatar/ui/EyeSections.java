@@ -55,6 +55,8 @@ final class EyeSections {
         col.addView(WalkSections.tick(c, "Eyes lead the head", st.optBoolean("eyesLead", true), "The eyes get there first, then the head follows", dp, v -> host.setValue(null, "settings.eyesLead", v, "Eyes lead the head")));
         col.addView(WalkSections.tick(c, "Hold the blink", host.blinkHeld(), "Keep the eyes shut, to see where the blink drawing sits", dp, host::holdBlink));
         LinearLayout row = new LinearLayout(c);
+        final int off = host.blinkOffPx();
+        if (off > 0) row.addView(MotionSections.chip(c, "Centre the blink on the eye", false, "At this angle the blink drawing sits " + off + " px to one side of the pupil. Slide it onto the eye.", dp, v -> host.centreBlink()));
         row.addView(MotionSections.chip(c, "Blink now", false, "See it blink", dp, v -> host.blinkNow()));
         col.addView(MotionSections.scroll(c, row));
     }

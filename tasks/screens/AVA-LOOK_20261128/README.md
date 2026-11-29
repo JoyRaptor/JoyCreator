@@ -11,6 +11,7 @@ joystick sheet), halved and saved as JPEG.
 | `studio-reference/` | Studio taken the same way (`explore_studio`, phone and tablet): its library and New Project sheet | joy-creator `47fb6a6fa` |
 | `after-phone/` | after looks 1 to 3: Studio's icons, greys and faces | `3131dbf02` (landed in `30fcceab5`) |
 | `after-phone-2/` | after the Perform trim, one room chip, whole take bar, drawing tiles (Pixel 4, portrait) | `002614291` |
+| `after-landscape/` | the same, Pixel 4 landscape | `7143d24db` |
 | `after-tablet/` | the same on a tablet (Pixel Tablet, portrait) | `501221210` |
 
 The tablet freeze (run 46150222288, nothing taken for 25 minutes) was the test, not the room: the screen answered every watchdog
@@ -31,5 +32,5 @@ What changed (each its own commit):
    line wraps to two lines; the Set up tiles show the whole drawing (the head's first one was a white box: its upper lid); one
    `RoomChip` for every card's chips. `AvatarCardsTest` checks all three and fails on the old code.
 
-Still to do: sizes and spacing card by card against Studio's sheets, landscape AFTER set, Topps missing from the stage in one
+Still to do: sizes and spacing card by card against Studio's sheets, Topps missing from the stage in one
 run (not reproduced since; see the hand-over).

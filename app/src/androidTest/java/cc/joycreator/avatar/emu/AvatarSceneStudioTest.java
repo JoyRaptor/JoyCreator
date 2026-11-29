@@ -69,12 +69,12 @@ public class AvatarSceneStudioTest {
         chars.put(topps.optString("id"), CharacterAssets.load(c, CharacterAssets.TOPPS).json);
         chars.put(pip.optString("id"), CharacterAssets.load(c, CharacterAssets.PIP).json);
         JSONObject written = SceneFile.write(s, takes, chars, new HashMap<>());
-        // Topps' take carries a voice in the file (one second of tone, as the pilot writes it): Studio must get it as sound
+        // Topps' take carries a voice in the file (three seconds of tone, as the pilot writes it): Studio must get it as sound
         if (!"mute".equals(Emu.fault())) {
-            float[] tone = new float[8000];
+            float[] tone = new float[8000 * 3];   // exactly as long as the 3 s take (the format's voice-len rule)
             for (int i = 0; i < tone.length; i++) tone[i] = (float) (0.3 * Math.sin(i * 0.3));
             String wav = "data:audio/wav;base64," + android.util.Base64.encodeToString(cc.joycreator.avatar.perform.Wav.encode(tone, 8000), android.util.Base64.NO_WRAP);
-            written.getJSONObject("takes").getJSONObject(topps.optString("id")).put("voice", new JSONObject().put("rate", 8000).put("n", 8000).put("wav", wav));
+            written.getJSONObject("takes").getJSONObject(topps.optString("id")).put("voice", new JSONObject().put("rate", 8000).put("n", tone.length).put("wav", wav));
         }
         File f = StudioScene.stash(c, written.toString());
         log.append("scene file ").append(f.getName()).append('\n');

@@ -1631,3 +1631,22 @@ was away) as "decided: …" so it can be overturned later.
   1. Finish part 2: the card header (tap icon for on/off with a grey icon, hold to peek, Export only chip).
   2. Emulator and Studio CI, then land.
   3. Then plan step 2 (True layer order release) and step 3 (effect-layer card).
+
+### 2026-11-28 Claude (Opus 5.5) → STU-7 step 2 S1–S4: True layer order reachable in release (landed `79a1ccf9a`)
+- **S1:** one shared rule, `compositor/lane/LaneRoute`, decides whether a piece can draw in true order, for preview and export. The stricter answer won every disagreement:
+  - a second PiP, or a blended / fx / chroma / looped PiP;
+  - a non-plain title;
+  - a sprite atlas that is missing, a sequence, or has cell transforms;
+  - a transition anywhere (whole project);
+  - video on a picture lane.
+- **S2:** export uses `LaneRoute`.
+- **S3:** pins for recorded avatars staying legacy and for the adjustment lane z surviving a round trip.
+- **S4:**
+  - `StudioLayerOrder.enabled()` is true in every build, so the Canvas tick appears on his normal build. No hide key (owner rule).
+  - Release ordered export goes through `LaneExportSwitch`; the force route and readback stay debug-only.
+  - New projects stay legacy until S9.
+  - Release also routes old picture-plus-effect-layer projects ordered when `legacyLooksTheSame()`. That is certified only by the Snapdragon C4 corpus.
+- **Proof:** Studio CI 111/111 (run 46216811752); APK compiles (46216822544); each step failed first.
+- **Next:**
+  - S5: the preview uses `LaneRoute` (`orderedPreviewPlan`, the image-lane check at ~560); per-piece transitions need a `Piece.preview` in-transition flag; `LaneRoute` takes the frame height for the title size check.
+  - Then S6–S8 after K.3 lands.

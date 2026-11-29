@@ -269,6 +269,7 @@ public final class SceneStage extends GLSurfaceView implements GLSurfaceView.Ren
         for (Item it : out.items) {
             if (it.ghost || it.v == null) continue;
             for (int i = 0; i + 1 < it.v.length; i += 2) {
+                if (Float.isNaN(it.v[i]) || Float.isNaN(it.v[i + 1]) || Float.isInfinite(it.v[i]) || Float.isInfinite(it.v[i + 1])) continue;   // (one bad point must not make the whole box, and so the place, a number that is not one)
                 x0 = Math.min(x0, it.v[i]);
                 x1 = Math.max(x1, it.v[i]);
                 y0 = Math.min(y0, it.v[i + 1]);

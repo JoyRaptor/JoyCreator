@@ -87,8 +87,7 @@ public class AvatarSceneWalkTest {
             java.util.Map<String, double[]> bx = gl == null ? null : boxesOf(gl);
             StringBuilder bs = new StringBuilder();
             if (bx != null) for (java.util.Map.Entry<String, double[]> e : bx.entrySet()) bs.append(e.getKey()).append('=').append(java.util.Arrays.toString(e.getValue())).append(' ');
-            log.append("boxes ").append(bs).append(" walker x=").append(w.x).append(" tx=").append(w.tx).append(" lim=").append(java.util.Arrays.toString(w.lim)).append('
-');
+            log.append("boxes ").append(bs).append(" walker x=").append(w.x).append(" tx=").append(w.tx).append(" lim=").append(java.util.Arrays.toString(w.lim)).append('\n');
             assertTrue("it can go both ways (" + reach[0] + " .. " + reach[1] + ")", reach[0] < 0 && reach[1] > 0);
             log.append("reach ").append(reach[0]).append(" .. ").append(reach[1]).append('\n');
             Emu.sleep(500);

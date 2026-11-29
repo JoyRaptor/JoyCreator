@@ -45645,7 +45645,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
             final long at = empty ? 0 : Math.max(0, lastPlayheadAbsoluteMs);
             boolean first = true;
-            for (cc.joycreator.avatar.studio.StudioScene.Layer l : sc.layers) {
+            // Studio stacks a lane above the ones added before it and draws it on top: the front-most thing goes in first
+            // (the scene's order is back to front), so the set ends at the bottom (the first emulator run showed the set over the cast)
+            for (int li = sc.layers.size() - 1; li >= 0; li--) {
+                cc.joycreator.avatar.studio.StudioScene.Layer l = sc.layers.get(li);
                 // everything joins the step before it: the black clip, then each layer after the first
                 if (!first || empty) undoManager.mergeNextIntoTop();
                 first = false;

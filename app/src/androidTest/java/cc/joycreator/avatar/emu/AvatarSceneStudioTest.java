@@ -68,7 +68,15 @@ public class AvatarSceneStudioTest {
         Map<String, JSONObject> chars = new HashMap<>();
         chars.put(topps.optString("id"), CharacterAssets.load(c, CharacterAssets.TOPPS).json);
         chars.put(pip.optString("id"), CharacterAssets.load(c, CharacterAssets.PIP).json);
-        File f = StudioScene.stash(c, SceneFile.write(s, takes, chars, new HashMap<>()).toString());
+        JSONObject written = SceneFile.write(s, takes, chars, new HashMap<>());
+        // Topps' take carries a voice in the file (one second of tone, as the pilot writes it): Studio must get it as sound
+        if (!"mute".equals(Emu.fault())) {
+            float[] tone = new float[8000];
+            for (int i = 0; i < tone.length; i++) tone[i] = (float) (0.3 * Math.sin(i * 0.3));
+            String wav = "data:audio/wav;base64," + android.util.Base64.encodeToString(cc.joycreator.avatar.perform.Wav.encode(tone, 8000), android.util.Base64.NO_WRAP);
+            written.getJSONObject("takes").getJSONObject(topps.optString("id")).put("voice", new JSONObject().put("rate", 8000).put("n", 8000).put("wav", wav));
+        }
+        File f = StudioScene.stash(c, written.toString());
         log.append("scene file ").append(f.getName()).append('\n');
 
         Intent it = new Intent(c, FaditorEditorActivity.class);
@@ -110,6 +118,16 @@ public class AvatarSceneStudioTest {
             assertTrue("a character's ref names the scene file it travels in: " + tItem.getCharacterRef(),
                 tItem.getCharacterRef() != null && tItem.getCharacterRef().startsWith(CharacterLoader.SCENE + f.getAbsolutePath()));
             assertNotNull("Topps carries his take", tItem.getCharacterTake());
+            // his voice arrives as an audio clip lined up with his take (starts with it)
+            java.util.List<?> clips = new java.util.ArrayList<>();
+            Activity act = Emu.resumed();
+            Object proj = field(act, "project");
+            Object tl = proj.getClass().getMethod("getTimeline").invoke(proj);
+            clips = (java.util.List<?>) tl.getClass().getMethod("getAudioClips").invoke(tl);
+            log.append("audio clips ").append(clips.size()).append('\n');
+            assertEquals("Topps' voice is one audio clip in Studio", 1, clips.size());
+            Object clip = clips.get(0);
+            assertEquals("the voice starts with the take", 0L, ((Long) clip.getClass().getMethod("getOffsetMs").invoke(clip)).longValue());
 
             // the same maths the room draws with
             List<cc.joycreator.avatar.scene.SceneToStudio.Layer> plan = expected(s, c, topps.optString("id"), pip.optString("id"));
@@ -153,6 +171,12 @@ public class AvatarSceneStudioTest {
         pics.put("set:meadow", new int[]{cc.joycreator.avatar.ui.SetPaint.W, cc.joycreator.avatar.ui.SetPaint.H});
         s.made().put("img", "set:meadow");
         return cc.joycreator.avatar.scene.SceneToStudio.plan(s, pics, cast);
+    }
+
+    private static Object field(Object o, String name) throws Exception {
+        Field f = o.getClass().getDeclaredField(name);
+        f.setAccessible(true);
+        return f.get(o);
     }
 
     private static void shot(File out, String name, StringBuilder log) {

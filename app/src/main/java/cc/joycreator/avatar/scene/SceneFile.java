@@ -28,6 +28,8 @@ public final class SceneFile {
         public Scene scene;
         /** A take per cast item id. */
         public final Map<String, Take> takes = new LinkedHashMap<>();
+        /** The voice a cast item's take carries in the file ({rate, n, wav}), by cast item id: read-only here (the pilot writes it; a Take object does not hold it). */
+        public final Map<String, JSONObject> voices = new LinkedHashMap<>();
         /** The characters that travel with it, by cast item id: whole character files. */
         public final Map<String, JSONObject> characters = new LinkedHashMap<>();
         /** Picture id to its data URL or path, as in a character file. */
@@ -69,7 +71,11 @@ public final class SceneFile {
             for (Iterator<String> it = keys(takes); it.hasNext(); ) {
                 String k = it.next();
                 JSONObject t = takes.optJSONObject(k);
-                if (t != null) p.takes.put(k, Take.fromJson(t));
+                if (t != null) {
+                    p.takes.put(k, Take.fromJson(t));
+                    JSONObject v = t.optJSONObject("voice");
+                    if (v != null) p.voices.put(k, v);
+                }
             }
             for (Iterator<String> it = keys(chars); it.hasNext(); ) {
                 String k = it.next();

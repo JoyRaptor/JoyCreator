@@ -190,10 +190,23 @@ public final class StudioScene {
                 t = new Take();
                 t.n = (int) Math.max(1, length * Take.FPS / 1000);
             }
-            StudioCharacter.Prepared p = StudioCharacter.prepareLoaded(c, refs.get(pl.id), l, t, null, "scene-" + tag + "-" + pl.id, assetsDir);
+            StudioCharacter.Prepared p = StudioCharacter.prepareLoaded(c, refs.get(pl.id), l, t, voiceOf(sp, pl.id, l, t), "scene-" + tag + "-" + pl.id, assetsDir);
             if (p != null) out.add(new Layer(pl, name.isEmpty() ? p.name : name, p.picture, p));
         }
         return new Prepared(sp.scene.name(), sp.scene.shape(), length, out);
+    }
+
+    /**
+     * The voice that plays with a cast member's take: the one its take carries in the scene file, else the character's own take.voice when
+     * that take is the same length as the scene's take of it (the same take, so the voice lines up with its lanes). Null: silent.
+     */
+    static JSONObject voiceOf(SceneFile.Parsed sp, String id, CharacterLoader.Loaded l, Take sceneTake) {
+        JSONObject v = sp.voices.get(id);
+        if (v != null && cc.joycreator.avatar.perform.TakeVoiceFile.read(v) != null) return v;
+        JSONObject own = l.doc.json.optJSONObject("take");
+        if (own == null || own.optInt("n", -1) != sceneTake.n || !sp.takes.containsKey(id)) return null;
+        JSONObject ov = own.optJSONObject("voice");
+        return ov != null && cc.joycreator.avatar.perform.TakeVoiceFile.read(ov) != null ? ov : null;
     }
 
     private static Bitmap decode(String data) {

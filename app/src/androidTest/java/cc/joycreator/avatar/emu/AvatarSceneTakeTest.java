@@ -68,6 +68,7 @@ public class AvatarSceneTakeTest {
                     ok = click(who);
                     if (!ok) Emu.sleep(1000);
                 }
+                if (!ok) shot(out, "FAIL-add-" + who);                                        // what is on the screen when the sheet has no such name
                 assertTrue(who, ok);
                 Emu.sleep(3000);
             }

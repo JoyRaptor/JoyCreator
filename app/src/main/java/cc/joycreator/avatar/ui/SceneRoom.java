@@ -99,6 +99,7 @@ public final class SceneRoom {
     private final Runnable saveLater = this::saveNow;
     private double t;
     private double f = 0.2, cx, cy;                                    // glass pixels per stage unit and the stage's centre on the glass
+    private float[] areaRect;                                          // px: the room the picture has, for a frame that is off
     private float[] frameRect;                                         // px, or null when the frame is off
     private boolean dirtyCard;
     private boolean toldNoFolder;
@@ -331,6 +332,11 @@ public final class SceneRoom {
     }
 
     private void saveNow() {
+        saveThen(null);
+    }
+
+    /** Keep the scene now; {@code after} (if any) is given the file's path on the folder thread. */
+    private void saveThen(final java.util.function.Consumer<String> after) {
         final Scene s = scene;
         if (s == null) return;
         final String p = path;
@@ -348,6 +354,7 @@ public final class SceneRoom {
                 toldNoFolder = true;
                 main.post(() -> host.toast(c.getString(com.fadcam.R.string.avatar_sc_not_kept)));
             }
+            if (after != null) after.accept(np);
         });
     }
 
@@ -371,6 +378,7 @@ public final class SceneRoom {
         double[] fr = scene.frame();
         boolean live = alive();
         frameRect = frame;
+        areaRect = area;
         if (live && frame != null) {
             f = (frame[2] - frame[0]) / fr[2];
             cx = (frame[0] + frame[2]) / 2;
@@ -470,10 +478,27 @@ public final class SceneRoom {
         private String drag;
         private float x0, y0;
         private double ix, iy;
-        private boolean moved;
+        private boolean moved, camDrag, scaling;
+        private int moves;
+        private boolean panning;
+        private String tapPick;
+        private float lx, ly;
+        private final android.view.ScaleGestureDetector pinch;
 
         Touch(Context c) {
             super(c);
+            pinch = new android.view.ScaleGestureDetector(c, new android.view.ScaleGestureDetector.SimpleOnScaleGestureListener() {
+                @Override
+                public boolean onScaleBegin(android.view.ScaleGestureDetector d) {
+                    return cameraByHand();
+                }
+
+                @Override
+                public boolean onScale(android.view.ScaleGestureDetector d) {
+                    if (cameraByHand()) clock.freeCam(scene.frame(), 0, 0, d.getScaleFactor());     // pinch: the camera goes in or out
+                    return true;
+                }
+            });
         }
 
         private double ux(float px) {
@@ -504,9 +529,30 @@ public final class SceneRoom {
         @Override
         public boolean onTouchEvent(MotionEvent e) {
             if (scene == null || v == null) return false;
+            pinch.onTouchEvent(e);
+            if (pinch.isInProgress()) {
+                scaling = true;
+                return true;
+            }
+            if (scaling) {                                   // fingers coming up after a pinch do not drag the camera
+                if (e.getActionMasked() == MotionEvent.ACTION_UP || e.getActionMasked() == MotionEvent.ACTION_CANCEL) scaling = false;
+                return true;
+            }
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN: {
                     String id = pick(e.getX(), e.getY());
+                    if (cameraByHand()) {                           // Perform with the frame: a drag pans the camera wherever it starts; a tap on someone picks them
+                        camDrag = true;
+                        panning = false;
+                        tapPick = id;
+                        drag = null;
+                        moved = false;
+                        lx = x0 = e.getX();
+                        ly = y0 = e.getY();
+                        moves = 0;
+                        android.util.Log.i("SceneTouch", "down " + (int) e.getX() + "," + (int) e.getY() + " picked=" + id + " camera=true");
+                        return true;
+                    }
                     if (id != null && !id.equals(sel)) {
                         select(id);
                         dirtyCard = true;
@@ -516,6 +562,11 @@ public final class SceneRoom {
                     }
                     drag = id != null && stage == 1 ? id : null;
                     moved = false;
+                    camDrag = false;
+                    lx = e.getX();
+                    ly = e.getY();
+                    moves = 0;
+                    android.util.Log.i("SceneTouch", "down " + (int) e.getX() + "," + (int) e.getY() + " picked=" + id + " camera=" + camDrag + " stage=" + stage + " frame=" + (frameRect != null));
                     if (drag != null) {
                         JSONObject it = scene.item(drag);
                         x0 = e.getX();
@@ -526,6 +577,20 @@ public final class SceneRoom {
                     return true;
                 }
                 case MotionEvent.ACTION_MOVE:
+                    if (camDrag) {                                   // drag: the camera follows the finger once it has moved past a tap
+                        moves++;
+                        if (!panning) {
+                            if (Math.hypot(e.getX() - x0, e.getY() - y0) < 8 * dp) return true;
+                            panning = true;
+                            lx = e.getX();
+                            ly = e.getY();
+                            return true;
+                        }
+                        clock.freeCam(scene.frame(), -(e.getX() - lx) / v[0], -(e.getY() - ly) / v[0], 1);
+                        lx = e.getX();
+                        ly = e.getY();
+                        return true;
+                    }
                     if (drag != null) {
                         JSONObject it = scene.item(drag);
                         if (it == null) return true;
@@ -545,8 +610,17 @@ public final class SceneRoom {
                     return true;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
+                    android.util.Log.i("SceneTouch", "up camera=" + camDrag + " moves=" + moves + " panned=" + panning + " shot=" + shotKey());
+                    if (camDrag && !panning && e.getActionMasked() == MotionEvent.ACTION_UP) {      // a tap: pick whoever is under the finger (or nobody)
+                        if (tapPick != null) select(tapPick);
+                        else if (sel != null) {
+                            sel = null;
+                            dirtyCard = true;
+                        }
+                    }
                     if (drag != null && moved) changed();
                     drag = null;
+                    camDrag = false;
                     return true;
                 default:
                     return true;
@@ -723,9 +797,101 @@ public final class SceneRoom {
         return scene == null ? null : scene.redoLabel();
     }
 
+    // ── export (the room's export button, with a scene open) ──
+    public void exportSheet() {
+        if (scene == null) return;
+        String[] items = {c.getString(com.fadcam.R.string.avatar_sc_export_file), c.getString(com.fadcam.R.string.avatar_sc_export_frame)};
+        new android.app.AlertDialog.Builder(c).setTitle(com.fadcam.R.string.avatar_sc_export_title).setItems(items, (d, i) -> {
+            if (i == 0) shareFile();
+            else shareFrame();
+        }).setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    /** The scene's own file (it carries its characters, takes and pictures), saved first so it is current, then handed to the share sheet. */
+    private void shareFile() {
+        final String name = SceneFile.fileName(scene.name());
+        saveThen(np -> {
+            try {
+                com.fadcam.joyfolder.JoyFolder jf = JoyFolderHome.open(c);
+                if (np == null || jf == null) throw new java.io.IOException("not kept");
+                java.io.File dir = new java.io.File(c.getCacheDir(), "avatar-share");
+                dir.mkdirs();
+                java.io.File f = new java.io.File(dir, name);
+                try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) {
+                    o.write(jf.readAll(np));
+                }
+                main.post(() -> share(f, "application/json"));
+            } catch (java.io.IOException | RuntimeException e) {
+                main.post(() -> host.toast(c.getString(com.fadcam.R.string.avatar_sc_export_failed)));
+            }
+        });
+    }
+
+    /** One picture of what the frame shows now (the whole picture area when the frame is off). */
+    private void shareFrame() {
+        float[] r = frameRect != null ? frameRect : areaRect;
+        if (r == null) return;
+        final String name = (scene.name().isEmpty() ? "scene" : scene.name().replaceAll("[^\\w\\- ]+", "")) + ".png";
+        gl.grab(Math.round(r[0]), Math.round(r[1]), Math.round(r[2] - r[0]), Math.round(r[3] - r[1]), bm -> {
+            if (bm == null) {
+                host.toast(c.getString(com.fadcam.R.string.avatar_sc_export_failed));
+                return;
+            }
+            JoyFolderHome.io().execute(() -> {
+                try {
+                    java.io.File dir = new java.io.File(c.getCacheDir(), "avatar-share");
+                    dir.mkdirs();
+                    java.io.File f = new java.io.File(dir, name);
+                    try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) {
+                        bm.compress(Bitmap.CompressFormat.PNG, 100, o);
+                    }
+                    main.post(() -> share(f, "image/png"));
+                } catch (java.io.IOException e) {
+                    main.post(() -> host.toast(c.getString(com.fadcam.R.string.avatar_sc_export_failed)));
+                }
+            });
+        });
+    }
+
+    private void share(java.io.File f, String type) {
+        try {
+            android.net.Uri u = androidx.core.content.FileProvider.getUriForFile(c, c.getPackageName() + ".provider", f);
+            android.content.Intent send = new android.content.Intent(android.content.Intent.ACTION_SEND).setType(type)
+                    .putExtra(android.content.Intent.EXTRA_STREAM, u).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            c.startActivity(android.content.Intent.createChooser(send, c.getString(com.fadcam.R.string.avatar_sc_export_title)));
+        } catch (RuntimeException e) {
+            host.toast(c.getString(com.fadcam.R.string.avatar_sc_export_failed));
+        }
+    }
+
     // ── shots ──
     public List<SceneClock.ShotInfo> shots() {
         return clock == null ? new ArrayList<SceneClock.ShotInfo>() : clock.shots(players);
+    }
+
+    /** The camera can be taken by hand: Perform, with the frame on. */
+    boolean cameraByHand() {
+        return scene != null && clock != null && stage == 3 && frameRect != null;
+    }
+
+    public String shotLabel() {
+        return clock == null ? "" : clock.shotName(players, clock.shot);
+    }
+
+    /** Keep the view the camera has now as a shot of this scene. */
+    public void keepShot() {
+        if (clock == null) return;
+        JSONObject s = clock.keepShot("View " + (scene.shots().length() + 1));
+        if (s != null) {
+            changed();
+            host.toast(c.getString(com.fadcam.R.string.avatar_sc_kept, s.optString("name")));
+        }
+    }
+
+    public void dropShot(String id) {
+        if (clock == null) return;
+        clock.dropShot(id);
+        changed();
     }
 
     public String shotKey() {

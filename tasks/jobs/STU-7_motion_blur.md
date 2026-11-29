@@ -26,6 +26,19 @@ merged plan's.
 2. **True layer order ships.** Today it is debug-only. It becomes a release Canvas setting, and new projects start with it on. Old projects keep the legacy order until switched, with one undo. Where the preview cannot yet draw something in true order (a second PiP, transitions, loops), it says so in one plain line, never a wrong picture.
    - Gates: the C4 §6 corpus, export not slower, latch, memory.
    - Remaining C4b items: a corpus with titles, sprites and PiPs, and loop fallback.
+   - **Step 2 breakdown (planner, 11-28):**
+     - **Found:** preview and export use different rules for "can this draw in true order". Preview accepts any title, but export needs a plain raster. Export accepts several PiPs, preview only one plain PiP. Fix that first.
+     - **S1:** a shared rule, `compositor/lane/LaneRoute`; `LanePlan` calls it.
+     - **S2:** export calls `LaneRoute`.
+     - **S3:** pin the avatar and adjustment-flag behaviour with tests.
+     - **S4:** ordered export in release builds. No hide key (owner rule); the Canvas tick is reachable in release. New projects stay legacy until S9.
+     - **S5–S8** wait for K.3:
+       - S5: preview calls `LaneRoute` and decides transitions per piece.
+       - S6: a "Legacy order here: why" chip, plus the exact frame at rest on fallback.
+       - S7: the switch checks; undo refreshes the preview and saves.
+       - S8: an emulator test that the preview matches the export.
+     - **Then** the Note 9 gate run, and **S9**: new projects default to true order.
+     - **Widen** in this order: transitions per piece, two PiPs, time mapping (loops, cuts, speed), waveforms.
 3. **Effect-layer Motion Blur card.** Motion Blur appears in an effect layer's Add effect, with the same card. It blurs each moving thing beneath the layer with that thing's own motion (spec §7, C4 design: per-producer). Things that already carry their own blur keep theirs. Order of support:
    1. Pictures and titles (export path exists: `lane_motion_blur`).
    2. Sprites, PiP and characters.

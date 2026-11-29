@@ -22,7 +22,7 @@ const fallbacks = [
     {label: 'retime', variant: 'clip-retime', expectedOrdered: false, expectedFallback: timeFallback},
     {label: 'loop', variant: 'clip-loop', expectedOrdered: false, expectedFallback: timeFallback},
     {label: 'matte', variant: 'pip-matte', pip: true, expectedOrdered: false, expectedFallback: 'PiP '},
-    {label: 'transition', variant: 'clip-transition', expectedOrdered: true, expectedFallback: timeFallback},
+    {label: 'transition', variant: 'clip-transition', expectedOrdered: false, expectedFallback: timeFallback},
 ];
 
 const pipRepeats = [

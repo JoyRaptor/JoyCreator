@@ -182,6 +182,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         left.setOrientation(LinearLayout.VERTICAL);
         left.addView(buildTopBar(), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(44)));
         stage = new StageView(this);
+        stage.setSelectionShown(stageIndex != 3);                    // (the room opens in Perform)
         stage.setHint(getString(R.string.avatar_hint_rest));
         android.widget.FrameLayout stageBox = new android.widget.FrameLayout(this);
         glStage = new cc.joycreator.avatar.ui.SolverStage(this);
@@ -427,6 +428,10 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     /** The export sheet (slice 2's RoomExportSheet): the character is saved first, so the file it works from is current. */
     private void openExport() {
+        if (sceneRoom != null && sceneRoom.isOpen()) {                       // a scene in hand exports as a scene
+            sceneRoom.exportSheet();
+            return;
+        }
         if (character == null) return;
         final java.util.Map<String, Object> sig = lastSignals;
         saveCurrent(rel -> {
@@ -780,6 +785,16 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     @Override
     public void blinkNow() {
         inputs.blinkNow(System.currentTimeMillis());
+    }
+
+    @Override
+    public void holdBlink(boolean on) {
+        inputs.blinkHold(on);
+    }
+
+    @Override
+    public boolean blinkHeld() {
+        return inputs.blinkHeld();
     }
 
     @Override
@@ -1266,6 +1281,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         if (idx < 2 && inputs.micOn()) micOff();                     // the microphone listens only in Motion and Perform
         if (idx < 2 && inputs.faceOn()) faceOff();                   // and so does the camera
         stageIndex = idx;
+        stage.setSelectionShown(idx != 3);                           // Perform shows only the character
         paintHint();
         if (idx != 1) stopReshape();
         testMouth = 0;

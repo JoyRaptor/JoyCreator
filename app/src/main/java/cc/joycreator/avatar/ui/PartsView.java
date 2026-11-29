@@ -408,19 +408,9 @@ public final class PartsView extends ScrollView {
 
     // ── small pieces ──────────────────────────────────────────────────────────────────────────────
 
+    /** A part's small picture: the whole drawing as it shows, not its first piece (the owner, 11-28: a blank white box). */
     private Bitmap thumbOf(CharacterDoc.Node n) {
-        String img = firstImg(n);
-        return img == null ? null : thumbs.of(img, 100);
-    }
-
-    private static String firstImg(CharacterDoc.Node n) {
-        if ("art".equals(n.type)) return n.img;
-        for (CharacterDoc.Node k : n.kids) {
-            if (k.hidden) continue;
-            String i = firstImg(k);
-            if (i != null) return i;
-        }
-        return null;
+        return thumbs.ofDrawing(n, 100);
     }
 
     private View tile(Bitmap pic, String name, boolean on, View.OnClickListener tap, String hover) {
@@ -454,23 +444,7 @@ public final class PartsView extends ScrollView {
     }
 
     private View chip(String text, boolean on, View.OnClickListener tap, String hover) {
-        TextView t = new TextView(getContext());
-        t.setText(text);
-        t.setTextSize(12);
-        t.setGravity(Gravity.CENTER);
-        t.setPadding(px(12), 0, px(12), 0);
-        t.setTextColor(on ? Studio.GROUND : Studio.LABEL);
-        GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(px(16));
-        g.setColor(on ? Studio.ARMED : Studio.RAISED);
-        t.setBackground(g);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(32));
-        lp.rightMargin = px(6);
-        t.setLayoutParams(lp);
-        t.setOnClickListener(tap);
-        TooltipCompat.setTooltipText(t, hover);
-        t.setContentDescription(hover);
-        return t;
+        return RoomChip.make(getContext(), text, on, hover, tap);
     }
 
     private TextView heading(String s) {
@@ -496,7 +470,7 @@ public final class PartsView extends ScrollView {
     private TextView body(String s) {
         TextView t = new TextView(getContext());
         t.setText(s);
-        t.setTextSize(13);
+        t.setTextSize(com.fadcam.ui.faditor.SheetKit.DESC_SP);                                  // Studio's description size
         t.setTextColor(Studio.INK_DIM);
         RoomType.body(t);
         t.setPadding(0, px(8), 0, px(8));

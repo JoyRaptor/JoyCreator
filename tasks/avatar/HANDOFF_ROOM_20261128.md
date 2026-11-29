@@ -1,0 +1,56 @@
+# Avatar Studio room (slice 1): handoff, 2026-11-28
+
+From the slice 1 room session (Claude Sonnet 5.5) to a successor. Read `tasks/avatar/PARITY.md` (the gap list, status column),
+`tasks/avatar/CHANNEL.md` (Landings, newest first: what was proven and what was not), `tasks/avatar/PROGRESS.md`,
+`tasks/audits/claude/AVA_X6_20261128.md` (the audit, status column kept by the spec session).
+
+## State
+- Everything finished is on `joy-creator`. Nothing is committed-but-unpushed. My worktree branch `claude/priceless-yalow-249f46` equals
+  `joy-creator` at the handoff commit.
+- Last verified: cloud build green and the Studio harness 110/110 (incl. english-lint) on the tree before the walking-replay test; the
+  emulator suites below passed on their last runs (see CHANNEL).
+
+## Still open: PARITY.md rows (⬜ = not started, 🟡 = partly)
+- ⬜ 2 eyelids (needs `AL.addLids`: lid pictures are drawn by code, `al-autorig.js` 218-260, `lidPicture`); 6 head angles pad / Move the dots /
+  Mirror; 7 limb drawings (numbered, arrows, Resting pose, Flip elbow); 8 limb actions (Copy arm, Move the whole limb, hand/foot carry);
+  9 Arrange part and body (Half and half, Comes in front from); 10 limb bending (Motion: elbow/hose, Stretch, Wobble, Bend to reach...);
+  11 limb walking (Walker supports it, no UI); 12 Showing now strip; 14 Colour sets (`al-tone.js`; shader and Inputs support them, no UI);
+  18 masks; 19 carried by / its looks; 21 round shape per layer; 23 Fit readout and sliders; 24 labelled body map + path tabs (also the
+  tablet rail's map); 25 stance row with pictures and the A new stance sheet; 26 named pins; 28/29 stage buttons (Hold this pose, Onion skin);
+  33 body's own angles; 36 More to turn pads and Turn right round; 38 take strip words.
+- 🟡 1 eyes (Hold the blink, Centre the blink owed); 3 mouth (Same on every angle done; Squash/hinge/swap/Try: talk done); 15 Walking/Floating
+  label; 16 shapes (reshape done, named shapes and Handles in Perform owed); 20 Stream; 22 What is this? and Pin it again; 35 Show-off loop and
+  voice meter; 39 menu: Create new avatar card, open now / unsaved / built in labels; 40 menu: Add pictures into the open character, One long card toggle.
+- Tablet: the body map in the rail, two-column card sections (the 320 dp slider cap is done).
+- Sheet cutter: the pilot's real body placement (sockets) is not ported; parts land in Extras.
+
+## Still open: audit items of mine (report AVA_X6_20261128.md)
+- P14 (Hold to talk and the brows: unclear against the pilot, check al-inputs.js `held.face`), P17 (the phone never makes a take's voice;
+  `TakeVoice`/`Wav` exist and are tested, nothing records mic audio with a pass), B11 (Try: talk slider keeps its value: left as the pilot has it).
+- Labels and colours lists in the report: the face session now owns the room's look (icons, radii, sizes, palette, Perform layout); leave
+  visual styling to it and claim-check CHANNEL.md first.
+- Fixed and landed (do not redo): R1-R7, R10-R13, R15, P1-P3, P7-P9, P11, P12, B1-B7, B9, B10, B12, B13.
+
+## Tests and tricks
+- JVM (fast, local, pure Java): `bash tools/jvm-harness/run-avatar-<name>.sh` for take, stick, walk, stack, reshape, whole, sheet, jobs, ledger,
+  signalmap, voice, psd, edit, stances, marks, format; all are in `run-studio-all.sh`. Rule: every check is shown to FAIL on a planted fault
+  first (copy the file, break the line, run, restore).
+- Cloud: `powershell -File tools/cloud-build.ps1 start <branch>` then `wait`; `test <branch> studio` for the JVM suite (english-lint is in it:
+  new user-visible English must go in `res/values/strings_avatar_room.xml`, not in `setText("...")`).
+- Emulator, ONE RUN AT A TIME (they queue and a run can wait 30+ minutes; the workflow has a 35-minute limit):
+  `avatar-emu <branch> AvatarCardsTest none` opens and photographs every card (pictures/cards/*.png): the way to FINISH the room is to add each new
+  card to that test and READ its picture (a card you have not seen is not done). Others: AvatarSaveTest (real Joy Creator folder), AvatarVoiceTest,
+  AvatarWalkTakeTest, AvatarRoomSmokeTest (`room`), tablet: `... room none pixel_tablet:landscape`. A planted fault uses `-e fault rest`
+  (tests read `Emu.fault()`); apply it where the data exists, not before (the voice test's first fault ran too early and changed nothing).
+- If the wait command dies on a network blip: `cloud-build.ps1 wait <runId>` then `fetch <runId>` gets the pictures.
+
+## Traps
+- The shell collapses double backslashes and breaks on apostrophes in heredocs: write Python edit scripts with the Write tool, use `\uXXXX`
+  carefully; a Python `open(p,'w')` that then fails to encode TRUNCATES the file (restore with `git checkout`). Read/write with `newline=''`.
+- `git pull --rebase` mid-conflict leaves HEAD detached: check `git status` before pushing; conflicts are almost always `run-studio-all.sh`
+  (keep both sides' suite names) and `tasks/avatar/CHANNEL.md` (keep both entries).
+- Other sessions edit the same room files (face session: Inputs hooks, PerformPanel, SignalMap; scenes session: AvatarRoomActivity/StageView hooks;
+  spec session: TakeRecorder, solver). Small commits, rebase often, read CHANNEL claims first.
+- `RoomEdit` now snapshots every top-level key but `pictures`; a step that changes nothing is no step; steps must be ONE undo press (use `setMany`).
+- Saves: one at a time through `file/SaveLedger` and `adopt()` (flushes the old character); never set `characterPath` directly.
+- Owner rules: no hide lines or off switches (11-28 ruling); ON = solid cyan cut-out; tick box for on/off; hover label on every control; phone-first.

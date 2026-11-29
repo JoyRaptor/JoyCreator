@@ -53,6 +53,7 @@ final class EyeSections {
         col.addView(MotionSections.slider(c, "About every", 1.5, 9, 0.1, st.optDouble("blinkEvery", 3.6), v -> String.format(Locale.US, "%.1f s", v), "How often it blinks by itself",
                 v -> host.setValue(null, "settings.blinkEvery", Math.round(v * 10) / 10.0, "Blink rate"), dp));
         col.addView(WalkSections.tick(c, "Eyes lead the head", st.optBoolean("eyesLead", true), "The eyes get there first, then the head follows", dp, v -> host.setValue(null, "settings.eyesLead", v, "Eyes lead the head")));
+        col.addView(WalkSections.tick(c, "Hold the blink", host.blinkHeld(), "Keep the eyes shut, to see where the blink drawing sits", dp, host::holdBlink));
         LinearLayout row = new LinearLayout(c);
         row.addView(MotionSections.chip(c, "Blink now", false, "See it blink", dp, v -> host.blinkNow()));
         col.addView(MotionSections.scroll(c, row));

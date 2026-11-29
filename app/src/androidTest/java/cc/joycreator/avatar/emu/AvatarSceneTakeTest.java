@@ -68,6 +68,7 @@ public class AvatarSceneTakeTest {
                     ok = click(who);
                     if (!ok) Emu.sleep(1000);
                 }
+                if (!ok) shot(out, "FAIL-add-" + who);                                        // what is on the screen when the sheet has no such name
                 assertTrue(who, ok);
                 Emu.sleep(3000);
             }
@@ -115,6 +116,20 @@ public class AvatarSceneTakeTest {
             Emu.tap(must(root, "Wide. Tap to go there"));
             Emu.sleep(2000);
             shot(out, "7-wide-again");
+            // the camera by hand: drag the empty stage, then keep the view as a shot of the scene
+            int shotsBefore = shotCount(a[0]);
+            Emu.shell("input touchscreen swipe 140 480 340 560 400");         // starts ON a character: a drag still pans the camera
+            Emu.sleep(1500);
+            shot(out, "8-camera-by-hand");
+            assertEquals("the camera is by hand", "free", shotKeyNow(a[0]));
+            Emu.shell("input touchscreen swipe 1020 1000 300 1000 400");      // the Shots strip scrolls: bring its last card (the +) into view
+            Emu.sleep(800);
+            shot(out, "8b-strip-scrolled");
+            View keep = must(root, "Keep the view the camera has now");
+            Emu.ins().runOnMainSync(keep::performClick);                       // the card itself (where it sits on the strip is looked at in the picture)
+            Emu.sleep(1500);
+            assertEquals("the kept view is a shot of the scene", shotsBefore + 1, shotCount(a[0]));
+            shot(out, "9-view-kept");
         }
     }
 
@@ -135,6 +150,33 @@ public class AvatarSceneTakeTest {
         View v = byText(root, text);
         assertNotNull("no tappable text \"" + text + "\"", v);
         return v;
+    }
+
+    private static int shotCount(AvatarRoomActivity a) throws Exception {
+        Object r = field(a, "sceneRoom");
+        int[] v = new int[1];
+        Emu.ins().runOnMainSync(() -> {
+            try {
+                Object sc = r.getClass().getMethod("scene").invoke(r);
+                v[0] = ((org.json.JSONArray) sc.getClass().getMethod("shots").invoke(sc)).length();
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        return v[0];
+    }
+
+    private static String shotKeyNow(AvatarRoomActivity a) throws Exception {
+        Object r = field(a, "sceneRoom");
+        String[] v = new String[1];
+        Emu.ins().runOnMainSync(() -> {
+            try {
+                v[0] = (String) r.getClass().getMethod("shotKey").invoke(r);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        return v[0];
     }
 
     private static int takes(AvatarRoomActivity a) throws Exception {

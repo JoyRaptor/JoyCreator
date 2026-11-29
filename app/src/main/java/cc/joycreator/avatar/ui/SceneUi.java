@@ -458,8 +458,17 @@ public final class SceneUi extends FrameLayout {
                 String name = "close".equals(s.kind) ? getContext().getString(R.string.avatar_sc_close_on, s.name) : "wide".equals(s.kind) ? getContext().getString(R.string.avatar_sc_wide) : s.name;
                 card(cards, null, "wide".equals(s.kind) ? getContext().getString(R.string.avatar_sc_wide) : s.name, getContext().getString(R.string.avatar_sc_shot_hover, name), key.equals(room.shotKey()), 2, side,
                         () -> room.goShot(key, prefs.glide ? 0.8 : 0), () -> {
+                            if ("own".equals(s.kind)) new android.app.AlertDialog.Builder(getContext()).setTitle(getContext().getString(R.string.avatar_sc_drop_shot, s.name))
+                                    .setPositiveButton(R.string.avatar_sc_drop, (d, w) -> {
+                                        room.dropShot(key);
+                                        sync(true);
+                                    }).setNegativeButton(android.R.string.cancel, null).show();
                         }, true);
             }
+            add(cards, getContext().getString(R.string.avatar_sc_keep_shot), idx, side, () -> {
+                room.keepShot();
+                sync(true);
+            });
         } else {                                             // Shots
             String[][] shots = shotList();
             for (String[] s : shots) {
@@ -762,7 +771,7 @@ public final class SceneUi extends FrameLayout {
         double[] g = glide.to(d[0], d[1], dt);
         frameNow = new FramePlan.Rect(fit.x + g[0], fit.y + g[1], fit.w, fit.h);
         float[] rp = {(float) (frameNow.x * dp), (float) (frameNow.y * dp), (float) (frameNow.right() * dp), (float) (frameNow.bottom() * dp)};
-        overlay.set(new RectF(rp[0], rp[1], rp[2], rp[3]), sc.safe(), sc.shape() + "  " + getContext().getString(R.string.avatar_sc_wide).toUpperCase());
+        overlay.set(new RectF(rp[0], rp[1], rp[2], rp[3]), sc.safe(), sc.shape() + "  " + room.shotLabel().toUpperCase());
         room.tick(dt, getWidth(), getHeight(), rp, ap, rp);
     }
 

@@ -1,8 +1,6 @@
 package cc.joycreator.avatar.ui;
 
 import android.content.Context;
-import android.graphics.drawable.GradientDrawable;
-import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.HorizontalScrollView;
@@ -54,6 +52,15 @@ public final class MotionSections {
 
         /** A blink right now, to see it. */
         default void blinkNow() {
+        }
+
+        /** Keeps the eyes shut (or lets them go), to see where the blink drawing sits. Not an edit: nothing to undo. */
+        default void holdBlink(boolean on) {
+        }
+
+        /** Are the eyes being held shut right now? */
+        default boolean blinkHeld() {
+            return false;
         }
 
         /** Removes one key (e.g. "swing") as a named undo step. */
@@ -289,25 +296,11 @@ public final class MotionSections {
     }
 
     static View chip(Context c, String text, boolean on, String hover, float dp, View.OnClickListener tap) {
-        TextView t = RoomType.control(text(c, text, 12, on ? Studio.GROUND : Studio.LABEL));
-        t.setGravity(Gravity.CENTER);
-        t.setPadding(Math.round(12 * dp), 0, Math.round(12 * dp), 0);
-        GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(16 * dp);
-        g.setColor(on ? Studio.ARMED : Studio.RAISED);
-        t.setBackground(g);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Math.round(32 * dp));
-        lp.rightMargin = Math.round(6 * dp);
-        t.setLayoutParams(lp);
-        t.setOnClickListener(tap);
-        TooltipCompat.setTooltipText(t, hover);
-        t.setContentDescription(hover);
-        return t;
+        return RoomChip.make(c, text, on, hover, tap);
     }
 
     static View scroll(Context c, LinearLayout row) {
-        HorizontalScrollView hs = new HorizontalScrollView(c);
-        hs.setHorizontalScrollBarEnabled(false);
+        HorizontalScrollView hs = RoomChip.fadeEdges(new HorizontalScrollView(c));
         hs.addView(row);
         return hs;
     }
@@ -319,12 +312,12 @@ public final class MotionSections {
     }
 
     static TextView note(Context c, String s, float dp) {
-        TextView t = text(c, s, 13, Studio.INK_DIM);
+        TextView t = text(c, s, com.fadcam.ui.faditor.SheetKit.DESC_SP, Studio.INK_DIM);
         t.setPadding(0, Math.round(6 * dp), 0, Math.round(6 * dp));
         return t;
     }
 
-    static TextView text(Context c, String s, int sp, int color) {
+    static TextView text(Context c, String s, float sp, int color) {
         TextView t = new TextView(c);
         t.setText(s);
         t.setTextSize(sp);

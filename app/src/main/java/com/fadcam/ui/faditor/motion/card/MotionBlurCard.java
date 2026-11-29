@@ -773,6 +773,9 @@ public final class MotionBlurCard {
             }
             int head = colour ? Studio.GO_END : Studio.DRAWER_LABEL;
             int tail = colour ? Studio.alpha(Studio.GO, 0) : Studio.alpha(Studio.DRAWER_LABEL, 0);
+            // Full strength: the tile's 10% white above left the paint's alpha at 0x1A, which
+            // drew the streak at a tenth of its colour (the icon read dull even when on).
+            paint.setAlpha(0xFF);
             paint.setShader(new android.graphics.LinearGradient(w * 0.12f, 0, w * 0.8f, 0,
                     tail, head, android.graphics.Shader.TileMode.CLAMP));
             r.set(w * 0.12f, h / 2 - h * 0.18f, w * 0.8f, h / 2 + h * 0.18f);

@@ -1,0 +1,138 @@
+package com.fadcam.ui.faditor.compositor.lane;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import com.fadcam.ui.faditor.compositor.LayerPreviewController;
+import com.fadcam.ui.faditor.compositor.RigidTitleRaster;
+import com.fadcam.ui.faditor.model.BlendModes;
+import com.fadcam.ui.faditor.model.ChromaKey;
+import com.fadcam.ui.faditor.model.Clip;
+import com.fadcam.ui.faditor.model.Timeline;
+import com.fadcam.ui.faditor.sprite.SpriteSheet;
+
+import java.util.List;
+
+/**
+ * STU-7 step 2, S1: the ONE rule for whether a piece of a timeline can be drawn in true layer
+ * order. Preview and export both ask it, so a project never looks one way in the editor and
+ * another in the file.
+ *
+ * <p>Before this class the two hosts kept their own lists and disagreed (export took several and
+ * blended PiPs, preview one plain one; preview took any title, export only a plain raster; the
+ * sprite atlas checks were export-only; preview refused any transition or picture lane in the
+ * project, export only the transition piece). Where they differed this takes the STRICTER answer;
+ * each case is widened later, once, here, with its own proof (roadmap: transitions per piece, two
+ * PiPs, time mapping, waveforms).
+ *
+ * <p>A non-null answer is a short reason, logged once as {@code LANE_FALLBACK <reason>}; the piece
+ * then keeps the legacy route whole. Pure: no GL, no Android views, no time filter. What it
+ * cannot know (a title raster too big for the frame, a decoder not ready yet) the host still
+ * refuses at draw time, whole-frame.
+ */
+public final class LaneRoute {
+    /** The reason for any change of clock inside the piece; the C4 capture tools match it. */
+    public static final String TIME_MAPPED = "transition, loop, cut or retime";
+
+    private LaneRoute() {}
+
+    /** The spine piece being drawn. The preview has only the playhead clip; export knows the piece. */
+    public record Piece(@Nullable Clip clip, boolean transition, boolean loopBefore, boolean cut) {
+        @NonNull
+        public static Piece preview(@Nullable Clip playheadClip) {
+            return new Piece(playheadClip, false, false, false);
+        }
+
+        @NonNull
+        public static Piece export(@NonNull Clip clip, boolean transition, boolean loopBefore, boolean cut) {
+            return new Piece(clip, transition, loopBefore, cut);
+        }
+    }
+
+    /**
+     * Why {@code piece} of {@code timeline} cannot be drawn in true layer order, or null when it
+     * can. {@code plan} is {@code LanePlan.of(timeline)}; {@code sheets} are the project's sprite
+     * sheets.
+     */
+    @Nullable
+    public static String fallback(@NonNull Timeline timeline, @NonNull LanePlan plan, @NonNull Piece piece,
+                                  boolean trueLayerOrder, @NonNull List<SpriteSheet> sheets) {
+        String reason = pieceFallback(timeline, piece);
+        return reason != null ? reason : planFallback(plan, trueLayerOrder, sheets);
+    }
+
+    /** The timeline- and piece-wide half of {@link #fallback}. */
+    @Nullable
+    public static String pieceFallback(@NonNull Timeline timeline, @NonNull Piece piece) {
+        Clip clip = piece.clip();
+        if (clip == null) return "no spine clip";
+        // Any transition in the project, not just this piece's (preview cannot tell pieces yet).
+        if (timeline.hasTransitions() || piece.transition() || piece.loopBefore() || piece.cut()
+                || clip.hasLoopExtension() || clip.hasRemovedSpans() || clip.getSpeedMultiplier() != 1f) {
+            return TIME_MAPPED;
+        }
+        if (timeline.hasWaveformOverlays()) return "waveforms";
+        // A picture lane (TrackKind.IMAGE) holds overlay clips the ordered PiP route was never
+        // proven on; the preview has always refused it.
+        if (!LayerPreviewController.visibleImageItems(timeline).isEmpty()) return "picture lane";
+        return null;
+    }
+
+    /** The lane-plan half of {@link #fallback}: project policy, then every entry's producer domain. */
+    @Nullable
+    public static String planFallback(@NonNull LanePlan plan, boolean trueLayerOrder,
+                                      @NonNull List<SpriteSheet> sheets) {
+        String policy = plan.projectExportFallback(trueLayerOrder);
+        if (policy != null) return policy;
+        int pips = 0;
+        for (LanePlan.Entry entry : plan.entries()) {
+            String reason = entry.kind == LanePlan.Kind.PIP && ++pips > 1
+                    ? "PiP " + entry.id + " stacked" : entryFallback(entry, sheets);
+            if (reason != null) return reason;
+        }
+        return null;
+    }
+
+    @Nullable
+    private static String entryFallback(@NonNull LanePlan.Entry entry, @NonNull List<SpriteSheet> sheets) {
+        switch (entry.kind) {
+            case IMAGE:
+                return LanePlan.supportsOrderedPicture(entry.item.getTextOverlay()) ? null : "picture " + entry.id;
+            case TEXT: {
+                var title = entry.item.getTextOverlay();
+                return title != null && RigidTitleRaster.supportsPlain(title) ? null : "title " + entry.id;
+            }
+            case SPRITE: {
+                var sprite = entry.item.getSprite();
+                if (!LanePlan.supportsOrderedSprite(sprite)) return "sprite " + entry.id;
+                SpriteSheet atlas = null;
+                for (SpriteSheet sheet : sheets) {
+                    if (sheet.getId().equals(sprite.getSheetId())) { atlas = sheet; break; }
+                }
+                if (atlas == null || atlas.isSequence()
+                        || atlas.getCellTransforms().values().stream().anyMatch(t -> !t.isIdentity())) {
+                    return "sprite cell source " + entry.id;
+                }
+                return null;
+            }
+            case PIP:
+                return plainPip(entry.item.getClip()) ? null : "PiP " + entry.id;
+            case ADJUSTMENT: {
+                var adjustment = entry.item.getAdjustment();
+                return adjustment != null && !adjustment.getFx().hearsMusic() ? null : "adjustment " + entry.id;
+            }
+            default:
+                return "unported lane kind " + entry.kind;
+        }
+    }
+
+    /** A video PiP with no effects, masks, matte, key, blend or change of clock. */
+    private static boolean plainPip(@Nullable Clip clip) {
+        if (clip == null || clip.isImageClip() || clip.hasActiveFx() || clip.hasLoopExtension()
+                || clip.hasRemovedSpans() || clip.getSpeedMultiplier() != 1f
+                || BlendModes.modeCode(clip.getOverlayBlendMode()) != 0f) return false;
+        var compositing = clip.getCompositing();
+        return compositing == null || (!compositing.hasMasks() && compositing.mattePeerId == null
+                && !ChromaKey.isActive(compositing));
+    }
+}

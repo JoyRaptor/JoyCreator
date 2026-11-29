@@ -24,8 +24,8 @@ trap 'rm -f "$ARGS" "$RUNARGS"' EXIT
   echo '-sourcepath "tools/jvm-harness/stubs;app/src/main/java;studiokit/src/main/java"'; } > "$ARGS"
 printf -- '-cp "%s;%s"\n' "$OUT" "$CP" > "$RUNARGS"
 
-javac @"$ARGS" tools/jvm-harness/lane/LanePlanTest.java || exit 1
-[ -f "$OUT/LanePlanTest.class" ] || { echo "no class file: the compile did not run"; exit 1; }
+javac @"$ARGS" tools/jvm-harness/lane/LanePlanTest.java tools/jvm-harness/lane/LaneRouteTest.java || exit 1
+[ -f "$OUT/LanePlanTest.class" ] && [ -f "$OUT/LaneRouteTest.class" ] || { echo "no class file: the compile did not run"; exit 1; }
 
 expect_failure() {
     local expected=$1; shift
@@ -43,4 +43,31 @@ expect_failure 'sprite over text differs from legacy' LanePlanTest --rule1-only
 expect_failure 'matching lane order cannot certify legacy pixels' LanePlanTest --assume-legacy-pixels
 expect_failure 'unsupported producer forces whole-frame preview fallback' LanePlanTest --ignore-preview-domain
 expect_failure 'direct authored mesh stays in the True Layer Order plan' LanePlanTest --reject-ordered-mesh
-java @"$RUNARGS" LanePlanTest
+expect_failure 'two PiPs: export refuses true order' LaneRouteTest --export-takes-stacked-pips
+java @"$RUNARGS" LanePlanTest || exit 1
+java @"$RUNARGS" LaneRouteTest || exit 1
+
+# Save/load pins (S3, S4) drive the REAL ProjectStorage, whose compile closure needs
+# stubs-clipwarp (run-audioid.sh's set), so they compile into a second out dir.
+STORE=tools/jvm-harness/out-lane-store
+rm -rf "$STORE"; mkdir -p "$STORE"
+SARGS=$(mktemp); SRUNARGS=$(mktemp)
+trap 'rm -f "$ARGS" "$RUNARGS" "$SARGS" "$SRUNARGS"' EXIT
+{ echo "-nowarn"; echo "-encoding UTF-8"; echo "-d $STORE";
+  printf -- '-cp "%s"\n' "$CP";
+  echo '-sourcepath "tools/jvm-harness/stubs-clipwarp;tools/jvm-harness/stubs;app/src/main/java;studiokit/src/main/java"'; } > "$SARGS"
+printf -- '-cp "%s;%s"\n' "$STORE" "$CP" > "$SRUNARGS"
+javac @"$SARGS" tools/jvm-harness/lane/LaneRouteTest.java tools/jvm-harness/lane/LaneOrderPinsTest.java || exit 1
+[ -f "$STORE/LaneOrderPinsTest.class" ] || { echo "no LaneOrderPinsTest class: the compile did not run"; exit 1; }
+java @"$SRUNARGS" LaneOrderPinsTest || exit 1
+
+# S4: what a RELEASE build decides, against a BuildConfig stub with DEBUG false.
+REL=tools/jvm-harness/out-lane-release
+rm -rf "$REL"; mkdir -p "$REL"
+sed -e "s|-d $STORE|-d $REL|" -e 's|-sourcepath "|-sourcepath "tools/jvm-harness/lane/stubs-release;|' \
+    "$SARGS" > "$REL/args"
+printf -- '-cp "%s;%s"\n' "$REL" "$CP" > "$REL/runargs"
+javac @"$REL/args" tools/jvm-harness/lane/LaneRouteTest.java tools/jvm-harness/lane/LaneShipTest.java || exit 1
+[ -f "$REL/LaneShipTest.class" ] && [ -f "$REL/com/fadcam/BuildConfig.class" ] \
+    || { echo "no LaneShipTest/BuildConfig class: the compile did not run"; exit 1; }
+java @"$REL/runargs" LaneShipTest

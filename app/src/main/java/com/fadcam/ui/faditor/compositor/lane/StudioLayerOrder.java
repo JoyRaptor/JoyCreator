@@ -4,31 +4,31 @@ import android.content.Context;
 
 import androidx.annotation.NonNull;
 
-import com.fadcam.BuildConfig;
 import com.fadcam.ui.faditor.model.FaditorProject;
 
-/** One rollout gate for the project control, new projects, and the normal editor render routes. */
+/**
+ * True layer order's rollout gate: the project control, new projects, and the normal editor render
+ * routes.
+ *
+ * <p>STU-7 S4 (owner 11-28: built work is never hidden behind a launch key): True layer order is on
+ * in every build. The Canvas sheet's tick reaches release, and a project that has it ticked exports
+ * through the ordered route there. The debug-only switch that used to gate this is gone (no test
+ * tool set it). New projects still start in legacy order until the preview fallbacks (S5 to S8) and
+ * the Note 9 gate run land; S9 flips {@link #newProject}.
+ */
 public final class StudioLayerOrder {
-    private static final String PREFS = "studio_debug";
-    public static final String DEBUG_SWITCH = "lane_compositor";
-
     private StudioLayerOrder() {}
 
+    /** True layer order can be chosen and is honoured, in release and debug alike. */
     public static boolean enabled(@NonNull Context context) {
-        return BuildConfig.DEBUG && context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .getBoolean(DEBUG_SWITCH, false);
+        return true;
     }
 
-    public static void configureDebug(@NonNull Context context, boolean enabled) {
-        if (!BuildConfig.DEBUG) return;
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                .putBoolean(DEBUG_SWITCH, enabled).apply();
-    }
-
+    /** A new project, in legacy order until S9 makes true order the default. */
     @NonNull
     public static FaditorProject newProject(@NonNull Context context, @NonNull String name) {
         var project = new FaditorProject(name);
-        project.setTrueLayerOrder(enabled(context));
+        project.setTrueLayerOrder(false);
         return project;
     }
 }

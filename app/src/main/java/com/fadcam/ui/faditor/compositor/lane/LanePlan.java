@@ -150,29 +150,13 @@ public final class LanePlan {
                 && CaptionAnimator.parsePreset(picture.getTextAnimPreset()) == CaptionAnimator.Preset.NONE;
     }
 
-    /** The whole preview plan must fit the producer and decoder domains. */
-    public boolean supportsOrderedPreview(boolean trueLayerOrder) {
-        if (projectExportFallback(trueLayerOrder) != null) return false;
-        int pipCount = 0;
-        for (Entry entry : entries) {
-            if (entry.kind == Kind.IMAGE && supportsOrderedPicture(entry.item.getTextOverlay())) continue;
-            if (entry.kind == Kind.ADJUSTMENT && entry.item.getAdjustment() != null
-                    && !entry.item.getAdjustment().getFx().hearsMusic()) continue;
-            if (entry.kind == Kind.PIP && ++pipCount == 1 && supportsOrderedPreviewPip(entry.item.getClip())) continue;
-            if (entry.kind == Kind.TEXT && entry.item.getTextOverlay() != null) continue;
-            if (entry.kind == Kind.SPRITE && supportsOrderedSprite(entry.item.getSprite())) continue;
-            return false;
-        }
-        return true;
-    }
-
-    private static boolean supportsOrderedPreviewPip(@Nullable Clip clip) {
-        if (clip == null || clip.isImageClip() || clip.hasActiveFx() || clip.hasLoopExtension()
-                || clip.hasRemovedSpans() || clip.getSpeedMultiplier() != 1f
-                || com.fadcam.ui.faditor.model.BlendModes.modeCode(clip.getOverlayBlendMode()) != 0f) return false;
-        var compositing = clip.getCompositing();
-        return compositing == null || (!compositing.hasMasks() && compositing.mattePeerId == null
-                && !com.fadcam.ui.faditor.model.ChromaKey.isActive(compositing));
+    /**
+     * The whole plan fits the ordered producer domain: {@link LaneRoute#planFallback} is null. The
+     * same rule export applies, so preview and export agree (STU-7 S1).
+     */
+    public boolean supportsOrderedPreview(boolean trueLayerOrder,
+                                          @NonNull List<com.fadcam.ui.faditor.sprite.SpriteSheet> sheets) {
+        return LaneRoute.planFallback(this, trueLayerOrder, sheets) == null;
     }
 
     /** The host checks atlas metadata and can fall back if its cell source is missing. */

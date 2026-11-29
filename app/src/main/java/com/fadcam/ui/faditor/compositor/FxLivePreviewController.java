@@ -61,6 +61,10 @@ public final class FxLivePreviewController {
         @Nullable ExoPlayer activeVideoPlayer();
         default boolean motionBlurEnabled() { return false; }
         default boolean trueLayerOrder() { return false; }
+        /** The project's sprite sheets: the ordered route checks each sprite's atlas (LaneRoute). */
+        @NonNull default List<com.fadcam.ui.faditor.sprite.SpriteSheet> spriteSheets() {
+            return java.util.Collections.emptyList();
+        }
         default boolean isManipulatingOverlay(@NonNull TextOverlayItem item) { return false; }
         @Nullable default com.fadcam.ui.faditor.sprite.SpriteOverlayView.MotionCell
                 spriteMotionCell(@NonNull SpriteOverlayItem item, long playheadMs) {
@@ -684,7 +688,7 @@ public final class FxLivePreviewController {
                 || clip.getSpeedMultiplier() != 1f) return null;
         LanePlan plan = LanePlan.of(timeline);
         boolean trueOrder = debugLaneOrder != null ? "true".equals(debugLaneOrder) : host.trueLayerOrder();
-        return plan.supportsOrderedPreview(trueOrder) ? plan : null;
+        return plan.supportsOrderedPreview(trueOrder, host.spriteSheets()) ? plan : null;
     }
 
     private void bindMotionClock(@NonNull Timeline timeline, @Nullable Clip clip, boolean shutterFootage,

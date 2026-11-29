@@ -123,7 +123,7 @@ public final class Stick {
             walker.grab(0, 0);
             g0 = walker.grabbed();
         }
-        double sp = SPEED * bodyH * dt, lo = -bodyW * 0.7, hi = bodyW * 0.7;
+        double sp = SPEED * bodyH * dt, lo = walker.lim != null ? walker.lim[0] : -bodyW * 0.7, hi = walker.lim != null ? walker.lim[1] : bodyW * 0.7;
         v[0] = clamp(v[0] + gx * sp, lo - g0[2], hi - g0[2]);                                         // stays within reach of the picture
         if (depthOn() && walker.z != null) {                                                          // in perspective: up and down walk into the picture and out
             v[1] = 0;
@@ -330,7 +330,7 @@ public final class Stick {
                 later.after(300, () -> w.ty = y0);
             }
         } else if (key.equals("dash-l") || key.equals("dash-r")) {
-            w.tx = clamp(w.tx + (key.equals("dash-r") ? 1 : -1) * bodyW * 0.6, -bodyW * 0.7, bodyW * 0.7);
+            w.tx = clamp(w.tx + (key.equals("dash-r") ? 1 : -1) * bodyW * 0.6, w.lim != null ? w.lim[0] : -bodyW * 0.7, w.lim != null ? w.lim[1] : bodyW * 0.7);
         } else if (key.equals("home")) {
             w.home();
         } else if (key.equals("flip")) {

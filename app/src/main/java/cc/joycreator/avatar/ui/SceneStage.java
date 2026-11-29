@@ -54,6 +54,8 @@ public final class SceneStage extends GLSurfaceView implements GLSurfaceView.Ren
         final BitmapPics pics;
         final CharacterSolver solver;
         double[] box;
+        /** What the solver wrote on its last frame: where each limb grows from and where each hand is (the walker needs them). */
+        volatile Map<String, double[]> anchor = new HashMap<>(), tips = new HashMap<>();
 
         Actor(JSONObject json) {
             pics = new BitmapPics(json, null);
@@ -75,7 +77,7 @@ public final class SceneStage extends GLSurfaceView implements GLSurfaceView.Ren
     private CharacterGl gl;
     private final BackdropGl backdrop = new BackdropGl();
     private BitmapPics scenePics;
-    private final Map<String, Actor> actors = new HashMap<>();
+    private final Map<String, Actor> actors = new java.util.concurrent.ConcurrentHashMap<>();   // (the GPU thread writes it, the room's frame reads it)
     private int width, height;
     private boolean broken;
 
@@ -219,7 +221,10 @@ public final class SceneStage extends GLSurfaceView implements GLSurfaceView.Ren
                     CharacterSolver.Opt opt = new CharacterSolver.Opt();
                     opt.live = l.live;
                     opt.dt = dt;
-                    SolveOut out = a.solver.eval(l.signals == null ? new Signals() : l.signals, opt);
+                    Signals sg = l.signals == null ? new Signals() : l.signals;
+                    SolveOut out = a.solver.eval(sg, opt);
+                    a.anchor = new HashMap<>(sg.anchor);
+                    a.tips = new HashMap<>(sg.tips);
                     if (a.box == null) {
                         a.box = boxOf(out);
                         if (a.box != null) nb.put(l.actor, a.box);
@@ -246,6 +251,17 @@ public final class SceneStage extends GLSurfaceView implements GLSurfaceView.Ren
             Failure f = failure;
             if (f != null) post(f::gpuFailed);
         }
+    }
+
+    /** Where each limb of this cast member grows from, from its last frame solved (empty before the first). */
+    public Map<String, double[]> anchors(String id) {
+        Actor a = actors.get(id);
+        return a == null ? new HashMap<>() : a.anchor;
+    }
+
+    public Map<String, double[]> tips(String id) {
+        Actor a = actors.get(id);
+        return a == null ? new HashMap<>() : a.tips;
     }
 
     private static double[] boxOf(SolveOut out) {

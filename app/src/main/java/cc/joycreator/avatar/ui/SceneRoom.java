@@ -457,6 +457,7 @@ public final class SceneRoom {
         double[] box = rest.get(id);
         if (box != null) {
             SceneGeometry.Place p = SceneDraw.place(scene, it, box, d.json.optJSONObject("settings"));
+            if (id.equals(hand)) handReach = cc.joycreator.avatar.scene.StageWalk.reach(it.optDouble("x"), p.k);
             l.view = new float[]{(float) (V[0] * p.k), (float) (V[1] + V[0] * p.tx), (float) (V[2] + V[0] * p.ty)};
             l.tint = SceneDraw.haze(scene, it.optDouble("y"));
             boxes.put(id, new double[]{box[0] * p.k + p.tx, box[1] * p.k + p.ty, box[2] * p.k + p.tx, box[3] * p.k + p.ty});
@@ -679,6 +680,22 @@ public final class SceneRoom {
 
     public String hand() {
         return hand;
+    }
+
+    private volatile double[] handReach;
+
+    /** How far the one in hand may walk each side of its place (the stage's width and a third past either side), or null until it has been placed. */
+    public double[] handReach() {
+        return hand == null ? null : handReach;
+    }
+
+    /** Where the one in hand's limbs grow from and where its hands are, from the scene's own drawing of it (what the walker needs). */
+    public java.util.Map<String, double[]> handAnchors() {
+        return hand == null ? null : gl.anchors(hand);
+    }
+
+    public java.util.Map<String, double[]> handTips() {
+        return hand == null ? null : gl.tips(hand);
     }
 
     /** Called by the room each frame with what the performer reads for the one in hand. */

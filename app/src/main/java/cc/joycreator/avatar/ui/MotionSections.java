@@ -58,6 +58,15 @@ public final class MotionSections {
         default void holdBlink(boolean on) {
         }
 
+        /** How many pixels (rounded) the blink drawing at this angle sits to one side of its eye, when that is worth a button; 0 when it does not. */
+        default int blinkOffPx() {
+            return 0;
+        }
+
+        /** Slides the blink drawing(s) at this angle onto the eye: one named undo step. */
+        default void centreBlink() {
+        }
+
         /** Are the eyes being held shut right now? */
         default boolean blinkHeld() {
             return false;

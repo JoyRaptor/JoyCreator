@@ -1,0 +1,216 @@
+package cc.joycreator.avatar.emu;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+import android.graphics.Bitmap;
+import android.util.Log;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
+
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.io.File;
+import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.List;
+
+import cc.joycreator.avatar.AvatarRoomActivity;
+
+/**
+ * A scene in hand on the four stages, with real taps (AVA-1 slice 3, row 3): new scene on a set, Set up, Arrange (a character comes in), Motion, Perform with the frame, leave. A screenshot after every step. Old header: 
+ * the frame turns on and shows its shape, that the chair opens Scene / Character / Shots, that the strip shows and shares its width,
+ * that Shots turn the frame on, that a shot card changes the camera, that a long press on the frame opens its sheet and a shape
+ * chosen there changes the frame (an upright frame takes the strip from the side). A screenshot after every step.
+ */
+@RunWith(AndroidJUnit4.class)
+public class AvatarSceneExportTest {
+
+    /** The room's export button with a scene open: One frame makes a real picture of the scene; the Joy Creator file is the scene itself. */
+    @Test
+    public void exportAPictureAndTheSceneFile() throws Exception {
+        File out = Emu.dir("sceneexport");
+        StringBuilder log = new StringBuilder();
+        android.content.Context app = Emu.ins().getTargetContext();
+        Emu.turn();
+        AvatarSendToStudioTest.chooseFolder(app, out, log);
+        File share = new File(app.getCacheDir(), "avatar-share");
+        try (ActivityScenario<AvatarRoomActivity> sc = ActivityScenario.launch(AvatarRoomActivity.class)) {
+            AvatarRoomActivity[] a = new AvatarRoomActivity[1];
+            sc.onActivity(x -> a[0] = x);
+            View root = a[0].getWindow().getDecorView();
+            View chair = null;
+            for (int i = 0; i < 60 && chair == null; i++) {
+                chair = byDesc(root, "The director");
+                if (chair == null) Emu.sleep(1000);
+            }
+            assertNotNull("the director's chair button", chair);
+            Emu.tap(chair);
+            Emu.sleep(600);
+            Emu.tap(byText(root, "Scene"));
+            Emu.sleep(1200);
+            Emu.tap(byDesc(root, "Make a new scene on a set"));
+            Emu.sleep(900);
+            assertTrue("Night", click("Night"));
+            Emu.sleep(2500);
+            Emu.tap(byText(root, "Arrange"));
+            Emu.sleep(1000);
+            Emu.tap(byText(root, "+ Character"));
+            boolean ok = false;
+            for (int k = 0; k < 15 && !ok; k++) {
+                Emu.sleep(1000);
+                ok = click("Topps");
+            }
+            assertTrue("Topps", ok);
+            Emu.sleep(3000);
+            Emu.tap(byText(root, "Perform"));
+            Emu.sleep(2000);
+            Emu.tap(byDesc(root, "Show the frame"));
+            Emu.sleep(1500);
+            // one frame
+            Emu.tap(byDesc(root, "Export:"));
+            Emu.sleep(1200);
+            shot(out, "1-export-sheet");
+            assertNotNull("the scene's export sheet opens", node("Export this scene"));
+            assertTrue("One frame", click("One frame"));
+            File png = waitFor(share, ".png", 20);
+            assertNotNull("a picture was made", png);
+            android.graphics.Bitmap b = android.graphics.BitmapFactory.decodeFile(png.getPath());
+            assertNotNull("the picture reads", b);
+            int distinct = 0;
+            java.util.HashSet<Integer> seen = new java.util.HashSet<>();
+            for (int y = 0; y < b.getHeight(); y += Math.max(1, b.getHeight() / 24))
+                for (int x = 0; x < b.getWidth(); x += Math.max(1, b.getWidth() / 24)) seen.add(b.getPixel(x, y));
+            distinct = seen.size();
+            Log.i(Emu.TAG, "export frame " + b.getWidth() + "x" + b.getHeight() + " distinct colours " + distinct);
+            assertTrue("the picture is the scene, not a blank (distinct colours " + distinct + ")", distinct > 6 && b.getWidth() > 200);
+            Emu.save(b, new File(out, "2-the-frame-exported.png"));
+            Emu.shell("input keyevent 4");                       // out of the share sheet
+            Emu.sleep(1500);
+            // the scene's own file
+            Emu.tap(byDesc(root, "Export:"));
+            Emu.sleep(1200);
+            assertTrue("Joy Creator file", click("Joy Creator file"));
+            File js = waitFor(share, ".scene.json", 25);
+            assertNotNull("the scene file was made (the folder is chosen, so it was kept first)", js);
+            String text = new String(java.nio.file.Files.readAllBytes(js.toPath()), "UTF-8");
+            assertTrue("it is a scene that carries its character", text.contains("joycreator.scene/1") && text.contains("\"characters\""));
+            Emu.shell("input keyevent 4");
+        }
+    }
+
+    private static File waitFor(File dir, String ending, int seconds) {
+        for (int i = 0; i < seconds * 2; i++) {
+            File[] l = dir.listFiles();
+            if (l != null) for (File f : l) if (f.getName().endsWith(ending) && f.length() > 100) return f;
+            Emu.sleep(500);
+        }
+        return null;
+    }
+
+    private static String sceneText(AvatarRoomActivity a) throws Exception {
+        Object r = field(a, "sceneRoom");
+        String[] v = new String[1];
+        Emu.ins().runOnMainSync(() -> {
+            try {
+                Object scene = r.getClass().getMethod("scene").invoke(r);
+                v[0] = (String) scene.getClass().getMethod("text").invoke(scene);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        return v[0];
+    }
+
+    private static boolean open(AvatarRoomActivity a) throws Exception {
+        Object r = field(a, "sceneRoom");
+        boolean[] v = new boolean[1];
+        Emu.ins().runOnMainSync(() -> {
+            try {
+                v[0] = (Boolean) r.getClass().getMethod("isOpen").invoke(r);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        return v[0];
+    }
+
+    private void shot(File out, String name) throws Exception {
+        Bitmap s = Emu.screen();
+        assertNotNull("no screenshot", s);
+        Emu.save(s, new File(out, name + ".png"));
+        s.recycle();
+    }
+
+    private static List<View> all(View v) {
+        List<View> l = new ArrayList<>();
+        l.add(v);
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) l.addAll(all(((ViewGroup) v).getChildAt(i)));
+        return l;
+    }
+
+    private static View byDesc(View root, String prefix) {
+        for (View v : all(root)) {
+            CharSequence d = v.getContentDescription();
+            if (d != null && d.toString().startsWith(prefix) && v.isShown()) return v;
+        }
+        return null;
+    }
+
+    /** A tappable thing with this text (the chair's chips, the sheet's buttons), not a label that only says it. */
+    private static View byText(View root, String text) {
+        for (View v : all(root)) if (v instanceof TextView && text.contentEquals(((TextView) v).getText()) && v.isShown() && v.isClickable()) return v;
+        return null;
+    }
+
+    private static boolean hasText(View root, String text) {
+        for (View v : all(root)) if (v instanceof TextView && text.contentEquals(((TextView) v).getText()) && v.isShown()) return true;
+        return false;
+    }
+
+    /** The strip is the layout the scene classes tagged. */
+    private static View stripView(View root) {
+        for (View v : all(root)) if ("scene-strip".equals(v.getTag()) && v.isShown()) return v;
+        return null;
+    }
+
+    private static int stripParts(View root) {
+        View s = stripView(root);
+        return s instanceof ViewGroup ? ((ViewGroup) s).getChildCount() : 0;
+    }
+
+    /** A node of whatever window is in front (a dialog is its own window, not part of the room's views). */
+    private static android.view.accessibility.AccessibilityNodeInfo node(String text) {
+        android.view.accessibility.AccessibilityNodeInfo r = Emu.ins().getUiAutomation().getRootInActiveWindow();
+        if (r == null) return null;
+        List<android.view.accessibility.AccessibilityNodeInfo> l = r.findAccessibilityNodeInfosByText(text);
+        return l == null || l.isEmpty() ? null : l.get(0);
+    }
+
+    private static boolean click(String text) {
+        android.view.accessibility.AccessibilityNodeInfo n = node(text);
+        while (n != null && !n.isClickable()) n = n.getParent();
+        return n != null && n.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK);
+    }
+
+    private static Object field(Object o, String name) throws Exception {
+        Field f = o.getClass().getDeclaredField(name);
+        f.setAccessible(true);
+        Object[] v = new Object[1];
+        Emu.ins().runOnMainSync(() -> {
+            try {
+                v[0] = f.get(o);
+            } catch (IllegalAccessException e) {
+                throw new RuntimeException(e);
+            }
+        });
+        return v[0];
+    }
+}

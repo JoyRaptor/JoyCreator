@@ -99,6 +99,7 @@ public final class SceneRoom {
     private final Runnable saveLater = this::saveNow;
     private double t;
     private double f = 0.2, cx, cy;                                    // glass pixels per stage unit and the stage's centre on the glass
+    private float[] areaRect;                                          // px: the room the picture has, for a frame that is off
     private float[] frameRect;                                         // px, or null when the frame is off
     private boolean dirtyCard;
     private boolean toldNoFolder;
@@ -331,6 +332,11 @@ public final class SceneRoom {
     }
 
     private void saveNow() {
+        saveThen(null);
+    }
+
+    /** Keep the scene now; {@code after} (if any) is given the file's path on the folder thread. */
+    private void saveThen(final java.util.function.Consumer<String> after) {
         final Scene s = scene;
         if (s == null) return;
         final String p = path;
@@ -348,6 +354,7 @@ public final class SceneRoom {
                 toldNoFolder = true;
                 main.post(() -> host.toast(c.getString(com.fadcam.R.string.avatar_sc_not_kept)));
             }
+            if (after != null) after.accept(np);
         });
     }
 
@@ -371,6 +378,7 @@ public final class SceneRoom {
         double[] fr = scene.frame();
         boolean live = alive();
         frameRect = frame;
+        areaRect = area;
         if (live && frame != null) {
             f = (frame[2] - frame[0]) / fr[2];
             cx = (frame[0] + frame[2]) / 2;
@@ -787,6 +795,73 @@ public final class SceneRoom {
 
     public String redoLabel() {
         return scene == null ? null : scene.redoLabel();
+    }
+
+    // ── export (the room's export button, with a scene open) ──
+    public void exportSheet() {
+        if (scene == null) return;
+        String[] items = {c.getString(com.fadcam.R.string.avatar_sc_export_file), c.getString(com.fadcam.R.string.avatar_sc_export_frame)};
+        new android.app.AlertDialog.Builder(c).setTitle(com.fadcam.R.string.avatar_sc_export_title).setItems(items, (d, i) -> {
+            if (i == 0) shareFile();
+            else shareFrame();
+        }).setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    /** The scene's own file (it carries its characters, takes and pictures), saved first so it is current, then handed to the share sheet. */
+    private void shareFile() {
+        final String name = SceneFile.fileName(scene.name());
+        saveThen(np -> {
+            try {
+                com.fadcam.joyfolder.JoyFolder jf = JoyFolderHome.open(c);
+                if (np == null || jf == null) throw new java.io.IOException("not kept");
+                java.io.File dir = new java.io.File(c.getCacheDir(), "avatar-share");
+                dir.mkdirs();
+                java.io.File f = new java.io.File(dir, name);
+                try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) {
+                    o.write(jf.readAll(np));
+                }
+                main.post(() -> share(f, "application/json"));
+            } catch (java.io.IOException | RuntimeException e) {
+                main.post(() -> host.toast(c.getString(com.fadcam.R.string.avatar_sc_export_failed)));
+            }
+        });
+    }
+
+    /** One picture of what the frame shows now (the whole picture area when the frame is off). */
+    private void shareFrame() {
+        float[] r = frameRect != null ? frameRect : areaRect;
+        if (r == null) return;
+        final String name = (scene.name().isEmpty() ? "scene" : scene.name().replaceAll("[^\\w\\- ]+", "")) + ".png";
+        gl.grab(Math.round(r[0]), Math.round(r[1]), Math.round(r[2] - r[0]), Math.round(r[3] - r[1]), bm -> {
+            if (bm == null) {
+                host.toast(c.getString(com.fadcam.R.string.avatar_sc_export_failed));
+                return;
+            }
+            JoyFolderHome.io().execute(() -> {
+                try {
+                    java.io.File dir = new java.io.File(c.getCacheDir(), "avatar-share");
+                    dir.mkdirs();
+                    java.io.File f = new java.io.File(dir, name);
+                    try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) {
+                        bm.compress(Bitmap.CompressFormat.PNG, 100, o);
+                    }
+                    main.post(() -> share(f, "image/png"));
+                } catch (java.io.IOException e) {
+                    main.post(() -> host.toast(c.getString(com.fadcam.R.string.avatar_sc_export_failed)));
+                }
+            });
+        });
+    }
+
+    private void share(java.io.File f, String type) {
+        try {
+            android.net.Uri u = androidx.core.content.FileProvider.getUriForFile(c, c.getPackageName() + ".provider", f);
+            android.content.Intent send = new android.content.Intent(android.content.Intent.ACTION_SEND).setType(type)
+                    .putExtra(android.content.Intent.EXTRA_STREAM, u).addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            c.startActivity(android.content.Intent.createChooser(send, c.getString(com.fadcam.R.string.avatar_sc_export_title)));
+        } catch (RuntimeException e) {
+            host.toast(c.getString(com.fadcam.R.string.avatar_sc_export_failed));
+        }
     }
 
     // ── shots ──

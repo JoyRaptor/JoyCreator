@@ -504,7 +504,7 @@ public final class PerformPanel extends ScrollView {
         rec.setOnClickListener(v -> host.toggleRecord());
         bar.addView(rec, new LinearLayout.LayoutParams(px(40), px(40)));
         strip = new TakeStrip(c);
-        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(0, px(40), 1f);
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(0, px(54), 1f);          // (room for the words above the lane bars)
         sl.leftMargin = px(8);
         sl.rightMargin = px(8);
         bar.addView(strip, sl);
@@ -602,35 +602,47 @@ public final class PerformPanel extends ScrollView {
             double dur = in.recorder.duration(), now = in.recorder.clock();
             double total = Math.max(dur, in.recorder.recording() ? now : 0);
             java.util.List<String> writing = in.recorder.recording() ? TakeLanes.writing(in.owners(System.currentTimeMillis())) : java.util.Collections.<String>emptyList();
-            if (in.recorder.take() != null && total > 0) {                // one thin bar per lane that holds anything, pink while it is being written
+            boolean hasTake = in.recorder.take() != null && total > 0;
+            // The words (the time, "writing: Mouth, Mood") have their own grey line at the top; the lane bars and the playhead start
+            // below it (the lead, 11-29: the pink words were drawn on the top pink bar, so they read as struck through).
+            float lanesTop = hasTake ? 22 * dp : 4 * dp;
+            if (hasTake) {                                                // one thin bar per lane that holds anything, pink while it is being written
                 java.util.Map<String, Integer> len = TakeLanes.lengths(in.recorder.take());
-                float lh = (h - 8 * dp) / TakeLanes.LANES.length;
+                float lh = (h - 4 * dp - lanesTop) / TakeLanes.LANES.length;
                 for (int i = 0; i < TakeLanes.LANES.length; i++) {
                     Integer n = len.get(TakeLanes.LANES[i]);
                     if (n == null) continue;
                     p.setColor(writing.contains(TakeLanes.LANES[i]) ? Studio.LIVE : Studio.RAISED);
                     float bw = Math.max(3 * dp, (float) ((w - 8 * dp) * Math.min(1, (n / (double) in.recorder.take().fps) / total)));
-                    c.drawRoundRect(new RectF(4 * dp, 4 * dp + i * lh + 0.5f, 4 * dp + bw, 4 * dp + (i + 1) * lh - 0.5f), 1.5f * dp, 1.5f * dp, p);
+                    c.drawRoundRect(new RectF(4 * dp, lanesTop + i * lh + 0.5f, 4 * dp + bw, lanesTop + (i + 1) * lh - 0.5f), 1.5f * dp, 1.5f * dp, p);
                 }
             }
             if (total > 0) {
                 p.setColor(in.recorder.recording() ? Studio.LIVE : Studio.ARMED);
                 float x = (float) (6 * dp + (w - 12 * dp) * Math.min(1, now / total));
-                c.drawRect(x - dp, 4 * dp, x + dp, h - 4 * dp, p);
+                c.drawRect(x - dp, lanesTop, x + dp, h - 4 * dp, p);
             }
             p.setColor(Studio.INK_DIM);
-            p.setTextSize(11 * dp);
-            String t = total <= 0 ? getContext().getString(in.recorder.recording() ? R.string.avatar_take_recording : R.string.avatar_no_take) : String.format(Locale.US, "%.1f / %.1f s", now, total);
-            String[] lines = lines(t, p, w - 20 * dp);
-            if (lines.length == 1) c.drawText(lines[0], 10 * dp, h / 2 + 4 * dp, p);
-            else for (int k = 0; k < lines.length; k++) c.drawText(lines[k], 10 * dp, h / 2 - 2 * dp + 13 * dp * k, p);
-            if (!writing.isEmpty()) {                                     // the pilot's "writing: head, face" line
-                java.util.List<String> names = new java.util.ArrayList<>();
-                for (String l : writing) names.add(getContext().getString(laneName(l)));
-                p.setColor(Studio.LIVE);
-                p.setTextAlign(Paint.Align.RIGHT);
-                c.drawText(getContext().getString(R.string.avatar_take_writing, android.text.TextUtils.join(", ", names)), w - 8 * dp, 11 * dp, p);
-                p.setTextAlign(Paint.Align.LEFT);
+            p.setTextSize(android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, com.fadcam.ui.faditor.SheetKit.DESC_SP, getResources().getDisplayMetrics()));
+            if (!hasTake) {                                               // nothing recorded yet: the words in the middle (two lines when one cannot hold them)
+                String t = getContext().getString(in.recorder.recording() ? R.string.avatar_take_recording : R.string.avatar_no_take);
+                String[] lines = lines(t, p, w - 20 * dp);
+                if (lines.length == 1) c.drawText(lines[0], 10 * dp, h / 2 + 4 * dp, p);
+                else for (int k = 0; k < lines.length; k++) c.drawText(lines[k], 10 * dp, h / 2 - 3 * dp + 15 * dp * k, p);
+            } else {
+                String time = String.format(Locale.US, "%.1f / %.1f s", now, total);
+                c.drawText(time, 10 * dp, 16 * dp, p);
+                if (!writing.isEmpty()) {                                 // the pilot's "writing: head, face" line, right of the time, grey like it
+                    java.util.List<String> names = new java.util.ArrayList<>();
+                    for (String l : writing) names.add(getContext().getString(laneName(l)));
+                    String words = getContext().getString(R.string.avatar_take_writing, android.text.TextUtils.join(", ", names));
+                    float room = w - 10 * dp - (10 * dp + p.measureText(time) + 10 * dp);
+                    if (room > 40 * dp) {
+                        p.setTextAlign(Paint.Align.RIGHT);
+                        c.drawText(android.text.TextUtils.ellipsize(words, new android.text.TextPaint(p), room, android.text.TextUtils.TruncateAt.END).toString(), w - 10 * dp, 16 * dp, p);
+                        p.setTextAlign(Paint.Align.LEFT);
+                    }
+                }
             }
         }
 

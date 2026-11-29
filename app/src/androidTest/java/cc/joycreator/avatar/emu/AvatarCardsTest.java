@@ -134,6 +134,7 @@ public class AvatarCardsTest {
             shot("menu");
             back();
             Emu.sleep(600);
+            takeBarWordsAreOffTheLaneBars();
 
             // the two doors that need a picture, with a made-up one
             Bitmap pic = made();
@@ -280,6 +281,70 @@ public class AvatarCardsTest {
         }
         if (v instanceof ViewGroup)
             for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) scanSizes(((ViewGroup) v).getChildAt(i), scaledDensity, wrong);
+    }
+
+    /**
+     * While a pass is recording, the take bar's words ("1.4 / 1.4 s", "writing: Mouth, Mood") have their own line above the lane bars
+     * (the lead, 11-29: the pink words were drawn on the top pink bar and read as struck through): the top 20 dp of the strip holds no
+     * pink, and the bars below it do (so the check is not empty). The pass is recorded by moving the head pad and holding Hold to talk.
+     */
+    private void takeBarWordsAreOffTheLaneBars() throws Exception {
+        Object inputs = get("inputs");
+        Method head = inputs.getClass().getMethod("head", double.class, double.class);
+        Method talk = inputs.getClass().getMethod("talk", boolean.class);
+        ui(() -> call("toggleRecord"));
+        Emu.sleep(300);
+        ui(() -> {
+            try {
+                head.invoke(inputs, 0.6, 0.2);
+                talk.invoke(inputs, true);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        Emu.sleep(1800);
+        Bitmap shotNow = Emu.screen();
+        assertNotNull("no screenshot", shotNow);
+        Emu.save(shotNow, new File(out, "perform-recording.png"));
+        int[] r = new int[4];
+        float[] dp = new float[1];
+        ui(() -> {
+            try {
+                View strip = (View) field(field(room, "performPanel"), "strip");
+                int[] at = new int[2];
+                strip.getLocationOnScreen(at);
+                r[0] = at[0];
+                r[1] = at[1];
+                r[2] = at[0] + strip.getWidth();
+                r[3] = at[1] + strip.getHeight();
+                dp[0] = room.getResources().getDisplayMetrics().density;
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        int words = 0, bars = 0;
+        int band = Math.round(20 * dp[0]);
+        for (int y = r[1]; y < r[3]; y++)
+            for (int x = r[0]; x < r[2]; x++) {
+                int c = shotNow.getPixel(x, y);
+                boolean pink = Math.abs(((c >> 16) & 255) - 0xF4) < 40 && Math.abs(((c >> 8) & 255) - 0x3F) < 40 && Math.abs((c & 255) - 0x8E) < 40;
+                if (!pink) continue;
+                if (y < r[1] + band) words++;
+                else bars++;
+            }
+        shotNow.recycle();
+        ui(() -> {
+            try {
+                talk.invoke(inputs, false);
+                inputs.getClass().getMethod("releaseHead").invoke(inputs);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+            call("toggleRecord");
+        });
+        log.append("take bar recording: pink in the words band ").append(words).append(", in the lane bars ").append(bars).append('\n');
+        if (words > 0) problems.append("The take bar's words line has pink under it (").append(words).append(" pixels): the lane bars run through the words\n");
+        if (bars < 50) problems.append("The take bar shows no lane bars while recording (").append(bars).append(" pink pixels)\n");
     }
 
     private static android.graphics.Rect onScreen(View v) {

@@ -8,6 +8,7 @@ import cc.joycreator.avatar.scene.SceneClock;
 import cc.joycreator.avatar.scene.SceneFile;
 import cc.joycreator.avatar.scene.SceneGeometry;
 import cc.joycreator.avatar.scene.SceneToStudio;
+import cc.joycreator.avatar.scene.StageWalk;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -484,6 +485,14 @@ public class SceneTest {
         ok(near(last14.height, 0.42 * d14, 1e-9), "14 a character's height follows its depth, as the room draws it");
         ok(near(last14.cy, 900 / 1080.0 - 0.42 * d14 / 2, 1e-9), "14 a character's feet stand on where it was put");
         ok(L14.get(0).height >= 1.0 - 1e-9 && L14.get(0).cx > 0 && near(L14.get(0).cx, 0.5, 1e-9), "14 the set covers the frame from the middle");
+
+        // 15 walking across the stage and off either side (the pilot's stage-walk numbers): the stage, never the frame, sets how far
+        double wide15 = plant.equals("stagewalk") ? SceneGeometry.frame("9:16")[2] : SceneGeometry.W;
+        double[] r15 = StageWalk.reach(960, 0.5);
+        ok(near(r15[0], (-wide15 / 3 - 960) / 0.5, 1e-9) && near(r15[1], (wide15 + wide15 / 3 - 960) / 0.5, 1e-9), "15 a walker may go a third of the stage's width past either side, in its own drawing units");
+        double[] o15 = StageWalk.reach(-1000, 0.5);
+        ok(o15[0] == 0 && o15[1] > 0, "15 a character placed outside the stage can always walk back in (zero is inside its room)");
+        ok(near(StageWalk.at(960, 100, 0.5), 1010, 1e-9), "15 where it stands is its place plus its walk scaled to the stage");
     }
 
     static String strip(String t) {
@@ -491,7 +500,7 @@ public class SceneTest {
     }
 
     public static void main(String[] a) throws Exception {
-        String[] plants = {"depth", "clamp", "undo", "follow", "lane", "filetake", "air", "shrink", "framefold", "shotkeep", "order", "s1", "s2", "s4", "studioframe"};
+        String[] plants = {"depth", "clamp", "undo", "follow", "lane", "filetake", "air", "shrink", "framefold", "shotkeep", "order", "s1", "s2", "s4", "studioframe", "stagewalk"};
         plant = "";
         run();
         int cleanFail = fail, cleanPass = pass;

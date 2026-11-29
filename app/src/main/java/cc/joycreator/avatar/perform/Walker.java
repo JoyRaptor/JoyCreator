@@ -86,6 +86,8 @@ public final class Walker {
 
     // state
     public double x, y, tx, ty, baseY, vx, vy, vz, fallV, sq, idle, swing, lift, lastPh, low, mv, fw;
+    /** On a scene's stage: how far it may go to either side of its place, {furthest left, furthest right} in its own drawing units (null: alone on the plain stage, no such line). */
+    public double[] lim;
     public boolean held, air, led;
     /** Walking toward the camera: how big it is drawn for where its ground line is, and how far it may go (null: no depth). */
     public DepthWalk z;
@@ -346,6 +348,7 @@ public final class Walker {
         final JSONObject cfg = cfg();
         S.rootScale = 1;
         S.walk = 0;
+        if (lim != null) tx = clamp(tx, lim[0], lim[1]);
         if (legL == null) {
             JSONObject hv = hover();
             S.hand.put("FL", null);

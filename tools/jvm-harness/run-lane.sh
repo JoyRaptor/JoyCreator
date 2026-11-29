@@ -45,4 +45,18 @@ expect_failure 'unsupported producer forces whole-frame preview fallback' LanePl
 expect_failure 'direct authored mesh stays in the True Layer Order plan' LanePlanTest --reject-ordered-mesh
 expect_failure 'two PiPs: export refuses true order' LaneRouteTest --export-takes-stacked-pips
 java @"$RUNARGS" LanePlanTest || exit 1
-java @"$RUNARGS" LaneRouteTest
+java @"$RUNARGS" LaneRouteTest || exit 1
+
+# Save/load pins (S3, S4) drive the REAL ProjectStorage, whose compile closure needs
+# stubs-clipwarp (run-audioid.sh's set), so they compile into a second out dir.
+STORE=tools/jvm-harness/out-lane-store
+rm -rf "$STORE"; mkdir -p "$STORE"
+SARGS=$(mktemp); SRUNARGS=$(mktemp)
+trap 'rm -f "$ARGS" "$RUNARGS" "$SARGS" "$SRUNARGS"' EXIT
+{ echo "-nowarn"; echo "-encoding UTF-8"; echo "-d $STORE";
+  printf -- '-cp "%s"\n' "$CP";
+  echo '-sourcepath "tools/jvm-harness/stubs-clipwarp;tools/jvm-harness/stubs;app/src/main/java;studiokit/src/main/java"'; } > "$SARGS"
+printf -- '-cp "%s;%s"\n' "$STORE" "$CP" > "$SRUNARGS"
+javac @"$SARGS" tools/jvm-harness/lane/LaneRouteTest.java tools/jvm-harness/lane/LaneOrderPinsTest.java || exit 1
+[ -f "$STORE/LaneOrderPinsTest.class" ] || { echo "no LaneOrderPinsTest class: the compile did not run"; exit 1; }
+java @"$SRUNARGS" LaneOrderPinsTest

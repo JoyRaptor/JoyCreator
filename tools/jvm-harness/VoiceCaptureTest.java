@@ -61,6 +61,14 @@ public class VoiceCaptureTest {
         ok(!cap.heardAnything() && cap.finish(1.0, null, 1.0) == null, "a pass without the Mic keeps no voice");
         ok(!cap.active(), "and the capture is over");
 
+        // the voice plays with its take: start from the clock, silent scrub, the loop and drift put it back, never while recording
+        ok(cc.joycreator.avatar.perform.VoiceSync.decide(true, false, 1.0, 0.9, 0, 3) == cc.joycreator.avatar.perform.VoiceSync.Act.PLAY_FROM, "play starts the voice from the clock");
+        ok(cc.joycreator.avatar.perform.VoiceSync.decide(true, true, 1.1, 1.0, 1.1, 3) == cc.joycreator.avatar.perform.VoiceSync.Act.NONE, "and leaves it be while it keeps up");
+        ok(cc.joycreator.avatar.perform.VoiceSync.decide(false, true, 2.0, 1.0, 1.0, 3) == cc.joycreator.avatar.perform.VoiceSync.Act.STOP, "a scrub or a stop silences it");
+        ok(cc.joycreator.avatar.perform.VoiceSync.decide(true, true, 0.02, 2.9, 2.95, 3) == cc.joycreator.avatar.perform.VoiceSync.Act.PLAY_FROM, "the loop coming round starts the voice again from the top");
+        ok(cc.joycreator.avatar.perform.VoiceSync.decide(true, true, 1.0, 0.95, 1.5, 3) == cc.joycreator.avatar.perform.VoiceSync.Act.PLAY_FROM, "a voice that drifted is put back on the clock");
+        ok(cc.joycreator.avatar.perform.VoiceSync.decide(true, true, 3.5, 3.4, 3.0, 3) == cc.joycreator.avatar.perform.VoiceSync.Act.STOP, "a take longer than its voice goes quiet past the voice's end");
+
         System.out.println((fail > 0 ? "FAILED " : "PASSED ") + pass + " checks, " + fail + " failures");
         System.exit(fail > 0 ? 1 : 0);
     }

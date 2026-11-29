@@ -2108,6 +2108,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         void apply(org.json.JSONObject take) throws org.json.JSONException;
     }
     private final cc.joycreator.avatar.perform.VoiceCapture voiceCap = new cc.joycreator.avatar.perform.VoiceCapture();
+    /** The take's voice, played with the take (play, scrub and the loop in step). */
+    private final cc.joycreator.avatar.perform.TakeVoicePlayer takeVoicePlayer = new cc.joycreator.avatar.perform.TakeVoicePlayer();
 
     /** Ends a pass and keeps the take as ONE named undo step. */
     private void endRecord() {
@@ -2250,6 +2252,9 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         Object tx = sig.get("turnX"), ty = sig.get("turnY");
         if (tx instanceof Number && ty instanceof Number) performPanel.showHead(((Number) tx).doubleValue(), ((Number) ty).doubleValue());
         performPanel.tick();
+        boolean inScene = sceneRoom != null && sceneRoom.isOpen();                          // (a scene's take is the scene's: its voice is not this character's)
+        org.json.JSONObject tk0 = character == null || inScene ? null : character.json.optJSONObject("take");
+        takeVoicePlayer.frame(tk0 == null ? null : tk0.optJSONObject("voice"), inputs.recorder.playing() && !inputs.recorder.recording() && !inScene, inputs.recorder.clock());
         if (wasRecording && inputs.recorder.recording()) voiceCap.mic(inputs.micOn(), inputs.recorder.clock(), System.nanoTime());
         if (wasRecording && !inputs.recorder.recording()) endRecord();     // the pass ended itself (the take's limit)
     }
@@ -2478,6 +2483,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         looping = false;
         micOff();                                               // the microphone's light goes out with the room
         stopVoice();                                            // and a sound stops
+        takeVoicePlayer.release();                              // the take's voice too
         faceOff();                                              // and so does the camera's
         if (inputs.recorder.recording()) endRecord();          // leaving the room ends a pass; nothing keeps listening
         main.removeCallbacks(autosave);

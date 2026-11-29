@@ -11,6 +11,7 @@ javac -nowarn -encoding UTF-8 -d "$OUT" \
   app/src/main/java/cc/joycreator/avatar/perform/Wav.java \
   app/src/main/java/cc/joycreator/avatar/perform/TakeVoice.java \
   app/src/main/java/cc/joycreator/avatar/perform/VoiceCapture.java \
+  app/src/main/java/cc/joycreator/avatar/perform/VoiceSync.java \
   tools/jvm-harness/TakeVoiceTest.java \
   tools/jvm-harness/VoiceCaptureTest.java || exit 1
 java -cp "$OUT" TakeVoiceTest || exit 1

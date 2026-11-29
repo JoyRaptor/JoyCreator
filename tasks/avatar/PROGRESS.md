@@ -9,7 +9,7 @@ the phone until the final phone run. Every session ticks its own rows here when 
 
 | | Points |
 |---|---|
-| Earned | **154 of 188 (82%)** (11-28, lead re-checked every row; Set up, Arrange, walking and scene row 1 counted in full as every named part has landed) |
+| Earned | **about 168 of 188 (89%)** (11-28 night, lead estimate after the week's last landings: Send to Studio as layers, walking in a scene, P17 take voice, rows 15/23/38, P14, the Perform look; rows not re-added one by one. Paused until the 12-04 usage reset. Per-lane stop notes: HANDOFF_ROOM_20261128.md, CHANNEL.md, screens/AVA-LOOK_20261128/STOP_NOTE.md) |
 | Landed | 146 |
 | Built or partly landed (half) | 8 |
 

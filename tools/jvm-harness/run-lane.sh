@@ -59,4 +59,15 @@ trap 'rm -f "$ARGS" "$RUNARGS" "$SARGS" "$SRUNARGS"' EXIT
 printf -- '-cp "%s;%s"\n' "$STORE" "$CP" > "$SRUNARGS"
 javac @"$SARGS" tools/jvm-harness/lane/LaneRouteTest.java tools/jvm-harness/lane/LaneOrderPinsTest.java || exit 1
 [ -f "$STORE/LaneOrderPinsTest.class" ] || { echo "no LaneOrderPinsTest class: the compile did not run"; exit 1; }
-java @"$SRUNARGS" LaneOrderPinsTest
+java @"$SRUNARGS" LaneOrderPinsTest || exit 1
+
+# S4: what a RELEASE build decides, against a BuildConfig stub with DEBUG false.
+REL=tools/jvm-harness/out-lane-release
+rm -rf "$REL"; mkdir -p "$REL"
+sed -e "s|-d $STORE|-d $REL|" -e 's|-sourcepath "|-sourcepath "tools/jvm-harness/lane/stubs-release;|' \
+    "$SARGS" > "$REL/args"
+printf -- '-cp "%s;%s"\n' "$REL" "$CP" > "$REL/runargs"
+javac @"$REL/args" tools/jvm-harness/lane/LaneRouteTest.java tools/jvm-harness/lane/LaneShipTest.java || exit 1
+[ -f "$REL/LaneShipTest.class" ] && [ -f "$REL/com/fadcam/BuildConfig.class" ] \
+    || { echo "no LaneShipTest/BuildConfig class: the compile did not run"; exit 1; }
+java @"$REL/runargs" LaneShipTest

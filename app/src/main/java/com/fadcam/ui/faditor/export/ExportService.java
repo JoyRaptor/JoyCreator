@@ -97,6 +97,10 @@ public class ExportService extends Service {
     /** Path of the serialized project snapshot the Activity wrote for this export job. */
     public static final String EXTRA_PROJECT_SNAPSHOT_PATH = "project_snapshot_path";
     public static final String EXTRA_DEBUG_LANE_COMPOSITOR = "debug_lane_compositor";
+    /**
+     * Honour the project's layer order. Despite the historical name it ships in release (STU-7 S4):
+     * the editor sends it on every export, and the C4 capture tool sends false for its legacy runs.
+     */
     public static final String EXTRA_DEBUG_PROJECT_LANE_ORDER = "debug_project_lane_order";
     public static final String EXTRA_DEBUG_LANE_SAMPLE_US = "debug_lane_sample_us";
     /** Optional extension-free output basename for this export job. */
@@ -507,7 +511,7 @@ public class ExportService extends Service {
         // Create ExportManager and run
         SharedPreferencesManager prefsManager = SharedPreferencesManager.getInstance(this);
         exportManager = new ExportManager(this, prefsManager);
-        exportManager.setDebugLaneCompositor(request.debugLaneCompositor, request.debugProjectLaneOrder,
+        exportManager.setLaneRoute(request.debugLaneCompositor, request.debugProjectLaneOrder,
                 request.debugLaneSampleUs);
         // C4: apply pending loudness target from dialog (via intent or prefs)
         String targetName = loudnessTargetName;

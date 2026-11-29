@@ -56,6 +56,15 @@ public final class MotionSections {
         default void blinkNow() {
         }
 
+        /** Keeps the eyes shut (or lets them go), to see where the blink drawing sits. Not an edit: nothing to undo. */
+        default void holdBlink(boolean on) {
+        }
+
+        /** Are the eyes being held shut right now? */
+        default boolean blinkHeld() {
+            return false;
+        }
+
         /** Removes one key (e.g. "swing") as a named undo step. */
         void remove(String nodeId, String path, String stepName);
     }

@@ -783,6 +783,16 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     }
 
     @Override
+    public void holdBlink(boolean on) {
+        inputs.blinkHold(on);
+    }
+
+    @Override
+    public boolean blinkHeld() {
+        return inputs.blinkHeld();
+    }
+
+    @Override
     public void remove(String nodeId, String path, String stepName) {
         edit.apply(stepName, d -> {
             org.json.JSONObject root = nodeId == null ? d.json : d.find(nodeId).json;

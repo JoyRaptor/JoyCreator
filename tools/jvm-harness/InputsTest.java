@@ -57,6 +57,12 @@ public class InputsTest {
         ok(((Number) f.get("blinkL")).doubleValue() == 1.0, "a blink closes the eyes");
         for (int i = 0; i < 12; i++) f = tick(in);
         ok(((Number) f.get("blinkL")).doubleValue() == 0.0 && !in.owners(now).contains("blink"), "and opens them again");
+        in.blinkHold(true);
+        for (int i = 0; i < 40; i++) f = tick(in);
+        ok(in.blinkHeld() && ((Number) f.get("blinkL")).doubleValue() == 1.0, "Hold the blink keeps the eyes shut as long as it is held");
+        in.blinkHold(false);
+        f = tick(in);
+        ok(!in.blinkHeld() && ((Number) f.get("blinkL")).doubleValue() == 0.0, "and letting go opens them");
 
         in.setButton("t1", true);
         f = tick(in);

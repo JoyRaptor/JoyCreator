@@ -330,6 +330,10 @@ public final class Inputs implements Walker.Body {
         blinkHold = on;
     }
 
+    public boolean blinkHeld() {
+        return blinkHold;
+    }
+
     /** A tap on Blink. */
     public void blinkNow(long nowMs) {
         blinkUntil = nowMs + BLINK_MS;

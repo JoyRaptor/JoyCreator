@@ -250,10 +250,8 @@ public class AvatarCardsTest {
                 wrong.append(" (could not read Perform: ").append(e).append(')');
             }
         });
-        log.append("perform clean: ").append(wrong.length() == 0 ? "ok" : wrong).append('
-');
-        if (wrong.length() > 0) problems.append("Perform is not clean:").append(wrong).append('
-');
+        log.append("perform clean: ").append(wrong.length() == 0 ? "ok" : wrong).append('\n');
+        if (wrong.length() > 0) problems.append("Perform is not clean:").append(wrong).append('\n');
     }
 
     /**
@@ -270,10 +268,8 @@ public class AvatarCardsTest {
                 wrong.append(" (could not read the card: ").append(e).append(')');
             }
         });
-        log.append("sizes ").append(card).append(": ").append(wrong.length() == 0 ? "ok" : wrong).append('
-');
-        if (wrong.length() > 0) problems.append("Description text is not Studio's size on ").append(card).append(':').append(wrong).append('
-');
+        log.append("sizes ").append(card).append(": ").append(wrong.length() == 0 ? "ok" : wrong).append('\n');
+        if (wrong.length() > 0) problems.append("Description text is not Studio's size on ").append(card).append(':').append(wrong).append('\n');
     }
 
     private static void scanSizes(View v, float scaledDensity, StringBuilder wrong) {

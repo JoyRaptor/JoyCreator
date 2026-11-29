@@ -79,6 +79,16 @@ public final class TakeVoicePlayer {
         }
     }
 
+    /** Is the voice sounding now? (Checked by the emulator test.) */
+    public boolean sounding() {
+        return sounding && track != null && track.getPlayState() == AudioTrack.PLAYSTATE_PLAYING;
+    }
+
+    /** Where the sound is, in seconds. */
+    public double positionSeconds() {
+        return track == null || rate == 0 ? 0 : track.getPlaybackHeadPosition() / (double) rate;
+    }
+
     /** Lets go of the sound (leaving the room). */
     public void release() {
         sounding = false;

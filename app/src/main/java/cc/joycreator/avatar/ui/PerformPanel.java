@@ -637,8 +637,10 @@ public final class PerformPanel extends ScrollView {
                     for (String l : writing) names.add(getContext().getString(laneName(l)));
                     String words = getContext().getString(R.string.avatar_take_writing, android.text.TextUtils.join(", ", names));
                     float room = w - 10 * dp - (10 * dp + p.measureText(time) + 10 * dp);
+                    String first = names.size() > 1 ? names.get(0) + " +" + (names.size() - 1) : names.get(0);
                     if (p.measureText(words) > room && names.size() > 1)          // not all of them fit: the first, and how many more
-                        words = getContext().getString(R.string.avatar_take_writing, names.get(0) + " +" + (names.size() - 1));
+                        words = getContext().getString(R.string.avatar_take_writing, first);
+                    if (p.measureText(words) > room) words = first;               // a narrow bar (landscape): without the label
                     if (room > 40 * dp) {
                         p.setTextAlign(Paint.Align.RIGHT);
                         c.drawText(android.text.TextUtils.ellipsize(words, new android.text.TextPaint(p), room, android.text.TextUtils.TruncateAt.END).toString(), w - 10 * dp, 16 * dp, p);

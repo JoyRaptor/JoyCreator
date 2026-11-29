@@ -47,7 +47,8 @@ public class AvatarCardsTest {
         out = Emu.dir("cards");
         Emu.watchMainThread();                                       // (a frozen screen says where it is stuck)
         Emu.turn();
-        try (ActivityScenario<AvatarRoomActivity> sc = ActivityScenario.launch(AvatarRoomActivity.class)) {
+        ActivityScenario.launch(AvatarRoomActivity.class);   // (never closed: close() waits for an idle screen the room may not give)
+        try {
             Emu.sleep(4000);
             room = Emu.resumed(AvatarRoomActivity.class, 60_000);         // (not onActivity: it waits for an idle screen)
             TextView[] tabs = (TextView[]) field(room, "stageTabs");
@@ -141,6 +142,8 @@ public class AvatarCardsTest {
             assertFalse("the room closed", room.isFinishing());
             Log.i(TAG, "cards\n" + log);
             org.junit.Assert.assertEquals("the cards' checks", "", problems.toString());
+        } finally {
+            if (room != null) Emu.ins().runOnMainSync(() -> room.finish());
         }
     }
 

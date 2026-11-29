@@ -36,7 +36,8 @@ public class AvatarIdleTest {
         Emu.watchMainThread();
         Emu.turn();
         int minutes = Integer.parseInt(Emu.arg("idleMinutes", "9"));
-        try (ActivityScenario<AvatarRoomActivity> sc = ActivityScenario.launch(AvatarRoomActivity.class)) {
+        ActivityScenario.launch(AvatarRoomActivity.class);   // (never closed: close() waits for an idle screen the room may not give)
+        try {
             room = Emu.resumed(AvatarRoomActivity.class, 60_000);         // (not onActivity: it waits for an idle screen)
             Emu.sleep(5000);
             int first = -1, least = Integer.MAX_VALUE;
@@ -58,6 +59,8 @@ public class AvatarIdleTest {
             Log.i(Emu.TAG, "idle\n" + log);
             assertTrue("nothing was drawn at the start: " + first, first > 1000);
             assertTrue("the character left the stage while the room sat in Perform:\n" + log, least >= first / 2);
+        } finally {
+            if (room != null) Emu.ins().runOnMainSync(() -> room.finish());
         }
     }
 

@@ -46,7 +46,7 @@ public class RecentlyDeletedFragment extends BaseFragment {
 
     /** Show Recently deleted over the lobby, or over the overlay screen that is open now. */
     public static void open(@NonNull FragmentActivity activity) {
-        if (activity.getSupportFragmentManager().findFragmentByTag(TAG) != null) return;
+        if (!com.fadcam.ui.OverlayDoor.admit(activity, TAG)) return;
         View container = activity.findViewById(R.id.overlay_fragment_container);
         boolean over = container != null && container.getVisibility() == View.VISIBLE
                 && activity.getSupportFragmentManager().findFragmentById(R.id.overlay_fragment_container) != null;

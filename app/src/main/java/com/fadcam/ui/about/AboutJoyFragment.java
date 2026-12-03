@@ -39,7 +39,7 @@ public class AboutJoyFragment extends BaseFragment {
 
     /** Show the About page over the lobby, or over the overlay screen open now. */
     public static void open(@NonNull FragmentActivity activity) {
-        if (activity.getSupportFragmentManager().findFragmentByTag(TAG) != null) return;
+        if (!com.fadcam.ui.OverlayDoor.admit(activity, TAG)) return;
         OverlayNavUtil.show(activity, new AboutJoyFragment(), TAG);
     }
 

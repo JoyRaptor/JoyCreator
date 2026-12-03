@@ -57,7 +57,9 @@ public final class LibraryClassifier {
         switch (fk) {
             case DRAWING:      return LibraryKind.DRAWINGS;
             case SPRITE_SHEET: return LibraryKind.SPRITE_SHEETS;
-            case AVATAR:       return LibraryKind.AVATARS;
+            case AVATAR:
+            case CHARACTER:    // Avatar Studio's own files (AVA-1) are avatars too, not "Other"
+            case SCENE:        return LibraryKind.AVATARS;
             case BRUSH:
             case PAPER:
             case PALETTE:

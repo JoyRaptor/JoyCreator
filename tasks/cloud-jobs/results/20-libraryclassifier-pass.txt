@@ -1,0 +1,8 @@
+PASS character file is an avatar
+PASS scene file is an avatar
+PASS capital ending too
+PASS old avatar still avatar
+PASS plain json still a document
+PASS sprite sheet unchanged
+PASS mirror copy stays project media
+ALL PASS

@@ -1,0 +1,8 @@
+FAIL character file is an avatar (wanted AVATARS, got OTHER)
+FAIL scene file is an avatar (wanted AVATARS, got OTHER)
+FAIL capital ending too (wanted AVATARS, got OTHER)
+PASS old avatar still avatar
+PASS plain json still a document
+PASS sprite sheet unchanged
+PASS mirror copy stays project media
+3 FAILED

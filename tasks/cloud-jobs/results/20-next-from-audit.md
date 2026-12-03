@@ -13,7 +13,7 @@ JoyBrush could already turn recorded lines into SVG outlines in its core, but no
 ## Tests
 - Failed first: `20-svg-export-fail-first.txt` (the new `SvgDrawingExportTest` did not compile on today's code, since `SvgDrawingExport` did not exist).
 - Then passed: 7 of 7 (`20-svg-export-pass.txt`): one path per line in layer order, board offset, hidden layers named, layer opacity, paint warning, eraser skipped and named, no-lines refusal.
-- App compile and the full androidkit suite: see the last section.
+- Full `:androidkit:test` suite: green. `:joybrush-android:compileDebugKotlin` and `:app:compileDefaultDebugJavaWithJavac`: compile with no errors (a first combined run hit a Gradle config glitch, "Already watching path"; re-run alone, it was clean).
 
 ## Needs the real phone (Note 9)
 Open the Export menu, tap "Export as SVG", save, open the file in a browser or Krita/Inkscape and check the lines match; check the toast that names what was left out. Not seen on a device.

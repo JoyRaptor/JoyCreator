@@ -68,6 +68,11 @@
     <string name="timeline_marks_add_loud">＋  Loud moments in the sound</string>
     <string name="timeline_marks_loud_title">Loud moments</string>
     <string name="timeline_marks_loud_none">No loud moments found in this project\'s sound</string>
+    <string name="timeline_marks_add_chapters">＋  Chapters between my marks</string>
+    <string name="timeline_marks_undo_add_chapters">Add chapters</string>
+    <string name="timeline_marks_chapters_added">Added %1$d chapters</string>
+    <string name="timeline_marks_chapters_no_marks">Add a few marks first, then make chapters from them</string>
+    <string name="timeline_marks_chapters_all_there">Those chapters are already there</string>
     <string name="timeline_marks_moments_title">Moments Detect found</string>
     <string name="timeline_marks_moments_add">Add marks</string>
     <string name="timeline_marks_moments_hint">%1$d moments; the %2$d it was surest of are ticked</string>

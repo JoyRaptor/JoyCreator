@@ -10,8 +10,6 @@
     <string name="app_description">
         <![CDATA[
     Joy Creator è un\'app di registrazione video open source e senza pubblicità che dà priorità alla privacy non tracciando né raccogliendo alcun dato. È disponibile esclusivamente su GitHub e tramite i link ufficiali menzionati nel README.
-    <br/><br/>
-    Joy Creator è stato presentato in canali YouTube popolari come <font color="#cfbafd">HowToMen</font> e <font color="#cfbafd">Xtream Droid</font>, nonché discusso in <font color="#cfbafd">GrapheneOS</font> e oltre 55 altre realtà importanti.
     ]]>
     </string>
 
@@ -21,7 +19,7 @@
     <string name="send_email">Invia email</string>
     <string name="website_title">Sito web</string>
     <string name="privacy_information">Informazioni sulla privacy</string>
-    <string name="copyright_info">© 2024-2025 https://fadcam.faded.dev\nSotto licenza GPL-3.0</string>
+    <string name="copyright_info">Sotto licenza GPL-3.0</string>
     <string-array name="video_resolutions_keys">
         <item>7680x4320</item>        <!-- 8K -->
         <item>3840x2160</item>        <!-- 4K -->

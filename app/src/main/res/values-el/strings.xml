@@ -5,13 +5,13 @@
     <string name="check_for_updates">Έλεγχος για Ενημερώσεις</string>
     <string name="accessibility_thumbnail_progress">%1$d%% παρακολουθήθηκε</string>
     <string name="fadsec_info">Το Joy Creator είναι δωρεάν και ανοιχτού κώδικα. Για περισσότερες πληροφορίες, πάτα «προβολή πηγαίου κώδικα» παρακάτω.</string>
-    <string name="app_description">        <![CDATA[    Το Joy Creator είναι μια εφαρμογή εγγραφής βίντεο ανοιχτού κώδικα, χωρίς διαφημίσεις, που δίνει προτεραιότητα στην ιδιωτικότητα, καθώς δεν παρακολουθεί ούτε συλλέγει δεδομένα. Είναι διαθέσιμο αποκλειστικά στο GitHub και μέσω των επίσημων συνδέσμων που αναφέρονται στο README.    <br/><br/>    Το Joy Creator έχει παρουσιαστεί σε δημοφιλή κανάλια YouTube όπως τα <font color="#cfbafd">HowToMen</font> και <font color="#cfbafd">Xtream Droid</font>, καθώς και συζητήθηκε στα <font color="#cfbafd">GrapheneOS</font> και σε 55+ άλλα αξιόλογα σημεία.    ]]>    </string>
+    <string name="app_description">        <![CDATA[    Το Joy Creator είναι μια εφαρμογή εγγραφής βίντεο ανοιχτού κώδικα, χωρίς διαφημίσεις, που δίνει προτεραιότητα στην ιδιωτικότητα, καθώς δεν παρακολουθεί ούτε συλλέγει δεδομένα. Είναι διαθέσιμο αποκλειστικά στο GitHub και μέσω των επίσημων συνδέσμων που αναφέρονται στο README.    ]]>    </string>
     <string name="view_source_code">Προβολή Πηγαίου Κώδικα</string>
     <string name="contact">Επικοινωνία</string>
     <string name="send_email">Αποστολή email</string>
     <string name="website_title">Ιστοσελίδα</string>
     <string name="privacy_information">Πληροφορίες Ιδιωτικότητας</string>
-    <string name="copyright_info"> 2024-2025 https://fadcam.faded.dev\nLicensed under GPL-3.0</string>
+    <string name="copyright_info">Licensed under GPL-3.0</string>
     <string-array name="video_resolutions_keys">
         <item>7680x4320</item>        <!-- 8K -->        <item>3840x2160</item>        <!-- 4K -->        <item>2560x1440</item>        <!-- 2K -->        <item>1920x1080</item>        <!-- FHD -->        <item>1280x720</item>        <!-- HD -->        <item>640x480</item>        <!-- SD -->        <item>720x480</item>        <!-- SD -->        <item>480x360</item>        <!-- SD -->    </string-array>
     <string-array name="video_resolutions_values">

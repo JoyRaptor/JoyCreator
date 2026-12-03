@@ -932,3 +932,4 @@ Details: tasks/joybrush/INTEGRATION_20260930.md.
 | JoyBrush zoom readout while pinching, with a way back to 100% (cloud job 20, landed by job 99) | 🟡 built, host-tested; phone check owed | **Proof:** core `ZoomReadoutTest`. |
 | Joybot before/after pictures on a result card (cloud job 20, landed by job 99) | 🟡 built, host-tested; phone check owed | **Proof:** `run-beforeafter.sh`. **Limits:** frames read on the phone only. |
 | JoyBrush: moving the symmetry line is one Undo step (cloud job 20, landed by job 99) | 🟡 built, host-tested; phone check owed | **Proof:** `GuideHistoryTest` (jb-android). |
+| About: no old FadCam author email, "featured by" claims or website (cloud job 20, run 47173537550) | 🟡 built, host-tested; phone check owed | **Proof:** `tools/jvm-harness/run-aboutleftovers.sh`. **Limits:** Contact row stays hidden until the owner sets `AboutContent.CONTACT_EMAIL`; the "Based on FadCam by FadSec Lab" credit and GPL line stay (licence). Help: n/a. |

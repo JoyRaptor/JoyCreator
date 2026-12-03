@@ -221,6 +221,12 @@ public class AboutFragment extends BaseFragment implements com.fadcam.ui.size.Co
         sourceCodeButton.setOnClickListener(v -> openUrl("https://github.com/JoyRaptor/JoyCreator"));
         checkUpdatesButton.setOnClickListener(v -> checkForUpdates());
         emailText.setOnClickListener(v -> sendEmail());
+        // No Joy Creator address yet: hide the heading and the row rather than show the old author's.
+        if (!AboutContent.hasContact()) {
+            emailText.setVisibility(View.GONE);
+            View contactHeading = view.findViewById(R.id.contact_heading);
+            if (contactHeading != null) contactHeading.setVisibility(View.GONE);
+        }
         setupPrivacyInfo(privacyInfoCard, scrollView);
         view.findViewById(R.id.check_updates_button).setOnClickListener(v -> checkForUpdates());
         // A Play install updates through Play; there is nothing for this button to do (bug hunt 11-15, B4).
@@ -356,7 +362,7 @@ public class AboutFragment extends BaseFragment implements com.fadcam.ui.size.Co
 
     private void sendEmail() {
         Intent intent = new Intent(Intent.ACTION_SENDTO);
-        intent.setData(Uri.parse("mailto:fadedhood@proton.me"));
+        intent.setData(Uri.parse(AboutContent.mailto(AboutContent.CONTACT_EMAIL)));
         intent.putExtra(Intent.EXTRA_SUBJECT, getString(R.string.about_fadcam_feedback));
         startActivity(intent);
     }

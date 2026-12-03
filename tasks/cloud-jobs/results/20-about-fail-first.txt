@@ -1,0 +1,7 @@
+FAIL no upstream author email in About code
+FAIL no upstream website in the licence line
+FAIL no 'featured in' claims about the upstream app
+PASS licence line still says GPL-3.0
+FAIL no owner email yet: Contact stays hidden
+PASS a real address shows Contact and builds a mailto
+FAIL blank or malformed address hides Contact

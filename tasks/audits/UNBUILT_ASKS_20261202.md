@@ -162,7 +162,7 @@ Checked against the source at HEAD `4eddaab36` (branch `cloud-job/07-...`). "Pho
 | 10 | Preview zoom and a Fit-preview button | not-built | No such control in `SpriteSheetEditorActivity.java` | small | yes |
 | 11 | Sources rail: grey out or restore each merged sheet; range select on chips | not-built | No sources-rail class; merge stays a list with "Put back" | medium | yes |
 | 12 | Bulk Name "from clips" and "copy to other sheets" | not-built | Only "base + number" bulk tools in `SpriteSheetEditorActivity.java:2000` area | small | yes |
-| 13 | Key-colour picker samples the wrong pixel after a reorder (FUTURE A5) | half-built (unconfirmed) | Code at `SpriteSheetEditorActivity.java:4225-4387` was not re-read for the bug; no fix commit found | small | yes |
+| 13 | Key-colour picker samples the wrong pixel after a reorder (FUTURE A5) | built by cloud job 20 (run 47176079209), phone check owed (`SpritePick`); was half-built (unconfirmed) | Code at `SpriteSheetEditorActivity.java:4225-4387` was not re-read for the bug; no fix commit found | small | yes |
 | 14 | GIF/WebP preview per clip, onion anchor ghost, sheet from video (FUTURE A3, AN-11) | not-built | No sampler or GIF/WebP preview in `ui/faditor/sprite/` | large | yes |
 | 15 | Onion-skin colour per side, sheet pinch-zoom, bake columns and padding pills | built-visible (old list says unconfirmed) | `onionPastColour` and `onionFutureColour` in the activity; `ScaleGestureDetector` in `SpriteGridEditorView.java:164`. Bake pills not confirmed | small | yes |
 | 16 | Bend and corner pin on sprites, dragged on a phone (AN-09; STATE) | half-built | Bend drag seen 11-13; yellow corner-pin squares, preview equals export, and edge-start drag not checked | small | yes |

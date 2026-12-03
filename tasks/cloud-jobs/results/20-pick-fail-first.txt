@@ -1,0 +1,7 @@
+PASS  same slot and art: tap = pixel
+FAIL  reordered: reads the drawing shown there
+FAIL  nudged: reads art offset back
+FAIL  scaled 2x about pivot
+FAIL  rotated 90: tap right of centre is art above centre
+FAIL  gap left by a nudge has no art
+5 FAILED

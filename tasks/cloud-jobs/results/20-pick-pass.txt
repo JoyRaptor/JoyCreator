@@ -1,0 +1,7 @@
+PASS  same slot and art: tap = pixel
+PASS  reordered: reads the drawing shown there
+PASS  nudged: reads art offset back
+PASS  scaled 2x about pivot
+PASS  rotated 90: tap right of centre is art above centre
+PASS  gap left by a nudge has no art
+ALL PASS

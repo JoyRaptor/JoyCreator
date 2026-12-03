@@ -358,7 +358,7 @@ Note on `app/src/main/assets/launch/hidden_features.json`: `hide_unproven` is tr
 | 12 | VisLab / JoyBrush jobs that survive a kill and resume without repeating edits (BOT-3) | not-built | Card line 12 unticked; "edits against a revision" is unticked and the card explains why it is hard. | large | yes |
 | 13 | Free-model success measured and published (BOT-3, S14) | not-built (waiting on owner key) | Live bench needs an OpenRouter key on the PC; mock bench passes (65/65 per roadmap). | medium | no |
 | 14 | Size budget for small-window models read on a phone (BOT-3) | half-built | `PromptBudget.java` built, harness-tested; not phone-tested. | small | yes |
-| 15 | Per-step model routing (cheap for simple, seeing for look, strong for plans) (BOT-4) | not-built | No router class found in either Joybot folder; card line 82 unticked. | large | no |
+| 15 | Per-step model routing (cheap for simple, seeing for look, strong for plans) (BOT-4) | built by cloud job 20 (run 47164173784), phone check owed; `StepRouter`, cheap pick has no screen yet | No router class found in either Joybot folder; card line 82 unticked. | large | no |
 | 16 | Before/after thumbnails on a result card (BOT-4 M6) | not-built | No before/after view code found; card line 83 unticked. | medium | yes |
 | 17 | Library-wide B-roll index (BOT-4 M8) | not-built | `CellTags.java` exists for semantic cells but no Library-wide index found; card line 84 unticked. | large | no |
 | 18 | Deeper JoyBrush by voice (select, symmetry, paper, undo, export, Send to Studio); cross-wing jobs; Avatar pose and lip-sync (BOT-4) | not-built | Card lines 54-56 and 75 unticked. | large | yes |

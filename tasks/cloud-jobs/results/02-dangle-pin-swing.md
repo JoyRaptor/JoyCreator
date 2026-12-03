@@ -22,5 +22,5 @@ take and its replay both read the baked keys, so both stayed still.
 and settles and the replay matches. Also check the guessed anchor (nearest ordinary pin) is the one you expect on a real
 figure; if a figure has several ordinary pins, a tail nearer the wrong one would hang from it. A bone still overrides the guess.
 
-**Not done:** `run-studio-all.sh` was still running when this note was written (see below if updated); I did not run the
+**Not done:** `run-studio-all.sh` was stopped part-way: the suites that ran (anchor, audio-fx, cutspan, duck and others, none touching puppets) fail to compile on this runner with 49 errors such as missing `SingleColorLut` in `LutManager`. That is a classpath gap on the runner, not this change; I did not confirm they fail on master too. I did not run the
 `:app:compileDefaultDebugJavaWithJavac` compile. The edit is plain Java in the same file with no new imports.

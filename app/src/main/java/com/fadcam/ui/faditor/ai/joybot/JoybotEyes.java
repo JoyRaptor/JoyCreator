@@ -288,6 +288,27 @@ public final class JoybotEyes {
         return encode(b, cap.toString());
     }
 
+    /**
+     * A small finished-video frame for a result card's Before/After pair (BOT-4 M6): the export's
+     * own compositor at {@code timelineMs}, scaled to {@code width} px. Null if it can't be drawn.
+     * Blocks: call it off the main thread.
+     */
+    @Nullable
+    public static Bitmap thumb(@NonNull Context app, @NonNull FaditorProject p, long timelineMs, int width) {
+        try {
+            Bitmap b = ComposedFrame.render(app, p, timelineMs);
+            if (b == null) return null;
+            if (b.getWidth() <= width) return b;
+            int h = Math.max(1, Math.round(b.getHeight() * (width / (float) b.getWidth())));
+            Bitmap small = Bitmap.createScaledBitmap(b, width, h, true);
+            if (small != b) b.recycle();
+            return small;
+        } catch (RuntimeException e) {
+            FLog.w(TAG, "thumb failed: " + e);
+            return null;
+        }
+    }
+
     @Nullable
     private static Sight playhead(@NonNull Context app, @NonNull FaditorProject p, long playheadMs) {
         if (playheadMs < 0) { lastProblem = "I don't know where the playhead is: pass atMs (milliseconds on the timeline)."; return null; }

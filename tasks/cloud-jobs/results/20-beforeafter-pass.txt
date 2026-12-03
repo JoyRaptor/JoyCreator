@@ -1,0 +1,16 @@
+PASS  nothing changed: no pictures
+PASS  a visualizer is seen
+PASS  a text layer is seen
+PASS  a transition is seen
+PASS  a title is seen
+PASS  a canvas change is seen
+PASS  captions switched on are seen
+PASS  a transcript alone is not seen
+PASS  sound alone is not seen
+PASS  a cut is not one frame's difference
+PASS  a new thing at 12 s: its first moment
+PASS  a new thing at 0: just after the start
+PASS  past the end: clamped to the last frame
+PASS  unknown place: the middle
+PASS  an empty video: the start
+15 passed, 0 failed

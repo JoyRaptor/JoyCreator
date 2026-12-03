@@ -46,7 +46,33 @@ public final class DirectRunner {
         @Nullable public ProjectFacts after;
         /** An item this run ADDED (a slide on top, a picture, a clip), for "Show me"; else null. */
         @Nullable public String newItemId;
+        /** The video at the same moment before and after, when the change can be seen (else null). */
+        @Nullable public android.graphics.Bitmap beforePic, afterPic;
     }
+
+    /** Where an item sits on the timeline (ms), or null when it isn't found. */
+    @Nullable
+    private static Long startOf(@NonNull FaditorProject p, @NonNull String id) {
+        com.fadcam.ui.faditor.model.Timeline tl = p.getTimeline();
+        long at = 0;
+        for (int i = 0; i < tl.getClipCount(); i++) {
+            com.fadcam.ui.faditor.model.Clip c = tl.getClip(i);
+            if (c.getId().equals(id)) return at;
+            at += c.getVisualDurationMs();
+        }
+        for (com.fadcam.ui.faditor.model.Clip c : tl.getOverlayClips()) {
+            if (c.getId().equals(id)) return c.getOverlayStartMs();
+        }
+        for (com.fadcam.ui.faditor.layers.Track t : tl.getLayers()) {
+            for (com.fadcam.ui.faditor.layers.TimedItem it : t.getItems()) {
+                if (it.getId().equals(id)) return it.getTimelineStartMs();
+            }
+        }
+        return null;
+    }
+
+    /** Thumbnail width for a Before/After pair. */
+    private static final int THUMB_PX = 360;
 
     /** Every clip and layer id in the project, to see what a run added. */
     @NonNull
@@ -124,6 +150,12 @@ public final class DirectRunner {
             for (String id : itemIds(p1)) if (!was.contains(id)) { r.newItemId = id; break; }
             r.after = ProjectFactsReader.read(app, p1, online);
             r.summary = Outcome.describe(f0, r.after);
+            if (r.changed && BeforeAfter.visible(f0, r.after)) {
+                long at = BeforeAfter.momentMs(r.newItemId == null ? null : startOf(p1, r.newItemId), r.after);
+                r.beforePic = JoybotEyes.thumb(app, p0, at, THUMB_PX);
+                r.afterPic = r.beforePic == null ? null : JoybotEyes.thumb(app, p1, at, THUMB_PX);
+                if (r.afterPic == null) r.beforePic = null;   // a lone picture says nothing
+            }
         }
         r.details = details.length() == 0 ? null : details.toString();
         return r;

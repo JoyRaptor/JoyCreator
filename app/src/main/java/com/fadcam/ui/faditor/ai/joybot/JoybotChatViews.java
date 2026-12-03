@@ -202,6 +202,47 @@ public final class JoybotChatViews {
         }
     }
 
+    /**
+     * Two small pictures side by side, "Before" and "After", at the top of a result card (BOT-4 M6).
+     * Insert it under the title; the card's own text still says what changed.
+     */
+    @NonNull
+    public static View beforeAfter(@NonNull Context c, @NonNull android.graphics.Bitmap before,
+                                   @NonNull android.graphics.Bitmap after) {
+        LinearLayout row = new LinearLayout(c);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setPadding(0, dp(c, 8), 0, 0);
+        row.addView(half(c, "Before", before, true));
+        row.addView(half(c, "After", after, false));
+        return row;
+    }
+
+    private static View half(Context c, String label, android.graphics.Bitmap pic, boolean first) {
+        LinearLayout col = new LinearLayout(c);
+        col.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        if (first) lp.setMarginEnd(dp(c, 6));
+        col.setLayoutParams(lp);
+        android.widget.ImageView img = new android.widget.ImageView(c);
+        img.setImageBitmap(pic);
+        img.setAdjustViewBounds(true);
+        img.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        img.setContentDescription(label + ": the video as it was " + (first ? "before" : "after") + " this change");
+        TooltipCompat.setTooltipText(img, label);
+        GradientDrawable edge = new GradientDrawable();
+        edge.setColor(Studio.PRESSED);
+        edge.setCornerRadius(dp(c, 8));
+        img.setBackground(edge);
+        col.addView(img, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        TextView t = new TextView(c);
+        t.setText(label);
+        t.setTextColor(Studio.INK_DIM);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        t.setGravity(android.view.Gravity.CENTER);
+        col.addView(t);
+        return col;
+    }
+
     /** A small button for a result card. */
     @NonNull
     public static TextView cardButton(@NonNull Context c, @NonNull String text, @NonNull String hint,

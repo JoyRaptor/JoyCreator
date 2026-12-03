@@ -165,6 +165,20 @@ class CanvasSelectionHostTest {
         assertEquals(LineEdit.Add(listOf(fresh), emptyMap()), rig.canvas.submitted[0].first)
     }
 
+    // Cloud job 03, Make editable lines: the paint under the selection goes with the same ONE edit that adds the lines.
+    @Test fun tracedLinesReplaceThePaintUnderTheSelectionInOneEdit() {
+        val rig = Rig()
+        val mask = SelectionMask.polygon(listOf(
+            cc.joycreator.joybrush.core.shape.Pt(0.0, 60.0), cc.joycreator.joybrush.core.shape.Pt(80.0, 60.0),
+            cc.joycreator.joybrush.core.shape.Pt(80.0, 80.0), cc.joycreator.joybrush.core.shape.Pt(0.0, 80.0)))
+        val fresh = AddressedStroke(planeP.address("t1"), lineRecord("t1", 0, y = 70f))
+        assertTrue(rig.host.addLinesReplacingPaint(listOf(fresh), mask))
+        assertEquals("one edit, so one undo step", 1, rig.canvas.submitted.size)
+        assertEquals(LineEdit.Add(listOf(fresh), emptyMap(), erase = mask), rig.canvas.submitted[0].first)
+        assertEquals("the plain add still leaves the paint", null, LineEdit.Add(listOf(fresh)).erase)
+        assertTrue("the traced line shows at once", rig.host.visibleLines().any { it.record.id == "t1" })
+    }
+
     @Test fun deleteNeedsEveryLineToBeThere() {
         val rig = Rig()
         assertFalse(rig.host.deleteLines(emptySet()))

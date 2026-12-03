@@ -2395,6 +2395,9 @@ public class ChatAssistantActivity extends AppCompatActivity {
             details = r.details;
         }
         JoybotChatViews.Card card = JoybotChatViews.resultCard(this, title, details);
+        if (changed && r.afterThumb != null) {
+            JoybotChatViews.addBeforeAfter(card, JoybotChatViews.beforeAfter(this, r.beforeThumb, r.afterThumb, r.thumbLabel));
+        }
         if (changed) {
             final AIChatState.Step step = r.step;
             card.buttons.addView(JoybotChatViews.cardButton(this, "Undo",

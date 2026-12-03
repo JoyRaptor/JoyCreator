@@ -46,6 +46,11 @@ public final class DirectRunner {
         @Nullable public ProjectFacts after;
         /** An item this run ADDED (a slide on top, a picture, a clip), for "Show me"; else null. */
         @Nullable public String newItemId;
+        /** Before/after pictures for the result card (BOT-4 M6); both null when nothing visible changed. */
+        @Nullable public android.graphics.Bitmap beforeThumb;
+        @Nullable public android.graphics.Bitmap afterThumb;
+        /** Plain words under the pair ("At 0:30"). */
+        @Nullable public String thumbLabel;
     }
 
     /** Every clip and layer id in the project, to see what a run added. */
@@ -124,9 +129,26 @@ public final class DirectRunner {
             for (String id : itemIds(p1)) if (!was.contains(id)) { r.newItemId = id; break; }
             r.after = ProjectFactsReader.read(app, p1, online);
             r.summary = Outcome.describe(f0, r.after);
+            if (r.changed) grabThumbs(app, r, f0, p0, p1);
         }
         r.details = details.length() == 0 ? null : details.toString();
         return r;
+    }
+
+    /** The before/after pair for the card; a failure to read a frame just means no pair. */
+    private static void grabThumbs(@NonNull Context app, @NonNull Result r, @NonNull ProjectFacts f0,
+                                   @NonNull FaditorProject p0, @NonNull FaditorProject p1) {
+        try {
+            BeforeAfter.Plan plan = r.after == null ? null : BeforeAfter.plan(f0, r.after);
+            if (plan == null) return;
+            r.afterThumb = FrameGrab.at(app, p1, plan.afterMs);
+            r.beforeThumb = plan.beforeMs < 0 ? null : FrameGrab.at(app, p0, plan.beforeMs);
+            r.thumbLabel = plan.label;
+            // A pair of one picture says nothing: show both or neither (an empty "before" is told in words).
+            if (r.afterThumb == null) { r.beforeThumb = null; r.thumbLabel = null; }
+        } catch (RuntimeException ignored) {
+            r.beforeThumb = null; r.afterThumb = null; r.thumbLabel = null;
+        }
     }
 
     /** Undo the newest Joybot step for this project by writing its before-state back. */

@@ -1,35 +1,40 @@
-Picked: Capture tablet layout, ranked #14 (Capture / SHELL-61), first slice: a reading column on wide windows
+Picked: Before/after thumbnails on a Joybot result card (Joybot table row 16, BOT-4 M6) (Joybot)
 
-# Job 20 result (fourth run)
+# Job 20 result (queue position 12)
 
 ## Why this pick
-Ranked #1 to #10, #12 and #15 are landed or covered by other result notes or open branches (the Joybot "Done" row is on
-another branch). #11 is large, #13 waits on the owner's front-door pick. #14 has two halves. The disk-full half is already built
-(`RecordingRoomWatch`, `StorageProbe`, STATE row 116 with a Note 9 proof), so the audit's "nothing found" was wrong for it.
-The Capture tablet half is what is left.
+Slot 2 of the open items. The ranked list's items are landed, covered or taken by the other nine runs (#11 scrubber by three
+branches, #14 slice, #15 loud moments, Joybot "Done" per item, model routing twice, AI-app launch buttons). The Tricks tool
+(table row 7) turned out to be built already (`do_trick`, `TrickWords`, STATE row "Show me a trick"), so the audit was wrong
+there. Before/after thumbnails (row 16) were open, medium, and nobody had them.
 
 ## What was wrong
-On a tablet or a wide window the Capture page (camera home, and screen-record home which extends it) had no wide-window rule:
-the phone layout stretched across the whole screen. Settings pages already keep to a 640 dp reading column; Capture did not.
+A Joybot result card said what changed in words only. You could not see the difference without opening the Studio.
 
 ## What changed
-- `app/src/main/java/com/fadcam/ui/HomeFragment.java`: now `implements ContentColumn.Page`, so `MainActivity`'s existing
-  `ContentColumn.watch` centres it in the 640 dp column on a wide window. `FadRecHomeFragment` inherits it.
-  Phones held upright add zero padding, so the phone look is unchanged. Background still fills the window.
-- `tools/jvm-harness/run-capture-column.sh`: new check (source check plus `SizeClassTest`, 33 pass).
+- New `joybot/BeforeAfter.java`: pure logic that picks the moment to show (first clip that is new, moved, longer or shorter;
+  frame one for a title, canvas, text/picture layer, transition or captions) and returns nothing when the change isn't
+  visible (a transcript, silences, audio, no picture at all).
+- New `joybot/FrameGrab.java`: a small frame of the video at a project time, using the editor's own time mapping (trims, speed,
+  loops); pictures work too; a slide gives none.
+- `DirectRunner`: reads the pair after a changing run (before from the project as it was, after from the saved one).
+- `JoybotChatViews.beforeAfter` / `addBeforeAfter`: two tiles, Before and After, with hover labels, the moment named below
+  ("At 0:30") and a note that it is the footage only. An empty before says "Nothing here yet". No pair if either frame can't be read.
+- `ChatAssistantActivity.showDirectResult`: puts the pair in the card above Undo / Show me. No off switch.
+- `tools/jvm-harness/BeforeAfterTest.java`, `run-beforeafter.sh`. STATE row, BOT-4 card tick, audit row marked
+  "built by cloud job 20-next-from-audit-47166345412, phone check owed".
 
 ## Test
-Failing first, on today's code: `FAIL: .../HomeFragment.java is not a ContentColumn.Page (Capture stretches across a tablet)`.
-After the change: `capture-column: source checks pass`, `33 passed, 0 failed`.
-`:app:compileDefaultDebugJavaWithJavac` compiles (run with `--no-configuration-cache`).
-The test is a source check, not a layout test: there is no emulator here.
+Failing first (on today's code, `BeforeAfter` does not exist): `error: file not found: .../BeforeAfter.java`
+(`results/20-beforeafter-fail-first.txt`). After: `14 passed, 0 failed`. Neighbours: `run-ideas.sh` 1419 passed, 0 failed;
+`run-actions.sh` 8 passed, 0 failed. `:app:compileDefaultDebugJavaWithJavac` compiles (`--no-configuration-cache`).
 
-## Needs the real phone / a tablet
-- Note 9: Capture looks exactly as before (no extra side padding).
-- A tablet (or split-screen wider than 640 dp): the Capture page sits in a centred column, the preview still draws and records,
-  and the storage/recording cards are not squashed.
+## Needs the real phone (Note 9)
+- Run a Joybot job that cuts or adds a clip: the card shows Before and After, sensible frames, no stretching, sensible height.
+- Transcribe-only jobs show no pair. Run from the lobby too.
+- Check a long project: grabbing two frames shouldn't make the card slow to appear.
 
 ## Not done
-- A real two-column Capture layout (preview on one side, cards on the other, `sw600dp` resources) needs seeing on a tablet; this
-  is the cheap safe slice only.
-- Tablet layouts for the rest of the shell (SHELL-61) beyond Lobby, Library, Settings and now Capture.
+- Pictures are the source footage, not the composited frame (no captions or layers); that needs the export compositor.
+- A cut in the middle of a clip is shown at that clip's start, which may look the same; a finer pick needs the cut positions in the facts.
+- No Help topic yet (pending).

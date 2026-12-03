@@ -359,7 +359,7 @@ Note on `app/src/main/assets/launch/hidden_features.json`: `hide_unproven` is tr
 | 13 | Free-model success measured and published (BOT-3, S14) | not-built (waiting on owner key) | Live bench needs an OpenRouter key on the PC; mock bench passes (65/65 per roadmap). | medium | no |
 | 14 | Size budget for small-window models read on a phone (BOT-3) | half-built | `PromptBudget.java` built, harness-tested; not phone-tested. | small | yes |
 | 15 | Per-step model routing (cheap for simple, seeing for look, strong for plans) (BOT-4) | not-built | No router class found in either Joybot folder; card line 82 unticked. | large | no |
-| 16 | Before/after thumbnails on a result card (BOT-4 M6) | not-built | No before/after view code found; card line 83 unticked. | medium | yes |
+| 16 | Before/after thumbnails on a result card (BOT-4 M6) | built by cloud job 20-next-from-audit-47166345412, phone check owed | No before/after view code found; card line 83 unticked. | medium | yes |
 | 17 | Library-wide B-roll index (BOT-4 M8) | not-built | `CellTags.java` exists for semantic cells but no Library-wide index found; card line 84 unticked. | large | no |
 | 18 | Deeper JoyBrush by voice (select, symmetry, paper, undo, export, Send to Studio); cross-wing jobs; Avatar pose and lip-sync (BOT-4) | not-built | Card lines 54-56 and 75 unticked. | large | yes |
 | 19 | Pictures: placed reference images, free "design a picture", paid pictures with ask-first (BOT-4, S15) | half-built | `JoybotPictures.java` exists; the hide list proposes hiding `joybot_pictures` as never tried with a paid picture. Placed-image and revision parts unticked. | medium | yes |

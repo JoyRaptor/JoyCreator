@@ -179,6 +179,78 @@ public final class JoybotChatViews {
     }
 
     /**
+     * Two small pictures side by side, Before and After, with the moment named underneath (BOT-4 M6).
+     * {@code before} is null when the project had no picture yet ("Nothing here yet"). Insert it into the
+     * card above the buttons ({@link #addBeforeAfter}).
+     */
+    @NonNull
+    public static View beforeAfter(@NonNull Context c, @Nullable android.graphics.Bitmap before,
+                                   @NonNull android.graphics.Bitmap after, @Nullable String when) {
+        LinearLayout box = new LinearLayout(c);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(0, dp(c, 8), 0, 0);
+        LinearLayout pair = new LinearLayout(c);
+        pair.setOrientation(LinearLayout.HORIZONTAL);
+        pair.addView(thumbTile(c, "Before", before, "Before: the video as it was" + (when == null ? "" : ", " + when.toLowerCase(java.util.Locale.US))));
+        pair.addView(thumbTile(c, "After", after, "After: the video now" + (when == null ? "" : ", " + when.toLowerCase(java.util.Locale.US))));
+        box.addView(pair);
+        if (when != null) {
+            TextView w = new TextView(c);
+            w.setText(when + " \u00b7 the footage only, without captions or layers");
+            w.setTextColor(Studio.INK_FAINT);
+            w.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+            w.setPadding(0, dp(c, 4), 0, 0);
+            box.addView(w);
+        }
+        return box;
+    }
+
+    private static View thumbTile(Context c, String name, @Nullable android.graphics.Bitmap bmp, String hint) {
+        LinearLayout tile = new LinearLayout(c);
+        tile.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        lp.setMarginEnd(dp(c, 6));
+        tile.setLayoutParams(lp);
+        View pic;
+        if (bmp != null) {
+            android.widget.ImageView iv = new android.widget.ImageView(c);
+            iv.setImageBitmap(bmp);
+            iv.setAdjustViewBounds(true);
+            iv.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+            iv.setMaxHeight(dp(c, 140));
+            pic = iv;
+        } else {
+            TextView none = new TextView(c);
+            none.setText("Nothing here yet");
+            none.setGravity(Gravity.CENTER);
+            none.setTextColor(Studio.INK_FAINT);
+            none.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            none.setMinHeight(dp(c, 80));
+            pic = none;
+        }
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Studio.RAISED);
+        bg.setCornerRadius(dp(c, 8));
+        pic.setBackground(bg);
+        tile.addView(pic);
+        TextView cap = new TextView(c);
+        cap.setText(name);
+        cap.setTextColor(Studio.INK_DIM);
+        cap.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        cap.setPadding(0, dp(c, 2), 0, 0);
+        tile.addView(cap);
+        tile.setContentDescription(hint);
+        TooltipCompat.setTooltipText(tile, hint);
+        return tile;
+    }
+
+    /** Put a {@link #beforeAfter} pair into a card, just above its buttons. */
+    public static void addBeforeAfter(@NonNull Card card, @NonNull View pair) {
+        int at = card.root.indexOfChild(card.buttons);
+        card.root.addView(pair, at < 0 ? card.root.getChildCount() : at);
+    }
+
+    /**
      * Buttons two to a row, for a card with more than fit across a phone (call after adding them).
      * Not for cards that {@link Card#retire} later: it greys the rows, not the buttons in them.
      */

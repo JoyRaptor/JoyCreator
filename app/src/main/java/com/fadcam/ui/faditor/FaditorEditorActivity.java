@@ -17311,6 +17311,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final java.util.List<Runnable> handlers = new java.util.ArrayList<>();
         labels.add(getString(R.string.studio_opt_delete_selected));
         handlers.add(() -> confirmMarqueeBatchDelete(items));
+        labels.add(getString(R.string.studio_opt_fade_selected));
+        handlers.add(() -> showBatchFadeDialog(items));
         labels.add(getString(R.string.studio_opt_link_objects));
         handlers.add(() -> showLinkCreationDialog(items));
         // Dual-stream Phase 4 (manual entry point B): a master clip + an overlay video
@@ -17333,6 +17335,104 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 .setItems(labels.toArray(new CharSequence[0]), (d, w) -> h[w].run())
                 .setNegativeButton(R.string.studio_ui_cancel, null)
                 .show();
+    }
+
+    /** STU-F4: one fade length for every selected picture, sprite and sound; one undo step. */
+    private void showBatchFadeDialog(@NonNull java.util.List<
+            com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit> items) {
+        if (project == null) return;
+        final CharSequence[] sides = {getString(R.string.studio_fade_side_in),
+                getString(R.string.studio_fade_side_out), getString(R.string.studio_fade_side_both)};
+        final com.fadcam.ui.faditor.layers.BatchFade.Side[] sideVals = {
+                com.fadcam.ui.faditor.layers.BatchFade.Side.IN,
+                com.fadcam.ui.faditor.layers.BatchFade.Side.OUT,
+                com.fadcam.ui.faditor.layers.BatchFade.Side.BOTH};
+        StudioDialog.builder(this)
+                .setTitle(getString(R.string.studio_fade_selected_title, items.size()))
+                .setItems(sides, (d, w) -> {
+                    final long[] lens = {0L, 250L, 500L, 1000L, 2000L};
+                    final CharSequence[] names = {getString(R.string.studio_fade_len_none),
+                            "0.25 s", "0.5 s", "1 s", "2 s"};
+                    StudioDialog.builder(this)
+                            .setTitle(sides[w])
+                            .setItems(names, (d2, w2) -> applyBatchFade(items, sideVals[w], lens[w2]))
+                            .setNegativeButton(R.string.studio_ui_cancel, null)
+                            .show();
+                })
+                .setNegativeButton(R.string.studio_ui_cancel, null)
+                .show();
+    }
+
+    private void applyBatchFade(@NonNull java.util.List<
+            com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit> items,
+            @NonNull com.fadcam.ui.faditor.layers.BatchFade.Side side, long fadeMs) {
+        if (project == null) return;
+        final long totalMs = project.getTimeline().getTotalDurationMs();
+        final java.util.List<com.fadcam.ui.faditor.layers.TimedItem> targets = new java.util.ArrayList<>();
+        for (com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit h : items) {
+            com.fadcam.ui.faditor.layers.TimedItem it = h.item;
+            if (it.isPayloadLocked()) continue;
+            if ((it.getTextOverlay() != null && it.getTextOverlay().isImage())
+                    || it.getSprite() != null || it.getAudioClip() != null) targets.add(it);
+        }
+        if (targets.isEmpty()) {
+            Toast.makeText(this, R.string.studio_fade_nothing_fits, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final int n = targets.size();
+        long[] dur = new long[n], cin = new long[n], cout = new long[n];
+        for (int i = 0; i < n; i++) {
+            com.fadcam.ui.faditor.layers.TimedItem it = targets.get(i);
+            dur[i] = it.getDisplayDurationMs(totalMs);
+            if (it.getAudioClip() != null) {
+                cin[i] = it.getAudioClip().getFadeInMs();
+                cout[i] = it.getAudioClip().getFadeOutMs();
+            } else if (it.getSprite() != null) {
+                cin[i] = it.getSprite().getFadeInMs();
+                cout[i] = it.getSprite().getFadeOutMs();
+            } else {
+                cin[i] = it.getTextOverlay().getImageFadeInMs();
+                cout[i] = it.getTextOverlay().getImageFadeOutMs();
+            }
+        }
+        final java.util.List<com.fadcam.ui.faditor.layers.BatchFade.Change> plan =
+                com.fadcam.ui.faditor.layers.BatchFade.plan(dur, cin, cout, side, fadeMs);
+        if (!com.fadcam.ui.faditor.layers.BatchFade.anyChanged(plan)) {
+            Toast.makeText(this, R.string.studio_fade_already, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final Runnable redo = () -> {
+            for (com.fadcam.ui.faditor.layers.BatchFade.Change c : plan) {
+                writeFade(targets.get(c.index), c.afterIn, c.afterOut, totalMs);
+            }
+            refreshAfterMarqueeBatchDelete();
+            scheduleAutoSave();
+        };
+        final Runnable undo = () -> {
+            for (com.fadcam.ui.faditor.layers.BatchFade.Change c : plan) {
+                writeFade(targets.get(c.index), c.beforeIn, c.beforeOut, totalMs);
+            }
+            refreshAfterMarqueeBatchDelete();
+            scheduleAutoSave();
+        };
+        redo.run();
+        undoManager.recordAction(new EditActions.LambdaAction(
+                getString(R.string.studio_fade_undo_label, n), redo, undo));
+        Toast.makeText(this, getString(R.string.studio_fade_done, n), Toast.LENGTH_SHORT).show();
+    }
+
+    private static void writeFade(@NonNull com.fadcam.ui.faditor.layers.TimedItem it,
+            long in, long out, long totalMs) {
+        if (it.getAudioClip() != null) {
+            it.getAudioClip().setFadeInMs(in);
+            it.getAudioClip().setFadeOutMs(out);
+        } else if (it.getSprite() != null) {
+            it.getSprite().setFadeInMs(in);
+            it.getSprite().setFadeOutMs(out);
+        } else if (it.getTextOverlay() != null) {
+            it.getTextOverlay().setImageFadeInMs(in, totalMs);
+            it.getTextOverlay().setImageFadeOutMs(out, totalMs);
+        }
     }
 
     private void confirmMarqueeBatchDelete(@NonNull java.util.List<

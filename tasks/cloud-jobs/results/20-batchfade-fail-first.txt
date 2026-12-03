@@ -1,0 +1,5 @@
+                BatchFade.plan(new long[]{4000}, new long[]{500}, new long[]{500}, Side.BOTH, 500)));
+                ^
+  symbol:   variable BatchFade
+  location: class BatchFadeTest
+23 errors

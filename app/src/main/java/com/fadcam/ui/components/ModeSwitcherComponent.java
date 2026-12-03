@@ -97,6 +97,8 @@ public class ModeSwitcherComponent {
                 return;
             }
 
+            hideUnbuiltMicChip(rootView);
+
             // Show/hide FadRec NEW badge based on NewFeatureManager
             View badgeFadRec = rootView.findViewById(R.id.badge_fadrec);
             if (badgeFadRec != null) {
@@ -408,6 +410,20 @@ public class ModeSwitcherComponent {
     }
     
     /**
+     * The Mic mode is not built, so its chip, which only ever said "coming soon", is not shown: Camera and Screen
+     * share the bar and the sliding chip measures the real segment widths, so it still lands on a chip.
+     */
+    private void hideUnbuiltMicChip(@NonNull View rootView) {
+        segmentFadMic.setVisibility(View.GONE);
+        View tracksView = rootView.findViewById(R.id.mode_switcher_tracks);
+        if (tracksView instanceof LinearLayout) {
+            LinearLayout tracks = (LinearLayout) tracksView;
+            int n = tracks.getChildCount();
+            if (n > 0) tracks.getChildAt(n - 1).setVisibility(View.GONE);
+        }
+    }
+
+    /**
      * Handle mode selection clicks
      * @param mode The selected mode
      */
@@ -418,11 +434,7 @@ public class ModeSwitcherComponent {
 
         if (mode.equals(currentMode)) return; // no-op
 
-        if (Constants.MODE_FADMIC.equals(mode)) { // blocked mode
-            showComingSoonToast(context.getString(R.string.fadmic_coming_soon));
-            if (listener != null) listener.onComingSoonRequested("FadMic");
-            return;
-        }
+        if (Constants.MODE_FADMIC.equals(mode)) return; // not built; its chip is hidden (hideUnbuiltMicChip)
 
         Runnable modeSelectionAction = () -> {
             if (listener == null) return;

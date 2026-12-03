@@ -19,6 +19,7 @@ import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -900,6 +901,33 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             TextView b = e.getValue();
             tintSeg(b, e.getKey().equals(labWrap), (Integer) b.getTag());
         }
+    }
+
+    /**
+     * Keyboard shortcuts (a tablet with a keyboard, or a USB one): see {@link SpriteKeys}.
+     * Nothing fires while a text field has focus.
+     */
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent ev) {
+        if (sheet == null || gridView == null || ev.getAction() != KeyEvent.ACTION_DOWN) return super.dispatchKeyEvent(ev);
+        boolean typing = getCurrentFocus() instanceof EditText;
+        SpriteKeys.Key k = SpriteKeys.map(ev.getKeyCode(), ev.isShiftPressed(), ev.isCtrlPressed(), typing);
+        if (k == null) return super.dispatchKeyEvent(ev);
+        switch (k.act) {
+            case NUDGE:
+                if (sheet.cellCount() == 0) return true;
+                nudgeCurrentCell(k.dx, k.dy);
+                closeGestureStep();   // each press is its own undo step; held repeats fold together
+                if ("play".equals(labSection)) showSection("play");
+                break;
+            case PLAY: if (preview != null) togglePlay(); break;
+            case PREV_FRAME: stepLab(-1); break;
+            case NEXT_FRAME: stepLab(1); break;
+            case REMOVE_FRAME: if (!labSeq.isEmpty()) unAddCell(currentCell(), false); break;
+            case UNDO: undo(); break;
+            case REDO: redo(); break;
+        }
+        return true;
     }
 
     /** Play or stop the roll, keeping the button's face honest about which it will do. */

@@ -1,35 +1,23 @@
-Picked: Capture tablet layout, ranked #14 (Capture / SHELL-61), first slice: a reading column on wide windows
+Picked: Keyboard shortcuts in the sprite editor (SpriteLab, audit table row 9, "small, phone: no") — queue position 18, slot 8. The ranked-list items for that slot were already built or taken by other open branches, so I took the next untaken phone-free small row.
 
-# Job 20 result (fourth run)
-
-## Why this pick
-Ranked #1 to #10, #12 and #15 are landed or covered by other result notes or open branches (the Joybot "Done" row is on
-another branch). #11 is large, #13 waits on the owner's front-door pick. #14 has two halves. The disk-full half is already built
-(`RecordingRoomWatch`, `StorageProbe`, STATE row 116 with a Note 9 proof), so the audit's "nothing found" was wrong for it.
-The Capture tablet half is what is left.
+# Job 20 result (run 47165900921)
 
 ## What was wrong
-On a tablet or a wide window the Capture page (camera home, and screen-record home which extends it) had no wide-window rule:
-the phone layout stretched across the whole screen. Settings pages already keep to a 640 dp reading column; Capture did not.
+The sprite editor ignored a keyboard completely. On a tablet with a keyboard you could not nudge a frame, play, step, delete or undo from the keys.
 
 ## What changed
-- `app/src/main/java/com/fadcam/ui/HomeFragment.java`: now `implements ContentColumn.Page`, so `MainActivity`'s existing
-  `ContentColumn.watch` centres it in the 640 dp column on a wide window. `FadRecHomeFragment` inherits it.
-  Phones held upright add zero padding, so the phone look is unchanged. Background still fills the window.
-- `tools/jvm-harness/run-capture-column.sh`: new check (source check plus `SizeClassTest`, 33 pass).
+- `app/.../ui/faditor/sprite/SpriteKeys.java` (new): plain class that turns a key and its modifiers into one action. Arrows nudge the frame 1 px (Shift: 10), Space plays/stops, comma/period step the roll back/forward, Delete takes the current frame out of the roll, Ctrl+Z undo, Ctrl+Shift+Z or Ctrl+Y redo. Nothing fires while a text box has focus.
+- `SpriteSheetEditorActivity.java`: `dispatchKeyEvent` uses it. Each arrow press is one undo step.
+- `tools/jvm-harness/SpriteKeysTest.java` and `run-spritekeys.sh` (new).
+- `tasks/STATE.md` row added; audit row 9 marked "built by cloud job 20 run 47165900921, phone check owed".
 
 ## Test
-Failing first, on today's code: `FAIL: .../HomeFragment.java is not a ContentColumn.Page (Capture stretches across a tablet)`.
-After the change: `capture-column: source checks pass`, `33 passed, 0 failed`.
-`:app:compileDefaultDebugJavaWithJavac` compiles (run with `--no-configuration-cache`).
-The test is a source check, not a layout test: there is no emulator here.
+- Failed first: `results/20-fail-first-spritekeys.txt` (the key map did not exist).
+- Then passed: `results/20-pass-spritekeys.txt` (`SpriteKeysTest: all pass`, plus a source check that the editor uses the map).
+- App compile (`:app:compileDefaultDebugJavaWithJavac`): see the last line of this note.
 
-## Needs the real phone / a tablet
-- Note 9: Capture looks exactly as before (no extra side padding).
-- A tablet (or split-screen wider than 640 dp): the Capture page sits in a centred column, the preview still draws and records,
-  and the storage/recording cards are not squashed.
+## Still needs the real phone / a keyboard
+Attach a keyboard to the Note 9 or tablet and try each key in the sprite editor, including that typing a cell name does not move anything.
 
 ## Not done
-- A real two-column Capture layout (preview on one side, cards on the other, `sw600dp` resources) needs seeing on a tablet; this
-  is the cheap safe slice only.
-- Tablet layouts for the rest of the shell (SHELL-61) beyond Lobby, Library, Settings and now Capture.
+No on-screen hint listing the shortcuts (hover labels don't apply to keys); say if wanted. Preview zoom and the Sources rail (other SpriteLab rows) untouched.

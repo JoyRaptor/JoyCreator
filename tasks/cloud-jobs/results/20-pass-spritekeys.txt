@@ -1,0 +1,2 @@
+SpriteKeysTest: all pass
+spritekeys: source check pass

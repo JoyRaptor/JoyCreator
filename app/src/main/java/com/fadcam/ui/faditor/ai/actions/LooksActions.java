@@ -13,6 +13,7 @@ import com.fadcam.ui.faditor.fx.FxRegistry;
 import com.fadcam.ui.faditor.fx.FxStack;
 import com.fadcam.ui.faditor.model.AdjustmentLayer;
 import com.fadcam.ui.faditor.model.BlendModes;
+import com.fadcam.ui.faditor.model.ChromaKey;
 import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.CompositingSpec;
 import com.fadcam.ui.faditor.model.TextOverlayItem;
@@ -96,6 +97,8 @@ final class LooksActions {
                 .id("layer", "layer", true, LAYER_HELP)
                 .flag("on", false, "Turn the key on (true) or off (false)")
                 .color("color", false, "Key colour, e.g. #00FF00 for green")
+                .choice("mode", false, "What to key: color (default), dark (black becomes see-through) or"
+                        + " bright (white becomes see-through); dark and bright ignore the colour", KEY_MODES)
                 .number("tolerance", false, "How close a colour must be to the key colour: 0 … 1", 0.0, 1.0)
                 .number("softness", false, "Soft edge of the cut: 0 … 1", 0.0, 1.0)
                 .number("spill", false, "Choke (negative) or spread (positive) the cut: -1 … 1; 0 is none",
@@ -171,9 +174,11 @@ final class LooksActions {
                 Collections.singletonList(idOf(t)));
     }
 
+    private static final java.util.List<String> KEY_MODES = java.util.Arrays.asList("color", "dark", "bright");
+
     @NonNull
     private static ActionResult setKey(@NonNull StudioCtx ctx, @NonNull Args a) throws ActionError {
-        if (!a.has("on") && !a.has("color") && !a.has("tolerance") && !a.has("softness") && !a.has("spill")) {
+        if (!a.has("on") && !a.has("color") && !a.has("mode") && !a.has("tolerance") && !a.has("softness") && !a.has("spill")) {
             throw new ActionError("Say what to change on the chroma key: on, color, tolerance, softness or spill.");
         }
         String ref = a.str("layer");
@@ -181,6 +186,9 @@ final class LooksActions {
         Object t = resolve(ctx, ref, OVERLAY | PICTURE | ADJUST, "layer");
         CompositingSpec spec = specOf(t);   // the drawer's own spec, or a fresh one (as showPipDrawer does)
         if (a.has("on")) spec.keyEnabled = a.bool("on");
+        String km = a.choice("mode", KEY_MODES);
+        if (km != null) spec.keyMode = "dark".equals(km) ? ChromaKey.MODE_LUMA_DARK
+                : "bright".equals(km) ? ChromaKey.MODE_LUMA_BRIGHT : ChromaKey.MODE_COLOR;
         Integer rgb = a.color("color");
         if (rgb != null) spec.keyColor = rgb & 0x00FFFFFF;
         if (a.has("tolerance")) spec.keyTolerance = a.num("tolerance").floatValue();

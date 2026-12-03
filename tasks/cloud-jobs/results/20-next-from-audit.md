@@ -1,35 +1,44 @@
-Picked: Capture tablet layout, ranked #14 (Capture / SHELL-61), first slice: a reading column on wide windows
+Picked: Luma key, the luma half of STU-G7 (Studio, medium, phone-free to build). Run 47168737379, queue position 28.
 
-# Job 20 result (fourth run)
+# Job 20 result: luma key
 
 ## Why this pick
-Ranked #1 to #10, #12 and #15 are landed or covered by other result notes or open branches (the Joybot "Done" row is on
-another branch). #11 is large, #13 waits on the owner's front-door pick. #14 has two halves. The disk-full half is already built
-(`RecordingRoomWatch`, `StorageProbe`, STATE row 116 with a Note 9 proof), so the audit's "nothing found" was wrong for it.
-The Capture tablet half is what is left.
+Slot 28 mod 10 = 8. Ranked items 1-10 already have result notes or landed jobs, and the open ones (#11 scrubber, #12 FadCam,
+#15 auto-markers, Joybot routing, before/after, AI launchers, zoom readout, sprite shortcuts) were each taken by an open
+`cloud-job/20-*` branch. I first looked at the Joybot "tricks tool" (table row 7): it is already built (`do_trick` in
+`JoybotActions`, `TrickWords`), so that audit row is stale. The luma key was untaken, in the audit's tables, and needs no
+phone to build.
 
-## What was wrong
-On a tablet or a wide window the Capture page (camera home, and screen-record home which extends it) had no wide-window rule:
-the phone layout stretched across the whole screen. Settings pages already keep to a 640 dp reading column; Capture did not.
+## What was missing
+Only a colour key existed ("key out green"). Nothing could make black (a clip shot on a black background) or white (a drawing
+on paper) see-through.
 
 ## What changed
-- `app/src/main/java/com/fadcam/ui/HomeFragment.java`: now `implements ContentColumn.Page`, so `MainActivity`'s existing
-  `ContentColumn.watch` centres it in the 640 dp column on a wide window. `FadRecHomeFragment` inherits it.
-  Phones held upright add zero padding, so the phone look is unchanged. Background still fills the window.
-- `tools/jvm-harness/run-capture-column.sh`: new check (source check plus `SizeClassTest`, 33 pass).
+- `studiokit/.../model/ChromaKey.java`: the one shared shader function now has a brightness mode (Rec.709 luma). The mode
+  rides in the existing `params.x` uniform (0 off, 1 colour, 2 dark, 3 bright), so the function signature and every
+  renderer (live preview, export, image overlays, adjustment layers) are untouched and cannot disagree. Java mirror
+  `keepFactor(..., mode, ...)` added for tests; old signature kept and identical.
+- `CompositingSpec.java`: new `keyMode` (default colour); copied by `copy`/`copyFrom` (so undo restores it); saved only when
+  not colour (old files byte-identical, old projects read as colour); a luma key makes the save stamp the newer schema
+  (`needsSchema13`), because an older build would silently read it as a green key.
+- `PipDrawerTabs.java` + `strings.xml`: Chroma key tab gets Colour / Dark / Bright chips with hover labels; the swatches and
+  eyedropper hide in the luma modes (they don't apply). Same single undo step as the other key edits.
+- `LooksActions.java`: `set_chroma_key` takes `mode` (color / dark / bright) so Joybot can do it.
+- `tools/jvm-harness/LumaKeyTest.java` (27 checks), wired into `run-key.sh`.
+- STATE row and audit row updated.
 
-## Test
-Failing first, on today's code: `FAIL: .../HomeFragment.java is not a ContentColumn.Page (Capture stretches across a tablet)`.
-After the change: `capture-column: source checks pass`, `33 passed, 0 failed`.
-`:app:compileDefaultDebugJavaWithJavac` compiles (run with `--no-configuration-cache`).
-The test is a source check, not a layout test: there is no emulator here.
+## Test: failing first, then passing
+- Before the fix, `bash tools/jvm-harness/run-key.sh` failed to compile LumaKeyTest: 18 errors, e.g.
+  `cannot find symbol: variable keyMode / MODE_COLOR` (the feature did not exist).
+- After: `LumaKeyTest` prints ALL PASS; `run-key.sh` all green including `ChromaKeyTest` (colour key unchanged),
+  `run-mask.sh` ALL GREEN (26/26, 47/47), `run-actions.sh` 8 passed 0 failed.
+- `./gradlew :app:compileDefaultDebugJavaWithJavac` succeeds.
 
-## Needs the real phone / a tablet
-- Note 9: Capture looks exactly as before (no extra side padding).
-- A tablet (or split-screen wider than 640 dp): the Capture page sits in a centred column, the preview still draws and records,
-  and the storage/recording cards are not squashed.
+## Needs the real phone (Note 9)
+Open a floating video with a black background, Chroma key tab > turn on > Dark; check black goes see-through live in the
+preview and the exported file matches. Same for white with Bright. Check the three chips fit and read well on a narrow
+phone, and the one-step Undo.
 
 ## Not done
-- A real two-column Capture layout (preview on one side, cards on the other, `sw600dp` resources) needs seeing on a tablet; this
-  is the cheap safe slice only.
-- Tablet layouts for the rest of the shell (SHELL-61) beyond Lobby, Library, Settings and now Capture.
+- STU-G7's second half, "parameter drivers", is not built.
+- New strings are English only (other languages fall back); no HelpBook line for the Dark/Bright modes yet.

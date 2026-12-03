@@ -49,4 +49,19 @@ public final class LaunchList {
     public static boolean hiddenRoute(String route) {
         return hidden(keyForRoute(route));
     }
+
+    /** The key for one of Capture's side-menu doors ("profiles", "fadmic"), or null for doors that are always open. */
+    public static String keyForCaptureDoor(String door) {
+        if (door == null) return null;
+        switch (door) {
+            case "profiles": return "capture_profiles";
+            case "fadmic":   return "capture_fadmic";
+            default:         return null;
+        }
+    }
+
+    /** True when a Capture door is on the launch list. */
+    public static boolean hiddenCaptureDoor(String door) {
+        return hidden(keyForCaptureDoor(door));
+    }
 }

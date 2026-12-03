@@ -236,6 +236,10 @@ public final class PartsView extends ScrollView {
         whatScroll.setHorizontalScrollBarEnabled(false);
         whatScroll.addView(what);
         column.addView(whatScroll);
+        if (host.motion() instanceof ToneSections.Host) {                                    // colour sets (row 14)
+            ToneSections.add(getContext(), column, doc, (ToneSections.Host) host.motion(), dp);
+            ToneSections.partToggle(getContext(), column, doc, node, (ToneSections.Host) host.motion(), dp);
+        }
         if (EyeSections.isEye(node) && host.motion() != null) EyeSections.add(getContext(), column, doc, host.motion(), dp);
         if (FeatureSections.applies(node) && host.motion() != null) FeatureSections.add(getContext(), column, doc, node, host.motion(), dp);
         if (MouthSections.isMouth(node) && host.motion() != null) MouthSections.add(getContext(), column, node, host.motion(), host, dp);

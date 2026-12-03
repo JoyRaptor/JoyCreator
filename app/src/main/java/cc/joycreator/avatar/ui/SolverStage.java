@@ -45,6 +45,7 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
     private volatile Map<String, double[]> lastAnchor = new HashMap<>(), lastTips = new HashMap<>();
     private volatile Map<String, String> force = new HashMap<>();
     private volatile Map<String, Double> poses = new HashMap<>();
+    private volatile Map<String, Double> tones = new HashMap<>();
     private volatile Map<String, Map<String, Double>> shapes = new HashMap<>();
     private volatile Map<String, double[]> lastM = new HashMap<>();
     private final Object solverLock = new Object();
@@ -149,6 +150,12 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
         requestRender();
     }
 
+    /** A colour set shown at a given level while it is being worked on (set id to 0..1); empty lets the buttons decide. */
+    public void setTones(Map<String, Double> t) {
+        tones = t == null ? new HashMap<>() : t;
+        requestRender();
+    }
+
     /** Shapes worn at a given strength whatever the signals say ({part id: {shape id: 0..1}}): what reshaping shows. */
     public void setShapes(Map<String, Map<String, Double>> s) {
         shapes = s == null ? new HashMap<>() : s;
@@ -215,6 +222,8 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
             if (!f.isEmpty()) opt.force = f;
             Map<String, Double> ps = poses;
             if (!ps.isEmpty()) opt.poses = ps;
+            Map<String, Double> tn = tones;
+            if (!tn.isEmpty()) opt.tones = tn;
             Map<String, Map<String, Double>> sh = shapes;
             if (!sh.isEmpty()) opt.shapes = sh;
             SolveOut out;

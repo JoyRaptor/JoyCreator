@@ -1,0 +1,67 @@
+import cc.joycreator.avatar.ui.RoomLook;
+import java.nio.file.*;
+import java.util.regex.*;
+
+/** The phone room's look numbers equal the pilot's css (tools/avatarlab/index.html). */
+public class RoomLookTest {
+    static String css;
+    static int fails = 0;
+
+    static String rule(String sel) {
+        Matcher m = Pattern.compile("(?m)^" + Pattern.quote(sel) + "\\{([^}]*)\\}").matcher(css);
+        if (!m.find()) { System.out.println("FAIL no css rule " + sel); fails++; return ""; }
+        return m.group(1);
+    }
+
+    static float num(String sel, String regex) {
+        Matcher m = Pattern.compile(regex).matcher(rule(sel));
+        if (!m.find()) { System.out.println("FAIL " + sel + " has no " + regex); fails++; return Float.NaN; }
+        return Float.parseFloat(m.group(1));
+    }
+
+    static void eq(String what, float phone, float pilot) {
+        boolean ok = phone == pilot;
+        System.out.println((ok ? "ok   " : "FAIL ") + what + " phone=" + phone + " pilot=" + pilot);
+        if (!ok) fails++;
+    }
+
+    /** The phone code must really use the constants (a number nobody reads proves nothing). */
+    static void wired(String file, String... tokens) throws Exception {
+        String src = new String(Files.readAllBytes(Paths.get(file)), "UTF-8");
+        for (String t : tokens) {
+            boolean ok = src.contains(t);
+            System.out.println((ok ? "ok   " : "FAIL ") + file.substring(file.lastIndexOf('/') + 1) + " uses " + t);
+            if (!ok) fails++;
+        }
+    }
+
+    public static void main(String[] a) throws Exception {
+        css = new String(Files.readAllBytes(Paths.get("tools/avatarlab/index.html")), "UTF-8");
+        eq("label sp", RoomLook.LABEL_SP, num(".lab", "font:\\d+ (\\d+(?:\\.\\d+)?)px"));
+        eq("label spacing", RoomLook.LABEL_SPACING_EM, num(".lab", "letter-spacing:(\\.?\\d+(?:\\.\\d+)?)em"));
+        eq("chip height", RoomLook.CHIP_H_DP, num(".chip", "height:(\\d+)px"));
+        eq("chip pad", RoomLook.CHIP_PAD_DP, num(".chip", "padding:0 (\\d+)px"));
+        eq("chip sp", RoomLook.CHIP_SP, num(".chip", "font:\\d+ (\\d+(?:\\.\\d+)?)px"));
+        eq("slider label col", RoomLook.SLIDER_LABEL_DP, num(".sl", "grid-template-columns:(\\d+)px"));
+        eq("slider value col", RoomLook.SLIDER_VALUE_DP, num(".sl", "1fr (\\d+)px"));
+        eq("slider min h", RoomLook.SLIDER_MIN_H_DP, num(".sl", "min-height:(\\d+)px"));
+        eq("slider label sp", RoomLook.SLIDER_LABEL_SP, num(".sl label", "font-size:(\\d+(?:\\.\\d+)?)px"));
+        eq("slider value sp", RoomLook.SLIDER_VALUE_SP, num(".sl output", "font:\\d+ (\\d+(?:\\.\\d+)?)px"));
+        eq("note sp", RoomLook.NOTE_SP, num(".note", "font-size:(\\d+(?:\\.\\d+)?)px"));
+        eq("tick box", RoomLook.TICK_BOX_DP, num(".tg i", "width:(\\d+)px"));
+        eq("tick radius", RoomLook.TICK_RADIUS_DP, num(".tg i", "border-radius:(\\d+)px"));
+        eq("tick min h", RoomLook.TICK_MIN_H_DP, num(".tg", "min-height:(\\d+)px"));
+        eq("tick sp", RoomLook.TICK_SP, num(".tg span", "font-size:(\\d+(?:\\.\\d+)?)px"));
+        eq("top bar", RoomLook.TOP_BAR_DP, num("#top", "height:(\\d+)px"));
+        eq("panel fraction", RoomLook.PANEL_FRACTION * 100, num("#panel", "height:(\\d+)%"));
+        eq("rail sp", RoomLook.RAIL_SP, num(".rail button", "font:\\d+ (\\d+(?:\\.\\d+)?)px"));
+        String d = "app/src/main/java/cc/joycreator/avatar/";
+        wired(d + "ui/RoomType.java", "RoomLook.LABEL_SP", "RoomLook.LABEL_SPACING_EM");
+        wired(d + "ui/RoomChip.java", "RoomLook.CHIP_SP", "RoomLook.CHIP_PAD_DP", "RoomLook.CHIP_H_DP");
+        wired(d + "ui/MotionSections.java", "RoomLook.SLIDER_LABEL_DP", "RoomLook.SLIDER_VALUE_DP", "RoomLook.SLIDER_MIN_H_DP", "RoomLook.SLIDER_LABEL_SP", "RoomLook.SLIDER_VALUE_SP", "RoomLook.NOTE_SP");
+        wired(d + "ui/PerformPanel.java", "RoomLook.TICK_BOX_DP", "RoomLook.TICK_RADIUS_DP", "RoomLook.TICK_MIN_H_DP", "RoomLook.TICK_SP");
+        wired(d + "AvatarRoomActivity.java", "RoomLook.TOP_BAR_DP", "RoomLook.PANEL_FRACTION", "RoomLook.RAIL_SP");
+        System.out.println(fails == 0 ? "RoomLookTest: all passed" : "RoomLookTest: " + fails + " FAILED");
+        System.exit(fails == 0 ? 0 : 1);
+    }
+}

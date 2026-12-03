@@ -1,0 +1,35 @@
+package cc.joycreator.avatar.ui;
+
+/**
+ * The room's look numbers, one place, taken from the web pilot's css (tools/avatarlab/index.html), in dp / sp as drawn
+ * (1 css px = 1 dp on the pilot's 411 px phone). {@code RoomLookTest} reads the pilot's css and fails if one drifts.
+ * Pure Java: no Android types, so the host test can load it.
+ */
+public final class RoomLook {
+    private RoomLook() {}
+
+    /** .lab: section label, mono, spaced .1em. */
+    public static final float LABEL_SP = 10f;
+    public static final float LABEL_SPACING_EM = 0.1f;
+    /** .chip: height, side padding, text. */
+    public static final int CHIP_H_DP = 32;
+    public static final int CHIP_PAD_DP = 12;
+    public static final float CHIP_SP = 12.5f;
+    /** .sl: label column, value column, row height; label and note text. */
+    public static final int SLIDER_LABEL_DP = 104;
+    public static final int SLIDER_VALUE_DP = 44;
+    public static final int SLIDER_MIN_H_DP = 32;
+    public static final float SLIDER_LABEL_SP = 12.5f;
+    public static final float SLIDER_VALUE_SP = 11f;
+    public static final float NOTE_SP = 12.5f;
+    /** .tg: tick box. */
+    public static final int TICK_BOX_DP = 22;
+    public static final int TICK_RADIUS_DP = 7;
+    public static final int TICK_MIN_H_DP = 34;
+    public static final float TICK_SP = 12.5f;
+    /** #top and #panel. */
+    public static final int TOP_BAR_DP = 46;
+    public static final float PANEL_FRACTION = 0.47f;
+    /** .rail button text (the stage row). */
+    public static final float RAIL_SP = 12.5f;
+}

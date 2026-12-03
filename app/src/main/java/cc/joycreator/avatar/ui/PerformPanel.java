@@ -424,14 +424,14 @@ public final class PerformPanel extends ScrollView {
     private View tickRow(Context c, String key, boolean defaultOn, int label, int hover) {
         LinearLayout row = new LinearLayout(c);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(px(40));
+        row.setMinimumHeight(px(RoomLook.TICK_MIN_H_DP));
         TextView box = new TextView(c);
         box.setGravity(Gravity.CENTER);
         box.setTextSize(14);
-        row.addView(box, new LinearLayout.LayoutParams(px(24), px(24)));
+        row.addView(box, new LinearLayout.LayoutParams(px(RoomLook.TICK_BOX_DP), px(RoomLook.TICK_BOX_DP)));
         TextView t = new TextView(c);
         t.setText(label);
-        t.setTextSize(13);
+        t.setTextSize(RoomLook.TICK_SP);
         t.setTextColor(Studio.LABEL);
         t.setPadding(px(10), 0, 0, 0);
         row.addView(t);
@@ -449,7 +449,7 @@ public final class PerformPanel extends ScrollView {
     /** A tick box: ON = solid cyan with the tick cut out of it; off = a grey outline. */
     private void paintTick(TextView box, boolean on) {
         GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(px(6));
+        g.setCornerRadius(px(RoomLook.TICK_RADIUS_DP));
         if (on) g.setColor(Studio.ARMED);
         else g.setStroke(Math.max(1, px(1.5f)), Studio.INK_OFF);
         box.setBackground(g);

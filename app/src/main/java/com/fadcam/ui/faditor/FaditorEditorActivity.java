@@ -6157,10 +6157,38 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 .setTitle(loud ? R.string.timeline_marks_loud_title : R.string.timeline_marks_moments_title)
                 .setAdapter(adapter, null)
                 .setPositiveButton(R.string.timeline_marks_moments_add, null)
+                .setNeutralButton(R.string.timeline_marks_moments_chapters, null)
                 .setNegativeButton(android.R.string.cancel, null)
                 .create();
         dialog.setOnShowListener(d -> {
             final android.widget.ListView list = dialog.getListView();
+            // Busy stretches of the ticked moments become one region each (a chapter); the rest stay marks. One undo step.
+            dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
+                if (markerState == null) { dialog.dismiss(); return; }
+                final android.util.SparseBooleanArray on = list.getCheckedItemPositions();
+                java.util.List<com.fadcam.ui.faditor.markers.AutoMarkMapper.Mark> chosen = new java.util.ArrayList<>();
+                for (int i = 0; i < all.size(); i++) if (on.get(i)) chosen.add(all.get(i));
+                com.fadcam.ui.faditor.markers.MomentChapters.Result grouped =
+                        com.fadcam.ui.faditor.markers.MomentChapters.group(chosen, 15_000L, 3, 2_000L);
+                if (grouped.chapters.isEmpty()) {
+                    Toast.makeText(this, R.string.timeline_marks_chapters_none, Toast.LENGTH_LONG).show();
+                    return;                                   // stay open: tick more moments, or use Add marks
+                }
+                com.fadcam.ui.faditor.markers.MarkerWorkspace.State next = markerState.copy();
+                for (com.fadcam.ui.faditor.markers.MomentChapters.Chapter c : grouped.chapters) {
+                    next.regions.add(new com.fadcam.ui.faditor.markers.MarkerWorkspace.Region(
+                            getString(R.string.timeline_marks_chapter_name, TimeFormatter.formatAuto(c.inMs)), c.inMs, c.outMs, 0));
+                }
+                for (com.fadcam.ui.faditor.markers.AutoMarkMapper.Mark m : grouped.loose) {
+                    next.points.add(new com.fadcam.ui.faditor.markers.MarkerWorkspace.Point(m.label, m.timelineMs, 0));
+                }
+                dialog.dismiss();
+                changeMarkerState(next, getString(R.string.timeline_marks_undo_add_chapters));
+                Toast.makeText(this, getString(R.string.timeline_marks_chapters_added,
+                        grouped.chapters.size(), grouped.loose.size()), Toast.LENGTH_SHORT).show();
+                if (markerPopup != null) markerPopup.dismiss();
+                showTimelineMarks(null);
+            });
             list.setChoiceMode(android.widget.ListView.CHOICE_MODE_MULTIPLE);
             for (int i = 0; i < all.size(); i++) list.setItemChecked(i, ticked.contains(all.get(i)));
             dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {

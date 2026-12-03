@@ -207,7 +207,9 @@ public final class HelpBook {
                     + "|mark where something moved|mark the moments",
                     "If you recorded with Detect switched on, open the timeline marks (tap the time, or hold it) and tap "
                             + "Moments Detect found. Each thing it saw in the recordings of this project becomes a named mark "
-                            + "(Person 0:42), all in one Undo. Nothing is added unless you tap it.", "studio", null),
+                            + "(Person 0:42), all in one Undo. Nothing is added unless you tap it. The same list has Loud moments in the sound, and an "
+                            + "As chapters button: a busy stretch of ticked moments (3 or more, each within 15 seconds of the next) "
+                            + "becomes one region instead of a row of flags.", "studio", null),
             new Topic("studio_strike_words", "strike a word|strike words|struck word|cut a word|remove a word from the video"
                     + "|skip a word|restore a word|cut words from the transcript",
                     "In the transcript, hold a word and drag across it to strike it, or tap a yellow silence gap. "

@@ -69,6 +69,11 @@
     <string name="timeline_marks_loud_title">Loud moments</string>
     <string name="timeline_marks_loud_none">No loud moments found in this project\'s sound</string>
     <string name="timeline_marks_moments_title">Moments Detect found</string>
+    <string name="timeline_marks_moments_chapters">As chapters</string>
+    <string name="timeline_marks_chapters_none">Needs a busy stretch: at least 3 ticked moments, each within 15 seconds of the next</string>
+    <string name="timeline_marks_chapter_name">Busy stretch %1$s</string>
+    <string name="timeline_marks_chapters_added">Added %1$d chapters and %2$d marks</string>
+    <string name="timeline_marks_undo_add_chapters">Add moments as chapters</string>
     <string name="timeline_marks_moments_add">Add marks</string>
     <string name="timeline_marks_moments_hint">%1$d moments; the %2$d it was surest of are ticked</string>
     <string name="timeline_marks_in_captured">Region In captured</string>

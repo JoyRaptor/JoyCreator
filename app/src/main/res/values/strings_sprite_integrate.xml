@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sprite_name_from_clips">Name from clips</string>
+    <string name="sprite_copy_names_to">Copy names to…</string>
+    <string name="sprite_name_save_anim_first">Save an animation first, then its frames can be named after it</string>
+    <string name="sprite_name_all_named">Every frame in your animations already has a name</string>
+    <string name="sprite_copy_no_other_sheet">This project has no other sheet to copy to</string>
+    <string name="sprite_copy_names_title">Copy these names to…</string>
+    <string name="sprite_copy_nothing">Nothing to copy: those sheets already have these names</string>
+    <string name="sprite_zoom_out">Zoom the preview out</string>
+    <string name="sprite_zoom_in">Zoom the preview in</string>
+    <string name="sprite_zoom_readout_hint">Preview zoom — tap to fit the whole frame</string>
+    <string name="sprite_zoom_pan_hint">Move the preview: drag to pan instead of nudging the art</string>
+    <string name="sprite_zoom_fit">Fit the preview</string>
+    <string name="sprite_zoom_pan">Pan the preview</string>
+    <string name="sprite_cells_count">%1$d cells</string>
+    <string name="sprite_copy_button">Copy</string>
+    <string name="sprite_undo_action">Undo</string>
+    <string name="sprite_copied_names">Copied %1$s to %2$s</string>
+    <plurals name="sprite_named_frames">
+        <item quantity="one">Named %d frame from your animations</item>
+        <item quantity="other">Named %d frames from your animations</item>
+    </plurals>
+    <plurals name="sprite_names_n">
+        <item quantity="one">%d name</item>
+        <item quantity="other">%d names</item>
+    </plurals>
+    <plurals name="sprite_sheets_n">
+        <item quantity="one">%d sheet</item>
+        <item quantity="other">%d sheets</item>
+    </plurals>
+</resources>

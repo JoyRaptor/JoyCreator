@@ -1473,14 +1473,14 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         b.addView(many);
 
         // Name every frame after the saved animation that uses it: "Walk 1", "Walk 2"...
-        TextView fromClips = ichip("tag", "Name from clips");
+        TextView fromClips = ichip("tag", getString(R.string.sprite_name_from_clips));
         androidx.appcompat.widget.TooltipCompat.setTooltipText(fromClips,
                 getString(R.string.hover_sprite_name_from_clips));
         fromClips.setOnClickListener(v -> nameFromClips());
         b.addView(fromClips);
 
         // The same names onto the project's other sheets (same cell numbers).
-        TextView copyNames = ichip("tag", "Copy names to\u2026");
+        TextView copyNames = ichip("tag", getString(R.string.sprite_copy_names_to));
         androidx.appcompat.widget.TooltipCompat.setTooltipText(copyNames,
                 getString(R.string.hover_sprite_copy_names));
         copyNames.setOnClickListener(v -> copyNamesToOtherSheets());
@@ -1493,13 +1493,13 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         int n = CellNaming.apply(sheet, plan);
         if (n == 0) {
             Toast.makeText(this, sheet.getPresets().isEmpty()
-                    ? "Save an animation first, then its frames can be named after it"
-                    : "Every frame in your animations already has a name", Toast.LENGTH_LONG).show();
+                    ? getString(R.string.sprite_name_save_anim_first)
+                    : getString(R.string.sprite_name_all_named), Toast.LENGTH_LONG).show();
             return;
         }
         markDirty();
         gridView.refresh();
-        Toast.makeText(this, "Named " + n + (n == 1 ? " frame" : " frames") + " from your animations",
+        Toast.makeText(this, getResources().getQuantityString(R.plurals.sprite_named_frames, n, n),
                 Toast.LENGTH_SHORT).show();
     }
 
@@ -1511,19 +1511,19 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         final java.util.List<SpriteSheet> others = new java.util.ArrayList<>();
         for (SpriteSheet o : project.getSpriteSheets()) if (!o.getId().equals(sheet.getId())) others.add(o);
         if (others.isEmpty()) {
-            Toast.makeText(this, "This project has no other sheet to copy to", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, getString(R.string.sprite_copy_no_other_sheet), Toast.LENGTH_LONG).show();
             return;
         }
         final boolean[] on = new boolean[others.size()];
         java.util.Arrays.fill(on, true);
         CharSequence[] labels = new CharSequence[others.size()];
         for (int i = 0; i < labels.length; i++) {
-            labels[i] = others.get(i).getName() + "  \u00b7  " + others.get(i).cellCount() + " cells";
+            labels[i] = others.get(i).getName() + "  \u00b7  " + getString(R.string.sprite_cells_count, others.get(i).cellCount());
         }
         StudioDialog.builder(this)
-                .setTitle("Copy these names to\u2026")
+                .setTitle(getString(R.string.sprite_copy_names_title))
                 .setMultiChoiceItems(labels, on, (dl, i, checked) -> on[i] = checked)
-                .setPositiveButton("Copy", (dl, w) -> {
+                .setPositiveButton(getString(R.string.sprite_copy_button), (dl, w) -> {
                     final java.util.Map<SpriteSheet, java.util.Map<Integer, String>> before =
                             new java.util.LinkedHashMap<>();
                     int names = 0;
@@ -1535,16 +1535,15 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                         if (c > 0) { before.put(o, was); names += c; }
                     }
                     if (names == 0) {
-                        Toast.makeText(this, "Nothing to copy: those sheets already have these names",
+                        Toast.makeText(this, getString(R.string.sprite_copy_nothing),
                                 Toast.LENGTH_LONG).show();
                         return;
                     }
                     markDirtyQuiet();
                     com.google.android.material.snackbar.Snackbar.make(benchBody,
-                            "Copied " + names + (names == 1 ? " name" : " names") + " to "
-                                    + before.size() + (before.size() == 1 ? " sheet" : " sheets"),
+                            getString(R.string.sprite_copied_names, getResources().getQuantityString(R.plurals.sprite_names_n, names, names), getResources().getQuantityString(R.plurals.sprite_sheets_n, before.size(), before.size())),
                             com.google.android.material.snackbar.Snackbar.LENGTH_LONG)
-                            .setAction("Undo", u -> {
+                            .setAction(getString(R.string.sprite_undo_action), u -> {
                                 for (java.util.Map.Entry<SpriteSheet, java.util.Map<Integer, String>> e
                                         : before.entrySet()) {
                                     SpriteSheet o = e.getKey();
@@ -1891,16 +1890,16 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         TextView readout = chip(preview.zoomState().label());
         TextView in = chip("+");
         TextView hand = chip("Move");
-        androidx.appcompat.widget.TooltipCompat.setTooltipText(out, "Zoom the preview out");
-        androidx.appcompat.widget.TooltipCompat.setTooltipText(in, "Zoom the preview in");
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(out, getString(R.string.sprite_zoom_out));
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(in, getString(R.string.sprite_zoom_in));
         androidx.appcompat.widget.TooltipCompat.setTooltipText(readout,
-                "Preview zoom \u2014 tap to fit the whole frame");
+                getString(R.string.sprite_zoom_readout_hint));
         androidx.appcompat.widget.TooltipCompat.setTooltipText(hand,
-                "Move the preview: drag to pan instead of nudging the art");
-        out.setContentDescription("Zoom the preview out");
-        in.setContentDescription("Zoom the preview in");
-        readout.setContentDescription("Fit the preview");
-        hand.setContentDescription("Pan the preview");
+                getString(R.string.sprite_zoom_pan_hint));
+        out.setContentDescription(getString(R.string.sprite_zoom_out));
+        in.setContentDescription(getString(R.string.sprite_zoom_in));
+        readout.setContentDescription(getString(R.string.sprite_zoom_fit));
+        hand.setContentDescription(getString(R.string.sprite_zoom_pan));
         Runnable sync = () -> {
             readout.setText(preview.zoomState().label());
             tintToggle(hand, preview.panMode, SpriteTheme.ACCENT_VIEW);

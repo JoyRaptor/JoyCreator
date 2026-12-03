@@ -6053,7 +6053,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
             @Override public float fps() { return projectFps(); }
             @Override public void seek(long ms) { seekMarkerPosition(ms); }
             @Override public void exportRegions(java.util.List<com.fadcam.ui.faditor.markers.MarkerWorkspace.Region> regions) { showExportConfirmation(regions); }
-            @Override public void addDetectedMoments() { addDetectMomentsAsMarks(); }
+            @Override public void addDetectedMoments() { addDetectMomentsAsMarks(false); }
+            @Override public void addLoudMoments() { addDetectMomentsAsMarks(true); }
             @Override public com.fadcam.ui.faditor.markers.RegionDraft draft() { return regionDraft; }
             @Override public void draftChanged() { refreshRegionChip(); }
         });
@@ -6064,7 +6065,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * FOLD-1 auto-markers (tasks/SPEC_AUTO_MARKERS_20261124.md): the moments Detect found in the project's recordings, as named
      * marks. Offered by the marks popup's button, never automatic; one undo step; a moment already marked is not added twice.
      */
-    private void addDetectMomentsAsMarks() {
+    private void addDetectMomentsAsMarks(final boolean loud) {
         if (project == null || markerState == null) return;
         final com.fadcam.ui.faditor.model.Timeline tl = project.getTimeline();
         final int n = tl.getClipCount();
@@ -6084,8 +6085,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
             java.util.List<com.fadcam.ui.faditor.markers.AutoMarkMapper.Mark> wanted = new java.util.ArrayList<>();
             for (int i = 0; i < n; i++) {
                 if (uris[i] == null) continue;
-                java.util.List<com.fadcam.ui.faditor.markers.AutoMarkMapper.Moment> moments =
-                        com.fadcam.ui.faditor.markers.MomentsReader.forUri(app, uris[i]);
+                java.util.List<com.fadcam.ui.faditor.markers.AutoMarkMapper.Moment> moments = loud
+                        ? loudMomentsOf(app, uris[i], play[i][0], play[i][1])
+                        : com.fadcam.ui.faditor.markers.MomentsReader.forUri(app, uris[i]);
                 if (moments.isEmpty()) continue;
                 for (com.fadcam.ui.faditor.markers.AutoMarkMapper.Mark m : com.fadcam.ui.faditor.markers.AutoMarkMapper
                         .map(moments, play[i][0], play[i][1], speeds[i], false, play[i][2]).marks) {
@@ -6096,7 +6098,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed() || markerState == null) return;
                 if (wanted.isEmpty()) {
-                    Toast.makeText(this, R.string.timeline_marks_moments_none, Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, loud ? R.string.timeline_marks_loud_none : R.string.timeline_marks_moments_none, Toast.LENGTH_SHORT).show();
                     return;
                 }
                 java.util.List<com.fadcam.ui.faditor.markers.AutoMarkMapper.Mark> existing = new java.util.ArrayList<>();
@@ -6109,13 +6111,31 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     Toast.makeText(this, R.string.timeline_marks_moments_all_there, Toast.LENGTH_SHORT).show();
                     return;
                 }
-                showDetectMomentsSheet(fresh);
+                showDetectMomentsSheet(fresh, loud);
             });
         }, "detect-moments").start();
     }
 
+    /** The loud moments of a clip's sound (from the cached waveform analysis); empty when it has no sound or fails. */
+    private static java.util.List<com.fadcam.ui.faditor.markers.AutoMarkMapper.Moment> loudMomentsOf(
+            android.content.Context app, String uri, long inMs, long outMs) {
+        try {
+            com.fadcam.ui.faditor.model.WaveformData d = new com.fadcam.ui.faditor.waveform.WaveformExtractor(app)
+                    .extractCached(android.net.Uri.parse(uri), 8);
+            java.util.List<com.fadcam.ui.faditor.markers.AutoMarkMapper.Moment> found =
+                    com.fadcam.ui.faditor.markers.LoudMoments.find(d.amplitudes, d.bucketMs, d.startOffsetMs, 200, 2000L);
+            java.util.List<com.fadcam.ui.faditor.markers.AutoMarkMapper.Moment> out = new java.util.ArrayList<>();
+            for (com.fadcam.ui.faditor.markers.AutoMarkMapper.Moment m : found) {
+                out.add(new com.fadcam.ui.faditor.markers.AutoMarkMapper.Moment(m.startMs, m.endMs, m.label, m.confidence, uri));
+            }
+            return out;
+        } catch (Throwable t) {
+            return new java.util.ArrayList<>();
+        }
+    }
+
     /** FOLD-1: the list of moments with a picture each; the best 20 ticked; Add marks drops the ticked ones, one undo step. */
-    private void showDetectMomentsSheet(@NonNull java.util.List<com.fadcam.ui.faditor.markers.AutoMarkMapper.Mark> fresh) {
+    private void showDetectMomentsSheet(@NonNull java.util.List<com.fadcam.ui.faditor.markers.AutoMarkMapper.Mark> fresh, boolean loud) {
         final java.util.List<com.fadcam.ui.faditor.markers.AutoMarkMapper.Mark> all = new java.util.ArrayList<>(fresh);
         final java.util.Set<com.fadcam.ui.faditor.markers.AutoMarkMapper.Mark> ticked = new java.util.HashSet<>(
                 com.fadcam.ui.faditor.markers.AutoMarkMapper.best(all, 20));
@@ -6134,7 +6154,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     }
                 }, android.R.layout.simple_list_item_multiple_choice);
         final androidx.appcompat.app.AlertDialog dialog = StudioDialog.builder(this)
-                .setTitle(R.string.timeline_marks_moments_title)
+                .setTitle(loud ? R.string.timeline_marks_loud_title : R.string.timeline_marks_moments_title)
                 .setAdapter(adapter, null)
                 .setPositiveButton(R.string.timeline_marks_moments_add, null)
                 .setNegativeButton(android.R.string.cancel, null)

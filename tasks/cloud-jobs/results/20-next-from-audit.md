@@ -1,35 +1,26 @@
-Picked: Capture tablet layout, ranked #14 (Capture / SHELL-61), first slice: a reading column on wide windows
+Picked: Keyboard shortcuts in the sprite editor (Studio wing, Sprite Lab, audit Table 1 row 9, SPRITELAB_PARITY)
 
-# Job 20 result (fourth run)
+Why this one: my slot was the sixth open item, but the items near it were already taken by other open branches (scrubber,
+model routing, before/after, AI launchers, zoom readout) or already built (the Joybot tricks tool, "Show me around" tour and
+the Capture / Settings / About / packs help topics all exist; the audit is stale on those). Sprite keys was small, phone-free
+to test and unclaimed.
 
-## Why this pick
-Ranked #1 to #10, #12 and #15 are landed or covered by other result notes or open branches (the Joybot "Done" row is on
-another branch). #11 is large, #13 waits on the owner's front-door pick. #14 has two halves. The disk-full half is already built
-(`RecordingRoomWatch`, `StorageProbe`, STATE row 116 with a Note 9 proof), so the audit's "nothing found" was wrong for it.
-The Capture tablet half is what is left.
+**What was wrong:** with a keyboard plugged into the phone or tablet, Sprite Lab ignored every key. The web editor has them.
 
-## What was wrong
-On a tablet or a wide window the Capture page (camera home, and screen-record home which extends it) had no wide-window rule:
-the phone layout stretched across the whole screen. Settings pages already keep to a 640 dp reading column; Capture did not.
+**What changed:**
+- `app/.../ui/faditor/sprite/SpriteKeys.java` (new, pure Java): the key map. Arrows nudge the current frame 1 px, Shift+arrow 10 px;
+  Space plays or pauses; Delete leaves the frame out ("Use this frame" off); Ctrl+Z undo; Ctrl+Shift+Z or Ctrl+Y redo.
+  Ctrl+arrow, Shift+Space, Ctrl+A and so on are left alone.
+- `SpriteSheetEditorActivity.java`: `onKeyDown` / `onKeyUp` call it. Typing in a text box is never touched. A held arrow is
+  one undo step (the step closes when the key lifts). Delete is one undo step and Undo brings the frame back.
+- `tools/jvm-harness/SpriteKeysTest.java`, `run-spritekeys.sh`; audit row marked built.
 
-## What changed
-- `app/src/main/java/com/fadcam/ui/HomeFragment.java`: now `implements ContentColumn.Page`, so `MainActivity`'s existing
-  `ContentColumn.watch` centres it in the 640 dp column on a wide window. `FadRecHomeFragment` inherits it.
-  Phones held upright add zero padding, so the phone look is unchanged. Background still fills the window.
-- `tools/jvm-harness/run-capture-column.sh`: new check (source check plus `SizeClassTest`, 33 pass).
+**Test:** failing first: `run-spritekeys.sh` on today's code stopped with "file not found: SpriteKeys.java" (no mapping existed).
+After the change: 16 PASS, 0 FAIL.
 
-## Test
-Failing first, on today's code: `FAIL: .../HomeFragment.java is not a ContentColumn.Page (Capture stretches across a tablet)`.
-After the change: `capture-column: source checks pass`, `33 passed, 0 failed`.
-`:app:compileDefaultDebugJavaWithJavac` compiles (run with `--no-configuration-cache`).
-The test is a source check, not a layout test: there is no emulator here.
+**App compile:** see the end of this note.
 
-## Needs the real phone / a tablet
-- Note 9: Capture looks exactly as before (no extra side padding).
-- A tablet (or split-screen wider than 640 dp): the Capture page sits in a centred column, the preview still draws and records,
-  and the storage/recording cards are not squashed.
+**Needs the real phone (Note 9 or tablet with a keyboard):** press each key in Sprite Lab; check a held arrow is one Undo; check
+Space does not also press a focused button; check Delete then Ctrl+Z.
 
-## Not done
-- A real two-column Capture layout (preview on one side, cards on the other, `sw600dp` resources) needs seeing on a tablet; this
-  is the cheap safe slice only.
-- Tablet layouts for the rest of the shell (SHELL-61) beyond Lobby, Library, Settings and now Capture.
+**Not done:** no on-screen hint listing the shortcuts and no Joybot help topic for them. Preview zoom / Fit (row 10) untouched.

@@ -2197,6 +2197,48 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         refreshArt();
     }
 
+    // ── keyboard (SPRITELAB_PARITY): see SpriteKeys for the map ─────────────────
+    @Override
+    public boolean onKeyDown(int keyCode, android.view.KeyEvent event) {
+        if (!(getCurrentFocus() instanceof EditText) && gridView != null && sheet != null && sheet.cellCount() > 0) {
+            SpriteKeys.Result r = SpriteKeys.map(keyCode, event.isShiftPressed(), event.isCtrlPressed());
+            switch (r.act) {
+                case NUDGE: nudgeCurrentCell(r.dx, r.dy); return true;
+                case PLAY_PAUSE:
+                    if (event.getRepeatCount() == 0) togglePlay();
+                    return true;
+                case EXCLUDE_FRAME:
+                    if (event.getRepeatCount() == 0) excludeCurrentFrame();
+                    return true;
+                case UNDO: undo(); return true;
+                case REDO: redo(); return true;
+                default: break;
+            }
+        }
+        return super.onKeyDown(keyCode, event);
+    }
+
+    /** Lifting off an arrow closes the nudge, so a held key is one undo step. */
+    @Override
+    public boolean onKeyUp(int keyCode, android.view.KeyEvent event) {
+        if (gestureOpen && SpriteKeys.map(keyCode, false, false).act == SpriteKeys.Act.NUDGE) {
+            alignGestureEnded();
+            return true;
+        }
+        return super.onKeyUp(keyCode, event);
+    }
+
+    /** Delete: leave this frame out ("Use this frame" off). One undo step brings it back. */
+    private void excludeCurrentFrame() {
+        if (cellEnabled != null && cellEnabled.isChecked()) {
+            cellEnabled.setChecked(false);   // its listener records the step
+            return;
+        }
+        ensureCell(currentCell()).enabled = false;
+        markDirty();
+        gridView.refresh();
+    }
+
     /** The hand came off the preview: let the numbers show what the drag did. */
     void alignGestureEnded() {
         closeGestureStep();

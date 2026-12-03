@@ -158,7 +158,7 @@ Checked against the source at HEAD `4eddaab36` (branch `cloud-job/07-...`). "Pho
 | 6 | Sprite "three missing doors": saved animations as chips, cell names on chips and tape, a sheet library across projects (ANI-1) | half-built | Cell names and tags are stored; `SpritePalettePanel.onPresetChipTapped` exists; no sheet-library class anywhere in `app/src/main`; ANI-1 line 31 unticked | medium | yes |
 | 7 | Sprites in Add asset, the owner thought sprites were lost (FUTURE A1) | built-visible (old list stale) | `AddAssetBottomSheet.java:196` has the Sprite row | small | no |
 | 8 | Sprite warp net looks detached from the sprite (owner 10-15; STU-4) | half-built | Open on ANI-1 card line 33; corner-pin and bend dragging never checked beyond the 11-13 partial pass | small | yes |
-| 9 | Keyboard shortcuts in the sprite editor (arrows, Shift x10, Space, Delete, undo) (SPRITELAB_PARITY) | not-built | No `onKeyDown` or `KeyEvent` in `ui/faditor/sprite/` | small | no |
+| 9 | Keyboard shortcuts in the sprite editor (arrows, Shift x10, Space, Delete, undo) (SPRITELAB_PARITY) | built by cloud job 20 run 47167417950, phone check owed (needs a plugged-in keyboard) | No `onKeyDown` or `KeyEvent` in `ui/faditor/sprite/` | small | no |
 | 10 | Preview zoom and a Fit-preview button | not-built | No such control in `SpriteSheetEditorActivity.java` | small | yes |
 | 11 | Sources rail: grey out or restore each merged sheet; range select on chips | not-built | No sources-rail class; merge stays a list with "Put back" | medium | yes |
 | 12 | Bulk Name "from clips" and "copy to other sheets" | not-built | Only "base + number" bulk tools in `SpriteSheetEditorActivity.java:2000` area | small | yes |

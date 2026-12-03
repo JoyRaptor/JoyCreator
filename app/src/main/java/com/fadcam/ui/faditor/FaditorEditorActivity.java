@@ -17341,6 +17341,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
         handlers.add(() -> confirmMarqueeBatchDelete(items));
         labels.add(getString(R.string.studio_opt_fade_selected));
         handlers.add(() -> showBatchFadeDialog(items));
+        labels.add(getString(R.string.studio_opt_trim_selected));
+        handlers.add(() -> showBatchTrimDialog(items));
         labels.add(getString(R.string.studio_opt_link_objects));
         handlers.add(() -> showLinkCreationDialog(items));
         // Dual-stream Phase 4 (manual entry point B): a master clip + an overlay video
@@ -17447,6 +17449,109 @@ public class FaditorEditorActivity extends AppCompatActivity {
         undoManager.recordAction(new EditActions.LambdaAction(
                 getString(R.string.studio_fade_undo_label, n), redo, undo));
         Toast.makeText(this, getString(R.string.studio_fade_done, n), Toast.LENGTH_SHORT).show();
+    }
+
+    /** STU-F4 trim half: cut every selected object's start or end at the playhead; one undo step. */
+    private void showBatchTrimDialog(@NonNull java.util.List<
+            com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit> items) {
+        if (project == null) return;
+        final CharSequence[] names = {getString(R.string.studio_trim_start_here),
+                getString(R.string.studio_trim_end_here)};
+        StudioDialog.builder(this)
+                .setTitle(getString(R.string.studio_trim_selected_title, items.size()))
+                .setItems(names, (d, w) -> applyBatchTrim(items, w == 0
+                        ? com.fadcam.ui.faditor.layers.BatchTrim.Edge.START
+                        : com.fadcam.ui.faditor.layers.BatchTrim.Edge.END))
+                .setNegativeButton(R.string.studio_ui_cancel, null)
+                .show();
+    }
+
+    private void applyBatchTrim(@NonNull java.util.List<
+            com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit> items,
+            @NonNull com.fadcam.ui.faditor.layers.BatchTrim.Edge edge) {
+        if (project == null) return;
+        final long totalMs = project.getTimeline().getTotalDurationMs();
+        final long playhead = Math.max(0, lastPlayheadAbsoluteMs);
+        final java.util.List<com.fadcam.ui.faditor.layers.TimedItem> targets = new java.util.ArrayList<>();
+        for (com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit h : items) {
+            com.fadcam.ui.faditor.layers.TimedItem it = h.item;
+            if (it.isPayloadLocked()) continue;
+            if (it.getTextOverlay() != null || it.getSprite() != null || it.getAudioClip() != null) targets.add(it);
+        }
+        if (targets.isEmpty()) {
+            Toast.makeText(this, R.string.studio_trim_nothing_fits, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final int n = targets.size();
+        final long[] st = new long[n], en = new long[n];
+        final long[] inPt = new long[n];
+        final boolean[] cont = new boolean[n], clipped = new boolean[n];
+        for (int i = 0; i < n; i++) {
+            com.fadcam.ui.faditor.layers.TimedItem it = targets.get(i);
+            if (it.getAudioClip() != null) {
+                AudioClip ac = it.getAudioClip();
+                st[i] = ac.getOffsetMs();
+                en[i] = ac.getEndOnTimelineMs();
+                inPt[i] = ac.getInPointMs();
+            } else {
+                st[i] = it.getTimelineStartMs();
+                en[i] = st[i] + it.getDisplayDurationMs(totalMs);
+                if (it.getSprite() != null) {
+                    cont[i] = it.getSprite().isContinuesUntilBlocked();
+                    clipped[i] = it.getSprite().isClippedByNeighbour();
+                }
+            }
+        }
+        final java.util.List<com.fadcam.ui.faditor.layers.BatchTrim.Change> plan =
+                com.fadcam.ui.faditor.layers.BatchTrim.plan(st, en, edge, playhead);
+        if (!com.fadcam.ui.faditor.layers.BatchTrim.anyChanged(plan)) {
+            Toast.makeText(this, R.string.studio_trim_already, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final Runnable redo = () -> {
+            for (com.fadcam.ui.faditor.layers.BatchTrim.Change c : plan) {
+                if (!c.changed()) continue;
+                com.fadcam.ui.faditor.layers.TimedItem it = targets.get(c.index);
+                if (it.getAudioClip() != null) {
+                    AudioClip ac = it.getAudioClip();
+                    ac.setOffsetMs(c.afterStart);
+                    ac.setInPointMs(inPt[c.index] + c.startDelta());
+                    ac.setOutPointMs(ac.getInPointMs() + (c.afterEnd - c.afterStart));
+                } else if (it.getSprite() != null) {
+                    it.getSprite().setContinuesUntilBlocked(false);
+                    it.getSprite().setClippedByNeighbour(false);
+                    it.getSprite().setTrimmedTimeRange(c.afterStart, c.afterEnd);
+                } else {
+                    it.getTextOverlay().setTrimmedTimeRange(c.afterStart, c.afterEnd, totalMs);
+                }
+            }
+            refreshAfterMarqueeBatchDelete();
+            scheduleAutoSave();
+        };
+        final Runnable undo = () -> {
+            for (com.fadcam.ui.faditor.layers.BatchTrim.Change c : plan) {
+                if (!c.changed()) continue;
+                com.fadcam.ui.faditor.layers.TimedItem it = targets.get(c.index);
+                if (it.getAudioClip() != null) {
+                    AudioClip ac = it.getAudioClip();
+                    ac.setOffsetMs(c.beforeStart);
+                    ac.setInPointMs(inPt[c.index]);
+                    ac.setOutPointMs(inPt[c.index] + (c.beforeEnd - c.beforeStart));
+                } else if (it.getSprite() != null) {
+                    it.getSprite().setTrimmedTimeRange(c.beforeStart, c.beforeEnd);
+                    it.getSprite().setContinuesUntilBlocked(cont[c.index]);
+                    it.getSprite().setClippedByNeighbour(clipped[c.index]);
+                } else {
+                    it.getTextOverlay().setTrimmedTimeRange(c.beforeStart, c.beforeEnd, totalMs);
+                }
+            }
+            refreshAfterMarqueeBatchDelete();
+            scheduleAutoSave();
+        };
+        redo.run();
+        undoManager.recordAction(new EditActions.LambdaAction(
+                getString(R.string.studio_trim_undo_label, n), redo, undo));
+        Toast.makeText(this, getString(R.string.studio_trim_done, n), Toast.LENGTH_SHORT).show();
     }
 
     private static void writeFade(@NonNull com.fadcam.ui.faditor.layers.TimedItem it,

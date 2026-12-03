@@ -1,0 +1,11 @@
+tools/jvm-harness/BatchTrimTest.java:1: error: cannot find symbol
+import com.fadcam.ui.faditor.layers.BatchTrim;
+                                   ^
+  symbol:   class BatchTrim
+  location: package com.fadcam.ui.faditor.layers
+tools/jvm-harness/BatchTrimTest.java:2: error: package com.fadcam.ui.faditor.layers.BatchTrim does not exist
+import com.fadcam.ui.faditor.layers.BatchTrim.Edge;
+                                             ^
+tools/jvm-harness/BatchTrimTest.java:3: error: package com.fadcam.ui.faditor.layers.BatchTrim does not exist
+import com.fadcam.ui.faditor.layers.BatchTrim.Change;
+                                             ^

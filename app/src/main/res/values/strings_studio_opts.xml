@@ -144,4 +144,12 @@
     <string name="studio_fade_already">They already fade that way.</string>
     <string name="studio_fade_undo_label">Fade %1$d objects</string>
     <string name="studio_fade_done">Faded %1$d objects</string>
+    <string name="studio_opt_trim_selected">Trim selected…</string>
+    <string name="studio_trim_selected_title">Trim %1$d selected objects at the playhead</string>
+    <string name="studio_trim_start_here">Start here (cut what is before the playhead)</string>
+    <string name="studio_trim_end_here">End here (cut what is after the playhead)</string>
+    <string name="studio_trim_nothing_fits">Trim works on pictures, text, sprites and sound. None of these can be trimmed.</string>
+    <string name="studio_trim_already">Move the playhead inside the objects first. Nothing to trim there.</string>
+    <string name="studio_trim_undo_label">Trim %1$d objects</string>
+    <string name="studio_trim_done">Trimmed %1$d objects</string>
 </resources>

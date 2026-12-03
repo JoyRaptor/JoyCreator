@@ -3687,6 +3687,7 @@ class GlPaintEngine(
         check(framePreviews.isEmpty()) { "Stop playback before editing lines" }
         require(tileBoardId == null) { "Editable lines don't work on a tiled board yet" }
         if (edit is LineEdit.Bake) { bakeLines(edit.ids); return }
+        if (edit is LineEdit.Add && edit.erase != null) { replacePaintWithLines(edit, edit.erase); return }
         val brushes = when (edit) { is LineEdit.Replace -> edit.brushes; is LineEdit.Add -> edit.brushes; else -> emptyMap() }
         for ((id, preset) in brushes) {
             val known = nativeLines.brush(id)
@@ -3727,6 +3728,25 @@ class GlPaintEngine(
             }
             throw e
         }
+    }
+
+    /**
+     * Make editable lines (cloud job 03): the paint under [mask] on the lines' layer is erased exactly as the fill pen
+     * erases (its tiles, and on a plane holding items an erase slab at the plane's next seq), THEN [edit]'s lines are
+     * added over it, and the two are ONE undo step ([PaintToLines]). The erase is planned (and a too-large shape refused)
+     * before anything changes; a refused add takes the erase back.
+     */
+    private fun replacePaintWithLines(edit: LineEdit.Add, mask: cc.joycreator.joybrush.core.select.SelectionMask) {
+        val layerId = edit.records.map { it.address.layerId }.distinct().singleOrNull()
+            ?: throw IllegalArgumentException("Traced lines go on one layer")
+        require(layers[layerId]?.isMask == false) { "Masks hold no lines" }
+        val ownership = boardDocument?.let { cc.joycreator.joybrush.core.doc.RegionDocumentOps.paintPlans(it, emptyMap())[layerId] }
+        val erase = cc.joycreator.joybrush.core.fill.MaskPaintMode.ERASE
+        val tiles = cc.joycreator.joybrush.androidkit.tools.FillPenRaster.plan(mask, 0, 1f, erase, ownership) { readTile(layerId, it) }
+        cc.joycreator.joybrush.androidkit.lines.PaintToLines.oneStep(undo,
+            erase = { if (tiles.isNotEmpty()) replaceTiles(layerId, tiles, fill = FillRequest(mask, 0, 1f, erase)) },
+            add = { editLines(edit.copy(erase = null)) },
+            takeBack = { undoStep() })
     }
 
     /** What making room for cut pieces moves: net line and slab changes (one per address), and the slab copies it made. */

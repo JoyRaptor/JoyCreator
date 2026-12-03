@@ -567,6 +567,12 @@ class SelectTool(
         return selectAddresses(records.map { it.address })
     }
 
+    /** As [addAndSelect], with the paint under [erase] replaced by the new lines in the same ONE step (cloud job 03). */
+    fun replacePaintAndSelect(records: List<AddressedStroke>, erase: cc.joycreator.joybrush.core.select.SelectionMask): Boolean {
+        if (records.isEmpty() || !host.addLinesReplacingPaint(records, erase)) return false
+        return selectAddresses(records.map { it.address })
+    }
+
     /** Step the selection to candidate [i] of the tap's order (the count scrubber, K11), adding when ＋ is on (K12). */
     fun chooseFromOrder(order: List<LineAddress>, i: Int, adding: Boolean, at: SelectionState.Pick) {
         if (i !in order.indices) return

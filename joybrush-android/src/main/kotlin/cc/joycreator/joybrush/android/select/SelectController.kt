@@ -458,7 +458,7 @@ class SelectController(
         if (LineSelectionClipboard.hasLines) item(JbIcon.PAPERCLIP, "Paste", "Paste the copied editable lines onto this layer") { pasteLines() }
         if (host.canAdjustColour) item(JbIcon.ADJUST, "Adjust colour", "Adjust colour: hue, saturation and brightness") { showAdjust(anchor) }
         if (s is SelectionState.Pixels) item(JbIcon.BRUSH, "Make editable lines",
-            "Trace the selected paint into editable lines on this layer (the paint stays under them)") { makeEditableLines(s) }
+            "Trace the selected paint into editable lines on this layer (they replace the paint; one Undo brings it back)") { makeEditableLines(s) }
         if (s is SelectionState.Lines) {
             item(JbIcon.RASTER, "Rasterize Down", "Turn the selected lines into pixels. The picture stays the same; they stop being editable") { tool.rasterizeDown(); refresh() }
         }
@@ -504,9 +504,10 @@ class SelectController(
     /**
      * Trace to lines (Concepts parity 4c): the selected paint, traced ([cc.joycreator.joybrush.core.trace.RasterTracer]),
      * added as ordinary editable lines on this layer in ONE undo step, drawn with the current brush when it can make lines.
-     * First landing: the paint stays under the lines (the one-step erase-and-replace waits on the engine lane's review).
+     * Cloud job 03: the lines REPLACE the paint under the selection, erase and lines in the same ONE undo step.
+     * [keepPaint] true is the first landing's "lines on top" (the paint stays), kept callable.
      */
-    private fun makeEditableLines(s: SelectionState.Pixels) {
+    private fun makeEditableLines(s: SelectionState.Pixels, keepPaint: Boolean = false) {
         val mask = cc.joycreator.joybrush.core.select.SelectionMask.polygon(s.loop)
         if (host.activeLinePlane() == null && host.linePlaneAt(0f, 0f) == null) {
             host.toast("Choose a layer that can hold editable lines first."); return
@@ -520,13 +521,14 @@ class SelectController(
             if (image == null) { host.toast("There was no paint to trace there."); return@readSelectedPixels }
             Thread {
                 val traced = try { cc.joycreator.joybrush.core.trace.RasterTracer.trace(image) } catch (e: Throwable) { null }
-                canvas.post { addTracedLines(traced, preset, ox, oy) }
+                canvas.post { addTracedLines(traced, preset, ox, oy, if (keepPaint) null else mask) }
             }.start()
         }
     }
 
     private fun addTracedLines(traced: List<cc.joycreator.joybrush.core.trace.TracedLine>?,
-                               preset: cc.joycreator.joybrush.core.brush.BrushPreset, ox: Int, oy: Int) {
+                               preset: cc.joycreator.joybrush.core.brush.BrushPreset, ox: Int, oy: Int,
+                               replacing: cc.joycreator.joybrush.core.select.SelectionMask?) {
         if (traced.isNullOrEmpty()) { host.toast("Nothing there could be traced into lines."); return }
         val plane = host.activeLinePlane() ?: host.linePlaneAt(ox.toFloat(), oy.toFloat())
             ?: run { host.toast("Choose a layer that can hold editable lines first."); return }
@@ -541,7 +543,8 @@ class SelectController(
         val records = cc.joycreator.joybrush.core.trace.TracedStrokes.toRecords(traced, preset.copy(id = brushId), 0L,
             { ids[it] }, cc.joycreator.joybrush.core.trace.TracedStrokes.Placement(ox.toFloat(), oy.toFloat(), 1f))
         val addressed = records.map { cc.joycreator.joybrush.core.stroke.AddressedStroke(plane.address(it.id), it) }
-        if (!tool.addAndSelect(addressed)) host.toast("Those lines could not be added.")
+        val added = if (replacing == null) tool.addAndSelect(addressed) else tool.replacePaintAndSelect(addressed, replacing)
+        if (!added) host.toast("Those lines could not be added.")
         else { host.toast("Made ${addressed.size} editable line${if (addressed.size == 1) "" else "s"}"); refresh() }
     }
 

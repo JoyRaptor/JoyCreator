@@ -71,9 +71,14 @@ sealed class LineEdit {
     data class Replace(val after: List<AddressedStroke>, val brushes: Map<String, BrushPreset> = emptyMap(),
                        /** Unibrush U7: the tip pictures of [brushes] that draw from pictures, by brush id. */
                        val assets: Map<String, cc.joycreator.joybrush.core.brush.FrozenBrushPngs> = emptyMap()) : LineEdit()
-    /** New lines on top, at vacant addresses (duplicate, paste); the engine assigns their seqs. */
+    /**
+     * New lines on top, at vacant addresses (duplicate, paste); the engine assigns their seqs. [erase] (Make editable
+     * lines, cloud job 03): the paint under this selection on the lines' layer is erased first, in the SAME step, so the
+     * traced lines replace it and one Undo brings it back. Null = the paint stays (the first landing, still callable).
+     */
     data class Add(val records: List<AddressedStroke>, val brushes: Map<String, BrushPreset> = emptyMap(),
-                   val assets: Map<String, cc.joycreator.joybrush.core.brush.FrozenBrushPngs> = emptyMap()) : LineEdit()
+                   val assets: Map<String, cc.joycreator.joybrush.core.brush.FrozenBrushPngs> = emptyMap(),
+                   val erase: cc.joycreator.joybrush.core.select.SelectionMask? = null) : LineEdit()
     data class Delete(val ids: Set<LineAddress>) : LineEdit()
     /**
      * Erasing part of lines (the slice and partial erasers, 11-27): [after] are lines shortened IN PLACE (same address,

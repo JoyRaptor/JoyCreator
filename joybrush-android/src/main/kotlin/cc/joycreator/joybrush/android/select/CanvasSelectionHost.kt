@@ -367,14 +367,19 @@ class CanvasSelectionHost(
         return submit(LineEdit.Replace(after, brushesFor(after.map { it.record }), assetsFor(after.map { it.record })))
     }
 
-    override fun addLines(records: List<AddressedStroke>): Boolean {
+    override fun addLines(records: List<AddressedStroke>): Boolean = addLines(records, null)
+
+    override fun addLinesReplacingPaint(records: List<AddressedStroke>, erase: cc.joycreator.joybrush.core.select.SelectionMask): Boolean =
+        addLines(records, erase)
+
+    private fun addLines(records: List<AddressedStroke>, erase: cc.joycreator.joybrush.core.select.SelectionMask?): Boolean {
         if (records.isEmpty()) return false
         if (records.map { it.address }.toSet().size != records.size) return refuse("Those lines can't be added together.")
         val planes = canvas.activeLinePlanes() + canvas.visibleLinePlanes()
         if (records.any { planeOf(it.address) !in planes }) return refuse("That layer can't take lines right now.")
         if (records.any { find(it.address) != null }) return refuse("A line with that name is already there.")
         checkDrawable(records)?.let { return refuse(it) }
-        return submit(LineEdit.Add(records, brushesFor(records.map { it.record }), assetsFor(records.map { it.record })))
+        return submit(LineEdit.Add(records, brushesFor(records.map { it.record }), assetsFor(records.map { it.record }), erase))
     }
 
     override fun eraseParts(shortened: List<AddressedStroke>, removed: Set<LineAddress>,

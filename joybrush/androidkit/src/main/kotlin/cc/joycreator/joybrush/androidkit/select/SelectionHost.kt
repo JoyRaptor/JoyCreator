@@ -72,6 +72,12 @@ interface SelectionHost {
      * Every address must be vacant; validate the whole batch before writing. Input seq is not reused. */
     fun addLines(records: List<AddressedStroke>): Boolean
 
+    /**
+     * Make editable lines (cloud job 03): [addLines], with the paint under [erase] on their layer erased in the SAME
+     * step, so one Undo brings the paint back and takes the lines away. False here = this host can't (no edit sent).
+     */
+    fun addLinesReplacingPaint(records: List<AddressedStroke>, erase: cc.joycreator.joybrush.core.select.SelectionMask): Boolean = false
+
     /** Deletes at each exact layer/cel/record address, ONE step. */
     fun deleteLines(ids: Set<LineAddress>): Boolean
 

@@ -342,6 +342,12 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="avatar_hover_rename">Give this part another name</string>
     <string name="avatar_remove">Remove</string>
     <string name="avatar_hover_remove">Take this part out of the character (one Undo brings it back)</string>
+    <string name="avatar_what_is_this">What is this?</string>
+    <string name="avatar_hover_what_is_this">Say which part of the body this layer is, and it gets that part\'s rig</string>
+    <string name="avatar_what_is_title">What is \u201c%1$s\u201d?</string>
+    <string name="avatar_step_role">%1$s is now: %2$s</string>
+    <string name="avatar_pin_again">Pin it again</string>
+    <string name="avatar_hover_pin_again">Guess this part\'s pins again from its picture (one Undo brings the old ones back)</string>
     <string name="avatar_rename_title">Name this part</string>
     <string name="avatar_remove_title">Remove %1$s?</string>
     <string name="avatar_remove_body">It goes from the character. Undo brings it back.</string>

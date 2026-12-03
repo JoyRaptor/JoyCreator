@@ -133,6 +133,31 @@ public class PartOpsTest {
         PartOps.toggleMirror(pic, new double[]{1, 1});
         ok(pic.getBoolean("flip") && !pic.has("pivot"), "a picture flips about itself");
 
+
+        // row 22: What is this? (say which part of the body a layer is)
+        JSONObject lroot = new JSONObject().put("id", "r").put("type", "group").put("kids", new JSONArray()
+                .put(new JSONObject().put("id", "tor").put("type", "art").put("role", "torso"))
+                .put(new JSONObject().put("id", "x1").put("name", "Layer 7").put("type", "art").put("hidden", true))
+                .put(new JSONObject().put("id", "x2").put("name", "Layer 8").put("type", "art").put("role", "nose"))
+                .put(new JSONObject().put("id", "x3").put("name", "Layer 9").put("type", "art"))
+                .put(new JSONObject().put("id", "x4").put("name", "Layer 10").put("type", "art"))
+                .put(new JSONObject().put("id", "x5").put("name", "Layer 11").put("type", "art")));
+        ok("fan".equals(PartOps.setRole(lroot, "x1", "armR")), "an arm wants its drawings pinned (fan)");
+        JSONObject arm = role(lroot, "armR");
+        ok(arm != null && "set".equals(arm.optString("type")) && "armR".equals(arm.optString("role")) && "Right arm".equals(arm.optString("name")), "the layer is wrapped in a set called Right arm");
+        ok("reach".equals(arm.getJSONObject("pick").optString("by")) && "R".equals(arm.getJSONObject("pick").optString("hand")), "it reaches with the right hand");
+        ok("tor".equals(arm.optString("attach")) && arm.getJSONArray("kids").length() == 1, "attached to the torso, one drawing");
+        JSONObject inner = arm.getJSONArray("kids").getJSONObject(0);
+        ok("x1".equals(inner.optString("id")), "the drawing keeps its own id");
+        ok(!inner.has("role") && !inner.has("hidden"), "the drawing itself carries no role and is shown");
+        ok(arm.getJSONArray("links").length() == 1, "it breathes a little");
+        ok("fan".equals(PartOps.setRole(lroot, "x3", "legL")) && "FL".equals(role(lroot, "legL").getJSONObject("pick").optString("hand")), "a left leg reaches with FL");
+        ok("swing:bendy".equals(PartOps.setRole(lroot, "x4", "tail")) && "tor".equals(PartOps.find(lroot, "x4").optString("attach")), "a tail swings, hung on the torso");
+        ok("mouth".equals(PartOps.setRole(lroot, "x5", "mouth")) && PartOps.find(lroot, "x5").optDouble("depth") == 0.8, "a mouth is guessed and sits in front");
+        ok(PartOps.setRole(lroot, "x2", "prop") == null && !PartOps.find(lroot, "x2").has("role"), "Something else clears the role");
+        ok(PartOps.setRole(lroot, "nope", "head") == null, "no such layer: nothing happens");
+        ok(PartOps.setRole(lroot, "tor", "head") == null && "head".equals(PartOps.find(lroot, "tor").optString("role")) && PartOps.find(lroot, "tor").optJSONArray("links").length() == 4, "a head gets its sway links");
+
         System.out.println("PartOpsTest: " + pass + " passed, " + fail + " failed");
         System.exit(fail == 0 ? 0 : 1);
     }

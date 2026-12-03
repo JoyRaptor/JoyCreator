@@ -73,6 +73,14 @@ public final class PartOps {
         for (int i = 0; k != null && i < k.length(); i++) if (k.optJSONObject(i) != null) walk(k.optJSONObject(i), n, out);
     }
 
+    /** The node whose {@code kids} hold {@code id}; null for the root or an unknown id. */
+    public static JSONObject parentOf(JSONObject root, String id) {
+        List<JSONObject[]> all = new ArrayList<>();
+        walk(root, null, all);
+        for (JSONObject[] p : all) if (id.equals(p[0].optString("id"))) return p[1];
+        return null;
+    }
+
     public static JSONObject find(JSONObject root, String id) {
         List<JSONObject[]> all = new ArrayList<>();
         walk(root, null, all);
@@ -242,5 +250,106 @@ public final class PartOps {
         if (now) n.put("flip", true);
         else n.remove("flip");
         return now;
+    }
+
+    // ── What is this? (row 22) ───────────────────────────────────────────────────────────────────
+
+    /** The words for each role the picker offers, in the pilot's order: {role, label}. */
+    public static final String[][] ROLE_CHOICES = {
+            {"armL", "Left arm"}, {"armR", "Right arm"}, {"head", "Head"}, {"torso", "Torso (the body)"}, {"tail", "Tail (swings)"},
+            {"legL", "Left leg"}, {"legR", "Right leg"}, {"mouth", "Mouth"}, {"pupil", "Pupil (follows the eyes)"}, {"nose", "Nose"},
+            {"jaw", "Jaw or chin"}, {"hair", "Hair, ear or frill"}, {"browL", "Brow"}, {"prop", "Something else"}};
+
+    private static String roleLabel(String role) {
+        for (String[] r : ROLE_CHOICES) if (r[0].equals(role)) return r[1].replaceAll(" \\(.*\\)$", "");
+        return role;
+    }
+
+    private static JSONObject firstWithRole(JSONObject n, String role) {
+        if (role.equals(n.optString("role"))) return n;
+        JSONArray k = n.optJSONArray("kids");
+        for (int i = 0; k != null && i < k.length(); i++) {
+            JSONObject f = k.optJSONObject(i) == null ? null : firstWithRole(k.optJSONObject(i), role);
+            if (f != null) return f;
+        }
+        return null;
+    }
+
+    /**
+     * The person says "this layer is the left arm": give it that part's rig (a port of the pilot's {@code AL.applyRole}, the parts that
+     * need no picture: arms and legs become a set that reaches, a tail and a head hang from the torso, brows, jaw, nose, mouth and hair get
+     * their depth). Returns what the room should guess from the pixels in the same undo step: "fan", "swing:bendy" or "mouth"; null when
+     * nothing, or when the layer is not there. "prop" (Something else) clears the role.
+     */
+    public static String setRole(JSONObject root, String nodeId, String role) throws JSONException {
+        JSONObject n = find(root, nodeId);
+        if (n == null || role == null) return null;
+        if ("prop".equals(role)) {
+            n.remove("role");
+            return null;
+        }
+        JSONObject torso = firstWithRole(root, "torso");
+        if (torso == n) torso = null;
+        n.put("role", role);
+        String after = null;
+        if (role.equals("armL") || role.equals("armR") || ((role.equals("legL") || role.equals("legR")) && "art".equals(n.optString("type", "art")))) {
+            boolean leg = role.startsWith("leg");
+            JSONObject set = n;
+            if ("art".equals(n.optString("type", "art"))) {
+                List<JSONObject[]> all = new ArrayList<>();
+                walk(root, null, all);
+                JSONObject par = null;
+                for (JSONObject[] p : all) if (p[0] == n) par = p[1];
+                JSONArray ks = par == null ? null : par.optJSONArray("kids");
+                if (ks == null) return null;
+                set = new JSONObject().put("id", "n" + Long.toString(System.nanoTime(), 36)).put("name", roleLabel(role)).put("type", "set").put("role", role)
+                        .put("kids", new JSONArray().put(n));
+                n.remove("role");
+                for (int i = 0; i < ks.length(); i++) if (ks.optJSONObject(i) == n) ks.put(i, set);
+            } else set.put("type", "set");
+            JSONArray kids = set.getJSONArray("kids");
+            for (int i = 0; i < kids.length(); i++) kids.getJSONObject(i).remove("hidden");
+            JSONObject oldPick = set.optJSONObject("pick");
+            JSONObject pick = new JSONObject().put("by", "reach")
+                    .put("hand", leg ? (role.equals("legR") ? "FR" : "FL") : (role.equals("armR") ? "R" : "L"))
+                    .put("fade", oldPick != null && oldPick.has("fade") ? oldPick.get("fade") : 110);
+            if (oldPick != null && oldPick.has("rest")) pick.put("rest", oldPick.get("rest"));
+            set.put("pick", pick);
+            if (torso != null) set.put("attach", torso.getString("id"));
+            JSONArray links = set.optJSONArray("links");
+            if (!leg && (links == null || links.length() == 0))
+                set.put("links", new JSONArray().put(new JSONObject().put("sig", "breath").put("prop", "y").put("amt", -0.8)));
+            after = "fan";
+        } else if (role.equals("tail")) {
+            if (torso != null && "art".equals(n.optString("type", "art")) && !n.has("attach")) n.put("attach", torso.getString("id"));
+            after = "swing:bendy";
+        } else if (role.equals("torso")) {
+            for (String r : new String[]{"head", "armL", "armR"}) {
+                JSONObject q = firstWithRole(root, r);
+                if (q != null && q != n && !q.has("attach")) q.put("attach", n.getString("id"));
+            }
+        } else if (role.equals("head")) {
+            JSONArray links = n.optJSONArray("links");
+            if (links == null || links.length() == 0) {
+                n.put("links", new JSONArray()
+                        .put(new JSONObject().put("sig", "roll").put("prop", "rot").put("amt", 16))
+                        .put(new JSONObject().put("sig", "breath").put("prop", "y").put("amt", -1.4))
+                        .put(new JSONObject().put("sig", "turnX").put("prop", "x").put("amt", 3))
+                        .put(new JSONObject().put("sig", "turnY").put("prop", "y").put("amt", 2.5)));
+            }
+            if (torso != null) n.put("attach", torso.getString("id"));
+        } else if (role.equals("mouth")) {
+            n.put("depth", 0.8);
+            after = "mouth";
+        } else if (role.equals("nose")) n.put("depth", 1);
+        else if (role.equals("hair")) n.put("depth", -0.7);
+        else if (role.equals("jaw")) {
+            n.put("links", new JSONArray().put(new JSONObject().put("sig", "mouth").put("prop", "y").put("amt", 3).put("bias", -1)));
+            n.put("depth", 0.8);
+        } else if (role.equals("browL")) {
+            n.put("links", new JSONArray().put(new JSONObject().put("sig", role).put("prop", "y").put("amt", -4)));
+            n.put("depth", 0.6);
+        }
+        return after;
     }
 }

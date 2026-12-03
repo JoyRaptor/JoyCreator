@@ -88,6 +88,21 @@ public class GifTest {
             if (e.loopFrameAt(tm, true) != e.loopFrameAt(e.startMs + Math.round(i * 100.0) + 1, true)) same = false;
         }
         check("export frame times match preview", same);
+        // job 23: the GIF as a sprite sheet (the Studio's Add > Sprite door)
+        GifSheet sh = GifSheet.of(g);
+        check("sheet: 3 frames on a 2 x 2 grid", sh != null && sh.cols == 2 && sh.rows == 2 && sh.width == 8 && sh.height == 8);
+        check("sheet: frame 0 top left, frame 1 top right, frame 2 bottom left",
+                sh.argb[0] == R && sh.argb[4 + 1 * 8 + 1] == G && sh.argb[(4 + 3) * 8 + 3] == B);
+        check("sheet: the empty fourth cell is see-through", sh.argb[7 * 8 + 7] == 0);
+        check("sheet: holds and rate from the delays (50 ms tick: 2, 4, 1 at 20 fps)",
+                sh.weights.equals(Arrays.asList(2, 4, 1)) && Math.abs(sh.fps - 20f) < 1e-3);
+        check("sheet: a looping GIF makes a loop clip", "loop".equals(sh.clipType));
+        check("sheet: a GIF without the loop block plays once", GifSheet.of(bb) != null && "once".equals(GifSheet.of(bb).clipType));
+        check("sheet: a still GIF stays a picture", GifSheet.of(one) == null);
+        GifData huge = new GifData(); huge.width = 3000; huge.height = 10;
+        huge.frames.add(new int[30000]); huge.frames.add(new int[30000]); huge.delaysMs.add(100); huge.delaysMs.add(100);
+        check("sheet: too wide for one sheet is refused, not cut", GifSheet.of(huge) == null);
+        check("sheet: GIF bytes are recognised by their start", GifSheet.looksLikeGif(fixture("three.gif")) && !GifSheet.looksLikeGif(new byte[]{(byte) 0x89, 'P', 'N', 'G', 0, 0}));
         System.out.println("GifTest: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }

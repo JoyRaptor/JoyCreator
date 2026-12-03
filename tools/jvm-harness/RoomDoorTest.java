@@ -99,7 +99,9 @@ public class RoomDoorTest {
         String room = src("app/src/main/java/cc/joycreator/avatar/AvatarRoomActivity.java");
         ok(room.contains("RoomDoor.read("), "the new room reads what its door asked for", null);
         ok(src("app/src/main/java/cc/joycreator/avatar/ui/RoomMenu.java").contains("avatar_classic_room"), "the new room's menu has Classic Avatar Studio", null);
-        ok(src("app/src/main/res/values/strings.xml").contains("name=\"avatar_classic_room\""), "Classic Avatar Studio has its words", null);
+        ok(src("app/src/main/java/cc/joycreator/avatar/ui/RoomMenu.java").contains("host.openFaceTest()") && room.contains("FaceBenchActivity.class"),
+                "the face test bench has a door in the new room (it was only behind the classic room)", null);
+        ok(src("app/src/main/res/values/strings_avatar_room.xml").contains("name=\"avatar_classic_room\""), "Classic Avatar Studio has its words", null);
 
         System.out.println(fails == 0 ? "RoomDoorTest: all passed" : "RoomDoorTest: " + fails + " failed");
         System.exit(fails == 0 ? 0 : 1);

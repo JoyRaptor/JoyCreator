@@ -1180,6 +1180,7 @@
     <string name="sprite_editor_saved">Sprite sheet saved</string>
     <string name="sprite_editor_save_failed">Save failed — try again</string>
     <string name="sprite_editor_import_failed">Couldn\'t import that image</string>
+    <string name="sprite_gif_too_big">That GIF has too many or too large frames for one sheet, so only its first frame is used</string>
     <string name="sprite_editor_play">▶</string>
     <string name="sprite_editor_stop">■</string>
     <string name="sprite_editor_pivot">Pivot</string>

@@ -384,5 +384,12 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="avatar_step_tone_pick">Pick a colour</string>
     <string name="avatar_step_tone_another">Another colour</string>
     <string name="avatar_step_tone_picture">Colours from a picture</string>
+    <!-- cloud job 23: the classic Avatar Studio, kept selectable from this room's menu only, and its characters -->
+    <string name="avatar_classic_room">Classic Avatar Studio</string>
+    <string name="avatar_hover_classic_room">Open the older Avatar Studio (its characters also open here)</string>
+    <string name="avatar_face_test">Face test</string>
+    <string name="avatar_hover_face_test">Try every expression the camera reads, and check which way is which, on a test face</string>
+    <string name="avatar_card_classic">classic</string>
+    <string name="avatar_hover_open_classic">%1$s: open here (a copy goes in your Joy Creator folder; the classic one stays)</string>
 </resources>
 

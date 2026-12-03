@@ -47,6 +47,18 @@ public final class RoomMenu {
 
         void openFromFolder(CharacterStore.Entry entry);
 
+        /** A classic Avatar Studio character (copied once into the folder, then opened; the classic files stay). */
+        default void openClassic(String libraryDir) {
+        }
+
+        /** The face test bench (FACE-1): every expression the camera reads and the direction check, on a test face. */
+        default void openFaceTest() {
+        }
+
+        /** The classic Avatar Studio room itself, kept selectable here only. */
+        default void openClassicRoom() {
+        }
+
         void openFromPicker();
 
         void saveNow();
@@ -76,6 +88,10 @@ public final class RoomMenu {
     private RoomMenu() {}
 
     public static void show(Context c, Host host, List<CharacterStore.Entry> mine) {
+        show(c, host, mine, java.util.Collections.emptyList());
+    }
+
+    public static void show(Context c, Host host, List<CharacterStore.Entry> mine, List<cc.joycreator.avatar.file.ClassicImport.Item> classic) {
         float dp = c.getResources().getDisplayMetrics().density;
         Dialog d = new Dialog(c, android.R.style.Theme_Translucent_NoTitleBar);
         LinearLayout box = new LinearLayout(c);
@@ -132,6 +148,10 @@ public final class RoomMenu {
             });
             row.addView(cardView);
         }
+        for (cc.joycreator.avatar.file.ClassicImport.Item it : classic) {        // the classic room's characters, until they are copied
+            row.addView(card(c, dp, it.name, c.getString(R.string.avatar_hover_open_classic, it.name), v -> { d.dismiss(); host.openClassic(it.dir); },
+                    c.getString(R.string.avatar_card_classic)));
+        }
         scroll.addView(row);
         box.addView(scroll);
 
@@ -143,6 +163,8 @@ public final class RoomMenu {
         box.addView(action(c, dp, c.getString(R.string.avatar_about_title), c.getString(R.string.avatar_hover_about), v -> about(c)));
         box.addView(action(c, dp, c.getString(R.string.avatar_open), c.getString(R.string.avatar_hover_open), v -> { d.dismiss(); host.openFromPicker(); }));
         box.addView(action(c, dp, c.getString(R.string.avatar_save), c.getString(R.string.avatar_hover_save), v -> { d.dismiss(); host.saveNow(); }));
+        box.addView(action(c, dp, c.getString(R.string.avatar_face_test), c.getString(R.string.avatar_hover_face_test), v -> { d.dismiss(); host.openFaceTest(); }));
+        box.addView(action(c, dp, c.getString(R.string.avatar_classic_room), c.getString(R.string.avatar_hover_classic_room), v -> { d.dismiss(); host.openClassicRoom(); }));
         box.addView(action(c, dp, c.getString(R.string.avatar_close), c.getString(R.string.avatar_hover_close), v -> d.dismiss()));
 
         d.setContentView(box);

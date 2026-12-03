@@ -173,14 +173,41 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             File assetsDir = new File(storage.projectDir(project.getId()), "assets");
             if (!assetsDir.exists()) assetsDir.mkdirs();
             File dest = new File(assetsDir, "sheet-" + UUID.randomUUID() + ".png");
-            try (InputStream in = getContentResolver().openInputStream(src);
-                 FileOutputStream out = new FileOutputStream(dest)) {
+            byte[] raw;
+            try (InputStream in = getContentResolver().openInputStream(src)) {
+                java.io.ByteArrayOutputStream all = new java.io.ByteArrayOutputStream();
                 byte[] buf = new byte[64 * 1024];
                 int n;
-                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                while ((n = in.read(buf)) > 0) all.write(buf, 0, n);
+                raw = all.toByteArray();
+            }
+            // A NEW sheet from an animated GIF (job 23 gives job 15's engine its door): every frame on the sheet,
+            // the GIF's timing as its clip. A still GIF, a relink or any other picture is copied as it is.
+            com.fadcam.ui.faditor.gif.GifSheet gif = isNewSheet && com.fadcam.ui.faditor.gif.GifSheet.looksLikeGif(raw)
+                    ? gifSheet(raw) : null;
+            if (gif != null) {
+                android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(gif.argb, gif.width, gif.height,
+                        android.graphics.Bitmap.Config.ARGB_8888);
+                try (FileOutputStream out = new FileOutputStream(dest)) {
+                    b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out);
+                } finally {
+                    b.recycle();
+                }
+            } else {
+                try (FileOutputStream out = new FileOutputStream(dest)) {
+                    out.write(raw);
+                }
             }
             sheet.setSheetUri(Uri.fromFile(dest).toString());
-            if (isNewSheet) applyGridFromName(src);
+            if (gif != null) {
+                sheet.setGrid(gif.cols, gif.rows);
+                sheet.setFps(gif.fps);
+                SpriteSheet.Preset clip = new SpriteSheet.Preset(UUID.randomUUID().toString(), "GIF");
+                clip.type = gif.clipType;
+                for (int i = 0; i < gif.weights.size(); i++) clip.frames.add(i);
+                clip.weights.addAll(gif.weights);
+                sheet.getPresets().add(clip);
+            } else if (isNewSheet) applyGridFromName(src);
             reloadRenderer();
             // A new or relinked picture is a change on disk: Home must save it. A relink on an
             // existing sheet is also its own undo step; before 11-24 it rode on the next edit's.
@@ -188,6 +215,20 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         } catch (Exception e) {
             Toast.makeText(this, R.string.sprite_editor_import_failed, Toast.LENGTH_LONG).show();
             if (isNewSheet) finish();
+        }
+    }
+
+    /** The GIF laid out as a sheet, or null (a still GIF, unreadable, or too big for one sheet: it says so). */
+    @androidx.annotation.Nullable
+    private com.fadcam.ui.faditor.gif.GifSheet gifSheet(byte[] raw) {
+        try {
+            com.fadcam.ui.faditor.gif.GifData g = com.fadcam.ui.faditor.gif.GifDecoder.decode(raw);
+            com.fadcam.ui.faditor.gif.GifSheet out = com.fadcam.ui.faditor.gif.GifSheet.of(g);
+            if (out == null && g != null && g.isAnimated())
+                Toast.makeText(this, R.string.sprite_gif_too_big, Toast.LENGTH_LONG).show();
+            return out;
+        } catch (RuntimeException | OutOfMemoryError e) {
+            return null;
         }
     }
 

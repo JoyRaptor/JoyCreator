@@ -184,7 +184,7 @@ public class FaditorMiniFragment extends BaseFragment {
             androidx.appcompat.widget.TooltipCompat.setTooltipText(btnAvatarStudio, "Avatar Studio");
             btnAvatarStudio.setOnClickListener(v -> startActivity(new android.content.Intent(
                     requireContext(),
-                    com.fadcam.ui.faditor.avatar.AvatarStudioActivity.class)));
+                    cc.joycreator.avatar.AvatarRoomActivity.class)));   // the new room (job 23)
         }
 
         // Info icon → opens Faditor info bottom sheet

@@ -1,0 +1,1 @@
+(first run, before the classes existed: javac error 'file not found: ParticleSpriteFrames.java')

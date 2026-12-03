@@ -289,6 +289,88 @@ public final class HelpBook {
                             + " what each is for. Tap Next, Take me there to step inside, or Stop the tour.",
                     null, null),
 
+            // ── Gaps named in STATE (cloud job 20, 12-03): each answer names labels read from the strings/code ──
+            new Topic("export_range", "export from the playhead|export just from the playhead|playhead to the end"
+                            + "|start to the playhead|export from 0|export a range|export range|export a time range|from and to"
+                            + "|export between|export only the start|export the first|export the last part|typed from",
+                    "Tap Export, then pick a Range: Whole project, Playhead to end, Start to playhead, Region (one of your"
+                            + " marked regions) or Custom. Custom has From and To boxes: type a time like 0:12.500 or just"
+                            + " seconds like 12.5. The sheet says “Exports” and the length it will make, and tells you in"
+                            + " plain words if To is not after From or the range is outside the project.",
+                    "studio", null),
+            new Topic("studio_region_chip", "end region here|half-made region|half made region|unfinished region"
+                            + "|finish the region|finish my region|next mark|previous mark|jump to the next mark|jump to the previous mark"
+                            + "|see all my regions|see all regions|all my regions|region bands|region band|regions on the timeline",
+                    "Every region shows as a band on the timeline ruler, not only the one you are on. Set a region's start"
+                            + " and a floating “End region here” chip waits by the timeline: scrub, tap elsewhere, take your"
+                            + " time, and tap the chip at the playhead to finish it, or cancel the half-made region from the"
+                            + " chip. The ◀ and ▶ buttons beside it jump to the previous and next mark.",
+                    "studio", null),
+            new Topic("record_orientation", "record my screen in landscape|screen recording is the wrong way round|recording is the wrong way round|screen recording in landscape|record in landscape|record landscape|wrong way round"
+                            + "|recording is sideways|recording sideways|recording upside|video is sideways|camera bubble sideways"
+                            + "|record the screen in landscape|asks permission to record|ask permission to record the screen"
+                            + "|permission every time|casting permission|follow the screen|rotation of the recording",
+                    "Screen recording now follows how you hold the phone: in Capture's screen settings, Orientation is"
+                            + " “Auto (follow the screen)”, and Portrait or Landscape are still there if you want to force one."
+                            + " Your camera bubble turns with it. Turning the phone in the middle of a take does not resize"
+                            + " it. On Android 13 and older, Android asks you to allow screen casting once per session; on"
+                            + " Android 14 and newer it asks on every take, which Android decides, not me.",
+                    "record", null),
+            new Topic("capture_tablet", "capture looks stretched|capture is stretched|capture stretched|stretched on my tablet"
+                            + "|capture on a tablet|capture on my tablet|capture too wide|capture wide screen",
+                    "On a tablet, a wide window or split-screen over about 640 dp, the Capture page sits in a centred column"
+                            + " so the preview and cards are not stretched across the screen. A phone held upright looks"
+                            + " exactly as before.", "record", null),
+            new Topic("avatar_eyelids", "add eyelids|eyelids|eyelid|eye lids|blink with lids|blink with the lids|closing the lids"
+                            + "|character blink|make my character blink|avatar blink",
+                    "In the Avatar room, open the Eyes card and tap Add eyelids: invisible lids (the lid just closes over the"
+                            + " eye) or drawn lids. You can tilt them, set how far they reach across the cheek, make the"
+                            + " character blink by closing the lids, tilt one eye the other way, and remove them again.",
+                    "avatar", null),
+            new Topic("avatar_limbs", "flip the elbow|flip elbow|flip the knee|elbow on my avatar|avatar arm|avatar leg"
+                            + "|this leg walks|copy this arm|copy this leg|move the whole arm|resting pose|bend to reach"
+                            + "|like a hose|at the elbow|mend its pins|avatar limb|arm drawings|leg drawings|hand holds"
+                            + "|in its hand|on its foot",
+                    "Tap an arm or a leg in the Avatar room. Set up: swipe its numbered drawings with ‹ ›, choose the Resting"
+                            + " pose, Flip elbow or Flip knee, Copy this arm or leg, Move the whole arm, or set In its hand /"
+                            + " On its foot. Motion: pick At the elbow or Like a hose, then Stretch, Wobble, Thickness,"
+                            + " Bend to reach, Cross-fade and Step timing; turn on This leg walks for walking, and tap Mend"
+                            + " its pins if a pin went wrong. Pins are named Shoulder, Elbow, Hand, Heel and Toe.",
+                    "avatar", null),
+            new Topic("avatar_arrange", "arm behind the body|arm behind|in front or behind|behind the body|half and half"
+                            + "|hand comes in front|comes in front from|show only inside|hide where|mask on an avatar|avatar mask"
+                            + "|carried by|loose wrist|turns with it|always in front|its looks|make this its usual look"
+                            + "|change its picture|mirror a part|mirror this part",
+                    "In the Avatar room, tap a part. Arrange: a limb drawing can sit In front, Behind or Half and half (and"
+                            + " you choose where it Changes over); a hand that swings round can come in front from a chosen"
+                            + " point; Masks use Show only inside or Hide where, drawn or invisible; Mirror copies a part"
+                            + " across. Set up: Carried by lets a part turn with another, hang as a loose wrist, or stay"
+                            + " Always in front; Its looks keeps several pictures, and Change its picture swaps one.",
+                    "avatar", null),
+            new Topic("avatar_colour_sets", "colour sets|color sets|colour set|another colour for my character"
+                            + "|another colour on an avatar|give my character another colour|recolour my character|recolor my character"
+                            + "|recolour the avatar|different colours for my avatar|more colour|from a picture or by hand",
+                    "In the Avatar room's Set up, Colour sets lets one character wear another set of colours. Make a set"
+                            + " From a picture (it pairs the main colours, biggest to biggest) or by hand, then rename or"
+                            + " remove it. For each colour choose what it Becomes, how far it Reaches, More colour or"
+                            + " Lighter, and How it arrives; tap See it to preview. A part can Keep its own colours.",
+                    "avatar", null),
+            new Topic("sprite_split_keeps", "splitting a sprite|split a sprite|split my sprite|duplicating a sprite|duplicate a sprite"
+                            + "|duplicate my sprite|duplicate an avatar|split an avatar|keep its recorded motion|keep its animation"
+                            + "|restart its animation|restart the animation|recorded puppet motion",
+                    "Select a sprite or avatar on the timeline, then Split at the playhead or Duplicate. A duplicate keeps"
+                            + " its animation and its recorded performance, and the right half of a split carries on exactly"
+                            + " from the cut instead of starting over.",
+                    "studio", null, "sprites"),
+            new Topic("sprite_frames_folder", "sprite frames to a folder|write frames|write the frames|numbered frames|frames folder"
+                            + "|bake come out smaller|sprite bake come out smaller|bake came out smaller|bake smaller|bake is smaller|sprite bake smaller|bake at full size|bake detail"
+                            + "|reorder an image sequence|sprite export order",
+                    "In Sprite Lab, Export, Bake and Write frames keep your pictures' detail and order. Write frames puts"
+                            + " the numbered pictures in a new folder each time, one at a time, so a failure leaves nothing"
+                            + " half-done. A bake uses the sheet at full size when the phone has the memory; if it had to"
+                            + " be smaller, the message says so.",
+                    "spritelab", null),
+
             // ── Wing help (G3, 2026-10-15): every answer names a control confirmed in the code or strings ──
             new Topic("sprite_open", "open sprite|sprite lab|new sprite sheet|make a sprite sheet",
                     "Open Sprite Lab from the lobby's Sprite Lab room. Or in the Studio, tap Sprites in the tool strip, "

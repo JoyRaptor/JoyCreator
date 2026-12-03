@@ -45843,13 +45843,13 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         insertAvatarFromLibrary(lib.get(which - rigs.size() - 1));
                         return;
                     }
+                    // the new room (job 23): a project's classic character is copied into the folder once and
+                    // opened there (the project is not changed); "new" opens the room, where every new-character door is
                     android.content.Intent it = new android.content.Intent(this,
-                            com.fadcam.ui.faditor.avatar.AvatarStudioActivity.class);
-                    it.putExtra(com.fadcam.ui.faditor.avatar.AvatarStudioActivity
-                            .EXTRA_PROJECT_ID, project.getId());
+                            cc.joycreator.avatar.AvatarRoomActivity.class);
                     if (which < rigs.size()) {
-                        it.putExtra(com.fadcam.ui.faditor.avatar.AvatarStudioActivity
-                                .EXTRA_RIG_ID, rigs.get(which).getId());
+                        it.putExtra(cc.joycreator.avatar.RoomDoor.EXTRA_PROJECT_ID, project.getId());
+                        it.putExtra(cc.joycreator.avatar.RoomDoor.EXTRA_RIG_ID, rigs.get(which).getId());
                     }
                     startActivity(it);
                 })

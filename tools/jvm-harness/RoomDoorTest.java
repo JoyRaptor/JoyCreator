@@ -1,0 +1,109 @@
+import cc.joycreator.avatar.RoomDoor;
+import cc.joycreator.avatar.file.ClassicCharacter;
+import cc.joycreator.avatar.file.FormatCheck;
+import cc.joycreator.avatar.file.LooseCharacter;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.*;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+/**
+ * Cloud job 23 (owner 12-03): every door opens the new Avatar Studio room, with the character it was asked for, and the
+ * classic room's characters open there too. Pure Java plus the org.json stand-in.
+ */
+public class RoomDoorTest {
+    static int fails;
+
+    static void ok(boolean c, String what, String why) {
+        System.out.println((c ? "ok   " : "FAIL ") + what + (c || why == null ? "" : "  (" + why + ")"));
+        if (!c) fails++;
+    }
+
+    static RoomDoor door(String... kv) {
+        Map<String, String> m = new HashMap<>();
+        for (int i = 0; i < kv.length; i += 2) m.put(kv[i], kv[i + 1]);
+        return RoomDoor.read(m::get);
+    }
+
+    static String src(String p) throws Exception {
+        return new String(Files.readAllBytes(Paths.get(p)), StandardCharsets.UTF_8);
+    }
+
+    public static void main(String[] a) throws Exception {
+        // 1. the intent → character mapping
+        RoomDoor d = door();
+        ok(d.kind == RoomDoor.Kind.TOPPS && d.classicKey() == null, "no extra: Topps", d.kind + "");
+        d = door(RoomDoor.EXTRA_CHARACTER_PATH, "Characters/Rex.character.json", RoomDoor.EXTRA_LIBRARY_DIR, "x.avatar");
+        ok(d.kind == RoomDoor.Kind.FOLDER && d.where.equals("Characters/Rex.character.json"), "a folder file wins over the rest", d.kind + "");
+        d = door(RoomDoor.EXTRA_LIBRARY_DIR, "Bob-1a2b.avatar");
+        ok(d.kind == RoomDoor.Kind.CLASSIC_LIBRARY && "library:Bob-1a2b.avatar".equals(d.classicKey()), "a classic library character", d.kind + " " + d.classicKey());
+        d = door(RoomDoor.EXTRA_LIBRARY_DIR, "../../shared_prefs");
+        ok(d.kind == RoomDoor.Kind.TOPPS, "a library name that climbs out of the library is refused", d.kind + "");
+        d = door(RoomDoor.EXTRA_PROJECT_ID, "p1", RoomDoor.EXTRA_RIG_ID, "r9");
+        ok(d.kind == RoomDoor.Kind.CLASSIC_PROJECT && d.where.equals("p1") && d.rig.equals("r9") && "project:p1/r9".equals(d.classicKey()),
+                "a classic character inside a project", d.kind + " " + d.classicKey());
+        d = door(RoomDoor.EXTRA_PROJECT_ID, "p1");
+        ok(d.kind == RoomDoor.Kind.TOPPS, "a project without a character: the room as usual (Joybot, the Studio's 'new')", d.kind + "");
+        d = door(RoomDoor.EXTRA_CHARACTER_PATH, "  ", RoomDoor.EXTRA_PROJECT_ID, "", RoomDoor.EXTRA_RIG_ID, "r");
+        ok(d.kind == RoomDoor.Kind.TOPPS, "blank extras count as absent", d.kind + "");
+        ok("avatar_studio_library_dir".equals(RoomDoor.EXTRA_LIBRARY_DIR) && "avatar_studio_project_id".equals(RoomDoor.EXTRA_PROJECT_ID)
+                && "avatar_studio_rig_id".equals(RoomDoor.EXTRA_RIG_ID), "the classic room's extra names still work (old links)", null);
+
+        // 2. a classic character becomes a character file of the new room
+        List<ClassicCharacter.Part> parts = new ArrayList<>();
+        parts.add(new ClassicCharacter.Part("head", 2, new LooseCharacter.Pic("x", 120, 100, "data:image/png;base64,AAAA")));
+        parts.add(new ClassicCharacter.Part("body", 0, new LooseCharacter.Pic("x", 200, 300, "data:image/png;base64,BBBB")));
+        parts.add(new ClassicCharacter.Part("armL", 1, null));                  // its sheet is missing: skipped, never a crash
+        parts.add(new ClassicCharacter.Part("left_hand", 1, new LooseCharacter.Pic("x", 40, 40, "data:image/png;base64,CCCC")));
+        JSONObject made = ClassicCharacter.build("Bob", "library:Bob-1a2b.avatar", parts);
+        ok(made != null && FormatCheck.check(made).isEmpty(), "the copy follows the character format's rules", made == null ? "null" : FormatCheck.check(made).toString());
+        JSONArray kids = made.getJSONObject("root").getJSONArray("kids").getJSONObject(0).getJSONArray("kids");
+        List<String> names = new ArrayList<>();
+        for (int i = 0; i < kids.length(); i++) names.add(kids.getJSONObject(i).getString("name"));
+        ok(names.equals(Arrays.asList("Body", "Left hand", "Head")), "every drawn part is a layer, back first, with a readable name", names.toString());
+        ok(made.getJSONObject("pictures").length() == 3, "one picture per drawn part", made.getJSONObject("pictures").length() + "");
+        ok("Bob".equals(made.getString("name")) && "library:Bob-1a2b.avatar".equals(made.getString("classicFrom")), "keeps the name and where it came from", null);
+        ok(ClassicCharacter.build("Empty", "k", Collections.singletonList(new ClassicCharacter.Part("head", 0, null))) == null,
+                "a classic character with no pictures at all gives nothing to open (the room says so)", null);
+
+        // 3. every main door opens the new room; the classic room only from the new room's menu
+        String[] doors = {
+                "app/src/main/java/com/fadcam/MainActivity.java",
+                "app/src/main/java/com/fadcam/ui/library/LibraryOpener.java",
+                "app/src/main/java/com/fadcam/ui/faditor/ai/ChatAssistantActivity.java",
+                "app/src/main/java/com/fadcam/ui/FaditorMiniFragment.java",
+                "app/src/main/java/com/fadcam/ui/faditor/FaditorEditorActivity.java",
+                "app/src/main/java/com/fadcam/ui/lobby/LobbyFragment.java"};
+        for (String p : doors) {
+            String s = src(p);
+            ok(s.contains("AvatarRoomActivity") && !s.contains("AvatarStudioActivity.class"), "door opens the new room: " + Paths.get(p).getFileName(), null);
+        }
+        List<Path> openers;
+        try (Stream<Path> w = Files.walk(Paths.get("app/src/main/java"))) {
+            openers = w.filter(p -> p.toString().endsWith(".java")).filter(p -> {
+                try {
+                    return src(p.toString()).contains("AvatarStudioActivity.class");
+                } catch (Exception e) {
+                    return false;
+                }
+            }).collect(Collectors.toList());
+        }
+        List<String> who = openers.stream().map(p -> p.getFileName().toString()).collect(Collectors.toList());
+        ok(who.equals(Collections.singletonList("AvatarRoomActivity.java")), "the classic room is opened from the new room's menu only", who.toString());
+        String room = src("app/src/main/java/cc/joycreator/avatar/AvatarRoomActivity.java");
+        ok(room.contains("RoomDoor.read("), "the new room reads what its door asked for", null);
+        ok(src("app/src/main/java/cc/joycreator/avatar/ui/RoomMenu.java").contains("avatar_classic_room"), "the new room's menu has Classic Avatar Studio", null);
+        ok(src("app/src/main/java/cc/joycreator/avatar/ui/RoomMenu.java").contains("host.openFaceTest()") && room.contains("FaceBenchActivity.class"),
+                "the face test bench has a door in the new room (it was only behind the classic room)", null);
+        ok(src("app/src/main/res/values/strings_avatar_room.xml").contains("name=\"avatar_classic_room\""), "Classic Avatar Studio has its words", null);
+
+        System.out.println(fails == 0 ? "RoomDoorTest: all passed" : "RoomDoorTest: " + fails + " failed");
+        System.exit(fails == 0 ? 0 : 1);
+    }
+}

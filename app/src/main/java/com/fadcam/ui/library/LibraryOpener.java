@@ -22,7 +22,6 @@ import com.fadcam.joyfolder.studio.StudioMirror;
 import com.fadcam.ui.ImageViewerActivity;
 import com.fadcam.ui.VideoPlayerActivity;
 import com.fadcam.ui.faditor.FaditorEditorActivity;
-import com.fadcam.ui.faditor.avatar.AvatarStudioActivity;
 import com.fadcam.ui.faditor.sprite.SpriteSheetEditorActivity;
 
 import java.io.File;
@@ -126,12 +125,13 @@ final class LibraryOpener {
     }
 
     private static boolean openAvatar(@NonNull Activity a, @NonNull LibraryItem it) {
-        Intent i = new Intent(a, AvatarStudioActivity.class);
+        // the new room (job 23); it copies a classic character into the folder once and opens it there
+        Intent i = new Intent(a, cc.joycreator.avatar.AvatarRoomActivity.class);
         if (it.avatarDir != null) {
-            i.putExtra(AvatarStudioActivity.EXTRA_LIBRARY_DIR, it.avatarDir);
+            i.putExtra(cc.joycreator.avatar.RoomDoor.EXTRA_LIBRARY_DIR, it.avatarDir);
         } else if (it.projectId != null) {
-            i.putExtra(AvatarStudioActivity.EXTRA_PROJECT_ID, it.projectId);
-            i.putExtra(AvatarStudioActivity.EXTRA_RIG_ID, it.partId);
+            i.putExtra(cc.joycreator.avatar.RoomDoor.EXTRA_PROJECT_ID, it.projectId);
+            i.putExtra(cc.joycreator.avatar.RoomDoor.EXTRA_RIG_ID, it.partId);
         } else {
             return openWithOtherApp(a, it);   // a loose .avatar.json in the folder
         }

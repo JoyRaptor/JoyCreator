@@ -171,6 +171,38 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         build();
         selectStage(stageIndex);
         showCharacter();
+        openDoor(getIntent());
+    }
+
+    /**
+     * The character the door asked for (cloud job 23: every door opens this room): a file in the folder, or a classic
+     * Avatar Studio character, copied once into the folder and opened (the classic files stay as they were). Topps
+     * stays on the stage until it is ready, and when it cannot be opened the room says so in one sentence.
+     */
+    private void openDoor(Intent i) {
+        final RoomDoor door = RoomDoor.read(name -> i == null ? null : i.getStringExtra(name));
+        if (door.kind == RoomDoor.Kind.TOPPS) return;
+        JoyFolderHome.io().execute(() -> {
+            String path = door.kind == RoomDoor.Kind.FOLDER ? door.where : cc.joycreator.avatar.file.ClassicImport.open(this, door);
+            CharacterDoc d = path == null ? null : CharacterStore.read(this, path);
+            main.post(() -> {
+                if (isFinishing()) return;
+                if (d == null) {
+                    Toast.makeText(this, R.string.avatar_cannot_open, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                adopt(d, path, false);
+                showCharacter();
+                if (door.kind != RoomDoor.Kind.FOLDER) setLayersShown(true);    // a classic character's parts are its layers: show them
+            });
+        });
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        openDoor(i);
     }
 
     private int px(float v) {
@@ -3005,8 +3037,9 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private void openMenu() {
         JoyFolderHome.io().execute(() -> {
             List<CharacterStore.Entry> mine = CharacterStore.list(this);   // folder reads never on the main thread
+            List<cc.joycreator.avatar.file.ClassicImport.Item> classic = cc.joycreator.avatar.file.ClassicImport.notCopied(this);
             main.post(() -> {
-                if (!isFinishing()) RoomMenu.show(this, this, mine);
+                if (!isFinishing()) RoomMenu.show(this, this, mine, classic);
             });
         });
     }
@@ -3041,6 +3074,23 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                 showCharacter();
             });
         });
+    }
+
+    @Override
+    public void openClassic(String libraryDir) {
+        openDoor(new Intent().putExtra(RoomDoor.EXTRA_LIBRARY_DIR, libraryDir));
+    }
+
+    /** The face test bench (FACE-1), until now only behind the classic room. Leaving here turns the room's camera off (onPause). */
+    @Override
+    public void openFaceTest() {
+        startActivity(new Intent(this, com.fadcam.ui.faditor.avatar.face.FaceBenchActivity.class));
+    }
+
+    /** The classic Avatar Studio, kept selectable from this room's menu only (owner rule: keep the old behaviour selectable). */
+    @Override
+    public void openClassicRoom() {
+        startActivity(new Intent(this, com.fadcam.ui.faditor.avatar.AvatarStudioActivity.class));
     }
 
     @Override

@@ -1055,7 +1055,7 @@ public class MainActivity extends AppCompatActivity {
                             switchFragment(5, true);
                             break;
                         case "avatar":
-                            startActivity(new Intent(this, com.fadcam.ui.faditor.avatar.AvatarStudioActivity.class));
+                            startActivity(new Intent(this, cc.joycreator.avatar.AvatarRoomActivity.class));   // the new room (job 23)
                             break;
                         case "supplies":
                             com.fadcam.ui.library.LibraryFragment.open(this, com.fadcam.ui.library.LibraryKind.SUPPLIES, false);

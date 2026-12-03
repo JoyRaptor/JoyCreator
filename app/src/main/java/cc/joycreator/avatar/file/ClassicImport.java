@@ -1,0 +1,147 @@
+package cc.joycreator.avatar.file;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.Rect;
+import android.util.Base64;
+import android.util.Log;
+
+import cc.joycreator.avatar.RoomDoor;
+
+import com.fadcam.joyfolder.JoyFolder;
+import com.fadcam.joyfolder.android.JoyFolderHome;
+import com.fadcam.ui.faditor.avatar.AvatarLibrary;
+import com.fadcam.ui.faditor.avatar.AvatarRig;
+import com.fadcam.ui.faditor.model.FaditorProject;
+import com.fadcam.ui.faditor.project.ProjectStorage;
+import com.fadcam.ui.faditor.sprite.SpriteSheet;
+import com.fadcam.ui.faditor.sprite.SpriteSheetRenderer;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The classic Avatar Studio's characters in the new room (cloud job 23). A classic character is copied once into the
+ * Joy Creator folder as a character file ({@link ClassicCharacter}); the copy is remembered, so opening it again opens
+ * the copy with the person's edits. The classic files are only read: never changed, never removed.
+ * Every call is on the folder thread ({@link JoyFolderHome#io()}).
+ */
+public final class ClassicImport {
+    private static final String TAG = "AvatarRoom";
+    private static final String PREFS = "avatar_classic_copies";
+
+    /** A classic library character not copied yet: its folder name under files/avatar_library and its name. */
+    public static final class Item {
+        public final String dir, name;
+
+        Item(String dir, String name) {
+            this.dir = dir;
+            this.name = name;
+        }
+    }
+
+    private ClassicImport() {}
+
+    /** The classic library's characters that have no copy in the folder yet (a copied one is listed with the folder's own). */
+    public static List<Item> notCopied(Context c) {
+        List<Item> out = new ArrayList<>();
+        try {
+            for (AvatarLibrary.Entry e : AvatarLibrary.list(c)) {
+                String key = "library:" + e.dir.getName();
+                if (copyOf(c, key) == null) out.add(new Item(e.dir.getName(), e.rig.getName()));
+            }
+        } catch (RuntimeException e) {
+            Log.w(TAG, "classic library not read", e);
+        }
+        return out;
+    }
+
+    /** The folder path of the character this door asks for (copied now if it never was), or null when it cannot be. */
+    public static String open(Context c, RoomDoor door) {
+        String key = door.classicKey();
+        if (key == null) return null;
+        String had = copyOf(c, key);
+        if (had != null) return had;
+        AvatarRig rig;
+        List<SpriteSheet> sheets = new ArrayList<>();
+        FaditorProject project = null;
+        if (door.kind == RoomDoor.Kind.CLASSIC_LIBRARY) {
+            AvatarLibrary.Entry e = AvatarLibrary.load(new File(AvatarLibrary.libraryDir(c), door.where));
+            if (e == null) return null;
+            rig = e.rig;
+            sheets.addAll(e.sheets);
+        } else {
+            project = new ProjectStorage(c).load(door.where);
+            rig = project == null ? null : project.avatarRigById(door.rig);
+            if (rig == null) return null;
+        }
+        List<ClassicCharacter.Part> parts = new ArrayList<>();
+        for (AvatarRig.Part p : rig.getParts()) {
+            SpriteSheet s = null;
+            if (project != null) s = project.spriteSheetById(p.sheetId);
+            else for (SpriteSheet t : sheets) if (t.getId().equals(p.sheetId)) s = t;
+            parts.add(new ClassicCharacter.Part(p.id, p.z, s == null ? null : restPicture(c, s, restCell(rig, p.id))));
+        }
+        try {
+            org.json.JSONObject doc = ClassicCharacter.build(rig.getName(), key, parts);
+            CharacterDoc made = doc == null ? null : CharacterOpen.read(doc.toString());
+            if (made == null) return null;
+            String rel = CharacterStore.save(c, made, null);
+            if (rel != null) c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(key, rel).apply();
+            return rel;
+        } catch (Exception e) {
+            Log.w(TAG, "classic character not copied: " + key, e);
+            return null;
+        }
+    }
+
+    /** The copy made before, while it is still in the folder; else null. */
+    private static String copyOf(Context c, String key) {
+        SharedPreferences sp = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        String rel = sp.getString(key, null);
+        if (rel == null) return null;
+        try {
+            JoyFolder jf = JoyFolderHome.open(c);
+            if (jf == null || jf.fs.stat(rel) != null) return rel;   // an unreachable folder is not a removed copy
+        } catch (java.io.IOException | RuntimeException e) {
+            return rel;                                              // nor is one that could not be read just now
+        }
+        sp.edit().remove(key).apply();                             // removed (or renamed outside the room): copy again next time
+        return null;
+    }
+
+    /** The cell a part shows at rest: the middle of its first pose grid, else its first cell. */
+    private static int restCell(AvatarRig rig, String partId) {
+        if (rig.getDomains().isEmpty()) return 0;
+        AvatarRig.PoseDomain d = rig.getDomains().get(0);
+        AvatarRig.Cell cell = d.cellAt(d.cols / 2, d.rows / 2);
+        AvatarRig.PartPose pose = cell == null ? null : cell.poseFor(partId);
+        return pose == null ? 0 : Math.max(0, pose.cellIndex);
+    }
+
+    /** One cell of a sheet as a picture (at most 512 px on a side), or null when the sheet cannot be read. */
+    private static LooseCharacter.Pic restPicture(Context c, SpriteSheet s, int cell) {
+        SpriteSheetRenderer r = null;
+        try {
+            r = SpriteSheetRenderer.load(c, s);
+            if (r == null) return null;
+            Bitmap sheet = r.getBitmap();
+            Rect box = r.cellRectBitmap(Math.min(cell, Math.max(0, s.cellCount() - 1)));
+            if (!box.intersect(0, 0, sheet.getWidth(), sheet.getHeight()) || box.isEmpty()) return null;
+            Bitmap b = Bitmap.createBitmap(sheet, box.left, box.top, box.width(), box.height());
+            float k = Math.min(1f, 512f / Math.max(b.getWidth(), b.getHeight()));
+            if (k < 1f) b = Bitmap.createScaledBitmap(b, Math.max(1, Math.round(b.getWidth() * k)), Math.max(1, Math.round(b.getHeight() * k)), true);
+            ByteArrayOutputStream png = new ByteArrayOutputStream();
+            b.compress(Bitmap.CompressFormat.PNG, 100, png);
+            return new LooseCharacter.Pic("", b.getWidth(), b.getHeight(), "data:image/png;base64," + Base64.encodeToString(png.toByteArray(), Base64.NO_WRAP));
+        } catch (Exception | OutOfMemoryError e) {
+            Log.w(TAG, "classic part picture not read", e);
+            return null;
+        } finally {
+            if (r != null) r.recycle();
+        }
+    }
+}

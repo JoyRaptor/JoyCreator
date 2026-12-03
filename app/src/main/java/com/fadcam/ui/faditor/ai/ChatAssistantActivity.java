@@ -2606,13 +2606,9 @@ public class ChatAssistantActivity extends AppCompatActivity {
                 finish();
                 return;
             case "avatar":
-                // With a project, Avatar Studio opens on it; without one it opens standalone on the
-                // character library, as the Studio screen's Avatar Studio button does (FaditorMiniFragment).
-                Intent avatar = new Intent(this, com.fadcam.ui.faditor.avatar.AvatarStudioActivity.class);
-                if (projectId != null) {
-                    avatar.putExtra(com.fadcam.ui.faditor.avatar.AvatarStudioActivity.EXTRA_PROJECT_ID, projectId);
-                }
-                startActivity(avatar);
+                // The new Avatar Studio room (job 23), as the lobby's tile opens it: Topps, ready to play, and
+                // every character in the folder (and the classic ones) under its Menu. Joybot's hands work there.
+                startActivity(new Intent(this, cc.joycreator.avatar.AvatarRoomActivity.class));
                 finish();
                 return;
             case "space":

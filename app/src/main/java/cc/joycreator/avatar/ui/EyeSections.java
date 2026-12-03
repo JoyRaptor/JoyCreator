@@ -4,6 +4,7 @@ import android.content.Context;
 import android.widget.LinearLayout;
 
 import cc.joycreator.avatar.file.CharacterDoc;
+import cc.joycreator.avatar.file.Lids;
 
 import org.json.JSONObject;
 
@@ -58,6 +59,53 @@ final class EyeSections {
         final int off = host.blinkOffPx();
         if (off > 0) row.addView(MotionSections.chip(c, "Centre the blink on the eye", false, "At this angle the blink drawing sits " + off + " px to one side of the pupil. Slide it onto the eye.", dp, v -> host.centreBlink()));
         row.addView(MotionSections.chip(c, "Blink now", false, "See it blink", dp, v -> host.blinkNow()));
+        col.addView(MotionSections.scroll(c, row));
+        lids(c, col, doc, host, dp);
+    }
+
+    private static void eyes(CharacterDoc.Node n, List<CharacterDoc.Node> out) {
+        if (("eyeL".equals(n.role) || "eyeR".equals(n.role)) && !"art".equals(n.type) && !n.hidden) out.add(n);
+        for (CharacterDoc.Node k : n.kids) eyes(k, out);
+    }
+
+    /** The pilot's Eyelids block: add them, invisible or drawn, how far they reach, blink by closing them, tilt one eye the other way, remove. */
+    private static void lids(Context c, LinearLayout col, CharacterDoc doc, MotionSections.Host host, float dp) {
+        col.addView(MotionSections.label(c, "Eyelids", dp));
+        final String mode = Lids.mode(doc.json.optJSONObject("root"));
+        if (mode == null) {
+            col.addView(MotionSections.note(c, "An upper lid that comes down (relaxed), tilts (angry, or sad), and a lower lid that pushes up like a cheek (cheery). No art needed.", dp));
+            LinearLayout r = new LinearLayout(c);
+            r.addView(MotionSections.chip(c, "Add eyelids", false, "Give every eye an upper and a lower lid, made for you", dp, v -> host.addLids(null)));
+            col.addView(MotionSections.scroll(c, r));
+            return;
+        }
+        final JSONObject root = doc.json.optJSONObject("root");
+        final boolean white = Lids.hasWhite(root);
+        col.addView(MotionSections.label(c, "The lids are", dp));
+        col.addView(WalkSections.seg(c, dp, new String[][]{
+                {"cut", "Invisible", "The lid hides the eye where it is, so the face painted underneath shows"},
+                {"drawn", "Drawn", white ? "A skin-coloured lid, kept inside the white of the eye" : "Needs a layer for the white of the eye to stay inside"}},
+                mode, v -> {
+                    if ("drawn".equals(v) && !white) android.widget.Toast.makeText(c, "Drawn lids need a white of the eye to stay inside.", android.widget.Toast.LENGTH_SHORT).show();
+                    else if (!v.equals(mode)) host.addLids(v);
+                }));
+        col.addView(MotionSections.slider(c, "Tilt reach", 0, 45, 1, Lids.tilt(root), v -> String.format(Locale.US, "%d\u00b0", Math.round(v)), "How far the lid can tilt",
+                v -> host.setLidReach(false, Math.round(v)), dp));
+        col.addView(MotionSections.slider(c, "Cheek reach", 0, 150, 1, Lids.cheekPct(root), v -> Math.round(v) + "%", "How far the lower lid can rise",
+                v -> host.setLidReach(true, Math.round(v)), dp));
+        JSONObject st = doc.json.optJSONObject("settings");
+        col.addView(WalkSections.tick(c, "Blink by closing the lids", st != null && st.optBoolean("blinkLids", false), "Off: a blink swaps to the blink drawing",
+                dp, v -> host.setValue(null, "settings.blinkLids", v, "Blink by closing the lids")));
+        LinearLayout row = new LinearLayout(c);
+        List<CharacterDoc.Node> eyes = new ArrayList<>();
+        eyes(doc.root, eyes);
+        for (CharacterDoc.Node e : eyes) {
+            boolean has = false;
+            for (CharacterDoc.Node k : e.kids) if (k.json.optJSONObject("lid") != null) has = true;
+            if (has) row.addView(MotionSections.chip(c, ("eyeR".equals(e.role) ? "Right eye" : "Left eye") + ": tilt the other way", e.json.optBoolean("lidFlip", false),
+                    "If this eye tilts the wrong way at this angle, turn it over", dp, v -> host.flipLids(e.id)));
+        }
+        row.addView(MotionSections.chip(c, "Remove eyelids", false, "Take the made eyelids off again", dp, v -> host.removeLids()));
         col.addView(MotionSections.scroll(c, row));
     }
 }

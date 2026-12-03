@@ -67,6 +67,22 @@ public final class MotionSections {
         default void centreBlink() {
         }
 
+        /** Gives every eye an upper and a lower lid ({@code mode} "cut" invisible, "drawn" skin-coloured, null = by whether there is a white): one named undo step. */
+        default void addLids(String mode) {
+        }
+
+        /** Takes the made eyelids off: one named undo step. */
+        default void removeLids() {
+        }
+
+        /** Turns one eye's lids the other way at this angle: one named undo step. */
+        default void flipLids(String eyeId) {
+        }
+
+        /** Tilt reach (degrees) of the upper lids, or cheek reach (percent) of the lower ones: one named undo step. */
+        default void setLidReach(boolean cheek, double value) {
+        }
+
         /** Are the eyes being held shut right now? */
         default boolean blinkHeld() {
             return false;

@@ -351,6 +351,9 @@ class JoyBrushActivity : Activity() {
     private lateinit var paperTilt: PaperTiltController
     private lateinit var guideDone: TextView
     private var guides = GuideSettings.NONE
+
+    /** The guides as they were when the finger came down on the symmetry line (JBX-04). */
+    private var moveBefore: GuideSettings? = null
     private var paperPickerRevert: (() -> Unit)? = null
     private var paperSheet: PaperSheetView? = null
     @Volatile private var paperPreviewRevision = 0L
@@ -635,8 +638,19 @@ class JoyBrushActivity : Activity() {
         root.addView(reference, FrameLayout.LayoutParams(MATCH, MATCH))
         // JB-2.12: the guides, over the drawing and the reference, under the chrome. A view, never a layer.
         guideOverlay = GuideOverlayView(kit, canvas.view).apply {
-            onChanged = { next, done -> guides = next; placeSymmetryWidget(); if (done) guidesChanged() }
+            onChanged = { next, done ->
+                // JBX-04: a drag of the symmetry line is ONE Undo step: remember where it began, record it when it ends.
+                if (moveBefore == null) moveBefore = guides
+                guides = next; placeSymmetryWidget()
+                if (done) {
+                    moveBefore?.let { canvas.recordGuideMove(it, next) }
+                    moveBefore = null
+                    guidesChanged()
+                }
+            }
         }
+        // Undo or Redo reached a move of the guides: put them back, and remember them.
+        canvas.onGuideHistory = { restored -> guides = restored; guidesChanged() }
         root.addView(guideOverlay, FrameLayout.LayoutParams(MATCH, MATCH))
         // The media brushes' safe zone: the canvas knows the brush's reach and the pin's own window,
         // so it hands the radius over; the overlay draws the circle and the darkening outside it.

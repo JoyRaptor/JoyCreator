@@ -395,6 +395,8 @@ class GuideOverlayView(private val kit: ChromeKit, private val transform: ViewTr
                 return true
             }
             MotionEvent.ACTION_CANCEL -> {
+                // Whatever moved stays moved, so it closes as a finished move (one Undo step), never left half-recorded.
+                if (grabbed != null || bodyGrab) onChanged?.invoke(settings, true)
                 grabbed = null
                 bodyGrab = false
                 rotating = false

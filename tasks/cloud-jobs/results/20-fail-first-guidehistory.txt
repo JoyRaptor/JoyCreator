@@ -1,0 +1,12 @@
+Picked up JAVA_TOOL_OPTIONS:  -Djdk.net.unixdomain.tmpdir=C:/Temp
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/core/src/commonTest/kotlin/cc/joycreator/joybrush/core/guide/GuideHistoryTest.kt:15:17 Unresolved reference 'GuideHistory'.
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/core/src/commonTest/kotlin/cc/joycreator/joybrush/core/guide/GuideHistoryTest.kt:26:17 Unresolved reference 'GuideHistory'.
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/core/src/commonTest/kotlin/cc/joycreator/joybrush/core/guide/GuideHistoryTest.kt:36:17 Unresolved reference 'GuideHistory'.
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/core/src/commonTest/kotlin/cc/joycreator/joybrush/core/guide/GuideHistoryTest.kt:46:17 Unresolved reference 'GuideHistory'.
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/core/src/commonTest/kotlin/cc/joycreator/joybrush/core/guide/GuideHistoryTest.kt:55:17 Unresolved reference 'GuideHistory'.
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/core/src/commonTest/kotlin/cc/joycreator/joybrush/core/guide/GuideHistoryTest.kt:64:17 Unresolved reference 'GuideHistory'.
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/core/src/commonTest/kotlin/cc/joycreator/joybrush/core/guide/GuideHistoryTest.kt:70:17 Unresolved reference 'GuideHistory'.
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/core/src/commonTest/kotlin/cc/joycreator/joybrush/core/guide/GuideHistoryTest.kt:77:17 Unresolved reference 'GuideHistory'.
+FAILURE: Build failed with an exception.
+* What went wrong:
+Execution failed for task ':core:compileTestKotlinJvm'.

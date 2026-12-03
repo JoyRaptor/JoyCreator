@@ -1,5 +1,6 @@
 package com.fadcam.ui.faditor.ai.joybot;
 
+import com.fadcam.R;
 import android.content.Context;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -211,8 +212,8 @@ public final class JoybotChatViews {
         LinearLayout row = new LinearLayout(c);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setPadding(0, dp(c, 8), 0, 0);
-        row.addView(beforeAfterSide(c, "Before", before));
-        row.addView(beforeAfterSide(c, "After", after));
+        row.addView(beforeAfterSide(c, c.getString(R.string.ba_before), before));
+        row.addView(beforeAfterSide(c, c.getString(R.string.ba_after), after));
         int at = card.root.indexOfChild(card.buttons);
         card.root.addView(row, at < 0 ? card.root.getChildCount() : at);
     }
@@ -233,7 +234,7 @@ public final class JoybotChatViews {
             pic = iv;
         } else {
             TextView none = new TextView(c);
-            none.setText("Nothing here");
+            none.setText(R.string.ba_nothing);
             none.setGravity(android.view.Gravity.CENTER);
             none.setTextColor(Studio.INK_DIM);
             none.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
@@ -244,9 +245,8 @@ public final class JoybotChatViews {
             pic = none;
         }
         pic.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, size));
-        TooltipCompat.setTooltipText(pic, label + ": " + (bmp != null ? "how this part looked " + label.toLowerCase(java.util.Locale.US)
-                + " the change" : "nothing was here " + label.toLowerCase(java.util.Locale.US) + " the change"));
-        pic.setContentDescription(label + " picture");
+        TooltipCompat.setTooltipText(pic, c.getString(bmp != null ? R.string.ba_tip : R.string.ba_tip_none, label));
+        pic.setContentDescription(c.getString(R.string.ba_picture, label));
         col.addView(pic);
         TextView t = new TextView(c);
         t.setText(label);

@@ -363,7 +363,7 @@ public class ChatAssistantActivity extends AppCompatActivity {
         ImageButton btnAiApps = findViewById(R.id.chat_ai_apps);
         btnAiApps.setOnClickListener(v -> showAiApps());
         androidx.appcompat.widget.TooltipCompat.setTooltipText(btnAiApps,
-                "Open ChatGPT, Gemini, Claude and other AI apps (your words are copied for you)");
+                getString(R.string.ai_apps_tip));
 
         ImageButton btnMic = findViewById(R.id.chat_mic);
         voice = new JoybotVoice(this);
@@ -585,13 +585,13 @@ public class ChatAssistantActivity extends AppCompatActivity {
                 com.fadcam.ui.faditor.ai.joybot.AiApps.kept(com.fadcam.ui.faditor.ai.joybot.AiAppStore.kept(this));
         final String[] items = new String[list.size() + 2];
         for (int i = 0; i < list.size(); i++) items[i] = "↗  " + list.get(i).name;
-        items[list.size()] = "＋  Add your own…";
-        items[list.size() + 1] = "✕  Remove a button…";
+        items[list.size()] = getString(R.string.ai_apps_add_row);
+        items[list.size() + 1] = getString(R.string.ai_apps_remove_row);
         StudioDialog.builder(this)
-                .setTitle("AI apps")
+                .setTitle(R.string.ai_apps_title)
                 .setMessage(list.isEmpty()
-                        ? "No buttons yet. Share something to Joy Creator from an AI app and Joybot will offer one, or add your own."
-                        : "Opens the app with your words copied, sized for this project, no watermark.")
+                        ? getString(R.string.ai_apps_none)
+                        : getString(R.string.ai_apps_hint))
                 .setItems(items, (d, which) -> {
                     if (which < list.size()) {
                         openAiApp(list.get(which));
@@ -618,7 +618,7 @@ public class ChatAssistantActivity extends AppCompatActivity {
         }
         String packed = com.fadcam.ui.faditor.ai.joybot.AiApps.pack(inputField.getText().toString(), w, h);
         if (!com.fadcam.ui.faditor.ai.joybot.AiLaunch.open(this, app, packed)) {
-            Toast.makeText(this, "Couldn't open " + app.name + ".", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.ai_apps_open_failed, app.name), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -627,28 +627,28 @@ public class ChatAssistantActivity extends AppCompatActivity {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(20), dp(8), dp(20), 0);
         final EditText name = new EditText(this);
-        name.setHint("Name");
+        name.setHint(R.string.ai_apps_name_hint);
         name.setSingleLine(true);
         final EditText addr = new EditText(this);
-        addr.setHint("Web address, like claude.ai");
+        addr.setHint(R.string.ai_apps_addr_hint);
         addr.setSingleLine(true);
         addr.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
         box.addView(name);
         box.addView(addr);
         StudioDialog.builder(this)
-                .setTitle("Add an AI app")
+                .setTitle(R.string.ai_apps_add_title)
                 .setView(box)
-                .setPositiveButton("Add", (d, w) -> {
+                .setPositiveButton(R.string.ai_apps_add, (d, w) -> {
                     String before = com.fadcam.ui.faditor.ai.joybot.AiAppStore.kept(this);
                     String after = com.fadcam.ui.faditor.ai.joybot.AiApps.keepOwn(before,
                             name.getText().toString(), addr.getText().toString());
                     if (after.equals(before)) {
-                        Toast.makeText(this, "Needs a name and a web address.", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, getString(R.string.ai_apps_needs), Toast.LENGTH_SHORT).show();
                     } else {
                         com.fadcam.ui.faditor.ai.joybot.AiAppStore.setKept(this, after);
                     }
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(android.R.string.cancel, null)
                 .show();
     }
 
@@ -657,7 +657,7 @@ public class ChatAssistantActivity extends AppCompatActivity {
         String[] names = new String[list.size()];
         for (int i = 0; i < names.length; i++) names[i] = list.get(i).name;
         StudioDialog.builder(this)
-                .setTitle("Remove which button?")
+                .setTitle(R.string.ai_apps_remove_title)
                 .setItems(names, (d, which) -> {
                     com.fadcam.ui.faditor.ai.joybot.AiAppStore.setKept(this, com.fadcam.ui.faditor.ai.joybot.AiApps.unkeep(
                             com.fadcam.ui.faditor.ai.joybot.AiAppStore.kept(this), list.get(which).id));

@@ -175,7 +175,7 @@ public final class ToolRouter {
         legacy("audio", "set_audio_volume", "set_audio_fade", "fix_audio", "set_fades", "add_visualizer");
         legacy("transitions", "add_transition", "remove_transitions");
         legacy("slides", "generate_slide");
-        legacy("media", "list_broll", "add_broll_overlay", "tag_broll_assets", "rename_asset");
+        legacy("media", "list_broll", "add_broll_overlay", "tag_broll_assets", "tag_library_media", "find_library_media", "rename_asset");
         legacy("story", "analyze_narrative_structure", "apply_narrative_proposal", "suggest_broll_placements",
                 "apply_broll_proposal");
         legacy("sprites", "describe_sprite_sheet", "set_sprite_grid", "label_sprite_cells", "tag_sprite_cells", "set_sprite_options", "align_sprite_cells",

@@ -12,6 +12,7 @@ import androidx.annotation.Nullable;
 
 import com.fadcam.FLog;
 import com.fadcam.SharedPreferencesManager;
+import com.fadcam.ui.faditor.ai.joybot.LibraryTagIndex;
 import com.fadcam.ui.faditor.ai.joybot.AiRequest;
 import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.FaditorProject;
@@ -145,6 +146,8 @@ public class AIToolExecutor {
                 case "rename_asset": return toolRenameAsset(args);
                 case "describe_clip": return toolDescribeClip(args);
                 case "tag_broll_assets": return toolTagBrollAssets(args);
+                case "tag_library_media": return toolTagLibraryMedia(args);
+                case "find_library_media": return toolFindLibraryMedia(args);
                 case "describe_sprite_sheet": return toolDescribeSpriteSheet(args);
                 case "describe_sequence": return toolDescribeSequence(args);
                 case "edit_sequence": return toolEditSequence(args);
@@ -339,6 +342,16 @@ public class AIToolExecutor {
                 suggest_broll_placements matching. Run this when b-roll suggestions
                 seem to be matching only on filenames.
                 args: {"maxAssets":10 (optional, cap per call), "force":false (retag all)}
+
+            38b. tag_library_media — Look at every picture and video in the whole Library (not just the b-roll
+                bucket) once with the seeing model and remember what is in them. Cached: items already tagged
+                are skipped; edited or replaced files are tagged again. Paces itself for free models and stops
+                politely when the service says slow down.
+                args: {"maxAssets":10 (optional, cap per call)}
+
+            38c. find_library_media — Search the Library by what is IN the pictures and videos ("beach shots",
+                "my dog"). Uses the tags from tag_library_media; says how many items still wait to be tagged.
+                args: {"query":"beach sunset", "limit":8 (optional)}
 
             39. set_audio_volume — Set an audio clip's volume (0.0-2.0) or add a volume envelope keyframe at the playhead. Use for "make the music quieter", "even out my levels".
                 args: {"audioClipId":"...", "volume":0.5} or {"clipId":"...", "volume":0.5}
@@ -1425,6 +1438,123 @@ public class AIToolExecutor {
         return "B-roll vision tagging: " + tagged + " newly tagged, " + cached
                 + " already cached, " + failed + " failed.\n" + report
                 + (more ? "(Batch cap reached — call tag_broll_assets again for the rest.)" : "");
+    }
+
+    // ── Library-wide B-roll index (BOT-4 M8): every picture and video in the Library, tagged once ──
+
+    private java.util.List<LibraryTagIndex.Candidate> libraryCandidates(
+            @NonNull java.util.List<com.fadcam.ui.library.LibraryMediaScan.Media> media) {
+        java.util.List<LibraryTagIndex.Candidate> out = new java.util.ArrayList<>();
+        for (com.fadcam.ui.library.LibraryMediaScan.Media m : media) {
+            out.add(new LibraryTagIndex.Candidate(m.key, m.name, m.size, m.modified, m.video));
+        }
+        return out;
+    }
+
+    private String toolTagLibraryMedia(@NonNull JSONObject args) {
+        String[] km = apiKeyModel();
+        if (km == null) return "Error: no AI API key configured (Settings → AI).";
+        LibraryTagStore store = new LibraryTagStore(context).load();
+        long now = System.currentTimeMillis();
+        if (!LibraryTagIndex.mayRun(now, store.cooldownUntilMs)) {
+            return "The AI service asked me to slow down. I will wait "
+                    + LibraryTagIndex.waitText(now, store.cooldownUntilMs) + " before looking at more pictures.";
+        }
+        boolean free = km[1].endsWith(":free") || km[1].startsWith("openrouter/free");
+        int cap = LibraryTagIndex.batchSize(free);
+        int maxAssets = Math.max(1, Math.min(cap, args.optInt("maxAssets", free ? 6 : 10)));
+        java.util.List<com.fadcam.ui.library.LibraryMediaScan.Media> media =
+                com.fadcam.ui.library.LibraryMediaScan.read(context);
+        java.util.Map<String, com.fadcam.ui.library.LibraryMediaScan.Media> byKey = new java.util.HashMap<>();
+        for (com.fadcam.ui.library.LibraryMediaScan.Media m : media) byKey.put(m.key, m);
+        java.util.List<LibraryTagIndex.Candidate> all = libraryCandidates(media);
+        for (String k : LibraryTagIndex.gone(all, store.entries)) store.entries.remove(k);
+        java.util.List<LibraryTagIndex.Candidate> batch =
+                LibraryTagIndex.plan(all, store.entries, maxAssets, false);
+        int tagged = 0, failed = 0, attempted = 0;
+        boolean slowed = false;
+        StringBuilder report = new StringBuilder();
+        for (LibraryTagIndex.Candidate c : batch) {
+            if (attempted > 0 && LibraryTagIndex.gapMs(free) > 0) {
+                try { Thread.sleep(LibraryTagIndex.gapMs(free)); } catch (InterruptedException ie) { break; }
+            }
+            attempted++;
+            notifyProgress("Looking at " + c.name, (attempted * 100) / batch.size());
+            com.fadcam.ui.library.LibraryMediaScan.Media m = byKey.get(c.key);
+            String b64 = assetThumbnailBase64(new BRollBucket.AssetEntry(c.name, m.uri, c.size, c.video));
+            if (b64 == null) {
+                failed++;
+                report.append("  ").append(c.name).append(": could not get a picture from it\n");
+                continue;
+            }
+            String reply = callOpenRouterVision(km[0], km[1], VISION_TAG_PROMPT,
+                    "Filename: " + c.name + (c.video ? " (a frame from a video)" : " (an image)"), b64);
+            if (reply == null) {
+                failed++;
+                if (lastVisionHttpCode == 429) { slowed = true; break; }
+                report.append("  ").append(c.name).append(": the model could not read it (is it a seeing model?)\n");
+                continue;
+            }
+            try {
+                JSONObject parsed = new JSONObject(SlideContract.stripFences(reply).trim());
+                JSONArray ta = parsed.optJSONArray("tags");
+                java.util.List<String> tags = new java.util.ArrayList<>();
+                if (ta != null) for (int i = 0; i < ta.length(); i++) tags.add(ta.optString(i, ""));
+                store.entries.put(c.key, new LibraryTagIndex.Entry(c.key, c.size, c.modified, tags,
+                        parsed.optString("description", ""), System.currentTimeMillis()));
+                tagged++;
+                store.strikes = 0;
+            } catch (Exception e) {
+                failed++;
+                report.append("  ").append(c.name).append(": the model's answer was not readable\n");
+            }
+        }
+        if (slowed) {
+            store.strikes++;
+            store.cooldownUntilMs = LibraryTagIndex.cooldownUntil(System.currentTimeMillis(), store.strikes);
+        }
+        store.save();
+        LibraryTagIndex.Counts n = LibraryTagIndex.count(all, store.entries);
+        StringBuilder sb = new StringBuilder("Library index: ").append(tagged).append(" newly tagged, ")
+                .append(failed).append(" failed. ").append(n.tagged).append(" of ").append(n.total)
+                .append(" pictures and videos are indexed.\n").append(report);
+        if (slowed) {
+            sb.append("The AI service asked me to slow down; I will carry on in ")
+                    .append(LibraryTagIndex.waitText(System.currentTimeMillis(), store.cooldownUntilMs)).append(".\n");
+        } else if (n.waiting > 0) {
+            sb.append("(").append(n.waiting).append(" still waiting: call tag_library_media again.)");
+        }
+        return sb.toString();
+    }
+
+    private String toolFindLibraryMedia(@NonNull JSONObject args) {
+        String q = args.optString("query", "").trim();
+        if (q.isEmpty()) return "Error: say what to look for (query).";
+        int limit = Math.max(1, Math.min(20, args.optInt("limit", 8)));
+        LibraryTagStore store = new LibraryTagStore(context).load();
+        java.util.List<com.fadcam.ui.library.LibraryMediaScan.Media> media =
+                com.fadcam.ui.library.LibraryMediaScan.read(context);
+        java.util.Map<String, com.fadcam.ui.library.LibraryMediaScan.Media> byKey = new java.util.HashMap<>();
+        for (com.fadcam.ui.library.LibraryMediaScan.Media m : media) byKey.put(m.key, m);
+        java.util.List<LibraryTagIndex.Candidate> all = libraryCandidates(media);
+        LibraryTagIndex.Counts n = LibraryTagIndex.count(all, store.entries);
+        if (n.total == 0) return "The Library has no pictures or videos yet.";
+        java.util.List<LibraryTagIndex.Hit> hits = LibraryTagIndex.search(q, all, store.entries, limit);
+        StringBuilder sb = new StringBuilder();
+        for (LibraryTagIndex.Hit h : hits) {
+            LibraryTagIndex.Entry e = store.entries.get(h.key);
+            com.fadcam.ui.library.LibraryMediaScan.Media m = byKey.get(h.key);
+            sb.append("  ").append(m.name).append(" (").append(m.video ? "video" : "image").append(") — ")
+                    .append(String.join(", ", e.tags));
+            if (!e.description.isEmpty()) sb.append("; ").append(e.description);
+            sb.append('\n');
+        }
+        if (hits.isEmpty()) sb.append("Nothing matched \"").append(q).append("\".\n");
+        if (n.waiting > 0) {
+            sb.append(n.waiting).append(" of ").append(n.total)
+                    .append(" items are not looked at yet; tag_library_media will index them.");
+        }
+        return sb.toString();
     }
 
     /**

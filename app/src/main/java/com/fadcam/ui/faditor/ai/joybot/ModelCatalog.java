@@ -307,6 +307,17 @@ public final class ModelCatalog {
                 ? "stars@" + com.fadcam.ui.faditor.ai.AiService.base(c) : "stars";
     }
 
+    /** The person's cheap pick for wrap-up steps (see StepRouter), or null. Only a free model is used. */
+    @Nullable
+    public static String cheapModel(@NonNull Context c) {
+        String id = prefs(c).getString("cheap_model", null);
+        return id == null || id.isEmpty() ? null : id;
+    }
+
+    public static void setCheapModel(@NonNull Context c, @Nullable String id) {
+        prefs(c).edit().putString("cheap_model", id == null ? "" : id).apply();
+    }
+
     /** True when messages go to the picture model (each message makes a picture). */
     public static boolean talkingToPictures(@NonNull Context c) {
         return prefs(c).getBoolean("talk_pictures", false);

@@ -1,0 +1,3 @@
+error: file not found: app/src/main/java/com/fadcam/ui/faditor/ai/joybot/StepRouter.java
+Usage: javac <options> <source files>
+use --help for a list of possible options

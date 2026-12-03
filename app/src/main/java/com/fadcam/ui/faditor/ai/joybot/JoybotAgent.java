@@ -746,13 +746,18 @@ public final class JoybotAgent {
                 // text-only one; for THIS step only, the free router (which picks a model that
                 // takes pictures) looks instead, then their model carries on.
                 String own = model;
-                boolean borrowEyes = picture && !FREE_ROUTER.equals(model)
-                        && AiService.chatUrl(app).contains("openrouter.ai")
-                        && com.fadcam.ui.faditor.ai.ModelCapabilities.visionFor(model)
-                                == com.fadcam.ui.faditor.ai.ModelCapabilities.Vision.NO;
+                boolean onOpenRouter = AiService.chatUrl(app).contains("openrouter.ai");
+                StepRouter.Step step = picture ? StepRouter.Step.LOOK
+                        : (round > 0 && !ledger.anyFailed() && lastError == null && !cardWaiting)
+                                ? StepRouter.Step.WRAP : StepRouter.Step.ACT;
+                String routed = StepRouter.pick(own, step, onOpenRouter,
+                        com.fadcam.ui.faditor.ai.ModelCapabilities.visionFor(own)
+                                == com.fadcam.ui.faditor.ai.ModelCapabilities.Vision.NO,
+                        ModelCatalog.cheapModel(app));
+                boolean borrowEyes = !routed.equals(own);
                 if (borrowEyes) {
-                    FLog.i(TAG, model + " can't see pictures; the free router looks for this step");
-                    model = FREE_ROUTER;
+                    FLog.i(TAG, step + " step: " + own + " -> " + routed);
+                    model = routed;
                 }
                 try {
                     if (round == 0 && ask.imageDataUrl != null) {

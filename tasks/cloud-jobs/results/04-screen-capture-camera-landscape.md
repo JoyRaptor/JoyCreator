@@ -38,3 +38,6 @@ most once. The bubble's rotation matrix (written blind, front camera sensor is 2
 ## Not done
 - Turning the phone *during* a take does not change that take's video size (the encoder size is fixed at start).
 - Other languages' `strings.xml` lack the new "Auto" label (falls back to English).
+
+## App compile
+`:app:compileDefaultDebugJavaWithJavac` passed (exit 0, only the usual deprecation warnings).

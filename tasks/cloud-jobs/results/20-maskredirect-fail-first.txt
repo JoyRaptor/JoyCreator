@@ -1,0 +1,15 @@
+Picked up JAVA_TOOL_OPTIONS:  -Djdk.net.unixdomain.tmpdir=C:/Temp
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/core/src/commonTest/kotlin/cc/joycreator/joybrush/core/brush/MaskRedirectTest.kt:12:20 Cannot infer type for this parameter. Specify it explicitly.
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/core/src/commonTest/kotlin/cc/joycreator/joybrush/core/brush/MaskRedirectTest.kt:12:45 Unresolved reference 'maskRedirectNote'.
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/core/src/commonTest/kotlin/cc/joycreator/joybrush/core/brush/MaskRedirectTest.kt:18:31 Unresolved reference 'maskRedirectNote'.
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/core/src/commonTest/kotlin/cc/joycreator/joybrush/core/brush/MaskRedirectTest.kt:19:31 Unresolved reference 'maskRedirectNote'.
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/core/src/commonTest/kotlin/cc/joycreator/joybrush/core/brush/MaskRedirectTest.kt:20:31 Unresolved reference 'maskRedirectNote'.
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/core/src/commonTest/kotlin/cc/joycreator/joybrush/core/brush/MaskRedirectTest.kt:24:9 Cannot infer type for this parameter. Specify it explicitly.
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/core/src/commonTest/kotlin/cc/joycreator/joybrush/core/brush/MaskRedirectTest.kt:25:24 Unresolved reference 'maskRedirectNote'.
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/core/src/commonTest/kotlin/cc/joycreator/joybrush/core/brush/MaskRedirectTest.kt:26:24 Unresolved reference 'maskRedirectNote'.
+FAILURE: Build failed with an exception.
+* What went wrong:
+Execution failed for task ':core:compileTestKotlinJvm'.
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+   > Compilation error. See log for more details
+* Try:

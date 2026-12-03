@@ -2233,12 +2233,9 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         val p = given.media?.takeIf { m -> smallMediaPreview && m.medium != MEDIUM_WET && m.thinner > 0 }
             ?.let { m -> android.util.Log.i("JoyBrushSheet", "settings preview: thinned oil laid without its thinner (no room for its water)"); given.copy(media = m.copy(thinner = 0)) }
             ?: given
-        // Painting INTO a mask with a media brush stays refused (the Lead, step 1): a mask is a grey, not a paint.
-        if (editingMask && stackUi.active.hasMask) {
-            drawing = false
-            onRefused?.invoke("A mask is painted with paint brushes. Pencil, watercolour and oil paint on the layer itself.")
-            return
-        }
+        // JBX-31: a mask is a grey, not a paint, so a media brush with a mask selected paints the layer itself for this
+        // one stroke (the mask stays selected), said in words. It used to be refused.
+        BrushRules.maskRedirectNote(p.engine, editingMask, stackUi.active.hasMask)?.let { post { onNotice?.invoke(it) } }
         // The symmetry line, read ONCE at pen-down and frozen for the whole stroke: a stroke is
         // never copied onto a line that moved halfway through it. Under a guide the media window
         // is PINNED on the symmetry centre, so that every copy's wet paint lives in one water field.
@@ -2510,7 +2507,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         // Watercolour needs no freeze (2026-11-16): the wet sheet prints its wash among the lines and they stay editable.
         val washAmongLines = p?.media?.medium == cc.joycreator.joybrush.core.brush.MEDIUM_WET &&
             cc.joycreator.joybrush.androidkit.gl.media.WetSheet.enabled
-        if (p?.engine == ENGINE_MEDIA && !eraser && !editingMask && watercolourPreviewSeed == null && tileBoardId == null &&
+        if (p?.engine == ENGINE_MEDIA && !eraser && watercolourPreviewSeed == null && tileBoardId == null &&
             !washAmongLines && lineSnapshot.holdsItemsOnLayer(activeLayer)) {
             val id = activeLayer; val name = stackUi.active.name
             onBeforeHistoryChange?.invoke()
@@ -2526,7 +2523,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             return
         }
         // The wash itself: straight to the realistic-paint stroke, past the line layer's own admission (which refuses media).
-        if (washAmongLines && p?.engine == ENGINE_MEDIA && !eraser && !editingMask && watercolourPreviewSeed == null &&
+        if (washAmongLines && p?.engine == ENGINE_MEDIA && !eraser && watercolourPreviewSeed == null &&
             tileBoardId == null && lineSnapshot.holdsItemsOnLayer(activeLayer)) {
             startMediaStroke(p)
             return

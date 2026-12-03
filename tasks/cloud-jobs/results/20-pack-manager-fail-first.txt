@@ -1,0 +1,110 @@
+tools/joyfolder-tests/JoyFolderTests.java:8: error: cannot find symbol
+import com.fadcam.joyfolder.PackManager;
+                           ^
+  symbol:   class PackManager
+  location: package com.fadcam.joyfolder
+tools/joyfolder-tests/JoyFolderTests.java:219: error: cannot find symbol
+        eq(0, PackManager.list(fs).size());   // no packs folder at all
+              ^
+  symbol:   variable PackManager
+  location: class JoyFolderTests
+tools/joyfolder-tests/JoyFolderTests.java:230: error: package PackManager does not exist
+        List<PackManager.Row> rows = PackManager.list(fs);
+                        ^
+tools/joyfolder-tests/JoyFolderTests.java:230: error: cannot find symbol
+        List<PackManager.Row> rows = PackManager.list(fs);
+                                     ^
+  symbol:   variable PackManager
+  location: class JoyFolderTests
+tools/joyfolder-tests/JoyFolderTests.java:238: error: package PackManager does not exist
+        check(rows.get(1).state == PackManager.State.READY, "ready");
+                                              ^
+tools/joyfolder-tests/JoyFolderTests.java:241: error: package PackManager does not exist
+        check(rows.get(2).state == PackManager.State.NEEDS_NEWER, "later level says so");
+                                              ^
+tools/joyfolder-tests/JoyFolderTests.java:242: error: package PackManager does not exist
+        check(rows.get(3).state == PackManager.State.UNREADABLE, "broken manifest still listed, so it can be removed");
+                                              ^
+tools/joyfolder-tests/JoyFolderTests.java:247: error: cannot find symbol
+        check(PackManager.change(fs, inc) == PackManager.Change.UPDATE, "1.10 is newer than 1.2");
+              ^
+  symbol:   variable PackManager
+  location: class JoyFolderTests
+tools/joyfolder-tests/JoyFolderTests.java:247: error: package PackManager does not exist
+        check(PackManager.change(fs, inc) == PackManager.Change.UPDATE, "1.10 is newer than 1.2");
+                                                        ^
+tools/joyfolder-tests/JoyFolderTests.java:248: error: cannot find symbol
+        eq("1.2", PackManager.installedVersion(fs, inc));
+                  ^
+  symbol:   variable PackManager
+  location: class JoyFolderTests
+tools/joyfolder-tests/JoyFolderTests.java:249: error: cannot find symbol
+        check(PackManager.change(fs, JoyPack.parse("{\"id\":\"b\",\"version\":\"1.2\"}")) == PackManager.Change.SAME, "same");
+              ^
+  symbol:   variable PackManager
+  location: class JoyFolderTests
+tools/joyfolder-tests/JoyFolderTests.java:249: error: package PackManager does not exist
+        check(PackManager.change(fs, JoyPack.parse("{\"id\":\"b\",\"version\":\"1.2\"}")) == PackManager.Change.SAME, "same");
+                                                                                                        ^
+tools/joyfolder-tests/JoyFolderTests.java:250: error: cannot find symbol
+        check(PackManager.change(fs, JoyPack.parse("{\"id\":\"b\",\"version\":\"1.1\"}")) == PackManager.Change.OLDER, "older");
+              ^
+  symbol:   variable PackManager
+  location: class JoyFolderTests
+tools/joyfolder-tests/JoyFolderTests.java:250: error: package PackManager does not exist
+        check(PackManager.change(fs, JoyPack.parse("{\"id\":\"b\",\"version\":\"1.1\"}")) == PackManager.Change.OLDER, "older");
+                                                                                                        ^
+tools/joyfolder-tests/JoyFolderTests.java:251: error: cannot find symbol
+        check(PackManager.change(fs, JoyPack.parse("{\"id\":\"zz\",\"version\":\"1\"}")) == PackManager.Change.NEW, "new");
+              ^
+  symbol:   variable PackManager
+  location: class JoyFolderTests
+tools/joyfolder-tests/JoyFolderTests.java:251: error: package PackManager does not exist
+        check(PackManager.change(fs, JoyPack.parse("{\"id\":\"zz\",\"version\":\"1\"}")) == PackManager.Change.NEW, "new");
+                                                                                                       ^
+tools/joyfolder-tests/JoyFolderTests.java:252: error: cannot find symbol
+        check(PackManager.compareVersions("2", "10") < 0 && PackManager.compareVersions("1.0", "1") == 0
+              ^
+  symbol:   variable PackManager
+  location: class JoyFolderTests
+tools/joyfolder-tests/JoyFolderTests.java:252: error: cannot find symbol
+        check(PackManager.compareVersions("2", "10") < 0 && PackManager.compareVersions("1.0", "1") == 0
+                                                            ^
+  symbol:   variable PackManager
+  location: class JoyFolderTests
+tools/joyfolder-tests/JoyFolderTests.java:253: error: cannot find symbol
+                && PackManager.compareVersions("1.2", "1.2.1") < 0 && PackManager.compareVersions("", "1") < 0, "version order");
+                   ^
+  symbol:   variable PackManager
+  location: class JoyFolderTests
+tools/joyfolder-tests/JoyFolderTests.java:253: error: cannot find symbol
+                && PackManager.compareVersions("1.2", "1.2.1") < 0 && PackManager.compareVersions("", "1") < 0, "version order");
+                                                                      ^
+  symbol:   variable PackManager
+  location: class JoyFolderTests
+tools/joyfolder-tests/JoyFolderTests.java:258: error: cannot find symbol
+        String trashed = PackManager.remove(jf, "Supplies/Packs/B pack", T);
+                         ^
+  symbol:   variable PackManager
+  location: class JoyFolderTests
+tools/joyfolder-tests/JoyFolderTests.java:262: error: cannot find symbol
+        eq(3, PackManager.list(fs).size());
+              ^
+  symbol:   variable PackManager
+  location: class JoyFolderTests
+tools/joyfolder-tests/JoyFolderTests.java:263: error: cannot find symbol
+        eq("Supplies/Packs/B pack", PackManager.putBack(jf, trashed));
+                                    ^
+  symbol:   variable PackManager
+  location: class JoyFolderTests
+tools/joyfolder-tests/JoyFolderTests.java:265: error: cannot find symbol
+        eq(4, PackManager.list(fs).size());
+              ^
+  symbol:   variable PackManager
+  location: class JoyFolderTests
+tools/joyfolder-tests/JoyFolderTests.java:272: error: cannot find symbol
+                PackManager.remove(jf, bad, T);
+                ^
+  symbol:   variable PackManager
+  location: class JoyFolderTests
+25 errors

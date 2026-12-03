@@ -1,0 +1,35 @@
+PASS  names: illegal characters, dots, length
+PASS  names: code-like detection
+PASS  names: share-in and recordings
+PASS  names: unique ignores case
+PASS  kinds: endings and bases
+PASS  packs: manifest, sockets, unknown kept, unsafe paths refused
+PASS  packs: installed shelf by socket, order, missing files, later levels
+PASS  pack manager: list, remove to Trash and put back, update wording, only pack folders
+PASS  pack folders: the contract (names, safe paths, homes, hidden staging)
+PASS  large share-in: progress, no half file on failure, plain out-of-space words
+PASS  space: move unused to Trash (stale use, partial failure, plain summary)
+PASS  atomic write: two handles on one folder writing the same file never fail (index.json)
+PASS  placement: the three rules
+PASS  roles: adopt by name, drop when gone
+PASS  fingerprint: content identity, sampling
+PASS  index: hidden skipped, moved file found again
+PASS  index: plugin folder is one item
+PASS  atomic write and crash recovery
+PASS  trash: trash, restore, clash, expiry
+PASS  trash: listing newest first, empty
+PASS  consolidate: box, exports, shared, recordings
+PASS  consolidate: leave shared, name clashes
+PASS  consolidate: gathering twice never nests
+PASS  usage: unused and shared
+PASS  suggestions: earned folders
+PASS  suggestions: never for the main work (half or more)
+PASS  suggestions: recordings known by name, moved into Recordings
+PASS  folder: prepareDir and addFile
+PASS  atomic write from a stream
+PASS  crash recovery reaches subfolders
+PASS  trash: a lost log is rebuilt from the Trash folder
+PASS  trash: an item whose log line was never written
+
+32 passed, 0 failed
+LegacyFolderMove: 35 passed, 0 failed

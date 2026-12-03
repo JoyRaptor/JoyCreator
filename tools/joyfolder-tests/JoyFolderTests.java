@@ -5,6 +5,7 @@ import com.fadcam.joyfolder.Fingerprint;
 import com.fadcam.joyfolder.FolderIndex;
 import com.fadcam.joyfolder.JoyPack;
 import com.fadcam.joyfolder.PackFolders;
+import com.fadcam.joyfolder.PackManager;
 import com.fadcam.joyfolder.SpaceErrors;
 import com.fadcam.joyfolder.TrashBatch;
 import com.fadcam.joyfolder.FolderRoles;
@@ -50,6 +51,7 @@ public final class JoyFolderTests {
         run("kinds: endings and bases", JoyFolderTests::kinds);
         run("packs: manifest, sockets, unknown kept, unsafe paths refused", JoyFolderTests::packs);
         run("packs: installed shelf by socket, order, missing files, later levels", JoyFolderTests::packShelf);
+        run("pack manager: list, remove to Trash and put back, update wording, only pack folders", JoyFolderTests::packManager);
         run("pack folders: the contract (names, safe paths, homes, hidden staging)", JoyFolderTests::packFolders);
         run("large share-in: progress, no half file on failure, plain out-of-space words", JoyFolderTests::largeShareIn);
         run("space: move unused to Trash (stale use, partial failure, plain summary)", JoyFolderTests::trashBatch);
@@ -210,6 +212,70 @@ public final class JoyFolderTests {
         eq("Film titles 1.0.joypack", PackFolders.shareFileName("Film titles", "1.0"));
         eq("Film titles.joypack", PackFolders.shareFileName("Film titles", ""));
         eq("Film titles.joypack", PackFolders.shareFileName("Film titles", null));
+    }
+
+    static void packManager() throws IOException {
+        FileJoyFs fs = tempFs();
+        eq(0, PackManager.list(fs).size());   // no packs folder at all
+        write(fs, "Supplies/Packs/B pack/joypack.json", "{\"id\":\"b\",\"name\":\"B pack\",\"version\":\"1.2\",\"author\":\"Ann\",\"contents\":["
+                + "{\"socket\":\"vis-look\",\"file\":\"Two.vis.json\"},{\"socket\":\"font\",\"file\":\"Tube.ttf\"},"
+                + "{\"socket\":\"hologram\",\"file\":\"x.holo\"}]}");
+        write(fs, "Supplies/Packs/B pack/Two.vis.json", "{}");
+        write(fs, "Supplies/Packs/B pack/Tube.ttf", "font");
+        write(fs, "Supplies/Packs/a pack/joypack.json", "{\"id\":\"a\",\"name\":\"A pack\",\"contents\":[]}");
+        write(fs, "Supplies/Packs/Later/joypack.json", "{\"id\":\"l\",\"needs\":\"9\",\"contents\":[]}");
+        write(fs, "Supplies/Packs/Broken/joypack.json", "not json");
+        write(fs, "Supplies/Packs/.Staging.installing/joypack.json", "{\"id\":\"s\",\"name\":\"S\"}");
+        write(fs, "Supplies/Packs/loose.vis.json", "{}");
+        List<PackManager.Row> rows = PackManager.list(fs);
+        eq(4, rows.size());   // a pack, B pack, Broken, Later: not the staging folder or the loose file
+        eq("Supplies/Packs/a pack", rows.get(0).dir);   // folder order, ignoring case
+        eq("Supplies/Packs/B pack", rows.get(1).dir);
+        eq("B pack", rows.get(1).name());
+        eq("1.2", rows.get(1).pack.version);
+        eq(2, rows.get(1).usableItems);
+        eq(1, rows.get(1).waitingItems);
+        check(rows.get(1).state == PackManager.State.READY, "ready");
+        check(rows.get(1).bytes > 4, "size counted");
+        eq(3, rows.get(1).files);
+        check(rows.get(3).state == PackManager.State.NEEDS_NEWER, "later level says so");
+        check(rows.get(2).state == PackManager.State.UNREADABLE, "broken manifest still listed, so it can be removed");
+        eq("Broken", rows.get(2).name());
+
+        // update wording
+        JoyPack inc = JoyPack.parse("{\"id\":\"b\",\"name\":\"B pack\",\"version\":\"1.10\"}");
+        check(PackManager.change(fs, inc) == PackManager.Change.UPDATE, "1.10 is newer than 1.2");
+        eq("1.2", PackManager.installedVersion(fs, inc));
+        check(PackManager.change(fs, JoyPack.parse("{\"id\":\"b\",\"version\":\"1.2\"}")) == PackManager.Change.SAME, "same");
+        check(PackManager.change(fs, JoyPack.parse("{\"id\":\"b\",\"version\":\"1.1\"}")) == PackManager.Change.OLDER, "older");
+        check(PackManager.change(fs, JoyPack.parse("{\"id\":\"zz\",\"version\":\"1\"}")) == PackManager.Change.NEW, "new");
+        check(PackManager.compareVersions("2", "10") < 0 && PackManager.compareVersions("1.0", "1") == 0
+                && PackManager.compareVersions("1.2", "1.2.1") < 0 && PackManager.compareVersions("", "1") < 0, "version order");
+
+        // remove: to the usual Trash, with Put back; the person's own copies are never touched
+        write(fs, "Supplies/Looks/Mine.text.json", "{}");
+        JoyFolder jf = JoyFolder.open(fs);
+        String trashed = PackManager.remove(jf, "Supplies/Packs/B pack", T);
+        check(fs.stat("Supplies/Packs/B pack") == null, "pack folder gone from Packs");
+        check(jf.trashed().contains(trashed), "it is in Trash");
+        check(fs.stat("Supplies/Looks/Mine.text.json") != null, "the person's own copy stays");
+        eq(3, PackManager.list(fs).size());
+        eq("Supplies/Packs/B pack", PackManager.putBack(jf, trashed));
+        check(fs.stat("Supplies/Packs/B pack/Two.vis.json") != null, "put back whole");
+        eq(4, PackManager.list(fs).size());
+
+        // only a pack folder directly inside Packs can be removed
+        for (String bad : new String[]{"Supplies", "Supplies/Packs", "Supplies/Looks", "Supplies/Packs/B pack/x", "Supplies/Packs/loose.vis.json",
+                "Supplies/Packs/.Staging.installing", "Supplies/Packs/../Looks", "Supplies/Packs/Nope", "", null}) {
+            boolean refused = false;
+            try {
+                PackManager.remove(jf, bad, T);
+            } catch (IOException e) {
+                refused = true;
+            }
+            check(refused, "refused: " + bad);
+        }
+        check(fs.stat("Supplies/Looks/Mine.text.json") != null, "refusals changed nothing");
     }
 
     static void packShelf() throws IOException {

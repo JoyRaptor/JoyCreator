@@ -178,4 +178,6 @@
     <string name="library_add">Hinzufügen</string>
     <string name="library_paste_picture">Bild einfügen</string>
     <string name="library_paste_nothing">Nichts zum Einfügen. Kopiere zuerst ein Bild in einer anderen App (halten und Kopieren wählen), dann komm hierher zurück.</string>
+    <!-- Undo after Move to Trash (the bar at the bottom for a few seconds). -->
+    <string name="library_undo_trash">Rückgängig</string>
 </resources>

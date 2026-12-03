@@ -50,6 +50,11 @@ final class LibraryActions {
         void onDone(@NonNull String message, boolean changed);
     }
 
+    /** {@link Done} for a Move to Trash: also the Trash entries this move made, so Undo can put them back. */
+    interface TrashDone {
+        void onTrashed(@NonNull String message, boolean changed, @NonNull List<com.fadcam.model.TrashItem> added);
+    }
+
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     private LibraryActions() {}
@@ -166,9 +171,10 @@ final class LibraryActions {
      * Batch Move to Trash: the same per-item path as {@link #trash}, one after another on the folder
      * thread, ONE message at the end. Items that cannot be trashed are skipped and counted.
      */
-    static void trashAll(@NonNull Context c, @NonNull List<LibraryItem> its, @NonNull Done done) {
+    static void trashAll(@NonNull Context c, @NonNull List<LibraryItem> its, @NonNull TrashDone done) {
         final Context app = c.getApplicationContext();
         JoyFolderHome.io().execute(() -> {
+            final List<com.fadcam.model.TrashItem> before = trashNow(app);
             int moved = 0, failed = 0;
             String why = null;
             for (LibraryItem it : its) {
@@ -188,7 +194,8 @@ final class LibraryActions {
             else if (moved == 0) m = why != null ? why : app.getString(R.string.library_trash_failed, "");
             else m = app.getString(R.string.library_batch_trashed_some, moved, failed, why != null ? why : "");
             final boolean ch = moved > 0;
-            MAIN.post(() -> done.onDone(m, ch));
+            final List<com.fadcam.model.TrashItem> added = ch ? TrashUndo.added(before, trashNow(app)) : Collections.emptyList();
+            MAIN.post(() -> done.onTrashed(m, ch, added));
         });
     }
 
@@ -246,9 +253,10 @@ final class LibraryActions {
         });
     }
 
-    static void trash(@NonNull Context c, @NonNull LibraryItem it, @NonNull Done done) {
+    static void trash(@NonNull Context c, @NonNull LibraryItem it, @NonNull TrashDone done) {
         final Context app = c.getApplicationContext();
         JoyFolderHome.io().execute(() -> {
+            final List<com.fadcam.model.TrashItem> before = trashNow(app);
             String msg;
             boolean changed = false;
             try {
@@ -260,7 +268,51 @@ final class LibraryActions {
             }
             final String m = msg == null ? app.getString(R.string.library_trashed) : msg;
             final boolean ch = changed;
-            MAIN.post(() -> done.onDone(m, ch));
+            final List<com.fadcam.model.TrashItem> added = ch ? TrashUndo.added(before, trashNow(app)) : Collections.emptyList();
+            MAIN.post(() -> done.onTrashed(m, ch, added));
+        });
+    }
+
+    /** On the folder thread: everything in the Trash now, the app's own and the Joy Creator folder's. */
+    @NonNull
+    private static List<com.fadcam.model.TrashItem> trashNow(@NonNull Context app) {
+        List<com.fadcam.model.TrashItem> all = new java.util.ArrayList<>();
+        try {
+            List<com.fadcam.model.TrashItem> own = TrashManager.loadTrashMetadata(app);
+            if (own != null) all.addAll(own);
+            all.addAll(com.fadcam.joyfolder.studio.JoyTrashBridge.items(app));
+        } catch (Exception e) {
+            FLog.w("LibraryActions", "could not read the Trash", e);
+        }
+        return all;
+    }
+
+    /**
+     * Undo of a Move to Trash: puts back what that move added, as the Trash screen's Restore does (folder
+     * things where they were; recordings to their chosen folder or the app's own place).
+     */
+    static void undoTrash(@NonNull Context c, @NonNull List<com.fadcam.model.TrashItem> added, @NonNull Done done) {
+        final Context app = c.getApplicationContext();
+        JoyFolderHome.io().execute(() -> {
+            List<com.fadcam.model.TrashItem> folder = new java.util.ArrayList<>(), saf = new java.util.ArrayList<>(),
+                    own = new java.util.ArrayList<>();
+            TrashUndo.split(added, com.fadcam.joyfolder.studio.JoyTrashBridge::isFolderItem, folder, saf, own);
+            int back = 0;
+            try {
+                if (!folder.isEmpty()) back += com.fadcam.joyfolder.studio.JoyTrashBridge.restore(app, folder);
+                if (!saf.isEmpty() && TrashManager.restoreItemsFromTrash(app, saf, TrashManager.RestoreDestination.SAF_STORAGE)) back += saf.size();
+                if (!own.isEmpty() && TrashManager.restoreItemsFromTrash(app, own, TrashManager.RestoreDestination.DOWNLOADS_FOLDER)) back += own.size();
+                if (!saf.isEmpty() || !own.isEmpty()) {
+                    app.sendBroadcast(new Intent(com.fadcam.Constants.ACTION_FILES_RESTORED).setPackage(app.getPackageName()));
+                }
+            } catch (Exception e) {
+                FLog.w("LibraryActions", "undo of trash failed", e);
+            }
+            final int n = back;
+            final int total = added.size();
+            String msg = n == total ? app.getResources().getQuantityString(R.plurals.trash_done_restored, n, n)
+                    : app.getString(R.string.trash_done_restored_part, n, total);
+            MAIN.post(() -> done.onDone(msg, n > 0));
         });
     }
 

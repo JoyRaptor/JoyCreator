@@ -31,6 +31,10 @@ final class LibraryItemSheet {
     interface Listener {
         void onOpen(@NonNull LibraryItem it);
         void onDone(@NonNull String message, boolean changed);
+        /** After Move to Trash: {@code added} is what went to Trash, for Undo. */
+        default void onTrashed(@NonNull String message, boolean changed, @NonNull java.util.List<com.fadcam.model.TrashItem> added) {
+            onDone(message, changed);
+        }
     }
 
     private LibraryItemSheet() {}
@@ -101,7 +105,7 @@ final class LibraryItemSheet {
                             return;
                         }
                         d.dismiss();
-                        LibraryActions.trash(c, it, l::onDone);
+                        LibraryActions.trash(c, it, l::onTrashed);
                     });
             SheetKit.tintRow(holder[0], Studio.CAREFUL, false);
             actions.addView(holder[0].view);

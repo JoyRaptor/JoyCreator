@@ -3412,8 +3412,8 @@ public class RecordsFragment extends BaseFragment implements
             btnActionSelectAll.setOnClickListener(v -> toggleSelectAllVisibleItems());
         }
         if (btnActionBatchSave != null) {
-            btnActionBatchSave.setOnClickListener(v -> Toast.makeText(requireContext(),
-                    getString(R.string.records_batch_coming_soon), Toast.LENGTH_SHORT).show());
+            // A pill that only said "coming soon" is gone from everyday view (code kept in the layout).
+            btnActionBatchSave.setVisibility(View.GONE);
         }
         if (btnActionBatchFaditor != null) {
             btnActionBatchFaditor.setOnClickListener(v -> openSelectedInFaditor());

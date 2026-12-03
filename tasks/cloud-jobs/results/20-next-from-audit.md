@@ -19,7 +19,7 @@ selection bar had a "Save" pill that only said "coming soon". Both are FadCam le
 ## Test
 Failing first on today's code: `FAIL: ...RecordsAdapter.java still offers the FadDrive 'coming soon' row` and
 `FAIL: ...RecordsFragment.java batch Save still only says coming soon`. After: `no-dead-ends: source checks pass`.
-App compile: see the last line below. This is a source check, not a UI test.
+`:app:compileDefaultDebugJavaWithJavac` compiles (exit 0, `--no-configuration-cache`). This is a source check, not a UI test.
 
 ## Needs the real phone
 Note 9: Records video menu has no FadDrive row; selecting items shows only the Faditor pill (and Select all) in the bar.

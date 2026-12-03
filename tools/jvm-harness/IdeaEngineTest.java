@@ -648,6 +648,36 @@ public class IdeaEngineTest {
             com.fadcam.launch.LaunchList.set(null);
             eq("help A6: back when not listed", "capture_screenshot",
                     com.fadcam.ui.faditor.ai.joybot.HelpBook.find("how do I take a screenshot").id);
+            // Help gaps from STATE (cloud job 20, 12-03): every feature landed this week answers a question.
+            String[][] gapHelp = {
+                    {"how do I export just from the playhead to the end", "export_range"},
+                    {"can I export from 0:10 to 0:30", "export_range"},
+                    {"how do I export only the start to the playhead", "export_range"},
+                    {"what is the End region here button", "studio_region_chip"},
+                    {"I lost my half-made region when I tapped outside", "studio_region_chip"},
+                    {"how do I jump to the next mark", "studio_region_chip"},
+                    {"how do I see all my regions on the timeline", "studio_region_chip"},
+                    {"how do I record my screen in landscape", "record_orientation"},
+                    {"my screen recording is the wrong way round", "record_orientation"},
+                    {"why does it ask permission to record the screen every time", "record_orientation"},
+                    {"capture looks stretched on my tablet", "capture_tablet"},
+                    {"how do I add eyelids to my avatar", "avatar_eyelids"},
+                    {"how do I make my character blink with lids", "avatar_eyelids"},
+                    {"how do I flip the elbow on my avatar arm", "avatar_limbs"},
+                    {"how do I make the avatar leg walk", "avatar_limbs"},
+                    {"how do I put an arm behind the body on my character", "avatar_arrange"},
+                    {"how do I use a mask on an avatar part", "avatar_arrange"},
+                    {"how do I give my character another colour", "avatar_colour_sets"},
+                    {"what are colour sets on an avatar", "avatar_colour_sets"},
+                    {"will splitting a sprite restart its animation", "sprite_split_keeps"},
+                    {"does duplicating a sprite keep its recorded motion", "sprite_split_keeps"},
+                    {"how do I write sprite frames to a folder", "sprite_frames_folder"},
+                    {"why did my sprite bake come out smaller", "sprite_frames_folder"},
+            };
+            for (String[] c : gapHelp) {
+                t = com.fadcam.ui.faditor.ai.joybot.HelpBook.find(c[0]);
+                eq("help gap: " + c[0], c[1], t == null ? null : t.id);
+            }
             check("howto: how do I", com.fadcam.ui.faditor.ai.joybot.HelpBook.isHowTo("How do I export?"), "");
             check("howto: not a command", !com.fadcam.ui.faditor.ai.joybot.HelpBook.isHowTo("cut the ums"), "");
             check("help: every topic has an answer", com.fadcam.ui.faditor.ai.joybot.HelpBook.TOPICS.size() > 30, "");

@@ -1,35 +1,28 @@
-Picked: Capture tablet layout, ranked #14 (Capture / SHELL-61), first slice: a reading column on wide windows
+Picked: FadCam leftovers in everyday view, ranked #12, second slice: dead-end "coming soon" rows in Records (Library/Records)
 
-# Job 20 result (fourth run)
+# Job 20 result (run 47165528817, queue position 17)
 
 ## Why this pick
-Ranked #1 to #10, #12 and #15 are landed or covered by other result notes or open branches (the Joybot "Done" row is on
-another branch). #11 is large, #13 waits on the owner's front-door pick. #14 has two halves. The disk-full half is already built
-(`RecordingRoomWatch`, `StorageProbe`, STATE row 116 with a Note 9 proof), so the audit's "nothing found" was wrong for it.
-The Capture tablet half is what is left.
+Ranked #1 to #10 are landed or covered by other notes. #11 and #15 and the Joybot rows are taken by open branches, #13 waits on
+the owner's front-door pick, #14 is mostly built. #12 still had visible dead ends.
 
 ## What was wrong
-On a tablet or a wide window the Capture page (camera home, and screen-record home which extends it) had no wide-window rule:
-the phone layout stretched across the whole screen. Settings pages already keep to a 640 dp reading column; Capture did not.
+In Records, the video menu offered "Upload to FadDrive" with a "coming soon" badge that only showed a toast, and the batch
+selection bar had a "Save" pill that only said "coming soon". Both are FadCam leftovers that do nothing.
 
 ## What changed
-- `app/src/main/java/com/fadcam/ui/HomeFragment.java`: now `implements ContentColumn.Page`, so `MainActivity`'s existing
-  `ContentColumn.watch` centres it in the 640 dp column on a wide window. `FadRecHomeFragment` inherits it.
-  Phones held upright add zero padding, so the phone look is unchanged. Background still fills the window.
-- `tools/jvm-harness/run-capture-column.sh`: new check (source check plus `SizeClassTest`, 33 pass).
+- `app/src/main/java/com/fadcam/ui/RecordsAdapter.java`: FadDrive row and its click case removed.
+- `app/src/main/java/com/fadcam/ui/RecordsFragment.java`: batch Save pill set GONE (layout untouched).
+- `tools/jvm-harness/run-no-dead-ends.sh`: new source check.
+- Audit file: #12 row marked built by this run, phone check owed.
 
 ## Test
-Failing first, on today's code: `FAIL: .../HomeFragment.java is not a ContentColumn.Page (Capture stretches across a tablet)`.
-After the change: `capture-column: source checks pass`, `33 passed, 0 failed`.
-`:app:compileDefaultDebugJavaWithJavac` compiles (run with `--no-configuration-cache`).
-The test is a source check, not a layout test: there is no emulator here.
+Failing first on today's code: `FAIL: ...RecordsAdapter.java still offers the FadDrive 'coming soon' row` and
+`FAIL: ...RecordsFragment.java batch Save still only says coming soon`. After: `no-dead-ends: source checks pass`.
+App compile: see the last line below. This is a source check, not a UI test.
 
-## Needs the real phone / a tablet
-- Note 9: Capture looks exactly as before (no extra side padding).
-- A tablet (or split-screen wider than 640 dp): the Capture page sits in a centred column, the preview still draws and records,
-  and the storage/recording cards are not squashed.
+## Needs the real phone
+Note 9: Records video menu has no FadDrive row; selecting items shows only the Faditor pill (and Select all) in the bar.
 
 ## Not done
-- A real two-column Capture layout (preview on one side, cards on the other, `sw600dp` resources) needs seeing on a tablet; this
-  is the cheap safe slice only.
-- Tablet layouts for the rest of the shell (SHELL-61) beyond Lobby, Library, Settings and now Capture.
+About licence/cloud links, old FadCam folder names, FadMic "coming soon" mode toast, app ID (owner decision).

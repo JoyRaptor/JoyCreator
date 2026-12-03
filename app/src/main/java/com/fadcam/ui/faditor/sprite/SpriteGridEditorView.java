@@ -545,6 +545,21 @@ public class SpriteGridEditorView extends View {
         if (!toSource(vx, vy, p)) return;
         if (colorPickMode) {
             android.graphics.Bitmap bmp = renderer.getBitmap();
+            // Read the pixel you SEE: after a swap or a nudge the slot shows another cell's art, moved.
+            int slotAt = renderer.isSequence() ? -1 : cellAtPoint(vx, vy);
+            if (slotAt >= 0) {
+                int sw = renderer.sourceWidth(), sh = renderer.sourceHeight();
+                Rect sr = SpriteSheetRenderer.cellRectSource(sheet, slotAt, sw, sh);
+                Rect ar = SpriteSheetRenderer.cellRectSource(sheet, sheet.sourceCell(slotAt), sw, sh);
+                SpriteSheet.CellXf xf = sheet.cellTransform(slotAt);
+                if (xf == null) xf = new SpriteSheet.CellXf();
+                float[] art = SpritePick.artPoint(p[0], p[1],
+                        new float[]{sr.left, sr.top, sr.right, sr.bottom},
+                        new float[]{ar.left, ar.top, ar.right, ar.bottom},
+                        xf.dx, xf.dy, xf.scale, xf.rot, sheet.getPivotX(), sheet.getPivotY());
+                if (art == null) return;            // a nudge left a gap here: no art to pick
+                p[0] = art[0]; p[1] = art[1];
+            }
             int bx = Math.round(p[0] * bmp.getWidth() / Math.max(1, renderer.sourceWidth()));
             int by = Math.round(p[1] * bmp.getHeight() / Math.max(1, renderer.sourceHeight()));
             if (bx >= 0 && bx < bmp.getWidth() && by >= 0 && by < bmp.getHeight()) {

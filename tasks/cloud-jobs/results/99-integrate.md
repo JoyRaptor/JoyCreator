@@ -1,21 +1,19 @@
-# Job 99 result: integrate (2026-12-03, second pass)
+# Job 99 result: integrate (2026-12-03, fourth pass)
 
-## Landed on this branch (compile and tests pass)
-- `cloud-job/02-dangle-pin-swing`: a Dangle pin with no bone now swings from the nearest ordinary pin. Failed first (recorded in its note), `run-puppet.sh` 16/16, `run-avatar-studio.sh` 50 checks green. Note: it reverses an earlier deliberate "don't guess an anchor" rule, which the job asked for.
-- `cloud-job/08-avatar-look-parity`: first slice of Avatar room look matching the web pilot (`RoomLook`). Failed first (18 failures), now `run-avatar-look.sh` passes; avatar take/stick/stack/edit suites pass. Many look items still open.
-- `cloud-job/17-vislab-sprite-particles`: sprite-frame timing engine for particles, not wired into the app. 36 checks green; failing-first kept.
-- Earlier pass (14, 15, 16 plus 01, 04, 05, 07, 13, 18) is already on this branch.
+## Landed on this branch
+- `cloud-job/11-avatar-arrange-rows`: Avatar part cards: drawing in front / behind / half, masks, carried by, usual look and change a look's picture, Mirror. 45 checks (`run-avatar-partops.sh`). Clean merge.
+- `cloud-job/12-avatar-motion-perform-rows`: Avatar Colour sets card (PARITY row 14). 29 checks (`run-avatar-tone.sh`); failing-first output is in `12-fail-first.txt`.
+  Two conflicts, resolved: both jobs claimed picker request code 51 in `AvatarRoomActivity` (colour sets now use 52, so neither picker steals the other's result) and both added a suite name to `run-studio-all.sh` (kept both).
+- Earlier passes (01-05, 07, 08, 09, 10, 13-18) were already here.
 
 ## Skipped
-- `cloud-job/19-rotation-fixes`: still the unproven root cause (see first pass). Run job 18's sweep first.
+- `cloud-job/19-rotation-fixes`: root cause still unproven (unchanged).
+- `99-integrate-*` branches: not jobs.
 
 ## Checks
-`:app:compileDefaultDebugJavaWithJavac` rc 0 after all three merges; suites listed above pass.
+`:app:compileDefaultDebugJavaWithJavac` clean after both merges (gradle run with `--no-configuration-cache`). Suites passing: partops 45, tone 29, limbs 54, lids 21, look, stack 13, edit 29, format 81, solve 54, english-lint, undo-lint.
+Not re-run this pass: the full `run-studio-all` (`frame-parity` needs `numpy`, absent on the runner).
 
 ## Phone checks owed (Note 9)
-- Puppet: Dangle on a tail tip, drag the Waist; tail swings, replay matches, anchor is the sensible pin.
-- Avatar room: before/after pictures; one-line sliders on a narrow phone; Size slider still found by `AvatarFitMenuTest`.
-- Particle sprites: nothing to check until wired.
-
-## Push
-The workflow pushes this branch. The `joy-creator` push is attempted after this commit; see the final status below.
+- Part cards: front/behind/half, masks, carried by, change its picture, Mirror.
+- Colour sets: card opens, From a picture, See it on the stage, a set's button in Perform; also check that both pickers (Change its picture, From a picture) return to the right place.

@@ -1,0 +1,8 @@
+FAIL library/LibraryFragment.java: uses OverlayDoor.admit
+FAIL settingshub/SettingsHubFragment.java: no tag-exists-so-ignore guard
+FAIL settingshub/SettingsHubFragment.java: uses OverlayDoor.admit
+FAIL about/AboutJoyFragment.java: no tag-exists-so-ignore guard
+FAIL about/AboutJoyFragment.java: uses OverlayDoor.admit
+FAIL trash/RecentlyDeletedFragment.java: no tag-exists-so-ignore guard
+FAIL trash/RecentlyDeletedFragment.java: uses OverlayDoor.admit
+1 passed, 7 failed

@@ -51,7 +51,7 @@ public class SettingsHubFragment extends BaseFragment implements com.fadcam.ui.s
 
     /** Show the hub over the lobby; with {@code focusSearch}, the keyboard opens on the search. */
     public static void open(@NonNull FragmentActivity activity, boolean focusSearch) {
-        if (activity.getSupportFragmentManager().findFragmentByTag(TAG) != null) return;
+        if (!com.fadcam.ui.OverlayDoor.admit(activity, TAG)) return;
         SettingsHubFragment f = new SettingsHubFragment();
         Bundle b = new Bundle();
         b.putBoolean(ARG_SEARCH, focusSearch);
@@ -64,7 +64,7 @@ public class SettingsHubFragment extends BaseFragment implements com.fadcam.ui.s
      * word uses it to land on the tools (Torch, QR scanner) instead of the top of Settings.
      */
     public static void openAt(@NonNull FragmentActivity activity, @NonNull SettingsKey row) {
-        if (activity.getSupportFragmentManager().findFragmentByTag(TAG) != null) return;
+        if (!com.fadcam.ui.OverlayDoor.admit(activity, TAG)) return;
         SettingsHubFragment f = new SettingsHubFragment();
         Bundle b = new Bundle();
         b.putString(ARG_AT, row.name());

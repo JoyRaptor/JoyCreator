@@ -1,0 +1,3 @@
+FAIL ghost Library, container hidden: clear it and open
+FAIL Library buried under something else: clear it and open
+3 passed, 2 failed

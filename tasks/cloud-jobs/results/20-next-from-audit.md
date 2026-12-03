@@ -20,3 +20,5 @@ not exist"). After: `SpriteKeysTest: all passed`.
 activity itself (not the map) is only compile-checked here. No hover label or help topic yet (help pending).
 
 **Not done:** other sprite-editor keys (frame step, zoom). App compile: see the final line below.
+
+**App compile:** `:app:compileDefaultDebugJavaWithJavac` passed (exit 0).

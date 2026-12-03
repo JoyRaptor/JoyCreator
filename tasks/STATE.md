@@ -180,7 +180,7 @@ Help: not owed (no new control).
 | Keyframes + easing | 🟢 ~ | keyframe/, EasePickerPopover |
 | Masks | 🟢 ~ | Schema v13. **The engine shipped before the UI did — that gap is why LEDGER.md exists.** |
 | Chroma key / green screen | 🟢 ~ | LEDGER 3a-KEY: preview and export both proved on the Note 9, 2026-08-05 |
-| Luma key | 🔵 ~ | LEDGER: "spec complete, the work is not". **Re-checked 11-04 (code only):** I found no luma *key* (key out dark or bright). What does exist is a luma *matte* (one layer's brightness cuts another): `CompositingSpec` saves `matte` with `mode: luma`, and the editor (`FaditorEditorActivity`), `LayerPreviewController`, `FxLivePreviewController` and `BlendModeGlEffect` read it; harness `run-matte.sh`. Whether the matte is reachable by hand on a phone was not checked, so it is 🟡 "built, proof level unknown". |
+| Luma key (key out the dark or the bright parts) | 🟡 ~ | Built by cloud job 20 (run 47168737379), **phone check owed**: Studio > tap a floating video or picture > Chroma key tab > Colour / Dark / Bright chips (Dark makes black see-through, Bright makes white see-through; same tolerance, softness and choke sliders). One shader and one uniform pack with the colour key, so preview and export agree by construction; Joybot `set_chroma_key` takes `mode`. Saves stamp the newer schema. Proof: `tools/jvm-harness/run-key.sh` (LumaKeyTest). Limit: parameter drivers (STU-G7's second half) are not built. Help topic pending. |
 | GL transitions (35+) | 🟢 ~ | gltransitions/ |
 | **External .glsl transitions from a dropped-in folder** | 🟢 ✔ | GlExternalTransitions.scanAndRegister — **this is already a working pack loader.** |
 | Speed / zoom / crop / flip | 🟢 ~ | |

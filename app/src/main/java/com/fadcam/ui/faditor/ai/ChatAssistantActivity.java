@@ -360,6 +360,10 @@ public class ChatAssistantActivity extends AppCompatActivity {
 
         ImageButton btnSettings = findViewById(R.id.chat_settings);
         btnSettings.setOnClickListener(v -> showSettingsDialog());
+        ImageButton btnAiApps = findViewById(R.id.chat_ai_apps);
+        btnAiApps.setOnClickListener(v -> showAiApps());
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(btnAiApps,
+                "Open ChatGPT, Gemini, Claude and other AI apps (your words are copied for you)");
 
         ImageButton btnMic = findViewById(R.id.chat_mic);
         voice = new JoybotVoice(this);
@@ -571,6 +575,99 @@ public class ChatAssistantActivity extends AppCompatActivity {
      * <p>With no project attached there is no frame to send, so this degrades to the picker it
      * has always been rather than offering an option that cannot work.</p>
      */
+    /**
+     * B-2: buttons for the AI apps this person keeps (the first share-in from one offers it, B-4), plus "add your own".
+     * Tapping one copies a packed prompt (what is typed in the box, the canvas size, no watermark) and opens the
+     * installed app, or the browser when it isn't installed. Changes nothing in the project.
+     */
+    private void showAiApps() {
+        final java.util.List<com.fadcam.ui.faditor.ai.joybot.AiApps.App> list =
+                com.fadcam.ui.faditor.ai.joybot.AiApps.kept(com.fadcam.ui.faditor.ai.joybot.AiAppStore.kept(this));
+        final String[] items = new String[list.size() + 2];
+        for (int i = 0; i < list.size(); i++) items[i] = "↗  " + list.get(i).name;
+        items[list.size()] = "＋  Add your own…";
+        items[list.size() + 1] = "✕  Remove a button…";
+        StudioDialog.builder(this)
+                .setTitle("AI apps")
+                .setMessage(list.isEmpty()
+                        ? "No buttons yet. Share something to Joy Creator from an AI app and Joybot will offer one, or add your own."
+                        : "Opens the app with your words copied, sized for this project, no watermark.")
+                .setItems(items, (d, which) -> {
+                    if (which < list.size()) {
+                        openAiApp(list.get(which));
+                    } else if (which == list.size()) {
+                        addOwnAiApp();
+                    } else {
+                        removeAiApp(list);
+                    }
+                })
+                .show();
+    }
+
+    private void openAiApp(com.fadcam.ui.faditor.ai.joybot.AiApps.App app) {
+        int w = 0, h = 0;
+        if (projectId != null && !projectId.isEmpty()) {
+            try {
+                com.fadcam.ui.faditor.model.FaditorProject proj =
+                        new com.fadcam.ui.faditor.project.ProjectStorage(this).load(projectId);
+                if (proj != null) {
+                    int[] wh = com.fadcam.ui.faditor.slides.SlideFiles.dimensionsFor(proj);
+                    w = wh[0]; h = wh[1];
+                }
+            } catch (RuntimeException ignored) { }
+        }
+        String packed = com.fadcam.ui.faditor.ai.joybot.AiApps.pack(inputField.getText().toString(), w, h);
+        if (!com.fadcam.ui.faditor.ai.joybot.AiLaunch.open(this, app, packed)) {
+            Toast.makeText(this, "Couldn't open " + app.name + ".", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void addOwnAiApp() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(8), dp(20), 0);
+        final EditText name = new EditText(this);
+        name.setHint("Name");
+        name.setSingleLine(true);
+        final EditText addr = new EditText(this);
+        addr.setHint("Web address, like claude.ai");
+        addr.setSingleLine(true);
+        addr.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
+        box.addView(name);
+        box.addView(addr);
+        StudioDialog.builder(this)
+                .setTitle("Add an AI app")
+                .setView(box)
+                .setPositiveButton("Add", (d, w) -> {
+                    String before = com.fadcam.ui.faditor.ai.joybot.AiAppStore.kept(this);
+                    String after = com.fadcam.ui.faditor.ai.joybot.AiApps.keepOwn(before,
+                            name.getText().toString(), addr.getText().toString());
+                    if (after.equals(before)) {
+                        Toast.makeText(this, "Needs a name and a web address.", Toast.LENGTH_SHORT).show();
+                    } else {
+                        com.fadcam.ui.faditor.ai.joybot.AiAppStore.setKept(this, after);
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void removeAiApp(java.util.List<com.fadcam.ui.faditor.ai.joybot.AiApps.App> list) {
+        if (list.isEmpty()) return;
+        String[] names = new String[list.size()];
+        for (int i = 0; i < names.length; i++) names[i] = list.get(i).name;
+        StudioDialog.builder(this)
+                .setTitle("Remove which button?")
+                .setItems(names, (d, which) -> {
+                    com.fadcam.ui.faditor.ai.joybot.AiAppStore.setKept(this, com.fadcam.ui.faditor.ai.joybot.AiApps.unkeep(
+                            com.fadcam.ui.faditor.ai.joybot.AiAppStore.kept(this), list.get(which).id));
+                    // The offer is not made again for a button that was taken away on purpose.
+                    com.fadcam.ui.faditor.ai.joybot.AiAppStore.setDeclined(this, com.fadcam.ui.faditor.ai.joybot.AiApps.decline(
+                            com.fadcam.ui.faditor.ai.joybot.AiAppStore.declined(this), list.get(which).id));
+                })
+                .show();
+    }
+
     private void showAttachChooser() {
         if (projectId == null || projectId.isEmpty()) { pickImage(); return; }
         StudioDialog.builder(this)

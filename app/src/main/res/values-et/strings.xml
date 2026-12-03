@@ -10,8 +10,6 @@
     <string name="app_description">
         <![CDATA[
     Joy Creator on reklaamivaba, avatud lähtekoodiga videorakendus, mis seab esikohale privaatsuse, jälgimata ega kogumata mingeid andmeid. See on saadaval ainult GitHubis ja README-s mainitud ametlike linkide kaudu.
-    <br/><br/>
-    Joy Creator on olnud esindatud populaarsetes YouTube\'i kanalites nagu <font color="#cfbafd">HowToMen</font> ja <font color="#cfbafd">Xtream Droid</font>, samuti arutatud <font color="#cfbafd">GrapheneOS</font> ja 55+ muus märkimisväärses kohas.
     ]]>
     </string>
 
@@ -21,7 +19,7 @@
     <string name="send_email">Saada e-kiri</string>
     <string name="website_title">Veebisait</string>
     <string name="privacy_information">Privaatsusteave</string>
-    <string name="copyright_info"> 2024-2025 https://fadcam.faded.dev\nLitsentseeritud GPL-3.0 alusel</string>
+    <string name="copyright_info">Litsentseeritud GPL-3.0 alusel</string>
     <string-array name="video_resolutions_keys">
         <item>7680x4320</item>        <!-- 8K -->
         <item>3840x2160</item>        <!-- 4K -->

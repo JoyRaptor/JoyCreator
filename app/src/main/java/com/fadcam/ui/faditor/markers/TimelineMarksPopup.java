@@ -43,6 +43,8 @@ public final class TimelineMarksPopup {
         void exportRegions(List<MarkerWorkspace.Region> regions);
         /** FOLD-1: offer the moments Detect found in this project's recordings as marks (one undo step). */
         void addDetectedMoments();
+        /** Loud moments of the sound, offered as marks the same way. */
+        void addLoudMoments();
         /** The half-made region. Owned by the editor so closing this popup never loses it. */
         RegionDraft draft();
         /** Called after the draft changed so the ruler flag and the floating End chip update. */
@@ -341,6 +343,13 @@ public final class TimelineMarksPopup {
         moments.addView(addMoments, new LinearLayout.LayoutParams(-1, dp(44)));
         addMoments.setOnClickListener(v -> host.addDetectedMoments());
         root.addView(moments);
+
+        LinearLayout loud = new LinearLayout(context);      // loud moments of the sound, only when asked
+        loud.setGravity(Gravity.CENTER);
+        TextView addLoud = textButton(R.string.timeline_marks_add_loud, 0);
+        loud.addView(addLoud, new LinearLayout.LayoutParams(-1, dp(44)));
+        addLoud.setOnClickListener(v -> host.addLoudMoments());
+        root.addView(loud);
 
         LinearLayout footer = new LinearLayout(context);
         footer.setGravity(Gravity.CENTER_VERTICAL);

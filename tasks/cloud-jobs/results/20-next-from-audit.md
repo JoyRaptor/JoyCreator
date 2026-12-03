@@ -1,30 +1,25 @@
-Picked: Hide or finish the FadCam leftovers in everyday view, ranked #12 (Settings / Capture / launch list)
+Picked: Auto-markers beyond Detect events, loud moments slice, ranked #15 (Studio timeline marks)
 
-# Job 20 result
+# Job 20 result (second run, 47132366454)
 
 ## Why this pick
-Ranked items 1-10 are all built or taken by open cloud branches (04, 05, 06, 01, 02, 03, 13, 14, 08-12) or results. #11 (Studio time
-scrubber for sprites, sound and picture-in-picture) is large. #12 is the next one with a phone-free piece.
+Ranked 1-10 are built or taken by cloud branches. #11 is large. #12 got its slice in the earlier run. #14's disk-full half is already built (SHELL-31 in STATE; the audit was wrong there), and the tablet half needs a phone. #15 had a phone-free, self-contained slice.
 
-## What was wrong
-The launch hide list works for the nine "coming soon" gadgets, but Capture's side-menu "Profiles" row (which only says "coming soon")
-had no door wired to the list, so even when the owner lists `capture_profiles` it would stay visible.
+## What was missing
+The marks popup could only turn Detect's picture/motion events into marks. Nothing marked loud moments of the sound.
 
 ## What changed
-- `app/src/main/java/com/fadcam/launch/LaunchList.java`: `keyForCaptureDoor` and `hiddenCaptureDoor` (profiles, fadmic).
-- `app/src/main/java/com/fadcam/ui/HomeSidebarFragment.java`: the Profiles row hides when `capture_profiles` is listed.
-- `tools/jvm-harness/LaunchDoorsTest.java` and `run-launchdoors.sh`.
-- Audit file row 12 marked "built by cloud job 20 (slice), phone check owed".
+- New `app/.../faditor/markers/LoudMoments.java`: finds the loudest peaks of a clip's sound (above 4x its typical level, never below a floor), merges ones within 2 s, keeps the loudest 200.
+- `TimelineMarksPopup.java`: new button "＋ Loud moments in the sound" (hover label comes from the button text).
+- `FaditorEditorActivity.java`: the existing Detect-moments flow now takes a "loud" mode: same picture list, best 20 ticked, nothing added unless tapped, one Undo step, no duplicates. Uses the cached waveform analysis.
+- `strings_timeline_marks.xml`: three strings.
+- Tests: `tools/jvm-harness/LoudMomentsTest.java`, `run-loudmoments.sh`. Audit row 15 and `tasks/STATE.md` updated.
 
 ## Tests
-- Failing first: the test did not compile on the old code ("cannot find symbol keyForCaptureDoor").
-- After the fix: all 6 checks pass. `run-ideas.sh` (the other user of LaunchList) and `:app:compileDefaultDebugJavaWithJavac` were run after the change (compile OK).
+- Failing first: `20b-fail-first.txt` (class did not exist, test could not build). After: `20b-pass.txt`, 13 of 13 pass. `run-automarks.sh` still 23 of 23. `:app:compileDefaultDebugJavaWithJavac` OK.
 
-## Needs the real phone
-Nothing is visible yet: the hide list is still empty (owner's pick), so Profiles still shows. Once `capture_profiles` is listed, check
-Capture's side menu has no Profiles row.
+## Needs the real phone (Note 9)
+Open a clip with a clap or bang, tap the time, tap "Loud moments in the sound": check the list, pictures, marks land at the right time, one Undo removes them. Check a long clip does not stall (analysis runs off the main thread).
 
 ## Not done
-- FadMic segment in Capture's mode switcher: not hidden, because its sliding indicator is sized from the segments and needs a phone to check.
-- Filling the hide list (owner's pick, `tasks/audits/launch_hide_list_20261115.md`), About licence and cloud links, Pro/donation text, old folder names and the app ID.
-- The Profiles hide is a small slice, not the whole of #12.
+Chapter regions, a Joybot idea for this, the owed STU-3 phone checks, a Help topic, reversed clips.

@@ -398,7 +398,7 @@ Note on `app/src/main/assets/launch/hidden_features.json`: `hide_unproven` is tr
 | 12 | **Hide or finish the FadCam leftovers in everyday view**: "coming soon" gadget rows, About licence and cloud links, Pro/donation text, old folder names | Visible at every launch of the app; hide list is empty. Built by cloud job 20 (slice), phone check owed: Capture "Profiles" row hides on `capture_profiles`. | medium | yes |
 | 13 | **First run and lobby**: Joybot "Show me around", saved intro text, demo project; needs his front-door pick (S18) and intro text (S5) | Owner decisions gate it; build the parts that do not need them first | large | yes |
 | 14 | **Capture tablet layout and disk-full check** (SHELL-61, SHELL-31) | Nothing found in code for either | medium | yes |
-| 15 | **Auto-markers beyond Detect events** (loud moments, chapter regions, Joybot idea) and the owed STU-3 phone checks | Spec decisions exist; marks now exist to receive them | medium | yes |
+| 15 | **Auto-markers beyond Detect events** (loud moments, chapter regions, Joybot idea) and the owed STU-3 phone checks | Spec decisions exist; marks now exist to receive them. Loud-moments slice built by cloud job 20 (run 47132366454), phone check owed; chapter regions and the Joybot idea not done | medium | yes |
 
 Not on this list because they wait on him: front-door pick, app ID, intro text, Joybot sprite sheet and mood names, paper choices,
 key and email decisions, and his verdicts on VisLab and TextLab (see `tasks/OWNER_DECISIONS_20261127.md`).

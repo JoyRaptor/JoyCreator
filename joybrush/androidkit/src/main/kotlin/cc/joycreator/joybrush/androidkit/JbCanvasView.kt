@@ -1791,13 +1791,22 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         if (g != null) { redoGroups.remove(g); engine.undo.peekUndo()?.let { undoGroups.add(UndoGroup(it, g.size, g.token)) } }
     }
 
+    /**
+     * Asked first by [undo] / [redo] (the buttons and the finger taps both land there): true means the host took the step
+     * itself (a guide edit, which the drawing's history does not hold), so the drawing's history stays where it is.
+     */
+    var undoInterceptor: (() -> Boolean)? = null
+    var redoInterceptor: (() -> Boolean)? = null
+
     fun undo() {
+        if (undoInterceptor?.invoke() == true) return
         onBeforeHistoryChange?.invoke()
         if (drawing) finishStroke()
         val editRevision = paperRevision; val historyRevision = ++paperHistoryRevision
         onGl { mediaCanvas.settleOwed(); undoOneOrGroup(); reportHistory(editRevision,historyRevision) }
     }
     fun redo() {
+        if (redoInterceptor?.invoke() == true) return
         onBeforeHistoryChange?.invoke()
         if (drawing) finishStroke()
         val editRevision = paperRevision; val historyRevision = ++paperHistoryRevision

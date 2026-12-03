@@ -45,6 +45,7 @@ import cc.joycreator.joybrush.androidkit.preview.BrushPreviewRequest
 import cc.joycreator.joybrush.androidkit.preview.BrushPreviewStyle
 import cc.joycreator.joybrush.android.chrome.ChromeKit
 import cc.joycreator.joybrush.android.chrome.ColourPairView
+import cc.joycreator.joybrush.android.chrome.GuideHistory
 import cc.joycreator.joybrush.android.chrome.GuideOverlayView
 import cc.joycreator.joybrush.android.chrome.PaperTiltController
 import cc.joycreator.joybrush.android.chrome.TiltPadView
@@ -723,6 +724,10 @@ class JoyBrushActivity : Activity() {
         canvas.onGuideLock = { on -> guideOverlay.locked = on }
         guides = GuideSettings.decode(prefs.getString(PREF_GUIDES, null))
         guidesChanged()
+        // JBX-04: moving a guide is an Undo step, in order with the strokes around it.
+        guideHistory.clear(); committedGuides = guides
+        canvas.undoInterceptor = { guideStep(guideHistory.undo(canvasCanUndo)) }
+        canvas.redoInterceptor = { guideStep(guideHistory.redo(canvasCanRedo)) }
         reference.onMoved = { saveReferencePlace(); checkIcons() }
         root.post { checkIcons() }
         // JbCanvasView reports this on the UI thread via post(), after every committed stroke,
@@ -734,6 +739,9 @@ class JoyBrushActivity : Activity() {
         refreshPaper(canvas.documentPaper)
         canvas.onTilesLost = { count -> toast("$count squares of this drawing were lost by the graphics chip and are blank now. Everything else is saved.") }
         canvas.onHistoryChanged = { canUndo, canRedo ->
+            canvasCanUndo = canUndo; canvasCanRedo = canRedo
+            // An undo or a redo we let through reports once; anything else is a new step (a stroke, a clear, a layer edit).
+            if (canvasHistoryMoves > 0) canvasHistoryMoves-- else guideHistory.noteCanvasStep()
             updateHistoryButtons(canUndo, canRedo)
             checkIcons()
             // Every one of those is work that is not in the working file yet, so each one restarts
@@ -2357,6 +2365,12 @@ class JoyBrushActivity : Activity() {
     /** The guides changed: the overlay draws them, the canvas snaps to them, the app remembers them. */
     private fun guidesChanged() {
         guideOverlay.settings = guides
+        // A finished edit (finger up, slider let go, toggle) is one Undo step; the drag's frames in between never get here.
+        if (guides != committedGuides) {
+            guideHistory.noteGuide(committedGuides, guides)
+            committedGuides = guides
+            if (::undoBtn.isInitialized) updateHistoryButtons(canvasCanUndo, canvasCanRedo)
+        }
         canvas.snapTo = if (guides.snapEnabled) guides.all() else emptyList()
         // The symmetry line is not one of guides.all(): the pen copies across it, it never snaps to it.
         canvas.symmetryGuide = guides.symmetry
@@ -2815,8 +2829,29 @@ class JoyBrushActivity : Activity() {
     }
 
     private fun updateHistoryButtons(canUndo: Boolean, canRedo: Boolean) {
-        undoBtn.isEnabled = canUndo
-        redoBtn.isEnabled = canRedo
+        undoBtn.isEnabled = guideHistory.canUndo(canUndo)
+        redoBtn.isEnabled = guideHistory.canRedo(canRedo)
+    }
+
+    /** JBX-04: the guide edits that Undo and Redo walk through, in order with the drawing's own steps. */
+    private val guideHistory = GuideHistory()
+    private var committedGuides = GuideSettings.NONE
+    private var canvasCanUndo = false
+    private var canvasCanRedo = false
+    /** Undo/redo presses handed to the canvas whose history report has not come back yet. */
+    private var canvasHistoryMoves = 0
+
+    /** True when the step was a guide edit and has been applied here; false hands the press to the canvas. */
+    private fun guideStep(move: GuideHistory.Move): Boolean = when (move) {
+        is GuideHistory.Move.Guide -> {
+            popovers.close()
+            guides = move.settings
+            committedGuides = guides
+            guidesChanged()
+            updateHistoryButtons(canvasCanUndo, canvasCanRedo)
+            true
+        }
+        GuideHistory.Move.Canvas -> { canvasHistoryMoves++; false }
     }
 
     // ── save, open and "save a copy" (JB-0.08b) ─────────────────────────────
@@ -3415,7 +3450,8 @@ class JoyBrushActivity : Activity() {
             if (!destroyed) toast(why)
             onLoaded(false)
         }) {
-            // Loading reports a history change; it is not a new edit.
+            // Loading reports a history change; it is not a new edit, and the old drawing's guide steps are gone with it.
+            guideHistory.clear(); canvasHistoryMoves = 0
             changes = 0
             ui.removeCallbacks(idleSave)
             workingSaveAllowed = true

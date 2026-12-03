@@ -64,4 +64,19 @@ public final class LaunchList {
     public static boolean hiddenCaptureDoor(String door) {
         return hidden(keyForCaptureDoor(door));
     }
+
+    /**
+     * The nine "coming soon" gadgets (compass ... QR generator): rows that only open a "coming soon" sheet. They are
+     * dead ends in everyday view, so they stay out of it with no list entry needed (job 20). Code and rows stay in the
+     * layouts; nothing is deleted.
+     */
+    public static final String[] GADGET_STUBS = {"compass", "sound_meter", "sensor_dashboard", "speedometer", "clinometer",
+            "pedometer", "metal_detector", "parking_marker", "qr_generator"};
+
+    /** True for a stub gadget (always), or any gadget listed as {@code gadget_<id>} / {@code gadget_stubs}. */
+    public static boolean hiddenGadget(String gadget) {
+        if (gadget == null) return false;
+        for (String g : GADGET_STUBS) if (g.equals(gadget)) return true;
+        return hidden("gadget_" + gadget);
+    }
 }

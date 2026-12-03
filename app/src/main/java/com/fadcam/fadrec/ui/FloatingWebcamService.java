@@ -694,6 +694,16 @@ public class FloatingWebcamService extends Service {
         float scale = Math.max(vw / frameW, vh / frameH);
         android.graphics.Matrix matrix = new android.graphics.Matrix();
         matrix.setScale(frameW * scale / vw, frameH * scale / vh, vw / 2f, vh / 2f);
+        // Phone held sideways: the camera buffer is sensor-oriented, so turn it with the display
+        // (same rule as the Android Camera2 sample) and over-scale so the bubble stays filled.
+        int rot = displayRotation();
+        if (rot == android.view.Surface.ROTATION_90 || rot == android.view.Surface.ROTATION_270) {
+            matrix.postRotate(90 * (rot - 2), vw / 2f, vh / 2f);
+            float cover = Math.max(vw / (float) vh, vh / (float) vw);
+            matrix.postScale(cover, cover, vw / 2f, vh / 2f);
+        } else if (rot == android.view.Surface.ROTATION_180) {
+            matrix.postRotate(180, vw / 2f, vh / 2f);
+        }
         // Manual orientation overrides, applied about the window centre.
         if (userRotation != 0) {
             matrix.postRotate(userRotation, vw / 2f, vh / 2f);
@@ -706,6 +716,22 @@ public class FloatingWebcamService extends Service {
         if (userMirrorH) matrix.postScale(-1f, 1f, vw / 2f, vh / 2f);
         if (userMirrorV) matrix.postScale(1f, -1f, vw / 2f, vh / 2f);
         previewView.setTransform(matrix);
+    }
+
+    private int displayRotation() {
+        try {
+            WindowManager wm = (WindowManager) getSystemService(WINDOW_SERVICE);
+            return wm != null ? wm.getDefaultDisplay().getRotation() : android.view.Surface.ROTATION_0;
+        } catch (Exception e) {
+            return android.view.Surface.ROTATION_0;
+        }
+    }
+
+    /** The phone was turned: rotate the bubble's picture to match (no forced setting needed). */
+    @Override
+    public void onConfigurationChanged(@androidx.annotation.NonNull android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        if (previewView != null) previewView.post(this::configureTransform);
     }
 
     private void toggleControlBar() {

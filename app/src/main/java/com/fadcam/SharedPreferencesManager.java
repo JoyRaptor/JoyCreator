@@ -2274,7 +2274,7 @@ public class SharedPreferencesManager {
     public String getScreenRecordingOrientation() {
         return sharedPreferences.getString(
             Constants.PREF_SCREEN_RECORDING_ORIENTATION,
-            SharedPreferencesManager.ORIENTATION_PORTRAIT
+            "auto"
         );
     }
 

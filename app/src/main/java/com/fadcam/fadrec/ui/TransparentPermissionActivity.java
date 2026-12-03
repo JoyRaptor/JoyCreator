@@ -103,6 +103,17 @@ public class TransparentPermissionActivity extends ComponentActivity {
             return;
         }
         
+        Intent reusable = MediaProjectionHelper.reusableGrant();
+        if (reusable != null) {
+            Intent broadcastIntent = new Intent(Constants.ACTION_SCREEN_RECORDING_PERMISSION_GRANTED);
+            broadcastIntent.putExtra("resultCode", Activity.RESULT_OK);
+            if (reusable.getExtras() != null) broadcastIntent.putExtras(reusable.getExtras());
+            broadcastIntent.putExtra("mediaProjectionData", reusable);
+            LocalBroadcastManager.getInstance(this).sendBroadcast(broadcastIntent);
+            finish();
+            return;
+        }
+
         try {
             Intent permissionIntent = mediaProjectionHelper.createScreenCaptureIntent();
             if (permissionIntent != null) {

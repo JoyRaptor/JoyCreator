@@ -179,10 +179,11 @@ public class ScreenRecordingSettingsFragment extends Fragment implements com.fad
 
         if (valueOrientation != null) {
             String orient = prefs.getScreenRecordingOrientation();
-            boolean isLandscape = SharedPreferencesManager.ORIENTATION_LANDSCAPE.equals(orient);
-            valueOrientation.setText(isLandscape
+            valueOrientation.setText(SharedPreferencesManager.ORIENTATION_LANDSCAPE.equals(orient)
                     ? getString(R.string.screen_rec_orientation_landscape)
-                    : getString(R.string.screen_rec_orientation_portrait));
+                    : SharedPreferencesManager.ORIENTATION_PORTRAIT.equals(orient)
+                    ? getString(R.string.screen_rec_orientation_portrait)
+                    : getString(R.string.screen_rec_orientation_auto));
         }
 
         if (valueAudioSource != null) {
@@ -351,6 +352,7 @@ public class ScreenRecordingSettingsFragment extends Fragment implements com.fad
         String current = prefs.getScreenRecordingOrientation();
 
         ArrayList<OptionItem> items = new ArrayList<>();
+        items.add(new OptionItem("auto", getString(R.string.screen_rec_orientation_auto)));
         items.add(new OptionItem(SharedPreferencesManager.ORIENTATION_PORTRAIT,
                 getString(R.string.screen_rec_orientation_portrait)));
         items.add(new OptionItem(SharedPreferencesManager.ORIENTATION_LANDSCAPE,

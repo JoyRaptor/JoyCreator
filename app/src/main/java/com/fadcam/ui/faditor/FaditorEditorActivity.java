@@ -6055,6 +6055,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             @Override public void exportRegions(java.util.List<com.fadcam.ui.faditor.markers.MarkerWorkspace.Region> regions) { showExportConfirmation(regions); }
             @Override public void addDetectedMoments() { addDetectMomentsAsMarks(false); }
             @Override public void addLoudMoments() { addDetectMomentsAsMarks(true); }
+            @Override public void addMomentChapters() { addMomentChapterRegions(); }
             @Override public com.fadcam.ui.faditor.markers.RegionDraft draft() { return regionDraft; }
             @Override public void draftChanged() { refreshRegionChip(); }
         });
@@ -6132,6 +6133,99 @@ public class FaditorEditorActivity extends AppCompatActivity {
         } catch (Throwable t) {
             return new java.util.ArrayList<>();
         }
+    }
+
+    /**
+     * Bursts of moments (Detect events and loud sounds together) as chapter regions: three or more within 8 s of each other.
+     * Offered by the marks popup's button, never automatic; the ticked ones land as one undo step; none added twice.
+     */
+    private void addMomentChapterRegions() {
+        if (project == null || markerState == null) return;
+        final com.fadcam.ui.faditor.model.Timeline tl = project.getTimeline();
+        final int n = tl.getClipCount();
+        final String[] uris = new String[n];
+        final long[][] play = new long[n][3];
+        final float[] speeds = new float[n];
+        for (int i = 0; i < n; i++) {
+            com.fadcam.ui.faditor.model.Clip clip = tl.getClip(i);
+            uris[i] = clip.getSourceUri() == null ? null : clip.getSourceUri().toString();
+            play[i][0] = clip.getInPointMs();
+            play[i][1] = clip.getOutPointMs();
+            play[i][2] = tl.getClipStartMs(i);
+            speeds[i] = clip.getSpeedMultiplier();
+        }
+        final long duration = markerDurationMs();
+        final android.content.Context app = getApplicationContext();
+        new Thread(() -> {
+            java.util.List<com.fadcam.ui.faditor.markers.AutoMarkMapper.Mark> found = new java.util.ArrayList<>();
+            for (int i = 0; i < n; i++) {
+                if (uris[i] == null) continue;
+                java.util.List<com.fadcam.ui.faditor.markers.AutoMarkMapper.Moment> moments =
+                        new java.util.ArrayList<>(com.fadcam.ui.faditor.markers.MomentsReader.forUri(app, uris[i]));
+                moments.addAll(loudMomentsOf(app, uris[i], play[i][0], play[i][1]));
+                found.addAll(com.fadcam.ui.faditor.markers.AutoMarkMapper
+                        .map(moments, play[i][0], play[i][1], speeds[i], false, play[i][2]).marks);
+            }
+            final java.util.List<com.fadcam.ui.faditor.markers.MomentChapters.Chapter> chapters =
+                    com.fadcam.ui.faditor.markers.MomentChapters.group(found, 8000L, 3, 1000L, duration);
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed() || markerState == null) return;
+                if (chapters.isEmpty()) {
+                    Toast.makeText(this, R.string.timeline_marks_chapters_none, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                java.util.List<long[]> existing = new java.util.ArrayList<>();
+                for (com.fadcam.ui.faditor.markers.MarkerWorkspace.Region r : markerState.regions) existing.add(new long[] {r.inMs, r.outMs});
+                final java.util.List<com.fadcam.ui.faditor.markers.MomentChapters.Chapter> fresh =
+                        com.fadcam.ui.faditor.markers.MomentChapters.withoutExisting(chapters, existing);
+                if (fresh.isEmpty()) {
+                    Toast.makeText(this, R.string.timeline_marks_chapters_all_there, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                showChaptersSheet(fresh);
+            });
+        }, "detect-chapters").start();
+    }
+
+    /** The chapters found, all ticked; Add regions drops the ticked ones, one undo step. */
+    private void showChaptersSheet(@NonNull java.util.List<com.fadcam.ui.faditor.markers.MomentChapters.Chapter> fresh) {
+        final String[] rows = new String[fresh.size()];
+        for (int i = 0; i < rows.length; i++) {
+            com.fadcam.ui.faditor.markers.MomentChapters.Chapter c = fresh.get(i);
+            rows[i] = getString(R.string.timeline_marks_chapters_row, c.name,
+                    TimeFormatter.formatAuto(c.inMs), TimeFormatter.formatAuto(c.outMs), c.count);
+        }
+        final androidx.appcompat.app.AlertDialog dialog = StudioDialog.builder(this)
+                .setTitle(R.string.timeline_marks_chapters_title)
+                .setAdapter(new android.widget.ArrayAdapter<>(this, android.R.layout.simple_list_item_multiple_choice, rows), null)
+                .setPositiveButton(R.string.timeline_marks_chapters_add, null)
+                .setNegativeButton(android.R.string.cancel, null)
+                .create();
+        dialog.setOnShowListener(d -> {
+            final android.widget.ListView list = dialog.getListView();
+            list.setChoiceMode(android.widget.ListView.CHOICE_MODE_MULTIPLE);
+            for (int i = 0; i < rows.length; i++) list.setItemChecked(i, true);
+            dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                if (markerState == null) { dialog.dismiss(); return; }
+                final android.util.SparseBooleanArray on = list.getCheckedItemPositions();
+                com.fadcam.ui.faditor.markers.MarkerWorkspace.State next = markerState.copy();
+                int added = 0;
+                for (int i = 0; i < fresh.size(); i++) {
+                    if (!on.get(i)) continue;
+                    com.fadcam.ui.faditor.markers.MomentChapters.Chapter c = fresh.get(i);
+                    next.regions.add(new com.fadcam.ui.faditor.markers.MarkerWorkspace.Region(
+                            c.name + " " + TimeFormatter.formatAuto(c.inMs), c.inMs, c.outMs, 0));
+                    added++;
+                }
+                dialog.dismiss();
+                if (added == 0) return;
+                changeMarkerState(next, getString(R.string.timeline_marks_undo_add_chapters));
+                Toast.makeText(this, getString(R.string.timeline_marks_chapters_added, added), Toast.LENGTH_SHORT).show();
+                if (markerPopup != null) markerPopup.dismiss();
+                showTimelineMarks(null);
+            });
+        });
+        dialog.show();
     }
 
     /** FOLD-1: the list of moments with a picture each; the best 20 ticked; Add marks drops the ticked ones, one undo step. */

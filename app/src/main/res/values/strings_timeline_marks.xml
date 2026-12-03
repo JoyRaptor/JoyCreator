@@ -71,6 +71,14 @@
     <string name="timeline_marks_moments_title">Moments Detect found</string>
     <string name="timeline_marks_moments_add">Add marks</string>
     <string name="timeline_marks_moments_hint">%1$d moments; the %2$d it was surest of are ticked</string>
+    <string name="timeline_marks_add_chapters">＋  Chapters from busy moments</string>
+    <string name="timeline_marks_chapters_title">Chapters</string>
+    <string name="timeline_marks_chapters_none">No bursts of moments found: a chapter needs three close together</string>
+    <string name="timeline_marks_chapters_all_there">Those chapters are already there</string>
+    <string name="timeline_marks_chapters_add">Add regions</string>
+    <string name="timeline_marks_chapters_row">%1$s  %2$s to %3$s  (%4$d moments)</string>
+    <string name="timeline_marks_chapters_added">Added %1$d chapter regions</string>
+    <string name="timeline_marks_undo_add_chapters">Add chapter regions</string>
     <string name="timeline_marks_in_captured">Region In captured</string>
     <string name="timeline_marks_region_added">Region saved</string>
     <string name="timeline_marks_nothing_to_export">Select at least one region to export</string>

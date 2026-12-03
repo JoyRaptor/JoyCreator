@@ -45,6 +45,8 @@ public final class TimelineMarksPopup {
         void addDetectedMoments();
         /** Loud moments of the sound, offered as marks the same way. */
         void addLoudMoments();
+        /** Bursts of moments (Detect and loud sounds) offered as chapter regions. */
+        void addMomentChapters();
         /** The half-made region. Owned by the editor so closing this popup never loses it. */
         RegionDraft draft();
         /** Called after the draft changed so the ruler flag and the floating End chip update. */
@@ -350,6 +352,13 @@ public final class TimelineMarksPopup {
         loud.addView(addLoud, new LinearLayout.LayoutParams(-1, dp(44)));
         addLoud.setOnClickListener(v -> host.addLoudMoments());
         root.addView(loud);
+
+        LinearLayout chapters = new LinearLayout(context);  // bursts of moments as chapter regions, only when asked
+        chapters.setGravity(Gravity.CENTER);
+        TextView addChapters = textButton(R.string.timeline_marks_add_chapters, 0);
+        chapters.addView(addChapters, new LinearLayout.LayoutParams(-1, dp(44)));
+        addChapters.setOnClickListener(v -> host.addMomentChapters());
+        root.addView(chapters);
 
         LinearLayout footer = new LinearLayout(context);
         footer.setGravity(Gravity.CENTER_VERTICAL);

@@ -1,0 +1,5 @@
+        p = ClipVolumePlan.of(1.0f, new long[]{0, 1}, new float[]{1f}, 0);
+            ^
+  symbol:   variable ClipVolumePlan
+  location: class TransitionVolumeTest
+8 errors

@@ -5644,10 +5644,24 @@ public class ExportManager {
                     audioClockFit(resolveSeekableSourceUri(clip), transInMs,
                             Math.min(transOutMs, clip.getSourceDurationMs())));
             if (sap != null) aps.add(sap);
-            float vol = clip.getVolumeLevel();
-            if (Math.abs(vol - 1.0f) >= 0.01f) {
+            // STU-E3: carry the outgoing clip's volume curve too (a fade-out drawn on its tail
+            // used to snap back to full level for the blend), read from where this piece starts.
+            long[] kt = null; float[] kv = null;
+            if (clip.hasVolumeKeyframes()) {
+                @SuppressWarnings("unchecked")
+                List<Clip.VolumeKeyframe> kfs = (List<Clip.VolumeKeyframe>) clip.getVolumeKeyframes();
+                kt = new long[kfs.size()]; kv = new float[kfs.size()];
+                for (int i = 0; i < kfs.size(); i++) { kt[i] = kfs.get(i).timeMs; kv[i] = kfs.get(i).volume; }
+            }
+            ClipVolumePlan plan = ClipVolumePlan.of(clip.getVolumeLevel(), kt, kv,
+                    com.fadcam.ui.faditor.model.TimeMap.clipLocalMsAt(clip, transInMs));
+            if (plan.needed()) {
                 VolumeAudioProcessor vp = new VolumeAudioProcessor();
-                vp.setVolume(vol);
+                vp.setVolume(plan.base);
+                if (plan.hasEnvelope()) {
+                    vp.setVolumeEnvelope(plan.times, plan.vols);
+                    vp.setEnvelopeStartMs(plan.startMs);
+                }
                 aps.add(vp);
             }
         }

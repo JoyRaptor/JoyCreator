@@ -1,0 +1,10 @@
+PASS  flat 1.0 and no curve -> no processor
+PASS  flat 0.5 -> static gain, no envelope
+PASS  fade-out curve -> envelope kept for the transition piece
+PASS  envelope is read from where the piece starts on the clip's clock
+PASS  start of the piece is mid-fade (0.6)
+PASS  end of the piece reaches silence
+PASS  base level kept alongside the envelope
+PASS  empty curve -> nothing
+PASS  mismatched curve arrays -> ignored
+ALL PASS

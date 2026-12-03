@@ -1,0 +1,24 @@
+ok   no extra: Topps
+ok   a folder file wins over the rest
+ok   a classic library character
+ok   a library name that climbs out of the library is refused
+ok   a classic character inside a project
+ok   a project without a character: the room as usual (Joybot, the Studio's 'new')
+ok   blank extras count as absent
+ok   the classic room's extra names still work (old links)
+ok   the copy follows the character format's rules
+ok   every drawn part is a layer, back first, with a readable name
+ok   one picture per drawn part
+ok   keeps the name and where it came from
+ok   a classic character with no pictures at all gives nothing to open (the room says so)
+FAIL door opens the new room: MainActivity.java
+FAIL door opens the new room: LibraryOpener.java
+FAIL door opens the new room: ChatAssistantActivity.java
+FAIL door opens the new room: FaditorMiniFragment.java
+FAIL door opens the new room: FaditorEditorActivity.java
+ok   door opens the new room: LobbyFragment.java
+FAIL the classic room is opened from the new room's menu only  ([MainActivity.java, FaditorMiniFragment.java, LibraryOpener.java, FaditorEditorActivity.java, ChatAssistantActivity.java])
+FAIL the new room reads what its door asked for
+FAIL the new room's menu has Classic Avatar Studio
+FAIL Classic Avatar Studio has its words
+RoomDoorTest: 9 failed

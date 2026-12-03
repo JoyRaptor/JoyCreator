@@ -476,7 +476,9 @@ class JoyBrushActivity : Activity() {
     private data class PngTarget(val documentId: String, val boardId: String?, val frameId: String?, val includePaper: Boolean,
                                  val layered: Boolean = false,
                                  /** FX-1: the picture is written into this screen's cache and handed to Studio, not to a file the person chose. */
-                                 val toStudio: Boolean = false)
+                                 val toStudio: Boolean = false,
+                                 /** JBX-19: the editable lines written as an SVG, not pixels. */
+                                 val svg: Boolean = false)
     private var pendingPng: PngTarget? = null
     private var pendingBoardExport: cc.joycreator.joybrush.androidkit.io.BoardExportRequest? = null
     private var boardBackdrop: cc.joycreator.joybrush.android.board.BoardBackdrop? = null
@@ -574,7 +576,8 @@ class JoyBrushActivity : Activity() {
         savedInstanceState?.getString("png_document")?.let { document ->
             val board = savedInstanceState.getString("png_board")
             if (board != null || savedInstanceState.getBoolean("png_whole")) pendingPng = PngTarget(document, board,
-                savedInstanceState.getString("png_frame"), savedInstanceState.getBoolean("png_paper"), savedInstanceState.getBoolean("png_layered"))
+                savedInstanceState.getString("png_frame"), savedInstanceState.getBoolean("png_paper"), savedInstanceState.getBoolean("png_layered"),
+                svg = savedInstanceState.getBoolean("png_svg"))
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
@@ -873,6 +876,7 @@ class JoyBrushActivity : Activity() {
             outState.putBoolean("png_paper", target.includePaper)
             outState.putBoolean("png_whole", target.boardId == null)
             outState.putBoolean("png_layered", target.layered)
+            outState.putBoolean("png_svg", target.svg)
         }
         super.onSaveInstanceState(outState)
     }
@@ -2974,7 +2978,7 @@ class JoyBrushActivity : Activity() {
                         sendPictureToStudio(dest.uri)
                         if (dest.warnings.isNotEmpty()) toast(dest.warnings.joinToString(". "))
                     }
-                    else toast((listOf(if (dest.target.layered) "Layered file exported" else "Picture exported") + dest.warnings).joinToString(". "))
+                    else toast((listOf(if (dest.target.svg) "Vector file exported" else if (dest.target.layered) "Layered file exported" else "Picture exported") + dest.warnings).joinToString(". "))
                 } else if (problem == null && dest is SaveDest.BoardExport && !destroyed) {
                     val saved=if(dest.target.folder) "Board files exported into a new folder" else "Board exported"
                     toast((listOf(saved)+dest.warnings).joinToString(". "))
@@ -3586,6 +3590,21 @@ class JoyBrushActivity : Activity() {
                 putExtra(Intent.EXTRA_TITLE, cc.joycreator.joybrush.core.export.AnimExport.safeBaseName(name) + if (layered) ".ora" else ".png")
             }, REQUEST_EXPORT_PNG)
         })
+        // JBX-19: the editable lines as a vector file, for the board or the whole drawing chosen above. One tap, one picker.
+        box.addView(menuRow("Export as SVG  ›", "Save the editable lines as a vector picture (paint isn't included)") {
+            val boardId = if (whole) null else boardController?.selectedBoardId
+                ?: doc.boards.firstOrNull { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.CANVAS }?.id
+            if (!whole && boardId == null) { toast("Choose a board to export"); return@menuRow }
+            boardController?.stopPreview()
+            pendingPng = PngTarget(doc.id, boardId, null, paper, layered = false, svg = true)
+            val name = if (boardId != null) doc.boards.first { it.id == boardId }.name
+                else workingFile()?.let { f -> cc.joycreator.joybrush.android.library.DrawingLibrary.list(this).firstOrNull { it.file == f.name }?.name } ?: doc.name
+            launch(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "image/svg+xml"
+                putExtra(Intent.EXTRA_TITLE, cc.joycreator.joybrush.core.export.AnimExport.safeBaseName(name) + ".svg")
+            }, REQUEST_EXPORT_PNG)
+        })
         // Owner, 16 Nov: "I see export to file. I don't see export to another place." The whole drawing goes to Studio
         // too, as one picture: a new project made of it, or a layer in a project you pick there (FX-1 carries it over).
         if (whole && !layered) box.addView(menuRow("Send to Studio  ›", "Open the whole drawing in Studio as a picture") {
@@ -3620,6 +3639,13 @@ class JoyBrushActivity : Activity() {
     /** The chosen export, encoded in full before the destination is touched. File thread. */
     private fun exportBytes(shown: JbContents, t: PngTarget, onWarning: (String) -> Unit = {}): ByteArray {
         val board = t.boardId
+        if (t.svg) {
+            val region = if (board == null) cc.joycreator.joybrush.androidkit.io.ExportPicture.wholeDrawing(shown)
+                else shown.doc.boards.first { it.id == board }.rect
+            val svg = cc.joycreator.joybrush.androidkit.io.SvgDrawingExport.encode(shown, region, t.frameId)
+            if (svg.warnings.isNotEmpty()) onWarning(svg.warnings.joinToString(". "))
+            return svg.svg.toByteArray(Charsets.UTF_8)
+        }
         if (!t.layered) return if (board == null) CanvasPng.encodeRegion(shown,
             cc.joycreator.joybrush.androidkit.io.ExportPicture.wholeDrawing(shown), t.includePaper, onWarning = onWarning)
             else CanvasPng.encodeBoard(shown, board, t.includePaper, t.frameId, onWarning = onWarning)

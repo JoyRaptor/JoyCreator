@@ -22,7 +22,8 @@ public class PuppetDangleBakeTest {
         System.out.println("-- dangle chains --");
         aTailIsFoundAndBaked();
         theTailHangsAfterTheBake();
-        aDanglePinWithNoBoneIsLeftAlone();
+        aDanglePinWithNoBoneSwings();
+        aLoneDangleWithNoOrdinaryPinIsLeftAlone();
         aChainWithNothingToHangFromIsLeftAlone();
         twoTailsAreTwoChains();
         theBakeIsIdempotent();
@@ -93,16 +94,38 @@ public class PuppetDangleBakeTest {
         check("the tail hangs below the head", tipY > rig.pin(0).restY + 0.05f);
     }
 
-    static void aDanglePinWithNoBoneIsLeftAlone() {
+    /** Job 02: a Dangle pin with no bone swings from the nearest ordinary pin. */
+    static void aDanglePinWithNoBoneSwings() {
         PuppetRig rig = new PuppetRig();
-        rig.addPin(PuppetPin.Type.PIN, 0.5f, 0.3f);
-        rig.addPin(PuppetPin.Type.DANGLE, 0.7f, 0.3f);     // marked Dangle, never rigged
+        rig.addPin(PuppetPin.Type.PIN, 0.5f, 0.3f);        // 0: the waist, dragged by hand
+        rig.addPin(PuppetPin.Type.DANGLE, 0.7f, 0.3f);     // 1: tail tip, no bone
         MeshWarpSpec spec = specFor(rig);
-        int chains = PuppetDangleBake.bakeAll(spec, rig, 1500L);
-        // Guessing an anchor for it would produce motion the user never asked for, on a pin they
-        // have not finished setting up.
-        check("an unrigged dangle pin is not simulated", chains == 0);
-        check("and nothing was written", spec.track() == null || spec.track().isEmpty());
+        MeshPoseTrack tr = spec.ensureTrack();
+        float[] pose = new float[spec.arity()];
+        tr.put(0L, new float[spec.arity()], null);
+        pose[0] = 0.2f;                                    // the waist slides right and stays
+        tr.put(300L, pose, null);
+        tr.put(3000L, pose, null);
+        int chains = PuppetDangleBake.bakeAll(spec, rig, 3000L);
+        check("a lone dangle pin is baked (" + chains + ")", chains == 1);
+        float[] early = new float[spec.arity()], late = new float[spec.arity()];
+        spec.handlesAt(330L, early);
+        spec.handlesAt(2900L, late);
+        System.out.printf("    lone tail dx: just after the move %.3f, settled %.3f (waist dx 0.200)%n", early[2], late[2]);
+        check("it lags behind the waist right after the move", early[2] < 0.15f);
+        // One segment under gravity ends up hanging straight below its anchor (x 0.7 = rest 0.7 + 0.0).
+        check("and settles hanging under the waist, still moving only after it moved",
+                Math.abs(rig.pin(1).restX + late[2] - (rig.pin(0).restX + 0.2f)) < 0.05f
+                        && late[3] > 0.05f);
+        check("the waist keeps its own animation", Math.abs(late[0] - 0.2f) < 1e-4f);
+    }
+
+    static void aLoneDangleWithNoOrdinaryPinIsLeftAlone() {
+        PuppetRig rig = new PuppetRig();
+        rig.addPin(PuppetPin.Type.DANGLE, 0.7f, 0.3f);
+        MeshWarpSpec spec = specFor(rig);
+        check("with nothing to hang from, nothing is simulated",
+                PuppetDangleBake.bakeAll(spec, rig, 1500L) == 0);
     }
 
     static void aChainWithNothingToHangFromIsLeftAlone() {

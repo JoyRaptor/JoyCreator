@@ -31,9 +31,9 @@ import com.fadcam.ui.faditor.transform.mesh.PuppetTopology;
  * <p>Plain Java with no annotations, so this runs on the desktop harness where its proof
  * lives — the same reason PuppetPin and PuppetRig carry none.
  *
- * <p>A dangle pin with no bone at all is not a chain and is left alone: it is a pin somebody
- * marked Dangle and has not rigged yet, and guessing an anchor for it would produce motion the
- * user never asked for.
+ * <p>A dangle pin with no bone at all hangs from the NEAREST non-dangle pin at rest (job 02): a
+ * tail tip dropped next to the Waist pin swings when the Waist moves. With no such pin it is left
+ * alone.
  */
 public final class PuppetDangleBake {
 
@@ -76,6 +76,7 @@ public final class PuppetDangleBake {
             if (rig.pin(i).type != PuppetPin.Type.DANGLE) continue;
             if (hasDangleChild(rig, i)) continue;                // only bake from the TIP
             int[] chain = dangleChain(rig, i);
+            if (chain == null && !hasAnyBone(rig, i)) chain = loneChain(rig, rest, i);
             if (chain == null) continue;
             DangleSim.Params params = paramsFor(rig, rig.pin(i));
             PuppetRigSolver.Chain c = new PuppetRigSolver.Chain();
@@ -83,6 +84,31 @@ public final class PuppetDangleBake {
             if (PuppetRigSolver.bakeDangle(c, rest, track, 0L, span, STEP_MS, params) > 0) baked++;
         }
         return baked;
+    }
+
+    /** True when any bone starts or ends at this pin. */
+    private static boolean hasAnyBone(PuppetRig rig, int pin) {
+        for (int b = 0; b < rig.boneCount(); b++) {
+            PuppetRig.Bone bone = rig.bone(b);
+            if (bone.rootPin == pin || bone.tipPin == pin) return true;
+        }
+        return false;
+    }
+
+    /**
+     * A Dangle pin with no bone hangs from the nearest non-dangle pin at rest, so dragging that
+     * pin (the Waist) swings it. Null when the rig has no such pin.
+     */
+    private static int[] loneChain(PuppetRig rig, float[] rest, int pin) {
+        int best = -1;
+        float bestD = Float.MAX_VALUE;
+        for (int j = 0; j < rig.pinCount(); j++) {
+            if (rig.pin(j).type == PuppetPin.Type.DANGLE) continue;
+            float dx = rest[j * 2] - rest[pin * 2], dy = rest[j * 2 + 1] - rest[pin * 2 + 1];
+            float d = dx * dx + dy * dy;
+            if (d < bestD) { bestD = d; best = j; }
+        }
+        return best < 0 ? null : new int[]{best, pin};
     }
 
     /** True when some other DANGLE pin hangs off this one, so this is not the end of the chain. */

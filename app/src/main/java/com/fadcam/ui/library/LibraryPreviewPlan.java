@@ -27,12 +27,21 @@ public final class LibraryPreviewPlan {
         /** The font's own name plus a sample line. */
         FONT_SPECIMEN,
         /** An audio file's loudness drawn as bars, gently moving. */
-        WAVEFORM
+        WAVEFORM,
+        /** A palette: its colours as bands. */
+        SWATCHES,
+        /** A paper: its colour with a little grain. */
+        PAPER,
+        /** A brush: a sample stroke at its thickness. */
+        BRUSH_STROKE
     }
 
     public static Style styleOf(LibraryItem it) {
         if (it.fileKind == FileKind.FONT && it.fontPath != null) return Style.FONT_SPECIMEN;
         if (it.fileKind == FileKind.AUDIO && it.uri != null) return Style.WAVEFORM;
+        if (it.uri != null && it.fileKind == FileKind.PALETTE) return Style.SWATCHES;
+        if (it.uri != null && it.fileKind == FileKind.PAPER) return Style.PAPER;
+        if (it.uri != null && it.fileKind == FileKind.BRUSH) return Style.BRUSH_STROKE;
         if (it.thumb != null && !it.thumb.isEmpty()) {
             return it.thumbSheet != null && com.fadcam.joyfolder.SheetName.parse(it.thumbSheet) != null
                     ? Style.SHEET_LOOP : Style.STILL;

@@ -1,0 +1,124 @@
+tools/jvm-harness/DrawerToggleTest.java:1: error: cannot find symbol
+import com.fadcam.ui.faditor.layers.DrawerToggle;
+                                   ^
+  symbol:   class DrawerToggle
+  location: package com.fadcam.ui.faditor.layers
+tools/jvm-harness/DrawerToggleTest.java:2: error: package com.fadcam.ui.faditor.layers.DrawerToggle does not exist
+import com.fadcam.ui.faditor.layers.DrawerToggle.Kind;
+                                                ^
+tools/jvm-harness/DrawerToggleTest.java:9: error: cannot find symbol
+        long g = DrawerToggle.GRACE_MS;
+                 ^
+  symbol:   variable DrawerToggle
+  location: class DrawerToggleTest
+tools/jvm-harness/DrawerToggleTest.java:10: error: cannot find symbol
+        for (Kind k : new Kind[]{Kind.TEXT, Kind.SPRITE, Kind.WAVEFORM, Kind.ADJUSTMENT, Kind.CAPTION})
+                          ^
+  symbol:   class Kind
+  location: class DrawerToggleTest
+tools/jvm-harness/DrawerToggleTest.java:10: error: cannot find symbol
+        for (Kind k : new Kind[]{Kind.TEXT, Kind.SPRITE, Kind.WAVEFORM, Kind.ADJUSTMENT, Kind.CAPTION})
+                                 ^
+  symbol:   variable Kind
+  location: class DrawerToggleTest
+tools/jvm-harness/DrawerToggleTest.java:10: error: cannot find symbol
+        for (Kind k : new Kind[]{Kind.TEXT, Kind.SPRITE, Kind.WAVEFORM, Kind.ADJUSTMENT, Kind.CAPTION})
+                                            ^
+  symbol:   variable Kind
+  location: class DrawerToggleTest
+tools/jvm-harness/DrawerToggleTest.java:10: error: cannot find symbol
+        for (Kind k : new Kind[]{Kind.TEXT, Kind.SPRITE, Kind.WAVEFORM, Kind.ADJUSTMENT, Kind.CAPTION})
+                                                         ^
+  symbol:   variable Kind
+  location: class DrawerToggleTest
+tools/jvm-harness/DrawerToggleTest.java:10: error: cannot find symbol
+        for (Kind k : new Kind[]{Kind.TEXT, Kind.SPRITE, Kind.WAVEFORM, Kind.ADJUSTMENT, Kind.CAPTION})
+                                                                        ^
+  symbol:   variable Kind
+  location: class DrawerToggleTest
+tools/jvm-harness/DrawerToggleTest.java:10: error: cannot find symbol
+        for (Kind k : new Kind[]{Kind.TEXT, Kind.SPRITE, Kind.WAVEFORM, Kind.ADJUSTMENT, Kind.CAPTION})
+                                                                                         ^
+  symbol:   variable Kind
+  location: class DrawerToggleTest
+tools/jvm-harness/DrawerToggleTest.java:10: error: cannot find symbol
+        for (Kind k : new Kind[]{Kind.TEXT, Kind.SPRITE, Kind.WAVEFORM, Kind.ADJUSTMENT, Kind.CAPTION})
+             ^
+  symbol:   class Kind
+  location: class DrawerToggleTest
+tools/jvm-harness/DrawerToggleTest.java:11: error: cannot find symbol
+            check(k + " closes when open before the tap", DrawerToggle.closes(k, true, g + 1, g + 1));
+                                                          ^
+  symbol:   variable DrawerToggle
+  location: class DrawerToggleTest
+tools/jvm-harness/DrawerToggleTest.java:12: error: cannot find symbol
+        check("caption drawer open: double-tap closes", DrawerToggle.closes(Kind.CAPTION, true, 5000, 5000));
+                                                                            ^
+  symbol:   variable Kind
+  location: class DrawerToggleTest
+tools/jvm-harness/DrawerToggleTest.java:12: error: cannot find symbol
+        check("caption drawer open: double-tap closes", DrawerToggle.closes(Kind.CAPTION, true, 5000, 5000));
+                                                        ^
+  symbol:   variable DrawerToggle
+  location: class DrawerToggleTest
+tools/jvm-harness/DrawerToggleTest.java:13: error: cannot find symbol
+        check("nothing open: opens", !DrawerToggle.closes(Kind.TEXT, false, 5000, 5000));
+                                                          ^
+  symbol:   variable Kind
+  location: class DrawerToggleTest
+tools/jvm-harness/DrawerToggleTest.java:13: error: cannot find symbol
+        check("nothing open: opens", !DrawerToggle.closes(Kind.TEXT, false, 5000, 5000));
+                                      ^
+  symbol:   variable DrawerToggle
+  location: class DrawerToggleTest
+tools/jvm-harness/DrawerToggleTest.java:14: error: cannot find symbol
+        check("first tap just selected it: opens", !DrawerToggle.closes(Kind.SPRITE, true, 100, 5000));
+                                                                        ^
+  symbol:   variable Kind
+  location: class DrawerToggleTest
+tools/jvm-harness/DrawerToggleTest.java:14: error: cannot find symbol
+        check("first tap just selected it: opens", !DrawerToggle.closes(Kind.SPRITE, true, 100, 5000));
+                                                    ^
+  symbol:   variable DrawerToggle
+  location: class DrawerToggleTest
+tools/jvm-harness/DrawerToggleTest.java:15: error: cannot find symbol
+        check("first tap just reopened drawer: opens", !DrawerToggle.closes(Kind.SPRITE, true, 5000, 100));
+                                                                            ^
+  symbol:   variable Kind
+  location: class DrawerToggleTest
+tools/jvm-harness/DrawerToggleTest.java:15: error: cannot find symbol
+        check("first tap just reopened drawer: opens", !DrawerToggle.closes(Kind.SPRITE, true, 5000, 100));
+                                                        ^
+  symbol:   variable DrawerToggle
+  location: class DrawerToggleTest
+tools/jvm-harness/DrawerToggleTest.java:16: error: cannot find symbol
+        check("audio keeps its own toggle", !DrawerToggle.closes(Kind.AUDIO, true, 5000, 5000));
+                                                                 ^
+  symbol:   variable Kind
+  location: class DrawerToggleTest
+tools/jvm-harness/DrawerToggleTest.java:16: error: cannot find symbol
+        check("audio keeps its own toggle", !DrawerToggle.closes(Kind.AUDIO, true, 5000, 5000));
+                                             ^
+  symbol:   variable DrawerToggle
+  location: class DrawerToggleTest
+tools/jvm-harness/DrawerToggleTest.java:17: error: cannot find symbol
+        check("pip keeps its sound strip", !DrawerToggle.closes(Kind.PIP, true, 5000, 5000));
+                                                                ^
+  symbol:   variable Kind
+  location: class DrawerToggleTest
+tools/jvm-harness/DrawerToggleTest.java:17: error: cannot find symbol
+        check("pip keeps its sound strip", !DrawerToggle.closes(Kind.PIP, true, 5000, 5000));
+                                            ^
+  symbol:   variable DrawerToggle
+  location: class DrawerToggleTest
+tools/jvm-harness/DrawerToggleTest.java:18: error: cannot find symbol
+        check("other kinds never close", !DrawerToggle.closes(Kind.OTHER, true, 5000, 5000));
+                                                              ^
+  symbol:   variable Kind
+  location: class DrawerToggleTest
+tools/jvm-harness/DrawerToggleTest.java:18: error: cannot find symbol
+        check("other kinds never close", !DrawerToggle.closes(Kind.OTHER, true, 5000, 5000));
+                                          ^
+  symbol:   variable DrawerToggle
+  location: class DrawerToggleTest
+25 errors

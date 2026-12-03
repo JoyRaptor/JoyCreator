@@ -172,6 +172,7 @@
     <string name="avatar_put_back">Put it back</string>
     <string name="avatar_hover_put_back">Put it back: clear its move, turn and size</string>
     <string name="avatar_size_and_turn">Size and turn</string>
+    <string name="avatar_drawn_lids_need_white">Drawn lids need a white of the eye to stay inside.</string>
     <string name="avatar_step_add_lids">Add eyelids</string>
     <string name="avatar_step_remove_lids">Remove eyelids</string>
     <string name="avatar_step_flip_lids">Tilt the other way</string>

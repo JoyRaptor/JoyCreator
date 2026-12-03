@@ -73,7 +73,17 @@ public class LibraryFragment extends BaseFragment {
     }
 
     private static void show(@NonNull FragmentActivity activity, @NonNull Bundle args) {
-        if (activity.getSupportFragmentManager().findFragmentByTag(TAG) != null) return;
+        androidx.fragment.app.FragmentManager fm = activity.getSupportFragmentManager();
+        androidx.fragment.app.Fragment old = fm.findFragmentByTag(TAG);
+        android.view.View box = activity.findViewById(com.fadcam.R.id.overlay_fragment_container);
+        int plan = com.fadcam.ui.OverlayOpenPlan.decide(old != null,
+                box != null && box.getVisibility() == android.view.View.VISIBLE,
+                old != null && old == fm.findFragmentById(com.fadcam.R.id.overlay_fragment_container));
+        if (plan == com.fadcam.ui.OverlayOpenPlan.IGNORE) return;
+        // A ghost Library (in the stack, container hidden) used to make this door do nothing.
+        if (plan == com.fadcam.ui.OverlayOpenPlan.CLEAR_THEN_OPEN && !fm.isStateSaved()) {
+            fm.popBackStackImmediate(TAG, androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE);
+        }
         LibraryFragment f = new LibraryFragment();
         f.setArguments(args);
         OverlayNavUtil.show(activity, f, TAG);

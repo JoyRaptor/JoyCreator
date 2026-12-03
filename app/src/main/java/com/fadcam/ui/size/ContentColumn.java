@@ -36,7 +36,13 @@ public final class ContentColumn {
     private ContentColumn() {}
 
     /** A fragment whose whole page should sit in the reading column on a wide window. */
-    public interface Page {}
+    public interface Page {
+        /**
+         * The column this page wants right now, in dp; zero or less means the whole window. Asked on
+         * every layout pass, so a page whose layout changes with the phone's turn follows it.
+         */
+        default int columnDp(@NonNull View root) { return SizeClass.READING_COLUMN_DP; }
+    }
 
     /** The reading column ({@link SizeClass#READING_COLUMN_DP}). */
     public static void keep(@NonNull View root) {
@@ -46,7 +52,7 @@ public final class ContentColumn {
     /** A column of at most {@code maxDp}. Calling it again on the same view only changes the width. */
     public static void keep(@NonNull View root, int maxDp) {
         Object tag = root.getTag(R.id.content_column_state);
-        int maxPx = Math.round(maxDp * root.getResources().getDisplayMetrics().density);
+        int maxPx = toPx(root, maxDp);
         if (tag instanceof State) {
             ((State) tag).maxPx = maxPx;
             root.requestLayout();
@@ -58,6 +64,11 @@ public final class ContentColumn {
         if (root.getWidth() > 0) st.fit(root, root.getWidth());
     }
 
+    private static int toPx(View v, int dp) {
+        int whole = SizeClass.columnOrWhole(dp);
+        return whole == Integer.MAX_VALUE ? whole : Math.round(whole * v.getResources().getDisplayMetrics().density);
+    }
+
     /**
      * Gives every {@link Page} fragment shown by {@code fm} (and its children) the column.
      * Call once, in the activity's {@code onCreate}.
@@ -67,7 +78,11 @@ public final class ContentColumn {
             @Override
             public void onFragmentViewCreated(@NonNull FragmentManager m, @NonNull Fragment f,
                                               @NonNull View v, @Nullable Bundle saved) {
-                if (f instanceof Page) keep(v);
+                if (f instanceof Page) {
+                    keep(v);
+                    Object st = v.getTag(R.id.content_column_state);
+                    if (st instanceof State) ((State) st).page = (Page) f;
+                }
             }
         }, true);
     }
@@ -79,6 +94,8 @@ public final class ContentColumn {
 
     private static final class State implements View.OnLayoutChangeListener {
         int maxPx;
+        /** The page that decides its column each pass (null: {@code maxPx} stands). */
+        Page page;
         /** The padding this class added on EACH side last time; the rest belongs to the view. */
         int added;
         /** The side paddings as this class last left them, to notice someone else resetting them. */
@@ -93,6 +110,7 @@ public final class ContentColumn {
         }
 
         void fit(View v, int width) {
+            if (page != null) maxPx = toPx(v, page.columnDp(v));
             // If an insets listener (or anyone) set a side since we did, what is there now is
             // entirely theirs; otherwise ours is the part we added on top of theirs.
             int baseL = v.getPaddingLeft() == setL ? setL - added : v.getPaddingLeft();

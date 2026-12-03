@@ -33,6 +33,20 @@ public final class SizeClass {
     /** Simple screens (Settings, onboarding, What's New) keep their words and rows inside this. */
     public static final int READING_COLUMN_DP = 640;
 
+    /**
+     * The reading column for a Capture page: the single upright column keeps {@link #READING_COLUMN_DP};
+     * the sideways two-panel layout (preview left, controls right) is already built for width and gets
+     * the whole window (0 = no column). Without this a tablet sideways squeezed both panels into 640 dp.
+     */
+    public static int pageColumnDp(boolean twoPanel) {
+        return twoPanel ? 0 : READING_COLUMN_DP;
+    }
+
+    /** A column width of zero or less means "no column": the whole window. */
+    public static int columnOrWhole(int columnDp) {
+        return columnDp > 0 ? columnDp : Integer.MAX_VALUE;
+    }
+
     public enum Width { COMPACT, MEDIUM, EXPANDED }
 
     public enum Height { COMPACT, MEDIUM, EXPANDED }

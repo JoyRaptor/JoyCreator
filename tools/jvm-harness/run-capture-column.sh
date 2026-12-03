@@ -9,6 +9,8 @@ for f in app/src/main/java/com/fadcam/ui/HomeFragment.java; do
     echo "FAIL: $f is not a ContentColumn.Page (Capture stretches across a tablet)"; fail=1
   fi
 done
+grep -q "pageColumnDp(root.findViewById(R.id.leftPanel)" app/src/main/java/com/fadcam/ui/HomeFragment.java \
+  || { echo "FAIL: HomeFragment no longer lets the sideways two-panel layout use the whole window"; fail=1; }
 # FadRecHomeFragment extends HomeFragment, so it must not be a Page of its own twice-over: it inherits.
 grep -q "class FadRecHomeFragment extends HomeFragment" app/src/main/java/com/fadcam/fadrec/ui/FadRecHomeFragment.java \
   || { echo "FAIL: FadRecHomeFragment no longer extends HomeFragment; add Page to it"; fail=1; }

@@ -31,6 +31,14 @@ public class SizeClassTest {
         eq("600 is medium", SizeClass.Width.MEDIUM, SizeClass.width(600));
         eq("840 is expanded", SizeClass.Width.EXPANDED, SizeClass.width(840));
 
+        // Capture (SHELL-61): the sideways two-panel layout must not be squeezed into the reading column.
+        eq("Capture upright keeps the reading column", SizeClass.READING_COLUMN_DP, SizeClass.pageColumnDp(false));
+        eq("Capture two-panel (sideways) gets the whole window", 0, SizeClass.pageColumnDp(true));
+        eq("no column means no side padding on a tablet sideways", 0,
+                SizeClass.sideInset(1480, 0, 0, SizeClass.columnOrWhole(SizeClass.pageColumnDp(true))));
+        eq("column still centres a tablet upright", (924 - 640) / 2,
+                SizeClass.sideInset(924, 0, 0, SizeClass.columnOrWhole(SizeClass.pageColumnDp(false))));
+
         // Library cards: two on any phone upright, more on wide windows, never under 168dp.
         eq("Note 9 Library grid stays two (found on the phone: it showed three)", 2, SizeClass.columns(532, 168, 2));
         eq("any phone upright stays two, even 599 dp", 2, SizeClass.columns(599, 168, 2));

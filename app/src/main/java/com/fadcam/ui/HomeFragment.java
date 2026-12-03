@@ -128,6 +128,12 @@ import java.util.concurrent.Executors;
 
 public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.ContentColumn.Page {
 
+    /** Upright: the reading column. Sideways: the two-panel layout (it has a left panel) uses the whole window. */
+    @Override
+    public int columnDp(@NonNull View root) {
+        return com.fadcam.ui.size.SizeClass.pageColumnDp(root.findViewById(R.id.leftPanel) != null);
+    }
+
     private static final String TAG = "HomeFragment";
     private static final int LOCATION_PERMISSION_REQUEST_CODE = 100;
     private static final String ELAPSED_ALIGNMENT_RESULT_KEY = "home_elapsed_alignment_picker";

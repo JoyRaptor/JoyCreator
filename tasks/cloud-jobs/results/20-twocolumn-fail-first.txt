@@ -1,0 +1,21 @@
+tools/jvm-harness/SizeClassTest.java:35: error: cannot find symbol
+        eq("Capture upright keeps the reading column", SizeClass.READING_COLUMN_DP, SizeClass.pageColumnDp(false));
+                                                                                             ^
+  symbol:   method pageColumnDp(boolean)
+  location: class SizeClass
+tools/jvm-harness/SizeClassTest.java:36: error: cannot find symbol
+        eq("Capture two-panel (sideways) gets the whole window", 0, SizeClass.pageColumnDp(true));
+                                                                             ^
+  symbol:   method pageColumnDp(boolean)
+  location: class SizeClass
+tools/jvm-harness/SizeClassTest.java:38: error: cannot find symbol
+                SizeClass.sideInset(1480, 0, 0, SizeClass.columnOrWhole(SizeClass.pageColumnDp(true))));
+                                                                                 ^
+  symbol:   method pageColumnDp(boolean)
+  location: class SizeClass
+tools/jvm-harness/SizeClassTest.java:40: error: cannot find symbol
+                SizeClass.sideInset(924, 0, 0, SizeClass.columnOrWhole(SizeClass.pageColumnDp(false))));
+                                                                                ^
+  symbol:   method pageColumnDp(boolean)
+  location: class SizeClass
+4 errors

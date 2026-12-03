@@ -62,6 +62,11 @@ Each line is a ruling of his (date in brackets). Treat them as requirements, not
     swell and squash with overshoot: continuous acting, not one sprite per mood. Use every mouth he drew. Plasma
     arms are good; the ring emitter under him should lag and spring like a tail.
 
+14. **Eight idle acts, interesting when nothing happens** (12-03). Curious, a little mischievous, cute above all: peek,
+    wobble on a ring, nod off and startle, polish his face, an overdone bow, chase a speck of dust, a tiny dance in the music room,
+    a wave at the person. Built only from existing frames plus squash, offsets and timing; never the same one twice running, each
+    with its own cooldown and trigger (idle time, room, time of day, what the person just did). Spec: [IDLES_20261203.md](IDLES_20261203.md).
+
 ---
 
 ## Part 2. The craft

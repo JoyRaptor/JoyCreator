@@ -134,6 +134,7 @@ public final class JoybotDirector implements JoybotView.Director {
         // the second tap of the double-tap that woke him, or a tap on a tap
         if (t - d.wokeAt < 900L || t - d.lastTap < 380L) return;
         d.lastTap = t;
+        d.lastUser = "tap"; d.lastUserAt = t;
         if (asleep(bot)) {
             d.wokeAt = t;
             bot.say(d.dice.nextInt(3) == 0 ? "huh?!" : "oopsies!");
@@ -278,6 +279,51 @@ public final class JoybotDirector implements JoybotView.Director {
 
     private final Runnable ponderTick = this::ponder;
     private final Runnable brushTick = this::brush;
+    private final Runnable idleLifeTick = this::idleLife;
+
+    // ── idle life (job 22) ──────────────────────────────────────────────────
+    private final JoybotIdles.History idleHistory = new JoybotIdles.History();
+    private long idleSince = android.os.SystemClock.uptimeMillis();
+    @Nullable private String room;
+    @Nullable private String lastUser;
+    private long lastUserAt;
+
+    /** Which room he is in ("chat", "home", "music", "studio"…), so an idle can suit it. */
+    public static void noteRoom(@NonNull JoybotView bot, @Nullable String room) {
+        JoybotDirector d = of(bot);
+        if (d != null) d.room = room;
+    }
+
+    /** What the person just did ("tap", "job-done", "open", "typed"…), so an idle can answer it. */
+    public static void noteUser(@NonNull JoybotView bot, @NonNull String what) {
+        JoybotDirector d = of(bot);
+        if (d != null) { d.lastUser = what; d.lastUserAt = android.os.SystemClock.uptimeMillis(); }
+    }
+
+    /** Resting, awake, nothing else on: one of his small idle acts, picked by {@link JoybotIdles}. */
+    private void idleLife() {
+        if (!bot.isAttachedToWindow() || bot.getDirector() != this || bot.getMood() != JoybotView.Mood.IDLE || chainTo != null
+                || asleep(bot) || (now != null && "reading".equals(now.name)) || bot.hasMoment()) return;
+        long t = android.os.SystemClock.uptimeMillis();
+        JoybotIdles.Ctx c = new JoybotIdles.Ctx();
+        c.idleSec = (t - idleSince) / 1000L;
+        c.room = room;
+        c.hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+        c.lastUser = lastUser;
+        c.lastUserAgoSec = lastUser == null ? Long.MAX_VALUE : (t - lastUserAt) / 1000L;
+        final JoybotIdles.Idle i = JoybotIdles.pick(c, idleHistory, t, dice);
+        final JoybotActs.Act a = i == null ? null : acts.named(i.act);
+        if (a == null) { bot.postDelayed(idleLifeTick, JoybotIdles.nextDelayMs(dice)); return; }
+        idleHistory.played(i.id, t);
+        final boolean mirror = dice.nextBoolean();
+        Bitmap p = acts.opened(a);
+        if (p != null) { playOnce(acts.idleFilm(a, p, i, mirror)); return; }
+        acts.open(a, bot, got -> {
+            if (got != null && bot.isAttachedToWindow() && bot.getDirector() == this && bot.getMood() == JoybotView.Mood.IDLE && chainTo == null) {
+                playOnce(acts.idleFilm(a, got, i, mirror));
+            }
+        });
+    }
 
     /** Mid-think: he stops in his thinking pose a moment (hand at his chin), then thinks on. */
     private void ponder() {
@@ -378,6 +424,12 @@ public final class JoybotDirector implements JoybotView.Director {
         // ("as the mascot, I'd love to find an excuse for him to every once in a while wave his paintbrush around").
         if (m == JoybotView.Mood.THINK) bot.postDelayed(ponderTick, 5500L + dice.nextInt(3500));
         if (m == JoybotView.Mood.IDLE && reopened == null && dice.nextInt(3) == 0) bot.postDelayed(brushTick, 18_000L + dice.nextInt(14_000));
+        // His small idle acts (job 22): peek, wobble, nod off, polish, over-bow, dust, dance, wave. Scheduled in JoybotIdles.
+        bot.removeCallbacks(idleLifeTick);
+        if (m == JoybotView.Mood.IDLE) {
+            if (idleStep < 0) idleSince = android.os.SystemClock.uptimeMillis();
+            bot.postDelayed(idleLifeTick, JoybotIdles.nextDelayMs(dice));
+        }
         // An animation whose picture has just finished opening comes back through here: take it.
         JoybotActs.Act a = reopened;
         reopened = null;

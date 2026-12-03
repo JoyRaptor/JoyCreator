@@ -23,7 +23,7 @@ Snap). Sprites, sound clips and picture-in-picture clips could only be dragged b
 ## Failing first, then passing
 `20d-fail-first.txt`: the test cannot compile on the old code (no shared move class: 14 errors). `20d-pass.txt`: ALL PASS (16 checks).
 Neighbour: `run-objtime.sh` (mover + scrub session) 24 passed, 0 failed.
-App compile: `:app:compileDefaultDebugJavaWithJavac` result is recorded below.
+App compile: `:app:compileDefaultDebugJavaWithJavac` passes (no errors).
 
 ## Needs the real phone (Note 9)
 - Open a sprite, a PiP and a sound clip: slide each with the shuttle, tap the time to type one, tick Snap; check the timeline

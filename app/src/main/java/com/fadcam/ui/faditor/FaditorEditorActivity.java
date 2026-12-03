@@ -19490,14 +19490,19 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 // double-tap began: if its first tap selected the object (the drawer retargeted to
                 // it) or reopened the drawer, the double-tap means "open", as before.
                 long now = android.os.SystemClock.uptimeMillis();
-                if (objectDrawer != null && objectDrawer.isShowing()
-                        && now - lastLayerSelectionChangeAt > DOUBLE_TAP_GRACE_MS
-                        && now - drawerOpenedByTapAt > DOUBLE_TAP_GRACE_MS
-                        // Only kinds whose double-tap opens this drawer: audio has its own toggle
-                        // (G3), a PiP's opens its sound strip, captions their own drawer.
-                        && (item.getTextOverlay() != null || item.getSprite() != null
-                            || item.getWaveform() != null || item.getAdjustment() != null)) {
-                    objectDrawer.hide();
+                com.fadcam.ui.faditor.layers.DrawerToggle.Kind kind =
+                        item.getTextOverlay() != null ? com.fadcam.ui.faditor.layers.DrawerToggle.Kind.TEXT
+                        : item.getSprite() != null ? com.fadcam.ui.faditor.layers.DrawerToggle.Kind.SPRITE
+                        : item.getWaveform() != null ? com.fadcam.ui.faditor.layers.DrawerToggle.Kind.WAVEFORM
+                        : item.getAdjustment() != null ? com.fadcam.ui.faditor.layers.DrawerToggle.Kind.ADJUSTMENT
+                        : item.getCaptionSpan() != null ? com.fadcam.ui.faditor.layers.DrawerToggle.Kind.CAPTION
+                        : com.fadcam.ui.faditor.layers.DrawerToggle.Kind.OTHER;
+                boolean open = objectDrawer != null && objectDrawer.isShowing()
+                        && (kind != com.fadcam.ui.faditor.layers.DrawerToggle.Kind.CAPTION || captionDrawerOpen);
+                if (com.fadcam.ui.faditor.layers.DrawerToggle.closes(kind, open,
+                        now - lastLayerSelectionChangeAt, now - drawerOpenedByTapAt)) {
+                    if (kind == com.fadcam.ui.faditor.layers.DrawerToggle.Kind.CAPTION) showCaptionDrawer(false);
+                    else objectDrawer.hide();
                     return;
                 }
                 // G1 (gesture contract §1): double-tap a layer-row item = the express lane

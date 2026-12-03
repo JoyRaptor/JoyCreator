@@ -1471,6 +1471,93 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         TextView many = ichip("tag", "Name many\u2026");
         many.setOnClickListener(v -> nameMany(Math.max(0, gridView.getSelectedCell())));
         b.addView(many);
+
+        // Name every frame after the saved animation that uses it: "Walk 1", "Walk 2"...
+        TextView fromClips = ichip("tag", "Name from clips");
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(fromClips,
+                getString(R.string.hover_sprite_name_from_clips));
+        fromClips.setOnClickListener(v -> nameFromClips());
+        b.addView(fromClips);
+
+        // The same names onto the project's other sheets (same cell numbers).
+        TextView copyNames = ichip("tag", "Copy names to\u2026");
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(copyNames,
+                getString(R.string.hover_sprite_copy_names));
+        copyNames.setOnClickListener(v -> copyNamesToOtherSheets());
+        b.addView(copyNames);
+    }
+
+    /** Fill blank frame names from the clips. Names you typed are kept. One press, one undo step. */
+    private void nameFromClips() {
+        java.util.Map<Integer, String> plan = CellNaming.planFromClips(sheet, false);
+        int n = CellNaming.apply(sheet, plan);
+        if (n == 0) {
+            Toast.makeText(this, sheet.getPresets().isEmpty()
+                    ? "Save an animation first, then its frames can be named after it"
+                    : "Every frame in your animations already has a name", Toast.LENGTH_LONG).show();
+            return;
+        }
+        markDirty();
+        gridView.refresh();
+        Toast.makeText(this, "Named " + n + (n == 1 ? " frame" : " frames") + " from your animations",
+                Toast.LENGTH_SHORT).show();
+    }
+
+    /**
+     * Put this sheet's names on the other sheets in the project. Only blank names are filled, so
+     * nothing anyone typed is lost; the Undo on the message puts every sheet back as it was.
+     */
+    private void copyNamesToOtherSheets() {
+        final java.util.List<SpriteSheet> others = new java.util.ArrayList<>();
+        for (SpriteSheet o : project.getSpriteSheets()) if (!o.getId().equals(sheet.getId())) others.add(o);
+        if (others.isEmpty()) {
+            Toast.makeText(this, "This project has no other sheet to copy to", Toast.LENGTH_LONG).show();
+            return;
+        }
+        final boolean[] on = new boolean[others.size()];
+        java.util.Arrays.fill(on, true);
+        CharSequence[] labels = new CharSequence[others.size()];
+        for (int i = 0; i < labels.length; i++) {
+            labels[i] = others.get(i).getName() + "  \u00b7  " + others.get(i).cellCount() + " cells";
+        }
+        StudioDialog.builder(this)
+                .setTitle("Copy these names to\u2026")
+                .setMultiChoiceItems(labels, on, (dl, i, checked) -> on[i] = checked)
+                .setPositiveButton("Copy", (dl, w) -> {
+                    final java.util.Map<SpriteSheet, java.util.Map<Integer, String>> before =
+                            new java.util.LinkedHashMap<>();
+                    int names = 0;
+                    for (int i = 0; i < others.size(); i++) {
+                        if (!on[i]) continue;
+                        SpriteSheet o = others.get(i);
+                        java.util.Map<Integer, String> was = new java.util.LinkedHashMap<>(o.getCellNames());
+                        int c = CellNaming.copyNames(sheet, o, false);
+                        if (c > 0) { before.put(o, was); names += c; }
+                    }
+                    if (names == 0) {
+                        Toast.makeText(this, "Nothing to copy: those sheets already have these names",
+                                Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    markDirtyQuiet();
+                    com.google.android.material.snackbar.Snackbar.make(benchBody,
+                            "Copied " + names + (names == 1 ? " name" : " names") + " to "
+                                    + before.size() + (before.size() == 1 ? " sheet" : " sheets"),
+                            com.google.android.material.snackbar.Snackbar.LENGTH_LONG)
+                            .setAction("Undo", u -> {
+                                for (java.util.Map.Entry<SpriteSheet, java.util.Map<Integer, String>> e
+                                        : before.entrySet()) {
+                                    SpriteSheet o = e.getKey();
+                                    for (int k = 0; k < o.cellCount(); k++) o.setCellName(k, null);
+                                    for (java.util.Map.Entry<Integer, String> n : e.getValue().entrySet()) {
+                                        o.setCellName(n.getKey(), n.getValue());
+                                    }
+                                }
+                                markDirtyQuiet();
+                            }).show();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     /** The four things a drag on the sheet can mean. Exactly one is true at a time. */

@@ -1,24 +1,39 @@
-Picked: Keyboard shortcuts in the sprite editor (SpriteLab), audit table row 9 (SPRITELAB_PARITY)
+Picked: Bulk Name "from clips" and "copy to other sheets" (SpriteLab, audit table row 12)
 
-Slot 4 (queue 24). The items above it (capture, export range, bookmarks, Library, scrubber, routing, before/after, loud moments,
-AI launchers, "done" per item, zoom readout) were landed or taken by other branches, so this one was untouched. The audit's
-"Show me around" and trick rows are stale: both already exist.
+Run 47169355981, queue position 37, slot 7. The ranked items above it were landed or taken by other open branches
+(capture, export range, bookmarks, Library, pencil, trace, dangle, avatar rows, scrubber, FadCam slices, auto-markers),
+and the first-run/lobby item waits on the owner. Row 9 (keyboard shortcuts) was taken by another job. Row 12 was untouched.
 
-**What was wrong:** the sprite editor could only be nudged by touch. A plugged-in keyboard did nothing.
+## What was wrong
+In the sprite sheet editor the only bulk way to name frames was "Name many", which walks the sheet one frame at a time.
+Nothing could name frames after the saved animations (clips) that use them, and nothing could carry a sheet's names to
+the project's other sheets, so every sheet's frames stayed unnamed.
 
-**What changed**
-- `app/.../sprite/SpriteKeys.java`: a small pure key map. Arrows nudge 1 pixel, Shift makes it 10; Space plays; Delete or Backspace
-  takes the current frame out of the roll; Ctrl+Z undoes, Ctrl+Shift+Z or Ctrl+Y redoes.
-- `SpriteSheetEditorActivity.dispatchKeyEvent`: uses the map. Typing in a text field is left alone. A held arrow is one undo
-  step (it reuses the drag's step); Space and Delete ignore key-repeat.
-- `tools/jvm-harness/SpriteKeysTest.java`, `run-sprite-keys.sh`; STATE row; audit row marked built.
+## What changed
+- `app/.../ui/faditor/sprite/CellNaming.java` (new, pure logic): `planFromClips`, `apply`, `copyNames`.
+  Clip frames become "Walk 1", "Walk 2"; a one-frame clip is just its name; a frame in several clips keeps the first
+  clip's name; frames off the grid are ignored. Typed names are never overwritten.
+- `SpriteSheetEditorActivity.java`: two new chips beside "Name many...": **Name from clips** (one press = one undo step)
+  and **Copy names to...** (tick which other sheets, then Copy; fills blank names only; the message has an Undo that
+  restores every touched sheet). Both have hover labels (`strings_hover_puppet.xml`). Both show a plain message when
+  there is nothing to do. No off switches.
+- `tools/jvm-harness/CellNamingTest.java`, `run-cellnaming.sh` (works on Linux and Windows).
+- `tasks/STATE.md` row added; audit row 12 marked "built by cloud job 47169355981, phone check owed".
 
-**Test:** failing first: the test did not compile on old code (`results/20-sprite-keys-fail-first.txt`: "package ... sprite does
-not exist"). After: `SpriteKeysTest: all passed`.
+## Test: failed first, then passed
+- Before the code: `results/20-cellnaming-fail-first.txt` (compile fails, `CellNaming` does not exist, 14 errors).
+- After: `results/20-cellnaming-pass.txt`, "CellNamingTest: all passed" (naming, first-clip-wins, keeps typed names,
+  overwrite, off-grid, apply count, idempotence, copy fills blanks, skips cells the target lacks, never into itself).
+- Neighbours: `run-sprite-keys.sh` passes, `run-spritesplit.sh` 46 passed 0 failed.
+- `./gradlew :app:compileDefaultDebugJavaWithJavac` succeeds (after fixing an unescaped apostrophe in my first string).
 
-**Needs the real phone:** a keyboard on the Note 9 or tablet: arrows, Shift, Space, Delete, Ctrl+Z. The keys' effect on the
-activity itself (not the map) is only compile-checked here. No hover label or help topic yet (help pending).
+## Needs the real phone (Note 9)
+Look and fit of the two new chips in the Slice tab's row (it may wrap); the multi-select dialog; the Undo message over the
+bench; that names show under the chips on both sheets after copy and survive reopening.
 
-**Not done:** other sprite-editor keys (frame step, zoom). App compile: see the final line below.
-
-**App compile:** `:app:compileDefaultDebugJavaWithJavac` passed (exit 0).
+## Not done / limits
+- "Copy to other sheets" is not part of the editor's own Undo button (that button only snapshots the open sheet); its
+  own Undo lives on the confirmation message and is gone once that message closes.
+- Matching is by cell number, so it suits sheets with the same layout. A sheet with legacy cell-record names that
+  were not in the name map loses those on that message's Undo (rare).
+- No help-topic link yet (STATE says pending).

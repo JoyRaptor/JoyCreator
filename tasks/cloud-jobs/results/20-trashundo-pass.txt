@@ -1,0 +1,9 @@
+ok: nothing added
+ok: one added
+ok: same name, new moment
+ok: null before = all
+ok: null after = none
+ok: split folder
+ok: split saf
+ok: split own
+ALL PASS

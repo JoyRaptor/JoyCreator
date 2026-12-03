@@ -8,6 +8,8 @@ import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
+import com.fadcam.model.TrashItem;
+import com.google.android.material.snackbar.Snackbar;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -342,10 +344,23 @@ public class LibraryFragment extends BaseFragment {
     }
 
     private void trashChosen() {
-        LibraryActions.trashAll(requireContext(), chosenItems(), (message, changed) -> {
-            batchDone(message, changed);
+        LibraryActions.trashAll(requireContext(), chosenItems(), (message, changed, added) -> {
+            trashedDone(message, changed, added);
             if (changed && isAdded()) setChoosing(false);
         });
+    }
+
+    /** Said after Move to Trash: one Undo puts back everything that move sent (one step per action). */
+    private void trashedDone(@NonNull String message, boolean changed, @NonNull List<TrashItem> added) {
+        if (!isAdded()) return;
+        if (changed) reload();
+        View root = getView();
+        if (!changed || added.isEmpty() || root == null) {
+            Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
+            return;
+        }
+        Snackbar.make(root, message, 8000).setAction(R.string.library_undo_trash, v ->
+                LibraryActions.undoTrash(requireContext(), added, (m, ch) -> batchDone(m, ch))).show();
     }
 
     private void batchDone(@NonNull String message, boolean changed) {
@@ -435,6 +450,9 @@ public class LibraryFragment extends BaseFragment {
                 if (!isAdded()) return;
                 Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
                 if (changed) reload();
+            }
+            @Override public void onTrashed(@NonNull String message, boolean changed, @NonNull List<TrashItem> added) {
+                trashedDone(message, changed, added);
             }
         });
     }

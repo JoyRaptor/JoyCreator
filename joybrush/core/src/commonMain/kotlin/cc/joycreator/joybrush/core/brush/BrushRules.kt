@@ -37,4 +37,14 @@ object BrushRules {
         }
         return "$what reads the paint under it, and an ink layer has none."
     }
+
+    /**
+     * JBX-31: pencil, watercolour and oil cannot paint a mask's grey, and they used to be refused when a mask was selected.
+     * Now that ONE stroke paints the layer's own pixels and the mask stays selected for the next ordinary brush (like the
+     * fill pen and glazes, JBX-05). Returns the sentence to say, or null when nothing is redirected.
+     */
+    fun maskRedirectNote(engine: String, editingMask: Boolean, layerHasMask: Boolean): String? {
+        if (engine != ENGINE_MEDIA || !editingMask || !layerHasMask) return null
+        return "Pencil, watercolour and oil paint the layer itself. The mask stays selected for your other brushes."
+    }
 }

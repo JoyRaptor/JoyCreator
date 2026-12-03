@@ -6,15 +6,13 @@
     <string name="app_description">
     <![CDATA[
     Joy Creator yao ad-free, open-source video recording app da che privacy ta tarjeeh warkawi aw sta data na track kai aw na ye jama kai. Da sirf pa GitHub aw pa README ke che kam official links di, sirf alta dastiyab de.
-    <br/><br/>
-    Joy Creator pa mashhoor YouTube channels bandi feature shawe de, agha ke <font color="#cfbafd">HowToMen</font> aw <font color="#cfbafd">Xtream Droid</font> shamil di, aw da <font color="#cfbafd">GrapheneOS</font> aw 55+ nor articles ki ham feature shwe de.
     ]]>
     </string>
     <string name="view_source_code">Source Code ogorai</string>
     <string name="contact">Rabta</string>
     <string name="send_email">Email oka</string>
     <string name="privacy_information">Da Privacy Maloomat</string>
-    <string name="copyright_info">© 2024 https://fadcam.faded.dev\nLicensed under GPL-3.0</string>
+    <string name="copyright_info">Licensed under GPL-3.0</string>
     <integer-array name="video_framerate_array">
         <item name="24">24</item>
         <item name="30">30</item>

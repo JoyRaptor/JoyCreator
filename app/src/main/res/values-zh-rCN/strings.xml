@@ -5,12 +5,12 @@
     <string name="app_icon_description">为您的应用选择图标和名称。这将更改其在主屏幕上的显示方式。</string>
     <string name="check_for_updates">检查更新</string>
     <string name="fadsec_info">Joy Creator 免费且开源。想了解更多，请点击下方的“查看源代码”。</string>
-    <string name="app_description">Joy Creator 是一款无广告的开源视频录制应用，注重隐私，不追踪也不收集任何数据。它只在 GitHub 以及 README 中提到的官方链接上提供。&lt;br/&gt;&lt;br/&gt;Joy Creator 曾被 &lt;font color=\"#cfbafd\"&gt;HowToMen&lt;/font&gt; 和 &lt;font color=\"#cfbafd\"&gt;Xtream Droid&lt;/font&gt; 等热门 YouTube 频道介绍，也在 &lt;font color=\"#cfbafd\"&gt;GrapheneOS&lt;/font&gt; 等 55 多处地方被讨论过。</string>
+    <string name="app_description">Joy Creator 是一款无广告的开源视频录制应用，注重隐私，不追踪也不收集任何数据。它只在 GitHub 以及 README 中提到的官方链接上提供。</string>
     <string name="view_source_code">查看源码</string>
     <string name="contact">联系方式</string>
     <string name="send_email">发送邮件</string>
     <string name="privacy_information">隐私须知</string>
-    <string name="copyright_info">© 2024 https://fadcam.faded.dev\n特许 根据 GPL-3.0</string>
+    <string name="copyright_info">特许 根据 GPL-3.0</string>
     <string name="mainpage_storage_indicator" formatted="false">\n    <![CDATA[
     <font color=\'#FFFFFF\' style=\'font-size:16sp;\'><b>可用空间:</b></font><br>
     <font color=\'#CCCCCC\' style=\'font-size:14sp;\'>%.2f GB / %.2f GB</font><br><br>

@@ -1,0 +1,8 @@
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/androidkit/src/test/kotlin/cc/joycreator/joybrush/androidkit/io/PictureFormatTest.kt:8:9 Cannot infer type for this parameter. Specify it explicitly.
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/androidkit/src/test/kotlin/cc/joycreator/joybrush/androidkit/io/PictureFormatTest.kt:8:22 Argument type mismatch: actual type is 'Pair<String, String>', but 'T (of fun <T> assertEquals)' was expected.
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/androidkit/src/test/kotlin/cc/joycreator/joybrush/androidkit/io/PictureFormatTest.kt:8:45 Unresolved reference 'PictureFormat'.
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/androidkit/src/test/kotlin/cc/joycreator/joybrush/androidkit/io/PictureFormatTest.kt:8:45 Argument type mismatch: actual type is 'R (of fun <T, R> T.let)', but 'T (of fun <T> assertEquals)' was expected.
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/androidkit/src/test/kotlin/cc/joycreator/joybrush/androidkit/io/PictureFormatTest.kt:8:63 Cannot infer type for this parameter. Specify it explicitly.
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/androidkit/src/test/kotlin/cc/joycreator/joybrush/androidkit/io/PictureFormatTest.kt:8:67 Cannot infer type for this parameter. Specify it explicitly.
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/androidkit/src/test/kotlin/cc/joycreator/joybrush/androidkit/io/PictureFormatTest.kt:8:72 Unresolved reference 'mime'.
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/androidkit/src/test/kotlin/cc/joycreator/joybrush/androidkit/io/PictureFormatTest.kt:8:77 Cannot infer type for this parameter. Specify it explicitly.

@@ -1,0 +1,13 @@
+PASS starts at fit
+PASS fit label
+PASS zoom in grows
+PASS label is a percent
+PASS capped at max
+PASS never below fit
+PASS fit button returns to exactly 100%
+PASS scale about centre keeps centre
+PASS scale about centre grows distance
+PASS fit leaves points alone
+PASS zoom in then out is steady
+PASS setZoom clamps low
+PASS setZoom clamps high

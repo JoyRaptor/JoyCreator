@@ -27,3 +27,5 @@
 
 ## Not done
 - Every other screen; the emulator before/after; the roadmap/STATE rows.
+
+- App compile (`:app:compileDefaultDebugJavaWithJavac`): passed, exit 0.

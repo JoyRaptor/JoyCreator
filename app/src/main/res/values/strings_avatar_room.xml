@@ -371,5 +371,16 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="avatar_step_add_rider">Add what it holds or wears</string>
     <string name="avatar_rider_name">Carried</string>
     <string name="avatar_rider_added">It is carried by the end of the limb. Use Move it to seat it, then Try it.</string>
+    <string name="avatar_tone_name_title">Name this colour set</string>
+    <string name="avatar_tone_name_default">Colours %1$d</string>
+    <string name="avatar_tone_tap">Tap the colour on the character.</string>
+    <string name="avatar_tone_grey">That is a grey, a black or a white: those are left alone. Tap a colour.</string>
+    <string name="avatar_tone_unreadable">That picture could not be opened.</string>
+    <string name="avatar_tone_none">No clear colours were found in that picture.</string>
+    <string name="avatar_step_tone_add">Add a colour set</string>
+    <string name="avatar_step_tone_rename">Rename a colour set</string>
+    <string name="avatar_step_tone_pick">Pick a colour</string>
+    <string name="avatar_step_tone_another">Another colour</string>
+    <string name="avatar_step_tone_picture">Colours from a picture</string>
 </resources>
 

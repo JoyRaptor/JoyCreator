@@ -51,7 +51,7 @@ import java.util.List;
  * Perform and recording are filled in by the later steps of slice 1; a control appears only when it works (a dead knob
  * is worse than a missing one).</p>
  */
-public final class AvatarRoomActivity extends Activity implements RoomMenu.Host, LayersView.Host, PartsView.Host, PerformPanel.Host, cc.joycreator.avatar.ui.LandmarksScreen.Host, cc.joycreator.avatar.ui.PinsLayer.Host, cc.joycreator.avatar.ui.BoxLayer.Host, cc.joycreator.avatar.ui.MotionSections.Host, cc.joycreator.avatar.ui.StanceCard.Host, cc.joycreator.avatar.ui.ReshapeLayer.Host, cc.joycreator.avatar.face.FacePinsLayer.Host, cc.joycreator.avatar.face.FacePinsSection.Host, cc.joycreator.avatar.ui.ShrugSections.Host, cc.joycreator.avatar.ui.LimbSections.Host {
+public final class AvatarRoomActivity extends Activity implements RoomMenu.Host, LayersView.Host, PartsView.Host, PerformPanel.Host, cc.joycreator.avatar.ui.LandmarksScreen.Host, cc.joycreator.avatar.ui.PinsLayer.Host, cc.joycreator.avatar.ui.BoxLayer.Host, cc.joycreator.avatar.ui.MotionSections.Host, cc.joycreator.avatar.ui.StanceCard.Host, cc.joycreator.avatar.ui.ReshapeLayer.Host, cc.joycreator.avatar.face.FacePinsLayer.Host, cc.joycreator.avatar.face.FacePinsSection.Host, cc.joycreator.avatar.ui.ShrugSections.Host, cc.joycreator.avatar.ui.LimbSections.Host, cc.joycreator.avatar.ui.ToneSections.Host {
     private static final String TAG = "AvatarRoom";
     private static final int REQ_OPEN = 41;
     private static final int REQ_PICTURES = 42;
@@ -60,6 +60,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private static final int REQ_WHOLE = 47;
     private static final int REQ_SHEET = 48;
     private static final int REQ_RIDER = 50;
+    private static final int REQ_TONE = 51;
     private static final int REQ_VOICE = 49;
     private static final int REQ_SCENEPIC = 49;               // pictures for a scene (slice 3)
     private String scenePicKind = "obj";
@@ -709,6 +710,207 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                     Toast.makeText(this, R.string.avatar_rider_added, Toast.LENGTH_LONG).show();
                     openPart(made[0]);
                 }
+            });
+        });
+    }
+
+    // ── Colour sets (PARITY row 14) ────────────────────────────────────────────────────────────
+
+    private String toneTrying;
+    private double toneAmt = 1;
+    private boolean tonePicking;
+
+    private void refreshTone() {
+        java.util.Map<String, Double> m = new java.util.HashMap<>();
+        if (toneTrying != null && character != null && cc.joycreator.avatar.file.Tone.find(character.json, toneTrying) != null) m.put(toneTrying, toneAmt);
+        glStage.setTones(m);
+        parts.show(character, inHand, stageIndex);
+        if (stageIndex == 2) performPanel.bind(character, false);
+    }
+
+    @Override
+    public void toneEdit(String stepName, cc.joycreator.avatar.ui.ToneSections.Edit e) {
+        edit.apply(stepName, d -> e.run(d.json));
+        refreshTone();
+    }
+
+    @Override
+    public String toneTrying() {
+        return toneTrying;
+    }
+
+    @Override
+    public double toneAmount() {
+        return toneAmt;
+    }
+
+    @Override
+    public void toneTry(String idOrNull) {
+        toneTrying = idOrNull;
+        toneAmt = 1;
+        stopTonePick();
+        refreshTone();
+    }
+
+    @Override
+    public void toneAmount(double v) {
+        toneAmt = v;
+        java.util.Map<String, Double> m = new java.util.HashMap<>();
+        if (toneTrying != null) m.put(toneTrying, v);
+        glStage.setTones(m);
+    }
+
+    @Override
+    public void toneAddByHand() {
+        if (character == null) return;
+        final int n = character.json.optJSONArray("palettes") == null ? 0 : character.json.optJSONArray("palettes").length();
+        promptText(getString(R.string.avatar_tone_name_title), getString(R.string.avatar_tone_name_default, n + 1), name -> {
+            final String[] made = {null};
+            edit.apply(getString(R.string.avatar_step_tone_add), d -> made[0] = cc.joycreator.avatar.file.Tone.add(d.json, name, null, new java.util.Random()).getString("id"));
+            toneTrying = made[0];
+            toneAmt = 1;
+            refreshTone();
+        });
+    }
+
+    @Override
+    public void toneRename(String id) {
+        cc.joycreator.avatar.file.CharacterDoc d0 = character;
+        org.json.JSONObject p = d0 == null ? null : cc.joycreator.avatar.file.Tone.find(d0.json, id);
+        if (p == null) return;
+        promptText(getString(R.string.avatar_tone_name_title), p.optString("name"), name -> {
+            edit.apply(getString(R.string.avatar_step_tone_rename), d -> cc.joycreator.avatar.file.Tone.rename(d.json, id, name));
+            refreshTone();
+        });
+    }
+
+    @Override
+    public boolean tonePicking() {
+        return tonePicking;
+    }
+
+    private void stopTonePick() {
+        if (!tonePicking) return;
+        tonePicking = false;
+        stage.setPicking(false, null);
+        paintPickTool();
+    }
+
+    /** The ARGB pixels (every 2nd row and column) of every drawing shown at or under this part. */
+    private java.util.List<int[]> artPixels(cc.joycreator.avatar.file.CharacterDoc.Node from) {
+        java.util.List<int[]> out = new java.util.ArrayList<>();
+        cc.joycreator.avatar.ui.PoseRenderer r = stage == null ? null : stage.renderer();
+        if (r == null || !(r.pics() instanceof cc.joycreator.avatar.solve.BitmapPics) || from == null) return out;
+        final cc.joycreator.avatar.solve.BitmapPics pics = (cc.joycreator.avatar.solve.BitmapPics) r.pics();
+        collectArt(from, pics, out);
+        return out;
+    }
+
+    private static void collectArt(cc.joycreator.avatar.file.CharacterDoc.Node n, cc.joycreator.avatar.solve.BitmapPics pics, java.util.List<int[]> out) {
+        if (n.hidden) return;
+        if ("art".equals(n.type)) {
+            android.graphics.Bitmap b = pics.bitmap(n.img);
+            if (b == null) return;
+            int w = Math.max(1, b.getWidth() / 2), h = Math.max(1, b.getHeight() / 2);
+            android.graphics.Bitmap s = android.graphics.Bitmap.createScaledBitmap(b, w, h, false);
+            int[] px = new int[w * h];
+            s.getPixels(px, 0, w, 0, 0, w, h);
+            if (s != b) s.recycle();
+            out.add(px);
+        }
+        for (cc.joycreator.avatar.file.CharacterDoc.Node k : n.kids) collectArt(k, pics, out);
+    }
+
+    /** Pick on the picture / Another colour: the next tap on the character gives the main colour of the drawing under the finger. */
+    @Override
+    public void tonePick(String id, int stop) {
+        if (tonePicking) {
+            stopTonePick();
+            refreshTone();
+            return;
+        }
+        tonePicking = true;
+        Toast.makeText(this, R.string.avatar_tone_tap, Toast.LENGTH_SHORT).show();
+        stage.setPicking(true, nodeId -> {
+            tonePicking = false;
+            stage.setPicking(false, null);
+            paintPickTool();
+            java.util.List<double[]> pk = cc.joycreator.avatar.file.Tone.peaks(artPixels(character == null ? null : character.find(nodeId)));
+            if (pk.isEmpty()) {
+                Toast.makeText(this, R.string.avatar_tone_grey, Toast.LENGTH_LONG).show();
+                refreshTone();
+                return;
+            }
+            final double hue = pk.get(0)[0];
+            edit.apply(getString(stop < 0 ? R.string.avatar_step_tone_another : R.string.avatar_step_tone_pick), d -> {
+                org.json.JSONObject p = cc.joycreator.avatar.file.Tone.find(d.json, id);
+                if (p == null) throw new org.json.JSONException("no such colour set");
+                if (stop < 0) cc.joycreator.avatar.file.Tone.addStop(p, hue);
+                else cc.joycreator.avatar.file.Tone.setStop(p.getJSONArray("stops").getJSONObject(stop), "from", hue);
+            });
+            refreshTone();
+        });
+        paintPickTool();
+    }
+
+    @Override
+    public void toneFromPicture() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*");
+        try {
+            startActivityForResult(i, REQ_TONE);
+        } catch (Exception e) {
+            Log.w(TAG, "no file picker", e);
+        }
+    }
+
+    private void toneDoor(final Uri uri) {
+        final java.util.List<int[]> art = artPixels(character == null ? null : character.root);
+        JoyFolderHome.io().execute(() -> {
+            int[] px = null;
+            try (InputStream in = getContentResolver().openInputStream(uri)) {
+                if (in != null) {
+                    byte[] raw = readAll(in);
+                    android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+                    o.inJustDecodeBounds = true;
+                    android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.length, o);
+                    int sample = 1;
+                    while (Math.max(o.outWidth, o.outHeight) / (sample * 2) >= 400) sample *= 2;
+                    o.inJustDecodeBounds = false;
+                    o.inSampleSize = sample;
+                    android.graphics.Bitmap b = android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.length, o);
+                    if (b != null) {
+                        px = new int[b.getWidth() * b.getHeight()];
+                        b.getPixels(px, 0, b.getWidth(), 0, 0, b.getWidth(), b.getHeight());
+                        b.recycle();
+                    }
+                }
+            } catch (Exception | OutOfMemoryError e) {
+                Log.w(TAG, "colour picture not read", e);
+            }
+            final int[] pic = px;
+            main.post(() -> {
+                if (isFinishing() || character == null) return;
+                org.json.JSONArray stops = null;
+                try {
+                    stops = pic == null ? null : cc.joycreator.avatar.file.Tone.fromPictures(art, pic);
+                } catch (org.json.JSONException e) {
+                    Log.w(TAG, "colours not paired", e);
+                }
+                if (pic == null) {
+                    Toast.makeText(this, R.string.avatar_tone_unreadable, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                if (stops == null || stops.length() == 0) {
+                    Toast.makeText(this, R.string.avatar_tone_none, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                final org.json.JSONArray found = stops;
+                final int n = character.json.optJSONArray("palettes") == null ? 0 : character.json.optJSONArray("palettes").length();
+                final String[] made = {null};
+                edit.apply(getString(R.string.avatar_step_tone_picture), d -> made[0] = cc.joycreator.avatar.file.Tone.add(d.json, getString(R.string.avatar_tone_name_default, n + 1), found, new java.util.Random()).getString("id"));
+                toneTrying = made[0];
+                toneAmt = 1;
+                refreshTone();
             });
         });
     }
@@ -3251,6 +3453,10 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         }
         if (req == REQ_VOICE && res == RESULT_OK && data != null && data.getData() != null) {
             startVoice(data.getData());
+            return;
+        }
+        if (req == REQ_TONE && res == RESULT_OK && data != null && data.getData() != null) {
+            toneDoor(data.getData());
             return;
         }
         if (req == REQ_RIDER && res == RESULT_OK && data != null && data.getData() != null) {

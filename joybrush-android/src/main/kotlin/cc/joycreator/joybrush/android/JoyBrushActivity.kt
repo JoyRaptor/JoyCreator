@@ -478,7 +478,9 @@ class JoyBrushActivity : Activity() {
                                  /** FX-1: the picture is written into this screen's cache and handed to Studio, not to a file the person chose. */
                                  val toStudio: Boolean = false,
                                  /** JBX-19: the editable lines written as an SVG, not pixels. */
-                                 val svg: Boolean = false)
+                                 val svg: Boolean = false,
+                                 /** JBX-20: a flat picture as JPEG or WebP (flattened onto white where clear), not PNG. */
+                                 val format: cc.joycreator.joybrush.androidkit.io.PictureFormat = cc.joycreator.joybrush.androidkit.io.PictureFormat.PNG)
     private var pendingPng: PngTarget? = null
     private var pendingBoardExport: cc.joycreator.joybrush.androidkit.io.BoardExportRequest? = null
     private var boardBackdrop: cc.joycreator.joybrush.android.board.BoardBackdrop? = null
@@ -577,7 +579,8 @@ class JoyBrushActivity : Activity() {
             val board = savedInstanceState.getString("png_board")
             if (board != null || savedInstanceState.getBoolean("png_whole")) pendingPng = PngTarget(document, board,
                 savedInstanceState.getString("png_frame"), savedInstanceState.getBoolean("png_paper"), savedInstanceState.getBoolean("png_layered"),
-                svg = savedInstanceState.getBoolean("png_svg"))
+                svg = savedInstanceState.getBoolean("png_svg"),
+                format = cc.joycreator.joybrush.androidkit.io.PictureFormat.fromName(savedInstanceState.getString("png_format")))
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
@@ -877,6 +880,7 @@ class JoyBrushActivity : Activity() {
             outState.putBoolean("png_whole", target.boardId == null)
             outState.putBoolean("png_layered", target.layered)
             outState.putBoolean("png_svg", target.svg)
+            outState.putString("png_format", target.format.name)
         }
         super.onSaveInstanceState(outState)
     }
@@ -3618,6 +3622,23 @@ class JoyBrushActivity : Activity() {
                 putExtra(Intent.EXTRA_TITLE, cc.joycreator.joybrush.core.export.AnimExport.safeBaseName(name) + ".svg")
             }, REQUEST_EXPORT_PNG)
         })
+        // JBX-20: the flat picture as a JPEG or WebP (small files for sharing). Clear parts become white: neither keeps transparency.
+        for (fmt in listOf(cc.joycreator.joybrush.androidkit.io.PictureFormat.JPEG, cc.joycreator.joybrush.androidkit.io.PictureFormat.WEBP)) {
+            box.addView(menuRow("Export as ${fmt.label}  ›", "One merged picture as a ${fmt.label} file (clear parts become white)") {
+                val boardId = if (whole) null else boardController?.selectedBoardId
+                    ?: doc.boards.firstOrNull { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.CANVAS }?.id
+                if (!whole && boardId == null) { toast("Choose a board to export"); return@menuRow }
+                boardController?.stopPreview()
+                pendingPng = PngTarget(doc.id, boardId, null, paper, layered = false, format = fmt)
+                val name = if (boardId != null) doc.boards.first { it.id == boardId }.name
+                    else workingFile()?.let { f -> cc.joycreator.joybrush.android.library.DrawingLibrary.list(this).firstOrNull { it.file == f.name }?.name } ?: doc.name
+                launch(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = fmt.mime
+                    putExtra(Intent.EXTRA_TITLE, cc.joycreator.joybrush.core.export.AnimExport.safeBaseName(name) + fmt.extension)
+                }, REQUEST_EXPORT_PNG)
+            })
+        }
         // Owner, 16 Nov: "I see export to file. I don't see export to another place." The whole drawing goes to Studio
         // too, as one picture: a new project made of it, or a layer in a project you pick there (FX-1 carries it over).
         if (whole && !layered) box.addView(menuRow("Send to Studio  ›", "Open the whole drawing in Studio as a picture") {
@@ -3659,14 +3680,35 @@ class JoyBrushActivity : Activity() {
             if (svg.warnings.isNotEmpty()) onWarning(svg.warnings.joinToString(". "))
             return svg.svg.toByteArray(Charsets.UTF_8)
         }
-        if (!t.layered) return if (board == null) CanvasPng.encodeRegion(shown,
-            cc.joycreator.joybrush.androidkit.io.ExportPicture.wholeDrawing(shown), t.includePaper, onWarning = onWarning)
-            else CanvasPng.encodeBoard(shown, board, t.includePaper, t.frameId, onWarning = onWarning)
+        if (!t.layered) {
+            val png = if (board == null) CanvasPng.encodeRegion(shown,
+                cc.joycreator.joybrush.androidkit.io.ExportPicture.wholeDrawing(shown), t.includePaper, onWarning = onWarning)
+                else CanvasPng.encodeBoard(shown, board, t.includePaper, t.frameId, onWarning = onWarning)
+            return if (t.format.keepsTransparency) png else flatPicture(png, t.format)
+        }
         return java.io.ByteArrayOutputStream().also { out ->
             if (board == null) cc.joycreator.joybrush.androidkit.io.OraExport.write(out, shown, "", null, t.includePaper,
                 onWarning = onWarning, brushLookup = null, region = cc.joycreator.joybrush.androidkit.io.ExportPicture.wholeDrawing(shown))
             else cc.joycreator.joybrush.androidkit.io.OraExport.write(out, shown, board, t.frameId, t.includePaper, null, onWarning)
         }.toByteArray()
+    }
+
+    /** JBX-20: the PNG just made, flattened onto white (JPEG/WebP-lossy keep no transparency) and re-encoded. File thread. */
+    private fun flatPicture(png: ByteArray, format: cc.joycreator.joybrush.androidkit.io.PictureFormat): ByteArray {
+        val src = android.graphics.BitmapFactory.decodeByteArray(png, 0, png.size)
+            ?: throw cc.joycreator.joybrush.androidkit.io.JbArchiveException("the picture could not be prepared as ${format.label}")
+        try {
+            val px = IntArray(src.width * src.height)
+            src.getPixels(px, 0, src.width, 0, 0, src.width, src.height)
+            val flat = cc.joycreator.joybrush.androidkit.io.PictureFormat.flattenOnto(px, android.graphics.Color.WHITE)
+            val out = android.graphics.Bitmap.createBitmap(flat, src.width, src.height, android.graphics.Bitmap.Config.ARGB_8888)
+            try {
+                val kind = if (format == cc.joycreator.joybrush.androidkit.io.PictureFormat.JPEG) android.graphics.Bitmap.CompressFormat.JPEG
+                    else if (android.os.Build.VERSION.SDK_INT >= 30) android.graphics.Bitmap.CompressFormat.WEBP_LOSSY
+                    else @Suppress("DEPRECATION") android.graphics.Bitmap.CompressFormat.WEBP
+                return java.io.ByteArrayOutputStream().also { if (!out.compress(kind, 92, it)) throw cc.joycreator.joybrush.androidkit.io.JbArchiveException("the ${format.label} file could not be written") }.toByteArray()
+            } finally { out.recycle() }
+        } finally { src.recycle() }
     }
 
     private fun pngOptions(anchor: View, boardId: String? = boardController?.selectedBoardId) {

@@ -2593,6 +2593,7 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="screen_rec_bitrate_range">1 \u2013 50 Mbps</string>
     <string name="screen_rec_bitrate_low_hint">Lower values save storage</string>
     <string name="screen_rec_bitrate_high_hint">Higher values improve quality</string>
+    <string name="screen_rec_orientation_auto">Auto (follow the screen)</string>
     <string name="screen_rec_orientation_portrait">Portrait</string>
     <string name="screen_rec_orientation_landscape">Landscape</string>
 

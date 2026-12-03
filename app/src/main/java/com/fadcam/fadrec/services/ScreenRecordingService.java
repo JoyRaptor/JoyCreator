@@ -400,6 +400,7 @@ public class ScreenRecordingService extends Service {
                 @Override
                 public void onStop() {
                     FLog.d(TAG, "MediaProjection stopped externally");
+                    com.fadcam.fadrec.MediaProjectionHelper.clearGrant();
                     previewOnlyActive = false;
                     releasePreviewOnlyVirtualDisplay();
                     if (recordingState != ScreenRecordingState.NONE) {
@@ -414,10 +415,12 @@ public class ScreenRecordingService extends Service {
             return true;
         } catch (SecurityException e) {
             FLog.e(TAG, "SecurityException creating MediaProjection - permission may have been revoked", e);
+            com.fadcam.fadrec.MediaProjectionHelper.clearGrant();
             Toast.makeText(this, getString(R.string.screen_rec_permission_error, e.getMessage()), Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
             String errorMsg = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
             FLog.e(TAG, "Error creating MediaProjection: " + errorMsg, e);
+            com.fadcam.fadrec.MediaProjectionHelper.clearGrant();
             Toast.makeText(this, getString(R.string.screen_rec_mediaprojection_error, errorMsg), Toast.LENGTH_SHORT).show();
         }
 
@@ -529,11 +532,22 @@ public class ScreenRecordingService extends Service {
         // Calculate bitrate based on resolution
         int fps = sharedPreferencesManager.getScreenRecordingFrameRate();
         String screenOrientation = sharedPreferencesManager.getScreenRecordingOrientation();
-        boolean isLandscape = SharedPreferencesManager.ORIENTATION_LANDSCAPE.equals(screenOrientation);
 
-        // Apply orientation to dimensions: swap W/H for landscape, keep as-is for portrait
-        int videoWidth = isLandscape ? Math.max(screenWidth, screenHeight) : Math.min(screenWidth, screenHeight);
-        int videoHeight = isLandscape ? Math.min(screenWidth, screenHeight) : Math.max(screenWidth, screenHeight);
+        // "auto" follows the screen as it is held right now (no forced setting needed); the chosen
+        // resolution supplies the pixel count, the current display decides which way round.
+        boolean displayLandscape = false;
+        WindowManager wm = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
+        if (wm != null) {
+            DisplayMetrics dm = new DisplayMetrics();
+            wm.getDefaultDisplay().getRealMetrics(dm);
+            displayLandscape = dm.widthPixels > dm.heightPixels;
+        }
+        int lo = Math.min(screenWidth, screenHeight);
+        int hi = Math.max(screenWidth, screenHeight);
+        int[] vs = com.fadcam.fadrec.RecordingGeometry.recordingSize(
+                displayLandscape ? hi : lo, displayLandscape ? lo : hi, screenOrientation);
+        int videoWidth = vs[0];
+        int videoHeight = vs[1];
 
         // Bitrate: 0 = Auto (VBR, encoder adapts); positive = fixed CBR bitrate
         int userBitrate = sharedPreferencesManager.getScreenRecordingBitrate();

@@ -27,6 +27,28 @@ public class MediaProjectionHelper {
     
     private static final String TAG = "MediaProjectionHelper";
     
+    /**
+     * The consent Android gave for this app session, kept so several takes in a row don't each ask
+     * "start casting?". Android 14+ (API 34) allows one MediaProjection per consent, so there a fresh
+     * consent is needed per take and nothing is cached.
+     */
+    private static volatile Intent sessionGrant;
+
+    public static void rememberGrant(Intent data) {
+        sessionGrant = android.os.Build.VERSION.SDK_INT < 34 ? data : null;
+    }
+
+    /** The reusable consent, or null when we must ask. */
+    public static Intent reusableGrant() {
+        Intent g = sessionGrant;
+        return com.fadcam.fadrec.RecordingGeometry.needsConsent(g != null) ? null : g;
+    }
+
+    /** Call when Android revoked the consent: the next Record asks again. */
+    public static void clearGrant() {
+        sessionGrant = null;
+    }
+
     private final Context context;
     private MediaProjectionManager mediaProjectionManager;
     private PermissionCallback callback;
@@ -117,6 +139,7 @@ public class MediaProjectionHelper {
             return;
         }
         
+        rememberGrant(data);
         try {
             Intent serviceIntent = new Intent(context, ScreenRecordingService.class);
             serviceIntent.setAction(Constants.INTENT_ACTION_START_SCREEN_RECORDING);

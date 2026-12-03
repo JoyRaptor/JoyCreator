@@ -1253,7 +1253,17 @@ public class FadRecHomeFragment extends HomeFragment {
      */
     private void requestScreenCapturePermission() {
         FLog.d(TAG, "Requesting screen capture permission");
-        
+
+        Intent reusable = MediaProjectionHelper.reusableGrant();
+        if (reusable != null && !pendingPreviewOnlyPermission) {
+            boolean forceNoAudio = forceMutedNoAudioThisStart;
+            isRecordingForcedMuted = forceNoAudio;
+            forceMutedNoAudioThisStart = false;
+            mediaProjectionHelper.startScreenRecording(Activity.RESULT_OK, reusable, forceNoAudio);
+            syncMuteUiState();
+            return;
+        }
+
         try {
             Intent permissionIntent = mediaProjectionHelper.createScreenCaptureIntent();
             if (permissionIntent != null) {

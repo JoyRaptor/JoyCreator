@@ -78,7 +78,7 @@
                 android:layout_gravity="top|end"
                 android:layout_marginTop="26dp"
                 android:layout_marginEnd="20dp"
-                android:contentDescription="Joybot" />
+                android:contentDescription="@string/lx_onboarding_welcome_joybot" />
         </FrameLayout>
 
         <!-- ── THE WORDS ───────────────────────────────────────────────────────

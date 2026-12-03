@@ -7,9 +7,9 @@
 
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
 
-            <TextView android:id="@+id/txtLayerName" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Layer 1" android:textSize="15sp" android:textStyle="bold" android:textColor="@color/s_ink" />
+            <TextView android:id="@+id/txtLayerName" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/lx_item_annotation_layer_layer_1" android:textSize="15sp" android:textStyle="bold" android:textColor="@color/s_ink" />
 
-            <TextView android:id="@+id/txtLayerInfo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="5 paths" android:textSize="12sp" android:textColor="@color/s_ink_faint" android:layout_marginTop="2dp" />
+            <TextView android:id="@+id/txtLayerInfo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/lx_item_annotation_layer_5_paths" android:textSize="12sp" android:textColor="@color/s_ink_faint" android:layout_marginTop="2dp" />
         </LinearLayout>
 
         <TextView android:id="@+id/btnDeleteLayer" android:layout_width="32dp" android:layout_height="32dp" android:gravity="center" android:text="delete" android:textSize="20sp" android:textColor="#FF5252" android:fontFamily="@font/materialicons" android:background="@drawable/floating_button_item_bg" android:clickable="true" android:focusable="true" android:layout_marginStart="8dp" />
@@ -41,7 +41,7 @@
     <!-- Opacity slider -->
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="8dp">
 
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Opacity" android:textSize="12sp" android:textColor="@color/s_ink_faint" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/lx_item_annotation_layer_opacity" android:textSize="12sp" android:textColor="@color/s_ink_faint" />
 
         <SeekBar android:id="@+id/seekOpacity" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:max="100" android:progress="100" android:layout_marginHorizontal="8dp" />
 

@@ -99,7 +99,7 @@
                     android:layout_marginBottom="8dp"
                     android:clickable="true"
                     android:focusable="true"
-                    android:tooltipText="A music visualiser floating over the screen; it is in the recording too">
+                    android:tooltipText="@string/lx_annotation_toolbar_unified_a_music_visualiser_floating">
 
                     <TextView
                         android:id="@+id/iconVisualiserToggle"
@@ -116,7 +116,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Visualiser"
+                        android:text="@string/lx_annotation_toolbar_unified_visualiser"
                         android:textSize="13sp"
                         android:textStyle="bold"
                         android:textColor="@color/s_ink"

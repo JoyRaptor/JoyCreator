@@ -29,7 +29,7 @@
             android:id="@+id/txtProjectName"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Project Name"
+            android:text="@string/lx_item_project_list_project_name"
             android:textSize="15sp"
             android:textStyle="bold"
             android:textColor="@color/s_ink"

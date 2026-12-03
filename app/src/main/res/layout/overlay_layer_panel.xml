@@ -36,7 +36,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="🎨 Layers"
+            android:text="@string/lx_overlay_layer_panel_layers"
             android:textSize="16sp"
             android:textStyle="bold"
             android:textColor="@color/annotation_heading_accent"

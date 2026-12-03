@@ -296,7 +296,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Record webcam as separate file"
+                            android:text="@string/lx_fragment_settings_screen_recording_record_webcam_as_separate_fi"
                             android:textColor="?attr/colorHeading"
                             android:fontFamily="@font/joy_body"
                             android:textSize="14sp"/>

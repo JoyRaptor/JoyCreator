@@ -124,7 +124,7 @@
                 android:layout_marginEnd="8dp"
                 android:padding="2dp"
                 android:src="@drawable/joybot_neutral"
-                android:contentDescription="Joybot"
+                android:contentDescription="@string/lx_fragment_records_joybot"
                 android:tint="@android:color/white"
                 android:background="?attr/selectableItemBackgroundBorderless" />
 
@@ -372,7 +372,7 @@
                     style="@style/Widget.FadCam.RecordsFilterChip"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Mini Apps" />
+                    android:text="@string/lx_fragment_records_mini_apps" />
             </com.google.android.material.chip.ChipGroup>
         </HorizontalScrollView>
         </androidx.cardview.widget.CardView>
@@ -664,7 +664,7 @@
                     style="@style/Widget.FadCam.RecordsFilterChip"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="QR Scanner" />
+                    android:text="@string/lx_fragment_records_qr_scanner" />
             </com.google.android.material.chip.ChipGroup>
         </HorizontalScrollView>
     </LinearLayout>

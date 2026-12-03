@@ -135,7 +135,7 @@
             android:id="@+id/timeRemaining"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="~3.2 hours"
+            android:text="@string/lx_bottom_sheet_battery_info_3_2_hours"
             android:textSize="22sp"
             android:textStyle="bold"
             android:textColor="?attr/colorHeading"
@@ -243,7 +243,7 @@
             android:id="@+id/warningThresholdStatus"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Current threshold: 20%"
+            android:text="@string/lx_bottom_sheet_battery_info_current_threshold_20"
             android:textSize="11sp"
             android:textColor="@android:color/darker_gray"
             android:layout_marginTop="8dp" />
@@ -321,7 +321,7 @@
             android:id="@+id/batteryCapacityStatus"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Current capacity: 5000 mAh"
+            android:text="@string/lx_bottom_sheet_battery_info_current_capacity_5000_mah"
             android:textSize="11sp"
             android:textColor="@android:color/darker_gray"
             android:layout_marginTop="8dp" />
@@ -361,7 +361,7 @@
                 android:id="@+id/batteryEstimateExample1"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="• Per-hour consumption: ~7.6%"
+                android:text="@string/lx_bottom_sheet_battery_info_per_hour_consumption_7_6"
                 android:textSize="10sp"
                 android:textColor="@color/s_ink"
                 android:layout_marginBottom="4dp" />
@@ -370,7 +370,7 @@
                 android:id="@+id/batteryEstimateExample2"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="• At 100% battery: ~13.1 hours"
+                android:text="@string/lx_bottom_sheet_battery_info_at_100_battery_13_1_hours"
                 android:textSize="10sp"
                 android:textColor="@color/s_ink" />
         </LinearLayout>

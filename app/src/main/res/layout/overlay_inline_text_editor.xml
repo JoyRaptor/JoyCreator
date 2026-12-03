@@ -58,7 +58,7 @@
 
                 <ScrollView android:id="@+id/scrollContainer" android:layout_width="match_parent" android:layout_height="match_parent" android:scrollbars="vertical" android:scrollbarStyle="insideOverlay" android:scrollbarAlwaysDrawVerticalTrack="true" android:fadeScrollbars="false" android:scrollbarThumbVertical="@android:color/white" android:fillViewport="false">
 
-                    <EditText android:id="@+id/editText" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="168dp" android:background="@android:color/transparent" android:textColor="@color/s_ink" android:textSize="24sp" android:fontFamily="@font/ubuntu_regular" android:hint="Add text" android:textColorHint="@color/s_ink_50" android:gravity="left|top" android:inputType="textMultiLine|textCapSentences" android:scrollbars="none" android:overScrollMode="never" android:importantForAutofill="no" tools:ignore="HardcodedText" />
+                    <EditText android:id="@+id/editText" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="168dp" android:background="@android:color/transparent" android:textColor="@color/s_ink" android:textSize="24sp" android:fontFamily="@font/ubuntu_regular" android:hint="@string/lx_overlay_inline_text_editor_add_text" android:textColorHint="@color/s_ink_50" android:gravity="left|top" android:inputType="textMultiLine|textCapSentences" android:scrollbars="none" android:overScrollMode="never" android:importantForAutofill="no" tools:ignore="HardcodedText" />
 
                 </ScrollView>
 

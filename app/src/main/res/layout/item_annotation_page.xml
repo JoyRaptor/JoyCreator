@@ -23,7 +23,7 @@
             android:id="@+id/txtPageName"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Page 1"
+            android:text="@string/lx_item_annotation_page_page_1"
             android:textSize="15sp"
             android:textStyle="bold"
             android:textColor="@color/s_ink" />
@@ -32,7 +32,7 @@
             android:id="@+id/txtPageInfo"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="2 layers"
+            android:text="@string/lx_item_annotation_page_2_layers"
             android:textSize="12sp"
             android:textColor="@color/s_ink_faint"
             android:layout_marginTop="2dp" />

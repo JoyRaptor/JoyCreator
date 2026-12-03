@@ -103,7 +103,7 @@
             android:src="@drawable/joybot_neutral"
             app:tint="@color/s_ink"
             android:background="@drawable/joybot_orb"
-            android:contentDescription="AI Assistant" />
+            android:contentDescription="@string/lx_activity_faditor_editor_ai_assistant" />
     </LinearLayout>
 
     <!-- Transitions panel -->
@@ -418,7 +418,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="GL Shader"
+                        android:text="@string/lx_activity_faditor_editor_gl_shader"
                         android:textColor="@color/s_ink"
                         android:textSize="11sp"
                         android:layout_marginTop="6dp" />
@@ -441,7 +441,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Transition"
+            android:text="@string/lx_activity_faditor_editor_transition"
             android:textColor="@color/s_ink"
             android:textSize="14sp"
             android:textStyle="bold" />
@@ -822,7 +822,7 @@
                         android:text="person"
                         android:textColor="@color/s_careful"
                         android:textSize="16sp"
-                        android:contentDescription="Speaker"
+                        android:contentDescription="@string/lx_activity_faditor_editor_speaker"
                         android:background="?attr/selectableItemBackgroundBorderless" />
 
                     <TextView
@@ -1239,7 +1239,7 @@
                     android:textSize="18sp"
                     android:layout_marginEnd="4dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Multi-select mode" />
+                    android:contentDescription="@string/lx_activity_faditor_editor_multi_select_mode" />
 
                 <!-- PHASE-P P3 (M11): master ripple/gap edit-mode toggle. Green
                      align icon = ripple (deletes close the gap, today's default);
@@ -1255,7 +1255,7 @@
                     android:textSize="18sp"
                     android:layout_marginEnd="4dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Ripple or gap delete mode" />
+                    android:contentDescription="@string/lx_activity_faditor_editor_ripple_or_gap_delete_mode" />
 
                 </LinearLayout>
 
@@ -1432,7 +1432,7 @@
                 android:textColor="@color/s_off"
                 android:textSize="18sp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Record voiceover" />
+                android:contentDescription="@string/lx_activity_faditor_editor_record_voiceover" />
 
             <TextView
                 android:id="@+id/transcript_status_badge"
@@ -1443,7 +1443,7 @@
                 android:gravity="center"
                 android:paddingStart="10dp"
                 android:paddingEnd="10dp"
-                android:text="Transcribing…"
+                android:text="@string/lx_activity_faditor_editor_transcribing"
                 android:textColor="@color/s_video"
                 android:textSize="11sp"
                 android:textStyle="bold"
@@ -2483,7 +2483,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:layout_marginStart="10dp"
-                android:text="Caption Keyframes"
+                android:text="@string/lx_activity_faditor_editor_caption_keyframes"
                 android:textColor="@color/s_ink"
                 android:textSize="17sp"
                 android:textStyle="bold" />
@@ -2767,7 +2767,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:gravity="center"
-                android:text="Lane 1"
+                android:text="@string/lx_activity_faditor_editor_lane_1"
                 android:textColor="@color/s_ink_faint"
                 android:textSize="13sp" />
         </LinearLayout>
@@ -3122,7 +3122,7 @@
                     android:paddingHorizontal="8dp"
                     android:paddingVertical="5dp"
                     android:background="@color/faditor_drawer_control"
-                    android:contentDescription="Split into words" />
+                    android:contentDescription="@string/lx_activity_faditor_editor_split_into_words" />
             </LinearLayout>
 
             <Space
@@ -3166,7 +3166,7 @@
                 android:id="@+id/word_sync_snap"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="SNAP"
+                android:text="@string/lx_activity_faditor_editor_snap"
                 android:textColor="@color/s_ink"
                 android:textSize="11sp"
                 android:paddingHorizontal="8dp"

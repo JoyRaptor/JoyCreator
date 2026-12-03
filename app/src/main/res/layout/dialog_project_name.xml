@@ -42,7 +42,7 @@
             android:id="@+id/tvSanitizedPreview"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Will be saved as: untitled"
+            android:text="@string/lx_dialog_project_name_will_be_saved_as_untitled"
             android:textSize="11sp"
             android:textColor="#4CAF50"
             android:fontFamily="@font/ubuntu_regular"

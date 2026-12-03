@@ -1,0 +1,8 @@
+FAIL the FX drawing bends a bent title with SpriteMeshDraw
+FAIL the bend runs on the title's own clock
+FAIL the pin is applied inside the bend (the bend block comes first)
+FAIL a bent title restores the canvas and frees its picture
+FAIL the export reuses one bender across frames
+FAIL the preview's picture shares one bender, not one per frame
+FAIL a bent look title skips the flat GPU-texture route and takes the bending picture route
+TextFxBend: 0 passed, 7 failed

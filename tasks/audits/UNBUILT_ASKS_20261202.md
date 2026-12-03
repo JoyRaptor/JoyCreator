@@ -212,7 +212,7 @@ Sizes: small / medium / large. Most Avatar row numbers are `tasks/avatar/PARITY.
 | "Looks that would sit on a Hollywood poster": fire toward the photograph, water with splashes (`TEXT-1` What is left) | half-built | Fire and water exist, card says "good stylised fire, not yet the photograph" | large | yes |
 | Studio: sliders for a title's look (TX-01) | half-built | `textlab/TextLookRow.java` has progress and light only; knobs are edited by "Edit in TextLab" round trip. TextLab roadmap T3 says Look row with FX, bend, pin; per-knob sliders in Studio not there | medium | yes |
 | Titles that wear a look use the look's font and colour, not the title's own bold/colour (`TEXT-1` What is left) | half-built | Still how it works; the look decides | small | yes |
-| An FX'd title bends in export (`TEXT-1`: "an FX'd title never bends in export") | not-built | Listed under Wider; `TextFxGlEffect` handles the effect, bend not carried | medium | yes |
+| An FX'd title bends in export (`TEXT-1`: "an FX'd title never bends in export") | built by cloud job 20 run 47175271823, phone check owed | Listed under Wider; `TextFxGlEffect` handles the effect, bend not carried | medium | yes |
 | Bundle open-licence display fonts (TX-11) | half-built | `assets/textlab/fonts` has Bebas Neue, Cinzel, Orbitron, Pacifico, Racing Sans One (OFL files); the card still says "needs his yes" for a larger list | small | no |
 | Own font file in the room | built-visible | `TlFonts`, roadmap T7 (Supplies/Fonts); not owner-tried | small | yes |
 | Hand-drawn ink (a JoyBrush drawing) as the letter (`TEXT-1`, T15) | not-built | No ink/piece code in `textlab/` | large | yes |

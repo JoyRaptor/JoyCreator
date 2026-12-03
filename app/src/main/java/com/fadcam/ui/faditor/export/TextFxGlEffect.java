@@ -82,6 +82,7 @@ public final class TextFxGlEffect implements GlEffect {
         private final OverlayFramePair frames = new OverlayFramePair();
 
         @NonNull private final Context context;
+        private final com.fadcam.ui.faditor.sprite.SpriteMeshDraw meshDraw = new com.fadcam.ui.faditor.sprite.SpriteMeshDraw();
         private final android.graphics.Paint lookPaint = new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG);
 
         TextFrame(@NonNull Context context, @NonNull TextOverlayItem item, long editorTimeOffsetMs) {
@@ -104,7 +105,7 @@ public final class TextFxGlEffect implements GlEffect {
             // The ONE drawing the preview's GL composite uses too (TextFxRaster, STU-C6), into one of two reusable
             // pictures, never the one handed over last (code review 11-11, E17; OverlayFramePair).
             if (!TextFxRaster.draw(context, item, timelineMs, outW, outH,
-                    () -> frames.begin(outW, outH), textFxPinMatrix, lookPaint)) {
+                    () -> frames.begin(outW, outH), textFxPinMatrix, lookPaint, meshDraw)) {
                 return frames.empty(outW, outH);
             }
             // A DIFFERENT instance from last frame: BitmapOverlay caches the GL texture on
@@ -304,7 +305,8 @@ public final class TextFxGlEffect implements GlEffect {
                     passthrough(inputTexId);
                     return;
                 }
-                if (item.hasTextLook() && !triedTexture) openTexture();
+                // A bent title takes the picture route: only TextFxRaster bends it (the GPU texture is placed flat).
+                if (item.hasTextLook() && !item.hasMesh() && !triedTexture) openTexture();
                 int texture;
                 if (gpuTitle != null) {
                     float fontPx = Math.max(1f, item.animatedSizeFraction(timelineMs) * height);

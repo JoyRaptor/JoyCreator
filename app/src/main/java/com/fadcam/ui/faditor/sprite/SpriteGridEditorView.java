@@ -545,6 +545,11 @@ public class SpriteGridEditorView extends View {
         if (!toSource(vx, vy, p)) return;
         if (colorPickMode) {
             android.graphics.Bitmap bmp = renderer.getBitmap();
+            // Sample what is DRAWN under the finger: after a reorder or a nudge that is another
+            // source cell, not the pixel at the same place in the source image (FUTURE_PLANS A5).
+            float[] seen = sheet.isSequence() ? p : KeyPickMap.sourcePoint(sheet, renderer.sourceWidth(), renderer.sourceHeight(), p[0], p[1]);
+            if (seen == null) return;   // nothing is drawn there, so there is no colour to take
+            p = seen;
             int bx = Math.round(p[0] * bmp.getWidth() / Math.max(1, renderer.sourceWidth()));
             int by = Math.round(p[1] * bmp.getHeight() / Math.max(1, renderer.sourceHeight()));
             if (bx >= 0 && bx < bmp.getWidth() && by >= 0 && by < bmp.getHeight()) {

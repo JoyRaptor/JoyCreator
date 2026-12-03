@@ -219,18 +219,8 @@ public final class SpriteSheetRenderer {
      */
     @NonNull
     public static Rect cellRectSource(@NonNull SpriteSheet s, int index, int srcW, int srcH) {
-        int cols = Math.max(1, s.getCols());
-        int rows = Math.max(1, s.getRows());
-        int col = index % cols;
-        int rowI = index / cols;
-        float innerW = srcW - 2f * s.getMarginX() - (cols - 1) * (float) s.getSpacingX();
-        float innerH = srcH - 2f * s.getMarginY() - (rows - 1) * (float) s.getSpacingY();
-        float cw = Math.max(1f, innerW / cols);
-        float ch = Math.max(1f, innerH / rows);
-        float left = s.getMarginX() + col * (cw + s.getSpacingX());
-        float top = s.getMarginY() + rowI * (ch + s.getSpacingY());
-        return new Rect(Math.round(left), Math.round(top),
-                Math.round(left + cw), Math.round(top + ch));
+        float[] b = KeyPickMap.cellBox(s, index, srcW, srcH);
+        return new Rect(Math.round(b[0]), Math.round(b[1]), Math.round(b[2]), Math.round(b[3]));
     }
 
     // ── Instance API ──────────────────────────────────────────────────────

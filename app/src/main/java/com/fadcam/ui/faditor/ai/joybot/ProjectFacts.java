@@ -31,6 +31,9 @@ public final class ProjectFacts {
         public boolean still;
         /** An animated slide Joybot (or the user) generated. */
         public boolean slide;
+        /** Where the picture comes from ("" for a slide or spacer) and the first source millisecond played (before/after cards). */
+        public String sourceUri = "";
+        public long inMs;
 
         public boolean hasTranscript;
         /** Words not cut out of the video. */

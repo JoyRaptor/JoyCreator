@@ -1,35 +1,33 @@
-Picked: Capture tablet layout, ranked #14 (Capture / SHELL-61), first slice: a reading column on wide windows
+Picked: Before/after thumbnails on a result card (Joybot, BOT-4 M6, table 2 row 16)
 
-# Job 20 result (fourth run)
+# Job 20 result (queue position 14, run 47165855344)
 
-## Why this pick
-Ranked #1 to #10, #12 and #15 are landed or covered by other result notes or open branches (the Joybot "Done" row is on
-another branch). #11 is large, #13 waits on the owner's front-door pick. #14 has two halves. The disk-full half is already built
-(`RecordingRoomWatch`, `StorageProbe`, STATE row 116 with a Note 9 proof), so the audit's "nothing found" was wrong for it.
-The Capture tablet half is what is left.
+Why this one: slot 4 of the open list. Ranked items 1-11 and 15 are built or taken by other branches; "Show me around" and the
+trick action turned out to be built already (the audit is stale there). Before/after cards were genuinely unbuilt.
 
 ## What was wrong
-On a tablet or a wide window the Capture page (camera home, and screen-record home which extends it) had no wide-window rule:
-the phone layout stretched across the whole screen. Settings pages already keep to a 640 dp reading column; Capture did not.
+When Joybot changed your video (trim, cut, delete, add a clip) his result card only had words. You could not see what changed.
 
 ## What changed
-- `app/src/main/java/com/fadcam/ui/HomeFragment.java`: now `implements ContentColumn.Page`, so `MainActivity`'s existing
-  `ContentColumn.watch` centres it in the 640 dp column on a wide window. `FadRecHomeFragment` inherits it.
-  Phones held upright add zero padding, so the phone look is unchanged. Background still fills the window.
-- `tools/jvm-harness/run-capture-column.sh`: new check (source check plus `SizeClassTest`, 33 pass).
+- `BeforeAfter.java` (new, plain Java): compares the video clips of the project before and after, finds the first place the
+  picture differs and names one source frame for each side. Cut at the end: the last kept frame against the first frame past it.
+  Added or removed clip: the empty side says "Nothing here". Sound, text, layer or slide-only changes give no strip (better none
+  than a wrong picture).
+- `ProjectFacts` / `ProjectFactsReader`: each clip now carries its source and in-point. `DirectRunner.Result.before` keeps the before snapshot.
+- `JoybotChatViews.addBeforeAfter`: the Before | After strip with hover labels, above the card buttons.
+- `ChatAssistantActivity`: frames read on a background thread with `PartThumbs`, strip added when ready.
+- Docs: `tasks/STATE.md` row, BOT-4 card ticked, audit row 16 marked "built by cloud job 47165855344, phone check owed".
 
-## Test
-Failing first, on today's code: `FAIL: .../HomeFragment.java is not a ContentColumn.Page (Capture stretches across a tablet)`.
-After the change: `capture-column: source checks pass`, `33 passed, 0 failed`.
-`:app:compileDefaultDebugJavaWithJavac` compiles (run with `--no-configuration-cache`).
-The test is a source check, not a layout test: there is no emulator here.
+## Tests
+- Failing first: `tasks/cloud-jobs/results/20-beforeafter-fail-first.txt` (the class did not exist, test cannot compile).
+- Passing: `tools/jvm-harness/run-beforeafter.sh` 12/12 (`20-beforeafter-pass.txt`).
+- Neighbours: `run-ideas.sh` 1419 passed, 0 failed; `run-joybot-bench.sh --recipes` 13/0.
+- `./gradlew :app:compileDefaultDebugJavaWithJavac` passes.
 
-## Needs the real phone / a tablet
-- Note 9: Capture looks exactly as before (no extra side padding).
-- A tablet (or split-screen wider than 640 dp): the Capture page sits in a centred column, the preview still draws and records,
-  and the storage/recording cards are not squashed.
+## Needs the real phone (Note 9)
+Trim a clip via Joybot and look at the card: two pictures, labelled, hover text; delete a middle clip; add a clip. Frames are
+source frames (not a rendered composite), so effects, text and canvas are not in them.
 
 ## Not done
-- A real two-column Capture layout (preview on one side, cards on the other, `sw600dp` resources) needs seeing on a tablet; this
-  is the cheap safe slice only.
-- Tablet layouts for the rest of the shell (SHELL-61) beyond Lobby, Library, Settings and now Capture.
+Rendered composite frames (needs the compositor off-screen); before/after for text/layer/sound changes; help topic for the strip.
+`run-joybot-bench.sh` without flags reports 0/65 for the "fake" provider; I did not investigate it (not touched by this change).

@@ -2419,6 +2419,7 @@ public class ChatAssistantActivity extends AppCompatActivity {
                     v -> showMe(first != null ? first : "")));
         }
         if (card.buttons.getChildCount() == 0) card.root.removeView(card.buttons);
+        addBeforeAfterPictures(card, r);
         messagesContainer.addView(card.root);
         messageViews.add(card.root);
         addTickerTick(false);
@@ -2433,6 +2434,36 @@ public class ChatAssistantActivity extends AppCompatActivity {
         } else {
             actor.setMood(JoybotView.Mood.IDLE);
         }
+    }
+
+    /**
+     * "Before | After" pictures on a result card when the video changed (BOT-4 M6). The frames are read off the clips'
+     * own media on a worker thread and the strip appears when they are ready; a card with nothing to show gets none.
+     */
+    private void addBeforeAfterPictures(@NonNull JoybotChatViews.Card card, @NonNull DirectRunner.Result r) {
+        if (r.before == null || r.after == null) return;
+        final com.fadcam.ui.faditor.ai.joybot.BeforeAfter.Pair pair =
+                com.fadcam.ui.faditor.ai.joybot.BeforeAfter.plan(r.before, r.after);
+        if (pair == null) return;
+        final android.content.Context app = getApplicationContext();
+        new Thread(() -> {
+            final android.graphics.Bitmap b = pair.before == null ? null : frameOf(app, pair.before);
+            final android.graphics.Bitmap a = pair.after == null ? null : frameOf(app, pair.after);
+            if (b == null && a == null) return;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                JoybotChatViews.addBeforeAfter(this, card, b, a);
+                scrollToBottom();
+            });
+        }, "joybot-before-after").start();
+    }
+
+    @Nullable
+    private static android.graphics.Bitmap frameOf(@NonNull android.content.Context c,
+                                                   @NonNull com.fadcam.ui.faditor.ai.joybot.BeforeAfter.Shot s) {
+        android.net.Uri u = android.net.Uri.parse(s.uri);
+        android.graphics.Bitmap f = com.fadcam.ui.faditor.PartThumbs.videoFrameAt(c, u, s.ms);
+        return f != null ? f : com.fadcam.ui.faditor.PartThumbs.mediaFrame(c, u);
     }
 
     /** The first clip an idea's steps touched, for "Open in Studio". */

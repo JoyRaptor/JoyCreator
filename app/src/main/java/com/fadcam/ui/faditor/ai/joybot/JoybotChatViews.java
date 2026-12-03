@@ -202,6 +202,61 @@ public final class JoybotChatViews {
         }
     }
 
+    /**
+     * A "Before | After" strip of two pictures for a result card (BOT-4 M6), inserted above the buttons. Either picture
+     * may be null (a clip was added or removed): its side then says "Nothing here". Each picture has a hover label.
+     */
+    public static void addBeforeAfter(@NonNull Context c, @NonNull Card card,
+                                      @Nullable android.graphics.Bitmap before, @Nullable android.graphics.Bitmap after) {
+        LinearLayout row = new LinearLayout(c);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setPadding(0, dp(c, 8), 0, 0);
+        row.addView(beforeAfterSide(c, "Before", before));
+        row.addView(beforeAfterSide(c, "After", after));
+        int at = card.root.indexOfChild(card.buttons);
+        card.root.addView(row, at < 0 ? card.root.getChildCount() : at);
+    }
+
+    private static View beforeAfterSide(Context c, String label, @Nullable android.graphics.Bitmap bmp) {
+        LinearLayout col = new LinearLayout(c);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        cp.setMarginEnd(dp(c, 6));
+        col.setLayoutParams(cp);
+        View pic;
+        int size = dp(c, 96);
+        if (bmp != null) {
+            android.widget.ImageView iv = new android.widget.ImageView(c);
+            iv.setImageBitmap(bmp);
+            iv.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+            pic = iv;
+        } else {
+            TextView none = new TextView(c);
+            none.setText("Nothing here");
+            none.setGravity(android.view.Gravity.CENTER);
+            none.setTextColor(Studio.INK_DIM);
+            none.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            GradientDrawable nb = new GradientDrawable();
+            nb.setColor(Studio.PRESSED);
+            nb.setCornerRadius(dp(c, 8));
+            none.setBackground(nb);
+            pic = none;
+        }
+        pic.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, size));
+        TooltipCompat.setTooltipText(pic, label + ": " + (bmp != null ? "how this part looked " + label.toLowerCase(java.util.Locale.US)
+                + " the change" : "nothing was here " + label.toLowerCase(java.util.Locale.US) + " the change"));
+        pic.setContentDescription(label + " picture");
+        col.addView(pic);
+        TextView t = new TextView(c);
+        t.setText(label);
+        t.setTextColor(Studio.INK_DIM);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        t.setPadding(0, dp(c, 3), 0, 0);
+        col.addView(t);
+        return col;
+    }
+
     /** A small button for a result card. */
     @NonNull
     public static TextView cardButton(@NonNull Context c, @NonNull String text, @NonNull String hint,

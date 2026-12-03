@@ -1,24 +1,22 @@
-Picked: Keyboard shortcuts in the sprite editor (SpriteLab), audit table row 9 (SPRITELAB_PARITY)
+Picked: Preview zoom and a Fit-preview button (SpriteLab, audit table 4 row 10)
 
-Slot 4 (queue 24). The items above it (capture, export range, bookmarks, Library, scrubber, routing, before/after, loud moments,
-AI launchers, "done" per item, zoom readout) were landed or taken by other branches, so this one was untouched. The audit's
-"Show me around" and trick rows are stale: both already exist.
+Slot 5 (queue 35). The ranked items for that slot and the earlier small rows were already built or named by open branches, so I took the next untaken phone-free-to-build small row.
 
-**What was wrong:** the sprite editor could only be nudged by touch. A plugged-in keyboard did nothing.
+## What was missing
+The sprite editor's Play preview was always drawn "fit": no way to look closer at a frame to line it up, and no way back.
 
-**What changed**
-- `app/.../sprite/SpriteKeys.java`: a small pure key map. Arrows nudge 1 pixel, Shift makes it 10; Space plays; Delete or Backspace
-  takes the current frame out of the roll; Ctrl+Z undoes, Ctrl+Shift+Z or Ctrl+Y redoes.
-- `SpriteSheetEditorActivity.dispatchKeyEvent`: uses the map. Typing in a text field is left alone. A held arrow is one undo
-  step (it reuses the drag's step); Space and Delete ignore key-repeat.
-- `tools/jvm-harness/SpriteKeysTest.java`, `run-sprite-keys.sh`; STATE row; audit row marked built.
+## What changed
+- `ui/faditor/sprite/PreviewZoom.java` (new): the zoom and pan maths, tested off the phone. 1x = Fit, up to 8x, stepped 1, 1.5, 2, 3, 4, 6, 8; pan is clamped so the picture cannot be lost; pinch keeps the point under the fingers still.
+- `SpriteSheetEditorActivity.java`: a row under the preview: **−**, a readout ("Fit" / "250%", tap = Fit), **+**, and a **Move** chip. In Move mode one finger pans and two fingers pinch-zoom; otherwise one finger still nudges the art and two fingers scale and rotate it, as before. Zoom only changes how the preview is looked at: ground and the frame-info label stay put, and the art, alignment numbers and export are untouched. Drag-nudge is divided by the zoom so a drag still moves the art by the same amount under the finger. Every button has a hover label. No off switch.
+- `tools/jvm-harness/PreviewZoomTest.java`, `run-preview-zoom.sh`; STATE row and audit row updated ("built by cloud job 47170314598, phone check owed").
 
-**Test:** failing first: the test did not compile on old code (`results/20-sprite-keys-fail-first.txt`: "package ... sprite does
-not exist"). After: `SpriteKeysTest: all passed`.
+## Test
+- First (before the class existed): `results/20-preview-zoom-fail-first.txt` (compile fails: no `PreviewZoom`).
+- After: `results/20-preview-zoom-pass.txt`: "PreviewZoomTest: all passed" (steps, limits, pan clamp, Fit reset, pinch focus point, re-clamp, drag scale).
+- `run-sprite-keys.sh` still passes; `:app:compileDefaultDebugJavaWithJavac` succeeds.
 
-**Needs the real phone:** a keyboard on the Note 9 or tablet: arrows, Shift, Space, Delete, Ctrl+Z. The keys' effect on the
-activity itself (not the map) is only compile-checked here. No hover label or help topic yet (help pending).
+## Needs the real phone (Note 9)
+Whether the Move chip feels right one-handed; the row fits beside the onion controls on a narrow screen (it wraps); drawing under zoom with onion skin and the difference view; zoom stays through frame changes (by design).
 
-**Not done:** other sprite-editor keys (frame step, zoom). App compile: see the final line below.
-
-**App compile:** `:app:compileDefaultDebugJavaWithJavac` passed (exit 0).
+## Not done
+Zoom is not saved with the project (a view setting only). The onion/diff drawing was not looked at on a device; no pointer-wheel zoom. Not one undo step because nothing in the project changes.

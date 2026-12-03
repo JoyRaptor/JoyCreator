@@ -1767,6 +1767,8 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                     preview.invalidate();
                 }, 5f, true, "%"));
 
+        addZoomControls(bar);
+
         // One button for the ground behind the art: tap cycles it, hold lists it.
         bgSwatch = new BgSwatch(this);
         bgSwatch.setContentDescription(getString(R.string.spritelab_preview_background));
@@ -1791,6 +1793,46 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
 
         syncOnion();
         return bar;
+    }
+
+    /**
+     * Preview zoom: minus, the readout (tap = Fit), plus, and a Move chip that turns one-finger
+     * drag into panning. The view's own zoom is a way to LOOK; it never touches the art or export.
+     */
+    private void addZoomControls(@NonNull FlowLayout bar) {
+        TextView out = chip("\u2212");
+        TextView readout = chip(preview.zoomState().label());
+        TextView in = chip("+");
+        TextView hand = chip("Move");
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(out, "Zoom the preview out");
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(in, "Zoom the preview in");
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(readout,
+                "Preview zoom \u2014 tap to fit the whole frame");
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(hand,
+                "Move the preview: drag to pan instead of nudging the art");
+        out.setContentDescription("Zoom the preview out");
+        in.setContentDescription("Zoom the preview in");
+        readout.setContentDescription("Fit the preview");
+        hand.setContentDescription("Pan the preview");
+        Runnable sync = () -> {
+            readout.setText(preview.zoomState().label());
+            tintToggle(hand, preview.panMode, SpriteTheme.ACCENT_VIEW);
+            preview.invalidate();
+        };
+        out.setOnClickListener(v -> { preview.zoomState().stepOut(); preview.clampZoomPan(); sync.run(); });
+        in.setOnClickListener(v -> {
+            preview.zoomState().stepIn();
+            preview.clampZoomPan();
+            sync.run();
+        });
+        readout.setOnClickListener(v -> { preview.zoomState().fit(); sync.run(); });
+        hand.setOnClickListener(v -> { preview.panMode = !preview.panMode; sync.run(); });
+        preview.onZoomChanged = sync;
+        bar.addView(out);
+        bar.addView(readout);
+        bar.addView(in);
+        bar.addView(hand);
+        sync.run();
     }
 
     /**
@@ -4648,6 +4690,12 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         private boolean playing = false;
         private int cursor = 0;
         private final RectF dest = new RectF();
+        private final PreviewZoom zoom = new PreviewZoom();
+        /** One finger pans instead of nudging the art. */
+        boolean panMode = false;
+        @Nullable Runnable onZoomChanged;
+        PreviewZoom zoomState() { return zoom; }
+        void clampZoomPan() { zoom.setZoom(zoom.zoom(), getWidth(), getHeight()); }
         private final Paint onionPaint = new Paint();
         /** Ghosts fade with distance, so "one frame back" and "three back" are tellable apart. */
         private static int alphaFor(int distance, float strength) {
@@ -4760,6 +4808,11 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             bgClip.addRoundRect(bgRect, 8 * d, 8 * d, android.graphics.Path.Direction.CW);
             canvas.clipPath(bgClip);
             drawBg(canvas, bgRect, activity != null ? activity.previewBg : 0, d, bgPaint);
+            // The zoom looks at the art only: the ground and the HUD stay put.
+            int artSave = canvas.save();
+            canvas.translate(getWidth() / 2f + zoom.panX(), getHeight() / 2f + zoom.panY());
+            canvas.scale(zoom.zoom(), zoom.zoom());
+            canvas.translate(-getWidth() / 2f, -getHeight() / 2f);
             // Fit, do not fill. The preview spans the whole width when the bench is tall, and
             // stretching a square character into that box made him look fat.
             dest.set(renderer.fitCell(Math.max(0, Math.min(cursor, sheet.cellCount() - 1)),
@@ -4816,6 +4869,8 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             } else {
                 renderer.drawCell(canvas, showCell, dest, null);
             }
+
+            canvas.restoreToCount(artSave);
 
             // The HUD: what frame this is and where it sits. It is also the only thing that
             // says the preview is a CONTROL and not a picture.
@@ -4874,6 +4929,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         @Override public boolean onTouchEvent(MotionEvent e) {
             if (activity == null || renderer == null || sheet == null) return false;
             ensureGestures();
+            if (panMode) return panTouch(e);
             if (pinch != null) pinch.onTouchEvent(e);
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
@@ -4935,12 +4991,59 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             }
         }
 
+        private float panX0, panY0;
+
+        /** Move mode: one finger pans, two fingers pinch the zoom about the midpoint. */
+        private boolean panTouch(MotionEvent e) {
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                case MotionEvent.ACTION_POINTER_UP: {
+                    int i = e.getActionMasked() == MotionEvent.ACTION_POINTER_UP
+                            ? (e.getActionIndex() == 0 ? 1 : 0) : 0;
+                    panX0 = e.getX(i); panY0 = e.getY(i);
+                    pinchDist = 0f;
+                    getParent().requestDisallowInterceptTouchEvent(true);
+                    return true;
+                }
+                case MotionEvent.ACTION_POINTER_DOWN:
+                    if (e.getPointerCount() >= 2) pinchDist = fingerGap(e);
+                    return true;
+                case MotionEvent.ACTION_MOVE:
+                    if (e.getPointerCount() >= 2) {
+                        float g = fingerGap(e);
+                        if (pinchDist > 0f && g > 0f) {
+                            zoom.zoomBy(g / pinchDist, (e.getX(0) + e.getX(1)) / 2f,
+                                    (e.getY(0) + e.getY(1)) / 2f, getWidth(), getHeight());
+                        }
+                        pinchDist = g;
+                    } else {
+                        zoom.panBy(e.getX() - panX0, e.getY() - panY0, getWidth(), getHeight());
+                        panX0 = e.getX(); panY0 = e.getY();
+                    }
+                    invalidate();
+                    if (onZoomChanged != null) onZoomChanged.run();
+                    return true;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    getParent().requestDisallowInterceptTouchEvent(false);
+                    return true;
+                default:
+                    return true;
+            }
+        }
+
+        private float pinchDist;
+
+        private static float fingerGap(MotionEvent e) {
+            return (float) Math.hypot(e.getX(1) - e.getX(0), e.getY(1) - e.getY(0));
+        }
+
         /** How many source pixels one view pixel is worth in this preview. */
         private float srcPerView() {
             if (renderer == null || sheet == null) return 1f;
             int cell = Math.max(0, Math.min(cursor, sheet.cellCount() - 1));
             android.graphics.Rect cr = renderer.cellRectBitmap(cell);
-            float dw = Math.max(1f, dest.width());
+            float dw = Math.max(1f, dest.width() * zoom.zoom());
             return Math.max(1, cr.width()) / dw;
         }
     }

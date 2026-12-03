@@ -95,6 +95,15 @@ public final class ProjectFactsReader {
         f.textOverlays = tl.getTextOverlays().size();
         f.overlayClips = tl.getOverlayClips().size();
         f.visualizers = tl.getWaveformOverlays().size();
+        for (TextOverlayItem o : tl.getTextOverlays()) f.layerStarts.add(o.getStartMs());
+        for (Clip o : tl.getOverlayClips()) f.layerStarts.add(o.getOverlayStartMs());
+        for (com.fadcam.ui.faditor.model.WaveformOverlayInstance w : tl.getWaveformOverlays()) {
+            f.layerStarts.add(w.getStartMs());
+        }
+        for (com.fadcam.ui.faditor.model.Transition t : tl.getTransitions()) {
+            int next = t.clipIndex + 1;
+            if (next >= 0 && next < f.spine.size()) f.seamMs.add(f.spine.get(next).startMs);
+        }
 
         Clip first = tl.getClipCount() > 0 ? tl.getClip(0) : null;
         f.titleAtStart = first != null && first.isGeneratedSlide();

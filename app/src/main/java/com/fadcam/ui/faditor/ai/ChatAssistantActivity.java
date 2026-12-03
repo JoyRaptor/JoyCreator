@@ -2419,6 +2419,7 @@ public class ChatAssistantActivity extends AppCompatActivity {
                     v -> showMe(first != null ? first : "")));
         }
         if (card.buttons.getChildCount() == 0) card.root.removeView(card.buttons);
+        if (changed) addBeforeAfter(card, r);
         messagesContainer.addView(card.root);
         messageViews.add(card.root);
         addTickerTick(false);
@@ -2433,6 +2434,45 @@ public class ChatAssistantActivity extends AppCompatActivity {
         } else {
             actor.setMood(JoybotView.Mood.IDLE);
         }
+    }
+
+    /**
+     * Before and After frames of the moment that changed (BOT-4 M6). Drawn off the main thread by
+     * the export's own compositor; if the Before can't be drawn (an empty project) it stays a grey
+     * box, and if neither can the row is dropped, so a card never promises a picture it lacks.
+     */
+    private void addBeforeAfter(@NonNull JoybotChatViews.Card card, @NonNull DirectRunner.Result r) {
+        if (r.compareMs < 0 || r.beforeJson == null || r.afterJson == null) return;
+        final android.widget.LinearLayout row = JoybotChatViews.addBeforeAfter(this, card);
+        final String beforeJson = r.beforeJson, afterJson = r.afterJson;
+        final long at = r.compareMs;
+        final android.content.Context app = getApplicationContext();
+        new Thread(() -> {
+            android.graphics.Bitmap b = null, a = null;
+            try {
+                com.fadcam.ui.faditor.project.ProjectStorage st = new com.fadcam.ui.faditor.ai.joybot.JoybotStorage(app);
+                com.fadcam.ui.faditor.model.FaditorProject pb = st.fromJson(beforeJson);
+                com.fadcam.ui.faditor.model.FaditorProject pa = st.fromJson(afterJson);
+                if (pb != null) b = thumb(com.fadcam.ui.faditor.export.ComposedFrame.render(app, pb, at));
+                if (pa != null) a = thumb(com.fadcam.ui.faditor.export.ComposedFrame.render(app, pa, at));
+            } catch (Exception | OutOfMemoryError ignored) { }
+            final android.graphics.Bitmap fb = b, fa = a;
+            runOnUiThread(() -> {
+                if (fa == null && fb == null) { ((android.view.ViewGroup) row.getParent()).removeView(row); return; }
+                JoybotChatViews.fillBeforeAfter(row, fb, fa);
+            });
+        }, "joybot-before-after").start();
+    }
+
+    @Nullable
+    private static android.graphics.Bitmap thumb(@Nullable android.graphics.Bitmap full) {
+        if (full == null) return null;
+        int w = 360;
+        if (full.getWidth() <= w) return full;
+        int h = Math.max(1, Math.round(full.getHeight() * (w / (float) full.getWidth())));
+        android.graphics.Bitmap t = android.graphics.Bitmap.createScaledBitmap(full, w, h, true);
+        if (t != full) full.recycle();
+        return t;
     }
 
     /** The first clip an idea's steps touched, for "Open in Studio". */

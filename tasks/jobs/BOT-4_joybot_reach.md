@@ -80,7 +80,7 @@ SpriteLab: grid, names, animations, sequences.
       guess keeps a way back). Proof: `run-joybot-bench.sh --recipes` 13/13 (the file, older files, the trigger);
       bench 63/63. Not seen on a device. Left: model routing per step (the other half of the audit row).
 - [ ] **Model routing per step** (a cheap model for simple steps, a seeing one for `look`, a strong one for plans).
-- [ ] **Before/after thumbnails** on a result card (M6).
+- [~] **Before/after thumbnails** on a result card (M6). Built by cloud job 20 (12-03): `BeforeAfter.pick` chooses the moment (new slide/clip, layer, transition, title, captions); the Studio-side card draws Before and After with the export compositor. Phone check owed.
 - [ ] **A Library-wide B-roll index** (tag every asset once, cached) (M8).
 - [ ] After launch: video generation; semantic cells; lecture mode (see ROADMAP "After launch").
 

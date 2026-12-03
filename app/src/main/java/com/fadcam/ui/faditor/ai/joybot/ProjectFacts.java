@@ -77,6 +77,10 @@ public final class ProjectFacts {
     public final List<ClipFacts> audio = new ArrayList<>();
 
     public int transitions;
+    /** Where each floating layer (text, picture, visualizer) starts, for the before/after card. */
+    public final List<Long> layerStarts = new ArrayList<>();
+    /** Where each transition sits: the start of the clip after its seam. */
+    public final List<Long> seamMs = new ArrayList<>();
     public int textOverlays;
     /** Floating video/picture layers above the spine. */
     public int overlayClips;

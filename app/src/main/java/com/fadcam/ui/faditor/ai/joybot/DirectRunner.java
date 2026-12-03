@@ -46,6 +46,11 @@ public final class DirectRunner {
         @Nullable public ProjectFacts after;
         /** An item this run ADDED (a slide on top, a picture, a clip), for "Show me"; else null. */
         @Nullable public String newItemId;
+        /** Timeline moment to show as Before/After on the card, or {@link BeforeAfter#NONE}. */
+        public long compareMs = BeforeAfter.NONE;
+        /** The project as it was, and as it is now, for drawing the Before/After frames. */
+        @Nullable public String beforeJson;
+        @Nullable public String afterJson;
     }
 
     /** Every clip and layer id in the project, to see what a run added. */
@@ -124,6 +129,10 @@ public final class DirectRunner {
             for (String id : itemIds(p1)) if (!was.contains(id)) { r.newItemId = id; break; }
             r.after = ProjectFactsReader.read(app, p1, online);
             r.summary = Outcome.describe(f0, r.after);
+            if (r.changed) {
+                r.compareMs = BeforeAfter.pick(f0, r.after);
+                if (r.compareMs != BeforeAfter.NONE) { r.beforeJson = before; r.afterJson = after; }
+            }
         }
         r.details = details.length() == 0 ? null : details.toString();
         return r;

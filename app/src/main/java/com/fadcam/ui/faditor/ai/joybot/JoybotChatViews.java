@@ -1,12 +1,14 @@
 package com.fadcam.ui.faditor.ai.joybot;
 
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -219,6 +221,57 @@ public final class JoybotChatViews {
         b.setContentDescription(text + ". " + hint);
         b.setOnClickListener(onClick);
         return b;
+    }
+
+
+    /**
+     * Two small pictures under the sentence, "Before" and "After" (BOT-4 M6), above the buttons.
+     * They start as grey boxes; the caller draws the frames off the main thread and hands them to
+     * {@link #fillBeforeAfter}. Returns the row so it can be dropped if a frame can't be drawn.
+     */
+    @NonNull
+    public static LinearLayout addBeforeAfter(@NonNull Context c, @NonNull Card card) {
+        LinearLayout row = new LinearLayout(c);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setPadding(0, dp(c, 10), 0, 0);
+        for (int i = 0; i < 2; i++) {
+            String label = i == 0 ? "Before" : "After";
+            LinearLayout cell = new LinearLayout(c);
+            cell.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            if (i == 1) cl.setMargins(dp(c, 8), 0, 0, 0);
+            cell.setLayoutParams(cl);
+            ImageView img = new ImageView(c);
+            img.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            img.setAdjustViewBounds(true);
+            GradientDrawable ph = new GradientDrawable();
+            ph.setColor(Studio.SUNK);
+            ph.setCornerRadius(dp(c, 8));
+            img.setBackground(ph);
+            img.setMinimumHeight(dp(c, 70));
+            img.setContentDescription(label + ": the video at this moment");
+            TooltipCompat.setTooltipText(img, label + ": the video at the moment that changed");
+            TextView t = new TextView(c);
+            t.setText(label);
+            t.setTextColor(Studio.INK_DIM);
+            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            t.setPadding(0, dp(c, 3), 0, 0);
+            cell.addView(img);
+            cell.addView(t);
+            row.addView(cell);
+        }
+        int at = card.root.indexOfChild(card.buttons);
+        card.root.addView(row, at < 0 ? card.root.getChildCount() : at);
+        return row;
+    }
+
+    /** Puts the two drawn frames in the row from {@link #addBeforeAfter}; a null leaves a grey box. */
+    public static void fillBeforeAfter(@NonNull LinearLayout row, @Nullable Bitmap before, @Nullable Bitmap after) {
+        Bitmap[] pair = {before, after};
+        for (int i = 0; i < 2 && i < row.getChildCount(); i++) {
+            ImageView img = (ImageView) ((LinearLayout) row.getChildAt(i)).getChildAt(0);
+            if (pair[i] != null) img.setImageBitmap(pair[i]);
+        }
     }
 
     private static int dp(Context c, int v) {

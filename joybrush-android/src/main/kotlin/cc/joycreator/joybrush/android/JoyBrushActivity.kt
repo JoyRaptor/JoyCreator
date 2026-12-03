@@ -479,6 +479,8 @@ class JoyBrushActivity : Activity() {
                                  val toStudio: Boolean = false,
                                  /** JBX-19: the editable lines written as an SVG, not pixels. */
                                  val svg: Boolean = false,
+                                 /** JBX-19: with [layered], the layers go out as a Photoshop file instead of OpenRaster. */
+                                 val psd: Boolean = false,
                                  /** JBX-20: a flat picture as JPEG or WebP (flattened onto white where clear), not PNG. */
                                  val format: cc.joycreator.joybrush.androidkit.io.PictureFormat = cc.joycreator.joybrush.androidkit.io.PictureFormat.PNG)
     private var pendingPng: PngTarget? = null
@@ -580,6 +582,7 @@ class JoyBrushActivity : Activity() {
             if (board != null || savedInstanceState.getBoolean("png_whole")) pendingPng = PngTarget(document, board,
                 savedInstanceState.getString("png_frame"), savedInstanceState.getBoolean("png_paper"), savedInstanceState.getBoolean("png_layered"),
                 svg = savedInstanceState.getBoolean("png_svg"),
+                psd = savedInstanceState.getBoolean("png_psd"),
                 format = cc.joycreator.joybrush.androidkit.io.PictureFormat.fromName(savedInstanceState.getString("png_format")))
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -880,6 +883,7 @@ class JoyBrushActivity : Activity() {
             outState.putBoolean("png_whole", target.boardId == null)
             outState.putBoolean("png_layered", target.layered)
             outState.putBoolean("png_svg", target.svg)
+            outState.putBoolean("png_psd", target.psd)
             outState.putString("png_format", target.format.name)
         }
         super.onSaveInstanceState(outState)
@@ -2995,7 +2999,7 @@ class JoyBrushActivity : Activity() {
                         sendPictureToStudio(dest.uri)
                         if (dest.warnings.isNotEmpty()) toast(dest.warnings.joinToString(". "))
                     }
-                    else toast((listOf(if (dest.target.svg) "Vector file exported" else if (dest.target.layered) "Layered file exported" else "Picture exported") + dest.warnings).joinToString(". "))
+                    else toast((listOf(if (dest.target.svg) "Vector file exported" else if (dest.target.psd) "Photoshop file exported" else if (dest.target.layered) "Layered file exported" else "Picture exported") + dest.warnings).joinToString(". "))
                 } else if (problem == null && dest is SaveDest.BoardExport && !destroyed) {
                     val saved=if(dest.target.folder) "Board files exported into a new folder" else "Board exported"
                     toast((listOf(saved)+dest.warnings).joinToString(". "))
@@ -3622,6 +3626,21 @@ class JoyBrushActivity : Activity() {
                 putExtra(Intent.EXTRA_TITLE, cc.joycreator.joybrush.core.export.AnimExport.safeBaseName(name) + ".svg")
             }, REQUEST_EXPORT_PNG)
         })
+        // JBX-19: the layers as a Photoshop file (.psd), for Photoshop, Affinity, Krita, GIMP and Clip Studio. One tap, one picker.
+        box.addView(menuRow("Export as Photoshop (PSD)  ›", "Every layer kept separate, with its blend mode and opacity") {
+            val boardId = if (whole) null else boardController?.selectedBoardId
+                ?: doc.boards.firstOrNull { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.CANVAS }?.id
+            if (!whole && boardId == null) { toast("Choose a board to export"); return@menuRow }
+            boardController?.stopPreview()
+            pendingPng = PngTarget(doc.id, boardId, null, paper, layered = true, psd = true)
+            val name = if (boardId != null) doc.boards.first { it.id == boardId }.name
+                else workingFile()?.let { f -> cc.joycreator.joybrush.android.library.DrawingLibrary.list(this).firstOrNull { it.file == f.name }?.name } ?: doc.name
+            launch(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "image/vnd.adobe.photoshop"
+                putExtra(Intent.EXTRA_TITLE, cc.joycreator.joybrush.core.export.AnimExport.safeBaseName(name) + ".psd")
+            }, REQUEST_EXPORT_PNG)
+        })
         // JBX-20: the flat picture as a JPEG or WebP (small files for sharing). Clear parts become white: neither keeps transparency.
         for (fmt in listOf(cc.joycreator.joybrush.androidkit.io.PictureFormat.JPEG, cc.joycreator.joybrush.androidkit.io.PictureFormat.WEBP)) {
             box.addView(menuRow("Export as ${fmt.label}  ›", "One merged picture as a ${fmt.label} file (clear parts become white)") {
@@ -3686,6 +3705,10 @@ class JoyBrushActivity : Activity() {
                 else CanvasPng.encodeBoard(shown, board, t.includePaper, t.frameId, onWarning = onWarning)
             return if (t.format.keepsTransparency) png else flatPicture(png, t.format)
         }
+        if (t.psd) return java.io.ByteArrayOutputStream().also { out ->
+            cc.joycreator.joybrush.androidkit.io.PsdExport.write(out, shown, board ?: "", if (board == null) null else t.frameId, t.includePaper,
+                onWarning = onWarning, region = if (board == null) cc.joycreator.joybrush.androidkit.io.ExportPicture.wholeDrawing(shown) else null)
+        }.toByteArray()
         return java.io.ByteArrayOutputStream().also { out ->
             if (board == null) cc.joycreator.joybrush.androidkit.io.OraExport.write(out, shown, "", null, t.includePaper,
                 onWarning = onWarning, brushLookup = null, region = cc.joycreator.joybrush.androidkit.io.ExportPicture.wholeDrawing(shown))

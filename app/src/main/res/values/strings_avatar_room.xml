@@ -359,5 +359,10 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="avatar_voice_file">Voice file</string>
     <string name="avatar_hover_voice_file">Pick a recording: it plays and the mouth talks to it</string>
     <string name="avatar_voice_none">That sound could not be read, or it has no voice to follow.</string>
+    <string name="avatar_step_move_limb">Move the whole limb</string>
+    <string name="avatar_step_flip_limb">Turn the elbow or knee over</string>
+    <string name="avatar_step_add_rider">Add what it holds or wears</string>
+    <string name="avatar_rider_name">Carried</string>
+    <string name="avatar_rider_added">It is carried by the end of the limb. Use Move it to seat it, then Try it.</string>
 </resources>
 

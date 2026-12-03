@@ -134,6 +134,11 @@ public final class PartsView extends ScrollView {
         return Math.round(v * dp);
     }
 
+    /** The drawing being looked at, set from outside (Mend its pins on Motion opens Set up with it). */
+    public void setTrying(String kidId) {
+        trying = kidId;
+    }
+
     /** Forget the drawing being tried (the stage was told separately). */
     public void clearTrying() {
         trying = null;
@@ -212,8 +217,11 @@ public final class PartsView extends ScrollView {
         HorizontalScrollView scroll = new HorizontalScrollView(getContext());
         scroll.setHorizontalScrollBarEnabled(false);
         LinearLayout row = new LinearLayout(getContext());
+        final boolean limbSet = LimbSections.applies(node);
+        int number = 0;
         for (CharacterDoc.Node k : node.kids) {
-            final String name = k.name.isEmpty() ? k.id : k.name;
+            number++;
+            final String name = (limbSet ? number + ". " : "") + (k.name.isEmpty() ? k.id : k.name);
             boolean on = k.id.equals(trying);
             row.addView(tile(thumbOf(k), name, on, v -> {
                 trying = k.id.equals(trying) ? null : k.id;
@@ -224,6 +232,8 @@ public final class PartsView extends ScrollView {
         scroll.addView(row);
         column.addView(scroll);
         column.addView(body(getContext().getString(R.string.avatar_try_note)));
+        if (limbSet && host.motion() instanceof LimbSections.Host)
+            LimbSections.setUp(getContext(), column, doc, node, trying, (LimbSections.Host) host.motion(), dp);
         if ("viseme".equals(node.pickBy) && host.motion() != null) {                  // a mouth with one drawing per sound
             final String[] sounds = {"Neutral", "Aa", "Ee", "Oh", "W-Oo", "M", "F", "L", "S", "D", "R", "Uh", "Smile", "Surprised"};
             if (trying != null) {

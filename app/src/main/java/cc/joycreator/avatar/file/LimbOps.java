@@ -214,6 +214,27 @@ public final class LimbOps {
         }
     }
 
+    /**
+     * "One shoulder for all" (the pilot's default): the shoulder pin of one drawing moved to x, y moves the shoulder pin of every
+     * drawing of the limb by the same amount. Returns how many drawings moved.
+     */
+    public static int moveShoulderAll(JSONObject set, String kidId, double x, double y) throws JSONException {
+        JSONObject from = null;
+        for (JSONObject k : drawings(set)) if (k.optString("id").equals(kidId)) from = k;
+        JSONObject a = from == null || from.optJSONObject("limb") == null ? null : from.getJSONObject("limb").optJSONObject("a");
+        if (a == null) return 0;
+        double dx = x - a.optDouble("x"), dy = y - a.optDouble("y");
+        int n = 0;
+        for (JSONObject k : drawings(set)) {
+            JSONObject l = k.optJSONObject("limb");
+            if (l != null && l.optJSONObject("a") != null) {
+                move(l.getJSONObject("a"), dx, dy);
+                n++;
+            }
+        }
+        return n;
+    }
+
     // ── sliding a whole limb ─────────────────────────────────────────────────────────────────────
 
     /** Slides a limb, pins and all: every drawing, its limb pins, foot bar, pivot, and the "rests here" pin. */

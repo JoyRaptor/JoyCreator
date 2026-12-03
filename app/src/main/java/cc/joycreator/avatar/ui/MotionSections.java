@@ -87,6 +87,11 @@ public final class MotionSections {
             break;
         }
         if (inHand != null && "head".equals(inHand.role)) head(c, col, inHand, host, dp);
+        if (inHand != null && LimbSections.applies(inHand) && host instanceof LimbSections.Host) {
+            String shownId = null;                                                   // the drawing of the limb on show this instant
+            if (r != null) for (CharacterDoc.Node k : r.shown(inHand)) if (k != inHand && inHand.kids.contains(k)) shownId = k.id;
+            LimbSections.motion(c, col, doc, inHand, shownId, (LimbSections.Host) host, dp);
+        }
         if (inHand != null) FollowSections.add(c, col, doc, inHand, host, dp);
         if (inHand != null && "set".equals(inHand.type) && ("cycle".equals(inHand.pickBy) || "default".equals(inHand.pickBy))) {          // frames of a loop
             final String sid = inHand.id;

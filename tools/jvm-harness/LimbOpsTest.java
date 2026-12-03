@@ -141,6 +141,12 @@ public class LimbOpsTest {
         String r2 = LimbOps.addRider(doc, arm2, "Cup", 10, 10, "data:image/png;base64,AA==", new Random(5));
         ok(LimbOps.remove(doc, arm2) && LimbOps.find(root, r2) == null, "rider leaves with its limb");
 
+        // one shoulder for all
+        JSONObject k0 = LimbOps.drawings(armR).get(0), k4 = LimbOps.drawings(armR).get(4);
+        double sx0 = k0.getJSONObject("limb").getJSONObject("a").optDouble("x"), sx4 = k4.getJSONObject("limb").getJSONObject("a").optDouble("x");
+        ok(LimbOps.moveShoulderAll(armR, k0.getString("id"), sx0 + 9, k0.getJSONObject("limb").getJSONObject("a").optDouble("y")) == 8, "shoulder moves on every drawing");
+        ok(Math.abs(k4.getJSONObject("limb").getJSONObject("a").optDouble("x") - sx4 - 9) < 1e-9 && Math.abs(k0.getJSONObject("limb").getJSONObject("a").optDouble("x") - sx0 - 9) < 1e-9, "by the same amount");
+
         // a leg gets a foot bar
         JSONObject lg = LimbOps.drawings(role(root, "legR")).get(0);
         LimbOps.setFootBar(role(root, "legR"), false);

@@ -75,6 +75,7 @@ import cc.joycreator.joybrush.core.select.SelectionState
 import cc.joycreator.joybrush.android.chrome.TopButton
 import cc.joycreator.joybrush.android.chrome.BrushSettingsView
 import cc.joycreator.joybrush.android.chrome.ValueHud
+import cc.joycreator.joybrush.android.chrome.ZoomReadoutView
 import cc.joycreator.joybrush.androidkit.BrushLibrary
 import cc.joycreator.joybrush.androidkit.JbCanvasView
 import cc.joycreator.joybrush.androidkit.gl.maskStoreId
@@ -340,6 +341,7 @@ class JoyBrushActivity : Activity() {
     private lateinit var hairline: View
     private lateinit var popovers: Popovers
     private lateinit var hud: ValueHud
+    private lateinit var zoomReadout: ZoomReadoutView
     private lateinit var reference: ReferenceView
     private lateinit var pinBtn: TopButton
     private lateinit var joybotBtn: TopButton
@@ -717,7 +719,7 @@ class JoyBrushActivity : Activity() {
         JoybotHands.attach(joybotEnv)
         setColumnOpen(prefs.getBoolean(PREF_LAYERS_OPEN, false))
         // The top icons re-read the picture behind them whenever it can have changed under them.
-        canvas.onViewMoved = { checkIcons(); guideOverlay.invalidate(); fillPreview.invalidate(); boardController?.refreshTransform(); paperTilt.viewMoved(); selection?.viewMoved(); placeSymmetryWidget() }
+        canvas.onViewMoved = { if (::zoomReadout.isInitialized) zoomReadout.zoomMoved(canvas.view.zoom); checkIcons(); guideOverlay.invalidate(); fillPreview.invalidate(); boardController?.refreshTransform(); paperTilt.viewMoved(); selection?.viewMoved(); placeSymmetryWidget() }
         canvas.onGuideLock = { on -> guideOverlay.locked = on }
         guides = GuideSettings.decode(prefs.getString(PREF_GUIDES, null))
         guidesChanged()
@@ -914,6 +916,15 @@ class JoyBrushActivity : Activity() {
         // The drag readout sits under everything else, in the middle of the screen.
         hud = ValueHud(kit)
         overlays.addView(hud, FrameLayout.LayoutParams(MATCH, MATCH))
+
+        // JBX-07: the zoom percent while pinching, and a tap back to 100% (the page stays where the eye is).
+        zoomReadout = ZoomReadoutView(kit) {
+            canvas.view.setZoomAbout(canvas.width / 2f, canvas.height / 2f, 1f)
+            canvas.requestRender(); canvas.onViewMoved?.invoke()
+        }
+        overlays.addView(zoomReadout, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
+            bottomMargin = kit.dpi(96f)
+        })
 
         // ── the top bar ──
         topBar = LinearLayout(this).apply {

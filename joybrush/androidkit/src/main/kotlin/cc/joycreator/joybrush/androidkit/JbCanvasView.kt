@@ -1445,9 +1445,17 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         }
     }
 
-    /** The ceiling on resident pencil, watercolour and oil state, from the phone's memory ([LayerBudget.mediaBudgetBytes]). */
-    var mediaBudgetBytes: Long = Long.MAX_VALUE
-        set(v) { if (mediaBudgetHeld) return; field = v; onGl { engine.mediaBudgetBytes = v } }
+    /**
+     * The ceiling on resident pencil, watercolour and oil state, from the phone's memory ([LayerBudget.mediaBudgetBytes]).
+     * Set from the first moment: the screen used to set it only when the layer stack changed, so a drawing shaded with the
+     * Layers column shut had no ceiling and its media room grew to 1116 MB without letting anything go (Note 20, 11-28).
+     * A plain number, so a change is never dropped for a graphics restart ([onGl] allowLost).
+     */
+    var mediaBudgetBytes: Long = LayerBudget.mediaBudgetBytes(phoneMemoryBytes(context))
+        set(v) { if (mediaBudgetHeld) return; field = v; onGl(allowLost = true) { engine.mediaBudgetBytes = v } }
+
+    // Before the GL thread exists (setRenderer comes later in construction), so the engine is set directly.
+    init { engine.mediaBudgetBytes = mediaBudgetBytes }
     /**
      * Debug bench only (`jb_media_budget_mb`): the room the bench set stays until the bench lets go. The screen sets the room
      * from the phone's memory whenever it counts layers, which undid the bench's small room after its first stroke.
@@ -5190,4 +5198,10 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         /** Said when a pencil, watercolour or oil stroke ends early for a reason that is not the artist's to fix. */
         private const val MEDIA_STROKE_STOPPED = "That stroke stopped early. What it painted is kept: carry on from there."
     }
+}
+
+/** The phone's whole memory (0 when it can't say: [LayerBudget] then takes its smallest room). */
+private fun phoneMemoryBytes(context: Context): Long {
+    val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager ?: return 0L
+    return android.app.ActivityManager.MemoryInfo().also(am::getMemoryInfo).totalMem
 }

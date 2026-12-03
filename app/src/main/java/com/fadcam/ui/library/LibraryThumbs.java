@@ -67,6 +67,12 @@ public final class LibraryThumbs {
             bindWaveform(it, picture, glyph);
             return;
         }
+        LibraryPreviewPlan.Style style = LibraryPreviewPlan.styleOf(it);
+        if (style == LibraryPreviewPlan.Style.SWATCHES || style == LibraryPreviewPlan.Style.PAPER
+                || style == LibraryPreviewPlan.Style.BRUSH_STROKE) {
+            bindSupply(it, style, picture, glyph);
+            return;
+        }
         Object model = modelOf(it.thumb);
         if (model == null) return;
         if (it.thumbSheet != null && com.fadcam.joyfolder.SheetName.parse(it.thumbSheet) != null) {
@@ -177,6 +183,59 @@ public final class LibraryThumbs {
         picture.setImageDrawable(d);
         glyph.setVisibility(View.INVISIBLE);
         if (picture.isShown()) d.start();
+    }
+
+    private static final android.util.LruCache<String, String> SUPPLY_TEXT = new android.util.LruCache<>(200);
+    private static final java.util.concurrent.ExecutorService SUPPLY_READER =
+            java.util.concurrent.Executors.newSingleThreadExecutor();
+    /** A supply file is a few hundred bytes of JSON; anything bigger is not one, so it is never read whole. */
+    private static final int SUPPLY_MAX_BYTES = 64 * 1024;
+
+    /** A palette, paper or brush tile: the glyph shows while the small file is read once (kept in memory), then its own look. */
+    private static void bindSupply(@NonNull LibraryItem it, @NonNull LibraryPreviewPlan.Style style,
+                                   @NonNull ImageView picture, @NonNull TextView glyph) {
+        final String key = LibraryPreviewPlan.cacheKey(it.uri, it.modified, it.size, 0);
+        picture.setTag(key);
+        String have = SUPPLY_TEXT.get(key);
+        if (have != null) {
+            showSupply(have, style, it, picture, glyph);
+            return;
+        }
+        final android.content.Context c = picture.getContext().getApplicationContext();
+        SUPPLY_READER.execute(() -> {
+            String text = readText(c, it.uri);
+            if (text == null) return;
+            SUPPLY_TEXT.put(key, text);
+            picture.post(() -> {
+                if (key.equals(picture.getTag())) showSupply(text, style, it, picture, glyph);
+            });
+        });
+    }
+
+    @Nullable
+    private static String readText(@NonNull android.content.Context c, @NonNull String uri) {
+        try (java.io.InputStream in = c.getContentResolver().openInputStream(Uri.parse(uri))) {
+            if (in == null) return null;
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = in.read(buf)) > 0 && out.size() < SUPPLY_MAX_BYTES) out.write(buf, 0, n);
+            return out.toString("UTF-8");
+        } catch (Exception e) {
+            return null;   // the glyph stays: a file that cannot be read is never an error on a tile
+        }
+    }
+
+    private static void showSupply(@NonNull String text, @NonNull LibraryPreviewPlan.Style style, @NonNull LibraryItem it,
+                                   @NonNull ImageView picture, @NonNull TextView glyph) {
+        int[] colours = style == LibraryPreviewPlan.Style.SWATCHES ? SupplySwatch.colours(text, 12) : new int[0];
+        if (style == LibraryPreviewPlan.Style.SWATCHES && colours.length == 0) return;   // nothing to show: keep the glyph
+        int[] pair = LibraryKindStyle.colours(picture.getContext(), it.kind);
+        int base = style == LibraryPreviewPlan.Style.PAPER ? SupplySwatch.paperColour(text) : 0xFF1E1F22;
+        float width = style == LibraryPreviewPlan.Style.BRUSH_STROKE ? SupplySwatch.brushWidth(text) : 0f;
+        picture.setScaleType(ImageView.ScaleType.FIT_XY);
+        picture.setImageDrawable(new SupplyDrawable(style, colours, base, pair[0], width));
+        glyph.setVisibility(View.INVISIBLE);
     }
 
     /** A content:// or file:// link, or an absolute path, as something Glide can open. */

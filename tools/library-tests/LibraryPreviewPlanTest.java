@@ -45,6 +45,32 @@ public class LibraryPreviewPlanTest {
         float[] b = LibraryPreviewPlan.bars(new int[]{0, 10, 20, 40, 0, 0, 255, 5}, 4);
         check(b.length == 4 && b[3] == 1f && b[0] == 10 / 255f, "bars reduce " + Arrays.toString(b));
         check(LibraryPreviewPlan.bars(new int[0], 3).length == 3, "empty wave gives flat bars");
+
+        // Supplies: palette, paper and brush tiles show their own look.
+        LibraryItem pal = item(LibraryKind.SUPPLIES, FileKind.PALETTE);
+        check(LibraryPreviewPlan.styleOf(pal) == LibraryPreviewPlan.Style.GLYPH, "palette without link is glyph");
+        pal.uri = "content://x/p";
+        check(LibraryPreviewPlan.styleOf(pal) == LibraryPreviewPlan.Style.SWATCHES, "palette is swatches");
+        LibraryItem pap = item(LibraryKind.SUPPLIES, FileKind.PAPER); pap.uri = "content://x/q";
+        check(LibraryPreviewPlan.styleOf(pap) == LibraryPreviewPlan.Style.PAPER, "paper style");
+        LibraryItem br = item(LibraryKind.SUPPLIES, FileKind.BRUSH); br.uri = "content://x/b";
+        check(LibraryPreviewPlan.styleOf(br) == LibraryPreviewPlan.Style.BRUSH_STROKE, "brush stroke style");
+
+        int[] cs = SupplySwatch.colours("{\"name\":\"Sunset\",\"colors\":[\"#ff0000\",{\"hex\":\"#0f0\"},\"#FF0000\",\"#80112233\",\"nope\",\"#12\"]}", 8);
+        check(cs.length == 3, "colours: dedupe, skip bad: " + Arrays.toString(cs));
+        check(cs.length == 3 && cs[0] == 0xFFFF0000 && cs[1] == 0xFF00FF00 && cs[2] == 0x80112233, "colours values");
+        check(SupplySwatch.colours("{\"c\":[\"#111111\",\"#222222\",\"#333333\"]}", 2).length == 2, "colours capped");
+        check(SupplySwatch.colours(null, 4).length == 0 && SupplySwatch.colours("garbage", 4).length == 0, "colours none");
+        check(SupplySwatch.paperColour("{\"color\":\"#101010\"}") == 0xFF101010, "paper colour");
+        check(SupplySwatch.paperColour("{}") == SupplySwatch.DEFAULT_PAPER, "paper default");
+        check(SupplySwatch.brushWidth("{\"size\": 0.9}") == 0.9f, "brush width read");
+        check(SupplySwatch.brushWidth("{\"size\": 40}") == 1f, "brush width capped");
+        check(SupplySwatch.brushWidth("{\"size\": 0}") == SupplySwatch.MIN_WIDTH, "brush width floor");
+        check(SupplySwatch.brushWidth("{}") == 0.5f, "brush width default");
+        float[] st = SupplySwatch.stroke(9);
+        boolean in = st.length == 9;
+        for (float v : st) in &= v >= 0f && v <= 1f;
+        check(in && st[0] != st[2], "stroke curve in range and curved");
         if (fails == 0) System.out.println("LibraryPreviewPlanTest: all passed");
         else System.exit(1);
     }

@@ -371,6 +371,70 @@ public final class HelpBook {
                             + " be smaller, the message says so.",
                     "spritelab", null),
 
+            // ── Second batch of STATE rows that said Help: pending (cloud job 20, 12-03) ──
+            new Topic("top_bar_play_row", "top bar in the play row|top bar is in the play row|back button and export go|back and export go"
+                            + "|where did the back button|where did the top bar|where is the top bar|top bar moved|title and export moved",
+                    "On a tablet, and on a phone held sideways, Studio puts Back, the pin, the title, Export and Joybot at the"
+                            + " two ends of the play row, so the picture gets the room the top bar used. A phone held upright keeps"
+                            + " the bar across the top. They are the same buttons and do the same things.",
+                    "studio", null),
+            new Topic("avatar_what_is_this", "what is this on an avatar|what is this on a part|what is this do on an avatar|tell the avatar a layer is"
+                            + "|layer is an arm|layer is a leg|what part of the body a layer is|pin the tail again|pin it again|pin the tail",
+                    "In the Avatar room, Set up, pick a part and tap What is this? Say what it is (arm, leg, head, tail, mouth,"
+                            + " nose, jaw, brow, hair, or Something else) and it gets that part's rig, with its pins guessed from the"
+                            + " picture, in one Undo step. On a tail, Pin it again guesses the pins afresh.",
+                    "avatar", null),
+            new Topic("fade_selected", "fade several objects|fade several selected|fade selected|fade many objects|fade more than one"
+                            + "|fade two objects|fade all the selected|fade them all at once",
+                    "Select two or more pictures, sprites or sounds, long-press, and tap Fade selected\u2026. Pick In, Out or"
+                            + " Both and a length (none up to 2 seconds). It is one Undo step, and a fade never runs past half"
+                            + " an object's length.",
+                    "studio", null),
+            new Topic("sprite_name_from_clips", "name my sprite cells from the clips|name the cells from the clips|name cells from clips|name from clips"
+                            + "|copy cell names|copy names to another sheet|copy the names to|copy names to other sheets|copy names to",
+                    "In Sprite Lab, Slice tab, beside Name many: Name from clips names each cell after its clip (Walk 1,"
+                            + " Walk 2\u2026) and never overwrites a name you typed. Copy names to\u2026 sends the names to another"
+                            + " sheet, and shows an Undo.",
+                    "spritelab", null),
+            new Topic("ai_apps", "ai apps buttons|ai apps button|the ai apps|keep a button in joybot|open chatgpt from joybot|open gemini from joybot"
+                            + "|open claude from joybot|buttons for chatgpt|launch chatgpt|launch an ai app|ai app launcher|button for chatgpt",
+                    "In the Joybot chat, the AI apps button in the header lists the buttons you keep (ChatGPT, Gemini, Claude,"
+                            + " OpenArt, Copilot, or your own web address). Tap one: your typed words are copied with the project's"
+                            + " size, shape and \u201cno watermark\u201d, then the app opens (or the browser if it is not installed)."
+                            + " When you first share something in from one of those apps, the save card offers Keep a button in"
+                            + " Joybot; nothing is kept unless you tap.",
+                    null, null),
+            new Topic("joybot_play", "joybot tumble|joybot when i flick|flick him|flick joybot|pick joybot up|pick him up|lift joybot"
+                            + "|joybot walk away from my finger|joybot walks away|scoot joybot|joybot shouts|joybot hits the wall|joybot take notes",
+                    "You can play with me. Flick me and I tumble, leaving my shout behind; hit a wall and I say ow. Drag slowly"
+                            + " from my body and I lift off, then drop home. A light touch on my edge, or a slow drag along my"
+                            + " bottom, makes me walk away from your finger. When you type, I take notes.",
+                    null, null),
+            new Topic("joybot_idle", "joybot idle|joybot's idle|do things when i leave him alone|do things when i leave joybot alone|when i leave him alone"
+                            + "|idle animations|joybot does something when i leave|joybot fidget",
+                    "Left alone, I do something different every 14 to 30 seconds: peek, wobble, nod off, polish my screen, bow,"
+                            + " dust myself off, or wave. It is just for company; nothing changes in your project.",
+                    null, null),
+            new Topic("loud_moments", "loud moments|loud moment|loudest moments|claps and bangs|mark the claps|mark the bangs|mark the loud"
+                            + "|find the bangs|find the claps|marks from the sound",
+                    "In Studio, tap the time on the timeline to open Marks, then Loud moments in the sound: a list of the loudest"
+                            + " bangs, claps and shouts in your clips, each with a small picture, the best ones ticked. Add marks drops"
+                            + " them as \u201cLoud 0:42\u201d in one Undo step. Nothing is added unless you tap.",
+                    "studio", null),
+            new Topic("chapters_from_bookmarks", "chapters from my bookmarks|chapters from bookmarks|bookmarks into regions|bookmarks to regions"
+                            + "|turn my bookmarks into|bookmarks into chapters|chapters from my marks",
+                    "In Studio, tap the time on the timeline to open Marks, then Chapters from my bookmarks: each bookmark starts"
+                            + " a region that runs to the next one (an Intro before the first, the last one to the end). It is one"
+                            + " Undo step, your existing regions are left alone, and the new ones show on the Regions tab and as bands"
+                            + " on the ruler.",
+                    "studio", null),
+            new Topic("paste_picture", "paste a picture into studio|paste a picture|paste picture|i copied a picture|copied a picture in another app"
+                            + "|paste an image|paste image into studio|add a copied picture",
+                    "Copy a picture in another app, then in Studio tap Add and Paste picture: it comes in as a new layer at the"
+                            + " playhead, copied into the project, in one Undo step. If nothing is copied, I tell you how to copy one."
+                            + " Android 12 and later also shows its own \u201cpasted from clipboard\u201d notice.",
+                    "studio", null),
+
             // ── Wing help (G3, 2026-10-15): every answer names a control confirmed in the code or strings ──
             new Topic("sprite_open", "open sprite|sprite lab|new sprite sheet|make a sprite sheet",
                     "Open Sprite Lab from the lobby's Sprite Lab room. Or in the Studio, tap Sprites in the tool strip, "

@@ -1,63 +1,32 @@
-Picked: Bulk Name "from clips" and "copy to other sheets" (SpriteLab, audit table row 12)
+Picked: Help answers for the STATE features still marked "Help: pending" (Joybot help, audit Joybot table row 8, second slice; queue position 53, slot 3)
 
-Run 47169355981, queue position 37, slot 7. The ranked items above it were landed or taken by other open branches
-(capture, export range, bookmarks, Library, pencil, trace, dangle, avatar rows, scrubber, FadCam slices, auto-markers),
-and the first-run/lobby item waits on the owner. Row 9 (keyboard shortcuts) was taken by another job. Row 12 was untouched.
+Why this one: slot 3 of the open list. Nearly every ranked item and most table rows were built or taken by other branches, and the
+audit is stale on several (Show me around, the trick action, the Sprite sources rail, the drawer-beside-the-picture layout all exist).
+Row 8 was genuinely open: 11 STATE rows still said "Help: pending", and the earlier slice's STATE edits had been lost in a merge, so
+10 more rows said pending although their topics existed.
 
 ## What was wrong
-In the sprite sheet editor the only bulk way to name frames was "Name many", which walks the sheet one frame at a time.
-Nothing could name frames after the saved animations (clips) that use them, and nothing could carry a sheet's names to
-the project's other sheets, so every sheet's frames stayed unnamed.
+Joybot could not answer a question about ten features that landed this week: the top bar in the play row, "What is this?" on an Avatar
+part, Fade selected, Sprite "Name from clips", the AI apps buttons, Joybot's flick/lift/scoot play, his idle animations, Loud moments,
+Chapters from bookmarks, and Paste picture.
 
 ## What changed
-- `app/.../ui/faditor/sprite/CellNaming.java` (new, pure logic): `planFromClips`, `apply`, `copyNames`.
-  Clip frames become "Walk 1", "Walk 2"; a one-frame clip is just its name; a frame in several clips keeps the first
-  clip's name; frames off the grid are ignored. Typed names are never overwritten.
-- `SpriteSheetEditorActivity.java`: two new chips beside "Name many...": **Name from clips** (one press = one undo step)
-  and **Copy names to...** (tick which other sheets, then Copy; fills blank names only; the message has an Undo that
-  restores every touched sheet). Both have hover labels (`strings_hover_puppet.xml`). Both show a plain message when
-  there is nothing to do. No off switches.
-- `tools/jvm-harness/CellNamingTest.java`, `run-cellnaming.sh` (works on Linux and Windows).
-- `tasks/STATE.md` row added; audit row 12 marked "built by cloud job 47169355981, phone check owed".
+- `app/.../ai/joybot/HelpBook.java`: ten new topics (`top_bar_play_row`, `avatar_what_is_this`, `fade_selected`,
+  `sprite_name_from_clips`, `ai_apps`, `joybot_play`, `joybot_idle`, `loud_moments`, `chapters_from_bookmarks`, `paste_picture`).
+  Each answer names the labels that exist in the feature's STATE row.
+- `tools/jvm-harness/IdeaEngineTest.java`: 23 questions that must reach the right topic.
+- `tasks/STATE.md`: those rows (and the ten from the first slice, whose mapping a merge had reverted) now name their topic.
+- `tasks/audits/UNBUILT_ASKS_20261202.md`: row 8 updated.
 
-## Test: failed first, then passed
-- Before the code: `results/20-cellnaming-fail-first.txt` (compile fails, `CellNaming` does not exist, 14 errors).
-- After: `results/20-cellnaming-pass.txt`, "CellNamingTest: all passed" (naming, first-clip-wins, keeps typed names,
-  overwrite, off-grid, apply count, idempotence, copy fills blanks, skips cells the target lacks, never into itself).
-- Neighbours: `run-sprite-keys.sh` passes, `run-spritesplit.sh` 46 passed 0 failed.
-- `./gradlew :app:compileDefaultDebugJavaWithJavac` succeeds (after fixing an unescaped apostrophe in my first string).
+## Test
+Failing first: `bash tools/jvm-harness/run-ideas.sh` on today's code: 1466 passed, 23 failed (`20-help-gaps2-fail-first.txt`).
+After: 1509 passed, 0 failed (`20-help-gaps2-pass.txt`).
+App compile: see the last line below.
 
 ## Needs the real phone (Note 9)
-Look and fit of the two new chips in the Slice tab's row (it may wrap); the multi-select dialog; the Undo message over the
-bench; that names show under the chips on both sheets after copy and survive reopening.
-
-## Not done / limits
-- "Copy to other sheets" is not part of the editor's own Undo button (that button only snapshots the open sheet); its
-  own Undo lives on the confirmation message and is gone once that message closes.
-- Matching is by cell number, so it suits sheets with the same layout. A sheet with legacy cell-record names that
-  were not in the name map loses those on that message's Undo (rare).
-- No help-topic link yet (STATE says pending).
-Picked: "What is this?" and "Pin it again" in the Avatar room's Set up card (Avatar, PARITY row 22; audit Avatar table; queue position 88, slot 8). Ranked items 1-15 were built, landed or taken by other open branches, so I took the first untaken small Avatar row.
-
-## What was wrong
-In the Avatar room, a layer with no known role (a loose picture, or one a person wants to call something else) could be renamed or removed but never told "this is the left arm". The web pilot has a **What is this?** list that gives the layer that part's rig. The room had no such list, and no **Pin it again** for a tail.
-
-## What changed
-- `app/src/main/java/cc/joycreator/avatar/file/PartOps.java`: `setRole` (plain data, a port of the pilot's `applyRole`) and `ROLE_CHOICES`, `parentOf`. Arms and legs are wrapped in a "reach" set and attached to the torso; head gets its sway links; tail and torso attach; mouth, nose, jaw, brow and hair get their depth; "Something else" clears the role. It returns which pin guess to run next (fan, swing, mouth).
-- `app/.../ui/PartsView.java`: **What is this?** chip (list of parts, hover label) in Set up; **Pin it again** chip on a tail that has no pins yet; new `Host.setRole`.
-- `app/.../AvatarRoomActivity.java`: `setRole` does the role edit and the pin guess as ONE named undo step. The guess body of `guessPins` moved into `guessInto` and now works on the file's JSON so a freshly wrapped layer is found.
-- `app/src/main/res/values/strings_avatar_room.xml`: the new words.
-- Docs: `tasks/avatar/PARITY.md` row 22, `tasks/STATE.md` (`avatar.what-is-this`), audit row marked "built by cloud job 20 run 47179034406, phone check owed".
-
-## Tests
-- Failing first: with the new checks added to `tools/jvm-harness/PartOpsTest.java` and no `setRole`, `bash tools/jvm-harness/run-avatar-partops.sh` failed to build: `symbol: method setRole(JSONObject,String,String) ... 7 errors`.
-- After the change: `PartOpsTest: 58 passed, 0 failed`.
-- All 29 other `run-avatar-*.sh` suites pass; `:app:compileDefaultDebugJavaWithJavac` compiles; `tools/check_joybrush_docs.py` OK.
-
-## Still needs the real phone (Note 9)
-Open the Avatar room, pick a part in Set up, tap **What is this?**, choose "Left arm": check the arm now bends/reaches and Undo reverts it in one step. Check the dialog and hover labels look right, and **Pin it again** on a tail.
+Nothing visible changes except Joybot's answers: ask him a few of the questions in the chat and read the answers against the screens.
 
 ## Not done
-- Pupil and torso get their role but not the picture-based extras the pilot adds (pupil look range, torso breathing and pivot) because they need image bounds; the room's existing sections cover them.
-- Brow strength uses a fixed value, not the layer's height.
-- Other-language string files not translated (English only, like the neighbouring avatar strings).
+Still no Help topic for the Capture-profiles hide-list row (nothing visible to ask about until the owner lists it), MediaPipe face
+tracking, and the older Avatar web-pilot rows. Other audit items need his decisions or a phone.
+App compile: :app:compileDefaultDebugJavaWithJavac succeeded (exit 0).

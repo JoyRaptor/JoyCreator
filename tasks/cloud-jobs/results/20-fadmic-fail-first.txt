@@ -1,0 +1,2 @@
+FAIL: app/src/main/java/com/fadcam/ui/components/ModeSwitcherComponent.java still shows the Mic chip that only says 'coming soon'
+FAIL: app/src/main/java/com/fadcam/ui/components/ModeSwitcherComponent.java still toasts FadMic coming soon

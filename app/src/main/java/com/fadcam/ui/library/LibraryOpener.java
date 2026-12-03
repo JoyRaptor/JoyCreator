@@ -127,7 +127,9 @@ final class LibraryOpener {
     private static boolean openAvatar(@NonNull Activity a, @NonNull LibraryItem it) {
         // the new room (job 23); it copies a classic character into the folder once and opens it there
         Intent i = new Intent(a, cc.joycreator.avatar.AvatarRoomActivity.class);
-        if (it.avatarDir != null) {
+        if (it.fileKind == FileKind.CHARACTER && it.folderPath != null) {
+            i.putExtra(cc.joycreator.avatar.RoomDoor.EXTRA_CHARACTER_PATH, it.folderPath);   // a character file in the folder
+        } else if (it.avatarDir != null) {
             i.putExtra(cc.joycreator.avatar.RoomDoor.EXTRA_LIBRARY_DIR, it.avatarDir);
         } else if (it.projectId != null) {
             i.putExtra(cc.joycreator.avatar.RoomDoor.EXTRA_PROJECT_ID, it.projectId);

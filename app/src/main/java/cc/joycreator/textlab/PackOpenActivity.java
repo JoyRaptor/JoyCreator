@@ -13,6 +13,7 @@ import androidx.annotation.Nullable;
 import com.fadcam.R;
 import com.fadcam.joyfolder.JoyFolder;
 import com.fadcam.joyfolder.JoyPack;
+import com.fadcam.joyfolder.PackManager;
 import com.fadcam.joyfolder.android.JoyFolderHome;
 
 import java.io.InputStream;
@@ -49,11 +50,27 @@ public final class PackOpenActivity extends Activity {
             }
             PackInstaller.Read got = r;
             String why = problem;
+            // PACK-1 pack manager: say whether this is new, an update, the same or an older version of an installed pack
+            PackManager.Change ch = PackManager.Change.NEW;
+            String have = null;
+            if (got != null) {
+                try {
+                    JoyFolder jf = JoyFolderHome.open(this);
+                    if (jf != null) {
+                        ch = PackManager.change(jf.fs, got.pack);
+                        have = PackManager.installedVersion(jf.fs, got.pack);
+                    }
+                } catch (RuntimeException ignored) {
+                    // the folder could not be read: treat as new, the install itself reports a real problem
+                }
+            }
+            PackManager.Change change = ch;
+            String haveVersion = have;
             runOnUiThread(() -> {
                 // Turned or closed while the pack was read: this screen is gone and cannot show a dialog.
                 if (isFinishing() || isDestroyed()) return;
                 if (got == null) say(getString(R.string.textlab_pack_not_openable, why));
-                else ask(got);
+                else ask(got, change, haveVersion);
             });
         });
     }
@@ -65,7 +82,7 @@ public final class PackOpenActivity extends Activity {
         return in.getData();
     }
 
-    private void ask(PackInstaller.Read r) {
+    private void ask(PackInstaller.Read r, PackManager.Change change, @Nullable String haveVersion) {
         JoyPack p = r.pack;
         if (!p.usable()) {
             say(getString(R.string.textlab_pack_needs_newer, p.name));
@@ -87,14 +104,35 @@ public final class PackOpenActivity extends Activity {
                 .append(Formatter.formatShortFileSize(this, r.bytes));
         Integer later = counts.get("later");
         if (later != null) msg.append("\n").append(getString(later == 1 ? R.string.textlab_pack_waits_one : R.string.textlab_pack_waits_many, later));
+        String note = changeNote(change, haveVersion, p.version);
+        if (note != null) msg.append("\n\n").append(note);
         msg.append("\n\n").append(getString(R.string.textlab_pack_goes_to));
         new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle(p.name)
+                .setTitle(change == PackManager.Change.UPDATE ? getString(R.string.packs_update_title, p.name) : p.name)
                 .setMessage(msg)
-                .setPositiveButton(R.string.textlab_pack_install, (d, w) -> install(r))
+                .setPositiveButton(change == PackManager.Change.UPDATE ? R.string.packs_install_update
+                        : change == PackManager.Change.SAME ? R.string.packs_install_again
+                        : change == PackManager.Change.OLDER ? R.string.packs_install_older : R.string.textlab_pack_install, (d, w) -> install(r))
                 .setNegativeButton(R.string.textlab_pack_cancel, (d, w) -> finish())
                 .setOnCancelListener(d -> finish())
                 .show();
+    }
+
+    /** What installing does to an installed pack of the same id, in plain words; null for a new pack. */
+    @Nullable
+    private String changeNote(PackManager.Change change, @Nullable String have, String incoming) {
+        boolean known = have != null && !have.isEmpty();
+        switch (change) {
+            case UPDATE:
+                return known ? getString(R.string.packs_update_from, have, incoming.isEmpty() ? "?" : incoming)
+                        : getString(R.string.packs_update_unknown);
+            case SAME:
+                return getString(R.string.packs_same_version, known ? have : "?");
+            case OLDER:
+                return getString(R.string.packs_older_version, known ? have : "?", incoming.isEmpty() ? "?" : incoming);
+            default:
+                return null;
+        }
     }
 
     private void install(PackInstaller.Read r) {

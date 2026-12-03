@@ -210,4 +210,33 @@
     <string name="library_paste_nothing">Nothing to paste. Copy a picture in another app first (hold it and choose Copy), then come back here.</string>
     <!-- Undo after Move to Trash (the bar at the bottom for a few seconds). -->
     <string name="library_undo_trash">Undo</string>
+    <!-- PACK-1: the pack manager (Library options > Joy packs). -->
+    <string name="library_packs_row">Joy packs</string>
+    <string name="hover_library_packs_row">See the Joy packs you installed, remove one, or put it back</string>
+    <string name="packs_title">Joy packs</string>
+    <string name="packs_subtitle">Packs you installed. Removing one moves its folder to Recently Deleted; your own saved copies are never touched.</string>
+    <string name="packs_none">No packs installed yet. Open a .joypack file to add one.</string>
+    <string name="packs_by_version">By %1$s  ·  version %2$s</string>
+    <string name="packs_version">Version %1$s</string>
+    <string name="packs_state_newer">Needs a newer Joy Creator. Update the app to use it.</string>
+    <string name="packs_state_unreadable">Its list of contents can\'t be read. You can still remove it.</string>
+    <string name="packs_waits_one">%1$d thing waits for a newer Joy Creator.</string>
+    <string name="packs_waits_many">%1$d things wait for a newer Joy Creator.</string>
+    <string name="packs_holds">%1$d usable  ·  %2$s</string>
+    <string name="packs_remove">Remove</string>
+    <string name="hover_packs_remove">Move this pack to Recently Deleted</string>
+    <string name="packs_removed">Removed \"%1$s\"</string>
+    <string name="packs_put_back">Put back</string>
+    <string name="hover_packs_put_back">Undo: bring the pack back as it was</string>
+    <string name="packs_put_back_done">\"%1$s\" is back</string>
+    <string name="packs_failed">That did not work: %1$s</string>
+    <string name="packs_choose_folder">Choose your Joy Creator folder first (Setup).</string>
+    <string name="packs_update_title">Update \"%1$s\"</string>
+    <string name="packs_update_from">Replaces version %1$s with %2$s. Your own saved copies are not touched.</string>
+    <string name="packs_update_unknown">Replaces the installed version.</string>
+    <string name="packs_same_version">Version %1$s is already installed. Installing again puts the pack back as it came.</string>
+    <string name="packs_older_version">Version %1$s is installed, newer than this one (%2$s). Installing replaces it with the older one.</string>
+    <string name="packs_install_update">Update</string>
+    <string name="packs_install_again">Install again</string>
+    <string name="packs_install_older">Install older</string>
 </resources>

@@ -497,6 +497,7 @@ public class LibraryFragment extends BaseFragment {
             @Override public void onClassicStudio() { leaveFor(TAB_STUDIO); }
             @Override public void onPastePicture() { pastePicture(); }
             @Override public void onDemoProject() { com.fadcam.ui.studio.DemoProject.open(requireActivity()); }
+            @Override public void onPacks() { PackManagerSheet.show(requireContext()); }
         });
     }
 

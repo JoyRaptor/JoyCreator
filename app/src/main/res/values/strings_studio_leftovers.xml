@@ -57,6 +57,9 @@
     <string name="studio_addasset_fx_layer">FX Adjustment Layer</string>
     <string name="studio_addasset_sprite">Sprite</string>
     <string name="studio_addasset_sprite_hover">Add a sprite: pick a cell or a saved animation, or load a sprite sheet</string>
+    <string name="studio_addasset_paste_picture">Paste picture</string>
+    <string name="studio_addasset_paste_picture_hover">Add a picture you copied in another app as a new layer</string>
+    <string name="studio_addasset_paste_nothing">Nothing to paste. Copy a picture in another app first (hold it and choose Copy), then come back here.</string>
     <string name="studio_videosource_blank_audio_title">Blank audio project</string>
     <string name="studio_videosource_blank_audio_sub">Podcast, voiceover, music — import audio after</string>
     <string name="studio_slidecode_title">Slide code</string>

@@ -59,6 +59,12 @@ public class AddAssetBottomSheet extends BottomSheetDialogFragment {
         default void onImageAsNewLayerSelected() { }
 
         /**
+         * Called when the user picks "Paste picture": a picture copied in another app goes in as a new layer
+         * (the second of the three ways in: Files, Paste, Share). Default no-op.
+         */
+        default void onPastePictureSelected() { }
+
+        /**
          * Called when the user picks "Video overlay (PiP)" — a floating video
          * layer over the master track (M-COMP-2). Default no-op so existing
          * callers compile unchanged.
@@ -172,6 +178,12 @@ public class AddAssetBottomSheet extends BottomSheetDialogFragment {
         root.addView(createOptionRow(
                 getString(R.string.studio_sheet_add_image_layer), "layers",
                 () -> { if (callback != null) callback.onImageAsNewLayerSelected(); }));
+
+        // Paste picture -- a picture copied in another app (owner's 09-24 "one Add image" plan: Files, Paste, Share).
+        root.addView(createOptionRow(
+                getString(R.string.studio_addasset_paste_picture), "content_paste",
+                () -> { if (callback != null) callback.onPastePictureSelected(); },
+                getString(R.string.studio_addasset_paste_picture_hover)));
 
         // Black clip -- a spine still with no picture (title card / pause). Kept here
         // because it IS a spine segment, same machinery as image-as-clip, but it is its

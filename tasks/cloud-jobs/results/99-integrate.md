@@ -1,26 +1,47 @@
-# Job 99 result (2026-12-03, fifth pass)
+# Job 99 result (2026-12-03, sixth pass)
 
-## Landed (job 20 runs, each a different feature; one run per feature)
-- `-47132366454` loud moments become Marks. `run-loudmoments.sh` 13 pass.
-- `-47133779579` Joybot "done" checked per item. `run-ideas.sh` 1422 pass.
-- `-47164163397` Studio Move tab for sprites, sound, PiP. `run-timemove.sh` 11 pass.
-- `-47164173784` per-step model routing. `run-steprouter.sh` 15 pass.
-- `-47164218072` AI-app launch buttons. `run-aiapps.sh` 29 pass.
-- `-47165528817` Records dead "coming soon" rows removed. `run-no-dead-ends.sh` pass.
-- `-47165768996` JoyBrush zoom readout. Core `:core:jvmTest` pass.
-- `-47165855344` before/after pictures on result cards. `run-beforeafter.sh` pass.
-- `-47168059363` symmetry-line move is one Undo step. `GuideHistoryTest` pass in `joybrush-android`.
+About 46 job-20 branches were still unmerged. Many were repeat runs of the same feature, so I took one run per feature.
 
-Conflicts were only in shared notes (each run's result note, audit, STATE, BOT-4 card). I kept ours and saved each run's own note as `results/20-next-from-audit-<run>.md`. STATE rows were rewritten by me.
-One fix of mine: two merges added hard-coded English (AI-app dialogs, before/after labels); moved to `strings_ai_apps_beforeafter.xml`, english-lint is clean again.
+## Landed (all on this branch)
+- `-47167429458` hide the "coming soon" gadget rows (`run-no-dead-ends`)
+- `-47168416594` name an item in its drawer (`run-itemlabel`)
+- `-47168737379` luma key in the Chroma key tab
+- `-47169355981` Sprite Lab "Name from clips" and "Copy names to..." (`run-cellnaming`)
+- `-47170127978` Library-wide B-roll index (`run-libindex`, `run-libraryclassifier`)
+- `-47170314598` Sprite Lab preview zoom and Fit (`run-preview-zoom`)
+- `-47170396862` Help topics for ten features
+- `-47172046375` chapter regions from bookmarks (`run-chapters`)
+- `-47172324545` transition pieces keep the clip's volume curve (`run-transvol`)
+- `-47173537550` About: drop FadCam author email and claims (`run-aboutleftovers`)
+- `-47173945333` Library: Undo after Move to Trash (`run-trashundo`)
+- `-47174724940` multi-select fade (`run-batchfade`)
+- `-47175008916` Library palette/paper/brush tiles show their look
+- `-47175061028` pack manager (one conflict in `strings_library.xml`: both sides added strings, kept both)
+- `-47175271823` effect titles bend in preview and export
+- `-47175324506` Avatar Studio files in Library
+- `-47176079209` key-colour picker samples the right pixel (`run-sprite-pick`)
+- `-47176455720` SVG export
+- `-47176525117` hide Capture's Mic chip
+- `-47176773743` JoyBrush paint bucket
+- `-47176811839` realistic brushes with a mask
+- `-47177118015` overlay doors recover from a ghost screen (`run-overlaydoors`)
+
+Conflicts were only in shared notes (kept ours; each run's own note is under `results/`).
+
+## My fixes after merging
+- Two lints failed: `english-lint` (7 hard-coded English lines in the sprite editor from name-from-clips and zoom; moved into `strings_sprite_integrate.xml`, with plurals) and `undo-lint` (`refreshAfterRename` is a helper whose caller records the Undo; said so in a comment).
 
 ## Skipped
-- Duplicate runs of a feature already landed: scrubber `-47164184234`, `-47164206527`, `-47164228773`; routing `-47164196223`; before/after `-47165909694`, `-47166131936`, `-47166345412`; symmetry `-47167592379`.
-- `-47165900921` sprite keys: `SpriteKeys.java` already exists here (real conflict, two different versions).
-- `-47164163397` aside, none of the older `19-rotation-fixes` / `99-integrate-*` branches (root cause unproven / other integrators).
+- Duplicate runs of a feature already landed (scrubber, routing, before/after, symmetry, name-an-item `-47177644359`, chapters `-47172985015`/`-47173842412`/`-47172054992`, zoom `-47171019440`/`-47171295620`/`-47177724790`, name-from-clips `-47169392401`/`-47169698066`, transition volume `-47170807217`/`-47172576149`, others whose only commit is a result note).
+- Sprite keyboard shortcuts `-47167417950`: `SpriteKeys.java` already exists here (real conflict, unchanged since the last pass).
+- Capture two-column `-47174354260`: capture column work already landed in an earlier pass.
+- `-47176079209` aside, branches `19-rotation-fixes` (root cause unproven) and other `99-integrate-*`.
 
 ## Checks
-`:app:compileDefaultDebugJavaWithJavac` clean (after the fix). `run-studio-all`: 116 pass, 2 fail at first: `english-lint` (fixed, now ok) and `frame-parity` (runner has no numpy, environment).
+- `:app:compileDefaultDebugJavaWithJavac` passes after the fixes.
+- Every new `run-*.sh` from the merges passes; `run-studio-all`: 116 pass at first with `english-lint`, `undo-lint` failing (now fixed and re-run ok) and `frame-parity` (runner has no numpy, environment).
+- `gradlew -p joybrush :core:jvmTest :androidkit:test` pass.
+- Not run: `joybrush-android` unit tests, Joybot suites.
 
 ## Phone checks owed (Note 9)
-Marks from loud sound; Move tab on a sprite/sound/PiP clip (one Undo); model routing settings; AI-app buttons in Joybot chat; Records menu without dead rows; pinch zoom readout; before/after strip on a Joybot card; drag the symmetry line then Undo.
+Rename an item in the drawer then Undo; Move to Trash then the Undo bar; Library tiles and Avatars list; Settings/About/Recently deleted opening; Capture without Mic chip; Sprite Lab zoom, Fit, naming, key picker; effect title bend; luma key; multi-select fade; transitions with a volume fade; chapters from bookmarks; paint bucket and brushes under a mask in JoyBrush; pack manager.

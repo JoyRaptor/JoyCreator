@@ -1,0 +1,21 @@
+# The cloud job chain: each finished job starts the NEXT line after itself (job model max_turns).
+# Edit this file on joy-creator to change the order; the chain reads it fresh each time. It stops at the end or when credit runs out.
+05-studio-export-range claude-sonnet-5-5 120
+06-studio-bookmarks-regions-flow claude-sonnet-5-5 120
+04-screen-capture-camera-landscape claude-sonnet-5-5 120
+99-integrate claude-sonnet-5-5 160
+15-studio-gif-clips claude-sonnet-5-5 150
+16-joybrush-gif-import claude-sonnet-5-5 120
+14-library-previews-everything claude-sonnet-5-5 160
+99-integrate claude-sonnet-5-5 160
+08-avatar-look-parity claude-sonnet-5-5 140
+02-dangle-pin-swing claude-sonnet-5-5 100
+17-vislab-sprite-particles claude-sonnet-5-5 140
+99-integrate claude-sonnet-5-5 160
+09-avatar-face-rows claude-sonnet-5-5 150
+10-avatar-limb-rows claude-sonnet-5-5 150
+03-trace-one-step-replace claude-opus-5-5 120
+99-integrate claude-sonnet-5-5 160
+11-avatar-arrange-rows claude-sonnet-5-5 150
+12-avatar-motion-perform-rows claude-sonnet-5-5 150
+99-integrate claude-sonnet-5-5 160

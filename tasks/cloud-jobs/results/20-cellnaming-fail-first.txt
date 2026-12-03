@@ -1,0 +1,5 @@
+        eq("never into itself", CellNaming.copyNames(src, src, true), 0);
+                                ^
+  symbol:   variable CellNaming
+  location: class CellNamingTest
+14 errors

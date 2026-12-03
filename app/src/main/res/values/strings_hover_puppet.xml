@@ -20,5 +20,7 @@
     <string name="hover_sprite_onion_past">Ghosts of earlier frames. Drag to change how many, tap to pick a colour</string>
     <string name="hover_sprite_onion_future">Ghosts of later frames. Drag to change how many, tap to pick a colour</string>
     <string name="hover_sprite_divider">Drag to make the tools panel taller or shorter</string>
+    <string name="hover_sprite_name_from_clips">Name each frame after the saved animation that uses it, like Walk 1, Walk 2. Names you typed stay</string>
+    <string name="hover_sprite_copy_names">Copy this sheet\'s frame names onto your other sheets (blank names only)</string>
     <string name="hover_puppet_badge">Puppet pins. Tap to pose, hold to open the pin drawer</string>
 </resources>

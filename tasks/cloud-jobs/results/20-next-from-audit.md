@@ -17,7 +17,7 @@ Items 1 to 10 are covered by earlier result notes; #15 and the Joybot item are o
 ## Tests
 - `tools/jvm-harness/ObjectTimeShiftTest.java`, `run-objtime-shift.sh`. Failing first: before `ObjectTimeShift` existed the run stopped with "file not found" (compile failure). After: 8 passed, 0 failed.
 - Neighbour `run-objtime.sh`: 24 passed. `run-english-lint.sh`: ok.
-- App compile (`:app:compileDefaultDebugJavaWithJavac`): started in the background at the end; the result is not recorded here, so the reviewing session should run it.
+- App compile (`:app:compileDefaultDebugJavaWithJavac`): passed (exit 0).
 
 ## Needs the Note 9
 Open a sprite and a visualizer menu, use "Move in time", check the block slides on the timeline, stops against neighbours, and Undo puts it back in one step. Visualizer keyframes shift in the model's own `setTimeRange`; check they still line up.

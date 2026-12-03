@@ -1140,6 +1140,26 @@ public class IdeaEngineTest {
                     && n3.contains("The other 2 changes did go through.") && n3.length() < 200, String.valueOf(n3));
         }
 
+        // ── HonestClaim per item: a rename that worked on clip B does not make good a failed one on clip A ──
+        {
+            com.fadcam.ui.faditor.ai.joybot.HonestClaim.Ledger t = new com.fadcam.ui.faditor.ai.joybot.HonestClaim.Ledger();
+            t.ran("rename_clip", "c-a", "Error: no clip called c-a.", false);
+            t.ran("rename_clip", "c-b", null, true);
+            String tn = com.fadcam.ui.faditor.ai.joybot.HonestClaim.note("Done: both clips are renamed.", t);
+            check("honest item: the same tool working on another clip does not clear the failure", tn != null
+                    && tn.contains("didn't work") && tn.contains("c-a"), String.valueOf(tn));
+            com.fadcam.ui.faditor.ai.joybot.HonestClaim.Ledger t2 = new com.fadcam.ui.faditor.ai.joybot.HonestClaim.Ledger();
+            t2.ran("rename_clip", "c-a", "Error: busy.", false);
+            t2.ran("rename_clip", "c-a", null, true);
+            check("honest item: a retry on the same clip does clear it",
+                    com.fadcam.ui.faditor.ai.joybot.HonestClaim.note("Done: renamed.", t2) == null, "");
+            com.fadcam.ui.faditor.ai.joybot.HonestClaim.Ledger t3 = new com.fadcam.ui.faditor.ai.joybot.HonestClaim.Ledger();
+            t3.ran("rename_clip", null, "Error: busy.", false);
+            t3.ran("rename_clip", "c-b", null, true);
+            check("honest item: no target on the failure keeps the old tool-wide rule",
+                    com.fadcam.ui.faditor.ai.joybot.HonestClaim.note("Done: renamed.", t3) == null, "");
+        }
+
         // ── JobKey: a killed VisLab / JoyBrush / TextLab job carries on where it ran (BOT-A16, 11-13) ──
         {
             check("job key: a Studio project's job is resumable",

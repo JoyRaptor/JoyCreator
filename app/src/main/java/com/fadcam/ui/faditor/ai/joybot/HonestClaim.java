@@ -58,10 +58,25 @@ public final class HonestClaim {
 
         /** One tool finished: {@code error} is its failure text, or null when it worked. */
         public void ran(@NonNull String tool, @Nullable String error, boolean changedWork) {
+            ran(tool, null, error, changedWork);
+        }
+
+        /**
+         * Same, naming the item the step was for ({@code target}, e.g. a clip id, or null when unknown). A failure
+         * on one item is made good only by a success on that item, so "renamed both" after one rename failed is
+         * still caught. With no target the old tool-wide rule applies.
+         */
+        public void ran(@NonNull String tool, @Nullable String target, @Nullable String error, boolean changedWork) {
+            String key = target == null || target.isEmpty() ? tool : tool + "\u0000" + target;
             if (error != null) {
-                failed.put(tool, error);
+                failed.put(key, error);
             } else {
-                failed.remove(tool);
+                failed.remove(key);
+                if (key != tool) failed.remove(tool);
+                else {
+                    java.util.Iterator<String> it = failed.keySet().iterator();
+                    while (it.hasNext()) if (it.next().startsWith(tool + "\u0000")) it.remove();
+                }
                 if (changedWork) wrote++;
             }
         }
@@ -83,7 +98,10 @@ public final class HonestClaim {
         int n = 0;
         for (Map.Entry<String, String> e : ledger.failed.entrySet()) {
             if (n++ > 0) b.append("; ");
-            b.append('“').append(e.getKey().replace('_', ' ')).append("” didn't work (")
+            String k = e.getKey();
+            int z = k.indexOf('\u0000');
+            String what = (z < 0 ? k : k.substring(0, z)).replace('_', ' ') + (z < 0 ? "" : " " + k.substring(z + 1));
+            b.append('“').append(what).append("” didn't work (")
                     .append(shortError(e.getValue())).append(')');
         }
         b.append(". ").append(ledger.wrote == 1 ? "The other change did go through."

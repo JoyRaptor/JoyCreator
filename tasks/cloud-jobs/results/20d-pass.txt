@@ -1,0 +1,13 @@
+24 passed, 0 failed
+PASS  moved -> 2300
+PASS  one undo step -> 1
+PASS  undo label -> 1000>2300
+PASS  live refreshes -> true
+PASS  undo restores -> 1000
+PASS  redo reapplies -> 2300
+PASS  locks flush before neighbour -> 2000
+PASS  no change, no undo -> 0
+PASS  jump snaps -> 1200
+PASS  jump one step -> 1
+PASS  capped at end -> 5000
+11 passed, 0 failed

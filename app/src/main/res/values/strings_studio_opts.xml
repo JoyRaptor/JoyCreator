@@ -134,4 +134,14 @@
     <string name="studio_opt_delete_selected">Delete selected</string>
     <string name="studio_opt_link_objects">Link objects…</string>
     <string name="studio_opt_unlink_clips">Unlink clips</string>
+    <string name="studio_opt_fade_selected">Fade selected…</string>
+    <string name="studio_fade_selected_title">Fade %1$d selected objects</string>
+    <string name="studio_fade_side_in">Fade in</string>
+    <string name="studio_fade_side_out">Fade out</string>
+    <string name="studio_fade_side_both">Fade in and out</string>
+    <string name="studio_fade_len_none">None (remove the fade)</string>
+    <string name="studio_fade_nothing_fits">Fades work on pictures, sprites and sound. None of these can fade.</string>
+    <string name="studio_fade_already">They already fade that way.</string>
+    <string name="studio_fade_undo_label">Fade %1$d objects</string>
+    <string name="studio_fade_done">Faded %1$d objects</string>
 </resources>

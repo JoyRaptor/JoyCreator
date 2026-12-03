@@ -764,6 +764,36 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         }
     };
 
+    /**
+     * A plugged-in keyboard: arrows nudge the frame (Shift x10), Space plays, Delete takes the
+     * frame out of the roll, Ctrl+Z / Ctrl+Shift+Z undo and redo. Typing in a field is left alone.
+     */
+    @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent e) {
+        View focus = getCurrentFocus();
+        if (focus instanceof android.widget.EditText || sheet == null) return super.dispatchKeyEvent(e);
+        SpriteKeys.Act a = SpriteKeys.map(e.getKeyCode(), e.isShiftPressed(), e.isCtrlPressed());
+        if (a.kind == SpriteKeys.Kind.NONE) return super.dispatchKeyEvent(e);
+        if (e.getAction() == android.view.KeyEvent.ACTION_UP) {
+            if (a.kind == SpriteKeys.Kind.NUDGE) closeGestureStep();
+            return true;
+        }
+        if (e.getAction() != android.view.KeyEvent.ACTION_DOWN) return true;
+        switch (a.kind) {
+            case NUDGE: nudgeCurrentCell(a.dx, a.dy); break;       // held key = one undo step
+            case PLAY:
+                if (e.getRepeatCount() == 0) togglePlay();
+                break;
+            case DELETE:
+                if (e.getRepeatCount() == 0 && !labSeq.isEmpty()) applyRollDrop(labCur, -1, true);
+                break;
+            case UNDO: undo(); break;
+            case REDO: redo(); break;
+            default: break;
+        }
+        return true;
+    }
+
     private void undo() {
         if (undoStack.isEmpty()) { Toast.makeText(this, getString(R.string.spritelab_nothing_to_undo), Toast.LENGTH_SHORT).show(); return; }
         redoStack.push(snapshot());

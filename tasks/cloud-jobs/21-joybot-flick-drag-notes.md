@@ -22,6 +22,13 @@ sheets and how frames are named and drawn, and the Joybot cards (BOT-2, BOT-5, B
 6. **Hopping on options:** "When options are given, he should sometimes hop on them as they come in, to make it feel more cinematic
    and interactive." Not every time; vary it, following the principles doc.
 
+7. **Scooting and nudging (owner, later 12-03):** "Light touches to his edges, or drags along the bottom, can scoot him. He'll
+   interact with your finger and walk away from it. Or he gets nudged by your finger with momentum, glides to a stop, dusts himself
+   off, sits there a little while, and then, when he feels like it, travels back." Tell a light edge touch or bottom drag apart from
+   the grab-to-lift of item 4 and the flick, with thresholds in a tested class. Two responses:
+   - He walks away from a slow finger.
+   - A quick nudge sends him gliding with friction; then he dusts himself off, rests for a random while, and walks or flies home.
+
 Put the pure logic (flight path, trail letter emission, wall hit point, which word, hop scheduling) in small classes with host tests.
 Joybot always animates (never still, even with reduced motion: slower, not off). Compile the app and run the Joybot suites.
 **Phone check owed:** flick him (tumble, trail, wall word), drag-lift-hover-return, type a chat message (he takes notes), receive

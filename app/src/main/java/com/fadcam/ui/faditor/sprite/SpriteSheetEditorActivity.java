@@ -4699,6 +4699,8 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             this.sheet = s;
             this.renderer = r;
             cursor = 0;
+            zoom.fit();
+            handMode = false;
             invalidate();
         }
 
@@ -4750,6 +4752,67 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
 
         @Nullable private Paint diffPaint;
 
+        // ── zoom: − / readout (Fit) / + / hand, drawn in the corner ─────────
+        private final PreviewZoom zoom = new PreviewZoom();
+        private boolean handMode;
+        private final RectF[] zoomBtn = {new RectF(), new RectF(), new RectF(), new RectF()};
+        private static final int Z_OUT = 0, Z_FIT = 1, Z_IN = 2, Z_HAND = 3;
+        private final Paint zoomPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        private void layoutZoomButtons(float d) {
+            float h = 22 * d, gap = 3 * d, pad = 4 * d, wSmall = 24 * d, wFit = 46 * d;
+            float x = getWidth() - pad;
+            float[] widths = {wSmall, wFit, wSmall, wSmall};
+            // right to left: hand, +, readout, -
+            int[] order = {Z_HAND, Z_IN, Z_FIT, Z_OUT};
+            for (int k : order) {
+                zoomBtn[k].set(x - widths[k], pad, x, pad + h);
+                x -= widths[k] + gap;
+            }
+        }
+
+        private int zoomButtonAt(float x, float y) {
+            for (int k = 0; k < zoomBtn.length; k++) if (zoomBtn[k].contains(x, y)) return k;
+            return -1;
+        }
+
+        private void drawZoomButtons(Canvas canvas, float d) {
+            layoutZoomButtons(d);
+            String[] txt = {"\u2212", zoom.label(), "+", "\u270B"};
+            zoomPaint.setTextAlign(Paint.Align.CENTER);
+            zoomPaint.setFakeBoldText(true);
+            zoomPaint.setTextSize(11 * d);
+            for (int k = 0; k < zoomBtn.length; k++) {
+                boolean on = k == Z_HAND && handMode;
+                boolean dim = (k == Z_OUT || k == Z_FIT) && zoom.isFit();
+                zoomPaint.setStyle(Paint.Style.FILL);
+                zoomPaint.setColor(on ? Studio.INK : Studio.alpha(Studio.GROUND, 0xC0));
+                canvas.drawRoundRect(zoomBtn[k], 5 * d, 5 * d, zoomPaint);
+                zoomPaint.setColor(on ? Studio.GROUND : (dim ? Studio.alpha(Studio.INK, 0x80) : Studio.INK));
+                canvas.drawText(txt[k], zoomBtn[k].centerX(),
+                        zoomBtn[k].centerY() + 4 * d, zoomPaint);
+            }
+            zoomPaint.setTextAlign(Paint.Align.LEFT);
+        }
+
+        @Override public boolean onHoverEvent(MotionEvent e) {
+            int k = zoomButtonAt(e.getX(), e.getY());
+            int[] res = {R.string.hover_sprite_zoom_out, R.string.hover_sprite_zoom_fit,
+                    R.string.hover_sprite_zoom_in, R.string.hover_sprite_zoom_hand};
+            setTooltipText(k < 0 ? null : getContext().getString(res[k]));
+            return super.onHoverEvent(e);
+        }
+
+        /** A tap on a zoom button. */
+        private void zoomButtonTapped(int k) {
+            float w = getWidth(), h = getHeight();
+            if (k == Z_OUT) zoom.stepOut(w, h);
+            else if (k == Z_IN) zoom.stepIn(w, h);
+            else if (k == Z_FIT) zoom.fit();
+            else handMode = !handMode;
+            invalidate();
+        }
+
         @Override
         protected void onDraw(Canvas canvas) {
             if (renderer == null || sheet == null) return;
@@ -4760,6 +4823,10 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             bgClip.addRoundRect(bgRect, 8 * d, 8 * d, android.graphics.Path.Direction.CW);
             canvas.clipPath(bgClip);
             drawBg(canvas, bgRect, activity != null ? activity.previewBg : 0, d, bgPaint);
+            int artSave = canvas.save();
+            canvas.translate(getWidth() / 2f + zoom.panX(), getHeight() / 2f + zoom.panY());
+            canvas.scale(zoom.zoom(), zoom.zoom());
+            canvas.translate(-getWidth() / 2f, -getHeight() / 2f);
             // Fit, do not fill. The preview spans the whole width when the bench is tall, and
             // stretching a square character into that box made him look fat.
             dest.set(renderer.fitCell(Math.max(0, Math.min(cursor, sheet.cellCount() - 1)),
@@ -4817,6 +4884,8 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                 renderer.drawCell(canvas, showCell, dest, null);
             }
 
+            canvas.restoreToCount(artSave);
+
             // The HUD: what frame this is and where it sits. It is also the only thing that
             // says the preview is a CONTROL and not a picture.
             if (activity != null) {
@@ -4838,6 +4907,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                 canvas.drawRoundRect(hudBg, 4 * d, 4 * d, bgPaint);
                 canvas.drawText(hud, pad * 2, getHeight() - pad - 4.5f * d, hudInk);
             }
+            drawZoomButtons(canvas, d);
             canvas.restoreToCount(outer);
         }
 
@@ -4856,7 +4926,12 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             pinch = new android.view.ScaleGestureDetector(getContext(),
                     new android.view.ScaleGestureDetector.SimpleOnScaleGestureListener() {
                         @Override public boolean onScale(android.view.ScaleGestureDetector g) {
-                            if (activity != null) activity.scaleCurrentCell(g.getScaleFactor());
+                            if (handMode) {
+                                // Hand on: the pinch looks closer; it does not resize the frame.
+                                zoom.zoomAround(g.getScaleFactor(), g.getFocusX(), g.getFocusY(),
+                                        getWidth(), getHeight());
+                                invalidate();
+                            } else if (activity != null) activity.scaleCurrentCell(g.getScaleFactor());
                             return true;
                         }
                     });
@@ -4870,6 +4945,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
 
         private float lastTwist;
         private boolean twisting;
+        private int pressedButton = -1;
 
         @Override public boolean onTouchEvent(MotionEvent e) {
             if (activity == null || renderer == null || sheet == null) return false;
@@ -4877,6 +4953,8 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             if (pinch != null) pinch.onTouchEvent(e);
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
+                    pressedButton = zoomButtonAt(e.getX(), e.getY());
+                    if (pressedButton >= 0) return true;   // a zoom button, not the picture
                     lastX = e.getX(); lastY = e.getY();
                     dragging = true;
                     twisting = false;
@@ -4902,7 +4980,9 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                     }
                     return true;
                 case MotionEvent.ACTION_MOVE:
+                    if (pressedButton >= 0) return true;
                     if (twisting && e.getPointerCount() >= 2) {
+                        if (handMode) return true;   // no twisting while looking around
                         float now = twistAngle(e);
                         float delta = now - lastTwist;
                         while (delta > 180f) delta -= 360f;
@@ -4913,6 +4993,12 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                             activity.rotateCurrentCell(delta);
                             lastTwist = now;
                         }
+                        return true;
+                    }
+                    if (dragging && e.getPointerCount() == 1 && handMode) {
+                        zoom.pan(e.getX() - lastX, e.getY() - lastY, getWidth(), getHeight());
+                        lastX = e.getX(); lastY = e.getY();
+                        invalidate();
                         return true;
                     }
                     if (dragging && e.getPointerCount() == 1) {
@@ -4926,7 +5012,16 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                     return true;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
-                    if (dragging) { dragging = false; activity.alignGestureEnded(); }
+                    if (pressedButton >= 0) {
+                        if (e.getActionMasked() == MotionEvent.ACTION_UP
+                                && zoomButtonAt(e.getX(), e.getY()) == pressedButton) {
+                            zoomButtonTapped(pressedButton);
+                        }
+                        pressedButton = -1;
+                        return true;
+                    }
+                    if (handMode) { dragging = false; twisting = false; }
+                    else if (dragging) { dragging = false; activity.alignGestureEnded(); }
                     else activity.closeGestureStep();   // a lift straight out of a twist
                     getParent().requestDisallowInterceptTouchEvent(false);
                     return true;
@@ -4941,7 +5036,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             int cell = Math.max(0, Math.min(cursor, sheet.cellCount() - 1));
             android.graphics.Rect cr = renderer.cellRectBitmap(cell);
             float dw = Math.max(1f, dest.width());
-            return Math.max(1, cr.width()) / dw;
+            return Math.max(1, cr.width()) / dw * zoom.dragScale();
         }
     }
 }

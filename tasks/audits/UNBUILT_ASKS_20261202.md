@@ -159,7 +159,7 @@ Checked against the source at HEAD `4eddaab36` (branch `cloud-job/07-...`). "Pho
 | 7 | Sprites in Add asset, the owner thought sprites were lost (FUTURE A1) | built-visible (old list stale) | `AddAssetBottomSheet.java:196` has the Sprite row | small | no |
 | 8 | Sprite warp net looks detached from the sprite (owner 10-15; STU-4) | half-built | Open on ANI-1 card line 33; corner-pin and bend dragging never checked beyond the 11-13 partial pass | small | yes |
 | 9 | Keyboard shortcuts in the sprite editor (arrows, Shift x10, Space, Delete, undo) (SPRITELAB_PARITY) | built by cloud job 47167151461, phone check owed | No `onKeyDown` or `KeyEvent` in `ui/faditor/sprite/` | small | no |
-| 10 | Preview zoom and a Fit-preview button | not-built | No such control in `SpriteSheetEditorActivity.java` | small | yes |
+| 10 | Preview zoom and a Fit-preview button | built by cloud job 47171019440, phone check owed | No such control in `SpriteSheetEditorActivity.java` | small | yes |
 | 11 | Sources rail: grey out or restore each merged sheet; range select on chips | not-built | No sources-rail class; merge stays a list with "Put back" | medium | yes |
 | 12 | Bulk Name "from clips" and "copy to other sheets" | not-built | Only "base + number" bulk tools in `SpriteSheetEditorActivity.java:2000` area | small | yes |
 | 13 | Key-colour picker samples the wrong pixel after a reorder (FUTURE A5) | half-built (unconfirmed) | Code at `SpriteSheetEditorActivity.java:4225-4387` was not re-read for the bug; no fix commit found | small | yes |

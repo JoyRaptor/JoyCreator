@@ -21,4 +21,8 @@
     <string name="hover_sprite_onion_future">Ghosts of later frames. Drag to change how many, tap to pick a colour</string>
     <string name="hover_sprite_divider">Drag to make the tools panel taller or shorter</string>
     <string name="hover_puppet_badge">Puppet pins. Tap to pose, hold to open the pin drawer</string>
+    <string name="hover_sprite_zoom_out">Zoom the preview out</string>
+    <string name="hover_sprite_zoom_in">Zoom the preview in</string>
+    <string name="hover_sprite_zoom_fit">Fit the whole frame in the preview (back to 100%)</string>
+    <string name="hover_sprite_zoom_hand">Hand: drag the preview to look around instead of moving the frame</string>
 </resources>

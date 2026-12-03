@@ -143,3 +143,8 @@ Checked by reading today's code (branch `cloud-job/23-every-door-opens-the-new-*
   not wired, `vislab/gl/LivingLayers.java`, and the look's panel has no particle card yet).
 - **Phone check owed (Note 9):** each Avatar door above opens the new room; a classic character opens as layers; Face
   test opens from the room's Menu; a looping GIF picked in Add → Sprite plays at its own speed.
+- **Taps taken from STATE's words, not traced button by button** (the phone pass settles them): Audio → Clean → Voice;
+  Studio settings tick boxes; Joybot in the Studio top bar; Capture's mode switcher → Screen and the camera bubble;
+  picking a part in the Avatar room by tapping it on the character or in the parts list. Motion blur's STATE row says
+  "not landed" though its card is reachable in the code (`FaditorEditorActivity.java`, launch key `studio_motion_blur`);
+  the row may be stale.

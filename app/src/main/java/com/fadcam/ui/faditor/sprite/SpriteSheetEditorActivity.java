@@ -4762,8 +4762,8 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             drawBg(canvas, bgRect, activity != null ? activity.previewBg : 0, d, bgPaint);
             // Fit, do not fill. The preview spans the whole width when the bench is tall, and
             // stretching a square character into that box made him look fat.
-            dest.set(renderer.fitCell(Math.max(0, Math.min(cursor, sheet.cellCount() - 1)),
-                    new RectF(2, 2, getWidth() - 2, getHeight() - 2)));
+            dest.set(zoomed(renderer.fitCell(Math.max(0, Math.min(cursor, sheet.cellCount() - 1)),
+                    new RectF(2, 2, getWidth() - 2, getHeight() - 2))));
             int showCell = Math.min(cursor, sheet.cellCount() - 1);
             // S2b onion skin: ghost the previous AND next enabled cell (by index) at
             // ~30% alpha under/over the selected cell — the classic run-cycle flow check.
@@ -4774,14 +4774,14 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                 for (int k = activity.onionPast; k >= 1; k--) {
                     int c = activity.neighbourCell(showCell, -k);
                     if (c >= 0 && c != showCell) {
-                        renderer.drawCell(canvas, c, renderer.fitCell(c, bgRect), ghostPaint(
+                        renderer.drawCell(canvas, c, zoomed(renderer.fitCell(c, bgRect)), ghostPaint(
                                 activity.onionPastColour, alphaFor(k, activity.onionStrength)));
                     }
                 }
                 for (int k = activity.onionFuture; k >= 1; k--) {
                     int c = activity.neighbourCell(showCell, k);
                     if (c >= 0 && c != showCell) {
-                        renderer.drawCell(canvas, c, renderer.fitCell(c, bgRect), ghostPaint(
+                        renderer.drawCell(canvas, c, zoomed(renderer.fitCell(c, bgRect)), ghostPaint(
                                 activity.onionFutureColour, alphaFor(k, activity.onionStrength)));
                     }
                 }
@@ -4803,7 +4803,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                     // light up the checkerboard.
                     int layer = canvas.saveLayer(bgRect, null);
                     canvas.drawColor(Studio.GROUND);
-                    renderer.drawCell(canvas, prev, renderer.fitCell(prev, bgRect), null);
+                    renderer.drawCell(canvas, prev, zoomed(renderer.fitCell(prev, bgRect)), null);
                     if (diffPaint == null) {
                         diffPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
                     }
@@ -4838,7 +4838,57 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                 canvas.drawRoundRect(hudBg, 4 * d, 4 * d, bgPaint);
                 canvas.drawText(hud, pad * 2, getHeight() - pad - 4.5f * d, hudInk);
             }
+            drawZoomButtons(canvas, d);
             canvas.restoreToCount(outer);
+        }
+
+        // ── zoom: look closer without changing the art ─────────────────────
+        private final PreviewZoom zoom = new PreviewZoom();
+        private final RectF zOut = new RectF(), zIn = new RectF(), zFit = new RectF();
+        private final Paint zInk = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint zBg = new Paint(Paint.ANTI_ALIAS_FLAG);
+        /** Set when a touch began on a zoom button, so the art is not nudged by the same finger. */
+        private boolean zoomTouch;
+
+        /** The rect scaled about the centre of the preview box. */
+        private RectF zoomed(@NonNull RectF r) {
+            if (zoom.isFit()) return r;
+            float cx = getWidth() / 2f, cy = getHeight() / 2f;
+            return new RectF(zoom.about(r.left, cx), zoom.about(r.top, cy),
+                    zoom.about(r.right, cx), zoom.about(r.bottom, cy));
+        }
+
+        private void layoutZoomButtons(float d) {
+            float h = 22 * d, w = 26 * d, gap = 3 * d, top = 4 * d, right = getWidth() - 4 * d;
+            float fitW = Math.max(w, zInk.measureText(zoom.label()) + 12 * d);
+            zIn.set(right - w, top, right, top + h);
+            zFit.set(zIn.left - gap - fitW, top, zIn.left - gap, top + h);
+            zOut.set(zFit.left - gap - w, top, zFit.left - gap, top + h);
+        }
+
+        private void drawZoomButtons(Canvas canvas, float d) {
+            zInk.setColor(Studio.INK);
+            zInk.setFakeBoldText(true);
+            zInk.setTextSize(11 * d);
+            zInk.setTextAlign(Paint.Align.CENTER);
+            layoutZoomButtons(d);
+            zBg.setStyle(Paint.Style.FILL);
+            zBg.setColor(Studio.alpha(Studio.GROUND, zoom.isFit() ? 0x90 : 0xC8));
+            for (RectF r : new RectF[]{zOut, zFit, zIn}) canvas.drawRoundRect(r, 5 * d, 5 * d, zBg);
+            float base = zIn.centerY() + 4 * d;
+            canvas.drawText("\u2212", zOut.centerX(), base, zInk);
+            canvas.drawText(zoom.label(), zFit.centerX(), base, zInk);
+            canvas.drawText("+", zIn.centerX(), base, zInk);
+        }
+
+        /** A touch that lands on a zoom button is handled here; true when it was one. */
+        private boolean zoomButtonHit(float x, float y) {
+            if (zIn.contains(x, y)) zoom.zoomIn();
+            else if (zOut.contains(x, y)) zoom.zoomOut();
+            else if (zFit.contains(x, y)) zoom.fit();
+            else return false;
+            invalidate();
+            return true;
         }
 
         // ── the preview is a control ─────────────────────────────────────
@@ -4873,10 +4923,17 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
 
         @Override public boolean onTouchEvent(MotionEvent e) {
             if (activity == null || renderer == null || sheet == null) return false;
+            if (zoomTouch) {   // the finger that pressed a zoom button does nothing else
+                if (e.getActionMasked() == MotionEvent.ACTION_UP
+                        || e.getActionMasked() == MotionEvent.ACTION_CANCEL) zoomTouch = false;
+                return true;
+            }
             ensureGestures();
             if (pinch != null) pinch.onTouchEvent(e);
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
+                    zoomTouch = zoomButtonHit(e.getX(), e.getY());
+                    if (zoomTouch) return true;
                     lastX = e.getX(); lastY = e.getY();
                     dragging = true;
                     twisting = false;

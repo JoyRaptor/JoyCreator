@@ -1,24 +1,42 @@
-Picked: Keyboard shortcuts in the sprite editor (SpriteLab), audit table row 9 (SPRITELAB_PARITY)
+Picked: Pack manager: list, remove, update (Library / Joy packs; audit Table 5 "Packs: pack screen/manager", PACK-1, TX-14), slot 7, run 47175061028
 
-Slot 4 (queue 24). The items above it (capture, export range, bookmarks, Library, scrubber, routing, before/after, loud moments,
-AI launchers, "done" per item, zoom readout) were landed or taken by other branches, so this one was untouched. The audit's
-"Show me around" and trick rows are stale: both already exist.
+# Job 20 result (run 47175061028, queue position 77)
 
-**What was wrong:** the sprite editor could only be nudged by touch. A plugged-in keyboard did nothing.
+## Why this item
+The ranked list's top items all have result notes or open branches, and the other open job-20 branches already name the Studio
+scrubber, model routing, before/after, chapter regions, luma key, sprite-editor rows, About/FadCam cuts, Library trash undo and
+Help rows. The pack manager (the audit's "After these: pack manager and signing") had no branch. Signing and the shop wait on
+the owner, so I built the manager. Also found stale audit rows while looking: the Joybot trick action (`do_trick`,
+`TrickWords`) and the hard-coded English lint (0 left) are already built.
 
-**What changed**
-- `app/.../sprite/SpriteKeys.java`: a small pure key map. Arrows nudge 1 pixel, Shift makes it 10; Space plays; Delete or Backspace
-  takes the current frame out of the roll; Ctrl+Z undoes, Ctrl+Shift+Z or Ctrl+Y redoes.
-- `SpriteSheetEditorActivity.dispatchKeyEvent`: uses the map. Typing in a text field is left alone. A held arrow is one undo
-  step (it reuses the drag's step); Space and Delete ignore key-repeat.
-- `tools/jvm-harness/SpriteKeysTest.java`, `run-sprite-keys.sh`; STATE row; audit row marked built.
+## What was wrong
+Joy packs could be installed but not seen or removed from the app, and installing a newer version of a pack looked exactly like
+a first install (no "Update", no version).
 
-**Test:** failing first: the test did not compile on old code (`results/20-sprite-keys-fail-first.txt`: "package ... sprite does
-not exist"). After: `SpriteKeysTest: all passed`.
+## What changed
+- `studiokit/.../joyfolder/PackManager.java` (new, pure Java): lists installed packs (author, version, usable and waiting items,
+  size, "needs newer", unreadable ones too, so they can be removed); `remove` moves the pack folder to the usual Trash and
+  `putBack` restores it; `change` / `compareVersions` say New, Update, Same or Older ("1.10" is after "1.2"). Only a pack
+  folder directly inside `Supplies/Packs/` can be removed (not staging folders, loose files, `..` paths, other folders).
+  Your own saved copies are never touched.
+- `ui/library/PackManagerSheet.java` (new) in the house sheet look, with hover labels: Remove, and a "Put back" strip right after
+  a removal (one undo step). After either, Studio's copies and VisLab's shelf are refreshed as an install does.
+- `LibraryOptionsSheet` / `LibraryFragment`: new "Joy packs" row under More. Visible, no off switch.
+- `PackOpenActivity`: the install dialog now says "Update <name>", "Replaces version A with B", "Install again" or "Install
+  older". Strings in `strings_library.xml`.
+- `tasks/STATE.md` new row; audit row marked "built by cloud job 20 run 47175061028, phone check owed".
 
-**Needs the real phone:** a keyboard on the Note 9 or tablet: arrows, Shift, Space, Delete, Ctrl+Z. The keys' effect on the
-activity itself (not the map) is only compile-checked here. No hover label or help topic yet (help pending).
+## Tests
+- Failing first: `tools/joyfolder-tests/run.sh` with the new "pack manager" test and no class: 25 compile errors
+  (`results/20-pack-manager-fail-first.txt`).
+- Then 1 test assertion of mine was wrong (folder sort order); fixed. After: 32 passed, 0 failed, plus LegacyFolderMove 35 passed
+  (`results/20-pack-manager-pass.txt`).
+- `./gradlew :app:compileDefaultDebugJavaWithJavac` passes. English-lint, hover-label, strings and plain-error checks pass.
 
-**Not done:** other sprite-editor keys (frame step, zoom). App compile: see the final line below.
+## Needs the real phone (Note 9)
+Open Library > options > Joy packs with an installed pack; Remove, then Put back; open a `.joypack` of an installed pack and read
+the Update wording; confirm sheet look and that a removed pack's looks leave VisLab/TextLab shelves.
 
-**App compile:** `:app:compileDefaultDebugJavaWithJavac` passed (exit 0).
+## Not done
+Pack signing, the shop and paywall (owner decisions). No help topic yet (STATE says "Help link: pending"). The lobby "Packs"
+door still opens the Library's Supplies chip; the manager is reached from the Library options.

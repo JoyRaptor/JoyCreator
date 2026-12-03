@@ -24,6 +24,8 @@ final class LibraryOptionsSheet {
         void onPastePicture();
         /** Open (making it first if needed) the demo project (SHELL-38). */
         void onDemoProject();
+        /** The pack manager (PACK-1): installed Joy packs, Remove and Put back. */
+        void onPacks();
     }
 
     private LibraryOptionsSheet() {}
@@ -49,6 +51,10 @@ final class LibraryOptionsSheet {
         SheetKit.label(demo.view, c.getString(R.string.hover_library_demo_project));
         root.addView(demo.view);
         root.addView(SheetKit.sectionLabel(c, c.getString(R.string.library_more), 0));
+        SheetKit.Row packs = SheetKit.row(c, "inventory_2", c.getString(R.string.library_packs_row),
+                false, SheetKit.Trail.CHEVRON, v -> { d.dismiss(); l.onPacks(); });
+        SheetKit.label(packs.view, c.getString(R.string.hover_library_packs_row));
+        root.addView(packs.view);
         root.addView(SheetKit.row(c, "delete_outline", c.getString(R.string.library_open_trash),
                 false, SheetKit.Trail.CHEVRON, v -> { d.dismiss(); l.onTrash(); }).view);
         root.addView(SheetKit.row(c, "history", c.getString(R.string.library_classic),

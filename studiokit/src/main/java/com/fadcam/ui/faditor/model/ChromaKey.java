@@ -45,13 +45,21 @@ public final class ChromaKey {
      * this into their own fragment shader and call {@code fadKeyAlpha(...)}; the name is
      * prefixed so it cannot collide with a media3 built-in.</p>
      *
-     * <p>{@code params} is packed by {@link #packParams}: x=enabled, y=tolerance, z=fuzziness,
-     * w=offset.</p>
+     * <p>{@code params} is packed by {@link #packParams}: x=mode (0 off, 1 colour, 2 dark luma,
+     * 3 bright luma), y=tolerance, z=fuzziness, w=offset. The luma modes ignore {@code keyColor}
+     * and measure brightness (Rec.709 weights, the same as {@link #luma}); "distance" is then the
+     * brightness for a dark key and 1 - brightness for a bright key, so the one smoothstep and
+     * the one offset do the rest.</p>
      */
     public static final String GLSL_KEY_FN =
             "float fadKeyAlpha(vec3 straightRgb, float alpha, vec3 keyColor, vec4 params) {\n"
             + "  if (params.x < 0.5) return alpha;\n"
-            + "  float d = distance(straightRgb, keyColor);\n"
+            + "  float d;\n"
+            + "  if (params.x < 1.5) d = distance(straightRgb, keyColor);\n"
+            + "  else {\n"
+            + "    float l = dot(straightRgb, vec3(0.2126, 0.7152, 0.0722));\n"
+            + "    d = params.x < 2.5 ? l : 1.0 - l;\n"
+            + "  }\n"
             + "  float keep = smoothstep(params.y, params.y + params.z + "
             + EDGE_EPSILON + ", d);\n"
             + "  return alpha * clamp(keep + params.w, 0.0, 1.0);\n"
@@ -75,6 +83,25 @@ public final class ChromaKey {
         return clamp01(keep + offset);
     }
 
+    /** Rec.709 brightness of straight RGB, the weights {@link #GLSL_KEY_FN} uses. */
+    public static float luma(@NonNull float[] straight) {
+        return 0.2126f * straight[0] + 0.7152f * straight[1] + 0.0722f * straight[2];
+    }
+
+    /**
+     * Java mirror of the luma branch of {@link #GLSL_KEY_FN} ({@code mode} is
+     * {@link CompositingSpec#KEY_LUMA_DARK} or {@link CompositingSpec#KEY_LUMA_BRIGHT}).
+     * Same role as {@link #keepFactor}: the harness's reach into the shader arithmetic.
+     */
+    public static float keepFactorLuma(@NonNull float[] straight, int mode,
+                                       float tolerance, float fuzziness, float offset) {
+        float l = luma(straight);
+        if (Float.isNaN(l)) l = 0f;
+        float d = mode == CompositingSpec.KEY_LUMA_BRIGHT ? 1f - l : l;
+        float keep = smoothstep(tolerance, tolerance + fuzziness + EDGE_EPSILON, d);
+        return clamp01(keep + offset);
+    }
+
     /** GLSL {@code smoothstep}, to the letter — including its clamp and Hermite curve. */
     public static float smoothstep(float edge0, float edge1, float x) {
         if (edge1 <= edge0) return x < edge0 ? 0f : 1f;   // degenerate pair: GLSL is undefined here
@@ -83,7 +110,7 @@ public final class ChromaKey {
     }
 
     /**
-     * Uniform packing shared by both renderers: x=enabled(0/1), y=tolerance, z=fuzziness,
+     * Uniform packing shared by both renderers: x=mode(0 off/1 colour/2 dark/3 bright), y=tolerance, z=fuzziness,
      * w=offset. A disabled or absent spec packs x=0, which the shader short-circuits on, so
      * neither renderer needs a second "is keying on" branch of its own to keep in step.
      */
@@ -91,7 +118,8 @@ public final class ChromaKey {
     public static float[] packParams(@Nullable CompositingSpec spec) {
         float[] p = new float[4];
         if (spec == null || !spec.keyEnabled) return p;   // all zeros => disabled
-        p[0] = 1f;
+        p[0] = spec.keyMode == CompositingSpec.KEY_LUMA_DARK ? 2f
+                : spec.keyMode == CompositingSpec.KEY_LUMA_BRIGHT ? 3f : 1f;
         p[1] = clamp01(spec.keyTolerance);
         p[2] = clamp01(spec.keyFuzziness);
         p[3] = Math.max(-1f, Math.min(1f, spec.keyOffset));

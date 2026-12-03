@@ -87,7 +87,7 @@ final class LooksActions {
                 .build(), LooksActions::setBlend);
 
         r.add(ActionSpec.of("set_chroma_key", "Key out a colour")
-                .help("Chroma key: makes one colour (usually green) see-through on a floating video, a picture"
+                .help("Chroma or luma key: makes one colour (usually green), or the dark or bright parts, see-through on a floating video, a picture"
                         + " or an adjustment layer. Send on=true to turn it on. Tolerance is how close a colour"
                         + " must be to the key colour; softness is the soft edge of the cut; spill chokes"
                         + " (negative) or spreads (positive) it.")
@@ -100,6 +100,9 @@ final class LooksActions {
                 .number("softness", false, "Soft edge of the cut: 0 … 1", 0.0, 1.0)
                 .number("spill", false, "Choke (negative) or spread (positive) the cut: -1 … 1; 0 is none",
                         -1.0, 1.0)
+                .choice("mode", false, "What to key: color (the key colour), dark (take away the dark parts,"
+                        + " tolerance = how dark) or bright (take away the bright parts)",
+                        Arrays.asList("color", "dark", "bright"))
                 .build(), LooksActions::setKey);
 
         r.add(ActionSpec.of("apply_look", "Put a saved look on")
@@ -173,8 +176,8 @@ final class LooksActions {
 
     @NonNull
     private static ActionResult setKey(@NonNull StudioCtx ctx, @NonNull Args a) throws ActionError {
-        if (!a.has("on") && !a.has("color") && !a.has("tolerance") && !a.has("softness") && !a.has("spill")) {
-            throw new ActionError("Say what to change on the chroma key: on, color, tolerance, softness or spill.");
+        if (!a.has("on") && !a.has("color") && !a.has("tolerance") && !a.has("softness") && !a.has("spill") && !a.has("mode")) {
+            throw new ActionError("Say what to change on the chroma key: on, color, tolerance, softness, spill or mode (color, dark or bright).");
         }
         String ref = a.str("layer");
         if (ref == null) throw new ActionError("Which floating video, picture or layer? Give its id or name.");
@@ -186,6 +189,15 @@ final class LooksActions {
         if (a.has("tolerance")) spec.keyTolerance = a.num("tolerance").floatValue();
         if (a.has("softness")) spec.keyFuzziness = a.num("softness").floatValue();
         if (a.has("spill")) spec.keyOffset = a.num("spill").floatValue();
+        if (a.has("mode")) {
+            String m = a.str("mode");
+            if (m == null) m = "";
+            m = m.toLowerCase(java.util.Locale.ROOT);
+            if (m.startsWith("dark")) spec.keyMode = CompositingSpec.KEY_LUMA_DARK;
+            else if (m.startsWith("bright") || m.startsWith("light")) spec.keyMode = CompositingSpec.KEY_LUMA_BRIGHT;
+            else if (m.startsWith("col")) spec.keyMode = CompositingSpec.KEY_COLOR;
+            else throw new ActionError("Key mode must be color, dark or bright.");
+        }
         storeSpec(t, spec);
         return ActionResult.changed("The chroma key on " + words(t) + " is "
                 + (spec.keyEnabled ? "on" : "off") + ".", Collections.singletonList(idOf(t)));

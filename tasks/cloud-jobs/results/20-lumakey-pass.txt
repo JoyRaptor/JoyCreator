@@ -1,0 +1,25 @@
+PASS  a new spec keys by colour
+PASS  colour key still packs enabled as 1
+PASS  dark key packs as 2
+PASS  bright key packs as 3
+PASS  a luma key is active
+PASS  a luma mode with the key switched off is inert
+PASS  dark key removes black
+PASS  dark key keeps white
+PASS  dark key keeps mid grey at tolerance 0.2
+PASS  dark key removes saturated blue (it is dark)
+PASS  bright key removes white
+PASS  bright key keeps black
+PASS  bright key keeps dark blue
+PASS  dark key ramps 0..1 with brightness, never backwards
+PASS  offset +1 keeps everything
+PASS  offset -1 removes everything
+PASS  NaN pixel does not poison the result
+PASS  the shared GLSL has the luma branch with the same weights
+PASS  luma mode survives save and load
+PASS  luma tolerance survives
+PASS  a colour key writes no mode field (old files stay byte-identical)
+PASS  a file with no mode loads as colour
+PASS  copy() keeps the mode
+PASS  copyFrom() keeps the mode
+ALL GREEN

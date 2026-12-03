@@ -237,7 +237,12 @@ public class CompositingSpec {
      * is silent, permanent data loss.</p>
      */
     public boolean needsSchema13() {
-        return usesIntersect() || hasExplicitSlots() || usesPerShapeFeather();
+        return usesIntersect() || hasExplicitSlots() || usesPerShapeFeather() || usesLumaKey();
+    }
+
+    /** True when the key measures brightness: an older build would read it as a colour key. */
+    public boolean usesLumaKey() {
+        return keyEnabled && keyMode != KEY_COLOR;
     }
 
     /**
@@ -334,6 +339,7 @@ public class CompositingSpec {
         keyTolerance = other.keyTolerance;
         keyFuzziness = other.keyFuzziness;
         keyOffset = other.keyOffset;
+        keyMode = other.keyMode;
         mattePeerId = other.mattePeerId;
     }
 
@@ -353,6 +359,14 @@ public class CompositingSpec {
     public float keyFuzziness = 0.10f;
     /** −1..1 — post-key alpha bias (matte choke/spread). */
     public float keyOffset = 0f;
+    /** What the key measures: {@link #KEY_COLOR} (distance from {@link #keyColor}) or a luma key. */
+    public static final int KEY_COLOR = 0;
+    /** Luma key: remove the DARK parts (brightness below the tolerance). */
+    public static final int KEY_LUMA_DARK = 1;
+    /** Luma key: remove the BRIGHT parts (brightness above 1 - tolerance). */
+    public static final int KEY_LUMA_BRIGHT = 2;
+    /** One of the KEY_ constants. Only read while {@link #keyEnabled}; colour for every old file. */
+    public int keyMode = KEY_COLOR;
 
     // ── Track matte ──
     /** Id of the overlay clip serving as this item's luma matte, or null. */
@@ -427,6 +441,7 @@ public class CompositingSpec {
         s.keyTolerance = keyTolerance;
         s.keyFuzziness = keyFuzziness;
         s.keyOffset = keyOffset;
+        s.keyMode = keyMode;
         s.mattePeerId = mattePeerId;
         return s;
     }
@@ -490,6 +505,8 @@ public class CompositingSpec {
             kj.addProperty("tolerance", keyTolerance);
             kj.addProperty("fuzziness", keyFuzziness);
             if (keyOffset != 0f) kj.addProperty("offset", keyOffset);
+            if (keyMode == KEY_LUMA_DARK) kj.addProperty("mode", "dark");
+            else if (keyMode == KEY_LUMA_BRIGHT) kj.addProperty("mode", "bright");
             j.add("chromaKey", kj);
         }
         if (mattePeerId != null) {
@@ -565,6 +582,9 @@ public class CompositingSpec {
                 s.keyTolerance = clamp01(optFloat(kj, "tolerance", 0.18f));
                 s.keyFuzziness = clamp01(optFloat(kj, "fuzziness", 0.10f));
                 s.keyOffset = clamp(optFloat(kj, "offset", 0f), -1f, 1f);
+                String km = kj.has("mode") ? kj.get("mode").getAsString() : "";
+                s.keyMode = "dark".equals(km) ? KEY_LUMA_DARK
+                        : "bright".equals(km) ? KEY_LUMA_BRIGHT : KEY_COLOR;
             }
             if (j.has("matte")) {
                 JsonObject tj = j.getAsJsonObject("matte");

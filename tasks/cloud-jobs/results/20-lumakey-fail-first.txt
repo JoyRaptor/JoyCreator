@@ -1,0 +1,8 @@
+  symbol:   variable keyMode
+  location: variable t of type CompositingSpec
+tools/jvm-harness/LumaKeyTest.java:93: error: cannot find symbol
+        check(t.keyMode == CompositingSpec.KEY_LUMA_BRIGHT, "copyFrom() keeps the mode");
+                                          ^
+  symbol:   variable KEY_LUMA_BRIGHT
+  location: class CompositingSpec
+20 errors

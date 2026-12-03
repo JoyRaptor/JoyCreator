@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Model-layer arithmetic that BOTH renderers share — chroma key + volume envelope + the
-# keyframe-droppable-span predicate.
+# keyframe-droppable-span predicate + luma key.
 # Off device, seconds to run.
 #
 # ChromaKey and CompositingSpec are android-free apart from androidx.annotation (stubs) and
@@ -27,7 +27,7 @@ ARGS=$(mktemp); RUNARGS=$(mktemp)
   echo '-sourcepath "tools/jvm-harness/stubs;app/src/main/java;studiokit/src/main/java"'; } > "$ARGS"
 printf -- '-cp "%s;%s"\n' "$OUT" "$GSON" > "$RUNARGS"
 
-javac @"$ARGS" tools/jvm-harness/ChromaKeyTest.java tools/jvm-harness/VolumeEnvelopeTest.java tools/jvm-harness/KeyableSpanTest.java tools/jvm-harness/MaskAnimatorTest.java || exit 1
+javac @"$ARGS" tools/jvm-harness/ChromaKeyTest.java tools/jvm-harness/VolumeEnvelopeTest.java tools/jvm-harness/KeyableSpanTest.java tools/jvm-harness/MaskAnimatorTest.java tools/jvm-harness/LumaKeyTest.java || exit 1
 
 # Positive control on the COMPILE itself: an empty out dir means the command never ran, which
 # a grep for "error:" would report as success. run-matte.sh was bitten by exactly this.
@@ -39,4 +39,5 @@ javac @"$ARGS" tools/jvm-harness/ChromaKeyTest.java tools/jvm-harness/VolumeEnve
 java @"$RUNARGS" ChromaKeyTest || exit 1
 java @"$RUNARGS" VolumeEnvelopeTest || exit 1
 java @"$RUNARGS" KeyableSpanTest || exit 1
-java @"$RUNARGS" MaskAnimatorTest
+java @"$RUNARGS" MaskAnimatorTest || exit 1
+java @"$RUNARGS" LumaKeyTest

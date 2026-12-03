@@ -1148,9 +1148,39 @@ public final class PipDrawerTabs {
         body.setPadding(0, 0, 0, 0);
         root.addView(body);
 
+        // Luma key: the same key, measuring brightness instead of distance from a colour. The
+        // colour rows below hide in the two luma modes (they would do nothing).
+        final int[] modes = {CompositingSpec.KEY_COLOR, CompositingSpec.KEY_LUMA_DARK,
+                CompositingSpec.KEY_LUMA_BRIGHT};
+        final int[] modeNames = {R.string.faditor_key_mode_color, R.string.faditor_key_mode_dark,
+                R.string.faditor_key_mode_bright};
+        final TextView[] modeChips = new TextView[modes.length];
+        final LinearLayout colorRows = column(ctx);
+        colorRows.setPadding(0, 0, 0, 0);
+        Runnable refreshMode = () -> {
+            for (int mi = 0; mi < modes.length; mi++) {
+                ObjectDrawer.Kit.setChipOn(modeChips[mi], spec.keyMode == modes[mi]);
+            }
+            colorRows.setVisibility(spec.keyMode == CompositingSpec.KEY_COLOR
+                    ? View.VISIBLE : View.GONE);
+        };
+        LinearLayout modeRow = ObjectDrawer.Kit.row(ctx);
+        for (int mi = 0; mi < modes.length; mi++) {
+            final int mode = modes[mi];
+            TextView chip = ObjectDrawer.Kit.chip(ctx, ctx.getText(modeNames[mi]));
+            chip.setLayoutParams(ObjectDrawer.Kit.chipLp(ctx));
+            ObjectDrawer.Kit.pressable(chip);
+            ObjectDrawer.Kit.describe(chip, ctx.getString(R.string.faditor_key_mode_hint));
+            chip.setOnClickListener(v -> { spec.keyMode = mode; refreshMode.run(); apply.run(); });
+            modeChips[mi] = chip;
+            modeRow.addView(chip);
+        }
+        body.addView(modeRow);
+        body.addView(colorRows);
+
         final TextView colorLabel = ObjectDrawer.Kit.note(ctx, "");
         colorLabel.setTextSize(11);
-        body.addView(colorLabel);
+        colorRows.addView(colorLabel);
         // & 0x00FFFFFF, the RGB mask. The same token pass turned it into & 0xF4F4F5, which
         // silently printed white as #F4F4F5 and zeroed low bits of every other key colour.
         Runnable refreshColor = () -> colorLabel.setText(ctx.getString(R.string.faditor_key_color)
@@ -1196,7 +1226,7 @@ public final class PipDrawerTabs {
             }));
             swatchRow.addView(dropper);
         }
-        body.addView(swatchRow);
+        colorRows.addView(swatchRow);
 
         slider(ctx, body, "key_tolerance", R.string.faditor_key_tolerance, 100,
                 Math.round(spec.keyTolerance * 100),
@@ -1210,6 +1240,7 @@ public final class PipDrawerTabs {
                 Math.round(spec.keyOffset * 100) + 100,
                 v -> { spec.keyOffset = (v - 100) / 100f; apply.run(); });
 
+        refreshMode.run();
         body.setVisibility(spec.keyEnabled ? View.VISIBLE : View.GONE);
         on.setOnCheckedChangeListener((b, checked) -> {
             spec.keyEnabled = checked;

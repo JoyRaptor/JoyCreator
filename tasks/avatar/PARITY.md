@@ -30,7 +30,7 @@ Skipped on purpose: Landmarks (replaces "Match two angles"), face-capture intern
 | 19 | 🟡 | Set up, carried / looks | Carried by, Its looks, Make this its usual look, Change its picture | none; built 12-03 (cloud job 11, PartOpsTest): all four, plus Turns with it, Loose wrist, Always in front; the picture picker not tried | M |
 | 20 | 🟡 | Motion, loop / stream | Loop speed; Stream (How many, Each lasts, Drifts, Fades out, Sways) | none | M |
 | 21 | ⬜ | Set up, round shape | per layer: Turns, Nods, lies flat, stands off, on the back | round head sliders only | M |
-| 22 | 🟡 | Set up, what it is | What is this?, Rename, Remove, Pin it again | Rename and Remove (built 11-28); What is this? and Pin it again owed | M |
+| 22 | 🟡 | Set up, what it is | What is this?, Rename, Remove, Pin it again | Rename and Remove (built 11-28); What is this? (a list of parts; the layer gets that part's rig and its pins guessed, one undo step) and Pin it again (tail) built 12-03 (cloud job 20, PartOpsTest; not seen on a phone) | M |
 | 23 | 🟡 | Arrange, size and turn | Fit it by hand, readout, Size/Turn/Mirror sliders | readout "Moved, turned, size" and Put it back only when moved (built 11-28); Size and Turn sliders built and seen on the emulator 11-29 (AvatarFitMenuTest; failed first with no drag); Mirror built 12-03 (cloud job 11, PartOpsTest; not seen on a phone) | S |
 | 24 | ⬜ | Whole stage | labelled body map, path tabs | chips row, one path line (spec A2) | L |
 | 25 | ⬜ | Arrange, stance row | picture per stance, A new stance sheet | chips in the card | M |

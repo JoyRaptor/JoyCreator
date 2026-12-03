@@ -1678,48 +1678,76 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     public void guessPins(String nodeId, String kind) {
         final cc.joycreator.avatar.ui.PoseRenderer r = stage.renderer();
         if (r == null || character == null) return;
-        final cc.joycreator.avatar.solve.Pics pics = r.pics();
         CharacterDoc.Node n = character.find(nodeId);
         if (n == null) return;
         final String label = n.name.isEmpty() ? n.id : n.name;
+        edit.apply(getString(R.string.avatar_step_guess_pins, label), d -> guessInto(d, r, nodeId, kind));
+    }
+
+    /** "What is this?": the layer gets that part's rig and, in the same undo step, its pins guessed from the pixels. */
+    @Override
+    public void setRole(String nodeId, String role) {
+        final cc.joycreator.avatar.ui.PoseRenderer r = stage.renderer();
+        if (r == null || character == null) return;
+        CharacterDoc.Node n = character.find(nodeId);
+        if (n == null) return;
+        final String label = n.name.isEmpty() ? n.id : n.name;
+        String said = role;
+        for (String[] c : cc.joycreator.avatar.file.PartOps.ROLE_CHOICES) if (c[0].equals(role)) said = c[1];
+        final String[] after = {null};
+        edit.apply(getString(R.string.avatar_step_role, label, said), d -> {
+            org.json.JSONObject root = d.json.getJSONObject("root");
+            after[0] = cc.joycreator.avatar.file.PartOps.setRole(root, nodeId, role);
+            if (after[0] != null) {
+                org.json.JSONObject target = cc.joycreator.avatar.file.PartOps.find(root, nodeId);
+                org.json.JSONObject wrap = target == null ? null : cc.joycreator.avatar.file.PartOps.parentOf(root, nodeId);
+                String guessId = wrap != null && role.equals(wrap.optString("role")) ? wrap.optString("id") : nodeId;
+                guessInto(d, r, guessId, after[0]);
+            }
+        });
+        refreshPins();
+        parts.show(character, inHand, stageIndex);
+    }
+
+    /** The pin guess of {@link #guessPins}, as a change inside an undo step: works on the file's JSON, so a layer just wrapped in a set is found. */
+    private void guessInto(CharacterDoc d, cc.joycreator.avatar.ui.PoseRenderer r, String nodeId, String kind) throws org.json.JSONException {
+        final cc.joycreator.avatar.solve.Pics pics = r.pics();
         // the torso's middle says which end of a limb is the shoulder, when the drawings do not overlap enough to tell
         final double[][] tc = {null};
-        character.walk((k, d, p) -> {
+        d.walk((k, dd, p) -> {
             if (tc[0] == null && ("torso".equals(k.role) || "body".equals(k.role))) {
                 double[] b = r.restBounds(k);
                 if (b != null) tc[0] = new double[]{(b[0] + b[2]) / 2, (b[1] + b[3]) / 2};
             }
         });
-        edit.apply(getString(R.string.avatar_step_guess_pins, label), d -> {
-            org.json.JSONObject j = d.find(nodeId).json;
-            if (kind.equals("fan")) cc.joycreator.avatar.file.PinGuess.guessFan(j, pics, tc[0], false);
-            else if (kind.startsWith("swing")) {
-                String sk = kind.contains(":") ? kind.substring(kind.indexOf(':') + 1) : null;               // swing:bendy, swing:stiff
-                org.json.JSONObject target = j;
-                if (!"art".equals(j.optString("type", "art"))) {                                              // a set or folder: the first drawing showing
-                    java.util.List<CharacterDoc.Node> shown = r.shown(d.find(nodeId));
-                    for (CharacterDoc.Node k : shown) if ("art".equals(k.type)) {
-                        target = d.find(k.id).json;
-                        break;
-                    }
+        org.json.JSONObject j = cc.joycreator.avatar.file.PartOps.find(d.json.getJSONObject("root"), nodeId);
+        if (j == null) return;
+        if (kind.equals("fan")) cc.joycreator.avatar.file.PinGuess.guessFan(j, pics, tc[0], false);
+        else if (kind.startsWith("swing")) {
+            String sk = kind.contains(":") ? kind.substring(kind.indexOf(':') + 1) : null;               // swing:bendy, swing:stiff
+            org.json.JSONObject target = j;
+            if (!"art".equals(j.optString("type", "art"))) {                                              // a set or folder: the first drawing showing
+                CharacterDoc.Node shownOf = d.find(nodeId);
+                if (shownOf != null) for (CharacterDoc.Node k : r.shown(shownOf)) if ("art".equals(k.type)) {
+                    target = d.find(k.id).json;
+                    break;
                 }
-                cc.joycreator.avatar.file.PinGuess.guessSwing(target, pics, sk != null && sk.equals("stiff") ? null : tc[0], sk);
             }
-            else {
-                org.json.JSONObject art = j;
-                if ("set".equals(j.optString("type"))) {
-                    String rest = j.optJSONObject("pick") == null ? "" : j.getJSONObject("pick").optString("rest", "");
-                    org.json.JSONArray ks = j.optJSONArray("kids");
-                    for (int i = 0; ks != null && i < ks.length(); i++) if (ks.getJSONObject(i).optString("id").equals(rest)) art = ks.getJSONObject(i);
-                }
-                double[][] nose = {null}, face = {null};
-                d.walk((k, dd, p) -> {
-                    if (nose[0] == null && "nose".equals(k.role)) nose[0] = r.restBounds(k);
-                    if (face[0] == null && "face".equals(k.role)) face[0] = r.restBounds(k);
-                });
-                cc.joycreator.avatar.file.PinGuess.guessMouth(art, pics, nose[0], face[0]);
+            cc.joycreator.avatar.file.PinGuess.guessSwing(target, pics, sk != null && sk.equals("stiff") ? null : tc[0], sk);
+        } else {
+            org.json.JSONObject art = j;
+            if ("set".equals(j.optString("type"))) {
+                String rest = j.optJSONObject("pick") == null ? "" : j.getJSONObject("pick").optString("rest", "");
+                org.json.JSONArray ks = j.optJSONArray("kids");
+                for (int i = 0; ks != null && i < ks.length(); i++) if (ks.getJSONObject(i).optString("id").equals(rest)) art = ks.getJSONObject(i);
             }
-        });
+            double[][] nose = {null}, face = {null};
+            d.walk((k, dd, p) -> {
+                if (nose[0] == null && "nose".equals(k.role)) nose[0] = r.restBounds(k);
+                if (face[0] == null && "face".equals(k.role)) face[0] = r.restBounds(k);
+            });
+            cc.joycreator.avatar.file.PinGuess.guessMouth(art, pics, nose[0], face[0]);
+        }
     }
 
     @Override

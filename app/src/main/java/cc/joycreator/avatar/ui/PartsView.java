@@ -82,6 +82,10 @@ public final class PartsView extends ScrollView {
         default void removeNode(String nodeId) {
         }
 
+        /** "What is this?": the person said which part of the body this layer is ({@code PartOps.ROLE_CHOICES}); one named undo step. */
+        default void setRole(String nodeId, String role) {
+        }
+
         /** What Motion and the eyes' card write through (null: none). */
         default MotionSections.Host motion() {
             return null;
@@ -228,8 +232,21 @@ public final class PartsView extends ScrollView {
 
     // ── Set up: its drawings ──────────────────────────────────────────────────────────────────────
 
+    /** The list of parts this layer could be; the choice goes to the host as one undo step. */
+    private void askRole(CharacterDoc.Node node) {
+        final String[][] choices = cc.joycreator.avatar.file.PartOps.ROLE_CHOICES;
+        String[] labels = new String[choices.length];
+        for (int i = 0; i < choices.length; i++) labels[i] = choices[i][1];
+        new android.app.AlertDialog.Builder(getContext(), android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(getContext().getString(R.string.avatar_what_is_title, node.name.isEmpty() ? node.id : node.name))
+                .setItems(labels, (d, which) -> host.setRole(node.id, choices[which][0]))
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
     private void setUp(CharacterDoc doc, CharacterDoc.Node node) {
         LinearLayout what = new LinearLayout(getContext());                  // What it is: its name, and a way to take it out
+        what.addView(chip(getContext().getString(R.string.avatar_what_is_this), false, v -> askRole(node), getContext().getString(R.string.avatar_hover_what_is_this)));
         what.addView(chip(getContext().getString(R.string.avatar_rename), false, v -> host.renameNode(node.id), getContext().getString(R.string.avatar_hover_rename)));
         what.addView(chip(getContext().getString(R.string.avatar_remove), false, v -> host.removeNode(node.id), getContext().getString(R.string.avatar_hover_remove)));
         HorizontalScrollView whatScroll = new HorizontalScrollView(getContext());
@@ -252,6 +269,11 @@ public final class PartsView extends ScrollView {
             guess.addView(chip(getContext().getString(R.string.avatar_guess_hinge), false, v -> host.guessPins(node.id, "mouth"), getContext().getString(R.string.avatar_hover_guess_mouth)));
         if (node.json.optJSONObject("swing") != null)
             guess.addView(chip(getContext().getString(R.string.avatar_guess_pins), false, v -> host.guessPins(node.id, "swing"), getContext().getString(R.string.avatar_hover_guess_swing)));
+        if (guess.getChildCount() == 0 && !"set".equals(node.type) && "art".equals(node.type) && node.role != null && !node.role.isEmpty()) {
+            String kind = "mouth".equals(node.role) ? "mouth" : "tail".equals(node.role) ? "swing:bendy" : null;      // "Pin it again" for a part that has a guess to redo
+            if (kind != null)
+                guess.addView(chip(getContext().getString(R.string.avatar_pin_again), false, v -> host.guessPins(node.id, kind), getContext().getString(R.string.avatar_hover_pin_again)));
+        }
         if (guess.getChildCount() > 0) column.addView(guess);
         android.view.View facePins = host.facePinsSection(node);                    // (a point of your face pulls a pin: FACE-1)
         if (facePins != null) column.addView(facePins);

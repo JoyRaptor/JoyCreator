@@ -1471,6 +1471,106 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         TextView many = ichip("tag", "Name many\u2026");
         many.setOnClickListener(v -> nameMany(Math.max(0, gridView.getSelectedCell())));
         b.addView(many);
+
+        TextView fromClips = ichip("clips", "Name from clips");
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(fromClips,
+                "Name every cell after the clip that plays it: walk 1, walk 2\u2026");
+        fromClips.setOnClickListener(v -> nameFromClips());
+        b.addView(fromClips);
+
+        TextView copyNames = ichip("tag", "Copy names to\u2026");
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(copyNames,
+                "Give other sheets in this project the same cell names");
+        copyNames.setOnClickListener(v -> copyNamesToOthers());
+        b.addView(copyNames);
+    }
+
+    /** Every name this sheet shows, by cell. */
+    @NonNull
+    private static java.util.Map<Integer, String> namesOf(@NonNull SpriteSheet sh) {
+        java.util.Map<Integer, String> m = new java.util.LinkedHashMap<>();
+        for (int i = 0; i < sh.cellCount(); i++) {
+            String n = sh.cellName(i);
+            if (n != null && !n.isEmpty()) m.put(i, n);
+        }
+        return m;
+    }
+
+    /** Name cells after the clips that play them. One undo step; names you typed stay unless you say replace. */
+    private void nameFromClips() {
+        java.util.List<CellNamer.Clip> clips = new java.util.ArrayList<>();
+        for (SpriteSheet.Preset p : sheet.getPresets()) clips.add(new CellNamer.Clip(p.name, p.frames));
+        if (clips.isEmpty()) {
+            Toast.makeText(this, "No clips yet. Save a clip in Play first.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        final java.util.Map<Integer, String> have = namesOf(sheet);
+        int fill = CellNamer.fromClips(clips, sheet.cellCount(), have, false).size();
+        int all = CellNamer.fromClips(clips, sheet.cellCount(), have, true).size();
+        if (all == 0) {
+            Toast.makeText(this, "No clip plays a cell on this sheet.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        StudioDialog.builder(this)
+                .setTitle("Name from clips")
+                .setMessage(all + " cells are in a clip. " + fill + " have no name yet.")
+                .setPositiveButton("Fill blanks", (dl, w) -> applyClipNames(clips, false))
+                .setNeutralButton("Replace all", (dl, w) -> applyClipNames(clips, true))
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void applyClipNames(@NonNull java.util.List<CellNamer.Clip> clips, boolean overwrite) {
+        java.util.Map<Integer, String> add = CellNamer.fromClips(clips, sheet.cellCount(), namesOf(sheet), overwrite);
+        for (java.util.Map.Entry<Integer, String> e : add.entrySet()) sheet.setCellName(e.getKey(), e.getValue());
+        if (add.isEmpty()) return;
+        markDirty();
+        gridView.refresh();
+        Toast.makeText(this, add.size() + " cells named from clips", Toast.LENGTH_SHORT).show();
+    }
+
+    /** Give the other sheets in this project this sheet's cell names. */
+    private void copyNamesToOthers() {
+        final java.util.List<SpriteSheet> others = new java.util.ArrayList<>();
+        for (SpriteSheet o : project.getSpriteSheets()) if (o != sheet && !o.getId().equals(sheet.getId())) others.add(o);
+        final java.util.Map<Integer, String> mine = namesOf(sheet);
+        if (mine.isEmpty()) {
+            Toast.makeText(this, "Name some cells first.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (others.isEmpty()) {
+            Toast.makeText(this, "No other sheets in this project.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        String[] labels = new String[others.size()];
+        final boolean[] on = new boolean[others.size()];
+        for (int i = 0; i < labels.length; i++) {
+            labels[i] = others.get(i).getName() + "  (" + others.get(i).cellCount() + " cells)";
+            on[i] = true;
+        }
+        StudioDialog.builder(this)
+                .setTitle("Copy names to\u2026")
+                .setMultiChoiceItems(labels, on, (dl, which, checked) -> on[which] = checked)
+                .setPositiveButton("Fill blanks", (dl, w) -> copyNames(others, on, mine, false))
+                .setNeutralButton("Replace names", (dl, w) -> copyNames(others, on, mine, true))
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void copyNames(@NonNull java.util.List<SpriteSheet> others, @NonNull boolean[] on,
+                           @NonNull java.util.Map<Integer, String> mine, boolean overwrite) {
+        int cells = 0, sheets = 0;
+        for (int i = 0; i < others.size(); i++) {
+            if (!on[i]) continue;
+            SpriteSheet o = others.get(i);
+            java.util.Map<Integer, String> add = CellNamer.copy(mine, o.cellCount(), namesOf(o), overwrite);
+            for (java.util.Map.Entry<Integer, String> e : add.entrySet()) o.setCellName(e.getKey(), e.getValue());
+            if (!add.isEmpty()) { cells += add.size(); sheets++; }
+        }
+        if (cells > 0) markDirty();
+        Toast.makeText(this, cells == 0 ? "Nothing to copy: those cells already have names"
+                : "Named " + cells + " cells on " + sheets + (sheets == 1 ? " sheet" : " sheets")
+                + ". Undo here does not change them.", Toast.LENGTH_LONG).show();
     }
 
     /** The four things a drag on the sheet can mean. Exactly one is true at a time. */

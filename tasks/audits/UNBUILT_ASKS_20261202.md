@@ -116,7 +116,7 @@ Checked against the source at HEAD `4eddaab36` (branch `cloud-job/07-...`). "Pho
 | 4 | Outside-selection fade (SEL-C3) | not-built | Blocked on a compositor hook per roadmap; no hook in source | large | yes |
 | 5 | Lines over realistic paint, and Smudge splitting a line (K26, SLICE-SMUDGE) | not-built | Roadmap rows BLOCKED; only a pure planner exists | large | yes |
 | 6 | Tap-fill (paint bucket) | not-built | Fill pen exists; no tap-fill dispatch in `joybrush-android` (no `FloodFill`/tap-fill reference). FILL_TOOLS audit 11-24 says core only | medium | yes |
-| 7 | Moving the symmetry line should be one Undo step (JBX-04) | not-built | `chrome/GuideOverlayView.kt` has no undo hook; roadmap L5 still lists it | small | yes |
+| 7 | Moving the symmetry line should be one Undo step (JBX-04) | built (cloud job 20), phone check owed | `chrome/GuideOverlayView.kt` has no undo hook; roadmap L5 still lists it. **Built by cloud job 20 run 47168059363 (`chrome/GuideHistory.kt`), phone check owed** | small | yes |
 | 8 | Zoom readout while pinching with a way back to 100% (JBX-07) | not-built | No `ZoomReadoutView` anywhere in `joybrush-android` or androidkit | small | yes |
 | 9 | Export: SVG for editable-line drawings; PSD; JPEG/WebP (JBX-19/20) | not-built | No SVG or PSD reference in `JoyBrushActivity.kt`; the SVG writer exists only in core. Roadmap EXPORT-FORMATS: "PSD and SVG have no screen" | medium | yes |
 | 10 | Bring in brushes from packs (PACK-1, JBX-48; BRUSH-IMPORT step 4) | not-built | No `PackShelf` use in `joybrush-android` | medium | yes |

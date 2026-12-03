@@ -1,35 +1,28 @@
-Picked: Capture tablet layout, ranked #14 (Capture / SHELL-61), first slice: a reading column on wide windows
+Picked: Moving the symmetry line should be one Undo step, JBX-04 (JoyBrush, audit table row 7; roadmap L5)
 
-# Job 20 result (fourth run)
+# Job 20 result (run 47168059363, queue position 27, slot 7)
 
 ## Why this pick
-Ranked #1 to #10, #12 and #15 are landed or covered by other result notes or open branches (the Joybot "Done" row is on
-another branch). #11 is large, #13 waits on the owner's front-door pick. #14 has two halves. The disk-full half is already built
-(`RecordingRoomWatch`, `StorageProbe`, STATE row 116 with a Note 9 proof), so the audit's "nothing found" was wrong for it.
-The Capture tablet half is what is left.
+Items ranked 1-15 were landed, had result notes, or were taken by open `cloud-job/20-*` branches (time scrubber, model routing, before/after, FadCam leftovers, Capture tablet, auto-markers, zoom readout, per-item done). JBX-04 was open, small, phone-free to build, and on nobody's branch.
 
 ## What was wrong
-On a tablet or a wide window the Capture page (camera home, and screen-record home which extends it) had no wide-window rule:
-the phone layout stretched across the whole screen. Settings pages already keep to a 640 dp reading column; Capture did not.
+Dragging the symmetry line (or changing any guide) was not in Undo at all: the drawing's history holds tiles, lines and layers, not guides. The only way back was turning Symmetry off and on.
 
 ## What changed
-- `app/src/main/java/com/fadcam/ui/HomeFragment.java`: now `implements ContentColumn.Page`, so `MainActivity`'s existing
-  `ContentColumn.watch` centres it in the 640 dp column on a wide window. `FadRecHomeFragment` inherits it.
-  Phones held upright add zero padding, so the phone look is unchanged. Background still fills the window.
-- `tools/jvm-harness/run-capture-column.sh`: new check (source check plus `SizeClassTest`, 33 pass).
+- `joybrush-android/.../chrome/GuideHistory.kt` (new): a small ordered log of "what was done" (guide edits, with the drawing's own steps as markers). Undo/Redo walk both in the order the person did them. One finger-down to finger-up drag is one step; unchanged edits are not steps; the log is bounded (100); a new step after an undo clears redo.
+- `JbCanvasView.kt` (androidkit): `undoInterceptor` / `redoInterceptor`, asked first by `undo()`/`redo()`, so the buttons and the two/three-finger taps all behave the same. Nothing changes if unset.
+- `JoyBrushActivity.kt`: records each finished guide edit in `guidesChanged()`; applies a guide undo/redo; counts canvas steps from the history callback; Undo/Redo buttons stay enabled when only a guide step is available; the log is cleared when a drawing is opened.
+- Docs: roadmap L5, STATE symmetry row, audit row 7 marked "built by cloud job 20, phone check owed".
 
 ## Test
-Failing first, on today's code: `FAIL: .../HomeFragment.java is not a ContentColumn.Page (Capture stretches across a tablet)`.
-After the change: `capture-column: source checks pass`, `33 passed, 0 failed`.
-`:app:compileDefaultDebugJavaWithJavac` compiles (run with `--no-configuration-cache`).
-The test is a source check, not a layout test: there is no emulator here.
+`GuideHistoryTest` (8 tests: one drag = one step and redo; order with strokes; redo cleared by a new step; no-op edit; on/off steps; empty log defers to canvas; bound; clear).
+- Failing first: `./gradlew :joybrush-android:testDebugUnitTest --tests '*GuideHistoryTest*'` on today's code: BUILD FAILED, `compileDebugUnitTestKotlin` (GuideHistory does not exist).
+- After: GuideHistoryTest 8/8 pass; all `chrome` tests (incl. GuideOverlayPenTouchTest) pass; the activity and androidkit compile (the module test build compiles both).
+- `tools/check_joybrush_docs.py`: links OK.
+- Not run: `:app:compileDefaultDebugJavaWithJavac`, the JoyBrush core tests (core untouched; androidkit change is two additive lines).
 
-## Needs the real phone / a tablet
-- Note 9: Capture looks exactly as before (no extra side padding).
-- A tablet (or split-screen wider than 640 dp): the Capture page sits in a centred column, the preview still draws and records,
-  and the storage/recording cards are not squashed.
+## Needs the Note 9
+Drag the symmetry line, draw a stroke, drag again; press Undo three times and Redo three times (order should match). Also two-finger-tap undo, and that opening a drawing starts a fresh history.
 
-## Not done
-- A real two-column Capture layout (preview on one side, cards on the other, `sw600dp` resources) needs seeing on a tablet; this
-  is the cheap safe slice only.
-- Tablet layouts for the rest of the shell (SHELL-61) beyond Lobby, Library, Settings and now Capture.
+## Not done / limits
+The ordering relies on counting the canvas's history reports (each undo/redo handed to the canvas reports once; anything else counts as a new step). If a canvas edit ever skipped the report, the order could drift by one step; it cannot lose drawing work. Guide edits made by sliders (grid size, copy count) are steps too, by design. Guide steps are not saved in the file, so they do not survive closing the drawing.

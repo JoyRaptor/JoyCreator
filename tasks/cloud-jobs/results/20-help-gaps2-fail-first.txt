@@ -1,0 +1,23 @@
+FAIL  help gap: where did the back button and Export go on my tablet   want=top_bar_play_row got=export
+FAIL  help gap: why is the top bar in the play row   want=top_bar_play_row got=null
+FAIL  help gap: what does What is this do on an avatar part   want=avatar_what_is_this got=avatar
+FAIL  help gap: how do I tell the avatar a layer is an arm   want=avatar_what_is_this got=avatar
+FAIL  help gap: how do I pin the tail again   want=avatar_what_is_this got=null
+FAIL  help gap: how do I fade several objects at once   want=fade_selected got=studio_motion_blur
+FAIL  help gap: what is Fade selected   want=fade_selected got=studio_motion_blur
+FAIL  help gap: how do I name my sprite cells from the clips   want=sprite_name_from_clips got=sprites
+FAIL  help gap: how do I copy cell names to another sheet   want=sprite_name_from_clips got=sprite_names
+FAIL  help gap: what are the AI apps buttons   want=ai_apps got=null
+FAIL  help gap: how do I open ChatGPT from Joybot   want=ai_apps got=null
+FAIL  help gap: keep a button in Joybot   want=ai_apps got=null
+FAIL  help gap: why does Joybot tumble when I flick him   want=joybot_play got=null
+FAIL  help gap: can I pick Joybot up   want=joybot_play got=null
+FAIL  help gap: why does Joybot walk away from my finger   want=joybot_play got=null
+FAIL  help gap: why does Joybot do things when I leave him alone   want=joybot_idle got=null
+FAIL  help gap: what are Joybot's idle animations   want=joybot_idle got=null
+FAIL  help gap: how do I find the loud moments in my sound   want=loud_moments got=null
+FAIL  help gap: mark the claps and bangs automatically   want=loud_moments got=null
+FAIL  help gap: how do I make chapters from my bookmarks   want=chapters_from_bookmarks got=studio_marks
+FAIL  help gap: turn my bookmarks into regions   want=chapters_from_bookmarks got=studio_marks
+FAIL  help gap: how do I paste a picture into Studio   want=paste_picture got=image
+FAIL  help gap: I copied a picture in another app, how do I add it   want=paste_picture got=image

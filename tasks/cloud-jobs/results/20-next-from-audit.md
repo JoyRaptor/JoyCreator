@@ -1,35 +1,27 @@
-Picked: Capture tablet layout, ranked #14 (Capture / SHELL-61), first slice: a reading column on wide windows
+Picked: Studio time scrubber for sprites, sound and picture-in-picture (Studio, ranked #11), slice: sprites and visualizers
 
-# Job 20 result (fourth run)
+# Job 20 result (queue position 6)
 
 ## Why this pick
-Ranked #1 to #10, #12 and #15 are landed or covered by other result notes or open branches (the Joybot "Done" row is on
-another branch). #11 is large, #13 waits on the owner's front-door pick. #14 has two halves. The disk-full half is already built
-(`RecordingRoomWatch`, `StorageProbe`, STATE row 116 with a Note 9 proof), so the audit's "nothing found" was wrong for it.
-The Capture tablet half is what is left.
+Items 1 to 10 are covered by earlier result notes; #15 and the Joybot item are on open branches. #11 was the next open one.
 
 ## What was wrong
-On a tablet or a wide window the Capture page (camera home, and screen-record home which extends it) had no wide-window rule:
-the phone layout stretched across the whole screen. Settings pages already keep to a 640 dp reading column; Capture did not.
+"Move in time" (the shuttle in the object menu) only worked for text and pictures. Sprites and visualizers had no such control.
 
 ## What changed
-- `app/src/main/java/com/fadcam/ui/HomeFragment.java`: now `implements ContentColumn.Page`, so `MainActivity`'s existing
-  `ContentColumn.watch` centres it in the 640 dp column on a wide window. `FadRecHomeFragment` inherits it.
-  Phones held upright add zero padding, so the phone look is unchanged. Background still fills the window.
-- `tools/jvm-harness/run-capture-column.sh`: new check (source check plus `SizeClassTest`, 33 pass).
+- `move/ObjectTimeShift.java` (new): the whole-span move maths (start and end move together, open end stays open).
+- `FaditorEditorActivity.java`: the text-only wiring is now one shared `attachObjectTimeScrub`, keyed by item id; text, sprite and visualizer menus call it. Same collision lock, same snap toggle, one undo step per move, locked objects get no control.
+- `strings_studio_labels.xml`: undo label "Move in time" (other languages fall back to English).
+- Audit row 11 updated.
 
-## Test
-Failing first, on today's code: `FAIL: .../HomeFragment.java is not a ContentColumn.Page (Capture stretches across a tablet)`.
-After the change: `capture-column: source checks pass`, `33 passed, 0 failed`.
-`:app:compileDefaultDebugJavaWithJavac` compiles (run with `--no-configuration-cache`).
-The test is a source check, not a layout test: there is no emulator here.
+## Tests
+- `tools/jvm-harness/ObjectTimeShiftTest.java`, `run-objtime-shift.sh`. Failing first: before `ObjectTimeShift` existed the run stopped with "file not found" (compile failure). After: 8 passed, 0 failed.
+- Neighbour `run-objtime.sh`: 24 passed. `run-english-lint.sh`: ok.
+- App compile (`:app:compileDefaultDebugJavaWithJavac`): started in the background at the end; the result is not recorded here, so the reviewing session should run it.
 
-## Needs the real phone / a tablet
-- Note 9: Capture looks exactly as before (no extra side padding).
-- A tablet (or split-screen wider than 640 dp): the Capture page sits in a centred column, the preview still draws and records,
-  and the storage/recording cards are not squashed.
+## Needs the Note 9
+Open a sprite and a visualizer menu, use "Move in time", check the block slides on the timeline, stops against neighbours, and Undo puts it back in one step. Visualizer keyframes shift in the model's own `setTimeRange`; check they still line up.
 
 ## Not done
-- A real two-column Capture layout (preview on one side, cards on the other, `sw600dp` resources) needs seeing on a tablet; this
-  is the cheap safe slice only.
-- Tablet layouts for the rest of the shell (SHELL-61) beyond Lobby, Library, Settings and now Capture.
+- Picture-in-picture and sound: their drawers are not the object menu, so the control has nowhere to live yet.
+- Push-through to another lane (still off, as for text).

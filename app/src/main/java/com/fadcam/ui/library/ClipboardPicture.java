@@ -36,24 +36,23 @@ public final class ClipboardPicture {
             return null;   // not in front: Android refuses, and there is nothing to paste
         }
         if (clip == null) return null;
-        for (int i = 0; i < clip.getItemCount(); i++) {
+        int n = clip.getItemCount();
+        boolean[] hasLink = new boolean[n];
+        String[] types = new String[n];
+        for (int i = 0; i < n; i++) {
             Uri u = clip.getItemAt(i).getUri();
+            hasLink[i] = u != null;
             if (u == null) continue;
-            String type = null;
             try {
-                type = c.getContentResolver().getType(u);
+                types[i] = c.getContentResolver().getType(u);
             } catch (Exception ignored) {
-                // a link we may not read: skip it
+                // a link we may not read: its type stays unknown
             }
-            if (type == null && clip.getDescription() != null) {
-                for (int m = 0; m < clip.getDescription().getMimeTypeCount(); m++) {
-                    String t = clip.getDescription().getMimeType(m);
-                    if (t != null && t.startsWith("image/")) { type = t; break; }
-                }
-            }
-            if (type != null && type.startsWith("image/")) return u;
         }
-        return null;
+        String[] mimes = new String[clip.getDescription() == null ? 0 : clip.getDescription().getMimeTypeCount()];
+        for (int m = 0; m < mimes.length; m++) mimes[m] = clip.getDescription().getMimeType(m);
+        int at = ClipboardPictureRules.firstPicture(hasLink, types, mimes);
+        return at < 0 ? null : clip.getItemAt(at).getUri();
     }
 
     /** File the picture the way a share does. */

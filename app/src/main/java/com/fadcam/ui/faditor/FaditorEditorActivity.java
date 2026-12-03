@@ -50664,6 +50664,16 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
 
             @Override
+            public void onPastePictureSelected() {
+                Uri pasted = com.fadcam.ui.library.ClipboardPicture.find(FaditorEditorActivity.this);
+                if (pasted == null) {
+                    Toast.makeText(FaditorEditorActivity.this, R.string.studio_addasset_paste_nothing, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                onImageAsNewLayerPicked(pasted);   // copies it into the project; one undo step
+            }
+
+            @Override
             public void onGeneratedSlideSelected() {
                 showSlideImportSheet();
             }

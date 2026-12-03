@@ -1,35 +1,28 @@
-Picked: Capture tablet layout, ranked #14 (Capture / SHELL-61), first slice: a reading column on wide windows
+Picked: Studio time scrubber for sprites, sound and picture-in-picture (Studio, ranked #11, slot 4)
 
-# Job 20 result (fourth run)
+# Job 20 result (run 47164163397)
 
-## Why this pick
-Ranked #1 to #10, #12 and #15 are landed or covered by other result notes or open branches (the Joybot "Done" row is on
-another branch). #11 is large, #13 waits on the owner's front-door pick. #14 has two halves. The disk-full half is already built
-(`RecordingRoomWatch`, `StorageProbe`, STATE row 116 with a Note 9 proof), so the audit's "nothing found" was wrong for it.
-The Capture tablet half is what is left.
+**What was wrong.** In the Studio you could drag text along the timeline with the "Move to" shuttle (springy slider, typed
+time, Snap), but sprites, visualizers, sound clips and picture-in-picture had no such control. The code for it was text-only.
 
-## What was wrong
-On a tablet or a wide window the Capture page (camera home, and screen-record home which extends it) had no wide-window rule:
-the phone layout stretched across the whole screen. Settings pages already keep to a 640 dp reading column; Capture did not.
+**What changed.**
+- `app/.../faditor/move/TimeMoveController.java` (new, no Android): one shared mover for any object kind. Locks flush against
+  neighbours in the same lane, snaps, stops at the timeline end, refreshes live, and records exactly one Undo step (none if
+  nothing moved).
+- `app/.../faditor/TimeMovePanel.java` (new): the "Move" tab body (time readout you can tap to type, shuttle, Snap box).
+- `FaditorEditorActivity.java`: shared `timeMoveListener(...)`; sprites and visualizers get the section on the object sheet;
+  sound and picture-in-picture get a **Move** tab in their drawer. Locked objects get no control. Visualizer keys are carried
+  with the move (its range setter would otherwise slide them back).
+- `strings_studio_labels.xml`: four undo labels and the tab name. Text was left as it was.
+- Tests: `tools/jvm-harness/TimeMoveControllerTest.java`, `run-timemove.sh`. Audit item #11 and `tasks/STATE.md` updated.
 
-## What changed
-- `app/src/main/java/com/fadcam/ui/HomeFragment.java`: now `implements ContentColumn.Page`, so `MainActivity`'s existing
-  `ContentColumn.watch` centres it in the 640 dp column on a wide window. `FadRecHomeFragment` inherits it.
-  Phones held upright add zero padding, so the phone look is unchanged. Background still fills the window.
-- `tools/jvm-harness/run-capture-column.sh`: new check (source check plus `SizeClassTest`, 33 pass).
+**Failing first, then passing.** `20d-fail-first.txt`: the run stops because `TimeMoveController` does not exist. `20d-pass.txt`:
+the new 11 checks (one Undo step, undo/redo, lock flush, no-change = no Undo, snapped jump, end cap) plus the older shuttle
+suites (24 checks) all pass. `./gradlew :app:compileDefaultDebugJavaWithJavac` succeeds.
 
-## Test
-Failing first, on today's code: `FAIL: .../HomeFragment.java is not a ContentColumn.Page (Capture stretches across a tablet)`.
-After the change: `capture-column: source checks pass`, `33 passed, 0 failed`.
-`:app:compileDefaultDebugJavaWithJavac` compiles (run with `--no-configuration-cache`).
-The test is a source check, not a layout test: there is no emulator here.
+**Needs the real phone (Note 9).** How the shuttle feels on a sprite and a sound clip; the Move tab fits the sound and PiP
+drawers; sound keeps playing in the right place after a move and after Undo; a moved visualizer keeps its animation timing;
+the timeline follows the object while you push.
 
-## Needs the real phone / a tablet
-- Note 9: Capture looks exactly as before (no extra side padding).
-- A tablet (or split-screen wider than 640 dp): the Capture page sits in a centred column, the preview still draws and records,
-  and the storage/recording cards are not squashed.
-
-## Not done
-- A real two-column Capture layout (preview on one side, cards on the other, `sw600dp` resources) needs seeing on a tablet; this
-  is the cheap safe slice only.
-- Tablet layouts for the rest of the shell (SHELL-61) beyond Lobby, Library, Settings and now Capture.
+**Not done.** Push-through to another lane and the cross-lane glide (lock-only, same as text); Snap step is still a fixed 100 ms;
+no help-page link yet; the older text path was not folded into the shared mover.

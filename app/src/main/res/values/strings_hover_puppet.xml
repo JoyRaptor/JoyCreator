@@ -18,6 +18,8 @@
     <string name="hover_sprite_bake_pad">Space around each frame when baking. Drag to change, tap to type</string>
     <string name="hover_sprite_onion_strength">How strong the onion-skin ghosts look. Drag to change, tap to type</string>
     <string name="hover_sprite_onion_past">Ghosts of earlier frames. Drag to change how many, tap to pick a colour</string>
+    <string name="hover_sprite_preview_zoom">Zoom the preview in to check a pivot or an edge. Tap for the next step, hold for Fit</string>
+    <string name="spritelab_preview_zoom">Preview zoom</string>
     <string name="hover_sprite_onion_future">Ghosts of later frames. Drag to change how many, tap to pick a colour</string>
     <string name="hover_sprite_divider">Drag to make the tools panel taller or shorter</string>
     <string name="hover_puppet_badge">Puppet pins. Tap to pose, hold to open the pin drawer</string>

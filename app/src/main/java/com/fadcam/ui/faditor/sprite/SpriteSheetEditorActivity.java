@@ -109,6 +109,9 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
     private TextView keyBtn;
     private TextView playBtn;
     private CellCyclePreview preview;
+    /** How far the preview is zoomed in (Fit = the whole frame). Purely a view setting: nothing is saved or undone. */
+    private final PreviewZoom previewZoom = new PreviewZoom();
+    private TextView zoomChip;
     private NumPill fpsPill;
     /** The Lab's own playback mode. It is what a saved clip inherits. */
     private String labWrap = "loop";
@@ -1789,8 +1792,30 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         });
         bar.addView(bgSwatch, new ViewGroup.LayoutParams((int) (26 * d), (int) (26 * d)));
 
+        // Zoom the preview in to judge a pivot or an edge: tap steps 200% to 800% and back to Fit,
+        // hold goes straight to Fit. The label always says where it is.
+        zoomChip = chip(previewZoom.label());
+        zoomChip.setTypeface(Typeface.DEFAULT_BOLD);
+        zoomChip.setContentDescription(getString(R.string.spritelab_preview_zoom));
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(zoomChip, getString(R.string.hover_sprite_preview_zoom));
+        zoomChip.setOnClickListener(v -> {
+            previewZoom.cycle();
+            syncZoomChip();
+        });
+        zoomChip.setOnLongClickListener(v -> {
+            previewZoom.fit();
+            syncZoomChip();
+            return true;
+        });
+        bar.addView(zoomChip);
+
         syncOnion();
         return bar;
+    }
+
+    private void syncZoomChip() {
+        if (zoomChip != null) zoomChip.setText(previewZoom.label());
+        if (preview != null) preview.invalidate();
     }
 
     /**
@@ -4750,6 +4775,14 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
 
         @Nullable private Paint diffPaint;
 
+        /** A fitted frame rectangle, zoomed about the middle of the box by the editor's preview zoom. */
+        private RectF zoomed(RectF r) {
+            if (activity == null || activity.previewZoom.isFit()) return r;
+            float[] z = activity.previewZoom.apply(r.left, r.top, r.right, r.bottom,
+                    bgRect.left, bgRect.top, bgRect.right, bgRect.bottom);
+            return new RectF(z[0], z[1], z[2], z[3]);
+        }
+
         @Override
         protected void onDraw(Canvas canvas) {
             if (renderer == null || sheet == null) return;
@@ -4762,8 +4795,8 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             drawBg(canvas, bgRect, activity != null ? activity.previewBg : 0, d, bgPaint);
             // Fit, do not fill. The preview spans the whole width when the bench is tall, and
             // stretching a square character into that box made him look fat.
-            dest.set(renderer.fitCell(Math.max(0, Math.min(cursor, sheet.cellCount() - 1)),
-                    new RectF(2, 2, getWidth() - 2, getHeight() - 2)));
+            dest.set(zoomed(renderer.fitCell(Math.max(0, Math.min(cursor, sheet.cellCount() - 1)),
+                    new RectF(2, 2, getWidth() - 2, getHeight() - 2))));
             int showCell = Math.min(cursor, sheet.cellCount() - 1);
             // S2b onion skin: ghost the previous AND next enabled cell (by index) at
             // ~30% alpha under/over the selected cell — the classic run-cycle flow check.
@@ -4774,14 +4807,14 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                 for (int k = activity.onionPast; k >= 1; k--) {
                     int c = activity.neighbourCell(showCell, -k);
                     if (c >= 0 && c != showCell) {
-                        renderer.drawCell(canvas, c, renderer.fitCell(c, bgRect), ghostPaint(
+                        renderer.drawCell(canvas, c, zoomed(renderer.fitCell(c, bgRect)), ghostPaint(
                                 activity.onionPastColour, alphaFor(k, activity.onionStrength)));
                     }
                 }
                 for (int k = activity.onionFuture; k >= 1; k--) {
                     int c = activity.neighbourCell(showCell, k);
                     if (c >= 0 && c != showCell) {
-                        renderer.drawCell(canvas, c, renderer.fitCell(c, bgRect), ghostPaint(
+                        renderer.drawCell(canvas, c, zoomed(renderer.fitCell(c, bgRect)), ghostPaint(
                                 activity.onionFutureColour, alphaFor(k, activity.onionStrength)));
                     }
                 }
@@ -4803,7 +4836,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                     // light up the checkerboard.
                     int layer = canvas.saveLayer(bgRect, null);
                     canvas.drawColor(Studio.GROUND);
-                    renderer.drawCell(canvas, prev, renderer.fitCell(prev, bgRect), null);
+                    renderer.drawCell(canvas, prev, zoomed(renderer.fitCell(prev, bgRect)), null);
                     if (diffPaint == null) {
                         diffPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
                     }

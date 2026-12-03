@@ -375,6 +375,17 @@ public final class JoybotActs {
         return new JoybotFilm(picture, r, holds, a.fps, false).asActor(focus).withMoves(m, false).withBody(a.body);
     }
 
+    /** One of his idle acts (job 22): frames and holds from {@link JoybotIdles.Idle}, with its own body motion on top. */
+    @NonNull
+    JoybotFilm idleFilm(@NonNull Act a, @NonNull Bitmap picture, @NonNull JoybotIdles.Idle i, boolean mirror) {
+        Rect[] r = new Rect[i.frames.length];
+        for (int k = 0; k < r.length; k++) r[k] = cell(a, picture, i.frames[k]);
+        JoybotFilm.Moves m = new JoybotFilm.Moves();
+        m.scale = a.scale * i.scale;
+        m.hopDp = i.hopDp; m.hopMs = i.hopMs; m.driftDp = i.driftDp; m.driftMs = i.driftMs; m.sparks = i.sparks;
+        return new JoybotFilm(picture, r, i.holds, a.fps, false).asActor(focus).withMoves(m, mirror).withBody(i.body);
+    }
+
     /** The way out (played once), or null when this animation has none. */
     @Nullable
     JoybotFilm outFilm(@NonNull Act a, @NonNull Bitmap picture) { return outFilm(a, picture, false); }

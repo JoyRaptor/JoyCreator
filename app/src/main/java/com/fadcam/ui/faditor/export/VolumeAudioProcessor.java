@@ -45,6 +45,42 @@ public class VolumeAudioProcessor extends BaseAudioProcessor {
     private long framePosition;
 
     /**
+     * The volume stage for one export piece of {@code clip}: the static level, and the clip's
+     * volume curve (fades included) read from {@code clipLocalStartMs}, where the piece starts on
+     * the clip's own clock. Null when the clip is flat at full level and nothing is needed.
+     *
+     * <p>Shared by the pieces that cut a clip's sound (the transition piece, STU-E3, used to carry
+     * only the flat level, so a clip that faded out came back to full under the blend).</p>
+     */
+    @androidx.annotation.Nullable
+    public static VolumeAudioProcessor forPiece(com.fadcam.ui.faditor.model.Clip clip,
+                                                long clipLocalStartMs) {
+        float level = clip.getVolumeLevel();
+        if (clip.hasVolumeKeyframes()) {
+            java.util.List<? extends com.fadcam.ui.faditor.model.VolumeKeyframe> kfs =
+                    clip.getVolumeKeyframes();
+            long[] times = new long[kfs.size()];
+            float[] vols = new float[kfs.size()];
+            for (int i = 0; i < kfs.size(); i++) {
+                times[i] = kfs.get(i).timeMs;
+                vols[i] = kfs.get(i).volume;
+            }
+            VolumeAudioProcessor vp = new VolumeAudioProcessor();
+            // B1.Q: the curve's values are multipliers over the static level.
+            vp.setVolume(level);
+            vp.setVolumeEnvelope(times, vols);
+            vp.setEnvelopeStartMs(clipLocalStartMs);
+            return vp;
+        }
+        if (Math.abs(level - 1.0f) >= 0.01f) {
+            VolumeAudioProcessor vp = new VolumeAudioProcessor();
+            vp.setVolume(level);
+            return vp;
+        }
+        return null;
+    }
+
+    /**
      * Set the volume multiplier.
      *
      * @param volume 0.0 (silence) to 2.0+ (boost). Clamped at 0.

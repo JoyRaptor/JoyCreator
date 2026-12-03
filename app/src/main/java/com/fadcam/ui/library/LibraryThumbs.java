@@ -48,6 +48,8 @@ public final class LibraryThumbs {
                      int sizePx) {
         Glide.with(picture).clear(picture);
         picture.setImageDrawable(null);
+        picture.setTag(null);
+        picture.setScaleType(ImageView.ScaleType.CENTER_CROP);
         glyph.setTypeface(SheetKit.icons(glyph.getContext()));
         glyph.setText(LibraryKindStyle.glyph(it.kind));
         glyph.setVisibility(View.VISIBLE);
@@ -56,8 +58,13 @@ public final class LibraryThumbs {
             Typeface face = FontLibrary.typefaceForFile(it.fontPath);
             if (face != null) {
                 glyph.setTypeface(face);
-                glyph.setText(R.string.library_font_sample);
+                // The font's name drawn in itself, then a short sample line.
+                glyph.setText(it.name + "\n" + glyph.getContext().getString(R.string.library_font_sample));
             }
+            return;
+        }
+        if (LibraryPreviewPlan.styleOf(it) == LibraryPreviewPlan.Style.WAVEFORM) {
+            bindWaveform(it, picture, glyph);
             return;
         }
         Object model = modelOf(it.thumb);
@@ -129,6 +136,47 @@ public final class LibraryThumbs {
                         view.setImageDrawable(null);
                     }
                 });
+    }
+
+    private static final android.util.LruCache<String, float[]> WAVES = new android.util.LruCache<>(200);
+    private static com.fadcam.ui.faditor.util.AudioExtractor extractor;
+    private static final int BARS = 28;
+
+    /** An audio tile: the glyph shows while the loudness is read (once; kept in memory and, for files, on disk). */
+    private static void bindWaveform(@NonNull LibraryItem it, @NonNull ImageView picture, @NonNull TextView glyph) {
+        final String key = LibraryPreviewPlan.cacheKey(it.uri, it.modified, it.size, BARS);
+        picture.setTag(key);
+        float[] have = WAVES.get(key);
+        if (have != null) {
+            showWaves(have, it, picture, glyph);
+            return;
+        }
+        if (extractor == null) extractor = new com.fadcam.ui.faditor.util.AudioExtractor(picture.getContext());
+        extractor.generateWaveform(Uri.parse(it.uri), new com.fadcam.ui.faditor.util.AudioExtractor.WaveformCallback() {
+            @Override
+            public void onWaveformReady(@NonNull int[] wave) {
+                float[] bars = LibraryPreviewPlan.bars(wave, BARS);
+                WAVES.put(key, bars);
+                if (key.equals(picture.getTag())) showWaves(bars, it, picture, glyph);
+            }
+
+            @Override
+            public void onError(@NonNull Exception error) {
+            }
+        });
+    }
+
+    private static void showWaves(@NonNull float[] bars, @NonNull LibraryItem it, @NonNull ImageView picture,
+                                  @NonNull TextView glyph) {
+        android.content.Context c = picture.getContext();
+        boolean slow = android.provider.Settings.Global.getFloat(c.getContentResolver(),
+                android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f;
+        int[] pair = LibraryKindStyle.colours(c, it.kind);
+        picture.setScaleType(ImageView.ScaleType.FIT_XY);
+        WaveformDrawable d = new WaveformDrawable(bars, 0xFF1E1F22, pair[0], 0xFFFFFFFF, slow);
+        picture.setImageDrawable(d);
+        glyph.setVisibility(View.INVISIBLE);
+        if (picture.isShown()) d.start();
     }
 
     /** A content:// or file:// link, or an absolute path, as something Glide can open. */

@@ -8,7 +8,7 @@ Rule: previews are made on demand and kept in memory or the app cache, never as 
 | Studio projects | Main video's frame (`WorkReader`) | Same | Still | Video frame via Glide | Done before |
 | JoyBrush drawings | Drawing's thumb file | Same | Still | `thumbPath` | Done before |
 | Sprite sheets (project, folder) | Loops frames (`SheetDrawable`) when the name has a grid, else still | Loop | Moving | Sheet bitmap | Done before |
-| Sprite clips (sequences) | First frame | Loop the frames | Moving | `frameUris` | NOT done |
+| Sprite clips (sequences) | Loops up to 8 frames at the clip's fps (max 12) | Loop the frames | Moving | `frameUris` | Built by cloud job 20 run 47179100287, phone check owed |
 | Avatar characters / bundles | First part sheet, still | Gentle idle | Moving | Rig parts | NOT done |
 | Avatar scenes (.scene.json) | Glyph | Posed picture | Still | Scene render | NOT done |
 | VisLab looks / TextLab looks | Glyph (TextLab keeps its own WebP previews elsewhere) | Rendered look with slow shimmer | Moving | TextLabPreviews | NOT done |

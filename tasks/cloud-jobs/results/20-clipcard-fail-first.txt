@@ -1,0 +1,8 @@
+  symbol:   method clipFps(float)
+  location: class LibraryPreviewPlan
+tools/library-tests/LibraryPreviewPlanTest.java:66: error: cannot find symbol
+        check(LibraryPreviewPlan.clipFps(8f) == 8 && LibraryPreviewPlan.clipFps(0f) == 8 && LibraryPreviewPlan.clipFps(60f) == 12,
+                                                                                                              ^
+  symbol:   method clipFps(float)
+  location: class LibraryPreviewPlan
+7 errors

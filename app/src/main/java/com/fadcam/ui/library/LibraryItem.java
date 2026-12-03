@@ -32,6 +32,10 @@ public final class LibraryItem {
     public String thumb;
     /** When {@link #thumb} is a moving sprite sheet, its file name ({@code Dust.5x4.sprite.png}: the grid). */
     public String thumbSheet;
+    /** A sprite clip's frame pictures in play order (links or paths), or null. Two or more make the card loop them. */
+    public java.util.List<String> clipFrames;
+    /** How fast {@link #clipFrames} plays, frames per second. */
+    public float clipFps;
     /** Its path inside the Joy Creator folder ("Recordings/x.mp4"), when it lives there. */
     public String folderPath;
     /** The project, or the project a sheet or character lives in. */
@@ -77,7 +81,7 @@ public final class LibraryItem {
                 && fileKind == o.fileKind && layers == o.layers && durationMs == o.durationMs
                 && needsRestore == o.needsRestore
                 && eq(fileName, o.fileName) && eq(uri, o.uri) && eq(thumb, o.thumb)
-                && eq(thumbSheet, o.thumbSheet) && eq(folderPath, o.folderPath)
+                && eq(thumbSheet, o.thumbSheet) && java.util.Objects.equals(clipFrames, o.clipFrames) && clipFps == o.clipFps && eq(folderPath, o.folderPath)
                 && eq(projectId, o.projectId) && eq(parentName, o.parentName)
                 && eq(searchAlias, o.searchAlias) && eq(partId, o.partId)
                 && eq(drawingFile, o.drawingFile) && eq(avatarDir, o.avatarDir)

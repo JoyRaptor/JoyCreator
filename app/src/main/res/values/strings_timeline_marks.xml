@@ -71,4 +71,12 @@
     <string name="timeline_marks_in_captured">Region In captured</string>
     <string name="timeline_marks_region_added">Region saved</string>
     <string name="timeline_marks_nothing_to_export">Select at least one region to export</string>
+    <string name="region_chip_end_here">End region here</string>
+    <string name="region_chip_start_here">Start region here</string>
+    <string name="region_chip_finish">Finish the region at the playhead</string>
+    <string name="region_chip_cancel">Cancel the half-made region</string>
+    <string name="region_chip_prev">Jump to the previous mark</string>
+    <string name="region_chip_next">Jump to the next mark</string>
+    <string name="region_chip_no_next">No mark after this</string>
+    <string name="region_chip_no_prev">No mark before this</string>
 </resources>

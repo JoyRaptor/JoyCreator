@@ -1471,6 +1471,13 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         TextView many = ichip("tag", "Name many\u2026");
         many.setOnClickListener(v -> nameMany(Math.max(0, gridView.getSelectedCell())));
         b.addView(many);
+
+        // Name every cell from the clips that play it: "walk 1", "walk 2"... Only unnamed cells.
+        TextView fromClips = ichip("tag", "Name from clips");
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(fromClips,
+                "Name unnamed cells after the clip that plays them. Names you typed stay.");
+        fromClips.setOnClickListener(v -> nameFromClips());
+        b.addView(fromClips);
     }
 
     /** The four things a drag on the sheet can mean. Exactly one is true at a time. */
@@ -1689,6 +1696,57 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                 .show()
                 .getButton(android.content.DialogInterface.BUTTON_NEUTRAL)
                 .setOnClickListener(v -> step.run());
+    }
+
+    /** The names a sheet has now, cell number to name. */
+    @NonNull
+    private static java.util.Map<Integer, String> namesOf(@NonNull SpriteSheet sh) {
+        java.util.Map<Integer, String> m = new java.util.LinkedHashMap<>();
+        for (int i = 0; i < sh.cellCount(); i++) {
+            String n = sh.cellName(i);
+            if (n != null && !n.isEmpty()) m.put(i, n);
+        }
+        return m;
+    }
+
+    /** Name unnamed cells after the clips that use them. ONE undo step; typed names are kept. */
+    private void nameFromClips() {
+        java.util.List<CellNaming.Clip> clips = new java.util.ArrayList<>();
+        for (SpriteSheet.Preset p : sheet.getPresets()) clips.add(new CellNaming.Clip(p.name, p.frames));
+        applyNames(CellNaming.fromClips(clips, sheet.cellCount(), namesOf(sheet), false),
+                sheet.getPresets().isEmpty() ? "No clips yet. Save a clip first."
+                        : "Every clip cell already has a name");
+    }
+
+    /** Write a batch of names to the open sheet as one undo step. */
+    private void applyNames(@NonNull java.util.Map<Integer, String> names, @NonNull String none) {
+        if (names.isEmpty()) { Toast.makeText(this, none, Toast.LENGTH_SHORT).show(); return; }
+        for (java.util.Map.Entry<Integer, String> e : names.entrySet()) {
+            ensureCell(e.getKey());
+            sheet.setCellName(e.getKey(), e.getValue());
+        }
+        markDirty();
+        gridView.refresh();
+        showSection("slice");
+        Toast.makeText(this, "Named " + names.size() + (names.size() == 1 ? " cell" : " cells"),
+                Toast.LENGTH_SHORT).show();
+    }
+
+    /** Fill this sheet's unnamed cells with the names the picked sheet gives the same cell numbers. */
+    private void takeNamesFrom(@NonNull SpriteSheet other) {
+        applyNames(CellNaming.copyNames(namesOf(other), sheet.cellCount(), namesOf(sheet), false),
+                "Nothing to copy: no new names");
+    }
+
+    /** Fill the picked sheet's unnamed cells from this one. Only unnamed cells, so it cannot lose work. */
+    private void giveNamesTo(@NonNull SpriteSheet other) {
+        java.util.Map<Integer, String> n = CellNaming.copyNames(namesOf(sheet), other.cellCount(), namesOf(other), false);
+        if (n.isEmpty()) { Toast.makeText(this, "Nothing to copy: no new names", Toast.LENGTH_SHORT).show(); return; }
+        for (java.util.Map.Entry<Integer, String> e : n.entrySet()) other.setCellName(e.getKey(), e.getValue());
+        save(true);
+        Toast.makeText(this, "Named " + n.size() + " cells on \u201c" + other.getName() + "\u201d",
+                Toast.LENGTH_SHORT).show();
+        showSection("out");
     }
 
     @NonNull
@@ -2897,6 +2955,19 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         TextView rename = ichip("tag", "Rename");
         rename.setOnClickListener(v -> renameSheet(picked));
         b.addView(rename);
+
+        if (!isOpen) {
+            TextView takeN = ichip("tag", "Names from it");
+            androidx.appcompat.widget.TooltipCompat.setTooltipText(takeN,
+                    "Copy this sheet's cell names onto the open sheet's unnamed cells (one Undo step)");
+            takeN.setOnClickListener(v -> takeNamesFrom(picked));
+            b.addView(takeN);
+            TextView giveN = ichip("tag", "Names to it");
+            androidx.appcompat.widget.TooltipCompat.setTooltipText(giveN,
+                    "Copy the open sheet's cell names onto this sheet's unnamed cells");
+            giveN.setOnClickListener(v -> giveNamesTo(picked));
+            b.addView(giveN);
+        }
 
         String why = sheetInUseReason(picked.getId());
         TextView del = ichip("trash", isOpen ? "Cannot remove the open sheet"

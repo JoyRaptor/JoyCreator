@@ -1,24 +1,26 @@
-Picked: Keyboard shortcuts in the sprite editor (SpriteLab), audit table row 9 (SPRITELAB_PARITY)
+Picked: Bulk Name "from clips" and "copy to other sheets" (SpriteLab, audit table row 12)
 
-Slot 4 (queue 24). The items above it (capture, export range, bookmarks, Library, scrubber, routing, before/after, loud moments,
-AI launchers, "done" per item, zoom readout) were landed or taken by other branches, so this one was untouched. The audit's
-"Show me around" and trick rows are stale: both already exist.
+Queue 36, slot 6. Items above were built, taken by open `cloud-job/20-*` branches (scrubber, routing, before/after, symmetry undo, zoom readout, FadCam rows, loud moments), or need his pick.
 
-**What was wrong:** the sprite editor could only be nudged by touch. A plugged-in keyboard did nothing.
+## What was wrong
+Naming sprite cells was one at a time ("Name many" steps through each cell). With clips already saved there was no way to
+name the cells after them, and no way to carry names to another sheet in the project.
 
-**What changed**
-- `app/.../sprite/SpriteKeys.java`: a small pure key map. Arrows nudge 1 pixel, Shift makes it 10; Space plays; Delete or Backspace
-  takes the current frame out of the roll; Ctrl+Z undoes, Ctrl+Shift+Z or Ctrl+Y redoes.
-- `SpriteSheetEditorActivity.dispatchKeyEvent`: uses the map. Typing in a text field is left alone. A held arrow is one undo
-  step (it reuses the drag's step); Space and Delete ignore key-repeat.
-- `tools/jvm-harness/SpriteKeysTest.java`, `run-sprite-keys.sh`; STATE row; audit row marked built.
+## What changed
+- `app/.../sprite/CellNaming.java` (new, plain Java): the naming rules.
+  - From clips: a clip "walk" over cells 4,5,6 gives "walk 1/2/3"; a one-frame clip is just "walk"; a cell in several clips takes the first; a ping-pong repeat names once.
+  - Copy: same cell number, same name; cells past the target's end are dropped.
+  - Both only fill UNNAMED cells, so a name he typed is never lost.
+- `SpriteSheetEditorActivity.java`: "Name from clips" chip beside "Name many" (one Undo step, hover label); in "Sheets in this project", picking another sheet shows "Names from it" (onto the open sheet, one Undo step) and "Names to it" (onto the picked sheet, saved; fills unnamed cells only so it cannot lose work).
+- `tools/jvm-harness/CellNamingTest.java`, `run-cellnaming.sh`; STATE row; audit row marked.
 
-**Test:** failing first: the test did not compile on old code (`results/20-sprite-keys-fail-first.txt`: "package ... sprite does
-not exist"). After: `SpriteKeysTest: all passed`.
+## Tests
+- Failing first: with `CellNaming` absent the test would not build (`20-cellnaming-fail-first.txt`).
+- Passing: `CellNamingTest: all passed` (11 checks; `20-cellnaming-pass.txt`). Neighbours `run-sprite-keys.sh` and `run-spritelab-audit.sh` still pass (26/26).
+- App compile: `:app:compileDefaultDebugJavaWithJavac` passed (exit 0).
 
-**Needs the real phone:** a keyboard on the Note 9 or tablet: arrows, Shift, Space, Delete, Ctrl+Z. The keys' effect on the
-activity itself (not the map) is only compile-checked here. No hover label or help topic yet (help pending).
+## Needs the real phone (Note 9)
+Look and tap of the new chips in the Slice and Out sections, the Undo step after "Name from clips", and that "Names to it" shows on the other sheet after reopening.
 
-**Not done:** other sprite-editor keys (frame step, zoom). App compile: see the final line below.
-
-**App compile:** `:app:compileDefaultDebugJavaWithJavac` passed (exit 0).
+## Not done
+"Names to it" is not an editor Undo step (Undo only tracks the open sheet); it is fill-only for that reason. No cross-project sheet library (separate audit row 6).

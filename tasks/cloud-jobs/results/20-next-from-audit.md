@@ -19,3 +19,5 @@ Swap two cells with different background tints, then pick the background colour 
 
 ## Not done
 No Help topic (a fix). The other Joybot audit rows I found already built should be reconciled by whoever owns the audit.
+
+App compile (:app:compileDefaultDebugJavaWithJavac): passed.

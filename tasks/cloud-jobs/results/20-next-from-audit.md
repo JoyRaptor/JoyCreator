@@ -18,7 +18,7 @@ to test and unclaimed.
 **Test:** failing first: `run-spritekeys.sh` on today's code stopped with "file not found: SpriteKeys.java" (no mapping existed).
 After the change: 16 PASS, 0 FAIL.
 
-**App compile:** see the end of this note.
+**App compile:** `./gradlew :app:compileDefaultDebugJavaWithJavac` passes (exit 0).
 
 **Needs the real phone (Note 9 or tablet with a keyboard):** press each key in Sprite Lab; check a held arrow is one Undo; check
 Space does not also press a focused button; check Delete then Ctrl+Z.

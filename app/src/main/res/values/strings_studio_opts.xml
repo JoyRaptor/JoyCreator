@@ -14,6 +14,8 @@
     <string name="studio_opt_not_enough_linkable_objects">Not enough linkable objects</string>
     <string name="studio_opt_select_at_least_2_linkable">Select at least 2 linkable objects</string>
     <string name="studio_opt_show_object">Show object</string>
+    <string name="studio_opt_name_object">Name…</string>
+    <string name="studio_opt_name_object_hint">Name on the timeline bar (blank = automatic)</string>
     <string name="studio_opt_hide_object">Hide object</string>
     <string name="studio_opt_unlock_object">Unlock object</string>
     <string name="studio_opt_lock_object">Lock object</string>

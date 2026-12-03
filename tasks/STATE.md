@@ -932,3 +932,4 @@ Details: tasks/joybrush/INTEGRATION_20260930.md.
 | JoyBrush zoom readout while pinching, with a way back to 100% (cloud job 20, landed by job 99) | 🟡 built, host-tested; phone check owed | **Proof:** core `ZoomReadoutTest`. |
 | Joybot before/after pictures on a result card (cloud job 20, landed by job 99) | 🟡 built, host-tested; phone check owed | **Proof:** `run-beforeafter.sh`. **Limits:** frames read on the phone only. |
 | JoyBrush: moving the symmetry line is one Undo step (cloud job 20, landed by job 99) | 🟡 built, host-tested; phone check owed | **Proof:** `GuideHistoryTest` (jb-android). |
+| Studio: name a text, picture, sprite or visualizer from its drawer ("Name…", cloud job 20 run 47177644359) | 🟡 built, host-tested; phone check owed | **Entry:** object drawer actions. **Proof:** `run-itemrename.sh` (rules only). **Limits:** PiP/audio chips and missing-file text not done; the drawer dialog is compiled, not seen. |

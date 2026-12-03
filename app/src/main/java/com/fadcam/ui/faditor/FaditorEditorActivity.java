@@ -17711,6 +17711,57 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }));
     }
 
+    /**
+     * "Name…" on the object drawer: the person's own name for a text, picture, sprite or visualizer,
+     * shown on its timeline bar ({@link com.fadcam.ui.faditor.model.ItemLabel}). A blank name puts
+     * the automatic label back. One undo step; typing the same name records nothing.
+     */
+    private void addObjectNameAction(
+            @NonNull java.util.List<ObjectMenuSheet.Action> actions,
+            @NonNull java.util.function.Supplier<String> getName,
+            @NonNull java.util.function.Consumer<String> setName) {
+        actions.add(new ObjectMenuSheet.Action(getString(R.string.studio_opt_name_object), false, () -> {
+            final String before = getName.get();
+            final int pad = (int) (16 * getResources().getDisplayMetrics().density);
+            final LinearLayout root = new LinearLayout(this);
+            root.setPadding(pad, pad, pad, pad);
+            final EditText input = new EditText(this);
+            input.setText(before == null ? "" : before);
+            input.setSelection(input.getText().length());
+            input.setSingleLine(true);
+            input.setFilters(new android.text.InputFilter[]{
+                    new android.text.InputFilter.LengthFilter(com.fadcam.ui.faditor.model.ItemLabel.MAX_NAME)});
+            input.setTextColor(Studio.INK);
+            input.setHint(R.string.studio_opt_name_object_hint);
+            root.addView(input, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            StudioDialog.builder(this)
+                    .setTitle(R.string.studio_opt_name_object)
+                    .setView(root)
+                    .setPositiveButton(R.string.studio_ui_rename, (d, w) -> {
+                        final String after = com.fadcam.ui.faditor.model.ItemLabel.clean(input.getText().toString());
+                        if (!com.fadcam.ui.faditor.model.ItemLabel.changed(before, after)) return;
+                        final Runnable apply = () -> {
+                            setName.accept(after);
+                            if (editorTimeline != null) editorTimeline.invalidate();
+                            scheduleAutoSave();
+                        };
+                        final Runnable revert = () -> {
+                            setName.accept(before);
+                            if (editorTimeline != null) editorTimeline.invalidate();
+                            scheduleAutoSave();
+                        };
+                        apply.run();
+                        undoManager.recordAction(new EditActions.LambdaAction(
+                                getString(R.string.studio_opt_name_object), apply, revert));
+                        if (objectMenuSheet != null) objectMenuSheet.hide();
+                    })
+                    .setNegativeButton(R.string.studio_ui_cancel, null)
+                    .show();
+            input.requestFocus();
+        }));
+    }
+
     /** G9c unlink with ONE snapshot undo step; dissolves a group left under 2 members. */
     private void unlinkTimeMember(@NonNull com.fadcam.ui.faditor.layers.LinkGroup g,
                                   @NonNull String itemId, boolean wholeGroup) {
@@ -31249,6 +31300,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 : (o.getText().length() > 18 ? o.getText().substring(0, 18) + "…" : o.getText());
         Integer swatch = o.isImage() ? null : o.getColorInt();
         addObjectVisibilityActions(actions, o::isHidden, o::setHidden, o::isLocked, o::setLocked);
+        addObjectNameAction(actions, o::getName, o::setName);
         maybeAddLinkActions(actions, o.getId());
         // Images: the drawer IS their type editor — no "More…" target left.
         Runnable onMore = o.isImage() ? null : () -> showTextOverlayEditor(o);
@@ -31730,6 +31782,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         actions.add(new ObjectMenuSheet.Action(getString(R.string.studio_label_clear_all_keyframes), true,
                 () -> clearAllSpriteKeyframes(s)));
         addObjectVisibilityActions(actions, s::isHidden, s::setHidden, s::isLocked, s::setLocked);
+        addObjectNameAction(actions, s::getName, s::setName);
         maybeAddLinkActions(actions, s.getId());
         ObjectMenuSheet spriteSheet = ensureObjectMenuSheet();
         spriteSheet.show(title, null, props, actions,
@@ -35136,6 +35189,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         };
         java.util.List<ObjectMenuSheet.Action> vizActions = new java.util.ArrayList<>();
         addObjectVisibilityActions(vizActions, wf::isHidden, wf::setHidden, wf::isLocked, wf::setLocked);
+        addObjectNameAction(vizActions, wf::getName, wf::setName);
         maybeAddLinkActions(vizActions, wf.getId());
         ObjectMenuSheet vizSheet = ensureObjectMenuSheet();
         vizSheet.show(getString(R.string.studio_visualizer_menu_title), null, props,

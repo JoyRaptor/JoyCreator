@@ -18,4 +18,22 @@ public final class ItemLabel {
         String t = name.trim();
         return t.isEmpty() ? automatic : t;
     }
+
+    /** Longest name kept; a chip on a timeline bar has no room for more. */
+    public static final int MAX_NAME = 40;
+
+    /** What a typed name becomes: trimmed, runs of whitespace as one space, cut to {@link #MAX_NAME}; blank is null (no name). */
+    @Nullable
+    public static String clean(@Nullable String typed) {
+        if (typed == null) return null;
+        String t = typed.trim().replaceAll("\\s+", " ");
+        if (t.isEmpty()) return null;
+        return t.length() > MAX_NAME ? t.substring(0, MAX_NAME).trim() : t;
+    }
+
+    /** Would typing {@code typed} over {@code current} change anything? (No change records no undo step.) */
+    public static boolean changed(@Nullable String current, @Nullable String typed) {
+        String a = clean(current), b = clean(typed);
+        return a == null ? b != null : !a.equals(b);
+    }
 }

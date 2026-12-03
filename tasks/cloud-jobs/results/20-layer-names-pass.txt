@@ -1,0 +1,11 @@
+ok   trimmed
+ok   blank clears the name
+ok   null clears the name
+ok   inner whitespace collapses to one space
+ok   long names are cut to MAX_NAME
+ok   blank over no name is no change
+ok   same name with spaces is no change
+ok   a new name is a change
+ok   clearing a name is a change
+ok   first name is a change
+ALL PASS

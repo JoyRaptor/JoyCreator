@@ -1,0 +1,56 @@
+tools/jvm-harness/ItemRenameTest.java:8: error: cannot find symbol
+        check("Cat".equals(ItemLabel.clean("  Cat  ")), "trimmed");
+                                    ^
+  symbol:   method clean(String)
+  location: class ItemLabel
+tools/jvm-harness/ItemRenameTest.java:9: error: cannot find symbol
+        check(ItemLabel.clean("   ") == null, "blank clears the name");
+                       ^
+  symbol:   method clean(String)
+  location: class ItemLabel
+tools/jvm-harness/ItemRenameTest.java:10: error: cannot find symbol
+        check(ItemLabel.clean(null) == null, "null clears the name");
+                       ^
+  symbol:   method clean(<null>)
+  location: class ItemLabel
+tools/jvm-harness/ItemRenameTest.java:11: error: cannot find symbol
+        check("Big  cat".replace("  ", " ").equals(ItemLabel.clean("Big \n  cat")), "inner whitespace collapses to one space");
+                                                            ^
+  symbol:   method clean(String)
+  location: class ItemLabel
+tools/jvm-harness/ItemRenameTest.java:12: error: cannot find symbol
+        check(ItemLabel.clean("x".repeat(100)).length() == ItemLabel.MAX_NAME, "long names are cut to MAX_NAME");
+                       ^
+  symbol:   method clean(String)
+  location: class ItemLabel
+tools/jvm-harness/ItemRenameTest.java:12: error: cannot find symbol
+        check(ItemLabel.clean("x".repeat(100)).length() == ItemLabel.MAX_NAME, "long names are cut to MAX_NAME");
+                                                                    ^
+  symbol:   variable MAX_NAME
+  location: class ItemLabel
+tools/jvm-harness/ItemRenameTest.java:13: error: cannot find symbol
+        check(ItemLabel.changed(null, "  ") == false, "blank over no name is no change");
+                       ^
+  symbol:   method changed(<null>,String)
+  location: class ItemLabel
+tools/jvm-harness/ItemRenameTest.java:14: error: cannot find symbol
+        check(ItemLabel.changed("Cat", " Cat ") == false, "same name with spaces is no change");
+                       ^
+  symbol:   method changed(String,String)
+  location: class ItemLabel
+tools/jvm-harness/ItemRenameTest.java:15: error: cannot find symbol
+        check(ItemLabel.changed("Cat", "Dog"), "a new name is a change");
+                       ^
+  symbol:   method changed(String,String)
+  location: class ItemLabel
+tools/jvm-harness/ItemRenameTest.java:16: error: cannot find symbol
+        check(ItemLabel.changed("Cat", ""), "clearing a name is a change");
+                       ^
+  symbol:   method changed(String,String)
+  location: class ItemLabel
+tools/jvm-harness/ItemRenameTest.java:17: error: cannot find symbol
+        check(ItemLabel.changed(null, "Cat"), "first name is a change");
+                       ^
+  symbol:   method changed(<null>,String)
+  location: class ItemLabel
+11 errors

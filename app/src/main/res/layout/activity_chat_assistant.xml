@@ -66,6 +66,17 @@
                         android:src="@drawable/ic_settings"
                         android:tint="@color/s_ink"
                         android:contentDescription="Settings" />
+
+                    <ImageButton
+                        android:id="@+id/chat_ai_apps"
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        android:background="?android:attr/selectableItemBackgroundBorderless"
+                        android:padding="8dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_open_in_new"
+                        android:tint="@color/s_ink"
+                        android:contentDescription="AI apps" />
                 </LinearLayout>
 
                 <LinearLayout

@@ -343,6 +343,23 @@ public class ShareInActivity extends AppCompatActivity {
                 finish();
             });
         }
+        // B-4: noticed, not interviewed. The first share-in from an AI app offers to keep a button for it.
+        final com.fadcam.ui.faditor.ai.joybot.AiApps.App seen = com.fadcam.ui.faditor.ai.joybot.AiApps.noticed(
+                sourcePackage(), com.fadcam.ui.faditor.ai.joybot.AiAppStore.kept(this),
+                com.fadcam.ui.faditor.ai.joybot.AiAppStore.declined(this));
+        if (seen != null) {
+            addButton("Keep a " + seen.name + " button in Joybot", false, v -> {
+                com.fadcam.ui.faditor.ai.joybot.AiAppStore.setKept(this, com.fadcam.ui.faditor.ai.joybot.AiApps.keep(
+                        com.fadcam.ui.faditor.ai.joybot.AiAppStore.kept(this), seen.id));
+                v.setEnabled(false);
+                ((TextView) v).setText(seen.name + " button kept (find it in Joybot)");
+            });
+            addButton("No thanks, don't ask again", false, v -> {
+                com.fadcam.ui.faditor.ai.joybot.AiAppStore.setDeclined(this, com.fadcam.ui.faditor.ai.joybot.AiApps.decline(
+                        com.fadcam.ui.faditor.ai.joybot.AiAppStore.declined(this), seen.id));
+                v.setVisibility(View.GONE);
+            });
+        }
         addButton("Done", projectId == null && firstVideo == null, v -> finish());
     }
 
@@ -394,6 +411,17 @@ public class ShareInActivity extends AppCompatActivity {
         } catch (Exception ignored) {
         }
         return -1;
+    }
+
+    /** The package that shared, or null when Android doesn't say. */
+    private String sourcePackage() {
+        try {
+            Uri ref = getReferrer();
+            if (ref == null || !"android-app".equals(ref.getScheme()) || ref.getHost() == null) return null;
+            return ref.getHost().equals(getPackageName()) ? null : ref.getHost();
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     /** The app that shared, by its name ("ChatGPT"), or null when Android doesn't say. */

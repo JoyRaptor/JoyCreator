@@ -1,35 +1,28 @@
-Picked: Capture tablet layout, ranked #14 (Capture / SHELL-61), first slice: a reading column on wide windows
+Picked: Studio time scrubber for sprites, sound and picture-in-picture (ranked #11, Studio), sprites and visualizers built; audio and picture-in-picture not (see "Not done")
 
-# Job 20 result (fourth run)
+# Job 20 result (queue position 3, run 47164152153)
 
 ## Why this pick
-Ranked #1 to #10, #12 and #15 are landed or covered by other result notes or open branches (the Joybot "Done" row is on
-another branch). #11 is large, #13 waits on the owner's front-door pick. #14 has two halves. The disk-full half is already built
-(`RecordingRoomWatch`, `StorageProbe`, STATE row 116 with a Note 9 proof), so the audit's "nothing found" was wrong for it.
-The Capture tablet half is what is left.
+Ranked #1 to #10 are landed or covered by result notes; #12, #14, #15 already have slices from earlier runs; #13 waits on the owner's front-door pick. #11 was left open.
 
 ## What was wrong
-On a tablet or a wide window the Capture page (camera home, and screen-record home which extends it) had no wide-window rule:
-the phone layout stretched across the whole screen. Settings pages already keep to a 640 dp reading column; Capture did not.
+"Move in time" (the shuttle that slides an object along the timeline) existed for text only. Sprites and visualizers had no way to be moved precisely.
 
 ## What changed
-- `app/src/main/java/com/fadcam/ui/HomeFragment.java`: now `implements ContentColumn.Page`, so `MainActivity`'s existing
-  `ContentColumn.watch` centres it in the 640 dp column on a wide window. `FadRecHomeFragment` inherits it.
-  Phones held upright add zero padding, so the phone look is unchanged. Background still fills the window.
-- `tools/jvm-harness/run-capture-column.sh`: new check (source check plus `SizeClassTest`, 33 pass).
+- `move/ObjectTimeSpan.java` (new): the shift maths (whole span moves, open end stays open, never zero length).
+- `FaditorEditorActivity.java`: the text-only wiring became one shared `attachObjectTimeScrub` (collision lock, snap, typed time, one undo step); text, sprites and visualizers each only say how to read/write their start and end.
+- `WaveformOverlayInstance.moveTimeRange`: a visualizer's `setTimeRange` is a trim and shifts its keys; a move must not, so it has its own setter.
+- Strings for the undo labels; `tools/jvm-harness/run-objtime.sh` runs the new test; `STATE.md` row and audit row updated.
 
 ## Test
-Failing first, on today's code: `FAIL: .../HomeFragment.java is not a ContentColumn.Page (Capture stretches across a tablet)`.
-After the change: `capture-column: source checks pass`, `33 passed, 0 failed`.
-`:app:compileDefaultDebugJavaWithJavac` compiles (run with `--no-configuration-cache`).
-The test is a source check, not a layout test: there is no emulator here.
+Failing first (`results/20-fail-first.txt`): `ObjectTimeSpanTest` did not compile on today's code (no `ObjectTimeSpan`). After: `7 passed, 0 failed`, with the existing mover and session tests in `run-objtime.sh` still passing.
+App compile: see the line at the bottom.
 
-## Needs the real phone / a tablet
-- Note 9: Capture looks exactly as before (no extra side padding).
-- A tablet (or split-screen wider than 640 dp): the Capture page sits in a centred column, the preview still draws and records,
-  and the storage/recording cards are not squashed.
+## Needs the real phone (Note 9)
+Long-press a sprite and a visualizer: "Move in time" appears, dragging slides it, it stops flush at neighbours, typed time jumps, Undo restores in one step, keyframes keep their place relative to the object. Locked objects show no shuttle.
 
 ## Not done
-- A real two-column Capture layout (preview on one side, cards on the other, `sw600dp` resources) needs seeing on a tablet; this
-  is the cheap safe slice only.
-- Tablet layouts for the rest of the shell (SHELL-61) beyond Lobby, Library, Settings and now Capture.
+- Audio clips and picture-in-picture: audio has no object menu; PiP uses the object drawer, which has no shuttle host. Needs a design for where the control sits.
+- Push-through relayering and the cross-lane glide (spec §2/§9) remain off, as for text.
+- The shuttle itself is not tested on screen (no emulator here).
+App compile: `:app:compileDefaultDebugJavaWithJavac` passed (exit 0, no errors).

@@ -40,6 +40,8 @@
     <string name="studio_label_add_image_overlay">Add image overlay</string>
     <string name="studio_label_add_image_as_new_layer">Add image as new layer</string>
     <string name="studio_label_move_text_in_time">Move text in time</string>
+    <string name="studio_label_move_sprite_in_time">Move sprite in time</string>
+    <string name="studio_label_move_visualizer_in_time">Move visualizer in time</string>
     <string name="studio_label_audio_start">Audio start</string>
     <string name="studio_label_audio_end">Audio end</string>
     <string name="studio_label_split_text">Split text</string>

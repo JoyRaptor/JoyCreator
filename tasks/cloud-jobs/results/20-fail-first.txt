@@ -1,0 +1,3 @@
+tools/jvm-harness/ObjectTimeSpanTest.java:1: error: package com.fadcam.ui.faditor.move does not exist
+import com.fadcam.ui.faditor.move.ObjectTimeSpan;
+                                 ^

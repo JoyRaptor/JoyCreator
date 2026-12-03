@@ -8,7 +8,10 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 javac -nowarn -encoding UTF-8 -d "$OUT" \
   app/src/main/java/com/fadcam/ui/faditor/move/ObjectTimeMover.java \
   app/src/main/java/com/fadcam/ui/faditor/move/ObjectTimeScrubSession.java \
+  app/src/main/java/com/fadcam/ui/faditor/move/ObjectTimeSpan.java \
+  tools/jvm-harness/ObjectTimeSpanTest.java \
   tools/jvm-harness/ObjectTimeMoverTest.java \
   tools/jvm-harness/ObjectTimeScrubSessionTest.java
 java -cp "$OUT" ObjectTimeMoverTest
 java -cp "$OUT" ObjectTimeScrubSessionTest
+java -cp "$OUT" ObjectTimeSpanTest

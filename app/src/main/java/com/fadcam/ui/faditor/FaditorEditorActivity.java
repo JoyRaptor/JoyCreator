@@ -31251,9 +31251,36 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
     private void attachTextOverlayTimeScrub(@NonNull ObjectMenuSheet sheet,
             @NonNull com.fadcam.ui.faditor.model.TextOverlayItem o) {
+        attachObjectTimeScrub(sheet, o.getId(), o.isLocked(), R.string.studio_label_move_text_in_time,
+                o::getStartMs, o::getEndMs, o::setTimeRange);
+    }
+
+    /** Move in time for a sprite (same shuttle, same one-undo-step rule as text). */
+    private void attachSpriteTimeScrub(@NonNull ObjectMenuSheet sheet,
+            @NonNull com.fadcam.ui.faditor.sprite.SpriteOverlayItem s) {
+        attachObjectTimeScrub(sheet, s.getId(), s.isLocked(), R.string.studio_label_move_sprite_in_time,
+                s::getStartMs, s::getEndMs, s::setTimeRange);
+    }
+
+    /** Move in time for a visualizer. Uses moveTimeRange so its keys ride along (setTimeRange is a trim). */
+    private void attachVisualizerTimeScrub(@NonNull ObjectMenuSheet sheet,
+            @NonNull com.fadcam.ui.faditor.model.WaveformOverlayInstance w) {
+        attachObjectTimeScrub(sheet, w.getId(), w.isLocked(), R.string.studio_label_move_visualizer_in_time,
+                w::getStartMs, w::getEndMs, w::moveTimeRange);
+    }
+
+    private interface LongGet { long get(); }
+    private interface RangeSet { void set(long start, long end); }
+
+    /**
+     * One shuttle for every free-time object kind. The kind only supplies how to read and write its
+     * start/end; collision locking, preview, snap and the single undo step are shared.
+     */
+    private void attachObjectTimeScrub(@NonNull ObjectMenuSheet sheet, @NonNull String id, boolean locked,
+            int undoLabelRes, @NonNull LongGet getStart, @NonNull LongGet getEnd, @NonNull RangeSet setRange) {
         // A LOCKED object must not be movable (its menu is still openable — that's where Unlock
         // lives), so leave the Move-in-time section hidden; show() already reset it hidden.
-        if (project == null || o.isLocked()) return;
+        if (project == null || locked) return;
         final long[] fromRange = new long[2]; // [start, end] snapshot at gesture begin (for undo)
         final com.fadcam.ui.faditor.move.ObjectTimeScrubSession[] sessionRef =
                 new com.fadcam.ui.faditor.move.ObjectTimeScrubSession[1];
@@ -31261,16 +31288,13 @@ public class FaditorEditorActivity extends AppCompatActivity {
         com.fadcam.ui.faditor.move.ObjectTimeScrubSession.Host host =
                 new com.fadcam.ui.faditor.move.ObjectTimeScrubSession.Host() {
             @Override public long durationMs() {
-                long total = project.getTimeline().getTotalDurationMs();
-                long start = Math.max(0, o.getStartMs());
-                long end = o.getEndMs();
-                return (end == Long.MAX_VALUE || end <= start)
-                        ? Math.max(1, total - start) : (end - start);
+                return com.fadcam.ui.faditor.move.ObjectTimeSpan.displayLength(
+                        getStart.get(), getEnd.get(), project.getTimeline().getTotalDurationMs());
             }
-            @Override public long startMs() { return o.getStartMs(); }
+            @Override public long startMs() { return getStart.get(); }
             @Override public java.util.List<com.fadcam.ui.faditor.move.ObjectTimeMover.Span>
                     originLaneSpans() {
-                return textLaneSiblingSpans(o, project.getTimeline().getTotalDurationMs());
+                return laneSiblingSpans(id, project.getTimeline().getTotalDurationMs());
             }
             @Override public java.util.List<com.fadcam.ui.faditor.move.ObjectTimeMover.Span>
                     aboveLaneSpans() { return null; }          // v1: lock-only, no relayer
@@ -31280,9 +31304,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
             @Override public long maxStartMs() { return project.getTimeline().getTotalDurationMs(); }
             @Override public void onPreview(long start,
                     com.fadcam.ui.faditor.move.ObjectTimeMover.Lane lane, boolean laneChanged) {
-                applyTextOverlayMove(o, start);
+                applyObjectMove(getStart, getEnd, setRange, start);
                 if (editorTimeline == null
-                        || !editorTimeline.updateLayerItemStartLight(o.getId(), start)) {
+                        || !editorTimeline.updateLayerItemStartLight(id, start)) {
                     syncTimelineOverlays();
                 }
                 // Keep the moving object on-screen with lookahead (user: track before the edge).
@@ -31292,11 +31316,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
             @Override public void onCommit(long start,
                     com.fadcam.ui.faditor.move.ObjectTimeMover.Lane lane) {
                 final long fromStart = fromRange[0], fromEnd = fromRange[1];
-                final long toStart = o.getStartMs(), toEnd = o.getEndMs();
+                final long toStart = getStart.get(), toEnd = getEnd.get();
                 if (fromStart == toStart) { syncTimelineOverlays(); return; }
-                undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_move_text_in_time),
-                        () -> { o.setTimeRange(toStart, toEnd); syncTimelineOverlays(); },
-                        () -> { o.setTimeRange(fromStart, fromEnd); syncTimelineOverlays(); }));
+                undoManager.recordAction(new EditActions.LambdaAction(getString(undoLabelRes),
+                        () -> { setRange.set(toStart, toEnd); syncTimelineOverlays(); },
+                        () -> { setRange.set(fromStart, fromEnd); syncTimelineOverlays(); }));
                 syncTimelineOverlays();
                 scheduleAutoSave();
             }
@@ -31305,46 +31329,42 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
         ObjectMenuSheet.TimeScrubListener l = new ObjectMenuSheet.TimeScrubListener() {
             @Override public void onScrubStart() {
-                fromRange[0] = o.getStartMs(); fromRange[1] = o.getEndMs();
+                fromRange[0] = getStart.get(); fromRange[1] = getEnd.get();
                 sessionRef[0].begin();
             }
             @Override public void onScrubTick(long deltaMs) { sessionRef[0].tick(deltaMs); }
             @Override public void onScrubEnd() { sessionRef[0].end(); }
             @Override public void onJumpTo(long targetMs) {
-                fromRange[0] = o.getStartMs(); fromRange[1] = o.getEndMs();
+                fromRange[0] = getStart.get(); fromRange[1] = getEnd.get();
                 sessionRef[0].begin(); sessionRef[0].jumpTo(targetMs); sessionRef[0].end();
             }
             @Override public void onPushThroughToggled(boolean on) { /* v1: hidden */ }
             @Override public void onIncrementToggled(boolean on) { scrubIncrementOn = on; }
         };
-        sheet.setTimeScrub(l, o.getStartMs(), false, scrubIncrementOn, false);
+        sheet.setTimeScrub(l, getStart.get(), false, scrubIncrementOn, false);
     }
 
-    /** Shift a text overlay's WHOLE span so its start lands at {@code newStart} (a move, not a
-     *  trim); an open-ended overlay (end == MAX_VALUE) stays open-ended. Keyframes need no shift
-     *  (stored item-local, relative to start). */
-    private void applyTextOverlayMove(
-            @NonNull com.fadcam.ui.faditor.model.TextOverlayItem o, long newStart) {
-        long oldStart = o.getStartMs();
-        long oldEnd = o.getEndMs();
-        long newEnd = (oldEnd == Long.MAX_VALUE) ? Long.MAX_VALUE
-                : Math.max(newStart + 1, newStart + (oldEnd - oldStart));
-        o.setTimeRange(newStart, newEnd);
+    /** Shift an object's WHOLE span so its start lands at {@code newStart} (a move, not a trim).
+     *  Keyframes need no shift (stored item-local, relative to start). */
+    private void applyObjectMove(@NonNull LongGet getStart, @NonNull LongGet getEnd,
+            @NonNull RangeSet setRange, long newStart) {
+        long[] r = com.fadcam.ui.faditor.move.ObjectTimeSpan.shift(getStart.get(), getEnd.get(), newStart);
+        setRange.set(r[0], r[1]);
     }
 
-    /** OTHER items' spans on text overlay {@code o}'s home layer (for collision locking). */
-    private java.util.List<com.fadcam.ui.faditor.move.ObjectTimeMover.Span> textLaneSiblingSpans(
-            @NonNull com.fadcam.ui.faditor.model.TextOverlayItem o, long totalMs) {
+    /** OTHER items' spans on the home layer of object {@code id} (for collision locking). */
+    private java.util.List<com.fadcam.ui.faditor.move.ObjectTimeMover.Span> laneSiblingSpans(
+            @NonNull String id, long totalMs) {
         java.util.List<com.fadcam.ui.faditor.move.ObjectTimeMover.Span> spans =
                 new java.util.ArrayList<>();
         for (com.fadcam.ui.faditor.layers.Track t : project.getTimeline().getLayers()) {
             boolean has = false;
             for (com.fadcam.ui.faditor.layers.TimedItem it : t.getItems()) {
-                if (it.getId().equals(o.getId())) { has = true; break; }
+                if (it.getId().equals(id)) { has = true; break; }
             }
             if (!has) continue;
             for (com.fadcam.ui.faditor.layers.TimedItem it : t.getItems()) {
-                if (it.getId().equals(o.getId())) continue;
+                if (it.getId().equals(id)) continue;
                 long s = it.getTimelineStartMs();
                 long d = it.getDisplayDurationMs(totalMs);
                 if (d > 0) spans.add(new com.fadcam.ui.faditor.move.ObjectTimeMover.Span(s, s + d));
@@ -31583,8 +31603,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 () -> clearAllSpriteKeyframes(s)));
         addObjectVisibilityActions(actions, s::isHidden, s::setHidden, s::isLocked, s::setLocked);
         maybeAddLinkActions(actions, s.getId());
-        ensureObjectMenuSheet().show(title, null, props, actions,
+        ObjectMenuSheet spriteSheet = ensureObjectMenuSheet();
+        spriteSheet.show(title, null, props, actions,
                 this::openSpritePalette, null, hooks, lastPlayheadAbsoluteMs, null);
+        attachSpriteTimeScrub(spriteSheet, s);
     }
 
     /**
@@ -34977,9 +34999,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
         java.util.List<ObjectMenuSheet.Action> vizActions = new java.util.ArrayList<>();
         addObjectVisibilityActions(vizActions, wf::isHidden, wf::setHidden, wf::isLocked, wf::setLocked);
         maybeAddLinkActions(vizActions, wf.getId());
-        ensureObjectMenuSheet().show(getString(R.string.studio_visualizer_menu_title), null, props,
+        ObjectMenuSheet vizSheet = ensureObjectMenuSheet();
+        vizSheet.show(getString(R.string.studio_visualizer_menu_title), null, props,
                 vizActions, () -> showVisualizerObjectDrawer(wf),
                 rangeChips, hooks, lastPlayheadAbsoluteMs, null);
+        attachVisualizerTimeScrub(vizSheet, wf);
     }
 
     /** Snapshot of a visualizer's static transform for one-undo-step bracketing. */

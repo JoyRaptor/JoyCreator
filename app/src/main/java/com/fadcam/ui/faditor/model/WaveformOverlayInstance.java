@@ -304,6 +304,12 @@ public class WaveformOverlayInstance implements LinkFollower {
         if (this.startMs != before && !keyframes.isEmpty()) keyframes.shiftAll(before - this.startMs);
     }
 
+    /** Move (not trim) the window: keys are item-local so they ride along and are NOT shifted. */
+    public void moveTimeRange(long startMs, long endMs) {
+        this.startMs = Math.max(0, startMs);
+        this.endMs = Math.max(this.startMs + 1, endMs);
+    }
+
     @Nullable public String getAttachedClipId() { return attachedClipId; }
     public void setAttachedClipId(@Nullable String clipId) { this.attachedClipId = clipId; }
     public boolean isAttached() { return attachedClipId != null; }

@@ -18,7 +18,7 @@ and a reply "both clips renamed" was shown with no warning.
 
 ## Tests
 - Failing first: `20c-fail-first.txt` (new Ledger form did not exist, test would not compile). After: `20c-pass.txt`, `run-ideas.sh` 1422 pass, 0 fail.
-- App compile (`:app:compileDefaultDebugJavaWithJavac`) was started; see below for its result if recorded.
+- App compile (`:app:compileDefaultDebugJavaWithJavac`) passed (exit 0).
 
 ## Needs the real phone
 A live model with a two-clip rename where one id is wrong: the reply should carry the "didn't work" note.

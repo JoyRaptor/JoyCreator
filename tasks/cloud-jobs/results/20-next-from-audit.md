@@ -21,3 +21,5 @@ Attach a keyboard to the Note 9 or tablet and try each key in the sprite editor,
 
 ## Not done
 No on-screen hint listing the shortcuts (hover labels don't apply to keys); say if wanted. Preview zoom and the Sources rail (other SpriteLab rows) untouched.
+
+App compile: `:app:compileDefaultDebugJavaWithJavac` finished with exit code 0 (warnings only).

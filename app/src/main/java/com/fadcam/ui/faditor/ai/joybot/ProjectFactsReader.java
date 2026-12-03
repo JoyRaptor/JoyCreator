@@ -61,6 +61,8 @@ public final class ProjectFactsReader {
             cf.muted = c.isAudioMuted();
             cf.still = c.isImageClip();
             cf.slide = c.isGeneratedSlide();
+            if (!cf.slide && c.getSourceUri() != null) cf.sourceUri = c.getSourceUri().toString();
+            cf.inMs = c.getInPointMs();
             cf.captionsOn = c.isCaptionsEnabled();
             readSpeech(cf, c.getTranscripts(), active(c.getActiveNamedTranscript(), c.getTranscripts()),
                     c.getRemovedSpans());

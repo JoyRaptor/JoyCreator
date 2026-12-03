@@ -1,0 +1,13 @@
+ok: same project has no pair
+ok: trim gives a pair
+ok: trim before is old start
+ok: trim after is new start
+ok: delete before shows the removed clip
+ok: delete after shows what took its place
+ok: append has no before
+ok: append after is the new clip
+ok: shorter clip with same start still gives a pair
+ok: the before picture is from the part that went
+ok: sourceless clips give no pair
+ok: audio-only change has no pair
+ALL PASS

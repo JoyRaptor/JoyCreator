@@ -44,6 +44,8 @@ public final class DirectRunner {
         public boolean changed;
         /** The project read back afterwards (for "Show me" and the next ideas). */
         @Nullable public ProjectFacts after;
+        /** The project as it was before the run, for the before/after pictures. */
+        @Nullable public ProjectFacts before;
         /** An item this run ADDED (a slide on top, a picture, a clip), for "Show me"; else null. */
         @Nullable public String newItemId;
     }
@@ -123,6 +125,7 @@ public final class DirectRunner {
             java.util.Set<String> was = itemIds(p0);
             for (String id : itemIds(p1)) if (!was.contains(id)) { r.newItemId = id; break; }
             r.after = ProjectFactsReader.read(app, p1, online);
+            r.before = f0;
             r.summary = Outcome.describe(f0, r.after);
         }
         r.details = details.length() == 0 ? null : details.toString();

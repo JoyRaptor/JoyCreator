@@ -22,12 +22,17 @@ on:
         required: true
         default: "120"
       position:
-        description: "Line number in QUEUE.txt (the chain fills this in; leave empty to start by job name)"
+        description: "Line number in QUEUE2.txt (the chain fills this in)"
         required: false
         default: ""
+      stride:
+        description: "How many chains run side by side; the next job is position + stride"
+        required: false
+        default: "10"
 
 concurrency:
-  group: claude-job
+  # Ten chains run side by side; only the integrator runs one at a time (it pushes joy-creator).
+  group: ${{ inputs.job == '99-integrate' && 'claude-integrate' || format('claude-job-{0}', github.run_id) }}
   cancel-in-progress: false
 
 permissions:
@@ -108,7 +113,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}   # lets a job start the emulator workflow and read its results
         run: |
           python -m pip install --quiet --disable-pip-version-check claude-agent-sdk
-          python tools/cloud/run_agent_job.py "${{ inputs.job }}" "${{ inputs.model }}" "${{ inputs.max_turns }}" "${{ steps.br.outputs.branch }}" | tee "$RUNNER_TEMP/claude.log"
+          JOB_POSITION="${{ inputs.position }}" python tools/cloud/run_agent_job.py "${{ inputs.job }}" "${{ inputs.model }}" "${{ inputs.max_turns }}" "${{ steps.br.outputs.branch }}" | tee "$RUNNER_TEMP/claude.log"
           grep '^RESULT ' "$RUNNER_TEMP/claude.log" >> "$GITHUB_STEP_SUMMARY" || true
 
       - name: Push the branch (even if Claude stopped early)
@@ -123,23 +128,20 @@ jobs:
             echo "No commits made" >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      - name: Start the next job in the chain (tasks/cloud-jobs/QUEUE.txt)
+      - name: Start the next job in this chain (tasks/cloud-jobs/QUEUE2.txt, position + stride)
         if: always()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # Stop if the API refused for credit (the chain would only burn runner time).
           if grep -q -i 'credit balance is too low' "$RUNNER_TEMP/claude.log" 2>/dev/null; then
             echo "Credit used up: chain stops." >> "$GITHUB_STEP_SUMMARY"; exit 0
           fi
+          [ -z "${{ inputs.position }}" ] && exit 0
           git fetch -q origin joy-creator
-          git show origin/joy-creator:tasks/cloud-jobs/QUEUE.txt > "$RUNNER_TEMP/queue.txt" || exit 0
-          NEXT=$(grep -v '^#' "$RUNNER_TEMP/queue.txt" | grep -v '^\s*$' | awk -v cur="${{ inputs.job }}" -v pos="${{ inputs.position }}" '
-            { n++; if (pos != "" && n == pos + 1) { print n, $0; exit } }
-            pos == "" && found { print n, $0; exit }
-            pos == "" && $1 == cur { found = 1 }')
-          [ -z "$NEXT" ] && { echo "Queue finished." >> "$GITHUB_STEP_SUMMARY"; exit 0; }
-          read -r POS JOB MODEL TURNS <<< "$NEXT"
-          curl -s -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json"             "https://api.github.com/repos/${{ github.repository }}/actions/workflows/claude-job.yml/dispatches"             -d "{\"ref\":\"joy-creator\",\"inputs\":{\"job\":\"$JOB\",\"model\":\"$MODEL\",\"max_turns\":\"$TURNS\",\"position\":\"$POS\"}}"
-          echo "Next: $JOB ($MODEL), queue line $POS" >> "$GITHUB_STEP_SUMMARY"
-
+          git show origin/joy-creator:tasks/cloud-jobs/QUEUE2.txt > "$RUNNER_TEMP/queue.txt" || exit 0
+          NP=$(( ${{ inputs.position }} + ${{ inputs.stride }} ))
+          LINE=$(grep -v '^#' "$RUNNER_TEMP/queue.txt" | grep -v '^[[:space:]]*$' | sed -n "${NP}p")
+          [ -z "$LINE" ] && { echo "Chain finished." >> "$GITHUB_STEP_SUMMARY"; exit 0; }
+          read -r JOB MODEL TURNS <<< "$LINE"
+          curl -s -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${{ github.repository }}/actions/workflows/claude-job.yml/dispatches" -d "{\"ref\":\"joy-creator\",\"inputs\":{\"job\":\"$JOB\",\"model\":\"$MODEL\",\"max_turns\":\"$TURNS\",\"position\":\"$NP\",\"stride\":\"${{ inputs.stride }}\"}}"
+          echo "Next in this chain: $JOB, line $NP" >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,4 @@
+PASS  snapshot start
+PASS  snapshot end
+PASS  restore sets span
+ALL PASS

@@ -31254,97 +31254,159 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // A LOCKED object must not be movable (its menu is still openable — that's where Unlock
         // lives), so leave the Move-in-time section hidden; show() already reset it hidden.
         if (project == null || o.isLocked()) return;
-        final long[] fromRange = new long[2]; // [start, end] snapshot at gesture begin (for undo)
+        sheet.setTimeScrub(timeScrubListenerFor(timeTarget(o.getId(), o::getStartMs, o::getEndMs,
+                o::setTimeRange), getString(R.string.studio_label_move_text_in_time), false,
+                sheet::setScrubTimeMs), o.getStartMs(), false, scrubIncrementOn, false);
+    }
+
+    /** Sprites move in time the same way (their keys are item-local, so they ride along). */
+    private void attachSpriteTimeScrub(@NonNull ObjectMenuSheet sheet,
+            @NonNull com.fadcam.ui.faditor.sprite.SpriteOverlayItem s) {
+        if (project == null || s.isLocked()) return;
+        sheet.setTimeScrub(timeScrubListenerFor(timeTarget(s.getId(), s::getStartMs, s::getEndMs,
+                s::setTimeRange), getString(R.string.studio_label_move_sprite_in_time), false,
+                sheet::setScrubTimeMs), s.getStartMs(), false, scrubIncrementOn, false);
+    }
+
+    /** The "Move in time" drawer tab for a sound clip: its start is {@code offsetMs}, its end derived. */
+    @NonNull private View buildAudioTimeScrubTab(@NonNull Context ctx, @NonNull AudioClip ac) {
+        return timeScrubTab(ctx, ac.isLocked(), timeTarget(ac.getId(), ac::getOffsetMs,
+                ac::getEndOnTimelineMs, (st, en) -> ac.setOffsetMs(st)),
+                getString(R.string.studio_label_move_sound_in_time), true);
+    }
+
+    /** The "Move in time" drawer tab for a picture-in-picture clip (start is {@code overlayStartMs}). */
+    @NonNull private View buildPipTimeScrubTab(@NonNull Context ctx, @NonNull Clip c) {
+        return timeScrubTab(ctx, c.isLockedObject(), timeTarget(c.getId(), c::getOverlayStartMs,
+                () -> c.getOverlayStartMs() + c.getEffectiveDurationMs(),
+                (st, en) -> c.setOverlayStartMs(st)),
+                getString(R.string.studio_label_move_pip_in_time), false);
+    }
+
+    @NonNull private View timeScrubTab(@NonNull Context ctx, boolean locked,
+            @NonNull com.fadcam.ui.faditor.move.TimeMove.Target target, @NonNull String undoLabel,
+            boolean audio) {
+        com.fadcam.ui.faditor.ObjectTimeScrubPanel panel =
+                new com.fadcam.ui.faditor.ObjectTimeScrubPanel(ctx);
+        int pad = (int) (16 * ctx.getResources().getDisplayMetrics().density);
+        panel.setPadding(pad, pad / 2, pad, pad / 2);
+        if (locked || project == null) {   // a locked object must not slide; Unlock is the header lock
+            panel.setAlpha(0.4f);
+            panel.configure(null, target.startMs(), false, false, false);
+            return panel;
+        }
+        panel.configure(timeScrubListenerFor(target, undoLabel, audio, panel::setScrubTimeMs),
+                target.startMs(), false, scrubIncrementOn, false);
+        return panel;
+    }
+
+    @FunctionalInterface private interface SpanSetter { void set(long startMs, long endMs); }
+    @FunctionalInterface private interface LongGetter { long get(); }
+
+    @NonNull private com.fadcam.ui.faditor.move.TimeMove.Target timeTarget(@NonNull String id,
+            @NonNull LongGetter start, @NonNull LongGetter end, @NonNull SpanSetter set) {
+        return new com.fadcam.ui.faditor.move.TimeMove.Target() {
+            @Override public String id() { return id; }
+            @Override public long startMs() { return start.get(); }
+            @Override public long endMs() { return end.get(); }
+            @Override public void setSpan(long s, long e) { set.set(s, e); }
+        };
+    }
+
+    /**
+     * ONE scrub gesture for any movable object (text, sprite, sound, picture-in-picture): per frame
+     * it moves the whole span and refreshes the timeline LIGHT (no full sync, so no long-project
+     * ANR); on release it records exactly one undo step. Collision is lock-only against the
+     * object's own lane (push-through relayer stays the next slice).
+     */
+    @NonNull private ObjectMenuSheet.TimeScrubListener timeScrubListenerFor(
+            @NonNull com.fadcam.ui.faditor.move.TimeMove.Target t, @NonNull String undoLabel,
+            boolean audio, @NonNull java.util.function.LongConsumer readout) {
+        final long[] from = new long[2];
         final com.fadcam.ui.faditor.move.ObjectTimeScrubSession[] sessionRef =
                 new com.fadcam.ui.faditor.move.ObjectTimeScrubSession[1];
-
         com.fadcam.ui.faditor.move.ObjectTimeScrubSession.Host host =
                 new com.fadcam.ui.faditor.move.ObjectTimeScrubSession.Host() {
             @Override public long durationMs() {
-                long total = project.getTimeline().getTotalDurationMs();
-                long start = Math.max(0, o.getStartMs());
-                long end = o.getEndMs();
-                return (end == Long.MAX_VALUE || end <= start)
-                        ? Math.max(1, total - start) : (end - start);
+                return com.fadcam.ui.faditor.move.TimeMove.spanMs(t.startMs(), t.endMs(),
+                        project.getTimeline().getTotalDurationMs());
             }
-            @Override public long startMs() { return o.getStartMs(); }
+            @Override public long startMs() { return t.startMs(); }
             @Override public java.util.List<com.fadcam.ui.faditor.move.ObjectTimeMover.Span>
                     originLaneSpans() {
-                return textLaneSiblingSpans(o, project.getTimeline().getTotalDurationMs());
+                return laneSiblingSpans(t.id(), project.getTimeline().getTotalDurationMs());
             }
             @Override public java.util.List<com.fadcam.ui.faditor.move.ObjectTimeMover.Span>
-                    aboveLaneSpans() { return null; }          // v1: lock-only, no relayer
+                    aboveLaneSpans() { return null; }          // lock-only, no relayer
             @Override public boolean pushThrough() { return false; }
             @Override public long breakthroughMs() { return Long.MAX_VALUE / 4; }
             @Override public long snapStepMs() { return scrubIncrementOn ? scrubIncrementStepMs : 0; }
             @Override public long maxStartMs() { return project.getTimeline().getTotalDurationMs(); }
             @Override public void onPreview(long start,
                     com.fadcam.ui.faditor.move.ObjectTimeMover.Lane lane, boolean laneChanged) {
-                applyTextOverlayMove(o, start);
+                com.fadcam.ui.faditor.move.TimeMove.apply(t, start);
                 if (editorTimeline == null
-                        || !editorTimeline.updateLayerItemStartLight(o.getId(), start)) {
+                        || !editorTimeline.updateLayerItemStartLight(t.id(), start)) {
                     syncTimelineOverlays();
                 }
                 // Keep the moving object on-screen with lookahead (user: track before the edge).
                 if (editorTimeline != null) editorTimeline.followScrubTimeMs(start);
-                sheet.setScrubTimeMs(start);
+                readout.accept(start);
             }
             @Override public void onCommit(long start,
                     com.fadcam.ui.faditor.move.ObjectTimeMover.Lane lane) {
-                final long fromStart = fromRange[0], fromEnd = fromRange[1];
-                final long toStart = o.getStartMs(), toEnd = o.getEndMs();
-                if (fromStart == toStart) { syncTimelineOverlays(); return; }
-                undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_move_text_in_time),
-                        () -> { o.setTimeRange(toStart, toEnd); syncTimelineOverlays(); },
-                        () -> { o.setTimeRange(fromStart, fromEnd); syncTimelineOverlays(); }));
-                syncTimelineOverlays();
+                final long fromStart = from[0], fromEnd = from[1];
+                final long[] to = com.fadcam.ui.faditor.move.TimeMove.snapshot(t);
+                if (fromStart == to[0]) { syncTimelineOverlays(); return; }
+                final Runnable refresh = () -> {
+                    syncTimelineOverlays();
+                    if (audio) {
+                        if (editorTimeline != null) {
+                            editorTimeline.setAudioClips(project.getTimeline().getAudioClips());
+                        }
+                        prepareAudioPlayer();
+                    }
+                };
+                undoManager.recordAction(new EditActions.LambdaAction(undoLabel,
+                        () -> { com.fadcam.ui.faditor.move.TimeMove.restore(t, to[0], to[1]); refresh.run(); },
+                        () -> { com.fadcam.ui.faditor.move.TimeMove.restore(t, fromStart, fromEnd); refresh.run(); }));
+                refresh.run();
                 scheduleAutoSave();
             }
         };
         sessionRef[0] = new com.fadcam.ui.faditor.move.ObjectTimeScrubSession(host);
-
-        ObjectMenuSheet.TimeScrubListener l = new ObjectMenuSheet.TimeScrubListener() {
+        return new ObjectMenuSheet.TimeScrubListener() {
             @Override public void onScrubStart() {
-                fromRange[0] = o.getStartMs(); fromRange[1] = o.getEndMs();
+                long[] s = com.fadcam.ui.faditor.move.TimeMove.snapshot(t);
+                from[0] = s[0]; from[1] = s[1];
                 sessionRef[0].begin();
             }
             @Override public void onScrubTick(long deltaMs) { sessionRef[0].tick(deltaMs); }
             @Override public void onScrubEnd() { sessionRef[0].end(); }
             @Override public void onJumpTo(long targetMs) {
-                fromRange[0] = o.getStartMs(); fromRange[1] = o.getEndMs();
-                sessionRef[0].begin(); sessionRef[0].jumpTo(targetMs); sessionRef[0].end();
+                onScrubStart(); sessionRef[0].jumpTo(targetMs); sessionRef[0].end();
             }
-            @Override public void onPushThroughToggled(boolean on) { /* v1: hidden */ }
+            @Override public void onPushThroughToggled(boolean on) { /* hidden: lock-only */ }
             @Override public void onIncrementToggled(boolean on) { scrubIncrementOn = on; }
         };
-        sheet.setTimeScrub(l, o.getStartMs(), false, scrubIncrementOn, false);
     }
 
-    /** Shift a text overlay's WHOLE span so its start lands at {@code newStart} (a move, not a
-     *  trim); an open-ended overlay (end == MAX_VALUE) stays open-ended. Keyframes need no shift
-     *  (stored item-local, relative to start). */
-    private void applyTextOverlayMove(
-            @NonNull com.fadcam.ui.faditor.model.TextOverlayItem o, long newStart) {
-        long oldStart = o.getStartMs();
-        long oldEnd = o.getEndMs();
-        long newEnd = (oldEnd == Long.MAX_VALUE) ? Long.MAX_VALUE
-                : Math.max(newStart + 1, newStart + (oldEnd - oldStart));
-        o.setTimeRange(newStart, newEnd);
-    }
-
-    /** OTHER items' spans on text overlay {@code o}'s home layer (for collision locking). */
-    private java.util.List<com.fadcam.ui.faditor.move.ObjectTimeMover.Span> textLaneSiblingSpans(
-            @NonNull com.fadcam.ui.faditor.model.TextOverlayItem o, long totalMs) {
+    /** OTHER items' spans on the home layer of item {@code id} (for collision locking). */
+    private java.util.List<com.fadcam.ui.faditor.move.ObjectTimeMover.Span> laneSiblingSpans(
+            @NonNull String id, long totalMs) {
         java.util.List<com.fadcam.ui.faditor.move.ObjectTimeMover.Span> spans =
                 new java.util.ArrayList<>();
-        for (com.fadcam.ui.faditor.layers.Track t : project.getTimeline().getLayers()) {
+        java.util.List<com.fadcam.ui.faditor.layers.Track> all = new java.util.ArrayList<>(
+                project.getTimeline().getLayers());
+        all.addAll(project.getTimeline().getAudioTracks());
+        for (com.fadcam.ui.faditor.layers.Track t : all) {
             boolean has = false;
             for (com.fadcam.ui.faditor.layers.TimedItem it : t.getItems()) {
-                if (it.getId().equals(o.getId())) { has = true; break; }
+                if (it.getId().equals(id)) { has = true; break; }
             }
             if (!has) continue;
             for (com.fadcam.ui.faditor.layers.TimedItem it : t.getItems()) {
-                if (it.getId().equals(o.getId())) continue;
+                if (it.getId().equals(id)) continue;
                 long s = it.getTimelineStartMs();
                 long d = it.getDisplayDurationMs(totalMs);
                 if (d > 0) spans.add(new com.fadcam.ui.faditor.move.ObjectTimeMover.Span(s, s + d));
@@ -31583,8 +31645,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 () -> clearAllSpriteKeyframes(s)));
         addObjectVisibilityActions(actions, s::isHidden, s::setHidden, s::isLocked, s::setLocked);
         maybeAddLinkActions(actions, s.getId());
-        ensureObjectMenuSheet().show(title, null, props, actions,
+        ObjectMenuSheet spriteSheet = ensureObjectMenuSheet();
+        spriteSheet.show(title, null, props, actions,
                 this::openSpritePalette, null, hooks, lastPlayheadAbsoluteMs, null);
+        attachSpriteTimeScrub(spriteSheet, s);
     }
 
     /**
@@ -33910,6 +33974,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 getString(R.string.drawer_tab_lanes), R.drawable.ic_lanes_24,
                 ctx -> buildLanesTab(com.fadcam.ui.faditor.layers.TimedItem.ofClip(
                         c, c.getOverlayStartMs()))));
+        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
+                getString(R.string.drawer_tab_move_in_time), 0, ctx -> buildPipTimeScrubTab(ctx, c)));
 
         java.util.List<com.fadcam.ui.faditor.tools.ObjectDrawer.Toggle> toggles =
                 new java.util.ArrayList<>();
@@ -34040,6 +34106,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         java.util.List<com.fadcam.ui.faditor.tools.ObjectDrawer.Tab> tabs = new java.util.ArrayList<>();
         tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab("Audio", getString(R.string.drawer_tab_level), R.drawable.ic_volume_up_24, ctx -> com.fadcam.ui.faditor.tools.AudioDrawerTabs.levelTab(ctx, ac, host)));
         tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab("A/V Sync", 0, ctx -> createAvSyncView(ctx)));
+        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(getString(R.string.drawer_tab_move_in_time), 0, ctx -> buildAudioTimeScrubTab(ctx, ac)));
         // C6: the FX tab — compressor gain-reduction bar. Tuning blind is guesswork.
         // Carries the per-clip voice-chain switch (the clip IS the real AudioClip here).
         tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(getString(R.string.drawer_tab_effects), R.drawable.ic_fx_24, ctx -> com.fadcam.ui.faditor.tools.AudioDrawerTabs.fxTab(ctx, host, ac)));

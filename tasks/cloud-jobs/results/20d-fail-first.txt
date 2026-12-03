@@ -1,0 +1,6 @@
+tools/jvm-harness/TimeMoveTest.java:40: error: cannot find symbol
+        TimeMove.restore(f, before[0] + 700, before[1] + 700);
+        ^
+  symbol:   variable TimeMove
+  location: class TimeMoveTest
+14 errors

@@ -229,14 +229,7 @@ public final class ObjectMenuSheet extends LinearLayout {
      * caller of {@link #show} is unaffected. The shuttle streams {@code onScrubTick}; the
      * tap-to-type readout fires {@code onJumpTo}; the two toggles fire their change callbacks.
      */
-    public interface TimeScrubListener {
-        void onScrubStart();
-        void onScrubTick(long deltaMs);
-        void onScrubEnd();
-        void onJumpTo(long targetMs);
-        void onPushThroughToggled(boolean on);
-        void onIncrementToggled(boolean on);
-    }
+    public interface TimeScrubListener extends ObjectTimeScrubPanel.Listener { }
 
     private static final int SLIDER_STEPS = 1000;
     private static final int BG = Studio.RAISED;
@@ -274,15 +267,8 @@ public final class ObjectMenuSheet extends LinearLayout {
     private final TextView moreBtn;
 
     // ── Move-in-time section (SPEC_OBJECT_TIME_SCRUBBER); additive, hidden unless configured ──
-    private final LinearLayout timeScrubBox;
-    private final com.fadcam.ui.faditor.move.TimeShuttleView shuttle;
-    private final TextView scrubReadout;
-    private final TextView pushToggle;
-    private final TextView incrementToggle;
+    private final ObjectTimeScrubPanel timeScrubPanel;
     @Nullable private TimeScrubListener timeScrubListener;
-    private boolean pushThroughOn = true;
-    private boolean incrementOn = false;
-    private long scrubDisplayMs = 0;
 
     private final List<Row> rows = new ArrayList<>();
     @Nullable private GestureHooks hooks;
@@ -387,81 +373,11 @@ public final class ObjectMenuSheet extends LinearLayout {
         content.addView(moreBtn);
 
         // Move-in-time section — built once, added at the TOP of the body, hidden until
-        // setTimeScrub() configures it for a movable object.
-        timeScrubBox = new LinearLayout(ctx);
-        timeScrubBox.setOrientation(VERTICAL);
-        timeScrubBox.setPadding(0, dp(2), 0, dp(8));
-        timeScrubBox.setVisibility(GONE);
-
-        LinearLayout readRow = new LinearLayout(ctx);
-        readRow.setOrientation(HORIZONTAL);
-        readRow.setGravity(Gravity.CENTER_VERTICAL);
-        TextView moveLbl = new TextView(ctx);
-        moveLbl.setText(com.fadcam.R.string.faditor_lc_sheet_move_to);
-        moveLbl.setTextColor(TXT_DIM);
-        moveLbl.setTextSize(12);
-        readRow.addView(moveLbl, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
-        scrubReadout = new TextView(ctx);
-        scrubReadout.setTextColor(TXT);
-        scrubReadout.setTextSize(15);
-        // A timecode: mono with tabular figures, so it does not shimmer sideways while the
-        // shuttle streams new values into it (record 06 `.dscrub b`).
-        com.fadcam.ui.type.Type.mono(scrubReadout, com.fadcam.ui.type.Type.SEMIBOLD);
-        scrubReadout.setFontFeatureSettings("tnum");
-        com.fadcam.ui.faditor.tools.TextOverlayDrawer.Kit.describe(scrubReadout, ctx.getString(com.fadcam.R.string.faditor_lc_sheet_jump));
-        scrubReadout.setPadding(dp(10), dp(4), dp(10), dp(4));
-        scrubReadout.setBackgroundResource(selectableBg());
-        scrubReadout.setText(fmtTime(0));
-        scrubReadout.setOnClickListener(v -> promptJumpToTime());
-        readRow.addView(scrubReadout);
-        timeScrubBox.addView(readRow);
-
-        shuttle = new com.fadcam.ui.faditor.move.TimeShuttleView(ctx);
-        shuttle.setListener(new com.fadcam.ui.faditor.move.TimeShuttleView.Listener() {
-            @Override public void onScrubStart() {
-                if (timeScrubListener != null) timeScrubListener.onScrubStart();
-            }
-            @Override public void onScrubTick(long deltaMs) {
-                if (timeScrubListener != null) timeScrubListener.onScrubTick(deltaMs);
-            }
-            @Override public void onScrubEnd() {
-                if (timeScrubListener != null) timeScrubListener.onScrubEnd();
-            }
-        });
-        LayoutParams shuttleLp = new LayoutParams(LayoutParams.MATCH_PARENT, dp(44));
-        shuttleLp.topMargin = dp(4);
-        timeScrubBox.addView(shuttle, shuttleLp);
-
-        LinearLayout togRow = new LinearLayout(ctx);
-        togRow.setOrientation(HORIZONTAL);
-        togRow.setPadding(0, dp(6), 0, 0);
-        pushToggle = new TextView(ctx);
-        pushToggle.setTextSize(12);
-        pushToggle.setPadding(dp(4), dp(6), dp(10), dp(6));
-        pushToggle.setOnClickListener(v -> {
-            pushThroughOn = !pushThroughOn;
-            renderToggle(pushToggle, pushLabel(), pushThroughOn);
-            if (timeScrubListener != null) timeScrubListener.onPushThroughToggled(pushThroughOn);
-        });
-        renderToggle(pushToggle, pushLabel(), pushThroughOn);
-        togRow.addView(pushToggle);
-        incrementToggle = new TextView(ctx);
-        incrementToggle.setTextSize(12);
-        incrementToggle.setPadding(dp(4), dp(6), dp(10), dp(6));
-        incrementToggle.setOnClickListener(v -> {
-            incrementOn = !incrementOn;
-            renderToggle(incrementToggle, snapLabel(), incrementOn);
-            if (timeScrubListener != null) timeScrubListener.onIncrementToggled(incrementOn);
-        });
-        renderToggle(incrementToggle, snapLabel(), incrementOn);
-        LayoutParams incLp = new LayoutParams(
-                LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
-        incLp.leftMargin = dp(12);
-        incrementToggle.setLayoutParams(incLp);
-        togRow.addView(incrementToggle);
-        timeScrubBox.addView(togRow);
-
-        content.addView(timeScrubBox, 0);
+        // setTimeScrub() configures it for a movable object. (The widget itself is shared with
+        // the PiP and sound drawers: ObjectTimeScrubPanel.)
+        timeScrubPanel = new ObjectTimeScrubPanel(ctx);
+        timeScrubPanel.setVisibility(GONE);
+        content.addView(timeScrubPanel, 0);
 
         // Expanded content is capped so the sheet never swallows the whole
         // screen; inside the cap it scrolls (always-scroll rule).
@@ -553,7 +469,7 @@ public final class ObjectMenuSheet extends LinearLayout {
         // Move-in-time is opt-in per show(): the activity calls setTimeScrub() AFTER show()
         // only for a movable object, so reset it hidden here.
         timeScrubListener = null;
-        timeScrubBox.setVisibility(GONE);
+        timeScrubPanel.setVisibility(GONE);
         expanded = false;
         showing = true;
         hintShownThisShowing = false;
@@ -591,103 +507,20 @@ public final class ObjectMenuSheet extends LinearLayout {
     public void setTimeScrub(@Nullable TimeScrubListener l, long startMs,
                              boolean pushThrough, boolean increment, boolean showPushThrough) {
         this.timeScrubListener = l;
-        if (l == null) { timeScrubBox.setVisibility(GONE); return; }
-        this.pushThroughOn = pushThrough;
-        this.incrementOn = increment;
-        // The push-through toggle is hidden until the relayer slice ships (v1 is lock-only).
-        pushToggle.setVisibility(showPushThrough ? VISIBLE : GONE);
-        renderToggle(pushToggle, pushLabel(), pushThroughOn);
-        renderToggle(incrementToggle, snapLabel(), incrementOn);
-        setScrubTimeMs(startMs);
-        timeScrubBox.setVisibility(showing ? VISIBLE : GONE);
+        timeScrubPanel.configure(l, startMs, pushThrough, increment, showPushThrough);
+        if (l != null) timeScrubPanel.setVisibility(showing ? VISIBLE : GONE);
         requestLayout();
     }
 
     /** Update the live readout (the object's current start), e.g. on each scrub preview. */
-    public void setScrubTimeMs(long ms) {
-        scrubDisplayMs = Math.max(0, ms);
-        scrubReadout.setText(fmtTime(scrubDisplayMs));
-    }
-
-    @NonNull private String pushLabel() { return getContext().getString(com.fadcam.R.string.faditor_lc_sheet_push); }
-    @NonNull private String snapLabel() { return getContext().getString(com.fadcam.R.string.faditor_lc_sheet_snap); }
-
-    /**
-     * A checkbox row — record 06 `.dcb`: a drawn 18dp box (radius 5) beside the label, the label
-     * brightening when checked. It was "☑ " / "☐ " typed in front of the text: glyphs at text
-     * size in whatever face the phone had, and the ON state painted in go green.
-     */
-    private void renderToggle(@NonNull TextView t, @NonNull String label, boolean on) {
-        t.setText(label);
-        t.setTextColor(on ? TXT : TXT_DIM);
-        t.setCompoundDrawablesRelative(com.fadcam.ui.faditor.tools.TextOverlayDrawer.Kit.checkbox(getContext(), on, CHECKED, TXT_DIM),
-                null, null, null);
-        t.setCompoundDrawablePadding(dp(8));
-        t.setGravity(Gravity.CENTER_VERTICAL);
-        t.setMinHeight(dp(44));
-        // The row is the target and the box is only its picture, so the state has to be SPOKEN.
-        t.setContentDescription(label);
-        t.setAccessibilityDelegate(new android.view.View.AccessibilityDelegate() {
-            @Override public void onInitializeAccessibilityNodeInfo(
-                    @NonNull View host, @NonNull android.view.accessibility.AccessibilityNodeInfo info) {
-                super.onInitializeAccessibilityNodeInfo(host, info);
-                info.setCheckable(true);
-                info.setChecked(on);
-            }
-        });
-    }
-
-    private void promptJumpToTime() {
-        if (timeScrubListener == null) return;
-        final android.widget.EditText in = new android.widget.EditText(getContext());
-        in.setInputType(android.text.InputType.TYPE_CLASS_TEXT);
-        in.setText(fmtTime(scrubDisplayMs));
-        in.setSelectAllOnFocus(true);
-        StudioDialog.builder(getContext())
-                .setTitle(R.string.studio_object_jump_to_time_title)
-                .setView(in)
-                .setPositiveButton(R.string.studio_object_jump_go, (d, w) -> {
-                    long ms = parseTime(in.getText().toString());
-                    if (ms >= 0 && timeScrubListener != null) timeScrubListener.onJumpTo(ms);
-                })
-                .setNegativeButton(R.string.studio_ui_cancel, null)
-                .show();
-    }
-
-    /** {@code m:ss.mmm}. */
-    static String fmtTime(long ms) {
-        if (ms < 0) ms = 0;
-        long totalSec = ms / 1000;
-        long m = totalSec / 60, s = totalSec % 60, millis = ms % 1000;
-        return String.format(java.util.Locale.US, "%d:%02d.%03d", m, s, millis);
-    }
-
-    /** Parse {@code m:ss.mmm} / {@code ss.mmm} / {@code ss}; -1 if unparseable. */
-    static long parseTime(@Nullable String s) {
-        if (s == null) return -1;
-        s = s.trim();
-        if (s.isEmpty()) return -1;
-        try {
-            long minutes = 0;
-            String rest = s;
-            int colon = s.indexOf(':');
-            if (colon >= 0) {
-                minutes = Long.parseLong(s.substring(0, colon).trim());
-                rest = s.substring(colon + 1).trim();
-            }
-            double seconds = Double.parseDouble(rest);
-            return Math.max(0, Math.round((minutes * 60 + seconds) * 1000.0));
-        } catch (NumberFormatException e) {
-            return -1;
-        }
-    }
+    public void setScrubTimeMs(long ms) { timeScrubPanel.setScrubTimeMs(ms); }
 
     // ── internals ────────────────────────────────────────────────────
 
     private void applyState() {
         // Move-in-time stays visible in PEEK and EXPANDED whenever it's configured — like the
         // range chips, it needs the timeline live under it.
-        timeScrubBox.setVisibility(timeScrubListener != null ? VISIBLE : GONE);
+        timeScrubPanel.setVisibility(timeScrubListener != null ? VISIBLE : GONE);
         headerRow.setVisibility(expanded ? VISIBLE : GONE);
         // Range chips stay in PEEK — they're the scrub-while-open actions (C2).
         rangeBox.setVisibility(rangeBox.getChildCount() > 0 ? VISIBLE : GONE);

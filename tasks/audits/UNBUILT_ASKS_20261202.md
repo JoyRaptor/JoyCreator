@@ -67,7 +67,7 @@ Where a row says "not re-grepped" the state comes from the card or audit only.
 | Send to Studio into an existing project (DOOR-4, queue job 16) | built-visible | On joy-creator (8b238c428); card says the owner should try it (adb strokes leave no mark) | small | yes |
 | One persistent live strip for recording / export / AI / transcribe that survives leaving the editor (SHELL-20) | not-built | No LiveStrip class (grep). Export has its own `ExportProgressStripeView` only | large | yes |
 | Joybot: a chat visit with several parked steps marks only the top step; "edits against a revision" (STU-B5, BOT-A17, BOT-3, queue 22) | not-built | Design on the BOT-3 card, no code; triage cites `ChatAssistantActivity` ~3833 | large | yes |
-| Name layers: drawer rename, chips, missing-file text (BOT-4, queue 24) | half-built | Timeline bars show item names (`ItemLabel`); drawer rename and chips left (per card, not re-grepped) | small | yes |
+| Name layers: drawer rename, chips, missing-file text (BOT-4, queue 24) | built by cloud job 47168416594, phone check owed | Timeline bars show item names (`ItemLabel`); drawer rename and chips left (per card, not re-grepped) | small | yes |
 | Getting images in: Generate / Paste / Files from one "Add image"; Share to Joy Creator (INBOX 09-24 item 1) | half-built | Manifest has `ACTION_SEND` handlers and `joyfolder/studio/ShareInActivity`; slides/AI generation exists; no Paste route found in `AddAssetBottomSheet` | medium | yes |
 | Length-change picks: what happens to layers above when a transition or trim changes length (OWNER_TEST_LIST 11-28) | not-built | Owner decision page only; no code | medium | no |
 

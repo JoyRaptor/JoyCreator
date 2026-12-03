@@ -1,35 +1,31 @@
-Picked: Capture tablet layout, ranked #14 (Capture / SHELL-61), first slice: a reading column on wide windows
+Picked: Name layers: drawer rename, chips, missing-file text (Studio, BOT-4 queue 24, audit Studio table)
 
-# Job 20 result (fourth run)
+# Job 20 result
 
 ## Why this pick
-Ranked #1 to #10, #12 and #15 are landed or covered by other result notes or open branches (the Joybot "Done" row is on
-another branch). #11 is large, #13 waits on the owner's front-door pick. #14 has two halves. The disk-full half is already built
-(`RecordingRoomWatch`, `StorageProbe`, STATE row 116 with a Note 9 proof), so the audit's "nothing found" was wrong for it.
-The Capture tablet half is what is left.
+Ranked #1-#15 are landed, covered by result notes, or already on open branches (many duplicates). The Joybot trick action and
+"Show me around" turned out to be built already (the audit was stale there). This row was untaken, phone-free to build, small.
 
 ## What was wrong
-On a tablet or a wide window the Capture page (camera home, and screen-record home which extends it) had no wide-window rule:
-the phone layout stretched across the whole screen. Settings pages already keep to a 640 dp reading column; Capture did not.
+Items could carry the person's own name (model, save, Joybot `rename_item`, timeline bars) but a person had no way to set one
+in the Studio, the drawer header only said the kind ("Image"), and the missing-file warning said "Clip 3" / "Overlay 1".
 
 ## What changed
-- `app/src/main/java/com/fadcam/ui/HomeFragment.java`: now `implements ContentColumn.Page`, so `MainActivity`'s existing
-  `ContentColumn.watch` centres it in the 640 dp column on a wide window. `FadRecHomeFragment` inherits it.
-  Phones held upright add zero padding, so the phone look is unchanged. Background still fills the window.
-- `tools/jvm-harness/run-capture-column.sh`: new check (source check plus `SizeClassTest`, 33 pass).
+- `model/ItemLabel.java`: pure rules `clean`, `drawerTitle` ("Cat 1 · Image"), `where` ("Cat 2 (IMG_0042.jpg)"), `missingText`, `cut`, `renameStep`.
+- `tools/ObjectDrawer.java`: `setRename(...)`: tap the drawer header to open a "Name this item" box; blank = back to the automatic label. Hover text set. Cleared on every new `show`.
+- `FaditorEditorActivity.java`: `offerItemRename` on the sprite, visualizer, text and picture drawers; each rename is ONE undo step; timeline redraws and autosaves.
+- `project/ProjectIntegrity.java`: the missing-media list names a named clip/overlay as "Cat 2 (IMG_0042.jpg)"; unnamed ones keep "Clip 1".
+- Strings in `strings_studio_dialogs.xml`; `tools/jvm-harness/ItemLabelTest.java` + `run-itemlabel.sh`; STATE row; audit row marked built.
 
-## Test
-Failing first, on today's code: `FAIL: .../HomeFragment.java is not a ContentColumn.Page (Capture stretches across a tablet)`.
-After the change: `capture-column: source checks pass`, `33 passed, 0 failed`.
-`:app:compileDefaultDebugJavaWithJavac` compiles (run with `--no-configuration-cache`).
-The test is a source check, not a layout test: there is no emulator here.
+## Tests
+- Failing first: `results/20-itemlabel-fail-first.txt` (the test did not compile: none of the rules existed).
+- Passing: `results/20-itemlabel-pass.txt` (ALL PASS, 21 checks). Neighbour `run-itemname.sh` run too (see below).
+- `./gradlew :app:compileDefaultDebugJavaWithJavac` passed.
 
-## Needs the real phone / a tablet
-- Note 9: Capture looks exactly as before (no extra side padding).
-- A tablet (or split-screen wider than 640 dp): the Capture page sits in a centred column, the preview still draws and records,
-  and the storage/recording cards are not squashed.
+## Needs the real phone (Note 9)
+Open each of sprite / visualizer / text / picture drawer: tap the name, rename, see header + timeline bar change, Undo and Redo,
+blank name; header width with a long name; hover label; open a project with a named missing clip.
 
 ## Not done
-- A real two-column Capture layout (preview on one side, cards on the other, `sw600dp` resources) needs seeing on a tablet; this
-  is the cheap safe slice only.
-- Tablet layouts for the rest of the shell (SHELL-61) beyond Lobby, Library, Settings and now Capture.
+Drawer rename for audio clips, adjustment layers and video layers (their drawers have other show sites; Joybot can rename them);
+the small name chip on the main-track strip; Joybot help topic for naming; the drawer-level checks are compile-only, not run on a device.

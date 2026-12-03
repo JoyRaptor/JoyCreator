@@ -6452,6 +6452,33 @@ public class FaditorEditorActivity extends AppCompatActivity {
         editorTitle.setSelected(true);
     }
 
+    /**
+     * The drawer header becomes a name box for the open item (drawer rename, NAMING_DESIGN 2026-10-14): the name shows in
+     * the header and on the timeline bar, a blank name goes back to the automatic label, and each rename is ONE undo step.
+     */
+    private void offerItemRename(@NonNull com.fadcam.ui.faditor.tools.ObjectDrawer drawer,
+                                 @Nullable String current,
+                                 @NonNull java.util.function.Consumer<String> setter) {
+        final String[] now = {com.fadcam.ui.faditor.model.ItemLabel.clean(current)};
+        drawer.setRename(now[0], typed -> {
+            final String before = now[0];
+            final String after = com.fadcam.ui.faditor.model.ItemLabel.clean(typed);
+            if (java.util.Objects.equals(before, after)) return before;
+            com.fadcam.ui.faditor.model.ItemLabel.renameStep(before, after, setter);
+            now[0] = after;
+            undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.drawer_rename_title),
+                    () -> { setter.accept(after); now[0] = after; refreshAfterRename(); },
+                    () -> { setter.accept(before); now[0] = before; refreshAfterRename(); }));
+            refreshAfterRename();
+            return after;
+        });
+    }
+
+    private void refreshAfterRename() {
+        if (editorTimeline != null) editorTimeline.invalidate();
+        scheduleAutoSave();
+    }
+
     private void showRenameProjectDialog() {
         if (project == null) return;
         String rawName = project.getName();
@@ -31503,6 +31530,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // away), so the picture is not buried between two panels while animating frames.
         if (withPalette) drawer.openCollapsed();
         drawer.show(tabs, toggles, false);
+        offerItemRename(drawer, s.getName(), s::setName);
         if (withPalette) openSpritePalette();
     }
 
@@ -34878,6 +34906,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         com.fadcam.ui.faditor.tools.ObjectDrawer drawer = ensureObjectDrawer();
         drawer.setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.VISUALIZER);
         drawer.show(tabs, toggles, false);
+        offerItemRename(drawer, wf.getName(), wf::setName);
     }
 
     /**
@@ -39728,6 +39757,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         textDrawerItemId = null;
         proxyDrawerItemId = item.getId();
         drawer.show(tabs, overlayToggles(item), false);
+        offerItemRename(drawer, item.getName(), item::setName);
         if (transformItemId == null || !transformItemId.equals(item.getId())) {
             enterTextTransformMode(item);
         }
@@ -39870,6 +39900,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         textDrawerItemId = item.getId();
         drawer.show(tabs, overlayToggles(item), false, null,
                 buildTextFontHeaderButton(item, session));
+        offerItemRename(drawer, item.getName(), item::setName);
         // The in-picture editor takes focus a frame later and can raise the keyboard; if the
         // drawer opened on another tab (kept from the previous object, or FX), put it away.
         drawer.postDelayed(() -> {

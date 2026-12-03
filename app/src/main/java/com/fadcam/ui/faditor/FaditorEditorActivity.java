@@ -34389,6 +34389,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // are editing without a row spent announcing it.
         ensureObjectDrawer().setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.AUDIO);
         ensureObjectDrawer().show(tabs, toggles, false);
+        // Name the sound: the label is its name; blank goes back to the file's name. One undo step.
+        final String audioFallback = ac.getSourceUri() == null ? null : ac.getSourceUri().getLastPathSegment();
+        offerItemRename(ensureObjectDrawer(), ac.getLabel(),
+                v -> ac.setLabel(com.fadcam.ui.faditor.model.ItemLabel.audioLabel(v, audioFallback)));
     }
 
     /**

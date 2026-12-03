@@ -72,4 +72,16 @@ public final class ItemLabel {
         setter.accept(clean(after));
         return () -> setter.accept(was);
     }
+
+    /**
+     * An audio clip's label IS its name (there is no separate field): what was typed, trimmed, or - when blank - the
+     * fallback (the clip's file name), or "Audio" when there is none either.
+     */
+    @NonNull
+    public static String audioLabel(@Nullable String typed, @Nullable String fallback) {
+        String t = clean(typed);
+        if (t != null) return t;
+        String f = clean(fallback);
+        return f != null ? f : "Audio";
+    }
 }

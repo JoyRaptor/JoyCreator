@@ -1,0 +1,19 @@
+PASS  clean null
+PASS  clean blank
+PASS  clean trims
+PASS  title without a name
+PASS  title with blank name
+PASS  title with a name
+PASS  name same as kind
+PASS  missing both
+PASS  missing file only
+PASS  missing name only
+PASS  name equals file
+PASS  missing neither
+PASS  cut short
+PASS  cut long
+PASS  rename applies
+PASS  undo restores
+PASS  blank clears to automatic
+PASS  undo of clear restores
+ALL PASS

@@ -172,6 +172,12 @@
     <string name="avatar_put_back">Put it back</string>
     <string name="avatar_hover_put_back">Put it back: clear its move, turn and size</string>
     <string name="avatar_size_and_turn">Size and turn</string>
+    <string name="avatar_step_add_lids">Add eyelids</string>
+    <string name="avatar_step_remove_lids">Remove eyelids</string>
+    <string name="avatar_step_flip_lids">Tilt the other way</string>
+    <string name="avatar_step_tilt_reach">Lid tilt reach</string>
+    <string name="avatar_step_cheek_reach">Cheek reach</string>
+    <string name="avatar_no_eyes_for_lids">No eye with a drawing to put lids on</string>
     <string name="avatar_step_centre_blink">Centre the blink</string>
     <string name="avatar_blink_centred">Blink centred at this angle</string>
     <string name="avatar_fit_size">Size</string>

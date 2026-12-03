@@ -10,7 +10,7 @@ Skipped on purpose: Landmarks (replaces "Match two angles"), face-capture intern
 | # | Status | Area | Pilot label (file) | Phone | Size |
 |---|---|---|---|---|---|
 | 1 | 🟡 | Set up, eyes | Eyes card: Looking, Blink by itself / About every / Eyes lead the head / Blink now / Hold the blink / Centre the blink (`al-cards.js`) | Looking, Blink by itself / About every / Eyes lead / Blink now built 11-27; Hold the blink built 11-28 (a tick box; Inputs check failed first); Centre the blink built and seen on the emulator 11-29 (AvatarBlinkShotsTest; failed first with no tap) | L |
-| 2 | ⬜ | Set up, eyelids | Add eyelids, Invisible / Drawn, tilt/cheek reach, Blink by closing the lids, Remove | none | M |
+| 2 | 🟡 | Set up, eyelids | Add eyelids, Invisible / Drawn, tilt/cheek reach, Blink by closing the lids, Remove | Eyes card: Add eyelids, Invisible / Drawn, Tilt reach, Cheek reach, Blink by closing the lids, tilt one eye the other way, Remove built 12-03 (cloud job 09; `file/Lids`, LidsTest failed first; not seen on a phone); Show the lids and the Try sliders owed | M |
 | 3 | 🟡 | Set up, mouth | How it talks: Hinge / Squash / Swap, Open / Shut, Shuts to, Try: talk | hinge/squash/swap only, drawn open or shut, Swing, Shuts to, Try: talk, Same on every angle built and seen on the emulator 11-28; mouth shapes (rows 4) owed | M |
 | 4 | ✅ | Set up, mouth shapes | Its shapes, This is the sound, Try a sound, Other mouths | none | M |
 | 5 | ✅ | Set up, brows/jaw/nose | Lift, Drops, The face stretches with it, Depth | none | M |

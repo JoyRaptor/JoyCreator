@@ -834,6 +834,34 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     }
 
     @Override
+    public void addLids(String mode) {
+        final cc.joycreator.avatar.ui.PoseRenderer r = stage == null ? null : stage.renderer();
+        if (r == null || character == null) return;
+        final cc.joycreator.avatar.solve.Pics pics = r.pics();
+        final int[] made = {0};
+        edit.apply(getString(R.string.avatar_step_add_lids), d -> made[0] = cc.joycreator.avatar.file.Lids.add(d.json.getJSONObject("root"), pics, new cc.joycreator.avatar.ui.LidStore(d.json), mode));
+        if (made[0] == 0) Toast.makeText(this, R.string.avatar_no_eyes_for_lids, Toast.LENGTH_SHORT).show();
+    }
+
+    @Override
+    public void removeLids() {
+        edit.apply(getString(R.string.avatar_step_remove_lids), d -> cc.joycreator.avatar.file.Lids.remove(d.json.getJSONObject("root")));
+    }
+
+    @Override
+    public void flipLids(String eyeId) {
+        edit.apply(getString(R.string.avatar_step_flip_lids), d -> cc.joycreator.avatar.file.Lids.flip(d.find(eyeId).json));
+    }
+
+    @Override
+    public void setLidReach(boolean cheek, double value) {
+        edit.apply(getString(cheek ? R.string.avatar_step_cheek_reach : R.string.avatar_step_tilt_reach), d -> {
+            if (cheek) cc.joycreator.avatar.file.Lids.setCheek(d.json.getJSONObject("root"), value);
+            else cc.joycreator.avatar.file.Lids.setTilt(d.json.getJSONObject("root"), value);
+        });
+    }
+
+    @Override
     public void remove(String nodeId, String path, String stepName) {
         edit.apply(stepName, d -> {
             org.json.JSONObject root = nodeId == null ? d.json : d.find(nodeId).json;

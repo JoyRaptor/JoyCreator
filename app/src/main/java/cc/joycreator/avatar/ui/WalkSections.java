@@ -122,7 +122,7 @@ final class WalkSections {
     }
 
     /** Two or three equals (a switch): the chosen one solid cyan. Each entry is {key, label, hover}. */
-    private static View seg(Context c, float dp, String[][] options, String current, java.util.function.Consumer<String> set) {
+    static View seg(Context c, float dp, String[][] options, String current, java.util.function.Consumer<String> set) {
         LinearLayout row = new LinearLayout(c);
         for (String[] o : options) row.addView(MotionSections.chip(c, o[1], o[0].equals(current), o[2], dp, v -> set.accept(o[0])));
         return MotionSections.scroll(c, row);

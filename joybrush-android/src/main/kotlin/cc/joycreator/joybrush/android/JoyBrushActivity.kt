@@ -1033,7 +1033,7 @@ class JoyBrushActivity : Activity() {
             // K8/K22: while lines are selected, the strip's Brush button re-brushes them.
             if (slot == ToolSlot.BRUSH && linesSelected()) { restyleSelectionBrush(); return }
             // With Select in the hand, the first tap on a brush takes the brush back.
-            if (selectInHand) { leaveSelect(); tools = tools.activate(slot); applyTool(); return }
+            if (selectInHand || fillInHand) { leaveSelect(); leaveFill(); tools = tools.activate(slot); applyTool(); return }
             // First tap takes the tool up; a tap on the tool already in the hand opens its brushes (Infinite Painter's way).
             if (tools.active == slot) openBrushes(slot) else { tools = tools.activate(slot); applyTool() }
         }
@@ -1042,6 +1042,7 @@ class JoyBrushActivity : Activity() {
             // Holding the tool takes it up and opens its brush's settings, as holding that brush in the drawer does (owner,
             // 2026-10-23: tap, then hold in the drawer, was two steps for the commonest edit).
             if (selectInHand) leaveSelect()
+            leaveFill()
             if (tools.active != slot) tools = tools.activate(slot)
             applyTool()
             popovers.close()
@@ -1053,10 +1054,22 @@ class JoyBrushActivity : Activity() {
             val sel = selection ?: return
             if (selectInHand) { sel.showSettings(anchor); return }   // tapped again: its Settings
             popovers.close()
+            leaveFill()
             selectInHand = true
             sel.selectToolInHand = true
             strip.showSelect(shown = true, chosen = true)
             applyTool()
+        }
+
+        override fun fillTapped(anchor: View) {
+            // JB-2.06b: the paint bucket. Tapping it again puts it down; the brush that was in the hand is still there.
+            popovers.close()
+            if (fillInHand) { leaveFill(); applyTool(); return }
+            if (selectInHand) leaveSelect()
+            fillInHand = true
+            strip.showFill(shown = true, chosen = true)
+            applyTool()
+            toast("Paint bucket: tap inside a closed shape to fill it. Drag to move the page.")
         }
 
         override fun sizeNow(): Float = tools.current?.sizePx ?: 12f
@@ -1212,7 +1225,7 @@ class JoyBrushActivity : Activity() {
         if (brushImports.owns(wanted)) canvas.brushPngs = brushImports.pngs(canvas.brushPngs)
         canvas.preset = wanted
         canvas.editableLines = BrushLinePreferences(prefs).enabled(canvas.preset)
-        strip.showTools(tools.slots.keys, if (selectInHand) null else tools.active)
+        strip.showTools(tools.slots.keys, if (selectInHand || fillInHand) null else tools.active)
         showStripModeMarks(tuned)
         showStripValues()
         // Do not erase a saved user ID while its catalog/PNG owner is still loading (or refused).
@@ -3737,6 +3750,14 @@ class JoyBrushActivity : Activity() {
 
     /** The strip's Select is the tool in the hand (the brush buttons then show unchosen). */
     private var selectInHand = false
+
+    /** JB-2.06b: the strip's paint bucket is the tool in the hand: a tap on the canvas fills the closed shape there. */
+    private var fillInHand = false
+    private fun leaveFill() {
+        if (!fillInHand) return
+        fillInHand = false
+        if (::strip.isInitialized) strip.showFill(shown = true, chosen = false)
+    }
     private var selection: SelectController? = null
     private var selectionHost: CanvasSelectionHost? = null
     private var lastActiveLayer: String? = null
@@ -3755,21 +3776,27 @@ class JoyBrushActivity : Activity() {
         canvas.onLinesChanged = { SelectionSync.afterLinesChanged(controller.tool, host) }
         // The whole-line eraser (owner 11-27, Concepts' stroke eraser) stands in front of Select's tool: it takes a stroke
         // only while that eraser is in the hand and hands everything else (the pen button's lasso, hover) to Select.
+        val bucket = cc.joycreator.joybrush.androidkit.tools.TapFillTool(
+            inHand = { fillInHand },
+            onTap = { x, y -> canvas.tapFill(x, y) },
+            next = { selection?.tool },
+        )
         canvas.tool = cc.joycreator.joybrush.androidkit.select.StrokeEraserTool(
             host = { selectionHost },
             inHand = ::lineEraserInHand,
             radiusDoc = { (tools.current?.sizePx ?: 40f) / 2f },
-            next = { selection?.tool },
+            next = { bucket },
             fingersErase = { canvas.fingersDraw },
             say = { selectUi.say(it) },
             mode = { LINE_ERASERS[tools.current?.brushId] ?: cc.joycreator.joybrush.core.vector.InkEraseMode.WHOLE_STROKE },
         )
         strip.showSelect(shown = true, chosen = false)
+        strip.showFill(shown = true, chosen = fillInHand)
     }
 
     /** The "Whole lines" eraser is the tool in the hand: a stroke takes away whole editable lines, as one step. */
     private fun lineEraserInHand(): Boolean =
-        !selectInHand && tools.active == ToolSlot.ERASER && tools.current?.brushId in LINE_ERASERS
+        !selectInHand && !fillInHand && tools.active == ToolSlot.ERASER && tools.current?.brushId in LINE_ERASERS
 
     /** What the host needs of this screen. */
     private val selectUi = object : HostUi {

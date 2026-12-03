@@ -27,6 +27,8 @@ enum class JbIcon(val path: String, private val evenOdd: Boolean = false) {
     GUIDES("M3 21V3L21 21ZM7 17H13.5L7 10.5Z"),
     /** JB-5.20e: the Select tool, an arrow trailing a dotted loop (tap picks a line, a drag draws a loop). */
     SELECT("M3.5 2.5V17.6L7.6 13.8 10.3 20 13.1 18.8 10.4 12.7H15.9ZM17.54 15.72A1.15 1.15 0 1 0 19.84 15.72A1.15 1.15 0 1 0 17.54 15.72ZM19.37 18.15A1.15 1.15 0 1 0 21.67 18.15A1.15 1.15 0 1 0 19.37 18.15ZM18.69 21.12A1.15 1.15 0 1 0 20.99 21.12A1.15 1.15 0 1 0 18.69 21.12ZM15.98 22.50A1.15 1.15 0 1 0 18.28 22.50A1.15 1.15 0 1 0 15.98 22.50Z"),
+    /** JB-2.06b: the paint bucket (tap a closed shape to fill it): a tilted tin with a drop beside it. */
+    BUCKET("M11 2.5L19.5 11 12.5 18 4 9.5ZM6.4 10.2L12.5 16.3 17.1 11.7 11 5.6ZM20.5 14C20.5 14 23 17 23 18.7A2.5 2.5 0 0 1 18 18.7C18 17 20.5 14 20.5 14Z"),
     /** JB-5.20e: Duplicate: a copy on top, which becomes the selection. */
     DUPLICATE("M8 8H21V21H8ZM3 3H16V6H6V16H3Z"),
     /** JB-5.20e: Delete: a bin. */

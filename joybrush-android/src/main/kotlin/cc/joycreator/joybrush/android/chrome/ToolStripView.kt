@@ -52,6 +52,8 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
         fun stripDropped(cx: Float, cy: Float)
         /** JB-5.20e: the Select button was tapped (first tap: the Select tool; again: its menu). Shown only via [showSelect]. */
         fun selectTapped(anchor: View) {}
+        /** JB-2.06b: the paint bucket was tapped (it fills the closed shape you tap next). Shown only via [showFill]. */
+        fun fillTapped(anchor: View) {}
     }
 
     private val column = LinearLayout(context).apply {
@@ -69,6 +71,8 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
     )
     /** JB-5.20e D1.1. Not a [ToolSlot]: a slot remembers a brush, and Select holds none. Hidden until the tool exists. */
     private val select = Item(Kind.TOOL, JbIcon.SELECT).apply { visibility = GONE }
+    /** JB-2.06b: the paint bucket (tap fill). Not a [ToolSlot] either: it holds no brush. */
+    private val bucket = Item(Kind.TOOL, JbIcon.BUCKET).apply { visibility = GONE }
     private val size = Item(Kind.SIZE)
     private val swatchItem = Item(Kind.SWATCH)
     val swatch: View get() = swatchItem
@@ -97,6 +101,9 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
         column.addView(select, LayoutParams(touch, touch))
         kit.label(select, "Select — tap a line to pick it, tap again for the one under it, draw a loop, or tap again for Settings")
         select.setOnClickListener { host.selectTapped(select) }
+        column.addView(bucket, LayoutParams(touch, touch))
+        kit.label(bucket, "Paint bucket — tap inside a closed shape to fill it with the colour; one Undo takes it back")
+        bucket.setOnClickListener { host.fillTapped(bucket) }
         column.addView(size, LayoutParams(touch, touch))
         column.addView(swatchItem, LayoutParams(touch, touch))
         column.addView(opacity, LayoutParams(touch, touch))
@@ -246,6 +253,13 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
         select.visibility = if (shown) VISIBLE else GONE
         select.chosen = chosen
         select.invalidate()
+    }
+
+    /** JB-2.06b: whether the paint bucket is offered, and whether it is the tool in the hand. */
+    fun showFill(shown: Boolean, chosen: Boolean) {
+        bucket.visibility = if (shown) VISIBLE else GONE
+        bucket.chosen = chosen
+        bucket.invalidate()
     }
 
     /**

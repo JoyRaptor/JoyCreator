@@ -1,0 +1,6 @@
+FAIL typing in mood TALK starts notes
+FAIL typing in mood SHOW starts notes
+FAIL typing in mood READ starts notes
+FAIL typing in mood EXCITED starts notes
+FAIL typing in mood OOPS starts notes
+53486 checks, 5 failed

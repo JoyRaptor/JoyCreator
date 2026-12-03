@@ -24,3 +24,5 @@ Open the chat, tap the model name, tap "Models for each step", set a model, run 
 
 ## Not done
 No per-step cost shown; no automatic suggestion of which model suits which step; help topic pending; a LOOK model that can't see still borrows the free router (as before).
+
+App compile: `./gradlew :app:compileDefaultDebugJavaWithJavac` BUILD SUCCESSFUL.

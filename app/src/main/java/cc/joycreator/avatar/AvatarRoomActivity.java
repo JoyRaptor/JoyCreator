@@ -318,6 +318,21 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         }, sceneGl);
         stageBox.addView(sceneRoom.stageView(), new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         stageBox.addView(buildStageTools(), new android.widget.FrameLayout.LayoutParams(px(44), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.END | Gravity.TOP));
+        heldChip = new TextView(this);                               // "Held pose ×": tap to let the character go back to standing
+        heldChip.setText(R.string.avatar_held_chip);
+        heldChip.setTextColor(Studio.GROUND);
+        heldChip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        heldChip.setPadding(px(12), px(6), px(12), px(6));
+        GradientDrawable chipBg = new GradientDrawable();
+        chipBg.setCornerRadius(px(16));
+        chipBg.setColor(Studio.ARMED);
+        heldChip.setBackground(chipBg);
+        heldChip.setOnClickListener(v -> toggleHold());
+        hover(heldChip, getString(R.string.avatar_hover_held));
+        android.widget.FrameLayout.LayoutParams chipLp = new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP);
+        chipLp.topMargin = px(8);
+        stageBox.addView(heldChip, chipLp);
+        paintStageAids();
         sceneUi = new cc.joycreator.avatar.ui.SceneUi(this, new cc.joycreator.avatar.ui.SceneHost(this, () -> stageIndex == 3, () -> character, this::characterName,
                 () -> characterPath, () -> stage, () -> glStage, () -> selectStage(1)));      // the frame, the director's chair and the strip (slice 3)
         stageBox.addView(sceneUi, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -415,7 +430,10 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         return bar;
     }
 
-    private TextView pickTool;
+    private TextView pickTool, onionTool, holdTool, heldChip;
+    /** Hold this pose: the living pose kept as it was (null = not held). Onion skin: on or off. */
+    private cc.joycreator.avatar.solve.Signals heldPose;
+    private boolean onionOn;
 
     /** The stage tools, a column at the stage's right edge (36 dp round, grey; on = solid cyan): Fit, the selection look, Pick a piece. */
     private View buildStageTools() {
@@ -439,12 +457,64 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             });
             paintPickTool();
         });
+        onionTool = roundButton("layers", getString(R.string.avatar_hover_onion));
+        onionTool.setOnClickListener(v -> toggleOnion());
+        holdTool = roundButton("pause_circle", getString(R.string.avatar_hover_hold));
+        holdTool.setOnClickListener(v -> toggleHold());
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(36), px(36));
         lp.bottomMargin = px(8);
         col.addView(fit, lp);
         col.addView(look, lp);
         col.addView(pickTool, lp);
+        col.addView(onionTool, lp);
+        col.addView(holdTool, lp);
+        paintStageAids();
         return col;
+    }
+
+    private void paintAid(TextView b, boolean on) {
+        if (on) {                                                       // on: solid cyan, the icon cut out of it
+            GradientDrawable g = new GradientDrawable();
+            g.setShape(GradientDrawable.OVAL);
+            g.setColor(Studio.ARMED);
+            b.setBackground(g);
+        } else {
+            TypedValue tv = new TypedValue();
+            if (getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, tv, true)) b.setBackgroundResource(tv.resourceId);
+            else b.setBackground(null);
+        }
+        b.setTextColor(on ? Studio.GROUND : Studio.INK);
+    }
+
+    private void hover(TextView b, String s) {
+        TooltipCompat.setTooltipText(b, s);
+        b.setContentDescription(s);
+    }
+
+    /** Onion skin belongs to Set up and Arrange; Hold this pose to Motion and Perform (and stays while a pose is held, so it can be let go). */
+    private void paintStageAids() {
+        if (onionTool == null) return;
+        onionTool.setVisibility(stageIndex < 2 ? View.VISIBLE : View.GONE);
+        holdTool.setVisibility(stageIndex >= 2 || heldPose != null ? View.VISIBLE : View.GONE);
+        paintAid(onionTool, onionOn);
+        paintAid(holdTool, heldPose != null);
+        hover(onionTool, getString(onionOn ? R.string.avatar_hover_onion_off : R.string.avatar_hover_onion));
+        hover(holdTool, getString(heldPose != null ? R.string.avatar_hover_held : R.string.avatar_hover_hold));
+        if (heldChip != null) heldChip.setVisibility(heldPose != null ? View.VISIBLE : View.GONE);
+    }
+
+    private void toggleOnion() {
+        onionOn = !onionOn;
+        if (onionOn && cc.joycreator.avatar.ui.StageAids.onionSet(character == null ? null : character.json.optJSONObject("root"), inHand) == null) {
+            Toast.makeText(this, R.string.avatar_onion_nothing, Toast.LENGTH_SHORT).show();   // (it stays on: pick a part and it shows)
+        }
+        paintStageAids();
+    }
+
+    private void toggleHold() {
+        if (heldPose != null) heldPose = null;
+        else if (lastLive != null) heldPose = cc.joycreator.avatar.ui.StageAids.hold(lastLive);
+        paintStageAids();
     }
 
     private void paintPickTool() {
@@ -1781,6 +1851,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         if (idx < 2 && inputs.micOn()) micOff();                     // the microphone listens only in Motion and Perform
         if (idx < 2 && inputs.faceOn()) faceOff();                   // and so does the camera
         stageIndex = idx;
+        paintStageAids();
         stage.setSelectionShown(idx != 3);                           // Perform shows only the character
         paintHint();
         if (idx != 1) stopReshape();
@@ -2694,8 +2765,17 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         }
     };
 
+    private cc.joycreator.avatar.solve.Signals lastLive;       // the last living frame's signals: what Hold this pose keeps
+
     private void frame(double dt) {
         if (sceneUi != null) sceneUi.tick(dt);                  // the frame, the strip and the shot's camera (slice 3)
+        glStage.setOnion(onionOn && stageIndex < 2 && character != null
+                ? cc.joycreator.avatar.ui.StageAids.onionSet(character.json.optJSONObject("root"), inHand) : null);
+        if (heldPose != null && !(sceneRoom != null && sceneRoom.isOpen())) {        // Hold this pose: the character stays as it was, in every stage
+            stage.setSignals(stageIndex < 2 ? null : lastSignals);
+            glStage.frame(heldPose, false, dt, stage.viewScale(), stage.viewX(), stage.viewY());
+            return;
+        }
         if (stageIndex < 2) {                                   // building: the still pose, nothing moving (but Try: talk)
             stage.setSignals(null);
             if (testMouth > 0.001) {
@@ -2743,6 +2823,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             inputs.body(S.rootX, S.rootY, S.rootScale, S.walk, fl == null ? 0 : fl, fr == null ? 0 : fr, walker.held || Math.abs(walker.vx) > 0.5);       // the next frame records it
         }
         if (sceneRoom != null && sceneRoom.isOpen()) sceneRoom.handSignals(S);       // the scene draws the one in hand from these
+        lastLive = S;
         glStage.frame(S, true, dt, stage.viewScale(), stage.viewX(), stage.viewY());
         Object tx = sig.get("turnX"), ty = sig.get("turnY");
         if (tx instanceof Number && ty instanceof Number) performPanel.showHead(((Number) tx).doubleValue(), ((Number) ty).doubleValue());

@@ -36,8 +36,8 @@ Skipped on purpose: Landmarks (replaces "Match two angles"), face-capture intern
 | 25 | ⬜ | Arrange, stance row | picture per stance, A new stance sheet | chips in the card | M |
 | 26 | 🟡 | Set up, pins | named pins (Neck, Shoulder, Elbow, Hand, Hips, ...) | unnamed dots; built 12-03 (cloud job 10): pins carry their names on the picture, plus Heel, Toe, Rests here, a flip dot | M |
 | 27 | ✅ | Hint line | per-stage coach lines | one line | M |
-| 28 | ⬜ | Stage buttons | Hold this pose, Held pose, Back to Set up | not there | S |
-| 29 | ⬜ | Stage buttons | Onion skin | not there (spec) | S |
+| 28 | 🟡 | Stage buttons | Hold this pose, Held pose, Back to Set up | built (cloud job 20 run 47175566930): Hold button in Motion/Perform, "Held pose ×" chip, held in Set up too; phone check owed | S |
+| 29 | 🟡 | Stage buttons | Onion skin | built (cloud job 20 run 47175566930): Set up/Arrange button ghosts the other drawings of the set in hand; phone check owed | S |
 | 30 | ✅ | Motion, swing | Make it move by itself, Bendy/Stiff, Hangs down, Hangs from | no way to add a swing | M |
 | 31 | ✅ | Motion, body | Breathing toggle, How deep, Never quite still | Breaths a minute only | S |
 | 32 | ✅ | Set up, facing | Drawn facing Left/Front/Right, See it flipped, Turn around by itself | tick only if not front | S |

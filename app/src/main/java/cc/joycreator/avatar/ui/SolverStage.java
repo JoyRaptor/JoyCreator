@@ -44,6 +44,7 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
     private volatile java.util.List<String> lastOrder = new java.util.ArrayList<>();
     private volatile Map<String, double[]> lastAnchor = new HashMap<>(), lastTips = new HashMap<>();
     private volatile Map<String, String> force = new HashMap<>();
+    private volatile String onionSet;
     private volatile Map<String, Double> poses = new HashMap<>();
     private volatile Map<String, Double> tones = new HashMap<>();
     private volatile Map<String, Map<String, Double>> shapes = new HashMap<>();
@@ -175,6 +176,13 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
         }
     }
 
+    /** Onion skin: the other drawings of this set drawn faintly beside the one shown (null = off). */
+    public void setOnion(String setId) {
+        if (setId == null ? onionSet == null : setId.equals(onionSet)) return;
+        onionSet = setId;
+        requestRender();
+    }
+
     /** "Try this drawing": a drawing of a set shown whatever the signals say (set id to drawing id). */
     public void setForce(Map<String, String> f) {
         force = f == null ? new HashMap<>() : f;
@@ -220,6 +228,8 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
             opt.dt = dt;
             Map<String, String> f = force;
             if (!f.isEmpty()) opt.force = f;
+            String on = onionSet;
+            if (on != null) { opt.onion = on; opt.onionAlpha = 0.3; }
             Map<String, Double> ps = poses;
             if (!ps.isEmpty()) opt.poses = ps;
             Map<String, Double> tn = tones;

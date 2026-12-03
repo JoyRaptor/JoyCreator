@@ -1,0 +1,10 @@
+ok   held pose keeps the turn, blink, mouth and flip
+ok   held pose keeps hands, pins, stances and face numbers
+ok   the living signals moving on does not move the held pose
+ok   a held pose has no stale anchors (the solver writes them again)
+ok   a set in hand ghosts its own other drawings
+ok   a drawing of a set in hand ghosts the set's others
+ok   a plain drawing has nothing next to it
+ok   a set with one drawing has nothing next to it
+ok   nothing in hand, nothing ghosted
+ALL OK

@@ -15,12 +15,12 @@ Skipped on purpose: Landmarks (replaces "Match two angles"), face-capture intern
 | 4 | ✅ | Set up, mouth shapes | Its shapes, This is the sound, Try a sound, Other mouths | none | M |
 | 5 | ✅ | Set up, brows/jaw/nose | Lift, Drops, The face stretches with it, Depth | none | M |
 | 6 | ⬜ | Set up, head angles | Its angles pad, Move the dots, Mirror, Copy/Rename/Remove angle, Tip, Size | only Landmarks | L |
-| 7 | ⬜ | Set up, arms/legs | numbered drawings, arrows, Resting pose, Flip elbow/knee | tile tap looks only | M |
-| 8 | ⬜ | Set up, limb actions | Copy this arm, Move the whole arm, Remove, In its hand / On its foot | none | M |
+| 7 | 🟡 | Set up, arms/legs | numbered drawings, arrows, Resting pose, Flip elbow/knee | tile tap looks only; built 12-03 (cloud job 10), host-tested (LimbOpsTest), not seen on a phone | M |
+| 8 | 🟡 | Set up, limb actions | Copy this arm, Move the whole arm, Remove, In its hand / On its foot | none; built 12-03 (cloud job 10), host-tested (LimbOpsTest); the picture picker for "Add a hand" not tried | M |
 | 9 | ⬜ | Arrange, part and body | In front / Behind / Half and half, Comes in front from | stack + Very front/back; Changes over in stances only | M |
-| 10 | ⬜ | Motion, limb bending | At the elbow / Like a hose, Stretch, Wobble, Thickness, Bend to reach, Cross-fade, hand rests | none | L |
-| 11 | ⬜ | Motion, limb walking | arms can become feet, This leg walks, Step timing | none (Walker supports it) | M |
-| 12 | ⬜ | Motion, Showing now | Showing now strip, Flip elbow, Mend its pins | none | M |
+| 10 | 🟡 | Motion, limb bending | At the elbow / Like a hose, Stretch, Wobble, Thickness, Bend to reach, Cross-fade, hand rests | none; built 12-03 (cloud job 10), host-tested; sliders not seen on a phone | L |
+| 11 | 🟡 | Motion, limb walking | arms can become feet, This leg walks, Step timing | none (Walker supports it); built 12-03 (cloud job 10), host-tested; Walker already read these keys | M |
+| 12 | 🟡 | Motion, Showing now | Showing now strip, Flip elbow, Mend its pins | none; built 12-03 (cloud job 10); the strip shows the drawing on show when the card is built, it does not live-update | M |
 | 13 | ✅ | Motion, ground and walking | Drops to all fours, Jumps, Which limbs walk, Stride, Step height, Rise and fall, Heel to toe, Lean, Arm swing, Falls back, Smaller far away, Turns to face, Ground, Floats (`al-ground.js`) | none | L |
 | 14 | ⬜ | Set up, colour sets | From a picture, Add by hand, See it, Pick on the picture, Becomes/Reaches/More colour/Lighter, How it arrives (`al-tone.js`) | none (shader and Inputs support them) | L |
 | 15 | ✅ | Perform, walking | Walking / Floating label and the walk settings | Walk settings chip under the pads (built 11-28); the chip reads Walk settings or Float settings by whether it has legs (11-28) | M |
@@ -34,7 +34,7 @@ Skipped on purpose: Landmarks (replaces "Match two angles"), face-capture intern
 | 23 | 🟡 | Arrange, size and turn | Fit it by hand, readout, Size/Turn/Mirror sliders | readout "Moved, turned, size" and Put it back only when moved (built 11-28); Size and Turn sliders built and seen on the emulator 11-29 (AvatarFitMenuTest; failed first with no drag); Mirror owed | S |
 | 24 | ⬜ | Whole stage | labelled body map, path tabs | chips row, one path line (spec A2) | L |
 | 25 | ⬜ | Arrange, stance row | picture per stance, A new stance sheet | chips in the card | M |
-| 26 | ⬜ | Set up, pins | named pins (Neck, Shoulder, Elbow, Hand, Hips, ...) | unnamed dots | M |
+| 26 | 🟡 | Set up, pins | named pins (Neck, Shoulder, Elbow, Hand, Hips, ...) | unnamed dots; built 12-03 (cloud job 10): pins carry their names on the picture, plus Heel, Toe, Rests here, a flip dot | M |
 | 27 | ✅ | Hint line | per-stage coach lines | one line | M |
 | 28 | ⬜ | Stage buttons | Hold this pose, Held pose, Back to Set up | not there | S |
 | 29 | ⬜ | Stage buttons | Onion skin | not there (spec) | S |

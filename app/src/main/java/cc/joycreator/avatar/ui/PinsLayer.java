@@ -1,6 +1,7 @@
 package cc.joycreator.avatar.ui;
 
 import cc.joycreator.avatar.file.CharacterDoc;
+import cc.joycreator.avatar.file.LimbOps;
 
 import org.json.JSONObject;
 
@@ -25,10 +26,23 @@ public final class PinsLayer implements StageView.LandmarkLayer {
 
         /** Moves one pin: {@code nodeId}'s {@code path} ("pivot", "limb.a", "limb.b", "limb.c", "swing.tip") to x, y, as one step. */
         void movePin(String nodeId, String path, float x, float y);
+
+        /** Is "Move the whole arm" on: the one dot on the picture slides the whole limb. */
+        default boolean movingWhole() {
+            return false;
+        }
+
+        /** Slides the whole limb {@code setId} by dx, dy (character pixels) as one step. */
+        default void moveWhole(String setId, float dx, float dy) {
+        }
+
+        /** Turns the elbow or knee of a drawing over, as one step. */
+        default void flipLimb(String setId, String kidId) {
+        }
     }
 
     /** The pilot's pin colours: where it turns, and what it holds. */
-    private static final int YELLOW = 0xFFFACC15, BLUE = 0xFF60A5FA;
+    private static final int YELLOW = 0xFFFACC15, BLUE = 0xFF60A5FA, GREEN = 0xFF34D399, AMBER = 0xFFFBBF24, CYAN = 0xFF22D3EE;
 
     private final Host host;
 
@@ -64,27 +78,58 @@ public final class PinsLayer implements StageView.LandmarkLayer {
         String id = host.inHand();
         CharacterDoc.Node n = id == null || doc == null ? null : doc.find(id);
         if (n == null || r == null) return out;
+        final boolean isLimb = LimbOps.isLimb(n.json);
+        final String[] pn = isLimb ? LimbOps.pinNames(n.json) : null;
+        if (isLimb && host.movingWhole()) {                                        // one dot: drag it and the whole limb slides
+            for (CharacterDoc.Node k : r.shown(n)) {
+                JSONObject l = k.json.optJSONObject("limb");
+                if (l == null) continue;
+                add(out, n, k, "whole", l.optJSONObject("a"), CYAN, "Move the whole " + (LimbOps.isLeg(n.json) ? "leg" : "arm"));
+                break;
+            }
+            return out;
+        }
         for (CharacterDoc.Node k : r.shown(n)) {
-            add(out, k, "pivot", k.json.optJSONObject("pivot"), YELLOW);
+            JSONObject owner = isLimb ? n.json : k.json;
+            add(out, n, k, "pivot", k.json.optJSONObject("pivot"), YELLOW, LimbOps.pinName(owner, "pivot"));
             JSONObject limb = k.json.optJSONObject("limb");
             if (limb != null) {
-                add(out, k, "limb.a", limb.optJSONObject("a"), YELLOW);
-                add(out, k, "limb.b", limb.optJSONObject("b"), BLUE);
-                add(out, k, "limb.c", limb.optJSONObject("c"), BLUE);
+                add(out, n, k, "limb.a", limb.optJSONObject("a"), YELLOW, LimbOps.pinName(owner, "limb.a"));
+                add(out, n, k, "limb.b", limb.optJSONObject("b"), BLUE, LimbOps.pinName(owner, "limb.b"));
+                add(out, n, k, "limb.c", limb.optJSONObject("c"), BLUE, LimbOps.pinName(owner, "limb.c"));
+                JSONObject foot = limb.optJSONObject("foot");
+                if (foot != null) {
+                    add(out, n, k, "limb.foot.heel", foot.optJSONObject("heel"), GREEN, "Heel");
+                    add(out, n, k, "limb.foot.toe", foot.optJSONObject("toe"), GREEN, "Toe");
+                }
+                JSONObject b = limb.optJSONObject("b");
+                if (b != null && b.has("x")) {                                    // the small round arrow beside the elbow: tap to turn it over
+                    StageView.Dot f = new StageView.Dot();
+                    f.x = (float) b.optDouble("x") - 6;
+                    f.y = (float) b.optDouble("y") - 28;
+                    f.color = limb.optBoolean("flip", false) ? CYAN : 0xFF9CA3AF;
+                    f.small = true;
+                    f.label = "Flip " + pn[1].toLowerCase(java.util.Locale.US);
+                    f.tag = new String[]{n.id, k.id, "flip"};
+                    out.add(f);
+                }
             }
+            if (isLimb && k.json.optJSONObject("limb") != null && n.json.optJSONObject("pick") != null)
+                add(out, n, n, "pick.restAt", n.json.optJSONObject("pick").optJSONObject("restAt"), AMBER, "Rests here");
             JSONObject swing = k.json.optJSONObject("swing");
-            if (swing != null) add(out, k, "swing.tip", swing.optJSONObject("tip"), BLUE);
+            if (swing != null) add(out, n, k, "swing.tip", swing.optJSONObject("tip"), BLUE, LimbOps.pinName(owner, "swing.tip"));
         }
         return out;
     }
 
-    private static void add(List<StageView.Dot> out, CharacterDoc.Node k, String path, JSONObject p, int color) {
+    private static void add(List<StageView.Dot> out, CharacterDoc.Node hand, CharacterDoc.Node k, String path, JSONObject p, int color, String name) {
         if (p == null || !p.has("x") || !p.has("y")) return;
         StageView.Dot d = new StageView.Dot();
         d.x = (float) p.optDouble("x");
         d.y = (float) p.optDouble("y");
         d.color = color;
-        d.tag = new String[]{k.id, path};
+        d.label = name;
+        d.tag = new String[]{k.id, path, hand.id};
         out.add(d);
     }
 
@@ -94,12 +139,16 @@ public final class PinsLayer implements StageView.LandmarkLayer {
 
     @Override
     public void picked(StageView.Dot d) {
+        String[] t = (String[]) d.tag;
+        if (t != null && t.length == 3 && "flip".equals(t[2])) host.flipLimb(t[0], t[1]);
     }
 
     @Override
     public void moved(StageView.Dot d, float x, float y, boolean last) {
         if (!last) return;
         String[] t = (String[]) d.tag;
-        host.movePin(t[0], t[1], x, y);
+        if (t.length == 3 && "flip".equals(t[2])) return;
+        if ("whole".equals(t[1])) host.moveWhole(t[2], x - d.x, y - d.y);
+        else host.movePin(t[0], t[1], x, y);
     }
 }

@@ -51,7 +51,7 @@ import java.util.List;
  * Perform and recording are filled in by the later steps of slice 1; a control appears only when it works (a dead knob
  * is worse than a missing one).</p>
  */
-public final class AvatarRoomActivity extends Activity implements RoomMenu.Host, LayersView.Host, PartsView.Host, PerformPanel.Host, cc.joycreator.avatar.ui.LandmarksScreen.Host, cc.joycreator.avatar.ui.PinsLayer.Host, cc.joycreator.avatar.ui.BoxLayer.Host, cc.joycreator.avatar.ui.MotionSections.Host, cc.joycreator.avatar.ui.StanceCard.Host, cc.joycreator.avatar.ui.ReshapeLayer.Host, cc.joycreator.avatar.face.FacePinsLayer.Host, cc.joycreator.avatar.face.FacePinsSection.Host, cc.joycreator.avatar.ui.ShrugSections.Host {
+public final class AvatarRoomActivity extends Activity implements RoomMenu.Host, LayersView.Host, PartsView.Host, PerformPanel.Host, cc.joycreator.avatar.ui.LandmarksScreen.Host, cc.joycreator.avatar.ui.PinsLayer.Host, cc.joycreator.avatar.ui.BoxLayer.Host, cc.joycreator.avatar.ui.MotionSections.Host, cc.joycreator.avatar.ui.StanceCard.Host, cc.joycreator.avatar.ui.ReshapeLayer.Host, cc.joycreator.avatar.face.FacePinsLayer.Host, cc.joycreator.avatar.face.FacePinsSection.Host, cc.joycreator.avatar.ui.ShrugSections.Host, cc.joycreator.avatar.ui.LimbSections.Host {
     private static final String TAG = "AvatarRoom";
     private static final int REQ_OPEN = 41;
     private static final int REQ_PICTURES = 42;
@@ -59,6 +59,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private static final int REQ_UPDATE = 46;
     private static final int REQ_WHOLE = 47;
     private static final int REQ_SHEET = 48;
+    private static final int REQ_RIDER = 50;
     private static final int REQ_VOICE = 49;
     private static final int REQ_SCENEPIC = 49;               // pictures for a scene (slice 3)
     private String scenePicKind = "obj";
@@ -559,10 +560,18 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     public void movePin(String nodeId, String path, float x, float y) {
         edit.apply(getString(R.string.avatar_step_move_pin), d -> {
             org.json.JSONObject j = d.find(nodeId).json;
-            org.json.JSONObject at;
-            if (path.startsWith("limb.")) at = j.getJSONObject("limb").getJSONObject(path.substring(5));
-            else if (path.equals("swing.tip")) at = j.getJSONObject("swing").getJSONObject("tip");
-            else at = j.getJSONObject(path);
+            org.json.JSONObject at = j;
+            for (String part : path.split("\\.")) at = at.getJSONObject(part);          // "limb.foot.heel", "pick.restAt", "swing.tip"...
+            if (path.equals("limb.a")) {                                              // one shoulder for all: it moves on every drawing of the limb
+                final org.json.JSONObject[] set = {null};
+                d.walk((q, depth, parent) -> {
+                    if (q.id.equals(nodeId) && parent != null) set[0] = parent.json;
+                });
+                if (set[0] != null && cc.joycreator.avatar.file.LimbOps.isLimb(set[0])) {
+                    cc.joycreator.avatar.file.LimbOps.moveShoulderAll(set[0], nodeId, x, y);
+                    return;
+                }
+            }
             at.put("x", x);
             at.put("y", y);
         });
@@ -573,6 +582,135 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         if (stage == null || (landmarks != null && landmarks.isOpen())) return;
         boolean on = inHand != null && !showLayers;
         stage.setLandmarks(on && stageIndex == 0 ? (facePinsOpen ? facePinsLayer : pins) : on && stageIndex == 1 ? (reshaping ? reshapeLayer : box) : null);
+    }
+
+    // ── The limb card (PARITY rows 7, 8, 10, 11, 12, 26) ─────────────────────────────────────────
+
+    private boolean movingWholeLimb;
+
+    @Override
+    public void limbEdit(String stepName, String setId, cc.joycreator.avatar.ui.LimbSections.Edit e) {
+        edit.apply(stepName, d -> {
+            CharacterDoc.Node n = d.find(setId);
+            if (n == null) throw new org.json.JSONException("no such limb");
+            e.run(d.json, n.json);
+        });
+        if (character != null && inHand != null && character.find(inHand) == null) inHand = null;   // the limb was removed
+        afterLimbEdit();
+    }
+
+    private void afterLimbEdit() {
+        if (stage != null) stage.setSelected(inHand);
+        if (layers != null) layers.show(character, inHand);
+        if (rail != null) rail.show(character, inHand);
+        parts.show(character, inHand, stageIndex);
+        refreshPins();
+        if (stageIndex == 2) performPanel.bind(character, false);
+    }
+
+    @Override
+    public boolean movingWhole() {
+        return movingWholeLimb;
+    }
+
+    @Override
+    public void moveWhole(boolean on) {
+        movingWholeLimb = on;
+        refreshPins();
+        if (stage != null) stage.invalidate();
+        parts.show(character, inHand, stageIndex);
+    }
+
+    @Override
+    public void moveWhole(String setId, float dx, float dy) {
+        edit.apply(getString(R.string.avatar_step_move_limb), d -> cc.joycreator.avatar.file.LimbOps.shift(d.find(setId).json, dx, dy));
+    }
+
+    @Override
+    public void flipLimb(String setId, String kidId) {
+        edit.apply(getString(R.string.avatar_step_flip_limb), d -> cc.joycreator.avatar.file.LimbOps.flip(d.find(kidId).json));
+        parts.show(character, inHand, stageIndex);
+    }
+
+    @Override
+    public void openPart(String id) {
+        if (id == null || character == null || character.find(id) == null) return;
+        movingWholeLimb = false;
+        inHand = null;                                         // inHand(id) toggles: start from none so it always opens
+        inHand(id);
+    }
+
+    @Override
+    public void mend(String setId, String kidId) {
+        tryKid(setId, kidId);
+        selectStage(0);
+    }
+
+    @Override
+    public void tryKid(String setId, String kidId) {
+        parts.setTrying(kidId);
+        tryDrawing(setId, kidId);
+        parts.show(character, inHand, stageIndex);
+    }
+
+    private String riderFor;
+
+    @Override
+    public void addRider(String setId) {
+        riderFor = setId;
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*");
+        try {
+            startActivityForResult(i, REQ_RIDER);
+        } catch (Exception e) {
+            Log.w(TAG, "no file picker", e);
+        }
+    }
+
+    private void riderDoor(final Uri uri) {
+        final String setId = riderFor;
+        if (setId == null) return;
+        JoyFolderHome.io().execute(() -> {
+            String url = null, name = getString(R.string.avatar_rider_name);
+            int w = 0, h = 0;
+            try (InputStream in = getContentResolver().openInputStream(uri)) {
+                if (in != null) {
+                    byte[] raw = readAll(in);
+                    android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+                    o.inJustDecodeBounds = true;
+                    android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.length, o);
+                    int sample = 1;
+                    while (Math.max(o.outWidth, o.outHeight) / (sample * 2) >= 256) sample *= 2;      // a hand or a thing to hold is small
+                    o.inJustDecodeBounds = false;
+                    o.inSampleSize = sample;
+                    android.graphics.Bitmap b = android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.length, o);
+                    if (b != null) {
+                        ByteArrayOutputStream png = new ByteArrayOutputStream();
+                        b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, png);
+                        url = "data:image/png;base64," + android.util.Base64.encodeToString(png.toByteArray(), android.util.Base64.NO_WRAP);
+                        w = b.getWidth();
+                        h = b.getHeight();
+                        b.recycle();
+                    }
+                }
+            } catch (Exception | OutOfMemoryError e) {
+                Log.w(TAG, "rider picture not read", e);
+            }
+            final String dataUrl = url, nm = name;
+            final int fw = w, fh = h;
+            main.post(() -> {
+                if (isFinishing() || character == null) return;
+                if (dataUrl == null) {
+                    Toast.makeText(this, R.string.avatar_no_pictures, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                final String[] made = {null};
+                boolean ok = edit.apply(getString(R.string.avatar_step_add_rider), d -> made[0] = cc.joycreator.avatar.file.LimbOps.addRider(d.json, setId, nm, fw, fh, dataUrl, new java.util.Random()));
+                if (ok && made[0] != null) {
+                    Toast.makeText(this, R.string.avatar_rider_added, Toast.LENGTH_LONG).show();
+                    openPart(made[0]);
+                }
+            });
+        });
     }
 
     // ── Arrange: reshape with pins ────────────────────────────────────────────────────────────────
@@ -3113,6 +3251,10 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         }
         if (req == REQ_VOICE && res == RESULT_OK && data != null && data.getData() != null) {
             startVoice(data.getData());
+            return;
+        }
+        if (req == REQ_RIDER && res == RESULT_OK && data != null && data.getData() != null) {
+            riderDoor(data.getData());
             return;
         }
         if (req == REQ_SHEET && res == RESULT_OK && data != null && data.getData() != null) {

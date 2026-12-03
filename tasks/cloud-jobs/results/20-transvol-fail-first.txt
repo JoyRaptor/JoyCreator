@@ -1,0 +1,10 @@
+tools/jvm-harness/TransitionVolumeTest.java:48: error: cannot find symbol
+        VolumeAudioProcessor vp = VolumeAudioProcessor.forPiece(c, 8_000L);
+                                                      ^
+  symbol:   method forPiece(Clip,long)
+  location: class VolumeAudioProcessor
+tools/jvm-harness/TransitionVolumeTest.java:58: error: cannot find symbol
+        check(VolumeAudioProcessor.forPiece(flat, 0L) == null, "flat full-level clip needs no processor");
+                                  ^
+  symbol:   method forPiece(Clip,long)
+  location: class VolumeAudioProcessor

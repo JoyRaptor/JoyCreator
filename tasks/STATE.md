@@ -934,3 +934,4 @@ Details: tasks/joybrush/INTEGRATION_20260930.md.
 | JoyBrush zoom readout while pinching, with a way back to 100% (cloud job 20, landed by job 99) | 🟡 built, host-tested; phone check owed | **Proof:** core `ZoomReadoutTest`. |
 | Joybot before/after pictures on a result card (cloud job 20, landed by job 99) | 🟡 built, host-tested; phone check owed | **Proof:** `run-beforeafter.sh`. **Limits:** frames read on the phone only. |
 | JoyBrush: moving the symmetry line is one Undo step (cloud job 20, landed by job 99) | 🟡 built, host-tested; phone check owed | **Proof:** `GuideHistoryTest` (jb-android). |
+| Studio: a transition keeps the clip's volume curve and fades under the blend (cloud job 20 run 47172324545) | 🟡 built, host-tested; phone check owed | **Proof:** `run-transvol.sh` (`TransitionVolumeTest`). **Limits:** export only; the transition piece still skips the voice-FX chain and sample-rate match; hear it on the Note 9. |

@@ -29,7 +29,7 @@
             android:id="@+id/client_status_badge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Active"
+            android:text="@string/lx_client_data_item_active"
             android:textSize="11sp"
             android:textStyle="bold"
             android:textColor="@color/s_ink"
@@ -57,7 +57,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Data Served"
+                android:text="@string/lx_client_data_item_data_served"
                 android:textSize="11sp"
                 android:textColor="@android:color/darker_gray" />
 
@@ -82,7 +82,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Duration"
+                android:text="@string/lx_client_data_item_duration"
                 android:textSize="11sp"
                 android:textColor="@android:color/darker_gray" />
 
@@ -106,7 +106,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Fragments"
+                android:text="@string/lx_client_data_item_fragments"
                 android:textSize="11sp"
                 android:textColor="@android:color/darker_gray" />
 

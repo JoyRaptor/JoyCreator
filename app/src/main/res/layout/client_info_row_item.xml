@@ -27,7 +27,7 @@
                 android:id="@+id/client_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Client 1"
+                android:text="@string/lx_client_info_row_item_client_1"
                 android:textSize="14sp"
                 android:textStyle="bold"
                 android:textColor="?attr/colorHeading"
@@ -37,7 +37,7 @@
                 android:id="@+id/client_type"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Local"
+                android:text="@string/lx_client_info_row_item_local"
                 android:textSize="10sp"
                 android:textStyle="bold"
                 android:textColor="@android:color/white"
@@ -95,7 +95,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="View Event Logs"
+                android:text="@string/lx_client_info_row_item_view_event_logs"
                 android:textSize="11sp"
                 android:textColor="@android:color/darker_gray"
                 android:layout_marginStart="6dp" />

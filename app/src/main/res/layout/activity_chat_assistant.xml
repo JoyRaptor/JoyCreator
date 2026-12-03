@@ -45,7 +45,7 @@
                     android:scaleType="fitCenter"
                     android:src="@android:drawable/ic_menu_close_clear_cancel"
                     android:tint="@color/s_ink"
-                    android:contentDescription="Close" />
+                    android:contentDescription="@string/lx_activity_chat_assistant_close" />
 
                 <LinearLayout
                     android:id="@+id/chat_header_buttons"
@@ -65,7 +65,7 @@
                         android:scaleType="fitCenter"
                         android:src="@drawable/ic_settings"
                         android:tint="@color/s_ink"
-                        android:contentDescription="Settings" />
+                        android:contentDescription="@string/lx_activity_chat_assistant_settings" />
 
                     <ImageButton
                         android:id="@+id/chat_ai_apps"
@@ -76,7 +76,7 @@
                         android:scaleType="fitCenter"
                         android:src="@drawable/ic_open_in_new"
                         android:tint="@color/s_ink"
-                        android:contentDescription="AI apps" />
+                        android:contentDescription="@string/lx_activity_chat_assistant_ai_apps" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -276,14 +276,14 @@
                     android:background="?android:attr/selectableItemBackgroundBorderless"
                     android:src="@android:drawable/ic_menu_gallery"
                     android:tint="@color/s_ink_faint"
-                    android:contentDescription="Attach image" />
+                    android:contentDescription="@string/lx_activity_chat_assistant_attach_image" />
 
                 <EditText
                     android:id="@+id/chat_input"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:hint="Ask anything..."
+                    android:hint="@string/lx_activity_chat_assistant_ask_anything"
                     android:textColorHint="@color/s_ink_off"
                     android:textColor="@color/s_ink"
                     android:background="@android:color/transparent"
@@ -298,7 +298,7 @@
                     android:background="?android:attr/selectableItemBackgroundBorderless"
                     android:src="@android:drawable/ic_btn_speak_now"
                     android:tint="@color/s_ink_dim"
-                    android:contentDescription="Voice input" />
+                    android:contentDescription="@string/lx_activity_chat_assistant_voice_input" />
 
                 <!-- Shown instead of mic + send while Joybot is answering or working. -->
                 <TextView
@@ -311,7 +311,7 @@
                     android:textSize="26sp"
                     android:textColor="@color/s_ink"
                     android:background="?android:attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Stop"
+                    android:contentDescription="@string/lx_activity_chat_assistant_stop"
                     android:visibility="gone" />
 
                 <ImageButton
@@ -324,7 +324,7 @@
                     android:background="@drawable/studio_action_pill"
                     android:src="@android:drawable/ic_menu_send"
                     android:tint="@color/s_on_go"
-                    android:contentDescription="Send" />
+                    android:contentDescription="@string/lx_activity_chat_assistant_send" />
             </LinearLayout>
         </LinearLayout>
 
@@ -342,7 +342,7 @@
                 android:layout_width="64dp"
                 android:layout_height="64dp"
                 android:layout_gravity="top|start"
-                android:contentDescription="Joybot"
+                android:contentDescription="@string/lx_activity_chat_assistant_joybot"
                 android:visibility="invisible" />
         </FrameLayout>
 
@@ -351,7 +351,7 @@
             android:id="@+id/chat_grip"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:contentDescription="Drag an edge to size the chat"
+            android:contentDescription="@string/lx_activity_chat_assistant_drag_an_edge_to_size_the_cha"
             android:visibility="gone" />
     </FrameLayout>
 </FrameLayout>

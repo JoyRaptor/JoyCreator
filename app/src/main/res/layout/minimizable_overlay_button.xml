@@ -22,7 +22,7 @@
             android:layout_height="wrap_content"
             android:fontFamily="sans-serif-medium"
             android:gravity="center"
-            android:text="Label"
+            android:text="@string/lx_minimizable_overlay_button_label"
             android:textColor="@color/s_ink"
             android:textSize="9sp"
             android:singleLine="true"

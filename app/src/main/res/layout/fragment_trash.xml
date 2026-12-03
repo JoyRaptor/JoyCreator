@@ -276,7 +276,7 @@
             android:layout_marginTop="8dp"
             android:layout_marginBottom="8dp"
             android:gravity="center_horizontal"
-            android:text="Items are automatically deleted after 30 days."
+            android:text="@string/lx_fragment_trash_items_are_automatically_dele"
             android:textAppearance="@style/TextAppearance.MaterialComponents.Caption" />
 
         <LinearLayout

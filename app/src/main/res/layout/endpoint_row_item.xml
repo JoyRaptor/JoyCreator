@@ -42,7 +42,7 @@
                 android:id="@+id/endpoint_label_text"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Server Root"
+                android:text="@string/lx_endpoint_row_item_server_root"
                 android:textSize="14sp"
                 android:textStyle="bold"
                 android:textColor="?attr/colorHeading" />

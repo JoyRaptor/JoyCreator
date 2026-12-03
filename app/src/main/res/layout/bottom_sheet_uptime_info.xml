@@ -47,7 +47,7 @@
             android:id="@+id/uptimeSeconds"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="8,243 seconds"
+            android:text="@string/lx_bottom_sheet_uptime_info_8_243_seconds"
             android:textSize="12sp"
             android:textColor="@android:color/darker_gray"
             android:layout_marginTop="4dp" />
@@ -93,7 +93,7 @@
             android:id="@+id/startTimestamp"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Unix: 1765117862672"
+            android:text="@string/lx_bottom_sheet_uptime_info_unix_1765117862672"
             android:textSize="11sp"
             android:textColor="@android:color/darker_gray"
             android:fontFamily="monospace"

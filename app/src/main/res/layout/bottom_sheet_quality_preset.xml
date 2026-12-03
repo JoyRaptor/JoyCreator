@@ -60,7 +60,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="1 Mbps, max 15fps\nGood for very poor connections"
+                android:text="@string/lx_bottom_sheet_quality_preset_1_mbps_max_15fps_ngood_for_v"
                 android:textSize="12sp"
                 android:textColor="@android:color/darker_gray"
                 android:layout_marginTop="2dp" />
@@ -109,7 +109,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="2.5 Mbps, max 24fps\nBalanced quality"
+                android:text="@string/lx_bottom_sheet_quality_preset_2_5_mbps_max_24fps_nbalanced"
                 android:textSize="12sp"
                 android:textColor="@android:color/darker_gray"
                 android:layout_marginTop="2dp" />
@@ -157,7 +157,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="5 Mbps, max 30fps\nHD streaming (default)"
+                android:text="@string/lx_bottom_sheet_quality_preset_5_mbps_max_30fps_nhd_streami"
                 android:textSize="12sp"
                 android:textColor="@android:color/darker_gray"
                 android:layout_marginTop="2dp" />
@@ -205,7 +205,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="8 Mbps, max 30fps\nMaximum quality"
+                android:text="@string/lx_bottom_sheet_quality_preset_8_mbps_max_30fps_nmaximum_qu"
                 android:textSize="12sp"
                 android:textColor="@android:color/darker_gray"
                 android:layout_marginTop="2dp" />
@@ -224,7 +224,7 @@
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="ℹ️ Bitrate and frame rate are capped per preset during streaming. Resolution is always set from Recording Settings. Restart recording for changes to take effect."
+        android:text="@string/lx_bottom_sheet_quality_preset_bitrate_and_frame_rate_are_c"
         android:textSize="12sp"
         android:textColor="@android:color/darker_gray"
         android:paddingTop="8dp" />

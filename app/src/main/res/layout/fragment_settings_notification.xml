@@ -31,7 +31,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Recording Notification"
+            android:text="@string/lx_fragment_settings_notification_recording_notification"
             android:textSize="19sp"
             android:fontFamily="@font/joy_display"
             android:layout_marginStart="12dp"

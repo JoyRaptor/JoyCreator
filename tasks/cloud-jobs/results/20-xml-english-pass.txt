@@ -1,0 +1,10 @@
+ok   a typed label counts
+ok   a typed contentDescription counts
+ok   a hint counts
+ok   @string is fine
+ok   icon ligature is fine
+ok   short or numeric text is fine
+ok   tools:text is fine
+ok   URL and path are fine
+ok   L18-ok line is skipped
+ok   one line counts once

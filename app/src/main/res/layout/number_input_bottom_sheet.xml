@@ -17,7 +17,7 @@
         android:textColor="?attr/colorHeading"
         android:paddingTop="12dp"
         android:paddingBottom="12dp"
-        android:text="Title"/>
+        android:text="@string/lx_number_input_bottom_sheet_title"/>
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
@@ -39,7 +39,7 @@
             android:background="@android:color/transparent"
             android:textColor="@android:color/white"
             android:textSize="16sp"
-            android:hint="Value"
+            android:hint="@string/lx_number_input_bottom_sheet_value"
             android:padding="0dp"/>
     </LinearLayout>
     <TextView
@@ -67,7 +67,7 @@
         android:layout_marginTop="8dp"
         android:textColor="@android:color/darker_gray"
         android:textSize="13sp"
-        android:text="Enter number of seconds (e.g. 300 for 5 minutes)."/>
+        android:text="@string/lx_number_input_bottom_sheet_enter_number_of_seconds_e_g"/>
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -86,7 +86,7 @@
             android:id="@+id/number_input_cancel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Cancel"/>
+            android:text="@string/lx_number_input_bottom_sheet_cancel"/>
         <Button
             android:id="@+id/number_input_ok"
             android:layout_width="wrap_content"

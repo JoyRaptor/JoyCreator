@@ -1,0 +1,4 @@
+  File "/home/runner/work/JoyCreator/JoyCreator/tools/test_check_hardcoded_english_xml.py", line 12, in <module>
+    check("a typed label counts", c.count_xml('<Button android:text="Cancel Recording"/>') == 1)
+                                  ^^^^^^^^^^^
+AttributeError: module 'check_hardcoded_english' has no attribute 'count_xml'

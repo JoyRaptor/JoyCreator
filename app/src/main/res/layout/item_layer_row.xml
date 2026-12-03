@@ -45,7 +45,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Lane 1"
+                android:text="@string/lx_item_layer_row_lane_1"
                 android:textSize="13sp"
                 android:textStyle="bold"
                 android:textColor="@color/s_ink"
@@ -87,7 +87,7 @@
             android:id="@+id/txtLayerInfo"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="0 objects"
+            android:text="@string/lx_item_layer_row_0_objects"
             android:textSize="10sp"
             android:textColor="@color/s_ink_faint"
             android:layout_marginTop="2dp" />
@@ -156,7 +156,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Opacity"
+                android:text="@string/lx_item_layer_row_opacity"
                 android:textSize="10sp"
                 android:textColor="@color/s_ink_faint"
                 android:layout_marginEnd="8dp" />

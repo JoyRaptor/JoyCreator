@@ -71,7 +71,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Mini Apps are small utility applications within Joy Creator that provide useful tools and features for quick access."
+                android:text="@string/lx_bottomsheet_mini_apps_info_mini_apps_are_small_utility"
                 android:textColor="?attr/pickerTextPrimary"
                 android:textSize="14sp"
                 android:lineSpacingExtra="4dp" />
@@ -95,7 +95,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="• Torch: A modernized flashlight tool with custom patterns.\n• QR Scanner: Scan QR codes and barcodes instantly."
+                android:text="@string/lx_bottomsheet_mini_apps_info_torch_a_modernized_flashligh"
                 android:textColor="?attr/pickerTextPrimary"
                 android:textSize="13sp"
                 android:lineSpacingExtra="4dp" />
@@ -119,7 +119,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="When you scan a code, Joy Creator automatically saves the captured frame image along with its raw data metadata to your records. This ensures you have a permanent reference and never lose scanned information."
+                android:text="@string/lx_bottomsheet_mini_apps_info_when_you_scan_a_code_joy_cre"
                 android:textColor="?attr/pickerTextPrimary"
                 android:textSize="13sp"
                 android:lineSpacingExtra="4dp" />

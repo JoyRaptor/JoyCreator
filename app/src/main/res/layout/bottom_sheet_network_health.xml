@@ -101,7 +101,7 @@
                 android:id="@+id/download_speed_text"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="0.0 Mbps"
+                android:text="@string/lx_bottom_sheet_network_health_0_0_mbps"
                 android:textSize="15sp"
                 android:textStyle="bold"
                 android:layout_marginTop="6dp"
@@ -128,7 +128,7 @@
                 android:id="@+id/upload_speed_text"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="0.0 Mbps"
+                android:text="@string/lx_bottom_sheet_network_health_0_0_mbps"
                 android:textSize="15sp"
                 android:textStyle="bold"
                 android:layout_marginTop="6dp"
@@ -220,7 +220,7 @@
             android:id="@+id/last_tested_text"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Last tested: Never"
+            android:text="@string/lx_bottom_sheet_network_health_last_tested_never"
             android:textSize="11sp"
             android:textColor="@android:color/darker_gray"
             android:layout_gravity="center_vertical" />
@@ -230,7 +230,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="ℹ️ Speed tests use small file downloads and may show lower values than your actual bandwidth. Tests run automatically every 2 minutes."
+        android:text="@string/lx_bottom_sheet_network_health_speed_tests_use_small_file_d"
         android:textSize="12sp"
         android:textColor="@android:color/darker_gray"
         android:lineSpacingExtra="4dp" />

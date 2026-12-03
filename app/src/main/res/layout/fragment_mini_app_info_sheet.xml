@@ -20,7 +20,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Mini App"
+            android:text="@string/lx_fragment_mini_app_info_sheet_mini_app"
             android:textColor="?attr/pickerTextPrimary"
             android:textStyle="bold"
             android:textSize="20sp" />
@@ -42,7 +42,7 @@
         android:id="@+id/mini_app_description"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Description"
+        android:text="@string/lx_fragment_mini_app_info_sheet_description"
         android:textColor="?attr/pickerTextSecondary"
         android:textSize="14sp"
         android:maxLines="5"
@@ -72,7 +72,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Soon"
+            android:text="@string/lx_fragment_mini_app_info_sheet_soon"
             android:textColor="?attr/pickerTextPrimary"
             android:textSize="14sp" />
 
@@ -82,7 +82,7 @@
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Key Features"
+        android:text="@string/lx_fragment_mini_app_info_sheet_key_features"
         android:textColor="?attr/colorHeading"
         android:textStyle="bold"
         android:textSize="14sp"
@@ -125,7 +125,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Stay tuned for updates"
+                android:text="@string/lx_fragment_mini_app_info_sheet_stay_tuned_for_updates"
                 android:textColor="?attr/pickerTextPrimary"
                 android:textSize="13sp" />
 
@@ -134,7 +134,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Follow us on Discord for the latest news and feature releases."
+            android:text="@string/lx_fragment_mini_app_info_sheet_follow_us_on_discord_for_the"
             android:textColor="@color/s_ink_faint"
             android:textSize="12sp"
             android:layout_marginStart="36dp" />

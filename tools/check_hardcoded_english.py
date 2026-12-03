@@ -49,6 +49,51 @@ def is_words(rx, line):
     return not (lit and ICON.match(lit.group(1)))
 
 
+# XML layouts (L18 follow-on, job 20): android:text / hint / contentDescription / tooltipText typed straight into a layout.
+XML_ATTR = re.compile('\\bandroid:(text|hint|contentDescription|tooltipText|title)="([^"]*)"')
+XML_DIRS = ["app/src/main/res", "joybrush-android/src/main/res"]
+WORDS = re.compile('[A-Za-z]{4,}')        # real words have a run of letters; "1.0x", "0 MB", "m • s" do not
+
+
+def xml_literal_is_words(value):
+    """True when an XML attribute value is words a person reads (not an @string, an icon name, a URL or a path)."""
+    v = value.strip()
+    if not v or v[0] in "@?" or v.startswith(("http://", "https://", "/")):
+        return False
+    if ICON.match(v):
+        return False
+    return bool(WORDS.search(v))
+
+
+def count_xml(text):
+    """Lines of one layout file that put real words on screen as a typed literal."""
+    n = 0
+    for line in text.splitlines():
+        if "L18-ok" in line:
+            continue
+        if any(xml_literal_is_words(m.group(2)) for m in XML_ATTR.finditer(line)):
+            n += 1
+    return n
+
+
+def count_xml_tree():
+    out = {}
+    for d in XML_DIRS:
+        for dp, _, files in os.walk(os.path.join(ROOT, d)):
+            rel_dir = os.path.relpath(dp, ROOT).replace(os.sep, "/")
+            if "/res/values" in rel_dir or "/res/raw" in rel_dir:
+                continue
+            for f in files:
+                if not f.endswith(".xml"):
+                    continue
+                p = os.path.join(dp, f)
+                with open(p, encoding="utf-8", errors="replace") as fh:
+                    n = count_xml(fh.read())
+                if n:
+                    out[os.path.relpath(p, ROOT).replace(os.sep, "/")] = n
+    return out
+
+
 def count():
     out = {}
     for d in DIRS:
@@ -72,6 +117,7 @@ def count():
                             n += 1
                 if n:
                     out[rel] = n
+    out.update(count_xml_tree())
     return out
 
 

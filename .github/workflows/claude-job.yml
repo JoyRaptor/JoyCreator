@@ -1,4 +1,4 @@
-# Claude job: runs Claude Code on GitHub's computers on one queued job (tasks/cloud-jobs/<job>.md), paid from the
+# Claude job: runs Claude (Agent SDK) on GitHub's computers on one queued job (tasks/cloud-jobs/<job>.md), paid from the
 # owner's API credits (secret ANTHROPIC_API_KEY), not from his Claude Code plan. The result is a branch
 # `cloud-job/<job>-<run>` pushed for review; nothing lands on joy-creator from here.
 # Start one: Actions -> "Claude job" -> Run workflow, or `gh workflow run claude-job.yml -f job=01-pencil-tiles-lost`.
@@ -28,7 +28,6 @@ concurrency:
 
 permissions:
   contents: write
-  id-token: write   # the Claude Code action asks GitHub for an identity token on start
 
 env:
   NDK_VERSION: 27.2.12479018
@@ -94,21 +93,17 @@ jobs:
           git checkout -b "$B"
           echo "branch=$B" >> "$GITHUB_OUTPUT"
 
-      - name: Claude Code
-        uses: anthropics/claude-code-action@v1
+      - uses: actions/setup-python@v5
         with:
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          show_full_output: true   # the repo is private; shows the API's own error if a call is refused
-          prompt: |
-            You are working on Joy Creator on a GitHub runner (Linux, no phone, no emulator in this job).
-            Read `tasks/cloud-jobs/README.md`, then do the job in `tasks/cloud-jobs/${{ inputs.job }}.md`.
-            You are on branch `${{ steps.br.outputs.branch }}`. Commit as you go. Do not push and do not touch other branches;
-            the workflow pushes your branch when you finish. End by writing `tasks/cloud-jobs/results/${{ inputs.job }}.md`.
-          claude_args: >-
-            --model ${{ inputs.model }}
-            --max-turns ${{ inputs.max_turns }}
-            --allowedTools "Bash,Read,Write,Edit,Glob,Grep"
+          python-version: "3.12"
+
+      - name: Claude (Agent SDK, paid from the API credit)
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          python -m pip install --quiet --disable-pip-version-check claude-agent-sdk
+          python tools/cloud/run_agent_job.py "${{ inputs.job }}" "${{ inputs.model }}" "${{ inputs.max_turns }}" "${{ steps.br.outputs.branch }}" | tee "$RUNNER_TEMP/claude.log"
+          grep '^RESULT ' "$RUNNER_TEMP/claude.log" >> "$GITHUB_STEP_SUMMARY" || true
 
       - name: Push the branch (even if Claude stopped early)
         if: always()

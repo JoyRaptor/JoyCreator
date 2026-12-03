@@ -19,3 +19,5 @@ Select 3+ mixed objects, long-press, Fade selected, check the ramps look right i
 - Multi-select trim and the playhead rework (rest of STU-F4 / S16 / S20).
 - Text titles and visualizers are skipped (only pictures, sprites, sound fade here).
 - Help-book topic for this is pending.
+
+App compile: `./gradlew :app:compileDefaultDebugJavaWithJavac` finished with exit code 0 (warnings only).

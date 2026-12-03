@@ -137,6 +137,8 @@ jobs:
             echo "Credit used up: chain stops." >> "$GITHUB_STEP_SUMMARY"; exit 0
           fi
           [ -z "${{ inputs.position }}" ] && exit 0
+          # A job that never reached Claude (a crash, no RESULT line) stops its chain instead of racing through the list.
+          grep -q '^RESULT ' "$RUNNER_TEMP/claude.log" 2>/dev/null || { echo "No result: chain stops." >> "$GITHUB_STEP_SUMMARY"; exit 0; }
           git fetch -q origin joy-creator
           git show origin/joy-creator:tasks/cloud-jobs/QUEUE2.txt > "$RUNNER_TEMP/queue.txt" || exit 0
           NP=$(( ${{ inputs.position }} + ${{ inputs.stride }} ))

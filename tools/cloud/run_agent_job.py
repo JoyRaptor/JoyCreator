@@ -18,10 +18,8 @@ async def main() -> int:
         f"Read `tasks/cloud-jobs/README.md`, then do the job in `tasks/cloud-jobs/{job}.md`.\n"
         f"You are on branch `{branch}`. Commit as you go with plain git. Do not push and do not touch other branches; "
         "the workflow pushes your branch when you finish.\n"
-        f"End by writing `tasks/cloud-jobs/results/{job}.md`.
-"
-        f"Your queue position is {os.environ.get('JOB_POSITION', '')}; ten jobs run side by side, so pick work as your brief says for parallel workers.
-"
+        f"End by writing `tasks/cloud-jobs/results/{job}.md`.\n"
+        f"Your queue position is {os.environ.get('JOB_POSITION', '')}; ten jobs run side by side, so pick work as your brief says for parallel workers.\n"
         "Finish the WHOLE job, not a first slice: keep going until it is complete, tested and written up, using the turns you have."
     )
     options = ClaudeAgentOptions(

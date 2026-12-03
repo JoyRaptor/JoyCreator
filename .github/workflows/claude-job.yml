@@ -99,6 +99,7 @@ jobs:
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
+          show_full_output: true   # the repo is private; shows the API's own error if a call is refused
           prompt: |
             You are working on Joy Creator on a GitHub runner (Linux, no phone, no emulator in this job).
             Read `tasks/cloud-jobs/README.md`, then do the job in `tasks/cloud-jobs/${{ inputs.job }}.md`.

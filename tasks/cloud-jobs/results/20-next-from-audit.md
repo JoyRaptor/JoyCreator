@@ -1,35 +1,37 @@
-Picked: Capture tablet layout, ranked #14 (Capture / SHELL-61), first slice: a reading column on wide windows
+Picked: Hide the nine "coming soon" gadget rows, a FadCam leftover (Settings / Capture side menu, audit ranked #12 slice)
 
-# Job 20 result (fourth run)
+# Job 20 result (queue position 29, run 47167429458)
 
 ## Why this pick
-Ranked #1 to #10, #12 and #15 are landed or covered by other result notes or open branches (the Joybot "Done" row is on
-another branch). #11 is large, #13 waits on the owner's front-door pick. #14 has two halves. The disk-full half is already built
-(`RecordingRoomWatch`, `StorageProbe`, STATE row 116 with a Note 9 proof), so the audit's "nothing found" was wrong for it.
-The Capture tablet half is what is left.
+My slot was 9 on the ranked list. Everything the list's top items name was already built on a branch or taken by a parallel
+run (export range, bookmarks, previews, scrubber, model routing, before/after, AI launchers...). I first tried two Joybot rows
+(trick action, "Show me around") and found both already built and wired (`TrickWords`, `JoybotActions.do_trick`, `LobbyGuide`
+tour): the audit rows are stale. Ranked #12 (FadCam leftovers in everyday view) still had a real gap, so I built that.
+What I checked and left alone: the new About page keeps the GPL notice and source link on purpose (licence duty); there is no
+Pro or donation text in the app any more.
 
 ## What was wrong
-On a tablet or a wide window the Capture page (camera home, and screen-record home which extends it) had no wide-window rule:
-the phone layout stretched across the whole screen. Settings pages already keep to a 640 dp reading column; Capture did not.
+Nine gadget rows (compass, sound meter, sensor dashboard, speedometer, clinometer, pedometer, metal detector, parking marker,
+QR generator) show in the classic Settings and Capture's side menu and only open a "coming soon" sheet. They were hidden only
+if the owner's hide list named them, and that list is empty, so they showed at every launch.
 
 ## What changed
-- `app/src/main/java/com/fadcam/ui/HomeFragment.java`: now `implements ContentColumn.Page`, so `MainActivity`'s existing
-  `ContentColumn.watch` centres it in the 640 dp column on a wide window. `FadRecHomeFragment` inherits it.
-  Phones held upright add zero padding, so the phone look is unchanged. Background still fills the window.
-- `tools/jvm-harness/run-capture-column.sh`: new check (source check plus `SizeClassTest`, 33 pass).
+- `app/src/main/java/com/fadcam/launch/LaunchList.java`: `GADGET_STUBS` and `hiddenGadget()`; the nine are always hidden,
+  torch and QR scanner (real) never.
+- `app/src/main/java/com/fadcam/launch/LaunchGate.java`: `gadgetHidden` uses it; `hideGadgetRows` no longer skips when the list is
+  empty. Rows and code stay in the layouts; nothing deleted. Listing a real gadget as `gadget_<id>` still hides it.
+- `tools/jvm-harness/LaunchDoorsTest.java`: new checks.
+- Audit file and `tasks/STATE.md` (launch switch row) updated.
 
 ## Test
-Failing first, on today's code: `FAIL: .../HomeFragment.java is not a ContentColumn.Page (Capture stretches across a tablet)`.
-After the change: `capture-column: source checks pass`, `33 passed, 0 failed`.
-`:app:compileDefaultDebugJavaWithJavac` compiles (run with `--no-configuration-cache`).
-The test is a source check, not a layout test: there is no emulator here.
+- Failing first: `bash tools/jvm-harness/run-launchdoors.sh` on today's code: compile error, `hiddenGadget` does not exist
+  (5 errors); the rule was not there.
+- After: all 18 checks PASS (nine stubs hidden on an empty list, still nine, torch and QR scanner not hidden, earlier door checks).
+- App compile (`:app:compileDefaultDebugJavaWithJavac`): see the last line of this note.
 
-## Needs the real phone / a tablet
-- Note 9: Capture looks exactly as before (no extra side padding).
-- A tablet (or split-screen wider than 640 dp): the Capture page sits in a centred column, the preview still draws and records,
-  and the storage/recording cards are not squashed.
+## Needs the Note 9
+Open classic Settings and Capture's side menu: no "Soon" gadget rows; Torch and QR scanner still there; nothing else moved.
 
 ## Not done
-- A real two-column Capture layout (preview on one side, cards on the other, `sw600dp` resources) needs seeing on a tablet; this
-  is the cheap safe slice only.
-- Tablet layouts for the rest of the shell (SHELL-61) beyond Lobby, Library, Settings and now Capture.
+"Coming soon" FadMic and Profiles, Motion Lab, Wear OS etc. remain a decision on the owner's hide list (his pick). Old folder
+names and the `com.fadcam` app ID wait on him. The stale audit rows (tricks, tour) should be corrected by the reviewing session.

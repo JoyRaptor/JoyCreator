@@ -1,24 +1,22 @@
-Picked: Keyboard shortcuts in the sprite editor (SpriteLab), audit table row 9 (SPRITELAB_PARITY)
+Picked: Export SVG for editable-line drawings, the SVG half of audit JoyBrush table row 9 (JBX-19) (JoyBrush; queue position 74, slot 4. Ranked items 1-15 all had a result note or an open branch, so I took the next unclaimed row)
 
-Slot 4 (queue 24). The items above it (capture, export range, bookmarks, Library, scrubber, routing, before/after, loud moments,
-AI launchers, "done" per item, zoom readout) were landed or taken by other branches, so this one was untouched. The audit's
-"Show me around" and trick rows are stale: both already exist.
+# Job 20 result (run 47176455720)
 
-**What was wrong:** the sprite editor could only be nudged by touch. A plugged-in keyboard did nothing.
+## What was wrong
+JoyBrush could already turn recorded lines into SVG outlines in its core, but nothing used it. There was no way to get a vector file out of a drawing.
 
-**What changed**
-- `app/.../sprite/SpriteKeys.java`: a small pure key map. Arrows nudge 1 pixel, Shift makes it 10; Space plays; Delete or Backspace
-  takes the current frame out of the roll; Ctrl+Z undoes, Ctrl+Shift+Z or Ctrl+Y redoes.
-- `SpriteSheetEditorActivity.dispatchKeyEvent`: uses the map. Typing in a text field is left alone. A held arrow is one undo
-  step (it reuses the drag's step); Space and Delete ignore key-repeat.
-- `tools/jvm-harness/SpriteKeysTest.java`, `run-sprite-keys.sh`; STATE row; audit row marked built.
+## What changed
+- `joybrush/androidkit/.../io/SvgDrawingExport.kt` (new): walks a board (or the whole drawing), bottom layer first, shifts coordinates so the board's top-left is 0,0, scales fills by layer opacity, and calls the core `LineSvg`. It never drops anything quietly: hidden or 0% layers, paint pixels, blend modes, and lines the core refuses (erasers, watercolour, image tips) are each named in a plain-words warning shown after export. A drawing with no writable line is refused in words.
+- `JoyBrushActivity.kt`: a new "Export as SVG ›" row in the Export menu. It uses the "This board / Whole drawing" choice already made there and opens the file picker with a `.svg` name. The choice survives rotation (`png_svg`). Existing PNG / layered export is untouched.
+- `tasks/STATE.md` row, audit row 9 and the JoyBrush roadmap EXPORT-FORMATS row updated.
 
-**Test:** failing first: the test did not compile on old code (`results/20-sprite-keys-fail-first.txt`: "package ... sprite does
-not exist"). After: `SpriteKeysTest: all passed`.
+## Tests
+- Failed first: `20-svg-export-fail-first.txt` (the new `SvgDrawingExportTest` did not compile on today's code, since `SvgDrawingExport` did not exist).
+- Then passed: 7 of 7 (`20-svg-export-pass.txt`): one path per line in layer order, board offset, hidden layers named, layer opacity, paint warning, eraser skipped and named, no-lines refusal.
+- App compile and the full androidkit suite: see the last section.
 
-**Needs the real phone:** a keyboard on the Note 9 or tablet: arrows, Shift, Space, Delete, Ctrl+Z. The keys' effect on the
-activity itself (not the map) is only compile-checked here. No hover label or help topic yet (help pending).
+## Needs the real phone (Note 9)
+Open the Export menu, tap "Export as SVG", save, open the file in a browser or Krita/Inkscape and check the lines match; check the toast that names what was left out. Not seen on a device.
 
-**Not done:** other sprite-editor keys (frame step, zoom). App compile: see the final line below.
-
-**App compile:** `:app:compileDefaultDebugJavaWithJavac` passed (exit 0).
+## Not done
+PSD and JPEG/WebP export (rest of row 9). SVG has no paper background (transparent). Joybot help text for the new row is pending.

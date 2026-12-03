@@ -1,0 +1,15 @@
+Picked up JAVA_TOOL_OPTIONS:  -Djdk.net.unixdomain.tmpdir=C:/Temp
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/androidkit/src/test/kotlin/cc/joycreator/joybrush/androidkit/io/SvgDrawingExportTest.kt:30:17 Unresolved reference 'SvgDrawingExport'.
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/androidkit/src/test/kotlin/cc/joycreator/joybrush/androidkit/io/SvgDrawingExportTest.kt:39:21 Unresolved reference 'SvgDrawingExport'.
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/androidkit/src/test/kotlin/cc/joycreator/joybrush/androidkit/io/SvgDrawingExportTest.kt:40:24 Unresolved reference 'SvgDrawingExport'.
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/androidkit/src/test/kotlin/cc/joycreator/joybrush/androidkit/io/SvgDrawingExportTest.kt:41:9 Cannot infer type for this parameter. Specify it explicitly.
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/androidkit/src/test/kotlin/cc/joycreator/joybrush/androidkit/io/SvgDrawingExportTest.kt:47:17 Unresolved reference 'SvgDrawingExport'.
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/androidkit/src/test/kotlin/cc/joycreator/joybrush/androidkit/io/SvgDrawingExportTest.kt:49:47 Unresolved reference 'it'.
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/androidkit/src/test/kotlin/cc/joycreator/joybrush/androidkit/io/SvgDrawingExportTest.kt:49:65 Unresolved reference 'it'.
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/androidkit/src/test/kotlin/cc/joycreator/joybrush/androidkit/io/SvgDrawingExportTest.kt:50:48 Unresolved reference 'it'.
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/androidkit/src/test/kotlin/cc/joycreator/joybrush/androidkit/io/SvgDrawingExportTest.kt:54:20 Unresolved reference 'SvgDrawingExport'.
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/androidkit/src/test/kotlin/cc/joycreator/joybrush/androidkit/io/SvgDrawingExportTest.kt:55:20 Unresolved reference 'SvgDrawingExport'.
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/androidkit/src/test/kotlin/cc/joycreator/joybrush/androidkit/io/SvgDrawingExportTest.kt:56:9 Cannot infer type for this parameter. Specify it explicitly.
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/androidkit/src/test/kotlin/cc/joycreator/joybrush/androidkit/io/SvgDrawingExportTest.kt:62:17 Unresolved reference 'SvgDrawingExport'.
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/androidkit/src/test/kotlin/cc/joycreator/joybrush/androidkit/io/SvgDrawingExportTest.kt:63:48 Unresolved reference 'it'.
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/androidkit/src/test/kotlin/cc/joycreator/joybrush/androidkit/io/SvgDrawingExportTest.kt:63:73 Unresolved reference 'it'.

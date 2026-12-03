@@ -122,7 +122,9 @@ public class HomeSidebarFragment extends DialogFragment {
 
         // Profiles row
         View profilesRow = view.findViewById(R.id.row_profiles);
-        if (profilesRow != null) {
+        if (profilesRow != null && com.fadcam.launch.LaunchGate.hidden(requireContext(), "capture_profiles")) {
+            profilesRow.setVisibility(View.GONE);   // L37: a row that only says "coming soon"
+        } else if (profilesRow != null) {
             profilesRow.setOnClickListener(v -> {
                 showProfilesComingSoon();
                 dismiss();

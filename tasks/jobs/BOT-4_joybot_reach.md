@@ -81,7 +81,7 @@ SpriteLab: grid, names, animations, sequences.
       bench 63/63. Not seen on a device. Left: model routing per step (the other half of the audit row).
 - [ ] **Model routing per step** (a cheap model for simple steps, a seeing one for `look`, a strong one for plans).
 - [ ] **Before/after thumbnails** on a result card (M6).
-- [ ] **A Library-wide B-roll index** (tag every asset once, cached) (M8).
+- [x] **A Library-wide B-roll index** (built by cloud job 20 run 47170127978, phone check owed) (tag every asset once, cached) (M8).
 - [ ] After launch: video generation; semantic cells; lecture mode (see ROADMAP "After launch").
 
 ## Specs, handoffs and evidence

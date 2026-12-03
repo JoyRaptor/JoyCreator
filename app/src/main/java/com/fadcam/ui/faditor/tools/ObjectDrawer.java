@@ -774,6 +774,10 @@ public final class ObjectDrawer extends LinearLayout {
         // the object's own ("Video overlay", "Image", a layer's name), so it is the header's
         // for the whole visit — it no longer flips to "Mask" when the pill below already says so.
         titleView.setText(tabs.get(0).title);
+        // A new visit starts with no rename handle; the caller offers one right after show().
+        titleView.setOnClickListener(null);
+        titleView.setClickable(false);
+        titleView.setContentDescription(null);
         buildTabRow();
         refreshIcons();
         if (onTabChanged != null) onTabChanged.run();
@@ -814,6 +818,44 @@ public final class ObjectDrawer extends LinearLayout {
      * keep showing the previously selected track's settings) poll this and re-post.
      */
     public boolean isAnimatingTabs() { return animating; }
+
+    /**
+     * Lets the person name the open item (NAMING_DESIGN 2026-10-14): the header then reads "Cat 1 · Image" and a tap on it
+     * opens a name box. Call right after {@link #show}. {@code onRename} gets the new name (blank = back to the automatic
+     * label) and returns the name the item now has; the host records ONE undo step. Pure naming rules: {@code ItemLabel}.
+     */
+    public void setRename(@Nullable String current, @NonNull java.util.function.Function<String, String> onRename) {
+        if (tabs.isEmpty()) return;
+        final String kind = tabs.get(0).title;
+        final String[] now = {com.fadcam.ui.faditor.model.ItemLabel.clean(current)};
+        titleView.setText(com.fadcam.ui.faditor.model.ItemLabel.drawerTitle(now[0], kind));
+        titleView.setMaxWidth(dp(now[0] == null ? 120 : 170));
+        titleView.setContentDescription(getContext().getString(com.fadcam.R.string.drawer_rename_hint));
+        titleView.setClickable(true);
+        titleView.setOnClickListener(v -> {
+            final android.widget.EditText input = new android.widget.EditText(getContext());
+            input.setSingleLine(true);
+            input.setText(now[0] == null ? "" : now[0]);
+            input.setSelection(0, input.getText().length());
+            input.setTextColor(Studio.INK);
+            input.setHint(kind);
+            int pad = dp(16);
+            LinearLayout box = new LinearLayout(getContext());
+            box.setPadding(pad, pad, pad, pad);
+            box.addView(input, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+            com.fadcam.ui.faditor.StudioDialog.builder(getContext())
+                    .setTitle(com.fadcam.R.string.drawer_rename_title)
+                    .setView(box)
+                    .setPositiveButton(com.fadcam.R.string.studio_ui_rename, (d, w) -> {
+                        String shown = onRename.apply(input.getText().toString());
+                        now[0] = com.fadcam.ui.faditor.model.ItemLabel.clean(shown);
+                        titleView.setText(com.fadcam.ui.faditor.model.ItemLabel.drawerTitle(now[0], kind));
+                        titleView.setMaxWidth(dp(now[0] == null ? 120 : 170));
+                    })
+                    .setNegativeButton(com.fadcam.R.string.studio_ui_cancel, null)
+                    .show();
+        });
+    }
 
     /** Open and not on its way out. */
     public boolean isShowing() { return getVisibility() == VISIBLE && !hiding; }

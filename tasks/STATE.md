@@ -932,3 +932,5 @@ Details: tasks/joybrush/INTEGRATION_20260930.md.
 | JoyBrush zoom readout while pinching, with a way back to 100% (cloud job 20, landed by job 99) | 🟡 built, host-tested; phone check owed | **Proof:** core `ZoomReadoutTest`. |
 | Joybot before/after pictures on a result card (cloud job 20, landed by job 99) | 🟡 built, host-tested; phone check owed | **Proof:** `run-beforeafter.sh`. **Limits:** frames read on the phone only. |
 | JoyBrush: moving the symmetry line is one Undo step (cloud job 20, landed by job 99) | 🟡 built, host-tested; phone check owed | **Proof:** `GuideHistoryTest` (jb-android). |
+
+| **Name an item in the drawer** (Studio) | 🟡 cloud job 20 | Open a sprite, visualizer, text or picture layer: tap the name at the top of its drawer, type, done. The header reads "Cat 1 · Image", the timeline bar shows the name, blank goes back to the automatic label, each rename is one undo step. The missing-file warning names clips as "Cat 2 (IMG_0042.jpg)". Rules in `ItemLabel`, test `tools/jvm-harness/run-itemlabel.sh` (20 checks). Phone check owed; audio and adjustment rows rename through Joybot only; help link pending. |

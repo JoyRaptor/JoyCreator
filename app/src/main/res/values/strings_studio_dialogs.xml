@@ -57,6 +57,8 @@
     <string name="studio_ui_everything_under_it_goes_back_to">Everything under it goes back to how it looked.</string>
     <string name="studio_ui_running_fix_audio_chain">Running Fix audio chain…</string>
     <string name="studio_ui_rename">Rename</string>
+    <string name="drawer_rename_title">Name this item</string>
+    <string name="drawer_rename_hint">Tap to name this item. Blank goes back to the automatic label.</string>
     <string name="studio_ui_copy_files">Copy files</string>
     <string name="studio_ui_eagerly">Eagerly</string>
     <string name="studio_ui_retry">Retry</string>

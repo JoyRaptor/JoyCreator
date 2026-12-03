@@ -12,6 +12,7 @@ import androidx.annotation.Nullable;
 
 import com.fadcam.ui.faditor.model.TextOverlayItem;
 import com.fadcam.ui.faditor.overlay.TextOverlayRenderer;
+import com.fadcam.ui.faditor.sprite.SpriteMeshDraw;
 
 /**
  * The full-frame picture of a text that carries its own effects: what the effects run on. ONE drawing for the export
@@ -33,6 +34,18 @@ public final class TextFxRaster {
     public static boolean draw(@NonNull Context context, @NonNull TextOverlayItem item, long timelineMs,
                                int outW, int outH, @NonNull Target target,
                                @NonNull Matrix pinScratch, @NonNull Paint lookPaint) {
+        return draw(context, item, timelineMs, outW, outH, target, pinScratch, lookPaint, null);
+    }
+
+    /**
+     * As above, and a title that is BENT ({@code item.hasMesh()}) is bent here too, by the same
+     * {@link SpriteMeshDraw} the plain words and a look's picture use ({@code CompositeExportOverlay}), with the pin
+     * inside the bend. [meshDraw] is the caller's own reusable bender (it holds a scratch bitmap); null makes one.
+     */
+    public static boolean draw(@NonNull Context context, @NonNull TextOverlayItem item, long timelineMs,
+                               int outW, int outH, @NonNull Target target,
+                               @NonNull Matrix pinScratch, @NonNull Paint lookPaint,
+                               @Nullable SpriteMeshDraw meshDraw) {
         // The ANIMATED transform, through the same accessors CompositeExportOverlay uses.
         // Rendering the AUTHORED values instead was a real bug caught by the first export:
         // an overlay with a scale keyframe came out at its authored size, so styling a
@@ -92,10 +105,30 @@ public final class TextFxRaster {
         // and the plain export call, concat-ed at the same point — inside the rotate, immediately around the draw. Asked
         // of the ORIGINAL item, not frameItem: the pin lives on the authored overlay.
         float tw = textBmp.getWidth() * k, th = textBmp.getHeight() * k;
+        final Bitmap pic = textBmp;
+        final boolean scaled = k != 1f;
+        // BEND (TEXT-1: an FX'd title used to export unbent). The pin goes inside the bend, as on the plain words.
+        if (item.hasMesh()) {
+            RectF box = new RectF(cx - tw / 2f, cy - th / 2f, cx + tw / 2f, cy + th / 2f);
+            SpriteMeshDraw bender = meshDraw != null ? meshDraw : new SpriteMeshDraw();
+            boolean bent = bender.draw(c, item.getMesh(), item.meshLocalTime(timelineMs), box, (cc, into) -> {
+                cc.save();
+                if (item.cornerPinMatrix(pinScratch, timelineMs, into.left, into.top, into.width(), into.height())) {
+                    cc.concat(pinScratch);
+                }
+                cc.drawBitmap(pic, null, into, lookPaint);
+                cc.restore();
+            }, null);
+            if (bent) {
+                c.restore();
+                textBmp.recycle();
+                return true;
+            }
+        }
         if (item.cornerPinMatrix(pinScratch, timelineMs, cx - tw / 2f, cy - th / 2f, tw, th)) {
             c.concat(pinScratch);
         }
-        if (k == 1f) {
+        if (!scaled) {
             c.drawBitmap(textBmp, cx - tw / 2f, cy - th / 2f, null);
         } else {
             c.drawBitmap(textBmp, null, new RectF(cx - tw / 2f, cy - th / 2f, cx + tw / 2f, cy + th / 2f), lookPaint);
@@ -109,10 +142,15 @@ public final class TextFxRaster {
     @Nullable
     public static Bitmap picture(@NonNull Context context, @NonNull TextOverlayItem item, long timelineMs, int outW, int outH) {
         final Bitmap[] made = {null};
+        // The preview's picture: one shared bender (it holds a scratch bitmap), used on the main thread only.
+        synchronized (PREVIEW_BENDER) {
         boolean drawn = draw(context, item, timelineMs, outW, outH, () -> {
             made[0] = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888);
             return new Canvas(made[0]);
-        }, new Matrix(), new Paint(Paint.FILTER_BITMAP_FLAG));
+        }, new Matrix(), new Paint(Paint.FILTER_BITMAP_FLAG), PREVIEW_BENDER);
         return drawn ? made[0] : null;
+        }
     }
+
+    private static final SpriteMeshDraw PREVIEW_BENDER = new SpriteMeshDraw();
 }

@@ -1,0 +1,8 @@
+PASS the FX drawing bends a bent title with SpriteMeshDraw
+PASS the bend runs on the title's own clock
+PASS the pin is applied inside the bend (the bend block comes first)
+PASS a bent title restores the canvas and frees its picture
+PASS the export reuses one bender across frames
+PASS the preview's picture shares one bender, not one per frame
+PASS a bent look title skips the flat GPU-texture route and takes the bending picture route
+TextFxBend: 7 passed, 0 failed

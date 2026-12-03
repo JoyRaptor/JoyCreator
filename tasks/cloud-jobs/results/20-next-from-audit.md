@@ -34,3 +34,4 @@ test (the Media3 pipeline cannot run here); only the decision logic is.
 - Only the outgoing clip's audio is in the transition piece (as before); the incoming clip's head plays after the blend.
   A true audio crossfade between the two is a separate change.
 - I did not run the other suites (Studio and Joybot harnesses); the change touches only the transition audio path.
+- `:app:compileDefaultDebugJavaWithJavac` passed (warnings only, exit 0) after the change.

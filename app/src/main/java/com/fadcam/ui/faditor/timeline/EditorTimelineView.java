@@ -396,6 +396,8 @@ public class EditorTimelineView extends View {
             new com.fadcam.ui.faditor.markers.MarkerWorkspace.State();
     @Nullable private MarkerInteractionListener markerInteractionListener;
     private float markerFrameRate = 30f;
+    /** Time of a half-made region's flag, or -1. */
+    private long pendingRegionMs = -1;
     private final android.graphics.Shader[][] markerGradients = new android.graphics.Shader[4][4];
     private final float[] markerGradientTop = {Float.NaN, Float.NaN, Float.NaN, Float.NaN};
     private final float[] markerGradientBottom = {Float.NaN, Float.NaN, Float.NaN, Float.NaN};
@@ -6666,6 +6668,12 @@ if (sd.clip.hasVolumeKeyframes()) {
         return markerGradients[slot][index];
     }
 
+    /** Shows the waiting start/end flag of a half-made region on the ruler (-1 hides it). */
+    public void setPendingRegionMs(long ms) {
+        pendingRegionMs = ms;
+        invalidate();
+    }
+
     public void setMarkerWorkspace(@NonNull com.fadcam.ui.faditor.markers.MarkerWorkspace.State state) {
         markerWorkspace = state.copy();
         bookmarksMs.clear();
@@ -7005,16 +7013,34 @@ if (sd.clip.hasVolumeKeyframes()) {
     private void drawBookmarkGlyphs(@NonNull Canvas canvas, long visStartMs, long visEndMs) {
         // Beats first, so a user's own bookmark always paints OVER the machine's guess.
         drawBeatMarkers(canvas, visStartMs, visEndMs);
-        com.fadcam.ui.faditor.markers.MarkerWorkspace.Region activeRegion = markerWorkspace.activeRegion();
-        if (activeRegion != null && activeRegion.outMs > visStartMs && activeRegion.inMs < visEndMs) {
-            float left = timeToX(Math.max(visStartMs, activeRegion.inMs));
-            float right = timeToX(Math.min(visEndMs, activeRegion.outMs));
-            bookmarkPaint.setShader(markerGradient(activeRegion.color, minimapHeightPx,
+        // Every region is a tinted band (the active one a little stronger); never only the active one.
+        String activeId = markerWorkspace.activeRegionId;
+        for (com.fadcam.ui.faditor.markers.MarkerWorkspace.Region band
+                : com.fadcam.ui.faditor.markers.RegionBands.visible(markerWorkspace, visStartMs, visEndMs)) {
+            float left = timeToX(Math.max(visStartMs, band.inMs));
+            float right = timeToX(Math.min(visEndMs, band.outMs));
+            bookmarkPaint.setShader(markerGradient(band.color, minimapHeightPx,
                     minimapHeightPx + bookmarkSizePx * 2f, 3));
-            bookmarkPaint.setAlpha(85);
+            bookmarkPaint.setAlpha(band.id.equals(activeId) ? 170 : 110);
             canvas.drawRect(left, minimapHeightPx + bookmarkSizePx,
-                    right, minimapHeightPx + bookmarkSizePx * 1.6f, bookmarkPaint);
+                    right, minimapHeightPx + bookmarkSizePx * 2f, bookmarkPaint);
+            // Solid ends so a short region is still visible at wide zoom.
             bookmarkPaint.setAlpha(255);
+            float edge = Math.max(1.5f * density, 1f);
+            canvas.drawRect(left, minimapHeightPx + bookmarkSizePx, left + edge,
+                    minimapHeightPx + bookmarkSizePx * 2f, bookmarkPaint);
+            canvas.drawRect(right - edge, minimapHeightPx + bookmarkSizePx, right,
+                    minimapHeightPx + bookmarkSizePx * 2f, bookmarkPaint);
+            bookmarkPaint.setShader(null);
+        }
+        // A start/end flag that is waiting for its partner.
+        if (pendingRegionMs >= visStartMs && pendingRegionMs <= visEndMs) {
+            float px = timeToX(pendingRegionMs);
+            bookmarkPaint.setShader(markerGradient(3, minimapHeightPx, minimapHeightPx + bookmarkSizePx * 2f, 3));
+            canvas.drawRect(px - density, minimapHeightPx, px + density,
+                    minimapHeightPx + bookmarkSizePx * 2.4f, bookmarkPaint);
+            canvas.drawRect(px, minimapHeightPx, px + bookmarkSizePx * 1.3f,
+                    minimapHeightPx + bookmarkSizePx * 0.9f, bookmarkPaint);
             bookmarkPaint.setShader(null);
         }
         if (bookmarksMs.isEmpty()) return;

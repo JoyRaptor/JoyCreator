@@ -43,6 +43,10 @@ public final class TimelineMarksPopup {
         void exportRegions(List<MarkerWorkspace.Region> regions);
         /** FOLD-1: offer the moments Detect found in this project's recordings as marks (one undo step). */
         void addDetectedMoments();
+        /** The half-made region. Owned by the editor so closing this popup never loses it. */
+        RegionDraft draft();
+        /** Called after the draft changed so the ruler flag and the floating End chip update. */
+        void draftChanged();
     }
 
     private static final int TAB_POINTS = 0;
@@ -78,8 +82,6 @@ public final class TimelineMarksPopup {
             centerRow(nearestRow(), true);
         }
     };
-    private long draftIn = -1;
-    private long draftOut = -1;
     private FrameLayout listFrame;
 
     public TimelineMarksPopup(@NonNull Context context, @NonNull Host host) {
@@ -316,7 +318,7 @@ public final class TimelineMarksPopup {
         draftLabel.setEllipsize(TextUtils.TruncateAt.END);
         draftLabel.setBackground(round(Studio.SURFACE, dp(22), Studio.LINE, dp(1)));
         draftLabel.setContentDescription(context.getString(R.string.timeline_marks_cancel_region_capture));
-        draftLabel.setOnClickListener(v -> { draftIn = draftOut = -1; updateDraftLabel(); });
+        draftLabel.setOnClickListener(v -> { host.draft().clear(); host.draftChanged(); updateDraftLabel(); });
         updateDraftLabel();
         TextView setOut = textButton(R.string.timeline_marks_set_out, R.drawable.ic_marker_flag_end);
         capture.addView(setIn, new LinearLayout.LayoutParams(0, dp(44), 1));
@@ -598,21 +600,26 @@ public final class TimelineMarksPopup {
     }
 
     private void captureIn() {
-        draftIn = clamp(host.playheadMs());
+        RegionDraft draft = host.draft();
+        draft.setIn(clamp(host.playheadMs()));
+        host.draftChanged();
         updateDraftLabel();
-        if (draftOut < 0) toast(R.string.timeline_marks_in_captured);
+        if (draft.outMs() < 0) toast(R.string.timeline_marks_in_captured);
         completeDraftIfReady();
     }
 
     private void captureOut() {
-        draftOut = clamp(host.playheadMs());
+        RegionDraft draft = host.draft();
+        draft.setOut(clamp(host.playheadMs()));
+        host.draftChanged();
         updateDraftLabel();
-        if (draftIn < 0) toast(R.string.timeline_marks_out_captured);
+        if (draft.inMs() < 0) toast(R.string.timeline_marks_out_captured);
         completeDraftIfReady();
     }
 
     private void updateDraftLabel() {
         if (draftLabel == null) return;
+        long draftIn = host.draft().inMs(), draftOut = host.draft().outMs();
         if (draftIn >= 0 && draftOut >= 0) {
             draftLabel.setText(context.getString(R.string.timeline_marks_draft_both,
                     compactSeconds(draftIn), compactSeconds(draftOut)));
@@ -628,20 +635,18 @@ public final class TimelineMarksPopup {
     }
 
     private void completeDraftIfReady() {
-        if (draftIn < 0 || draftOut < 0) return;
-        if (draftOut <= draftIn) {
+        RegionDraft draft = host.draft();
+        if (!draft.isComplete()) return;
+        MarkerWorkspace.State next = draft.finish(host.snapshot(),
+                context.getString(R.string.timeline_marks_region_number, host.snapshot().regions.size() + 1),
+                3, host.durationMs());
+        if (next == null) {
             toast(R.string.timeline_marks_invalid_range);
             return;
         }
-        MarkerWorkspace.State next = host.snapshot().copy();
-        MarkerWorkspace.Region region = new MarkerWorkspace.Region(
-                context.getString(R.string.timeline_marks_region_number, next.regions.size() + 1), draftIn, draftOut, 3);
-        region.exportEnabled = true;
-        next.regions.add(region);
-        next.activeRegionId = region.id;
-        next.normalize(host.durationMs());
         host.apply(next, context.getString(R.string.timeline_marks_undo_add_region));
-        draftIn = draftOut = -1;
+        draft.clear();
+        host.draftChanged();
         updateDraftLabel();
         tab = TAB_REGIONS;
         editingId = null;

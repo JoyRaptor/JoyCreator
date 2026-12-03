@@ -5851,6 +5851,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
             markerState.points.clear(); markerState.points.addAll(reconciled);
         }
+        regionDraft.clear();
+        refreshRegionChip();
         markerState.normalize(markerDurationMs());
         java.util.List<Long> canonicalOffsets = new java.util.ArrayList<>();
         for (com.fadcam.ui.faditor.markers.MarkerWorkspace.Point p : markerState.sortedPoints()) canonicalOffsets.add(p.timeMs);
@@ -5948,6 +5950,96 @@ public class FaditorEditorActivity extends AppCompatActivity {
         changeMarkerState(next, getString(R.string.markers_host_add_bookmark));
     }
 
+    // ── Half-made region: the start (or end) flag stays on the ruler and a floating chip stays on
+    //    screen, so you can scrub for the other end. Tapping elsewhere never loses it. ──
+    private final com.fadcam.ui.faditor.markers.RegionDraft regionDraft = new com.fadcam.ui.faditor.markers.RegionDraft();
+    @Nullable private LinearLayout regionChip;
+    @Nullable private TextView regionChipLabel;
+
+    private TextView chipButton(String text, int descRes, View.OnClickListener click) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextColor(Studio.INK);
+        t.setTextSize(14);
+        t.setGravity(Gravity.CENTER);
+        t.setMinWidth((int) (44 * getResources().getDisplayMetrics().density));
+        t.setMinHeight((int) (44 * getResources().getDisplayMetrics().density));
+        t.setContentDescription(getString(descRes));
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(t, getString(descRes));
+        t.setOnClickListener(click);
+        return t;
+    }
+
+    private void jumpToMark(boolean forward) {
+        if (markerState == null || editorTimeline == null) return;
+        long here = editorTimeline.getPlayheadPositionMs();
+        long to = forward
+                ? com.fadcam.ui.faditor.markers.MarkJump.next(markerState, here, regionDraft.pendingMs())
+                : com.fadcam.ui.faditor.markers.MarkJump.prev(markerState, here, regionDraft.pendingMs());
+        if (to < 0) {
+            Toast.makeText(this, forward ? R.string.region_chip_no_next : R.string.region_chip_no_prev, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        seekMarkerPosition(to);
+    }
+
+    /** Taps the floating chip: drops the missing flag at the playhead and finishes the region (one undo step). */
+    private void finishRegionFromChip() {
+        if (markerState == null || !regionDraft.isPending()) return;
+        long here = Math.max(0L, Math.min(editorTimeline.getPlayheadPositionMs(), markerDurationMs()));
+        if (regionDraft.inMs() >= 0) regionDraft.setOut(here); else regionDraft.setIn(here);
+        com.fadcam.ui.faditor.markers.MarkerWorkspace.State next = regionDraft.finish(markerState,
+                getString(R.string.timeline_marks_region_number, markerState.regions.size() + 1), 3, markerDurationMs());
+        if (next == null) {
+            // Same time as the other flag: keep waiting, nothing lost.
+            if (regionDraft.inMs() >= 0) regionDraft.setOut(-1); else regionDraft.setIn(-1);
+            Toast.makeText(this, R.string.timeline_marks_invalid_range, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        regionDraft.clear();
+        changeMarkerState(next, getString(R.string.timeline_marks_undo_add_region));
+        refreshRegionChip();
+        Toast.makeText(this, R.string.timeline_marks_region_added, Toast.LENGTH_SHORT).show();
+    }
+
+    private void refreshRegionChip() {
+        if (editorTimeline != null) editorTimeline.setPendingRegionMs(regionDraft.pendingMs());
+        if (!regionDraft.isPending()) {
+            if (regionChip != null) regionChip.setVisibility(View.GONE);
+            return;
+        }
+        ViewGroup root = findViewById(android.R.id.content);
+        if (root == null) return;
+        if (regionChip == null) {
+            float d = getResources().getDisplayMetrics().density;
+            LinearLayout chip = new LinearLayout(this);
+            chip.setOrientation(LinearLayout.HORIZONTAL);
+            chip.setGravity(Gravity.CENTER_VERTICAL);
+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+            bg.setColor(Studio.SURFACE);
+            bg.setStroke((int) d, Studio.LINE);
+            bg.setCornerRadius(24 * d);
+            chip.setBackground(bg);
+            chip.setElevation(8 * d);
+            chip.addView(chipButton("\u25C0", R.string.region_chip_prev, v -> jumpToMark(false)));
+            regionChipLabel = chipButton("", R.string.region_chip_finish, v -> finishRegionFromChip());
+            regionChipLabel.setPadding((int) (10 * d), 0, (int) (10 * d), 0);
+            chip.addView(regionChipLabel);
+            chip.addView(chipButton("\u2715", R.string.region_chip_cancel, v -> { regionDraft.clear(); refreshRegionChip(); }));
+            chip.addView(chipButton("\u25B6", R.string.region_chip_next, v -> jumpToMark(true)));
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                    Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+            lp.bottomMargin = (int) (150 * d);
+            root.addView(chip, lp);
+            regionChip = chip;
+        }
+        boolean needEnd = regionDraft.inMs() >= 0;
+        regionChipLabel.setText(getString(needEnd ? R.string.region_chip_end_here : R.string.region_chip_start_here));
+        regionChip.setVisibility(View.VISIBLE);
+        regionChip.bringToFront();
+    }
+
     private void showTimelineMarks(@Nullable String pointId) {
         if (project == null || editorTimeline == null) return;
         if (markerState == null || !project.getId().equals(markerProjectId)) wireBookmarks();
@@ -5962,6 +6054,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
             @Override public void seek(long ms) { seekMarkerPosition(ms); }
             @Override public void exportRegions(java.util.List<com.fadcam.ui.faditor.markers.MarkerWorkspace.Region> regions) { showExportConfirmation(regions); }
             @Override public void addDetectedMoments() { addDetectMomentsAsMarks(); }
+            @Override public com.fadcam.ui.faditor.markers.RegionDraft draft() { return regionDraft; }
+            @Override public void draftChanged() { refreshRegionChip(); }
         });
         markerPopup.show(editorTimeline, pointId);
     }

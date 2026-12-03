@@ -351,6 +351,13 @@ public final class TimelineMarksPopup {
         addLoud.setOnClickListener(v -> host.addLoudMoments());
         root.addView(loud);
 
+        LinearLayout chapters = new LinearLayout(context);  // marks cut the project into chapter regions, only when asked
+        chapters.setGravity(Gravity.CENTER);
+        TextView addChapters = textButton(R.string.timeline_marks_add_chapters, 0);
+        chapters.addView(addChapters, new LinearLayout.LayoutParams(-1, dp(44)));
+        addChapters.setOnClickListener(v -> makeChapters());
+        root.addView(chapters);
+
         LinearLayout footer = new LinearLayout(context);
         footer.setGravity(Gravity.CENTER_VERTICAL);
         footer.setPadding(dp(2), dp(3), dp(2), dp(1));
@@ -584,6 +591,22 @@ public final class TimelineMarksPopup {
         });
         editorDialog = dialog;
         dialog.show();
+    }
+
+    /** Chapters from the marks: one region per stretch between marks; one undo step; a chapter already there is not doubled. */
+    private void makeChapters() {
+        MarkerWorkspace.State next = host.snapshot().copy();
+        List<MarkerWorkspace.Region> fresh = ChapterRegions.make(next.points, next.regions, host.durationMs(), 1000L);
+        if (fresh.isEmpty()) {
+            toast(next.points.isEmpty() ? R.string.timeline_marks_chapters_no_marks : R.string.timeline_marks_chapters_all_there);
+            return;
+        }
+        next.regions.addAll(fresh);
+        host.apply(next, context.getString(R.string.timeline_marks_undo_add_chapters));
+        tab = TAB_REGIONS;
+        editingId = null;
+        refresh();
+        Toast.makeText(context, context.getString(R.string.timeline_marks_chapters_added, fresh.size()), Toast.LENGTH_SHORT).show();
     }
 
     private void addPoint() {

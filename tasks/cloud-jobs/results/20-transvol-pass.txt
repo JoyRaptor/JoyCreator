@@ -1,0 +1,9 @@
+PASS  a fading clip gives its transition piece a volume processor
+PASS  all samples come out
+PASS  piece starts at full level (10000)
+PASS  halfway through the piece it is half (5000)
+PASS  the piece ends silent (5)
+PASS  flat full-level clip needs no processor
+PASS  flat level kept
+PASS  curve scales the slider level (5000)
+ALL PASS

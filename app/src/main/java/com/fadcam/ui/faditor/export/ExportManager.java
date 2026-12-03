@@ -5644,12 +5644,12 @@ public class ExportManager {
                     audioClockFit(resolveSeekableSourceUri(clip), transInMs,
                             Math.min(transOutMs, clip.getSourceDurationMs())));
             if (sap != null) aps.add(sap);
-            float vol = clip.getVolumeLevel();
-            if (Math.abs(vol - 1.0f) >= 0.01f) {
-                VolumeAudioProcessor vp = new VolumeAudioProcessor();
-                vp.setVolume(vol);
-                aps.add(vp);
-            }
+            // STU-E3: the clip's volume curve and fades too, read from where this piece starts
+            // on the clip's own clock; the flat level alone let a fading clip return to full
+            // level under the blend.
+            VolumeAudioProcessor vp = VolumeAudioProcessor.forPiece(clip,
+                    com.fadcam.ui.faditor.model.TimeMap.clipLocalMsAt(clip, transInMs));
+            if (vp != null) aps.add(vp);
         }
 
         if (!aps.isEmpty() || !videoEffects.isEmpty()) {

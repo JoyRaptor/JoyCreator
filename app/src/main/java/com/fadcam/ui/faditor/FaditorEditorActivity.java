@@ -31238,6 +31238,127 @@ public class FaditorEditorActivity extends AppCompatActivity {
         attachTextOverlayTimeScrub(sheet, o);
     }
 
+    // ── Move in time for every other object (audit 2026-12-03 #11) ─────────────────────────
+    // Sprites, sound, picture-in-picture and visualizers move exactly like text: the same shuttle,
+    // lock-only collision, keyframes riding along, ONE undo step on release. The per-payload
+    // setters live in move/TimedItemMove; this is only the host wiring.
+
+    /** The timeline's live item for {@code id}, or null. */
+    @Nullable
+    private com.fadcam.ui.faditor.layers.TimedItem findTimedItem(@NonNull String id) {
+        if (project == null) return null;
+        for (com.fadcam.ui.faditor.layers.Track t : project.getTimeline().getLayers()) {
+            for (com.fadcam.ui.faditor.layers.TimedItem it : t.getItems()) {
+                if (it.getId().equals(id)) return it;
+            }
+        }
+        return null;
+    }
+
+    /** Listener driving one object's Move-in-time gesture; {@code shown} gets each new start. */
+    @Nullable
+    private ObjectMenuSheet.TimeScrubListener timedItemScrubListener(
+            @NonNull com.fadcam.ui.faditor.layers.TimedItem item,
+            @NonNull java.util.function.LongConsumer shown) {
+        if (project == null || !com.fadcam.ui.faditor.move.TimedItemMove.canMove(item)
+                || item.isPayloadLocked()) return null;
+        final com.fadcam.ui.faditor.layers.TimedItem it = item;
+        final long[][] before = new long[1][];
+        final com.fadcam.ui.faditor.move.ObjectTimeScrubSession[] ref =
+                new com.fadcam.ui.faditor.move.ObjectTimeScrubSession[1];
+        com.fadcam.ui.faditor.move.ObjectTimeScrubSession.Host host =
+                new com.fadcam.ui.faditor.move.ObjectTimeScrubSession.Host() {
+            private long total() { return project.getTimeline().getTotalDurationMs(); }
+            @Override public long durationMs() {
+                return com.fadcam.ui.faditor.move.TimedItemMove.durationOf(it, total());
+            }
+            @Override public long startMs() { return com.fadcam.ui.faditor.move.TimedItemMove.startOf(it); }
+            @Override public java.util.List<com.fadcam.ui.faditor.move.ObjectTimeMover.Span>
+                    originLaneSpans() {
+                for (com.fadcam.ui.faditor.layers.Track t : project.getTimeline().getLayers()) {
+                    for (com.fadcam.ui.faditor.layers.TimedItem o : t.getItems()) {
+                        if (o.getId().equals(it.getId())) {
+                            return com.fadcam.ui.faditor.move.TimedItemMove.siblingSpans(
+                                    it, t.getItems(), total());
+                        }
+                    }
+                }
+                return new java.util.ArrayList<>();
+            }
+            @Override public java.util.List<com.fadcam.ui.faditor.move.ObjectTimeMover.Span>
+                    aboveLaneSpans() { return null; }
+            @Override public boolean pushThrough() { return false; }
+            @Override public long breakthroughMs() { return Long.MAX_VALUE / 4; }
+            @Override public long snapStepMs() { return scrubIncrementOn ? scrubIncrementStepMs : 0; }
+            @Override public long maxStartMs() { return total(); }
+            @Override public void onPreview(long start,
+                    com.fadcam.ui.faditor.move.ObjectTimeMover.Lane lane, boolean laneChanged) {
+                com.fadcam.ui.faditor.move.TimedItemMove.apply(it, start);
+                if (editorTimeline == null
+                        || !editorTimeline.updateLayerItemStartLight(it.getId(), start)) {
+                    syncTimelineOverlays();
+                }
+                if (editorTimeline != null) editorTimeline.followScrubTimeMs(start);
+                shown.accept(start);
+            }
+            @Override public void onCommit(long start,
+                    com.fadcam.ui.faditor.move.ObjectTimeMover.Lane lane) {
+                final com.fadcam.ui.faditor.move.TimedItemMove.Move m =
+                        com.fadcam.ui.faditor.move.TimedItemMove.since(it, before[0]);
+                if (m.isNoOp()) { syncTimelineOverlays(); return; }
+                undoManager.recordAction(new EditActions.LambdaAction(
+                        getString(R.string.studio_label_move_in_time),
+                        () -> { com.fadcam.ui.faditor.move.TimedItemMove.restore(it, m.toStart, m.toEnd); syncTimelineOverlays(); },
+                        () -> { com.fadcam.ui.faditor.move.TimedItemMove.restore(it, m.fromStart, m.fromEnd); syncTimelineOverlays(); }));
+                syncTimelineOverlays();
+                scheduleAutoSave();
+            }
+        };
+        ref[0] = new com.fadcam.ui.faditor.move.ObjectTimeScrubSession(host);
+        return new ObjectMenuSheet.TimeScrubListener() {
+            @Override public void onScrubStart() {
+                before[0] = com.fadcam.ui.faditor.move.TimedItemMove.snapshot(it);
+                ref[0].begin();
+            }
+            @Override public void onScrubTick(long deltaMs) { ref[0].tick(deltaMs); }
+            @Override public void onScrubEnd() { ref[0].end(); }
+            @Override public void onJumpTo(long targetMs) {
+                before[0] = com.fadcam.ui.faditor.move.TimedItemMove.snapshot(it);
+                ref[0].begin(); ref[0].jumpTo(targetMs); ref[0].end();
+            }
+            @Override public void onPushThroughToggled(boolean on) { }
+            @Override public void onIncrementToggled(boolean on) { scrubIncrementOn = on; }
+        };
+    }
+
+    /** Move-in-time section on the object sheet (sprites). Hidden when the object cannot move. */
+    private void attachTimedItemTimeScrub(@NonNull ObjectMenuSheet sheet, @NonNull String id) {
+        com.fadcam.ui.faditor.layers.TimedItem item = findTimedItem(id);
+        ObjectMenuSheet.TimeScrubListener l = item == null ? null
+                : timedItemScrubListener(item, sheet::setScrubTimeMs);
+        if (l == null) return;
+        sheet.setTimeScrub(l, com.fadcam.ui.faditor.move.TimedItemMove.startOf(item),
+                false, scrubIncrementOn, false);
+    }
+
+    /** A "Time" drawer tab for objects whose drawer is the ObjectDrawer (PiP, sound, visualizer). */
+    @Nullable
+    private com.fadcam.ui.faditor.tools.ObjectDrawer.Tab timeDrawerTab(@NonNull String id) {
+        com.fadcam.ui.faditor.layers.TimedItem item = findTimedItem(id);
+        if (item == null || !com.fadcam.ui.faditor.move.TimedItemMove.canMove(item)
+                || item.isPayloadLocked()) return null;
+        return new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
+                getString(R.string.drawer_tab_time), R.drawable.ic_clock, ctx -> {
+            final ObjectTimeTab[] tab = new ObjectTimeTab[1];
+            ObjectMenuSheet.TimeScrubListener l = timedItemScrubListener(item, ms -> {
+                if (tab[0] != null) tab[0].setTimeMs(ms);
+            });
+            tab[0] = new ObjectTimeTab(ctx, l,
+                    com.fadcam.ui.faditor.move.TimedItemMove.startOf(item), scrubIncrementOn);
+            return tab[0].view();
+        });
+    }
+
     // ── Object time-scrubber wiring (SPEC_OBJECT_TIME_SCRUBBER §8) ────────────────────────
     // v1 slice: TEXT OVERLAYS only, LOCK-only collision (push-through relayer + cross-lane glide
     // are the next slice; the toggle is hidden). Per frame it moves the overlay's WHOLE span and
@@ -31583,8 +31704,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 () -> clearAllSpriteKeyframes(s)));
         addObjectVisibilityActions(actions, s::isHidden, s::setHidden, s::isLocked, s::setLocked);
         maybeAddLinkActions(actions, s.getId());
-        ensureObjectMenuSheet().show(title, null, props, actions,
+        ObjectMenuSheet spriteSheet = ensureObjectMenuSheet();
+        spriteSheet.show(title, null, props, actions,
                 this::openSpritePalette, null, hooks, lastPlayheadAbsoluteMs, null);
+        attachTimedItemTimeScrub(spriteSheet, s.getId());
     }
 
     /**
@@ -33910,6 +34033,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 getString(R.string.drawer_tab_lanes), R.drawable.ic_lanes_24,
                 ctx -> buildLanesTab(com.fadcam.ui.faditor.layers.TimedItem.ofClip(
                         c, c.getOverlayStartMs()))));
+        com.fadcam.ui.faditor.tools.ObjectDrawer.Tab pipTimeTab = timeDrawerTab(c.getId());
+        if (pipTimeTab != null) tabs.add(pipTimeTab);
 
         java.util.List<com.fadcam.ui.faditor.tools.ObjectDrawer.Toggle> toggles =
                 new java.util.ArrayList<>();
@@ -34050,6 +34175,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 ctx -> com.fadcam.ui.faditor.tools.AudioDrawerTabs.cleanTab(ctx, ac, host,
                         projectStorage.projectDir(project.getId()),
                         new com.fadcam.ui.faditor.audio.BakedAudioCache(this), () -> applyStudioVoice(ac))));
+        com.fadcam.ui.faditor.tools.ObjectDrawer.Tab audioTimeTab = timeDrawerTab(ac.getId());
+        if (audioTimeTab != null) tabs.add(audioTimeTab);
         java.util.List<com.fadcam.ui.faditor.tools.ObjectDrawer.Toggle> toggles = new java.util.ArrayList<>();
         // JoyRaptor 2026-08-23: the ⇤/⇥ range CHIPS moved out of the bottom peek sheet and up here,
         // "on the left side of the mute button ... start here, end here, break, mute, shield".
@@ -34867,6 +34994,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 ctx -> com.fadcam.ui.faditor.tools.PipDrawerTabs.blendTab(ctx,
                         wf::getOverlayBlendMode, mode -> setVisualizerBlend(wf, mode),
                         this::scheduleAutoSave, true)).fitAbove(vizFloor));
+        com.fadcam.ui.faditor.tools.ObjectDrawer.Tab vizTimeTab = timeDrawerTab(wf.getId());
+        if (vizTimeTab != null) tabs.add(vizTimeTab);
         java.util.List<com.fadcam.ui.faditor.tools.ObjectDrawer.Toggle> toggles = new java.util.ArrayList<>();
         final Runnable afterToggle = () -> { refreshVizAfterMenuWrite(); scheduleAutoSave(); };
         toggles.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Toggle(
@@ -34980,6 +35109,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         ensureObjectMenuSheet().show(getString(R.string.studio_visualizer_menu_title), null, props,
                 vizActions, () -> showVisualizerObjectDrawer(wf),
                 rangeChips, hooks, lastPlayheadAbsoluteMs, null);
+        attachTimedItemTimeScrub(ensureObjectMenuSheet(), wf.getId());
     }
 
     /** Snapshot of a visualizer's static transform for one-undo-step bracketing. */

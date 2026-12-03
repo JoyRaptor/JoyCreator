@@ -1,35 +1,32 @@
-Picked: Capture tablet layout, ranked #14 (Capture / SHELL-61), first slice: a reading column on wide windows
+Picked: Studio time scrubber for sprites, sound and picture-in-picture (Studio, ranked #11)
 
-# Job 20 result (fourth run)
+# Job 20 result (run 47164206527, queue position 8)
 
 ## Why this pick
-Ranked #1 to #10, #12 and #15 are landed or covered by other result notes or open branches (the Joybot "Done" row is on
-another branch). #11 is large, #13 waits on the owner's front-door pick. #14 has two halves. The disk-full half is already built
-(`RecordingRoomWatch`, `StorageProbe`, STATE row 116 with a Note 9 proof), so the audit's "nothing found" was wrong for it.
-The Capture tablet half is what is left.
+Items 1-10 are covered by other jobs' result notes or branches (04-14, 01-03, 08-12). #12-#15 already have a slice built by earlier job 20 runs. #11 had nothing, was phone-free to build, and no open `cloud-job/20-*` branch names it.
 
 ## What was wrong
-On a tablet or a wide window the Capture page (camera home, and screen-record home which extends it) had no wide-window rule:
-the phone layout stretched across the whole screen. Settings pages already keep to a 640 dp reading column; Capture did not.
+"Move in time" (the shuttle and typed time that slides an object along the timeline) worked only for text. Sprites, sound, picture-in-picture clips and visualizers could only be moved by dragging the bar.
 
 ## What changed
-- `app/src/main/java/com/fadcam/ui/HomeFragment.java`: now `implements ContentColumn.Page`, so `MainActivity`'s existing
-  `ContentColumn.watch` centres it in the 640 dp column on a wide window. `FadRecHomeFragment` inherits it.
-  Phones held upright add zero padding, so the phone look is unchanged. Background still fills the window.
-- `tools/jvm-harness/run-capture-column.sh`: new check (source check plus `SizeClassTest`, 33 pass).
+- `move/SpanShift.java` (new, no Android): the span maths. A move shifts start and end together, clamps at 0, and an open end stays open.
+- `move/TimedItemMove.java` (new): which object kinds can move (everything except master video/image clips and caption views), the right setter for each (sprite, visualizer, sound offset, PiP start, adjustment layer, text), snapshot/restore for undo, and lane-neighbour spans for the collision lock.
+- `ObjectTimeTab.java` (new): the shuttle, tap-to-type time and Snap box as a drawer tab.
+- `FaditorEditorActivity.java`: one generic `timedItemScrubListener`. Sprites get the "Move to" section on their object sheet. Picture-in-picture, sound and visualizer drawers get a new "Time" tab. Locked objects don't show it. One undo step, "Move in time". Text keeps its own working path.
+- Strings `drawer_tab_time`, `studio_label_move_in_time`.
+- Audit row marked built; `tasks/STATE.md` row added.
 
 ## Test
-Failing first, on today's code: `FAIL: .../HomeFragment.java is not a ContentColumn.Page (Capture stretches across a tablet)`.
-After the change: `capture-column: source checks pass`, `33 passed, 0 failed`.
-`:app:compileDefaultDebugJavaWithJavac` compiles (run with `--no-configuration-cache`).
-The test is a source check, not a layout test: there is no emulator here.
+`tools/jvm-harness/run-timeditemmove.sh` (`TimedItemMoveTest`, 9 checks). Failing first: with `SpanShift` absent the test does not compile ("symbol: variable SpanShift", 11 errors). With it, 9 passed, 0 failed. Neighbours still pass: `ObjectTimeMoverTest` 21/0, `ObjectTimeScrubSessionTest` 24/0. `./gradlew :app:compileDefaultDebugJavaWithJavac` succeeds.
+Limit: the model classes (Clip, AudioClip) can't load on the host, so the per-payload setter mapping in `TimedItemMove` is checked by compile and reading, not by a test.
 
-## Needs the real phone / a tablet
-- Note 9: Capture looks exactly as before (no extra side padding).
-- A tablet (or split-screen wider than 640 dp): the Capture page sits in a centred column, the preview still draws and records,
-  and the storage/recording cards are not squashed.
+## Needs the real phone (Note 9)
+- Shuttle feel and the live bar update for a sprite, a sound clip, a PiP and a visualizer; typed time; Snap; Undo/Redo give one step.
+- Whether the preview and audio follow the new position at once or only after the playhead moves (I refresh the timeline bars, not the player).
+- That the "Time" tab fits the PiP, sound and visualizer drawers (tab count/width).
+- Sound clips that live on lanes with crossfades.
 
 ## Not done
-- A real two-column Capture layout (preview on one side, cards on the other, `sw600dp` resources) needs seeing on a tablet; this
-  is the cheap safe slice only.
-- Tablet layouts for the rest of the shell (SHELL-61) beyond Lobby, Library, Settings and now Capture.
+- Push-through to another lane and cross-lane glide (spec's next slice; the toggle stays hidden, as for text).
+- Increment step is the fixed 100 ms already used for text, not frames.
+- Help/Joybot mapping (STATE says pending).

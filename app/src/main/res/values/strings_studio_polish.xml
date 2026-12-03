@@ -83,6 +83,8 @@
     </plurals>
     <string name="studio_d3_voiceover_added">Voiceover added (%1$.1fs) at %2$.1fs</string>
     <string name="drawer_tab_lanes">Lanes</string>
+    <string name="drawer_tab_time">Time</string>
+    <string name="studio_label_move_in_time">Move in time</string>
     <string name="faditor_back_to_lobby">Back to your projects</string>
     <string name="drawer_tab_text">Text</string>
     <string name="drawer_scale_linked_desc">Width and height scale together. Tap to scale them separately</string>

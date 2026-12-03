@@ -3367,31 +3367,9 @@ public class ExportManager {
         SonicAudioProcessor sap = speedAndFit(speed,
                 audioClockFit(resolveSeekableSourceUri(clip), clipInMs, endMs));
         if (sap != null) aps.add(sap);
-        if (clip.hasVolumeKeyframes()) {
-            @SuppressWarnings("unchecked")
-            List<Clip.VolumeKeyframe> kfs = (List<Clip.VolumeKeyframe>) clip.getVolumeKeyframes();
-            long[] times = new long[kfs.size()];
-            float[] vols = new float[kfs.size()];
-            for (int i = 0; i < kfs.size(); i++) {
-                times[i] = kfs.get(i).timeMs;
-                vols[i] = kfs.get(i).volume;
-            }
-            VolumeAudioProcessor vp = new VolumeAudioProcessor();
-            // B1.Q: envelope values are MULTIPLIERS over the static level —
-            // without this the base stayed 1.0 and a boosted clip's fade
-            // capped its whole length at 100%.
-            vp.setVolume(clip.getVolumeLevel());
-            vp.setVolumeEnvelope(times, vols);
-            // Head-trimmed after a transition: read the curve from where the
-            // piece really starts (STU-5 D6), as the video pass does.
-            vp.setEnvelopeStartMs(
-                    com.fadcam.ui.faditor.model.TimeMap.clipLocalMsAt(clip, clipInMs));
-            aps.add(vp);
-        } else if (Math.abs(clip.getVolumeLevel() - 1.0f) >= 0.01f) {
-            VolumeAudioProcessor vp = new VolumeAudioProcessor();
-            vp.setVolume(clip.getVolumeLevel());
-            aps.add(vp);
-        }
+        // Head-trimmed after a transition: read the curve from where the piece really starts (STU-5 D6).
+        VolumeAudioProcessor clipVolume = clipVolumeProcessor(clip, clipInMs);
+        if (clipVolume != null) aps.add(clipVolume);
         if (!aps.isEmpty()) {
             eb.setEffects(new Effects(aps, Collections.emptyList()));
         }
@@ -5559,6 +5537,35 @@ public class ExportManager {
         return editedBuilder.build();
     }
 
+    /**
+     * The clip's volume (flat level and drawn envelope) for a piece that starts at {@code pieceSourceInMs} of
+     * its source, or null at unity with no envelope. B1.Q: envelope values multiply the static level.
+     */
+    @Nullable
+    private static VolumeAudioProcessor clipVolumeProcessor(@NonNull Clip clip, long pieceSourceInMs) {
+        long[] times = null;
+        float[] vols = null;
+        if (clip.hasVolumeKeyframes()) {
+            List<? extends com.fadcam.ui.faditor.model.VolumeKeyframe> kfs = clip.getVolumeKeyframes();
+            times = new long[kfs.size()];
+            vols = new float[kfs.size()];
+            for (int i = 0; i < kfs.size(); i++) {
+                times[i] = kfs.get(i).timeMs;
+                vols[i] = kfs.get(i).volume;
+            }
+        }
+        ClipVolumePlan plan = ClipVolumePlan.of(clip.getVolumeLevel(), times, vols,
+                com.fadcam.ui.faditor.model.TimeMap.clipLocalMsAt(clip, pieceSourceInMs));
+        if (plan == null) return null;
+        VolumeAudioProcessor vp = new VolumeAudioProcessor();
+        vp.setVolume(plan.level);
+        if (plan.hasEnvelope()) {
+            vp.setVolumeEnvelope(plan.times, plan.vols);
+            vp.setEnvelopeStartMs(plan.startMs);
+        }
+        return vp;
+    }
+
     @Nullable
     private EditedMediaItem buildTransitionItem(@NonNull FaditorProject project,
                                                  @NonNull Clip clip,
@@ -5644,12 +5651,9 @@ public class ExportManager {
                     audioClockFit(resolveSeekableSourceUri(clip), transInMs,
                             Math.min(transOutMs, clip.getSourceDurationMs())));
             if (sap != null) aps.add(sap);
-            float vol = clip.getVolumeLevel();
-            if (Math.abs(vol - 1.0f) >= 0.01f) {
-                VolumeAudioProcessor vp = new VolumeAudioProcessor();
-                vp.setVolume(vol);
-                aps.add(vp);
-            }
+            // STU-E3: the drawn fade rides the blend too (it used to take only the flat level).
+            VolumeAudioProcessor tv = clipVolumeProcessor(clip, transInMs);
+            if (tv != null) aps.add(tv);
         }
 
         if (!aps.isEmpty() || !videoEffects.isEmpty()) {

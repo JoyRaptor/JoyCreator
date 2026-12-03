@@ -1,0 +1,11 @@
+PASS  a clip with a drawn fade gives the transition piece an envelope
+PASS  piece start: full volume
+PASS  half way through the blend: half volume
+PASS  end of the blend: silent
+PASS  boosted clip: the fade starts from its boosted level
+PASS  unity, no envelope: nothing added
+PASS  flat level only
+PASS  empty envelope = none
+PASS  mismatched arrays = none
+PASS  negative start clamps to 0
+ALL GREEN

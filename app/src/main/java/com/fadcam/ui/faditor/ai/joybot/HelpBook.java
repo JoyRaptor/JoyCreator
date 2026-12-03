@@ -842,7 +842,86 @@ public final class HelpBook {
                     + "|bad answer from joybot|report an answer",
                     "Tap the small flag beside Copy under any of my answers. It asks first, then saves the answer and "
                             + "your question as a readable file in your Joy Creator folder (Joybot/Reports) and opens an "
-                            + "email with both filled in. Nothing is sent unless you send that email.", null, null)));
+                            + "email with both filled in. Nothing is sent unless you send that email.", null, null),
+            // ── Job 20 (12-03): the STATE rows whose help link was "pending" ────────────────
+            new Topic("studio_export_range", "export from the playhead|playhead to the end|playhead to end|start to the playhead"
+                    + "|start to playhead|from and to time|from and to for export|typed from|export range|range row"
+                    + "|export part of the video|export the rest|export only the end",
+                    "In the Studio, tap Export. The Range row has pills: Whole project, Playhead to end, Start to "
+                            + "playhead, Region (when you have marked one) and Custom. Custom shows From and To boxes: "
+                            + "type a time like 0:12.500, or just seconds like 12.5. The sheet says “Exports …” with the "
+                            + "length you will get, and tells you in plain words if To is not after From or the range is "
+                            + "outside the project.", "studio", null),
+            new Topic("studio_region_chip", "end a region|end the region|finish a region|finish the region|half-made region"
+                    + "|half made region|unfinished region|region vanished|region disappeared|end region here"
+                    + "|start region here|region bands|see my regions|jump to the next mark|jump to the previous mark",
+                    "On the Studio timeline every region you have made shows as a coloured band. Start a region with Set "
+                            + "In (or the Start region here chip); it stays half-made while you scrub or tap elsewhere, "
+                            + "and a floating End region here chip waits at the playhead. Move the playhead to where it "
+                            + "should finish and tap the chip (Cancel throws the half-made one away). In Marks & regions, "
+                            + "Previous and Next jump between marks.", "studio", null),
+            new Topic("studio_loud_moments", "loud moment|loud moments|loudest|claps and bangs|mark the claps|mark the bangs"
+                    + "|mark the shouts|find the bangs|find the claps|mark loud",
+                    "In the Studio, open Marks & regions and tap Loud moments in the sound. I list the loudest bangs, "
+                            + "claps and shouts in your clips, each with a small picture, and the best ones are ticked. "
+                            + "Tap Add marks to drop them as “Loud 0:42”-style bookmarks in one Undo. Nothing is added "
+                            + "unless you tap, and it doesn’t work for reversed clips.", "studio", null),
+            new Topic("record_orientation", "screen recording sideways|recording sideways|recording is sideways"
+                    + "|follow how i hold|follow the screen|hold the phone sideways|camera bubble turns|bubble turns"
+                    + "|bubble is squashed|bubble stretched|recording orientation|record in landscape|record landscape",
+                    "Screen recording now follows how you hold the phone: in the screen-recording settings, Orientation "
+                            + "is Auto (follow the screen) by default, and Portrait or Landscape force one shape. The "
+                            + "camera bubble turns with it. The video is sized when you start, so turning the phone during "
+                            + "a take doesn’t resize it.", "record", null),
+            new Topic("record_cast_consent", "permission every time i record|asks every time i record|asks permission every"
+                    + "|cast prompt|start recording or casting|casting consent|screen capture consent|ask each take"
+                    + "|asks me each time to record the screen",
+                    "Android shows its own “start recording or casting” box before a screen recording. On Android 13 and "
+                            + "older, Joy Creator asks once per session and reuses your yes for later takes. Android 14 and "
+                            + "newer make apps ask again for every take, and an app can’t switch that off.", "record", null),
+            new Topic("joybot_before_after", "before and after|before after|before/after|before & after|the two small pictures"
+                    + "|two pictures on the result|result card pictures",
+                    "After I change your Studio video (trim, cut, delete or add a clip), my result card shows two small "
+                            + "pictures, Before and After, so you can see the difference. It says “Nothing here” when a "
+                            + "clip was added or removed. Sound, text and layer changes don’t show these pictures.",
+                    null, null),
+            new Topic("joybot_ai_apps", "ai apps|ai app button|open chatgpt|open gemini|open claude|open copilot|open openart"
+                    + "|chatgpt button|gemini button|button for my own ai|own ai app|keep a button in joybot",
+                    "In my chat, the header’s AI apps button lists the buttons you keep: ChatGPT, Gemini, Claude, "
+                            + "OpenArt, Copilot, or your own web address. Tap one and I copy your typed words (with the "
+                            + "project’s size, shape and “no watermark”), then open that app, or the browser if it isn’t "
+                            + "installed. The first time you share something to Joy Creator from one of those apps, the "
+                            + "save card offers “Keep a button in Joybot”; nothing is kept unless you tap it.", null, null),
+            new Topic("avatar_eyelids", "eyelid|eyelids|add lids|blink with lids|blink by closing|closing lids|cheek reach",
+                    "In the Avatar room, open the Eyes card and tap Add eyelids: invisible lids (the eye closes with no "
+                            + "extra drawing) or drawn ones. You can tilt the lids, set the cheek reach, blink by closing "
+                            + "the lids, tilt one eye the other way, and remove them again.", "avatar", null),
+            new Topic("avatar_arrange_part", "put an arm behind|arm behind the body|arm in front|in front or behind"
+                    + "|half and half|hand come in front|hand comes in front|comes in front from|show only inside"
+                    + "|hide where|mask a part|carried by|loose wrist|always in front|its usual look|change its picture",
+                    "In the Avatar room, open a part’s card. Arrange lets a limb drawing sit In front, Behind or Half and "
+                            + "half (pick which end is behind and where it Changes over), and The hand comes in front "
+                            + "makes a limb come round. Masks: Show only inside or Hide where. Set up: Carried by (Turns "
+                            + "with it, Loose wrist, Always in front) and Its looks (Make this its usual look, Change its "
+                            + "picture).", "avatar", null),
+            new Topic("avatar_limbs", "flip the elbow|flip an elbow|flip the knee|flip a knee|flip elbow|copy this arm|copy this leg"
+                    + "|copy the arm|move the whole arm|resting pose|like a hose|at the elbow|mend its pins|this leg walks"
+                    + "|in its hand|on its foot",
+                    "In the Avatar room, an arm or leg card has numbered drawings (use ‹ ›), Resting pose, Flip elbow or "
+                            + "knee, Copy this arm or leg to the other side, Move the whole arm, Remove, and In its hand / "
+                            + "On its foot. Under Motion: Mend its pins, bend At the elbow or Like a hose, Stretch, Wobble, "
+                            + "Thickness, Bend to reach, Cross-fade, and This leg walks with Step timing.", "avatar", null),
+            new Topic("avatar_colour_sets", "colour set|colour sets|color set|color sets|another colour for my character"
+                    + "|recolour my character|recolor my character|change my character's colour",
+                    "In the Avatar room, Set up has Colour sets. Make one From a picture or by hand, rename or remove it, "
+                            + "and add another colour. Each colour has Becomes, Reaches, More colour and Lighter, plus How it "
+                            + "arrives and See it to preview. Keeps its own colours per part lets a part stay as drawn.",
+                    "avatar", null),
+            new Topic("studio_top_bar", "top of the studio|studio top bar|play row|back and export|where is export"
+                    + "|where is the export button|where did the title go",
+                    "On a tablet, and on a phone held sideways, the Studio’s Back, pin, title, Export and Joybot controls "
+                            + "sit at the two ends of the play row. An upright phone keeps them in the top bar. They do "
+                            + "the same things wherever they are.", "studio", null)));
 
     /**
      * L37: no answer about a place on the launch list, nor a topic listed by itself as {@code help_<id>}

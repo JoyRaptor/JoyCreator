@@ -1527,6 +1527,35 @@ public class IdeaEngineTest {
         check("lobby: 'tour the clips' isn't", !com.fadcam.ui.faditor.ai.joybot.LobbyGuide.asksTour("show me around the clips"), "");
         helpIs("how do I make something new", "joybot_create");
         helpIs("why is joybot purple", "joybot_colours");
+        // Job 20 (12-03): help for the STATE rows whose help link was "pending".
+        helpIs("how do I export from the playhead to the end", "studio_export_range");
+        helpIs("can I export just the start to the playhead", "studio_export_range");
+        helpIs("how do I type a from and to time for export", "studio_export_range");
+        helpIs("how do I end a region I started", "studio_region_chip");
+        helpIs("why did my half-made region vanish", "studio_region_chip");
+        helpIs("how do I find the loud moments in my sound", "studio_loud_moments");
+        helpIs("can I mark the claps and bangs", "studio_loud_moments");
+        helpIs("why is my screen recording sideways", "record_orientation");
+        helpIs("does screen recording follow how I hold the phone", "record_orientation");
+        helpIs("why does it ask permission every time I record my screen", "record_cast_consent");
+        helpIs("what are the before and after pictures", "joybot_before_after");
+        helpIs("how do I open chatgpt from joybot", "joybot_ai_apps");
+        helpIs("add a button for my own ai app", "joybot_ai_apps");
+        helpIs("how do I add eyelids to my character", "avatar_eyelids");
+        helpIs("how do I make my character blink with lids", "avatar_eyelids");
+        helpIs("how do I put an arm behind the body", "avatar_arrange_part");
+        helpIs("how do I make a hand come in front", "avatar_arrange_part");
+        helpIs("how do I flip an elbow", "avatar_limbs");
+        helpIs("how do I copy this arm to the other side", "avatar_limbs");
+        helpIs("how do I make a colour set for my character", "avatar_colour_sets");
+        helpIs("where are the controls at the top of the studio on a tablet", "studio_top_bar");
+        for (String id : new String[]{"studio_export_range", "studio_region_chip", "studio_loud_moments",
+                "record_orientation", "record_cast_consent", "joybot_before_after", "joybot_ai_apps",
+                "avatar_eyelids", "avatar_arrange_part", "avatar_limbs", "avatar_colour_sets", "studio_top_bar"}) {
+            boolean found = false;
+            for (com.fadcam.ui.faditor.ai.joybot.HelpBook.Topic x : com.fadcam.ui.faditor.ai.joybot.HelpBook.TOPICS) found |= x.id.equals(id);
+            check("help: topic exists: " + id, found, "");
+        }
         // The tour leaves out rooms this version doesn't have.
         java.util.List<com.fadcam.ui.faditor.ai.joybot.LobbyGuide.Stop> all =
                 com.fadcam.ui.faditor.ai.joybot.LobbyGuide.tour(r -> false);

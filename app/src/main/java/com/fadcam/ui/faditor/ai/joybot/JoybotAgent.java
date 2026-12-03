@@ -1098,7 +1098,7 @@ public final class JoybotAgent {
             if (DirectRunner.isFailure(result)) lastError = result;
             // A failed read is not a missing change; only changing tools go in the ledger.
             if (!AgentTools.isRead(name)) {
-                ledger.ran(name, DirectRunner.isFailure(result) ? result : null,
+                ledger.ran(name, targetOf(args), DirectRunner.isFailure(result) ? result : null,
                         wrote || com.fadcam.ui.faditor.ai.actions.AppActions.changes() != appChangesBefore);
             }
             else if (wrote) out.calls.add(new Idea.Step(name, com.fadcam.ui.faditor.ai.actions.StudioActions.toMap(args)));
@@ -2229,6 +2229,17 @@ public final class JoybotAgent {
             return "The AI service took too long to answer. Try again in a moment.";
         }
         return "I couldn't reach the AI service just now. Try again in a moment.";
+    }
+
+    /** The item a tool call was for (clip, item or element id), or null: lets the honesty note tell two items apart. */
+    @Nullable
+    static String targetOf(@Nullable JSONObject args) {
+        if (args == null) return null;
+        for (String k : new String[]{"id", "clip_id", "item_id", "element_id", "target"}) {
+            String v = args.optString(k, "");
+            if (!v.isEmpty()) return v;
+        }
+        return null;
     }
 
     /** The person's words, short, for a notification or a "you asked…" line. */

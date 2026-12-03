@@ -14772,12 +14772,24 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 frameError.setVisibility(View.GONE);
             });
 
-            // ── RANGE: export a span, not the whole timeline (engine f6e63879). Unchanged
-            //    parts are reused, so a re-export of one fixed region comes back fast. From
-            //    = the playhead, To = the end, both typeable like the frame time. ──
-            final android.widget.CheckBox rangeBox = exportCheckbox(root,
-                    R.string.export_range_label, 0, pad);
-            if (namedRegionExport) rangeBox.setVisibility(View.GONE);
+            // ── RANGE (job 05): whole project, playhead to end, start to playhead, a marked region, or typed
+            //    From/To. Resolved by ExportRange into the span the existing range export takes. ──
+            final com.fadcam.ui.faditor.export.ExportRange.Mode[] rangeMode =
+                    {com.fadcam.ui.faditor.export.ExportRange.Mode.WHOLE};
+            final int[] rangeRegion = {-1};
+            final long rangeTotal = tl.getTotalDurationMs();
+            final long rangeHead = Math.max(0L, Math.min(lastPlayheadAbsoluteMs, rangeTotal));
+            final TextView rangeLabel = new TextView(this);
+            rangeLabel.setText(R.string.export_range_label);
+            rangeLabel.setTextColor(Studio.INK_FAINT);
+            rangeLabel.setTextSize(11);
+            root.addView(rangeLabel);
+            final android.widget.HorizontalScrollView rangeScroll = new android.widget.HorizontalScrollView(this);
+            rangeScroll.setHorizontalScrollBarEnabled(false);
+            final android.widget.LinearLayout rangeChips = new android.widget.LinearLayout(this);
+            rangeChips.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+            rangeScroll.addView(rangeChips);
+            root.addView(rangeScroll);
             final android.widget.LinearLayout rangeExtras = new android.widget.LinearLayout(this);
             rangeExtras.setOrientation(android.widget.LinearLayout.HORIZONTAL);
             rangeExtras.setGravity(android.view.Gravity.CENTER_VERTICAL);
@@ -14793,8 +14805,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 et.setInputType(android.text.InputType.TYPE_CLASS_DATETIME);
                 et.setHint(R.string.export_range_hint);
             }
-            rangeFrom.setText(TimeFormatter.formatMmSsTenths(Math.max(0L, lastPlayheadAbsoluteMs)));
-            rangeTo.setText(TimeFormatter.formatMmSsTenths(tl.getTotalDurationMs()));
+            com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.describe(rangeFrom, getString(R.string.export_range_from_desc));
+            com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.describe(rangeTo, getString(R.string.export_range_to_desc));
+            rangeFrom.setText(com.fadcam.ui.faditor.export.ExportRange.prefill(rangeHead));
+            rangeTo.setText(com.fadcam.ui.faditor.export.ExportRange.prefill(rangeTotal));
             TextView rangeDash = new TextView(this);
             rangeDash.setText("  →  ");
             rangeDash.setTextColor(Studio.INK_FAINT);
@@ -14808,13 +14822,88 @@ public class FaditorEditorActivity extends AppCompatActivity {
             rangeError.setTextSize(11);
             rangeError.setVisibility(View.GONE);
             root.addView(rangeError);
-            rangeBox.setOnCheckedChangeListener((b, checked) -> {
-                rangeExtras.setVisibility(checked ? View.VISIBLE : View.GONE);
-                rangeError.setVisibility(View.GONE);
-                // A range and a single frame are different exports; one at a time.
-                if (checked) frameBox.setChecked(false);
-                frameBox.setEnabled(!checked);
-            });
+            // Resolves the current choice; also what the confirm button uses.
+            final java.util.function.Supplier<com.fadcam.ui.faditor.export.ExportRange.Result> rangeNow = () -> {
+                long in = 0L, out = 0L;
+                if (rangeMode[0] == com.fadcam.ui.faditor.export.ExportRange.Mode.REGION
+                        && rangeRegion[0] >= 0 && rangeRegion[0] < markerState.regions.size()) {
+                    in = markerState.regions.get(rangeRegion[0]).inMs;
+                    out = markerState.regions.get(rangeRegion[0]).outMs;
+                }
+                return com.fadcam.ui.faditor.export.ExportRange.resolve(rangeMode[0], rangeHead, rangeTotal,
+                        in, out, rangeFrom.getText().toString(), rangeTo.getText().toString());
+            };
+            final Runnable rangeRefresh = () -> {
+                com.fadcam.ui.faditor.export.ExportRange.Result res = rangeNow.get();
+                if (rangeMode[0] == com.fadcam.ui.faditor.export.ExportRange.Mode.WHOLE) {
+                    rangeError.setVisibility(View.GONE);
+                    return;
+                }
+                if (res.ok) {
+                    rangeError.setTextColor(Studio.INK_FAINT);
+                    rangeError.setText(getString(R.string.export_range_length,
+                            TimeFormatter.formatAuto(res.lengthMs(rangeTotal))));
+                } else {
+                    rangeError.setTextColor(Studio.DANGER);
+                    rangeError.setText(res.error == com.fadcam.ui.faditor.export.ExportRange.Error.BAD_TIME
+                            ? getString(R.string.export_range_error_format)
+                            : res.error == com.fadcam.ui.faditor.export.ExportRange.Error.NOT_AFTER
+                            ? getString(R.string.export_range_error_order)
+                            : getString(R.string.export_range_error_empty, TimeFormatter.formatAuto(rangeTotal)));
+                }
+                rangeError.setVisibility(View.VISIBLE);
+            };
+            android.text.TextWatcher rangeWatch = new android.text.TextWatcher() {
+                @Override public void beforeTextChanged(CharSequence c, int a, int b, int d) {}
+                @Override public void onTextChanged(CharSequence c, int a, int b, int d) {}
+                @Override public void afterTextChanged(android.text.Editable e) { rangeRefresh.run(); }
+            };
+            rangeFrom.addTextChangedListener(rangeWatch);
+            rangeTo.addTextChangedListener(rangeWatch);
+            final java.util.List<TextView> rangePills = new java.util.ArrayList<>();
+            final java.util.List<Runnable> rangePicks = new java.util.ArrayList<>();
+            final java.util.function.BiConsumer<String, Runnable> addRangePill = (label, pick) -> {
+                final TextView pill = com.fadcam.ui.faditor.SheetKit.chip(this, label);
+                com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.describe(pill, label);
+                final int idx = rangePills.size();
+                rangePills.add(pill);
+                rangePicks.add(pick);
+                pill.setOnClickListener(v -> {
+                    for (int i = 0; i < rangePills.size(); i++) {
+                        com.fadcam.ui.faditor.SheetKit.setChipSelected(rangePills.get(i), i == idx);
+                    }
+                    pick.run();
+                    rangeExtras.setVisibility(rangeMode[0] == com.fadcam.ui.faditor.export.ExportRange.Mode.CUSTOM
+                            ? View.VISIBLE : View.GONE);
+                    // A range and a single frame are different exports; one at a time.
+                    boolean ranged = rangeMode[0] != com.fadcam.ui.faditor.export.ExportRange.Mode.WHOLE;
+                    if (ranged) frameBox.setChecked(false);
+                    frameBox.setEnabled(!ranged);
+                    rangeRefresh.run();
+                });
+                rangeChips.addView(pill);
+            };
+            addRangePill.accept(getString(R.string.export_range_whole), () ->
+                    rangeMode[0] = com.fadcam.ui.faditor.export.ExportRange.Mode.WHOLE);
+            addRangePill.accept(getString(R.string.export_range_head_to_end), () ->
+                    rangeMode[0] = com.fadcam.ui.faditor.export.ExportRange.Mode.PLAYHEAD_TO_END);
+            addRangePill.accept(getString(R.string.export_range_start_to_head), () ->
+                    rangeMode[0] = com.fadcam.ui.faditor.export.ExportRange.Mode.START_TO_PLAYHEAD);
+            for (int ri = 0; ri < markerState.regions.size(); ri++) {
+                final int regionIndex = ri;
+                addRangePill.accept(getString(R.string.export_range_region, markerState.regions.get(ri).name), () -> {
+                    rangeMode[0] = com.fadcam.ui.faditor.export.ExportRange.Mode.REGION;
+                    rangeRegion[0] = regionIndex;
+                });
+            }
+            addRangePill.accept(getString(R.string.export_range_custom), () ->
+                    rangeMode[0] = com.fadcam.ui.faditor.export.ExportRange.Mode.CUSTOM);
+            com.fadcam.ui.faditor.SheetKit.setChipSelected(rangePills.get(0), true);
+            // A region batch (from the marks popup) has its own ranges.
+            if (namedRegionExport) {
+                rangeLabel.setVisibility(View.GONE);
+                rangeScroll.setVisibility(View.GONE);
+            }
 
             // B9: an AUDIO-ONLY project (no spine clip) has no picture to encode, so the
             // choice is not offered — it IS an audio export. The video-only controls come
@@ -14869,18 +14958,15 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 }
                 pendingRangeStartMs = -1L;
                 pendingRangeEndMs = -1L;
-                if (rangeBox.isChecked() && frameAtMs < 0) {
-                    long a = TimeFormatter.parseTimecodeMs(rangeFrom.getText().toString());
-                    long b = TimeFormatter.parseTimecodeMs(rangeTo.getText().toString());
-                    long total = tl.getTotalDurationMs();
-                    if (a < 0 || b < 0 || b <= a || a >= total) {
-                        rangeError.setText(getString(R.string.export_range_error,
-                                TimeFormatter.formatAuto(total)));
-                        rangeError.setVisibility(View.VISIBLE);
+                if (!namedRegionExport && frameAtMs < 0
+                        && rangeMode[0] != com.fadcam.ui.faditor.export.ExportRange.Mode.WHOLE) {
+                    com.fadcam.ui.faditor.export.ExportRange.Result res = rangeNow.get();
+                    if (!res.ok) {
+                        rangeRefresh.run();
                         return;
                     }
-                    pendingRangeStartMs = a;
-                    pendingRangeEndMs = Math.min(b, total);
+                    pendingRangeStartMs = res.startMs;
+                    pendingRangeEndMs = res.endMs;
                 }
                 project.getExportSettings().setCleanAudio(cleanAudio.isChecked());
                 project.getExportSettings().setResolution(

@@ -1499,7 +1499,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         }
         markDirty();
         gridView.refresh();
-        Toast.makeText(this, "Named " + n + (n == 1 ? " frame" : " frames") + " from your animations",
+        Toast.makeText(this, getResources().getQuantityString(R.plurals.sprite_named_from_clips, n, n),
                 Toast.LENGTH_SHORT).show();
     }
 
@@ -1511,7 +1511,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         final java.util.List<SpriteSheet> others = new java.util.ArrayList<>();
         for (SpriteSheet o : project.getSpriteSheets()) if (!o.getId().equals(sheet.getId())) others.add(o);
         if (others.isEmpty()) {
-            Toast.makeText(this, "This project has no other sheet to copy to", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, getString(R.string.sprite_no_other_sheet), Toast.LENGTH_LONG).show();
             return;
         }
         final boolean[] on = new boolean[others.size()];
@@ -1521,7 +1521,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             labels[i] = others.get(i).getName() + "  \u00b7  " + others.get(i).cellCount() + " cells";
         }
         StudioDialog.builder(this)
-                .setTitle("Copy these names to\u2026")
+                .setTitle(getString(R.string.sprite_copy_names_title))
                 .setMultiChoiceItems(labels, on, (dl, i, checked) -> on[i] = checked)
                 .setPositiveButton("Copy", (dl, w) -> {
                     final java.util.Map<SpriteSheet, java.util.Map<Integer, String>> before =
@@ -1535,7 +1535,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                         if (c > 0) { before.put(o, was); names += c; }
                     }
                     if (names == 0) {
-                        Toast.makeText(this, "Nothing to copy: those sheets already have these names",
+                        Toast.makeText(this, getString(R.string.sprite_nothing_to_copy),
                                 Toast.LENGTH_LONG).show();
                         return;
                     }

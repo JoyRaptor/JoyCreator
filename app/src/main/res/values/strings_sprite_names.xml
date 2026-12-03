@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="sprite_named_from_clips">
+        <item quantity="one">Named %d frame from your animations</item>
+        <item quantity="other">Named %d frames from your animations</item>
+    </plurals>
+    <string name="sprite_no_other_sheet">This project has no other sheet to copy to</string>
+    <string name="sprite_copy_names_title">Copy these names to…</string>
+    <string name="sprite_nothing_to_copy">Nothing to copy: those sheets already have these names</string>
+</resources>

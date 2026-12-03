@@ -6495,6 +6495,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     }
 
     private void refreshAfterRename() {
+        // undo: offerItemRename records the step; this only redraws and saves
         if (editorTimeline != null) editorTimeline.invalidate();
         scheduleAutoSave();
     }

@@ -158,8 +158,7 @@ public final class JoybotDirector implements JoybotView.Director {
     public static void flung(@NonNull JoybotView bot, float vx, float vy) {
         JoybotDirector d = of(bot);
         if (d != null) d.wokeAt = android.os.SystemClock.uptimeMillis();
-        bot.say("wheee!");
-        moment(bot, "flung");
+        moment(bot, "flung");               // his shout is left behind as he flies (JoybotView.Toss, JoybotShouts)
         bot.fling(vx, vy, () -> {
             if (d == null || !bot.isAttachedToWindow()) return;
             int r = d.dice.nextInt(4);
@@ -167,6 +166,27 @@ public final class JoybotDirector implements JoybotView.Director {
             else if (r == 2) moment(bot, "bow");
         });
     }
+
+    /** Options have just come in (chips, buttons on a card): now and then he hops on them (owner, 12-03). */
+    public static void optionsArrived(@NonNull JoybotView bot, int options) {
+        JoybotDirector d = of(bot);
+        if (d == null || asleep(bot) || bot.tossed() || !bot.isShown()) return;
+        for (JoybotHops.Hop h : d.hops.arrive(options, 220L)) {
+            bot.postDelayed(() -> {
+                if (!bot.isAttachedToWindow() || asleep(bot) || bot.tossed()) return;
+                switch (h.kind) {
+                    case FLIP: bot.backflip(); break;
+                    case DOUBLE:
+                        bot.trick(JoybotView.TRICK_HOP);
+                        bot.postDelayed(() -> { if (bot.isAttachedToWindow() && !bot.tossed()) bot.trick(JoybotView.TRICK_HOP); }, 560L);
+                        break;
+                    default: bot.trick(JoybotView.TRICK_HOP);
+                }
+            }, h.delayMs);
+        }
+    }
+
+    private final JoybotHops hops = new JoybotHops(new java.util.Random());
 
     /** "Do a backflip" (asked in the chat): a backflip, then confetti or a bow. */
     public static void backflip(@NonNull JoybotView bot) {

@@ -1213,6 +1213,7 @@ public class ChatAssistantActivity extends AppCompatActivity {
                     "Joybot points at the button so you can tap it yourself", v -> showHow(where)));
         }
         if (card.buttons.getChildCount() == 0) card.root.removeView(card.buttons);
+        else if (actor != null) com.fadcam.ui.lobby.JoybotDirector.optionsArrived(actor, card.buttons.getChildCount());   // now and then he hops on them
         messagesContainer.addView(card.root);
         messageViews.add(card.root);
         addTickerTick(false);
@@ -1658,6 +1659,8 @@ public class ChatAssistantActivity extends AppCompatActivity {
      */
     private void presentIdeas() {
         long now = android.os.SystemClock.uptimeMillis();
+        if (!busy && actor != null && actor.getVisibility() == View.VISIBLE && chipsRow != null && chipsRow.getChildCount() >= 2)
+            com.fadcam.ui.lobby.JoybotDirector.optionsArrived(actor, chipsRow.getChildCount());   // the ideas come in: he may hop
         if (busy || actor == null || actor.getVisibility() != View.VISIBLE || now - lastPresent < 30_000L) return;
         lastPresent = now;
         final String what = chipsRow != null && chipsRow.getChildCount() >= 3 && Math.random() < .4 ? "options" : "present";
@@ -1667,7 +1670,7 @@ public class ChatAssistantActivity extends AppCompatActivity {
     /** He set himself to take notes because you were typing (not because he is listening to your voice). */
     private boolean takingNotes;
     private final Runnable notesDone = () -> {
-        if (takingNotes && !busy && actor != null && actor.getMood() == JoybotView.Mood.LISTEN) actor.setMood(JoybotView.Mood.IDLE);
+        if (actor != null && com.fadcam.ui.lobby.JoybotNotes.shouldStop(actor.getMood().name(), takingNotes, busy)) actor.setMood(JoybotView.Mood.IDLE);
         takingNotes = false;
     };
 
@@ -1676,7 +1679,8 @@ public class ChatAssistantActivity extends AppCompatActivity {
         if (actor == null) return;
         actor.removeCallbacks(notesDone);
         if (!has || busy) { if (takingNotes) actor.postDelayed(notesDone, 600L); return; }
-        if (actor.getMood() == JoybotView.Mood.IDLE) {
+        // Any calm mood, not only IDLE (job 21: after a reply or a card he sat in READ, TALK or SHOW and never took notes).
+        if (com.fadcam.ui.lobby.JoybotNotes.shouldStart(actor.getMood().name(), busy, has, takingNotes)) {
             takingNotes = true;
             actor.setMood(JoybotView.Mood.LISTEN);
         }

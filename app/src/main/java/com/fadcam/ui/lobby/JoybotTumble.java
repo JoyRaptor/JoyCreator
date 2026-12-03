@@ -66,7 +66,7 @@ public final class JoybotTumble {
 
     private boolean finish(int axis, float dt) {
         float a = axis == 0 ? angX : axis == 1 ? angY : angZ;
-        float rate = Math.abs(axis == 0 ? rateX : axis == 1 ? rateY : rateZ) * .35f;
+        float rate = Math.abs(axis == 0 ? rateX : axis == 1 ? rateY : rateZ) * .8f;
         float sign = (axis == 0 ? rateX : axis == 1 ? rateY : rateZ) < 0 ? -1f : 1f;
         float turn = (float) (2 * Math.PI);
         float target = sign > 0 ? (float) Math.ceil(a / turn - 1e-4) * turn : (float) Math.floor(a / turn + 1e-4) * turn;

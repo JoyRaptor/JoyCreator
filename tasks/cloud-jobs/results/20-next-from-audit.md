@@ -24,3 +24,4 @@ Open a project with a Detect recording (or a clip with several claps), tap the t
 
 ## Not done
 The Joybot "add the moments" idea button (needs a fact about stored moments read off disk plus an action that opens the sheet), the "automatic" option (owner decision 1), the owed STU-3 phone checks.
+- Compile: `:app:compileDefaultDebugJavaWithJavac` finished with exit code 0 and no errors.

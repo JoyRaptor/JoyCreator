@@ -14,6 +14,13 @@ public class LaunchDoorsTest {
         check("fadmic stays when not listed", !LaunchList.hiddenCaptureDoor("fadmic"));
         LaunchList.set(null);
         check("nothing hidden on empty list", !LaunchList.hiddenCaptureDoor("profiles"));
+        // Job 20 (gadget stubs): the nine "coming soon" rows are dead ends, so they are out of everyday view even with an
+        // empty hide list; real gadgets (torch, QR scanner) are never touched.
+        LaunchList.set(null);
+        for (String g : LaunchList.GADGET_STUBS) check("stub hidden on empty list: " + g, LaunchList.hiddenGadget(g));
+        check("nine stubs", LaunchList.GADGET_STUBS.length == 9);
+        check("torch is a real gadget", !LaunchList.hiddenGadget("torch"));
+        check("qr scanner is a real gadget", !LaunchList.hiddenGadget("qr_scanner"));
         System.exit(fails == 0 ? 0 : 1);
     }
 }

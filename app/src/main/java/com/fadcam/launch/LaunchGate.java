@@ -73,17 +73,17 @@ public final class LaunchGate {
 
     /** True when this gadget's row is on the launch list (by its own key or by {@code gadget_stubs} for all nine). */
     public static boolean gadgetHidden(@NonNull Context c, @NonNull String gadget) {
-        return hidden(c, "gadget_" + gadget) || hidden(c, "gadget_stubs");
+        return LaunchList.hiddenGadget(gadget) || hidden(c, "gadget_" + gadget) || hidden(c, "gadget_stubs");
     }
 
     /**
      * Hides the rows of listed gadgets under {@code root}, found by their layout ids ({@code group_mini_<id>} in the
      * classic Settings, {@code row_mini_app_<id>} in Capture's side menu). The rows stay in the layout; only their
-     * visibility changes.
+     * visibility changes. The nine stub gadgets are always hidden ({@link LaunchList#GADGET_STUBS}).
      */
     public static void hideGadgetRows(@NonNull android.view.View root) {
         Context c = root.getContext();
-        if (hiddenKeys(c).isEmpty()) return;
+        hiddenKeys(c);   // makes sure the list is read before LaunchList is asked
         android.content.res.Resources res = c.getResources();
         for (String g : GADGETS) {
             if (!gadgetHidden(c, g)) continue;

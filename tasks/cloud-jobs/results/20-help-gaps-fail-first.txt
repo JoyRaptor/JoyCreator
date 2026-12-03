@@ -1,0 +1,27 @@
+FAIL  help gap: how do I export just from the playhead to the end   want=export_range got=export
+FAIL  help gap: can I export from 0:10 to 0:30   want=export_range got=export
+FAIL  help gap: how do I export only the start to the playhead   want=export_range got=export
+FAIL  help gap: what is the End region here button   want=studio_region_chip got=null
+FAIL  help gap: I lost my half-made region when I tapped outside   want=studio_region_chip got=null
+FAIL  help gap: how do I jump to the next mark   want=studio_region_chip got=null
+FAIL  help gap: how do I see all my regions on the timeline   want=studio_region_chip got=studio_marks
+FAIL  help gap: how do I record my screen in landscape   want=record_orientation got=record_screen
+FAIL  help gap: my screen recording is the wrong way round   want=record_orientation got=record_screen
+FAIL  help gap: why does it ask permission to record the screen every time   want=record_orientation got=record_screen
+FAIL  help gap: capture looks stretched on my tablet   want=capture_tablet got=record
+FAIL  help gap: how do I add eyelids to my avatar   want=avatar_eyelids got=avatar
+FAIL  help gap: how do I make my character blink with lids   want=avatar_eyelids got=null
+FAIL  help gap: how do I flip the elbow on my avatar arm   want=avatar_limbs got=avatar
+FAIL  help gap: how do I make the avatar leg walk   want=avatar_limbs got=avatar
+FAIL  help gap: how do I put an arm behind the body on my character   want=avatar_arrange got=null
+FAIL  help gap: how do I use a mask on an avatar part   want=avatar_arrange got=avatar
+FAIL  help gap: how do I give my character another colour   want=avatar_colour_sets got=effects
+FAIL  help gap: what are colour sets on an avatar   want=avatar_colour_sets got=effects
+FAIL  help gap: will splitting a sprite restart its animation   want=sprite_split_keeps got=sprites
+FAIL  help gap: does duplicating a sprite keep its recorded motion   want=sprite_split_keeps got=keyframes
+FAIL  help gap: how do I write sprite frames to a folder   want=sprite_frames_folder got=sprites
+FAIL  help gap: why did my sprite bake come out smaller   want=sprite_frames_folder got=sprites
+PASS  honest: one of two failed, the claim gets a note
+PASS  honest: the note names the failed step and its reason
+PASS  honest: a failed step made good on retry is no failure
+1419 passed, 23 failed

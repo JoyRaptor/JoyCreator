@@ -1472,15 +1472,15 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         many.setOnClickListener(v -> nameMany(Math.max(0, gridView.getSelectedCell())));
         b.addView(many);
 
-        TextView fromClips = ichip("clips", "Name from clips");
+        TextView fromClips = ichip("clips", getString(R.string.cellname_from_clips));
         androidx.appcompat.widget.TooltipCompat.setTooltipText(fromClips,
-                "Name every cell after the clip that plays it: walk 1, walk 2\u2026");
+                getString(R.string.cellname_from_clips_tip));
         fromClips.setOnClickListener(v -> nameFromClips());
         b.addView(fromClips);
 
-        TextView copyNames = ichip("tag", "Copy names to\u2026");
+        TextView copyNames = ichip("tag", getString(R.string.cellname_copy_to));
         androidx.appcompat.widget.TooltipCompat.setTooltipText(copyNames,
-                "Give other sheets in this project the same cell names");
+                getString(R.string.cellname_copy_tip));
         copyNames.setOnClickListener(v -> copyNamesToOthers());
         b.addView(copyNames);
     }
@@ -1501,21 +1501,21 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         java.util.List<CellNamer.Clip> clips = new java.util.ArrayList<>();
         for (SpriteSheet.Preset p : sheet.getPresets()) clips.add(new CellNamer.Clip(p.name, p.frames));
         if (clips.isEmpty()) {
-            Toast.makeText(this, "No clips yet. Save a clip in Play first.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, R.string.cellname_no_clips, Toast.LENGTH_LONG).show();
             return;
         }
         final java.util.Map<Integer, String> have = namesOf(sheet);
         int fill = CellNamer.fromClips(clips, sheet.cellCount(), have, false).size();
         int all = CellNamer.fromClips(clips, sheet.cellCount(), have, true).size();
         if (all == 0) {
-            Toast.makeText(this, "No clip plays a cell on this sheet.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, R.string.cellname_no_clip_cells, Toast.LENGTH_LONG).show();
             return;
         }
         StudioDialog.builder(this)
-                .setTitle("Name from clips")
-                .setMessage(all + " cells are in a clip. " + fill + " have no name yet.")
-                .setPositiveButton("Fill blanks", (dl, w) -> applyClipNames(clips, false))
-                .setNeutralButton("Replace all", (dl, w) -> applyClipNames(clips, true))
+                .setTitle(R.string.cellname_from_clips)
+                .setMessage(getString(R.string.cellname_from_clips_msg, all, fill))
+                .setPositiveButton(R.string.cellname_fill_blanks, (dl, w) -> applyClipNames(clips, false))
+                .setNeutralButton(R.string.cellname_replace_all, (dl, w) -> applyClipNames(clips, true))
                 .setNegativeButton("Cancel", null)
                 .show();
     }
@@ -1526,7 +1526,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         if (add.isEmpty()) return;
         markDirty();
         gridView.refresh();
-        Toast.makeText(this, add.size() + " cells named from clips", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, getResources().getQuantityString(R.plurals.cellname_named_from_clips, add.size(), add.size()), Toast.LENGTH_SHORT).show();
     }
 
     /** Give the other sheets in this project this sheet's cell names. */
@@ -1535,24 +1535,24 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         for (SpriteSheet o : project.getSpriteSheets()) if (o != sheet && !o.getId().equals(sheet.getId())) others.add(o);
         final java.util.Map<Integer, String> mine = namesOf(sheet);
         if (mine.isEmpty()) {
-            Toast.makeText(this, "Name some cells first.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, R.string.cellname_name_some_first, Toast.LENGTH_LONG).show();
             return;
         }
         if (others.isEmpty()) {
-            Toast.makeText(this, "No other sheets in this project.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, R.string.cellname_no_other_sheets, Toast.LENGTH_LONG).show();
             return;
         }
         String[] labels = new String[others.size()];
         final boolean[] on = new boolean[others.size()];
         for (int i = 0; i < labels.length; i++) {
-            labels[i] = others.get(i).getName() + "  (" + others.get(i).cellCount() + " cells)";
+            labels[i] = getString(R.string.cellname_sheet_label, others.get(i).getName(), others.get(i).cellCount());
             on[i] = true;
         }
         StudioDialog.builder(this)
-                .setTitle("Copy names to\u2026")
+                .setTitle(R.string.cellname_copy_to)
                 .setMultiChoiceItems(labels, on, (dl, which, checked) -> on[which] = checked)
-                .setPositiveButton("Fill blanks", (dl, w) -> copyNames(others, on, mine, false))
-                .setNeutralButton("Replace names", (dl, w) -> copyNames(others, on, mine, true))
+                .setPositiveButton(R.string.cellname_fill_blanks, (dl, w) -> copyNames(others, on, mine, false))
+                .setNeutralButton(R.string.cellname_replace_names, (dl, w) -> copyNames(others, on, mine, true))
                 .setNegativeButton("Cancel", null)
                 .show();
     }
@@ -1568,9 +1568,8 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             if (!add.isEmpty()) { cells += add.size(); sheets++; }
         }
         if (cells > 0) markDirty();
-        Toast.makeText(this, cells == 0 ? "Nothing to copy: those cells already have names"
-                : "Named " + cells + " cells on " + sheets + (sheets == 1 ? " sheet" : " sheets")
-                + ". Undo here does not change them.", Toast.LENGTH_LONG).show();
+        Toast.makeText(this, cells == 0 ? getString(R.string.cellname_nothing_to_copy)
+                : getResources().getQuantityString(R.plurals.cellname_copied, sheets, cells, sheets), Toast.LENGTH_LONG).show();
     }
 
     /** The four things a drag on the sheet can mean. Exactly one is true at a time. */

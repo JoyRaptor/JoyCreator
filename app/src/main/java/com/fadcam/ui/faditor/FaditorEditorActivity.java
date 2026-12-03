@@ -6494,7 +6494,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
         });
     }
 
+    /** Redraw after a rename; called by offerItemRename's one undo step and its redo. */
     private void refreshAfterRename() {
+        // Only redraws and saves; offerItemRename records the undo step that calls this.
         if (editorTimeline != null) editorTimeline.invalidate();
         scheduleAutoSave();
     }

@@ -1,6 +1,7 @@
 package cc.joycreator.joybrush.androidkit.gl
 
 import android.opengl.GLES30
+import cc.joycreator.joybrush.core.media.MediaRoom
 import cc.joycreator.joybrush.core.media.MediaStores
 import kotlin.random.Random
 import kotlin.test.BeforeTest
@@ -101,5 +102,39 @@ class PencilShadingSessionTest {
 
     @Test fun longShadingWithRoomToSpareNeverOwnsATextureTwice() {
         for (seed in 1..20) session(seed, roomTiles = 100_000, strokes = 60)
+    }
+
+    /** Shading that wanders across the page: what the room holds after each stroke. */
+    private fun heldAfterEachStroke(e: GlPaintEngine, strokes: Int): List<Long> {
+        val rnd = Random(7)
+        val held = ArrayList<Long>()
+        for (s in 0 until strokes) {
+            val x0 = s * 2
+            val window = (x0..x0 + 5).flatMap { x -> (0..3).map { y -> key(x, y) } }
+            e.mediaRoomKeep = { _, _ -> window }
+            e.beginMediaStroke()
+            repeat(20) { f -> val x = x0 + f % 5; val y = rnd.nextInt(3); frame(e, listOf(key(x, y), key(x + 1, y), key(x, y + 1), key(x + 1, y + 1)), rnd) }
+            e.endMediaStroke()
+            held += e.mediaResidentBytes()
+        }
+        return held
+    }
+
+    @Test fun aLongDryMediaSessionLevelsOffAtTheRoom() {
+        val e = engine(roomTiles = 40)
+        val held = heldAfterEachStroke(e, 80)
+        assertTrue(held.all { it <= e.mediaBudgetBytes }, "never past the room: ${held.max() shr 20} of ${e.mediaBudgetBytes shr 20} MB")
+        assertTrue(held.takeLast(40).max() - held.takeLast(40).min() <= MediaRoom.slack(e.mediaBudgetBytes) + 4L * (2 * MediaStores.tileBytes(256) + MediaStores.tileBytes(256, MediaStores.GROUND)),
+            "levels off: the last 40 strokes hold about the same")
+        assertTrue(e.mediaTilesSet > 0, "old pencil paint set to make the room")
+    }
+
+    @Test fun withoutARoomTheSameSessionNeverLetsGo() {
+        // What the Note 20 had: the engine's default, no ceiling. Held only grows (the canvas now always sets the room).
+        val e = GlPaintEngine().also { it.initWith { }; it.addLayer(layer) }
+        assertEquals(Long.MAX_VALUE, e.mediaBudgetBytes)
+        val held = heldAfterEachStroke(e, 80)
+        assertTrue(held.zipWithNext().all { (a, b) -> b >= a } && held.last() > 4 * held.first(), "grows without end")
+        assertEquals(0, e.mediaTilesSet)
     }
 }

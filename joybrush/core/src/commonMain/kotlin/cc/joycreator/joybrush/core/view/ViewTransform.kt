@@ -114,6 +114,19 @@ class ViewTransform {
     }
 
     /**
+     * Sets the zoom to [z] with the document point under screen (cx, cy) staying under it, so "back to 100%" does not
+     * throw the page away from where the eye is. The turn is left alone. A non-finite or non-positive [z] is ignored.
+     */
+    fun setZoomAbout(cx: Float, cy: Float, z: Float) {
+        if (!z.isFinite() || z <= 0f) return
+        val held = screenToDoc(cx, cy)
+        zoom = z
+        val now = docToScreen(held.first, held.second)
+        panX += cx - now.first
+        panY += cy - now.second
+    }
+
+    /**
      * The pinch is over. If the page is within [SNAP_DEGREES] of a right angle it squares up, with
      * the document point that was under (cx, cy) — the last centroid — left exactly where it is,
      * so the page does not jump out from under the fingers as it turns. Anything further out is

@@ -1,35 +1,29 @@
-Picked: Capture tablet layout, ranked #14 (Capture / SHELL-61), first slice: a reading column on wide windows
+Picked: Zoom readout while pinching, with a way back to 100% (JoyBrush, audit table row 8, JBX-07)
 
-# Job 20 result (fourth run)
+# Job 20 result (run 47165768996, queue position 19)
 
-## Why this pick
-Ranked #1 to #10, #12 and #15 are landed or covered by other result notes or open branches (the Joybot "Done" row is on
-another branch). #11 is large, #13 waits on the owner's front-door pick. #14 has two halves. The disk-full half is already built
-(`RecordingRoomWatch`, `StorageProbe`, STATE row 116 with a Note 9 proof), so the audit's "nothing found" was wrong for it.
-The Capture tablet half is what is left.
+Why this one: every ranked item (1 to 15) already has a result note, a taken branch, or waits on the owner, so I took the open
+JoyBrush row nobody had named. No other open `cloud-job/20-*` branch names it.
 
 ## What was wrong
-On a tablet or a wide window the Capture page (camera home, and screen-record home which extends it) had no wide-window rule:
-the phone layout stretched across the whole screen. Settings pages already keep to a 640 dp reading column; Capture did not.
+Pinching the page gave no sign of how far in you were, and no quick way back to 100%.
 
 ## What changed
-- `app/src/main/java/com/fadcam/ui/HomeFragment.java`: now `implements ContentColumn.Page`, so `MainActivity`'s existing
-  `ContentColumn.watch` centres it in the 640 dp column on a wide window. `FadRecHomeFragment` inherits it.
-  Phones held upright add zero padding, so the phone look is unchanged. Background still fills the window.
-- `tools/jvm-harness/run-capture-column.sh`: new check (source check plus `SizeClassTest`, 33 pass).
+- `joybrush/core/.../view/ZoomReadout.kt` (new): the "250%" text and "is this 100%?" rule (within 1%).
+- `joybrush/core/.../view/ViewTransform.kt`: `setZoomAbout(cx, cy, z)` sets a zoom and keeps the point under (cx, cy) in place; the turn is untouched; bad numbers ignored.
+- `joybrush-android/.../chrome/ZoomReadoutView.kt` (new): a small pill, bottom middle. It appears when the zoom changes (not on panning, not when a drawing just opens at 100%), fades after about a second. Away from 100% it has an outline and tapping it returns to 100% about the screen middle. Hover label and screen-reader text: "Zoom. Tap to go back to 100%". It takes no touches while hidden, so it never blocks drawing.
+- `JoyBrushActivity.kt`: adds the pill and feeds it from the existing view-moved hook. Landed visible, no off switch.
+- Audit row 8 marked built; `tasks/STATE.md` row added (🟡 BUILT).
 
-## Test
-Failing first, on today's code: `FAIL: .../HomeFragment.java is not a ContentColumn.Page (Capture stretches across a tablet)`.
-After the change: `capture-column: source checks pass`, `33 passed, 0 failed`.
-`:app:compileDefaultDebugJavaWithJavac` compiles (run with `--no-configuration-cache`).
-The test is a source check, not a layout test: there is no emulator here.
+## Test: failed first, then passed
+`ZoomReadoutTest` (5 cases) written first; on today's code it failed to compile: `Unresolved reference 'ZoomReadout'` (and `setZoomAbout`).
+After the change `./gradlew -p joybrush :core:jvmTest` passes in full, including the new test and the existing `ViewTransformTest`.
+`./gradlew :app:compileDefaultDebugJavaWithJavac --no-configuration-cache` compiles.
 
-## Needs the real phone / a tablet
-- Note 9: Capture looks exactly as before (no extra side padding).
-- A tablet (or split-screen wider than 640 dp): the Capture page sits in a centred column, the preview still draws and records,
-  and the storage/recording cards are not squashed.
+## Needs the real phone (Note 9)
+Pill position (bottom middle, 96 dp up) against the strip and drawers; fade timing; tap-to-100% feel; that it never eats a pen stroke.
 
 ## Not done
-- A real two-column Capture layout (preview on one side, cards on the other, `sw600dp` resources) needs seeing on a tablet; this
-  is the cheap safe slice only.
-- Tablet layouts for the rest of the shell (SHELL-61) beyond Lobby, Library, Settings and now Capture.
+- A gentle snap ("detent") at 100% while pinching: left out, as it changes how the pinch feels and needs a phone to tune.
+- Joybot help-topic link for the readout (marked pending in STATE).
+- The sibling row 7 (symmetry line move as one undo step) was not touched.

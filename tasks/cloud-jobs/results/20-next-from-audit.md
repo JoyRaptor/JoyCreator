@@ -27,7 +27,7 @@ if the owner's hide list named them, and that list is empty, so they showed at e
 - Failing first: `bash tools/jvm-harness/run-launchdoors.sh` on today's code: compile error, `hiddenGadget` does not exist
   (5 errors); the rule was not there.
 - After: all 18 checks PASS (nine stubs hidden on an empty list, still nine, torch and QR scanner not hidden, earlier door checks).
-- App compile (`:app:compileDefaultDebugJavaWithJavac`): see the last line of this note.
+- App compile (`:app:compileDefaultDebugJavaWithJavac`): passed, no errors.
 
 ## Needs the Note 9
 Open classic Settings and Capture's side menu: no "Soon" gadget rows; Torch and QR scanner still there; nothing else moved.

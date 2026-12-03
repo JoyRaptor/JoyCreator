@@ -26,13 +26,13 @@ public final class RoomChip {
     public static TextView make(Context c, String text, boolean on, String hover, View.OnClickListener tap) {
         TextView t = new TextView(c);
         t.setText(text);
-        t.setTextSize(SheetKit.CHIP_SP);
+        t.setTextSize(RoomLook.CHIP_SP);
         RoomType.control(t);
         t.setSingleLine(true);
         t.setGravity(Gravity.CENTER);
-        int dp13 = SheetKit.dp(c, 13);
-        t.setPadding(dp13, 0, dp13, 0);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, SheetKit.dp(c, 32));
+        int padX = SheetKit.dp(c, RoomLook.CHIP_PAD_DP);
+        t.setPadding(padX, 0, padX, 0);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, SheetKit.dp(c, RoomLook.CHIP_H_DP));
         lp.rightMargin = SheetKit.dp(c, 6);
         t.setLayoutParams(lp);
         if (tap != null) t.setOnClickListener(tap);

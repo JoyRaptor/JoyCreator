@@ -30,6 +30,7 @@ import cc.joycreator.avatar.perform.Take;
 import cc.joycreator.avatar.ui.PartsView;
 import cc.joycreator.avatar.ui.PerformPanel;
 import cc.joycreator.avatar.ui.RoomEdit;
+import cc.joycreator.avatar.ui.RoomLook;
 import cc.joycreator.avatar.ui.RoomMenu;
 import cc.joycreator.avatar.ui.StageView;
 
@@ -180,7 +181,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
         LinearLayout left = new LinearLayout(this); // top bar + stage
         left.setOrientation(LinearLayout.VERTICAL);
-        left.addView(buildTopBar(), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(44)));
+        left.addView(buildTopBar(), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(RoomLook.TOP_BAR_DP)));
         stage = new StageView(this);
         stage.setSelectionShown(stageIndex != 3);                    // (the room opens in Perform)
         stage.setHint(getString(R.string.avatar_hint_rest));
@@ -332,7 +333,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             bottomRow.setLayoutParams(new LinearLayout.LayoutParams(px(tablet ? 480 : 340), ViewGroup.LayoutParams.MATCH_PARENT));
         } else {
             left.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, tablet ? 0.6f : 0.52f));
-            bottomRow.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, tablet ? 0.4f : 0.48f));
+            bottomRow.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, tablet ? 0.4f : RoomLook.PANEL_FRACTION));
         }
         if (character != null) rail.show(character, inHand);
     }
@@ -525,7 +526,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             TextView t = new TextView(this);
             t.setText(STAGE_NAMES[i]);
             t.setGravity(Gravity.CENTER);
-            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, RoomLook.RAIL_SP);
             com.fadcam.ui.type.Type.body(t, com.fadcam.ui.type.Type.MEDIUM);
             TooltipCompat.setTooltipText(t, getString(STAGE_HOVER[i]));
             t.setContentDescription(getString(STAGE_HOVER[i]));

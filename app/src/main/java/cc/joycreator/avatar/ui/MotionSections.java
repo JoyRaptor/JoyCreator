@@ -265,14 +265,18 @@ public final class MotionSections {
 
     /** As above, and {@code live} is told on every move of the finger (a preview that makes no undo step). */
     static View slider(Context c, String label, double min, double max, double step, double value, Fmt fmt, String hover, Commit commit, Commit live, float dp) {
+        // the pilot's .sl row: label column, the track, value column, on one line
         LinearLayout box = new LinearLayout(c);
-        box.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout head = new LinearLayout(c);
-        TextView l = text(c, label, 13, Studio.LABEL);
-        TextView val = text(c, fmt.of(value), 12, Studio.INK_DIM);
-        head.addView(l, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        head.addView(val);
-        box.addView(head);
+        box.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        box.setMinimumHeight(Math.round(RoomLook.SLIDER_MIN_H_DP * dp));
+        TextView l = text(c, label, RoomLook.SLIDER_LABEL_SP, Studio.INK_DIM);
+        l.setSingleLine(true);
+        l.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        TextView val = text(c, fmt.of(value), RoomLook.SLIDER_VALUE_SP, Studio.INK);
+        com.fadcam.ui.type.Type.mono(val, com.fadcam.ui.type.Type.MEDIUM);
+        val.setGravity(android.view.Gravity.END);
+        val.setSingleLine(true);
+        box.addView(l, new LinearLayout.LayoutParams(Math.round(RoomLook.SLIDER_LABEL_DP * dp), ViewGroup.LayoutParams.WRAP_CONTENT));
         final int steps = (int) Math.round((max - min) / step);
         SeekBar sb = new SeekBar(c);
         sb.setMax(steps);
@@ -295,10 +299,13 @@ public final class MotionSections {
                 commit.to(min + s.getProgress() * step);          // one undo step, when the finger lifts
             }
         });
-        box.addView(sb);
-        box.setPadding(0, Math.round(4 * dp), 0, Math.round(2 * dp));
+        LinearLayout.LayoutParams sbp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        sbp.leftMargin = Math.round(4 * dp);
+        sbp.rightMargin = Math.round(4 * dp);
+        box.addView(sb, sbp);
+        box.addView(val, new LinearLayout.LayoutParams(Math.round(RoomLook.SLIDER_VALUE_DP * dp), ViewGroup.LayoutParams.WRAP_CONTENT));
         if (c.getResources().getConfiguration().smallestScreenWidthDp >= 600)        // a tablet: sliders stop at 320 dp (more columns, never wider controls)
-            box.setLayoutParams(new LinearLayout.LayoutParams(Math.round(320 * dp), ViewGroup.LayoutParams.WRAP_CONTENT));
+            box.setLayoutParams(new LinearLayout.LayoutParams(Math.round(320 * dp), ViewGroup.LayoutParams.WRAP_CONTENT));      // (the 320 dp cap holds)
         TooltipCompat.setTooltipText(box, hover);
         box.setContentDescription(label + ": " + hover);
         return box;
@@ -321,7 +328,7 @@ public final class MotionSections {
     }
 
     static TextView note(Context c, String s, float dp) {
-        TextView t = text(c, s, com.fadcam.ui.faditor.SheetKit.DESC_SP, Studio.INK_DIM);
+        TextView t = text(c, s, RoomLook.NOTE_SP, Studio.INK_DIM);
         t.setPadding(0, Math.round(6 * dp), 0, Math.round(6 * dp));
         return t;
     }

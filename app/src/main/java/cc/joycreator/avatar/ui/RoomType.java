@@ -31,8 +31,8 @@ public final class RoomType {
     public static <T extends TextView> T label(@NonNull T t) {
         Type.mono(t, Type.MEDIUM);
         t.setAllCaps(true);
-        t.setLetterSpacing(0.14f);
-        t.setTextSize(SheetKit.SECTION_SP);
+        t.setLetterSpacing(RoomLook.LABEL_SPACING_EM);
+        t.setTextSize(RoomLook.LABEL_SP);
         return t;
     }
 

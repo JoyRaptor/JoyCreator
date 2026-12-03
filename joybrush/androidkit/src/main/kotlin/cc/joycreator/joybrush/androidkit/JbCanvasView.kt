@@ -39,6 +39,7 @@ import cc.joycreator.joybrush.androidkit.io.JbArchiveException
 import cc.joycreator.joybrush.androidkit.tools.EyedropState
 import cc.joycreator.joybrush.androidkit.tools.Eyedropper
 import cc.joycreator.joybrush.androidkit.tools.FillPenRaster
+import cc.joycreator.joybrush.androidkit.tools.TapFillRaster
 import cc.joycreator.joybrush.core.select.foldInto
 import cc.joycreator.joybrush.androidkit.tools.FillPenPreviewState
 import cc.joycreator.joybrush.core.brush.ENGINE_FILL
@@ -844,6 +845,48 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             }
         }
     }
+
+    /**
+     * Tap fill (the paint bucket, JB-2.06b): fill the closed shape at the document point ([docX], [docY]) with the current
+     * colour, on the active layer, as ONE undo step. The shape is bounded by every visible layer (line art on another layer
+     * stops it); [TapFillRaster] decides the region and the fill pen's own plan and `replaceTiles` paint it, so an armed Tile
+     * board, a locked layer, editable-line layers and undo behave exactly as for a fill pen stroke. A shape that is open or
+     * too large says so in words ([onRefused]); nothing partial is painted. A second tap while one is working is ignored.
+     * Main thread.
+     */
+    fun tapFill(docX: Float, docY: Float) {
+        if (drawing || tapFilling) return
+        val target = activeLayer
+        if (layerLocked(target)) { onRefused?.invoke(lockedSentence(target)); return }
+        val argb = colorArgb ?: run { onRefused?.invoke("Pick a colour first, then tap the shape."); return }
+        val stack = stackUi
+        val window = TapFillRaster.windowFor(docX, docY)
+        tapFilling = true
+        onGl {
+            try {
+                val sources = stack.layers.filter { it.visible }.map { l ->
+                    TapFillRaster.Source(l.opacity) { key -> engine.readTile(l.id, key) }
+                }
+                val found = TapFillRaster.region(window, TapFillRaster.reference(window, sources), docX, docY)
+                val mask = found.mask
+                if (mask == null) { post { onRefused?.invoke(found.message ?: TapFillRaster.NOTHING) } }
+                else {
+                    val ownership = engine.boardDocument?.let { RegionDocumentOps.paintPlans(it, emptyMap())[target] }
+                    val tileBoard = engine.tileBoardId?.let { id -> engine.boardDocument?.boards?.firstOrNull { it.id == id } }
+                    val shape = if (tileBoard == null) mask else mask.foldInto(tileBoard.rect)
+                    val mode = MaskPaintMode.FILL
+                    val changes = FillPenRaster.plan(shape, argb, 1f, mode, ownership) { engine.readTile(target, it) }
+                    engine.replaceTiles(target, changes, wrappedBoardId = tileBoard?.id, fill = FillRequest(shape, argb, 1f, mode))
+                    if (changes.isNotEmpty()) reportHistory() else post { onRefused?.invoke(TapFillRaster.NOTHING) }
+                }
+            } catch (e: Exception) {
+                post { onRefused?.invoke(e.message ?: "That fill could not be painted") }
+            } finally {
+                post { tapFilling = false }
+            }
+        }
+    }
+    private var tapFilling = false
 
     /** Stop the interrupted pen gesture without ever committing it to the replacement context. */
     fun cancelInterruptedStroke() { if (drawing) cancelStroke() }

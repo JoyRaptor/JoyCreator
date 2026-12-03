@@ -36,7 +36,7 @@ class SelectBench(private val canvas: JbCanvasView, private val runId: String, p
     private val ui = Handler(Looper.getMainLooper())
     private val g = SelectGestures(canvas)
     /** Select's tool: the canvas slot holds the whole-line eraser in front of it (11-27), so look behind that. */
-    private val tool get() = (canvas.tool.let { (it as? cc.joycreator.joybrush.androidkit.select.StrokeEraserTool)?.behind ?: it }) as? SelectTool
+    private val tool get() = cc.joycreator.joybrush.androidkit.tools.TapFillTool.selectBehind(canvas.tool) as? SelectTool
     private fun activeLines() = tool?.benchActiveLines().orEmpty()
     private val editableBefore = canvas.editableLines
     private val restoreClipboard = cc.joycreator.joybrush.android.select.LineSelectionClipboard.preserveForBench()

@@ -224,6 +224,8 @@ public final class JoybotView extends FrameLayout {
         // fades; the same rings the arrival's GL stage puffs in its calm phase, drawn here so nothing
         // has to render on the GPU while the chat sits still. Only while he sits at home.
         boolean calm;
+        /** His rings fire fast: lifted, hovering, flying down or home by air (job 21), wherever he is. */
+        boolean ringsLit;
         private static final int RINGS = 3;
         private static final long RING_EVERY_MS = 1100L, RING_LIFE_MS = 1300L;
         private final long[] ringBorn = new long[RINGS];
@@ -512,9 +514,9 @@ public final class JoybotView extends FrameLayout {
 
         private void drawCalmRings(@NonNull Canvas canvas, float px, float py, long now, boolean puff, float dropMax) {
             View host = (View) getParent();
-            boolean home = host != null && Math.abs(host.getTranslationX()) < 1f && Math.abs(host.getTranslationY()) < 1f
-                    && Math.abs(host.getRotation()) < .5f;
-            if (home && (puff || now - lastRing >= RING_EVERY_MS)) {
+            boolean home = ringsLit || (host != null && Math.abs(host.getTranslationX()) < 1f && Math.abs(host.getTranslationY()) < 1f
+                    && Math.abs(host.getRotation()) < .5f);
+            if (home && (puff || now - lastRing >= (ringsLit ? 260L : RING_EVERY_MS))) {
                 lastRing = now;
                 ringBorn[ringNext] = now;
                 ringSize[ringNext] = .25f + .75f * dice.nextFloat();
@@ -1147,6 +1149,32 @@ public final class JoybotView extends FrameLayout {
         });
     }
 
+    /** Rings firing (picked up, hovering, flying back by air); off again with false. */
+    public void setRingsLit(boolean on) {
+        if (film != null) { film.ringsLit = on; film.invalidate(); }
+    }
+
+    /** Stops anything moving him (a toss, a nudge, a walk) and returns the number that marks the new mover. */
+    int takeFlight() { return ++flight; }
+
+    /** True while {@code turn} (from {@link #takeFlight}) is still the thing moving him. */
+    boolean flightIs(int turn) { return turn == flight; }
+
+    @Nullable private JoybotShoutLayer shoutLayer;
+
+    /** The letters and words he leaves behind, drawn over his parent. Null when he has no parent to draw over. */
+    @Nullable
+    JoybotShoutLayer shouts() {
+        if (!(getParent() instanceof android.view.ViewGroup)) return null;
+        android.view.ViewGroup p = (android.view.ViewGroup) getParent();
+        if (shoutLayer == null || shoutLayer.parent() != p) shoutLayer = new JoybotShoutLayer(p, getResources().getDisplayMetrics().density);
+        return shoutLayer;
+    }
+
+    /** His centre in his parent's coordinates. */
+    float centreX() { return getLeft() + getTranslationX() + getWidth() / 2f; }
+    float centreY() { return getTop() + getTranslationY() + getHeight() / 2f; }
+
     /** True while he is being flung about (a flick), until he is back on his seat. */
     public boolean tossed() { return toss != null && toss.turn == flight; }
 
@@ -1174,6 +1202,11 @@ public final class JoybotView extends FrameLayout {
         long last, hitAt = -1L, homeAt = -1L;
         boolean hitSide;
         float hx, hy, hr;
+        final JoybotTumble tumble;
+        final JoybotTumble.Pose pose = new JoybotTumble.Pose();
+        @Nullable JoybotShouts.Trail trail;
+        float lastCx, lastCy;
+        long tumbleAt;
 
         Toss(int turn, @NonNull View parent, float vx, float vy, @Nullable Runnable settled) {
             this.turn = turn;
@@ -1186,7 +1219,19 @@ public final class JoybotView extends FrameLayout {
             rot = getRotation();
             float dp = getResources().getDisplayMetrics().density;
             spin = Math.max(-720f, Math.min(720f, vx / dp * .35f));
-            start = last = android.os.SystemClock.uptimeMillis();
+            start = last = tumbleAt = android.os.SystemClock.uptimeMillis();
+            tumble = new JoybotTumble(new java.util.Random(), vx);
+            // His shout stays where it was shouted (owner, 12-03): a short one whole at the launch point, a long one
+            // letter by letter along his path.
+            lastCx = centreX();
+            lastCy = centreY();
+            JoybotShoutLayer layer = shouts();
+            if (layer != null) {
+                String shout = JoybotShouts.pick(dice, lastShout);
+                lastShout = shout;
+                if (JoybotShouts.isWhole(shout)) layer.add(JoybotShouts.whole(shout, lastCx, lastCy - getHeight() * .3f, start));
+                else trail = new JoybotShouts.Trail(shout, dp);
+            }
         }
 
         @Override
@@ -1212,6 +1257,16 @@ public final class JoybotView extends FrameLayout {
                 spin *= (float) Math.exp(-1.0 * dt);
                 rot += spin * dt;
                 float speed = (float) Math.hypot(vx, vy) / dp;
+                tumble.advance(Math.max(1L, (long) (dt * 1000f)), speed, pose);
+                String frame = tumble.frameAt(now - start);
+                if (frame != null) JoybotDirector.moment(JoybotView.this, frame);
+                if (trail != null) {
+                    JoybotShoutLayer layer = shouts();
+                    float cx = centreX(), cy = centreY();
+                    if (layer != null) for (JoybotShouts.Drop d : trail.advance(cx, cy, (float) Math.hypot(cx - lastCx, cy - lastCy), speed * dp, now)) layer.add(d);
+                    lastCx = cx;
+                    lastCy = cy;
+                }
                 if ((now - start > 700L && speed < 150f) || now - start > 3200L) {
                     homeAt = now;
                     hx = x;
@@ -1222,8 +1277,8 @@ public final class JoybotView extends FrameLayout {
                 setTranslationY(y);
                 setRotation(rot);
                 float a = hitAt < 0L ? 0f : .2f * Math.max(0f, 1f - (now - hitAt) / 220f);
-                setScaleX(hitSide ? 1f - a : 1f + a * .7f);
-                setScaleY(hitSide ? 1f + a * .7f : 1f - a);
+                setScaleX(pose.scaleX * (hitSide ? 1f - a : 1f + a * .7f));
+                setScaleY(pose.scaleY * (hitSide ? 1f + a * .7f : 1f - a));
                 postOnAnimation(this);
                 return;
             }
@@ -1235,9 +1290,12 @@ public final class JoybotView extends FrameLayout {
             setTranslationX(hx * (1f - e));
             setTranslationY(hy * (1f - e) + lift * arc);
             setRotation(hr * (1f - e));
+            tumble.advance(Math.max(1L, (long) (dt * 1000f)), 0f, pose);            // finishes the turn he is on
+            setScaleX(1f + (pose.scaleX - 1f) * (1f - e));
+            setScaleY(1f + (pose.scaleY - 1f) * (1f - e));
+            if (k < 1f) { postOnAnimation(this); return; }
             setScaleX(1f);
             setScaleY(1f);
-            if (k < 1f) { postOnAnimation(this); return; }
             setTranslationX(0f);
             setTranslationY(0f);
             setRotation(0f);
@@ -1256,8 +1314,18 @@ public final class JoybotView extends FrameLayout {
             float px = getWidth() / 2f + (side ? dir * getWidth() * .45f : 0f);
             float py = getHeight() / 2f + (side ? 0f : dir * getHeight() * .45f);
             film.spark(px, py, 5, dp);
+            // "ah", "ow", "oof", "uh" or "ngk" ON the wall at the point of impact, pops out and fades (owner, 12-03)
+            JoybotShoutLayer layer = shouts();
+            if (layer != null) {
+                lastWall = JoybotShouts.wallWord(dice, lastWall);
+                float[] at = JoybotShouts.wallPoint(side, dir, centreX(), centreY(), parent.getWidth(), parent.getHeight());
+                layer.add(JoybotShouts.wall(lastWall, at[0], at[1], now));
+            }
         }
     }
+
+    private final java.util.Random dice = new java.util.Random();
+    @Nullable private String lastShout, lastWall;
 
     /** Back to where his layout put him. */
     public void flyHome(@Nullable Runnable then) {

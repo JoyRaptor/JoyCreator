@@ -11,18 +11,20 @@ import androidx.annotation.Nullable;
 /**
  * Touching Joybot (owner, 11-15 midday): a tap goes through his click (so TalkBack and a keyboard reach it the same
  * way) and wakes or plays him; a poke, a short push, nudges him the way the finger went; a flick, a fast one, flings
- * him round the chat. What he does for each is {@link JoybotDirector}'s.
+ * him round the chat; a slow drag from his body lifts him (job 21); a light touch on his edge or a drag along his bottom
+ * scoots him ({@link JoybotGesture} tells them apart). What he does for each is {@link JoybotDirector}'s.
  */
 public final class JoybotTouch implements View.OnTouchListener {
-
-    /** Faster than this (dp a second) a push is a flick, not a poke. */
-    private static final float FLICK_DP_S = 900f;
 
     private final JoybotView bot;
     private final float slop, dp;
     @Nullable private VelocityTracker vt;
     private float x0, y0;
+    private long downAt;
     private boolean moved;
+    private JoybotGesture.Zone zone = JoybotGesture.Zone.BODY;
+    /** The lift in progress: he was picked up by a drag that began on his body. */
+    @Nullable private JoybotRoam lifting;
 
     private JoybotTouch(@NonNull JoybotView bot) {
         this.bot = bot;
@@ -30,9 +32,15 @@ public final class JoybotTouch implements View.OnTouchListener {
         this.dp = bot.getResources().getDisplayMetrics().density;
     }
 
-    /** Let him be tapped, poked and flicked. His click still runs for a tap. */
+    /** Let him be tapped, poked, flicked, picked up and scooted. His click still runs for a tap. */
     public static void attach(@NonNull JoybotView bot) {
         bot.setOnTouchListener(new JoybotTouch(bot));
+    }
+
+    private float speedDp() {
+        if (vt == null) return 0f;
+        vt.computeCurrentVelocity(1000);
+        return (float) Math.hypot(vt.getXVelocity(), vt.getYVelocity()) / dp;
     }
 
     @Override
@@ -41,33 +49,63 @@ public final class JoybotTouch implements View.OnTouchListener {
             case MotionEvent.ACTION_DOWN:
                 x0 = e.getRawX();
                 y0 = e.getRawY();
+                downAt = e.getEventTime();
                 moved = false;
+                lifting = null;
+                zone = JoybotGesture.zone(e.getX() / Math.max(1f, v.getWidth()), e.getY() / Math.max(1f, v.getHeight()));
                 if (vt != null) vt.recycle();
                 vt = VelocityTracker.obtain();
                 track(e);
                 return true;
             case MotionEvent.ACTION_MOVE:
                 track(e);
-                if (!moved && Math.hypot(e.getRawX() - x0, e.getRawY() - y0) > slop) moved = true;
+                if (!moved && Math.hypot(e.getRawX() - x0, e.getRawY() - y0) > slop) {
+                    moved = true;
+                    // Decided once, as the finger leaves the spot: a slow drag from his body picks him up.
+                    if (JoybotGesture.startsLift(zone, speedDp()) && !JoybotDirector.asleep(bot)) lifting = JoybotRoam.lift(bot);
+                }
+                if (lifting != null) lifting.drag(e.getRawX() - x0, e.getRawY() - y0);
                 return true;
             case MotionEvent.ACTION_UP:
                 track(e);
                 float dx = e.getRawX() - x0, dy = e.getRawY() - y0;
-                if (!moved) {
-                    v.performClick();
-                } else {
-                    float vx = 0f, vy = 0f;
-                    if (vt != null) {
-                        vt.computeCurrentVelocity(1000);
-                        vx = vt.getXVelocity();
-                        vy = vt.getYVelocity();
+                float vx = 0f, vy = 0f;
+                if (vt != null) {
+                    vt.computeCurrentVelocity(1000);
+                    vx = vt.getXVelocity();
+                    vy = vt.getYVelocity();
+                }
+                float speed = (float) Math.hypot(vx, vy) / dp;
+                if (lifting != null) {
+                    JoybotRoam r = lifting;
+                    lifting = null;
+                    if (JoybotGesture.releaseThrows(speed)) { r.cancel(); JoybotDirector.flung(bot, vx, vy); }
+                    else r.release();
+                    done();
+                    return true;
+                }
+                JoybotGesture.Kind kind = JoybotGesture.onRelease(zone, (float) Math.hypot(dx, dy) / dp, slop / dp, speed, e.getEventTime() - downAt);
+                switch (kind) {
+                    case TAP: v.performClick(); break;
+                    case FLICK: JoybotDirector.flung(bot, vx, vy); break;
+                    case POKE: JoybotDirector.poked(bot, dx, dy); break;
+                    case GLIDE:
+                        if (JoybotDirector.asleep(bot)) JoybotDirector.tapped(bot);
+                        else JoybotRoam.glide(bot, vx, vy);
+                        break;
+                    case WALK: {
+                        if (JoybotDirector.asleep(bot)) { JoybotDirector.tapped(bot); break; }
+                        int[] at = new int[2];
+                        v.getLocationOnScreen(at);
+                        JoybotRoam.walk(bot, JoybotGesture.walkAway(e.getRawX(), at[0] + v.getWidth() / 2f));
+                        break;
                     }
-                    if (Math.hypot(vx, vy) / dp > FLICK_DP_S) JoybotDirector.flung(bot, vx, vy);
-                    else JoybotDirector.poked(bot, dx, dy);
+                    default: break;
                 }
                 done();
                 return true;
             case MotionEvent.ACTION_CANCEL:
+                if (lifting != null) { lifting.release(); lifting = null; }
                 done();
                 return true;
             default:

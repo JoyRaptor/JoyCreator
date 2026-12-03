@@ -74,11 +74,13 @@ public final class ProjectIntegrity {
             // missing-media check in the editor already skips slides; this one reported a
             // just-made Joybot title as "1 file is missing" (Note 9, 2026-10-14).
             if (c != null && c.isGeneratedSlide()) continue;
-            put(out, c != null ? c.getSourceUri() : null, "Clip " + (i + 1));
+            put(out, c != null ? c.getSourceUri() : null, c == null ? "Clip " + (i + 1)
+                    : com.fadcam.ui.faditor.model.ItemLabel.where(c.getName(), c.getDisplayName(), "Clip " + (i + 1)));
         }
         int n = 1;
         for (Clip oc : tl.getOverlayClips()) {
-            put(out, oc != null ? oc.getSourceUri() : null, "Overlay " + (n++));
+            put(out, oc != null ? oc.getSourceUri() : null, oc == null ? "Overlay " + (n++)
+                    : com.fadcam.ui.faditor.model.ItemLabel.where(oc.getName(), oc.getDisplayName(), "Overlay " + (n++)));
         }
         n = 1;
         for (AudioClip ac : tl.getAudioClips()) {

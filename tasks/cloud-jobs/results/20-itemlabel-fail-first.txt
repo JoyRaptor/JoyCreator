@@ -1,0 +1,103 @@
+app/src/main/java/com/fadcam/ui/faditor/model/ItemLabel.java:3: error: package androidx.annotation does not exist
+import androidx.annotation.NonNull;
+                          ^
+app/src/main/java/com/fadcam/ui/faditor/model/ItemLabel.java:4: error: package androidx.annotation does not exist
+import androidx.annotation.Nullable;
+                          ^
+app/src/main/java/com/fadcam/ui/faditor/model/ItemLabel.java:16: error: cannot find symbol
+    public static String of(@Nullable String name, @NonNull String automatic) {
+                             ^
+  symbol:   class Nullable
+  location: class ItemLabel
+app/src/main/java/com/fadcam/ui/faditor/model/ItemLabel.java:16: error: cannot find symbol
+    public static String of(@Nullable String name, @NonNull String automatic) {
+                                                    ^
+  symbol:   class NonNull
+  location: class ItemLabel
+app/src/main/java/com/fadcam/ui/faditor/model/ItemLabel.java:15: error: cannot find symbol
+    @NonNull
+     ^
+  symbol:   class NonNull
+  location: class ItemLabel
+tools/jvm-harness/ItemLabelTest.java:13: error: cannot find symbol
+        eq(ItemLabel.clean(null), null, "clean null");
+                    ^
+  symbol:   method clean(<null>)
+  location: class ItemLabel
+tools/jvm-harness/ItemLabelTest.java:14: error: cannot find symbol
+        eq(ItemLabel.clean("   "), null, "clean blank");
+                    ^
+  symbol:   method clean(String)
+  location: class ItemLabel
+tools/jvm-harness/ItemLabelTest.java:15: error: cannot find symbol
+        eq(ItemLabel.clean("  Cat 1 "), "Cat 1", "clean trims");
+                    ^
+  symbol:   method clean(String)
+  location: class ItemLabel
+tools/jvm-harness/ItemLabelTest.java:17: error: cannot find symbol
+        eq(ItemLabel.drawerTitle(null, "Image"), "Image", "title without a name");
+                    ^
+  symbol:   method drawerTitle(<null>,String)
+  location: class ItemLabel
+tools/jvm-harness/ItemLabelTest.java:18: error: cannot find symbol
+        eq(ItemLabel.drawerTitle("  ", "Image"), "Image", "title with blank name");
+                    ^
+  symbol:   method drawerTitle(String,String)
+  location: class ItemLabel
+tools/jvm-harness/ItemLabelTest.java:19: error: cannot find symbol
+        eq(ItemLabel.drawerTitle("Cat 1", "Image"), "Cat 1 · Image", "title with a name");
+                    ^
+  symbol:   method drawerTitle(String,String)
+  location: class ItemLabel
+tools/jvm-harness/ItemLabelTest.java:21: error: cannot find symbol
+        eq(ItemLabel.drawerTitle("Image", "Image"), "Image", "name same as kind");
+                    ^
+  symbol:   method drawerTitle(String,String)
+  location: class ItemLabel
+tools/jvm-harness/ItemLabelTest.java:23: error: cannot find symbol
+        eq(ItemLabel.missingText("Cat 2", "IMG_0042.jpg"), "Cat 2 (IMG_0042.jpg) is missing", "missing both");
+                    ^
+  symbol:   method missingText(String,String)
+  location: class ItemLabel
+tools/jvm-harness/ItemLabelTest.java:24: error: cannot find symbol
+        eq(ItemLabel.missingText(null, "IMG_0042.jpg"), "IMG_0042.jpg is missing", "missing file only");
+                    ^
+  symbol:   method missingText(<null>,String)
+  location: class ItemLabel
+tools/jvm-harness/ItemLabelTest.java:25: error: cannot find symbol
+        eq(ItemLabel.missingText("Cat 2", null), "Cat 2 is missing", "missing name only");
+                    ^
+  symbol:   method missingText(String,<null>)
+  location: class ItemLabel
+tools/jvm-harness/ItemLabelTest.java:26: error: cannot find symbol
+        eq(ItemLabel.missingText("Cat 2", "Cat 2"), "Cat 2 is missing", "name equals file");
+                    ^
+  symbol:   method missingText(String,String)
+  location: class ItemLabel
+tools/jvm-harness/ItemLabelTest.java:27: error: cannot find symbol
+        eq(ItemLabel.missingText(null, null), "A file is missing", "missing neither");
+                    ^
+  symbol:   method missingText(<null>,<null>)
+  location: class ItemLabel
+tools/jvm-harness/ItemLabelTest.java:29: error: cannot find symbol
+        eq(ItemLabel.cut("Short", 10), "Short", "cut short");
+                    ^
+  symbol:   method cut(String,int)
+  location: class ItemLabel
+tools/jvm-harness/ItemLabelTest.java:30: error: cannot find symbol
+        eq(ItemLabel.cut("A very long name indeed", 10), "A very lo…", "cut long");
+                    ^
+  symbol:   method cut(String,int)
+  location: class ItemLabel
+tools/jvm-harness/ItemLabelTest.java:33: error: cannot find symbol
+        Runnable undo = ItemLabel.renameStep(box[0], "Cat 2", v -> box[0] = v);
+                                 ^
+  symbol:   method renameStep(String,String,(v)->box[0] = v)
+  location: class ItemLabel
+tools/jvm-harness/ItemLabelTest.java:37: error: cannot find symbol
+        Runnable clear = ItemLabel.renameStep("Cat 1", "  ", v -> box[0] = v);
+                                  ^
+  symbol:   method renameStep(String,String,(v)->box[0] = v)
+  location: class ItemLabel
+21 errors
+COMPILE FAILED

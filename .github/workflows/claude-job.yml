@@ -16,7 +16,7 @@ on:
         required: true
         default: claude-sonnet-5-5
         type: choice
-        options: [claude-sonnet-5-5, claude-opus-5-5]
+        options: [claude-sonnet-5-5, claude-opus-5-5, claude-haiku-5-5]
       max_turns:
         description: "Most steps Claude may take (caps the cost)"
         required: true

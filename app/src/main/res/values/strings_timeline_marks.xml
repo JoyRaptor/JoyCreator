@@ -66,6 +66,10 @@
     <string name="timeline_marks_moments_added">Added %1$d moments Detect found</string>
     <string name="timeline_marks_moments_all_there">Those moments are already marked</string>
     <string name="timeline_marks_add_loud">＋  Loud moments in the sound</string>
+    <string name="timeline_marks_add_chapters">＋  Chapters from my bookmarks</string>
+    <string name="timeline_marks_undo_add_chapters">Add chapters</string>
+    <string name="timeline_marks_chapters_added">%1$d chapters added</string>
+    <string name="timeline_marks_chapters_none">Add a bookmark first: each one starts a chapter (or the chapters are already there)</string>
     <string name="timeline_marks_loud_title">Loud moments</string>
     <string name="timeline_marks_loud_none">No loud moments found in this project\'s sound</string>
     <string name="timeline_marks_moments_title">Moments Detect found</string>

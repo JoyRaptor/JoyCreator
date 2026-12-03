@@ -351,6 +351,13 @@ public final class TimelineMarksPopup {
         addLoud.setOnClickListener(v -> host.addLoudMoments());
         root.addView(loud);
 
+        LinearLayout chapters = new LinearLayout(context);  // a region per stretch between bookmarks, only when asked
+        chapters.setGravity(Gravity.CENTER);
+        TextView addChapters = textButton(R.string.timeline_marks_add_chapters, 0);
+        chapters.addView(addChapters, new LinearLayout.LayoutParams(-1, dp(44)));
+        addChapters.setOnClickListener(v -> addChapters());
+        root.addView(chapters);
+
         LinearLayout footer = new LinearLayout(context);
         footer.setGravity(Gravity.CENTER_VERTICAL);
         footer.setPadding(dp(2), dp(3), dp(2), dp(1));
@@ -584,6 +591,22 @@ public final class TimelineMarksPopup {
         });
         editorDialog = dialog;
         dialog.show();
+    }
+
+    /** One region per stretch between bookmarks (Intro first), one Undo step; existing regions are left alone. */
+    private void addChapters() {
+        MarkerWorkspace.State next = host.snapshot().copy();
+        java.util.List<MarkerWorkspace.Region> made = ChapterRegions.plan(next, host.durationMs(), 1_000L);
+        if (made.isEmpty()) {
+            Toast.makeText(context, R.string.timeline_marks_chapters_none, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        next.regions.addAll(made);
+        host.apply(next, context.getString(R.string.timeline_marks_undo_add_chapters));
+        Toast.makeText(context, context.getString(R.string.timeline_marks_chapters_added, made.size()), Toast.LENGTH_SHORT).show();
+        tab = TAB_REGIONS;
+        editingId = null;
+        refresh();
     }
 
     private void addPoint() {

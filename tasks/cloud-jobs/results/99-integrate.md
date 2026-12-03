@@ -18,4 +18,4 @@
 - Particle sprites: nothing to check until wired.
 
 ## Push
-The workflow pushes this branch. The `joy-creator` push is attempted after this commit; see the final status below.
+Pushed to `joy-creator` (bc3cb521a..5d1639965) after the compile and suites passed; the workflow also pushes this branch.

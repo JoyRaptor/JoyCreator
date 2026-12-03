@@ -180,3 +180,23 @@ paint, More, Make editable lines, one Undo.
   (one call site). Keep "paint stays" selectable beside it if the owner wants both (keep-old-behaviour rule).
 - Tests: a Robolectric or engine test that a traced selection leaves no paint under the lines, and that ONE undo
   restores the exact tiles and removes every traced line.
+
+## 12-03: the one-step replace is built (cloud job 03, branch `cloud-job/03-trace-one-step-replace-47047386821`, not landed)
+
+- **What the artist gets.** Select > More > "Make editable lines" now erases the paint under the selection and adds the traced
+  lines as ONE undo step. One Undo brings the paint back and takes the lines away; Redo does both again.
+- **How (differs from the note above in one way).** There is no new `LineEdit.Trace`. Instead `LineEdit.Add` gained an optional
+  `erase` mask, so every existing `when` over edits stays as it is. In `editLines`, an Add with a mask goes to
+  `replacePaintWithLines`. It plans the erase with `FillPenRaster.plan(..., ERASE)`, so a too-large shape is refused before
+  anything changes. It erases through `replaceTiles(..., FillRequest(ERASE))` (tiles, and on a plane holding items an erase
+  slab at `nextSeq` plus bases), then runs the ordinary Add. The two pushed steps are joined by `UndoLog.mergeNewest(2)`
+  (`lines/PaintToLines`), the same join Clear layer uses. `UndoLog.Step` is untouched: the erased in-between tile is retired
+  once, by the log.
+- **Old behaviour kept.** `LineEdit.Add` without a mask, `SelectTool.addAndSelect` and `makeEditableLines(keepPaint = true)`
+  still give "lines on top".
+- **Limit.** If the line add is refused after the erase (for example the room budget), the erase is undone, so nothing changes.
+  But that undone erase sits on the Redo stack until the next edit.
+- **Proof:** `PaintToLinesTest` 3, plus `CanvasSelectionHostTest.tracedLinesReplaceThePaintUnderTheSelectionInOneEdit`. Both
+  failed first. jb-core 3057, jb-androidkit 1417, jb-android 646, and the app compiles. The GL tile work is not provable on
+  the JVM. **Phone check owed** (Note 9).
+

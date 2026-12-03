@@ -91,6 +91,7 @@ public final class ModelPicker {
                 .setTitle(com.fadcam.R.string.model_picker_title)
                 .setView(root)
                 .setNegativeButton("Close", null)
+                .setNeutralButton("Models for each step", (d, w) -> StepModelsDialog.show(a))
                 .create();
 
         BaseAdapter adapter = new BaseAdapter() {

@@ -745,7 +745,14 @@ public final class JoybotAgent {
                 // Gap F9: a picture goes to a model that can see. The person's model may be a
                 // text-only one; for THIS step only, the free router (which picks a model that
                 // takes pictures) looks instead, then their model carries on.
+                // BOT-4: the person's own model for this kind of step, if they chose one.
                 String own = model;
+                String routed = StepRouter.pick(
+                        ModelCatalog.stepModel(app, StepRouter.roleOf(round, picture)), model, fellBack);
+                if (!routed.equals(model) && !ask.cancelled.get()) {
+                    FLog.i(TAG, "step " + round + " (" + StepRouter.roleOf(round, picture) + ") uses " + routed);
+                    model = routed;
+                }
                 boolean borrowEyes = picture && !FREE_ROUTER.equals(model)
                         && AiService.chatUrl(app).contains("openrouter.ai")
                         && com.fadcam.ui.faditor.ai.ModelCapabilities.visionFor(model)
@@ -763,7 +770,7 @@ public final class JoybotAgent {
                         c = complete(null, null, null);
                     }
                 } finally {
-                    if (borrowEyes && !fellBack) model = own;
+                    if (!fellBack) model = own;
                 }
                 sight = null;
                 sightMsg = null;

@@ -1,30 +1,35 @@
-Picked: Hide or finish the FadCam leftovers in everyday view, ranked #12 (Settings / Capture / launch list)
+Picked: Capture tablet layout, ranked #14 (Capture / SHELL-61), first slice: a reading column on wide windows
 
-# Job 20 result
+# Job 20 result (fourth run)
 
 ## Why this pick
-Ranked items 1-10 are all built or taken by open cloud branches (04, 05, 06, 01, 02, 03, 13, 14, 08-12) or results. #11 (Studio time
-scrubber for sprites, sound and picture-in-picture) is large. #12 is the next one with a phone-free piece.
+Ranked #1 to #10, #12 and #15 are landed or covered by other result notes or open branches (the Joybot "Done" row is on
+another branch). #11 is large, #13 waits on the owner's front-door pick. #14 has two halves. The disk-full half is already built
+(`RecordingRoomWatch`, `StorageProbe`, STATE row 116 with a Note 9 proof), so the audit's "nothing found" was wrong for it.
+The Capture tablet half is what is left.
 
 ## What was wrong
-The launch hide list works for the nine "coming soon" gadgets, but Capture's side-menu "Profiles" row (which only says "coming soon")
-had no door wired to the list, so even when the owner lists `capture_profiles` it would stay visible.
+On a tablet or a wide window the Capture page (camera home, and screen-record home which extends it) had no wide-window rule:
+the phone layout stretched across the whole screen. Settings pages already keep to a 640 dp reading column; Capture did not.
 
 ## What changed
-- `app/src/main/java/com/fadcam/launch/LaunchList.java`: `keyForCaptureDoor` and `hiddenCaptureDoor` (profiles, fadmic).
-- `app/src/main/java/com/fadcam/ui/HomeSidebarFragment.java`: the Profiles row hides when `capture_profiles` is listed.
-- `tools/jvm-harness/LaunchDoorsTest.java` and `run-launchdoors.sh`.
-- Audit file row 12 marked "built by cloud job 20 (slice), phone check owed".
+- `app/src/main/java/com/fadcam/ui/HomeFragment.java`: now `implements ContentColumn.Page`, so `MainActivity`'s existing
+  `ContentColumn.watch` centres it in the 640 dp column on a wide window. `FadRecHomeFragment` inherits it.
+  Phones held upright add zero padding, so the phone look is unchanged. Background still fills the window.
+- `tools/jvm-harness/run-capture-column.sh`: new check (source check plus `SizeClassTest`, 33 pass).
 
-## Tests
-- Failing first: the test did not compile on the old code ("cannot find symbol keyForCaptureDoor").
-- After the fix: all 6 checks pass. `run-ideas.sh` (the other user of LaunchList) and `:app:compileDefaultDebugJavaWithJavac` were run after the change (compile OK).
+## Test
+Failing first, on today's code: `FAIL: .../HomeFragment.java is not a ContentColumn.Page (Capture stretches across a tablet)`.
+After the change: `capture-column: source checks pass`, `33 passed, 0 failed`.
+`:app:compileDefaultDebugJavaWithJavac` compiles (run with `--no-configuration-cache`).
+The test is a source check, not a layout test: there is no emulator here.
 
-## Needs the real phone
-Nothing is visible yet: the hide list is still empty (owner's pick), so Profiles still shows. Once `capture_profiles` is listed, check
-Capture's side menu has no Profiles row.
+## Needs the real phone / a tablet
+- Note 9: Capture looks exactly as before (no extra side padding).
+- A tablet (or split-screen wider than 640 dp): the Capture page sits in a centred column, the preview still draws and records,
+  and the storage/recording cards are not squashed.
 
 ## Not done
-- FadMic segment in Capture's mode switcher: not hidden, because its sliding indicator is sized from the segments and needs a phone to check.
-- Filling the hide list (owner's pick, `tasks/audits/launch_hide_list_20261115.md`), About licence and cloud links, Pro/donation text, old folder names and the app ID.
-- The Profiles hide is a small slice, not the whole of #12.
+- A real two-column Capture layout (preview on one side, cards on the other, `sw600dp` resources) needs seeing on a tablet; this
+  is the cheap safe slice only.
+- Tablet layouts for the rest of the shell (SHELL-61) beyond Lobby, Library, Settings and now Capture.

@@ -126,7 +126,7 @@ import java.util.Set; // For combining lists
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public class HomeFragment extends BaseFragment {
+public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.ContentColumn.Page {
 
     private static final String TAG = "HomeFragment";
     private static final int LOCATION_PERMISSION_REQUEST_CODE = 100;

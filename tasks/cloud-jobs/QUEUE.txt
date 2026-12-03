@@ -3,6 +3,8 @@
 05-studio-export-range claude-sonnet-5-5 120
 06-studio-bookmarks-regions-flow claude-sonnet-5-5 120
 04-screen-capture-camera-landscape claude-sonnet-5-5 120
+18-rotation-sweep-notes claude-haiku-5-5 120
+19-rotation-fixes claude-sonnet-5-5 150
 99-integrate claude-sonnet-5-5 160
 15-studio-gif-clips claude-sonnet-5-5 150
 16-joybrush-gif-import claude-sonnet-5-5 120

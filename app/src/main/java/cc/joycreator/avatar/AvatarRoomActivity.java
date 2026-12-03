@@ -60,6 +60,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private static final int REQ_WHOLE = 47;
     private static final int REQ_SHEET = 48;
     private static final int REQ_RIDER = 50;
+    private static final int REQ_LOOK = 51;
     private static final int REQ_VOICE = 49;
     private static final int REQ_SCENEPIC = 49;               // pictures for a scene (slice 3)
     private String scenePicKind = "obj";
@@ -653,7 +654,35 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         parts.show(character, inHand, stageIndex);
     }
 
-    private String riderFor;
+    private String riderFor, lookFor;
+
+    @Override
+    public void partEdit(String stepName, String nodeId, cc.joycreator.avatar.ui.LimbSections.Edit e) {
+        edit.apply(stepName, d -> {
+            CharacterDoc.Node n = d.find(nodeId);
+            if (n == null) throw new org.json.JSONException("no such part");
+            e.run(d.json, n.json);
+        });
+        afterLimbEdit();
+    }
+
+    @Override
+    public double[] bounds(String id) {
+        CharacterDoc.Node k = character == null ? null : character.find(id);
+        cc.joycreator.avatar.ui.PoseRenderer r = stage == null ? null : stage.renderer();
+        return k == null || r == null ? null : r.restBounds(k);
+    }
+
+    @Override
+    public void changePicture(String lookId) {
+        lookFor = lookId;
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*");
+        try {
+            startActivityForResult(i, REQ_LOOK);
+        } catch (Exception e) {
+            Log.w(TAG, "no file picker", e);
+        }
+    }
 
     @Override
     public void addRider(String setId) {
@@ -667,7 +696,12 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     }
 
     private void riderDoor(final Uri uri) {
-        final String setId = riderFor;
+        pictureDoor(uri, false);
+    }
+
+    /** Reads a picture the person chose (shrunk to 256 px) and puts it in as what a limb carries, or as a new picture of a look. */
+    private void pictureDoor(final Uri uri, final boolean look) {
+        final String setId = look ? lookFor : riderFor;
         if (setId == null) return;
         JoyFolderHome.io().execute(() -> {
             String url = null, name = getString(R.string.avatar_rider_name);
@@ -701,6 +735,14 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                 if (isFinishing() || character == null) return;
                 if (dataUrl == null) {
                     Toast.makeText(this, R.string.avatar_no_pictures, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                if (look) {
+                    edit.apply(getString(R.string.avatar_step_change_picture), d -> {
+                        if (!cc.joycreator.avatar.file.PartOps.changePicture(d.json, setId, fw, fh, dataUrl, new java.util.Random()))
+                            throw new org.json.JSONException("no picture in this look");
+                    });
+                    afterLimbEdit();
                     return;
                 }
                 final String[] made = {null};
@@ -3251,6 +3293,10 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         }
         if (req == REQ_VOICE && res == RESULT_OK && data != null && data.getData() != null) {
             startVoice(data.getData());
+            return;
+        }
+        if (req == REQ_LOOK && res == RESULT_OK && data != null && data.getData() != null) {
+            pictureDoor(data.getData(), true);
             return;
         }
         if (req == REQ_RIDER && res == RESULT_OK && data != null && data.getData() != null) {

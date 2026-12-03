@@ -108,6 +108,19 @@ public final class PartsView extends ScrollView {
         /** Match the angles of this head (the landmarks screen). */
         void openLandmarks(String setId);
 
+        /** Any edit of one part as ONE named undo step (masks, carried by, looks, mirror, a drawing's side). */
+        default void partEdit(String stepName, String nodeId, LimbSections.Edit e) {
+        }
+
+        /** Pick a picture from the phone and put it in this look (one undo step). */
+        default void changePicture(String lookId) {
+        }
+
+        /** Where the part is when everything under it is drawn: [x0, y0, x1, y1], or null. */
+        default double[] bounds(String id) {
+            return null;
+        }
+
         /** Face pins for the part in hand (the face session's section), or null where they do not belong. */
         default android.view.View facePinsSection(CharacterDoc.Node node) {
             return null;
@@ -119,6 +132,32 @@ public final class PartsView extends ScrollView {
     private final float dp;
     private final LinearLayout column;
     private String trying;   // the drawing being tried, per the part in hand
+    private CharacterDoc shownDoc;
+    private String shownId;
+    private int shownStage;
+
+    private final ArrangeSections.Host more = new ArrangeSections.Host() {
+        public void partEdit(String stepName, String nodeId, LimbSections.Edit e) {
+            host.partEdit(stepName, nodeId, e);
+        }
+
+        public void tryDrawing(String setId, String kidId) {
+            trying = kidId;
+            host.tryDrawing(setId, kidId);
+        }
+
+        public void changePicture(String lookId) {
+            host.changePicture(lookId);
+        }
+
+        public double[] bounds(String id) {
+            return host.bounds(id);
+        }
+
+        public void again() {
+            show(shownDoc, shownId, shownStage);
+        }
+    };
 
     public PartsView(Context c, Host host) {
         super(c);
@@ -146,6 +185,9 @@ public final class PartsView extends ScrollView {
 
     public void show(CharacterDoc doc, String inHandId, int stage) {
         thumbs.use(doc);
+        shownDoc = doc;
+        shownId = inHandId;
+        shownStage = stage;
         column.removeAllViews();
 
         // the parts the file names, once each, in the order they are drawn
@@ -209,6 +251,7 @@ public final class PartsView extends ScrollView {
         if (guess.getChildCount() > 0) column.addView(guess);
         android.view.View facePins = host.facePinsSection(node);                    // (a point of your face pulls a pin: FACE-1)
         if (facePins != null) column.addView(facePins);
+        ArrangeSections.carriedBy(getContext(), column, doc, node, more, dp);              // row 19, any part
         if (!"set".equals(node.type) || node.kids.isEmpty()) {
             column.addView(body(getContext().getString(R.string.avatar_ask_stage_1)));
             return;
@@ -233,7 +276,8 @@ public final class PartsView extends ScrollView {
         column.addView(scroll);
         column.addView(body(getContext().getString(R.string.avatar_try_note)));
         if (limbSet && host.motion() instanceof LimbSections.Host)
-            LimbSections.setUp(getContext(), column, doc, node, trying, (LimbSections.Host) host.motion(), dp);
+            LimbSections.setUp(getContext(), column, doc, node, trying, (LimbSections.Host) host.motion(), more, dp);
+        ArrangeSections.looks(getContext(), column, doc, node, trying, more, dp);
         if ("viseme".equals(node.pickBy) && host.motion() != null) {                  // a mouth with one drawing per sound
             final String[] sounds = {"Neutral", "Aa", "Ee", "Oh", "W-Oo", "M", "F", "L", "S", "D", "R", "Uh", "Smile", "Surprised"};
             if (trying != null) {
@@ -283,6 +327,7 @@ public final class PartsView extends ScrollView {
                 getContext().getString(R.string.avatar_hover_fit_size), v -> host.fit(id, Double.NaN, v / 100), dp));
         column.addView(MotionSections.slider(getContext(), getContext().getString(R.string.avatar_fit_turn), -180, 180, 1, n[2], v -> Math.round(v) + "\u00b0",
                 getContext().getString(R.string.avatar_hover_fit_turn), v -> host.fit(id, v, Double.NaN), dp));
+        if (!node.json.has("limb") && !LimbSections.applies(node)) ArrangeSections.mirror(getContext(), column, node, more, dp);      // row 23 (not a drawing inside a limb)
         if (n[0] == 0 && n[1] == 0 && n[2] == 0 && n[3] == 1) return;
         column.addView(body(readout(n, getContext().getString(R.string.avatar_fit_moved))));
         column.addView(putBackRow(node));
@@ -313,6 +358,7 @@ public final class PartsView extends ScrollView {
         if (stackRead != null && stackRead.mine(node.json) >= 0 && (poseId != null || stackRead.whole)) {
             stackSection(doc, node, stackRead, poseId);
             fitSection(node);
+            ArrangeSections.masks(getContext(), column, doc, node, more, dp);
             reshapeSection(doc, node, poseId);
             return;
         }
@@ -329,6 +375,7 @@ public final class PartsView extends ScrollView {
         LinearLayout buttons = new LinearLayout(getContext());
         buttons.setPadding(0, px(8), 0, 0);
         fitSection(node);
+        ArrangeSections.masks(getContext(), column, doc, node, more, dp);
         buttons.addView(chip(getContext().getString(R.string.avatar_very_back), false, v -> host.restack(node.id, Integer.MIN_VALUE), getContext().getString(R.string.avatar_hover_very_back)));
         buttons.addView(chip(getContext().getString(R.string.avatar_back_one), false, v -> host.restack(node.id, -1), getContext().getString(R.string.avatar_hover_back_one)));
         buttons.addView(chip(getContext().getString(R.string.avatar_forward_one), false, v -> host.restack(node.id, 1), getContext().getString(R.string.avatar_hover_forward_one)));
@@ -437,6 +484,7 @@ public final class PartsView extends ScrollView {
             });
             column.addView(sb);
         }
+        ArrangeSections.comesRound(c, column, doc, node, z, (name, id, step) -> host.stackEdit(name, id, step), dp);
         column.addView(body(c.getString(pose != null ? R.string.avatar_stack_note_stance : R.string.avatar_stack_note)));
     }
 

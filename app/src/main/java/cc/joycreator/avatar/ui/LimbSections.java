@@ -62,7 +62,7 @@ public final class LimbSections {
     // ── Set up ───────────────────────────────────────────────────────────────────────────────────
 
     /** {@code curId}: the drawing being looked at (the tried one), or null for the resting one. */
-    static void setUp(Context c, LinearLayout col, CharacterDoc doc, CharacterDoc.Node set, String curId, Host host, float dp) {
+    static void setUp(Context c, LinearLayout col, CharacterDoc doc, CharacterDoc.Node set, String curId, Host host, ArrangeSections.Host more, float dp) {
         final String sid = set.id;
         final boolean leg = LimbOps.isLeg(set.json);
         final String[] pn = LimbOps.pinNames(set.json);
@@ -90,6 +90,7 @@ public final class LimbSections {
         nav.addView(MotionSections.chip(c, "Flip " + low(pn[1]), flipped, "Bend this drawing the other way",
                 dp, v -> host.limbEdit("Flip " + low(pn[1]), sid, (d, s) -> LimbOps.flip(LimbOps.find(s, cid)))));
         col.addView(MotionSections.scroll(c, nav));
+        if (more != null) ArrangeSections.drawingAndBody(c, col, doc, set, cur, more, dp);          // row 9
 
         col.addView(MotionSections.label(c, "This " + limb, dp));
         LinearLayout act = new LinearLayout(c);

@@ -1,0 +1,8 @@
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/core/src/jvmTest/kotlin/cc/joycreator/joybrush/core/export/GifImportTest.kt:26:17 Unresolved reference 'GifImport'.
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/core/src/jvmTest/kotlin/cc/joycreator/joybrush/core/export/GifImportTest.kt:29:25 Cannot infer type for this parameter. Specify it explicitly.
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/core/src/jvmTest/kotlin/cc/joycreator/joybrush/core/export/GifImportTest.kt:29:25 Cannot infer type for this parameter. Specify it explicitly.
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/core/src/jvmTest/kotlin/cc/joycreator/joybrush/core/export/GifImportTest.kt:29:37 Unresolved reference 'rgba'.
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/core/src/jvmTest/kotlin/cc/joycreator/joybrush/core/export/GifImportTest.kt:30:27 Cannot infer type for this parameter. Specify it explicitly.
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/core/src/jvmTest/kotlin/cc/joycreator/joybrush/core/export/GifImportTest.kt:30:27 Cannot infer type for this parameter. Specify it explicitly.
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/core/src/jvmTest/kotlin/cc/joycreator/joybrush/core/export/GifImportTest.kt:30:39 Unresolved reference 'rgba'.
+e: file:///home/runner/work/JoyCreator/JoyCreator/joybrush/core/src/jvmTest/kotlin/cc/joycreator/joybrush/core/export/GifImportTest.kt:31:26 Cannot infer type for this parameter. Specify it explicitly.

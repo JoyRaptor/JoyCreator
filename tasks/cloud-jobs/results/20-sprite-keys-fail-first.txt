@@ -1,0 +1,3 @@
+tools/jvm-harness/SpriteKeysTest.java:1: error: package com.fadcam.ui.faditor.sprite does not exist
+import com.fadcam.ui.faditor.sprite.SpriteKeys;
+                                   ^

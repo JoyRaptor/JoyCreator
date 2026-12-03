@@ -33,7 +33,6 @@ rot() {
 
 # clear_popups: close any hint or sheet that sits over the screen
 clear_popups() {
-    local k
     for _ in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 1; done
 }
 

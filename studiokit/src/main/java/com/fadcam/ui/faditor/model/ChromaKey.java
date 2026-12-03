@@ -45,17 +45,36 @@ public final class ChromaKey {
      * this into their own fragment shader and call {@code fadKeyAlpha(...)}; the name is
      * prefixed so it cannot collide with a media3 built-in.</p>
      *
-     * <p>{@code params} is packed by {@link #packParams}: x=enabled, y=tolerance, z=fuzziness,
+     * <p>{@code params} is packed by {@link #packParams}: x=mode (0 off, 1 colour, 2 dark, 3 bright), y=tolerance, z=fuzziness,
      * w=offset.</p>
      */
     public static final String GLSL_KEY_FN =
             "float fadKeyAlpha(vec3 straightRgb, float alpha, vec3 keyColor, vec4 params) {\n"
             + "  if (params.x < 0.5) return alpha;\n"
             + "  float d = distance(straightRgb, keyColor);\n"
+            // Luma key (STU-G7): params.x 2 keys the dark parts, 3 the bright parts, by brightness
+            // alone (Rec.709 weights). Distance from black is the luma, from white is 1 - luma, so
+            // tolerance and softness mean the same thing as for colour.
+            + "  if (params.x > 1.5) {\n"
+            + "    float l = dot(straightRgb, vec3(0.2126, 0.7152, 0.0722));\n"
+            + "    d = params.x < 2.5 ? l : 1.0 - l;\n"
+            + "  }\n"
             + "  float keep = smoothstep(params.y, params.y + params.z + "
             + EDGE_EPSILON + ", d);\n"
             + "  return alpha * clamp(keep + params.w, 0.0, 1.0);\n"
             + "}\n";
+
+    /** Key a colour (the original key). Also what every file saved before the luma key reads as. */
+    public static final int MODE_COLOR = 0;
+    /** Key the dark parts: black and near-black become see-through. */
+    public static final int MODE_LUMA_DARK = 1;
+    /** Key the bright parts: white and near-white become see-through. */
+    public static final int MODE_LUMA_BRIGHT = 2;
+
+    /** An unknown mode (a hand-edited or newer file) is a colour key, never a crash. */
+    public static int cleanMode(int mode) {
+        return mode == MODE_LUMA_DARK || mode == MODE_LUMA_BRIGHT ? mode : MODE_COLOR;
+    }
 
     /**
      * Java mirror of {@link #GLSL_KEY_FN}. See the class note: this exists so the harness can
@@ -67,10 +86,23 @@ public final class ChromaKey {
      */
     public static float keepFactor(@NonNull float[] straight, @NonNull float[] key,
                                    float tolerance, float fuzziness, float offset) {
-        double dr = straight[0] - key[0];
-        double dg = straight[1] - key[1];
-        double db = straight[2] - key[2];
-        float d = (float) Math.sqrt(dr * dr + dg * dg + db * db);
+        return keepFactor(straight, MODE_COLOR, key, tolerance, fuzziness, offset);
+    }
+
+    /** As above, for a key {@code mode}; the luma modes ignore {@code key}. */
+    public static float keepFactor(@NonNull float[] straight, int mode, @NonNull float[] key,
+                                   float tolerance, float fuzziness, float offset) {
+        float d;
+        mode = cleanMode(mode);
+        if (mode == MODE_COLOR) {
+            double dr = straight[0] - key[0];
+            double dg = straight[1] - key[1];
+            double db = straight[2] - key[2];
+            d = (float) Math.sqrt(dr * dr + dg * dg + db * db);
+        } else {
+            float l = 0.2126f * straight[0] + 0.7152f * straight[1] + 0.0722f * straight[2];
+            d = mode == MODE_LUMA_DARK ? l : 1f - l;
+        }
         float keep = smoothstep(tolerance, tolerance + fuzziness + EDGE_EPSILON, d);
         return clamp01(keep + offset);
     }
@@ -83,7 +115,7 @@ public final class ChromaKey {
     }
 
     /**
-     * Uniform packing shared by both renderers: x=enabled(0/1), y=tolerance, z=fuzziness,
+     * Uniform packing shared by both renderers: x=0 off / 1 colour key / 2 dark luma key / 3 bright luma key, y=tolerance, z=fuzziness,
      * w=offset. A disabled or absent spec packs x=0, which the shader short-circuits on, so
      * neither renderer needs a second "is keying on" branch of its own to keep in step.
      */
@@ -91,7 +123,7 @@ public final class ChromaKey {
     public static float[] packParams(@Nullable CompositingSpec spec) {
         float[] p = new float[4];
         if (spec == null || !spec.keyEnabled) return p;   // all zeros => disabled
-        p[0] = 1f;
+        p[0] = 1f + cleanMode(spec.keyMode);   // 1 colour, 2 dark, 3 bright
         p[1] = clamp01(spec.keyTolerance);
         p[2] = clamp01(spec.keyFuzziness);
         p[3] = Math.max(-1f, Math.min(1f, spec.keyOffset));

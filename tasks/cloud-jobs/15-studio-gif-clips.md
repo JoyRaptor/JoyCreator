@@ -10,6 +10,16 @@ so that if you adjust the frame rate, those will shrink in and then you can move
 of the loop will move together. Within the range you can extend the range, which is the ribbon, with the checker flags, much like the
 rest: start here, end here, or expand the whole range. GIFs are coming back into style."
 
+
+**Owner, 12-02 (later): make it animation-agnostic.** "The GIFs in both Studio and JoyBrush should use all the same UI plumbing
+that the animation does, so it seems animation agnostic to the user. And maybe to the program as well, if it just sees it like another
+sprite sheet: import and export GIFs, move them over, have them in video, have them in VisLab for effects on effect cards or particle
+cards."
+So: **a GIF is imported as an ordinary sprite-sheet asset** (the app's existing sprite-sheet format and Library row, with per-frame
+timing), and from then on it's just a sprite. It uses the same drawer, the same loop/ping-pong, the same frame rate, the same carets.
+There's no GIF-only UI or GIF-only player anywhere. **Export too:** any sprite sheet or sprite clip can be exported as an animated GIF
+(a small licence-compatible encoder; host-test a round trip). Sending between rooms uses the existing send/move paths.
+
 **Build:**
 1. **Decoder:** a small pure-Java GIF decoder (all frames, per-frame delays, disposal methods, transparency, a looping flag).
    Use a licence-compatible source (Apache 2.0 or MIT, credited in the third-party notices) or write it. Host tests on tiny GIFs

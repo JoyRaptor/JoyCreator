@@ -159,6 +159,17 @@ public final class VisLookParityTest {
                         "%s pose %d: look max %d mean %.3f over8 %d | frame max %d mean %.3f over8 %d of %d -> %s",
                         name, pi, look.max, look.mean, look.over8, frame.max, frame.mean, frame.over8, frame.total,
                         ok ? "match" : "DIFFER"));
+                if (!ok) {
+                    save(name + "-" + pi + "-gpu", gpu);
+                    save(name + "-" + pi + "-canvas", canvasFrame);
+                    save(name + "-" + pi + "-look", viaTexture);
+                    // Which offset of the GPU frame matches best: a shift shows up here.
+                    StringBuilder sh2 = new StringBuilder();
+                    for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) {
+                        sh2.append(String.format(java.util.Locale.ROOT, " (%d,%d)=%.2f", dx, dy, shifted(gpu, canvasFrame, dx, dy)));
+                    }
+                    Log.i(TAG, name + " pose " + pi + " mean diff by GPU offset:" + sh2);
+                }
                 allOk &= ok;
                 checked++;
                 viaBitmap.recycle();
@@ -167,6 +178,30 @@ public final class VisLookParityTest {
         assertTrue("checked " + checked + " poses", checked == LOOKS.length * poses.length);
         assertTrue("the GPU route differs from the Canvas route (see " + TAG + " in logcat)"
                 + (fault ? " [planted fault: this failure is expected]" : ""), allOk);
+    }
+
+    /** Mean channel difference with {@code a} moved by (dx, dy), inner pixels only. */
+    private static double shifted(Bitmap a, Bitmap b, int dx, int dy) {
+        long sum = 0;
+        int n = 0;
+        for (int y = 2; y < b.getHeight() - 2; y++) for (int x = 2; x < b.getWidth() - 2; x++) {
+            int pa = a.getPixel(x + dx, y + dy), pb = b.getPixel(x, y);
+            for (int s = 0; s < 24; s += 8) sum += Math.abs(((pa >>> s) & 255) - ((pb >>> s) & 255));
+            n += 3;
+        }
+        return sum / (double) n;
+    }
+
+    private void save(String name, Bitmap b) {
+        try {
+            java.io.File dir = new java.io.File(app.getFilesDir(), "avatar-emu");
+            dir.mkdirs();
+            try (java.io.FileOutputStream out = new java.io.FileOutputStream(new java.io.File(dir, "vislook-" + name + ".png"))) {
+                b.compress(Bitmap.CompressFormat.PNG, 100, out);
+            }
+        } catch (java.io.IOException e) {
+            Log.w(TAG, "could not save " + name, e);
+        }
     }
 
     private static final class Diff {

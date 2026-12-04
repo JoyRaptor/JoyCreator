@@ -54,6 +54,7 @@ seed_picture_project() {
     adb shell pm enable com.android.documentsui >/dev/null 2>&1 || true
     tap_text "=Add" >/dev/null 2>&1; settle 3
     tap_text "Add image" >/dev/null 2>&1; settle 3
+    shot seed_add_image
     tap_text "=Files" >/dev/null 2>&1 || tap_text "Image as new layer" >/dev/null 2>&1 || { shot seed_no_image_option; return 1; }
     settle 5
     shot seed_picker

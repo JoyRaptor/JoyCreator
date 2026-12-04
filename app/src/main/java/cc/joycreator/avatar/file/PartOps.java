@@ -252,6 +252,60 @@ public final class PartOps {
         return now;
     }
 
+    // ── Round shape, per layer (row 21) ──────────────────────────────────────────────────────────
+
+    /** The nearest folder above {@code id} whose round head is switched on; null when there is none. */
+    public static JSONObject roundHeadOf(JSONObject root, String id) {
+        JSONObject p = parent(root, id);
+        while (p != null) {
+            JSONObject ball = p.optJSONObject("ball");
+            if (ball != null && ball.optBoolean("on", true)) return p;
+            p = parent(root, p.optString("id"));
+        }
+        return null;
+    }
+
+    /** How this layer rides the round head: "" stays put, "on" painted on, "out" sticks out. */
+    public static String wrap(JSONObject n) {
+        String w = n.optString("wrap", "");
+        return "on".equals(w) || "out".equals(w) ? w : "";
+    }
+
+    /** Stays put clears every round-shape key; painted on and sticks out each keep only the keys that mean something for them. */
+    public static void setWrap(JSONObject n, String mode) throws JSONException {
+        if ("on".equals(mode) || "out".equals(mode)) {
+            n.put("wrap", mode);
+            if (!"out".equals(mode)) n.remove("flat");
+            if (!"on".equals(mode)) n.remove("keep");
+        } else {
+            for (String k : new String[]{"wrap", "flat", "lift", "keep", "back"}) n.remove(k);
+        }
+    }
+
+    /** A disc or plate on the side of the head: only for a part that sticks out. */
+    public static void setFlat(JSONObject n, boolean on) throws JSONException {
+        if (on && "out".equals(wrap(n))) n.put("flat", true);
+        else n.remove("flat");
+    }
+
+    /** How far it stands off the surface, 0 to 50 percent; 0 is flat on it. Needs a round-shape mode. */
+    public static void setLift(JSONObject n, double percent) throws JSONException {
+        double v = Math.max(0, Math.min(50, percent)) / 100;
+        if (v > 0 && !wrap(n).isEmpty()) n.put("lift", v);
+        else n.remove("lift");
+    }
+
+    /** How much of its own shape a painted-on part keeps, 0 (a sticker) to 100 (never squashes). */
+    public static void setKeep(JSONObject n, double percent) throws JSONException {
+        if ("on".equals(wrap(n))) n.put("keep", Math.max(0, Math.min(100, percent)) / 100);
+    }
+
+    /** On the back of a turned-right-round character (a backpack, a tail). Needs a round-shape mode. */
+    public static void setBack(JSONObject n, boolean on) throws JSONException {
+        if (on && !wrap(n).isEmpty()) n.put("back", true);
+        else n.remove("back");
+    }
+
     // ── What is this? (row 22) ───────────────────────────────────────────────────────────────────
 
     /** The words for each role the picker offers, in the pilot's order: {role, label}. */

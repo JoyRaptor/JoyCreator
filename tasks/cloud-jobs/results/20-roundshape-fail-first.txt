@@ -1,0 +1,8 @@
+  symbol:   method setFlat(JSONObject,boolean)
+  location: class PartOps
+tools/jvm-harness/PartOpsTest.java:201: error: cannot find symbol
+        PartOps.setLift(nz, 20);
+               ^
+  symbol:   method setLift(JSONObject,int)
+  location: class PartOps
+24 errors

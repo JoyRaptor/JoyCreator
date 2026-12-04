@@ -158,6 +158,49 @@ public class PartOpsTest {
         ok(PartOps.setRole(lroot, "nope", "head") == null, "no such layer: nothing happens");
         ok(PartOps.setRole(lroot, "tor", "head") == null && "head".equals(PartOps.find(lroot, "tor").optString("role")) && PartOps.find(lroot, "tor").optJSONArray("links").length() == 4, "a head gets its sway links");
 
+        // row 21: round shape per layer
+        JSONObject rroot = new JSONObject().put("id", "r").put("type", "group").put("kids", new JSONArray()
+                .put(new JSONObject().put("id", "hd").put("type", "group").put("ball", new JSONObject().put("on", true).put("yaw", 55)).put("kids", new JSONArray()
+                        .put(new JSONObject().put("id", "nz").put("type", "art"))
+                        .put(new JSONObject().put("id", "in").put("type", "group").put("kids", new JSONArray().put(new JSONObject().put("id", "deep").put("type", "art"))))))
+                .put(new JSONObject().put("id", "off").put("type", "group").put("ball", new JSONObject().put("on", false)).put("kids", new JSONArray()
+                        .put(new JSONObject().put("id", "lone").put("type", "art"))))
+                .put(new JSONObject().put("id", "plain").put("type", "art")));
+        ok(PartOps.roundHeadOf(rroot, "nz") != null && "hd".equals(PartOps.roundHeadOf(rroot, "nz").optString("id")), "a part inside a round head finds it");
+        ok(PartOps.roundHeadOf(rroot, "deep") != null && "hd".equals(PartOps.roundHeadOf(rroot, "deep").optString("id")), "a nested part finds the round head above");
+        ok(PartOps.roundHeadOf(rroot, "lone") == null, "a switched-off ball does not count");
+        ok(PartOps.roundHeadOf(rroot, "plain") == null && PartOps.roundHeadOf(rroot, "hd") == null, "nothing round above: none");
+        JSONObject nz = PartOps.find(rroot, "nz");
+        ok("".equals(PartOps.wrap(nz)), "starts stays put");
+        PartOps.setWrap(nz, "out");
+        ok("out".equals(PartOps.wrap(nz)) && "out".equals(nz.optString("wrap")), "sticks out writes wrap out");
+        PartOps.setFlat(nz, true);
+        ok(nz.optBoolean("flat"), "lies flat is stored for a part that sticks out");
+        PartOps.setWrap(nz, "on");
+        ok(!nz.has("flat") && "on".equals(nz.optString("wrap")), "painted on drops lies flat (it only means something when sticking out)");
+        PartOps.setLift(nz, 30);
+        ok(Math.abs(nz.optDouble("lift") - 0.3) < 1e-9, "stands off 30% is stored as 0.3");
+        PartOps.setLift(nz, 999);
+        ok(nz.optDouble("lift") == 0.5, "stands off is clamped to 50%");
+        PartOps.setLift(nz, 0);
+        ok(!nz.has("lift"), "flat on it clears lift");
+        PartOps.setKeep(nz, 85);
+        ok(Math.abs(nz.optDouble("keep") - 0.85) < 1e-9, "keeps its shape 85%");
+        PartOps.setBack(nz, true);
+        ok(nz.optBoolean("back"), "on the back");
+        PartOps.setBack(nz, false);
+        ok(!nz.has("back"), "not on the back clears the key");
+        PartOps.setWrap(nz, "out");
+        ok(!nz.has("keep"), "sticking out drops keeps-its-shape (painted-on only)");
+        PartOps.setLift(nz, 20);
+        PartOps.setBack(nz, true);
+        PartOps.setWrap(nz, "");
+        ok(!nz.has("wrap") && !nz.has("lift") && !nz.has("back") && !nz.has("flat") && !nz.has("keep"), "stays put clears every round-shape key");
+        PartOps.setFlat(nz, true);
+        ok(!nz.has("flat"), "lies flat does nothing on a part that is not sticking out");
+        PartOps.setLift(nz, 20);
+        ok(!nz.has("lift"), "lift does nothing on a part that stays put");
+
         System.out.println("PartOpsTest: " + pass + " passed, " + fail + " failed");
         System.exit(fail == 0 ? 0 : 1);
     }

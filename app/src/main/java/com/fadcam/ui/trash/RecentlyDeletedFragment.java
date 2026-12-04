@@ -1,5 +1,7 @@
 package com.fadcam.ui.trash;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -183,7 +185,7 @@ public class RecentlyDeletedFragment extends BaseFragment {
             List<String> keys = new ArrayList<>(l.items.keySet());
             selection.retainOnly(keys);
             if (l.swept > 0) {
-                Toast.makeText(requireContext(), getResources().getQuantityString(R.plurals.trash_done_swept,
+                JoyToast.makeText(requireContext(), getResources().getQuantityString(R.plurals.trash_done_swept,
                         l.swept, l.swept), Toast.LENGTH_LONG).show();
             }
             notice.setVisibility(l.folderUnreachable ? View.VISIBLE : View.GONE);
@@ -251,7 +253,7 @@ public class RecentlyDeletedFragment extends BaseFragment {
             i.setData(Uri.fromFile(new File(e.look.uri)));
             startActivity(i);
         } catch (Exception ex) {
-            Toast.makeText(requireContext(), R.string.trash_open_failed, Toast.LENGTH_SHORT).show();
+            JoyToast.error(requireContext(), R.string.trash_open_failed, Toast.LENGTH_SHORT).show();
         }
         return true;
     }
@@ -300,7 +302,7 @@ public class RecentlyDeletedFragment extends BaseFragment {
     /** After any action: say what happened, let go of the choice, read again. */
     private void done(@NonNull String message) {
         if (!isAdded() || getView() == null) return;
-        if (!message.isEmpty()) Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
+        if (!message.isEmpty()) JoyToast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
         selection.clear();
         render();
         reload(false);

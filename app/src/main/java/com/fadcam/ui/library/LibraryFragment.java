@@ -1,5 +1,7 @@
 package com.fadcam.ui.library;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -346,7 +348,7 @@ public class LibraryFragment extends BaseFragment {
         if (changed) reload();
         View root = getView();
         if (!changed || added.isEmpty() || root == null) {
-            Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
+            JoyToast.error(requireContext(), message, Toast.LENGTH_LONG).show();
             return;
         }
         Snackbar.make(root, message, 8000).setAction(R.string.library_undo_trash, v ->
@@ -355,7 +357,7 @@ public class LibraryFragment extends BaseFragment {
 
     private void batchDone(@NonNull String message, boolean changed) {
         if (!isAdded()) return;
-        Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
+        JoyToast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
         if (changed) reload();
     }
 
@@ -433,12 +435,12 @@ public class LibraryFragment extends BaseFragment {
         LibraryItemSheet.show(requireContext(), it, new LibraryItemSheet.Listener() {
             @Override public void onOpen(@NonNull LibraryItem item) {
                 if (isAdded() && !LibraryOpener.open(requireActivity(), item)) {
-                    Toast.makeText(requireContext(), R.string.library_open_failed, Toast.LENGTH_SHORT).show();
+                    JoyToast.error(requireContext(), R.string.library_open_failed, Toast.LENGTH_SHORT).show();
                 }
             }
             @Override public void onDone(@NonNull String message, boolean changed) {
                 if (!isAdded()) return;
-                Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
+                JoyToast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
                 if (changed) reload();
             }
             @Override public void onTrashed(@NonNull String message, boolean changed, @NonNull List<TrashItem> added) {
@@ -505,7 +507,7 @@ public class LibraryFragment extends BaseFragment {
     private void pastePicture() {
         android.net.Uri u = ClipboardPicture.find(requireContext());
         if (u == null) {
-            android.widget.Toast.makeText(requireContext(), R.string.library_paste_nothing,
+            JoyToast.selectFirst(requireContext(), R.string.library_paste_nothing,
                     android.widget.Toast.LENGTH_LONG).show();
             return;
         }

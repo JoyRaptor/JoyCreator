@@ -1,5 +1,7 @@
 package com.fadcam.ui.library;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
@@ -146,7 +148,7 @@ final class PackManagerSheet {
                     undoTrash = t;
                     undoName = name;
                 } else {
-                    android.widget.Toast.makeText(c, c.getString(R.string.packs_failed, w), android.widget.Toast.LENGTH_LONG).show();
+                    JoyToast.error(c, c.getString(R.string.packs_failed, w), android.widget.Toast.LENGTH_LONG).show();
                 }
                 reload();
             });
@@ -170,9 +172,9 @@ final class PackManagerSheet {
             main.post(() -> {
                 if (w == null) {
                     undoTrash = null;
-                    android.widget.Toast.makeText(c, c.getString(R.string.packs_put_back_done, name), android.widget.Toast.LENGTH_SHORT).show();
+                    JoyToast.done(c, c.getString(R.string.packs_put_back_done, name), android.widget.Toast.LENGTH_SHORT).show();
                 } else {
-                    android.widget.Toast.makeText(c, c.getString(R.string.packs_failed, w), android.widget.Toast.LENGTH_LONG).show();
+                    JoyToast.error(c, c.getString(R.string.packs_failed, w), android.widget.Toast.LENGTH_LONG).show();
                 }
                 reload();
             });

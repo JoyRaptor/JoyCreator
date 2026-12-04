@@ -187,6 +187,51 @@ Shots in `tasks/screens/tablet/`.
       beside the chat on the sideways phone).
 - [ ] Not seen: a drawer beside the chat on the tablet, a project picture with content moving aside (the demo's first
       frame is nearly black), a real tablet or phone, real Frost on a phone GPU.
-- Found, not fixed (older than this): Studio's picture slide also moves the backdrop art (`canvas_frame` now sits
-      inside `fx_below_group`, so `applyPictureReflow`'s skip misses it), leaving a black strip on the far side.
+- [x] Black strip (older than K7), fixed 12-04: `canvas_frame` sits inside `fx_below_group`, which was slid whole, so
+      the backdrop art went along and the black canvas rect moved twice. `faditor/player/PictureShift` opens the
+      group and slides its layers one by one (`run-pictureshift.sh`; 2 of 11 failed first on the old rule).
+      Cloud on a2334ef2e: Studio 140/140 and Joybot suites (run 47415046303); emulator run 47415048834: on the tablet
+      the art holds and fills the side the picture left. Seen there too, cause not checked: after the typed-text and
+      turning steps the bar behind the timeline's drag handle shows grey (outside the preview; likely key focus).
 - Emulator scripts: `joybot_panel`, `joybot_panel_more` (TextLab starves the emulator's software GPU; use Settings).
+
+## Next: work beside the open chat (handoff for a fresh session, 12-04)
+**Asked (orchestrator, 12-04):** the point of a side panel is to work beside it. The chat becomes a view or fragment
+inside the room, so the room stays touchable. Keep `ChatPlace`'s placement rules and its tests. Not started.
+
+**Why the docked activity cannot do it:** the room under it is paused and takes nothing, and Studio reloads from disk
+on resume.
+
+**What the chat is** (`ui/faditor/ai/ChatAssistantActivity`, about 5300 lines, layout `activity_chat_assistant.xml`):
+- about 376 `this`, 25 `findViewById`, 12 `getIntent()` (project id, room, playhead, selected id, starter text,
+  open settings, from pulse), 25 `finish()`, 21 `startActivity`, 29 `runOnUiThread`, 24 `isFinishing/isDestroyed`;
+- two `startActivityForResult` (voice, picture pick), one permission result; no fragments, no back dispatcher;
+- lifecycle: `onCreate`, `onResume` (re-attaches `JoybotJobs`/`JoybotAgent` listeners, shows what finished),
+  `onPause` (stops dictation, counts an ignored idea), `onDestroy`; `AIChatState.chatActive` is "one chat";
+- `lobby/arrival/ChatArrival` and `CardFrame` take an `Activity` and drive its window; the panel path needs only
+  the rect from `ChatPlace.rect`, `FrostView` and the entrance.
+
+**Suggested shape:** move the body into a `ChatPane` that is given a view root and a `Host` (context, activity for
+results and permissions, close(), intent extras as a Bundle, isGone()). `ChatAssistantActivity` becomes one host
+(phone upright, floating card, rooms not moved yet); Studio is the second. Move Studio first, other rooms after.
+Opened from: `FaditorEditorActivity` ~4500, `SpriteSheetEditorActivity` ~598, `VisLabActivity` ~292,
+`LobbyFragment` ~1446, `RecordsFragment` ~4723, `SettingsDestinations` ~74, `OnboardingHumanFragment` ~101,
+`AIJobService` ~212, `cc/joycreator/textlab/TextLabActivity` ~275.
+
+**Traps once the editor stays resumed:**
+- Studio picks up Joybot's side effects in `onResume`: `takeLayerInserts` (~2773), `takeBringInFromJoybot` (~6595),
+  `takeSharedFiles`, `checkRunningExportState`, `refreshOutsideWarning`, the `projectModifiedByAI` reload. An
+  in-room pane never resumes it, so each needs a direct call after a step.
+- Writes: `JoybotStorage` goes to the open editor (`AIChatState.liveEditor`, one undo step per request). Plain
+  `ProjectStorage` writers do not: `DirectRunner.undo` (~140) is one; audit `CreateActions`, `JoybotAgent` ~2105 and
+  the chat's own `new ProjectStorage` uses (~620, ~714, ~3992, ~4794). Reads of the file can be behind the screen.
+- The person can now edit during a request: the playhead and selection extras go stale (ask the host live), and a
+  step's Undo must not wipe the person's newer edits.
+- The chat's `route()` and open actions start Studio again and `finish()`; inside Studio they must not stack a
+  second editor on the same project.
+- Keyboard: the pane must lift above it without resizing the picture. Back closes the pane before the editor.
+- Rooms that reload or lose unsaved work (SpriteLab) need the same audit before they stop being modal.
+
+**Done looks like:** on a wide window, scrub, select and edit in Studio with the chat open; Joybot's change shows at
+once and undoes in one press; nothing the person did is lost; phone upright unchanged; `run-chatplace.sh`, Studio and
+Joybot suites pass; emulator shots on phone and tablet, upright and sideways.

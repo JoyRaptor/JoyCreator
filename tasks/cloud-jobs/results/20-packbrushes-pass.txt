@@ -1,0 +1,2 @@
+Caught exception: Already watching path: /home/runner/work/JoyCreator/JoyCreator/joybrush/..
+Stopping file watching and invalidating VFS after an error happened

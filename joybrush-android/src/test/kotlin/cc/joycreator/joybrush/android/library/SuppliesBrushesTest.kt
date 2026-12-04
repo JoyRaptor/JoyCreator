@@ -70,4 +70,46 @@ class SuppliesBrushesTest {
         assertEquals("New name", a.name)
         assertNotEquals(a.id, SuppliesBrushes.named(BrushPreset(id = "x", name = "Old", size = Param(4f)), "New name 2.brush.json").id)
     }
+
+    /** Installs a pack folder by hand: one brush entry per name, plus whatever extra files the test wants. */
+    private fun pack(folder: String, id: String, name: String, vararg brushes: String, extra: String = "") {
+        val dir = java.io.File(tmp.root, "Supplies/Packs/$folder")
+        java.io.File(dir, "brushes").mkdirs()
+        val contents = brushes.joinToString(",") { """{"socket":"brush","file":"brushes/$it.brush.json"}""" } + extra
+        java.io.File(dir, "joypack.json").writeText("""{"id":"$id","name":"$name","contents":[$contents]}""")
+        for (b in brushes) {
+            val one = SuppliesBrushes.named(imported(b).preset, "$b.brush.json")
+            java.io.File(dir, "brushes/$b.brush.json").writeText(
+                cc.joycreator.joybrush.androidkit.brush.BrushFile.write(one, imported(b).images))
+        }
+    }
+
+    @Test fun anInstalledPacksBrushesJoinTheShelfBeforeTheOwnAndAreNeverCopiedOut() {
+        val jf = JoyFolder.open(FileJoyFs(tmp.root))
+        SuppliesBrushes.add(jf, listOf(imported("Mine")))
+        pack("Film pack", "film", "Film pack", "Grain", "Dust")
+        val back = SuppliesBrushes.load(JoyFolder.open(FileJoyFs(tmp.root)))
+        assertEquals(listOf("Grain · Film pack", "Dust · Film pack", "Mine"), back.map { it.preset.name })
+        assertEquals(back.size, back.map { it.preset.id }.toSet().size)
+        assertTrue(back.all { it.preset.id.startsWith(SuppliesBrushes.ID_PREFIX) })
+        assertArrayEquals(png, back.first().images.requirePng("tips/one.png"))
+        assertEquals(listOf("Mine.brush.json"), java.io.File(tmp.root, "Supplies/Brushes").list()!!.filter { it.endsWith(".json") })
+    }
+
+    @Test fun twoPacksWithTheSameBrushNameKeepTheirOwnIds() {
+        pack("A", "a", "Pack A", "Soft")
+        pack("B", "b", "Pack B", "Soft")
+        val back = SuppliesBrushes.load(JoyFolder.open(FileJoyFs(tmp.root)))
+        assertEquals(2, back.size)
+        assertEquals(2, back.map { it.preset.id }.toSet().size)
+    }
+
+    @Test fun aBrokenPackBrushOrAPackThatIsGoneIsSkippedAndRemovingThePackTakesItsBrushesOff() {
+        pack("Film pack", "film", "Film pack", "Grain", extra = """,{"socket":"brush","file":"brushes/Missing.brush.json"}""")
+        java.io.File(tmp.root, "Supplies/Packs/Film pack/brushes/Bad.brush.json").writeText("{ nope")
+        val back = SuppliesBrushes.load(JoyFolder.open(FileJoyFs(tmp.root)))
+        assertEquals(listOf("Grain · Film pack"), back.map { it.preset.name })
+        java.io.File(tmp.root, "Supplies/Packs/Film pack").deleteRecursively()
+        assertTrue(SuppliesBrushes.load(JoyFolder.open(FileJoyFs(tmp.root))).isEmpty())
+    }
 }

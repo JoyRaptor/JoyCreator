@@ -1,5 +1,7 @@
 package com.fadcam.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.Log;
 import com.fadcam.FLog;
 import android.animation.Animator;
@@ -140,7 +142,7 @@ public class WatchVideoPlayerActivity extends AppCompatActivity {
         final String uriString = getIntent().getStringExtra(EXTRA_URI);
         if (uriString == null || uriString.isEmpty()) {
             FLog.e(TAG, "No URI to play — finishing");
-            Toast.makeText(this, com.fadcam.R.string.watch_no_video_uri, Toast.LENGTH_SHORT).show();
+            JoyToast.error(this, com.fadcam.R.string.watch_no_video_uri, Toast.LENGTH_SHORT).show();
             finish();
             return;
         }
@@ -158,7 +160,7 @@ public class WatchVideoPlayerActivity extends AppCompatActivity {
             initPlayer(Uri.parse(uriString));
         } catch (Exception e) {
             FLog.e(TAG, "Failed to initialize player: " + e.getMessage(), e);
-            Toast.makeText(this, getString(com.fadcam.R.string.watch_cannot_play_video, e.getMessage()), Toast.LENGTH_LONG).show();
+            JoyToast.error(this, getString(com.fadcam.R.string.watch_cannot_play_video, e.getMessage()), Toast.LENGTH_LONG).show();
             finish();
         }
 
@@ -239,7 +241,7 @@ public class WatchVideoPlayerActivity extends AppCompatActivity {
                 @Override
                 public void onPlayerError(@NonNull androidx.media3.common.PlaybackException error) {
                     FLog.e(TAG, "Player error: " + error.getMessage() + ", errorCode: " + error.errorCode);
-                    Toast.makeText(WatchVideoPlayerActivity.this, 
+                    JoyToast.error(WatchVideoPlayerActivity.this, 
                         "Playback error: " + error.getMessage(), 
                         Toast.LENGTH_LONG).show();
                 }

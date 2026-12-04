@@ -1,5 +1,7 @@
 package com.fadcam.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.Log;
 import com.fadcam.FLog;
 import android.app.Activity;
@@ -471,7 +473,7 @@ public class FaditorMiniFragment extends BaseFragment {
                 .setAction("Undo", v -> com.fadcam.joyfolder.studio.StudioMirror.undoDelete(requireContext(), deletedIds, n -> {
                     if (!isAdded()) return;
                     refreshRecentProjects();
-                    Toast.makeText(requireContext(), n == 1 ? "Project put back" : n + " projects put back",
+                    JoyToast.done(requireContext(), n == 1 ? "Project put back" : n + " projects put back",
                             Toast.LENGTH_SHORT).show();
                 }))
                 .show();
@@ -514,7 +516,7 @@ public class FaditorMiniFragment extends BaseFragment {
                             refreshRecentProjects();
                             if (!deleted.isEmpty()) offerUndoDelete(deleted);
                             if (kept > 0) {
-                                Toast.makeText(app, (kept == 1 ? "1 project wasn't deleted" : kept + " projects weren't deleted")
+                                JoyToast.done(app, (kept == 1 ? "1 project wasn't deleted" : kept + " projects weren't deleted")
                                         + ": it, or some of its pictures and clips, couldn't be copied to your Joy Creator "
                                         + "folder just now, so it could not have been put back. Check that the folder can "
                                         + "be reached and has free space.", Toast.LENGTH_LONG).show();
@@ -551,7 +553,7 @@ public class FaditorMiniFragment extends BaseFragment {
                         if (e.getValue() == com.fadcam.joyfolder.studio.BringInDialog.Choice.MOVE) moving.add(e.getKey());
                     }
                     if (take.isEmpty()) return;
-                    Toast.makeText(app, "Bringing them into your Joy Creator folder\u2026", Toast.LENGTH_SHORT).show();
+                    JoyToast.makeText(app, "Bringing them into your Joy Creator folder\u2026", Toast.LENGTH_SHORT).show();
                     com.fadcam.joyfolder.android.JoyFolderHome.io().execute(() -> {
                         String msg;
                         try {
@@ -575,7 +577,7 @@ public class FaditorMiniFragment extends BaseFragment {
                         }
                         final String m = msg;
                         main.post(() -> {
-                            Toast.makeText(app, m, Toast.LENGTH_LONG).show();
+                            JoyToast.makeText(app, m, Toast.LENGTH_LONG).show();
                             if (isAdded()) refreshRecentProjects();
                         });
                     });
@@ -1215,7 +1217,7 @@ public class FaditorMiniFragment extends BaseFragment {
         if (lastExportPath == null || getActivity() == null) return;
         java.io.File f = new java.io.File(lastExportPath);
         if (!f.exists()) {
-            Toast.makeText(getContext(), getString(R.string.records_error_opening_media),
+            JoyToast.error(getContext(), getString(R.string.records_error_opening_media),
                     Toast.LENGTH_SHORT).show();
             return;
         }
@@ -1231,7 +1233,7 @@ public class FaditorMiniFragment extends BaseFragment {
             startActivity(intent);
         } catch (Exception e) {
             FLog.e(TAG, "Failed to play export " + lastExportPath, e);
-            Toast.makeText(getContext(), getString(R.string.records_error_opening_media),
+            JoyToast.error(getContext(), getString(R.string.records_error_opening_media),
                     Toast.LENGTH_SHORT).show();
         }
     }

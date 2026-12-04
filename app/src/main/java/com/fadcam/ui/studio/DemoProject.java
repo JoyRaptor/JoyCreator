@@ -1,5 +1,7 @@
 package com.fadcam.ui.studio;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
@@ -86,7 +88,7 @@ public final class DemoProject {
             new Handler(Looper.getMainLooper()).post(() -> {
                 busy = false;
                 if (made == null) {
-                    Toast.makeText(app, R.string.demo_project_failed, Toast.LENGTH_LONG).show();
+                    JoyToast.error(app, R.string.demo_project_failed, Toast.LENGTH_LONG).show();
                     return;
                 }
                 prefs(app).edit().putString(KEY_ID, made).apply();

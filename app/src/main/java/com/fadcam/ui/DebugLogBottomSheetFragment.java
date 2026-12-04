@@ -1,5 +1,7 @@
 package com.fadcam.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.Log;
 import android.content.Intent;
 import android.content.res.ColorStateList;
@@ -204,7 +206,7 @@ public class DebugLogBottomSheetFragment extends BottomSheetDialogFragment {
         try {
             Uri share = Log.getSharableLogUri(requireContext());
             if (share == null) {
-                Toast.makeText(requireContext(), R.string.debug_log_empty, Toast.LENGTH_SHORT).show();
+                JoyToast.warn(requireContext(), R.string.debug_log_empty, Toast.LENGTH_SHORT).show();
                 return;
             }
             Intent send = new Intent(Intent.ACTION_SEND);
@@ -214,7 +216,7 @@ public class DebugLogBottomSheetFragment extends BottomSheetDialogFragment {
             Intent chooser = Intent.createChooser(send, getString(R.string.debug_log_share_title));
             shareLauncher.launch(chooser);
         } catch (Exception e) {
-            Toast.makeText(requireContext(), getString(R.string.debug_log_share_fail) + ": " + e.getMessage(), Toast.LENGTH_LONG).show();
+            JoyToast.error(requireContext(), getString(R.string.debug_log_share_fail) + ": " + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -225,10 +227,10 @@ public class DebugLogBottomSheetFragment extends BottomSheetDialogFragment {
                 .setPositiveButton(R.string.universal_delete, (d, which) -> {
                     boolean ok = Log.deleteLog(requireContext());
                     if (ok) {
-                        Toast.makeText(requireContext(), R.string.universal_deleted, Toast.LENGTH_SHORT).show();
+                        JoyToast.done(requireContext(), R.string.universal_deleted, Toast.LENGTH_SHORT).show();
                         dismiss();
                     } else {
-                        Toast.makeText(requireContext(), R.string.universal_delete_failed, Toast.LENGTH_SHORT).show();
+                        JoyToast.error(requireContext(), R.string.universal_delete_failed, Toast.LENGTH_SHORT).show();
                     }
                 })
                 .setNegativeButton(R.string.universal_cancel, (d, which) -> d.dismiss())
@@ -239,7 +241,7 @@ public class DebugLogBottomSheetFragment extends BottomSheetDialogFragment {
         try {
             Uri uri = Log.getSharableLogUri(requireContext());
             if (uri == null) {
-                Toast.makeText(requireContext(), R.string.debug_log_empty, Toast.LENGTH_SHORT).show();
+                JoyToast.warn(requireContext(), R.string.debug_log_empty, Toast.LENGTH_SHORT).show();
                 return;
             }
             Intent intent = new Intent(Intent.ACTION_VIEW);
@@ -247,7 +249,7 @@ public class DebugLogBottomSheetFragment extends BottomSheetDialogFragment {
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             startActivity(intent);
         } catch (Exception e) {
-            Toast.makeText(requireContext(), getString(R.string.debug_log_open_fail) + ": " + e.getMessage(), Toast.LENGTH_LONG).show();
+            JoyToast.error(requireContext(), getString(R.string.debug_log_open_fail) + ": " + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 

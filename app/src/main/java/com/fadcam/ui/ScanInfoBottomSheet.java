@@ -1,5 +1,7 @@
 package com.fadcam.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -124,7 +126,7 @@ public class ScanInfoBottomSheet extends BottomSheetDialogFragment {
                 String text = "Format: " + format + "\nValue: " + rawValue + "\nSaved: " + getFormattedDate() + "\nFile: " + displayName;
                 ClipboardManager cm = (ClipboardManager) requireContext().getSystemService(Context.CLIPBOARD_SERVICE);
                 cm.setPrimaryClip(ClipData.newPlainText("Scan Info", text));
-                Toast.makeText(getContext(), getString(R.string.scan_copied_clipboard), Toast.LENGTH_SHORT).show();
+                JoyToast.done(getContext(), getString(R.string.scan_copied_clipboard), Toast.LENGTH_SHORT).show();
             });
         }
         // Update copy subtitle
@@ -281,7 +283,7 @@ public class ScanInfoBottomSheet extends BottomSheetDialogFragment {
             valueRow.setOnClickListener(v -> {
                 ClipboardManager cm = (ClipboardManager) requireContext().getSystemService(Context.CLIPBOARD_SERVICE);
                 cm.setPrimaryClip(ClipData.newPlainText("Scanned Value", value));
-                Toast.makeText(getContext(), getString(R.string.scan_value_copied), Toast.LENGTH_SHORT).show();
+                JoyToast.done(getContext(), getString(R.string.scan_value_copied), Toast.LENGTH_SHORT).show();
             });
 
             rowLayout.addView(valueRow, idx);

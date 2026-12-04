@@ -1,5 +1,7 @@
 package com.fadcam.ui.permission;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -178,7 +180,7 @@ public final class CaptureAccess {
             explainSettings();
             return;
         }
-        android.widget.Toast.makeText(activity, R.string.access_capture_declined, android.widget.Toast.LENGTH_LONG).show();
+        JoyToast.selectFirst(activity, R.string.access_capture_declined, android.widget.Toast.LENGTH_LONG).show();
     }
 
     private static void ready(@Nullable Runnable then) {

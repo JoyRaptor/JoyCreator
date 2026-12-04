@@ -1,5 +1,7 @@
 package com.fadcam.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -149,7 +151,7 @@ public class ClientDetailsBottomSheetFragment extends BottomSheetDialogFragment 
             ClipboardManager clipboard = (ClipboardManager) requireContext().getSystemService(Context.CLIPBOARD_SERVICE);
             ClipData clip = ClipData.newPlainText("Client IP", ip);
             clipboard.setPrimaryClip(clip);
-            Toast.makeText(requireContext(), getString(com.fadcam.R.string.clients_ip_copied, ip), Toast.LENGTH_SHORT).show();
+            JoyToast.done(requireContext(), getString(com.fadcam.R.string.clients_ip_copied, ip), Toast.LENGTH_SHORT).show();
         });
 
         // Event logs button click listener

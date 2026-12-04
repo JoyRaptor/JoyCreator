@@ -1,5 +1,7 @@
 package com.fadcam.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.app.Dialog;
 import android.content.res.Configuration;
 import android.graphics.Color;
@@ -165,7 +167,7 @@ public class AppIconGridBottomSheet extends BottomSheetDialogFragment {
                         }
 
                         // Show toast to confirm the change
-                        Toast.makeText(requireContext(), R.string.app_icon_changed, Toast.LENGTH_SHORT).show();
+                        JoyToast.done(requireContext(), R.string.app_icon_changed, Toast.LENGTH_SHORT).show();
 
                         // Dismiss the bottom sheet
                         dismiss();

@@ -1,5 +1,7 @@
 package com.fadcam.ui.components;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.Log;
 import com.fadcam.FLog;
 import android.animation.ArgbEvaluator;
@@ -534,7 +536,7 @@ public class ModeSwitcherComponent {
      */
     private void showComingSoonToast(String modeName) {
         String message = modeName + " coming soon! 🚀";
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show();
+        JoyToast.makeText(context, message, Toast.LENGTH_SHORT).show();
         FLog.d(TAG, "Showed coming soon toast for: " + modeName);
     }
     

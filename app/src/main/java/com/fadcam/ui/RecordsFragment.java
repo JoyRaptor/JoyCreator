@@ -1,5 +1,7 @@
 package com.fadcam.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.Log;
 import com.fadcam.FLog;
 import android.annotation.SuppressLint;
@@ -465,7 +467,7 @@ public class RecordsFragment extends BaseFragment implements
         if (videoItem == null || videoItem.uri == null) {
             FLog.e(TAG, "onMoveToTrashRequested: Received null videoItem or URI.");
             if (getContext() != null) {
-                Toast.makeText(getContext(), getString(R.string.delete_video_error_null_toast), Toast.LENGTH_SHORT)
+                JoyToast.warn(getContext(), getString(R.string.delete_video_error_null_toast), Toast.LENGTH_SHORT)
                         .show();
             }
             onMoveToTrashFinished(false, "Error: Null item provided.");
@@ -1231,7 +1233,7 @@ public class RecordsFragment extends BaseFragment implements
                     if (message == null || message.trim().isEmpty()) {
                         message = getString(R.string.records_batch_completed);
                     }
-                    Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
+                    JoyToast.makeText(requireContext(), message, Toast.LENGTH_LONG).show();
                     // Delta scan will pick up new/changed files automatically
                     loadRecordsList();
                 }
@@ -2240,7 +2242,7 @@ public class RecordsFragment extends BaseFragment implements
 
         // Show result Toast
         if (getContext() != null) {
-            Toast.makeText(getContext(), message, success ? Toast.LENGTH_SHORT : Toast.LENGTH_LONG).show();
+            JoyToast.makeText(getContext(), message, success ? Toast.LENGTH_SHORT : Toast.LENGTH_LONG).show();
         }
 
         // Optional: Refresh the list if needed, e.g., if saving could somehow affect
@@ -3010,7 +3012,7 @@ public class RecordsFragment extends BaseFragment implements
                 startActivity(intent);
             } catch (Exception e) {
                 FLog.e(TAG, "Failed to start player", e);
-                Toast.makeText(getContext(), getString(R.string.records_error_opening_media), Toast.LENGTH_SHORT).show();
+                JoyToast.error(getContext(), getString(R.string.records_error_opening_media), Toast.LENGTH_SHORT).show();
             }
         }
     }
@@ -3422,7 +3424,7 @@ public class RecordsFragment extends BaseFragment implements
         if (btnActionBatchDelete != null) {
             btnActionBatchDelete.setOnClickListener(v -> {
                 if (selectedUris.isEmpty()) {
-                    Toast.makeText(requireContext(), getString(R.string.records_batch_select_items_first), Toast.LENGTH_SHORT)
+                    JoyToast.selectFirst(requireContext(), getString(R.string.records_batch_select_items_first), Toast.LENGTH_SHORT)
                             .show();
                     return;
                 }
@@ -3434,7 +3436,7 @@ public class RecordsFragment extends BaseFragment implements
 
     private void openSelectedInFaditor() {
         if (!isAdded() || getContext() == null || selectedUris.isEmpty()) {
-            Toast.makeText(requireContext(), getString(R.string.records_batch_select_items_first), Toast.LENGTH_SHORT).show();
+            JoyToast.selectFirst(requireContext(), getString(R.string.records_batch_select_items_first), Toast.LENGTH_SHORT).show();
             return;
         }
         ArrayList<Uri> ordered = new ArrayList<>(selectedUris);
@@ -4301,21 +4303,21 @@ public class RecordsFragment extends BaseFragment implements
                     break;
                 case "batch_save_gallery":
                     if (selectedUris.isEmpty()) {
-                        Toast.makeText(requireContext(), getString(R.string.records_batch_select_items_first), Toast.LENGTH_SHORT).show();
+                        JoyToast.selectFirst(requireContext(), getString(R.string.records_batch_select_items_first), Toast.LENGTH_SHORT).show();
                     } else {
                         showBatchSaveOptionsSheet();
                     }
                     break;
                 case "batch_faditor_actions":
                     if (selectedUris.isEmpty()) {
-                        Toast.makeText(requireContext(), getString(R.string.records_batch_select_items_first), Toast.LENGTH_SHORT).show();
+                        JoyToast.selectFirst(requireContext(), getString(R.string.records_batch_select_items_first), Toast.LENGTH_SHORT).show();
                     } else {
                         showBatchFaditorOptionsSheet();
                     }
                     break;
                 case "batch_delete":
                     if (selectedUris.isEmpty()) {
-                        Toast.makeText(requireContext(), getString(R.string.records_batch_select_items_first), Toast.LENGTH_SHORT).show();
+                        JoyToast.selectFirst(requireContext(), getString(R.string.records_batch_select_items_first), Toast.LENGTH_SHORT).show();
                     } else {
                         confirmDeleteSelected();
                     }
@@ -4434,7 +4436,7 @@ public class RecordsFragment extends BaseFragment implements
 
     private void startBatchMediaAction(@NonNull String action) {
         if (selectedUris.isEmpty() || getContext() == null) {
-            Toast.makeText(requireContext(), getString(R.string.records_batch_select_items_first), Toast.LENGTH_SHORT).show();
+            JoyToast.selectFirst(requireContext(), getString(R.string.records_batch_select_items_first), Toast.LENGTH_SHORT).show();
             return;
         }
         Intent intent = new Intent(requireContext(), com.fadcam.service.BatchMediaActionService.class);
@@ -4446,7 +4448,7 @@ public class RecordsFragment extends BaseFragment implements
         intent.putStringArrayListExtra(Constants.EXTRA_BATCH_INPUT_URIS, uriStrings);
         intent.putExtra(Constants.EXTRA_BATCH_OUTPUT_MODE, Constants.BATCH_OUTPUT_MODE_DEFAULT_FADITOR);
         ContextCompat.startForegroundService(requireContext(), intent);
-        Toast.makeText(requireContext(), getString(R.string.records_batch_faditor_queued, uriStrings.size()), Toast.LENGTH_SHORT).show();
+        JoyToast.makeText(requireContext(), getString(R.string.records_batch_faditor_queued, uriStrings.size()), Toast.LENGTH_SHORT).show();
     }
 
     @NonNull
@@ -4456,7 +4458,7 @@ public class RecordsFragment extends BaseFragment implements
 
     private void queueBatchSaveToGallery(boolean moveFiles) {
         if (selectedUris.isEmpty() || getContext() == null) {
-            Toast.makeText(requireContext(), getString(R.string.records_batch_select_items_first), Toast.LENGTH_SHORT).show();
+            JoyToast.selectFirst(requireContext(), getString(R.string.records_batch_select_items_first), Toast.LENGTH_SHORT).show();
             return;
         }
         List<VideoItem> itemsToSave = new ArrayList<>();
@@ -4487,12 +4489,12 @@ public class RecordsFragment extends BaseFragment implements
             ));
         }
         if (requestItems.isEmpty()) {
-            Toast.makeText(requireContext(), R.string.records_delete_error_invalid_item, Toast.LENGTH_SHORT).show();
+            JoyToast.error(requireContext(), R.string.records_delete_error_invalid_item, Toast.LENGTH_SHORT).show();
             return;
         }
         RecordsDeletionService.startSaveSession(requireContext(), requestItems, moveToGallery);
         syncDeletionUiFromStore(false);
-        Toast.makeText(requireContext(),
+        JoyToast.makeText(requireContext(),
                 getString(R.string.records_batch_save_queued, requestItems.size()),
                 Toast.LENGTH_SHORT).show();
     }
@@ -4519,14 +4521,14 @@ public class RecordsFragment extends BaseFragment implements
         pendingCustomExportUris.clear();
 
         if (requestItems.isEmpty()) {
-            Toast.makeText(requireContext(), R.string.records_delete_error_invalid_item, Toast.LENGTH_SHORT).show();
+            JoyToast.error(requireContext(), R.string.records_delete_error_invalid_item, Toast.LENGTH_SHORT).show();
             return;
         }
 
         // Use RecordsDeletionService for consistent dock UI and progress tracking
         RecordsDeletionService.startExportSession(requireContext(), requestItems, treeUri);
         syncDeletionUiFromStore(false);
-        Toast.makeText(requireContext(),
+        JoyToast.makeText(requireContext(),
                 getString(R.string.records_batch_save_queued, requestItems.size()),
                 Toast.LENGTH_SHORT).show();
     }
@@ -4550,12 +4552,12 @@ public class RecordsFragment extends BaseFragment implements
             ));
         }
         if (requestItems.isEmpty()) {
-            Toast.makeText(requireContext(), R.string.records_delete_error_invalid_item, Toast.LENGTH_SHORT).show();
+            JoyToast.error(requireContext(), R.string.records_delete_error_invalid_item, Toast.LENGTH_SHORT).show();
             return;
         }
         RecordsDeletionService.startDeleteSession(requireContext(), requestItems);
         syncDeletionUiFromStore(false);
-        Toast.makeText(
+        JoyToast.makeText(
                 requireContext(),
                 getResources().getQuantityString(
                         R.plurals.records_delete_queued_toast,
@@ -4592,7 +4594,7 @@ public class RecordsFragment extends BaseFragment implements
         vibrate();
         int totalVideoCount = videoItems.size();
         if (totalVideoCount == 0) {
-            Toast.makeText(requireContext(), getString(R.string.records_no_videos_delete), Toast.LENGTH_SHORT).show();
+            JoyToast.warn(requireContext(), getString(R.string.records_no_videos_delete), Toast.LENGTH_SHORT).show();
             return;
         }
         // Use the typed-confirmation bottom sheet (same as Reset All Preferences)
@@ -4621,7 +4623,7 @@ public class RecordsFragment extends BaseFragment implements
         // Check if videoItems has content, if not show toast
         if (videoItems.isEmpty()) {
             if (getContext() != null)
-                Toast.makeText(requireContext(), getString(R.string.records_no_videos_trash), Toast.LENGTH_SHORT).show();
+                JoyToast.warn(requireContext(), getString(R.string.records_no_videos_trash), Toast.LENGTH_SHORT).show();
             return;
         }
 

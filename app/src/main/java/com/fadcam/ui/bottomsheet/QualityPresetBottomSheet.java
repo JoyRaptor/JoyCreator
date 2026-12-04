@@ -1,5 +1,7 @@
 package com.fadcam.ui.bottomsheet;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -101,7 +103,7 @@ public class QualityPresetBottomSheet extends BottomSheetDialogFragment {
         
         // Check if preset changed
         if (selectedPreset == currentPreset) {
-            Toast.makeText(getContext(), getString(com.fadcam.R.string.quality_already_set, selectedPreset.getDisplayName()), Toast.LENGTH_SHORT).show();
+            JoyToast.makeText(getContext(), getString(com.fadcam.R.string.quality_already_set, selectedPreset.getDisplayName()), Toast.LENGTH_SHORT).show();
             dismiss();
             return;
         }
@@ -117,11 +119,11 @@ public class QualityPresetBottomSheet extends BottomSheetDialogFragment {
         
         // Only show "restart recording" if recording is active
         if (manager.isRecording()) {
-            Toast.makeText(getContext(), 
+            JoyToast.done(getContext(), 
                 "Quality updated to " + selectedPreset.getDisplayName() + ". Restart recording to apply.", 
                 Toast.LENGTH_LONG).show();
         } else {
-            Toast.makeText(getContext(), 
+            JoyToast.done(getContext(), 
                 "Quality updated to " + selectedPreset.getDisplayName() + ".", 
                 Toast.LENGTH_SHORT).show();
         }

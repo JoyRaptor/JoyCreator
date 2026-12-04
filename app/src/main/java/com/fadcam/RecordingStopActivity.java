@@ -1,5 +1,7 @@
 package com.fadcam;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.FLog;
 import android.app.Activity;
 import android.content.Intent;
@@ -29,7 +31,7 @@ public class RecordingStopActivity extends Activity {
 
         } catch (Exception e) {
             FLog.e(TAG, "Error stopping recording via shortcut", e);
-            Toast.makeText(this, com.fadcam.R.string.recording_stop_failed, Toast.LENGTH_SHORT).show();
+            JoyToast.error(this, com.fadcam.R.string.recording_stop_failed, Toast.LENGTH_SHORT).show();
         } finally {
             // Prevent app from coming to foreground
             moveTaskToBack(true);

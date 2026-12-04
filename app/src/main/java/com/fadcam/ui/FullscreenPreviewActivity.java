@@ -1,5 +1,7 @@
 package com.fadcam.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.Log;
 import com.fadcam.FLog;
 import android.animation.Animator;
@@ -738,7 +740,7 @@ public class FullscreenPreviewActivity extends AppCompatActivity {
                 // START PREVIEW
                 prefs.setPreviewEnabled(true);
                 if (prefs.getCameraSelection() != CameraType.BACK && prefs.getCameraSelection() != CameraType.FRONT) {
-                    Toast.makeText(this, R.string.preview_dual_not_supported, Toast.LENGTH_SHORT).show();
+                    JoyToast.warn(this, R.string.preview_dual_not_supported, Toast.LENGTH_SHORT).show();
                     return;
                 }
                 
@@ -902,13 +904,13 @@ public class FullscreenPreviewActivity extends AppCompatActivity {
             CameraType selected = prefs.getCameraSelection();
             String targetId = getCameraIdForType(selected);
             if (targetId == null || cameraManager == null) {
-                Toast.makeText(this, R.string.torch_unavailable, Toast.LENGTH_SHORT).show();
+                JoyToast.error(this, R.string.torch_unavailable, Toast.LENGTH_SHORT).show();
                 return;
             }
             CameraCharacteristics cc = cameraManager.getCameraCharacteristics(targetId);
             Boolean hasFlash = cc.get(CameraCharacteristics.FLASH_INFO_AVAILABLE);
             if (hasFlash == null || !hasFlash) {
-                Toast.makeText(this, R.string.torch_unavailable, Toast.LENGTH_SHORT).show();
+                JoyToast.error(this, R.string.torch_unavailable, Toast.LENGTH_SHORT).show();
                 return;
             }
             isTorchOn = !isTorchOn;
@@ -922,7 +924,7 @@ public class FullscreenPreviewActivity extends AppCompatActivity {
             updateTorchIcon();
         } catch (Exception e) {
             FLog.e(TAG, "Idle torch toggle failed", e);
-            Toast.makeText(this, R.string.torch_unavailable, Toast.LENGTH_SHORT).show();
+            JoyToast.error(this, R.string.torch_unavailable, Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -1125,7 +1127,7 @@ public class FullscreenPreviewActivity extends AppCompatActivity {
             Intent intent = new Intent(this, DualCameraRecordingService.class);
             intent.setAction(Constants.INTENT_ACTION_SWAP_DUAL_CAMERAS);
             startService(intent);
-            Toast.makeText(this, getString(R.string.dual_cameras_swapped),
+            JoyToast.makeText(this, getString(R.string.dual_cameras_swapped),
                     Toast.LENGTH_SHORT).show();
             return;
         }
@@ -1143,7 +1145,7 @@ public class FullscreenPreviewActivity extends AppCompatActivity {
             pinchZoomRatio = prefs.getSpecificZoomRatio(targetType);
             updateZoomHudUi(pinchZoomRatio);
             updateMirrorButtonVisibilityAndState();
-            Toast.makeText(this,
+            JoyToast.makeText(this,
                     "Switched to " + (targetType == CameraType.FRONT ? "front" : "rear") + " camera",
                     Toast.LENGTH_SHORT).show();
             return;
@@ -1154,7 +1156,7 @@ public class FullscreenPreviewActivity extends AppCompatActivity {
         switchIntent.putExtra(Constants.INTENT_EXTRA_CAMERA_TYPE_SWITCH, targetType.toString());
         startService(switchIntent);
 
-        Toast.makeText(this,
+        JoyToast.makeText(this,
                 "Switching to " + (targetType == CameraType.FRONT ? "front" : "rear") + " camera...",
                 Toast.LENGTH_SHORT).show();
         updateMirrorButtonVisibilityAndState();
@@ -1267,7 +1269,7 @@ public class FullscreenPreviewActivity extends AppCompatActivity {
                 CameraType currentCam = prefs.getCameraSelection();
                 List<Float> zoomRatios = buildZoomRatioOptions(currentCam);
                 if (zoomRatios.isEmpty()) {
-                    Toast.makeText(this, getString(R.string.zoom_not_available_toast),
+                    JoyToast.warn(this, getString(R.string.zoom_not_available_toast),
                             Toast.LENGTH_SHORT).show();
                     return;
                 }

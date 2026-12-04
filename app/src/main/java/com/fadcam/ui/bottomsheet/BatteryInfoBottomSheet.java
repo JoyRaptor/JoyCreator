@@ -1,5 +1,7 @@
 package com.fadcam.ui.bottomsheet;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -146,21 +148,21 @@ public class BatteryInfoBottomSheet extends BottomSheetDialogFragment {
         setBatteryWarningBtn.setOnClickListener(v -> {
             String thresholdStr = batteryWarningInput.getText().toString().trim();
             if (thresholdStr.isEmpty()) {
-                Toast.makeText(requireContext(), getString(R.string.battery_enter_percentage), Toast.LENGTH_SHORT).show();
+                JoyToast.warn(requireContext(), getString(R.string.battery_enter_percentage), Toast.LENGTH_SHORT).show();
                 return;
             }
             
             try {
                 int threshold = Integer.parseInt(thresholdStr);
                 if (threshold < 5 || threshold > 100) {
-                    Toast.makeText(requireContext(), getString(R.string.battery_percentage_range), Toast.LENGTH_SHORT).show();
+                    JoyToast.warn(requireContext(), getString(R.string.battery_percentage_range), Toast.LENGTH_SHORT).show();
                     return;
                 }
                 
                 // Make API call to set battery warning threshold
                 setBatteryWarningThreshold(threshold, warningThresholdStatus);
             } catch (NumberFormatException e) {
-                Toast.makeText(requireContext(), getString(R.string.battery_invalid_number), Toast.LENGTH_SHORT).show();
+                JoyToast.warn(requireContext(), getString(R.string.battery_invalid_number), Toast.LENGTH_SHORT).show();
             }
         });
         
@@ -168,21 +170,21 @@ public class BatteryInfoBottomSheet extends BottomSheetDialogFragment {
         setBatteryCapacityBtn.setOnClickListener(v -> {
             String capacityStr = batteryCapacityInput.getText().toString().trim();
             if (capacityStr.isEmpty()) {
-                Toast.makeText(requireContext(), getString(R.string.battery_enter_mah), Toast.LENGTH_SHORT).show();
+                JoyToast.warn(requireContext(), getString(R.string.battery_enter_mah), Toast.LENGTH_SHORT).show();
                 return;
             }
             
             try {
                 int capacity = Integer.parseInt(capacityStr);
                 if (capacity < 1000 || capacity > 10000) {
-                    Toast.makeText(requireContext(), getString(R.string.battery_mah_range), Toast.LENGTH_SHORT).show();
+                    JoyToast.warn(requireContext(), getString(R.string.battery_mah_range), Toast.LENGTH_SHORT).show();
                     return;
                 }
                 
                 // Save battery capacity
                 setBatteryCapacity(capacity, batteryCapacityStatus, batteryEstimateExample1, batteryEstimateExample2);
             } catch (NumberFormatException e) {
-                Toast.makeText(requireContext(), getString(R.string.battery_invalid_number), Toast.LENGTH_SHORT).show();
+                JoyToast.warn(requireContext(), getString(R.string.battery_invalid_number), Toast.LENGTH_SHORT).show();
             }
         });
         
@@ -201,12 +203,12 @@ public class BatteryInfoBottomSheet extends BottomSheetDialogFragment {
                 
                 // Update UI on main thread
                 requireActivity().runOnUiThread(() -> {
-                    Toast.makeText(requireContext(), getString(R.string.battery_threshold_set, threshold), Toast.LENGTH_SHORT).show();
+                    JoyToast.done(requireContext(), getString(R.string.battery_threshold_set, threshold), Toast.LENGTH_SHORT).show();
                     statusText.setText(getString(R.string.battery_current_threshold, threshold));
                 });
             } catch (Exception e) {
                 requireActivity().runOnUiThread(() -> {
-                    Toast.makeText(requireContext(), getString(R.string.battery_failed_threshold, e.getMessage()), Toast.LENGTH_SHORT).show();
+                    JoyToast.error(requireContext(), getString(R.string.battery_failed_threshold, e.getMessage()), Toast.LENGTH_SHORT).show();
                 });
             }
         });
@@ -227,7 +229,7 @@ public class BatteryInfoBottomSheet extends BottomSheetDialogFragment {
                 
                 // Update UI on main thread
                 requireActivity().runOnUiThread(() -> {
-                    Toast.makeText(requireContext(), getString(R.string.battery_capacity_set, capacityMah), Toast.LENGTH_SHORT).show();
+                    JoyToast.done(requireContext(), getString(R.string.battery_capacity_set, capacityMah), Toast.LENGTH_SHORT).show();
                     statusText.setText(getString(R.string.battery_current_capacity, capacityMah));
                     updateBatteryEstimateExamples(capacityMah, example1, example2);
                     
@@ -251,7 +253,7 @@ public class BatteryInfoBottomSheet extends BottomSheetDialogFragment {
                 });
             } catch (Exception e) {
                 requireActivity().runOnUiThread(() -> {
-                    Toast.makeText(requireContext(), getString(R.string.battery_failed_capacity, e.getMessage()), Toast.LENGTH_SHORT).show();
+                    JoyToast.error(requireContext(), getString(R.string.battery_failed_capacity, e.getMessage()), Toast.LENGTH_SHORT).show();
                 });
             }
         });

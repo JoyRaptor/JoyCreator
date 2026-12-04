@@ -1,5 +1,7 @@
 package com.fadcam.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.Log;
 import com.fadcam.FLog;
 import android.graphics.Outline;
@@ -216,11 +218,11 @@ public class WatchTrashFragment extends Fragment {
                     items.remove(position);
                     adapter.notifyItemRemoved(position);
                     updateEmptyState();
-                    Toast.makeText(requireContext(),
+                    JoyToast.done(requireContext(),
                             getString(R.string.trash_restore_success_toast, 1),
                             Toast.LENGTH_SHORT).show();
                 } else {
-                    Toast.makeText(requireContext(),
+                    JoyToast.error(requireContext(),
                             R.string.trash_restore_fail_toast,
                             Toast.LENGTH_SHORT).show();
                 }
@@ -261,7 +263,7 @@ public class WatchTrashFragment extends Fragment {
                 items.remove(position);
                 adapter.notifyItemRemoved(position);
                 updateEmptyState();
-                Toast.makeText(requireContext(),
+                JoyToast.done(requireContext(),
                         getString(R.string.trash_items_deleted_toast, 1),
                         Toast.LENGTH_SHORT).show();
             });
@@ -278,7 +280,7 @@ public class WatchTrashFragment extends Fragment {
                 items.clear();
                 adapter.notifyDataSetChanged();
                 updateEmptyState();
-                Toast.makeText(requireContext(),
+                JoyToast.done(requireContext(),
                         getString(R.string.trash_items_deleted_toast, count),
                         Toast.LENGTH_SHORT).show();
             });

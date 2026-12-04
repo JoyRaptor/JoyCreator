@@ -1,5 +1,7 @@
 package com.fadcam.forensics.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.TextUtils;
@@ -119,7 +121,7 @@ public class ForensicsExportCenterFragment extends Fragment {
 
     private void startExport() {
         if (targetExportUri == null) {
-            Toast.makeText(requireContext(), R.string.forensics_export_pick_path_first, Toast.LENGTH_SHORT).show();
+            JoyToast.selectFirst(requireContext(), R.string.forensics_export_pick_path_first, Toast.LENGTH_SHORT).show();
             return;
         }
         if (exportButton != null) {
@@ -153,7 +155,7 @@ public class ForensicsExportCenterFragment extends Fragment {
                     if (status != null) {
                         status.setText(getString(R.string.forensics_export_done, targetExportUri.toString()));
                     }
-                    Toast.makeText(requireContext(), getString(R.string.forensics_export_done, targetExportUri.toString()), Toast.LENGTH_LONG).show();
+                    JoyToast.done(requireContext(), getString(R.string.forensics_export_done, targetExportUri.toString()), Toast.LENGTH_LONG).show();
                 });
             } catch (Exception e) {
                 if (!isAdded()) {

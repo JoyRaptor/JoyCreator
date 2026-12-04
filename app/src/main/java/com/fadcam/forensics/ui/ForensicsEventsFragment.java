@@ -1,5 +1,7 @@
 package com.fadcam.forensics.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.net.Uri;
@@ -492,7 +494,7 @@ public class ForensicsEventsFragment extends Fragment implements ForensicsEvents
     @Override
     public void onEventClicked(AiEventWithMedia row) {
         if (row != null && row.mediaMissing) {
-            Toast.makeText(requireContext(), R.string.forensics_media_missing, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(requireContext(), R.string.forensics_media_missing, Toast.LENGTH_SHORT).show();
             return;
         }
         if (row == null || row.mediaUri == null || row.mediaUri.isEmpty()) {
@@ -509,7 +511,7 @@ public class ForensicsEventsFragment extends Fragment implements ForensicsEvents
     @Override
     public void onEventFrameClicked(AiEventWithMedia row, long targetMs) {
         if (row != null && row.mediaMissing) {
-            Toast.makeText(requireContext(), R.string.forensics_media_missing, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(requireContext(), R.string.forensics_media_missing, Toast.LENGTH_SHORT).show();
             return;
         }
         if (row == null || row.mediaUri == null || row.mediaUri.isEmpty()) {

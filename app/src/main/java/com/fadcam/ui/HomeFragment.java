@@ -1,5 +1,7 @@
 package com.fadcam.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.Log;
 import android.Manifest;
 import android.animation.Animator;
@@ -1443,7 +1445,7 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
             currentCameraTypeString = getString(R.string.button_settings_cam_dual);
         }
 
-        // Toast.makeText(getContext(), this.getString(R.string.current_camera) + ": " +
+        // JoyToast.makeText(getContext(), this.getString(R.string.current_camera) + ": " +
         // currentCameraTypeString.toLowerCase(), Toast.LENGTH_SHORT).show();
     }
 
@@ -2025,7 +2027,7 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
             return;
         }
         isHardwareSupportToastShown = true;
-        Toast.makeText(
+        JoyToast.error(
             requireContext(),
             getString(R.string.watch_recording_hardware_not_supported),
             Toast.LENGTH_LONG
@@ -2420,7 +2422,7 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
                         fullErrorMessage
                     );
                 clipboard.setPrimaryClip(clip);
-                android.widget.Toast.makeText(
+                JoyToast.done(
                     getContext(),
                     "Error copied to clipboard",
                     android.widget.Toast.LENGTH_SHORT
@@ -2453,7 +2455,7 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
                     // Handle the toast
                     if (isAdded() && getContext() != null) {
                         vibrateTouch();
-                        // Toast.makeText(getContext(), R.string.video_recording_started,
+                        // JoyToast.done(getContext(), R.string.video_recording_started,
                         // Toast.LENGTH_SHORT).show();
                     }
                 }
@@ -2687,7 +2689,7 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
                     isDualRecordingActive = false;
                     onRecordingStopped();
                     if (getContext() != null) {
-                        Toast.makeText(getContext(),
+                        JoyToast.error(getContext(),
                                 getString(R.string.dual_camera_error, reason),
                                 Toast.LENGTH_LONG).show();
                     }
@@ -3391,7 +3393,7 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
                 if (now - lastCameraSwitchCompleteTime > 500) {
                     lastCameraSwitchCompleteTime = now;
                     String message = "Camera switched to " + (toType.equals("FRONT") ? "front" : "rear");
-                    Toast.makeText(getContext(), message, Toast.LENGTH_SHORT).show();
+                    JoyToast.makeText(getContext(), message, Toast.LENGTH_SHORT).show();
                 }
             }
         };
@@ -3414,7 +3416,7 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
                 if (now - lastCameraSwitchCompleteTime > 500) {
                     lastCameraSwitchCompleteTime = now;
                     String message = "Camera switch failed: " + errorReason;
-                    Toast.makeText(getContext(), message, Toast.LENGTH_LONG).show();
+                    JoyToast.error(getContext(), message, Toast.LENGTH_LONG).show();
                 }
             }
         };
@@ -3758,7 +3760,7 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
     // if (allGranted) {
     // startRecording();
     // } else {
-    // Toast.makeText(requireContext(), "Essential permissions are required to start
+    // JoyToast.makeText(requireContext(), "Essential permissions are required to start
     // recording", Toast.LENGTH_SHORT).show();
     // }
     // }
@@ -4973,7 +4975,7 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
         textureView.setOnClickListener(v -> {
             FLog.d(TAG, "TextureView OnClickListener triggered!");
             if (isRecordingOrPaused()) {
-                Toast.makeText(
+                JoyToast.makeText(
                     requireContext(),
                     "TextureView clicked! (fallback)",
                     Toast.LENGTH_SHORT
@@ -5483,7 +5485,7 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
             FLog.i(TAG, "Sent STOP_DUAL intent.");
         } catch (Exception e) {
             FLog.e(TAG, "Error sending STOP_DUAL intent: ", e);
-            Toast.makeText(getContext(), com.fadcam.R.string.home_dual_stop_error, Toast.LENGTH_SHORT).show();
+            JoyToast.error(getContext(), com.fadcam.R.string.home_dual_stop_error, Toast.LENGTH_SHORT).show();
             resetUIButtonsToIdleState();
         }
         vibrateTouch();
@@ -5546,7 +5548,7 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
                         .apply();
                     
                     // Show confirmation toast
-                    Toast.makeText(
+                    JoyToast.done(
                         getContext(),
                         getString(R.string.codec_switched_to_h264),
                         Toast.LENGTH_SHORT
@@ -8214,7 +8216,7 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
                 // Build zoom options using the same logic as VideoSettingsFragment
                 List<Float> zoomRatios = buildZoomRatioOptions(currentCamera);
                 if (zoomRatios.isEmpty()) {
-                    Toast.makeText(
+                    JoyToast.warn(
                         requireContext(),
                         getString(R.string.zoom_not_available_toast),
                         Toast.LENGTH_SHORT
@@ -8479,7 +8481,7 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
                 tvPreviewHint.setText(getPreviewEnableHintResId());
             }
             setHintVisibilityAnimated(true);
-            Toast.makeText(requireContext(), com.fadcam.R.string.home_preview_could_not_start, Toast.LENGTH_SHORT).show();
+            JoyToast.error(requireContext(), com.fadcam.R.string.home_preview_could_not_start, Toast.LENGTH_SHORT).show();
         };
         previewOnlyStartHandler.postDelayed(
                 pendingPreviewOnlyStartTimeoutRunnable,
@@ -8803,7 +8805,7 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
             FLog.i(TAG, "Sent STOP intent.");
         } catch (Exception e) {
             FLog.e(TAG, "Error sending STOP intent: ", e);
-            Toast.makeText(
+            JoyToast.error(
                 getContext(),
                 "Error stop svc",
                 Toast.LENGTH_SHORT
@@ -8857,7 +8859,7 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
         // ── Dual Camera path — swap PiP cameras ──────────────────────
         if (isDualRecordingActive) {
             swapDualCameras();
-            Toast.makeText(getContext(),
+            JoyToast.makeText(getContext(),
                     getString(R.string.dual_cameras_swapped),
                     Toast.LENGTH_SHORT).show();
             return;
@@ -8889,14 +8891,14 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
                 getActivity().startService(switchIntent);
             } else {
                 FLog.e(TAG, "Activity context is null, cannot send camera switch intent");
-                Toast.makeText(getContext(), com.fadcam.R.string.home_no_activity_context, Toast.LENGTH_SHORT).show();
+                JoyToast.error(getContext(), com.fadcam.R.string.home_no_activity_context, Toast.LENGTH_SHORT).show();
                 isCameraSwitchInProgress = false;
                 return;
             }
 
             // Show feedback - keep button ENABLED so user can see it's responsive
             vibrateTouch();
-            Toast.makeText(getContext(),
+            JoyToast.makeText(getContext(),
                     "Switching to " + (targetType == CameraType.FRONT ? "front" : "rear") + " camera...",
                     Toast.LENGTH_SHORT).show();
             FLog.d(TAG, "Camera switch intent sent, button stays enabled for responsiveness");
@@ -8918,7 +8920,7 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
             
             FLog.d(TAG, "Camera preference updated to " + targetType);
             vibrateTouch();
-            Toast.makeText(getContext(), message, Toast.LENGTH_SHORT).show();
+            JoyToast.makeText(getContext(), message, Toast.LENGTH_SHORT).show();
             updateMirrorButtonVisibilityAndState();
         }
     }
@@ -9426,7 +9428,7 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
         if (!isAdded() || getActivity() == null) return;
 
         if (isRecordingInProgress()) {
-            Toast.makeText(requireContext(), R.string.torch_recording_note, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(requireContext(), R.string.torch_recording_note, Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -9492,7 +9494,7 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
             }
 
             if (currentId == null) {
-                Toast.makeText(requireContext(), com.fadcam.R.string.home_no_torch, Toast.LENGTH_SHORT).show();
+                JoyToast.warn(requireContext(), com.fadcam.R.string.home_no_torch, Toast.LENGTH_SHORT).show();
                 return;
             }
 
@@ -9521,7 +9523,7 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
                 editor.apply();
 
                 FLog.d(TAG, "Saved torch settings - Both: " + "both".equals(sel) + ", Source: " + sel + ", CameraId: " + torchIdToSave);
-                Toast.makeText(requireContext(), getString(com.fadcam.R.string.home_torch_choice, sel), Toast.LENGTH_SHORT).show();
+                JoyToast.error(requireContext(), getString(com.fadcam.R.string.home_torch_choice, sel), Toast.LENGTH_SHORT).show();
             });
 
             com.fadcam.ui.picker.PickerBottomSheetFragment sheet =
@@ -9884,7 +9886,7 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
                     Intent intent = new Intent(requireContext(), PrivacyBlackActivity.class);
                     startActivity(intent);
                 } else {
-                    Toast.makeText(requireContext(), R.string.privacy_black_enable_needed_hint, Toast.LENGTH_SHORT).show();
+                    JoyToast.selectFirst(requireContext(), R.string.privacy_black_enable_needed_hint, Toast.LENGTH_SHORT).show();
                 }
             });
         }
@@ -10413,7 +10415,7 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
                 startActivity(shotIntent);
             } catch (Exception e) {
                 isLaunchingPhotoCapture = false;
-                Toast.makeText(requireContext(), R.string.photo_capture_failed, Toast.LENGTH_SHORT).show();
+                JoyToast.error(requireContext(), R.string.photo_capture_failed, Toast.LENGTH_SHORT).show();
             }
             return;
         }
@@ -11046,7 +11048,7 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
             if ("#673AB7".equals(savedColor)) {
                 // If it's still the default purple
                 sharedPreferencesManager.setClockCardColor("#424242"); // Force set to Dark Grey
-                Toast.makeText(
+                JoyToast.makeText(
                     requireContext(),
                     "Applied Dark Grey for AMOLED theme",
                     Toast.LENGTH_SHORT

@@ -1,5 +1,7 @@
 package com.fadcam.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -97,7 +99,7 @@ public class EndpointsBottomSheetFragment extends BottomSheetDialogFragment {
         copyButton.setOnClickListener(v -> {
             if (!fullUrl.contains("not active")) {
                 copyToClipboard(fullUrl);
-                Toast.makeText(requireContext(), getString(com.fadcam.R.string.endpoints_copied, endpoint), Toast.LENGTH_SHORT).show();
+                JoyToast.done(requireContext(), getString(com.fadcam.R.string.endpoints_copied, endpoint), Toast.LENGTH_SHORT).show();
             }
         });
 

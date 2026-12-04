@@ -1,5 +1,7 @@
 package com.fadcam.ui.picker;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.Log;
 import com.fadcam.FLog;
 import android.animation.AnimatorSet;
@@ -1138,7 +1140,7 @@ public class PickerBottomSheetFragment extends BottomSheetDialogFragment {
                                     !item.subtitle.isEmpty())
                                 ? item.subtitle
                                 : getString(R.string.remote_toast_coming_soon);
-                            android.widget.Toast.makeText(
+                            JoyToast.makeText(
                                 requireContext(),
                                 msg,
                                 android.widget.Toast.LENGTH_SHORT

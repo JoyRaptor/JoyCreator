@@ -1,5 +1,7 @@
 package com.fadcam.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -116,7 +118,7 @@ public class OnboardingPermissionsFragment extends Fragment implements SlidePoli
             permissionStatusText.setText(stringResId);
             permissionStatusText.setVisibility(View.VISIBLE);
         } else if (!statusToastShown) {
-            Toast.makeText(requireContext(), stringResId, Toast.LENGTH_SHORT).show();
+            JoyToast.makeText(requireContext(), stringResId, Toast.LENGTH_SHORT).show();
             statusToastShown = true;
         }
     }

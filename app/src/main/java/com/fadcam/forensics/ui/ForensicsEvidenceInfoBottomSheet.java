@@ -1,5 +1,7 @@
 package com.fadcam.forensics.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -149,7 +151,7 @@ public class ForensicsEvidenceInfoBottomSheet extends BottomSheetDialogFragment 
                     return;
                 }
                 clipboard.setPrimaryClip(ClipData.newPlainText("forensics_evidence", buildCopyText()));
-                Toast.makeText(requireContext(), R.string.forensics_copy_done, Toast.LENGTH_SHORT).show();
+                JoyToast.done(requireContext(), R.string.forensics_copy_done, Toast.LENGTH_SHORT).show();
             });
         }
     }
@@ -176,7 +178,7 @@ public class ForensicsEvidenceInfoBottomSheet extends BottomSheetDialogFragment 
                     startActivity(intent);
                     dismiss();
                 } catch (Exception e) {
-                    Toast.makeText(requireContext(), R.string.forensics_not_available, Toast.LENGTH_SHORT).show();
+                    JoyToast.error(requireContext(), R.string.forensics_not_available, Toast.LENGTH_SHORT).show();
                 }
             } : null);
         }

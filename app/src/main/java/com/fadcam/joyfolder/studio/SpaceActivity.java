@@ -1,5 +1,7 @@
 package com.fadcam.joyfolder.studio;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.ui.faditor.StudioDialog;
 
 import android.content.Context;
@@ -266,11 +268,11 @@ public class SpaceActivity extends AppCompatActivity {
     private void clearCaches() {
         if (busy) return;
         if (com.fadcam.ui.faditor.export.ExportService.isRunning(this)) {
-            Toast.makeText(this, com.fadcam.R.string.space_export_running, Toast.LENGTH_LONG).show();
+            JoyToast.warn(this, com.fadcam.R.string.space_export_running, Toast.LENGTH_LONG).show();
             return;
         }
         if (ShareInbox.openProjectId() != null) {
-            Toast.makeText(this, com.fadcam.R.string.space_close_project_first, Toast.LENGTH_LONG).show();
+            JoyToast.selectFirst(this, com.fadcam.R.string.space_close_project_first, Toast.LENGTH_LONG).show();
             return;
         }
         busy = true;
@@ -283,7 +285,7 @@ public class SpaceActivity extends AppCompatActivity {
             final long f = freed;
             runOnUiThread(() -> {
                 busy = false;
-                Toast.makeText(this, getString(com.fadcam.R.string.space_freed, size(f)), Toast.LENGTH_LONG).show();
+                JoyToast.done(this, getString(com.fadcam.R.string.space_freed, size(f)), Toast.LENGTH_LONG).show();
                 load();
             });
         });
@@ -324,7 +326,7 @@ public class SpaceActivity extends AppCompatActivity {
                         }
                         final String m = msg;
                         runOnUiThread(() -> {
-                            Toast.makeText(this, m, Toast.LENGTH_LONG).show();
+                            JoyToast.makeText(this, m, Toast.LENGTH_LONG).show();
                             load();
                         });
                     });
@@ -351,7 +353,7 @@ public class SpaceActivity extends AppCompatActivity {
                         if (ticked[i]) paths.add(unused.get(i).path);
                     }
                     if (paths.isEmpty()) {
-                        Toast.makeText(this, com.fadcam.R.string.space_none_ticked, Toast.LENGTH_SHORT).show();
+                        JoyToast.warn(this, com.fadcam.R.string.space_none_ticked, Toast.LENGTH_SHORT).show();
                         return;
                     }
                     final Context app = getApplicationContext();
@@ -380,7 +382,7 @@ public class SpaceActivity extends AppCompatActivity {
                         }
                         final String m = msg;
                         runOnUiThread(() -> {
-                            Toast.makeText(this, m, Toast.LENGTH_LONG).show();
+                            JoyToast.makeText(this, m, Toast.LENGTH_LONG).show();
                             load();
                         });
                     });

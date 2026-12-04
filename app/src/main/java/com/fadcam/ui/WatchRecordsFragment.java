@@ -1,5 +1,7 @@
 package com.fadcam.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.Log;
 import com.fadcam.FLog;
 import android.graphics.Outline;
@@ -206,7 +208,7 @@ public class WatchRecordsFragment extends Fragment {
             startActivity(intent);
         } catch (Exception e) {
             FLog.e(TAG, "Failed to start player", e);
-            Toast.makeText(requireContext(), getString(com.fadcam.R.string.watch_cannot_play, e.getMessage()), Toast.LENGTH_LONG).show();
+            JoyToast.error(requireContext(), getString(com.fadcam.R.string.watch_cannot_play, e.getMessage()), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -286,13 +288,13 @@ public class WatchRecordsFragment extends Fragment {
                         null);
 
                 mainHandler.post(() -> {
-                    if (isAdded()) Toast.makeText(requireContext(),
+                    if (isAdded()) JoyToast.done(requireContext(),
                             R.string.watch_video_saved_toast, Toast.LENGTH_SHORT).show();
                 });
             } catch (Exception e) {
                 FLog.e(TAG, "Save failed", e);
                 mainHandler.post(() -> {
-                    if (isAdded()) Toast.makeText(requireContext(),
+                    if (isAdded()) JoyToast.error(requireContext(),
                             "Save failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
                 });
             }
@@ -321,7 +323,7 @@ public class WatchRecordsFragment extends Fragment {
                     final boolean ok = entry.file.renameTo(newFile);
                     mainHandler.post(() -> {
                         if (!isAdded()) return;
-                        if (!ok) Toast.makeText(requireContext(),
+                        if (!ok) JoyToast.error(requireContext(),
                                 R.string.toast_rename_failed, Toast.LENGTH_SHORT).show();
                         loadRecordings();
                     });
@@ -355,7 +357,7 @@ public class WatchRecordsFragment extends Fragment {
             mainHandler.post(() -> {
                 if (isAdded()) {
                     loadRecordings();
-                    Toast.makeText(requireContext(),
+                    JoyToast.makeText(requireContext(),
                             success ? R.string.video_moved_to_trash : R.string.universal_delete_failed,
                             Toast.LENGTH_SHORT).show();
                 }

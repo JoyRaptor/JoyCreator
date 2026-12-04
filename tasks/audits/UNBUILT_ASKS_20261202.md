@@ -154,7 +154,7 @@ Checked against the source at HEAD `4eddaab36` (branch `cloud-job/07-...`). "Pho
 |---|---|---|---|---|---|
 | 1 | A lone Dangle pin on a tail tip should swing and settle (cloud job 02) | not-built | `puppet/PuppetDangleBake.java:34-35` skips a dangle pin with no bone on purpose; no job 02 branch; 11-28 test list says "doesn't swing yet" | medium | yes |
 | 2 | Puppet basics proven on a phone: pins, key, live take, tape drags, bone tap, rotated-picture pins (ANI-1; AN-06) | half-built | Tablet and Note 9 passes 11-13/14 saw pose and take; tape drags, bone tap, per-pin easing never run; the 11-28 collapse fix needs a phone re-check | medium | yes |
-| 3 | Puppet drawer covers the picture on a tablet in landscape (ANI-1 11-14 finding) | not-built (noted, not fixed) | Card: "Usability finding, not fixed" | small | yes |
+| 3 | Puppet drawer covers the picture on a tablet in landscape (ANI-1 11-14 finding) | not-built (noted, not fixed) | Card: "Usability finding, not fixed" | small | yes. Built by cloud job 20 run 47246898264, phone check owed: the Puppet tab opens on its pin-placing rows in landscape (`PuppetDrawerPeek`). |
 | 4 | Timeline grab bar, overlapping corner widget, "Everything" chip (finish ledger C1-C3) | not-built | Ledger C1-C3 still open; C2 waits for the owner's screenshot | small | yes |
 | 5 | Face and voice drivers for a picture rig (ledger C4) | not-built | Its own spec; half-built only in `avatar/` | large | yes |
 | 6 | Sprite "three missing doors": saved animations as chips, cell names on chips and tape, a sheet library across projects (ANI-1) | half-built | Cell names and tags are stored; `SpritePalettePanel.onPresetChipTapped` exists; no sheet-library class anywhere in `app/src/main`; ANI-1 line 31 unticked | medium | yes |

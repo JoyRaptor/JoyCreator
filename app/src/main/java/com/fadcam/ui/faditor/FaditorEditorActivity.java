@@ -38188,7 +38188,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 // pin-restore (drawer audit 2026-09-24, I4).
                 getString(R.string.drawer_tab_puppet), R.drawable.ic_person_24,
                 ctx -> com.fadcam.ui.faditor.tools.PuppetDrawerTabs.build(
-                        ctx, puppetHostFor(o, applyComp))));
+                        ctx, puppetHostFor(o, applyComp)))
+                // Landscape: open on the pin-placing rows so the drawer doesn't cover the picture.
+                .peek(com.fadcam.ui.faditor.tools.PuppetDrawerPeek.rows(
+                        getResources().getConfiguration().orientation
+                                == android.content.res.Configuration.ORIENTATION_LANDSCAPE,
+                        o.getPuppet() == null ? 0 : o.getPuppet().pinCount())));
 
         // A RIGGED PICTURE OPENS ON PUPPET. Once somebody has put pins in a character, that is
         // what they came back for; landing on the first tab every time means finding the last

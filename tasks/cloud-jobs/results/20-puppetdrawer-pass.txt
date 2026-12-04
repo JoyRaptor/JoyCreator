@@ -1,0 +1,6 @@
+ok   portrait: no limit
+ok   portrait with pins: no limit
+ok   landscape, no pin: tools + scope
+ok   landscape, one pin: name row + tools + scope
+ok   landscape, many pins: + chips
+PuppetDrawerPeekTest: all passed

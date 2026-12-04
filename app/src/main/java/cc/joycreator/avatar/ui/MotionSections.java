@@ -122,6 +122,7 @@ public final class MotionSections {
                 col.addView(slider(c, "Loop speed", 1, 30, 1, pk == null ? 12 : pk.optDouble("fps", 12), v -> Math.round(v) + " a second", "How many frames a second it plays",
                         v -> host.setValue(sid, "pick.fps", Math.round(v), "Loop speed"), dp));
         }
+        if (inHand != null) StreamSections.add(c, col, inHand, host, dp);
         if (swinger != null) swing(c, col, swinger, host, dp);
         else if (inHand == null) col.addView(note(c, "Take a part in hand to see how it moves by itself.", dp));
         else {

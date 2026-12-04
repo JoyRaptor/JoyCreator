@@ -1326,10 +1326,11 @@ public final class FxLivePreviewController {
                 pins = new float[com.fadcam.ui.faditor.model.CornerPin.SIZE];
                 sp.animatedCornerPin(playheadMs, pins);
             }
+            SpriteGlPose pose = SpriteGlPose.of(cx, cy, wNorm, hNorm, rot, sp.isFlipH(), sp.isFlipV(), pins);
             FxPreviewTextureView.Pip p = FxPreviewTextureView.Pip.ofImage(
-                    cx, cy, wNorm / 2f, hNorm / 2f, rot, alpha,
+                    pose.cx, pose.cy, pose.halfW, pose.halfH, pose.rot, alpha,
                     // The sprite's own effects run on its quad (owner 11-28), as an image's do.
-                    sp.getFx(), playheadMs, null, 0f, size[0], size[1], sp.getId(), tex, 1f, pins);
+                    sp.getFx(), playheadMs, null, 0f, size[0], size[1], sp.getId(), tex, 1f, pose.pins);
             if (!sp.hasMesh()) return p;
 
             sp.installMeshCurve();
@@ -1529,13 +1530,17 @@ public final class FxLivePreviewController {
         float scale = item.animatedSizeFraction(timeMs);
         if (width <= 0 || height <= 0 || !(scale > 0f) || !(cell.aspect() > 0f)
                 || cell.bitmap().isRecycled()) return null;
-        return FxPreviewTextureView.Pip.ofImage(item.animatedCenterX(timeMs),
-                1f - item.animatedCenterY(timeMs),
-                scale * cell.aspect() * height / (2f * width) * (item.isFlipH() ? -1f : 1f),
-                scale * 0.5f * (item.isFlipV() ? -1f : 1f),
-                -item.animatedRotation(timeMs), RigidSpriteMotion.opacity(item, timeMs),
-                item.getFx(), timeMs, null, 0f, width, height,
-                item.getId() + "#cell" + cell.window().cell(), cell.bitmap(), 1f);
+        float[] pins = null;
+        if (item.hasCornerPin()) {
+            pins = new float[com.fadcam.ui.faditor.model.CornerPin.SIZE];
+            item.animatedCornerPin(timeMs, pins);
+        }
+        SpriteGlPose pose = SpriteGlPose.of(item.animatedCenterX(timeMs), item.animatedCenterY(timeMs),
+                scale * cell.aspect() * height / width, scale,
+                item.animatedRotation(timeMs), item.isFlipH(), item.isFlipV(), pins);
+        return FxPreviewTextureView.Pip.ofImage(pose.cx, pose.cy, pose.halfW, pose.halfH, pose.rot,
+                RigidSpriteMotion.opacity(item, timeMs), item.getFx(), timeMs, null, 0f, width, height,
+                item.getId() + "#cell" + cell.window().cell(), cell.bitmap(), 1f, pose.pins);
     }
 
     /** Move the entire ordinary still run together so titles and pictures keep their order. */

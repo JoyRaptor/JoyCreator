@@ -64,6 +64,12 @@ public class AddAssetBottomSheet extends BottomSheetDialogFragment {
          */
         default void onPastePictureSelected() { }
 
+        /** The "Add image" row: opens the three ways in ({@link AddImageSheet}). Default no-op. */
+        default void onAddImageSelected() { }
+
+        /** "Add image", then Generate: ask Joybot for a picture. Default no-op. */
+        default void onGeneratePictureSelected() { }
+
         /**
          * Called when the user picks "Video overlay (PiP)" — a floating video
          * layer over the master track (M-COMP-2). Default no-op so existing
@@ -172,18 +178,11 @@ public class AddAssetBottomSheet extends BottomSheetDialogFragment {
                 getString(R.string.faditor_add_asset_video), "videocam",
                 () -> { if (callback != null) callback.onAssetTypeSelected(false); }));
 
-        // Image-as-new-layer -- overlay on a NEW floating layer track (the reliable cross-
-        // layer path). Kept near Video because it is ALSO an overlay-like addition, not a
-        // spine segment. Uses the SAME image payload as the toolbox Image overlay.
+        // Add image -- one door (owner 09-24): Generate, Paste, Files. Each lands on a new floating layer.
         root.addView(createOptionRow(
-                getString(R.string.studio_sheet_add_image_layer), "layers",
-                () -> { if (callback != null) callback.onImageAsNewLayerSelected(); }));
-
-        // Paste picture -- a picture copied in another app (owner's 09-24 "one Add image" plan: Files, Paste, Share).
-        root.addView(createOptionRow(
-                getString(R.string.studio_addasset_paste_picture), "content_paste",
-                () -> { if (callback != null) callback.onPastePictureSelected(); },
-                getString(R.string.studio_addasset_paste_picture_hover)));
+                getString(R.string.studio_addimage_row), "add_photo_alternate",
+                () -> { if (callback != null) callback.onAddImageSelected(); },
+                getString(R.string.studio_addimage_row_hover)));
 
         // Black clip -- a spine still with no picture (title card / pause). Kept here
         // because it IS a spine segment, same machinery as image-as-clip, but it is its

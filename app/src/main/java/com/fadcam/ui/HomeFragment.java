@@ -4628,6 +4628,8 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
 
         // Setup the small recording tiles row and listeners
         setupRecordingTiles(view);
+        // "When to record": always, on motion or on sound (SHELL-51).
+        com.fadcam.ui.home.CaptureTriggerRow.attach(view);
 
         // Setup lifecycle observer for background/foreground handling
         setupLifecycleObserver();

@@ -461,6 +461,26 @@ public final class HelpBook {
                             + " sent anywhere): head turn and nod, mouth, blinks and brows reach the character. It uses about half a"
                             + " core with no face in view, and the camera is let go when you leave.",
                     "avatar", null),
+            new Topic("avatar_stream", "stream of copies|send a part out as copies|copies of a part|bubbles from my avatar|make bubbles come from|bubbles come from my avatar|sparks from my avatar|steam from my avatar|stream from my avatar|how many copies",
+                    "In the Avatar room's Motion card, pick a part and use Stream to send it out as a stream of copies: hover"
+                            + " rings, bubbles, sparks or steam. How many sets how many copies are in the air at once, Each lasts"
+                            + " how long one copy lives, Drifts up / down sets which way each copy floats, and Starts and Ends at"
+                            + " set its size as it goes. Fades out over and Turns as it goes finish the look.",
+                    "avatar", null),
+            new Topic("avatar_stance_pictures", "stance button picture|picture on a stance|picture on my stance|picture on my stance button|stance button|new stance sheet|a new stance|add a stance|name this stance",
+                    "Each stance button in the Avatar room shows a picture of that stance. Tap A new stance to name it and"
+                            + " choose the pose; Add, Copy, Rename and Remove a stance are on the stance menu. A stance is kept"
+                            + " with the character.",
+                    "avatar", null),
+            new Topic("avatar_turn_round", "turn right round|turn my avatar right round|turn my avatar round|turn round|turn the whole character|turn my avatar round|turn my character round|turn pads|turn slider",
+                    "In the Avatar room's Perform stage, Turn right round spins the whole character to its side and back."
+                            + " The slider turns it to any angle. Turn pads on a part drag it round on its own, and each"
+                            + " dot is one drawing of that part.",
+                    "avatar", null),
+            new Topic("avatar_show_off", "show-off loop|show off loop|show off|the character performs by itself|voice meter|mouth meter|how open the mouth",
+                    "In the Avatar room's Perform stage, Show-off loop makes the character perform by itself: it looks around,"
+                            + " tilts, sways and talks. The voice meter shows how open the mouth is now. Anything you hold is yours.",
+                    "avatar", null),
 
             // ── Wing help (G3, 2026-10-15): every answer names a control confirmed in the code or strings ──
             new Topic("sprite_open", "open sprite|sprite lab|new sprite sheet|make a sprite sheet",

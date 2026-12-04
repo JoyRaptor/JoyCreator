@@ -4410,25 +4410,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         findViewById(R.id.btn_asset_browser).setOnClickListener(v -> showAssetBrowser());
 
         // AI Assistant button — opens the chat assistant with project context
-        findViewById(R.id.btn_ai_assistant).setOnClickListener(v -> {
-            Intent intent = new Intent(this, com.fadcam.ui.faditor.ai.ChatAssistantActivity.class);
-            intent.putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_PROJECT_ID,
-                    project != null ? project.getId() : "");
-            // So "show the assistant this frame" means the frame the user is looking at.
-            intent.putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_PLAYHEAD_MS,
-                    Math.max(0, lastPlayheadAbsoluteMs));
-            intent.putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_ROOM, "STUDIO");
-            // What is selected, so "cut this so it ends here" means this thing and the playhead.
-            // A layer item (image, text, sprite, audio…) wins over the spine clip under it.
-            String jbLayer = editorTimeline != null ? editorTimeline.getSelectedLayerItemId() : null;
-            Clip jbClip = getSelectedClip();
-            intent.putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_SELECTED_ID,
-                    jbLayer != null ? jbLayer : (jbClip != null ? jbClip.getId() : null));
-            intent.putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_FROM_PULSE,
-                    com.fadcam.ui.faditor.ai.joybot.JoybotPulse.isBreathing(v));
-            com.fadcam.ui.faditor.ai.joybot.JoybotPulse.breathe(v, false);
-            com.fadcam.ui.lobby.arrival.JoybotOpen.start(this, v, intent);
-        });
+        findViewById(R.id.btn_ai_assistant).setOnClickListener(v -> openJoybot(v, null));
         androidx.appcompat.widget.TooltipCompat.setTooltipText(findViewById(R.id.btn_ai_assistant),
                 getString(R.string.studio_topbar_joybot_hover));
         // UI-TOPBAR: on a tablet and on a phone held sideways the five top-bar controls live in the play row (direction 4).
@@ -4437,6 +4419,33 @@ public class FaditorEditorActivity extends AppCompatActivity {
     }
 
     @Nullable private com.fadcam.ui.faditor.tools.TopBarPlacement topBarPlacement;
+
+    /** Joybot's chat for this project, from {@code from}; {@code starter} puts words in the box ready to finish. */
+    private void openJoybot(@NonNull View from, @Nullable String starter) {
+        Intent intent = new Intent(this, com.fadcam.ui.faditor.ai.ChatAssistantActivity.class);
+        intent.putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_PROJECT_ID,
+                project != null ? project.getId() : "");
+        // So "show the assistant this frame" means the frame the user is looking at.
+        intent.putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_PLAYHEAD_MS,
+                Math.max(0, lastPlayheadAbsoluteMs));
+        intent.putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_ROOM, "STUDIO");
+        // What is selected, so "cut this so it ends here" means this thing and the playhead.
+        // A layer item (image, text, sprite, audio…) wins over the spine clip under it.
+        String jbLayer = editorTimeline != null ? editorTimeline.getSelectedLayerItemId() : null;
+        Clip jbClip = getSelectedClip();
+        intent.putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_SELECTED_ID,
+                jbLayer != null ? jbLayer : (jbClip != null ? jbClip.getId() : null));
+        intent.putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_FROM_PULSE,
+                com.fadcam.ui.faditor.ai.joybot.JoybotPulse.isBreathing(from));
+        if (starter != null) intent.putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_STARTER_TEXT, starter);
+        com.fadcam.ui.faditor.ai.joybot.JoybotPulse.breathe(from, false);
+        com.fadcam.ui.lobby.arrival.JoybotOpen.start(this, from, intent);
+    }
+
+    /** "Add image", Generate: Joybot's picture making, with the sentence started for the person to finish. */
+    private void askJoybotForPicture() {
+        openJoybot(findViewById(R.id.btn_ai_assistant), getString(R.string.studio_addimage_generate_prompt));
+    }
 
     /** UI-TOPBAR: a turn of the screen moves the controls live: no restart, nothing lost. */
     @Override
@@ -6053,6 +6062,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
             lp.bottomMargin = (int) (150 * d);
             root.addView(chip, lp);
             regionChip = chip;
+            // the timeline can be dragged taller, and the window can turn: follow it
+            root.getViewTreeObserver().addOnGlobalLayoutListener(this::placeRegionChip);
         }
         boolean needEnd = regionDraft.inMs() >= 0;
         regionChipLabel.setText(pending
@@ -6064,6 +6075,33 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (regionChipCancel != null) regionChipCancel.setVisibility(pending ? View.VISIBLE : View.GONE);
         regionChip.setVisibility(View.VISIBLE);
         regionChip.bringToFront();
+        placeRegionChip();
+    }
+
+    /** The marks chip sits just above the timeline, over the preview's lower edge, never on a timeline row. */
+    private void placeRegionChip() {
+        if (regionChip == null || regionChip.getVisibility() != View.VISIBLE) return;
+        View root = findViewById(android.R.id.content);
+        View anchor = findViewById(R.id.timeline_grab_bar);
+        if (anchor == null || !anchor.isShown()) anchor = editorTimeline;
+        if (root == null) return;
+        float d = getResources().getDisplayMetrics().density;
+        int[] at = new int[2];
+        root.getLocationOnScreen(at);
+        int rootTop = at[1];
+        int anchorTop = -1;
+        if (anchor != null && anchor.isShown() && anchor.getHeight() > 0) {
+            anchor.getLocationOnScreen(at);
+            anchorTop = at[1];
+        }
+        int chipHeight = regionChip.getHeight() > 0 ? regionChip.getHeight() : (int) (48 * d);
+        int margin = com.fadcam.ui.faditor.markers.ChipPlace.bottomMargin(rootTop, root.getHeight(), anchorTop,
+                chipHeight, (int) (4 * d), (int) (150 * d));
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) regionChip.getLayoutParams();
+        if (lp.bottomMargin != margin) {
+            lp.bottomMargin = margin;
+            regionChip.setLayoutParams(lp);
+        }
     }
 
     private void showTimelineMarks(@Nullable String pointId) {
@@ -6524,6 +6562,22 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // The caller (the drawer rename) records the undo step; this only redraws and saves.
         if (editorTimeline != null) editorTimeline.invalidate();
         scheduleAutoSave();
+    }
+
+    /** A sound's name lives in its label, which says "Audio" while nobody has named it. */
+    private void offerAudioRename(@NonNull AudioClip ac) {
+        final String automatic = "Audio";
+        offerItemRename(ensureObjectDrawer(),
+                com.fadcam.ui.faditor.model.ItemLabel.ownName(ac.getLabel(), automatic),
+                v -> ac.setLabel(com.fadcam.ui.faditor.model.ItemLabel.keptAs(v, automatic)));
+    }
+
+    /** The same for an effect layer, which is never without a name. */
+    private void offerAdjustmentRename(@NonNull com.fadcam.ui.faditor.model.AdjustmentLayer layer) {
+        final String automatic = "Adjustment";
+        offerItemRename(ensureObjectDrawer(),
+                com.fadcam.ui.faditor.model.ItemLabel.ownName(layer.getName(), automatic),
+                v -> layer.setName(com.fadcam.ui.faditor.model.ItemLabel.keptAs(v, automatic)));
     }
 
     private void showRenameProjectDialog() {
@@ -16887,6 +16941,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     linkedIds.add(lm.id);
                 }
             }
+            tl.addLinkedPairIds(linkedIds);   // dual-stream screen + webcam halves wear it too
             editorTimeline.setLinkedItemIds(linkedIds);
             // Layers-UX Slice C: the OLD read-only layer bars (EditorTimelineView#drawLayers —
             // text/image overlays, visualizers, captions) are RETIRED. Captions & visualizers
@@ -22864,9 +22919,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             out.add(new String[]{t.getId(), t.isImage() ? "Picture " + (++pics)
                                     : "Text: " + t.getText()});
                         }
-                        int sprites = 0;
+                        int sprites = 0, characters = 0;
                         for (com.fadcam.ui.faditor.sprite.SpriteOverlayItem s : tl.getSpriteOverlays()) {
-                            out.add(new String[]{s.getId(), "Sprite " + (++sprites)});
+                            out.add(new String[]{s.getId(), s.isCharacter()
+                                    ? getString(R.string.vislab_show_character, ++characters)
+                                    : "Sprite " + (++sprites)});
                         }
                         return out;
                     }
@@ -26268,7 +26325,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         if (cm == null) return;
         cm.setPrimaryClip(android.content.ClipData.newPlainText(
-                "Faditor caption style", cur.toJson().toString()));
+                "Studio caption style", cur.toJson().toString()));
         Toast.makeText(this, R.string.studio_toast_style_copied_paste_it_into_import, Toast.LENGTH_SHORT).show();
     }
 
@@ -29371,6 +29428,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         o.setCornerPin(pin8);
                         return true;
                     }
+
+                    @Override
+                    public float mirrorSignX() { return o.mirrorSignX(); }
+
+                    @Override
+                    public float mirrorSignY() { return o.mirrorSignY(); }
                 },
                 // THE BEND itself (2026-09-24). The 09-16 change below flipped the switches but
                 // never handed the host a bend, so supportsBend() stayed false and the
@@ -29469,7 +29532,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     }
 
                     @Override
-                    public boolean mirrored() { return sp.isFlipH() || sp.isFlipV(); }
+                    public float mirrorSignX() { return sp.isFlipH() ? -1f : 1f; }
+
+                    @Override
+                    public float mirrorSignY() { return sp.isFlipV() ? -1f : 1f; }
                 },
                 // THE BEND, through the seam the image host uses — one copy, not a sprite-shaped
                 // second one. The comment below used to say the mesh "has no renderer on either
@@ -32964,6 +33030,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // are editing without a row spent announcing it.
         ensureObjectDrawer().setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.VIDEO);
         ensureObjectDrawer().show(tabs, new java.util.ArrayList<>(), true);
+        offerItemRename(ensureObjectDrawer(), c.getName(), c::setName);
     }
 
     /** Open the object drawer on its Effects tab, for a clip or PiP. */
@@ -33244,6 +33311,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // are editing without a row spent announcing it.
         ensureObjectDrawer().setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.ADJUSTMENT);
         ensureObjectDrawer().show(tabs, toggles, true);
+        offerAdjustmentRename(layer);
         // AFTER show(): show() flushes any hook left by the PREVIOUS drawer by running it at once,
         // so a hook registered before it was consumed on open and the close-time undo never ran.
         ensureObjectDrawer().setOnClose(this::commitPendingCompUndo);
@@ -34452,6 +34520,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // are editing without a row spent announcing it.
         ensureObjectDrawer().setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.VIDEO);
         ensureObjectDrawer().show(tabs, toggles, true);
+        offerItemRename(ensureObjectDrawer(), c.getName(), c::setName);
         // AFTER show(): show() flushes any hook left by the PREVIOUS drawer by running it at once,
         // so a hook registered before it was consumed on open and the close-time undo never ran.
         ensureObjectDrawer().setOnClose(this::commitPendingCompUndo);
@@ -34544,6 +34613,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // are editing without a row spent announcing it.
         ensureObjectDrawer().setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.AUDIO);
         ensureObjectDrawer().show(tabs, toggles, false);
+        offerAudioRename(ac);
     }
 
     /**
@@ -34731,6 +34801,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // are editing without a row spent announcing it.
         ensureObjectDrawer().setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.AUDIO);
         ensureObjectDrawer().show(tabs, toggles, false);
+        offerItemRename(ensureObjectDrawer(), clip.getName(), clip::setName);
     }
 
     /** B2.U3 — peek inspector for the selected cross-fade pill (§5.5). */
@@ -36410,6 +36481,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
             @Override public void confirmResetRig() { puppetConfirmReset(o); }
 
+            @Override public void followVoice(int pin, float dx, float dy) { puppetFollowVoice(o, pin, dx, dy); }
+
             @Override public void setReachPreview(boolean on) {
                 puppetReachPreview = on;
                 if (puppetOverlay != null) puppetOverlay.refresh();
@@ -36944,6 +37017,72 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 .setPositiveButton(R.string.studio_ui_delete_it_all, (d, w) -> puppetResetRig(o))
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
+    }
+
+    /**
+     * Ledger C4: a picture rig's pin follows the sound under the picture (the sound layer covering most of it), baked
+     * to ordinary keys as ONE undo step.
+     */
+    private void puppetFollowVoice(@NonNull com.fadcam.ui.faditor.model.TextOverlayItem o, int pin,
+                                   float dx, float dy) {
+        if (project == null || o.getPuppet() == null) return;
+        com.fadcam.ui.faditor.model.AudioClip under = null;
+        long most = 0L;
+        for (com.fadcam.ui.faditor.model.AudioClip a : project.getTimeline().getAudioClips()) {
+            if (a.isMuted()) continue;
+            long shared = Math.min(o.getEndMs(), a.getEndOnTimelineMs()) - Math.max(o.getStartMs(), a.getOffsetMs());
+            if (shared > most) { most = shared; under = a; }
+        }
+        if (under == null) {
+            Toast.makeText(this, R.string.puppet_voice_no_sound, Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (o.getMesh() == null) rebuildPuppetMesh(o, -1);
+        final com.fadcam.ui.faditor.model.AudioClip clip = under;
+        final android.net.Uri uri = clip.getSourceUri();
+        final android.content.Context app = getApplicationContext();
+        Toast.makeText(this, R.string.puppet_voice_listening, Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            com.fadcam.ui.faditor.model.WaveformData heard = null;
+            try {
+                heard = new com.fadcam.ui.faditor.waveform.WaveformExtractor(app).extractCached(uri, 8);
+            } catch (Exception e) {
+                FLog.w(TAG, "Puppet: the sound could not be read", e);
+            }
+            final com.fadcam.ui.faditor.model.WaveformData data = heard;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec now = o.getMesh();
+                if (data == null || now == null || o.getPuppet() == null) {
+                    Toast.makeText(this, R.string.puppet_voice_unreadable, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                final com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec was = now.copy();
+                final com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec made = now.copy();
+                int keys = com.fadcam.ui.faditor.puppet.PuppetVoiceDrive.drive(made, o.getPuppet(), pin, dx, dy,
+                        new com.fadcam.ui.faditor.puppet.PuppetVoiceDrive.Sound(clip.getOffsetMs(),
+                                clip.getEndOnTimelineMs(), clip.getInPointMs(), data.amplitudes, data.bucketMs,
+                                data.startOffsetMs), o.getStartMs(), o.getEndMs());
+                if (keys == 0) {
+                    Toast.makeText(this, R.string.puppet_voice_silent, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.puppet_voice_title),
+                        () -> puppetTakeMesh(o, made.copy()), () -> puppetTakeMesh(o, was.copy())));
+                puppetTakeMesh(o, made.copy());
+            });
+        }, "puppet-voice").start();
+    }
+
+    /** Put {@code mesh} on the picture. The undo step is recorded by the caller, {@link #puppetFollowVoice}. */
+    private void puppetTakeMesh(@NonNull com.fadcam.ui.faditor.model.TextOverlayItem o,
+                                @NonNull com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec mesh) {
+        // no undo step here: puppetFollowVoice records it, and its undo and redo come back through this
+        o.setMesh(mesh);
+        repaintPuppetPicture();
+        syncTimelineOverlays();
+        if (objectDrawer != null && objectDrawer.isShowing()) objectDrawer.refreshCurrentTab();
+        scheduleAutoSave();
     }
 
     /** The reset itself, as ONE undo step covering the rig AND the mesh together. */
@@ -38360,6 +38499,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         puppetWorkingRig = null;
         puppetSelectedPin = -1;
         drawer.show(tabs, toggles, true);
+        offerItemRename(drawer, o.getName(), o::setName);
         // AFTER show(): show() flushes any hook left by the PREVIOUS drawer by running it at once,
         // so a hook registered before it was consumed on open and the close-time undo never ran.
         ensureObjectDrawer().setOnClose(this::commitPendingCompUndo);
@@ -43463,9 +43603,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
             if (preferAudio) {
                 AudioClip ac = project.getTimeline().getAudioClips().get(editorTimeline.getSelectedAudioIndex());
                 if (ac != null) {
-                    ac.setCaptionsEnabled(false);
-                    if (audioCaptionOverlay != null) audioCaptionOverlay.setVisibility(View.GONE);
-                    scheduleAutoSave();
+                    hideCaptionsUndoably(java.util.Collections.emptyList(), java.util.Collections.singletonList(ac),
+                            getString(R.string.studio_label_hide_captions));
                     Toast.makeText(this, R.string.studio_toast_captions_hidden_tap_a_style_chip, Toast.LENGTH_SHORT).show();
                 }
             } else {
@@ -43481,9 +43620,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         refreshCaptionKeyframeDrawer();
                         if (captionOverlay != null) captionOverlay.setVisibility(View.GONE);
                     } else {
-                        cc.setCaptionsEnabled(false);
-                        if (captionOverlay != null) captionOverlay.setVisibility(View.GONE);
-                        scheduleAutoSave();
+                        hideCaptionsUndoably(java.util.Collections.singletonList(cc), java.util.Collections.emptyList(),
+                                getString(R.string.studio_label_hide_captions));
                         Toast.makeText(this, R.string.studio_toast_captions_hidden_tap_a_style_chip, Toast.LENGTH_SHORT).show();
                     }
                 }
@@ -43519,35 +43657,37 @@ public class FaditorEditorActivity extends AppCompatActivity {
     /** Hide captions on every video + audio clip, recorded as a single undoable step. */
     private void hideCaptionsOnAllClips() {
         if (project == null) return;
-        final java.util.List<Clip> videoTargets =
-                new java.util.ArrayList<>(project.getTimeline().getClips());
-        final java.util.List<AudioClip> audioTargets =
-                new java.util.ArrayList<>(project.getTimeline().getAudioClips());
-        final java.util.List<Boolean> videoBeforeEnabled = new java.util.ArrayList<>();
-        for (Clip c : videoTargets) videoBeforeEnabled.add(c.isCaptionsEnabled());
-        final java.util.List<Boolean> audioBeforeEnabled = new java.util.ArrayList<>();
-        for (AudioClip a : audioTargets) audioBeforeEnabled.add(a.isCaptionsEnabled());
-
-        Runnable applyForward = () -> {
-            for (Clip c : videoTargets) c.setCaptionsEnabled(false);
-            for (AudioClip a : audioTargets) a.setCaptionsEnabled(false);
-            refreshCaptionOverlayVisibilityAfterBulkHide();
-        };
-        Runnable restoreBackward = () -> {
-            for (int i = 0; i < videoTargets.size(); i++) {
-                videoTargets.get(i).setCaptionsEnabled(videoBeforeEnabled.get(i));
-            }
-            for (int i = 0; i < audioTargets.size(); i++) {
-                audioTargets.get(i).setCaptionsEnabled(audioBeforeEnabled.get(i));
-            }
-            refreshCaptionOverlayVisibilityAfterBulkHide();
-        };
-
-        applyForward.run();
-        undoManager.recordAction(new EditActions.LambdaAction(
-                "Hide captions on all clips", applyForward, restoreBackward));
-        scheduleAutoSave();
+        hideCaptionsUndoably(project.getTimeline().getClips(), project.getTimeline().getAudioClips(),
+                "Hide captions on all clips");
         Toast.makeText(this, R.string.studio_toast_captions_hidden_on_all_clips, Toast.LENGTH_SHORT).show();
+    }
+
+    /** Switches captions off on these clips as ONE undo step; nothing is recorded when none were showing. */
+    private void hideCaptionsUndoably(@NonNull java.util.List<Clip> videoTargets,
+                                      @NonNull java.util.List<AudioClip> audioTargets, @NonNull String label) {
+        java.util.List<com.fadcam.ui.faditor.captions.CaptionHideStep.Switch> switches = new java.util.ArrayList<>();
+        for (final Clip c : videoTargets) {
+            switches.add(new com.fadcam.ui.faditor.captions.CaptionHideStep.Switch() {
+                @Override public boolean isOn() { return c.isCaptionsEnabled(); }
+                @Override public void set(boolean on) { c.setCaptionsEnabled(on); }
+            });
+        }
+        for (final AudioClip a : audioTargets) {
+            switches.add(new com.fadcam.ui.faditor.captions.CaptionHideStep.Switch() {
+                @Override public boolean isOn() { return a.isCaptionsEnabled(); }
+                @Override public void set(boolean on) { a.setCaptionsEnabled(on); }
+            });
+        }
+        final com.fadcam.ui.faditor.captions.CaptionHideStep step =
+                com.fadcam.ui.faditor.captions.CaptionHideStep.of(switches);
+        if (step == null) {
+            refreshCaptionOverlayVisibilityAfterBulkHide();
+            return;
+        }
+        Runnable forward = () -> { step.hide(); refreshCaptionOverlayVisibilityAfterBulkHide(); scheduleAutoSave(); };
+        Runnable back = () -> { step.restore(); refreshCaptionOverlayVisibilityAfterBulkHide(); scheduleAutoSave(); };
+        forward.run();
+        undoManager.recordAction(new EditActions.LambdaAction(label, forward, back));
     }
 
     /**
@@ -45359,7 +45499,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final int seqFolderIdx = sheets.size() + 1;
         final int seqFilesIdx = sheets.size() + 2;
         final int avatarsIdx = sheets.size() + 3;
-        final String[] items = new String[sheets.size() + 4];
+        final int libraryIdx = sheets.size() + 4;
+        final String[] items = new String[sheets.size() + 5];
         final boolean[] missing = new boolean[sheets.size()];
         for (int i = 0; i < sheets.size(); i++) {
             com.fadcam.ui.faditor.sprite.SpriteSheet s = sheets.get(i);
@@ -45381,6 +45522,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         items[seqFolderIdx] = "＋ Image sequence from folder…";
         items[seqFilesIdx] = "＋ Image sequence from files…";
         items[avatarsIdx] = getString(R.string.sprite_sheet_picker_avatars);
+        items[libraryIdx] = getString(R.string.sprite_sheet_picker_other_projects);
 
         android.widget.ArrayAdapter<String> adapter = new android.widget.ArrayAdapter<String>(
                 this, android.R.layout.simple_list_item_1, items) {
@@ -45408,6 +45550,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         openAvatarStudioManager();
                         return;
                     }
+                    if (which == libraryIdx) { openSheetsFromOtherProjects(); return; }
                     if (which == seqFolderIdx) { pickSequenceFolder(); return; }
                     if (which == seqFilesIdx) { pickSequenceFiles(); return; }
                     if (which < sheets.size()) {
@@ -45417,6 +45560,72 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     launchSpriteSheetEditor(null); // + New sprite sheet
                 })
                 .show();
+    }
+
+    /** SPEC_SEMANTIC_CELLS 5.4: the sheets of every other project, each with its picture. */
+    private void openSheetsFromOtherProjects() {
+        if (project == null || projectStorage == null) return;
+        final String own = project.getId();
+        final java.io.File root = projectStorage.projectDir(own).getParentFile();
+        if (root == null) return;
+        final java.util.Set<String> have = new java.util.HashSet<>();
+        for (com.fadcam.ui.faditor.sprite.SpriteSheet s : project.getSpriteSheets()) have.add(s.getId());
+        new Thread(() -> {
+            final java.util.List<com.fadcam.ui.faditor.sprite.SheetLibrary.Entry> found =
+                    com.fadcam.ui.faditor.sprite.SheetLibrary.others(root, own, have);
+            runOnUiThread(() -> showSheetsFromOtherProjects(found));
+        }, "sheet-library").start();
+    }
+
+    private void showSheetsFromOtherProjects(
+            @NonNull java.util.List<com.fadcam.ui.faditor.sprite.SheetLibrary.Entry> found) {
+        if (project == null || isFinishing() || isDestroyed()) return;
+        if (found.isEmpty()) {
+            Toast.makeText(this, R.string.sprite_library_empty, Toast.LENGTH_LONG).show();
+            return;
+        }
+        String[] names = new String[found.size()];
+        for (int i = 0; i < names.length; i++) {
+            names[i] = getString(R.string.sprite_library_row,
+                    found.get(i).sheet.getName(), found.get(i).projectName);
+        }
+        StudioDialog.builder(this)
+                .setTitle(R.string.sprite_library_title)
+                .setAdapter(com.fadcam.ui.faditor.PartThumbs.listAdapter(this, names,
+                        new com.fadcam.ui.faditor.PartThumbs.Source() {
+                            @Override public String key(int i) {
+                                return "lib:" + found.get(i).sheet.getId() + found.get(i).sheet.getSheetUri();
+                            }
+
+                            @Override public android.graphics.Bitmap load(int i) {
+                                return com.fadcam.ui.faditor.PartThumbs.sheetCell(
+                                        FaditorEditorActivity.this, found.get(i).sheet, 0);
+                            }
+                        }), (d, which) -> bringSheetHere(found.get(which).sheet))
+                .show();
+    }
+
+    /** Copy the pictures into this project, then add the sheet and place it: one undo step for the lot. */
+    private void bringSheetHere(@NonNull com.fadcam.ui.faditor.sprite.SpriteSheet from) {
+        if (project == null || projectStorage == null) return;
+        final java.io.File dir = projectStorage.projectDir(project.getId());
+        new Thread(() -> {
+            final com.fadcam.ui.faditor.sprite.SpriteSheet made =
+                    com.fadcam.ui.faditor.sprite.SheetLibrary.bringInto(dir, from);
+            runOnUiThread(() -> {
+                if (project == null || isFinishing() || isDestroyed()) return;
+                if (made == null) {
+                    Toast.makeText(this, R.string.sprite_library_missing, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                if (project.spriteSheetById(made.getId()) != null) {   // arrived twice: one copy
+                    placeSpriteOnVideo(project.spriteSheetById(made.getId()));
+                    return;
+                }
+                project.getSpriteSheets().add(made);
+                placeSpriteOnVideo(made, made);
+            });
+        }, "sheet-library-copy").start();
     }
 
     /** Existing sheet tapped: edit, place an instance, or relink dead art (S7). */
@@ -45550,6 +45759,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
     @Nullable
     private com.fadcam.ui.faditor.sprite.SpriteOverlayItem placeSpriteOnVideo(
             @NonNull com.fadcam.ui.faditor.sprite.SpriteSheet sheet) {
+        return placeSpriteOnVideo(sheet, null);
+    }
+
+    /** As above; {@code arrived} is a sheet this same step added to the project, so Undo takes it out again. */
+    @Nullable
+    private com.fadcam.ui.faditor.sprite.SpriteOverlayItem placeSpriteOnVideo(
+            @NonNull com.fadcam.ui.faditor.sprite.SpriteSheet sheet,
+            @Nullable com.fadcam.ui.faditor.sprite.SpriteSheet arrived) {
         if (project == null) return null;
         final com.fadcam.ui.faditor.sprite.SpriteOverlayItem item =
                 com.fadcam.ui.faditor.sprite.SpriteOverlayItem.create(sheet.getId());
@@ -45578,8 +45795,18 @@ public class FaditorEditorActivity extends AppCompatActivity {
         project.getTimeline().addSpriteOverlay(item);
         syncTimelineOverlays();
         undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_place_sprite),
-                () -> { project.getTimeline().addSpriteOverlay(item); syncTimelineOverlays(); },
-                () -> { project.getTimeline().removeSpriteOverlay(item); syncTimelineOverlays(); }));
+                () -> {
+                    if (arrived != null && project.spriteSheetById(arrived.getId()) == null) {
+                        project.getSpriteSheets().add(arrived);
+                    }
+                    project.getTimeline().addSpriteOverlay(item);
+                    syncTimelineOverlays();
+                },
+                () -> {
+                    project.getTimeline().removeSpriteOverlay(item);
+                    if (arrived != null) project.getSpriteSheets().remove(arrived);
+                    syncTimelineOverlays();
+                }));
         scheduleAutoSave();
         selectAndRevealNewObject(item.getId());   // SPEC_U §3
         Toast.makeText(this, R.string.sprite_placed, Toast.LENGTH_SHORT).show();
@@ -50583,16 +50810,23 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         com.fadcam.joyfolder.studio.ShareInbox.setOpenProject(project.getId(), project.getName());
         java.util.List<Uri> shared = com.fadcam.joyfolder.studio.ShareInbox.take(project.getId());
-        for (Uri uri : shared) {
-            String mime = getContentResolver().getType(uri);
-            com.fadcam.ui.faditor.assetbrowser.AssetItem.Type type =
-                    mime != null && mime.startsWith("image/") ? com.fadcam.ui.faditor.assetbrowser.AssetItem.Type.IMAGE
-                    : mime != null && mime.startsWith("audio/") ? com.fadcam.ui.faditor.assetbrowser.AssetItem.Type.AUDIO
-                    : com.fadcam.ui.faditor.assetbrowser.AssetItem.Type.VIDEO;
-            String name = uri.getLastPathSegment() == null ? "Shared" : new File(uri.getLastPathSegment()).getName();
-            insertAssetAtPlayhead(new com.fadcam.ui.faditor.assetbrowser.AssetItem(
-                    uri, name, type, mime == null ? "" : mime));
-        }
+        // One share is one action, however many files: one Undo takes them all back out.
+        com.fadcam.ui.faditor.undo.OneStepInsert.run(shared, new com.fadcam.ui.faditor.undo.OneStepInsert.History() {
+            @Override public int version() { return undoManager.getHistoryVersion(); }
+            @Override public void mergeNextIntoTop() { undoManager.mergeNextIntoTop(); }
+            @Override public void clearMergeNextIntoTop() { undoManager.clearMergeNextIntoTop(); }
+        }, this::insertSharedFile);
+    }
+
+    private void insertSharedFile(@NonNull Uri uri) {
+        String mime = getContentResolver().getType(uri);
+        com.fadcam.ui.faditor.assetbrowser.AssetItem.Type type =
+                mime != null && mime.startsWith("image/") ? com.fadcam.ui.faditor.assetbrowser.AssetItem.Type.IMAGE
+                : mime != null && mime.startsWith("audio/") ? com.fadcam.ui.faditor.assetbrowser.AssetItem.Type.AUDIO
+                : com.fadcam.ui.faditor.assetbrowser.AssetItem.Type.VIDEO;
+        String name = uri.getLastPathSegment() == null ? "Shared" : new File(uri.getLastPathSegment()).getName();
+        insertAssetAtPlayhead(new com.fadcam.ui.faditor.assetbrowser.AssetItem(
+                uri, name, type, mime == null ? "" : mime));
     }
 
     private void insertAssetAtPlayhead(@NonNull com.fadcam.ui.faditor.assetbrowser.AssetItem item) {
@@ -50617,6 +50851,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 AudioClip ac = new AudioClip(uri, dur);
                 ac.setLabel(item.displayName);
                 project.getTimeline().addAudioClip(ac);
+                undoManager.recordAction(new EditActions.AddAudioClipAction(project.getTimeline(), ac, null, false, 1f));
                 editorTimeline.setAudioClips(project.getTimeline().getAudioClips());
                 selectAndRevealNewObject(ac.getId());   // SPEC_U §3
                 refreshTotalTimeDisplay();
@@ -50742,6 +50977,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 AudioClip ac = new AudioClip(uri, dur);
                 ac.setLabel(item.displayName);
                 project.getTimeline().addAudioClip(ac);
+                undoManager.recordAction(new EditActions.AddAudioClipAction(project.getTimeline(), ac, null, false, 1f));
                 editorTimeline.setAudioClips(project.getTimeline().getAudioClips());
                 selectAndRevealNewObject(ac.getId());   // SPEC_U §3
                 refreshTotalTimeDisplay();
@@ -50974,6 +51210,18 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     return;
                 }
                 onImageAsNewLayerPicked(pasted);   // copies it into the project; one undo step
+            }
+
+            @Override
+            public void onAddImageSelected() {
+                AddImageSheet images = new AddImageSheet();
+                images.setCallback(this);
+                images.show(getSupportFragmentManager(), "add_image");
+            }
+
+            @Override
+            public void onGeneratePictureSelected() {
+                askJoybotForPicture();
             }
 
             @Override
@@ -51703,7 +51951,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         android.content.ClipboardManager cm =
                 (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         if (cm == null) return;
-        cm.setPrimaryClip(android.content.ClipData.newPlainText("Faditor slide prompt", prompt));
+        cm.setPrimaryClip(android.content.ClipData.newPlainText("Studio slide prompt", prompt));
         // TODO(strings)
         Toast.makeText(this, R.string.studio_slide_prompt_copied, Toast.LENGTH_LONG).show();
     }
@@ -52600,10 +52848,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
             @NonNull Clip originalMaster, @NonNull Clip masterA, @NonNull Clip masterB,
             @NonNull Clip partner, long masterSplitSourceMs,
             @NonNull java.util.List<com.fadcam.ui.faditor.model.Transition> transitionsBefore) {
-        long delta = masterSplitSourceMs - originalMaster.getInPointMs();
-        long partnerSplit = partner.getInPointMs() + delta;
-        partnerSplit = Math.max(partner.getInPointMs() + 1,
-                Math.min(partnerSplit, partner.getOutPointMs() - 1));
+        final long partnerSplit = com.fadcam.ui.faditor.model.LinkedPairMirror.splitPoint(
+                originalMaster.getInPointMs(), masterSplitSourceMs, originalMaster.getSpeedMultiplier(),
+                partner.getInPointMs(), partner.getOutPointMs(), partner.getSpeedMultiplier());
         final Clip left = new Clip(partner);   // fresh id, unlinked
         left.setOutPointMs(partnerSplit);
         final Clip right = new Clip(partner);  // fresh id, unlinked
@@ -52703,11 +52950,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
     }
 
     /**
-     * Dual-stream Phase 4: record a master-clip trim, mirroring the SAME source-time
-     * in/out deltas onto its linked partner when present so both stay synced — as ONE
-     * undo step. Mirroring is SCOPED TO SAME-SPEED pairs: across a speed mismatch equal
-     * source deltas map to unequal on-timeline deltas, so we trim the master only and log
-     * why (spec Phase 4 scope decision). Partner clamps to its own source bounds.
+     * Dual-stream Phase 4: record a master-clip trim, mirroring it onto its linked partner
+     * so both stay synced, as ONE undo step. Across a speed mismatch the partner's cut is
+     * scaled so both lose the same length of time; it stays inside its own file
+     * ({@link com.fadcam.ui.faditor.model.LinkedPairMirror}).
      */
     private void recordTrimMaybeMirrored(@NonNull Clip clip,
             long oldIn, long oldOut, long newIn, long newOut) {
@@ -52717,32 +52963,33 @@ public class FaditorEditorActivity extends AppCompatActivity {
             undoManager.recordAction(new EditActions.TrimAction(timeline, clip, oldIn, oldOut, newIn, newOut));
             return;
         }
-        if (clip.getSpeedMultiplier() != partner.getSpeedMultiplier()) {
-            FLog.w(TAG, "Dual-stream trim mirror skipped: speed mismatch ("
-                    + clip.getSpeedMultiplier() + " vs " + partner.getSpeedMultiplier()
-                    + ") — trimming master only");
-            undoManager.recordAction(new EditActions.TrimAction(timeline, clip, oldIn, oldOut, newIn, newOut));
-            return;
-        }
-        final long dIn = newIn - oldIn, dOut = newOut - oldOut;
         final long pOldIn = partner.getInPointMs(), pOldOut = partner.getOutPointMs();
-        final long pNewIn = pOldIn + dIn, pNewOut = pOldOut + dOut; // setters clamp to partner bounds
+        final long[] mirrored = com.fadcam.ui.faditor.model.LinkedPairMirror.trim(
+                oldIn, oldOut, newIn, newOut, clip.getSpeedMultiplier(),
+                pOldIn, pOldOut, partner.getSpeedMultiplier(), partner.getSourceDurationMs());
+        final long pNewIn = mirrored[0], pNewOut = mirrored[1];
         final Clip fClip = clip, fPartner = partner;
         undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_trim_linked_pair),
                 () -> { fClip.setInPointMs(newIn); fClip.setOutPointMs(newOut);
-                        fPartner.setInPointMs(pNewIn); fPartner.setOutPointMs(pNewOut);
+                        setTrimRange(fPartner, pNewIn, pNewOut);
                         syncTimelineOverlays();
                         if (editorTimeline != null) editorTimeline.invalidate(); },
                 () -> { fClip.setInPointMs(oldIn); fClip.setOutPointMs(oldOut);
-                        fPartner.setInPointMs(pOldIn); fPartner.setOutPointMs(pOldOut);
+                        setTrimRange(fPartner, pOldIn, pOldOut);
                         syncTimelineOverlays();
                         if (editorTimeline != null) editorTimeline.invalidate(); }));
         // Apply the partner change now (the master was already applied during the drag /
         // by the caller). recordAction stores but does NOT execute.
-        fPartner.setInPointMs(pNewIn);
-        fPartner.setOutPointMs(pNewOut);
+        setTrimRange(fPartner, pNewIn, pNewOut);
         syncTimelineOverlays();
         if (editorTimeline != null) editorTimeline.invalidate();
+    }
+
+    /** Sets both ends at once: one setter alone clamps against the other end's old value. */
+    private static void setTrimRange(@NonNull Clip clip, long inMs, long outMs) {
+        clip.setOutPointMs(clip.getSourceDurationMs());
+        clip.setInPointMs(inMs);
+        clip.setOutPointMs(outMs);
     }
 
     /**

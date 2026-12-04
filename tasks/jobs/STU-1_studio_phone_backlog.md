@@ -128,3 +128,12 @@ nobody has driven on a phone. Built-but-unproven is where one-star reviews come 
 - **STU-F7 mirror frames, 11-28 (Studio phone lane, Note 9):** no fault. The baked reversed copy and the export's return leg match the real source frame for frame from the first frame (error 0.02 to 0.04); the earlier "first 7 frames off" was the transition blend at the end of the forward pass. `tasks/screens/stu-f7-mirror-frames-note9-20261128/`. Preview re-run (ba9d74aa7) and F6 on the Note 9 still owed.
 - **STU-F7 preview re-run 11-28 (Note 9, build with ba9d74aa7): FAIL.** The preview plays the clip forward, then jumps to the start and plays it FORWARD again through the 18 to 22 s extension (frames 0, 11, 25 ... after 538); the return leg is not reversed in the preview (the export is). It no longer freezes on frame 30. Jump-to-time clamps to 18.021 s. `tasks/screens/stu-f7-preview-rerun-note9-20261128/`.
 - **STU-F6 re-run 11-28 (Note 9, build with 6651652ca): PASS.** Two overlapping PiPs with Include audio and a main clip: all three tones sound together at equal level, audio 5.995 s vs video 6.000 s. `tasks/screens/stu-f6-pip-audio-20261128-rerun-note9/`. STATE section 9 row 14 can close.
+
+## 12-04: corner pin, ducking, fade readout (side session, Studio unbuilt asks)
+- Sprite corner pin in the live preview: flipped sprites drew unflipped, rotated ones were mis-placed, and the
+  sharp-frame route dropped the pins. One conversion now (`compositor/SpriteGlPose`, `run-spriteglpose.sh`).
+  **Phone check owed:** set a corner to Free (a corner square only scales otherwise), off-centre rotated sprite, with
+  and without an effect, preview against export.
+- Ducking: export code and host suites agree; **listening check owed**.
+- "24.41 s" fade-in: not a wrong number (squared slider, a tap jumps the thumb). The fine-control drag recorded no
+  undo step; it records one now (`tools/FineGesture`, `run-finegesture.sh`).

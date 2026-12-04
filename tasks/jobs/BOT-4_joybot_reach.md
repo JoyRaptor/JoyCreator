@@ -43,7 +43,7 @@ SpriteLab: grid, names, animations, sequences.
       says "Detect in the lobby" and Take me there opens Smart Detection through the shell's door (the tab now reads
       Detect); the pack answer's Take me there opens the Library on Fonts and supplies
       ([1](../joybot/evidence/route_detect_door_tablet_20261113.png), [2](../joybot/evidence/route_supplies_tablet_20261113.png)).
-- [~] **Capture** (11-13, audit BOT-A29): `recording` (app-wide family "capture"): status, start (back / front / dual),
+- [~] **Capture** (11-13, audit BOT-A29; 12-04 Capture lane added the screen start through Android's prompt and the `camera_bubble` action; phone check owed): `recording` (app-wide family "capture"): status, start (back / front / dual),
       pause, resume, stop, each through a door the app already has (the shortcut's `RecordingStartActivity`, the
       service intents the Remote Studio page sends, `RecordingStopActivity`). The camera starts only on the person's
       own words asking to record (a model's guess or a computer on the bridge can't; `joybot/CaptureRules`); missing
@@ -98,3 +98,13 @@ SpriteLab: grid, names, animations, sequences.
 ## 2026-11-24 (Sonnet lane, queue row 24): naming layers, the part a PC can finish
 - **Done and tested:** a timeline bar now shows an item's own name: text and image layers, sprite layers and visualiser layers (`LayerRowRenderer.labelFor` through the new pure `model/ItemLabel`; `run-itemname.sh` 33 checks, which need `media3.patched.path` in `local.properties` to compile on a PC). Without a name the bar says what it always said (the text, IMG, the sprite count, VIZ). Not seen on a phone.
 - **Still left, all of it screen work that wants a phone:** the drawer header rename and its `Cat 1 Â· Image` title, a long-press "Rename...", a name chip on the main strip, a sprite's default name from its sheet, an audio clip's default from its file name, hover labels on the rename control, and "Cat 2 (IMG_0042.jpg) is missing" in the missing-file messages.
+
+## 12-04: naming layers and Add image (side session, Studio unbuilt asks)
+- Rename now opens from the picture, video layer, sound, effect layer and main clip drawers; a named video layer shows
+  its name; a lost sound is listed by its name. Left: unnamed sprite bar (use the sheet's name), audio file-name
+  fallback, a name chip on the main strip, long-press "Rename", image layers in the relink lists
+  (`ProjectIntegrity`), "Clip n" in the Joybot care report.
+- One "Add image" row: Generate (opens Joybot with the sentence started), Paste, Files (`AddImageSheet`). Several
+  shared files undo in one press (`undo/OneStepInsert`). Left: "Start a project" from shared pictures or sound (it
+  treats everything as video).
+- **Phone check owed:** rename in each drawer, Paste, Generate with a connected AI, sharing two files in.

@@ -214,7 +214,7 @@ voiceover lane jumps the film under it too (one rule: a jump is a jump of the wh
 - [ ] Audio envelope Clear / In oddities.
 - [ ] `OverlayNavUtil.dismiss` hides the whole overlay but pops one level (Library → Trash close path).
       The 10-17 UI handoff says this was fixed for child overlays: confirm.
-- [ ] Sprite warp net looks detached from the sprite (owner report 10-15).
+- [ ] Sprite warp net looks detached from the sprite (owner report 10-15). 12-04: fixed two causes in code (flipped sprite or title: box and bend dots were mirrored; left-corner pulls resized instead of distorting). Tick after a Note 9 look.
 - [ ] Drawer helper duplicates (top 10 in `tasks/audits/studio_tools_audit.md`). 11-15 (8048674a6, STU-D5): same-pixel ones done (fix 5 edge/fill/grab aliases, fix 9 grab pill, fix 7 puppet on-fill). Left, each a visible change for the owner: fix 6 (one popover sheet face), fix 7 puppet chip ink (`Kit.inkOn` vs always-dark), fix 8 hand-built rows in Audio/Puppet tabs.
 - [ ] Colour picker hex field wraps on the phone. **The owner said do not touch the colour helper**: report only.
 
@@ -259,3 +259,13 @@ voiceover lane jumps the film under it too (one rule: a jump is a jump of the wh
 
 ## 11-28 (Studio phone lane, cloud emulator): audio-only project reopen
 - ✅ An audio-only project (one 6 s sound) saves on Close & Save, the Library lists it as 0:06, and it reopens with its length 00:06 (`tasks/screens/stu4-audio-only-reopen-emulator-20261128/`). Not seen: the clip's bar on its row after reopen (dark in the emulator picture; needs the Note 9), the tap-on-a-cut check, caption-style undo and the Clean tab line after Revert then Undo.
+
+## 12-04: leftovers closed as far as a PC and the cloud emulator can (side session)
+- Caption eye is one undo step (`captions/CaptionHideStep`). Clearing an envelope refreshes its point count
+  (`tools/RowRefreshers`). Drawer scrim colour and press time are defined once (`run-drawerkit.sh`).
+- Sprite Lanes pills: fit upright on the cloud emulator (one-lane project, so only the New lane row shows).
+- **Phone check owed:** two-line caption motion, Invert on an image, Lanes pills sideways with both rows.
+- **Owner pick:** popover face and rows (`BlendPickerPopover` vs `SheetKit`), `PuppetDrawerTabs` chip ink,
+  hand-built rows in the audio and puppet tabs, `GradientRampEditorView` checkbox, `LinkTool` chip face.
+- Seen on the way, not looked into: a blank audio project holding only one picture layer reads 00:00 on the cloud
+  emulator and shows no ruler.

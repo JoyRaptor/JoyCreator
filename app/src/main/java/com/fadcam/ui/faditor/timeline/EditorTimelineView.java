@@ -3235,6 +3235,7 @@ public class EditorTimelineView extends View {
                 // Lazily extract thumbnails for segments as they scroll into view.
                 loadThumbnailsForSegment(i);
                 drawSegment(canvas, i);
+                drawLinkedPairBadge(canvas, segments.get(i), segR);
             }
 
             // Master "filmstrip" frame (JoyRaptor 2026-07-06): drawn in content space (travels with the scroll)
@@ -4776,6 +4777,18 @@ public class EditorTimelineView extends View {
         }
     }
 
+    private final Paint pairBadgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+    /** The chain badge on a screen clip whose webcam half is linked to it (dual-stream, SHELL-54). */
+    private void drawLinkedPairBadge(Canvas canvas, SegmentData sd, RectF seg) {
+        float density = getResources().getDisplayMetrics().density;
+        if (sd.clip.getLinkedClipId() == null || seg.width() <= 26f * density) return;
+        pairBadgePaint.setStyle(Paint.Style.STROKE);
+        pairBadgePaint.setStrokeWidth(1.4f * density);
+        pairBadgePaint.setColor(Studio.ROOM_AVATAR_DEEP);
+        com.fadcam.ui.faditor.layers.LinkBadge.draw(canvas, pairBadgePaint, seg.right, seg.top, density);
+    }
+
     private void drawSegment(Canvas canvas, int i) {
         RectF full = segRects.get(i);
         // Uniform axis: segRects now abut with no time gap, so separate clips with a DISPLAY-ONLY
@@ -5262,16 +5275,32 @@ if (sd.clip.hasVolumeKeyframes()) {
                     }
                 }
             }
-            if (hit != null) {
+            CharSequence tip = hit != null ? CutMarkPainter.label(getContext(), (long) hit[3]) : markTipAt(event);
+            if (tip != null) {
                 if (!showingCutMarkTip) tooltipBeforeCutMark = getTooltipText();
                 showingCutMarkTip = true;
-                setTooltipText(CutMarkPainter.label(getContext(), (long) hit[3]));
+                setTooltipText(tip);
             } else if (showingCutMarkTip) {
                 showingCutMarkTip = false;
                 setTooltipText(tooltipBeforeCutMark);
             }
         }
         return super.onHoverEvent(event);
+    }
+
+    /** The name of the bookmark or region a pen or mouse is over on the ruler, or null. */
+    @Nullable
+    private CharSequence markTipAt(@NonNull android.view.MotionEvent event) {
+        if (event.getActionMasked() == android.view.MotionEvent.ACTION_HOVER_EXIT || !isRulerBandY(event.getY())) return null;
+        com.fadcam.ui.faditor.markers.MarkTip.Hit mark = com.fadcam.ui.faditor.markers.MarkTip.at(
+                markerWorkspace, xToTime(event.getX() + scrollOffsetPx), bookmarkTolMs());
+        if (mark == null) return null;
+        String from = com.fadcam.ui.faditor.util.TimeFormatter.formatAuto(mark.startMs);
+        if (!mark.region) {
+            return getContext().getString(com.fadcam.R.string.timeline_marks_bookmark_row, mark.name, from);
+        }
+        return getContext().getString(com.fadcam.R.string.timeline_marks_region_row, mark.name, from,
+                com.fadcam.ui.faditor.util.TimeFormatter.formatAuto(mark.endMs));
     }
 
     /** Draws detected-silence candidates as translucent yellow bands. */

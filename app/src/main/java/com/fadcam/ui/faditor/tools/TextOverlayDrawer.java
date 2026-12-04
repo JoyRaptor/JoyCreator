@@ -52,7 +52,7 @@ public final class TextOverlayDrawer {
         private Kit() { }
 
         /** {@code --scrim} rgba(0,0,0,.64). 6.63:1 body ink over a blown-out frame. */
-        public static final int SCRIM = Studio.alpha(Studio.GROUND, 0xA3);
+        public static final int SCRIM = ObjectDrawer.Kit.SCRIM;
         // One source for the drawer's faces: ObjectDrawer.Kit. These were copied here constant for
         // constant, which is how two "identical" drawers drift. Names kept so callers do not change.
         /** {@code --dctl}: a control's fill on the scrim. */
@@ -66,7 +66,7 @@ public final class TextOverlayDrawer {
         /** {@code .dgrab span}: the grab pill. */
         public static final int GRAB  = ObjectDrawer.Kit.GRAB;
         /** "Any press 140ms ease-out, scale(.97)". */
-        public static final long PRESS_MS = 140L;
+        public static final long PRESS_MS = ObjectDrawer.Kit.PRESS_MS;
         /** Popovers "from scale(.95) never scale(0), 220ms ease-out". */
         public static final long POP_MS = 220L;
 

@@ -86,7 +86,7 @@ public final class ObjectDrawer extends LinearLayout {
      *
      * <p>You can still watch the video through it. You can now also read the labels.</p>
      */
-    private static final int SCRIM = Studio.alpha(Studio.GROUND, 0xA3);
+    private static final int SCRIM = Kit.SCRIM;
     // Over the frosted scrim, so this is the DRAWER ramp, not the screen ramp.
     // Same value it has always rendered; it simply asks for it by the right name now.
     private static final int TXT = Studio.DRAWER_INK;
@@ -1595,6 +1595,9 @@ public final class ObjectDrawer extends LinearLayout {
         public static final int ON_ALPHA = 0xB3;
         /** Record 06 §04: press is 140ms to scale .97. */
         public static final int PRESS_MS = 140;
+
+        /** {@code --scrim} rgba(0,0,0,.64): the fill every drawer shares. */
+        public static final int SCRIM = Studio.alpha(Studio.GROUND, 0xA3);
 
         /** The accent of the drawer being built — the object's colour. */
         public static int accent() { return sAccent; }

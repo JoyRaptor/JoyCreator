@@ -82,11 +82,16 @@ public final class AffineTransformHost implements TransformOverlayView.Host {
         boolean writePins(@NonNull float[] pin8, long t);
 
         /**
-         * Is the object currently mirrored? Asked HERE rather than of the Target because mirroring
-         * is a model fact and the Target has no notion of one. See {@code writePinned} for why a
-         * mirrored object refuses a distortion instead of guessing at one.
+         * -1 when the object is drawn flipped on that axis. Asked HERE rather than of the Target
+         * because mirroring is a model fact and the Target has no notion of one. Every renderer
+         * mirrors about the box centre, outside the pin and the bend and inside the rotation, so
+         * the handles and the bend net have to do the same or they sit on a mirror image of the
+         * picture (owner 10-15: "the warp net looks detached").
          */
-        default boolean mirrored() { return false; }
+        default float mirrorSignX() { return 1f; }
+
+        /** @see #mirrorSignX */
+        default float mirrorSignY() { return 1f; }
     }
 
     @NonNull private final PreviewHandlesOverlay.Target target;
@@ -201,6 +206,10 @@ public final class AffineTransformHost implements TransformOverlayView.Host {
     @NonNull
     public RectF videoRect() { return target.videoRect(); }
 
+    private float mirrorSignX() { return pin == null ? 1f : pin.mirrorSignX(); }
+
+    private float mirrorSignY() { return pin == null ? 1f : pin.mirrorSignY(); }
+
     // ── Reading ──────────────────────────────────────────────────────────
 
     @Override
@@ -224,8 +233,9 @@ public final class AffineTransformHost implements TransformOverlayView.Host {
                 ys[i] += pinScratch[i * 2 + 1] * bh;
             }
         }
+        float smx = mirrorSignX(), smy = mirrorSignY();
         for (int i = 0; i < 4; i++) {
-            float dx = xs[i] - cx, dy = ys[i] - cy;
+            float dx = smx * (xs[i] - cx), dy = smy * (ys[i] - cy);
             outQuad8[i * 2] = cx + dx * c - dy * s;
             outQuad8[i * 2 + 1] = cy + dx * s + dy * c;
         }
@@ -297,29 +307,28 @@ public final class AffineTransformHost implements TransformOverlayView.Host {
         if (!TransformQuad.isValid(quad8)) return false;
         if (startW < 0.5f || startH < 0.5f) return false;
         long t = now();
+        // A flipped object's box arrives with its corners mirrored; as a SHAPE it is read with the
+        // labels put back, or a plain move would come out as a half turn.
+        float[] plain = new float[8];
+        TransformQuad.relabelMirrored(quad8, mirrorSignX() < 0f, mirrorSignY() < 0f, plain);
 
-        float tlx = quad8[0], tly = quad8[1];
-        float trx = quad8[2], try_ = quad8[3];
-        float brx = quad8[4], bry = quad8[5];
-        float blx = quad8[6], bly = quad8[7];
+        float tlx = plain[0], tly = plain[1];
+        float trx = plain[2], try_ = plain[3];
+        float brx = plain[4], bry = plain[5];
+        float blx = plain[6], bly = plain[7];
         float topX = trx - tlx, topY = try_ - tly;
         float rightX = brx - trx, rightY = bry - try_;
         float bottomX = blx - brx, bottomY = bly - bry;
         float leftX = tlx - blx, leftY = tly - bly;
 
-        // AFFINE VALIDATION, in two parts. First a parallelogram: TL + top + right must land on
-        // BR. When that is marginal, fall back to the equivalent statement that opposite edges
-        // are equal and opposite — the same shape read a different way, which tolerates the
-        // rounding a long edge accumulates without tolerating an actual trapezoid.
-        float expBrX = tlx + topX + rightX;
-        float expBrY = tly + topY + rightY;
+        // AFFINE VALIDATION. First a parallelogram: opposite edges equal and opposite, within the
+        // rounding a long edge accumulates. (The old first test compared BR with TL + top + right,
+        // which IS BR, so a pulled bottom-left corner passed as a rectangle and resized the object
+        // instead of distorting it.)
         float span = Math.max(1e-4f, Math.max(Math.abs(trx - blx), Math.abs(try_ - bly)));
-        if (Math.abs(expBrX - brx) > span * 0.02f || Math.abs(expBrY - bry) > span * 0.02f) {
-            if (Math.abs(topX + bottomX) > span * 0.02f
-                    || Math.abs(topY + bottomY) > span * 0.02f) return writePinned(quad8, t);
-            if (Math.abs(rightX + leftX) > span * 0.02f
-                    || Math.abs(rightY + leftY) > span * 0.02f) return writePinned(quad8, t);
-        }
+        if (Math.abs(topX + bottomX) > span * 0.02f || Math.abs(topY + bottomY) > span * 0.02f
+                || Math.abs(rightX + leftX) > span * 0.02f
+                || Math.abs(rightY + leftY) > span * 0.02f) return writePinned(quad8, t);
         // Then perpendicularity: adjacent edges must still meet at a right angle, or the shape
         // is a shear.
         float lenTop = (float) Math.hypot(topX, topY);
@@ -378,23 +387,19 @@ public final class AffineTransformHost implements TransformOverlayView.Host {
      * render equation into offsets — one solver, so a sprite's distortion and an image's cannot
      * be computed differently.
      *
-     * <p>MIRROR IS REFUSED RATHER THAN GUESSED. A flipped sprite applies its flip OUTSIDE the pin
-     * in the canvas stack, so the quad the finger drew is in mirrored screen space while the
-     * offsets would be stored in unmirrored item space. Solving that correctly is the image host's
-     * un-mirror step, which this narrow channel deliberately does not carry. Refusing is honest —
-     * the drag stops and nothing is stored — where guessing would save a distortion that renders
-     * inside out. Unflip, distort, reflip.
+     * <p>A flipped object applies its flip OUTSIDE the pin, so the quad the finger drew is in
+     * mirrored screen space while the offsets are stored in unmirrored item space. The solver
+     * takes the mirror signs and un-mirrors on the way in, as the image host does.
      */
     private boolean writePinned(@NonNull float[] quad8, long t) {
         if (pin == null) return false;
         if (!readBox(t)) return false;
-        if (pin.mirrored()) return false;
         boolean ok = TransformQuad.solvePinForQuad(
                 quad8,
                 box.centerX(), box.centerY(),
                 box.width(), box.height(),
                 target.rotationDeg(t),
-                1f, 1f,
+                mirrorSignX(), mirrorSignY(),
                 // Centre pivot: this channel carries no stored rotation pivot, and 0.5/0.5 is
                 // what "no pivot" means to the solver.
                 0.5f, 0.5f,

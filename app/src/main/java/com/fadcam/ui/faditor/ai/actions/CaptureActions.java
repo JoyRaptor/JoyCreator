@@ -18,25 +18,27 @@ import com.fadcam.ui.faditor.ai.joybot.CaptureRules;
  * door, back / front / dual camera), pause and resume through the recording service's own intents
  * (as the Remote Studio page sends them), stop through {@code RecordingStopActivity} (which knows
  * dual from single). The rules ({@link CaptureRules}): the camera starts only on the person's own
- * words, and permissions stay the person's tap. Screen recording: status, pause, resume and stop only (its start is Android's own prompt).
+ * words, and permissions stay the person's tap. Screen recording: the same steps; its start opens
+ * Android's own prompt for the person to accept. The camera bubble: {@link BubbleActions}.
  */
 final class CaptureActions {
     private CaptureActions() { }
 
     static void register(@NonNull ActionRegistry<AppCtx> r) {
-        r.add(ActionSpec.of("recording", "Start, pause, resume or stop a camera recording")
+        BubbleActions.register(r);
+        r.add(ActionSpec.of("recording", "Start, pause, resume or stop a camera or screen recording")
                 .help("Capture's camera recorder. step: status (is it recording), start, pause, resume, stop."
                         + " camera (start only): back (default), front or dual. The camera starts only when the person"
                         + " asked in their own words to record; Android's camera and microphone permissions are theirs"
                         + " to allow (if missing, say so and offer to open Capture with open_room record). target=screen"
-                        + " works the screen recorder: status, pause, resume, stop; STARTING a screen recording is"
-                        + " Android's own prompt, so send the person to Capture's Screen button for that.")
+                        + " works the screen recorder with the same steps; start opens Android's own \"Start now\""
+                        + " prompt and records only once the person taps it.")
                 .wing("APP", "capture").effect(Effect.EDIT)
                 .where("Capture › the record button")
                 .choice("step", true, "What to do", java.util.Arrays.asList("status", "start", "pause", "resume", "stop"))
                 .choice("camera", false, "Which camera, for start", java.util.Arrays.asList("back", "front", "dual"))
-                .choice("target", false, "camera (default) or screen: screen can status, pause, resume and stop;"
-                        + " starting a screen recording is Android's own prompt, the person's tap",
+                .choice("target", false, "camera (default) or screen; a screen start also needs the person's tap on"
+                        + " Android's prompt",
                         java.util.Arrays.asList("camera", "screen"))
                 .build(), CaptureActions::run);
     }
@@ -109,13 +111,23 @@ final class CaptureActions {
         String state = com.fadcam.SharedPreferencesManager.getInstance(ctx.app).getScreenRecordingState();
         boolean paused = "PAUSED".equals(state);
         boolean recording = paused || "IN_PROGRESS".equals(state);
-        switch (CaptureRules.decideScreen(step, state)) {
+        switch (CaptureRules.decideScreen(step, state, AIChatState.liveAsk)) {
             case STATUS:
                 return ActionResult.unchanged(!recording ? "Screen is not recording."
                         : paused ? "Screen recording, paused." : "Screen recording now.");
-            case NEEDS_PERSON:
-                throw new ActionError("Only you can start a screen recording: Android asks you to allow it.\n"
-                        + "Not done: offer to open Capture (open_room record), where the Screen button starts it.");
+            case ASK_ANDROID: {
+                boolean sound = granted(ctx, Manifest.permission.RECORD_AUDIO);
+                ctx.app.startActivity(new Intent(ctx.app, com.fadcam.fadrec.ui.TransparentPermissionActivity.class)
+                        .putExtra(com.fadcam.fadrec.ui.TransparentPermissionActivity.EXTRA_START_HERE, true)
+                        .putExtra(com.fadcam.Constants.EXTRA_SCREEN_RECORDING_FORCE_NO_AUDIO, !sound)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                return ActionResult.changed("Android is asking to allow it: tap Start and the screen recording begins."
+                        + (sound ? "" : " It will have no sound: Joy Creator isn't allowed the microphone."),
+                        new java.util.ArrayList<>());
+            }
+            case NOT_ASKED:
+                throw new ActionError("Only you can start a screen recording.\nNot done: the person's own words didn't"
+                        + " ask to record. Ask them whether to start; start only after they say so in their words.");
             case WRONG_STATE:
                 throw new ActionError(recording ? (paused ? "The screen recording is already paused." : "Already recording the screen.")
                         : "No screen recording is running.");
@@ -133,7 +145,7 @@ final class CaptureActions {
                 new java.util.ArrayList<>());
     }
 
-    private static boolean granted(@NonNull AppCtx ctx, @NonNull String perm) {
+    static boolean granted(@NonNull AppCtx ctx, @NonNull String perm) {
         return ContextCompat.checkSelfPermission(ctx.app, perm) == PackageManager.PERMISSION_GRANTED;
     }
 }

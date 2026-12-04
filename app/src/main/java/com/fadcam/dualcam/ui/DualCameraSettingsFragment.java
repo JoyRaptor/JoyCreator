@@ -90,6 +90,7 @@ public class DualCameraSettingsFragment extends Fragment implements com.fadcam.u
 
         bindViews(view);
         bindRowHandlers(view);
+        DualFilesRow.attach(view);
         setupBanner();
         refreshAllValues();
         updatePreview();

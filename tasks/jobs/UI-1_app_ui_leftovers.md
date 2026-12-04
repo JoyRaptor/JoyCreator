@@ -85,3 +85,8 @@ Phone-free pass over every open line above; nothing new was built because the re
 ## 11-28 SHELL-08 on the cloud emulator (website lane; script `explore_shell08.sh`, run 46167072216)
 - ✅ **The Capture room** (lobby tab, reached by its label after going Home) shows the dark-red camera panel, "Back camera / READY", Record and New, and the Library carousel, in the Joy Creator tokens. ✅ **Settings** (folder, Studio, Recording groups, search, tabs) on the tokens, with the chosen folder shown ("SD card / JoyCreatorTest"). Shots in `tasks/screens/emulator-20261127/`-style run folders `build/cloud/emulator-46167072216`.
 - ⏳ **Not reached:** the fullscreen camera preview (the emulator has no real camera feed to open it from; needs the phone) and the classic Studio list (the script's "Classic Studio" tap found nothing under Setup: it needs the real entry point from the app, `ui/FaditorMiniFragment`). Row stays open for those two screens.
+
+## 12-04 (Capture lane, no phone)
+- Seven sentences written in code still said "Faditor" ("Edit in Faditor", three clipboard labels, the slide prompt people paste into an AI); renamed. The slide runtime's `Faditor.register` object keeps its name.
+- Menu switch: revoking the overlay permission while the app is open now turns it off on return (before, only a rebuilt screen noticed).
+- `tools/jvm-harness/run-app-names.sh` guards both (in the Studio suite). Phone check of the revoked case still owed.

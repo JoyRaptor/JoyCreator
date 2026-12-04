@@ -95,6 +95,8 @@ public class ChatAssistantActivity extends AppCompatActivity {
     public static final String EXTRA_SELECTED_ID = "chat_selected_id";
     /** True when he was tapped while glowing: open by saying the idea he had. */
     public static final String EXTRA_FROM_PULSE = "chat_from_pulse";
+    /** Words put in the message box ready to finish (nothing is sent), e.g. "Add image", then Generate. */
+    public static final String EXTRA_STARTER_TEXT = "chat_starter_text";
 
     // ── Joybot's own parts of the chat (plan B2) ──────────────────────────────
     private JoybotView actor;
@@ -248,6 +250,12 @@ public class ChatAssistantActivity extends AppCompatActivity {
         setupFlow = new com.fadcam.ui.faditor.ai.joybot.SetupFlow(setupHost());
         if (savedInstanceState == null && getIntent().getBooleanExtra(EXTRA_OPEN_SETTINGS, false)) {
             inputField.post(this::showSettingsDialog);
+        }
+        String starter = savedInstanceState == null ? getIntent().getStringExtra(EXTRA_STARTER_TEXT) : null;
+        if (starter != null && inputField.getText().length() == 0) {
+            inputField.setText(starter);
+            inputField.setSelection(inputField.getText().length());
+            inputField.requestFocus();
         }
 
         // Restore previous messages if returning to an existing conversation

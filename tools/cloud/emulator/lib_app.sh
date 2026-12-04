@@ -39,7 +39,7 @@ PY
 
 # seed_picture_project: from a fresh install to a Studio project that holds one picture layer ("joy_test_pic.png"),
 # selected, with the Studio toolbar showing. Reusable by any check that needs "a picture in a project".
-#   steps: intro -> lobby -> Start one -> Blank audio project -> turn the system picker back on -> Add -> Image as new
+#   steps: intro -> lobby -> Start one -> Blank audio project -> turn the system picker back on -> Add -> Add image -> Files
 #   layer -> pick the PNG in Downloads. Returns 1 (after a shot and dump of where it stopped) if a step is missing.
 seed_picture_project() {
     make_test_png /tmp/joy_test_pic.png
@@ -53,7 +53,9 @@ seed_picture_project() {
     # the picker is needed from here on (it was switched off only to skip the first-run folder step)
     adb shell pm enable com.android.documentsui >/dev/null 2>&1 || true
     tap_text "=Add" >/dev/null 2>&1; settle 3
-    tap_text "Image as new layer" >/dev/null 2>&1 || { shot seed_no_image_option; return 1; }
+    tap_text "Add image" >/dev/null 2>&1; settle 3
+    shot seed_add_image
+    tap_text "=Files" >/dev/null 2>&1 || tap_text "Image as new layer" >/dev/null 2>&1 || { shot seed_no_image_option; return 1; }
     settle 5
     shot seed_picker
     dump seed_picker

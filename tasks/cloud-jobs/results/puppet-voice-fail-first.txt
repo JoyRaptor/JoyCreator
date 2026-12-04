@@ -1,0 +1,9 @@
+Today's code (before PuppetVoiceDrive existed):
+  symbol:   variable PuppetVoiceDrive
+  location: class PuppetVoiceDriveTest
+tools\jvm-harness\PuppetVoiceDriveTest.java:148: error: cannot find symbol
+        PuppetVoiceDrive.drive(s, rig, 1, 0f, 0.06f, sound(twoWords(), 6000, 9500, 500), 5000, 10000);
+        ^
+  symbol:   variable PuppetVoiceDrive
+  location: class PuppetVoiceDriveTest
+12 errors

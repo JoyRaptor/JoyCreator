@@ -1,5 +1,7 @@
 package com.fadcam.vislab.studio;
 
+import cc.joycreator.avatar.studio.ItemPuppet;
+import cc.joycreator.avatar.studio.ItemPuppets;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -43,6 +45,8 @@ final class StudioPictures implements VisRenderer.ImageSource {
     @Nullable private volatile VisShow show;
     private final Map<String, DecodedSheet> renderers = new HashMap<>();
     private final Map<String, AvatarItemPuppet> puppets = new HashMap<>();
+    /** Avatar Studio characters, by item and character file; a null value = it cannot be found, its picture shows. */
+    private final Map<String, ItemPuppet> characters = new HashMap<>();
     private final Map<String, Bitmap> spriteFrames = new HashMap<>();
     private final Map<String, HeldCell> heldCells = new HashMap<>();
     private long generation;
@@ -192,6 +196,10 @@ final class StudioPictures implements VisRenderer.ImageSource {
     /** A sprite (or a performing avatar) as it is at {@code timelineMs}, into its own picture. */
     @Nullable
     private Bitmap sprite(@NonNull String ref, @NonNull SpriteOverlayItem o, long timelineMs) {
+        if (o.isCharacter()) {
+            Bitmap performed = character(ref, o, timelineMs);
+            if (performed != null) return performed;   // otherwise its standing picture, as everywhere in Studio
+        }
         SpriteSheet sheet = StudioArt.sheet(o.getSheetId());
         SpriteSheetRenderer r = sheet != null ? rendererFor(o.getSheetId()) : null;
         if (sheet == null || r == null) return null;
@@ -227,6 +235,38 @@ final class StudioPictures implements VisRenderer.ImageSource {
             return null;   // a sprite that cannot draw shows nothing, never breaks the look
         }
         if (!o.hasAvatarPerformance()) heldCells.put(ref, new HeldCell(r, sheet, o, cell, w, h, ++generation));
+        return b;
+    }
+
+    /**
+     * An Avatar Studio character as it is performing at {@code timelineMs}, drawn by the puppet Studio's preview and
+     * export use. It draws from its own file, so it shows even when its standing picture is gone.
+     */
+    @Nullable
+    private Bitmap character(@NonNull String ref, @NonNull SpriteOverlayItem o, long timelineMs) {
+        String key = o.getId() + "|" + o.getCharacterRef();
+        if (!characters.containsKey(key)) characters.put(key, ItemPuppets.forItem(app, o, null, null, null));
+        ItemPuppet puppet = characters.get(key);
+        if (puppet == null) return null;
+        SpriteSheetRenderer r = rendererFor(o.getSheetId());
+        float aspect = r != null ? r.cellAspect() : o.getCellAspect();
+        int w = Math.max(1, Math.round(SPRITE_H * (aspect > 0 ? aspect : 1f)));
+        Bitmap b = spriteFrames.get(ref);
+        heldCells.remove(ref);
+        if (b == null || b.isRecycled() || b.getWidth() != w || b.getHeight() != SPRITE_H) {
+            if (b != null && !b.isRecycled()) b.recycle();
+            b = Bitmap.createBitmap(w, SPRITE_H, Bitmap.Config.ARGB_8888);
+            spriteFrames.put(ref, b);
+        }
+        b.eraseColor(0);
+        Canvas c = new Canvas(b);
+        if (o.isFlipH() || o.isFlipV()) c.scale(o.isFlipH() ? -1f : 1f, o.isFlipV() ? -1f : 1f, w / 2f, SPRITE_H / 2f);
+        long t = Math.max(o.getStartMs(), Math.min(o.getEndMs(), timelineMs));
+        try {
+            puppet.draw(c, new RectF(0, 0, w, SPRITE_H), o, Math.max(0, o.toLocalMs(t)), 1f);
+        } catch (RuntimeException | OutOfMemoryError e) {
+            return null;
+        }
         return b;
     }
 
@@ -266,5 +306,7 @@ final class StudioPictures implements VisRenderer.ImageSource {
         for (DecodedSheet cached : renderers.values()) if (cached.renderer != null) cached.renderer.recycle();
         renderers.clear();
         puppets.clear();
+        for (ItemPuppet p : characters.values()) if (p != null) p.release();
+        characters.clear();
     }
 }

@@ -11885,6 +11885,31 @@ public class FaditorEditorActivity extends AppCompatActivity {
         exportUiOnError(errorMessage, null);
     }
 
+    /** The copyable failure report: see {@link com.fadcam.ui.faditor.export.ExportFailureReport}. */
+    @NonNull
+    private String buildExportFailureReport(@NonNull com.fadcam.ui.faditor.export.ExportFailureCause cause,
+                                            @Nullable String errorClass, @Nullable String errorMessage) {
+        com.fadcam.ui.faditor.export.ExportFailureReport.Context c =
+                new com.fadcam.ui.faditor.export.ExportFailureReport.Context();
+        try {
+            c.appVersion = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception ignored) {}
+        c.apiLevel = android.os.Build.VERSION.SDK_INT;
+        c.device = android.os.Build.MODEL;
+        c.audioOnly = lastExportWasAudioOnly;
+        if (project != null) {
+            c.clipCount = project.getTimeline().getClipCount();
+            c.totalMs = project.getTimeline().getTotalDurationMs();
+            c.hasAudio = !project.getTimeline().getAudioClips().isEmpty();
+            c.hasPip = !project.getTimeline().getOverlayClips().isEmpty();
+            try {
+                c.hasText = !com.fadcam.ui.faditor.compositor.LayerPreviewController
+                        .visibleTextOverlays(project.getTimeline()).isEmpty();
+            } catch (Exception ignored) {}
+        }
+        return com.fadcam.ui.faditor.export.ExportFailureReport.build(cause, errorClass, errorMessage, c);
+    }
+
     private void exportUiOnError(@Nullable String errorMessage, @Nullable String errorClass) {
                     runOnUiThread(() -> {
                         hideExportProgress();
@@ -11949,13 +11974,16 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             });
                         }
                         // Details disclosure: raw engine text demoted but not deleted — what makes a bug report useful
+                        // The details are a plain report (cause, retry advice, build, phone, project size, the
+                        // engine's words with private folders scrubbed): what Copy puts on the clipboard.
+                        final String report = buildExportFailureReport(cause, errorClass, errorMessage);
                         b.setNeutralButton(R.string.studio_ui_details, (dlg, w) -> {
                             StudioDialog.builder(FaditorEditorActivity.this)
                                     .setTitle(R.string.studio_ui_export_error_details)
-                                    .setMessage(rawClass + ":\n" + raw)
+                                    .setMessage(report)
                                     .setPositiveButton(R.string.studio_ui_copy, (d2, w2) -> {
                                         android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-                                        if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("Export error", rawClass + ": " + raw));
+                                        if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("Export error", report));
                                         android.widget.Toast.makeText(FaditorEditorActivity.this, R.string.studio_toast_copied, android.widget.Toast.LENGTH_SHORT).show();
                                     })
                                     .setNegativeButton(R.string.studio_ui_close, null)

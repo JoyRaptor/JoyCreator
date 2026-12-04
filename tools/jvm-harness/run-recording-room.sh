@@ -11,4 +11,7 @@ javac -nowarn -encoding UTF-8 -d "$OUT" \
   app/src/main/java/com/fadcam/utils/RecordingRoom.java \
   app/src/main/java/com/fadcam/media/FragmentFileWriter.java \
   tools/jvm-harness/recroom/RecordingRoomTest.java || exit 1
-java -cp "$OUT" RecordingRoomTest
+java -cp "$OUT" RecordingRoomTest || exit 1
+# SHELL-31: every recorder (camera, screen, front-and-back) refuses, watches and stops.
+PY=python3; "$PY" -c pass >/dev/null 2>&1 || PY=python
+"$PY" -B tools/check_recorders_watch_room.py

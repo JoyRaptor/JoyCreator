@@ -24,8 +24,10 @@ public final class CaptureRules {
         /** Already recording (start) / not recording (pause, resume, stop). */ WRONG_STATE,
         /** Dual camera recording has no pause here. */ NO_DUAL_PAUSE,
         /** Not a known step. */ UNKNOWN,
-        /** Screen recording starts only through Android's own "Start now" prompt: the person's tap. */
-        NEEDS_PERSON
+        /** Open Android's own "Start now" prompt: the screen recording starts only on the person's tap. */
+        ASK_ANDROID,
+        /** Drawing over other apps isn't allowed yet: only the person can switch it on. */
+        NO_OVERLAY
     }
 
     private static final Pattern ASKED_TO_RECORD = Pattern.compile(
@@ -38,18 +40,51 @@ public final class CaptureRules {
     }
 
     /**
-     * The same rules for the SCREEN recorder (BOT-A29, second half). Starting one needs Android's own
-     * consent prompt, which only the person can accept, so a start is never done from here: it is
-     * answered NEEDS_PERSON (after the "already recording" check). Pause, resume and stop follow the
-     * service's own state string (NONE, IN_PROGRESS or PAUSED); a computer on the bridge may stop one.
+     * The same rules for the SCREEN recorder (BOT-A29, second half). A start takes the person's own
+     * words and then Android's own consent prompt, which only the person can accept: it is answered
+     * ASK_ANDROID. Pause, resume and stop follow the service's own state string (NONE, IN_PROGRESS
+     * or PAUSED); a computer on the bridge may stop one.
      */
     @NonNull
-    public static Verdict decideScreen(@Nullable String step, @Nullable String state) {
+    public static Verdict decideScreen(@Nullable String step, @Nullable String state, @Nullable String personSaid) {
         boolean paused = "PAUSED".equals(state);
         boolean recording = paused || "IN_PROGRESS".equals(state);
         String s = step == null ? "status" : step.trim().toLowerCase(Locale.US);
-        if ("start".equals(s)) return recording ? Verdict.WRONG_STATE : Verdict.NEEDS_PERSON;
+        if ("start".equals(s)) {
+            if (recording) return Verdict.WRONG_STATE;
+            return askedToRecord(personSaid) ? Verdict.ASK_ANDROID : Verdict.NOT_ASKED;
+        }
         return decide(s, recording, paused, false, true, null);
+    }
+
+    private static final Pattern ASKED_FOR_BUBBLE = Pattern.compile(
+            "(?i)\\b(web ?cam|face ?cam|camera bubble|bubble|my face|selfie)\\b");
+    private static final Pattern ASKED_AWAY = Pattern.compile(
+            "(?i)\\b(hide|close|remove|stop|turn off|don't|do not|no)\\b");
+
+    /**
+     * The floating camera bubble (BOT-A29, last half). Showing it turns the camera on, so that takes
+     * the person's own words; drawing over other apps and the camera permission are theirs to allow.
+     * Hiding, shrinking, growing and moving a bubble that is already up need no words.
+     */
+    @NonNull
+    public static Verdict decideBubble(@Nullable String step, boolean shown, boolean overlayAllowed,
+                                       boolean cameraAllowed, @Nullable String personSaid) {
+        String s = step == null ? "status" : step.trim().toLowerCase(Locale.US);
+        switch (s) {
+            case "status": return Verdict.STATUS;
+            case "show":
+                if (shown) return Verdict.WRONG_STATE;
+                if (personSaid == null || !ASKED_FOR_BUBBLE.matcher(personSaid).find()
+                        || ASKED_AWAY.matcher(personSaid).find()) return Verdict.NOT_ASKED;
+                if (!overlayAllowed) return Verdict.NO_OVERLAY;
+                return cameraAllowed ? Verdict.GO : Verdict.NO_PERMISSION;
+            case "hide": case "shrink": case "grow":
+            case "top_left": case "top_right": case "bottom_left": case "bottom_right":
+                return shown ? Verdict.GO : Verdict.WRONG_STATE;
+            default:
+                return Verdict.UNKNOWN;
+        }
     }
 
     @NonNull

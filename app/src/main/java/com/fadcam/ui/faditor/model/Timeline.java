@@ -2765,6 +2765,12 @@ public class Timeline {
         return partnerId == null ? null : findClipById(partnerId);
     }
 
+    /** Adds the id of every clip that has a linked partner on either lane (dual-stream pairs). */
+    public void addLinkedPairIds(@NonNull java.util.Set<String> into) {
+        for (Clip c : clips) if (findLinkedClip(c) != null) into.add(c.getId());
+        for (Clip c : overlayClips) if (findLinkedClip(c) != null) into.add(c.getId());
+    }
+
     /** Index of {@code clip} in the master lane, or -1 if it isn't a master clip. */
     public int indexOfClip(@NonNull Clip clip) {
         return clips.indexOf(clip);

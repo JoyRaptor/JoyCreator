@@ -16941,6 +16941,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     linkedIds.add(lm.id);
                 }
             }
+            tl.addLinkedPairIds(linkedIds);   // dual-stream screen + webcam halves wear it too
             editorTimeline.setLinkedItemIds(linkedIds);
             // Layers-UX Slice C: the OLD read-only layer bars (EditorTimelineView#drawLayers —
             // text/image overlays, visualizers, captions) are RETIRED. Captions & visualizers
@@ -52681,10 +52682,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
             @NonNull Clip originalMaster, @NonNull Clip masterA, @NonNull Clip masterB,
             @NonNull Clip partner, long masterSplitSourceMs,
             @NonNull java.util.List<com.fadcam.ui.faditor.model.Transition> transitionsBefore) {
-        long delta = masterSplitSourceMs - originalMaster.getInPointMs();
-        long partnerSplit = partner.getInPointMs() + delta;
-        partnerSplit = Math.max(partner.getInPointMs() + 1,
-                Math.min(partnerSplit, partner.getOutPointMs() - 1));
+        final long partnerSplit = com.fadcam.ui.faditor.model.LinkedPairMirror.splitPoint(
+                originalMaster.getInPointMs(), masterSplitSourceMs, originalMaster.getSpeedMultiplier(),
+                partner.getInPointMs(), partner.getOutPointMs(), partner.getSpeedMultiplier());
         final Clip left = new Clip(partner);   // fresh id, unlinked
         left.setOutPointMs(partnerSplit);
         final Clip right = new Clip(partner);  // fresh id, unlinked
@@ -52784,11 +52784,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
     }
 
     /**
-     * Dual-stream Phase 4: record a master-clip trim, mirroring the SAME source-time
-     * in/out deltas onto its linked partner when present so both stay synced — as ONE
-     * undo step. Mirroring is SCOPED TO SAME-SPEED pairs: across a speed mismatch equal
-     * source deltas map to unequal on-timeline deltas, so we trim the master only and log
-     * why (spec Phase 4 scope decision). Partner clamps to its own source bounds.
+     * Dual-stream Phase 4: record a master-clip trim, mirroring it onto its linked partner
+     * so both stay synced, as ONE undo step. Across a speed mismatch the partner's cut is
+     * scaled so both lose the same length of time; it stays inside its own file
+     * ({@link com.fadcam.ui.faditor.model.LinkedPairMirror}).
      */
     private void recordTrimMaybeMirrored(@NonNull Clip clip,
             long oldIn, long oldOut, long newIn, long newOut) {
@@ -52798,32 +52797,33 @@ public class FaditorEditorActivity extends AppCompatActivity {
             undoManager.recordAction(new EditActions.TrimAction(timeline, clip, oldIn, oldOut, newIn, newOut));
             return;
         }
-        if (clip.getSpeedMultiplier() != partner.getSpeedMultiplier()) {
-            FLog.w(TAG, "Dual-stream trim mirror skipped: speed mismatch ("
-                    + clip.getSpeedMultiplier() + " vs " + partner.getSpeedMultiplier()
-                    + ") — trimming master only");
-            undoManager.recordAction(new EditActions.TrimAction(timeline, clip, oldIn, oldOut, newIn, newOut));
-            return;
-        }
-        final long dIn = newIn - oldIn, dOut = newOut - oldOut;
         final long pOldIn = partner.getInPointMs(), pOldOut = partner.getOutPointMs();
-        final long pNewIn = pOldIn + dIn, pNewOut = pOldOut + dOut; // setters clamp to partner bounds
+        final long[] mirrored = com.fadcam.ui.faditor.model.LinkedPairMirror.trim(
+                oldIn, oldOut, newIn, newOut, clip.getSpeedMultiplier(),
+                pOldIn, pOldOut, partner.getSpeedMultiplier(), partner.getSourceDurationMs());
+        final long pNewIn = mirrored[0], pNewOut = mirrored[1];
         final Clip fClip = clip, fPartner = partner;
         undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_trim_linked_pair),
                 () -> { fClip.setInPointMs(newIn); fClip.setOutPointMs(newOut);
-                        fPartner.setInPointMs(pNewIn); fPartner.setOutPointMs(pNewOut);
+                        setTrimRange(fPartner, pNewIn, pNewOut);
                         syncTimelineOverlays();
                         if (editorTimeline != null) editorTimeline.invalidate(); },
                 () -> { fClip.setInPointMs(oldIn); fClip.setOutPointMs(oldOut);
-                        fPartner.setInPointMs(pOldIn); fPartner.setOutPointMs(pOldOut);
+                        setTrimRange(fPartner, pOldIn, pOldOut);
                         syncTimelineOverlays();
                         if (editorTimeline != null) editorTimeline.invalidate(); }));
         // Apply the partner change now (the master was already applied during the drag /
         // by the caller). recordAction stores but does NOT execute.
-        fPartner.setInPointMs(pNewIn);
-        fPartner.setOutPointMs(pNewOut);
+        setTrimRange(fPartner, pNewIn, pNewOut);
         syncTimelineOverlays();
         if (editorTimeline != null) editorTimeline.invalidate();
+    }
+
+    /** Sets both ends at once: one setter alone clamps against the other end's old value. */
+    private static void setTrimRange(@NonNull Clip clip, long inMs, long outMs) {
+        clip.setOutPointMs(clip.getSourceDurationMs());
+        clip.setInPointMs(inMs);
+        clip.setOutPointMs(outMs);
     }
 
     /**

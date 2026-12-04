@@ -2160,12 +2160,8 @@ public final class LayerRowRenderer {
         // drawer / batch menu). Two interlocked stroke rings at the top-right corner,
         // the purple link-family color; skipped on slivers.
         if (linkedItemIds.contains(item.getId()) && x1 - x0 > 26f * density) {
-            float r = 3.2f * density;
-            float cy = top + 5.5f * density;
-            float cx = x1 - 9f * density;
             linkBadgePaint.setColor(ghosted ? Studio.alpha(Studio.ROOM_AVATAR_DEEP, 0x66) : Studio.ROOM_AVATAR_DEEP);
-            canvas.drawCircle(cx - r * 0.7f, cy, r, linkBadgePaint);
-            canvas.drawCircle(cx + r * 0.7f, cy, r, linkBadgePaint);
+            LinkBadge.draw(canvas, linkBadgePaint, x1, top, density);
         }
 
         // Frame-swap diamonds for sprite items (S5)

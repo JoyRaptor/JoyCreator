@@ -3235,6 +3235,7 @@ public class EditorTimelineView extends View {
                 // Lazily extract thumbnails for segments as they scroll into view.
                 loadThumbnailsForSegment(i);
                 drawSegment(canvas, i);
+                drawLinkedPairBadge(canvas, segments.get(i), segR);
             }
 
             // Master "filmstrip" frame (JoyRaptor 2026-07-06): drawn in content space (travels with the scroll)
@@ -4774,6 +4775,18 @@ public class EditorTimelineView extends View {
                     r.right + ghostW, r.bottom - r.height() * 0.15f);
             canvas.drawRoundRect(ghost, segmentCornerPx, segmentCornerPx, segmentPaint);
         }
+    }
+
+    private final Paint pairBadgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+    /** The chain badge on a screen clip whose webcam half is linked to it (dual-stream, SHELL-54). */
+    private void drawLinkedPairBadge(Canvas canvas, SegmentData sd, RectF seg) {
+        float density = getResources().getDisplayMetrics().density;
+        if (sd.clip.getLinkedClipId() == null || seg.width() <= 26f * density) return;
+        pairBadgePaint.setStyle(Paint.Style.STROKE);
+        pairBadgePaint.setStrokeWidth(1.4f * density);
+        pairBadgePaint.setColor(Studio.ROOM_AVATAR_DEEP);
+        com.fadcam.ui.faditor.layers.LinkBadge.draw(canvas, pairBadgePaint, seg.right, seg.top, density);
     }
 
     private void drawSegment(Canvas canvas, int i) {

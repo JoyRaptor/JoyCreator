@@ -1,0 +1,2 @@
+SuppliesBrushesTest on today's code: 5 tests, 1 failed
+java.lang.AssertionError: expected:&lt;[Mine, Quill, Quill]&gt; but was:&lt;[Mine]&gt;

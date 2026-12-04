@@ -78,6 +78,9 @@ if open_chat side; then
     shot "typed"          # the keyboard stays up: Back with no keyboard closes the chat, by design
     turn 0; shot "turned_upright"; facts turned_upright
     turn 1; shot "turned_back"; facts turned_back
+    # A sideways phone's keyboard fills the screen: put it away (one Back) before reaching for the close button.
+    adb shell dumpsys input_method | grep -q "mInputShown=true" && { key KEYCODE_BACK; settle 3; }
+    shot "keyboard_away"; facts keyboard_away
     tap_text "chat_back" >/dev/null 2>&1; settle 6
     shot "closed"; facts closed
     echo "== reopen: the conversation is kept"

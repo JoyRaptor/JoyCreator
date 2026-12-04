@@ -113,8 +113,8 @@ Tablet-checked 11-15 on the Tab S8 Ultra sideways (shots `tasks/screens/tab1-202
   `k10_tablet_*`, `k11_tablet_*`): Volume beside the picture, stacked above the Text drawer, left/right split;
   Unibrush and classic settings beside the brush panel, following a new pick, their Done closing them; Paper
   beside panels sliding the drawing (guide and symmetry pill with it) and back exactly. Settings left as found.
-- [ ] Not built yet: Joybot's chat as a panel (K7, the Joybot lane's, rule agreed: 360 dp, right, full height,
-      from 840 dp); the layer column floating anywhere (it moves along its edge only).
+- [x] Joybot's chat as a panel (K7, 12-04): see "12-04: K7 built" below.
+- [ ] Not built yet: the layer column floating anywhere (it moves along its edge only).
 
 ## What is left
 - [ ] Survey: each lane lists its screens' problems on the tablet in its own card (the UI leftovers and lobby
@@ -166,10 +166,27 @@ Shots in `tasks/screens/tablet/`.
 - **Detect moments** and the **path options** screen: not built (a model and a hidden switch only), so nothing to check. Re-check when their screens exist.
 - Result: no layout fix needed. The tablet look (checked on the test tablet before) is still owed for these three.
 
-## 12-04 handoff: K7, Joybot's chat as a panel (not built)
-- Approved: 11-15 "K7. Joybot's chat stands beside a drawer as the second panel (S7 C)." (360 dp, right, full height).
-- Today the chat is its own translucent screen (`ai/ChatAssistantActivity`, `activity_chat_assistant.xml`, arrival in
-  `lobby/arrival/`), kept modal so work is not lost under it. A panel needs the chat moved into a view the editor
-  hosts, then placed by the side-drawer layout (`FaditorEditorActivity.layoutSideDrawers`, `placeObjectDrawer`,
-  `reflowBesidePanel`, `DrawerPlace`; wide means `size/WindowSize.isExpanded`, 840 dp).
-- Ask the owner how the panel sits with the tablet floating card of 11-15 (BOT-5), which is built.
+## 12-04: K7 built, Joybot's chat as a panel
+- [x] Where (`lobby/arrival/ChatPlace`, pure; JVM `tools/jvm-harness/run-chatplace.sh`, 33 checks, 19 failed first
+      against a stub): under 600 dp wide nothing changes. Wider and sideways: 360 dp, full height, right (left with
+      Studio's Left-hand drawers). Upright: along the bottom for a wide or square project or none, beside for a tall one.
+- [x] It is the same chat screen (`ChatAssistantActivity`) laid out as a docked, square-edged, see-through panel, so
+      one conversation, kept through turning and reopening. Joybot's settings: "The chat on a wide screen": Side panel
+      (default) / Floating card (the 11-15 card).
+- [x] Studio slides the picture aside only as far as the panel covers it and its room allows (never shrinks), and
+      moves a drawer on that side in so the chat is the second panel (from 840 dp).
+- **Limit:** over a room with work the panel is modal, as the card was (bug hunt A10): the work is seen but not
+      touched, and a tap beside it closes the chat. In the lobby and Library the screen beside stays usable.
+- [ ] Left, if the owner wants to work while he talks: the chat as a view inside the Studio editor. It needs the
+      5300-line chat taken out of its Activity, and its Undo, Show me, bring-in and layer inserts rewired to the
+      editor on screen (`AIChatState.liveEditor` covers the writes JoybotStorage makes; `DirectRunner` and the
+      chat's own step list read the file).
+- Checked 12-04: cloud suites on b06929aa2 (Studio 139/139, every Joybot suite); cloud emulators, phone and tablet,
+      upright and sideways: runs 47407076215, 47410424542 (found a chat turned back from its own window spilling under
+      the system bars; fixed dd65653eb) and 47411639451 (fix seen, the new setting seen, an Opacity drawer moving in
+      beside the chat on the sideways phone).
+- [ ] Not seen: a drawer beside the chat on the tablet, a project picture with content moving aside (the demo's first
+      frame is nearly black), a real tablet or phone, real Frost on a phone GPU.
+- Found, not fixed (older than this): Studio's picture slide also moves the backdrop art (`canvas_frame` now sits
+      inside `fx_below_group`, so `applyPictureReflow`'s skip misses it), leaving a black strip on the far side.
+- Emulator scripts: `joybot_panel`, `joybot_panel_more` (TextLab starves the emulator's software GPU; use Settings).

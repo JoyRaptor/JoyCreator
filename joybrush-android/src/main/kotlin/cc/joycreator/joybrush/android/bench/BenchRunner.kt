@@ -107,6 +107,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                val pasteTaper: Double? = null,
                /** `jb_paste_pull`: how much a hair brush or the trowel pulls wet paint along, whatever the brush says (PasteBrush.pull). */
                val pastePull: Double? = null,
+               /** Thick paint heaped ahead and squeezed at the sides (`jb_paste_heap`, 0..1; OIL-KNIFE E2). */
+               val pasteHeap: Double? = null,
                /** `jb_symmetry`: a radial symmetry of this many copies about the middle of the view (2 = a mirror), for the whole run;
                 *  0 = none for the run, whatever the drawing's own guide says (the canvas only: saved settings are never touched). */
                val symmetry: Int? = null,
@@ -952,8 +954,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         ui.postDelayed(timeout, 30_000L)
         guarded {
             if (spec.clear) canvas.clearCanvas()
-            val ended = preset.media?.let { m -> m.paste?.takeIf { spec.pasteEnds != null || spec.pasteTurns != null || spec.pasteCover != null || spec.pasteCarry != null || spec.pasteForce != null || spec.pasteSoft != null || spec.pasteVary != null || spec.pastePull != null || spec.pasteTaper != null }?.let { pb ->
-                preset.copy(media = m.copy(paste = pb.copy(ends = spec.pasteEnds ?: pb.ends, turns = spec.pasteTurns ?: pb.turns, cover = spec.pasteCover ?: pb.cover, carry = spec.pasteCarry ?: pb.carry, force = spec.pasteForce ?: pb.force, soft = spec.pasteSoft ?: pb.soft, vary = spec.pasteVary ?: pb.vary, pull = spec.pastePull ?: pb.pull, taper = spec.pasteTaper ?: pb.taper))) } } ?: preset
+            val ended = preset.media?.let { m -> m.paste?.takeIf { spec.pasteEnds != null || spec.pasteTurns != null || spec.pasteCover != null || spec.pasteCarry != null || spec.pasteForce != null || spec.pasteSoft != null || spec.pasteVary != null || spec.pastePull != null || spec.pasteHeap != null || spec.pasteTaper != null }?.let { pb ->
+                preset.copy(media = m.copy(paste = pb.copy(ends = spec.pasteEnds ?: pb.ends, turns = spec.pasteTurns ?: pb.turns, cover = spec.pasteCover ?: pb.cover, carry = spec.pasteCarry ?: pb.carry, force = spec.pasteForce ?: pb.force, soft = spec.pasteSoft ?: pb.soft, vary = spec.pasteVary ?: pb.vary, pull = spec.pastePull ?: pb.pull, heap = spec.pasteHeap ?: pb.heap, taper = spec.pasteTaper ?: pb.taper))) } } ?: preset
             canvas.preset = spec.wetness?.let { w -> ended.media?.let { m -> ended.copy(media = m.copy(wetness = w)) } } ?: ended
             spec.colors.getOrNull(spec.cases.indexOf(case))?.let { canvas.colorArgb = it }
             // A contact-sheet cell takes the colours in turn, one a brush.
@@ -1309,6 +1311,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                 pasteVary = intent.getStringExtra("jb_paste_vary")?.toDoubleOrNull()?.coerceIn(0.0, 1.0),
                 pasteTaper = intent.getStringExtra("jb_paste_taper")?.toDoubleOrNull()?.coerceIn(0.0, 1.0),
                 pastePull = intent.getStringExtra("jb_paste_pull")?.toDoubleOrNull()?.coerceIn(0.0, 1.0),
+                pasteHeap = intent.getStringExtra("jb_paste_heap")?.toDoubleOrNull()?.coerceIn(0.0, 1.0),
                 symmetry = intent.getIntExtra("jb_symmetry", -1).takeIf { it == 0 || it in 2..16 },
                 lines = if (intent.hasExtra("jb_lines")) intent.getBooleanExtra("jb_lines", false) else null,
                 failLiftRedraw = intent.getBooleanExtra("jb_lift_fail", false),

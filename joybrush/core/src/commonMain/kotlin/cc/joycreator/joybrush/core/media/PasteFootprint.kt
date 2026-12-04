@@ -82,7 +82,19 @@ object PasteFootprint {
 
     /** The half-size, in doc px, of the square every paste step used before this existed (still available as the A/B reference). */
     fun legacyHalfSizePx(st: PasteStep, b: PasteBrush, pxPerMm: Double): Double =
-        (if (b.blade) (st.bladeLen ?: b.bladeLenMm) + b.bladeHalfMm + 1.5 else hypot(st.halfW * landWiden(st, b), st.lenMax) + 0.3) * pxPerMm
+        (if (b.blade) (st.bladeLen ?: b.bladeLenMm) + b.bladeHalfMm + 1.5
+         else hypot(st.halfW * landWiden(st, b), st.lenMax) + 0.3 + heapReachMm(st, b, 1.0 / pxPerMm)) * pxPerMm
+
+    /** jb_paste_dab.frag `jb_heapSideMm`: how far squeezed paint moves outward in a step, of the brush's half-width. */
+    const val HEAP_SIDE_REACH = 0.15
+
+    /**
+     * How far past its outline (mm) a heaping brush ([PasteBrush.heapNow]) pushes paint in one step: ahead, its whole step
+     * (`jb_heapIn`'s `d`); at the sides, [HEAP_SIDE_REACH] of its half-width (splayed by a planted landing at most
+     * [LAND_SPLAY]); plus [pxMm], one pixel. 0 for every other brush, so their squares are the ones before, to the bit.
+     */
+    fun heapReachMm(st: PasteStep, b: PasteBrush, pxMm: Double): Double =
+        if (b.heapNow > 0.0) max(st.slideMm, HEAP_SIDE_REACH * st.halfW * (1 + LAND_SPLAY)) + pxMm else 0.0
 
     /**
      * A loaded hair brush's landing reaches wider than the square was drawn for (its splay and its more ragged edge), so the
@@ -126,11 +138,13 @@ object PasteFootprint {
         val ragMax = if (b.shape > 1) 0.14 * 0.5 + 0.05 * 0.5 else landed * abs(b.rag ?: 1.0) * (0.10 * 0.5 + 0.06 * 0.5)
         if (ragMax > MAX_RAG) return null
         val halfW = max(st.halfW * (if (b.loadedEnds && b.shape <= 1) 1.0 + LAND_SPLAY * st.land else 1.0), 1e-3)
-        val across = (halfW + px) / (1.0 - ragMax)
+        // A heaping brush's pushed paint lands up to heapReachMm past its plain outline, ahead and at the sides.
+        val heap = heapReachMm(st, b, px)
+        val across = max((halfW + px) / (1.0 - ragMax), halfW + heap)
         return OrientedBox(
             st.wDirX, st.wDirY, st.lDirX, st.lDirY,
             uMin = -across, uMax = across,
-            vMin = -px, vMax = st.len + px,
+            vMin = -max(px, heap), vMax = st.len + px,
         )
     }
 

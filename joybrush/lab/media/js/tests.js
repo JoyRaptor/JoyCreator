@@ -269,6 +269,24 @@ export const SHEETS = {
       return s;
     },
   },
+  // Thick paint heaped and squeezed (OIL-KNIFE ledger E2; the owner, 2026-11-11: "if thick the paint would be pulled as
+  // something went across"). ?tool= one brush: a thick wet blue patch (seven overlapping strokes across, ?patch=, Oil flat),
+  // then a yellow
+  // stroke from bare canvas down into it that stops in the middle of the patch. tools/oil_heap_check.js measures the
+  // patch's thickness beside the yellow stroke (squeezed up at its flanks) and just past where it stopped (heaped ahead).
+  oilheap: {
+    size: [1600, 1100],
+    paper: 'canvas_linen',
+    strokes() {
+      const q = new URLSearchParams(location.search), MM = 20, s = [];
+      const tool = q.get('tool') || 'Oil round', patch = q.get('patch') || 'Oil flat';
+      const A = [0.15, 0.25, 0.65], B = [0.95, 0.78, 0.12];
+      const env2 = (peak) => u => 0.05 + (peak - 0.05) * Math.min(1, u * 10) * Math.min(1, (1 - u) * 8);
+      for (let k = 0; k < 7; k++) s.push({ ...stroke(patch, 65, line(5 * MM, (40 - k * 2.2) * MM, 70 * MM, (40 - k * 2.2) * MM), { p: env2(0.45), tilt: 35, az: 180 }, 50), kind: 'paste', color: A });
+      s.push({ ...stroke(tool, 32, line(38 * MM, 52 * MM, 38 * MM, 30 * MM), { p: env2(0.75), tilt: 35, az: 90 }, 50), kind: 'paste', color: B });
+      return s;
+    },
+  },
   // The dirty brush (owner, 2026-10-23: a stroke through wet colours picks them up and carries them; colours swirl and
   // scrape together). ?tool= one brush: wet stripes of blue, red, yellow and blue, then white dragged across them left to
   // right at medium and firm pressure, and a wavy stroke, each running on over bare canvas past the stripes.

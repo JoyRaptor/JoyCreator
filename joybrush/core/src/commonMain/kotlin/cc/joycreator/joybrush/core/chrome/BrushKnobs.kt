@@ -328,6 +328,11 @@ object BrushKnobs {
             "What the brush does to wet paint it crosses: pulls it along in streaks, or leaves it lying and only trades with it, as before.",
             listOf("Pulled along", "Left lying"), { if ((it.paste?.pull ?: 0.0) > 0.0) 0 else 1 },
             { s, i -> s.copy(paste = s.paste?.copy(pull = if (i == 0) (PasteBrushes.ALL[s.tool]?.pull?.takeIf { it > 0.0 } ?: 0.7) else 0.0)) })
+        // OIL-KNIFE ledger E2 (the owner, 2026-11-11: "if thick the paint would be pulled as something went across").
+        if (!b.blade && !b.trowel && b.lenMm >= PasteBrushes.PULL_MIN_LEN_MM) out += stepped("media.paste.heap", "Thick paint",
+            "What the brush does to thick wet paint it crosses: pushes it into a heap ahead and ridges at its sides, or picks it up flat, as before.",
+            listOf("Heaped up", "Picked up flat"), { if ((it.paste?.heap ?: 0.0) > 0.0) 0 else 1 },
+            { s, i -> s.copy(paste = s.paste?.copy(heap = if (i == 0) (PasteBrushes.ALL[s.tool]?.heap?.takeIf { it > 0.0 } ?: 1.0) else 0.0)) })
         if (!b.blade) out += stepped("media.paste.turns", "Sharp turns",
             "What the brush does when you change direction: its body folds under the pen, or swings round the pen point as it did before.",
             TurnMode.entries.map { it.label }, { (it.paste?.turns ?: TurnMode.FOLLOW).ordinal },

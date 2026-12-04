@@ -115,6 +115,15 @@ const val PASTE_DEPTH = 8
      */
     val pull: Double = 0.0,
     /**
+     * 0..1, hair brushes long enough to pull (OIL-KNIFE ledger E2; the owner, 2026-11-11: "if thick the paint would be pulled
+     * as something went across"): wet paint standing above the brush's underside is pushed, not only picked up. A share goes
+     * ahead with the brush, so a bow wave runs in front and is left as a heap where the brush stops, and near the sides it is
+     * squeezed outward into a ridge along each flank (jb_paste_dab.frag u_heap). Thin paint, and strokes on bare canvas, are
+     * untouched. 0 = as before, to the bit. 1 on the brushes that pull since 2026-12-04 (lab check tools/oil_heap_check.js).
+     * Only [heapNow] reaches the shader.
+     */
+    val heap: Double = 0.0,
+    /**
      * 0..1, hair brushes only (the owner, 2026-11-14: "oil brushes have no taper setting, they need one"): how far the
      * stroke narrows and thins at its start and wherever the pen eases off. The start eases in over [taper] x 2.5 brush
      * widths of travel; the rest follows the lift the ends code already tracks (pressure falling below the press last
@@ -139,7 +148,8 @@ const val PASTE_DEPTH = 8
      * (jb_paste.glsl u_force, u_lean, u_curve). 0 = every hair at the pen's pressure, as before.
      */
     val force: Double = 0.0,
-) {
+) {
+
     /**
      * [pull] as the engine uses it: none on a blade, none on the trowel (17 % a step on the Note 9 and its look unjudged),
      * and none where the hairs are shorter than [PasteBrushes.PULL_MIN_LEN_MM]: in a burst a hop stretches to 12 % of the brush's width
@@ -147,6 +157,8 @@ const val PASTE_DEPTH = 8
      * hop pulled its own patch and a fast stroke left a row of beads (Note 9, 2026-11-13). Longer hairs overlap many times.
      */
     val pullNow: Double get() = if (blade || trowel || lenMm < PasteBrushes.PULL_MIN_LEN_MM) 0.0 else pull
+    /** [heap] as the shader gets it: the brushes that pull only (never a blade, the trowel or the Fan blender). */
+    val heapNow: Double get() = if (blade || trowel || lenMm < PasteBrushes.PULL_MIN_LEN_MM) 0.0 else heap
 
     /** Whether this brush paints a loaded brush's ends ([EndsMode]); a rigid blade keeps its sharp edge. */
     val loadedEnds: Boolean get() = !blade && ends != EndsMode.CUT
@@ -160,11 +172,11 @@ object PasteBrushes {
         // The all-rounder: from a hairline tip to a full belly on pressure and tilt, like the pencil.
         "All-round" to PasteBrush(shape = 0, allround = true, tipHalfMm = 0.08, widthMm = 6.0, lenMm = 8.0, thickMm = 0.45,
             thinMm = 0.04, scrape = 0.4, hairDepth = 0.2, ridge = 0.25, rate = 2.4, mix = 0.12, swap = 0.5, loadLenMm = 160.0,
-            wick = 0.003, bow = 0.35, lump = 0.08, rigid = 0.0, fingers = 0.0, rag = 0.35, vary = 1.0, pull = 0.7),
+            wick = 0.003, bow = 0.35, lump = 0.08, rigid = 0.0, fingers = 0.0, rag = 0.35, vary = 1.0, pull = 0.7, heap = 1.0),
         "Oil flat" to PasteBrush(shape = 1, widthMm = 7.0, lenMm = 6.0, thickMm = 0.6, scrape = 0.5, hairDepth = 0.4, ridge = 0.5,
-            rate = 2.5, mix = 0.12, swap = 0.7, loadLenMm = 140.0, wick = 0.003, bow = 0.6, lump = 0.2, rigid = 0.0, fingers = 1.0, force = 0.7, vary = 1.0, pull = 0.7),
+            rate = 2.5, mix = 0.12, swap = 0.7, loadLenMm = 140.0, wick = 0.003, bow = 0.6, lump = 0.2, rigid = 0.0, fingers = 1.0, force = 0.7, vary = 1.0, pull = 0.7, heap = 1.0),
         "Oil round" to PasteBrush(shape = 0, widthMm = 4.5, lenMm = 7.0, thickMm = 0.5, scrape = 0.5, hairDepth = 0.35, ridge = 0.35,
-            rate = 2.2, mix = 0.12, swap = 0.6, loadLenMm = 120.0, wick = 0.003, bow = 0.5, lump = 0.12, rigid = 0.0, fingers = 0.4, vary = 1.0, pull = 0.7),
+            rate = 2.2, mix = 0.12, swap = 0.6, loadLenMm = 120.0, wick = 0.003, bow = 0.5, lump = 0.12, rigid = 0.0, fingers = 0.4, vary = 1.0, pull = 0.7, heap = 1.0),
         // A fan: hair tips on an arc, spread apart; it feathers and blends rather than lays paint.
         "Fan blender" to PasteBrush(shape = 1, widthMm = 14.0, lenMm = 2.5, thickMm = 0.1, scrape = 0.3, hairDepth = 0.95, ridge = 0.0,
             rate = 1.2, mix = 0.45, swap = 0.3, loadLenMm = 60.0, wick = 0.002, bow = 0.1, lump = 0.0, rigid = 0.0, fingers = 0.5,
@@ -191,11 +203,11 @@ object PasteBrushes {
         // The curated set (brush lane, 2026-11-13): hair brushes made from the existing knobs only, each for one job.
         // Twins of lab/media/js/paste.js. They pull wet paint along as the four hair brushes above do.
         // A heavily loaded flat: thick ridged paint that stands up and covers what is under it.
-        "Impasto flat" to PasteBrush(shape = 1, widthMm = 8.0, lenMm = 6.0, thickMm = 1.3, scrape = 0.25, hairDepth = 0.35, ridge = 0.9, rate = 3.2, mix = 0.06, swap = 0.3, loadLenMm = 220.0, wick = 0.003, bow = 0.7, lump = 0.45, rigid = 0.0, fingers = 0.6, force = 0.7, vary = 1.0, cover = 1.0, pull = 0.7),
+        "Impasto flat" to PasteBrush(shape = 1, widthMm = 8.0, lenMm = 6.0, thickMm = 1.3, scrape = 0.25, hairDepth = 0.35, ridge = 0.9, rate = 3.2, mix = 0.06, swap = 0.3, loadLenMm = 220.0, wick = 0.003, bow = 0.7, lump = 0.45, rigid = 0.0, fingers = 0.6, force = 0.7, vary = 1.0, cover = 1.0, pull = 0.7, heap = 1.0),
         // The rounded flat: soft-cornered strokes between a round and a flat, for petals, faces and blending edges.
-        "Filbert" to PasteBrush(shape = 0, widthMm = 7.0, lenMm = 5.0, thickMm = 0.5, scrape = 0.5, hairDepth = 0.4, ridge = 0.3, rate = 2.3, mix = 0.16, swap = 0.6, loadLenMm = 130.0, wick = 0.003, bow = 0.75, lump = 0.1, rigid = 0.0, fingers = 0.5, force = 0.5, vary = 1.0, pull = 0.7),
+        "Filbert" to PasteBrush(shape = 0, widthMm = 7.0, lenMm = 5.0, thickMm = 0.5, scrape = 0.5, hairDepth = 0.4, ridge = 0.3, rate = 2.3, mix = 0.16, swap = 0.6, loadLenMm = 130.0, wick = 0.003, bow = 0.75, lump = 0.1, rigid = 0.0, fingers = 0.5, force = 0.5, vary = 1.0, pull = 0.7, heap = 1.0),
         // A long thin round with fluid paint: stems, whiskers, highlights and signatures over wet paint.
-        "Oil liner" to PasteBrush(shape = 0, allround = true, tipHalfMm = 0.05, widthMm = 1.6, lenMm = 11.0, thickMm = 0.22, thinMm = 0.05, scrape = 0.2, hairDepth = 0.15, ridge = 0.15, rate = 2.6, mix = 0.05, swap = 0.25, loadLenMm = 300.0, wick = 0.003, bow = 0.2, lump = 0.0, rigid = 0.0, fingers = 0.0, rag = 0.2, vary = 0.0, cover = 0.8, pull = 0.7),
+        "Oil liner" to PasteBrush(shape = 0, allround = true, tipHalfMm = 0.05, widthMm = 1.6, lenMm = 11.0, thickMm = 0.22, thinMm = 0.05, scrape = 0.2, hairDepth = 0.15, ridge = 0.15, rate = 2.6, mix = 0.05, swap = 0.25, loadLenMm = 300.0, wick = 0.003, bow = 0.2, lump = 0.0, rigid = 0.0, fingers = 0.0, rag = 0.2, vary = 0.0, cover = 0.8, pull = 0.7, heap = 1.0),
     )
 }
 

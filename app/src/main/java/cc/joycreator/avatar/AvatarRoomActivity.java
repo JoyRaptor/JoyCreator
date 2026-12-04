@@ -3553,7 +3553,11 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                     return "data:image/png;base64," + android.util.Base64.encodeToString(png.toByteArray(), android.util.Base64.NO_WRAP);
                 }, sum);
                 made = CharacterOpen.read(doc.toString());
-                if (made != null) say = getString(R.string.avatar_psd_found, sum.layers, sum.groups);
+                if (made != null) {
+                    say = getString(R.string.avatar_psd_found, sum.layers, sum.groups);
+                    if (sum.clipped > 0) say += getString(R.string.avatar_psd_clipped_note, sum.clipped);
+                    if (sum.blended > 0) say += getString(R.string.avatar_psd_blend_note, sum.blended);
+                }
             } catch (java.io.IOException e) {
                 say = e.getMessage();           // already one plain sentence
             } catch (Exception | OutOfMemoryError e) {

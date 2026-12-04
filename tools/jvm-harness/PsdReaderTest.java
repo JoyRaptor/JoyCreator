@@ -26,6 +26,7 @@ public class PsdReaderTest {
     static class Lay {
         String name;
         int section, top, left, w, h, flags;
+        int clip;          // 1: a clipping layer (shows only where the layer under it has paint)
         int[] rgba;        // w*h*4 values 0..255
         int comp;          // 0 raw, 1 RLE, 2 zip
         int maskVal = -1;  // when >= 0, a user mask the size of the layer, every pixel this value
@@ -93,7 +94,7 @@ public class PsdReaderTest {
             di.writeBytes("8BIM");
             di.writeBytes("norm");
             di.writeByte(255);
-            di.writeByte(0);
+            di.writeByte(l.clip);
             di.writeByte(l.flags);
             di.writeByte(0);
             ByteArrayOutputStream ex = new ByteArrayOutputStream();

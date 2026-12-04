@@ -26,6 +26,8 @@ public final class PsdReader {
         public int top, left, bottom, right, w, h;
         public final List<Node> children = new ArrayList<>();
         public String path = "";
+        /** For a clipping layer: the first layer under it in its group that is not itself clipped (null when none, or a group). */
+        public Node clipBase;
         // reading details
         int section;
         final List<Chan> ch = new ArrayList<>();
@@ -224,6 +226,23 @@ public final class PsdReader {
                 stack.get(stack.size() - 1).add(L);
             }
         }
+        linkClips(tree);
+    }
+
+    /** Points each clipping layer at the layer it clips to: the next one down in its group that is not clipped. */
+    private static void linkClips(List<Node> level) {
+        for (int i = 0; i < level.size(); i++) {
+            Node L = level.get(i);
+            if (L.group) linkClips(L.children);
+            else if (L.clip) {
+                for (int j = i + 1; j < level.size(); j++) {
+                    Node b = level.get(j);
+                    if (b.clip) continue;
+                    if (!b.group && b.w > 0 && b.h > 0) L.clipBase = b;
+                    break;
+                }
+            }
+        }
     }
 
     private static String join(List<String> path, String name) {
@@ -287,8 +306,30 @@ public final class PsdReader {
         return out;
     }
 
-    /** Straight RGBA for one layer; the layer's opacity is NOT baked in. */
+    /** On (the default): a clipping layer's pixels are cut away where the layer under it is empty, as Photoshop shows it. */
+    public boolean bakeClipping = true;
+
+    /**
+     * Straight RGBA for one layer; the layer's opacity is NOT baked in. A clipping layer comes back already cut to the
+     * paint of the layer it clips to (its alpha is multiplied by that layer's alpha, mask included).
+     */
     public Image decode(Node L) throws IOException {
+        Image im = decodeRaw(L);
+        Node b = L.clipBase;
+        if (bakeClipping && b != null) {
+            Image under = decodeRaw(b);
+            for (int y = 0; y < im.h; y++)
+                for (int x = 0; x < im.w; x++) {
+                    int bx = x + L.left - b.left, by = y + L.top - b.top;
+                    int ba = (bx >= 0 && by >= 0 && bx < under.w && by < under.h) ? (under.rgba[(by * under.w + bx) * 4 + 3] & 255) : 0;
+                    int k = (y * im.w + x) * 4 + 3;
+                    im.rgba[k] = (byte) ((im.rgba[k] & 255) * ba / 255);
+                }
+        }
+        return im;
+    }
+
+    private Image decodeRaw(Node L) throws IOException {
         int w = L.w, h = L.h;
         Chan cr = null, cg = null, cb = null, ca = null, cm = null;
         for (Chan c : L.ch) {

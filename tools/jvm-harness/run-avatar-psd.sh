@@ -20,7 +20,9 @@ javac -nowarn -encoding UTF-8 -d "$OUT" \
   app/src/main/java/cc/joycreator/avatar/intake/PsdUpdate.java \
   tools/jvm-harness/PsdReaderTest.java \
   tools/jvm-harness/PsdDoorTest.java \
-  tools/jvm-harness/PsdUpdateTest.java || exit 1
+  tools/jvm-harness/PsdUpdateTest.java \
+  tools/jvm-harness/PsdClipTest.java || exit 1
 java -cp "$OUT" PsdReaderTest || exit 1
 java -cp "$OUT" PsdDoorTest || exit 1
-java -cp "$OUT" PsdUpdateTest
+java -cp "$OUT" PsdUpdateTest || exit 1
+java -cp "$OUT" PsdClipTest

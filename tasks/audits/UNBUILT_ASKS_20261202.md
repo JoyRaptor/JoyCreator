@@ -94,7 +94,7 @@ Where a row says "not re-grepped" the state comes from the card or audit only.
 | Rebuild the recorder on Joy Creator code: Home recorder, service, Records, players (SHELL-56) | not-built | `fadrec/` and `ui/home` are still FadCam code; XL, not scheduled | large | no |
 | Capture / recorder tablet layout (SHELL-61, TAB-1) | not-built | Triage note: "Capture / recorder tablet layout not found"; only the landscape `fragment_home.xml` | medium | yes |
 | No leftover "FadCam" or "FadRec" text; Menu switch with overlay permission revoked (UI-1) | half-built | Most strings moved (FREE-1/2, L18 batches); the UI-1 card still lists the Menu-switch check, the "Camera" label and chip colours as owner calls | small | yes |
-| Recording on a nearly full disk stops safely (SHELL-31) | half-built | Triage says done (STATE 11-12/15), but no free-space check (`StatFs`, `getUsableSpace`) was found in `fadrec/` or the camera recording services; proof exists only on the STATE row | small | yes |
+| Recording on a nearly full disk stops safely (SHELL-31) | built-visible | 12-04: camera and screen already had it (`RecordingRoomWatch`; the audit looked for the wrong words). The gap was front-and-back (`DualCameraRecordingService`), now guarded; `tools/check_recorders_watch_room.py` keeps every recorder guarded. Phone check of the front-and-back path owed | small | yes |
 | Retire `AvatarToggleView` and its eye-colour preference (UI-1) | not-built | UI-1 card unticked; not re-grepped | small | no |
 
 ## The five things the owner hits in everyday use

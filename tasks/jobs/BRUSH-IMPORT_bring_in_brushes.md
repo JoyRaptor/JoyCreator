@@ -90,7 +90,8 @@ the choice between embedding and a side picture file goes back to the lead, not 
      speed input (a ChildSensor with no curve, read as a straight 0..1 line) does not behave as it does in Krita.
      Owed: check Krita's speed default and the speed scale against JoyBrush's speed input, then retest.
   - Found on the way: picking a picture by mistake says "None of the brushes in … could come across" (a PNG is
-    tried as a Krita preset); a plainer "isn't a brush file" would be kinder. Small, not fixed yet.
+    tried as a Krita preset); a plainer "isn't a brush file" would be kinder. Small. **Fixed by cloud job 20 (2026-12-04):** a PNG with no Krita `preset` text chunk now says
+    "isn't a brush file JoyBrush can read" (`BrushFileImport`, test `aPlainPicturePickedByMistakeIsNotABrushFile`); phone check owed.
 - **Krita: Memileo Impasto and Metallics by Draneria** (both CC-BY-SA per the command session): need a browser
   download by the owner into the same folder; not here yet.
 - Entry point moved 11-13: "Import…" sits under the shelf names (always in view); at the end of the All list it was

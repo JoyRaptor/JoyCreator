@@ -1,0 +1,7 @@
+### Tests @ ? (?)
+
+| Suite | Result | Time | Count |
+|---|---|---|---|
+| jb-androidkit | PASS | 1m 8s | 1441 tests, 0 failed, 0 skipped |
+
+No failures.

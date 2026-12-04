@@ -59,4 +59,18 @@ class BrushFileTest {
         assertEquals("None of the brushes in \"Broken\" could come across. Nothing was added.", broken.sentence)
         assertTrue(broken.reasons.isNotEmpty())
     }
+
+    /** A photo saved as .png starts with PNG bytes, as a Krita .kpp does, and used to be tried as a Krita brush. */
+    @Test fun aPlainPicturePickedByMistakeIsNotABrushFile() {
+        val photo = byteArrayOf(0x89.toByte(), 'P'.code.toByte(), 'N'.code.toByte(), 'G'.code.toByte(), 13, 10, 26, 10, 0, 0, 0, 0)
+        val said = "\"holiday\" isn't a brush file JoyBrush can read. It takes Photoshop, Procreate, Krita and MyPaint brushes."
+        val r = BrushFileImport.run("holiday.png", photo)
+        assertTrue(r.brushes.isEmpty())
+        assertEquals(said, r.sentence)
+        // A picture with no name at all gets the same plain answer.
+        assertEquals(said, BrushFileImport.run("holiday", photo).sentence)
+        // A real Krita brush keeps its own path, whatever the name: a .kpp is tried, and says why in the log.
+        val kpp = BrushFileImport.run("pen.kpp", photo)
+        assertTrue(kpp.sentence.startsWith("None of the brushes in \"pen\""))
+    }
 }

@@ -1,32 +1,32 @@
-Picked: Help answers for the STATE features still marked "Help: pending" (Joybot help, audit Joybot table row 8, second slice; queue position 53, slot 3)
+Picked: A picture picked by mistake in JoyBrush's brush import says "isn't a brush file", the small open leftover of audit JoyBrush row 11 (BRUSH-IMPORT card) (JoyBrush; queue position 26, slot 6)
 
-Why this one: slot 3 of the open list. Nearly every ranked item and most table rows were built or taken by other branches, and the
-audit is stale on several (Show me around, the trick action, the Sprite sources rail, the drawer-beside-the-picture layout all exist).
-Row 8 was genuinely open: 11 STATE rows still said "Help: pending", and the earlier slice's STATE edits had been lost in a merge, so
-10 more rows said pending although their topics existed.
+Why this one: slot 6 of the open list. Every ranked item (1-15) is built, landed or has a result note or open branch. The audit is
+stale on many table rows; I checked and found these already built: unreadable-look fallback (VL-01, `StudioVis.cannotDraw`), look key
+knobs (Bright/Colour/Size/Speed), Studio export failure report (Details and Copy), Avatar hover labels (`RoomChip` tooltips), the
+fade-in "24.41 s" readout (phone-passed), the sprite Sources rail (bake chips). Tuft tuning (row 29) cannot be built: its files were
+never recovered. Brushes from packs, pack manager, SVG export and symmetry undo are taken by other branches.
 
 ## What was wrong
-Joybot could not answer a question about ten features that landed this week: the top bar in the play row, "What is this?" on an Avatar
-part, Fade selected, Sprite "Name from clips", the AI apps buttons, Joybot's flick/lift/scoot play, his idle animations, Loud moments,
-Chapters from bookmarks, and Paste picture.
+Picking a photo saved as .png in JoyBrush's "Import..." said "None of the brushes in "holiday" could come across. Nothing was added."
+A Krita brush (.kpp) is itself a PNG, so the importer tried every PNG as a Krita brush and failed with a message that blamed the brush.
 
 ## What changed
-- `app/.../ai/joybot/HelpBook.java`: ten new topics (`top_bar_play_row`, `avatar_what_is_this`, `fade_selected`,
-  `sprite_name_from_clips`, `ai_apps`, `joybot_play`, `joybot_idle`, `loud_moments`, `chapters_from_bookmarks`, `paste_picture`).
-  Each answer names the labels that exist in the feature's STATE row.
-- `tools/jvm-harness/IdeaEngineTest.java`: 23 questions that must reach the right topic.
-- `tasks/STATE.md`: those rows (and the ten from the first slice, whose mapping a merge had reverted) now name their topic.
-- `tasks/audits/UNBUILT_ASKS_20261202.md`: row 8 updated.
+- `joybrush/androidkit/.../BrushFileImport.kt`: a PNG that is not named .kpp and has no Krita `preset` text chunk now gets the plain
+  sentence ""holiday" isn't a brush file JoyBrush can read. It takes Photoshop, Procreate, Krita and MyPaint brushes." Real .kpp files
+  are unchanged.
+- `joybrush/androidkit/.../BrushFileTest.kt`: new test `aPlainPicturePickedByMistakeIsNotABrushFile`.
+- Docs: BRUSH-IMPORT card, STATE row, audit row 11.
 
 ## Test
-Failing first: `bash tools/jvm-harness/run-ideas.sh` on today's code: 1466 passed, 23 failed (`20-help-gaps2-fail-first.txt`).
-After: 1509 passed, 0 failed (`20-help-gaps2-pass.txt`).
-App compile: see the last line below.
+Failing first (`results/20-picturebrush-fail-first.txt`): 1441 tests, 1 failed, got "None of the brushes in "holiday" could come across".
+After the fix (`results/20-picturebrush-pass.txt`): 1441 tests, 0 failed (`tools/cloud/run-tests.sh jb-androidkit`).
+App compile not run: only the JoyBrush kit changed, and the app takes no change from it.
 
 ## Needs the real phone (Note 9)
-Nothing visible changes except Joybot's answers: ask him a few of the questions in the chat and read the answers against the screens.
+Pick a normal photo in Import... and read the toast; then import a real Krita .kpp and check it still works.
 
 ## Not done
-Still no Help topic for the Capture-profiles hide-list row (nothing visible to ask about until the owner lists it), MediaPipe face
-tracking, and the older Avatar web-pilot rows. Other audit items need his decisions or a phone.
-App compile: :app:compileDefaultDebugJavaWithJavac succeeded (exit 0).
+- Krita speed response ("fast strokes vanish"): not reproducible here, it needs the owner's bundle. Code reading: JoyBrush's speed input
+  is speed/3000 px/s; sensors with no curve become a straight 0..1 line and sizes multiply. Next step is to measure that bundle's real
+  speed curve on the phone.
+- BRUSH-IMPORT help mapping (step 6) is still open.

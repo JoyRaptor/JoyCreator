@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sprite_sheet_picker_other_projects">From another project…</string>
+    <string name="sprite_library_title">Sprite sheets in your other projects</string>
+    <string name="sprite_library_row">%1$s  ·  %2$s</string>
+    <string name="sprite_library_empty">No other project has a sprite sheet this one lacks.</string>
+    <string name="sprite_library_missing">That sheet\'s pictures are gone from its project, so it was not brought over.</string>
+</resources>

@@ -45368,7 +45368,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final int seqFolderIdx = sheets.size() + 1;
         final int seqFilesIdx = sheets.size() + 2;
         final int avatarsIdx = sheets.size() + 3;
-        final String[] items = new String[sheets.size() + 4];
+        final int libraryIdx = sheets.size() + 4;
+        final String[] items = new String[sheets.size() + 5];
         final boolean[] missing = new boolean[sheets.size()];
         for (int i = 0; i < sheets.size(); i++) {
             com.fadcam.ui.faditor.sprite.SpriteSheet s = sheets.get(i);
@@ -45390,6 +45391,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         items[seqFolderIdx] = "＋ Image sequence from folder…";
         items[seqFilesIdx] = "＋ Image sequence from files…";
         items[avatarsIdx] = getString(R.string.sprite_sheet_picker_avatars);
+        items[libraryIdx] = getString(R.string.sprite_sheet_picker_other_projects);
 
         android.widget.ArrayAdapter<String> adapter = new android.widget.ArrayAdapter<String>(
                 this, android.R.layout.simple_list_item_1, items) {
@@ -45417,6 +45419,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         openAvatarStudioManager();
                         return;
                     }
+                    if (which == libraryIdx) { openSheetsFromOtherProjects(); return; }
                     if (which == seqFolderIdx) { pickSequenceFolder(); return; }
                     if (which == seqFilesIdx) { pickSequenceFiles(); return; }
                     if (which < sheets.size()) {
@@ -45426,6 +45429,72 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     launchSpriteSheetEditor(null); // + New sprite sheet
                 })
                 .show();
+    }
+
+    /** SPEC_SEMANTIC_CELLS 5.4: the sheets of every other project, each with its picture. */
+    private void openSheetsFromOtherProjects() {
+        if (project == null || projectStorage == null) return;
+        final String own = project.getId();
+        final java.io.File root = projectStorage.projectDir(own).getParentFile();
+        if (root == null) return;
+        final java.util.Set<String> have = new java.util.HashSet<>();
+        for (com.fadcam.ui.faditor.sprite.SpriteSheet s : project.getSpriteSheets()) have.add(s.getId());
+        new Thread(() -> {
+            final java.util.List<com.fadcam.ui.faditor.sprite.SheetLibrary.Entry> found =
+                    com.fadcam.ui.faditor.sprite.SheetLibrary.others(root, own, have);
+            runOnUiThread(() -> showSheetsFromOtherProjects(found));
+        }, "sheet-library").start();
+    }
+
+    private void showSheetsFromOtherProjects(
+            @NonNull java.util.List<com.fadcam.ui.faditor.sprite.SheetLibrary.Entry> found) {
+        if (project == null || isFinishing() || isDestroyed()) return;
+        if (found.isEmpty()) {
+            Toast.makeText(this, R.string.sprite_library_empty, Toast.LENGTH_LONG).show();
+            return;
+        }
+        String[] names = new String[found.size()];
+        for (int i = 0; i < names.length; i++) {
+            names[i] = getString(R.string.sprite_library_row,
+                    found.get(i).sheet.getName(), found.get(i).projectName);
+        }
+        StudioDialog.builder(this)
+                .setTitle(R.string.sprite_library_title)
+                .setAdapter(com.fadcam.ui.faditor.PartThumbs.listAdapter(this, names,
+                        new com.fadcam.ui.faditor.PartThumbs.Source() {
+                            @Override public String key(int i) {
+                                return "lib:" + found.get(i).sheet.getId() + found.get(i).sheet.getSheetUri();
+                            }
+
+                            @Override public android.graphics.Bitmap load(int i) {
+                                return com.fadcam.ui.faditor.PartThumbs.sheetCell(
+                                        FaditorEditorActivity.this, found.get(i).sheet, 0);
+                            }
+                        }), (d, which) -> bringSheetHere(found.get(which).sheet))
+                .show();
+    }
+
+    /** Copy the pictures into this project, then add the sheet and place it: one undo step for the lot. */
+    private void bringSheetHere(@NonNull com.fadcam.ui.faditor.sprite.SpriteSheet from) {
+        if (project == null || projectStorage == null) return;
+        final java.io.File dir = projectStorage.projectDir(project.getId());
+        new Thread(() -> {
+            final com.fadcam.ui.faditor.sprite.SpriteSheet made =
+                    com.fadcam.ui.faditor.sprite.SheetLibrary.bringInto(dir, from);
+            runOnUiThread(() -> {
+                if (project == null || isFinishing() || isDestroyed()) return;
+                if (made == null) {
+                    Toast.makeText(this, R.string.sprite_library_missing, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                if (project.spriteSheetById(made.getId()) != null) {   // arrived twice: one copy
+                    placeSpriteOnVideo(project.spriteSheetById(made.getId()));
+                    return;
+                }
+                project.getSpriteSheets().add(made);
+                placeSpriteOnVideo(made, made);
+            });
+        }, "sheet-library-copy").start();
     }
 
     /** Existing sheet tapped: edit, place an instance, or relink dead art (S7). */
@@ -45559,6 +45628,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
     @Nullable
     private com.fadcam.ui.faditor.sprite.SpriteOverlayItem placeSpriteOnVideo(
             @NonNull com.fadcam.ui.faditor.sprite.SpriteSheet sheet) {
+        return placeSpriteOnVideo(sheet, null);
+    }
+
+    /** As above; {@code arrived} is a sheet this same step added to the project, so Undo takes it out again. */
+    @Nullable
+    private com.fadcam.ui.faditor.sprite.SpriteOverlayItem placeSpriteOnVideo(
+            @NonNull com.fadcam.ui.faditor.sprite.SpriteSheet sheet,
+            @Nullable com.fadcam.ui.faditor.sprite.SpriteSheet arrived) {
         if (project == null) return null;
         final com.fadcam.ui.faditor.sprite.SpriteOverlayItem item =
                 com.fadcam.ui.faditor.sprite.SpriteOverlayItem.create(sheet.getId());
@@ -45587,8 +45664,18 @@ public class FaditorEditorActivity extends AppCompatActivity {
         project.getTimeline().addSpriteOverlay(item);
         syncTimelineOverlays();
         undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_place_sprite),
-                () -> { project.getTimeline().addSpriteOverlay(item); syncTimelineOverlays(); },
-                () -> { project.getTimeline().removeSpriteOverlay(item); syncTimelineOverlays(); }));
+                () -> {
+                    if (arrived != null && project.spriteSheetById(arrived.getId()) == null) {
+                        project.getSpriteSheets().add(arrived);
+                    }
+                    project.getTimeline().addSpriteOverlay(item);
+                    syncTimelineOverlays();
+                },
+                () -> {
+                    project.getTimeline().removeSpriteOverlay(item);
+                    if (arrived != null) project.getSpriteSheets().remove(arrived);
+                    syncTimelineOverlays();
+                }));
         scheduleAutoSave();
         selectAndRevealNewObject(item.getId());   // SPEC_U §3
         Toast.makeText(this, R.string.sprite_placed, Toast.LENGTH_SHORT).show();

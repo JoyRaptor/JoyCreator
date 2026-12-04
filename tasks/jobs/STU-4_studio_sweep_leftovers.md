@@ -214,7 +214,7 @@ voiceover lane jumps the film under it too (one rule: a jump is a jump of the wh
 - [ ] Audio envelope Clear / In oddities.
 - [ ] `OverlayNavUtil.dismiss` hides the whole overlay but pops one level (Library → Trash close path).
       The 10-17 UI handoff says this was fixed for child overlays: confirm.
-- [ ] Sprite warp net looks detached from the sprite (owner report 10-15).
+- [ ] Sprite warp net looks detached from the sprite (owner report 10-15). 12-04: fixed two causes in code (flipped sprite or title: box and bend dots were mirrored; left-corner pulls resized instead of distorting). Tick after a Note 9 look.
 - [ ] Drawer helper duplicates (top 10 in `tasks/audits/studio_tools_audit.md`). 11-15 (8048674a6, STU-D5): same-pixel ones done (fix 5 edge/fill/grab aliases, fix 9 grab pill, fix 7 puppet on-fill). Left, each a visible change for the owner: fix 6 (one popover sheet face), fix 7 puppet chip ink (`Kit.inkOn` vs always-dark), fix 8 hand-built rows in Audio/Puppet tabs.
 - [ ] Colour picker hex field wraps on the phone. **The owner said do not touch the colour helper**: report only.
 

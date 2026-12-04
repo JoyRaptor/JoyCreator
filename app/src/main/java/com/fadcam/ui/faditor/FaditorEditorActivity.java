@@ -29371,6 +29371,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         o.setCornerPin(pin8);
                         return true;
                     }
+
+                    @Override
+                    public float mirrorSignX() { return o.mirrorSignX(); }
+
+                    @Override
+                    public float mirrorSignY() { return o.mirrorSignY(); }
                 },
                 // THE BEND itself (2026-09-24). The 09-16 change below flipped the switches but
                 // never handed the host a bend, so supportsBend() stayed false and the
@@ -29469,7 +29475,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     }
 
                     @Override
-                    public boolean mirrored() { return sp.isFlipH() || sp.isFlipV(); }
+                    public float mirrorSignX() { return sp.isFlipH() ? -1f : 1f; }
+
+                    @Override
+                    public float mirrorSignY() { return sp.isFlipV() ? -1f : 1f; }
                 },
                 // THE BEND, through the seam the image host uses — one copy, not a sprite-shaped
                 // second one. The comment below used to say the mesh "has no renderer on either

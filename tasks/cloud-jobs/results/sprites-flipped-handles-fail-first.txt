@@ -1,0 +1,61 @@
+PASS  -- plain: handle corners sit on the drawn corners
+PASS  -- move: position moves, turn and size stay (rot=25.000004)
+PASS  -- move: no snap on release
+FAIL  -- pull top-left: the handle stays under the finger (off by 22.006836 px)
+FAIL  -- pull top-left: stored as a distortion, not a resize or a move
+PASS  -- pull top-left: handles still sit on the picture
+PASS  -- pull top-right: the handle stays under the finger (off by 6.1035156E-5 px)
+PASS  -- pull top-right: stored as a distortion, not a resize or a move
+PASS  -- pull top-right: handles still sit on the picture
+PASS  -- pull bottom-right: the handle stays under the finger (off by 6.1035156E-5 px)
+PASS  -- pull bottom-right: stored as a distortion, not a resize or a move
+PASS  -- pull bottom-right: handles still sit on the picture
+FAIL  -- pull bottom-left: the handle stays under the finger (off by 14.9314575 px)
+FAIL  -- pull bottom-left: stored as a distortion, not a resize or a move
+PASS  -- pull bottom-left: handles still sit on the picture
+FAIL  H- plain: handle corners sit on the drawn corners
+PASS  H- move: position moves, turn and size stay (rot=25.000004)
+PASS  H- move: no snap on release
+FAIL  H- pull top-left: the handle stays under the finger (off by 22.006836 px)
+FAIL  H- pull top-left: stored as a distortion, not a resize or a move
+FAIL  H- pull top-left: handles still sit on the picture
+FAIL  H- pull top-right: the handle stays under the finger (off by 30.0 px)
+PASS  H- pull top-right: stored as a distortion, not a resize or a move
+FAIL  H- pull top-right: handles still sit on the picture
+FAIL  H- pull bottom-right: the handle stays under the finger (off by 30.0 px)
+PASS  H- pull bottom-right: stored as a distortion, not a resize or a move
+FAIL  H- pull bottom-right: handles still sit on the picture
+FAIL  H- pull bottom-left: the handle stays under the finger (off by 14.9314575 px)
+FAIL  H- pull bottom-left: stored as a distortion, not a resize or a move
+FAIL  H- pull bottom-left: handles still sit on the picture
+FAIL  -V plain: handle corners sit on the drawn corners
+PASS  -V move: position moves, turn and size stay (rot=25.000004)
+PASS  -V move: no snap on release
+FAIL  -V pull top-left: the handle stays under the finger (off by 22.006836 px)
+FAIL  -V pull top-left: stored as a distortion, not a resize or a move
+FAIL  -V pull top-left: handles still sit on the picture
+FAIL  -V pull top-right: the handle stays under the finger (off by 30.0 px)
+PASS  -V pull top-right: stored as a distortion, not a resize or a move
+FAIL  -V pull top-right: handles still sit on the picture
+FAIL  -V pull bottom-right: the handle stays under the finger (off by 30.0 px)
+PASS  -V pull bottom-right: stored as a distortion, not a resize or a move
+FAIL  -V pull bottom-right: handles still sit on the picture
+FAIL  -V pull bottom-left: the handle stays under the finger (off by 14.9314575 px)
+FAIL  -V pull bottom-left: stored as a distortion, not a resize or a move
+FAIL  -V pull bottom-left: handles still sit on the picture
+FAIL  HV plain: handle corners sit on the drawn corners
+PASS  HV move: position moves, turn and size stay (rot=25.000004)
+PASS  HV move: no snap on release
+FAIL  HV pull top-left: the handle stays under the finger (off by 22.006836 px)
+FAIL  HV pull top-left: stored as a distortion, not a resize or a move
+FAIL  HV pull top-left: handles still sit on the picture
+FAIL  HV pull top-right: the handle stays under the finger (off by 30.0 px)
+PASS  HV pull top-right: stored as a distortion, not a resize or a move
+FAIL  HV pull top-right: handles still sit on the picture
+FAIL  HV pull bottom-right: the handle stays under the finger (off by 30.0 px)
+PASS  HV pull bottom-right: stored as a distortion, not a resize or a move
+FAIL  HV pull bottom-right: handles still sit on the picture
+FAIL  HV pull bottom-left: the handle stays under the finger (off by 14.9314575 px)
+FAIL  HV pull bottom-left: stored as a distortion, not a resize or a move
+FAIL  HV pull bottom-left: handles still sit on the picture
+37 FAILED

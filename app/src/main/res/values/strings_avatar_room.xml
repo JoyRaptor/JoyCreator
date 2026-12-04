@@ -222,6 +222,7 @@
     <string name="avatar_update_done">%1$d pictures replaced, %2$d new layers in Extras, %3$d not in the new file (kept).</string>
     <string name="avatar_name_stance">Name this stance</string>
     <string name="avatar_name_stance_default">Sitting</string>
+    <string name="avatar_new_stance">A new stance</string>
     <string name="avatar_step_add_stance">Add a stance</string>
     <string name="avatar_step_make_fours">Work out all fours</string>
     <string name="avatar_step_work_out_again">Work the stance out again</string>

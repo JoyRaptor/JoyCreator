@@ -151,11 +151,66 @@ public final class Stances {
         return p;
     }
 
+    /** The kinds the "A new stance" sheet offers, each with a picture. "stand" is only ever the Standing chip. */
+    public static final String[] KINDS = {"sit", "crouch", "lie", "other"};
+
+    public static String kindLabel(String kind) {
+        switch (kind == null ? "" : kind) {
+            case "stand": return "Standing";
+            case "sit": return "Sitting";
+            case "crouch": return "Crouch";
+            case "lie": return "Lying down";
+            case "fours": return "All fours";
+            default: return "Stance";
+        }
+    }
+
+    /** A name not yet used by another stance: "Sitting", then "Sitting 2", "Sitting 3". */
+    public static String uniqueName(JSONObject doc, String base) {
+        String name = base;
+        for (int n = 2; used(doc, name); n++) name = base + " " + n;
+        return name;
+    }
+
+    private static boolean used(JSONObject doc, String name) {
+        JSONArray ps = doc.optJSONArray("poses");
+        for (int i = 0; ps != null && i < ps.length(); i++) {
+            JSONObject p = ps.optJSONObject(i);
+            if (p != null && name.equalsIgnoreCase(p.optString("name"))) return true;
+        }
+        return false;
+    }
+
+    /** A new empty stance of a kind from the sheet: named for it, with its picture, and a button of its own. */
+    public static JSONObject addKind(JSONObject doc, String kind) throws JSONException {
+        boolean known = false;
+        for (String k : KINDS) known |= k.equals(kind);
+        String k = known ? kind : "other";
+        JSONObject p = add(doc, uniqueName(doc, kindLabel(k)));
+        p.put("kind", k);
+        return p;
+    }
+
+    /** What picture a stance wears: the one written on it, else the all-fours stance, else a guess from its name. */
+    public static String kindOf(JSONObject doc, JSONObject p) {
+        String k = p.optString("kind", "");
+        if (!k.isEmpty()) return k;
+        JSONObject f = fours(doc);
+        if (f != null && f.optString("id").equals(p.optString("id"))) return "fours";
+        String n = p.optString("name").toLowerCase(java.util.Locale.ROOT);
+        if (n.contains("four")) return "fours";
+        if (n.contains("sit")) return "sit";
+        if (n.contains("crouch") || n.contains("squat")) return "crouch";
+        if (n.contains("lie") || n.contains("lying") || n.contains("sleep") || n.contains("lay")) return "lie";
+        return "other";
+    }
+
     /** A copy of a stance with a button of its own. */
     public static JSONObject copy(JSONObject doc, JSONObject from) throws JSONException {
         JSONObject p = add(doc, from.optString("name") + " copy");
         p.put("time", from.optDouble("time", 0.6));
         if (from.has("bounce")) p.put("bounce", from.optBoolean("bounce"));
+        if (from.has("kind")) p.put("kind", from.optString("kind"));
         p.put("d", new JSONObject(from.optJSONObject("d") == null ? "{}" : from.optJSONObject("d").toString()));
         return p;
     }

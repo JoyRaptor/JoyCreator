@@ -78,8 +78,10 @@ for short messages.
 None of the ordinary dialogs, error windows or toasts the sweeps read show him.
 
 **Two build facts for the designer**
-- **Size.** His packed frames are 240 px: sharp to about 92 dp on the Note 9. Only `home` has a 480 px copy. Your source
-  cells are about 418 px, so "a bit bigger" is a packing job, not new drawing (about 0.3 to 0.5 MB per animation).
+- **Size.** His packed frames are 240 px: sharp to about 92 dp on the Note 9. Only `home` has a 480 px copy.
+  **Owner's ruling (12-04): use the dialog size, 104 dp, with the frames as they are; no repack for now.** His motion
+  should cover the small stretch. Revisit only if he looks off on the phone (your source cells are about 418 px, so a
+  sharper packing needs no new drawing).
 - **JoyBrush** is a separate module and cannot use `JoybotView` directly. Its dialogs need a small bridge to the app.
 
 ## Type by type

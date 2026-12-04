@@ -154,8 +154,9 @@ under the 11-14 ruling.
 - [ ] 2. **Studio first.** Route `StudioDialog` through the kit. Give a kind to every yes/no and delete call first. Take
       before and after shots per screen (`tasks/screens/`).
 - [ ] 3. **The rest of the app.** App-shell sheets, `TlSheet`, the 35 files with plain AlertDialogs, and Avatar.
-- [ ] 4. **Size.** At 104 dp he is past the point where 240 px cells stay sharp (about 92 dp). BOT-5 packs the dialog
-      poses at 480 px, or the kit uses 92 dp. The owner picks by eye on the phone.
+- [ ] 4. **Size: decided (owner, 12-04).** Build at 104 dp with the 240 px cells as they are; **no 480 px repack for
+      now**. It is only a little past the sharp size (about 92 dp) and his motion should cover it. Revisit only if he
+      looks off on the phone.
 - [ ] 5. **Resting heat shimmer.** Build it, measure it on the Note 9 with a temperature log, and keep it only if it
       costs nothing visible.
 - [ ] 6. **`JoyBanner`** replaces toasts, room by room, errors first. Rewrite any wording that breaks the "no technical

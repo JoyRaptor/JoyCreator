@@ -42,6 +42,8 @@ public final class KnobSet {
     private boolean rateHosted;
     /** 0 none, 1 Brightness, 2 Colour shift, 3 size: which host value moves knob i. */
     private final byte[] role;
+    /** Studio's strength on single knobs (a look's key knobs, {@link KeyKnobs}); null = none. */
+    private float[] keyScale;
 
     private KnobSet(@NonNull List<VisKnob> knobs) {
         this.knobs = knobs;
@@ -114,6 +116,11 @@ public final class KnobSet {
         if (rate != 1f) rateHosted = true;
     }
 
+    /** Strengths for single knobs, one per knob (null = every knob as the look has it), from the next eval. */
+    public void keyScale(@Nullable float[] scale) {
+        keyScale = scale;
+    }
+
     /** Evaluate every knob for this frame. {@code signals} null = no music (bases only). */
     public void eval(@Nullable Signals signals) {
         eval(signals, 1f);
@@ -138,6 +145,10 @@ public final class KnobSet {
                 default: break;
             }
             if (k.rate) v *= hostRate;
+            if (keyScale != null && keyScale[i] != 1f) {
+                v = Math.max(k.min, Math.min(k.max, v * keyScale[i]));
+                if (k.step > 0) v = Math.round(v / k.step) * k.step;
+            }
             values[i] = v;
             if (k.slot >= 0) {
                 boolean travels = k.rate && signals != null && (ms != null || rateHosted);

@@ -166,6 +166,8 @@
     <string name="vl_style_edit">Edit in VisLab</string>
     <string name="vl_style_edit_tip">Open this look in VisLab to change its layers</string>
     <string name="vl_style_follow_head">Layers can follow an object</string>
+    <string name="vl_style_knobs_head">This look\'s own</string>
+    <string name="vl_style_knobs_tip">The sliders that matter most in this look. 100% is the look as made.</string>
     <string name="vl_style_layer_n">Layer %1$d</string>
     <string name="vl_style_follow_pick_tip">Choose an object for %1$s to follow</string>
     <string name="vl_style_how_tip">How %1$s follows: snap onto the object, or keep its place and move as the object moves</string>

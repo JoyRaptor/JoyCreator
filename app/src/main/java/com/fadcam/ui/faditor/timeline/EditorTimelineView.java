@@ -4979,7 +4979,13 @@ if (sd.clip.hasVolumeKeyframes()) {
 
         // Transcript text pinned below the segment, aligned to word timestamps
         drawSegmentTranscript(canvas, r, sd, i);
+
+        // The person's own name for this clip, on top of its pictures
+        if (nameChip == null) nameChip = new NameChip(density);
+        nameChip.draw(canvas, r, sd.clip.getName());
     }
+
+    @Nullable private NameChip nameChip;
 
     /** Gap between segment bottom and transcript text. */
     private static final float TRANSCRIPT_BELOW_GAP_DP = 3f;

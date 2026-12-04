@@ -89,6 +89,12 @@ public final class ProjectIntegrity {
                     : com.fadcam.ui.faditor.model.ItemLabel.where(
                             com.fadcam.ui.faditor.model.ItemLabel.ownName(ac.getLabel(), "Audio"), null, position));
         }
+        n = 1;
+        for (com.fadcam.ui.faditor.model.TextOverlayItem o : tl.getTextOverlays()) {
+            if (o == null || o.getImageUri() == null || o.getImageUri().isEmpty()) continue;
+            put(out, Uri.parse(o.getImageUri()),
+                    com.fadcam.ui.faditor.model.ItemLabel.where(o.getName(), null, "Picture " + (n++)));
+        }
         // Image-sequence frames (SPEC_IMAGE_SEQUENCE §8 Missing files): ALL N, not just the
         // sheet's nominal uri. "Sequences break the instant one file is renamed" — and a check
         // that looked at only the first frame would report a healthy project while 239 of its

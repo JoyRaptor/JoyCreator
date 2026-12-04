@@ -1,5 +1,6 @@
 package cc.joycreator.joybrush.core.vector
 
+import cc.joycreator.joybrush.core.brush.AngleFrame
 import cc.joycreator.joybrush.core.brush.BrushPreset
 import cc.joycreator.joybrush.core.brush.DualMask
 import cc.joycreator.joybrush.core.brush.SampledTipSet
@@ -22,15 +23,18 @@ object LiftShape {
         return preset?.engine == "stamp" && (style.tapers || style.dashes) && !style.isWire
     }
 
+    /** [frame] and [flipAcross]: a symmetry copy's own, so its redraw is the copy its lane drew (JBX-22). */
     fun shaped(record: StrokeRecord, preset: BrushPreset, sampled: SampledTipSet?, dual: DualMask?,
-               limits: ShapedReplayLimits = LIMITS): InkReplay.Replayed? =
-        try { ShapedReplay.replayAdmitted(record, preset, sampled, dual, limits) {} }
+               limits: ShapedReplayLimits = LIMITS, frame: AngleFrame = AngleFrame.IDENTITY,
+               flipAcross: Boolean = false): InkReplay.Replayed? =
+        try { ShapedReplay.replayAdmitted(record, preset, sampled, dual, limits, frame, flipAcross) {} }
         catch (e: InkReplayException) { null }
         catch (e: IllegalArgumentException) { null }
 
     /** The same recording without its shaping: the plain stroke the pen drew, for when the shaped redraw fails at the lift. */
-    fun plain(record: StrokeRecord, preset: BrushPreset, sampled: SampledTipSet?, dual: DualMask?): InkReplay.Replayed? =
-        try { InkReplay.replay(record, preset.copy(line = null), sampled, dual) }
+    fun plain(record: StrokeRecord, preset: BrushPreset, sampled: SampledTipSet?, dual: DualMask?,
+              frame: AngleFrame = AngleFrame.IDENTITY, flipAcross: Boolean = false): InkReplay.Replayed? =
+        try { InkReplay.replay(record, preset.copy(line = null), sampled, dual, frame, flipAcross) }
         catch (e: InkReplayException) { null }
         catch (e: IllegalArgumentException) { null }
 }

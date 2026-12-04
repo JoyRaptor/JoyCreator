@@ -219,6 +219,13 @@ public final class VisRenderer {
      * {@code bright}, Colour shift + {@code hue}, size x {@code size} and every running motion
      * x {@code speed} (smoothly). The room never sets them: 1, 0, 1, 1 changes nothing.
      */
+    private java.util.Map<String, Float> keyKnobs;
+
+    /** Studio's strengths on a look's own key knobs, by "type.knob" ({@link com.fadcam.vislab.model.KeyKnobs}). */
+    public void setKeyKnobs(@Nullable java.util.Map<String, Float> values) {
+        keyKnobs = values;
+    }
+
     public void setLookControls(float bright, float hue, float size, float speed) {
         lookBright = Math.max(0f, bright);
         lookHue = hue;
@@ -576,6 +583,7 @@ public final class VisRenderer {
         for (CompiledScene.Layer L : compiled.layers) {
             L.knobs.host(lb, lh, lsp, 1f);     // a type's own "size" is not the layer's size
             L.common.host(1f, 0f, lsp, ls);
+            L.knobs.keyScale(com.fadcam.vislab.model.KeyKnobs.scales(L.type, keyKnobs));
             L.eval(signals);
             L.follow(Float.NaN, 0f, 1f, 0f);
             if (follow != null) {

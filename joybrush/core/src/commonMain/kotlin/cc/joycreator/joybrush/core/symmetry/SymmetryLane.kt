@@ -209,8 +209,11 @@ class SymmetryLane private constructor(
         cancelled = true
     }
 
-    /** True when this lane's scatter negates its across component: a mirror copy, symmetric on. */
-    private val flipAcross: Boolean get() = symmetric && copy?.mirrored == true
+    /**
+     * True when this lane's scatter negates its across component: a mirror copy, symmetric on. Public so a redraw of
+     * this lane's recording (the lift's taper and dashes, JBX-22) scatters the way this lane did.
+     */
+    val flipAcross: Boolean get() = symmetric && copy?.mirrored == true
 
     companion object {
 

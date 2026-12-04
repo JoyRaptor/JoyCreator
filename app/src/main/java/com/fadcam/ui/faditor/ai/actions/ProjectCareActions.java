@@ -223,19 +223,28 @@ final class ProjectCareActions {
         for (int i = 0; i < tl.getClipCount(); i++) {
             Clip c = tl.getClip(i);
             if (c == null || c.isGeneratedSlide() || c.getSourceUri() == null) continue;
-            out.add(new Ref("Clip " + (i + 1), i, c.getId(), c.getSourceUri(), c.getDisplayName(), c, null));
+            out.add(new Ref(com.fadcam.ui.faditor.model.ItemLabel.of(c.getName(), "Clip " + (i + 1)), i, c.getId(),
+                    c.getSourceUri(), c.getDisplayName(), c, null));
         }
         int n = 0;
         for (Clip oc : tl.getOverlayClips()) {
             n++;
             if (oc == null || oc.getSourceUri() == null) continue;
-            out.add(new Ref("Overlay " + n, -1, oc.getId(), oc.getSourceUri(), oc.getDisplayName(), null, null));
+            out.add(new Ref(com.fadcam.ui.faditor.model.ItemLabel.of(oc.getName(), "Overlay " + n), -1, oc.getId(),
+                    oc.getSourceUri(), oc.getDisplayName(), null, null));
         }
         n = 0;
         for (AudioClip ac : tl.getAudioClips()) {
             n++;
             if (ac == null || ac.getSourceUri() == null) continue;
             out.add(new Ref("Audio " + n, -1, ac.getId(), ac.getSourceUri(), ac.getLabel(), null, ac));
+        }
+        n = 0;
+        for (com.fadcam.ui.faditor.model.TextOverlayItem o : tl.getTextOverlays()) {
+            if (o == null || o.getImageUri() == null || o.getImageUri().isEmpty()) continue;
+            n++;
+            out.add(new Ref(com.fadcam.ui.faditor.model.ItemLabel.of(o.getName(), "Picture " + n), -1, o.getId(),
+                    Uri.parse(o.getImageUri()), null, null, null));
         }
         return out;
     }

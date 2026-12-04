@@ -20,6 +20,7 @@ import com.fadcam.ui.faditor.keyframe.Keyframe;
 import com.fadcam.ui.faditor.keyframe.KeyframeTrack;
 import com.fadcam.ui.faditor.model.VisLabKeys;
 import com.fadcam.ui.faditor.model.WaveformOverlayInstance;
+import com.fadcam.vislab.model.KeyKnobs;
 import com.fadcam.ui.faditor.tools.PipDrawerTabs;
 import com.fadcam.vislab.room.Ui;
 import com.fadcam.vislab.room.VisLabSession;
@@ -239,6 +240,7 @@ public final class VisLabStyleTab {
                 x -> Math.round(x * 100f) + "%"), rowHost));
         rowRefresh.add(PipDrawerTabs.addPropRow(c, v, valueProp(VisLabKeys.SPEED, c.getString(R.string.vl_style_speed), 0f, 3f,
                 x -> Math.round(x * 100f) + "%"), rowHost));
+        keyKnobRows(v, lookId);
         followRows(v, lookId);
         TextView edit = Ui.text(c, c.getString(R.string.vl_style_edit), 12f, Studio.INK, false, 600);
         edit.setGravity(Gravity.CENTER);
@@ -253,6 +255,27 @@ public final class VisLabStyleTab {
         lp.gravity = Gravity.START;
         v.addView(edit, lp);
         return v;
+    }
+
+    /** This look's own three or four sliders ({@link KeyKnobs}): 100% is the look as made; each keys like the rest. */
+    private void keyKnobRows(@NonNull LinearLayout v, @NonNull String lookId) {
+        List<KeyKnobs.Pick> picks;
+        try {
+            com.google.gson.JsonObject look = com.google.gson.JsonParser
+                    .parseString(VisLabSession.get(c).lookJson(lookId)).getAsJsonObject();
+            picks = KeyKnobs.of(look, com.fadcam.vislab.VisLab.get(c).types());
+        } catch (RuntimeException e) {
+            return;
+        }
+        if (picks.isEmpty()) return;
+        TextView head = Ui.text(c, c.getString(R.string.vl_style_knobs_head), 11f, Studio.INK_DIM, false, 600);
+        head.setPadding(0, Ui.dp(c, 10), 0, Ui.dp(c, 2));
+        Ui.label(head, R.string.vl_style_knobs_tip);
+        v.addView(head);
+        for (KeyKnobs.Pick pick : picks) {
+            rowRefresh.add(PipDrawerTabs.addPropRow(c, v, valueProp(VisLabKeys.knobKey(pick.name), pick.label, 0f, 2f,
+                    x -> Math.round(x * 100f) + "%"), rowHost));
+        }
     }
 
     /**

@@ -377,7 +377,7 @@ public final class StudioTextLab {
             if (!look.knobs.has(k)) { knobTakenBack = true; break; }
         }
         if (!sig.equals(it.lookSig) || knobTakenBack) {
-            r.setLook(new org.json.JSONObject(look.look.toString()));
+            r.setLook(new org.json.JSONObject(look.lookToDraw().toString()));
             it.lookSig = sig;
             jump = !knobTakenBack;
         }

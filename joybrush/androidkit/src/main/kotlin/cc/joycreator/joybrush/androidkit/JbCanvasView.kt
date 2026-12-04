@@ -557,6 +557,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     private var fillSerial = 0L
     private var fillSmoothing = 0f
     private var fillZoom = 1f
+    /** JBX-22: the symmetry line the fill stroke in progress is copied across, frozen at pen-down; null = none. */
+    private var fillSymmetry: Guide.Symmetry? = null
     private var fillArgb = 0
     private var fillOpacity = 1f
     private var fillPath = 0.0
@@ -1092,6 +1094,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     /** Unibrush U6: this stroke is redrawn shaped at the lift; [shapeCapture] records it when no line is being made. */
     private var shapeAtLift = false
     private var shapeCapture: StrokeCapture? = null
+    /** JBX-22: a symmetry stroke's per-lane recordings for the lift's shaped redraw, when no line is being made. */
+    private var laneShapeCaptures: List<StrokeCapture> = emptyList()
 
     /** How the stroke in progress was begun ([beginStrokeNow]): what the lift's shaped redraw begins with again. */
     private class StrokeBegin(val target: String, val argb: Int, val accumulate: Accumulate, val blend: StrokeBlend, val tip: TipShape)
@@ -1611,7 +1615,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     private var glBegan = false
 
     /** R9: a tuft brush's stroke — the sable brush's own state, one stroke long. Null for every other engine. */
-    private var strokeTuft: TuftStroke? = null
+    private var strokeTuft: cc.joycreator.joybrush.androidkit.symmetry.SymmetryTuft? = null
     private var strokeSeed = 0L
 
     /**
@@ -2665,6 +2669,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             fillSerial++; fillSamples.clear(); fillPoints.clear(); fillPath=0.0
             fillSmoothing=amount; fillZoom=view.zoom
             fillArgb=colorArgb ?: b.argb; fillOpacity=p.opacity.base
+            fillSymmetry = symmetry // JBX-22: the shape and every copy of it, filled as one at the lift
             placer=null
         } else if (p == null) {
             val cap = if (b.accumulate == Accumulate.WASH) b.opacity else 1f
@@ -2708,7 +2713,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             // R9: the tuft brush lays footprints, not dabs. Its speed is judged in screen px, so it is told the zoom.
             // Begun on the GL thread with its first footprints, like a file brush.
             strokeSeed = contactSeed
-            strokeTuft = TuftStroke(p, strokeSeed, screenPerDoc = view.zoom)
+            strokeTuft = cc.joycreator.joybrush.androidkit.symmetry.SymmetryTuft(p, strokeSeed, view.zoom, symmetry) // JBX-22: one tuft stroke per copy
             placer = null
         } else {
             // One dabber per stroke: it holds the random stream, the speed filter and the tip
@@ -2733,9 +2738,9 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         // The recording(s) of this stroke. An ordinary stroke records ONE contact; a symmetry stroke
         // records ONE PER LANE, each with the lane's OWN seed (R13: the seed must be the exact seed
         // the dabber used, or the replay is not the stroke that was drawn) and its own id.
-        // Symmetry copies are not shaped at the lift (below), so a tapered or dashed one stays plain paint: kept as a line, its
-        // recording would replay shaped and change what was drawn.
-        lineContacts = lineFrozen?.takeUnless { symmetryLanes.isNotEmpty() && shapeAtLift }?.let { f ->
+        // A tapered or dashed symmetry stroke is shaped at the lift in every copy, each from its own lane's recording (JBX-22),
+        // so its lines are kept like any other.
+        lineContacts = lineFrozen?.let { f ->
             try {
                 val lanes = symmetryLanes
                 if (lanes.isEmpty()) listOf(
@@ -2746,11 +2751,14 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 }
             } catch (e: Exception) { emptyList() }
         } ?: emptyList()
-        if (symmetryLanes.isNotEmpty()) shapeAtLift = false // a shaped redraw replaces ONE stroke, not a set of copies
-        // A shaped stroke that is not becoming a line still needs its recording to be redrawn shaped at the lift.
-        shapeCapture = if (shapeAtLift && lineContacts.isEmpty() && p != null) try {
+        // A shaped stroke that is not becoming a line still needs its recording to be redrawn shaped at the lift: one, or one
+        // per symmetry lane (each lane records its own copy, JBX-22).
+        shapeCapture = if (shapeAtLift && lineContacts.isEmpty() && p != null && symmetryLanes.isEmpty()) try {
             StrokeCapture("shape-stroke", p.id, strokeSeed, amount, view.zoom, primary, secondaryColorArgb = secondary, stabilizer = actualStabilizer)
         } catch (e: Exception) { null } else null
+        laneShapeCaptures = if (shapeAtLift && lineContacts.isEmpty() && p != null && symmetryLanes.isNotEmpty()) try {
+            symmetryLanes.map { it.capture("shape-stroke", p.id, amount, view.zoom, primary, secondary, actualStabilizer) }
+        } catch (e: Exception) { emptyList() } else emptyList()
         // Lines live under document cels and are saved by the board path: a fresh drawing gets its board document first
         // (queued before this stroke's own GL work, as the media path does).
         if (lineContacts.isNotEmpty() && boardDocument == null) {
@@ -2956,11 +2964,12 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 else -> MaskPaintMode.FILL
             }
             val serial=fillSerial
+            val guide=fillSymmetry; fillSymmetry=null
             drawing=false; smoother=null; placer=null; tracker=null
             strokePreset=null; strokeDabber=null; contactColors=null; strokeWatercolour=null; scatterRng=null; strokeErase=false; strokeTuft=null
             boardStrokeWork {
                 try {
-                    val mask=FillPenRaster.prepare(samples,amount,zoom,actualStabilizer=null)
+                    val mask=cc.joycreator.joybrush.androidkit.symmetry.SymmetryFill.prepare(samples,amount,zoom,guide) // JBX-22: every copy, one shape
                     if(FillPenRaster.fillsEnough(mask,zoom)) {
                         val ownership=engine.boardDocument?.let { RegionDocumentOps.paintPlans(it,emptyMap())[target] }
                         // An armed Tile board fills the repeat: the shape is folded back into the board rectangle (R50).
@@ -2989,10 +2998,13 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         lineContacts = emptyList()
         // Unibrush U6: the record the shaped redraw replays (the line's own, else this stroke's shape recording), with what
         // the stroke was drawn with, taken before the stroke's state is let go below.
+        // JBX-22: a symmetry stroke is redrawn lane by lane, each copy from its own recording in its own frame.
         val shapeRecord = if (!shapeAtLift) null
-            else lines.singleOrNull() ?: shapeCapture?.finish()?.let { r -> strokeBegin?.let { r.copy(colorArgb = it.argb) } ?: r }
+            else if (symmetryLanes.isNotEmpty()) cc.joycreator.joybrush.androidkit.symmetry.SymmetryLiftShape.lanes(lines.ifEmpty {
+                laneShapeCaptures.mapNotNull { c -> c.finish()?.let { r -> strokeBegin?.let { r.copy(colorArgb = it.argb) } ?: r } } }, symmetryLanes)
+            else cc.joycreator.joybrush.androidkit.symmetry.SymmetryLiftShape.single(lines.singleOrNull() ?: shapeCapture?.finish()?.let { r -> strokeBegin?.let { r.copy(colorArgb = it.argb) } ?: r })
         val shapePreset = strokePreset; val shapeTips = strokeTips; val begin = strokeBegin
-        shapeCapture = null; shapeAtLift = false; strokeBegin = null
+        shapeCapture = null; laneShapeCaptures = emptyList(); shapeAtLift = false; strokeBegin = null
         drawing = false
         smoother = null; placer = null; tracker = null
         strokePreset = null; strokeDabber = null; strokeTips = null; contactColors = null; strokeWatercolour = null; scatterRng = null; strokeErase = false; strokeTuft = null
@@ -3000,7 +3012,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         boardStrokeWork {
             var keptLines = lines
             if (shapeRecord != null && shapePreset != null && begin != null) {
-                val shaped = cc.joycreator.joybrush.core.vector.LiftShape.shaped(shapeRecord, shapePreset, shapeTips?.sampled, shapeTips?.dual)
+                val shaped = shapeRecord.shaped(shapePreset, shapeTips?.sampled, shapeTips?.dual)
                 if (shaped != null && shaped.dabs.isNotEmpty()) {
                     // The plain stroke goes and the shaped one takes its place in the same step: one undo, never two.
                     fun redraw(r: cc.joycreator.joybrush.core.vector.InkReplay.Replayed, fail: Boolean) {
@@ -3017,7 +3029,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                         // Letting go of the plain stroke is not undone by a failure: it is drawn back from its recording, as
                         // pixels (a line would redraw shaped and differ). Only a second failure loses it, and that says so.
                         noteBenchError("lift redraw", e)
-                        redraw(cc.joycreator.joybrush.core.vector.LiftShape.plain(shapeRecord, shapePreset, shapeTips?.sampled, shapeTips?.dual) ?: throw e, false)
+                        redraw(shapeRecord.plain(shapePreset, shapeTips?.sampled, shapeTips?.dual) ?: throw e, false)
                         keptLines = emptyList()
                         post { onRefused?.invoke("This stroke's ends could not be shaped; it is kept as drawn.") }
                     }
@@ -3041,6 +3053,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         for (c in lineContacts) c.capture.cancel()
         lineContacts = emptyList()
         shapeCapture?.cancel(); shapeCapture = null; shapeAtLift = false; strokeBegin = null
+        for (c in laneShapeCaptures) c.cancel()
+        laneShapeCaptures = emptyList(); fillSymmetry = null
         // A media stroke given up (a second finger, a cancelled gesture) goes back to before it, as a plain stroke does: no step,
         // redo kept, and its water gone with it. It used to stay as a step: the owner's finger daubs, 2026-10-21, which a
         // two-finger-tap undo could not reach (each tap's first finger made and removed a daub of its own).
@@ -3245,7 +3259,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         if (symmetryLanes.isNotEmpty()) {
             for (i in symmetryLanes.indices) {
                 val contact = lineContacts.getOrNull(i)
-                symmetryPending[i].addAll(symmetryLanes[i].feed(raw, contact?.capture))
+                symmetryPending[i].addAll(symmetryLanes[i].feed(raw, contact?.capture ?: laneShapeCaptures.getOrNull(i)))
                 if (contact != null) contact.samples++
             }
             return

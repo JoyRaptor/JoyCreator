@@ -124,4 +124,23 @@ public final class ChatPlace {
         int bottom = Math.max(top, Math.min(r[3], r[1] + minPx));
         return new int[]{r[0], r[1], r[2], bottom};
     }
+
+    /**
+     * A panel kept out of the window's edge strips (a hidden navigation bar's place, px). Across, a panel touching one
+     * side slides in and keeps its width; one spanning both narrows. Up and down the same. Null stays null.
+     */
+    public static int[] inside(int[] r, int width, int height, int left, int top, int right, int bottom) {
+        if (r == null) return null;
+        int[] x = edges(r[0], r[2], width, left, right);
+        int[] y = edges(r[1], r[3], height, top, bottom);
+        return new int[]{x[0], y[0], x[1], y[1]};
+    }
+
+    private static int[] edges(int a, int b, int size, int startStrip, int endStrip) {
+        boolean atStart = a <= 0, atEnd = b >= size;
+        if (atStart && atEnd) return new int[]{a + startStrip, b - endStrip};
+        if (atEnd) return new int[]{a - endStrip, b - endStrip};
+        if (atStart) return new int[]{a + startStrip, b + startStrip};
+        return new int[]{a, b};
+    }
 }

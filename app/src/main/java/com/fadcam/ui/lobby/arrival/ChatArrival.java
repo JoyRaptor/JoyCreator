@@ -250,6 +250,16 @@ public final class ChatArrival {
     private Rect home(@Nullable Rect buttonOnScreen) {
         if (!kind.panel()) return frame.bounds(buttonOnScreen);
         int[] r = ChatPlace.rect(kind, root.getWidth(), root.getHeight(), Math.round(ChatPlace.PANEL_DP * d));
+        if (inRoom && r != null) {
+            // The room draws under its hidden navigation bar; the chat stays out of that strip, as its own window did, so
+            // its close, send and typing box are never under the bar when it comes back.
+            androidx.core.view.WindowInsetsCompat wi = androidx.core.view.ViewCompat.getRootWindowInsets(root);
+            if (wi != null) {
+                androidx.core.graphics.Insets nav = wi.getInsetsIgnoringVisibility(
+                        androidx.core.view.WindowInsetsCompat.Type.navigationBars());
+                r = ChatPlace.inside(r, root.getWidth(), root.getHeight(), nav.left, nav.top, nav.right, nav.bottom);
+            }
+        }
         return frame.docked(ChatPlace.aboveKeyboard(kind, r, root.getHeight(), keyboardPx, Math.round(ChatPlace.MIN_ABOVE_KEYBOARD_DP * d)));
     }
 

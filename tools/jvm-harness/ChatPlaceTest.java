@@ -80,6 +80,16 @@ public class ChatPlaceTest {
                 0, 0, 924, 800);
         eq("no panel: null stays null", true, ChatPlace.aboveKeyboard(Kind.CARD, null, 900, 400, 200) == null);
 
+        // K7b: in a room the panel stays out of the hidden navigation bar's strip
+        rect("sideways phone, bar on the right: panel slides in, keeps its width", ChatPlace.inside(new int[]{1700, 0, 2220, 1080}, 2220, 1080, 0, 0, 95, 0),
+                1605, 0, 2125, 1080);
+        rect("upright tablet, bar below: panel rides above it, keeps its height", ChatPlace.inside(new int[]{0, 1400, 1800, 2560}, 1800, 2560, 0, 0, 0, 112),
+                0, 1288, 1800, 2448);
+        rect("bar on the left, panel on the right: unchanged", ChatPlace.inside(new int[]{1700, 0, 2220, 1080}, 2220, 1080, 95, 0, 0, 0),
+                1700, 0, 2220, 1080);
+        rect("panel below, bar on the right: narrows", ChatPlace.inside(new int[]{0, 600, 2220, 1080}, 2220, 1080, 0, 0, 95, 0),
+                0, 600, 2125, 1080);
+        eq("no panel: null stays null", true, ChatPlace.inside(null, 100, 100, 1, 1, 1, 1) == null);
         System.out.println(passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }

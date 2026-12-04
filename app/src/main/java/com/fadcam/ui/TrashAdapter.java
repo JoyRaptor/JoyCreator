@@ -1,5 +1,7 @@
 package com.fadcam.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.Log;
 import com.fadcam.FLog;
 import android.content.Context;
@@ -401,7 +403,7 @@ public class TrashAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             itemView.setOnClickListener(v -> {
                 if (selectedItems.isEmpty() && inJoyFolder) {
                     // Nothing to play: say how to bring it back instead.
-                    Toast.makeText(context, com.fadcam.R.string.trash_hold_to_select, Toast.LENGTH_SHORT).show();
+                    JoyToast.selectFirst(context, com.fadcam.R.string.trash_hold_to_select, Toast.LENGTH_SHORT).show();
                 } else if (selectedItems.isEmpty()) {
                     if (interactionListener != null) {
                         File trashDirectory = TrashManager.getTrashDirectory(context);
@@ -410,10 +412,10 @@ public class TrashAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
                             if (trashedFile.exists()) {
                                 interactionListener.onPlayVideoRequested(item);
                             } else {
-                                Toast.makeText(context, com.fadcam.R.string.trash_file_not_found, Toast.LENGTH_SHORT).show();
+                                JoyToast.error(context, com.fadcam.R.string.trash_file_not_found, Toast.LENGTH_SHORT).show();
                             }
                         } else {
-                            Toast.makeText(context, com.fadcam.R.string.trash_cannot_locate, Toast.LENGTH_SHORT).show();
+                            JoyToast.error(context, com.fadcam.R.string.trash_cannot_locate, Toast.LENGTH_SHORT).show();
                         }
                     }
                 } else {

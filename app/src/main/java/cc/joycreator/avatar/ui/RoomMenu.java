@@ -123,7 +123,7 @@ public final class RoomMenu {
                     caption(c, nowPath != null && nowPath.equals(e.path), nowUnsaved, false));
             cardView.setOnLongClickListener(v -> {                                    // hold a card: Rename, Copy, Remove
                 String[] acts = {c.getString(R.string.avatar_card_rename), c.getString(R.string.avatar_card_copy), c.getString(R.string.avatar_card_remove)};
-                new android.app.AlertDialog.Builder(c, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(e.name).setItems(acts, (dl, which) -> {
+                com.fadcam.ui.faditor.StudioDialog.builder(c).setTitle(e.name).setItems(acts, (dl, which) -> {
                     if (which == 1) {
                         d.dismiss();
                         host.characterAction(e, "copy", null);
@@ -131,13 +131,13 @@ public final class RoomMenu {
                         final android.widget.EditText name = new android.widget.EditText(c);
                         name.setText(e.name);
                         name.setSelectAllOnFocus(true);
-                        new android.app.AlertDialog.Builder(c, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(R.string.avatar_card_rename_title).setView(name)
+                        com.fadcam.ui.faditor.StudioDialog.builder(c).setTitle(R.string.avatar_card_rename_title).setView(name)
                                 .setPositiveButton(android.R.string.ok, (d2, w) -> {
                                     d.dismiss();
                                     host.characterAction(e, "rename", name.getText().toString());
                                 }).setNegativeButton(android.R.string.cancel, null).show();
                     } else {
-                        new android.app.AlertDialog.Builder(c, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(c.getString(R.string.avatar_card_remove_title, e.name))
+                        com.fadcam.ui.faditor.StudioDialog.danger(c).setTitle(c.getString(R.string.avatar_card_remove_title, e.name))
                                 .setMessage(R.string.avatar_card_remove_body).setPositiveButton(R.string.avatar_card_remove, (d2, w) -> {
                                     d.dismiss();
                                     host.characterAction(e, "remove", null);
@@ -245,7 +245,7 @@ public final class RoomMenu {
         t.setPadding(p, p / 2, p, 0);
         android.widget.ScrollView sv = new android.widget.ScrollView(c);
         sv.addView(t);
-        new android.app.AlertDialog.Builder(c, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(R.string.avatar_about_title).setView(sv)
+        com.fadcam.ui.faditor.StudioDialog.builder(c).kind(com.fadcam.ui.dialogkit.DialogKind.HELP).setTitle(R.string.avatar_about_title).setView(sv)
                 .setPositiveButton(R.string.avatar_done, null).show();
     }
 

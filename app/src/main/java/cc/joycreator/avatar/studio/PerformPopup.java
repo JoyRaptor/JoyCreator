@@ -1,5 +1,7 @@
 package cc.joycreator.avatar.studio;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.Manifest;
 import android.app.Activity;
 import android.app.Dialog;
@@ -112,7 +114,7 @@ public final class PerformPopup implements PerformPanel.Host {
     public static void show(@NonNull Activity a, @NonNull SpriteOverlayItem item, @NonNull Host host) {
         CharacterLoader.Loaded l = CharacterLoader.load(a, item.getCharacterRef());
         if (l == null) {
-            Toast.makeText(a, R.string.ava_studio_character_failed, Toast.LENGTH_SHORT).show();
+            JoyToast.error(a, R.string.ava_studio_character_failed, Toast.LENGTH_SHORT).show();
             return;
         }
         new PerformPopup(a, item, l.doc, l.beside, host).open();
@@ -274,7 +276,7 @@ public final class PerformPopup implements PerformPanel.Host {
             inputs.recorder.setTake(StudioCharacter.takeOf(item));   // the take as Studio now has it
             panel.tick();
         } else {
-            Toast.makeText(a, R.string.ava_perform_take_back, Toast.LENGTH_SHORT).show();
+            JoyToast.makeText(a, R.string.ava_perform_take_back, Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -308,11 +310,11 @@ public final class PerformPopup implements PerformPanel.Host {
         }
         if (ContextCompat.checkSelfPermission(a, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             a.requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_MIC);
-            Toast.makeText(a, R.string.ava_perform_allow_then_tap, Toast.LENGTH_SHORT).show();
+            JoyToast.selectFirst(a, R.string.ava_perform_allow_then_tap, Toast.LENGTH_SHORT).show();
             return;
         }
         if (!startVoice()) {
-            Toast.makeText(a, R.string.ava_perform_mic_failed, Toast.LENGTH_SHORT).show();
+            JoyToast.error(a, R.string.ava_perform_mic_failed, Toast.LENGTH_SHORT).show();
             return;
         }
         inputs.mic(true);
@@ -372,7 +374,7 @@ public final class PerformPopup implements PerformPanel.Host {
         }
         if (ContextCompat.checkSelfPermission(a, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
             a.requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CAMERA);
-            Toast.makeText(a, R.string.ava_perform_allow_then_tap, Toast.LENGTH_SHORT).show();
+            JoyToast.selectFirst(a, R.string.ava_perform_allow_then_tap, Toast.LENGTH_SHORT).show();
             return;
         }
         try {
@@ -380,7 +382,7 @@ public final class PerformPopup implements PerformPanel.Host {
             face.start();
             inputs.face(true);
         } catch (RuntimeException e) {
-            Toast.makeText(a, R.string.avatar_face_failed, Toast.LENGTH_LONG).show();
+            JoyToast.error(a, R.string.avatar_face_failed, Toast.LENGTH_LONG).show();
         }
         panel.tick();
     }
@@ -388,7 +390,7 @@ public final class PerformPopup implements PerformPanel.Host {
     @Override
     public void setSetting(String key, boolean on, String stepName) {
         // a character's own settings are the room's to change; Studio only performs it
-        Toast.makeText(a, R.string.ava_perform_settings_in_room, Toast.LENGTH_SHORT).show();
+        JoyToast.warn(a, R.string.ava_perform_settings_in_room, Toast.LENGTH_SHORT).show();
     }
 
     /** Leaving: the pass ends, the camera and the microphone let go at once. */

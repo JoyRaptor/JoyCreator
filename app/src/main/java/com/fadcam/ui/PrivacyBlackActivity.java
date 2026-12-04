@@ -1,5 +1,7 @@
 package com.fadcam.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.app.Activity;
 import android.os.Bundle;
 import android.os.Handler;
@@ -49,7 +51,7 @@ public class PrivacyBlackActivity extends Activity {
         setContentView(blackView);
 
         // Toast letting user know how to exit
-        Toast.makeText(this, getString(com.fadcam.R.string.privacy_black_mode_enabled_toast), Toast.LENGTH_SHORT).show();
+        JoyToast.makeText(this, getString(com.fadcam.R.string.privacy_black_mode_enabled_toast), Toast.LENGTH_SHORT).show();
 
         gestureDetector = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
             @Override
@@ -88,7 +90,7 @@ public class PrivacyBlackActivity extends Activity {
 
 
     private void exitPrivacyMode() {
-        Toast.makeText(this, getString(com.fadcam.R.string.privacy_black_mode_disabled_toast), Toast.LENGTH_SHORT).show();
+        JoyToast.makeText(this, getString(com.fadcam.R.string.privacy_black_mode_disabled_toast), Toast.LENGTH_SHORT).show();
         finish();
         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
     }

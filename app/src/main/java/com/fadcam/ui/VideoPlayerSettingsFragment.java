@@ -1,5 +1,7 @@
 package com.fadcam.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -190,7 +192,7 @@ public class VideoPlayerSettingsFragment extends Fragment implements com.fadcam.
                             .setDuration(80)
                     )
                     .start();
-                android.widget.Toast.makeText(
+                JoyToast.warn(
                     requireContext(),
                     getString(R.string.timer_disabled_hint),
                     android.widget.Toast.LENGTH_SHORT
@@ -957,7 +959,7 @@ public class VideoPlayerSettingsFragment extends Fragment implements com.fadcam.
                         com.fadcam.SharedPreferencesManager.getInstance(
                             requireContext()
                         ).setPlaybackMuted(state);
-                        android.widget.Toast.makeText(
+                        JoyToast.makeText(
                             requireContext(),
                             state
                                 ? getString(R.string.mute_on_toast)
@@ -1077,7 +1079,7 @@ public class VideoPlayerSettingsFragment extends Fragment implements com.fadcam.
                                 .sharedPreferences.edit()
                                 .putFloat("pref_default_playback_speed", val)
                                 .apply();
-                            android.widget.Toast.makeText(
+                            JoyToast.done(
                                 requireContext(),
                                 getString(
                                     R.string.toast_default_playback_speed_set,

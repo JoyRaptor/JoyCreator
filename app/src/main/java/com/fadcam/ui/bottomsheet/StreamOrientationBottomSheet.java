@@ -1,5 +1,7 @@
 package com.fadcam.ui.bottomsheet;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -98,7 +100,7 @@ public class StreamOrientationBottomSheet extends BottomSheetDialogFragment {
         
         // Check if orientation changed
         if (selectedOrientation == currentOrientation) {
-            Toast.makeText(getContext(), getString(com.fadcam.R.string.orientation_already_set, selectedOrientation.getDisplayName()), Toast.LENGTH_SHORT).show();
+            JoyToast.makeText(getContext(), getString(com.fadcam.R.string.orientation_already_set, selectedOrientation.getDisplayName()), Toast.LENGTH_SHORT).show();
             dismiss();
             return;
         }
@@ -112,7 +114,7 @@ public class StreamOrientationBottomSheet extends BottomSheetDialogFragment {
         RemoteStreamManager manager = RemoteStreamManager.getInstance();
         manager.setStreamOrientation(selectedOrientation, requireContext());
         
-        Toast.makeText(getContext(), 
+        JoyToast.done(getContext(), 
             "Stream orientation updated to " + selectedOrientation.getDisplayName() + ".", 
             Toast.LENGTH_SHORT).show();
         

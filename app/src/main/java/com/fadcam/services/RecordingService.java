@@ -1,5 +1,7 @@
 package com.fadcam.services;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.Log;
 import com.fadcam.FLog;
 import android.Manifest;
@@ -1049,7 +1051,7 @@ public class RecordingService extends Service {
             CameraType selectedType = sharedPreferencesManager.getCameraSelection();
             if (selectedType != null && selectedType.isDual()) {
                 FLog.w(TAG, "Preview-only mode is not supported for Dual PiP");
-                Toast.makeText(this, getString(R.string.toast_preview_only_front_back), Toast.LENGTH_SHORT).show();
+                JoyToast.warn(this, getString(R.string.toast_preview_only_front_back), Toast.LENGTH_SHORT).show();
                 return START_STICKY;
             }
             if (isWorkingInProgress()) {
@@ -1172,7 +1174,7 @@ public class RecordingService extends Service {
                 FLog.w(TAG, "START_RECORDING rejected - too rapid. Last attempt was " + 
                       (currentTime - lastStartAttemptTime) + "ms ago");
                 mainHandler.post(() -> {
-                    Toast.makeText(getApplicationContext(),
+                    JoyToast.warn(getApplicationContext(),
                             "Please wait before starting recording again",
                             Toast.LENGTH_SHORT).show();
                 });
@@ -1186,7 +1188,7 @@ public class RecordingService extends Service {
                 FLog.w(TAG, "START_RECORDING rejected - camera resources still being released");
                 // Show toast on UI thread
                 mainHandler.post(() -> {
-                    Toast.makeText(getApplicationContext(),
+                    JoyToast.warn(getApplicationContext(),
                             R.string.camera_resources_cooldown,
                             Toast.LENGTH_LONG).show();
                 });
@@ -1278,7 +1280,7 @@ public class RecordingService extends Service {
             } else {
                 // If we're not in NONE state, log a warning and notify the user
                 FLog.w(TAG, "Cannot start recording, already in state: " + recordingState);
-                Toast.makeText(this, getString(R.string.recording_already_active), Toast.LENGTH_SHORT).show();
+                JoyToast.warn(this, getString(R.string.recording_already_active), Toast.LENGTH_SHORT).show();
                 return START_STICKY;
             }
         } else if (Constants.INTENT_ACTION_STOP_RECORDING.equals(action)) {
@@ -2567,13 +2569,13 @@ public class RecordingService extends Service {
         if (trigger == null || glRecordingPipeline == null) return;
         if (!glRecordingPipeline.hasMicrophone()) {
             soundTrigger = null;
-            Toast.makeText(this, R.string.capture_trigger_sound_no_mic, Toast.LENGTH_LONG).show();
+            JoyToast.warn(this, R.string.capture_trigger_sound_no_mic, Toast.LENGTH_LONG).show();
             return;
         }
         glRecordingPipeline.setSoundListener((pcm, length) ->
                 applyMotionTransitionAction(trigger.onPcm(pcm, length, SystemClock.elapsedRealtime())));
         pauseRecording();
-        Toast.makeText(this, R.string.capture_trigger_sound_waiting, Toast.LENGTH_SHORT).show();
+        JoyToast.makeText(this, R.string.capture_trigger_sound_waiting, Toast.LENGTH_SHORT).show();
     }
 
     private void disableMotionLabForSession(String reason) {
@@ -3413,7 +3415,7 @@ public class RecordingService extends Service {
             FLog.e(TAG, "openCamera: Camera permission denied.");
             if (recordingState == RecordingState.STARTING)
                 recordingState = RecordingState.NONE;
-            Toast.makeText(this, getString(R.string.toast_camera_permission_denied), Toast.LENGTH_LONG).show();
+            JoyToast.error(this, getString(R.string.toast_camera_permission_denied), Toast.LENGTH_LONG).show();
             stopSelf();
             return;
         }
@@ -3442,7 +3444,7 @@ public class RecordingService extends Service {
                 basicCameraIds = cameraManager.getCameraIdList();
                 if (basicCameraIds.length == 0) {
                     FLog.e(TAG, "Still no cameras after retry. CameraServer may be crashed or unavailable.");
-                    Toast.makeText(this, getString(R.string.toast_camera_not_responding), Toast.LENGTH_LONG).show();
+                    JoyToast.error(this, getString(R.string.toast_camera_not_responding), Toast.LENGTH_LONG).show();
                     if (recordingState == RecordingState.STARTING)
                         recordingState = RecordingState.NONE;
                     stopSelf();
@@ -3565,7 +3567,7 @@ public class RecordingService extends Service {
 
             if (cameraToOpenId == null) {
                 FLog.e(TAG, "Could not determine a valid camera ID to open for selected type: " + selectedType);
-                Toast.makeText(this, getString(R.string.toast_camera_not_found), Toast.LENGTH_LONG).show();
+                JoyToast.error(this, getString(R.string.toast_camera_not_found), Toast.LENGTH_LONG).show();
                 if (recordingState == RecordingState.STARTING)
                     recordingState = RecordingState.NONE;
                 stopSelf();
@@ -3617,7 +3619,7 @@ public class RecordingService extends Service {
                                     + reason);
                             if (recordingState == RecordingState.STARTING)
                                 recordingState = RecordingState.NONE;
-                            Toast.makeText(this, getString(R.string.toast_camera_unavailable, reason),
+                            JoyToast.error(this, getString(R.string.toast_camera_unavailable, reason),
                                     Toast.LENGTH_LONG).show();
                             stopSelf();
                             return;
@@ -3626,7 +3628,7 @@ public class RecordingService extends Service {
                         FLog.e(TAG, "Unrecoverable CameraAccessException (Reason: " + reason + "). Not retrying.", e);
                         if (recordingState == RecordingState.STARTING)
                             recordingState = RecordingState.NONE;
-                        Toast.makeText(this, getString(R.string.toast_camera_access_error, reason), Toast.LENGTH_LONG).show();
+                        JoyToast.error(this, getString(R.string.toast_camera_access_error, reason), Toast.LENGTH_LONG).show();
                         stopSelf();
                         return;
                     }
@@ -3635,7 +3637,7 @@ public class RecordingService extends Service {
                             + finalCameraToOpenId + "'). Attempt: " + (attempt + 1), e);
                     if (recordingState == RecordingState.STARTING)
                         recordingState = RecordingState.NONE;
-                    Toast.makeText(this, getString(R.string.toast_invalid_camera_config), Toast.LENGTH_LONG).show();
+                    JoyToast.error(this, getString(R.string.toast_invalid_camera_config), Toast.LENGTH_LONG).show();
                     stopSelf();
                     return;
                 } catch (Exception e) {
@@ -3643,7 +3645,7 @@ public class RecordingService extends Service {
                             + finalCameraToOpenId, e);
                     if (recordingState == RecordingState.STARTING)
                         recordingState = RecordingState.NONE;
-                    Toast.makeText(this, getString(R.string.toast_unexpected_camera_error), Toast.LENGTH_LONG).show();
+                    JoyToast.error(this, getString(R.string.toast_unexpected_camera_error), Toast.LENGTH_LONG).show();
                     stopSelf();
                     return;
                 }
@@ -3652,20 +3654,20 @@ public class RecordingService extends Service {
             FLog.e(TAG, "openCamera: Initial Camera Access Exception (listing/characteristics)", e);
             if (recordingState == RecordingState.STARTING)
                 recordingState = RecordingState.NONE;
-            Toast.makeText(this, getString(R.string.toast_failed_camera_details), Toast.LENGTH_LONG).show();
+            JoyToast.error(this, getString(R.string.toast_failed_camera_details), Toast.LENGTH_LONG).show();
             stopSelf();
         } catch (IllegalArgumentException e) {
             FLog.e(TAG, "openCamera: Outer Illegal Argument Exception (likely invalid camera ID '" + cameraToOpenId
                     + "' for characteristics)", e);
             if (recordingState == RecordingState.STARTING)
                 recordingState = RecordingState.NONE;
-            Toast.makeText(this, getString(R.string.toast_invalid_camera_setup), Toast.LENGTH_LONG).show();
+            JoyToast.error(this, getString(R.string.toast_invalid_camera_setup), Toast.LENGTH_LONG).show();
             stopSelf();
         } catch (Exception e) {
             FLog.e(TAG, "openCamera: Unexpected outer error", e);
             if (recordingState == RecordingState.STARTING)
                 recordingState = RecordingState.NONE;
-            Toast.makeText(this, getString(R.string.toast_critical_camera_error), Toast.LENGTH_LONG).show();
+            JoyToast.error(this, getString(R.string.toast_critical_camera_error), Toast.LENGTH_LONG).show();
             stopSelf();
         }
     }
@@ -3963,7 +3965,7 @@ public class RecordingService extends Service {
                     setupRecordingInProgressNotification();
 
                     // Show toast to user
-                    // Toast.makeText(RecordingService.this,
+                    // JoyToast.makeText(RecordingService.this,
                     // R.string.camera_reconnection_success,
                     // Toast.LENGTH_SHORT).show();
 
@@ -4412,7 +4414,7 @@ public class RecordingService extends Service {
     // Helper to handle storage setup errors consistently
     private void handleProcessingError(String errorMessage, @Nullable String internalTempInputPath) {
         FLog.e(TAG, "Processing Error: " + errorMessage);
-        Toast.makeText(this, getString(R.string.toast_processing_error), Toast.LENGTH_LONG).show();
+        JoyToast.error(this, getString(R.string.toast_processing_error), Toast.LENGTH_LONG).show();
 
         // If an input path/URI was provided, log attempt to clean it
         if (internalTempInputPath != null) {
@@ -4447,7 +4449,7 @@ public class RecordingService extends Service {
     // Helper to handle storage setup errors consistently
     private void handleStorageError(String message) {
         FLog.e(TAG, message);
-        Toast.makeText(this, message + ", Using Internal.", Toast.LENGTH_LONG).show();
+        JoyToast.makeText(this, message + ", Using Internal.", Toast.LENGTH_LONG).show();
         sharedPreferencesManager.setStorageMode(SharedPreferencesManager.STORAGE_MODE_INTERNAL);
         sharedPreferencesManager.setCustomStorageUri(null);
         // Note: Do not call stopSelf here, let setupMediaRecorder fail naturally
@@ -4973,7 +4975,7 @@ public class RecordingService extends Service {
                     stopSelf();
                 }
             } else {
-                Toast.makeText(this, getString(R.string.toast_notification_permission), Toast.LENGTH_LONG).show();
+                JoyToast.warn(this, getString(R.string.toast_notification_permission), Toast.LENGTH_LONG).show();
                 stopSelf();
             }
             return;
@@ -5477,7 +5479,7 @@ public class RecordingService extends Service {
             File videoDir = resolveInternalRecordingVideoDir(isStreamAndSave);
             if (videoDir == null) {
                 FLog.e(TAG, "Cannot create recording directory for split segment");
-                Toast.makeText(this, getString(R.string.toast_create_recording_dir_error), Toast.LENGTH_LONG).show();
+                JoyToast.error(this, getString(R.string.toast_create_recording_dir_error), Toast.LENGTH_LONG).show();
                 return null;
             }
 
@@ -6325,7 +6327,7 @@ public class RecordingService extends Service {
         File videoDir = resolveInternalRecordingVideoDir(isStreamAndSave);
         if (videoDir == null) {
             FLog.e(TAG, "Cannot create internal recording directory for active session");
-            Toast.makeText(this, getString(R.string.toast_create_storage_dir_error), Toast.LENGTH_LONG).show();
+            JoyToast.error(this, getString(R.string.toast_create_storage_dir_error), Toast.LENGTH_LONG).show();
             return null;
         }
         return new File(videoDir, baseFilename);
@@ -6536,7 +6538,7 @@ public class RecordingService extends Service {
         if (recordingState == RecordingState.NONE || isStopping) return;
         FLog.w(TAG, "Stopping the recording: no room to go on");
         try {
-            Toast.makeText(this, getString(messageRes), Toast.LENGTH_LONG).show();
+            JoyToast.makeText(this, getString(messageRes), Toast.LENGTH_LONG).show();
         } catch (Throwable ignored) {
         }
         stopRecording();
@@ -6550,7 +6552,7 @@ public class RecordingService extends Service {
         long perSecond = com.fadcam.utils.RecordingRoom.bytesPerSecond(videoBitrate, AUDIO_BITS_PER_SECOND_GUESS);
         if (com.fadcam.utils.RecordingRoom.enoughToStart(freeBytes, perSecond)) return true;
         FLog.w(TAG, "Not starting: " + freeBytes + " bytes free, needs " + com.fadcam.utils.RecordingRoom.neededToStart(perSecond));
-        Toast.makeText(this, getString(R.string.record_no_room_to_start), Toast.LENGTH_LONG).show();
+        JoyToast.error(this, getString(R.string.record_no_room_to_start), Toast.LENGTH_LONG).show();
         recordingState = RecordingState.NONE;
         sharedPreferencesManager.setRecordingInProgress(false);
         if (recordingWakeLock != null && recordingWakeLock.isHeld()) recordingWakeLock.release();
@@ -6597,7 +6599,7 @@ public class RecordingService extends Service {
                     ActivityCompat.checkSelfPermission(this,
                             Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
                 FLog.e(TAG, "Permissions missing, cannot start recording.");
-                Toast.makeText(this, getString(R.string.toast_permissions_required), Toast.LENGTH_LONG).show();
+                JoyToast.warn(this, getString(R.string.toast_permissions_required), Toast.LENGTH_LONG).show();
                 recordingState = RecordingState.NONE;
                 sharedPreferencesManager.setRecordingInProgress(false);
                 stopSelf();
@@ -6673,7 +6675,7 @@ public class RecordingService extends Service {
                 String customUriString = sharedPreferencesManager.getCustomStorageUri();
                 if (customUriString == null) {
                     FLog.e(TAG, "Failed to open ParcelFileDescriptor for SAF URI");
-                    Toast.makeText(this, getString(R.string.toast_failed_open_file), Toast.LENGTH_LONG).show();
+                    JoyToast.error(this, getString(R.string.toast_failed_open_file), Toast.LENGTH_LONG).show();
                     stopSelf();
                     return;
                 }
@@ -6686,7 +6688,7 @@ public class RecordingService extends Service {
                         customUriString, isStreamAndSave);
                 if (pickedDir == null || !pickedDir.canWrite()) {
                     FLog.e(TAG, "Cannot write to selected custom directory");
-                    Toast.makeText(this, getString(R.string.toast_cannot_write_custom_dir), Toast.LENGTH_LONG).show();
+                    JoyToast.error(this, getString(R.string.toast_cannot_write_custom_dir), Toast.LENGTH_LONG).show();
                     stopSelf();
                     return;
                 }
@@ -6703,7 +6705,7 @@ public class RecordingService extends Service {
                 androidx.documentfile.provider.DocumentFile videoFile = pickedDir.createFile("video/mp4", baseFilename);
                 if (videoFile == null) {
                     FLog.e(TAG, "Failed to create SAF file");
-                    Toast.makeText(this, getString(R.string.toast_failed_create_file), Toast.LENGTH_LONG).show();
+                    JoyToast.error(this, getString(R.string.toast_failed_create_file), Toast.LENGTH_LONG).show();
                     stopSelf();
                     return;
                 }
@@ -6723,7 +6725,7 @@ public class RecordingService extends Service {
                 safRecordingPfd = getContentResolver().openFileDescriptor(safUri, "w");
                 if (safRecordingPfd == null) {
                     FLog.e(TAG, "Failed to open ParcelFileDescriptor for SAF URI");
-                    Toast.makeText(this, getString(R.string.toast_failed_open_file), Toast.LENGTH_LONG).show();
+                    JoyToast.error(this, getString(R.string.toast_failed_open_file), Toast.LENGTH_LONG).show();
                     stopSelf();
                     return;
                 }

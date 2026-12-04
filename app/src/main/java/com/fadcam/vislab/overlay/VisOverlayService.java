@@ -1,5 +1,7 @@
 package com.fadcam.vislab.overlay;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.annotation.SuppressLint;
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -144,7 +146,7 @@ public class VisOverlayService extends Service implements OverlayControls.Action
         startInForeground();   // first, always: a foreground start that never calls it crashes the app
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !android.provider.Settings.canDrawOverlays(this)) {
             // Samsung titles the same switch "Appear on top": name both so it can be found.
-            android.widget.Toast.makeText(this, getString(R.string.vl_ov_need_overlay),
+            JoyToast.error(this, getString(R.string.vl_ov_need_overlay),
                     android.widget.Toast.LENGTH_LONG).show();
             stopSelf();
             return;
@@ -189,7 +191,7 @@ public class VisOverlayService extends Service implements OverlayControls.Action
 
     /** From {@link PhoneAudioConsent}: no (or back). Nothing changes. */
     static void phoneAudioRefused(@NonNull Context c) {
-        android.widget.Toast.makeText(c.getApplicationContext(), c.getString(R.string.vl_ov_keeps_mic),
+        JoyToast.makeText(c.getApplicationContext(), c.getString(R.string.vl_ov_keeps_mic),
                 android.widget.Toast.LENGTH_SHORT).show();
     }
 
@@ -202,19 +204,19 @@ public class VisOverlayService extends Service implements OverlayControls.Action
             return;
         }
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            android.widget.Toast.makeText(this, getString(R.string.vl_ov_needs_android10),
+            JoyToast.error(this, getString(R.string.vl_ov_needs_android10),
                     android.widget.Toast.LENGTH_LONG).show();
             return;
         }
         // Audit 10-18 R1: while a recording runs it already hears the phone through the recorder, and
         // a second screen-capture yes would make Android end that recording.
         if (sound.recordingRuns()) {
-            android.widget.Toast.makeText(this, getString(R.string.vl_ov_hears_recording),
+            JoyToast.warn(this, getString(R.string.vl_ov_hears_recording),
                     android.widget.Toast.LENGTH_SHORT).show();
             return;
         }
         if (!com.fadcam.vislab.audio.MicSource.hasPermission(this)) {
-            android.widget.Toast.makeText(this, getString(R.string.vl_ov_allow_mic_first),
+            JoyToast.selectFirst(this, getString(R.string.vl_ov_allow_mic_first),
                     android.widget.Toast.LENGTH_LONG).show();
             return;
         }

@@ -1,5 +1,7 @@
 package cc.joycreator.avatar.studio;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Bitmap;
@@ -245,7 +247,7 @@ public final class RoomExportSheet {
 
     private static void share(Activity a, @Nullable File f, String type) {
         if (f == null) {
-            Toast.makeText(a, R.string.ava_export_failed, Toast.LENGTH_SHORT).show();
+            JoyToast.error(a, R.string.ava_export_failed, Toast.LENGTH_SHORT).show();
             return;
         }
         try {
@@ -254,7 +256,7 @@ public final class RoomExportSheet {
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             a.startActivity(Intent.createChooser(send, f.getName()));
         } catch (RuntimeException e) {
-            Toast.makeText(a, R.string.ava_export_failed, Toast.LENGTH_SHORT).show();
+            JoyToast.error(a, R.string.ava_export_failed, Toast.LENGTH_SHORT).show();
         }
     }
 }

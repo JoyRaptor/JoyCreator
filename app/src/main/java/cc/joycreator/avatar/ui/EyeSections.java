@@ -1,5 +1,7 @@
 package cc.joycreator.avatar.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.content.Context;
 import android.widget.LinearLayout;
 
@@ -86,7 +88,7 @@ final class EyeSections {
                 {"cut", "Invisible", "The lid hides the eye where it is, so the face painted underneath shows"},
                 {"drawn", "Drawn", white ? "A skin-coloured lid, kept inside the white of the eye" : "Needs a layer for the white of the eye to stay inside"}},
                 mode, v -> {
-                    if ("drawn".equals(v) && !white) android.widget.Toast.makeText(c, c.getString(com.fadcam.R.string.avatar_drawn_lids_need_white), android.widget.Toast.LENGTH_SHORT).show();
+                    if ("drawn".equals(v) && !white) JoyToast.warn(c, c.getString(com.fadcam.R.string.avatar_drawn_lids_need_white), android.widget.Toast.LENGTH_SHORT).show();
                     else if (!v.equals(mode)) host.addLids(v);
                 }));
         col.addView(MotionSections.slider(c, "Tilt reach", 0, 45, 1, Lids.tilt(root), v -> String.format(Locale.US, "%d\u00b0", Math.round(v)), "How far the lid can tilt",

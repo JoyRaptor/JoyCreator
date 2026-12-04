@@ -1,5 +1,7 @@
 package com.fadcam.ui.miniapps;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.app.Dialog;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -676,7 +678,7 @@ public class TorchToolFragment extends BaseFragment {
     }
 
     private void showTimerInputError(String message) {
-        android.widget.Toast.makeText(requireContext(), message, android.widget.Toast.LENGTH_SHORT).show();
+        JoyToast.makeText(requireContext(), message, android.widget.Toast.LENGTH_SHORT).show();
     }
 
     private void startAutoOffTimer(long durationMs) {

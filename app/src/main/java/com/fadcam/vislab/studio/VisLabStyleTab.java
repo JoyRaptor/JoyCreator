@@ -1,5 +1,7 @@
 package com.fadcam.vislab.studio;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.content.Context;
 import android.view.Gravity;
 import android.view.View;
@@ -477,7 +479,7 @@ public final class VisLabStyleTab {
         if (!wf.getVisFollow().containsKey(key)) return;
         String parts = VisFollow.toggled(wf.getVisFollowParts().get(key), part);
         if (parts != null && parts.isEmpty()) {
-            android.widget.Toast.makeText(c, c.getString(R.string.vl_style_copies_one),
+            JoyToast.selectFirst(c, c.getString(R.string.vl_style_copies_one),
                     android.widget.Toast.LENGTH_SHORT).show();
             return;
         }

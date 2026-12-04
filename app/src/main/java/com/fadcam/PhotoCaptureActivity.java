@@ -1,5 +1,7 @@
 package com.fadcam;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -72,7 +74,7 @@ public class PhotoCaptureActivity extends ComponentActivity {
                 startService(intent);
                 Utils.showQuickToast(this, R.string.photo_capture_saved);
             } catch (Exception e) {
-                Toast.makeText(this, R.string.photo_capture_failed, Toast.LENGTH_SHORT).show();
+                JoyToast.error(this, R.string.photo_capture_failed, Toast.LENGTH_SHORT).show();
             }
             if (launchedFromShortcut) {
                 moveTaskToBack(true);
@@ -155,7 +157,7 @@ public class PhotoCaptureActivity extends ComponentActivity {
                                 updateIntent.putExtra(Constants.EXTRA_RECORDING_URI_STRING, finalSaved.toString());
                                 sendBroadcast(updateIntent);
                             } else {
-                                Toast.makeText(PhotoCaptureActivity.this, R.string.photo_capture_failed, Toast.LENGTH_SHORT).show();
+                                JoyToast.error(PhotoCaptureActivity.this, R.string.photo_capture_failed, Toast.LENGTH_SHORT).show();
                             }
                             finishSafely(provider);
                         });
@@ -164,13 +166,13 @@ public class PhotoCaptureActivity extends ComponentActivity {
                     @Override
                     public void onError(@NonNull ImageCaptureException exception) {
                         runOnUiThread(() -> {
-                            Toast.makeText(PhotoCaptureActivity.this, R.string.photo_capture_failed, Toast.LENGTH_SHORT).show();
+                            JoyToast.error(PhotoCaptureActivity.this, R.string.photo_capture_failed, Toast.LENGTH_SHORT).show();
                             finishSafely(provider);
                         });
                     }
                 });
             } catch (Exception e) {
-                Toast.makeText(this, R.string.photo_capture_failed, Toast.LENGTH_SHORT).show();
+                JoyToast.error(this, R.string.photo_capture_failed, Toast.LENGTH_SHORT).show();
                 finish();
             }
         }, ContextCompat.getMainExecutor(this));
@@ -323,7 +325,7 @@ public class PhotoCaptureActivity extends ComponentActivity {
         if (requestCode == RC_CAMERA && grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
             captureSinglePhoto();
         } else {
-            Toast.makeText(this, R.string.camera_permission_denied, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, R.string.camera_permission_denied, Toast.LENGTH_SHORT).show();
             finish();
         }
     }

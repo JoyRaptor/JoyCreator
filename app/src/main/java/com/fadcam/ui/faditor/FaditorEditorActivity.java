@@ -2528,7 +2528,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         int left = shared.size() - plan.strip.size() - plan.sounds.size();
         if (left > 0) {
-            JoyToast.makeText(this, getResources().getQuantityString(R.plurals.share_start_left_out, left, left),
+            JoyToast.warn(this, getResources().getQuantityString(R.plurals.share_start_left_out, left, left),
                     Toast.LENGTH_LONG).show();
         }
         wireBookmarks();
@@ -2633,11 +2633,13 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 ExportService.markTerminalResultConsumed(this, resultTime);
                 String name = path != null
                         ? new java.io.File(path).getName() : null;
+                final boolean copyFailed = prefs.getBoolean("last_export_copy_failed", false);
                 JoyToast.makeText(this,
-                        prefs.getBoolean("last_export_copy_failed", false)
+                        copyFailed
                                 ? getString(R.string.faditor_export_copy_failed_toast)
                                 : name != null ? getString(R.string.studio_export_saved_named, name) : getString(R.string.studio_export_complete),
-                        Toast.LENGTH_LONG).show();
+                        Toast.LENGTH_LONG).kind(copyFailed ? com.fadcam.ui.dialogkit.JoyBanner.Kind.WARN
+                                : com.fadcam.ui.dialogkit.JoyBanner.Kind.DONE).show();
                 com.fadcam.ui.RecordsFragment.requestRefresh();
             }
         } catch (Exception e) {
@@ -4103,7 +4105,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 if (editorTimeline != null && editorTimeline.wasLastTransitionDragSpanClamped()) {
                     String msg = getString(R.string.studio_transition_span_limited,
                             String.format(java.util.Locale.US, "%.1fs", durationMs / 1000f));
-                    JoyToast.makeText(FaditorEditorActivity.this, msg, Toast.LENGTH_SHORT).show();
+                    JoyToast.warn(FaditorEditorActivity.this, msg, Toast.LENGTH_SHORT).show();
                 }
             }
 
@@ -9087,7 +9089,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             refreshOpacityDrawer();
             updateOpacityUI();
             scheduleAutoSave();
-            JoyToast.makeText(this, R.string.studio_toast_keyframe_removed, Toast.LENGTH_SHORT).show();
+            JoyToast.done(this, R.string.studio_toast_keyframe_removed, Toast.LENGTH_SHORT).show();
         });
 
         View.OnTouchListener swipeUp = new View.OnTouchListener() {
@@ -10279,7 +10281,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 highlightActivePresetChip("free");
                 updateCropUI("custom");
             }
-            JoyToast.makeText(this, R.string.faditor_crop_reset, Toast.LENGTH_SHORT).show();
+            JoyToast.done(this, R.string.faditor_crop_reset, Toast.LENGTH_SHORT).show();
         });
         findViewById(R.id.crop_btn_auto_crop).setContentDescription(getString(R.string.desc_crop_auto));
         androidx.appcompat.widget.TooltipCompat.setTooltipText(findViewById(R.id.crop_btn_auto_crop), getString(R.string.desc_crop_auto));
@@ -12270,7 +12272,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         if (exportProgressOverlay != null
                                 && exportProgressOverlay.getVisibility() != View.VISIBLE) {
                             reacquirePreviewIfReleased();
-                            JoyToast.makeText(FaditorEditorActivity.this,
+                            JoyToast.done(FaditorEditorActivity.this,
                                     completeSummaryRes,
                                     Toast.LENGTH_LONG).show();
                         }
@@ -12391,7 +12393,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             b.show();
                         } catch (Exception e) {
                             // Fallback to toast if dialog fails (e.g. activity finishing)
-                            JoyToast.makeText(FaditorEditorActivity.this, userMsg, android.widget.Toast.LENGTH_LONG).show();
+                            JoyToast.error(FaditorEditorActivity.this, userMsg, android.widget.Toast.LENGTH_LONG).show();
                         }
                         FLog.e(TAG, "Export failed [" + cause.name() + "]: " + raw + " (" + rawClass + ")");
                     });
@@ -15123,7 +15125,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 }
                 helperText = summary.toString();
             } catch (IllegalArgumentException exception) {
-                JoyToast.makeText(this, cc.joycreator.joybrush.android.chrome.PlainWords.forPerson(exception.getMessage()), Toast.LENGTH_LONG).show();
+                JoyToast.warn(this, cc.joycreator.joybrush.android.chrome.PlainWords.forPerson(exception.getMessage()), Toast.LENGTH_LONG).show();
                 return;
             }
         }
@@ -18096,7 +18098,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         StringBuilder msg = new StringBuilder().append(getString(R.string.studio_marquee_deleted, deletable));
         if (!locked.isEmpty()) msg.append(getString(R.string.studio_marquee_locked_kept, locked.size()));
         if (skipped > 0) msg.append(getString(R.string.studio_marquee_skipped, skipped));
-        JoyToast.makeText(this, msg.toString(), Toast.LENGTH_SHORT).show();
+        JoyToast.done(this, msg.toString(), Toast.LENGTH_SHORT).show();
     }
 
 
@@ -18181,7 +18183,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             String why = members.size() < 2
                     ? (stripped > 0 ? getString(R.string.studio_opt_not_enough_linkable_objects) : getString(R.string.studio_opt_select_at_least_2_linkable))
                     : getString(R.string.studio_link_nothing_to_link, android.text.TextUtils.join(", ", droppedAxes));
-            JoyToast.makeText(this, why, Toast.LENGTH_LONG).show();
+            JoyToast.warn(this, why, Toast.LENGTH_LONG).show();
             return;
         }
         for (com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit h : members) {
@@ -18196,7 +18198,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         scheduleAutoSave();
         if (editorTimeline != null) editorTimeline.clearMarqueeSelection();
         String axesLabel = describeLinkAxes(g);
-        JoyToast.makeText(this, droppedAxes.isEmpty()
+        JoyToast.done(this, droppedAxes.isEmpty()
                 ? getString(R.string.studio_link_objects_linked, g.members.size(), axesLabel)
                 : getString(R.string.studio_link_objects_linked_dropped, g.members.size(), axesLabel,
                         android.text.TextUtils.join(", ", droppedAxes)),
@@ -18901,7 +18903,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         String how = getString(usedTranscript ? R.string.studio_duck_source_transcript : R.string.studio_duck_source_levels);
         String msg = getString(R.string.studio_duck_result, written, how);
         if (displaced > 0) msg += getString(R.string.studio_duck_replaced_existing, displaced);
-        JoyToast.makeText(this, msg, Toast.LENGTH_LONG).show();
+        JoyToast.done(this, msg, Toast.LENGTH_LONG).show();
     }
 
     /** Redraw + persist after a duck curve lands or is taken back. */
@@ -19054,7 +19056,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 property, tgt.getDisplayName() != null
                         ? tgt.getDisplayName() : getString(R.string.studio_react_overlay_fallback));
         if (displaced > 0) msg += getString(R.string.studio_react_replaced_existing, displaced);
-        JoyToast.makeText(this, msg, Toast.LENGTH_LONG).show();
+        JoyToast.done(this, msg, Toast.LENGTH_LONG).show();
     }
 
     /** Redraw + persist after a beat-reactive link lands or is taken back. */
@@ -22429,10 +22431,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             refreshAfterLaneChange(); }));
 
             refreshAfterLaneChange();
-            JoyToast.makeText(this, compactSummary(result.moved, emptied), Toast.LENGTH_SHORT).show();
+            JoyToast.done(this, compactSummary(result.moved, emptied), Toast.LENGTH_SHORT).show();
         }
         if (result.omittedLanes > 0) {
-            JoyToast.makeText(this, result.omittedLanes + " lane"
+            JoyToast.warn(this, result.omittedLanes + " lane"
                             + (result.omittedLanes == 1 ? " was" : "s were")
                             + " omitted from compaction because "
                             + (result.omittedLanes == 1 ? "it is" : "they are")
@@ -22912,7 +22914,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                                 .setPositiveButton(android.R.string.ok, null)
                                 .show();
                     } else {
-                        JoyToast.makeText(this, getString(R.string.studio_sheet_consolidate_done, res.copied, res.deduped > 0 ? getString(R.string.studio_sheet_consolidate_deduped, res.deduped) : ""), android.widget.Toast.LENGTH_LONG).show();
+                        JoyToast.done(this, getString(R.string.studio_sheet_consolidate_done, res.copied, res.deduped > 0 ? getString(R.string.studio_sheet_consolidate_deduped, res.deduped) : ""), android.widget.Toast.LENGTH_LONG).show();
                     }
                 }
             });
@@ -23710,7 +23712,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             if (wo.isAttached()) {
                 tl.detachVisualizer(wo);
                 desc = "Detach visualizer";
-                JoyToast.makeText(this, R.string.studio_toast_visualizer_detached_window_frozen_where_it, Toast.LENGTH_SHORT).show();
+                JoyToast.done(this, R.string.studio_toast_visualizer_detached_window_frozen_where_it, Toast.LENGTH_SHORT).show();
             } else {
                 Clip host = tl.attachVisualizerToHostUnderStart(wo);
                 if (host == null) {
@@ -26614,7 +26616,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     com.fadcam.ui.faditor.transcript.CaptionStyleStore.put(named);
                     applyCaptionStyle(id);
                     rebuildCaptionStyleChips();
-                    JoyToast.makeText(this, "\"" + name + "\" added to your styles", Toast.LENGTH_SHORT).show();
+                    JoyToast.done(this, "\"" + name + "\" added to your styles", Toast.LENGTH_SHORT).show();
                 })
                 .show();
     }
@@ -26678,7 +26680,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     com.fadcam.ui.faditor.transcript.CaptionStyleStore.put(named);
                     applyCaptionStyle(id);
                     rebuildCaptionStyleChips();
-                    JoyToast.makeText(this, "\"" + named.label + "\" added to your styles",
+                    JoyToast.done(this, "\"" + named.label + "\" added to your styles",
                             Toast.LENGTH_SHORT).show();
                 })
                 .show();
@@ -28494,7 +28496,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     }));
             scheduleAutoSave();
             if (spriteOverlayView != null) spriteOverlayView.resetAvatarPuppet(item.getId());
-            JoyToast.makeText(this, String.format(java.util.Locale.US,
+            JoyToast.done(this, String.format(java.util.Locale.US,
                     "Performance recorded (%.1fs)", after.durationMs() / 1000f),
                     Toast.LENGTH_SHORT).show();
         }
@@ -28586,7 +28588,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     @Override
                     public void onError(@NonNull String message) {
                         finishSweep(dialog);
-                        JoyToast.makeText(FaditorEditorActivity.this, message,
+                        JoyToast.error(FaditorEditorActivity.this, message,
                                 Toast.LENGTH_LONG).show();
                     }
                 });
@@ -28624,7 +28626,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     }
                 }));
         scheduleAutoSave();
-        JoyToast.makeText(this, String.format(java.util.Locale.US,
+        JoyToast.done(this, String.format(java.util.Locale.US,
                 "Performance baked from video (%.1fs, %d samples)",
                 after.durationMs() / 1000f, after.size()), Toast.LENGTH_SHORT).show();
         if (spritePalettePanel != null && spritePalettePanel.isAttachedToWindow()) {
@@ -33123,7 +33125,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             // LONG, not SHORT: this one asks the user to understand something
                             // about their device, and it replaces a failure mode whose entire
                             // previous symptom was an effect quietly doing nothing.
-                            JoyToast.makeText(FaditorEditorActivity.this, reason,
+                            JoyToast.warn(FaditorEditorActivity.this, reason,
                                     android.widget.Toast.LENGTH_LONG).show();
                         }
                         @Override public android.graphics.Bitmap layerImageOverlayFor(int frameW, int frameH, long playheadMs) {
@@ -36355,7 +36357,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     refreshAfterOverlayLayerChange();
                 }));
         scheduleAutoSave();
-        JoyToast.makeText(this, above ? getString(R.string.studio_opt_moved_to_new_lane_above) : getString(R.string.studio_opt_moved_to_new_lane_below),
+        JoyToast.done(this, above ? getString(R.string.studio_opt_moved_to_new_lane_above) : getString(R.string.studio_opt_moved_to_new_lane_below),
                 Toast.LENGTH_SHORT).show();
     }
 
@@ -36376,7 +36378,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 () -> { move.redo.run(); refreshAfterOverlayLayerChange(); },
                 () -> { move.undo.run(); refreshAfterOverlayLayerChange(); }));
         scheduleAutoSave();
-        JoyToast.makeText(this, up ? getString(R.string.studio_opt_moved_up_a_lane) : getString(R.string.studio_opt_moved_down_a_lane),
+        JoyToast.done(this, up ? getString(R.string.studio_opt_moved_up_a_lane) : getString(R.string.studio_opt_moved_down_a_lane),
                 Toast.LENGTH_SHORT).show();
     }
 
@@ -40103,7 +40105,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 }));
         editorTimeline.clearMarqueeSelection();
         selectAndRevealNewObject(proxy.getId());
-        JoyToast.makeText(this, n == 0 ? getString(R.string.proxy_added, proxy.getText())
+        JoyToast.done(this, n == 0 ? getString(R.string.proxy_added, proxy.getText())
                 : getResources().getQuantityString(R.plurals.proxy_added_with, n,
                         proxy.getText(), n), Toast.LENGTH_SHORT).show();
     }
@@ -43350,7 +43352,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             else currentTranscript.chapterTitles.put(pIdx, title);
                             if (transcriptView != null) transcriptView.invalidate();
                             scheduleAutoSave();
-                            JoyToast.makeText(FaditorEditorActivity.this,
+                            JoyToast.done(FaditorEditorActivity.this,
                                     title.isEmpty() ? getString(R.string.studio_opt_chapter_cleared) : getString(R.string.studio_opt_chapter) + title,
                                     android.widget.Toast.LENGTH_SHORT).show();
                         })
@@ -43390,7 +43392,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             }
                             if (transcriptView != null) transcriptView.invalidate();
                             scheduleAutoSave();
-                            JoyToast.makeText(FaditorEditorActivity.this, R.string.studio_toast_speaker_cleared, android.widget.Toast.LENGTH_SHORT).show();
+                            JoyToast.done(FaditorEditorActivity.this, R.string.studio_toast_speaker_cleared, android.widget.Toast.LENGTH_SHORT).show();
                         })
                         .setPositiveButton(android.R.string.ok, (dlg, w) -> {
                             String name = input.getText().toString().trim();
@@ -43406,7 +43408,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             else currentTranscript.paragraphSpeakers.put(pIdx, name);
                             if (transcriptView != null) transcriptView.invalidate();
                             scheduleAutoSave();
-                            JoyToast.makeText(FaditorEditorActivity.this,
+                            JoyToast.done(FaditorEditorActivity.this,
                                     name.isEmpty() ? getString(R.string.studio_opt_speaker_cleared) : getString(R.string.studio_opt_speaker) + name,
                                     android.widget.Toast.LENGTH_SHORT).show();
                         })
@@ -43486,7 +43488,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             currentTranscript.paragraphSpeakers.remove(pIdx);
                             transcriptView.invalidate();
                             scheduleAutoSave();
-                            JoyToast.makeText(this, R.string.studio_toast_speaker_cleared, android.widget.Toast.LENGTH_SHORT).show();
+                            JoyToast.done(this, R.string.studio_toast_speaker_cleared, android.widget.Toast.LENGTH_SHORT).show();
                         })
                         .setPositiveButton(android.R.string.ok, (dlg, w) -> {
                             String name = input.getText().toString().trim();
@@ -43502,7 +43504,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             else currentTranscript.paragraphSpeakers.put(pIdx, name);
                             transcriptView.invalidate();
                             scheduleAutoSave();
-                            JoyToast.makeText(this, name.isEmpty() ? getString(R.string.studio_opt_speaker_cleared) : getString(R.string.studio_opt_speaker) + name, android.widget.Toast.LENGTH_SHORT).show();
+                            JoyToast.done(this, name.isEmpty() ? getString(R.string.studio_opt_speaker_cleared) : getString(R.string.studio_opt_speaker) + name, android.widget.Toast.LENGTH_SHORT).show();
                         })
                         .show();
             });
@@ -43519,7 +43521,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 transcriptView.invalidate();
                 updateTranscriptBreakButton();
                 scheduleAutoSave();
-                JoyToast.makeText(this,
+                JoyToast.done(this,
                         w.forceLineBreakAfter ? getString(R.string.studio_opt_paragraph_break_added) : getString(R.string.studio_opt_paragraph_break_removed),
                         android.widget.Toast.LENGTH_SHORT).show();
             });
@@ -43861,7 +43863,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             if (editorTimeline != null) editorTimeline.invalidate();
                             scheduleAutoSave();
                             refreshCaptionKeyframeDrawer();
-                            JoyToast.makeText(this,
+                            JoyToast.done(this,
                                     action == com.fadcam.ui.faditor.captions.CaptionStyleKeyframeController.TapAction.REPLACE
                                             ? getString(R.string.studio_opt_keyframe_style_replaced) : getString(R.string.studio_opt_style_keyframe_dropped),
                                     Toast.LENGTH_SHORT).show();
@@ -46040,7 +46042,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 () -> applySpriteRelinkUri(sheetId, newUri),
                 () -> applySpriteRelinkUri(sheetId, oldUri)));
         scheduleAutoSave();
-        JoyToast.makeText(this, sheet.getName() + ": relinked", Toast.LENGTH_SHORT).show();
+        JoyToast.done(this, sheet.getName() + ": relinked", Toast.LENGTH_SHORT).show();
     }
 
     /** Redo/undo body: point the sheet (same object/id) at a URI and refresh
@@ -51801,7 +51803,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 resyncGaplessAfterStructuralEdit(createdClips.get(createdClips.size() - 1).getId(), 0L, false);
                 saveProjectNow();
                 String msg = createdClips.size() == 1 ? getString(R.string.faditor_asset_added) : "Added " + createdClips.size() + " image clips in selection order";
-                JoyToast.makeText(this, msg, Toast.LENGTH_SHORT).show();
+                JoyToast.done(this, msg, Toast.LENGTH_SHORT).show();
                 FLog.d(TAG, "Image-as-clip multi-add: inserted " + ok.size() + "/" + ordered.size() + " in selection order (base=" + baseInsert + ")");
             });
         });
@@ -52051,7 +52053,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                                 () -> { for (com.fadcam.ui.faditor.model.TextOverlayItem it : fCreated) tl.removeTextOverlay(it); refreshAfterOverlayLayerChange(); }));
                         refreshAfterOverlayLayerChange();
                         saveProjectNow();
-                        JoyToast.makeText(this, getResources().getQuantityString(R.plurals.studio_d3_added_images, fCreated.size(), fCreated.size()), Toast.LENGTH_SHORT).show();
+                        JoyToast.done(this, getResources().getQuantityString(R.plurals.studio_d3_added_images, fCreated.size(), fCreated.size()), Toast.LENGTH_SHORT).show();
                     }
                 } else {
                     // Video multi-select: insert clips in selection order at successive indices.
@@ -53753,7 +53755,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         StringBuilder msg = new StringBuilder().append(getString(R.string.studio_duplicate_done, madeFinal));
         if (lockedCount > 0) msg.append(getString(R.string.studio_duplicate_locked_skipped, lockedCount));
         if (skipped > 0) msg.append(getString(R.string.studio_duplicate_skipped, skipped));
-        JoyToast.makeText(this, msg.toString(), Toast.LENGTH_SHORT).show();
+        JoyToast.done(this, msg.toString(), Toast.LENGTH_SHORT).show();
         return true;
     }
 

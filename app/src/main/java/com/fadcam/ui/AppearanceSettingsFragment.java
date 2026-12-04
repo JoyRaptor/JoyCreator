@@ -1,5 +1,7 @@
 package com.fadcam.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.content.ComponentName;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -776,7 +778,7 @@ public class AppearanceSettingsFragment extends Fragment implements com.fadcam.u
             .putString(Constants.PREF_APP_ICON, iconKey)
             .apply();
         // Use existing translated string resource for icon change confirmation
-        Toast.makeText(
+        JoyToast.done(
             requireContext(),
             R.string.app_icon_changed,
             Toast.LENGTH_LONG

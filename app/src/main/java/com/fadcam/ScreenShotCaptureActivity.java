@@ -1,5 +1,7 @@
 package com.fadcam;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.FLog;
 import android.content.Intent;
 import android.os.Bundle;
@@ -32,7 +34,7 @@ public class ScreenShotCaptureActivity extends ComponentActivity {
 
         if (!FadRecScreenshotAccessibilityService.isServiceEnabled(this)) {
             FLog.w(TAG, "Accessibility service disabled. Redirecting to settings.");
-            Toast.makeText(this, R.string.screenshot_accessibility_enable_needed, Toast.LENGTH_LONG).show();
+            JoyToast.warn(this, R.string.screenshot_accessibility_enable_needed, Toast.LENGTH_LONG).show();
             Intent settingsIntent = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
             settingsIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(settingsIntent);

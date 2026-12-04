@@ -1,5 +1,7 @@
 package com.fadcam.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.Log;
 import com.fadcam.FLog;
 import android.os.Bundle;
@@ -150,7 +152,7 @@ public class TrashFragment extends BaseFragment implements TrashAdapter.OnTrashI
             int autoDeletedCount = TrashManager.autoDeleteExpiredItems(getContext(), autoDeleteMinutes)
                     + com.fadcam.joyfolder.studio.JoyTrashBridge.autoDelete(getContext(), autoDeleteMinutes);
             if (autoDeletedCount > 0) {
-                Toast.makeText(getContext(), getString(R.string.trash_auto_deleted_toast, autoDeletedCount),
+                JoyToast.done(getContext(), getString(R.string.trash_auto_deleted_toast, autoDeletedCount),
                         Toast.LENGTH_LONG).show();
             }
         }
@@ -352,7 +354,7 @@ public class TrashFragment extends BaseFragment implements TrashAdapter.OnTrashI
         buttonRestoreSelected.setOnClickListener(v -> {
             List<TrashItem> selectedItems = trashAdapter.getSelectedItems();
             if (selectedItems.isEmpty()) {
-                Toast.makeText(getContext(), getString(R.string.trash_no_items_selected_toast), Toast.LENGTH_SHORT)
+                JoyToast.selectFirst(getContext(), getString(R.string.trash_no_items_selected_toast), Toast.LENGTH_SHORT)
                         .show();
                 return;
             }
@@ -368,7 +370,7 @@ public class TrashFragment extends BaseFragment implements TrashAdapter.OnTrashI
         buttonDeleteSelectedPermanently.setOnClickListener(v -> {
             List<TrashItem> selectedItems = trashAdapter.getSelectedItems();
             if (selectedItems.isEmpty()) {
-                Toast.makeText(getContext(), getString(R.string.trash_empty_toast_message), Toast.LENGTH_SHORT).show();
+                JoyToast.warn(getContext(), getString(R.string.trash_empty_toast_message), Toast.LENGTH_SHORT).show();
                 return;
             }
 
@@ -377,7 +379,7 @@ public class TrashFragment extends BaseFragment implements TrashAdapter.OnTrashI
 
         buttonEmptyAllTrash.setOnClickListener(v -> {
             if (trashItems.isEmpty()) {
-                Toast.makeText(getContext(), getString(R.string.trash_empty_toast_message), Toast.LENGTH_SHORT).show();
+                JoyToast.warn(getContext(), getString(R.string.trash_empty_toast_message), Toast.LENGTH_SHORT).show();
                 return;
             }
 
@@ -729,13 +731,13 @@ public class TrashFragment extends BaseFragment implements TrashAdapter.OnTrashI
     @Override
     public void onPlayVideoRequested(TrashItem item) {
         if (getContext() == null || item == null || item.getTrashFileName() == null) {
-            Toast.makeText(getContext(), getString(R.string.trash_cannot_open), Toast.LENGTH_SHORT).show();
+            JoyToast.error(getContext(), getString(R.string.trash_cannot_open), Toast.LENGTH_SHORT).show();
             return;
         }
 
         File trashDirectory = TrashManager.getTrashDirectory(getContext());
         if (trashDirectory == null) {
-            Toast.makeText(getContext(), getString(R.string.trash_cannot_access_dir), Toast.LENGTH_SHORT).show();
+            JoyToast.error(getContext(), getString(R.string.trash_cannot_access_dir), Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -743,7 +745,7 @@ public class TrashFragment extends BaseFragment implements TrashAdapter.OnTrashI
 
         if (!trashedFile.exists()) {
             FLog.e(TAG, "Trashed file does not exist: " + trashedFile.getAbsolutePath());
-            Toast.makeText(getContext(), getString(R.string.trash_file_not_found), Toast.LENGTH_SHORT).show();
+            JoyToast.error(getContext(), getString(R.string.trash_file_not_found), Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -756,7 +758,7 @@ public class TrashFragment extends BaseFragment implements TrashAdapter.OnTrashI
             startActivity(intent);
         } catch (Exception e) {
             FLog.e(TAG, "Error opening trash item: " + trashedFile.getAbsolutePath(), e);
-            Toast.makeText(getContext(), getString(R.string.trash_error_opening), Toast.LENGTH_SHORT).show();
+            JoyToast.error(getContext(), getString(R.string.trash_error_opening), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -784,7 +786,7 @@ public class TrashFragment extends BaseFragment implements TrashAdapter.OnTrashI
             }
 
             // Use the themed dialog builder
-            MaterialAlertDialogBuilder builder = themedDialogBuilder(requireContext());
+            MaterialAlertDialogBuilder builder = themedDialogBuilder(requireContext()).kind(com.fadcam.ui.dialogkit.DialogKind.WORKING);
             LayoutInflater inflater = LayoutInflater.from(getContext());
             View dialogView = inflater.inflate(R.layout.dialog_progress, null);
 
@@ -796,8 +798,7 @@ public class TrashFragment extends BaseFragment implements TrashAdapter.OnTrashI
                 String currentTheme = sharedPreferencesManager.sharedPreferences
                         .getString(com.fadcam.Constants.PREF_APP_THEME, com.fadcam.Constants.DEFAULT_APP_THEME);
                 boolean isSnowVeilTheme = "Snow Veil".equals(currentTheme);
-                progressText.setTextColor(ContextCompat.getColor(requireContext(),
-                        isSnowVeilTheme ? android.R.color.black : android.R.color.white));
+                progressText.setTextColor(ContextCompat.getColor(requireContext(), android.R.color.white));
             }
 
             builder.setView(dialogView);
@@ -819,7 +820,7 @@ public class TrashFragment extends BaseFragment implements TrashAdapter.OnTrashI
                 restoreProgressDialog = null;
             }
             if (getContext() != null && message != null && !message.isEmpty()) {
-                Toast.makeText(getContext(), message, Toast.LENGTH_SHORT).show();
+                JoyToast.makeText(getContext(), message, Toast.LENGTH_SHORT).show();
             }
         });
     }
@@ -954,7 +955,7 @@ public class TrashFragment extends BaseFragment implements TrashAdapter.OnTrashI
                 int autoDeletedCount = TrashManager.autoDeleteExpiredItems(getContext(), newMinutes)
                         + com.fadcam.joyfolder.studio.JoyTrashBridge.autoDelete(getContext(), newMinutes);
                 if (autoDeletedCount > 0) {
-                    Toast.makeText(getContext(), getString(R.string.trash_auto_deleted_toast, autoDeletedCount), Toast.LENGTH_LONG).show();
+                    JoyToast.done(getContext(), getString(R.string.trash_auto_deleted_toast, autoDeletedCount), Toast.LENGTH_LONG).show();
                     itemsWereAutoDeleted = true;
                 }
             }
@@ -1060,7 +1061,7 @@ public class TrashFragment extends BaseFragment implements TrashAdapter.OnTrashI
                             int autoDeletedCount = TrashManager.autoDeleteExpiredItems(getContext(), selectedMinutes)
                         + com.fadcam.joyfolder.studio.JoyTrashBridge.autoDelete(getContext(), selectedMinutes);
                             if (autoDeletedCount > 0) {
-                                Toast.makeText(getContext(),
+                                JoyToast.done(getContext(),
                                         getString(R.string.trash_auto_deleted_toast, autoDeletedCount),
                                         Toast.LENGTH_LONG).show();
                                 itemsWereAutoDeleted = true;
@@ -1316,21 +1317,8 @@ public class TrashFragment extends BaseFragment implements TrashAdapter.OnTrashI
     // TrashManager and called periodically or on fragment load)
 
     // Add a helper method for themedDialogBuilder similar to other fragments
-    private MaterialAlertDialogBuilder themedDialogBuilder(Context context) {
-        int dialogTheme = R.style.ThemeOverlay_FadCam_Dialog;
-
-        // Check the current theme
-        String currentTheme = sharedPreferencesManager.sharedPreferences.getString(com.fadcam.Constants.PREF_APP_THEME,
-                com.fadcam.Constants.DEFAULT_APP_THEME);
-        if ("Snow Veil".equals(currentTheme)) {
-            dialogTheme = R.style.ThemeOverlay_FadCam_SnowVeil_Dialog;
-        } else if ("Crimson Bloom".equals(currentTheme)) {
-            dialogTheme = R.style.ThemeOverlay_FadCam_Red_Dialog;
-        } else if ("Faded Night".equals(currentTheme)) {
-            dialogTheme = R.style.ThemeOverlay_FadCam_Amoled_MaterialAlertDialog;
-        }
-
-        return new MaterialAlertDialogBuilder(context, dialogTheme);
+    private com.fadcam.ui.dialogkit.JoyDialogBuilder themedDialogBuilder(Context context) {
+        return com.fadcam.ui.faditor.StudioDialog.builder(context);
     }
 
     /**
@@ -1446,7 +1434,7 @@ public class TrashFragment extends BaseFragment implements TrashAdapter.OnTrashI
             if (getActivity() == null) return;
             getActivity().runOnUiThread(() -> {
                 String what = items.size() == 1 ? items.get(0).getOriginalDisplayName() : n + " items";
-                Toast.makeText(app, n == items.size()
+                JoyToast.done(app, n == items.size()
                                 ? "Put back " + what + " in your Joy Creator folder."
                                 : "Put back " + n + " of " + items.size() + ". The rest couldn't be found.",
                         Toast.LENGTH_SHORT).show();
@@ -1495,7 +1483,7 @@ public class TrashFragment extends BaseFragment implements TrashAdapter.OnTrashI
                     String itemText = selectedItems.size() == 1 ? 
                         selectedItems.get(0).getOriginalDisplayName() : 
                         selectedItems.size() + " items";
-                    Toast.makeText(getContext(), 
+                    JoyToast.makeText(getContext(), 
                             getString(R.string.background_restore_progress, itemText),
                             Toast.LENGTH_SHORT).show();
                     performRestoreInBackground(selectedItems, destination);
@@ -1503,14 +1491,6 @@ public class TrashFragment extends BaseFragment implements TrashAdapter.OnTrashI
                 .create();
 
         dialog.show();
-        setDialogButtonColors(dialog);
-
-        // Color the restore button specially for Faded Night theme
-        String currentTheme = sharedPreferencesManager.sharedPreferences.getString(com.fadcam.Constants.PREF_APP_THEME, com.fadcam.Constants.DEFAULT_APP_THEME);
-        boolean isFadedNightTheme = "Faded Night".equals(currentTheme);
-        if (isFadedNightTheme && dialog.getButton(AlertDialog.BUTTON_POSITIVE) != null) {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(Color.parseColor("#4285F4"));
-        }
     }
 
     /**
@@ -1634,12 +1614,12 @@ public class TrashFragment extends BaseFragment implements TrashAdapter.OnTrashI
             if (getActivity() != null) {
                 getActivity().runOnUiThread(() -> {
                     if (success) {
-                        Toast.makeText(getContext(),
+                        JoyToast.done(getContext(),
                                 getString(R.string.trash_items_deleted_toast, selectedItems.size()),
                                 Toast.LENGTH_SHORT).show();
                         loadTrashItems();
                     } else {
-                        Toast.makeText(getContext(), getString(R.string.trash_error_deleting_items_toast),
+                        JoyToast.error(getContext(), getString(R.string.trash_error_deleting_items_toast),
                                 Toast.LENGTH_SHORT).show();
                     }
                 });
@@ -1683,7 +1663,7 @@ public class TrashFragment extends BaseFragment implements TrashAdapter.OnTrashI
             
             if (getActivity() != null) {
                 getActivity().runOnUiThread(() -> {
-                    Toast.makeText(getContext(), resultMessage, Toast.LENGTH_LONG).show();
+                    JoyToast.makeText(getContext(), resultMessage, Toast.LENGTH_LONG).show();
                     
                     if (success) {
                         loadTrashItems(); // Refresh trash list
@@ -1733,7 +1713,7 @@ public class TrashFragment extends BaseFragment implements TrashAdapter.OnTrashI
                 String itemText = selectedItems.size() == 1 ? 
                     selectedItems.get(0).getOriginalDisplayName() : 
                     selectedItems.size() + " items";
-                Toast.makeText(getContext(),
+                JoyToast.makeText(getContext(),
                         getString(R.string.background_delete_progress, itemText),
                         Toast.LENGTH_SHORT).show();
                 
@@ -1779,11 +1759,11 @@ public class TrashFragment extends BaseFragment implements TrashAdapter.OnTrashI
                 // When DELETE is typed correctly, proceed with emptying all trash
                 com.fadcam.joyfolder.studio.JoyTrashBridge.emptyAll(getContext());
                 if (TrashManager.emptyAllTrash(getContext())) {
-                    Toast.makeText(getContext(), getString(R.string.trash_emptied_toast), Toast.LENGTH_SHORT)
+                    JoyToast.done(getContext(), getString(R.string.trash_emptied_toast), Toast.LENGTH_SHORT)
                             .show();
                     loadTrashItems();
                 } else {
-                    Toast.makeText(getContext(), getString(R.string.trash_error_deleting_items_toast),
+                    JoyToast.error(getContext(), getString(R.string.trash_error_deleting_items_toast),
                             Toast.LENGTH_SHORT).show();
                 }
             }

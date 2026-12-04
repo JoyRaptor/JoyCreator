@@ -1,5 +1,7 @@
 package com.fadcam.ui.library;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
@@ -218,7 +220,7 @@ final class LibraryActions {
                     ((androidx.fragment.app.FragmentActivity) c).getSupportFragmentManager(), "video_info_bottom_sheet");
         } catch (Exception e) {
             FLog.w("LibraryActions", "details failed", e);
-            android.widget.Toast.makeText(c, R.string.records_error_video_info, android.widget.Toast.LENGTH_SHORT).show();
+            JoyToast.error(c, R.string.records_error_video_info, android.widget.Toast.LENGTH_SHORT).show();
         }
     }
 

@@ -1,5 +1,7 @@
 package com.fadcam.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
@@ -55,9 +57,9 @@ public class PrefsBackupBottomSheetFragment extends BottomSheetDialogFragment {
                     try {
                         JSONObject json = PreferencesBackupUtil.buildBackupJson(requireContext());
                         PreferencesBackupUtil.writeJsonToUri(requireContext(), uri, json);
-                        Toast.makeText(requireContext(), getString(R.string.prefs_export_success), Toast.LENGTH_SHORT).show();
+                        JoyToast.done(requireContext(), getString(R.string.prefs_export_success), Toast.LENGTH_SHORT).show();
                     } catch (Exception e){
-                        Toast.makeText(requireContext(), getString(R.string.prefs_export_failed)+": "+e.getMessage(), Toast.LENGTH_LONG).show();
+                        JoyToast.error(requireContext(), getString(R.string.prefs_export_failed)+": "+e.getMessage(), Toast.LENGTH_LONG).show();
                     }
                 }
             }
@@ -70,10 +72,10 @@ public class PrefsBackupBottomSheetFragment extends BottomSheetDialogFragment {
                         JSONObject json = PreferencesBackupUtil.readJsonFromUri(requireContext(), uri);
                         PreferencesBackupUtil.applyFromJson(requireContext(), json);
                         lastLoadedJson = json;
-                        Toast.makeText(requireContext(), getString(R.string.prefs_import_success), Toast.LENGTH_SHORT).show();
+                        JoyToast.done(requireContext(), getString(R.string.prefs_import_success), Toast.LENGTH_SHORT).show();
                         restartAppUI();
                     } catch (Exception e){
-                        Toast.makeText(requireContext(), getString(R.string.prefs_import_failed)+": "+e.getMessage(), Toast.LENGTH_LONG).show();
+                        JoyToast.error(requireContext(), getString(R.string.prefs_import_failed)+": "+e.getMessage(), Toast.LENGTH_LONG).show();
                     }
                 }
             }
@@ -87,7 +89,7 @@ public class PrefsBackupBottomSheetFragment extends BottomSheetDialogFragment {
                         lastLoadedJson = json;
                         renderPreviewDialog(json);
                     } catch (Exception e){
-                        Toast.makeText(requireContext(), getString(R.string.prefs_import_failed)+": "+e.getMessage(), Toast.LENGTH_LONG).show();
+                        JoyToast.error(requireContext(), getString(R.string.prefs_import_failed)+": "+e.getMessage(), Toast.LENGTH_LONG).show();
                     }
                 }
             }
@@ -185,7 +187,7 @@ public class PrefsBackupBottomSheetFragment extends BottomSheetDialogFragment {
             intent.putExtra(Intent.EXTRA_TITLE, suggested);
             exportLauncher.launch(intent);
         } catch (Exception e){
-            Toast.makeText(requireContext(), getString(R.string.prefs_export_failed)+": "+e.getMessage(), Toast.LENGTH_LONG).show();
+            JoyToast.error(requireContext(), getString(R.string.prefs_export_failed)+": "+e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -196,7 +198,7 @@ public class PrefsBackupBottomSheetFragment extends BottomSheetDialogFragment {
             intent.setType("application/json");
             importLauncher.launch(intent);
         } catch (Exception e){
-            Toast.makeText(requireContext(), getString(R.string.prefs_import_failed)+": "+e.getMessage(), Toast.LENGTH_LONG).show();
+            JoyToast.error(requireContext(), getString(R.string.prefs_import_failed)+": "+e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -207,10 +209,10 @@ public class PrefsBackupBottomSheetFragment extends BottomSheetDialogFragment {
             @Override public void onResetConfirmed() {
                 try {
                     PreferencesBackupUtil.resetAll(requireContext());
-                    Toast.makeText(requireContext(), getString(R.string.prefs_reset_done), Toast.LENGTH_LONG).show();
+                    JoyToast.done(requireContext(), getString(R.string.prefs_reset_done), Toast.LENGTH_LONG).show();
                     restartAppUI();
                 } catch (Exception e){
-                    Toast.makeText(requireContext(), getString(R.string.prefs_reset_failed)+": "+e.getMessage(), Toast.LENGTH_LONG).show();
+                    JoyToast.error(requireContext(), getString(R.string.prefs_reset_failed)+": "+e.getMessage(), Toast.LENGTH_LONG).show();
                 }
             }
         });
@@ -226,7 +228,7 @@ public class PrefsBackupBottomSheetFragment extends BottomSheetDialogFragment {
             intent.setType("application/json");
             previewLauncher.launch(intent);
         } catch (Exception e){
-            Toast.makeText(requireContext(), getString(R.string.prefs_import_failed)+": "+e.getMessage(), Toast.LENGTH_LONG).show();
+            JoyToast.error(requireContext(), getString(R.string.prefs_import_failed)+": "+e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -237,10 +239,10 @@ public class PrefsBackupBottomSheetFragment extends BottomSheetDialogFragment {
             @Override public void onImportConfirmed(JSONObject j) {
                 try {
                     PreferencesBackupUtil.applyFromJson(requireContext(), j);
-                    Toast.makeText(requireContext(), getString(R.string.prefs_import_success), Toast.LENGTH_SHORT).show();
+                    JoyToast.done(requireContext(), getString(R.string.prefs_import_success), Toast.LENGTH_SHORT).show();
                     restartAppUI();
                 } catch (Exception ex){
-                    Toast.makeText(requireContext(), getString(R.string.prefs_import_failed)+": "+ex.getMessage(), Toast.LENGTH_LONG).show();
+                    JoyToast.error(requireContext(), getString(R.string.prefs_import_failed)+": "+ex.getMessage(), Toast.LENGTH_LONG).show();
                 }
             }
             @Override public void onResetConfirmed() { /* not used here */ }

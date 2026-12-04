@@ -1,5 +1,7 @@
 package cc.joycreator.textlab;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Bitmap;
@@ -128,7 +130,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
             parts = new TlParts(new JSONObject(ShaderLib.readAll(getAssets().open("textlab/parts.json"))));
         } catch (Exception e) {
             Log.e(TAG, "parts.json not read", e);
-            Toast.makeText(this, R.string.textlab_could_not_open, Toast.LENGTH_LONG).show();
+            JoyToast.error(this, R.string.textlab_could_not_open, Toast.LENGTH_LONG).show();
             finish();
             return;
         }
@@ -292,7 +294,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         });
         stage.setOnClickListener(v -> {
             stage.setHeld(!stage.held());
-            Toast.makeText(this, getString(stage.held() ? R.string.textlab_held_toast : R.string.textlab_playing_toast), Toast.LENGTH_SHORT).show();
+            JoyToast.makeText(this, getString(stage.held() ? R.string.textlab_held_toast : R.string.textlab_playing_toast), Toast.LENGTH_SHORT).show();
         });
         label(stage, getString(R.string.textlab_hover_stage));
         stageBox.addView(stage);
@@ -498,7 +500,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
                 if (openRel != null && !draftTaken) {
                     int i = indexOf("folder:" + openRel);
                     if (i >= 0) chooseItem(i, true);
-                    else Toast.makeText(this, R.string.textlab_look_not_opened, Toast.LENGTH_SHORT).show();
+                    else JoyToast.error(this, R.string.textlab_look_not_opened, Toast.LENGTH_SHORT).show();
                 } else if (keep != null) {
                     // the built-in being shown may have a copy of the person's own: show theirs
                     int i = indexOf(keep);
@@ -716,7 +718,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         paint(lightSway, TitleLook.SWAY.equals(mode));
         if ("live".equals(mode)) {
             if (!tilt.available()) {
-                Toast.makeText(this, R.string.textlab_no_tilt, Toast.LENGTH_SHORT).show();
+                JoyToast.warn(this, R.string.textlab_no_tilt, Toast.LENGTH_SHORT).show();
                 setLight(TitleLook.STILL);
                 return;
             }
@@ -839,14 +841,14 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
     private void afterSave(TlLookFiles.Done d, @Nullable Runnable then, @NonNull String wroteLook,
                            @NonNull String wroteWords) {
         if (!d.ok()) {
-            Toast.makeText(this, d.problem, Toast.LENGTH_LONG).show();
+            JoyToast.error(this, d.problem, Toast.LENGTH_LONG).show();
             return;
         }
         savedLook = wroteLook;
         savedWords = wroteWords;
         changed();
         if (!dirty) TlDraft.delete(TlDraft.file(getFilesDir()));
-        Toast.makeText(this, R.string.textlab_saved, Toast.LENGTH_SHORT).show();
+        JoyToast.done(this, R.string.textlab_saved, Toast.LENGTH_SHORT).show();
         if (d.rel != null) loadFolder(null, false);
         if (d.rel != null && then == null) {
             final String rel = d.rel;
@@ -869,7 +871,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
             out.put("sample", words);
             setResult(RESULT_OK, new Intent().putExtra(EXTRA_RESULT_LOOK, out.toString()));
             if (!TlTitleEdit.deliver(out.toString())) {
-                Toast.makeText(this, R.string.textlab_studio_closed,
+                JoyToast.error(this, R.string.textlab_studio_closed,
                         Toast.LENGTH_LONG).show();
                 return;
             }
@@ -883,14 +885,14 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
     private void askRename() {
         if (titleMode) return;
         if (editing == null || editing.from != TextLookShelf.From.MINE) {
-            Toast.makeText(this, R.string.textlab_save_first_rename, Toast.LENGTH_SHORT).show();
+            JoyToast.selectFirst(this, R.string.textlab_save_first_rename, Toast.LENGTH_SHORT).show();
             return;
         }
         final TextLookShelf.Item it = editing;
         TlSheet.name(this, getString(R.string.textlab_rename_title), it.name, getString(R.string.textlab_rename), n -> JoyFolderHome.io().execute(() -> {
             TlLookFiles.Done d = TlLookFiles.rename(this, it, n);
             runOnUiThread(() -> {
-                if (!d.ok()) Toast.makeText(this, d.problem, Toast.LENGTH_LONG).show();
+                if (!d.ok()) JoyToast.error(this, d.problem, Toast.LENGTH_LONG).show();
                 else if (d.rel != null) renamed(it, d.rel, n);
             });
         }));
@@ -926,7 +928,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
                 getString(R.string.textlab_delete), () -> JoyFolderHome.io().execute(() -> {
                     TlLookFiles.Done d = TlLookFiles.delete(this, it);
                     runOnUiThread(() -> {
-                        if (!d.ok()) Toast.makeText(this, d.problem, Toast.LENGTH_LONG).show();
+                        if (!d.ok()) JoyToast.error(this, d.problem, Toast.LENGTH_LONG).show();
                         else afterRemoved(it);
                     });
                 }), null, null);
@@ -939,7 +941,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
                 getString(R.string.textlab_revert_go), () -> JoyFolderHome.io().execute(() -> {
                     TlLookFiles.Done d = TlLookFiles.revert(this, it);
                     runOnUiThread(() -> {
-                        if (!d.ok()) Toast.makeText(this, d.problem, Toast.LENGTH_LONG).show();
+                        if (!d.ok()) JoyToast.error(this, d.problem, Toast.LENGTH_LONG).show();
                         else afterRemoved(it);
                     });
                 }), null, null);
@@ -1024,7 +1026,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         JSONObject f = look.optJSONObject("font");
         String fam = f != null ? f.optString("family", "archivo") : "archivo";
         if ("tube".equals(fam)) {
-            Toast.makeText(this, R.string.textlab_tube_no_font, Toast.LENGTH_LONG).show();
+            JoyToast.warn(this, R.string.textlab_tube_no_font, Toast.LENGTH_LONG).show();
             return;
         }
         List<TlSheet.Row> rows = TlSheet.rows();
@@ -1096,7 +1098,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
                 String rel = b != null ? TlPhoto.importPicture(this, uri, displayName(uri, "Picture.jpg")) : null;
                 runOnUiThread(() -> {
                     if (b == null) {
-                        Toast.makeText(this, R.string.textlab_picture_unreadable, Toast.LENGTH_SHORT).show();
+                        JoyToast.error(this, R.string.textlab_picture_unreadable, Toast.LENGTH_SHORT).show();
                         return;
                     }
                     photo = b;
@@ -1136,7 +1138,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
                 String r = rel, w = why;
                 runOnUiThread(() -> {
                     if (r != null) setFont(TlFonts.FILE + r);
-                    else Toast.makeText(this, w, Toast.LENGTH_LONG).show();
+                    else JoyToast.error(this, w, Toast.LENGTH_LONG).show();
                 });
             });
         }

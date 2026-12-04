@@ -1,5 +1,7 @@
 package com.fadcam.forensics.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
@@ -435,7 +437,7 @@ public class ForensicsGalleryFragment extends Fragment {
 
     private void showBatchActions() {
         if (adapter.getSelectedCount() <= 0) {
-            Toast.makeText(requireContext(), R.string.records_batch_select_items_first, Toast.LENGTH_SHORT).show();
+            JoyToast.selectFirst(requireContext(), R.string.records_batch_select_items_first, Toast.LENGTH_SHORT).show();
             return;
         }
         ArrayList<OptionItem> items = new ArrayList<>();
@@ -485,7 +487,7 @@ public class ForensicsGalleryFragment extends Fragment {
         if (!(getActivity() instanceof FragmentActivity)) return;
         List<ForensicsSnapshotWithMedia> selectedRows = adapter.getSelectedRows();
         if (selectedRows.isEmpty()) {
-            Toast.makeText(requireContext(), R.string.records_batch_select_items_first, Toast.LENGTH_SHORT).show();
+            JoyToast.selectFirst(requireContext(), R.string.records_batch_select_items_first, Toast.LENGTH_SHORT).show();
             return;
         }
         ArrayList<OptionItem> items = new ArrayList<>();
@@ -553,7 +555,7 @@ public class ForensicsGalleryFragment extends Fragment {
             }
             queued++;
         }
-        Toast.makeText(requireContext(), getString(R.string.records_batch_save_queued, queued), Toast.LENGTH_SHORT).show();
+        JoyToast.warn(requireContext(), getString(R.string.records_batch_save_queued, queued), Toast.LENGTH_SHORT).show();
     }
 
     @NonNull
@@ -581,7 +583,7 @@ public class ForensicsGalleryFragment extends Fragment {
             }
         }
         if (ordered.isEmpty()) {
-            Toast.makeText(requireContext(), R.string.records_batch_select_items_first, Toast.LENGTH_SHORT).show();
+            JoyToast.selectFirst(requireContext(), R.string.records_batch_select_items_first, Toast.LENGTH_SHORT).show();
             return;
         }
         Intent intent = new Intent(getContext(), com.fadcam.ui.faditor.FaditorEditorActivity.class);
@@ -608,7 +610,7 @@ public class ForensicsGalleryFragment extends Fragment {
         if (getContext() == null) return;
         final List<Uri> urisToExport = new ArrayList<>(pendingCustomExportUris);
         pendingCustomExportUris.clear();
-        Toast.makeText(requireContext(), getString(R.string.records_batch_custom_export_started, urisToExport.size()),
+        JoyToast.makeText(requireContext(), getString(R.string.records_batch_custom_export_started, urisToExport.size()),
                 Toast.LENGTH_SHORT).show();
         executor.execute(() -> {
             int success = 0;
@@ -884,7 +886,7 @@ public class ForensicsGalleryFragment extends Fragment {
 
     private void openViewer(@NonNull ForensicsSnapshotWithMedia row, boolean mediaMissing) {
         if (row.imageUri == null || row.imageUri.isEmpty()) {
-            Toast.makeText(requireContext(), R.string.photo_capture_failed, Toast.LENGTH_SHORT).show();
+            JoyToast.error(requireContext(), R.string.photo_capture_failed, Toast.LENGTH_SHORT).show();
             return;
         }
         Intent intent = new Intent(requireContext(), ImageViewerActivity.class);
@@ -905,7 +907,7 @@ public class ForensicsGalleryFragment extends Fragment {
     private void deleteSelectedEvidence() {
         List<ForensicsSnapshotWithMedia> selectedRows = adapter.getSelectedRows();
         if (selectedRows.isEmpty()) {
-            Toast.makeText(requireContext(), R.string.trash_no_items_selected_toast, Toast.LENGTH_SHORT).show();
+            JoyToast.selectFirst(requireContext(), R.string.trash_no_items_selected_toast, Toast.LENGTH_SHORT).show();
             return;
         }
         InputActionBottomSheetFragment sheet = InputActionBottomSheetFragment.newConfirm(
@@ -958,7 +960,7 @@ public class ForensicsGalleryFragment extends Fragment {
             requireActivity().runOnUiThread(() -> {
                 adapter.clearSelection();
                 loadData();
-                Toast.makeText(requireContext(), getString(R.string.forensics_gallery_deleted_toast, finalMoved, finalDeleted), Toast.LENGTH_SHORT).show();
+                JoyToast.done(requireContext(), getString(R.string.forensics_gallery_deleted_toast, finalMoved, finalDeleted), Toast.LENGTH_SHORT).show();
             });
         });
     }

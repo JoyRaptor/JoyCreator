@@ -1,5 +1,7 @@
 package com.fadcam.ui.studio;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.ui.faditor.StudioDialog;
 
 import android.app.Activity;
@@ -146,7 +148,7 @@ public final class NewProjectFlow {
             else host.startActivity(intent);
         } catch (Exception e) {
             FLog.e(TAG, "Failed to launch editor", e);
-            Toast.makeText(host.requireContext(), failure, Toast.LENGTH_LONG).show();
+            JoyToast.error(host.requireContext(), failure, Toast.LENGTH_LONG).show();
         }
     }
 
@@ -161,7 +163,7 @@ public final class NewProjectFlow {
             picker.launch(intent);
         } catch (Exception e) {
             FLog.e(TAG, "Failed to open video picker", e);
-            Toast.makeText(host.requireContext(), R.string.faditor_error_picker, Toast.LENGTH_SHORT).show();
+            JoyToast.error(host.requireContext(), R.string.faditor_error_picker, Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -218,7 +220,7 @@ public final class NewProjectFlow {
     /** Measure each video and save one project off the main thread, then open it. */
     private void build(@NonNull String name, @NonNull List<Uri> uris) {
         final Context app = host.requireContext().getApplicationContext();
-        Toast.makeText(app, R.string.faditor_creating_project, Toast.LENGTH_SHORT).show();
+        JoyToast.makeText(app, R.string.faditor_creating_project, Toast.LENGTH_SHORT).show();
         WORK.execute(() -> {
             FaditorProject project = new FaditorProject(name);
             Timeline timeline = project.getTimeline();
@@ -239,7 +241,7 @@ public final class NewProjectFlow {
             MAIN.post(() -> {
                 if (!host.isAdded()) return;
                 if (!saved) {
-                    Toast.makeText(app, R.string.faditor_create_failed, Toast.LENGTH_LONG).show();
+                    JoyToast.error(app, R.string.faditor_create_failed, Toast.LENGTH_LONG).show();
                     return;
                 }
                 // Open the saved multi-clip project by id (URI is loaded from storage).

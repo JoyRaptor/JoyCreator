@@ -1,5 +1,7 @@
 package com.fadcam.vislab.room;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Handler;
@@ -884,7 +886,7 @@ public final class VisLabSession {
             }
             if (!toldFailure) {
                 toldFailure = true;
-                android.widget.Toast.makeText(app, app.getString(com.fadcam.R.string.vl_save_failed),
+                JoyToast.error(app, app.getString(com.fadcam.R.string.vl_save_failed),
                         android.widget.Toast.LENGTH_LONG).show();
             }
             main.removeCallbacks(syncSoon);

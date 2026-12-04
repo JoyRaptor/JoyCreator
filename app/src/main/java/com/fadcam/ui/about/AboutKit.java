@@ -1,5 +1,7 @@
 package com.fadcam.ui.about;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
@@ -162,7 +164,7 @@ final class AboutKit {
         try {
             c.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
         } catch (RuntimeException e) {
-            Toast.makeText(c, R.string.aboutjoy_no_browser, Toast.LENGTH_SHORT).show();
+            JoyToast.error(c, R.string.aboutjoy_no_browser, Toast.LENGTH_SHORT).show();
         }
     }
 }

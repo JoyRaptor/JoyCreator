@@ -1,5 +1,7 @@
 package com.fadcam.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -149,7 +151,7 @@ public class SecuritySettingsFragment extends Fragment implements com.fadcam.ui.
                                 AppLock appLock = AppLock.getInstance(requireContext());
                                 appLock.invalidateEnrollments();
                                 setAppLockEnabled(false);
-                                Toast.makeText(requireContext(), R.string.applock_pin_removed, Toast.LENGTH_SHORT).show();
+                                JoyToast.done(requireContext(), R.string.applock_pin_removed, Toast.LENGTH_SHORT).show();
                                 // Re-open sheet with updated state for clarity
                                 row_tab_lock_postRefreshOpen();
                             }, R.string.applock_verify_to_remove);
@@ -199,7 +201,7 @@ public class SecuritySettingsFragment extends Fragment implements com.fadcam.ui.
                 boolean state = bundle.getBoolean(com.fadcam.ui.picker.PickerBottomSheetFragment.BUNDLE_SWITCH_STATE);
                 sharedPreferencesManager.setCloakRecentsEnabled(state);
                 refreshCloakRecentsValue();
-                Toast.makeText(requireContext(), state ? R.string.setting_enabled_msg : R.string.setting_disabled_msg, Toast.LENGTH_SHORT).show();
+                JoyToast.makeText(requireContext(), state ? R.string.setting_enabled_msg : R.string.setting_disabled_msg, Toast.LENGTH_SHORT).show();
                 try {
                     android.app.Activity act = requireActivity();
                     if (act instanceof com.fadcam.MainActivity) {
@@ -228,7 +230,7 @@ public class SecuritySettingsFragment extends Fragment implements com.fadcam.ui.
                 boolean state = bundle.getBoolean(com.fadcam.ui.picker.PickerBottomSheetFragment.BUNDLE_SWITCH_STATE);
                 sharedPreferencesManager.setPrivacyBlackModeEnabled(state);
                 refreshPrivacyBlackModeValue();
-                Toast.makeText(requireContext(), state ? R.string.setting_enabled_msg : R.string.setting_disabled_msg, Toast.LENGTH_SHORT).show();
+                JoyToast.makeText(requireContext(), state ? R.string.setting_enabled_msg : R.string.setting_disabled_msg, Toast.LENGTH_SHORT).show();
             }
             if(bundle.containsKey(com.fadcam.ui.picker.PickerBottomSheetFragment.BUNDLE_SELECTED_ID)){
                 String action = bundle.getString(com.fadcam.ui.picker.PickerBottomSheetFragment.BUNDLE_SELECTED_ID);
@@ -287,7 +289,7 @@ public class SecuritySettingsFragment extends Fragment implements com.fadcam.ui.
                 }
 
                 if (blocked) {
-                    Toast.makeText(requireContext(), R.string.privacy_black_min_one_method, Toast.LENGTH_SHORT).show();
+                    JoyToast.warn(requireContext(), R.string.privacy_black_min_one_method, Toast.LENGTH_SHORT).show();
                     // Refresh current sheet to revert the visual switch toggle by dismissing and showing again
                     androidx.fragment.app.Fragment f = getParentFragmentManager().findFragmentByTag("privacy_black_gestures_sheet");
                     if (f instanceof androidx.fragment.app.DialogFragment) {
@@ -331,7 +333,7 @@ public class SecuritySettingsFragment extends Fragment implements com.fadcam.ui.
     }
 
     private void verifyPinThenExecute(Runnable action, int titleResId) {
-        Toast.makeText(requireContext(), getString(titleResId), Toast.LENGTH_SHORT).show();
+        JoyToast.makeText(requireContext(), getString(titleResId), Toast.LENGTH_SHORT).show();
         new UnlockDialogBuilder(requireActivity())
                 .onUnlocked(() -> {
                     if (action != null) action.run();
@@ -339,7 +341,7 @@ public class SecuritySettingsFragment extends Fragment implements com.fadcam.ui.
                     refreshAppLockValue();
                 })
                 .onCanceled(() -> {
-                    Toast.makeText(requireContext(), R.string.applock_verification_canceled, Toast.LENGTH_SHORT).show();
+                    JoyToast.warn(requireContext(), R.string.applock_verification_canceled, Toast.LENGTH_SHORT).show();
                     // Revert UI (switch already flipped visually) by closing & reopening sheet with actual state
                     revertSwitchUIAfterCancel();
                 })
@@ -364,7 +366,7 @@ public class SecuritySettingsFragment extends Fragment implements com.fadcam.ui.
                 .onLockCreated(() -> {
                     // Always enable immediately after creating a PIN when invoked from sheet
                     if(enableAfterCreation) setAppLockEnabled(true); else setAppLockEnabled(true);
-                    Toast.makeText(requireContext(), R.string.applock_pin_created, Toast.LENGTH_SHORT).show();
+                    JoyToast.done(requireContext(), R.string.applock_pin_created, Toast.LENGTH_SHORT).show();
                     refreshAppLockValue();
                     // After first creation, reopen config for further actions (change/remove)
                     row_tab_lock_postDelayed();
@@ -376,7 +378,7 @@ public class SecuritySettingsFragment extends Fragment implements com.fadcam.ui.
         sharedPreferencesManager.setAppLockEnabled(enabled);
         String message = enabled ? getString(R.string.applock_enable) + " " + getString(R.string.universal_ok)
                 : getString(R.string.applock_disable) + " " + getString(R.string.universal_ok);
-        Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
+        JoyToast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
         refreshAppLockValue();
     }
 }

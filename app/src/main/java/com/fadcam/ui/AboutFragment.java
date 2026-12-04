@@ -253,7 +253,7 @@ public class AboutFragment extends BaseFragment implements com.fadcam.ui.size.Co
         }
 
         // Initialize the alert dialog builder just once
-        alertDialogBuilder = new MaterialAlertDialogBuilder(requireContext())
+        alertDialogBuilder = com.fadcam.ui.faditor.StudioDialog.builder(requireContext())
                 .setView(R.layout.loading_dialog)
                 .setCancelable(false);
     }
@@ -417,11 +417,11 @@ public class AboutFragment extends BaseFragment implements com.fadcam.ui.size.Co
             boolean isSnowVeilTheme = "Snow Veil".equals(currentTheme);
             
             // Set text color based on theme
-            messageView.setTextColor(isSnowVeilTheme ? Color.BLACK : Color.WHITE);
+            messageView.setTextColor(Color.WHITE);
             
             messageView.setPadding(48, 32, 48, 32);
             messageView.setTextSize(16);
-            MaterialAlertDialogBuilder builder = themedDialogBuilder(requireContext());
+            MaterialAlertDialogBuilder builder = themedDialogBuilder(requireContext()).kind(com.fadcam.ui.dialogkit.DialogKind.WORKING);
             builder.setView(messageView);
             builder.setCancelable(false);
             loadingDialog = builder.create();
@@ -456,12 +456,12 @@ public class AboutFragment extends BaseFragment implements com.fadcam.ui.size.Co
         boolean isSnowVeilTheme = "Snow Veil".equals(currentTheme);
         
         // Set text color based on theme
-        messageView.setTextColor(isSnowVeilTheme ? Color.BLACK : Color.WHITE);
+        messageView.setTextColor(Color.WHITE);
         
         messageView.setPadding(48, 32, 48, 32);
         messageView.setTextSize(16);
         
-        MaterialAlertDialogBuilder builder = themedDialogBuilder(requireContext())
+        MaterialAlertDialogBuilder builder = themedDialogBuilder(requireContext()).kind(com.fadcam.ui.dialogkit.DialogKind.RESULT)
                 .setTitle(getString(R.string.up_to_date))
                 .setView(messageView)
                 .setPositiveButton(getString(R.string.about_dialog_ok), null);
@@ -471,7 +471,6 @@ public class AboutFragment extends BaseFragment implements com.fadcam.ui.size.Co
         }
         
         AlertDialog dialog = builder.create();
-        dialog.setOnShowListener(dialogInterface -> setDialogButtonColors(dialog));
         dialog.show();
     }
 
@@ -480,19 +479,13 @@ public class AboutFragment extends BaseFragment implements com.fadcam.ui.size.Co
         String currentTheme = SharedPreferencesManager.getInstance(requireContext()).sharedPreferences.getString(com.fadcam.Constants.PREF_APP_THEME, Constants.DEFAULT_APP_THEME);
         boolean isSnowVeilTheme = "Snow Veil".equals(currentTheme);
         
-        MaterialAlertDialogBuilder builder = themedDialogBuilder(requireContext())
+        MaterialAlertDialogBuilder builder = themedDialogBuilder(requireContext()).kind(com.fadcam.ui.dialogkit.DialogKind.ERROR)
                 .setTitle(getString(R.string.about_dialog_error))
                 .setMessage(message)
                 .setPositiveButton(getString(R.string.about_dialog_ok), null);
         
         AlertDialog dialog = builder.create();
-        dialog.setOnShowListener(dialogInterface -> setDialogButtonColors(dialog));
         dialog.show();
-        
-        // If using Snow Veil theme, make sure the message text is black
-        if (isSnowVeilTheme && dialog.findViewById(android.R.id.message) instanceof TextView) {
-            ((TextView) dialog.findViewById(android.R.id.message)).setTextColor(Color.BLACK);
-        }
     }
 
     private void openUpdateUrl(String url) {
@@ -537,40 +530,8 @@ public class AboutFragment extends BaseFragment implements com.fadcam.ui.size.Co
         return typedValue.data;
     }
 
-    private MaterialAlertDialogBuilder themedDialogBuilder(Context context) {
-        // Get current theme
-        SharedPreferencesManager spm = SharedPreferencesManager.getInstance(context);
-        String currentTheme = spm.sharedPreferences.getString(com.fadcam.Constants.PREF_APP_THEME, Constants.DEFAULT_APP_THEME);
-        
-        // Select the appropriate dialog theme based on current app theme
-        int dialogTheme;
-        if ("Crimson Bloom".equals(currentTheme)) {
-            dialogTheme = R.style.ThemeOverlay_FadCam_Red_Dialog;
-        } else if ("Faded Night".equals(currentTheme)) {
-            dialogTheme = R.style.ThemeOverlay_FadCam_Amoled_MaterialAlertDialog;
-        } else if ("Snow Veil".equals(currentTheme)) {
-            dialogTheme = R.style.ThemeOverlay_FadCam_SnowVeil_Dialog;
-        } else {
-            dialogTheme = R.style.ThemeOverlay_FadCam_Dialog;
-        }
-        
-        return new MaterialAlertDialogBuilder(context, dialogTheme);
-    }
-    
-    // Helper method to make dialog buttons white or black based on theme
-    private void setDialogButtonColors(AlertDialog dialog) {
-        if (dialog == null) return;
-        
-        // Check if we're using Snow Veil theme
-        String currentTheme = SharedPreferencesManager.getInstance(requireContext()).sharedPreferences.getString(com.fadcam.Constants.PREF_APP_THEME, Constants.DEFAULT_APP_THEME);
-        boolean isSnowVeilTheme = "Snow Veil".equals(currentTheme);
-        
-        // Set button colors based on theme
-        int buttonColor = isSnowVeilTheme ? Color.BLACK : Color.WHITE;
-        
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(buttonColor);
-        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(buttonColor);
-        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setTextColor(buttonColor);
+    private com.fadcam.ui.dialogkit.JoyDialogBuilder themedDialogBuilder(Context context) {
+        return com.fadcam.ui.faditor.StudioDialog.builder(context);
     }
 
     // New method to handle Snow Veil theme UI adjustments

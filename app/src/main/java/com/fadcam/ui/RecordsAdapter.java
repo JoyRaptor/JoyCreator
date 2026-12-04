@@ -1,5 +1,7 @@
 package com.fadcam.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.Log;
 import com.fadcam.FLog;
 import android.annotation.SuppressLint;
@@ -1797,7 +1799,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                     ((Activity) context).runOnUiThread(() -> {
                         applyRenameLocally(videoItem, updatedItem);
                         requestVisibleRecordsRefresh();
-                        Toast.makeText(context, R.string.toast_rename_success, Toast.LENGTH_SHORT).show();
+                        JoyToast.done(context, R.string.toast_rename_success, Toast.LENGTH_SHORT).show();
                     });
                 }
             } else if (!renameSuccess) {
@@ -2006,7 +2008,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         }
         if (videoItem == null || videoItem.uri == null) {
             FLog.e(TAG, "Cannot show info bottom sheet, videoItem or its URI is null.");
-            Toast.makeText(context, context.getString(R.string.toast_video_not_found), Toast.LENGTH_SHORT).show();
+            JoyToast.error(context, context.getString(R.string.toast_video_not_found), Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -2022,7 +2024,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             bottomSheet.show(activity.getSupportFragmentManager(), "video_info_bottom_sheet");
         } catch (Exception e) {
             FLog.e(TAG, "Error showing video info bottom sheet", e);
-            Toast.makeText(context, context.getString(R.string.records_error_video_info), Toast.LENGTH_SHORT).show();
+            JoyToast.error(context, context.getString(R.string.records_error_video_info), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -2041,7 +2043,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             ctx.startActivity(intent);
         } catch (Exception e) {
             FLog.e(TAG, "Failed to launch Faditor Mini", e);
-            Toast.makeText(ctx, ctx.getString(R.string.records_cannot_open_editor), Toast.LENGTH_SHORT).show();
+            JoyToast.error(ctx, ctx.getString(R.string.records_cannot_open_editor), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -2105,7 +2107,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 context.startActivity(chooserIntent);
             } catch (Exception ex) {
                 FLog.e(TAG, "Error with fallback share: " + ex.getMessage(), ex);
-                Toast.makeText(context, context.getString(R.string.records_cannot_share, ex.getMessage()), Toast.LENGTH_LONG).show();
+                JoyToast.error(context, context.getString(R.string.records_cannot_share, ex.getMessage()), Toast.LENGTH_LONG).show();
             }
         }
 
@@ -2173,7 +2175,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 context.startActivity(chooserIntent);
             } catch (Exception ex) {
                 FLog.e(TAG, "Error with fallback share: " + ex.getMessage(), ex);
-                Toast.makeText(context, context.getString(R.string.records_cannot_share, ex.getMessage()), Toast.LENGTH_LONG).show();
+                JoyToast.error(context, context.getString(R.string.records_cannot_share, ex.getMessage()), Toast.LENGTH_LONG).show();
             }
         }
 
@@ -2221,7 +2223,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         try {
             Uri shareUri = getShareableUri(videoItem.uri);
             if (shareUri == null) {
-                Toast.makeText(context, R.string.toast_video_not_found, Toast.LENGTH_SHORT).show();
+                JoyToast.error(context, R.string.toast_video_not_found, Toast.LENGTH_SHORT).show();
                 return;
             }
 
@@ -2245,7 +2247,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 context.startActivity(chooserIntent);
             } catch (Exception ex) {
                 FLog.e(TAG, "Fallback share failed", ex);
-                Toast.makeText(context, context.getString(R.string.records_cannot_open_video, ex.getMessage()), Toast.LENGTH_LONG).show();
+                JoyToast.error(context, context.getString(R.string.records_cannot_open_video, ex.getMessage()), Toast.LENGTH_LONG).show();
             }
         }
     }
@@ -3252,16 +3254,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
     // For dialogs, use themed MaterialAlertDialogBuilder as in SettingsFragment
     private MaterialAlertDialogBuilder themedDialogBuilder(Context context) {
-        int dialogTheme = R.style.ThemeOverlay_FadCam_Dialog;
-        SharedPreferencesManager spm = SharedPreferencesManager.getInstance(context);
-        String currentTheme = spm.sharedPreferences.getString(Constants.PREF_APP_THEME, Constants.DEFAULT_APP_THEME);
-        if ("Crimson Bloom".equals(currentTheme))
-            dialogTheme = R.style.ThemeOverlay_FadCam_Red_Dialog;
-        else if ("Faded Night".equals(currentTheme))
-            dialogTheme = R.style.ThemeOverlay_FadCam_Amoled_MaterialAlertDialog;
-        else if ("Snow Veil".equals(currentTheme))
-            dialogTheme = R.style.ThemeOverlay_FadCam_SnowVeil_Dialog;
-        return new MaterialAlertDialogBuilder(context, dialogTheme);
+        return com.fadcam.ui.faditor.StudioDialog.builder(context);
     }
 
     /**
@@ -3306,7 +3299,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
     private void fixVideoFile(VideoItem videoItem) {
         if (videoItem == null || videoItem.uri == null) {
-            Toast.makeText(context, context.getString(R.string.fix_video_invalid), Toast.LENGTH_SHORT).show();
+            JoyToast.error(context, context.getString(R.string.fix_video_invalid), Toast.LENGTH_SHORT).show();
             return;
         }
         String scheme = videoItem.uri.getScheme();
@@ -3321,13 +3314,13 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             isSAF = false;
             inputFile = new File(videoItem.uri.getPath());
             if (!inputFile.exists()) {
-                Toast.makeText(context, context.getString(R.string.fix_video_file_not_exist), Toast.LENGTH_SHORT)
+                JoyToast.error(context, context.getString(R.string.fix_video_file_not_exist), Toast.LENGTH_SHORT)
                         .show();
                 return;
             }
             outputFile = new File(inputFile.getParent(), outputName);
             if (outputFile.exists()) {
-                Toast.makeText(context, context.getString(R.string.fix_video_fixed_exists), Toast.LENGTH_SHORT).show();
+                JoyToast.warn(context, context.getString(R.string.fix_video_fixed_exists), Toast.LENGTH_SHORT).show();
                 return;
             }
         } else if ("content".equals(scheme)) {
@@ -3345,7 +3338,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 }
             } catch (Exception e) {
                 FLog.e(TAG, "Failed to copy SAF video for repair", e);
-                Toast.makeText(context, context.getString(R.string.fix_video_saf_copy_fail), Toast.LENGTH_LONG).show();
+                JoyToast.error(context, context.getString(R.string.fix_video_saf_copy_fail), Toast.LENGTH_LONG).show();
                 if (safTempInput != null && safTempInput.exists())
                     safTempInput.delete();
                 return;
@@ -3356,13 +3349,13 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             safTempOutput = null;
             outputFile = null;
             isSAF = false;
-            Toast.makeText(context, context.getString(R.string.fix_video_internal_only), Toast.LENGTH_LONG).show();
+            JoyToast.warn(context, context.getString(R.string.fix_video_internal_only), Toast.LENGTH_LONG).show();
             return;
         }
         String inputPath = inputFile.getAbsolutePath();
         String outputPath = outputFile.getAbsolutePath();
         String ffmpegCmd = String.format("-y -i %s -c copy %s", inputPath, outputPath);
-        Toast.makeText(context, context.getString(R.string.fix_video_repairing), Toast.LENGTH_SHORT).show();
+        JoyToast.makeText(context, context.getString(R.string.fix_video_repairing), Toast.LENGTH_SHORT).show();
         File finalSafTempInput = safTempInput;
         FFmpegKit.executeAsync(ffmpegCmd, session -> {
             if (ReturnCode.isSuccess(session.getReturnCode())) {
@@ -3388,7 +3381,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                                     }
                                     wroteToSAF = true;
                                     new Handler(Looper.getMainLooper()).post(() -> {
-                                        Toast.makeText(context,
+                                        JoyToast.done(context,
                                                 context.getString(R.string.fix_video_saf_success, outputName),
                                                 Toast.LENGTH_LONG).show();
                                     });
@@ -3397,12 +3390,12 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                         }
                         if (!wroteToSAF) {
                             new Handler(Looper.getMainLooper()).post(() -> {
-                                Toast.makeText(context, context.getString(R.string.fix_video_saf_write_fail),
+                                JoyToast.warn(context, context.getString(R.string.fix_video_saf_write_fail),
                                         Toast.LENGTH_LONG).show();
-                                Toast.makeText(context,
+                                JoyToast.warn(context,
                                         "Cannot write to this folder. This may be due to SD card, USB, or cloud storage permissions. The repaired file is saved in app storage.",
                                         Toast.LENGTH_LONG).show();
-                                Toast.makeText(context, context.getString(R.string.fix_video_saf_export),
+                                JoyToast.makeText(context, context.getString(R.string.fix_video_saf_export),
                                         Toast.LENGTH_LONG).show();
                                 // TODO: Offer share/export dialog for the fixed file in app storage
                             });
@@ -3410,12 +3403,12 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                     } catch (Exception e) {
                         FLog.e(TAG, "Failed to write repaired file to SAF folder", e);
                         new Handler(Looper.getMainLooper()).post(() -> {
-                            Toast.makeText(context, context.getString(R.string.fix_video_saf_write_fail),
+                            JoyToast.warn(context, context.getString(R.string.fix_video_saf_write_fail),
                                     Toast.LENGTH_LONG).show();
-                            Toast.makeText(context,
+                            JoyToast.warn(context,
                                     "Cannot write to this folder. This may be due to SD card, USB, or cloud storage permissions. The repaired file is saved in app storage.",
                                     Toast.LENGTH_LONG).show();
-                            Toast.makeText(context, context.getString(R.string.fix_video_saf_export), Toast.LENGTH_LONG)
+                            JoyToast.makeText(context, context.getString(R.string.fix_video_saf_export), Toast.LENGTH_LONG)
                                     .show();
                             // TODO: Offer share/export dialog for the fixed file in app storage
                         });
@@ -3428,13 +3421,13 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                     }
                 } else {
                     new Handler(Looper.getMainLooper()).post(() -> {
-                        Toast.makeText(context, context.getString(R.string.fix_video_success, outputFile.getName()),
+                        JoyToast.done(context, context.getString(R.string.fix_video_success, outputFile.getName()),
                                 Toast.LENGTH_LONG).show();
                     });
                 }
             } else {
                 new Handler(Looper.getMainLooper()).post(() -> {
-                    Toast.makeText(context, context.getString(R.string.fix_video_fail), Toast.LENGTH_LONG).show();
+                    JoyToast.error(context, context.getString(R.string.fix_video_fail), Toast.LENGTH_LONG).show();
                 });
                 // Clean up temp files on failure as well
                 if (isSAF) {

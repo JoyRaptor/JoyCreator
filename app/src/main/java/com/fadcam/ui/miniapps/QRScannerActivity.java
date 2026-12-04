@@ -1,5 +1,7 @@
 package com.fadcam.ui.miniapps;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.Manifest;
 import android.content.ClipboardManager;
 import android.content.Intent;
@@ -130,7 +132,7 @@ public class QRScannerActivity extends AppCompatActivity {
     @Override public void onRequestPermissionsResult(int r, @NonNull String[] p, @NonNull int[] g) {
         super.onRequestPermissionsResult(r, p, g);
         if (r == RC_CAMERA && g.length > 0 && g[0] == PackageManager.PERMISSION_GRANTED) startCamera();
-        else { Toast.makeText(this, getString(R.string.qr_scanner_camera_permission_required), Toast.LENGTH_SHORT).show(); finish(); }
+        else { JoyToast.warn(this, getString(R.string.qr_scanner_camera_permission_required), Toast.LENGTH_SHORT).show(); finish(); }
     }
 
     private void startCamera() {
@@ -333,7 +335,7 @@ public class QRScannerActivity extends AppCompatActivity {
             btnCopy.setOnClickListener(v -> {
                 ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
                 cm.setPrimaryClip(android.content.ClipData.newPlainText("Scanned", text));
-                Toast.makeText(this, getString(R.string.qr_scanner_copied), Toast.LENGTH_SHORT).show();
+                JoyToast.done(this, getString(R.string.qr_scanner_copied), Toast.LENGTH_SHORT).show();
             });
         }
         
@@ -358,7 +360,7 @@ public class QRScannerActivity extends AppCompatActivity {
         try {
             Bitmap bitmap = BitmapFactory.decodeStream(getContentResolver().openInputStream(uri));
             if (bitmap == null) {
-                Toast.makeText(this, getString(R.string.qr_scanner_could_not_load), Toast.LENGTH_SHORT).show();
+                JoyToast.error(this, getString(R.string.qr_scanner_could_not_load), Toast.LENGTH_SHORT).show();
                 return;
             }
             Result result = decodeBitmap(bitmap);
@@ -377,11 +379,11 @@ public class QRScannerActivity extends AppCompatActivity {
                     cameraExecutor.execute(() -> saveScan(t, f, bmp));
                 }
             } else {
-                Toast.makeText(this, getString(R.string.qr_scanner_no_barcode), Toast.LENGTH_SHORT).show();
+                JoyToast.warn(this, getString(R.string.qr_scanner_no_barcode), Toast.LENGTH_SHORT).show();
             }
         } catch (Exception e) {
             FLog.e("QRScanner", "Gallery decode error", e);
-            Toast.makeText(this, getString(R.string.qr_scanner_failed_process), Toast.LENGTH_SHORT).show();
+            JoyToast.error(this, getString(R.string.qr_scanner_failed_process), Toast.LENGTH_SHORT).show();
         }
     }
 

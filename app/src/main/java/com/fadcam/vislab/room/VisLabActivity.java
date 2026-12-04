@@ -1,5 +1,7 @@
 package com.fadcam.vislab.room;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.Manifest;
 import android.animation.ValueAnimator;
 import android.content.Intent;
@@ -113,7 +115,7 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
         askMic = registerForActivityResult(new ActivityResultContracts.RequestPermission(), ok -> {
             if (ok) useSource(SRC_MIC, null);
             else {
-                Toast.makeText(this, getString(R.string.vl_room_mic_needed), Toast.LENGTH_LONG).show();
+                JoyToast.error(this, getString(R.string.vl_room_mic_needed), Toast.LENGTH_LONG).show();
                 sources.setSelected(sourceKind);
             }
         });
@@ -150,7 +152,7 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
                 if (isFinishing() || isDestroyed()) return;
                 int i = wantedLook(want, wantFile);
                 if (i < 0) {
-                    Toast.makeText(this, getString(R.string.vl_room_look_gone), Toast.LENGTH_LONG).show();
+                    JoyToast.warn(this, getString(R.string.vl_room_look_gone), Toast.LENGTH_LONG).show();
                 } else if (i != session.current()) {
                     session.roomPicked(i);
                     session.bind(this);   // tells the room the look on screen changed
@@ -562,7 +564,7 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
         String base = n != null && n.isJsonPrimitive() ? n.getAsString() : "My part";
         LookSheets.askName(this, getString(R.string.vl_room_part_title), base + " (" + s.name() + ")", getString(R.string.vl_room_part_save), name -> {
             session.savePart(layer, name, s);
-            android.widget.Toast.makeText(this, getString(R.string.vl_room_part_saved, name), android.widget.Toast.LENGTH_SHORT).show();
+            JoyToast.done(this, getString(R.string.vl_room_part_saved, name), android.widget.Toast.LENGTH_SHORT).show();
             panel.rebuild();
         });
     }
@@ -664,7 +666,7 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
             }
         });
         if (knobs[0] == null) {
-            android.widget.Toast.makeText(this, getString(R.string.vl_room_sliders_unavailable), android.widget.Toast.LENGTH_SHORT).show();
+            JoyToast.error(this, getString(R.string.vl_room_sliders_unavailable), android.widget.Toast.LENGTH_SHORT).show();
             return;
         }
         LookSheets.lookSliders(this, getString(R.string.vl_room_sliders_title, t.name), knobs[0], () -> {
@@ -810,13 +812,13 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
             final boolean demo = kind != SRC_SONG;
             ((SongPlayer) s).setOnFailed(() -> runOnUiThread(() -> {
                 if (source != failing || isFinishing() || isDestroyed()) return;
-                Toast.makeText(this, getString(demo ? R.string.vl_room_song_failed
+                JoyToast.error(this, getString(demo ? R.string.vl_room_song_failed
                         : R.string.vl_room_song_unplayable), Toast.LENGTH_LONG).show();
                 if (!demo) useSource(SRC_DEMO, null);
             }));
         }
         if (!s.start(this)) {
-            Toast.makeText(this, getString(kind == SRC_MIC ? R.string.vl_room_mic_busy : R.string.vl_room_song_failed),
+            JoyToast.error(this, getString(kind == SRC_MIC ? R.string.vl_room_mic_busy : R.string.vl_room_song_failed),
                     Toast.LENGTH_LONG).show();
             sources.setSelected(sourceKind);
             return;

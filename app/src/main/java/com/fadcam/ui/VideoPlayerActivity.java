@@ -1,5 +1,7 @@
 package com.fadcam.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.Log;
 import com.fadcam.FLog;
 import android.annotation.SuppressLint;
@@ -279,7 +281,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
                 getIntent().getDataString() +
                 ". Cannot initialize player."
             );
-            Toast.makeText(
+            JoyToast.error(
                 this,
                 "Error: Video URI not found",
                 Toast.LENGTH_LONG
@@ -1343,7 +1345,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
                             // A file that has gone or will not decode used to leave a blank 00:00
                             // player (launch bug hunt A9, 11-15): say so and go back instead.
                             if (!isFinishing()) {
-                                android.widget.Toast.makeText(VideoPlayerActivity.this,
+                                JoyToast.error(VideoPlayerActivity.this,
                                         R.string.player_cannot_play, android.widget.Toast.LENGTH_LONG).show();
                                 finish();
                             }
@@ -1536,7 +1538,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
         } catch (Exception e) {
             // Catch potential exceptions during initialization
             FLog.e(TAG, "Error initializing player for URI: " + videoUri, e);
-            Toast.makeText(
+            JoyToast.error(
                 this,
                 "Error playing video",
                 Toast.LENGTH_SHORT
@@ -3440,8 +3442,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
     // --- End Lifecycle Management ---
 
     private MaterialAlertDialogBuilder themedDialogBuilder() {
-        int dialogTheme = R.style.ThemeOverlay_FadCam_Dialog;
-        return new MaterialAlertDialogBuilder(this, dialogTheme);
+        return com.fadcam.ui.faditor.StudioDialog.builder(this);
     }
 
 

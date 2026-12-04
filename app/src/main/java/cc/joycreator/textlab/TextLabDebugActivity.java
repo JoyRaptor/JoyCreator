@@ -1,5 +1,7 @@
 package cc.joycreator.textlab;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
@@ -355,7 +357,7 @@ public final class TextLabDebugActivity extends Activity {
             JSONObject l = look;
             runOnUiThread(() -> {
                 if (l == null) {
-                    Toast.makeText(this, "That look could not be opened.", Toast.LENGTH_SHORT).show();
+                    JoyToast.error(this, "That look could not be opened.", Toast.LENGTH_SHORT).show();
                     if (!looks.isEmpty()) pick(looks.get(0), null);
                     return;
                 }

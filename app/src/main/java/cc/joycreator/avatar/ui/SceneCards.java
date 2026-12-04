@@ -1,6 +1,5 @@
 package cc.joycreator.avatar.ui;
 
-import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.drawable.GradientDrawable;
 import android.text.InputType;
@@ -99,7 +98,7 @@ final class SceneCards {
             room.edited();
         }));
         acts.addView(chip(s(R.string.avatar_sc_leave), false, s(R.string.avatar_sc_leave_hover), () -> room.close(true)));
-        acts.addView(chip(s(R.string.avatar_sc_delete), false, s(R.string.avatar_sc_delete_hover), () -> new AlertDialog.Builder(c)
+        acts.addView(chip(s(R.string.avatar_sc_delete), false, s(R.string.avatar_sc_delete_hover), () -> com.fadcam.ui.faditor.StudioDialog.danger(c)
                 .setTitle(s(R.string.avatar_sc_delete_title, sc.name()))
                 .setMessage(s(R.string.avatar_sc_delete_body))
                 .setPositiveButton(s(R.string.avatar_sc_delete), (d, w) -> room.deleteScene())
@@ -112,7 +111,7 @@ final class SceneCards {
         e.setText(sc.name());
         e.setSingleLine();
         e.setInputType(InputType.TYPE_CLASS_TEXT);
-        new AlertDialog.Builder(c).setTitle(s(R.string.avatar_sc_rename)).setView(e)
+        com.fadcam.ui.faditor.StudioDialog.builder(c).setTitle(s(R.string.avatar_sc_rename)).setView(e)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     sc.rename(e.getText().toString());
                     room.edited();
@@ -176,7 +175,7 @@ final class SceneCards {
             new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
                 String[] names = new String[pick.size()];
                 for (int i = 0; i < names.length; i++) names[i] = pick.get(i)[0];
-                new AlertDialog.Builder(cx).setTitle(s(R.string.avatar_sc_add_title)).setItems(names, (dlg, i) -> {
+                com.fadcam.ui.faditor.StudioDialog.builder(cx).setTitle(s(R.string.avatar_sc_add_title)).setItems(names, (dlg, i) -> {
                     String[] p = pick.get(i);
                     JSONObject it = sc.addCast(p[0], p[1], p[2]);
                     if (it != null) {

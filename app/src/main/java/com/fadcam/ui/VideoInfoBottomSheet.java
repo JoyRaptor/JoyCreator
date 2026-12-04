@@ -1,5 +1,7 @@
 package com.fadcam.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.Log;
 import com.fadcam.FLog;
 import android.content.ClipData;
@@ -671,10 +673,10 @@ public class VideoInfoBottomSheet extends BottomSheetDialogFragment {
             if (clipboard != null) {
                 ClipData clip = ClipData.newPlainText("Video Info", videoInfo);
                 clipboard.setPrimaryClip(clip);
-                Toast.makeText(getContext(), com.fadcam.R.string.videoinfo_copied, Toast.LENGTH_SHORT).show();
+                JoyToast.done(getContext(), com.fadcam.R.string.videoinfo_copied, Toast.LENGTH_SHORT).show();
             } else {
                 FLog.e(TAG, "ClipboardManager service is null");
-                Toast.makeText(getContext(), com.fadcam.R.string.videoinfo_no_clipboard, Toast.LENGTH_SHORT).show();
+                JoyToast.error(getContext(), com.fadcam.R.string.videoinfo_no_clipboard, Toast.LENGTH_SHORT).show();
             }
         });
     }

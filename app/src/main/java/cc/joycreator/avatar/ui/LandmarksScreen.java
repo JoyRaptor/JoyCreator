@@ -1,5 +1,7 @@
 package cc.joycreator.avatar.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.content.Context;
 import android.view.View;
 import android.view.ViewGroup;
@@ -344,7 +346,7 @@ public final class LandmarksScreen implements StageView.LandmarkLayer {
             int live = 0, n = pointCount();
             for (int k = 0; k < n; k++) if (k != i && !Marks.off(place(id, k))) live++;
             if (live == 0) {
-                android.widget.Toast.makeText(c, R.string.avatar_marks_last_one, android.widget.Toast.LENGTH_SHORT).show();
+                JoyToast.warn(c, R.string.avatar_marks_last_one, android.widget.Toast.LENGTH_SHORT).show();
                 return;
             }
         }

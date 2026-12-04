@@ -1,5 +1,7 @@
 package com.fadcam.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.Log;
 import com.fadcam.FLog;
 import android.animation.ObjectAnimator;
@@ -237,7 +239,7 @@ public class RemoteFragment extends BaseFragment {
             usageTestLink.setOnClickListener(v -> {
                 FLog.d(TAG, "User tapped Retry for usage reporting");
                 // Note: retryUsageReporting() has been removed; usage reporting moved to relay server
-                Toast.makeText(requireContext(), R.string.remote_usage_retry_toast, Toast.LENGTH_SHORT).show();
+                JoyToast.makeText(requireContext(), R.string.remote_usage_retry_toast, Toast.LENGTH_SHORT).show();
             });
         }
         
@@ -300,7 +302,7 @@ public class RemoteFragment extends BaseFragment {
             String rootUrl = rootUrlText.getText().toString();
             if (!rootUrl.contains("---")) {
                 copyToClipboard(rootUrl);
-                Toast.makeText(requireContext(), R.string.stream_url_copied, Toast.LENGTH_SHORT).show();
+                JoyToast.done(requireContext(), R.string.stream_url_copied, Toast.LENGTH_SHORT).show();
             }
         });
         
@@ -495,7 +497,7 @@ public class RemoteFragment extends BaseFragment {
         requireContext().bindService(intent, serviceConnection, Context.BIND_AUTO_CREATE);
         
         streamStartTime = System.currentTimeMillis();
-        Toast.makeText(requireContext(), R.string.remote_toast_stream_starting, Toast.LENGTH_SHORT).show();
+        JoyToast.makeText(requireContext(), R.string.remote_toast_stream_starting, Toast.LENGTH_SHORT).show();
     }
     
     private void stopStreaming() {
@@ -519,7 +521,7 @@ public class RemoteFragment extends BaseFragment {
         RemoteStreamManager.getInstance().setStreamingEnabled(false);
         
         streamStartTime = 0;
-        Toast.makeText(requireContext(), R.string.remote_toast_stream_stopped, Toast.LENGTH_SHORT).show();
+        JoyToast.makeText(requireContext(), R.string.remote_toast_stream_stopped, Toast.LENGTH_SHORT).show();
         updateUI();
     }
     
@@ -528,7 +530,7 @@ public class RemoteFragment extends BaseFragment {
         RemoteStreamManager.getInstance().setStreamingMode(newMode);
         updateModeDisplay();
         
-        Toast.makeText(requireContext(), 
+        JoyToast.makeText(requireContext(), 
             newMode == RemoteStreamManager.StreamingMode.STREAM_ONLY ? 
                 getString(R.string.remote_toast_mode_stream_only) : getString(R.string.remote_toast_mode_stream_save), 
             Toast.LENGTH_SHORT).show();
@@ -783,7 +785,7 @@ public class RemoteFragment extends BaseFragment {
         List<String> clientIPs = manager.getConnectedClientIPs();
         
         if (clientIPs.isEmpty()) {
-            Toast.makeText(requireContext(), R.string.remote_toast_no_clients, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(requireContext(), R.string.remote_toast_no_clients, Toast.LENGTH_SHORT).show();
             return;
         }
         
@@ -900,7 +902,7 @@ public class RemoteFragment extends BaseFragment {
             pairingRow.setOnClickListener(v -> {
                 String code = authManager.newPairingCode();
                 if (pairingCode != null) pairingCode.setText(spacedCode(code));
-                Toast.makeText(requireContext(), R.string.remote_pairing_new, Toast.LENGTH_SHORT).show();
+                JoyToast.makeText(requireContext(), R.string.remote_pairing_new, Toast.LENGTH_SHORT).show();
             });
         }
         // Auth enable row click — tapping anywhere on the row triggers the toggle.
@@ -912,7 +914,7 @@ public class RemoteFragment extends BaseFragment {
         // Set Password row
         remoteAuthPasswordRow.setOnClickListener(v -> {
             if (!authManager.isAuthEnabled()) {
-                Toast.makeText(requireContext(), R.string.remote_security_enable_first, Toast.LENGTH_SHORT).show();
+                JoyToast.selectFirst(requireContext(), R.string.remote_security_enable_first, Toast.LENGTH_SHORT).show();
                 return;
             }
             showSetPasswordSheet();
@@ -921,7 +923,7 @@ public class RemoteFragment extends BaseFragment {
         // Auto-Lock Timeout row
         remoteAuthAutoLockRow.setOnClickListener(v -> {
             if (!authManager.isAuthEnabled()) {
-                Toast.makeText(requireContext(), R.string.remote_security_enable_first, Toast.LENGTH_SHORT).show();
+                JoyToast.selectFirst(requireContext(), R.string.remote_security_enable_first, Toast.LENGTH_SHORT).show();
                 return;
             }
             showAutoLockTimeoutPicker();
@@ -930,7 +932,7 @@ public class RemoteFragment extends BaseFragment {
         // Logout All Sessions row
         remoteAuthLogoutAllRow.setOnClickListener(v -> {
             if (!authManager.isAuthEnabled()) {
-                Toast.makeText(requireContext(), R.string.remote_security_enable_first, Toast.LENGTH_SHORT).show();
+                JoyToast.selectFirst(requireContext(), R.string.remote_security_enable_first, Toast.LENGTH_SHORT).show();
                 return;
             }
             handleLogoutAllSessions();
@@ -990,20 +992,20 @@ public class RemoteFragment extends BaseFragment {
             @Override
             public void onInputConfirmed(String password) {
                 if (password == null || password.trim().isEmpty()) {
-                    Toast.makeText(requireContext(), R.string.remote_security_password_empty, Toast.LENGTH_SHORT).show();
+                    JoyToast.warn(requireContext(), R.string.remote_security_password_empty, Toast.LENGTH_SHORT).show();
                     return;
                 }
                 
                 // Validate password length
                 if (password.length() < Constants.REMOTE_AUTH_MIN_PASSWORD_LENGTH || 
                     password.length() > Constants.REMOTE_AUTH_MAX_PASSWORD_LENGTH) {
-                    Toast.makeText(requireContext(), R.string.remote_security_password_required, Toast.LENGTH_SHORT).show();
+                    JoyToast.warn(requireContext(), R.string.remote_security_password_required, Toast.LENGTH_SHORT).show();
                     return;
                 }
                 
                 // Set password (hashed internally)
                 authManager.setPassword(password);
-                Toast.makeText(requireContext(), R.string.remote_security_password_set, Toast.LENGTH_SHORT).show();
+                JoyToast.done(requireContext(), R.string.remote_security_password_set, Toast.LENGTH_SHORT).show();
                 
                 // Update password value display
                 remoteAuthPasswordValue.setText("••••••••");
@@ -1018,7 +1020,7 @@ public class RemoteFragment extends BaseFragment {
      */
     private void showAutoLockTimeoutPicker() {
         if (!RemoteAuthManager.getInstance(requireContext()).isAuthEnabled()) {
-            Toast.makeText(requireContext(), R.string.remote_security_enable_first, Toast.LENGTH_SHORT).show();
+            JoyToast.selectFirst(requireContext(), R.string.remote_security_enable_first, Toast.LENGTH_SHORT).show();
             return;
         }
         
@@ -1056,7 +1058,7 @@ public class RemoteFragment extends BaseFragment {
                     int timeoutMinutes = parseTimeoutMinutes(selectedId);
                     authManager.setAutoLockTimeout(timeoutMinutes);
                     
-                    Toast.makeText(requireContext(), getString(R.string.remote_toast_autolock_set, displayText), Toast.LENGTH_SHORT).show();
+                    JoyToast.done(requireContext(), getString(R.string.remote_toast_autolock_set, displayText), Toast.LENGTH_SHORT).show();
                 }
             }
         );
@@ -1141,13 +1143,13 @@ public class RemoteFragment extends BaseFragment {
         int sessionCount = authManager.getActiveSessions().size();
         
         if (sessionCount == 0) {
-            Toast.makeText(requireContext(), R.string.remote_security_no_active_sessions, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(requireContext(), R.string.remote_security_no_active_sessions, Toast.LENGTH_SHORT).show();
             return;
         }
         
         // Clear all sessions
         authManager.clearAllSessions();
-        Toast.makeText(requireContext(), 
+        JoyToast.done(requireContext(), 
             getString(R.string.remote_security_sessions_cleared), 
             Toast.LENGTH_SHORT).show();
     }

@@ -1,5 +1,7 @@
 package com.fadcam.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -105,7 +107,7 @@ public class ImageViewerActivity extends AppCompatActivity {
 
         Uri uri = getIntent() != null ? getIntent().getData() : null;
         if (uri == null) {
-            Toast.makeText(this, R.string.photo_capture_failed, Toast.LENGTH_SHORT).show();
+            JoyToast.error(this, R.string.photo_capture_failed, Toast.LENGTH_SHORT).show();
             finish();
             return;
         }
@@ -137,7 +139,7 @@ public class ImageViewerActivity extends AppCompatActivity {
                 .listener(new RequestListener<android.graphics.drawable.Drawable>() {
                     @Override
                     public boolean onLoadFailed(@Nullable GlideException e, Object model, Target<android.graphics.drawable.Drawable> target, boolean isFirstResource) {
-                        Toast.makeText(ImageViewerActivity.this, R.string.photo_capture_failed, Toast.LENGTH_SHORT).show();
+                        JoyToast.error(ImageViewerActivity.this, R.string.photo_capture_failed, Toast.LENGTH_SHORT).show();
                         return false;
                     }
 

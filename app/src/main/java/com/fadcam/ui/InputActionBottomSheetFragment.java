@@ -1,5 +1,7 @@
 package com.fadcam.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.os.Bundle;
 import android.text.InputFilter;
 import android.text.Spannable;
@@ -278,7 +280,7 @@ public class InputActionBottomSheetFragment extends BottomSheetDialogFragment {
                 pretty = json.toString(2); // standard pretty print
             }
         } catch (Exception e) {
-            Toast.makeText(requireContext(), getString(R.string.prefs_import_failed) + ": " + e.getMessage(),
+            JoyToast.error(requireContext(), getString(R.string.prefs_import_failed) + ": " + e.getMessage(),
                     Toast.LENGTH_LONG).show();
         }
         String withLines = addLineNumbers(pretty);
@@ -308,7 +310,7 @@ public class InputActionBottomSheetFragment extends BottomSheetDialogFragment {
         parent.addView(actionRow(R.drawable.ic_content_copy, getString(R.string.prefs_import_label),
                 getString(R.string.prefs_import_subtitle), v -> {
                     if (finalJson == null) {
-                        Toast.makeText(requireContext(), getString(R.string.prefs_preview_none), Toast.LENGTH_SHORT)
+                        JoyToast.warn(requireContext(), getString(R.string.prefs_preview_none), Toast.LENGTH_SHORT)
                                 .show();
                         return;
                     }
@@ -417,7 +419,7 @@ public class InputActionBottomSheetFragment extends BottomSheetDialogFragment {
                     callbacks.onResetConfirmed();
                 }
             } else {
-                Toast.makeText(requireContext(), getString(R.string.prefs_reset_not_matched), Toast.LENGTH_SHORT)
+                JoyToast.warn(requireContext(), getString(R.string.prefs_reset_not_matched), Toast.LENGTH_SHORT)
                         .show();
             }
         }));

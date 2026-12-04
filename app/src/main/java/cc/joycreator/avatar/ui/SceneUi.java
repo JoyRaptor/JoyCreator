@@ -458,7 +458,7 @@ public final class SceneUi extends FrameLayout {
                 String name = "close".equals(s.kind) ? getContext().getString(R.string.avatar_sc_close_on, s.name) : "wide".equals(s.kind) ? getContext().getString(R.string.avatar_sc_wide) : s.name;
                 card(cards, null, "wide".equals(s.kind) ? getContext().getString(R.string.avatar_sc_wide) : s.name, getContext().getString(R.string.avatar_sc_shot_hover, name), key.equals(room.shotKey()), 2, side,
                         () -> room.goShot(key, prefs.glide ? 0.8 : 0), () -> {
-                            if ("own".equals(s.kind)) new android.app.AlertDialog.Builder(getContext()).setTitle(getContext().getString(R.string.avatar_sc_drop_shot, s.name))
+                            if ("own".equals(s.kind)) com.fadcam.ui.faditor.StudioDialog.danger(getContext()).setTitle(getContext().getString(R.string.avatar_sc_drop_shot, s.name))
                                     .setPositiveButton(R.string.avatar_sc_drop, (d, w) -> {
                                         room.dropShot(key);
                                         sync(true);
@@ -490,7 +490,7 @@ public final class SceneUi extends FrameLayout {
         final String[] names = new String[SETS + 1];
         for (int i = 0; i < SETS; i++) names[i] = cc.joycreator.avatar.scene.Scene.SET_NAMES[i];
         names[SETS] = getContext().getString(R.string.avatar_sc_set_none);
-        new android.app.AlertDialog.Builder(getContext()).setTitle(R.string.avatar_sc_new_title).setItems(names, (d, i) -> {
+        com.fadcam.ui.faditor.StudioDialog.builder(getContext()).setTitle(R.string.avatar_sc_new_title).setItems(names, (d, i) -> {
             String key = i < SETS ? cc.joycreator.avatar.scene.Scene.SET_KEYS[i] : "plain";
             room.create(key, getContext().getString(R.string.avatar_sc_new) + " " + (sceneList.size() + 1));
         }).setNegativeButton(android.R.string.cancel, null).show();

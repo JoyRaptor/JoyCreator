@@ -1,5 +1,7 @@
 package com.fadcam.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.content.Context;
 import android.content.Intent;
 import android.app.PendingIntent;
@@ -240,7 +242,7 @@ public class ShortcutsSettingsFragment extends Fragment implements com.fadcam.ui
         Context ctx = requireContext();
         ShortcutsManager sm = new ShortcutsManager(ctx);
         if (!sm.isPinSupported()) {
-            android.widget.Toast.makeText(ctx, R.string.widgets_pin_unsupported, android.widget.Toast.LENGTH_SHORT)
+            JoyToast.warn(ctx, R.string.widgets_pin_unsupported, android.widget.Toast.LENGTH_SHORT)
                     .show();
             return;
         }
@@ -988,7 +990,7 @@ public class ShortcutsSettingsFragment extends Fragment implements com.fadcam.ui
                     ctx, 0, new Intent(ctx, com.fadcam.MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
             awm.requestPinAppWidget(provider, null, success);
         } else {
-            android.widget.Toast.makeText(ctx, R.string.widgets_pin_unsupported, android.widget.Toast.LENGTH_LONG)
+            JoyToast.warn(ctx, R.string.widgets_pin_unsupported, android.widget.Toast.LENGTH_LONG)
                     .show();
         }
     }

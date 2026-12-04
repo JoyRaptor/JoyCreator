@@ -1,5 +1,7 @@
 package com.fadcam.ui.library;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
@@ -91,7 +93,7 @@ final class LibraryOpener {
             }
         } catch (Exception e) {
             FLog.w("LibraryOpener", "open failed for " + it.key, e);
-            Toast.makeText(a, R.string.library_open_failed, Toast.LENGTH_SHORT).show();
+            JoyToast.error(a, R.string.library_open_failed, Toast.LENGTH_SHORT).show();
             return true;
         }
     }
@@ -103,7 +105,7 @@ final class LibraryOpener {
 
     /** A project only the folder has: StudioMirror's reinstall restore brings it in, then it opens. */
     private static void restoreThenOpen(@NonNull Activity a, @NonNull String projectId) {
-        Toast.makeText(a, R.string.library_restoring, Toast.LENGTH_SHORT).show();
+        JoyToast.makeText(a, R.string.library_restoring, Toast.LENGTH_SHORT).show();
         final Context app = a.getApplicationContext();
         final Handler main = new Handler(Looper.getMainLooper());
         JoyFolderHome.io().execute(() -> {
@@ -119,7 +121,7 @@ final class LibraryOpener {
             main.post(() -> {
                 if (a.isFinishing()) return;
                 if (done) openProject(a, projectId);
-                else Toast.makeText(a, R.string.library_restore_failed, Toast.LENGTH_LONG).show();
+                else JoyToast.error(a, R.string.library_restore_failed, Toast.LENGTH_LONG).show();
             });
         });
     }
@@ -162,7 +164,7 @@ final class LibraryOpener {
             if (fd == null) throw new java.io.FileNotFoundException(link);
         } catch (Exception gone) {
             FLog.w("LibraryOpener", "media not readable: " + link, gone);
-            Toast.makeText(a, R.string.library_file_gone, Toast.LENGTH_LONG).show();
+            JoyToast.error(a, R.string.library_file_gone, Toast.LENGTH_LONG).show();
             return true;
         }
         Intent i = new Intent(a, image ? ImageViewerActivity.class : VideoPlayerActivity.class);
@@ -182,7 +184,7 @@ final class LibraryOpener {
         try {
             a.startActivity(view);
         } catch (ActivityNotFoundException e) {
-            Toast.makeText(a, R.string.library_no_app, Toast.LENGTH_SHORT).show();
+            JoyToast.error(a, R.string.library_no_app, Toast.LENGTH_SHORT).show();
         }
         return true;
     }

@@ -1,7 +1,8 @@
 package cc.joycreator.textlab;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -107,7 +108,7 @@ public final class PackOpenActivity extends Activity {
         String note = changeNote(change, haveVersion, p.version);
         if (note != null) msg.append("\n\n").append(note);
         msg.append("\n\n").append(getString(R.string.textlab_pack_goes_to));
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        com.fadcam.ui.faditor.StudioDialog.builder(this).kind(com.fadcam.ui.dialogkit.DialogKind.INSTALL)
                 .setTitle(change == PackManager.Change.UPDATE ? getString(R.string.packs_update_title, p.name) : p.name)
                 .setMessage(msg)
                 .setPositiveButton(change == PackManager.Change.UPDATE ? R.string.packs_install_update
@@ -152,7 +153,7 @@ public final class PackOpenActivity extends Activity {
             }
             String where = done, why = problem;
             runOnUiThread(() -> {
-                Toast.makeText(getApplicationContext(), where != null ? getString(R.string.textlab_pack_installed, r.pack.name, where)
+                JoyToast.done(getApplicationContext(), where != null ? getString(R.string.textlab_pack_installed, r.pack.name, where)
                         : getString(R.string.textlab_pack_not_installed, why), Toast.LENGTH_LONG).show();
                 finish();
             });
@@ -160,7 +161,7 @@ public final class PackOpenActivity extends Activity {
     }
 
     private void say(String text) {
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setMessage(text).setPositiveButton(R.string.textlab_pack_ok, (d, w) -> finish())
+        com.fadcam.ui.faditor.StudioDialog.builder(this).setMessage(text).setPositiveButton(R.string.textlab_pack_ok, (d, w) -> finish())
                 .setOnCancelListener(d -> finish()).show();
     }
 

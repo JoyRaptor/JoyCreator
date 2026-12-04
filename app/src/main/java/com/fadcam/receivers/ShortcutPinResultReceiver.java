@@ -1,5 +1,7 @@
 package com.fadcam.receivers;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -10,6 +12,6 @@ public class ShortcutPinResultReceiver extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         String label = intent != null ? intent.getStringExtra("label") : null;
         if(label == null) label = "Shortcut";
-        Toast.makeText(context, label + " added to Home", Toast.LENGTH_SHORT).show();
+        JoyToast.done(context, label + " added to Home", Toast.LENGTH_SHORT).show();
     }
 }

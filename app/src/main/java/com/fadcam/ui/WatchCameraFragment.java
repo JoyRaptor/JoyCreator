@@ -1,5 +1,7 @@
 package com.fadcam.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.ui.joybot.JoybotSwitch;
 
 import com.fadcam.Log;
@@ -165,7 +167,7 @@ public class WatchCameraFragment extends Fragment {
                                 requireContext(), com.fadcam.ui.PrivacyBlackActivity.class);
                         startActivity(intent);
                     } else {
-                        android.widget.Toast.makeText(requireContext(),
+                        JoyToast.selectFirst(requireContext(),
                                 R.string.privacy_black_enable_needed_hint,
                                 android.widget.Toast.LENGTH_SHORT).show();
                     }

@@ -1,5 +1,7 @@
 package com.fadcam.fadrec.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Typeface;
@@ -58,7 +60,7 @@ public class ProjectSelectionDialogActivity extends Activity {
         File[] projectFiles = projectFileManager.listProjects();
         
         if (projectFiles == null || projectFiles.length == 0) {
-            Toast.makeText(this, com.fadcam.R.string.annotation_no_projects, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, com.fadcam.R.string.annotation_no_projects, Toast.LENGTH_SHORT).show();
             finish();
             return;
         }

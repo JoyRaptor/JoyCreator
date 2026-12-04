@@ -1,10 +1,11 @@
 package com.fadcam.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.Log;
 import com.fadcam.FLog;
 import android.graphics.Outline;
 import android.view.ViewOutlineProvider;
-import android.app.AlertDialog;
 import android.graphics.Bitmap;
 import android.os.Build;
 import android.os.Bundle;
@@ -216,11 +217,11 @@ public class WatchTrashFragment extends Fragment {
                     items.remove(position);
                     adapter.notifyItemRemoved(position);
                     updateEmptyState();
-                    Toast.makeText(requireContext(),
+                    JoyToast.done(requireContext(),
                             getString(R.string.trash_restore_success_toast, 1),
                             Toast.LENGTH_SHORT).show();
                 } else {
-                    Toast.makeText(requireContext(),
+                    JoyToast.error(requireContext(),
                             R.string.trash_restore_fail_toast,
                             Toast.LENGTH_SHORT).show();
                 }
@@ -231,7 +232,7 @@ public class WatchTrashFragment extends Fragment {
     private void confirmDeleteItem(int position) {
         if (position < 0 || position >= items.size()) return;
         final String name = items.get(position).getOriginalDisplayName();
-        new AlertDialog.Builder(requireContext(), R.style.WatchDeleteConfirmDialog)
+        com.fadcam.ui.faditor.StudioDialog.danger(requireContext())
                 .setTitle(R.string.watch_perm_delete_title)
                 .setMessage(getString(R.string.watch_perm_delete_msg, name != null ? name : ""))
                 .setPositiveButton(R.string.watch_perm_delete_action, (d, w) -> deleteItem(position))
@@ -241,7 +242,7 @@ public class WatchTrashFragment extends Fragment {
 
     private void confirmDeleteAll() {
         if (items.isEmpty()) return;
-        new AlertDialog.Builder(requireContext(), R.style.WatchDeleteConfirmDialog)
+        com.fadcam.ui.faditor.StudioDialog.danger(requireContext())
                 .setTitle(R.string.watch_perm_delete_all_title)
                 .setMessage(getString(R.string.watch_perm_delete_all_msg, items.size()))
                 .setPositiveButton(R.string.watch_perm_delete_action, (d, w) -> deleteAll())
@@ -261,7 +262,7 @@ public class WatchTrashFragment extends Fragment {
                 items.remove(position);
                 adapter.notifyItemRemoved(position);
                 updateEmptyState();
-                Toast.makeText(requireContext(),
+                JoyToast.done(requireContext(),
                         getString(R.string.trash_items_deleted_toast, 1),
                         Toast.LENGTH_SHORT).show();
             });
@@ -278,7 +279,7 @@ public class WatchTrashFragment extends Fragment {
                 items.clear();
                 adapter.notifyDataSetChanged();
                 updateEmptyState();
-                Toast.makeText(requireContext(),
+                JoyToast.done(requireContext(),
                         getString(R.string.trash_items_deleted_toast, count),
                         Toast.LENGTH_SHORT).show();
             });

@@ -630,12 +630,12 @@ public class SpritePalettePanel extends FrameLayout {
         StudioDialog.builder(getContext())
                 .setTitle(title)
                 .setView(input)
-                .setPositiveButton("OK", (d, w) -> {
+                .setPositiveButton(R.string.btn_ok, (d, w) -> {
                     try {
                         onOk.accept(Integer.parseInt(input.getText().toString().trim()));
                     } catch (NumberFormatException ignored) { /* leave unchanged */ }
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(R.string.btn_cancel, null)
                 .show();
     }
 

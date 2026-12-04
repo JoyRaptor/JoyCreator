@@ -49,7 +49,7 @@ public final class JoyFolderBanner {
         card.setClickable(true);
         card.setFocusable(true);
         card.setOnClickListener(v -> v.getContext().startActivity(JoyFolderSetupActivity.intent(v.getContext())));
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) card.setTooltipText("Choose where your work is kept");
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) card.setTooltipText(card.getContext().getString(com.fadcam.R.string.jw_choose_where_your_work_is_kept));
         ViewGroup.MarginLayoutParams lp = new ViewGroup.MarginLayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.topMargin = dp(c, 8);

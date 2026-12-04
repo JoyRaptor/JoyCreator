@@ -92,7 +92,7 @@ public class ColorPickerDialogActivity extends Activity {
         MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this);
         builder.setTitle(getString(R.string.annotation_pick_color));
         builder.setView(scrollView);
-        builder.setNegativeButton("Cancel", (dialog, which) -> finish());
+        builder.setNegativeButton(R.string.btn_cancel, (dialog, which) -> finish());
         builder.setOnCancelListener(dialog -> finish());
         
         androidx.appcompat.app.AlertDialog dialog = builder.create();

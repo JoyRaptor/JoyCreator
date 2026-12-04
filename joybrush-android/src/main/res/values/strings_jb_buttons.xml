@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- L18 (job 20): dialog button words that were typed in code. English; other languages fall back. -->
+<resources>
+    <string name="jb_btn_close">Close</string>
+    <string name="jb_btn_new_drawing">New drawing</string>
+</resources>

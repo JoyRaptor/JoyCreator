@@ -1324,7 +1324,7 @@ public class VideoSettingsFragment extends Fragment implements com.fadcam.ui.siz
             sizeLabel = "4 GB";
         else
             sizeLabel = "Custom (" + mb + " MB)";
-        label.setText("Current Size: " + sizeLabel);
+        label.setText(label.getContext().getString(com.fadcam.R.string.jw_current_size, sizeLabel));
     }
 
     private void showVideoSplitSizeBottomSheet() {

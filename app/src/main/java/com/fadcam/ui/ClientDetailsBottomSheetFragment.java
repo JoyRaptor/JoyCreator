@@ -86,7 +86,7 @@ public class ClientDetailsBottomSheetFragment extends BottomSheetDialogFragment 
         ImageView copyIpButton = row.findViewById(R.id.copy_ip_button);
         LinearLayout eventLogsButton = row.findViewById(R.id.event_logs_button);
 
-        clientLabel.setText("Client " + clientNumber);
+        clientLabel.setText(clientLabel.getContext().getString(com.fadcam.R.string.jw_client, clientNumber));
         clientIp.setText(ip);
         
         // Try to determine client type from IP (this is basic - could be enhanced)

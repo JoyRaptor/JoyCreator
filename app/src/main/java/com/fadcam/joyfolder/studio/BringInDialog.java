@@ -55,8 +55,8 @@ public final class BringInDialog {
         StudioDialog.builder(a)
                 .setTitle(refs.size() == 1 ? "1 file is outside your folder" : refs.size() + " files are outside your folder")
                 .setView(scroll)
-                .setPositiveButton("Do it", (d, w) -> done.onChosen(panel.choices))
-                .setNegativeButton("Cancel", null)
+                .setPositiveButton(com.fadcam.R.string.btn_do_it, (d, w) -> done.onChosen(panel.choices))
+                .setNegativeButton(com.fadcam.R.string.btn_cancel, null)
                 .show();
     }
 

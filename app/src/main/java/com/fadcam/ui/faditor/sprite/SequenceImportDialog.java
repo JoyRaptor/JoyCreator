@@ -168,8 +168,8 @@ public final class SequenceImportDialog {
         StudioDialog.builder(ctx)
                 .setTitle(com.fadcam.R.string.sequence_import_title)
                 .setView(root)
-                .setPositiveButton("Import", (d, w) -> cb.onImport(SequenceTiming.clampFps(fps[0])))
-                .setNegativeButton("Cancel", null)
+                .setPositiveButton(com.fadcam.R.string.btn_import, (d, w) -> cb.onImport(SequenceTiming.clampFps(fps[0])))
+                .setNegativeButton(com.fadcam.R.string.btn_cancel, null)
                 .show();
     }
 

@@ -305,11 +305,9 @@ public class JoyFolderSetupActivity extends AppCompatActivity {
 
     private void showConsent(long bytes, boolean firstTime) {
         String free = freeSpace();
-        consentText.setText("Your projects use " + Formatter.formatShortFileSize(this, bytes)
-                + " of pictures, clips and sounds that only exist inside the app. Copy them into your folder too, "
-                + "so nothing is missing if the app is removed?"
-                + (free == null ? "" : " You have " + free + " free.")
-                + (firstTime ? "" : "\n\nYour projects are already in the folder; this only adds their media."));
+        consentText.setText(getString(com.fadcam.R.string.jw_folder_consent, Formatter.formatShortFileSize(this, bytes))
+                + (free == null ? "" : getString(com.fadcam.R.string.jw_folder_consent_free, free))
+                + (firstTime ? "" : getString(com.fadcam.R.string.jw_folder_consent_again)));
         consent.setVisibility(View.VISIBLE);
     }
 
@@ -322,11 +320,11 @@ public class JoyFolderSetupActivity extends AppCompatActivity {
             int restored = 0;
             String problem = null;
             try {
-                restored = StudioMirror.restoreMissing(this, name -> runOnUiThread(() -> progress.setText("Bringing back " + name + "…")));
+                restored = StudioMirror.restoreMissing(this, name -> runOnUiThread(() -> progress.setText(progress.getContext().getString(com.fadcam.R.string.jw_bringing_back, name))));
             } catch (Exception e) {
                 problem = e.getMessage();
             }
-            StudioMirror.Result r = StudioMirror.mirrorAll(this, name -> runOnUiThread(() -> progress.setText("Saving " + name + "…")));
+            StudioMirror.Result r = StudioMirror.mirrorAll(this, name -> runOnUiThread(() -> progress.setText(progress.getContext().getString(com.fadcam.R.string.jw_saving_name, name))));
             final int back = restored;
             final String err = problem;
             runOnUiThread(() -> {
@@ -353,7 +351,7 @@ public class JoyFolderSetupActivity extends AppCompatActivity {
             int n;
             String msg;
             try {
-                n = StudioMirror.restoreMissing(this, name -> runOnUiThread(() -> progress.setText("Bringing back " + name + "…")));
+                n = StudioMirror.restoreMissing(this, name -> runOnUiThread(() -> progress.setText(progress.getContext().getString(com.fadcam.R.string.jw_bringing_back, name))));
                 msg = n == 0 ? "Every project in the folder is already in the app."
                         : n == 1 ? "1 project brought back. It's with your other projects." : n + " projects brought back. They're with your other projects.";
             } catch (Exception e) {
@@ -494,7 +492,7 @@ public class JoyFolderSetupActivity extends AppCompatActivity {
                 return;
             }
             busy = true;
-            progress.setText("Moving " + s.files.size() + " " + kind + " into " + folder + "…");
+            progress.setText(progress.getContext().getString(com.fadcam.R.string.jw_moving_into, s.files.size(), kind, folder));
             JoyFolderHome.io().execute(() -> {
                 String msg;
                 try {

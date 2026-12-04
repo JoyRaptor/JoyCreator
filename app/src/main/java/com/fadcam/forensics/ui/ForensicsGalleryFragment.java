@@ -453,7 +453,7 @@ public class ForensicsGalleryFragment extends Fragment {
                 null,
                 null,
                 "download"));
-        items.add(OptionItem.withLigature("faditor", "Edit in Faditor", "movie_edit"));
+        items.add(OptionItem.withLigature("faditor", "Edit in Studio", "movie_edit"));
         items.add(OptionItem.withLigature("delete", getString(R.string.records_batch_delete), "delete"));
         PickerBottomSheetFragment sheet = PickerBottomSheetFragment.newInstanceGradient(
                 getString(R.string.records_batch_actions_title),

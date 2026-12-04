@@ -571,6 +571,20 @@ public class FadRecHomeFragment extends HomeFragment {
      * Setup floating controls toggle card in the camera tiles area.
      * Shows toggle switch to enable/disable floating assistive touch overlay.
      */
+    /** The overlay permission can be taken away while the app is open: the Menu switch then lets go. */
+    private void dropFloatingControlsIfRevoked() {
+        if (sharedPreferencesManager == null || !sharedPreferencesManager.isFloatingControlsEnabled()
+                || android.provider.Settings.canDrawOverlays(requireContext())) {
+            return;
+        }
+        sharedPreferencesManager.setFloatingControlsEnabled(false);
+        View card = getView() == null ? null : getView().findViewById(com.fadcam.R.id.cardFloatingControls);
+        com.fadcam.ui.joybot.JoybotSwitch menu =
+                card == null ? null : card.findViewById(com.fadcam.R.id.switchFloatingControls);
+        if (menu != null) menu.setChecked(false);
+        stopFloatingControlsService();
+    }
+
     private void setupFloatingControlsCard(View rootView) {
         // Inflate floating controls card
         View cardFloatingControls = getLayoutInflater().inflate(
@@ -2622,6 +2636,7 @@ public class FadRecHomeFragment extends HomeFragment {
 
         // Sync UI with persisted state after tab switches / fragment resume.
         updateUIForRecordingState();
+        dropFloatingControlsIfRevoked();
         
         // CRITICAL FIX: If annotation service is already running (app reopened with service active),
         // dismiss any loading dialog since onCreate() won't be called again and READY broadcast won't fire

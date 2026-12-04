@@ -494,7 +494,9 @@ public final class JoybotDirector implements JoybotView.Director {
         if (chainTo != null) return true;
         if (now == null || nowMood != m) return false;
         if (m == JoybotView.Mood.IDLE) return drift == null || drift == now;
-        return hinted == null || hinted == now;
+        if (hinted == null) return true;
+        if (hinted == now) { hinted = null; return true; }     // already doing it: the hint is used, not left for later
+        return false;
     }
 
     @Nullable

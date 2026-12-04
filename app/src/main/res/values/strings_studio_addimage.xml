@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_addimage_row">Add image</string>
+    <string name="studio_addimage_row_hover">Add a picture as a new layer: make one, paste one, or pick files</string>
+    <string name="studio_addimage_title">Add image</string>
+    <string name="studio_addimage_generate">Generate</string>
+    <string name="studio_addimage_generate_hover">Ask Joybot to make a picture. It shows any price before it spends anything.</string>
+    <string name="studio_addimage_files">Files</string>
+    <string name="studio_addimage_generate_prompt">"Make a picture of "</string>
+</resources>

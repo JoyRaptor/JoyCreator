@@ -4410,25 +4410,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         findViewById(R.id.btn_asset_browser).setOnClickListener(v -> showAssetBrowser());
 
         // AI Assistant button — opens the chat assistant with project context
-        findViewById(R.id.btn_ai_assistant).setOnClickListener(v -> {
-            Intent intent = new Intent(this, com.fadcam.ui.faditor.ai.ChatAssistantActivity.class);
-            intent.putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_PROJECT_ID,
-                    project != null ? project.getId() : "");
-            // So "show the assistant this frame" means the frame the user is looking at.
-            intent.putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_PLAYHEAD_MS,
-                    Math.max(0, lastPlayheadAbsoluteMs));
-            intent.putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_ROOM, "STUDIO");
-            // What is selected, so "cut this so it ends here" means this thing and the playhead.
-            // A layer item (image, text, sprite, audio…) wins over the spine clip under it.
-            String jbLayer = editorTimeline != null ? editorTimeline.getSelectedLayerItemId() : null;
-            Clip jbClip = getSelectedClip();
-            intent.putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_SELECTED_ID,
-                    jbLayer != null ? jbLayer : (jbClip != null ? jbClip.getId() : null));
-            intent.putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_FROM_PULSE,
-                    com.fadcam.ui.faditor.ai.joybot.JoybotPulse.isBreathing(v));
-            com.fadcam.ui.faditor.ai.joybot.JoybotPulse.breathe(v, false);
-            com.fadcam.ui.lobby.arrival.JoybotOpen.start(this, v, intent);
-        });
+        findViewById(R.id.btn_ai_assistant).setOnClickListener(v -> openJoybot(v, null));
         androidx.appcompat.widget.TooltipCompat.setTooltipText(findViewById(R.id.btn_ai_assistant),
                 getString(R.string.studio_topbar_joybot_hover));
         // UI-TOPBAR: on a tablet and on a phone held sideways the five top-bar controls live in the play row (direction 4).
@@ -4437,6 +4419,33 @@ public class FaditorEditorActivity extends AppCompatActivity {
     }
 
     @Nullable private com.fadcam.ui.faditor.tools.TopBarPlacement topBarPlacement;
+
+    /** Joybot's chat for this project, from {@code from}; {@code starter} puts words in the box ready to finish. */
+    private void openJoybot(@NonNull View from, @Nullable String starter) {
+        Intent intent = new Intent(this, com.fadcam.ui.faditor.ai.ChatAssistantActivity.class);
+        intent.putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_PROJECT_ID,
+                project != null ? project.getId() : "");
+        // So "show the assistant this frame" means the frame the user is looking at.
+        intent.putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_PLAYHEAD_MS,
+                Math.max(0, lastPlayheadAbsoluteMs));
+        intent.putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_ROOM, "STUDIO");
+        // What is selected, so "cut this so it ends here" means this thing and the playhead.
+        // A layer item (image, text, sprite, audio…) wins over the spine clip under it.
+        String jbLayer = editorTimeline != null ? editorTimeline.getSelectedLayerItemId() : null;
+        Clip jbClip = getSelectedClip();
+        intent.putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_SELECTED_ID,
+                jbLayer != null ? jbLayer : (jbClip != null ? jbClip.getId() : null));
+        intent.putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_FROM_PULSE,
+                com.fadcam.ui.faditor.ai.joybot.JoybotPulse.isBreathing(from));
+        if (starter != null) intent.putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_STARTER_TEXT, starter);
+        com.fadcam.ui.faditor.ai.joybot.JoybotPulse.breathe(from, false);
+        com.fadcam.ui.lobby.arrival.JoybotOpen.start(this, from, intent);
+    }
+
+    /** "Add image", Generate: Joybot's picture making, with the sentence started for the person to finish. */
+    private void askJoybotForPicture() {
+        openJoybot(findViewById(R.id.btn_ai_assistant), getString(R.string.studio_addimage_generate_prompt));
+    }
 
     /** UI-TOPBAR: a turn of the screen moves the controls live: no restart, nothing lost. */
     @Override
@@ -50605,16 +50614,23 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         com.fadcam.joyfolder.studio.ShareInbox.setOpenProject(project.getId(), project.getName());
         java.util.List<Uri> shared = com.fadcam.joyfolder.studio.ShareInbox.take(project.getId());
-        for (Uri uri : shared) {
-            String mime = getContentResolver().getType(uri);
-            com.fadcam.ui.faditor.assetbrowser.AssetItem.Type type =
-                    mime != null && mime.startsWith("image/") ? com.fadcam.ui.faditor.assetbrowser.AssetItem.Type.IMAGE
-                    : mime != null && mime.startsWith("audio/") ? com.fadcam.ui.faditor.assetbrowser.AssetItem.Type.AUDIO
-                    : com.fadcam.ui.faditor.assetbrowser.AssetItem.Type.VIDEO;
-            String name = uri.getLastPathSegment() == null ? "Shared" : new File(uri.getLastPathSegment()).getName();
-            insertAssetAtPlayhead(new com.fadcam.ui.faditor.assetbrowser.AssetItem(
-                    uri, name, type, mime == null ? "" : mime));
-        }
+        // One share is one action, however many files: one Undo takes them all back out.
+        com.fadcam.ui.faditor.undo.OneStepInsert.run(shared, new com.fadcam.ui.faditor.undo.OneStepInsert.History() {
+            @Override public int version() { return undoManager.getHistoryVersion(); }
+            @Override public void mergeNextIntoTop() { undoManager.mergeNextIntoTop(); }
+            @Override public void clearMergeNextIntoTop() { undoManager.clearMergeNextIntoTop(); }
+        }, this::insertSharedFile);
+    }
+
+    private void insertSharedFile(@NonNull Uri uri) {
+        String mime = getContentResolver().getType(uri);
+        com.fadcam.ui.faditor.assetbrowser.AssetItem.Type type =
+                mime != null && mime.startsWith("image/") ? com.fadcam.ui.faditor.assetbrowser.AssetItem.Type.IMAGE
+                : mime != null && mime.startsWith("audio/") ? com.fadcam.ui.faditor.assetbrowser.AssetItem.Type.AUDIO
+                : com.fadcam.ui.faditor.assetbrowser.AssetItem.Type.VIDEO;
+        String name = uri.getLastPathSegment() == null ? "Shared" : new File(uri.getLastPathSegment()).getName();
+        insertAssetAtPlayhead(new com.fadcam.ui.faditor.assetbrowser.AssetItem(
+                uri, name, type, mime == null ? "" : mime));
     }
 
     private void insertAssetAtPlayhead(@NonNull com.fadcam.ui.faditor.assetbrowser.AssetItem item) {
@@ -50639,6 +50655,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 AudioClip ac = new AudioClip(uri, dur);
                 ac.setLabel(item.displayName);
                 project.getTimeline().addAudioClip(ac);
+                undoManager.recordAction(new EditActions.AddAudioClipAction(project.getTimeline(), ac, null, false, 1f));
                 editorTimeline.setAudioClips(project.getTimeline().getAudioClips());
                 selectAndRevealNewObject(ac.getId());   // SPEC_U §3
                 refreshTotalTimeDisplay();
@@ -50764,6 +50781,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 AudioClip ac = new AudioClip(uri, dur);
                 ac.setLabel(item.displayName);
                 project.getTimeline().addAudioClip(ac);
+                undoManager.recordAction(new EditActions.AddAudioClipAction(project.getTimeline(), ac, null, false, 1f));
                 editorTimeline.setAudioClips(project.getTimeline().getAudioClips());
                 selectAndRevealNewObject(ac.getId());   // SPEC_U §3
                 refreshTotalTimeDisplay();
@@ -50996,6 +51014,18 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     return;
                 }
                 onImageAsNewLayerPicked(pasted);   // copies it into the project; one undo step
+            }
+
+            @Override
+            public void onAddImageSelected() {
+                AddImageSheet images = new AddImageSheet();
+                images.setCallback(this);
+                images.show(getSupportFragmentManager(), "add_image");
+            }
+
+            @Override
+            public void onGeneratePictureSelected() {
+                askJoybotForPicture();
             }
 
             @Override

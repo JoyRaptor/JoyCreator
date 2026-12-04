@@ -167,6 +167,29 @@ public class WaveformOverlayView extends View {
         return json;
     }
 
+    @Nullable private Paint chipBg, chipText;
+
+    /** A small plain-words note on a visualizer whose look fell back to the classic style (VL-01). */
+    private void drawFallbackChip(@NonNull Canvas canvas, float left, float top, int boxW, int stringId) {
+        if (chipBg == null) {
+            chipBg = new Paint(Paint.ANTI_ALIAS_FLAG);
+            chipBg.setColor(0xCC202020);
+            chipText = new Paint(Paint.ANTI_ALIAS_FLAG);
+            chipText.setColor(0xFFFFFFFF);
+            chipText.setTextSize(11f * density);
+        }
+        String t = getContext().getString(stringId);
+        float pad = 6f * density;
+        float maxW = Math.max(40f * density, boxW - 2 * pad);
+        t = android.text.TextUtils.ellipsize(t, new android.text.TextPaint(chipText), maxW - 2 * pad,
+                android.text.TextUtils.TruncateAt.END).toString();
+        float tw = chipText.measureText(t);
+        float h = chipText.getTextSize() + pad;
+        canvas.drawRoundRect(left + pad, top + pad, left + pad + tw + 2 * pad, top + pad + h,
+                8f * density, 8f * density, chipBg);
+        canvas.drawText(t, left + 2 * pad, top + pad + h - pad * 0.8f, chipText);
+    }
+
     /** Report extraction progress (0..1) for a source so its placeholder fills as it decodes. */
     public void setExtractionProgress(@NonNull String sourceRef, float fraction) {
         progressBySource.put(sourceRef, fraction);
@@ -246,8 +269,13 @@ public class WaveformOverlayView extends View {
             String visJson = visId != null ? visLookJson(visId) : null;
             Bitmap vis = null;
             // A look VisLab cannot draw at all gets the classic style, as in the export.
-            if (visJson != null && StudioVis.get(getContext())
-                    .cannotDraw(StudioVis.previewKey(o.getId()), visJson)) visJson = null;
+            boolean visCannot = visJson != null && StudioVis.get(getContext())
+                    .cannotDraw(StudioVis.previewKey(o.getId()), visJson);
+            // VL-01: the fallback is right, but say why (chip drawn at the end of this item).
+            com.fadcam.vislab.studio.LookFallback.Reason fallbackWhy =
+                    com.fadcam.vislab.studio.LookFallback.why(
+                            VisLabSession.get(getContext()).isLoaded(), visId, visJson, visCannot);
+            if (visCannot) visJson = null;
             if (visJson != null) {
                 float s = Math.min(1f, VIS_PREVIEW_MAX / Math.max(rw, rh));
                 String ref = o.getAudioSourceRef();
@@ -332,6 +360,11 @@ public class WaveformOverlayView extends View {
                 if (fadePaint == null) fadePaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
                 fadePaint.setAlpha(Math.round(Math.max(0f, Math.min(1f, fadeAlpha)) * 255f));
                 canvas.drawBitmap(bmp, cx - rw / 2f, cy - rh / 2f, fadePaint);
+            }
+            if (fallbackWhy != com.fadcam.vislab.studio.LookFallback.Reason.NONE) {
+                drawFallbackChip(canvas, cx - rw / 2f, cy - rh / 2f, rw,
+                        fallbackWhy == com.fadcam.vislab.studio.LookFallback.Reason.MISSING
+                                ? com.fadcam.R.string.vis_look_missing_note : com.fadcam.R.string.vis_look_cannot_note);
             }
             if (o == selected) {
                 float left = cx - rw / 2f, top = cy - rh / 2f;

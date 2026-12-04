@@ -1,0 +1,9 @@
+PASS  no look named: nothing to say
+PASS  look reads and draws: nothing to say
+PASS  looks still loading: stay quiet
+PASS  loaded and the look is gone: missing
+PASS  look found but cannot draw: cannot draw
+PASS  cannot draw wins even while loading
+PASS  export line names the missing looks once
+PASS  export line empty when nothing missing
+8 pass, 0 fail

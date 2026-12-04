@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- VL-01: a visualizer whose look fell back to the classic style (preview note). -->
+    <string name="vis_look_missing_note">Look not found, showing the classic style</string>
+    <string name="vis_look_cannot_note">Look can\'t draw here, showing the classic style</string>
+</resources>

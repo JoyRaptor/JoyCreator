@@ -6141,14 +6141,16 @@ public class ExportManager {
                 // VISLAB_SPEC section 7: VisLab looks draw instead of the style above, which
                 // stays as their stand-in when a look is gone or cannot draw.
                 java.util.Map<String, String> looks = new java.util.HashMap<>();
+                java.util.List<String> missingLooks = new java.util.ArrayList<>();
                 com.fadcam.vislab.room.VisLabSession vis =
                         com.fadcam.vislab.room.VisLabSession.get(context);
                 for (String id : woi.getVisKeys().lookIds(woi.getVisLook())) {
                     String json = vis.lookJson(id);
                     if (json != null) looks.put(id, json);
-                    else FLog.w(TAG, "buildWaveformSlots: VisLab look " + id + " not found for "
-                            + woi.getId() + "; the classic style draws there");
+                    else missingLooks.add(id);
                 }
+                String fallbackLine = com.fadcam.vislab.studio.LookFallback.exportLine(missingLooks);
+                if (fallbackLine != null) FLog.w(TAG, "buildWaveformSlots: " + woi.getId() + ": " + fallbackLine);
                 slot.visLooks = looks;
                 final int cancelsAtBuild = visCancels;
                 slot.visCancelled = () -> visCancels != cancelsAtBuild;

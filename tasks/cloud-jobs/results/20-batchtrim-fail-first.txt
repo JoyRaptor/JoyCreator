@@ -1,0 +1,5 @@
+                BatchTrim.plan(new long[]{5000}, new long[]{6000}, 1000, Edge.END)));
+                ^
+  symbol:   variable BatchTrim
+  location: class BatchTrimTest
+19 errors

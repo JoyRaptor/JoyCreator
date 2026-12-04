@@ -56,7 +56,11 @@ public final class ArrivalSettings {
         choice(a, root, "Later opens (the first of the day is always the whole show)", laters,
                 indexOf(lv, JoybotArrival.later(a)), i -> JoybotArrival.setLater(a, lv[i]));
 
-        if (!wide) {
+        if (WindowSize.widthDp(a) >= ChatPlace.PHONE_UNDER_DP) {
+            String[] places = {"Side panel", "Floating card"};
+            choice(a, root, "The chat on a wide screen (from the next time it opens)", places,
+                    JoybotArrival.sidePanel(a) ? 0 : 1, i -> JoybotArrival.setSidePanel(a, i == 0));
+        } else {
             CheckBox cardBox = check(a, "A card I can move and size, instead of the full screen",
                     JoybotArrival.phoneCard(a));
             cardBox.setOnCheckedChangeListener((b, on) -> JoybotArrival.setPhoneCard(a, on));

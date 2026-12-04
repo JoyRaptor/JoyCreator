@@ -43,6 +43,12 @@ public final class JoybotOpen {
     private static long lastOpen = -10_000L;
     private static final long TAP_GUARD_MS = 1200L;
 
+    /** True when {@link #start} would open a chat now (none up, not a second tap). */
+    public static boolean free() {
+        return android.os.SystemClock.uptimeMillis() - lastOpen >= TAP_GUARD_MS
+                && !com.fadcam.ui.faditor.ai.AIChatState.chatActive;
+    }
+
     /** Open the chat from {@code button} (null: from where his button usually is, top right). */
     public static void start(@NonNull Activity from, @Nullable View button, @NonNull Intent intent) {
         long now = android.os.SystemClock.uptimeMillis();

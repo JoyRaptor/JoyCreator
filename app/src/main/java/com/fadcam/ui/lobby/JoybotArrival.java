@@ -7,6 +7,8 @@ import android.graphics.RectF;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.fadcam.ui.faditor.tools.DrawerPlace;
+import com.fadcam.ui.lobby.arrival.ChatPlace;
 import com.fadcam.ui.size.WindowSize;
 
 import java.text.SimpleDateFormat;
@@ -17,9 +19,10 @@ import java.util.Locale;
  * How the Joybot chat opens, and how Joybot arrives in it: the owner's picks of 15 Nov 2026 as defaults,
  * each one a setting the person can change (design record {@code tasks/design/UI-Joybot-chat-arrival-options.html}).
  *
- * <p>Defaults depend on the window: on a wide window (a tablet, or a phone on its side, 840 dp and up) the
- * chat is a floating card that drops like a curtain with its title; on a phone it is a full sheet that
- * opens out of the Joybot button, its title growing out of the button too.</p>
+ * <p>Defaults depend on the window: on a wide window (a tablet, or a phone on its side) the chat is a panel
+ * beside the work (TAB-1 K7, {@link ChatPlace}; the floating card of 11-15 is one setting away), dropping like
+ * a curtain with its title from 840 dp; on a phone held upright it is a full sheet that opens out of the Joybot
+ * button, its title growing out of the button too.</p>
  */
 public final class JoybotArrival {
 
@@ -73,8 +76,17 @@ public final class JoybotArrival {
 
     public static void setPhoneCard(@NonNull Context c, boolean on) { p(c).edit().putBoolean("phone_card", on).apply(); }
 
-    /** True when the chat is a card rather than a full sheet. */
-    public static boolean isCard(@NonNull Context c) { return wide(c) || phoneCard(c); }
+    /** On a window 600 dp or wider: true = a side panel beside the work (the default), false = the floating card. */
+    public static boolean sidePanel(@NonNull Context c) { return p(c).getBoolean("side_panel", true); }
+
+    public static void setSidePanel(@NonNull Context c, boolean on) { p(c).edit().putBoolean("side_panel", on).apply(); }
+
+    /** Where the chat stands in this window (TAB-1 K7); {@code pictureAspect} is the open project's width / height, 0 without one. */
+    @NonNull
+    public static ChatPlace.Kind place(@NonNull Context c, float pictureAspect) {
+        return ChatPlace.choose(sidePanel(c), phoneCard(c), WindowSize.widthDp(c), WindowSize.heightDp(c),
+                pictureAspect, DrawerPlace.left(c));
+    }
 
     /** Frost (owner's rule: the drawer stays see-through; Frost only adds blur). On by default. See {@code FrostView}. */
     public static boolean frost(@NonNull Context c) { return p(c).getBoolean("frost", true); }

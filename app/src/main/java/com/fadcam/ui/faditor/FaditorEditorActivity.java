@@ -2655,6 +2655,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        leaveChatPanel();
         checkRunningExportState();
         takeSharedFiles(0);
         takeBringInFromJoybot();
@@ -4513,7 +4514,97 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 com.fadcam.ui.faditor.ai.joybot.JoybotPulse.isBreathing(from));
         if (starter != null) intent.putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_STARTER_TEXT, starter);
         com.fadcam.ui.faditor.ai.joybot.JoybotPulse.breathe(from, false);
-        com.fadcam.ui.lobby.arrival.JoybotOpen.start(this, from, intent);
+        if (!com.fadcam.ui.lobby.arrival.JoybotOpen.free()) return;   // one chat: a refused tap moves nothing
+        android.graphics.RectF jbPic = computeCanvasRect();
+        if (jbPic != null && jbPic.height() > 0) {
+            intent.putExtra(com.fadcam.ui.lobby.arrival.ChatArrival.EXTRA_PICTURE_ASPECT, jbPic.width() / jbPic.height());
+        }
+        chatUp = true;
+        standBesideChat();
+        if (!chatPlace.panel()) {
+            com.fadcam.ui.lobby.arrival.JoybotOpen.start(this, from, intent);
+        } else {
+            // A moment, so the picture he opens over (his Frost) already has ours moved.
+            from.postDelayed(() -> com.fadcam.ui.lobby.arrival.JoybotOpen.start(this, from, intent), 48L);
+        }
+    }
+
+    // ── TAB-1 K7: Joybot's chat as a panel beside the work ──────────────────────────────
+
+    /** The chat is open over this editor; set until the editor is back in front. */
+    private boolean chatUp;
+    @NonNull private com.fadcam.ui.lobby.arrival.ChatPlace.Kind chatPlace = com.fadcam.ui.lobby.arrival.ChatPlace.Kind.SCREEN;
+    /** The picture's move while the chat's panel is out: sideways beside it, or up above it. */
+    private float chatShiftX, chatShiftY;
+
+    /**
+     * Make room for the chat's panel ({@link com.fadcam.ui.lobby.arrival.ChatPlace}): the picture slides away as far
+     * as its own room allows, never shrinks, and the see-through panel overlaps the rest; a drawer standing on the
+     * same side moves in, so the chat is the second panel beside it. This editor is paused under the chat but still
+     * seen, so it is laid out from here.
+     */
+    private void standBesideChat() {
+        if (!chatUp) return;
+        View slot = findViewById(R.id.player_container);
+        android.graphics.RectF pic = computeCanvasRect();
+        if (slot == null || pic == null || pic.width() <= 0 || pic.height() <= 0) return;
+        chatPlace = com.fadcam.ui.lobby.JoybotArrival.place(this, pic.width() / pic.height());
+        chatShiftX = 0f;
+        chatShiftY = 0f;
+        int widthDp = getResources().getConfiguration().screenWidthDp;
+        int panelW = dp(com.fadcam.ui.lobby.arrival.ChatPlace.PANEL_DP);
+        int objEdge = objectDrawer != null && objectDrawer.isShowing() ? objectDrawer.side() : 0;
+        if (objectDrawer != null) objectDrawer.setTranslationX(chatInset(objEdge, widthDp));
+        boolean left = objEdge < 0, right = objEdge > 0;
+        for (int id : SMALL_DRAWERS) {
+            View v = findViewById(id);
+            if (v == null) continue;
+            v.setTranslationX(chatInset(smallDrawerEdge, widthDp));
+            if (v.getVisibility() == View.VISIBLE) {
+                left |= smallDrawerEdge < 0;
+                right |= smallDrawerEdge > 0;
+            }
+        }
+        if (chatPlace == com.fadcam.ui.lobby.arrival.ChatPlace.Kind.RIGHT
+                || chatPlace == com.fadcam.ui.lobby.arrival.ChatPlace.Kind.LEFT) {
+            boolean chatRight = chatPlace == com.fadcam.ui.lobby.arrival.ChatPlace.Kind.RIGHT;
+            boolean two = (chatRight ? right : left)
+                    && com.fadcam.ui.lobby.arrival.ChatPlace.drawerInsetDp(chatPlace, chatRight ? 1 : -1, widthDp) > 0;
+            float leftW = left ? panelW : 0f, rightW = right ? panelW : 0f;
+            if (chatRight) rightW = two ? 2f * panelW : panelW;
+            else leftW = two ? 2f * panelW : panelW;
+            chatShiftX = com.fadcam.ui.faditor.tools.DrawerPlace.sidesShift(slot.getWidth(), leftW, rightW, pic.left, pic.right);
+        } else if (chatPlace == com.fadcam.ui.lobby.arrival.ChatPlace.Kind.BOTTOM) {
+            View decor = getWindow().getDecorView();
+            int[] at = new int[2];
+            slot.getLocationInWindow(at);
+            int[] r = com.fadcam.ui.lobby.arrival.ChatPlace.rect(chatPlace, decor.getWidth(), decor.getHeight(), panelW);
+            if (r != null) chatShiftY = com.fadcam.ui.lobby.arrival.ChatPlace.lift(r[1] - at[1], pic.top, pic.bottom);
+        }
+        applyPictureReflow(false);
+    }
+
+    /** How far a drawer on {@code edge} moves in so the chat can stand outside it, px, signed. */
+    private float chatInset(int edge, int widthDp) {
+        int in = com.fadcam.ui.lobby.arrival.ChatPlace.drawerInsetDp(chatPlace, edge, widthDp);
+        return in == 0 ? 0f : -edge * dp(in);
+    }
+
+    /** The chat is gone: drawers and picture back where they were. */
+    private void leaveChatPanel() {
+        if (!chatUp) return;
+        chatUp = false;
+        boolean moved = chatPlace.panel();
+        chatPlace = com.fadcam.ui.lobby.arrival.ChatPlace.Kind.SCREEN;
+        chatShiftX = 0f;
+        chatShiftY = 0f;
+        if (!moved) return;
+        if (objectDrawer != null) objectDrawer.setTranslationX(0f);
+        for (int id : SMALL_DRAWERS) {
+            View v = findViewById(id);
+            if (v != null) v.setTranslationX(0f);
+        }
+        applyPictureReflow(true);
     }
 
     /** "Add image", Generate: Joybot's picture making, with the sentence started for the person to finish. */
@@ -4530,6 +4621,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
             View root = findViewById(R.id.editor_root);
             if (root != null) root.post(this::replaceObjectDrawer);
         }
+        // Turned with the chat open over us: make its room again once the new size is laid out.
+        View jbRoot = findViewById(R.id.editor_root);
+        if (chatUp && jbRoot != null) jbRoot.postDelayed(this::standBesideChat, 400L);
     }
 
     /**
@@ -48706,8 +48800,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (!(container instanceof ViewGroup)) return;
         // Transcript on the right: picture moves LEFT. A side-panel drawer (TAB-1) adds its own
         // signed slide; the two are never both large, and each is already capped to the room.
-        final float dx = -transcriptReflowShiftX + panelReflowShiftX;
-        final float dy = drawerReflowShiftY;        // drawer on top: picture moves DOWN
+        // The chat's panel beside (TAB-1 K7) counts every panel standing there, so it replaces the others' slides.
+        boolean chatBeside = chatPlace == com.fadcam.ui.lobby.arrival.ChatPlace.Kind.LEFT
+                || chatPlace == com.fadcam.ui.lobby.arrival.ChatPlace.Kind.RIGHT;
+        final float dx = chatBeside ? chatShiftX : -transcriptReflowShiftX + panelReflowShiftX;
+        final float dy = chatShiftY < 0f ? chatShiftY : drawerReflowShiftY;   // drawer on top: picture moves DOWN
         if (animate) {
             container.animate().translationX(0f).translationY(0f)
                     .scaleX(1f).scaleY(1f).setDuration(220)

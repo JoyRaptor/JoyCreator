@@ -1,0 +1,96 @@
+package com.fadcam.ui.lobby.arrival;
+
+/**
+ * Where Joybot's chat stands (TAB-1 K7, the owner's 11-15 panel rule).
+ *
+ * <ul>
+ *   <li>A phone held upright (under 600 dp wide) is never touched: the full screen, or the card that
+ *       phone's own switch asks for.</li>
+ *   <li>A wider window gets a panel. Sideways: 360 dp, full height, at the right (the left for left
+ *       hands, the same switch as Studio's drawers).</li>
+ *   <li>Upright, the project's shape against the window's shape decides: a wide or square piece
+ *       leaves its room below, so the panel stands along the bottom; a tall one leaves it beside.
+ *       With no project there is nothing to keep beside, so it stands below and the room keeps its
+ *       width.</li>
+ *   <li>The floating card of 11-15 stays one setting away.</li>
+ * </ul>
+ *
+ * <p>The picture never shrinks: it slides away as far as its own room allows
+ * ({@code DrawerPlace.sidesShift} beside, {@link #lift} above) and the see-through panel overlaps
+ * the rest. Pure Java for the JVM harness ({@code tools/jvm-harness/run-chatplace.sh}).
+ */
+public final class ChatPlace {
+
+    private ChatPlace() {}
+
+    public enum Kind {
+        /** The whole screen (the phone). */
+        SCREEN,
+        /** A floating card the person sizes and places. */
+        CARD,
+        RIGHT, LEFT, BOTTOM;
+
+        public boolean panel() { return this == RIGHT || this == LEFT || this == BOTTOM; }
+    }
+
+    /** Under this a window is a phone held upright. */
+    public static final int PHONE_UNDER_DP = 600;
+    /** Where the floating card started before the panel, kept for the "Floating card" choice. */
+    private static final int CARD_FROM_DP = 840;
+    /** The panel is a Studio drawer's width. */
+    public static final int PANEL_DP = 360;
+    /** The share of an upright window a panel along the bottom takes. */
+    private static final float BOTTOM_SHARE = .45f;
+
+    /**
+     * @param panelStyle    the person's choice for wide windows: side panel (true) or floating card
+     * @param phoneCard     the phone's own "a card instead of the full screen" switch
+     * @param pictureAspect the open project's width / height; 0 when there is no project
+     * @param left          panels on the left, for left hands
+     */
+    public static Kind choose(boolean panelStyle, boolean phoneCard, int widthDp, int heightDp,
+                              float pictureAspect, boolean left) {
+        if (widthDp < PHONE_UNDER_DP) return phoneCard ? Kind.CARD : Kind.SCREEN;
+        if (!panelStyle) return widthDp >= CARD_FROM_DP || phoneCard ? Kind.CARD : Kind.SCREEN;
+        Kind side = left ? Kind.LEFT : Kind.RIGHT;
+        if (widthDp > heightDp) return side;
+        return pictureAspect > 0f && pictureAspect < 1f ? side : Kind.BOTTOM;
+    }
+
+    /**
+     * The panel's {left, top, right, bottom} in a window of {@code width} x {@code height} pixels;
+     * null for {@link Kind#SCREEN} and {@link Kind#CARD}. {@code panelPx} is {@link #PANEL_DP} in
+     * pixels: a panel below is never shorter than that (the keyboard is up) unless the window is.
+     */
+    public static int[] rect(Kind kind, int width, int height, int panelPx) {
+        if (!kind.panel()) return null;
+        if (kind == Kind.BOTTOM) {
+            int h = Math.min(height, Math.max(panelPx, Math.round(height * BOTTOM_SHARE)));
+            return new int[]{0, height - h, width, height};
+        }
+        int w = Math.min(width, panelPx);
+        return kind == Kind.LEFT ? new int[]{0, 0, w, height} : new int[]{width - w, 0, width, height};
+    }
+
+    /**
+     * How far the picture moves up from a panel below: only as far as it is covered and never past
+     * its own room above. Zero or negative, in the slot's pixels.
+     *
+     * @param panelTop where the panel's top edge falls, measured in the picture's slot
+     */
+    public static float lift(float panelTop, float pictureTop, float pictureBottom) {
+        float slide = Math.min(Math.max(0f, pictureBottom - panelTop), Math.max(0f, pictureTop));
+        return slide > 0f ? -slide : 0f;
+    }
+
+    /**
+     * How far a drawer already standing beside the picture moves in, so the chat is the second panel
+     * next to it (pick S7 C). Zero where the window can't hold both, and the chat overlaps it.
+     *
+     * @param drawerEdge +1 drawer on the right, -1 on the left, 0 dropping down
+     */
+    public static int drawerInsetDp(Kind chat, int drawerEdge, int widthDp) {
+        boolean same = (chat == Kind.RIGHT && drawerEdge > 0) || (chat == Kind.LEFT && drawerEdge < 0);
+        return same && widthDp >= CARD_FROM_DP ? PANEL_DP : 0;
+    }
+}

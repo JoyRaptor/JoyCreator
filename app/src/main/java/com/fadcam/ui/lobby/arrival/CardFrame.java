@@ -97,6 +97,20 @@ final class CardFrame {
         return new Rect(l, t, l + w, t + h);
     }
 
+    /** A docked panel's place (TAB-1 K7), in root pixels; the root's own place is noted as {@link #bounds} does. */
+    @NonNull
+    Rect docked(@NonNull int[] ltrb) {
+        int[] ro = new int[2];
+        root.getLocationOnScreen(ro);
+        ref.set(ro[0], ro[1], ro[0] + root.getWidth(), ro[1] + root.getHeight());
+        return new Rect(ltrb[0], ltrb[1], ltrb[2], ltrb[3]);
+    }
+
+    /** The window's corner radius once the chat is windowed: a card's is round, a panel's square. */
+    private float cornerDp = 24f;
+
+    void setCornerDp(float dp) { cornerDp = dp; }
+
     /** Put the card at {@code r} (root pixels) inside the full-screen window. */
     void place(@NonNull Rect r) {
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(r.width(), r.height(), Gravity.TOP | Gravity.START);
@@ -124,7 +138,7 @@ final class CardFrame {
         // A rounded window background shapes the frost blur to the card's corners.
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(0x01000000);
-        bg.setCornerRadius(24f * d);
+        bg.setCornerRadius(cornerDp * d);
         w.setBackgroundDrawable(bg);
         card.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         w.setAttributes(lp);

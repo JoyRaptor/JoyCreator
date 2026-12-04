@@ -86,6 +86,10 @@ public final class ChatArrival {
     private final float[] tmp = new float[4];
 
     private boolean card;
+    /** Full screen, floating card or docked panel (TAB-1 K7). A panel is a {@link #card} that can't be dragged. */
+    @NonNull private ChatPlace.Kind kind = ChatPlace.Kind.SCREEN;
+    /** The open project's width / height, from the screen that opened the chat; absent without one. */
+    public static final String EXTRA_PICTURE_ASPECT = "chat_picture_aspect";
     /**
      * The card stays inside the full chat window and the screen beside it can't be touched: the room under it is paused
      * and skips its saves, so edits made beside a floating card were lost (bug hunt A10, 11-15). A tap beside it closes
@@ -136,14 +140,14 @@ public final class ChatArrival {
     public void install() {
         Window w = a.getWindow();
         if (w != null) w.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-        card = JoybotArrival.isCard(a);
+        choosePlace();
         buildTitle();
         seat.setBackground(new SeatDrawable(d));
         style();
         reveal.setOutlineProvider(new ViewOutlineProvider() {
             @Override
             public void getOutline(View v, Outline o) {
-                if (cr < 0f) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), card ? 24f * d : 0f); return; }
+                if (cr < 0f) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), cornerPx()); return; }
                 // never an empty outline: some phones clip nothing for one instead of everything
                 int r = Math.max(1, Math.round(cr));
                 o.setOval(Math.round(cx) - r, Math.round(cy) - r, Math.round(cx) + r, Math.round(cy) + r);
@@ -156,6 +160,12 @@ public final class ChatArrival {
         row.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> placeActor());
         frame.attach(titleBlock, grip);
         frame.watchKeyboard(root);
+        // A docked panel follows the window: turned, or shortened by the keyboard.
+        root.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (kind.panel() && (r - l != or - ol || b - t != ob - ot)) {
+                root.post(() -> { if (kind.panel() && !frame.windowed() && !closing) frame.place(home(null)); });
+            }
+        });
         // A modal card: a tap beside it closes the chat; touches on the card that nothing on it takes stay on the card.
         reveal.setOnTouchListener((v, e) -> true);
         root.setOnClickListener(v -> { if (card && modal && opened) a.finish(); });
@@ -168,7 +178,7 @@ public final class ChatArrival {
                 if (root.getWidth() == 0) return;
                 if (card && !placed) {
                     placed = true;
-                    frame.place(frame.bounds(a.getIntent().getSourceBounds()));
+                    frame.place(home(a.getIntent().getSourceBounds()));
                     return;                                   // wait for the card's own layout
                 }
                 root.getViewTreeObserver().removeOnGlobalLayoutListener(this);
@@ -183,16 +193,32 @@ public final class ChatArrival {
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(0x8C09090C);
         if (card) {
-            bg.setCornerRadius(24f * d);
+            bg.setCornerRadius(cornerPx());
             bg.setStroke(Math.max(1, Math.round(d)), 0x1AFFFFFF);
         }
         panel.setBackground(bg);
-        panel.setClipToOutline(card);
-        grip.setVisibility(card ? View.VISIBLE : View.GONE);
-        frame.setEnabled(card && opened);          // not while he is flying to the seat
+        panel.setClipToOutline(cornerPx() > 0f);
+        boolean floating = card && !kind.panel();
+        grip.setVisibility(floating ? View.VISIBLE : View.GONE);
+        frame.setEnabled(floating && opened);          // not while he is flying to the seat
         if (!card) reveal.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         // No hover label on the grip: it lies over the whole card, so one would follow the pointer everywhere.
-        if (card) androidx.appcompat.widget.TooltipCompat.setTooltipText(titleBlock, "Drag to move the chat");
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(titleBlock, floating ? "Drag to move the chat" : null);
+    }
+
+    private void choosePlace() {
+        kind = JoybotArrival.place(a, a.getIntent().getFloatExtra(EXTRA_PICTURE_ASPECT, 0f));
+        card = kind != ChatPlace.Kind.SCREEN;
+        frame.setCornerDp(kind.panel() ? 0f : 24f);
+    }
+
+    private float cornerPx() { return card && !kind.panel() ? 24f * d : 0f; }
+
+    /** Where the card or panel goes in the window. */
+    @NonNull
+    private Rect home(@Nullable Rect buttonOnScreen) {
+        if (!kind.panel()) return frame.bounds(buttonOnScreen);
+        return frame.docked(ChatPlace.rect(kind, root.getWidth(), root.getHeight(), Math.round(ChatPlace.PANEL_DP * d)));
     }
 
     /** JOYBOT, one view a letter, the way a Studio room is titled. */
@@ -430,7 +456,7 @@ public final class ChatArrival {
             opened = true;
             running = false;
             rest();
-            frame.setEnabled(card);
+            frame.setEnabled(card && !kind.panel());
             maybeWindow();
         }
     }
@@ -603,11 +629,14 @@ public final class ChatArrival {
         opened = true;
         rest();
         frame.leaveWindow();
-        card = JoybotArrival.isCard(a);
+        choosePlace();
         style();
+        reveal.invalidateOutline();
         root.post(() -> {
-            if (card) frame.place(frame.bounds(null));
-            root.post(() -> { placeActor(); placeClose(); maybeWindow(); });
+            if (card) frame.place(home(null));
+            root.post(() -> { placeActor(); placeClose(); });
+            // A panel is windowed only once the turned window has its new size.
+            root.postDelayed(this::maybeWindow, kind.panel() ? 300L : 0L);
         });
     }
 

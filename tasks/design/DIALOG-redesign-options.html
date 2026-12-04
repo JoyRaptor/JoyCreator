@@ -123,8 +123,6 @@ h2{font-size:26px;line-height:1.1;margin-bottom:6px}
 [data-edge=fade] .dlg .bg{background:#050507!important;box-shadow:inset 0 0 0 1px #3F3F46,inset 0 1px 0 rgba(255,255,255,.2)}
 [data-edge=tab] .dlg .bg{box-shadow:0 0 0 2px #000,0 0 0 3px #3F3F46}
 [data-edge=tab] .dlg .edgefx{top:-7px;bottom:auto;left:18px;right:auto;width:132px;height:9px;border-radius:0;background:linear-gradient(100deg,var(--sprite),var(--avatar));clip-path:polygon(0 0,100% 0,calc(100% - 8px) 100%,0 100%)}
-/* the title tab belongs to pop-ups with a title; toasts and menus keep the black gap + keyline */
-[data-edge=tab] .toast .edgefx,[data-edge=tab] .menu .edgefx{display:none}
 [data-edge=corners] .dlg .bg{box-shadow:inset 0 0 0 1px #26262E}
 [data-edge=corners] .dlg .edgefx{inset:-3px;--c:var(--armed);background:linear-gradient(var(--c),var(--c)) 0 0/22px 2px,linear-gradient(var(--c),var(--c)) 0 0/2px 22px,linear-gradient(var(--c),var(--c)) 100% 0/22px 2px,linear-gradient(var(--c),var(--c)) 100% 0/2px 22px,linear-gradient(var(--c),var(--c)) 0 100%/22px 2px,linear-gradient(var(--c),var(--c)) 0 100%/2px 22px,linear-gradient(var(--c),var(--c)) 100% 100%/22px 2px,linear-gradient(var(--c),var(--c)) 100% 100%/2px 22px;background-repeat:no-repeat;border-radius:0}
 [data-edge=plate] .dlg .bg{box-shadow:inset 0 0 0 1px #3A3A44,7px 8px 0 0 #26262E,7px 8px 0 1px #000}
@@ -210,12 +208,14 @@ h2{font-size:26px;line-height:1.1;margin-bottom:6px}
 
 /* list rows */
 .ls{display:grid;gap:4px;margin:0 0 10px}
-.li{--c1:var(--armed);display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px 0 var(--ind,12px);border-radius:12px;background:#000;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c1) 55%,transparent);font-size:14px}
+.li{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:12px;background:rgba(28,28,34,.6);font-size:14px}
+/* owner 12-04: only the row Joybot would cover moves, 10 dp further in */
+.li.clr{padding-left:calc(12px + var(--rowIn,34px))}
 .li .st{font:500 10px "IBM Plex Mono";color:var(--onGo);padding:3px 8px;clip-path:polygon(0 0,100% 0,calc(100% - 5px) 100%,5px 100%);border-radius:3px}
-.li.on{background:linear-gradient(100deg,var(--armed),var(--armedL));box-shadow:none;color:var(--onGo);font-weight:600}
+.li.on{background:var(--armed);color:#000;font-weight:600}
 .li .ck{margin-left:auto;width:22px;height:22px;border-radius:11px;background:#000;display:grid;place-items:center}
 .li .ck svg{width:14px;height:14px;color:var(--armed)}
-.li.dz{--c1:var(--danger);color:var(--danger)}
+.li.dz{color:var(--danger)}
 .li svg.ic{width:18px;height:18px;color:var(--dim)}
 .li.dz svg.ic{color:var(--danger)}
 .fld{display:block;width:100%;min-height:46px;border-radius:12px;background:rgba(22,22,27,.85);border:1px solid var(--armed);color:var(--ink);font:16px "IBM Plex Sans";padding:0 12px;margin:0 0 12px;line-height:46px}
@@ -350,7 +350,7 @@ h2{font-size:26px;line-height:1.1;margin-bottom:6px}
 <header class="band top"><div class="wrap">
  <h1>Pop-ups with Joybot built in</h1>
  <p class="lede">Round 2. The playhead sheet was the start, not the finish: its edge melted into the graffiti behind it. So this round puts edges and layering first (fourteen ways to make the pop-up read as its own layer), sets the slanted buttons to your rule, and adds a sixth direction: graffiti on frosted glass. New in round 3: how Joybot arrives, varied by how big the ask is (a quick pop for small things, a J-shaped flight out of his button for big ones), and the same pop-ups on tall phones, tablets and desktop mode. Phones are true size.</p>
- <p class="lede"><b>Round 4, your notes:</b> your picks are set (direction F, slanted title tab). Joybot never covers words: on yes/no the two buttons butt together and he hovers under the card, pointing up at the joint. The X is bare and only where nothing else closes the pop-up. No grey buttons: the one not chosen is black with a coloured outline. A gap dial keeps the gap even at any lean. The toast’s Undo is a black pill. List and menu rows move right so he never covers an icon. Yes/no now pops him onto the card; the flight from his button is a stand-in until the animation session makes the real one.</p>
+ <p class="lede"><b>Round 4, your notes:</b> your picks are set (direction F, slanted title tab). Joybot never covers words: on yes/no the two buttons butt together and he hovers under the card, pointing up at the joint. The X is bare and only where nothing else closes the pop-up. No grey buttons: the one not chosen is black with a coloured outline. A gap dial keeps the gap even at any lean. The toast’s Undo is a black pill. In menus only the Delete row moves in, so he never covers its bin; every other row is as in round 1. Yes/no now pops him onto the card; the flight from his button is a stand-in until the animation session makes the real one.</p>
 </div></header>
 
 <section class="band"><div class="wrap">
@@ -367,7 +367,8 @@ h2{font-size:26px;line-height:1.1;margin-bottom:6px}
    <div class="dial"><label for="rnd">Round-over</label><input type="range" id="rnd" min="0" max="10" step="0.5" value="3"><output id="rndv">3 dp</output></div>
    <div class="dial"><label for="lean">Lean</label><input type="range" id="lean" min="4" max="20" step="1" value="10"><output id="leanv">14 dp</output></div>
    <div class="dial"><label for="gap">Gap</label><input type="range" id="gap" min="0" max="10" step="0.5" value="4"><output id="gapv">4 dp</output></div>
-   <p class="now">Set to your picks: 6.5 dp round-over, 14 dp lean. The gap is now measured across the seam, so it stays the same however far the buttons lean, and the icons never shrink. (The app’s chips today: 3 dp round-over, 10 dp lean.) Every slanted button on this page follows the dials; your values go in the copy line.</p>
+   <div class="dial"><label for="rin">Delete moves in</label><input type="range" id="rin" min="0" max="50" step="1" value="34"><output id="rinv">34 dp</output></div>
+   <p class="now">Set to your picks: 6.5 dp round-over, 14 dp lean. The gap is now measured across the seam, so it stays the same however far the buttons lean, and the icons never shrink. “Delete moves in” shifts only the menu row Joybot sits beside (Delete): 10 dp still leaves his clipboard over the bin, 34 dp clears it. (The app’s chips today: 3 dp round-over, 10 dp lean.) Every slanted button on this page follows the dials; your values go in the copy line.</p>
   </div>
   <div class="zoomwrap" id="zoom"></div>
  </div>
@@ -459,13 +460,13 @@ const gapFor=s=>`style="--gap:${Math.round(s*.62)}px"`;
 const A={
  yn:s=>frame(head('Studio','Split the clip here?',false)+`<p class="bd">The clip becomes two at 0:12.4. One undo puts it back.</p><div class="acts yn seg"><button class="b gh go" title="Keep it whole">No</button><button class="b go" title="Split at the playhead">${ic('cut')}Split</button></div>`+bot('yn',s,'under'),'ynd',`--s0:${s}px`),
  del:s=>frame(head('Studio','Delete 3 clips?',false)+`<p class="bd">They leave the timeline. Undo brings them back until you close the project.</p><div class="acts seg botgap" ${gapFor(s)}><button class="b gh dn" title="Keep the clips">Keep</button><button class="b dn" title="Delete the 3 clips">${ic('bin')}Delete</button></div>${bot('del',s,'c')}`,'tone-dn'),
- list:s=>frame(head('Add to the timeline','Pick a clip')+`<div class="seg chips"><button class="b sm off col cy" title="Everything">${ic('all')}All</button><button class="b sm tx" title="Video clips">${ic('vid')}Clips</button><button class="b sm off col go" title="Sounds">${ic('snd')}Sounds</button><button class="b sm off col vz" title="Pictures">${ic('pic')}Pictures</button></div><div class="ls" style="--ind:${Math.round(s*.42)}px">${[['0:12','Beach walk',1],['0:08','Sunset pan',1],['0:31','Kids on the pier',1],['0:05','Gull close-up',1]].map((r,i)=>`<div class="li${i==2?' on':''}" title="${r[1]}"><span class="st" style="background:linear-gradient(100deg,#38A3FF,#3B4BFF);color:#fff">${r[0]}</span>${r[1]}${i==2?`<span class="ck">${ic('ok')}</span>`:''}</div>`).join('')}</div>`+bot('list',s,'c')),
+ list:s=>frame(head('Add to the timeline','Pick a clip')+`<div class="seg chips"><button class="b sm off col cy" title="Everything">${ic('all')}All</button><button class="b sm tx" title="Video clips">${ic('vid')}Clips</button><button class="b sm off col go" title="Sounds">${ic('snd')}Sounds</button><button class="b sm off col vz" title="Pictures">${ic('pic')}Pictures</button></div><div class="ls botgap" ${gapFor(s*.5)}>${[['0:12','Beach walk',1],['0:08','Sunset pan',1],['0:31','Kids on the pier',1],['0:05','Gull close-up',1]].map((r,i)=>`<div class="li${i==2?' on':''}" title="${r[1]}"><span class="st" style="background:linear-gradient(100deg,#38A3FF,#3B4BFF);color:#fff">${r[0]}</span>${r[1]}${i==2?`<span class="ck">${ic('ok')}</span>`:''}</div>`).join('')}</div>`+bot('list',s,'c')),
  input:s=>frame(head('Marks','Name this mark',false)+`<span class="fld">Chorus drop</span><div class="acts seg botgap" ${gapFor(s)}><button class="b gh go" title="Close without saving">Cancel</button><button class="b go" title="Save the name">${ic('ok')}Save</button></div>`+bot('input',s,'c')),
  warn:s=>frame(head('Export','Low space on the phone')+`<p class="bd">About 1.2 GB left. A 4K export needs about 2 GB. A 1080p copy fits.</p><div class="acts seg botgap" ${gapFor(s)}><button class="b gh cf" title="Export at 4K anyway">Export anyway</button><button class="b cf" title="Export at 1080p">Make it 1080p</button></div>`+bot('warn',s,'c'),'tone-cf'),
  err:s=>frame(head('Studio','That clip won’t open')+`<p class="bd">The file may have moved or been renamed. Find it again, or leave a gap where it was.</p><div class="acts seg botgap" ${gapFor(s)}><button class="b gh cy" title="Keep an empty gap">Leave a gap</button><button class="b cy" title="Pick the file again">Find it</button></div>`+bot('err',s,'c'),'tone-dn'),
  note:s=>frame(head('New','Marks follow the beat',false)+`<p class="bd">Hold the playhead and tap Loud moments: Joybot drops a mark on every hit.</p><div class="acts seg botgap" ${gapFor(s)}><button class="b go" title="Close this note">Got it</button></div>`+bot('note',s,'c')),
  exp:s=>frame(head('Export','Holiday cut',false)+`<div class="seg prog"><button class="b sm off col cy" title="Pictures done">Pictures</button><button class="b sm off col cy" title="Sound done">Sound</button><button class="b sm vz" title="Joining now">Joining</button><button class="b sm off col vz" title="Saving comes last">Save</button></div><div class="pg"><i></i></div><div class="pgt"><span>0:38 of 1:30</span><span>1080p · 30 fps</span></div><div class="acts seg botgap" ${gapFor(s)}><button class="b gh cy" title="Stop exporting">Cancel</button><button class="b cy" title="Keep working while it exports">Keep editing</button></div>`+bot('exp',s,'c')),
- menu:s=>frame(`<div class="ls" style="--ind:${Math.round(Math.min(s,84)*.5)}px">${[['cut','Split'],['dup','Duplicate'],['spd','Speed'],['op','Opacity'],['swap','Replace']].map(r=>`<div class="li" title="${r[1]}">${ic(r[0],'ic')}${r[1]}</div>`).join('')}<div class="li dz" title="Delete this clip">${ic('bin','ic')}Delete</div></div>`+bot('menu',Math.min(s,84),'c'),'menu'),
+ menu:s=>frame(`<div class="ls">${[['cut','Split'],['dup','Duplicate'],['spd','Speed'],['op','Opacity'],['swap','Replace']].map(r=>`<div class="li" title="${r[1]}">${ic(r[0],'ic')}${r[1]}</div>`).join('')}<div class="li dz clr" title="Delete this clip">${ic('bin','ic')}Delete</div></div>`+bot('menu',Math.min(s,84),'c'),'menu'),
  toast:s=>frame(`${bot('toast',58,'tst')}<span>Saved to Library</span><button class="b gh cy" title="Undo the save">Undo</button>`,'toast')};
 const NAMES={yn:'Yes / no',del:'Delete (can’t miss it)',list:'List picker',input:'Type a name',warn:'Warning',err:'Something went wrong',note:'Notice',exp:'Export / progress',menu:'Menu on a clip',toast:'Toast'};
 const POSE={yn:'point left, point right',del:'bins a clip',list:'A/B/C cards',input:'taking notes',warn:'checking errors',err:'oops',note:'having an idea',exp:'joining film',menu:'checklist',toast:'presenting'};
@@ -512,8 +513,8 @@ function draw(anim){
 }
 function setLine(){
  const n=document.getElementById('note').value.trim();
- document.getElementById('line').textContent=`UI-DIALOGS picks: direction=${S.dir}; wallpaper=${S.wall}; edge=${S.edge}; behind=${S.behind}; buttons=${S.btn}; slant=${S.slant}; chosen=${S.grad}; joybot=${S.size}; place=${S.place}; motion=${S.motion}; rings=${S.rings}; joybot-arrives=${S.arrive}; card-arrives=${S.enter}; round-over=${T.r}dp; lean=${T.s}dp; gap=${T.g}dp`+(n?`; note: ${n}`:'');
- try{localStorage.setItem('dlgPicks4',JSON.stringify(S));localStorage.setItem('dlgTune4',JSON.stringify(T))}catch(e){}
+ document.getElementById('line').textContent=`UI-DIALOGS picks: direction=${S.dir}; wallpaper=${S.wall}; edge=${S.edge}; behind=${S.behind}; buttons=${S.btn}; slant=${S.slant}; chosen=${S.grad}; joybot=${S.size}; place=${S.place}; motion=${S.motion}; rings=${S.rings}; joybot-arrives=${S.arrive}; card-arrives=${S.enter}; round-over=${T.r}dp; lean=${T.s}dp; gap=${T.g}dp; delete-in=${T.i}dp`+(n?`; note: ${n}`:'');
+ try{localStorage.setItem('dlgPicks4',JSON.stringify(S));localStorage.setItem('dlgTune5',JSON.stringify(T))}catch(e){}
 }
 /* Rounded slanted shapes, the way SlantDrawable's CornerPathEffect does it: cut each corner back by r along
    both edges and bend round the corner point, so acute corners read tighter than obtuse ones. */
@@ -545,12 +546,12 @@ document.addEventListener('click',e=>{
 });
 document.getElementById('replay').addEventListener('click',replay);
 document.getElementById('note').addEventListener('input',setLine);
-let T={r:6.5,s:14,g:4};
-try{const t=JSON.parse(localStorage.getItem('dlgTune4')||'null');if(t&&t.r!=null&&t.s&&t.g!=null)T=t}catch(e){}
-const rnd=document.getElementById('rnd'),lean=document.getElementById('lean'),gap=document.getElementById('gap');
-function tune(){T={r:+rnd.value,s:+lean.value,g:+gap.value};document.getElementById('rndv').textContent=T.r+' dp';document.getElementById('leanv').textContent=T.s+' dp';document.getElementById('gapv').textContent=T.g+' dp';
+let T={r:6.5,s:14,g:4,i:34};
+try{const t=JSON.parse(localStorage.getItem('dlgTune5')||'null');if(t&&t.r!=null&&t.s&&t.g!=null&&t.i!=null)T=t}catch(e){}
+const rnd=document.getElementById('rnd'),lean=document.getElementById('lean'),gap=document.getElementById('gap'),rin=document.getElementById('rin');
+function tune(){T={r:+rnd.value,s:+lean.value,g:+gap.value,i:+rin.value};document.getElementById('rinv').textContent=T.i+' dp';document.documentElement.style.setProperty('--rowIn',T.i+'px');document.getElementById('rndv').textContent=T.r+' dp';document.getElementById('leanv').textContent=T.s+' dp';document.getElementById('gapv').textContent=T.g+' dp';
  document.documentElement.style.setProperty('--slantPx',T.s+'px');roundAll();setLine()}
-rnd.value=T.r;lean.value=T.s;gap.value=T.g;[rnd,lean,gap].forEach(i=>i.addEventListener('input',tune));
+rnd.value=T.r;lean.value=T.s;gap.value=T.g;rin.value=T.i;document.documentElement.style.setProperty('--rowIn',T.i+'px');document.getElementById('rinv').textContent=T.i+' dp';[rnd,lean,gap,rin].forEach(i=>i.addEventListener('input',tune));
 document.documentElement.style.setProperty('--slantPx',T.s+'px');
 document.getElementById('rndv').textContent=T.r+' dp';document.getElementById('leanv').textContent=T.s+' dp';document.getElementById('gapv').textContent=T.g+' dp';
 document.getElementById('cp').addEventListener('click',async()=>{const b=document.getElementById('cp');try{await navigator.clipboard.writeText(document.getElementById('line').textContent);b.textContent='Copied'}catch(e){const r=document.createRange();r.selectNodeContents(document.getElementById('line'));getSelection().removeAllRanges();getSelection().addRange(r);b.textContent='Selected: copy it'}setTimeout(()=>b.textContent='Copy picks',1800)});

@@ -32,18 +32,20 @@ UI-DIALOGS picks: direction=F; wallpaper=glass; edge=tab; behind=blur; buttons=s
 The page was built before the gap dial existed, so his line had no gap value. **gap=4dp** is the dial's default, which he saw as
 "butted together". On the page, gap 4 means 4 dp measured across the seam.
 
+**12-04 follow-up:** his round-4 review undid two over-reaches. List and menu rows went back to the round-1 look, and the toast kept its tab. The page added a dial, `delete-in`, with a default of 34 dp.
+
 | Part | Ruling |
 |---|---|
 | Card | Graffiti (`studio_backdrop_graffiti`) at about 30% on frosted glass: blur about 22 dp and saturation 1.2 over `#0D0D10` at 50%. |
 | Older Android, no blur | Solid `#0D0D10` card. The graffiti sits at about 45% and fades out toward the edge (radial mask). The scrim behind gets darker instead of blurred. This is his ruling for **cards**. Drawers keep the older rule: see-through, blur only on API 31+, never solid. |
-| Edge | A black gap of 2 dp, then a keyline of 1 dp (`#3F3F46`). A slanted title tab (magenta to violet, 132 × 9 dp, leaning 8 dp) sits on the top edge at 18 dp from the left. Toasts and menus have no title, so they get no tab, only the gap and keyline. |
+| Edge | A black gap of 2 dp, then a keyline of 1 dp (`#3F3F46`). A slanted title tab (magenta to violet, 132 × 9 dp, leaning 8 dp) sits on the top edge at 18 dp from the left. **Every pop-up has the tab, toasts and menus included** (owner 12-04: the toast "lost its embellishment" without it). |
 | Behind | The app is dimmed (black at about 55%) and blurred about 5 dp. |
 | Buttons | Slanted seams, leaning forward ( / ). Corner round-over 6.5 dp; lean 14 dp; gap 4 dp **measured across the seam**, so it stays the same at any lean. Neighbours overlap by the lean, then open the gap: overlap = lean − gap × √(h² + lean²) / h. Icons never shrink: an icon keeps its size and the words give way. |
 | Slant rule | A finished set is square, slant … slant, square. A progression is square at the start and slanted at the end. One direction per row (`tasks/lessons.md` 12-04; options page §2). |
-| Chosen / not | Chosen: full gradient fill with words and icon knocked out. Not chosen: **black** with an outline, words and icon in the same colour. **No grey buttons anywhere.** A pair uses one colour: "No" is the outlined version of "Yes". |
-| List and menu rows | Unselected row: black, with an outline in its colour. Selected row: full gradient with the words knocked out. Each row's icon and words are moved right by about half of Joybot's size, so he never covers an icon. |
+| Chosen / not (option buttons) | Chosen: full gradient fill with words and icon knocked out. Not chosen: **black** with an outline, words and icon in the same colour. A pair uses one colour: "No" is the outlined version of "Yes". **This black rule is for option buttons (yes/no and the button rows under a card) only, not list or menu rows** (owner 12-04). |
+| List and menu rows | **As in round 1, unchanged** (owner 12-04: "keep literally everything the same except for the Delete"): grey tiles (`#1C1C22` at 60%) with no outline; the picked row is solid cyan with black words. The **only** change: the row Joybot sits beside (Delete in a clip menu) moves its icon and word in, so he never covers the bin. Page default **34 dp** further in ("Delete moves in" dial); the 10 dp the owner was read as saying still leaves his clipboard over the bin on the page, so the dial lets him confirm. |
 | Corner X | Just the X, with no circle (36 dp to tap, 18 dp to see). **Only on pop-ups that have no No or Cancel button.** On a yes/no, the X, No and tapping outside all do the same thing, so the X goes. |
-| Toast Undo | A pill (full round-over). Black with a cyan outline and cyan words. Never the cloudy grey. |
+| Toast Undo | A pill (full round-over). Black with a cyan outline and cyan words. Never the cloudy grey. The toast itself keeps the glass card and the title tab. |
 | Joybot | Medium, 104 dp. Lower-left corner. Frame loop. Red-hot rings, sparks and heat shimmer. Hover never stops, even when reduced motion is on (ruling of 11-14). |
 | **Joybot and words** | **He never sits in front of words, an icon or a button.** |
 | Yes / no | The two buttons butt together as a finished set of two, centred. Joybot hovers **under the card**, pointing up at the joint. The card rises by about 0.9 × his size to make room. |
@@ -130,7 +132,7 @@ under the 11-14 ruling.
 | AI jobs | 2 | `work` or `think` | corner | flight | no |
 | Permission: microphone | 1 | `listening` | corner | pop | no |
 | Permission: camera, overlay, location, folder | 7 | `present-right`, then a point at Allow | corner | pop | no |
-| Menu on a thing | 39 | `checklists`, small (84 dp); rows moved right of him | corner | pop | — |
+| Menu on a thing | 39 | `checklists`, small (84 dp); only the row beside him moves in | corner | pop | — |
 | Picker grids, colour, tool sheets | 229 | none | — | — | — |
 | Banner: error | 406 | still `oops` (`checking-errors` for files) | banner start | pop | — |
 | Banner: "select something first" | 133 | still `point-down` / `point-left` | banner start | pop | — |

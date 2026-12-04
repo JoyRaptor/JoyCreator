@@ -1,0 +1,40 @@
+package com.fadcam.dualcam;
+
+import com.fadcam.fadrec.encoding.WebcamSegments;
+
+import java.util.List;
+
+/**
+ * Front and back at once as two files that Studio offers as layers (FOLD-1, SHELL-53): the main camera
+ * records the whole frame, the second camera its own file beside it. The choosing rules, plain Java.
+ */
+public final class SecondCameraPlan {
+
+    private static final int WIDE = 1280;
+    private static final int TALL = 720;
+
+    private SecondCameraPlan() {}
+
+    /** Two files only if chosen and both cameras really run together. */
+    public static boolean wanted(boolean chosen, boolean takingTurns, boolean noSecondCamera) {
+        return chosen && !takingTurns && !noSecondCamera;
+    }
+
+    /** The second file's size from what the camera offers: 720p, else the largest under it, else the smallest. */
+    public static int[] pickSize(List<int[]> offered) {
+        int[] under = null;
+        int[] smallest = null;
+        for (int[] s : offered) {
+            if (s[0] == WIDE && s[1] == TALL) return s;
+            long area = (long) s[0] * s[1];
+            if (area <= (long) WIDE * TALL && (under == null || area > (long) under[0] * under[1])) under = s;
+            if (smallest == null || area < (long) smallest[0] * smallest[1]) smallest = s;
+        }
+        return under != null ? under : smallest;
+    }
+
+    /** Named like a screen recording's webcam file, so Studio offers the two as a pair. */
+    public static String fileName(String mainFileName, boolean readable) {
+        return WebcamSegments.siblingName(mainFileName, readable);
+    }
+}

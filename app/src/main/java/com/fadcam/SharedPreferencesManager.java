@@ -2437,6 +2437,15 @@ public class SharedPreferencesManager {
         sharedPreferences.edit().putBoolean("capture_sound_trigger", enabled).apply();
     }
 
+    /** Front and back saved as two files, to arrange as layers in Studio (FOLD-1). */
+    public boolean isDualTwoFiles() {
+        return sharedPreferences.getBoolean("dualcam_two_files", false);
+    }
+
+    public void setDualTwoFiles(boolean twoFiles) {
+        sharedPreferences.edit().putBoolean("dualcam_two_files", twoFiles).apply();
+    }
+
     public String getMotionTriggerMode() {
         return sharedPreferences.getString(Constants.PREF_MOTION_TRIGGER_MODE, "any_motion");
     }

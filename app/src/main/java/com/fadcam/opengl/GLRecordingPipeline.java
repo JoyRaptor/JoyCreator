@@ -255,6 +255,11 @@ public class GLRecordingPipeline {
         this.soundListener = listener;
     }
 
+    /** Whether the second camera's small picture goes into this recording (the preview always shows it). */
+    public void setSecondaryInRecording(boolean in) {
+        if (glRenderer != null) glRenderer.setPipInRecording(in);
+    }
+
     /** True when this recording has a microphone to listen with. */
     public boolean hasMicrophone() {
         return audioRecordingEnabled && audioRecord != null;

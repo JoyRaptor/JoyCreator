@@ -1,0 +1,162 @@
+package com.fadcam.ui.dialogkit;
+
+/**
+ * THE DIALOG KIT'S ARITHMETIC (UI-DIALOGS §K), in dp, with no Android in it so a plain JVM test can prove it.
+ *
+ * <p>Every number here is one of the owner's locked picks (12-04) or the options page's own CSS
+ * ({@code tasks/design/DIALOG-redesign-options.html}). The views only convert dp to pixels and ask this class
+ * where things go, so the rules below hold on every screen:</p>
+ * <ul>
+ *   <li>the gap between two slanted buttons is the same at any lean, measured across the seam;</li>
+ *   <li>Joybot never sits in front of words, an icon or a button;</li>
+ *   <li>the one menu row beside him moves its icon and word {@link #DELETE_IN} further in.</li>
+ * </ul>
+ */
+public final class DialogGeometry {
+
+    private DialogGeometry() { }
+
+    // ── his locked picks (12-04) ───────────────────────────────────────────
+    public static final float ROUND_OVER = 6.5f;
+    public static final float LEAN = 14f;
+    public static final float GAP = 10f;
+    public static final float DELETE_IN = 34f;
+    /** Joybot "M". Kept on every screen. */
+    public static final float JOYBOT = 104f;
+    /** Joybot beside a menu (pose table: "checklists, small (84 dp)"). */
+    public static final float JOYBOT_MENU = 84f;
+    /** Joybot at the start of a banner (page: toast bot 58 px). */
+    public static final float JOYBOT_BANNER = 58f;
+
+    // ── the card (page CSS .dlg, .hd, .bd, .b) ─────────────────────────────
+    public static final float CARD_RADIUS = 18f;
+    public static final float CARD_PAD = 14f;
+    public static final float BUTTON_H = 42f;
+    public static final float BUTTON_MIN_W = 84f;
+    /** Words keep clear of the slanted ends: lean + 8 dp each side (§K long labels). */
+    public static final float LABEL_CLEAR = 8f;
+    public static final float BODY_GAP = 12f;
+    public static final float EDGE_GAP = 2f, KEYLINE = 1f;
+    public static final float TAB_W = 132f, TAB_H = 9f, TAB_LEAN = 8f, TAB_LEFT = 18f, TAB_RISE = 7f;
+    public static final float X_TAP = 36f, X_SEE = 18f;
+    /** His idle float, either way (JoybotView's hover plus the page's 4 px bob): the margin every clearance keeps. */
+    public static final float HOVER = 4f;
+
+    /** His body inside a 240 px cell, as fractions l, t, r, b ({@code acts.json} "focus"). */
+    public static final float[] FOCUS = {0.2667f, 0.1625f, 0.6833f, 0.9167f};
+
+    // ── slanted seams ──────────────────────────────────────────────────────
+
+    /**
+     * How far a slanted button slides back under its left neighbour so the clear gap across the seam is
+     * {@code gap}. Two parallel edges leaning {@code lean} over height {@code h} are {@code gap} apart (measured
+     * square to the edges) when their horizontal offset is {@code gap * sqrt(h² + lean²) / h}; the buttons
+     * butt by the lean first, so the overlap is the lean minus that (§K: overlap = lean − gap × √(h² + lean²) / h).
+     */
+    public static float seamOverlap(float h, float lean, float gap) {
+        if (h <= 0f) return 0f;
+        return lean - gap * (float) Math.hypot(h, lean) / h;
+    }
+
+    /** The clear gap across a seam, square to the slanted edges, for a given overlap: the inverse of {@link #seamOverlap}. */
+    public static float gapAcrossSeam(float h, float lean, float overlap) {
+        float horizontal = lean - overlap;
+        return horizontal * h / (float) Math.hypot(h, lean);
+    }
+
+    /** Horizontal padding each side of a slanted button's words. */
+    public static float labelPad(float lean) { return lean + LABEL_CLEAR; }
+
+    /** What a row of slanted buttons does with long labels (§K): fits, shrinks the words, or stacks. */
+    public enum RowFit { FITS, SHRINK, STACK }
+
+    /**
+     * @param wordWidths14 each button's words (and icon) at 14 sp, in dp
+     * @param wordWidths12 the same at 12 sp (the shrink floor)
+     * @param room         the width the row may use
+     */
+    public static RowFit fit(float[] wordWidths14, float[] wordWidths12, float room, float h, float lean, float gap) {
+        if (rowWidth(wordWidths14, h, lean, gap) <= room) return RowFit.FITS;
+        if (rowWidth(wordWidths12, h, lean, gap) <= room) return RowFit.SHRINK;
+        return RowFit.STACK;
+    }
+
+    /** The whole row's width: each button is its words plus padding (never under the minimum), less the overlaps. */
+    public static float rowWidth(float[] words, float h, float lean, float gap) {
+        float w = 0f;
+        for (float t : words) w += buttonWidth(t, lean, words.length == 1);
+        return w - Math.max(0, words.length - 1) * seamOverlap(h, lean, gap);
+    }
+
+    public static float buttonWidth(float words, float lean, boolean pill) {
+        float pad = pill ? 18f : labelPad(lean);
+        return Math.max(BUTTON_MIN_W, words + 2f * pad);
+    }
+
+    // ── where the card sits on each screen (§K screen shapes) ──────────────
+
+    /** Card left, width and distance from the bottom, in dp, for a window of {@code w} by {@code h} dp. */
+    public static float[] cardPlacement(float w, float h) {
+        if (w > h && h <= 500f) {                       // a phone held sideways
+            float cw = Math.min(420f, w - 24f);
+            return new float[] {(w - cw) / 2f, cw, 10f};
+        }
+        if (w >= 600f) {                                // a tablet, or desktop mode
+            return new float[] {(w - 440f) / 2f, 440f, 44f};
+        }
+        return new float[] {12f, w - 24f, 16f};          // a phone held upright
+    }
+
+    /** Yes/no: the card rises to make room for Joybot under it (page .dlg.ynd: s × .92 + 4). */
+    public static float underRise(float s) { return s * 0.92f + 4f; }
+
+    // ── Joybot beside the words ────────────────────────────────────────────
+
+    /** His cell, relative to the card's bottom-left corner (x right, y DOWN), for the corner seat: left −.2 s, bottom −.26 s. */
+    public static float[] cornerCell(float s) {
+        float left = -0.20f * s;
+        float top = 0.26f * s - s;                       // the cell's bottom hangs .26 s below the card
+        return new float[] {left, top, left + s, top + s};
+    }
+
+    /** His cell for the under seat (yes/no), relative to the card's bottom-left: centred, top .1 s above the card's bottom. */
+    public static float[] underCell(float s, float cardW) {
+        float left = cardW / 2f - s / 2f;
+        float top = -0.10f * s;
+        return new float[] {left, top, left + s, top + s};
+    }
+
+    /** His body (the drawing, not the transparent cell) inside a cell, grown by his hover either way. */
+    public static float[] body(float[] cell) {
+        float s = cell[2] - cell[0];
+        return new float[] {
+                cell[0] + FOCUS[0] * s, cell[1] + FOCUS[1] * s - HOVER,
+                cell[0] + FOCUS[2] * s, cell[1] + FOCUS[3] * s + HOVER};
+    }
+
+    /**
+     * How far the button row starts in from the card's padding so his body clears it (corner seat). The page used
+     * .62 s; this is what that number was standing in for: his body's right edge plus a small breath.
+     */
+    public static float cornerRowInset(float s) {
+        float right = body(cornerCell(s))[2];             // relative to the card's left edge
+        return Math.max(0f, right + 6f - CARD_PAD);
+    }
+
+    /**
+     * Extra space under the words, beyond the usual {@link #BODY_GAP}, so his head stays below the last line, for
+     * the corner seat. {@code rowTop} is the button row's top, measured up from the card's bottom.
+     */
+    public static float cornerWordsLift(float s, float rowTop) {
+        float headUp = -body(cornerCell(s))[1];          // how far above the card's bottom his head reaches
+        return Math.max(0f, headUp + 2f - (rowTop + BODY_GAP));
+    }
+
+    /** True when two rectangles {l, t, r, b} share any area. */
+    public static boolean overlaps(float[] a, float[] b) {
+        return a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+    }
+
+    /** Start of a menu row's icon: 12 dp, plus {@link #DELETE_IN} for the one row beside him. */
+    public static float rowIconStart(boolean besideJoybot) { return 12f + (besideJoybot ? DELETE_IN : 0f); }
+}

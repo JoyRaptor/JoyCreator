@@ -1,0 +1,21 @@
+package com.fadcam.ui.dialogkit;
+
+import android.content.DialogInterface;
+import android.view.View;
+
+import androidx.annotation.Nullable;
+
+/** Everything a builder was told, for {@link JoyDialog} to draw. Plain fields: it lives for one pop-up. */
+final class DialogSpec {
+    @Nullable CharSequence eyebrow, title, message;
+    @Nullable CharSequence positive, negative, neutral;
+    @Nullable DialogInterface.OnClickListener onPositive, onNegative, onNeutral;
+    @Nullable View view;
+    int viewRes;
+    boolean cancelable = true;
+    /** Built by a danger builder: the positive action loses something. */
+    boolean danger;
+    /** The neutral button is the one that loses something. */
+    boolean dangerNeutral;
+    @Nullable DialogKind kind;
+}

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UI-DIALOGS kit: the colours the shared palette (studio_tokens.xml) did not have yet.
+     Everything else the kit draws comes from studio_tokens.xml. -->
+<resources>
+    <color name="s_keyline">#FF3F3F46</color>      <!-- the card's 1 dp keyline, outside a 2 dp black gap -->
+    <color name="s_hot">#FFFF2FA8</color>          <!-- Joybot's plasma: rings and the arrival burst -->
+    <color name="s_hot_core">#FFFFE3F4</color>     <!-- the white-hot middle of a spark -->
+    <color name="s_glass">#800D0D10</color>        <!-- the card's frosted wall: surface at 50% -->
+    <color name="s_zinc_60">#991C1C22</color>      <!-- a list or menu row tile: raised at 60% -->
+    <color name="s_scrim_55">#8C000000</color>     <!-- behind a card, with blur -->
+    <color name="s_scrim_74">#BD000000</color>     <!-- behind a card, older Android (no blur) -->
+</resources>

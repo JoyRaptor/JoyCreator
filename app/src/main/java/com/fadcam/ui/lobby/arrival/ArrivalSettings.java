@@ -71,6 +71,63 @@ public final class ArrivalSettings {
         CheckBox frost = check(a, "Frost: blur what is behind the chat", JoybotArrival.frost(a));
         frost.setOnCheckedChangeListener((b, on) -> JoybotArrival.setFrost(a, on));
         root.addView(frost);
+        root.addView(ringsSwitch(a));
+    }
+
+    // ── Rings: Faint ⇄ Red-hot (UI-DIALOGS §K, owner 12-04; default Faint) ──
+    // Two equal choices, so a sliding switch with a word at each end (house rule), not a tick box.
+
+    private static final String LOOK = "joybot_look";
+    private static final String RINGS_HOT = "rings_hot";
+
+    /** True when the user picked red-hot rings. Applies to dialogs and to Joybot everywhere else. */
+    public static boolean ringsHot(@NonNull android.content.Context c) {
+        return c.getSharedPreferences(LOOK, android.content.Context.MODE_PRIVATE).getBoolean(RINGS_HOT, false);
+    }
+
+    public static void setRingsHot(@NonNull android.content.Context c, boolean hot) {
+        c.getSharedPreferences(LOOK, android.content.Context.MODE_PRIVATE).edit().putBoolean(RINGS_HOT, hot).apply();
+    }
+
+    @NonNull
+    private static View ringsSwitch(@NonNull Activity a) {
+        float d = a.getResources().getDisplayMetrics().density;
+        LinearLayout row = new LinearLayout(a);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, Math.round(10 * d), 0, 0);
+        TextView label = new TextView(a);
+        label.setText("Rings");
+        label.setTextColor(ContextCompat.getColor(a, R.color.s_ink_dim));
+        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        label.setPadding(0, 0, Math.round(12 * d), 0);
+        row.addView(label);
+        TextView faint = new TextView(a);
+        faint.setText("Faint");
+        TextView hot = new TextView(a);
+        hot.setText("Red-hot");
+        androidx.appcompat.widget.SwitchCompat sw = new androidx.appcompat.widget.SwitchCompat(a);
+        sw.setChecked(ringsHot(a));
+        Runnable paint = () -> {
+            boolean on = sw.isChecked();
+            faint.setTextColor(ContextCompat.getColor(a, on ? R.color.s_ink_faint : R.color.s_ink));
+            hot.setTextColor(ContextCompat.getColor(a, on ? R.color.s_ink : R.color.s_ink_faint));
+        };
+        sw.setOnCheckedChangeListener((b, on) -> { setRingsHot(a, on); paint.run(); });
+        faint.setOnClickListener(v -> sw.setChecked(false));
+        hot.setOnClickListener(v -> sw.setChecked(true));
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(sw, "Joybot's rings: faint or red-hot");
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(faint, "Rings: faint");
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(hot, "Rings: red-hot");
+        for (TextView t : new TextView[] {faint, hot}) {
+            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            t.setPadding(Math.round(6 * d), Math.round(8 * d), Math.round(6 * d), Math.round(8 * d));
+        }
+        row.addView(faint);
+        row.addView(sw);
+        row.addView(hot);
+        paint.run();
+        return row;
     }
 
     private interface Pick { void on(int i); }

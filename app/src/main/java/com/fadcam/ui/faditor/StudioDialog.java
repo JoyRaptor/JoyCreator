@@ -7,6 +7,7 @@ import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 
 import com.fadcam.R;
+import com.fadcam.ui.dialogkit.JoyDialogBuilder;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.shape.MaterialShapeDrawable;
 import com.google.android.material.shape.ShapeAppearanceModel;
@@ -27,6 +28,11 @@ import com.google.android.material.shape.ShapeAppearanceModel;
  *   <li>{@link #dangerNeutral} when the third (neutral) button is the one that loses
  *       something.</li>
  * </ul>
+ *
+ * <p><b>UI-DIALOGS (12-04):</b> every builder here is now a {@link JoyDialogBuilder}, so the dialog draws
+ * through the app-wide dialog kit (glass card, slanted buttons, Joybot in his seat for the kind) while every
+ * caller keeps compiling and behaving as before. A caller may add {@code .kind(DialogKind.X)}; the Studio frame
+ * below stays only as the fallback for lists the kit does not draw yet.</p>
  */
 public final class StudioDialog {
 
@@ -36,24 +42,24 @@ public final class StudioDialog {
     private static final float RING_DP = 1f;      // record .dialog border
 
     @NonNull
-    public static MaterialAlertDialogBuilder builder(@NonNull Context ctx) {
-        return framed(ctx, R.style.ThemeOverlay_Studio_Dialog);
+    public static JoyDialogBuilder builder(@NonNull Context ctx) {
+        return framed(ctx, R.style.ThemeOverlay_Studio_Dialog, false, false);
     }
 
     @NonNull
-    public static MaterialAlertDialogBuilder danger(@NonNull Context ctx) {
-        return framed(ctx, R.style.ThemeOverlay_Studio_Dialog_Danger);
+    public static JoyDialogBuilder danger(@NonNull Context ctx) {
+        return framed(ctx, R.style.ThemeOverlay_Studio_Dialog_Danger, true, false);
     }
 
     @NonNull
-    public static MaterialAlertDialogBuilder dangerNeutral(@NonNull Context ctx) {
-        return framed(ctx, R.style.ThemeOverlay_Studio_Dialog_DangerNeutral);
+    public static JoyDialogBuilder dangerNeutral(@NonNull Context ctx) {
+        return framed(ctx, R.style.ThemeOverlay_Studio_Dialog_DangerNeutral, false, true);
     }
 
     @NonNull
-    private static MaterialAlertDialogBuilder framed(@NonNull Context ctx, int overlay) {
-        MaterialAlertDialogBuilder b = new MaterialAlertDialogBuilder(ctx, overlay);
-        b.setBackground(frame(ctx));
+    private static JoyDialogBuilder framed(@NonNull Context ctx, int overlay, boolean danger, boolean dangerNeutral) {
+        JoyDialogBuilder b = new JoyDialogBuilder(ctx, overlay, danger, dangerNeutral);
+        b.setBackground(frame(ctx));       // the fallback path's frame
         return b;
     }
 

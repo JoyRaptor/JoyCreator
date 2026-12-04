@@ -212,6 +212,8 @@ public class RecordingService extends Service {
             new com.fadcam.motion.domain.policy.MotionPolicy();
     private com.fadcam.motion.domain.state.MotionStateMachine motionStateMachine;
     private boolean motionAutoPaused = false;
+    /** "When to record: on sound" for this recording (SHELL-51); null otherwise. */
+    private volatile com.fadcam.motion.domain.trigger.SoundTrigger soundTrigger;
     private boolean motionSafeMode = false;
     private int motionConsecutivePersonHits = 0;
     private long motionFramesAnalyzed = 0L;
@@ -2074,7 +2076,7 @@ public class RecordingService extends Service {
 
         // Battery saving: release camera while paused (unless motion detection needs it).
         // The GL pipeline stays alive (paused) so recording can resume instantly.
-        if (!motionLabEnabledForSession && !isSwitchingCamera) {
+        if (!triggeredSession() && !isSwitchingCamera) {
             FLog.d(TAG, "Releasing camera during pause (motion detection disabled)");
             releaseDummyBackgroundSurface();
             releaseMotionAnalysisReader();
@@ -2103,7 +2105,7 @@ public class RecordingService extends Service {
 
         // Reopen camera if it was released during pause (motion detection disabled).
         // openCamera() is async — the pipeline handles frames arriving after resume.
-        if (!motionLabEnabledForSession && cameraDevice == null && !isSwitchingCamera) {
+        if (!triggeredSession() && cameraDevice == null && !isSwitchingCamera) {
             FLog.d(TAG, "Reopening camera for resume (was released during pause)");
             openCamera();
         }
@@ -2514,6 +2516,12 @@ public class RecordingService extends Service {
         motionStateMachine = motionLabEnabledForSession
                 ? new com.fadcam.motion.domain.state.MotionStateMachine(motionPolicy)
                 : null;
+        soundTrigger = !motionLabEnabledForSession && sharedPreferencesManager != null
+                && sharedPreferencesManager.isSoundTriggerEnabled()
+                ? new com.fadcam.motion.domain.trigger.SoundTrigger(
+                        sharedPreferencesManager.getMotionSensitivity(),
+                        sharedPreferencesManager.getMotionPostRollMs())
+                : null;
         if (!motionLabEnabledForSession) {
             releaseMotionAnalysisReader();
         } else {
@@ -2546,6 +2554,26 @@ public class RecordingService extends Service {
         } else {
             disableMotionLabForSession("analysis_surface_unavailable");
         }
+    }
+
+    /** Recording waits for a trigger (motion or sound), so a pause must keep watching or listening. */
+    private boolean triggeredSession() {
+        return motionLabEnabledForSession || soundTrigger != null;
+    }
+
+    /** "On sound": arm paused and let the microphone start and stop the recording. */
+    private void armSoundTrigger() {
+        com.fadcam.motion.domain.trigger.SoundTrigger trigger = soundTrigger;
+        if (trigger == null || glRecordingPipeline == null) return;
+        if (!glRecordingPipeline.hasMicrophone()) {
+            soundTrigger = null;
+            Toast.makeText(this, R.string.capture_trigger_sound_no_mic, Toast.LENGTH_LONG).show();
+            return;
+        }
+        glRecordingPipeline.setSoundListener((pcm, length) ->
+                applyMotionTransitionAction(trigger.onPcm(pcm, length, SystemClock.elapsedRealtime())));
+        pauseRecording();
+        Toast.makeText(this, R.string.capture_trigger_sound_waiting, Toast.LENGTH_SHORT).show();
     }
 
     private void disableMotionLabForSession(String reason) {
@@ -2929,12 +2957,12 @@ public class RecordingService extends Service {
     }
 
     private void applyMotionTransitionAction(com.fadcam.motion.domain.state.MotionStateMachine.TransitionAction action) {
-        if (!motionLabEnabledForSession || action == null || action == com.fadcam.motion.domain.state.MotionStateMachine.TransitionAction.NONE) {
+        if (!triggeredSession() || action == null || action == com.fadcam.motion.domain.state.MotionStateMachine.TransitionAction.NONE) {
             return;
         }
         // Run control actions on main thread to stay consistent with service state updates.
         mainHandler.post(() -> {
-            if (!motionLabEnabledForSession) {
+            if (!triggeredSession()) {
                 return;
             }
             if (action == com.fadcam.motion.domain.state.MotionStateMachine.TransitionAction.START_RECORDING) {
@@ -6123,6 +6151,7 @@ public class RecordingService extends Service {
                         FLog.e(TAG, "Failed to notify RemoteStreamManager about recording start", e);
                     }
                 }
+                armSoundTrigger();
                 if (motionLabEnabledForSession) {
                     // In Motion Lab, arm in paused state first and let motion transitions resume recording.
                     FLog.i(TAG, "MotionLab armed: entering paused state until trigger");

@@ -242,6 +242,23 @@ public class GLRecordingPipeline {
     private long recordingStartTimeNanos = -1;       // System.nanoTime() when recording starts (VIDEO reference)
     private long recordingStartSystemTimeNanos = -1; // System.nanoTime() for audio thread reference (same as video!)
     private volatile boolean isPaused = false;       // Track pause state for audio thread
+    /** Hears the microphone, paused or not (sound-triggered capture); null otherwise. */
+    private volatile SoundListener soundListener;
+
+    /** What the microphone hears, 16-bit PCM, on the audio thread. Must not block. */
+    public interface SoundListener {
+        void onSound(byte[] pcm, int length);
+    }
+
+    /** Set before pausing: the microphone then keeps listening through pauses. */
+    public void setSoundListener(SoundListener listener) {
+        this.soundListener = listener;
+    }
+
+    /** True when this recording has a microphone to listen with. */
+    public boolean hasMicrophone() {
+        return audioRecordingEnabled && audioRecord != null;
+    }
     
     // Pause/resume tracking fields
     private long pauseStartTimeNanos = -1;           // System.nanoTime() when pause starts
@@ -2299,8 +2316,8 @@ public class GLRecordingPipeline {
             watermarkUpdateHandler.removeCallbacks(updateWatermarkRunnable);
         }
 
-        // Pause audio recording if enabled
-        if (audioRecordingEnabled && audioRecord != null) {
+        // Pause audio recording if enabled (sound-triggered capture keeps listening)
+        if (audioRecordingEnabled && audioRecord != null && soundListener == null) {
             try {
                 if (audioRecord.getRecordingState() == android.media.AudioRecord.RECORDSTATE_RECORDING) {
                     audioRecord.stop();
@@ -2918,6 +2935,16 @@ public class GLRecordingPipeline {
                 
                 while (audioThreadRunning) {
                     // Check if we're paused - wait for resume
+                    SoundListener ear = soundListener;
+                    // Short reads while listening for a trigger: a full buffer is over a second.
+                    int readSize = ear != null ? Math.min(readBuffer.length, aacFrameSize * 2) : readBuffer.length;
+                    if (isPaused && ear != null
+                            && audioRecord.getRecordingState() == android.media.AudioRecord.RECORDSTATE_RECORDING) {
+                        // Waiting for a sound: listen, keep nothing.
+                        int heard = audioRecord.read(readBuffer, 0, readSize);
+                        if (heard > 0) ear.onSound(readBuffer, heard);
+                        continue;
+                    }
                     if (isPaused) {
                         // During pause, don't read audio - just wait
                         try {
@@ -2939,8 +2966,9 @@ public class GLRecordingPipeline {
                         continue;
                     }
                     
-                    int read = audioRecord.read(readBuffer, 0, readBuffer.length);
+                    int read = audioRecord.read(readBuffer, 0, readSize);
                     if (read > 0) {
+                        if (ear != null) ear.onSound(readBuffer, read);
                         int offset = 0;
                         while (offset < read && audioThreadRunning && !isPaused) {
                             int inputBufferIndex = audioEncoder.dequeueInputBuffer(10000);

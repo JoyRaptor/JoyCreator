@@ -278,6 +278,7 @@ public final class PartsView extends ScrollView {
         android.view.View facePins = host.facePinsSection(node);                    // (a point of your face pulls a pin: FACE-1)
         if (facePins != null) column.addView(facePins);
         ArrangeSections.carriedBy(getContext(), column, doc, node, more, dp);              // row 19, any part
+        RoundSections.add(getContext(), column, doc, node, more, dp);                      // row 21, round shape per layer
         if (!"set".equals(node.type) || node.kids.isEmpty()) {
             column.addView(body(getContext().getString(R.string.avatar_ask_stage_1)));
             return;

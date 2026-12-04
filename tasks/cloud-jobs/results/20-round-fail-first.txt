@@ -1,0 +1,15 @@
+tools/jvm-harness/RoundShapeTest.java:2: error: cannot find symbol
+import cc.joycreator.avatar.file.RoundShape;
+                                ^
+  symbol:   class RoundShape
+  location: package cc.joycreator.avatar.file
+tools/jvm-harness/RoundShapeTest.java:28: error: cannot find symbol
+        ok(RoundShape.hostBall(root, "eye") == head.getJSONObject("ball"), "a part under a round head finds the head's ball");
+           ^
+  symbol:   variable RoundShape
+  location: class RoundShapeTest
+tools/jvm-harness/RoundShapeTest.java:29: error: cannot find symbol
+        ok(RoundShape.hostBall(root, "tail") == null, "a part outside any round shape has none (no card block)");
+           ^
+  symbol:   variable RoundShape
+  location: class RoundShapeTest

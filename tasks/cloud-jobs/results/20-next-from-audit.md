@@ -1,32 +1,26 @@
-Picked: Help answers for the STATE features still marked "Help: pending" (Joybot help, audit Joybot table row 8, second slice; queue position 53, slot 3)
+Picked: Avatar room round shape per layer, PARITY row 21: Turns, Nods, lies flat, stands off, keeps its shape, on the back (Avatar; queue position 27, slot 7)
 
-Why this one: slot 3 of the open list. Nearly every ranked item and most table rows were built or taken by other branches, and the
-audit is stale on several (Show me around, the trick action, the Sprite sources rail, the drawer-beside-the-picture layout all exist).
-Row 8 was genuinely open: 11 STATE rows still said "Help: pending", and the earlier slice's STATE edits had been lost in a merge, so
-10 more rows said pending although their topics existed.
+Most of the ranked list is built or taken, and several audit rows are stale (VisLab unreadable-look fallback, tablet puppet drawer, named pins). "Retire AvatarToggleView" waits on an owner call. Row 21 was open, phone-free to build and not named by any other branch.
 
 ## What was wrong
-Joybot could not answer a question about ten features that landed this week: the top bar in the play row, "What is this?" on an Avatar
-part, Fade selected, Sprite "Name from clips", the AI apps buttons, Joybot's flick/lift/scoot play, his idle animations, Loud moments,
-Chapters from bookmarks, and Paste picture.
+The Avatar room could only make the head round (Turns, Nods). A body could not turn like a ball. A part inside a round shape had no way to be Stays put, Painted on or Sticks out, or to lie flat, stand off, keep its shape or sit on the back. The solver already reads all of those; only the controls and the edits were missing.
 
 ## What changed
-- `app/.../ai/joybot/HelpBook.java`: ten new topics (`top_bar_play_row`, `avatar_what_is_this`, `fade_selected`,
-  `sprite_name_from_clips`, `ai_apps`, `joybot_play`, `joybot_idle`, `loud_moments`, `chapters_from_bookmarks`, `paste_picture`).
-  Each answer names the labels that exist in the feature's STATE row.
-- `tools/jvm-harness/IdeaEngineTest.java`: 23 questions that must reach the right topic.
-- `tasks/STATE.md`: those rows (and the ten from the first slice, whose mapping a merge had reverted) now name their topic.
-- `tasks/audits/UNBUILT_ASKS_20261202.md`: row 8 updated.
+- `app/src/main/java/cc/joycreator/avatar/file/RoundShape.java` (new, pure Java): the edits. Switching mode drops settings that no longer apply (flat only for Sticks out, keep only for Painted on), so no stale value steers the solver.
+- `app/src/main/java/cc/joycreator/avatar/ui/RoundSections.java` (new): "Round shape" for a body (turn it like a round thing, Turns, Nods, turn right round) and "On the round shape" for a part inside one. Every control has a hover label and is one named undo step.
+- `ui/PartsView.java`: one line to show the block on any part's card. The head keeps its own block.
+- `tools/jvm-harness/RoundShapeTest.java`, `run-avatar-round.sh` (added to `run-studio-all.sh`), `tasks/avatar/PARITY.md` row 21 (now 🟡), audit row marked built.
 
-## Test
-Failing first: `bash tools/jvm-harness/run-ideas.sh` on today's code: 1466 passed, 23 failed (`20-help-gaps2-fail-first.txt`).
-After: 1509 passed, 0 failed (`20-help-gaps2-pass.txt`).
-App compile: see the last line below.
+## Tests
+- Failing first: `bash tools/jvm-harness/run-avatar-round.sh` on the old code did not compile (no `RoundShape`). Output: `tasks/cloud-jobs/results/20-round-fail-first.txt`.
+- After: `RoundShapeTest: 26 passed, 0 failed` (`20-round-pass.txt`).
+- Neighbours pass: avatar-partops 58, avatar-stack 13, avatar-look, avatar-edit 29.
+- `./gradlew :app:compileDefaultDebugJavaWithJavac` succeeded.
 
 ## Needs the real phone (Note 9)
-Nothing visible changes except Joybot's answers: ask him a few of the questions in the chat and read the answers against the screens.
+Everything on screen: the two new blocks on a part card, and the parts actually sliding round, lying flat or showing on the back in Perform. Nothing was seen on a screen.
 
 ## Not done
-Still no Help topic for the Capture-profiles hide-list row (nothing visible to ask about until the owner lists it), MediaPipe face
-tracking, and the older Avatar web-pilot rows. Other audit items need his decisions or a phone.
-App compile: :app:compileDefaultDebugJavaWithJavac succeeded (exit 0).
+- No planted-fault run of the test.
+- Hard-coded English in the new block, matching the neighbouring Set up sections, so a later strings pass should move it.
+- Other open avatar rows (6, 24, 25, 33, 36) are untouched.

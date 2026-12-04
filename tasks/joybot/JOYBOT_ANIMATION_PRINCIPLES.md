@@ -149,6 +149,13 @@ Rulings of 12-04 (his review of cloud jobs 21 and 22, which a cloud agent built 
   the Note 9.
 - **Going home**: lift (110 ms), a quadratic arc head first, a little toward us (1.14x), shrinking to 0.22x as he
   spins into the button, a trail, a pink ring.
+- **Into a pop-up** (12-04, `DialogFlight`, behind the dialog kit's `DialogJoybot.setFlight`): the same flight and stage,
+  the shorter show, no drawer or haze. He swells toward us on every path (`withSwell`), not only in loops, and a pop-up
+  takes the first path and approach he can grow to 2.2x on (`Flight.popUp`): near the ground he is always his own size,
+  so the low dive and skim cannot swell. The pop-up's Joybot hides until the stage's settle frame, then starts his act
+  from its way in (`replayFilm`). Rooms mark his button with `JoybotOpen.markButton`; without it he pops.
+- **Rings follow the user's heat** (`RingHeat`, Faint ⇄ Red-hot in "How Joybot arrives", default Faint): resting rings
+  only, in his view and the stage's calm phase alike. The thruster in flight and his sparks keep their own look.
 
 ### 2.4 Choosing what he does (`JoybotDirector`)
 - **Moods** (`JoybotView.Mood`): IDLE, LISTEN, THINK, WORK, TALK, EXCITED, SHOW, OOPS, READ, NERVOUS. Ask for a

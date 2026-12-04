@@ -1,0 +1,5 @@
+            m.detectMoments = 12;
+             ^
+  symbol:   variable detectMoments
+  location: variable m of type ProjectFacts
+5 errors

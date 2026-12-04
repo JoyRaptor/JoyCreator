@@ -142,6 +142,9 @@ public class AIChatState {
     /** "Show me how": the Studio tool-strip id (FaditorToolRegistry) the editor points at on return, or null. */
     public static volatile String showHowTool = null;
 
+    /** Joybot's "Add the moments": the editor opens its Detect-moments tick-list when it comes back to the front. */
+    public static volatile boolean offerMoments = false;
+
     // ── The live editor: where Joybot writes while the editor is on screen ──────
     //
     // Joybot's long jobs (transcribing four clips) now outlive the chat. If the editor is on screen

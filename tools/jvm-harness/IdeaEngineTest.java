@@ -1523,6 +1523,38 @@ public class IdeaEngineTest {
             check("studio: no library route", !labels(so).contains("Show my newest recording"), labels(so));
         }
 
+        // Auto-markers, Joybot's idea (SPEC_AUTO_MARKERS step 5): offered only when Detect found moments.
+        {
+            ProjectFacts m = facts(transcribed("m1", "Walk", 60_000, 50));
+            m.detectMoments = 12;
+            m.online = false;
+            IdeaEngine.Offer mo = IdeaEngine.offer(m, IdeaEngine.Room.STUDIO, FLOWS, NONE);
+            Idea mi = null;
+            for (Idea i : mo.ideas) if ("detect_marks".equals(i.key)) mi = i;
+            check("moments: idea offered when Detect found some (works offline)", mi != null, labels(mo));
+            if (mi != null) {
+                eq("moments: label", "Add the moments", mi.label);
+                eq("moments: it is a route", Idea.Kind.ROUTE, mi.kind);
+                eq("moments: route name", IdeaEngine.ROUTE_MOMENTS, mi.flow);
+                check("moments: opener quotes the real count", mi.opener != null && mi.opener.contains("12 moments"),
+                        String.valueOf(mi.opener));
+            }
+            m.detectMoments = 1;
+            mo = IdeaEngine.offer(m, IdeaEngine.Room.STUDIO, FLOWS, NONE);
+            boolean one = false;
+            for (Idea i : mo.ideas) if ("detect_marks".equals(i.key)) one = i.opener != null && i.opener.contains("1 moment ") ;
+            check("moments: singular for one", one, labels(mo));
+            m.detectMoments = 0;
+            mo = IdeaEngine.offer(m, IdeaEngine.Room.STUDIO, FLOWS, NONE);
+            check("moments: none found, no idea", !labels(mo).contains("Add the moments"), labels(mo));
+            m.detectMoments = 12;
+            Set<String> quiet = new HashSet<>(Arrays.asList("detect_marks"));
+            mo = IdeaEngine.offer(m, IdeaEngine.Room.STUDIO, FLOWS, quiet);
+            check("moments: stays quiet once dismissed", !labels(mo).contains("Add the moments"), labels(mo));
+            mo = IdeaEngine.offer(m, IdeaEngine.Room.LIBRARY, FLOWS, NONE);
+            check("moments: not in the Library room", !labels(mo).contains("Add the moments"), labels(mo));
+        }
+
         // Recipes (gap F7): a recipe replays offline only when no step names this project's things.
         {
             List<Idea.Step> portable = Arrays.asList(

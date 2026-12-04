@@ -43,6 +43,8 @@ public final class IdeaEngine {
     public static final String FLOW_PICTURE = "picture";
     public static final String ROUTE_RECORD = "record";
     public static final String ROUTE_LIBRARY = "library";
+    /** Studio: offer the moments Detect found as timeline marks (the editor opens its own tick-list sheet). */
+    public static final String ROUTE_MOMENTS = "studio_moments";
 
     /** Ideas Joybot offers and the sentence he opens with. */
     public static final class Offer {
@@ -133,6 +135,7 @@ public final class IdeaEngine {
             return;
         }
         speech(f, out);
+        moments(f, out);
         title(f, flows, out);
         music(f, out);
         transitions(f, out);
@@ -273,6 +276,17 @@ public final class IdeaEngine {
                         .needsKey().priority(54).build());
             }
         }
+    }
+
+    /** Detect found moments in a recording on the spine: offer them as marks (the editor's own sheet lets the person tick). */
+    private static void moments(ProjectFacts f, List<Idea> out) {
+        if (f.detectMoments <= 0) return;
+        String n = f.detectMoments + (f.detectMoments == 1 ? " moment " : " moments ");
+        out.add(Idea.of("detect_marks", Idea.Kind.ROUTE, "Add the moments")
+                .flow(ROUTE_MOMENTS).say("Add the moments Detect found as marks")
+                .opener("Detect found " + n + "in your recording. Want them as marks on the timeline?")
+                .hint("Open the list of moments Detect found; tick the ones you want as marks")
+                .priority(58).build());
     }
 
     private static void title(ProjectFacts f, Set<String> flows, List<Idea> out) {

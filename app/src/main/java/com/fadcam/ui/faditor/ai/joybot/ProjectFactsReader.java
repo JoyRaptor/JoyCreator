@@ -128,6 +128,12 @@ public final class ProjectFactsReader {
             f.sheets.add(sf);
         }
         f.newestRecordingNotInProject = newestRecordingNotIn(context, tl);
+        // Moments Detect found in the recordings on the spine (a database read; empty and harmless when Detect never ran).
+        java.util.Set<String> seenUris = new java.util.HashSet<>();
+        for (ProjectFacts.ClipFacts cf : f.spine) {
+            if (cf.sourceUri == null || cf.sourceUri.isEmpty() || !seenUris.add(cf.sourceUri)) continue;
+            f.detectMoments += com.fadcam.ui.faditor.markers.MomentsReader.forUri(context, cf.sourceUri).size();
+        }
         return f;
     }
 

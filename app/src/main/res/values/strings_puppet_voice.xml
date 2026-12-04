@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="puppet_voice_title">Follow voice</string>
+    <string name="puppet_voice_small">A little</string>
+    <string name="puppet_voice_medium">Medium</string>
+    <string name="puppet_voice_big">A lot</string>
+    <string name="puppet_voice_reach_spoken">How far the pin travels: %1$s</string>
+    <string name="puppet_voice_down">Down</string>
+    <string name="puppet_voice_up">Up</string>
+    <string name="puppet_voice_left">Left</string>
+    <string name="puppet_voice_right">Right</string>
+    <string name="puppet_voice_way_spoken">Make this pin follow the voice, moving %1$s</string>
+    <string name="puppet_voice_hint">Moves with the loudness of the sound under this picture. Press again to redo it.</string>
+    <string name="puppet_voice_listening">Listening to the sound…</string>
+    <string name="puppet_voice_no_sound">Put a voice or music layer under this picture first.</string>
+    <string name="puppet_voice_unreadable">That sound could not be read.</string>
+    <string name="puppet_voice_silent">Nothing loud enough to follow in that sound.</string>
+</resources>

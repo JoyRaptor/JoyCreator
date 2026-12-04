@@ -36419,6 +36419,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
             @Override public void confirmResetRig() { puppetConfirmReset(o); }
 
+            @Override public void followVoice(int pin, float dx, float dy) { puppetFollowVoice(o, pin, dx, dy); }
+
             @Override public void setReachPreview(boolean on) {
                 puppetReachPreview = on;
                 if (puppetOverlay != null) puppetOverlay.refresh();
@@ -36953,6 +36955,70 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 .setPositiveButton(R.string.studio_ui_delete_it_all, (d, w) -> puppetResetRig(o))
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
+    }
+
+    /**
+     * Ledger C4: a picture rig's pin follows the sound under the picture (the sound layer covering most of it), baked
+     * to ordinary keys as ONE undo step.
+     */
+    private void puppetFollowVoice(@NonNull com.fadcam.ui.faditor.model.TextOverlayItem o, int pin,
+                                   float dx, float dy) {
+        if (project == null || o.getPuppet() == null) return;
+        com.fadcam.ui.faditor.model.AudioClip under = null;
+        long most = 0L;
+        for (com.fadcam.ui.faditor.model.AudioClip a : project.getTimeline().getAudioClips()) {
+            if (a.isMuted()) continue;
+            long shared = Math.min(o.getEndMs(), a.getEndOnTimelineMs()) - Math.max(o.getStartMs(), a.getOffsetMs());
+            if (shared > most) { most = shared; under = a; }
+        }
+        if (under == null) {
+            Toast.makeText(this, R.string.puppet_voice_no_sound, Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (o.getMesh() == null) rebuildPuppetMesh(o, -1);
+        final com.fadcam.ui.faditor.model.AudioClip clip = under;
+        final android.net.Uri uri = clip.getSourceUri();
+        final android.content.Context app = getApplicationContext();
+        Toast.makeText(this, R.string.puppet_voice_listening, Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            com.fadcam.ui.faditor.model.WaveformData heard = null;
+            try {
+                heard = new com.fadcam.ui.faditor.waveform.WaveformExtractor(app).extractCached(uri, 8);
+            } catch (Exception e) {
+                FLog.w(TAG, "Puppet: the sound could not be read", e);
+            }
+            final com.fadcam.ui.faditor.model.WaveformData data = heard;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec now = o.getMesh();
+                if (data == null || now == null || o.getPuppet() == null) {
+                    Toast.makeText(this, R.string.puppet_voice_unreadable, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                final com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec was = now.copy();
+                final com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec made = now.copy();
+                int keys = com.fadcam.ui.faditor.puppet.PuppetVoiceDrive.drive(made, o.getPuppet(), pin, dx, dy,
+                        new com.fadcam.ui.faditor.puppet.PuppetVoiceDrive.Sound(clip.getOffsetMs(),
+                                clip.getEndOnTimelineMs(), clip.getInPointMs(), data.amplitudes, data.bucketMs,
+                                data.startOffsetMs), o.getStartMs(), o.getEndMs());
+                if (keys == 0) {
+                    Toast.makeText(this, R.string.puppet_voice_silent, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.puppet_voice_title),
+                        () -> puppetTakeMesh(o, made.copy()), () -> puppetTakeMesh(o, was.copy())));
+                puppetTakeMesh(o, made.copy());
+            });
+        }, "puppet-voice").start();
+    }
+
+    private void puppetTakeMesh(@NonNull com.fadcam.ui.faditor.model.TextOverlayItem o,
+                                @NonNull com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec mesh) {
+        o.setMesh(mesh);
+        repaintPuppetPicture();
+        if (editorTimeline != null) editorTimeline.invalidate();
+        if (objectDrawer != null && objectDrawer.isShowing()) objectDrawer.refreshCurrentTab();
+        scheduleAutoSave();
     }
 
     /** The reset itself, as ONE undo step covering the rig AND the mesh together. */

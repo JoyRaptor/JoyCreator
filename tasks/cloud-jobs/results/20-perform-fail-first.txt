@@ -1,0 +1,8 @@
+  symbol:   method voiceLevel()
+  location: variable v of type Inputs
+tools/jvm-harness/PerformExtrasTest.java:90: error: cannot find symbol
+        ok(v.voiceLevel() == 0, "mic off, level 0");
+            ^
+  symbol:   method voiceLevel()
+  location: variable v of type Inputs
+13 errors

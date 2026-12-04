@@ -93,6 +93,13 @@
     <string name="avatar_hover_button">%1$s: on and off</string>
     <string name="avatar_breeze">Weather</string>
     <string name="avatar_weather_still">still</string>
+    <string name="avatar_show_off">Show-off loop</string>
+    <string name="avatar_hover_show_off">The character performs by itself: looks around, talks, changes mood. Anything you hold is yours. Tap again, or Let go of everything, to stop.</string>
+    <string name="avatar_hover_voice_meter">Voice meter: how wide your mouth is open to the microphone. Switch Mic on to see it move.</string>
+    <string name="avatar_turn_round">Turn right round</string>
+    <string name="avatar_turn_front">front</string>
+    <string name="avatar_turn_back">its back</string>
+    <string name="avatar_hover_turn_round">Spin the whole character round: to its side, to its back. Stays where you leave it until Let go of everything.</string>
     <string name="avatar_let_go">Let go of everything</string>
     <string name="avatar_hover_let_go">Head to the middle, hands to rest</string>
     <string name="avatar_hover_breeze">Wind. Hair, feathers, tails and chains with Breeze turned on lean and wave in it.</string>

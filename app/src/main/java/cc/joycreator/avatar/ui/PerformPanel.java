@@ -161,7 +161,8 @@ public final class PerformPanel extends ScrollView {
     private final List<String> buttonIds = new ArrayList<>();
     private final List<TextView> moodChips = new ArrayList<>();
     private final List<String> moodNames = new ArrayList<>();
-    private TextView micChip, faceChip, faceSettingsChip;
+    private TextView micChip, faceChip, faceSettingsChip, showChip;
+    private VoiceMeter meter;
     private FaceSheet faceSheet;                                    // the face's settings, behind the Face chip
     private boolean compact, walkOpen;
     private final List<Hold> activeHolds = new ArrayList<>();                  // hold buttons with a finger on them now
@@ -315,9 +316,18 @@ public final class PerformPanel extends ScrollView {
             paintChip(wchip, walkOpen);
             chipRow.addView(wchip);
         }
+        showChip = chip(c, c.getString(R.string.avatar_show_off), c.getString(R.string.avatar_hover_show_off), v -> {
+            in.showOff(!in.showingOff());
+            paintChips();
+        });
+        chipRow.addView(showChip);
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         cl.bottomMargin = px(4);
         column.addView(chipScroll, cl);
+        meter = new VoiceMeter(c);                                       // how loud the Mic hears you: a thin bar under the chips
+        TooltipCompat.setTooltipText(meter, c.getString(R.string.avatar_hover_voice_meter));
+        meter.setContentDescription(c.getString(R.string.avatar_hover_voice_meter));
+        column.addView(meter, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(8)));
         if (walkSettings && walkOpen) WalkSections.add(c, column, doc, host.motion(), dp);
 
         // moods: only for a character that has eyelids
@@ -389,6 +399,7 @@ public final class PerformPanel extends ScrollView {
             sb.setContentDescription(c.getString(R.string.avatar_hover_breeze));
             column.addView(sb);
         }
+        if (hasSpin(doc)) addSpinSlider(c, in);
         LinearLayout letGo = new LinearLayout(c);
         letGo.setPadding(0, px(10), 0, 0);
         letGo.addView(chip(c, c.getString(R.string.avatar_let_go), c.getString(R.string.avatar_hover_let_go), v -> {
@@ -479,6 +490,8 @@ public final class PerformPanel extends ScrollView {
         for (int i = 0; i < buttonChips.size(); i++) paintChip(buttonChips.get(i), in.isOn(buttonIds.get(i)));
         for (int i = 0; i < moodChips.size(); i++) paintChip(moodChips.get(i), moodNames.get(i).equals(in.moodName()));
         if (micChip != null) paintChip(micChip, in.micOn());
+        if (showChip != null) paintChip(showChip, in.showingOff());
+        if (meter != null) meter.set(in.voiceLevel());
         if (faceChip != null) {
             paintChip(faceChip, in.faceOn());
             int words = !in.faceOn() ? R.string.avatar_face : in.faceDrive().mode() == cc.joycreator.avatar.face.FaceDrive.Mode.TALK
@@ -742,6 +755,83 @@ public final class PerformPanel extends ScrollView {
         t.setTextColor(Studio.INK_FAINT);
         t.setPadding(0, px(8), 0, px(6));
         return RoomType.label(t);
+    }
+
+    /** A body that "can be turned right round" (RoundShape.setSpin) shows the slider in Perform. */
+    private static boolean hasSpin(CharacterDoc d) {
+        final boolean[] has = {false};
+        d.walk((n, depth, p) -> {
+            if (cc.joycreator.avatar.file.RoundShape.own(n.json) != null && n.json.optJSONObject("ball").optBoolean("spin", false)) has[0] = true;
+        });
+        return has[0];
+    }
+
+    /** Turn right round: to its side, to its back (the middle is the front); kept where it is left until Let go. */
+    private void addSpinSlider(Context c, Inputs in) {
+        final TextView title = label(spinWords(c, in.spinNow()));
+        column.addView(title);
+        SeekBar sb = new SeekBar(c);
+        sb.setMax(200);
+        sb.setProgress(100 + (int) Math.round(in.spinNow() * 100));
+        sb.getProgressDrawable().setTint(Studio.ARMED);
+        sb.getThumb().setTint(Studio.ARMED);
+        sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar s, int p, boolean user) {
+                if (user) in.spin((p - 100) / 100.0);
+                title.setText(spinWords(c, (p - 100) / 100.0));
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar s) {
+                in.spinHeld(true);
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar s) {
+                in.spinHeld(false);
+            }
+        });
+        TooltipCompat.setTooltipText(sb, c.getString(R.string.avatar_hover_turn_round));
+        sb.setContentDescription(c.getString(R.string.avatar_hover_turn_round));
+        column.addView(sb);
+    }
+
+    private static String spinWords(Context c, double v) {
+        int deg = (int) Math.round(Math.abs(v) * 180);
+        return c.getString(R.string.avatar_turn_round) + "  " + (deg == 0 ? c.getString(R.string.avatar_turn_front)
+                : deg >= 170 ? c.getString(R.string.avatar_turn_back) : (v < 0 ? "← " : "") + deg + "°" + (v > 0 ? " →" : ""));
+    }
+
+    /** The voice meter: a thin track with the Mic's level laid along it. */
+    private static final class VoiceMeter extends View {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private float level;
+
+        VoiceMeter(Context c) {
+            super(c);
+        }
+
+        void set(double v) {
+            float f = (float) Math.max(0, Math.min(1, v));
+            if (f != level) {
+                level = f;
+                invalidate();
+            }
+        }
+
+        @Override
+        protected void onDraw(Canvas cv) {
+            float h = getHeight(), w = getWidth(), r = h / 2;
+            p.setColor(Studio.INK_FAINT);
+            p.setAlpha(60);
+            cv.drawRoundRect(new RectF(0, 0, w, h), r, r, p);
+            if (level > 0) {
+                p.setColor(Studio.ARMED);
+                p.setAlpha(255);
+                cv.drawRoundRect(new RectF(0, 0, Math.max(h, w * level), h), r, r, p);
+            }
+        }
     }
 
     private static boolean hasRole(CharacterDoc d, String role) {

@@ -354,6 +354,13 @@ public final class Inputs implements Walker.Body {
     /** The Breeze slider: -1 (left) to 1 (right). */
     /** The breeze now, -1..1 (the Weather slider is drawn at it, so a rebuilt card never says "still" while the wind blows). */
     private double bodyX, bodyY, bodyS = 1, bodyWalk, bodyFl, bodyFr;
+    // Turn right round (PARITY row 36): the slider's spin signal, -1 = to one side .. 1 = to the other; eased
+    private double spinTo, smSpin;
+    private boolean spinUsed, spinHeld;
+    // Show-off loop (PARITY row 35): the character performs by itself; anything a hand holds stays the hand's
+    private boolean showOff;
+    private double showT, showTalkUntil, showMoodAt = 4;
+    private final Random show = new Random(23);
     private boolean bodyActive;
 
     /**
@@ -394,8 +401,47 @@ public final class Inputs implements Walker.Body {
         return b != null && b;
     }
 
-    /** Head to the middle, no buttons, no wind, neutral mood. */
+    /** Turn right round: the slider, -1..1 (to its side, to its back). Kept where it is left until Let go of everything. */
+    public void spin(double v) {
+        spinTo = clamp(v, -1, 1);
+        spinUsed = true;
+    }
+
+    public double spinNow() {
+        return spinTo;
+    }
+
+    /** A finger is on the Turn right round slider: a pass writes the spin while it is (the body's lanes are the finger's). */
+    public void spinHeld(boolean on) {
+        spinHeld = on;
+    }
+
+    /** The Show-off loop chip: the character looks around, talks and changes mood by itself. */
+    public void showOff(boolean on) {
+        showOff = on;
+        if (on) {
+            showT = 0;
+            showTalkUntil = 0;
+            showMoodAt = 4;
+        } else if (!talking) {
+            mouth = 0;
+            vis = "Neutral";
+        }
+    }
+
+    public boolean showingOff() {
+        return showOff;
+    }
+
+    /** The voice meter: how wide the microphone hears the mouth open now, 0..1; 0 when the Mic is off. */
+    public double voiceLevel() {
+        return micOn ? micOpen : 0;
+    }
+
+    /** Head to the middle, no buttons, no wind, neutral mood; Turn right round and Show-off end. */
     public void letGoOfEverything() {
+        spinTo = 0;
+        showOff = false;
         turnX = turnY = roll = mouth = wind = 0;
         vis = "Neutral";
         mood = "Neutral";
@@ -437,7 +483,7 @@ public final class Inputs implements Walker.Body {
             o.add("facepins");
             o.add("puff");
         }
-        if (bodyActive) o.add("body");
+        if (bodyActive || spinHeld) o.add("body");
         if (faceDrive.puffing()) o.add("puff");
         if (shouldersSeen) o.add("shoulders");
         if (nowMs < moodUntil) o.add("mood");
@@ -453,6 +499,7 @@ public final class Inputs implements Walker.Body {
         for (String id : buttonIds) n.add("g:" + id);
         for (String k : faceLanes) if (!n.contains(k)) n.add(k);
         if (handsUsed) for (String k : HAND_LANES) if (!n.contains(k)) n.add(k);
+        if (spinUsed && !n.contains("spin")) n.add("spin");
         Take t = recorder.take();
         if (t != null) for (String k : t.ch.keySet()) if (!n.contains(k)) n.add(k);
         return n;
@@ -469,7 +516,26 @@ public final class Inputs implements Walker.Body {
         t += dt;
         boolean blink = blinkHold || nowMs < blinkUntil;
         double lookX = fo.drives ? fo.lookX : 0, lookY = fo.drives ? fo.lookY : 0, sway = 0, bounce = 0;
-        double tx = fo.head ? fo.turnX : turnX, ty = fo.head ? fo.turnY : turnY, ro = fo.head ? fo.roll : roll;
+        double hx = turnX, hy = turnY;
+        if (showOff && !headHeld && !faceDrives) {            // the Show-off loop: looks around, talks, changes mood (a held hand wins)
+            showT += dt;
+            hx = 0.7 * Math.sin(showT * 0.6) + 0.25 * Math.sin(showT * 1.7);
+            hy = 0.35 * Math.sin(showT * 0.45 + 1);
+            if (!talking) {
+                if (showT >= showTalkUntil + 2.5) showTalkUntil = showT + 2.5;     // talks for 2.5 s, then rests for 2.5 s
+                if (showT < showTalkUntil) babble(dt);
+                else {
+                    mouth = 0;
+                    vis = "Neutral";
+                }
+                if (showT >= showMoodAt) {
+                    showMoodAt = showT + 4;
+                    Object[] names = MOODS.keySet().toArray();
+                    if (nowMs >= moodUntil) mood((String) names[show.nextInt(names.length)], nowMs);
+                }
+            }
+        }
+        double tx = fo.head ? fo.turnX : hx, ty = fo.head ? fo.turnY : hy, ro = fo.head ? fo.roll : roll;
         double mo = faceEx ? fo.mouth : mouth;
         if (micOn && !talking) mo = faceEx ? Math.max(mo, micOpen) : micOpen;
         double bl = faceEx ? fo.browL : moodNow[3], bR = faceEx ? fo.browR : moodNow[3];
@@ -540,6 +606,10 @@ public final class Inputs implements Walker.Body {
         m.put("turnY", ty);
         m.put("roll", ro);
         m.put("flip", flipped ? 1.0 : 0.0);
+        if (spinUsed) {
+            smSpin = ease(smSpin, spinTo, 8, dt);
+            m.put("spin", Math.abs(smSpin) < 0.002 && spinTo == 0 ? 0.0 : smSpin);
+        }
         m.put("rootX", bodyX);
         m.put("rootY", bodyY);
         m.put("rootS", bodyS);

@@ -7,6 +7,7 @@
 . "$HERE_LIB/lib_app.sh"
 through_intro
 settle 3
+adb logcat -c                                                   # his log from the chat opening on (his arrival too)
 tap_text "Joybot" >/dev/null 2>&1 || tap 1020 105
 settle 12                                                       # the chat opens and he flies in and lands
 shot chat_open
@@ -15,14 +16,36 @@ xy=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "chat_actor")
 [ -n "$xy" ] || { echo "RESULT no Joybot in the chat"; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -40; exit 1; }
 set -- $xy; JX=$1; JY=$2
 echo "Joybot at $JX,$JY"
-adb logcat -c
+
+# A finger-like flick through the emulator's own touch screen. `input swipe` waits for the app to take each move, and
+# this emulator draws a few frames a second, so the lift came long after the last move and read as 0 dp/s (a "poke",
+# run 47371258698). sendevent gives every move and the lift their own kernel times, a few ms apart.
+flick_raw() {   # x0 y0 x1 y1 (screen px)
+    local dev mx my mp sw sh cmd i x y
+    dev=$(adb shell getevent -pl 2>/dev/null | tr -d '\r' | awk '/^add device/ {d=$4} /ABS_MT_POSITION_X/ {print d; exit}')
+    [ -n "$dev" ] || return 1
+    mx=$(adb shell getevent -pl "$dev" | tr -d '\r' | grep ABS_MT_POSITION_X | sed 's/.*max \([0-9]*\).*/\1/')
+    my=$(adb shell getevent -pl "$dev" | tr -d '\r' | grep ABS_MT_POSITION_Y | sed 's/.*max \([0-9]*\).*/\1/')
+    sw=$(adb shell wm size | tr -d '\r' | sed 's/.*: \([0-9]*\)x.*/\1/'); sh=$(adb shell wm size | tr -d '\r' | sed 's/.*x\([0-9]*\)$/\1/')
+    mp=$(adb shell getevent -pl "$dev" | tr -d '\r' | grep ABS_MT_PRESSURE | sed 's/.*max \([0-9]*\).*/\1/')
+    echo "touch screen $dev (0..$mx x 0..$my, pressure to ${mp:-none}) for ${sw}x${sh}"
+    cmd="d=$dev; sendevent \$d 3 47 0; sendevent \$d 3 57 77"
+    [ -n "$mp" ] && cmd="$cmd; sendevent \$d 3 58 $(( mp / 2 + 1 ))"     # no pressure on a pressure screen is a hover
+    for i in 0 1 2 3 4 5 6 7 8; do
+        x=$(( ($1 + ($3 - $1) * i / 8) * mx / sw )); y=$(( ($2 + ($4 - $2) * i / 8) * my / sh ))
+        cmd="$cmd; sendevent \$d 3 53 $x; sendevent \$d 3 54 $y"
+        [ $i -eq 0 ] && cmd="$cmd; sendevent \$d 1 330 1"
+        cmd="$cmd; sendevent \$d 0 0 0"
+    done
+    adb shell "$cmd; sendevent \$d 3 57 -1; sendevent \$d 1 330 0; sendevent \$d 0 0 0"
+}
 
 # 1. The flick. A tap first (one of his actions; a finger on him also opens his tumble's drawings), then a fast swipe.
 tap "$JX" "$JY"; settle 4
 dump after_tap
 adb shell screenrecord --time-limit 10 /sdcard/flick.mp4 & REC=$!
 sleep 1.5
-swipe "$JX" "$JY" $((JX + 520)) $((JY - 1000)) 100
+flick_raw "$JX" "$JY" $((JX + 520)) $((JY - 1000)) || swipe "$JX" "$JY" $((JX + 520)) $((JY - 1000)) 100
 sleep 10; wait $REC 2>/dev/null
 adb pull /sdcard/flick.mp4 "$OUT/flick.mp4" >/dev/null 2>&1 && echo "recording flick.mp4 ($(stat -c %s "$OUT/flick.mp4") bytes)"
 shot after_flick

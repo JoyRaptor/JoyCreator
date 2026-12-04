@@ -398,6 +398,11 @@ public final class JoybotDirector implements JoybotView.Director {
         if (held != null) {
             if (!held.equals(lastHeld)) android.util.Log.i(LIFE, "no act now: " + held);
             lastHeld = held;
+            // Some holds end with no new start to post the next one (he lands from a flick and dusts himself off), so
+            // while he rests the tick keeps coming; a new start replaces it.
+            if (bot.isAttachedToWindow() && bot.getDirector() == this && bot.getMood() == JoybotView.Mood.IDLE) {
+                bot.postDelayed(idleLifeTick, JoybotIdles.nextDelayMs(dice, false, reading()));
+            }
             return;
         }
         lastHeld = null;
@@ -501,7 +506,16 @@ public final class JoybotDirector implements JoybotView.Director {
     public boolean keeps(@NonNull JoybotView.Mood m) {
         // A flourish (a bow, a salute, a point) plays to its end; the chat's next mood follows it.
         if (chainTo != null) return true;
-        if (now == null || nowMood != m) return false;
+        if (now == null) {
+            // Its picture is still opening for this mood: he carries on until it opens and it comes in then. Asked the
+            // same mood again meanwhile, he neither starts his rest over nor drops the book on its way in (12-04).
+            if (waiting == null || waitingFor != m) return false;
+            if (m == JoybotView.Mood.IDLE) return drift == null;
+            if (hinted == null) return true;
+            if (hinted == waiting) { hinted = null; return true; }
+            return false;
+        }
+        if (nowMood != m) return false;
         if (m == JoybotView.Mood.IDLE) return drift == null || drift == now;
         if (hinted == null) return true;
         if (hinted == now) { hinted = null; return true; }     // already doing it: the hint is used, not left for later
@@ -586,6 +600,7 @@ public final class JoybotDirector implements JoybotView.Director {
             now = null;
             nowMood = null;
             waiting = want;
+            waitingFor = m;
             android.util.Log.i(LIFE, "opening " + want.name + " for " + m);
             acts.open(a, bot, got -> {
                 if (waiting != want) {                          // he has moved on to something else since
@@ -598,7 +613,10 @@ public final class JoybotDirector implements JoybotView.Director {
                 if (got == null) { bot.pictureFailed(); return; }
                 if (bot.getMood() != m) { bot.refreshMood(); return; }
                 reopened = want;
-                bot.setMood(m);
+                // In it comes now, past keeps(): while a flourish's picture opened, keeps() said "carry on" (chainTo is
+                // set) and would say it again here, so the flourish never played, chainTo never cleared and he froze in
+                // his idle: no book, no sleep, every moment queued behind it (emulator 12-04, his log).
+                bot.refreshMood();
             });
             return null;
         }
@@ -633,8 +651,9 @@ public final class JoybotDirector implements JoybotView.Director {
     @Nullable private JoybotActs.Act reopened;
     /** Why his last calm act was held back (logged once per reason, so a stuck rest shows in his log). */
     @Nullable private String lastHeld;
-    /** The animation whose picture is opening, while it is. */
+    /** The animation whose picture is opening, while it is, and the mood it is for. */
     @Nullable private JoybotActs.Act waiting;
+    @Nullable private JoybotView.Mood waitingFor;
 
     @Override
     public boolean opening() { return waiting != null; }

@@ -1,5 +1,7 @@
 package cc.joycreator.avatar;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.res.Configuration;
@@ -166,7 +168,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             character = CharacterAssets.load(this, CharacterAssets.TOPPS);
         } catch (Exception e) {
             Log.w(TAG, "Topps did not open", e);
-            Toast.makeText(this, R.string.avatar_cannot_open, Toast.LENGTH_LONG).show();
+            JoyToast.error(this, R.string.avatar_cannot_open, Toast.LENGTH_LONG).show();
         }
         build();
         selectStage(stageIndex);
@@ -188,7 +190,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             main.post(() -> {
                 if (isFinishing()) return;
                 if (d == null) {
-                    Toast.makeText(this, R.string.avatar_cannot_open, Toast.LENGTH_LONG).show();
+                    JoyToast.error(this, R.string.avatar_cannot_open, Toast.LENGTH_LONG).show();
                     return;
                 }
                 adopt(d, path, false);
@@ -262,7 +264,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
             @Override
             public void toast(String text) {
-                Toast.makeText(AvatarRoomActivity.this, text, Toast.LENGTH_SHORT).show();
+                JoyToast.makeText(AvatarRoomActivity.this, text, Toast.LENGTH_SHORT).show();
             }
 
             @Override
@@ -445,7 +447,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         TextView look = roundButton("highlight", getString(R.string.avatar_hover_look));
         look.setOnClickListener(v -> {
             int i = stage.cycleLook();
-            Toast.makeText(this, getResources().getStringArray(R.array.avatar_looks)[i], Toast.LENGTH_SHORT).show();
+            JoyToast.makeText(this, getResources().getStringArray(R.array.avatar_looks)[i], Toast.LENGTH_SHORT).show();
         });
         pickTool = roundButton("touch_app", getString(R.string.avatar_hover_pick));
         pickTool.setOnClickListener(v -> {
@@ -506,7 +508,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private void toggleOnion() {
         onionOn = !onionOn;
         if (onionOn && cc.joycreator.avatar.ui.StageAids.onionSet(character == null ? null : character.json.optJSONObject("root"), inHand) == null) {
-            Toast.makeText(this, R.string.avatar_onion_nothing, Toast.LENGTH_SHORT).show();   // (it stays on: pick a part and it shows)
+            JoyToast.selectFirst(this, R.string.avatar_onion_nothing, Toast.LENGTH_SHORT).show();   // (it stays on: pick a part and it shows)
         }
         paintStageAids();
     }
@@ -543,7 +545,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         saveCurrent(rel -> {
             if (isFinishing()) return;
             if (rel == null) {
-                Toast.makeText(this, R.string.avatar_cannot_save, Toast.LENGTH_LONG).show();
+                JoyToast.error(this, R.string.avatar_cannot_save, Toast.LENGTH_LONG).show();
                 return;
             }
             cc.joycreator.avatar.studio.RoomExportSheet.show(this, rel, characterName(), sig);
@@ -837,7 +839,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             main.post(() -> {
                 if (isFinishing() || character == null) return;
                 if (dataUrl == null) {
-                    Toast.makeText(this, R.string.avatar_no_pictures, Toast.LENGTH_LONG).show();
+                    JoyToast.error(this, R.string.avatar_no_pictures, Toast.LENGTH_LONG).show();
                     return;
                 }
                 if (look) {
@@ -851,7 +853,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                 final String[] made = {null};
                 boolean ok = edit.apply(getString(R.string.avatar_step_add_rider), d -> made[0] = cc.joycreator.avatar.file.LimbOps.addRider(d.json, setId, nm, fw, fh, dataUrl, new java.util.Random()));
                 if (ok && made[0] != null) {
-                    Toast.makeText(this, R.string.avatar_rider_added, Toast.LENGTH_LONG).show();
+                    JoyToast.makeText(this, R.string.avatar_rider_added, Toast.LENGTH_LONG).show();
                     openPart(made[0]);
                 }
             });
@@ -974,14 +976,14 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             return;
         }
         tonePicking = true;
-        Toast.makeText(this, R.string.avatar_tone_tap, Toast.LENGTH_SHORT).show();
+        JoyToast.makeText(this, R.string.avatar_tone_tap, Toast.LENGTH_SHORT).show();
         stage.setPicking(true, nodeId -> {
             tonePicking = false;
             stage.setPicking(false, null);
             paintPickTool();
             java.util.List<double[]> pk = cc.joycreator.avatar.file.Tone.peaks(artPixels(character == null ? null : character.find(nodeId)));
             if (pk.isEmpty()) {
-                Toast.makeText(this, R.string.avatar_tone_grey, Toast.LENGTH_LONG).show();
+                JoyToast.selectFirst(this, R.string.avatar_tone_grey, Toast.LENGTH_LONG).show();
                 refreshTone();
                 return;
             }
@@ -1041,11 +1043,11 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                     Log.w(TAG, "colours not paired", e);
                 }
                 if (pic == null) {
-                    Toast.makeText(this, R.string.avatar_tone_unreadable, Toast.LENGTH_LONG).show();
+                    JoyToast.error(this, R.string.avatar_tone_unreadable, Toast.LENGTH_LONG).show();
                     return;
                 }
                 if (stops == null || stops.length() == 0) {
-                    Toast.makeText(this, R.string.avatar_tone_none, Toast.LENGTH_LONG).show();
+                    JoyToast.warn(this, R.string.avatar_tone_none, Toast.LENGTH_LONG).show();
                     return;
                 }
                 final org.json.JSONArray found = stops;
@@ -1159,7 +1161,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     @Override
     public void say(int string) {
-        Toast.makeText(this, string, Toast.LENGTH_SHORT).show();
+        JoyToast.makeText(this, string, Toast.LENGTH_SHORT).show();
     }
 
     // ── Motion: values of the part in hand and of the character ────────────────────────────────────
@@ -1314,7 +1316,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             for (String id : ids) eyes.add(d.find(id).json);
             cc.joycreator.avatar.file.BlinkCentre.centre(cc.joycreator.avatar.file.BlinkCentre.worth(eyes, r.pics()));
         });
-        Toast.makeText(this, R.string.avatar_blink_centred, Toast.LENGTH_SHORT).show();
+        JoyToast.done(this, R.string.avatar_blink_centred, Toast.LENGTH_SHORT).show();
     }
 
     @Override
@@ -1582,7 +1584,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                     if (f != null) made[0] = f.getString("id");
                 });
                 if (made[0] != null) editStance(made[0]);
-                else Toast.makeText(this, R.string.avatar_no_fours, Toast.LENGTH_LONG).show();
+                else JoyToast.error(this, R.string.avatar_no_fours, Toast.LENGTH_LONG).show();
                 return;
             }
             case "again": {
@@ -2109,13 +2111,13 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             final int n = (int) Math.min(Take.FPS * 600L, Math.ceil(ms / 1000.0 * Take.FPS) + 1);
             main.post(() -> {
                 if (isFinishing() || n < 2) {
-                    Toast.makeText(this, R.string.avatar_voice_none, Toast.LENGTH_LONG).show();
+                    JoyToast.error(this, R.string.avatar_voice_none, Toast.LENGTH_LONG).show();
                     return;
                 }
                 cc.joycreator.avatar.studio.SoundLips.read(this, uri, t -> t, n, res -> {
                     if (isFinishing()) return;
                     if (res == null) {
-                        Toast.makeText(this, R.string.avatar_voice_none, Toast.LENGTH_LONG).show();
+                        JoyToast.error(this, R.string.avatar_voice_none, Toast.LENGTH_LONG).show();
                         return;
                     }
                     try {
@@ -2130,7 +2132,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                         mp.start();
                     } catch (Exception e) {
                         Log.w(TAG, "sound did not play", e);
-                        Toast.makeText(this, R.string.avatar_voice_none, Toast.LENGTH_LONG).show();
+                        JoyToast.error(this, R.string.avatar_voice_none, Toast.LENGTH_LONG).show();
                     }
                 });
             });
@@ -2225,7 +2227,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         dirPrompts = null;
         if (dirDialog != null && dirDialog.isShowing()) dirDialog.dismiss();
         dirDialog = null;
-        Toast.makeText(this, n == 0 ? getString(R.string.avatar_face_dirs_none) : n == DIR_WORDS.length ? getString(R.string.avatar_face_dirs_all)
+        JoyToast.makeText(this, n == 0 ? getString(R.string.avatar_face_dirs_none) : n == DIR_WORDS.length ? getString(R.string.avatar_face_dirs_all)
                 : getString(R.string.avatar_face_dirs_some, n, DIR_WORDS.length), Toast.LENGTH_LONG).show();
     }
 
@@ -2575,11 +2577,11 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             shrugTried = true;
             if (cc.joycreator.avatar.face.Shrugs.canRig(character.json)
                     && edit.apply(getString(R.string.avatar_step_shrugs_set_up), d -> cc.joycreator.avatar.face.Shrugs.rig(d.json, shrugBounds())))
-                Toast.makeText(this, getString(R.string.avatar_shrugs_set_up, character.name.isEmpty() ? getString(R.string.avatar_untitled) : character.name),
+                JoyToast.makeText(this, getString(R.string.avatar_shrugs_set_up, character.name.isEmpty() ? getString(R.string.avatar_untitled) : character.name),
                         Toast.LENGTH_LONG).show();
         } else if (!shoulderHinted && fc.shouldersUnseenSeconds() > 2.5) {
             shoulderHinted = true;
-            Toast.makeText(this, R.string.avatar_shoulders_hint, Toast.LENGTH_LONG).show();
+            JoyToast.selectFirst(this, R.string.avatar_shoulders_hint, Toast.LENGTH_LONG).show();
         }
     }
 
@@ -2598,7 +2600,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             watchFacePins();
         } catch (RuntimeException e) {
             Log.w(TAG, "face camera did not start", e);
-            Toast.makeText(this, R.string.avatar_face_failed, Toast.LENGTH_LONG).show();
+            JoyToast.error(this, R.string.avatar_face_failed, Toast.LENGTH_LONG).show();
         }
         if (faceWalkDrawer != null) faceWalkDrawer.paint();
         performPanel.tick();
@@ -3081,7 +3083,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             return;
         }
         saveCurrent(rel -> {
-            if (!isFinishing()) Toast.makeText(this, rel == null ? R.string.avatar_cannot_save : R.string.avatar_saved, Toast.LENGTH_SHORT).show();
+            if (!isFinishing()) JoyToast.error(this, rel == null ? R.string.avatar_cannot_save : R.string.avatar_saved, Toast.LENGTH_SHORT).show();
             done.accept(rel);
         });
     }
@@ -3181,7 +3183,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             showCharacter();
         } catch (Exception e) {
             Log.w(TAG, "built-in character did not open", e);
-            Toast.makeText(this, R.string.avatar_cannot_open, Toast.LENGTH_LONG).show();
+            JoyToast.error(this, R.string.avatar_cannot_open, Toast.LENGTH_LONG).show();
         }
     }
 
@@ -3192,7 +3194,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             main.post(() -> {
                 if (isFinishing()) return;
                 if (d == null) {
-                    Toast.makeText(this, R.string.avatar_cannot_open, Toast.LENGTH_LONG).show();
+                    JoyToast.error(this, R.string.avatar_cannot_open, Toast.LENGTH_LONG).show();
                     return;
                 }
                 adopt(d, entry.path, false);
@@ -3293,7 +3295,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             main.post(() -> {
                 if (isFinishing()) return;
                 if (pic == null || read == null) {
-                    Toast.makeText(this, R.string.avatar_no_pictures, Toast.LENGTH_LONG).show();
+                    JoyToast.error(this, R.string.avatar_no_pictures, Toast.LENGTH_LONG).show();
                     return;
                 }
                 openCutter(read, pic);
@@ -3346,7 +3348,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             main.post(() -> {
                 if (isFinishing()) return;
                 if (result == null) {
-                    Toast.makeText(this, R.string.avatar_no_pictures, Toast.LENGTH_LONG).show();
+                    JoyToast.error(this, R.string.avatar_no_pictures, Toast.LENGTH_LONG).show();
                     return;
                 }
                 adopt(result, null, true);
@@ -3367,7 +3369,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             else ok = CharacterStore.remove(this, entry.path);
             main.post(() -> {
                 if (isFinishing()) return;
-                Toast.makeText(this, ok ? R.string.avatar_card_done : R.string.avatar_card_failed, Toast.LENGTH_SHORT).show();
+                JoyToast.done(this, ok ? R.string.avatar_card_done : R.string.avatar_card_failed, Toast.LENGTH_SHORT).show();
                 openMenu();
             });
         });
@@ -3406,7 +3408,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             main.post(() -> {
                 if (isFinishing()) return;
                 if (pic == null) {
-                    Toast.makeText(this, R.string.avatar_no_pictures, Toast.LENGTH_LONG).show();
+                    JoyToast.error(this, R.string.avatar_no_pictures, Toast.LENGTH_LONG).show();
                     return;
                 }
                 openPinWizard(pic);
@@ -3471,13 +3473,13 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             main.post(() -> {
                 if (isFinishing()) return;
                 if (result == null) {
-                    Toast.makeText(this, R.string.avatar_no_pictures, Toast.LENGTH_LONG).show();
+                    JoyToast.error(this, R.string.avatar_no_pictures, Toast.LENGTH_LONG).show();
                     return;
                 }
                 adopt(result, null, true);
                 inHand = null;
                 showCharacter();
-                Toast.makeText(this, R.string.avatar_wizard_pinned, Toast.LENGTH_LONG).show();
+                JoyToast.makeText(this, R.string.avatar_wizard_pinned, Toast.LENGTH_LONG).show();
                 main.postDelayed(autosave, 1500);
             });
         });
@@ -3532,7 +3534,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             main.post(() -> {
                 if (isFinishing()) return;
                 if (fresh == null || r == null) {
-                    Toast.makeText(this, line != null ? line : getString(R.string.avatar_psd_unreadable), Toast.LENGTH_LONG).show();
+                    JoyToast.error(this, line != null ? line : getString(R.string.avatar_psd_unreadable), Toast.LENGTH_LONG).show();
                     return;
                 }
                 if (character != now) return;                       // another character came on the stage meanwhile
@@ -3541,7 +3543,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                     d.json.put("pictures", fresh.getJSONObject("pictures"));
                     if (fresh.has("fine")) d.json.put("fine", fresh.getJSONObject("fine"));
                 });
-                Toast.makeText(this, getString(R.string.avatar_update_done, r.replaced + r.finer, r.added, r.left), Toast.LENGTH_LONG).show();
+                JoyToast.done(this, getString(R.string.avatar_update_done, r.replaced + r.finer, r.added, r.left), Toast.LENGTH_LONG).show();
             });
         });
     }
@@ -3584,14 +3586,14 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             main.post(() -> {
                 if (isFinishing()) return;
                 if (result == null) {
-                    Toast.makeText(this, line != null ? line : getString(R.string.avatar_psd_unreadable), Toast.LENGTH_LONG).show();
+                    JoyToast.error(this, line != null ? line : getString(R.string.avatar_psd_unreadable), Toast.LENGTH_LONG).show();
                     return;
                 }
                 adopt(result, null, true);
                 inHand = null;
                 showCharacter();
                 setLayersShown(true);
-                Toast.makeText(this, line, Toast.LENGTH_LONG).show();
+                JoyToast.done(this, line, Toast.LENGTH_LONG).show();
                 main.postDelayed(autosave, 1500);
             });
         });
@@ -3637,7 +3639,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             main.post(() -> {
                 if (isFinishing()) return;
                 if (result == null) {
-                    Toast.makeText(this, R.string.avatar_no_pictures, Toast.LENGTH_LONG).show();
+                    JoyToast.error(this, R.string.avatar_no_pictures, Toast.LENGTH_LONG).show();
                     return;
                 }
                 adopt(result, null, true);
@@ -3727,7 +3729,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             main.post(() -> {
                 if (isFinishing()) return;
                 if (opened == null) {
-                    Toast.makeText(this, R.string.avatar_cannot_open, Toast.LENGTH_LONG).show();
+                    JoyToast.error(this, R.string.avatar_cannot_open, Toast.LENGTH_LONG).show();
                     return;
                 }
                 adopt(opened, null, true);                // not in the folder yet: Save puts it there
@@ -3740,7 +3742,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     public void saveNow() {
         saveCurrent(rel -> {
             if (isFinishing()) return;
-            Toast.makeText(this, rel == null ? R.string.avatar_cannot_save : R.string.avatar_saved, rel == null ? Toast.LENGTH_LONG : Toast.LENGTH_SHORT).show();
+            JoyToast.error(this, rel == null ? R.string.avatar_cannot_save : R.string.avatar_saved, rel == null ? Toast.LENGTH_LONG : Toast.LENGTH_SHORT).show();
         });
     }
 }

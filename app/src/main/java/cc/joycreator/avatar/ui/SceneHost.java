@@ -1,5 +1,7 @@
 package cc.joycreator.avatar.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -132,6 +134,6 @@ public final class SceneHost implements SceneUi.Host {
 
     @Override
     public void toast(String text) {
-        Toast.makeText(ctx, text, Toast.LENGTH_SHORT).show();
+        JoyToast.makeText(ctx, text, Toast.LENGTH_SHORT).show();
     }
 }

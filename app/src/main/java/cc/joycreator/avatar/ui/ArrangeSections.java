@@ -1,5 +1,7 @@
 package cc.joycreator.avatar.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.content.Context;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -288,7 +290,7 @@ final class ArrangeSections {
 
     private static void choose(Context c, String title, List<JSONObject> list, Namer namer, Chosen done) {
         if (list.isEmpty()) {
-            android.widget.Toast.makeText(c, com.fadcam.R.string.avatar_no_other_layer, android.widget.Toast.LENGTH_SHORT).show();
+            JoyToast.warn(c, com.fadcam.R.string.avatar_no_other_layer, android.widget.Toast.LENGTH_SHORT).show();
             return;
         }
         final String[] names = new String[list.size()];

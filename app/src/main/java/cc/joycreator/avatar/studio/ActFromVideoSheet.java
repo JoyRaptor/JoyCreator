@@ -1,5 +1,7 @@
 package cc.joycreator.avatar.studio;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.content.Context;
 import android.view.View;
 import android.widget.CheckBox;
@@ -171,7 +173,7 @@ public final class ActFromVideoSheet {
         read.setOnClickListener(v -> {
             plan.tidy();
             if (plan.isEmpty()) {
-                android.widget.Toast.makeText(c, R.string.ava_act_tick_something, android.widget.Toast.LENGTH_SHORT).show();
+                JoyToast.selectFirst(c, R.string.ava_act_tick_something, android.widget.Toast.LENGTH_SHORT).show();
                 return;
             }
             d.dismiss();

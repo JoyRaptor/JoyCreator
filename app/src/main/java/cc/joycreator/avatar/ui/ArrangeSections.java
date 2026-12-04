@@ -150,6 +150,37 @@ final class ArrangeSections {
         choose(c, title, list, ArrangeSections::nameOf, q -> host.partEdit(cut ? "Hide where a layer is" : "Show only inside a layer", n.id, (d, s) -> PartOps.addMask(s, q.optString("id"), cut)));
     }
 
+    // ── row 21: the round shape, per layer ───────────────────────────────────────────────────────
+
+    /** "On the round shape": only for a layer of a head that turns like a ball. Stays put / Painted on / Sticks out, flat, stands off, keeps its shape, on the back. */
+    static void roundShape(Context c, LinearLayout col, CharacterDoc doc, CharacterDoc.Node n, Host host, float dp) {
+        if (n.id.isEmpty() || PartOps.roundHead(doc.json.optJSONObject("root"), n.id) == null) return;
+        final String nid = n.id;
+        final String mode = PartOps.wrapMode(n.json);
+        col.addView(MotionSections.label(c, "On the round shape", dp));
+        LinearLayout seg = new LinearLayout(c);
+        seg.addView(MotionSections.chip(c, "Stays put", mode.isEmpty(), "It does not move when the head turns", dp,
+                v -> host.partEdit("Round shape: stays put", nid, (d, s) -> PartOps.setWrapMode(s, ""))));
+        seg.addView(MotionSections.chip(c, "Painted on", PartOps.WRAP_ON.equals(mode), "It slides over the head as the head turns, and squashes toward the edge", dp,
+                v -> host.partEdit("Round shape: painted on", nid, (d, s) -> PartOps.setWrapMode(s, PartOps.WRAP_ON))));
+        seg.addView(MotionSections.chip(c, "Sticks out", PartOps.WRAP_OUT.equals(mode), "It rides the head's surface in one piece, and goes behind the head on the far side (ears, horns, hair)", dp,
+                v -> host.partEdit("Round shape: sticks out", nid, (d, s) -> PartOps.setWrapMode(s, PartOps.WRAP_OUT))));
+        col.addView(MotionSections.scroll(c, seg));
+        if (mode.isEmpty()) return;
+        if (PartOps.WRAP_OUT.equals(mode))
+            col.addView(WalkSections.tick(c, "It lies flat against the head", n.json.optBoolean("flat"), "A disc or plate on the side of the head: thin from the front, round from the side", dp,
+                    v -> host.partEdit("Lies flat", nid, (d, s) -> PartOps.setFlat(s, v))));
+        col.addView(MotionSections.slider(c, "Stands off the surface", 0, 50, 1, Math.round(n.json.optDouble("lift", 0) * 100),
+                v -> v < 1 ? "flat on it" : Math.round(v) + "%", "A nose stands off the face, so it moves further and shows in profile",
+                v -> host.partEdit("Stands off", nid, (d, s) -> PartOps.setLift(s, v)), dp));
+        if (PartOps.WRAP_ON.equals(mode) && !"art".equals(n.type))
+            col.addView(MotionSections.slider(c, "Keeps its shape", 0, 100, 5, Math.round(n.json.optDouble("keep", 0.6) * 100),
+                    v -> v < 3 ? "a sticker" : v > 97 ? "never squashes" : Math.round(v) + "%", "A sticker squashes and leans exactly as the surface does. A cartoon eye stays upright and only narrows as it nears the edge",
+                    v -> host.partEdit("Keeps its shape", nid, (d, s) -> PartOps.setKeep(s, v)), dp));
+        col.addView(WalkSections.tick(c, "It is on the back", n.json.optBoolean("back"), "A backpack, a tail, the back of the hair: it comes into view when the character is turned right round", dp,
+                v -> host.partEdit("On the back", nid, (d, s) -> PartOps.setBack(s, v))));
+    }
+
     // ── row 19: carried by, its looks ────────────────────────────────────────────────────────────
 
     static void carriedBy(Context c, LinearLayout col, CharacterDoc doc, CharacterDoc.Node n, Host host, float dp) {

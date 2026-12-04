@@ -1,0 +1,10 @@
+tools/jvm-harness/PartOpsTest.java:163: error: cannot find symbol
+        ok(PartOps.roundHead(rr, "ear") != null && "hd".equals(PartOps.roundHead(rr, "ear").optString("id")), "a part inside a round head finds the head");
+                  ^
+  symbol:   method roundHead(JSONObject,String)
+  location: class PartOps
+tools/jvm-harness/PartOpsTest.java:163: error: cannot find symbol
+        ok(PartOps.roundHead(rr, "ear") != null && "hd".equals(PartOps.roundHead(rr, "ear").optString("id")), "a part inside a round head finds the head");
+                                                                      ^
+  symbol:   method roundHead(JSONObject,String)
+  location: class PartOps

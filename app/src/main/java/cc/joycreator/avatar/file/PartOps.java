@@ -186,6 +186,66 @@ public final class PartOps {
         else rd.remove("front");
     }
 
+    // ── the round shape, per layer (row 21: the pilot's "On the round shape") ───────────────────
+
+    public static final String WRAP_ON = "on", WRAP_OUT = "out";
+
+    /** The nearest round head above {@code id} (a parent whose {@code ball} is not switched off); null when it is on none. */
+    public static JSONObject roundHead(JSONObject root, String id) {
+        JSONObject p = parentOf(root, id);
+        while (p != null) {
+            JSONObject b = p.optJSONObject("ball");
+            if (b != null && b.optBoolean("on", true)) return p;
+            p = parentOf(root, p.optString("id"));
+        }
+        return null;
+    }
+
+    /** "" (stays put), "on" (painted on) or "out" (sticks out). */
+    public static String wrapMode(JSONObject n) {
+        String w = n.optString("wrap", "");
+        return WRAP_ON.equals(w) || WRAP_OUT.equals(w) ? w : "";
+    }
+
+    /** Stays put / Painted on / Sticks out. Stays put clears every other round-shape key; "flat" only means something on a stick-out. */
+    public static void setWrapMode(JSONObject n, String mode) throws JSONException {
+        if (WRAP_ON.equals(mode) || WRAP_OUT.equals(mode)) {
+            n.put("wrap", mode);
+            if (!WRAP_OUT.equals(mode)) n.remove("flat");
+            if (!WRAP_ON.equals(mode)) n.remove("keep");
+        } else {
+            n.remove("wrap");
+            n.remove("flat");
+            n.remove("lift");
+            n.remove("keep");
+            n.remove("back");
+        }
+    }
+
+    /** A disc or plate on the side of the head: thin from the front, round from the side. */
+    public static void setFlat(JSONObject n, boolean flat) throws JSONException {
+        if (flat) n.put("flat", true);
+        else n.remove("flat");
+    }
+
+    /** Stands off the surface, 0 to 50 percent (a nose). */
+    public static void setLift(JSONObject n, double percent) throws JSONException {
+        double v = Math.max(0, Math.min(50, percent)) / 100.0;
+        if (v <= 0) n.remove("lift");
+        else n.put("lift", v);
+    }
+
+    /** Keeps its shape, 0 (a sticker) to 100 percent (never squashes). */
+    public static void setKeep(JSONObject n, double percent) throws JSONException {
+        n.put("keep", Math.max(0, Math.min(100, percent)) / 100.0);
+    }
+
+    /** On the back of the head: it comes into view when the character is turned right round. */
+    public static void setBack(JSONObject n, boolean back) throws JSONException {
+        if (back) n.put("back", true);
+        else n.remove("back");
+    }
+
     // ── its looks (row 19) ───────────────────────────────────────────────────────────────────────
 
     /** Make this look the one it shows when left alone (and it needs no button any more). */

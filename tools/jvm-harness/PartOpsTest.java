@@ -158,6 +158,30 @@ public class PartOpsTest {
         ok(PartOps.setRole(lroot, "nope", "head") == null, "no such layer: nothing happens");
         ok(PartOps.setRole(lroot, "tor", "head") == null && "head".equals(PartOps.find(lroot, "tor").optString("role")) && PartOps.find(lroot, "tor").optJSONArray("links").length() == 4, "a head gets its sway links");
 
+        // ── round shape per layer (PARITY row 21) ──
+        JSONObject rr = new JSONObject("{\"id\":\"hd\",\"type\":\"group\",\"ball\":{\"cx\":0,\"cy\":0,\"rx\":50,\"ry\":50,\"yaw\":55,\"pitch\":32},\"kids\":[{\"id\":\"e1\",\"type\":\"group\",\"kids\":[{\"id\":\"ear\",\"type\":\"art\"},{\"id\":\"gl\",\"type\":\"group\"}]},{\"id\":\"el\",\"type\":\"art\"}]}");
+        ok(PartOps.roundHead(rr, "ear") != null && "hd".equals(PartOps.roundHead(rr, "ear").optString("id")), "a part inside a round head finds the head");
+        ok(PartOps.roundHead(rr, "hd") == null, "the head itself is not on a round shape");
+        rr.getJSONObject("ball").put("on", false);
+        ok(PartOps.roundHead(rr, "ear") == null, "round head off: no round-shape section");
+        rr.getJSONObject("ball").remove("on");
+        JSONObject ear = PartOps.find(rr, "ear");
+        ok("".equals(PartOps.wrapMode(ear)), "stays put at first");
+        PartOps.setWrapMode(ear, PartOps.WRAP_OUT);
+        ok("out".equals(PartOps.wrapMode(ear)), "sticks out");
+        PartOps.setFlat(ear, true); PartOps.setLift(ear, 30); PartOps.setBack(ear, true);
+        ok(ear.optBoolean("flat") && Math.abs(ear.optDouble("lift") - 0.3) < 1e-9 && ear.optBoolean("back"), "flat, stands off 30 percent, on the back");
+        PartOps.setLift(ear, 99);
+        ok(Math.abs(ear.optDouble("lift") - 0.5) < 1e-9, "stands off is held to 50 percent");
+        PartOps.setFlat(ear, false); PartOps.setBack(ear, false);
+        ok(!ear.has("flat") && !ear.has("back"), "turning flat and back off leaves no key");
+        PartOps.setWrapMode(ear, PartOps.WRAP_ON);
+        ok("on".equals(PartOps.wrapMode(ear)) && !ear.has("flat"), "painted on drops the flat flag (it only means something on a stick-out)");
+        PartOps.setKeep(ear, 40);
+        ok(Math.abs(ear.optDouble("keep") - 0.4) < 1e-9, "keeps its shape 40 percent");
+        PartOps.setWrapMode(ear, "");
+        ok(!ear.has("wrap") && !ear.has("back") && !ear.has("lift") && !ear.has("keep"), "stays put clears every round-shape key");
+
         System.out.println("PartOpsTest: " + pass + " passed, " + fail + " failed");
         System.exit(fail == 0 ? 0 : 1);
     }

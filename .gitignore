@@ -97,3 +97,4 @@ tasks/joybrush/ui-scripts/__pycache__/
 
 # Secret keys never go in git (L27)
 /tasks/api.txt
+tools/jvm-harness/out-lookquad/

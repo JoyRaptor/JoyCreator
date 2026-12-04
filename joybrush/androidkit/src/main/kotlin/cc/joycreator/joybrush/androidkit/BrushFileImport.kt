@@ -32,7 +32,11 @@ object BrushFileImport {
     fun run(name: String?, bytes: ByteArray): Outcome {
         val title = name?.substringBeforeLast('.')?.takeIf { it.isNotBlank() } ?: "this file"
         val kinds = BrushFileKind.candidates(name, bytes.copyOf(minOf(bytes.size, 16)))
-        if (kinds.isEmpty()) return nothing("\"$title\" isn't a brush file JoyBrush can read. It takes Photoshop, Procreate, Krita and MyPaint brushes.")
+        // A Krita brush (.kpp) IS a PNG, so a photo picked by mistake looks like one by its first bytes. A real preset
+        // carries a "preset" text chunk; a picture without one is not a brush, whatever its name.
+        val plainPicture = kinds == listOf(BrushFileKind.KRITA_PRESET) &&
+            name?.substringAfterLast('.', "")?.lowercase()?.trim() != "kpp" && !hasAscii(bytes, "preset")
+        if (kinds.isEmpty() || plainPicture) return nothing("\"$title\" isn't a brush file JoyBrush can read. It takes Photoshop, Procreate, Krita and MyPaint brushes.")
         val prefix = "imported." + title.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').ifEmpty { "brush" }
         val reasons = ArrayList<String>()
         for (kind in kinds) {
@@ -78,6 +82,16 @@ object BrushFileImport {
             " ${leftOut.size} could not come across: $shown$more."
         }
         return Outcome(brushes, leftOut, reasons, added + missing)
+    }
+
+    /** True when [word] (ASCII) appears anywhere in [bytes]. */
+    private fun hasAscii(bytes: ByteArray, word: String): Boolean {
+        val w = word.encodeToByteArray()
+        outer@ for (i in 0..bytes.size - w.size) {
+            for (j in w.indices) if (bytes[i + j] != w[j]) continue@outer
+            return true
+        }
+        return false
     }
 
     private fun nothing(sentence: String) = Outcome(emptyList(), emptyList(), emptyList(), sentence)

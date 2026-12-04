@@ -1548,11 +1548,27 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     @Override
     public void addStance() {
-        promptText(getString(R.string.avatar_name_stance), getString(R.string.avatar_name_stance_default), name -> {
-            final String[] made = {null};
-            edit.apply(getString(R.string.avatar_step_add_stance), d -> made[0] = cc.joycreator.avatar.file.Stances.add(d.json, name).getString("id"));
-            if (made[0] != null) editStance(made[0]);
-        });
+        final float dp = getResources().getDisplayMetrics().density;
+        final android.app.AlertDialog[] dlg = {null};
+        dlg[0] = new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle(R.string.avatar_new_stance)
+                .setView(cc.joycreator.avatar.ui.StanceCard.sheet(this, cc.joycreator.avatar.file.Stances.fours(character.json) == null && canFours(), dp, kind -> {
+                    dlg[0].dismiss();
+                    addStanceKind(kind);
+                }))
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    @Override
+    public void addStanceKind(String kind) {
+        if ("fours".equals(kind)) {
+            stanceAction("fours");
+            return;
+        }
+        final String[] made = {null};
+        edit.apply(getString(R.string.avatar_step_add_stance), d -> made[0] = cc.joycreator.avatar.file.Stances.addKind(d.json, kind).getString("id"));
+        if (made[0] != null) editStance(made[0]);
     }
 
     @Override

@@ -152,6 +152,35 @@ One line per job. The card holds the detail. "Owner" is the session or harness t
 | [ANI-1](jobs/ANI-1_puppets_and_sprites.md) | Puppets, sprites, SpriteLab and Avatar: prove puppeteering on a phone, close the finish ledger, give sprites their missing doors | 🟡 built 9-16; live-take collapse fixed and Note 9-proven 11-28 | open | Dangle without a bone; tape drags, bone tap on the phone | 11-28 |
 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | App UI leftovers from the two retired UI sessions (sidebars, fullscreen preview, What's New, update sheets, five legacy-themed screens, watermark text) | 🔨 11-10 text sweep of 20 keys; 11-13 fullscreen camera preview and dock colours on the Joy Creator theme and tokens, landscape Home colour tokens (3a471e49d; landscape structure still old and not seen); the card (8b8931e55) lists what is open | open | 11-23: tick-box + palette sweep built, see [STYLE-1](jobs/STYLE-1_tickbox_and_palette.md) (JoybotSwitch call owed to owner). Per the card's 11-13 findings; the legacy-themed screens, hover-label sweep and S9 calls remain | 11-13 |
 
+#### Stranded cloud-job work integrated 12-03 (branch `integrate/stranded-20261203`, **not yet on `joy-creator`**)
+
+Sixteen `cloud-job/*` branches were built but never merged into `joy-creator`; they are now merged on top of
+`6c0fbc283` so the owner can try them together on the phone. All compile and their host tests pass; **phone
+check owed** for every row. Two further branches were duplicates and were dropped, not merged: LumaKey
+(`47181074616`, the landed STU-G7 version is newer) and MarkNames (`47239968202`, `MarkStep` already says
+"3 of 7, Verse (start)"). Full merge log, dropped-branch reasoning and proof list:
+[20-integration-20261203](cloud-jobs/results/20-integration-20261203.md). STATE rows are in the 12-03 section of [STATE.md](STATE.md).
+
+| Run | What the user gets | Belongs to |
+|---|---|---|
+| `47245909617` | Launcher and shortcut icon pickers offer only the app's own art, not FadCam's joke icons | ICON-1 |
+| `47247426330` | Avatar: a picture on every stance button, and "A new stance" creates one (PARITY 25) | AVA-1 |
+| `47036521129` | Top/bottom bars keep the right inset when the phone is rotated or folded (job 19) | TAB-1 |
+| `47245080622` | Studio object drawer moves into the column on a wide window instead of covering the picture | TAB-1 |
+| `47190667556` | JoyBrush exports layers as a Photoshop `.psd` (JBX-19) | JoyBrush roadmap |
+| `47244480322` | Studio: trim several selected objects at the playhead at once, one Undo (STU-F4) | STU-1 |
+| `47245324580` | Low-bandwidth export asks for H.264 Baseline so old players open it | STU-1 |
+| `47246898264` | Puppet column opens short in landscape so it does not cover the picture | TAB-1 |
+| `47243940307` | Joybot stops and re-reads when the project changed under it (BOT-3) | BOT-3 |
+| `47245440438` | Avatar Perform: "Turn right round" slider and finer turn pads (PARITY 36) | AVA-1 |
+| `47246415752` | Avatar Perform: Show-off loop with a voice meter (PARITY 35) | AVA-1 |
+| `47239981611` | One live pill in every room for a running recording or export (SHELL-20) | FILE-1 |
+| `47241152686` | Brush import says plainly that a picture is not a brush file | JoyBrush roadmap |
+| `47178348122` | SpriteLab key eyedropper samples the pixel actually under the finger after reorder/nudge | ANI-1 |
+| `47179100287` | Library: a sprite clip loops its frames on its card | ANI-1 |
+| `47167592379` | JoyBrush: moving the symmetry line is one Undo step (JBX-04) | JoyBrush roadmap |
+| `47164196223` | Joybot: a model for each kind of step (BOT-4) | BOT-4 |
+
 ### M2 One front door: the lobby and first run (the owner's biggest worry)
 
 | ID | Job | State | Owner | Next step | Checked |

@@ -56,6 +56,17 @@ public class DrawerPlaceTest {
         eq("sides: picture clear of both: no slide", 0f,
                 DrawerPlace.sidesShift(1480, 200, 200, 300, 1100));
 
+        // Puppet pin placing (ANI-1 11-14 finding): a drawer dropping from the top hid the upper body.
+        // 4:3 tablet sideways, 16:9 piece: slot nearly full width, room only below -> plain choose drops.
+        eq("4:3 tablet sideways, plain: drops over the picture", Place.DROP, DrawerPlace.choose(A, false, 1180, 60, 300));
+        eq("4:3 tablet sideways, placing on the picture: beside", Place.DESK, DrawerPlace.choosePlacing(A, false, 1180, 820, 60, 300));
+        eq("placing, column switch on: column", Place.COLUMN, DrawerPlace.choosePlacing(A, true, 1180, 820, 60, 300));
+        eq("placing, tablet upright: unchanged, drops", Place.DROP, DrawerPlace.choosePlacing(A, false, 924, 1480, 0, 380));
+        eq("placing, Always drop down: respected", Place.DROP, DrawerPlace.choosePlacing(D, false, 1180, 820, 60, 300));
+        eq("placing, half a tablet (under 840): phone drawer", Place.DROP, DrawerPlace.choosePlacing(A, false, 736, 500, 60, 300));
+        eq("placing, phone: phone drawer", Place.DROP, DrawerPlace.choosePlacing(A, true, 548, 300, 0, 100));
+        eq("placing, Always beside: beside", Place.DESK, DrawerPlace.choosePlacing(B, false, 736, 500, 60, 300));
+
         System.out.println(passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }

@@ -13,6 +13,11 @@
     <string name="board_could_not_open">Could not open board: %1$s</string>
     <string name="model_picker_search_hint">Search: name, \"free\", \"vision\", \"image\"…</string>
     <string name="model_picker_title">Choose a model</string>
+    <string name="model_picker_step_models">Models for each step</string>
+    <string name="step_models_title">Models for each step</string>
+    <string name="step_models_intro">Joybot can use a different model for each kind of step. Leave one on \"Same as mine\" and that step uses the model you picked at the top of the chat.</string>
+    <string name="step_models_same">Same as mine</string>
+    <string name="step_models_clear_hint">Stop using a separate model for %1$s</string>
     <string name="model_picker_offline">Couldn\'t load the full list (offline?) — showing what I know.</string>
     <string name="sequence_import_hint">How long should it run? You can change all of this later.</string>
     <string name="sequence_import_title">Import image sequence</string>

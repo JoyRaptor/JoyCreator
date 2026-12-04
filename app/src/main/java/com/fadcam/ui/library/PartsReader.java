@@ -120,6 +120,16 @@ final class PartsReader {
             it.partId = s.getId();
             it.thumb = picture;
             it.uri = picture;
+            if (s.isSequence() && s.getFrameUris().size() > 1) {
+                java.util.List<String> frames = new ArrayList<>();
+                for (String f : s.getFrameUris()) {
+                    if (f != null && !f.isEmpty()) frames.add(AssetResolver.resolve(dir, f).toString());
+                }
+                if (frames.size() > 1) {
+                    it.clipFrames = frames;
+                    it.clipFps = s.getFps();
+                }
+            }
             out.add(it);
         }
         for (JsonElement el : array(root, "avatarRigs")) {

@@ -670,6 +670,8 @@ public final class JoybotAgent {
         final HonestClaim.Ledger ledger = new HonestClaim.Ledger();
         /** The project as the last Director-tracked tool left it, so the next needn't re-read it. */
         @Nullable String lastAfter;
+        /** RevisionGuard digest of the project as this request last saw or left it (null = not looked yet). */
+        @Nullable String seenShape;
         /**
          * The model this request talks to now. Starts as the person's pick; if that model is busy or
          * gone on OpenRouter, the rest of the request falls back ONCE to the free router (gap F9) —
@@ -745,19 +747,24 @@ public final class JoybotAgent {
                 // Gap F9: a picture goes to a model that can see. The person's model may be a
                 // text-only one; for THIS step only, the free router (which picks a model that
                 // takes pictures) looks instead, then their model carries on.
+                // BOT-4: the person's own model for this kind of step, if they chose one.
                 String own = model;
                 boolean onOpenRouter = AiService.chatUrl(app).contains("openrouter.ai");
                 StepRouter.Step step = picture ? StepRouter.Step.LOOK
                         : (round > 0 && !ledger.anyFailed() && lastError == null && !cardWaiting)
                                 ? StepRouter.Step.WRAP : StepRouter.Step.ACT;
-                String routed = StepRouter.pick(own, step, onOpenRouter,
-                        com.fadcam.ui.faditor.ai.ModelCapabilities.visionFor(own)
+                // BOT-4: the model the person chose for this kind of step, if they chose one. After
+                // a fallback their own pick is kept: never switch them onto something dearer.
+                String chosen = fellBack ? null : ModelCatalog.stepModel(app, StepRouter.roleFor(step));
+                String stepOwn = chosen == null ? own : chosen;
+                String routed = StepRouter.pick(stepOwn, step, onOpenRouter,
+                        com.fadcam.ui.faditor.ai.ModelCapabilities.visionFor(stepOwn)
                                 == com.fadcam.ui.faditor.ai.ModelCapabilities.Vision.NO,
-                        ModelCatalog.cheapModel(app));
-                boolean borrowEyes = !routed.equals(own);
-                if (borrowEyes) {
+                        // A model chosen for quick steps replaces the older cheap pick.
+                        chosen == null ? ModelCatalog.cheapModel(app) : null);
+                if (!routed.equals(own)) {
                     FLog.i(TAG, step + " step: " + own + " -> " + routed);
-                    model = routed;
+                    model = routed;   // this step only; restored after the reply
                 }
                 try {
                     if (round == 0 && ask.imageDataUrl != null) {
@@ -768,7 +775,7 @@ public final class JoybotAgent {
                         c = complete(null, null, null);
                     }
                 } finally {
-                    if (borrowEyes && !fellBack) model = own;
+                    if (!fellBack) model = own;
                 }
                 sight = null;
                 sightMsg = null;
@@ -1017,6 +1024,17 @@ public final class JoybotAgent {
                 if (pv.kind == Preflight.Verdict.Kind.CANT) lastError = lastResult;
                 return name + " → " + lastResult;
             }
+            // BOT-3: the person moved things since Joybot last looked, so its times and positions
+            // may be stale. Hold this one step and make it read again first.
+            if (ask.projectId != null && !AgentTools.isRead(name) && !RevisionGuard.exempt(name)
+                    && RevisionGuard.moved(seenShape,
+                            RevisionGuard.digest(liveSnapshot(app, ask.projectId)))) {
+                toolRan = true;
+                lastError = RevisionGuard.REFUSAL;
+                lastResult = RevisionGuard.REFUSAL;
+                ledger.ran(name, targetOf(args), RevisionGuard.REFUSAL, false);
+                return name + " → " + lastResult;
+            }
             toolRan = true;
             final String task = (ask.director ? "Step " + (round + 1) + " of up to " + ask.maxSteps + " · " : "")
                     + name.replace('_', ' ');
@@ -1091,6 +1109,7 @@ public final class JoybotAgent {
                     && com.fadcam.ui.faditor.ai.actions.AppActions.changes() != appChangesBefore) {
                 out.changes.add(new Change(name, shortOf(result.split("\n", 2)[0]), new ArrayList<String>(), null));
             }
+            if (ask.projectId != null) seenShape = RevisionGuard.digest(liveSnapshot(app, ask.projectId));
             cardWaiting = result != null && result.startsWith("@@PROPOSAL:");
             if (cardWaiting) {
                 // The card is for the person; the model saw the raw sentinel and told them "Your

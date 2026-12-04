@@ -1,0 +1,7 @@
+Today's code, new Show-off loop test added to tools/jvm-harness/InputsTest.java, bash tools/jvm-harness/run-avatar-take.sh:
+tools/jvm-harness/InputsTest.java: error: cannot find symbol
+            ok(!s.showOff(), "the show-off loop is off until it is switched on");
+  symbol:   method showOff()
+  location: variable s of type Inputs
+(setShowOff and showOff missing too) 6 errors
+After the fix: PASSED 30 checks, 0 failures / PASSED 43 checks, 0 failures

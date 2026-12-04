@@ -1,0 +1,23 @@
+PASS  empty: nothing to show
+PASS  export running is shown
+PASS  export starts with unknown percent
+PASS  progress is kept
+PASS  percent clamps to 100
+PASS  negative percent means unknown
+PASS  recording outranks export
+PASS  two running
+PASS  paused recording still leads and is not 'running' text
+PASS  after recording ends, the export leads again
+PASS  a finished job lingers as DONE
+PASS  done is not counted as running
+PASS  done goes away after the linger
+PASS  failure stays well past the done linger
+PASS  dismissing a failure clears it
+PASS  export outranks transcribe
+PASS  starting again keeps the original start time
+PASS  a new run after done is a fresh run
+PASS  listener hears a change once, not an unchanged repeat
+PASS  removed listener hears nothing
+PASS  progress or pause on a job that never started is ignored
+PASS  elapsed text
+ALL PASS

@@ -1,0 +1,9 @@
+ok   a bookmark names itself; twins at one time say it once
+ok   within tolerance still finds it
+ok   outside tolerance finds nothing
+ok   a region start says start
+ok   an end and a start at one time list both; blank name falls back
+ok   blank region name falls back to Region
+ok   empty workspace names nothing
+ok   null workspace is safe
+ALL PASS

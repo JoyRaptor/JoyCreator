@@ -1,0 +1,36 @@
+### Tests @ ? (?)
+
+| Suite | Result | Time | Count |
+|---|---|---|---|
+| jb-androidkit | FAIL | 3m 12s | 1441 tests, 1 failed, 0 skipped |
+
+### Failing tests (1)
+
+- `jb-androidkit` cc.joycreator.joybrush.androidkit.brush.BrushFileTest.aPlainPicturePickedByMistakeIsNotABrushFile: org.junit.ComparisonFailure: expected:<["holiday" isn't a brush file JoyBrush can read. It takes Photoshop, Procreate, Krita and MyPaint brushes].> but was:<[None of the brushes in ...
+
+### Failures
+
+#### jb-androidkit / cc.joycreator.joybrush.androidkit.brush.BrushFileTest.aPlainPicturePickedByMistakeIsNotABrushFile
+```
+org.junit.ComparisonFailure: expected:<["holiday" isn't a brush file JoyBrush can read. It takes Photoshop, Procreate, Krita and MyPaint brushes].> but was:<[None of the brushes in "holiday" could come across. Nothing was added].>
+    at kotlin.test.junit.JUnitAsserter.assertEquals(JUnitSupport.kt:32)
+    at kotlin.test.AssertionsKt__AssertionsKt.assertEquals(Assertions.kt:63)
+    at kotlin.test.AssertionsKt.assertEquals(Unknown Source)
+    at kotlin.test.AssertionsKt__AssertionsKt.assertEquals$default(Assertions.kt:62)
+    at kotlin.test.AssertionsKt.assertEquals$default(Unknown Source)
+    at cc.joycreator.joybrush.androidkit.brush.BrushFileTest.aPlainPicturePickedByMistakeIsNotABrushFile(BrushFileTest.kt:69)
+    (44 framework or later frames cut)
+```
+
+#### jb-androidkit / cc.joycreator.joybrush.androidkit.brush.BrushFileTest.aPlainPicturePickedByMistakeIsNotABrushFile
+```
+org.junit.ComparisonFailure: expected:<["holiday" isn't a brush file JoyBrush can read. It takes Photoshop, Procreate, Krita and MyPaint brushes].> but was:<[None of the brushes in "holiday" could come across. Nothing was added].>
+    at kotlin.test.junit.JUnitAsserter.assertEquals(JUnitSupport.kt:32)
+    at kotlin.test.AssertionsKt__AssertionsKt.assertEquals(Assertions.kt:63)
+    at kotlin.test.AssertionsKt.assertEquals(Unknown Source)
+    at kotlin.test.AssertionsKt__AssertionsKt.assertEquals$default(Assertions.kt:62)
+    at kotlin.test.AssertionsKt.assertEquals$default(Unknown Source)
+    at cc.joycreator.joybrush.androidkit.brush.BrushFileTest.aPlainPicturePickedByMistakeIsNotABrushFile(BrushFileTest.kt:69)
+    (44 framework or later frames cut)
+```
+

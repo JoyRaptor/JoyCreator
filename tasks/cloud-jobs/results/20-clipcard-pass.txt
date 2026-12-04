@@ -1,0 +1,4 @@
+PASS  refresh: an identical card is the same card; any shown field makes it a different one (R3-LIB-04)
+
+14 passed, 0 failed
+LibraryPreviewPlanTest: all passed

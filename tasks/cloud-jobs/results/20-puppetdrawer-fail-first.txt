@@ -1,0 +1,109 @@
+app/src/main/java/com/fadcam/ui/faditor/tools/DrawerPlace.java:6: error: cannot find symbol
+import androidx.annotation.NonNull;
+                          ^
+  symbol:   class NonNull
+  location: package androidx.annotation
+app/src/main/java/com/fadcam/ui/faditor/tools/DrawerPlace.java:49: error: cannot find symbol
+    private static SharedPreferences p(@NonNull Context c) {
+                                        ^
+  symbol:   class NonNull
+  location: class DrawerPlace
+app/src/main/java/com/fadcam/ui/faditor/tools/DrawerPlace.java:53: error: cannot find symbol
+    @NonNull public static String mode(@NonNull Context c) { return p(c).getString(K_MODE, AUTO); }
+                                        ^
+  symbol:   class NonNull
+  location: class DrawerPlace
+app/src/main/java/com/fadcam/ui/faditor/tools/DrawerPlace.java:53: error: cannot find symbol
+    @NonNull public static String mode(@NonNull Context c) { return p(c).getString(K_MODE, AUTO); }
+     ^
+  symbol:   class NonNull
+  location: class DrawerPlace
+app/src/main/java/com/fadcam/ui/faditor/tools/DrawerPlace.java:54: error: cannot find symbol
+    public static void setMode(@NonNull Context c, @NonNull String m) { p(c).edit().putString(K_MODE, m).apply(); }
+                                ^
+  symbol:   class NonNull
+  location: class DrawerPlace
+app/src/main/java/com/fadcam/ui/faditor/tools/DrawerPlace.java:54: error: cannot find symbol
+    public static void setMode(@NonNull Context c, @NonNull String m) { p(c).edit().putString(K_MODE, m).apply(); }
+                                                    ^
+  symbol:   class NonNull
+  location: class DrawerPlace
+app/src/main/java/com/fadcam/ui/faditor/tools/DrawerPlace.java:55: error: cannot find symbol
+    public static boolean column(@NonNull Context c) { return p(c).getBoolean(K_COLUMN, false); }
+                                  ^
+  symbol:   class NonNull
+  location: class DrawerPlace
+app/src/main/java/com/fadcam/ui/faditor/tools/DrawerPlace.java:56: error: cannot find symbol
+    public static void setColumn(@NonNull Context c, boolean v) { p(c).edit().putBoolean(K_COLUMN, v).apply(); }
+                                  ^
+  symbol:   class NonNull
+  location: class DrawerPlace
+app/src/main/java/com/fadcam/ui/faditor/tools/DrawerPlace.java:57: error: cannot find symbol
+    public static boolean left(@NonNull Context c) { return p(c).getBoolean(K_LEFT, false); }
+                                ^
+  symbol:   class NonNull
+  location: class DrawerPlace
+app/src/main/java/com/fadcam/ui/faditor/tools/DrawerPlace.java:58: error: cannot find symbol
+    public static void setLeft(@NonNull Context c, boolean v) { p(c).edit().putBoolean(K_LEFT, v).apply(); }
+                                ^
+  symbol:   class NonNull
+  location: class DrawerPlace
+app/src/main/java/com/fadcam/ui/faditor/tools/DrawerPlace.java:70: error: cannot find symbol
+    public static Place choose(@NonNull String mode, boolean column, int windowDp,
+                                ^
+  symbol:   class NonNull
+  location: class DrawerPlace
+app/src/main/java/com/fadcam/ui/faditor/tools/DrawerPlace.java:69: error: cannot find symbol
+    @NonNull
+     ^
+  symbol:   class NonNull
+  location: class DrawerPlace
+app/src/main/java/com/fadcam/ui/faditor/tools/DrawerPlace.java:124: error: cannot find symbol
+    public static boolean split(@NonNull Context c) { return p(c).getBoolean(K_SPLIT, false); }
+                                 ^
+  symbol:   class NonNull
+  location: class DrawerPlace
+app/src/main/java/com/fadcam/ui/faditor/tools/DrawerPlace.java:125: error: cannot find symbol
+    public static void setSplit(@NonNull Context c, boolean v) { p(c).edit().putBoolean(K_SPLIT, v).apply(); }
+                                 ^
+  symbol:   class NonNull
+  location: class DrawerPlace
+tools/jvm-harness/DrawerPlaceTest.java:62: error: cannot find symbol
+        eq("4:3 tablet sideways, placing on the picture: beside", Place.DESK, DrawerPlace.choosePlacing(A, false, 1180, 820, 60, 300));
+                                                                                         ^
+  symbol:   method choosePlacing(String,boolean,int,int,int,int)
+  location: class DrawerPlace
+tools/jvm-harness/DrawerPlaceTest.java:63: error: cannot find symbol
+        eq("placing, column switch on: column", Place.COLUMN, DrawerPlace.choosePlacing(A, true, 1180, 820, 60, 300));
+                                                                         ^
+  symbol:   method choosePlacing(String,boolean,int,int,int,int)
+  location: class DrawerPlace
+tools/jvm-harness/DrawerPlaceTest.java:64: error: cannot find symbol
+        eq("placing, tablet upright: unchanged, drops", Place.DROP, DrawerPlace.choosePlacing(A, false, 924, 1480, 0, 380));
+                                                                               ^
+  symbol:   method choosePlacing(String,boolean,int,int,int,int)
+  location: class DrawerPlace
+tools/jvm-harness/DrawerPlaceTest.java:65: error: cannot find symbol
+        eq("placing, Always drop down: respected", Place.DROP, DrawerPlace.choosePlacing(D, false, 1180, 820, 60, 300));
+                                                                          ^
+  symbol:   method choosePlacing(String,boolean,int,int,int,int)
+  location: class DrawerPlace
+tools/jvm-harness/DrawerPlaceTest.java:66: error: cannot find symbol
+        eq("placing, half a tablet (under 840): phone drawer", Place.DROP, DrawerPlace.choosePlacing(A, false, 736, 500, 60, 300));
+                                                                                      ^
+  symbol:   method choosePlacing(String,boolean,int,int,int,int)
+  location: class DrawerPlace
+tools/jvm-harness/DrawerPlaceTest.java:67: error: cannot find symbol
+        eq("placing, phone: phone drawer", Place.DROP, DrawerPlace.choosePlacing(A, true, 548, 300, 0, 100));
+                                                                  ^
+  symbol:   method choosePlacing(String,boolean,int,int,int,int)
+  location: class DrawerPlace
+tools/jvm-harness/DrawerPlaceTest.java:68: error: cannot find symbol
+        eq("placing, Always beside: beside", Place.DESK, DrawerPlace.choosePlacing(B, false, 736, 500, 60, 300));
+                                                                    ^
+  symbol:   method choosePlacing(String,boolean,int,int,int,int)
+  location: class DrawerPlace
+21 errors
+error: file not found: app/src/main/java/com/fadcam/ui/faditor/tools/PuppetDrawerPeek.java
+Usage: javac <options> <source files>
+use --help for a list of possible options

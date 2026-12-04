@@ -1,0 +1,7 @@
+FAIL swapped slot 0: 10.0,10.0 != 60.0,60.0
+FAIL swapped slot 3: 70.0,80.0 != 20.0,30.0
+FAIL nudged: 30.0,30.0 != 20.0,30.0
+FAIL nudged-away edge should be null
+FAIL scaled off-centre: 45.0,25.0 != 35.0,25.0
+FAIL outside
+6 failed

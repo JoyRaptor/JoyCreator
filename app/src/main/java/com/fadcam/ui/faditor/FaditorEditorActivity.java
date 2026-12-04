@@ -17395,6 +17395,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
         handlers.add(() -> confirmMarqueeBatchDelete(items));
         labels.add(getString(R.string.studio_opt_fade_selected));
         handlers.add(() -> showBatchFadeDialog(items));
+        labels.add(getString(R.string.studio_opt_trim_selected));
+        handlers.add(() -> showBatchTrimDialog(items));
         labels.add(getString(R.string.studio_opt_link_objects));
         handlers.add(() -> showLinkCreationDialog(items));
         // Dual-stream Phase 4 (manual entry point B): a master clip + an overlay video
@@ -17443,6 +17445,99 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 })
                 .setNegativeButton(R.string.studio_ui_cancel, null)
                 .show();
+    }
+
+    /** STU-F4 trim half: cut every selected picture, sprite and visualizer at the playhead. */
+    private void showBatchTrimDialog(@NonNull java.util.List<
+            com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit> items) {
+        if (project == null) return;
+        final CharSequence[] edges = {getString(R.string.studio_trim_edge_start),
+                getString(R.string.studio_trim_edge_end)};
+        StudioDialog.builder(this)
+                .setTitle(getString(R.string.studio_trim_selected_title, items.size()))
+                .setItems(edges, (d, w) -> applyBatchTrim(items, w == 0
+                        ? com.fadcam.ui.faditor.layers.BatchTrim.Edge.START
+                        : com.fadcam.ui.faditor.layers.BatchTrim.Edge.END))
+                .setNegativeButton(R.string.studio_ui_cancel, null)
+                .show();
+    }
+
+    private boolean isSequenceSprite(@NonNull com.fadcam.ui.faditor.sprite.SpriteOverlayItem sp) {
+        com.fadcam.ui.faditor.sprite.SpriteSheet sh = project == null ? null
+                : project.spriteSheetById(sp.getSheetId());
+        return sh != null && sh.isSequence();
+    }
+
+    private static long trimStartOf(@NonNull com.fadcam.ui.faditor.layers.TimedItem it) {
+        if (it.getTextOverlay() != null) return it.getTextOverlay().getStartMs();
+        if (it.getSprite() != null) return it.getSprite().getStartMs();
+        return it.getWaveform().getStartMs();
+    }
+
+    private static long trimEndOf(@NonNull com.fadcam.ui.faditor.layers.TimedItem it) {
+        if (it.getTextOverlay() != null) return it.getTextOverlay().getEndMs();
+        if (it.getSprite() != null) return it.getSprite().getEndMs();
+        return it.getWaveform().getEndMs();
+    }
+
+    private static void writeTrim(@NonNull com.fadcam.ui.faditor.layers.TimedItem it,
+            long start, long end, long totalMs) {
+        if (it.getTextOverlay() != null) it.getTextOverlay().setTrimmedTimeRange(start, end, totalMs);
+        else if (it.getSprite() != null) it.getSprite().setTrimmedTimeRange(start, end);
+        else it.getWaveform().setTimeRange(start, end);
+    }
+
+    private void applyBatchTrim(@NonNull java.util.List<
+            com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit> items,
+            @NonNull com.fadcam.ui.faditor.layers.BatchTrim.Edge edge) {
+        if (project == null) return;
+        final long totalMs = project.getTimeline().getTotalDurationMs();
+        final long playhead = Math.max(0, lastPlayheadAbsoluteMs);
+        final java.util.List<com.fadcam.ui.faditor.layers.TimedItem> targets = new java.util.ArrayList<>();
+        for (com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit h : items) {
+            com.fadcam.ui.faditor.layers.TimedItem it = h.item;
+            if (it.isPayloadLocked()) continue;
+            // Frame sequences also re-time their frames on a trim; that stays with the edge drag.
+            if ((it.getTextOverlay() != null && it.getTextOverlay().isImage())
+                    || (it.getSprite() != null && !isSequenceSprite(it.getSprite()))
+                    || it.getWaveform() != null) targets.add(it);
+        }
+        if (targets.isEmpty()) {
+            Toast.makeText(this, R.string.studio_trim_nothing_fits, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final int n = targets.size();
+        long[] st = new long[n], en = new long[n];
+        for (int i = 0; i < n; i++) {
+            st[i] = trimStartOf(targets.get(i));
+            en[i] = trimEndOf(targets.get(i));
+        }
+        final java.util.List<com.fadcam.ui.faditor.layers.BatchTrim.Change> plan =
+                com.fadcam.ui.faditor.layers.BatchTrim.plan(st, en, playhead, edge);
+        if (!com.fadcam.ui.faditor.layers.BatchTrim.anyChanged(plan)) {
+            Toast.makeText(this, R.string.studio_trim_none_under_playhead, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final Runnable redo = () -> {
+            for (com.fadcam.ui.faditor.layers.BatchTrim.Change c : plan) {
+                if (c.changed()) writeTrim(targets.get(c.index), c.afterStart, c.afterEnd, totalMs);
+            }
+            refreshAfterMarqueeBatchDelete();
+            scheduleAutoSave();
+        };
+        final Runnable undo = () -> {
+            for (com.fadcam.ui.faditor.layers.BatchTrim.Change c : plan) {
+                if (c.changed()) writeTrim(targets.get(c.index), c.beforeStart, c.beforeEnd, totalMs);
+            }
+            refreshAfterMarqueeBatchDelete();
+            scheduleAutoSave();
+        };
+        redo.run();
+        int changed = 0;
+        for (com.fadcam.ui.faditor.layers.BatchTrim.Change c : plan) if (c.changed()) changed++;
+        undoManager.recordAction(new EditActions.LambdaAction(
+                getString(R.string.studio_trim_undo_label, changed), redo, undo));
+        Toast.makeText(this, getString(R.string.studio_trim_done, changed), Toast.LENGTH_SHORT).show();
     }
 
     private void applyBatchFade(@NonNull java.util.List<
@@ -33772,8 +33867,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
             slackX = slot.getWidth() - pic.width();
             slackY = slot.getHeight() - pic.height();
         }
-        com.fadcam.ui.faditor.tools.DrawerPlace.Place place = com.fadcam.ui.faditor.tools.DrawerPlace.choose(com.fadcam.ui.faditor.tools.DrawerPlace.mode(this), com.fadcam.ui.faditor.tools.DrawerPlace.column(this),
-                getResources().getConfiguration().screenWidthDp, slackX, slackY);
+        // The Puppet tab places pins on the picture, so it must not drop over it (ANI-1 11-14).
+        boolean onPicture = getString(R.string.drawer_tab_puppet).equals(objectDrawer.currentTabTitle());
+        android.content.res.Configuration cfg = getResources().getConfiguration();
+        com.fadcam.ui.faditor.tools.DrawerPlace.Place place = onPicture
+                ? com.fadcam.ui.faditor.tools.DrawerPlace.choosePlacing(com.fadcam.ui.faditor.tools.DrawerPlace.mode(this), com.fadcam.ui.faditor.tools.DrawerPlace.column(this),
+                        cfg.screenWidthDp, cfg.screenHeightDp, slackX, slackY)
+                : com.fadcam.ui.faditor.tools.DrawerPlace.choose(com.fadcam.ui.faditor.tools.DrawerPlace.mode(this), com.fadcam.ui.faditor.tools.DrawerPlace.column(this),
+                        cfg.screenWidthDp, slackX, slackY);
         drawerPlace = place;
         android.widget.FrameLayout.LayoutParams lp =
                 (android.widget.FrameLayout.LayoutParams) objectDrawer.getLayoutParams();
@@ -38188,7 +38289,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 // pin-restore (drawer audit 2026-09-24, I4).
                 getString(R.string.drawer_tab_puppet), R.drawable.ic_person_24,
                 ctx -> com.fadcam.ui.faditor.tools.PuppetDrawerTabs.build(
-                        ctx, puppetHostFor(o, applyComp))));
+                        ctx, puppetHostFor(o, applyComp)))
+                // Landscape: open on the pin-placing rows so the drawer doesn't cover the picture.
+                .peek(com.fadcam.ui.faditor.tools.PuppetDrawerPeek.rows(
+                        getResources().getConfiguration().orientation
+                                == android.content.res.Configuration.ORIENTATION_LANDSCAPE,
+                        o.getPuppet() == null ? 0 : o.getPuppet().pinCount())));
 
         // A RIGGED PICTURE OPENS ON PUPPET. Once somebody has put pins in a character, that is
         // what they came back for; landing on the first tab every time means finding the last
@@ -38239,6 +38345,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     && o.getPuppet() != null && o.getPuppet().locked) {
                 o.getPuppet().locked = false;
                 scheduleAutoSave();
+            }
+            // The Puppet tab stands beside the picture on a wide window, other tabs may drop:
+            // re-place when the tab changes (wide windows only; a phone is untouched).
+            if (com.fadcam.ui.faditor.tools.DrawerPlace.switchable(
+                    getResources().getConfiguration().screenWidthDp)) {
+                replaceObjectDrawer();
             }
             syncPuppetOverlay(o);
         }));

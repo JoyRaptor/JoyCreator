@@ -52,4 +52,21 @@ class GuideOverlayPenTouchTest {
         assertTrue(GuideOverlayView.bodyGrabsFor(MotionEvent.TOOL_TYPE_UNKNOWN))
         assertEquals(false, GuideOverlayView.bodyGrabsFor(MotionEvent.TOOL_TYPE_STYLUS))
     }
+
+    private fun ev(action: Int, x: Float, y: Float): MotionEvent {
+        val props = arrayOf(MotionEvent.PointerProperties().apply { id = 0; toolType = MotionEvent.TOOL_TYPE_FINGER })
+        val coords = arrayOf(MotionEvent.PointerCoords().apply { this.x = x; this.y = y; pressure = 1f; size = 1f })
+        return MotionEvent.obtain(0L, 0L, action, 1, props, coords, 0, 0, 1f, 1f, 0, 0, 0, 0)
+    }
+
+    /** JBX-04: a drag that is cancelled still closes as a finished move, so it is one Undo step and never half-recorded. */
+    @Test fun aCancelledDragClosesAsOneFinishedMove() {
+        val dones = ArrayList<Boolean>()
+        val (view, _) = overlay()
+        view.onChanged = { _, done -> dones.add(done) }
+        assertTrue(view.onTouchEvent(ev(MotionEvent.ACTION_DOWN, 503f, 500f)))
+        view.onTouchEvent(ev(MotionEvent.ACTION_MOVE, 563f, 500f))
+        view.onTouchEvent(ev(MotionEvent.ACTION_CANCEL, 563f, 500f))
+        assertEquals(listOf(false, true), dones)
+    }
 }

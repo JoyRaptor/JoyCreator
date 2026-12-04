@@ -13,6 +13,7 @@ import android.widget.TextView;
 import androidx.appcompat.widget.TooltipCompat;
 
 import cc.joycreator.avatar.file.CharacterDoc;
+import cc.joycreator.avatar.file.StanceIcon;
 import cc.joycreator.avatar.file.Stances;
 
 import com.fadcam.ui.faditor.Studio;
@@ -37,7 +38,11 @@ public final class StanceCard {
 
         void editStance(String idOrNull);
 
+        /** Open "A new stance": the sheet of starting points (see {@link #sheet}). */
         void addStance();
+
+        /** The sheet's pick: a new stance of this kind ({@link Stances#KINDS}), or "fours" to work out all fours. */
+        void addStanceKind(String kind);
 
         /** "copy", "rename", "remove", "fours" (work out all fours), "again" (forget hand moves). */
         void stanceAction(String action);
@@ -59,16 +64,14 @@ public final class StanceCard {
         JSONObject ed = editing == null ? null : Stances.find(doc.json, editing);
         col.addView(label(c, "Stance", dp));
         LinearLayout row = new LinearLayout(c);
-        row.addView(chip(c, "Standing", ed == null, "Standing: what you move is moved when it stands", dp, v -> host.editStance(null)));
+        row.addView(tile(c, "stand", "Standing", ed == null, "Standing: what you move is moved when it stands", dp, v -> host.editStance(null)));
         for (int i = 0; poses != null && i < poses.length(); i++) {
             JSONObject p = poses.optJSONObject(i);
             if (p == null) continue;
             final String id = p.optString("id"), name = p.optString("name", id);
-            row.addView(chip(c, name, ed == p, name + ": what you move is moved in this stance only", dp, v -> host.editStance(id)));
+            row.addView(tile(c, Stances.kindOf(doc.json, p), name, ed == p, name + ": what you move is moved in this stance only", dp, v -> host.editStance(id)));
         }
-        row.addView(chip(c, "+", false, "Make a new stance: a whole-body pose with its own button", dp, v -> host.addStance()));
-        if (Stances.fours(doc.json) == null && host.canFours())
-            row.addView(chip(c, "All fours", false, "Work out an all-fours stance: the body tips forward about the hips until the hands reach the ground", dp, v -> host.stanceAction("fours")));
+        row.addView(tile(c, null, "+ New", false, "A new stance: choose Sitting, Crouch, Lying down, a blank one or all fours", dp, v -> host.addStance()));
         col.addView(scroll(c, row));
         if (ed == null) {
             col.addView(note(c, poses == null || poses.length() == 0
@@ -108,6 +111,67 @@ public final class StanceCard {
         end.addView(chip(c, "Copy", false, "Make a copy of this stance with a button of its own", dp, v -> host.stanceAction("copy")));
         end.addView(chip(c, "Remove", false, "Take this stance away. Undo brings it back", dp, v -> host.stanceAction("remove")));
         col.addView(scroll(c, end));
+    }
+
+    /** "A new stance": a picture for each starting point. {@code pick} gets a kind from {@link Stances#KINDS}, or "fours". */
+    public static View sheet(Context c, boolean fours, float dp, java.util.function.Consumer<String> pick) {
+        LinearLayout col = new LinearLayout(c);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(Math.round(16 * dp), Math.round(8 * dp), Math.round(16 * dp), Math.round(8 * dp));
+        col.addView(note(c, "A stance is a whole-body pose it melts into at the press of a button. Pick a starting point; you can rename it after.", dp));
+        LinearLayout row = new LinearLayout(c);
+        String[] hover = {"Sitting: an empty stance to place the parts for sitting", "Crouch: an empty stance to place the parts for a crouch",
+                "Lying down: an empty stance to place the parts for lying down", "A blank stance: start from how it stands"};
+        for (int i = 0; i < Stances.KINDS.length; i++) {
+            final String k = Stances.KINDS[i];
+            row.addView(tile(c, k, Stances.kindLabel(k), false, hover[i], dp, v -> pick.accept(k)));
+        }
+        if (fours)
+            row.addView(tile(c, "fours", "All fours", false, "Work out an all-fours stance: the body tips forward about the hips until the hands reach the ground", dp, v -> pick.accept("fours")));
+        col.addView(scroll(c, row));
+        return col;
+    }
+
+    /** A stance button: its picture over its name. {@code kind} null draws no picture (the "+ New" button). */
+    private static View tile(Context c, String kind, String name, boolean on, String hover, float dp, View.OnClickListener tap) {
+        LinearLayout t = new LinearLayout(c);
+        t.setOrientation(LinearLayout.VERTICAL);
+        t.setGravity(Gravity.CENTER_HORIZONTAL);
+        t.setPadding(Math.round(8 * dp), Math.round(4 * dp), Math.round(8 * dp), Math.round(4 * dp));
+        GradientDrawable g = new GradientDrawable();
+        g.setCornerRadius(12 * dp);
+        g.setColor(on ? Studio.ARMED : Studio.RAISED);
+        t.setBackground(g);
+        int fg = on ? Studio.GROUND : Studio.LABEL;
+        if (kind != null) {
+            final float stroke = 1.6f * dp;
+            View pic = new View(c) {
+                final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+
+                @Override
+                protected void onDraw(android.graphics.Canvas cv) {
+                    p.setColor(fg);
+                    p.setStyle(android.graphics.Paint.Style.STROKE);
+                    p.setStrokeWidth(stroke);
+                    p.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+                    float w = getWidth(), h = getHeight();
+                    for (float[] l : StanceIcon.segments(kind)) cv.drawLine(l[0] * w, l[1] * h, l[2] * w, l[3] * h, p);
+                    float[] hd = StanceIcon.head(kind);
+                    cv.drawCircle(hd[0] * w, hd[1] * h, hd[2] * w, p);
+                }
+            };
+            t.addView(pic, new LinearLayout.LayoutParams(Math.round(36 * dp), Math.round(36 * dp)));
+        }
+        TextView label = text(c, name, 12, fg);
+        label.setGravity(Gravity.CENTER);
+        t.addView(label, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, kind == null ? Math.round(36 * dp) : ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.rightMargin = Math.round(6 * dp);
+        t.setLayoutParams(lp);
+        t.setOnClickListener(tap);
+        TooltipCompat.setTooltipText(t, hover);
+        t.setContentDescription(hover);
+        return t;
     }
 
     // ── small pieces ──────────────────────────────────────────────────────────────────────────────

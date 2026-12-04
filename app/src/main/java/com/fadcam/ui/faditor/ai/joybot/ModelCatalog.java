@@ -346,6 +346,20 @@ public final class ModelCatalog {
         return slash >= 0 ? id.substring(slash + 1) : id;
     }
 
+    /** The model the person chose for a kind of step (BOT-4 routing), or null for "my own pick". */
+    @Nullable
+    public static String stepModel(@NonNull Context c, @NonNull StepRouter.Role r) {
+        String v = prefs(c).getString("step:" + r.name(), null);
+        return v == null || v.trim().isEmpty() ? null : v;
+    }
+
+    /** Choose (or, with null, clear) the model for a kind of step. */
+    public static void setStepModel(@NonNull Context c, @NonNull StepRouter.Role r, @Nullable String id) {
+        SharedPreferences.Editor e = prefs(c).edit();
+        if (id == null || id.trim().isEmpty()) e.remove("step:" + r.name()); else e.putString("step:" + r.name(), id.trim());
+        e.apply();
+    }
+
     private static SharedPreferences prefs(Context c) {
         return c.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }

@@ -218,6 +218,92 @@ public class InputsTest {
             w.letGoOfEverything();
             ok(w.windNow() == 0, "Let go of everything calms the wind");
         }
+        // Turn right round and the extra turn pads (parity row 36)
+        {
+            Inputs r = new Inputs();
+            r.setSettings(new org.json.JSONObject().put("idle", false).put("blinkAuto", false).put("breathe", false));
+            now = 0;
+            r.spin(0.8, now);
+            Map<String, Object> g = null;
+            for (int i = 0; i < 40; i++) g = tick(r);
+            ok(g.get("spin") instanceof Number && Math.abs(((Number) g.get("spin")).doubleValue() - 0.8) < 0.02, "Turn right round eases to where the slider put it");
+            r.spin(2, now);
+            ok(r.spinNow() == 1.0, "Turn right round stops at the edge");
+            Inputs r2 = new Inputs();
+            now = 0;
+            r2.spin(0.5, now);
+            ok(r2.owners(now + 100).contains("body"), "the slider owns the body while it is being moved");
+            ok(!r2.owners(now + 2000).contains("body"), "and lets it go a moment after");
+            r.letGoOfEverything();
+            for (int i = 0; i < 80; i++) g = tick(r);
+            ok(Math.abs(((Number) g.get("spin")).doubleValue()) < 0.02, "Let go of everything turns it back to the front");
+            // pads
+            Inputs d = new Inputs();
+            d.setSettings(new org.json.JSONObject().put("idle", false).put("blinkAuto", false).put("breathe", false));
+            d.dial("padB", 0.5, -0.5);
+            for (int i = 0; i < 40; i++) g = tick(d);
+            ok(g.get("dx:padB") instanceof Number && Math.abs(((Number) g.get("dx:padB")).doubleValue() - 0.5) < 0.02 && Math.abs(((Number) g.get("dy:padB")).doubleValue() + 0.5) < 0.02, "an extra pad turns its own set");
+            ok(d.owners(now).contains("head"), "a finger on an extra pad owns the head lane while it is down");
+            d.releaseDial("padB");
+            ok(!d.owners(now).contains("head"), "and lets it go on lifting");
+            ok(d.channels().contains("dx:padB") && d.channels().contains("dy:padB"), "the pad's lanes are in the take's channels");
+            d.dial("padB", 9, -9);
+            ok(d.dialNow("padB")[0] == 1.0 && d.dialNow("padB")[1] == -1.0, "a pad stops at the edge");
+            d.letGoOfEverything();
+            for (int i = 0; i < 80; i++) g = tick(d);
+            ok(Math.abs(((Number) g.get("dx:padB")).doubleValue()) < 0.02, "Let go of everything centres every pad");
+            // a pass records both
+            Inputs rec = new Inputs();
+            rec.setSettings(new org.json.JSONObject().put("idle", false).put("blinkAuto", false).put("breathe", false));
+            now = 0;
+            rec.record();
+            for (int i = 0; i < 30; i++) {
+                rec.spin(i / 30.0, now);
+                rec.dial("padB", i / 30.0, 0);
+                tick(rec);
+            }
+            rec.recorder.stop();
+            ok(rec.recorder.take().ch.containsKey("spin") && rec.recorder.take().ch.containsKey("dx:padB"), "a pass keeps the spin and the pad's lanes");
+            ok(lane(rec.recorder.take(), "spin", 25) > lane(rec.recorder.take(), "spin", 5), "and the spin as it moved");
+        }
+
+        // Show-off loop (PARITY 35): the character performs by itself; whatever a finger holds stays the finger's
+        {
+            Inputs s = new Inputs();
+            s.setSettings(new org.json.JSONObject());
+            ok(!s.showOff(), "the show-off loop is off until it is switched on");
+            double maxTurn = 0, maxSway = 0, maxMouth = 0, maxRoll = 0;
+            for (int i = 0; i < 120; i++) {
+                Map<String, Object> g = tick(s);
+                maxTurn = Math.max(maxTurn, Math.abs(((Number) g.get("turnX")).doubleValue()));
+                maxMouth = Math.max(maxMouth, ((Number) g.get("mouth")).doubleValue());
+            }
+            ok(maxTurn < 0.1 && maxMouth == 0, "with the loop off a still character stays still");
+            s.setShowOff(true);
+            ok(s.showOff(), "the loop switches on");
+            for (int i = 0; i < 120; i++) {
+                Map<String, Object> g = tick(s);
+                maxTurn = Math.max(maxTurn, Math.abs(((Number) g.get("turnX")).doubleValue()));
+                maxSway = Math.max(maxSway, Math.abs(((Number) g.get("sway")).doubleValue()));
+                maxRoll = Math.max(maxRoll, Math.abs(((Number) g.get("roll")).doubleValue()));
+                maxMouth = Math.max(maxMouth, ((Number) g.get("mouth")).doubleValue());
+            }
+            ok(maxTurn > 0.5, "the loop looks around by itself");
+            ok(maxSway > 0.1 && maxRoll > 0.05, "the loop sways and tilts");
+            ok(maxMouth > 0.2, "the loop talks for part of its cycle");
+            s.head(0.25, 0.25);
+            Map<String, Object> g = null;
+            for (int i = 0; i < 60; i++) g = tick(s);
+            ok(Math.abs(((Number) g.get("turnX")).doubleValue() - 0.25) < 0.05, "a finger on the head pad beats the loop");
+            s.setShowOff(false);
+            s.releaseHead();
+            s.letGoOfEverything();
+            for (int i = 0; i < 90; i++) g = tick(s);
+            ok(Math.abs(((Number) g.get("turnX")).doubleValue()) < 0.1 && ((Number) g.get("mouth")).doubleValue() == 0, "switching it off brings the character back to rest");
+            s.setShowOff(true);
+            s.letGoOfEverything();
+            ok(!s.showOff(), "Let go of everything switches the loop off too (as in the pilot)");
+        }
         System.out.println((fail > 0 ? "FAILED " : "PASSED ") + pass + " checks, " + fail + " failures");
         System.exit(fail > 0 ? 1 : 0);
     }

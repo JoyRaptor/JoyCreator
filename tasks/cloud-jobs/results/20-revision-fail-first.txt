@@ -1,0 +1,11 @@
+app classes up to date (b16a202ac)
+FAKE run: 5 tasks × 1 model(s) × 1 → tools/jvm-harness/out-joybot-runs/20261204-014035
+PASS host-deleted-target                fake (reference script)      steps 3.0    361 ms  
+PASS host-user-edit-kept                fake (reference script)      steps 3.0    350 ms  
+FAIL host-moved-step-held               fake (reference script)      steps 3.0    353 ms  changed what should have stayed: timeline.textOverlays[t-title].colorInt
+PASS host-moved-reread-then-change      fake (reference script)      steps 5.0    544 ms  
+PASS host-resave-not-a-move             fake (reference script)      steps 3.0    389 ms  
+
+fake (reference script)                  4/5 passed (80%)
+results: tools/jvm-harness/out-joybot-runs/20261204-014035/results.json
+report:  tools/jvm-harness/out-joybot-runs/20261204-014035/report.md

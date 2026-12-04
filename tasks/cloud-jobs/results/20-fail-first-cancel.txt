@@ -1,0 +1,4 @@
+4 tests completed, 1 failed
+FAILURE: Build failed with an exception.
+Execution failed for task ':joybrush-android:testDebugUnitTest'.
+BUILD FAILED in 17s

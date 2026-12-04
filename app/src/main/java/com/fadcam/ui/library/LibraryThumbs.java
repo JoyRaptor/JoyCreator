@@ -76,6 +76,11 @@ public final class LibraryThumbs {
                 || style == LibraryPreviewPlan.Style.BRUSH_STROKE) {
             bindSupply(it, style, picture, glyph);
             return;
+
+        }
+        if (LibraryPreviewPlan.styleOf(it) == LibraryPreviewPlan.Style.CLIP_LOOP) {
+            // The still (first frame) loads as usual underneath; the loop swaps in once its few frames are read.
+            bindClip(it, picture, glyph, sizePx);
         }
         Object model = modelOf(it.thumb);
         if (model == null) return;
@@ -212,6 +217,48 @@ public final class LibraryThumbs {
             SUPPLY_TEXT.put(key, text);
             picture.post(() -> {
                 if (key.equals(picture.getTag())) showSupply(text, style, it, picture, glyph);
+
+            });
+        });
+    }
+
+    private static final java.util.concurrent.ExecutorService CLIP_POOL =
+            java.util.concurrent.Executors.newFixedThreadPool(2);
+
+    /**
+     * A sprite clip's card: up to {@link LibraryPreviewPlan#MAX_TILE_FRAMES} frames read off the main thread at the
+     * card's size, then played as a loop. A recycled card is guarded by a tag, so a late loop never lands on the
+     * wrong card. If a frame cannot be read the still stays.
+     */
+    private static void bindClip(@NonNull LibraryItem it, @NonNull ImageView picture, @NonNull TextView glyph,
+                                 int sizePx) {
+        final String tag = "clip:" + it.key + "|" + it.modified + "|" + sizePx;
+        picture.setTag(tag);
+        final java.util.List<String> all = it.clipFrames;
+        final java.util.List<Integer> picks = LibraryPreviewPlan.pickFrames(all.size(), LibraryPreviewPlan.MAX_TILE_FRAMES);
+        final android.content.Context c = picture.getContext().getApplicationContext();
+        final boolean slow = android.provider.Settings.Global.getFloat(c.getContentResolver(),
+                android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f;
+        final long delay = LibraryPreviewPlan.frameDelayMs(LibraryPreviewPlan.clipFps(it.clipFps), slow, false);
+        CLIP_POOL.execute(() -> {
+            java.util.List<android.graphics.Bitmap> bmps = new java.util.ArrayList<>();
+            for (int i : picks) {
+                if (!tag.equals(picture.getTag())) return;
+                Object m = modelOf(all.get(i));
+                if (m == null) continue;
+                try {
+                    bmps.add(Glide.with(c).asBitmap().load(m).override(sizePx, sizePx).submit().get());
+                } catch (Exception e) {
+                    // an unreadable frame is left out; the clip plays the rest
+                }
+            }
+            if (bmps.size() < 2) return;
+            picture.post(() -> {
+                if (!tag.equals(picture.getTag())) return;
+                ClipDrawable d = new ClipDrawable(bmps, delay);
+                picture.setImageDrawable(d);
+                glyph.setVisibility(View.INVISIBLE);
+                if (picture.isShown()) d.start();
             });
         });
     }

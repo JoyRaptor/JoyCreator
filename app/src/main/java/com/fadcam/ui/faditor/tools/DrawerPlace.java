@@ -78,6 +78,26 @@ public final class DrawerPlace {
     }
 
     /**
+     * {@link #choose} for a drawer whose job is touching the picture itself (the Puppet tab:
+     * pins, bones and dangle are placed on the artwork). A drawer dropping from the top hides the
+     * upper body and the hands, the very places pins go, and the owner could only place them after
+     * collapsing it (ANI-1 11-14 finding). So on a wide window held sideways, "automatic" puts such
+     * a drawer beside the picture whatever the slack says; a 4:3 tablet with a 16:9 piece has room
+     * only below, which is exactly where plain {@link #choose} drops it over the picture.
+     * "Always drop down" and a phone or half-window still win.
+     *
+     * @param windowHeightDp the window's height in dp; sideways means wider than tall
+     */
+    @NonNull
+    public static Place choosePlacing(@NonNull String mode, boolean column, int windowDp,
+                                      int windowHeightDp, float slackX, float slackY) {
+        if (AUTO.equals(mode) && windowDp >= SIDE_FROM_DP && windowDp > windowHeightDp) {
+            return column ? Place.COLUMN : Place.DESK;
+        }
+        return choose(mode, column, windowDp, slackX, slackY);
+    }
+
+    /**
      * How far the picture slides away from a side panel (owner, 11-15): only as far as the panel
      * covers it and never past the picture's own room to the far wall. It never shrinks; past that
      * room the see-through panel overlaps the rest, as the transcript panel does.

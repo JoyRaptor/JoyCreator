@@ -1,0 +1,23 @@
+PASS AppIconGridBottomSheet.java goes through AppIconChoices
+PASS ShortcutIconGridBottomSheet.java goes through AppIconChoices
+PASS Appearance picker goes through AppIconChoices
+PASS pakistan not offered
+PASS noor not offered
+PASS bat not offered
+PASS faded not offered
+PASS redbinary not offered
+PASS football not offered
+PASS car not offered
+PASS jet not offered
+PASS fadseclab not offered
+PASS default offered
+PASS minimal offered
+PASS alternative offered
+PASS clock offered
+PASS weather offered
+PASS notes offered
+PASS calculator offered
+PASS black offered
+PASS a retired icon already in use stays offered
+PASS offeredIndexes keeps only offered positions
+PASS offeredIndexes keeps the one in use

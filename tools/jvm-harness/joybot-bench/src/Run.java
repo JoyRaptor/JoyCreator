@@ -245,6 +245,14 @@ final class Run {
                 if (!st.save(st.fromJson(p.toString()))) throw new IllegalStateException("save failed");
                 break;
             }
+            case "resave": {
+                // The editor on screen re-saves the file by itself: same project, new timestamp.
+                ProjectStorage st = new ProjectStorage(s.ctx);
+                JsonObject p = JsonParser.parseString(st.toJson(st.load(s.pid))).getAsJsonObject();
+                p.addProperty("lastModified", System.currentTimeMillis() + 1000);
+                if (!st.save(st.fromJson(p.toString()))) throw new IllegalStateException("save failed");
+                break;
+            }
             default:
                 throw new IllegalArgumentException("unknown event " + str(ev, "do", ""));
         }

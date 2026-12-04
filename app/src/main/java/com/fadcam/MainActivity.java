@@ -91,6 +91,7 @@ public class MainActivity extends AppCompatActivity {
 
     private boolean doubleBackToExitPressedOnce = false;
     private boolean skipNextBackHandling = false; // New flag to skip toast on next back press
+    private com.fadcam.ui.livestrip.LiveStrip liveStrip;
     private Handler backPressHandler = new Handler();
     private static final int BACK_PRESS_DELAY = 2000; // 2 seconds
 
@@ -470,6 +471,9 @@ public class MainActivity extends AppCompatActivity {
         // The onboarding check was already done at the beginning of onCreate
 
         setContentView(R.layout.activity_main);
+
+        // One strip in every room for a running recording or export (SHELL-20).
+        liveStrip = com.fadcam.ui.livestrip.LiveStrip.attach(this);
 
         // Enable edge-to-edge display for Android 15 compatibility
         enableEdgeToEdge();
@@ -1618,6 +1622,7 @@ public class MainActivity extends AppCompatActivity {
         super.onDestroy();
         // Clean up handler callbacks to prevent memory leaks
         backPressHandler.removeCallbacks(backPressRunnable);
+        if (liveStrip != null) { liveStrip.detach(); liveStrip = null; }
     }
 
     // Helper to resolve theme color attribute
@@ -1799,6 +1804,16 @@ public class MainActivity extends AppCompatActivity {
 
         // Notify all fragments about the orientation change
         notifyFragmentsOfOrientationChange(newConfig.orientation);
+
+        // The window's bars (and cutout) are different after a turn. The padding on the fragment and
+        // overlay containers is only set from the insets listener, so ask for a fresh dispatch now and
+        // again once the re-attached fragments have laid out; otherwise a room can keep the sideways
+        // padding when upright (thin) or the upright padding when sideways (cropped).
+        final View content = findViewById(android.R.id.content);
+        if (content != null) {
+            androidx.core.view.ViewCompat.requestApplyInsets(content);
+            content.post(() -> androidx.core.view.ViewCompat.requestApplyInsets(content));
+        }
     }
 
     /**
@@ -1929,9 +1944,9 @@ public class MainActivity extends AppCompatActivity {
                 // element is never hidden behind the gesture area.
                 // Dock clearance is handled per-fragment via layout_marginBottom=72dp.
                 int contentBottomPadding = isFormFactorTV ? 0 : systemBars.bottom;
-                fragmentContainer.setPadding(
-                        systemBars.left, contentTopPadding,
-                        systemBars.right, contentBottomPadding);
+                com.fadcam.ui.window.BarPadding fp = com.fadcam.ui.window.BarPadding.of(
+                        0, 0, 0, 0, systemBars.left, contentTopPadding, systemBars.right, contentBottomPadding, false);
+                fragmentContainer.setPadding(fp.left, fp.top, fp.right, fp.bottom);
             }
             if (overlayContainer != null) {
                 // Apply same insets to overlay container (for Trash, Settings sheets, etc.)
@@ -1939,9 +1954,9 @@ public class MainActivity extends AppCompatActivity {
                 // On TV/Wear force top=0 (no status bar) and bottom=0 (no nav bar pill).
                 int overlayTop = isFormFactorTV ? 0 : systemBars.top;
                 int overlayBottom = isFormFactorTV ? 0 : systemBars.bottom;
-                overlayContainer.setPadding(
-                        systemBars.left, overlayTop,
-                        systemBars.right, overlayBottom);
+                com.fadcam.ui.window.BarPadding op = com.fadcam.ui.window.BarPadding.of(
+                        0, 0, 0, 0, systemBars.left, overlayTop, systemBars.right, overlayBottom, false);
+                overlayContainer.setPadding(op.left, op.top, op.right, op.bottom);
             }
 
             // Update status bar scrim height directly via LayoutParams.

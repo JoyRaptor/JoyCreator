@@ -1,7 +1,12 @@
 import com.fadcam.ui.faditor.ai.joybot.StepRouter;
+import com.fadcam.ui.faditor.ai.joybot.StepRouter.Role;
 import com.fadcam.ui.faditor.ai.joybot.StepRouter.Step;
 
-/** BOT-4 per-step model routing: cheap for simple steps, seeing for look, the person's own for plans. Run: bash tools/jvm-harness/run-steprouter.sh */
+/**
+ * BOT-4 per-step model routing: cheap for simple steps, seeing for look, the person's own for plans.
+ * Also covers the roles the "Models for each step" sheet shows.
+ * Run: bash tools/jvm-harness/run-steprouter.sh
+ */
 public class StepRouterTest {
     static int pass = 0, fail = 0;
     static void eq(String what, Object want, Object got) {
@@ -31,7 +36,36 @@ public class StepRouterTest {
         eq("isFree router", true, StepRouter.isFree(FREE));
         eq("isFree paid", false, StepRouter.isFree(PAID));
         eq("isFree null", false, StepRouter.isFree(null));
+
+        // a model the person chose for a role is the "own" model for that step, so the same
+        // never-dearer rules apply to it
+        eq("a chosen quick model carries the wrap-up", FREEM,
+                StepRouter.pick(FREEM, Step.WRAP, true, false, null));
+        eq("a chosen blind look model still borrows eyes", FREE,
+                StepRouter.pick(PAID, Step.LOOK, true, true, null));
+
+        // roles: which sheet row a step uses
+        eq("first step plans", Role.PLAN, StepRouter.roleOf(0, false));
+        eq("later step is quick", Role.QUICK, StepRouter.roleOf(3, false));
+        eq("picture on first step looks", Role.LOOK, StepRouter.roleOf(0, true));
+        eq("picture on later step looks", Role.LOOK, StepRouter.roleOf(2, true));
+        eq("plan step is the planning role", Role.PLAN, StepRouter.roleFor(Step.PLAN));
+        eq("act step is a quick role", Role.QUICK, StepRouter.roleFor(Step.ACT));
+        eq("wrap step is a quick role", Role.QUICK, StepRouter.roleFor(Step.WRAP));
+        eq("look step is the looking role", Role.LOOK, StepRouter.roleFor(Step.LOOK));
+
+        // the sheet's one-line summary
+        eq("summary none", "One model for every step", StepRouter.summary(null, "", null));
+        eq("summary one", "1 step uses a model of your choice", StepRouter.summary("x", null, null));
+        eq("summary three", "3 steps use a model of your choice", StepRouter.summary("x", "y", "z"));
+        eq("every role has a label and hint", true, allText());
+
         System.out.println(pass + " passed, " + fail + " failed");
         System.exit(fail == 0 ? 0 : 1);
+    }
+
+    static boolean allText() {
+        for (Role r : Role.values()) if (r.label.isEmpty() || r.hint.isEmpty()) return false;
+        return true;
     }
 }

@@ -1,0 +1,262 @@
+package com.fadcam.ui.livestrip;
+
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.appcompat.widget.TooltipCompat;
+import androidx.core.content.ContextCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+
+import com.fadcam.Constants;
+import com.fadcam.R;
+import com.fadcam.RecordingState;
+import com.fadcam.ui.faditor.Studio;
+import com.fadcam.ui.faditor.export.ExportService;
+
+/**
+ * The one persistent strip (SHELL-20): a small pill at the top of every room that shows a running
+ * recording or export (and any job a later feature reports to {@link #JOBS}), so leaving the
+ * editor does not hide what is still going.
+ *
+ * <p>Attach once from {@code MainActivity.onCreate}; detach from {@code onDestroy}. The decisions
+ * (which job leads, how long "done" stays, failures stay until tapped) live in {@link LiveJobs},
+ * which is host-tested. This class only listens, draws and ticks the clock. It never
+ * intercepts touches while a job is running; a finished or failed pill is tapped away.</p>
+ */
+public final class LiveStrip {
+
+    /** Process-wide, so a recreated activity still knows what is running. */
+    public static final LiveJobs JOBS = new LiveJobs();
+
+    private final Context context;
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private final TextView pill;
+    private final FrameLayout holder;
+    private final LiveJobs.Listener listener = () -> ui.post(this::render);
+    private boolean receiving;
+
+    private final Runnable tick = new Runnable() {
+        @Override public void run() {
+            render();
+            if (pill.getVisibility() == View.VISIBLE) ui.postDelayed(this, 1000L);
+        }
+    };
+
+    private final BroadcastReceiver receiver = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) {
+            if (i == null || i.getAction() == null) return;
+            long now = SystemClock.elapsedRealtime();
+            String a = i.getAction();
+            switch (a) {
+                case ExportService.ACTION_EXPORT_STARTED:
+                    JOBS.start(LiveJobs.Kind.EXPORT, now);
+                    break;
+                case ExportService.ACTION_EXPORT_PROGRESS:
+                    JOBS.start(LiveJobs.Kind.EXPORT, now);
+                    JOBS.progress(LiveJobs.Kind.EXPORT, i.getIntExtra(ExportService.EXTRA_PROGRESS, -1));
+                    break;
+                case ExportService.ACTION_EXPORT_COMPLETED:
+                    JOBS.finish(LiveJobs.Kind.EXPORT, now);
+                    break;
+                case ExportService.ACTION_EXPORT_ERROR:
+                    JOBS.fail(LiveJobs.Kind.EXPORT, now);
+                    break;
+                case ExportService.ACTION_EXPORT_CANCELLED:
+                    JOBS.dismiss(LiveJobs.Kind.EXPORT);
+                    break;
+                case Constants.BROADCAST_ON_RECORDING_STARTED:
+                case Constants.BROADCAST_ON_RECORDING_RESUMED:
+                case Constants.BROADCAST_ON_SCREEN_RECORDING_STARTED:
+                case Constants.BROADCAST_ON_SCREEN_RECORDING_RESUMED:
+                    JOBS.start(LiveJobs.Kind.RECORDING, now);
+                    break;
+                case Constants.BROADCAST_ON_RECORDING_PAUSED:
+                case Constants.BROADCAST_ON_SCREEN_RECORDING_PAUSED:
+                    JOBS.pause(LiveJobs.Kind.RECORDING);
+                    break;
+                case Constants.BROADCAST_ON_RECORDING_STOPPED:
+                case Constants.BROADCAST_ON_SCREEN_RECORDING_STOPPED:
+                    JOBS.finish(LiveJobs.Kind.RECORDING, now);
+                    break;
+                case Constants.BROADCAST_ON_RECORDING_STATE_CALLBACK:
+                    onCameraState(i, now);
+                    break;
+                default:
+                    break;
+            }
+        }
+    };
+
+    /** A late joiner (the app reopened mid-take) learns the state from the service's reply. */
+    private static void onCameraState(Intent i, long now) {
+        Object s = i.getSerializableExtra(Constants.INTENT_EXTRA_RECORDING_STATE);
+        if (s == RecordingState.IN_PROGRESS) JOBS.start(LiveJobs.Kind.RECORDING, now);
+        else if (s == RecordingState.PAUSED) {
+            JOBS.start(LiveJobs.Kind.RECORDING, now);
+            JOBS.pause(LiveJobs.Kind.RECORDING);
+        } else if (s == RecordingState.NONE) {
+            JOBS.finish(LiveJobs.Kind.RECORDING, now);
+        }
+    }
+
+    private LiveStrip(@NonNull Context context, @NonNull FrameLayout holder, @NonNull TextView pill) {
+        this.context = context;
+        this.holder = holder;
+        this.pill = pill;
+    }
+
+    /** Put the strip over {@code activity}'s content and start listening. */
+    @NonNull
+    public static LiveStrip attach(@NonNull android.app.Activity activity) {
+        ViewGroup content = activity.findViewById(android.R.id.content);
+        float d = activity.getResources().getDisplayMetrics().density;
+
+        TextView pill = new TextView(activity);
+        pill.setTextColor(Studio.INK);
+        pill.setTextSize(12f);
+        pill.setGravity(Gravity.CENTER);
+        pill.setSingleLine(true);
+        pill.setPadding((int) (14 * d), 0, (int) (14 * d), 0);
+        pill.setVisibility(View.GONE);
+        pill.setElevation(24 * d);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(14 * d);
+        bg.setColor(Studio.PANEL);
+        bg.setStroke((int) Math.max(1, d), Studio.LINE);
+        pill.setBackground(bg);
+
+        // A full-width, touch-transparent holder keeps the pill centred and lets every tap
+        // outside the pill itself fall through to the room underneath.
+        FrameLayout holder = new FrameLayout(activity);
+        holder.setClipChildren(false);
+        FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, (int) (28 * d), Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        plp.topMargin = (int) (6 * d);
+        holder.addView(pill, plp);
+        content.addView(holder, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
+        final int base = (int) (6 * d);
+        ViewCompat.setOnApplyWindowInsetsListener(holder, (v, insets) -> {
+            int top = insets.getInsets(WindowInsetsCompat.Type.statusBars()
+                    | WindowInsetsCompat.Type.displayCutout()).top;
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) pill.getLayoutParams();
+            if (lp.topMargin != top + base) { lp.topMargin = top + base; pill.setLayoutParams(lp); }
+            return insets;
+        });
+
+        LiveStrip s = new LiveStrip(activity, holder, pill);
+        pill.setOnClickListener(v -> s.onPillTapped());
+        s.start();
+        return s;
+    }
+
+    private void start() {
+        JOBS.addListener(listener);
+        IntentFilter f = new IntentFilter();
+        for (String a : new String[] {
+                ExportService.ACTION_EXPORT_STARTED, ExportService.ACTION_EXPORT_PROGRESS,
+                ExportService.ACTION_EXPORT_COMPLETED, ExportService.ACTION_EXPORT_ERROR,
+                ExportService.ACTION_EXPORT_CANCELLED,
+                Constants.BROADCAST_ON_RECORDING_STARTED, Constants.BROADCAST_ON_RECORDING_RESUMED,
+                Constants.BROADCAST_ON_RECORDING_PAUSED, Constants.BROADCAST_ON_RECORDING_STOPPED,
+                Constants.BROADCAST_ON_RECORDING_STATE_CALLBACK,
+                Constants.BROADCAST_ON_SCREEN_RECORDING_STARTED, Constants.BROADCAST_ON_SCREEN_RECORDING_RESUMED,
+                Constants.BROADCAST_ON_SCREEN_RECORDING_PAUSED, Constants.BROADCAST_ON_SCREEN_RECORDING_STOPPED}) {
+            f.addAction(a);
+        }
+        try {
+            ContextCompat.registerReceiver(context, receiver, f, ContextCompat.RECEIVER_NOT_EXPORTED);
+            receiving = true;
+        } catch (Exception ignored) {
+            // No strip is better than a crash at launch.
+        }
+        render();
+    }
+
+    /** Stop listening and take the strip off the screen. */
+    public void detach() {
+        JOBS.removeListener(listener);
+        ui.removeCallbacksAndMessages(null);
+        if (receiving) {
+            try { context.unregisterReceiver(receiver); } catch (Exception ignored) { }
+            receiving = false;
+        }
+        if (holder.getParent() instanceof ViewGroup) ((ViewGroup) holder.getParent()).removeView(holder);
+    }
+
+    private void onPillTapped() {
+        LiveJobs.Job j = JOBS.lead(SystemClock.elapsedRealtime());
+        if (j != null && (j.state == LiveJobs.State.DONE || j.state == LiveJobs.State.FAILED)) {
+            JOBS.dismiss(j.kind);
+        }
+    }
+
+    private void render() {
+        long now = SystemClock.elapsedRealtime();
+        LiveJobs.Job j = JOBS.lead(now);
+        if (j == null) {
+            pill.setVisibility(View.GONE);
+            pill.setClickable(false);
+            return;
+        }
+        String text = text(j, now);
+        int more = JOBS.runningCount() - ((j.state == LiveJobs.State.RUNNING || j.state == LiveJobs.State.PAUSED) ? 1 : 0);
+        if (more > 0) text += "  " + context.getString(R.string.livestrip_more, more);
+        pill.setText(text);
+
+        boolean finished = j.state == LiveJobs.State.DONE || j.state == LiveJobs.State.FAILED;
+        int accent = j.state == LiveJobs.State.FAILED ? Studio.DANGER
+                : j.state == LiveJobs.State.DONE ? Studio.GO
+                : j.kind == LiveJobs.Kind.RECORDING ? Studio.LIVE : Studio.ARMED;
+        GradientDrawable bg = (GradientDrawable) pill.getBackground();
+        bg.setStroke((int) Math.max(1, context.getResources().getDisplayMetrics().density), accent);
+        // Only a finished pill takes touches; a running one lets the room underneath have them.
+        pill.setClickable(finished);
+        pill.setContentDescription(text);
+        TooltipCompat.setTooltipText(pill, context.getString(
+                finished ? R.string.livestrip_hover_done : R.string.livestrip_hover_running));
+        if (pill.getVisibility() != View.VISIBLE) {
+            pill.setVisibility(View.VISIBLE);
+            ui.removeCallbacks(tick);
+            ui.postDelayed(tick, 1000L);
+        }
+    }
+
+    @NonNull
+    private String text(@NonNull LiveJobs.Job j, long now) {
+        switch (j.kind) {
+            case RECORDING:
+                if (j.state == LiveJobs.State.DONE) return context.getString(R.string.livestrip_done_recording);
+                return context.getString(j.state == LiveJobs.State.PAUSED
+                        ? R.string.livestrip_recording_paused : R.string.livestrip_recording,
+                        LiveJobs.elapsed(now - j.sinceMs));
+            case EXPORT:
+                if (j.state == LiveJobs.State.DONE) return context.getString(R.string.livestrip_done_export);
+                if (j.state == LiveJobs.State.FAILED) return context.getString(R.string.livestrip_failed_export);
+                return j.percent < 0 ? context.getString(R.string.livestrip_export)
+                        : context.getString(R.string.livestrip_export_pct, j.percent);
+            case TRANSCRIBE:
+                if (j.state == LiveJobs.State.DONE) return context.getString(R.string.livestrip_done_other);
+                if (j.state == LiveJobs.State.FAILED) return context.getString(R.string.livestrip_failed_other);
+                return context.getString(R.string.livestrip_transcribe);
+            default:
+                if (j.state == LiveJobs.State.DONE) return context.getString(R.string.livestrip_done_other);
+                if (j.state == LiveJobs.State.FAILED) return context.getString(R.string.livestrip_failed_other);
+                return context.getString(R.string.livestrip_ai);
+        }
+    }
+}

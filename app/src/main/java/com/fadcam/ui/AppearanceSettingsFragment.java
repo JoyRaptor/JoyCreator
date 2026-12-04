@@ -635,6 +635,8 @@ public class AppearanceSettingsFragment extends Fragment implements com.fadcam.u
             Constants.PREF_APP_ICON,
             Constants.APP_ICON_DEFAULT
         );
+        // FadCam's upstream joke/brand icons are no longer offered (an icon in use stays).
+        items.removeIf(it -> !AppIconChoices.isOffered(it.id, current));
         com.fadcam.ui.picker.PickerBottomSheetFragment sheet =
             com.fadcam.ui.picker.PickerBottomSheetFragment.newInstanceGrid(
                 getString(R.string.setting_app_icon_title),

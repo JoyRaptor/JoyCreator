@@ -88,6 +88,8 @@ import cc.joycreator.joybrush.core.doc.hasPixels
 import cc.joycreator.joybrush.core.media.MediaStores
 import cc.joycreator.joybrush.core.grain.GrainMath
 import cc.joycreator.joybrush.core.guide.Guide
+import cc.joycreator.joybrush.core.guide.GuideHistory
+import cc.joycreator.joybrush.core.guide.GuideSettings
 import cc.joycreator.joybrush.core.guide.GuideSnapper
 import cc.joycreator.joybrush.core.guide.SymmetryMath
 import cc.joycreator.joybrush.core.media.MediaSafety
@@ -1840,20 +1842,40 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
      */
     var undoInterceptor: (() -> Boolean)? = null
     var redoInterceptor: (() -> Boolean)? = null
+    /** JBX-04: the guide moves (the symmetry line), kept in order with the strokes by the engine step each one followed. GL thread. */
+    private val guideHistory = GuideHistory<GuideSettings>()
+
+    /** UI thread: Undo or Redo just put the guides back to this. The host shows and remembers them. */
+    var onGuideHistory: ((GuideSettings) -> Unit)? = null
+
+    /** A finished move of the guides, from [before] to [after]: one Undo step, ordered with the strokes around it. */
+    fun recordGuideMove(before: GuideSettings, after: GuideSettings) {
+        onGl { guideHistory.record(before, after, engine.undo.peekUndo()); reportHistory(contentChanged = false) }
+    }
 
     fun undo() {
         if (undoInterceptor?.invoke() == true) return
         onBeforeHistoryChange?.invoke()
         if (drawing) finishStroke()
         val editRevision = paperRevision; val historyRevision = ++paperHistoryRevision
-        onGl { mediaCanvas.settleOwed(); undoOneOrGroup(); reportHistory(editRevision,historyRevision) }
+        onGl {
+            mediaCanvas.settleOwed()
+            val g = guideHistory.undo(engine.undo.peekUndo(), engine.undo.peekRedo())
+            if (g != null) post { onGuideHistory?.invoke(g) } else undoOneOrGroup()
+            reportHistory(editRevision, historyRevision, contentChanged = g == null)
+        }
     }
     fun redo() {
         if (redoInterceptor?.invoke() == true) return
         onBeforeHistoryChange?.invoke()
         if (drawing) finishStroke()
         val editRevision = paperRevision; val historyRevision = ++paperHistoryRevision
-        onGl { mediaCanvas.settleOwed(); redoOneOrGroup(); reportHistory(editRevision,historyRevision) }
+        onGl {
+            mediaCanvas.settleOwed()
+            val g = guideHistory.redo(engine.undo.peekUndo(), engine.undo.peekRedo())
+            if (g != null) post { onGuideHistory?.invoke(g) } else redoOneOrGroup()
+            reportHistory(editRevision, historyRevision, contentChanged = g == null)
+        }
     }
     /** Empties the layer being painted on, as one undo step. */
     fun clearCanvas() {
@@ -5180,8 +5202,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             post{onBoardsChanged?.invoke(current)}
         }
         publishLines()
-        val u = engine.undo.canUndo
-        val r = engine.undo.canRedo
+        val u = engine.undo.canUndo || guideHistory.canUndo(engine.undo.peekUndo())
+        val r = engine.undo.canRedo || guideHistory.canRedo(engine.undo.peekUndo(), engine.undo.peekRedo())
         val stack = engine.stack(activeLayer)
         val restoredPaper = engine.documentPaper
         val paperChanged = restorePaperRevision != null && paperRevision == restorePaperRevision && documentPaperState != restoredPaper

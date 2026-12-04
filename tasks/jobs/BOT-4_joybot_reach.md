@@ -1,10 +1,10 @@
 # BOT-4: Joybot's new reach: everything a person can do, across the wings
 
-**Milestone:** M1 (the parts the owner wants before launch) and after launch  ·  **State:** 🔨  ·  **Owner:** Joybot lane (Claude Opus 5.5, 11-13)  ·  **Checked:** 2026-11-15 on `joy-creator` (BOT-A39: ideas 1,239, bench 65/65, flights 88, bridge 33, actions 43, prompt budget 50, item names 28; all pass)
+**Milestone:** M1 (the parts the owner wants before launch) and after launch  Â·  **State:** ðŸ”¨  Â·  **Owner:** Joybot lane (Claude Opus 5.5, 11-13)  Â·  **Checked:** 2026-11-15 on `joy-creator` (BOT-A39: ideas 1,239, bench 65/65, flights 88, bridge 33, actions 43, prompt budget 50, item names 28; all pass)
 
 ## Why it matters (for the user)
 The goal is "anything you can do in Joy Creator, Joybot can do with you", in any wing, and whole jobs that
-cross wings (a sprite sheet → an animation → placed in the video). Each line below is one thing a person can
+cross wings (a sprite sheet â†’ an animation â†’ placed in the video). Each line below is one thing a person can
 do today that Joybot cannot.
 
 ## Done when
@@ -27,7 +27,7 @@ SpriteLab: grid, names, animations, sequences.
       `get_project_state` lists named layers and clip lines use the name. `displayName` (original file name) untouched.
       Proof: `tools/jvm-harness/run-itemname.sh` (ItemNameTest, 28/28), run-ideas 769/769. **Built, harness-tested, not
       compiled by Gradle, not tried on a phone.**
-      **Left over (a Studio job, UI only):** drawer header rename + `Cat 1 · Image` title, long-press "Rename...", timeline
+      **Left over (a Studio job, UI only):** drawer header rename + `Cat 1 Â· Image` title, long-press "Rename...", timeline
       labels (`LayerRowRenderer.labelFor`, name chip on the main strip, sprite default = sheet name, audio default = file
       name), hover labels, missing-file messages ("Cat 2 (IMG_0042.jpg) is missing"), clear-name path for Joybot
       (empty name = automatic label; the model setters already do it), no undo test on a phone.
@@ -36,10 +36,10 @@ SpriteLab: grid, names, animations, sequences.
       (no `MainActivity` change); Avatar with no project opens standalone on the character library; help `remote_lan`
       and new `smart_detection` carry the route, the Remote tip too. IdeaEngineTest now checks that every route a
       tip, help topic or `open_room` names has a `case` in `route()` (911/911; removing the remote case fails it).
-      **Device ✅ 11-13 19:20 (agent, the test tablet, the installed 13:58 build):** "where is smart detection" answers
+      **Device âœ… 11-13 19:20 (agent, the test tablet, the installed 13:58 build):** "where is smart detection" answers
       and its Take me there opens the Smart Detection screen ([answer](../joybot/evidence/help_smart_detection_tablet_20261113.png),
       [screen](../joybot/evidence/route_smart_detection_tablet_20261113.png)). That build still said "the lobby's Finder" and
-      used the tab route. **Device ✅ 11-13 20:25 (agent, the test tablet, my build of `joy-creator` a6cdd3ea4):** the answer
+      used the tab route. **Device âœ… 11-13 20:25 (agent, the test tablet, my build of `joy-creator` a6cdd3ea4):** the answer
       says "Detect in the lobby" and Take me there opens Smart Detection through the shell's door (the tab now reads
       Detect); the pack answer's Take me there opens the Library on Fonts and supplies
       ([1](../joybot/evidence/route_detect_door_tablet_20261113.png), [2](../joybot/evidence/route_supplies_tablet_20261113.png)).
@@ -53,8 +53,8 @@ SpriteLab: grid, names, animations, sequences.
       `vislab_float`.
 - [ ] **JoyBrush, deeper**: Select (move, scale, recolour a selection), symmetry, paper, undo/redo by voice,
       export a drawing or board, Send to Studio. With the JoyBrush lead.
-- [ ] **Cross-wing jobs** (F6): sprite sheet → animation → placed in the video; a JoyBrush region → picture
-      job → back as a layer; a VisLab look → a Studio visualizer.
+- [ ] **Cross-wing jobs** (F6): sprite sheet â†’ animation â†’ placed in the video; a JoyBrush region â†’ picture
+      job â†’ back as a layer; a VisLab look â†’ a Studio visualizer.
 - [ ] **Pictures**: placed reference images to picture models (canvas half: JoyBrush,
       [brief](../joybrush/briefs/PLACED_IMAGES_JOYBOT_20261014.md)); a free "design a picture" (HTML/SVG) with no
       paid model; picture jobs keep the revision they started from (M5).
@@ -76,10 +76,11 @@ SpriteLab: grid, names, animations, sequences.
 - [~] **Recipes with triggers** (11-14, audit BOT-A33): a recipe can be switched to **For new recordings** in My recipes
       (solid cyan when on; saved as `"offerForNewRecordings": true` in its own readable file). When a Studio project
       holds a recording that recipe hasn't been offered for, Joybot asks once: "This project has a new recording. Run
-      your recipe … on it?" with Run it / Not this time. It never runs a recipe by itself (the owner's rule: an automatic
+      your recipe â€¦ on it?" with Run it / Not this time. It never runs a recipe by itself (the owner's rule: an automatic
       guess keeps a way back). Proof: `run-joybot-bench.sh --recipes` 13/13 (the file, older files, the trigger);
       bench 63/63. Not seen on a device. Left: model routing per step (the other half of the audit row).
 - [~] **Model routing per step** (cloud job 20, 12-03): `joybot/StepRouter` (15 checks) picks own model for plans/acting, a seeing one for `look`, the person's optional free cheap pick for wrap-up. Never dearer than the own pick. Left: a picker screen for the cheap pick; phone check.
+- [x] **Model routing per step** (built by cloud job 20, phone check owed: `StepRouter`, `StepModelsDialog`, picker button "Models for each step"; `run-steprouter.sh`) (a cheap model for simple steps, a seeing one for `look`, a strong one for plans).
 - [ ] **Before/after thumbnails** on a result card (M6).
 - [x] **A Library-wide B-roll index** (built by cloud job 20 run 47170127978, phone check owed) (tag every asset once, cached) (M8).
 - [ ] After launch: video generation; semantic cells; lecture mode (see ROADMAP "After launch").
@@ -96,4 +97,4 @@ SpriteLab: grid, names, animations, sequences.
 
 ## 2026-11-24 (Sonnet lane, queue row 24): naming layers, the part a PC can finish
 - **Done and tested:** a timeline bar now shows an item's own name: text and image layers, sprite layers and visualiser layers (`LayerRowRenderer.labelFor` through the new pure `model/ItemLabel`; `run-itemname.sh` 33 checks, which need `media3.patched.path` in `local.properties` to compile on a PC). Without a name the bar says what it always said (the text, IMG, the sprite count, VIZ). Not seen on a phone.
-- **Still left, all of it screen work that wants a phone:** the drawer header rename and its `Cat 1 · Image` title, a long-press "Rename...", a name chip on the main strip, a sprite's default name from its sheet, an audio clip's default from its file name, hover labels on the rename control, and "Cat 2 (IMG_0042.jpg) is missing" in the missing-file messages.
+- **Still left, all of it screen work that wants a phone:** the drawer header rename and its `Cat 1 Â· Image` title, a long-press "Rename...", a name chip on the main strip, a sprite's default name from its sheet, an audio clip's default from its file name, hover labels on the rename control, and "Cat 2 (IMG_0042.jpg) is missing" in the missing-file messages.

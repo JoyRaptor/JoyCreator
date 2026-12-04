@@ -24,6 +24,8 @@ public final class LibraryPreviewPlan {
         STILL,
         /** A sprite sheet played frame by frame. */
         SHEET_LOOP,
+        /** A sprite clip (a run of separate pictures) played frame by frame. */
+        CLIP_LOOP,
         /** The font's own name plus a sample line. */
         FONT_SPECIMEN,
         /** An audio file's loudness drawn as bars, gently moving. */
@@ -42,6 +44,7 @@ public final class LibraryPreviewPlan {
         if (it.uri != null && it.fileKind == FileKind.PALETTE) return Style.SWATCHES;
         if (it.uri != null && it.fileKind == FileKind.PAPER) return Style.PAPER;
         if (it.uri != null && it.fileKind == FileKind.BRUSH) return Style.BRUSH_STROKE;
+        if (it.clipFrames != null && it.clipFrames.size() > 1) return Style.CLIP_LOOP;
         if (it.thumb != null && !it.thumb.isEmpty()) {
             return it.thumbSheet != null && com.fadcam.joyfolder.SheetName.parse(it.thumbSheet) != null
                     ? Style.SHEET_LOOP : Style.STILL;
@@ -120,5 +123,27 @@ public final class LibraryPreviewPlan {
             out[b] = m / (float) peak;
         }
         return out;
+    }
+
+    /** Most frames a tile keeps in memory: a long clip is thinned, evenly, so a card stays cheap. */
+    public static final int MAX_TILE_FRAMES = 8;
+
+    /** Which of {@code n} frames a tile plays: all when few, otherwise {@code max} spread from first to last. */
+    public static List<Integer> pickFrames(int n, int max) {
+        List<Integer> out = new ArrayList<>();
+        if (n <= 0 || max <= 0) return out;
+        if (n <= max) {
+            for (int i = 0; i < n; i++) out.add(i);
+            return out;
+        }
+        if (max == 1) { out.add(0); return out; }
+        for (int i = 0; i < max; i++) out.add((int) Math.round(i * (n - 1) / (double) (max - 1)));
+        return out;
+    }
+
+    /** A clip tile's speed: the clip's own fps, 8 when unset, never above 12 (a tile is a hint, not a player). */
+    public static int clipFps(float fps) {
+        if (!(fps > 0f)) return 8;
+        return Math.min(12, Math.max(1, Math.round(fps)));
     }
 }

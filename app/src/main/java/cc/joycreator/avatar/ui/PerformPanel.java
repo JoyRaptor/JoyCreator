@@ -161,7 +161,8 @@ public final class PerformPanel extends ScrollView {
     private final List<String> buttonIds = new ArrayList<>();
     private final List<TextView> moodChips = new ArrayList<>();
     private final List<String> moodNames = new ArrayList<>();
-    private TextView micChip, faceChip, faceSettingsChip;
+    private TextView micChip, faceChip, faceSettingsChip, showChip;
+    private View voiceMeter;                                        // the bar under Hold to talk: how open the mouth is
     private FaceSheet faceSheet;                                    // the face's settings, behind the Face chip
     private boolean compact, walkOpen;
     private final List<Hold> activeHolds = new ArrayList<>();                  // hold buttons with a finger on them now
@@ -243,6 +244,25 @@ public final class PerformPanel extends ScrollView {
                 in.talk(false);
             }
         }), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(44)));
+        voiceMeter = new View(c) {
+            @Override
+            protected void onDraw(android.graphics.Canvas cv) {
+                android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+                float r = getHeight() / 2f;
+                p.setColor(Studio.RAISED);
+                cv.drawRoundRect(0, 0, getWidth(), getHeight(), r, r, p);
+                float w = (float) (getWidth() * Math.max(0, Math.min(1, in.mouthLevel())));
+                if (w > 0) {
+                    p.setColor(Studio.LIVE);
+                    cv.drawRoundRect(0, 0, Math.max(w, getHeight()), getHeight(), r, r, p);
+                }
+            }
+        };
+        voiceMeter.setContentDescription(c.getString(R.string.avatar_hover_voice_meter));
+        TooltipCompat.setTooltipText(voiceMeter, c.getString(R.string.avatar_hover_voice_meter));
+        LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(6));
+        ml.topMargin = px(6);
+        side.addView(voiceMeter, ml);
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(40));
         bl.topMargin = px(8);
         side.addView(holdButton(c, c.getString(R.string.avatar_blink), c.getString(R.string.avatar_hover_blink), new Hold() {
@@ -389,6 +409,73 @@ public final class PerformPanel extends ScrollView {
             sb.setContentDescription(c.getString(R.string.avatar_hover_breeze));
             column.addView(sb);
         }
+        // Turn right round: for a round part allowed to go all the way (parity row 36)
+        if (cc.joycreator.avatar.file.TurnPads.canSpin(doc.json.optJSONObject("root"))) {
+            final TextView spinWords = label("");
+            column.addView(spinWords);
+            SeekBar sp = new SeekBar(c);
+            sp.setMax(200);
+            sp.setProgress(100 + (int) Math.round(in.spinNow() * 100));
+            sp.getProgressDrawable().setTint(Studio.ARMED);
+            sp.getThumb().setTint(Studio.ARMED);
+            sp.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                @Override
+                public void onProgressChanged(SeekBar s, int p, boolean user) {
+                    int v = p - 100;
+                    if (user) in.spin(Math.abs(v) < 4 ? 0 : v / 100.0, System.currentTimeMillis());
+                    spinWords.setText(spinReadout(c, v));
+                }
+
+                @Override
+                public void onStartTrackingTouch(SeekBar s) {
+                }
+
+                @Override
+                public void onStopTrackingTouch(SeekBar s) {
+                }
+            });
+            spinWords.setText(spinReadout(c, sp.getProgress() - 100));
+            TooltipCompat.setTooltipText(sp, c.getString(R.string.avatar_hover_turn_round));
+            sp.setContentDescription(c.getString(R.string.avatar_hover_turn_round));
+            column.addView(sp);
+        }
+        // More to turn: a pad for each further set of drawings that has its own dial
+        List<cc.joycreator.avatar.file.TurnPads.Pad> morePads = cc.joycreator.avatar.file.TurnPads.extra(doc.json.optJSONObject("root"));
+        if (!morePads.isEmpty()) {
+            column.addView(label(c.getString(R.string.avatar_more_to_turn)));
+            HorizontalScrollView ps = RoomChip.fadeEdges(new HorizontalScrollView(c));
+            LinearLayout pads = new LinearLayout(c);
+            for (cc.joycreator.avatar.file.TurnPads.Pad mp : morePads) {
+                LinearLayout one = new LinearLayout(c);
+                one.setOrientation(LinearLayout.VERTICAL);
+                one.setPadding(0, 0, px(10), 0);
+                HeadPad hp = new HeadPad(c);
+                hp.setAngles(mp.angles);
+                double[] now = in.dialNow(mp.dial);
+                hp.setHead(now[0], now[1]);
+                hp.setListener(new HeadPad.Listener() {
+                    @Override
+                    public void head(double x, double y) {
+                        in.dial(mp.dial, x, y);
+                    }
+
+                    @Override
+                    public void released() {
+                        in.releaseDial(mp.dial);
+                    }
+                });
+                String hover = c.getString(R.string.avatar_hover_extra_pad, mp.name);
+                TooltipCompat.setTooltipText(hp, hover);
+                hp.setContentDescription(hover);
+                one.addView(hp);
+                TextView nm = label(mp.name);
+                nm.setGravity(Gravity.CENTER);
+                one.addView(nm);
+                pads.addView(one);
+            }
+            ps.addView(pads);
+            column.addView(ps);
+        }
         LinearLayout letGo = new LinearLayout(c);
         letGo.setPadding(0, px(10), 0, 0);
         letGo.addView(chip(c, c.getString(R.string.avatar_let_go), c.getString(R.string.avatar_hover_let_go), v -> {
@@ -398,6 +485,14 @@ public final class PerformPanel extends ScrollView {
         column.addView(letGo);
         // alive by itself: the character's own habits (tick boxes: on or off, never two equals)
         column.addView(label(c.getString(R.string.avatar_alive)));
+        LinearLayout showRow = new LinearLayout(c);
+        showChip = chip(c, c.getString(R.string.avatar_show_off), c.getString(R.string.avatar_hover_show_off), v -> {
+            in.setShowOff(!in.showOff());
+            paintChips();
+        });
+        paintChip(showChip, in.showOff());
+        showRow.addView(showChip);
+        column.addView(showRow);
         column.addView(tickRow(c, "blinkAuto", true, R.string.avatar_blinks, R.string.avatar_hover_blinks));
         column.addView(tickRow(c, "breathe", true, R.string.avatar_breathes, R.string.avatar_hover_breathes));
         column.addView(tickRow(c, "idle", true, R.string.avatar_never_still, R.string.avatar_hover_never_still));
@@ -465,6 +560,7 @@ public final class PerformPanel extends ScrollView {
         Inputs in = host.inputs();
         if (strip != null) strip.invalidate();
         if (stickPad != null) stickPad.tick();
+        if (voiceMeter != null) voiceMeter.invalidate();
         if (rec != null) paintTakeBar();
         paintChips();
     }
@@ -479,6 +575,7 @@ public final class PerformPanel extends ScrollView {
         for (int i = 0; i < buttonChips.size(); i++) paintChip(buttonChips.get(i), in.isOn(buttonIds.get(i)));
         for (int i = 0; i < moodChips.size(); i++) paintChip(moodChips.get(i), moodNames.get(i).equals(in.moodName()));
         if (micChip != null) paintChip(micChip, in.micOn());
+        if (showChip != null) paintChip(showChip, in.showOff());
         if (faceChip != null) {
             paintChip(faceChip, in.faceOn());
             int words = !in.faceOn() ? R.string.avatar_face : in.faceDrive().mode() == cc.joycreator.avatar.face.FaceDrive.Mode.TALK
@@ -733,6 +830,12 @@ public final class PerformPanel extends ScrollView {
     /** ON = solid cyan with the label punched out to the ground colour. */
     private void paintChip(TextView t, boolean on) {
         RoomChip.paint(t, on);
+    }
+
+    /** "Turn right round  front" or "... 90° left": v is the slider's -100..100 (the whole way round is 180 degrees each side). */
+    private static String spinReadout(Context c, int v) {
+        return c.getString(R.string.avatar_turn_round) + "  " + (Math.abs(v) < 4 ? c.getString(R.string.avatar_turn_front)
+                : c.getString(v < 0 ? R.string.avatar_turn_left : R.string.avatar_turn_right, Math.round(Math.abs(v) * 1.8f)));
     }
 
     private TextView label(String s) {

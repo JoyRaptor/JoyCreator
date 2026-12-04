@@ -184,77 +184,18 @@ object OraExport {
         /** The whole drawing (LAYER_OPS §6): this rectangle instead of [boardId]'s ([ExportPicture.wholeDrawing]). */
         region: RectPx? = null,
     ) {
-        val doc = contents.doc
-        RegionRenderer.unsupportedContentReason(doc)?.let { throw JbArchiveException(it) }
-        val rect = region ?: boardOf(doc, boardId)
-        val paper = if (includePaper && !doc.paper.screenTransparent) checkedPaper(doc) else null
-        val tiles = tileSource(contents)
-        val brushes by lazy { BrushLibrary.builtIn().associateBy { it.id } }
-        val lookup: (String) -> BrushPreset? = brushLookup ?: { brushes[it] }
-        val strokes: (String, String) -> List<StrokeRecord>? = { layer, cel -> contents.strokes[layer to cel] }
-        val warned = HashSet<InkTiles.Refusal>()
-        val refusal: (InkTiles.Refusal) -> Unit = { if (warned.add(it)) onInkRefusal(it.reason) }
-        val renderer = CanvasPng.paperRendererFor(contents, includePaper, paperRenderer, onWarning)
-
-        // Which layers, and which are not. Both decided before a byte is written, so a document that
-        // cannot be exported costs nothing to find out.
-        val kept = ArrayList<Layer>()
-        val omitted = ArrayList<Pair<Layer, String>>()
-        for (layer in doc.layers) {
-            val why = omittedBecause(layer, frameId)
-            if (why == null) kept.add(layer) else omitted.add(layer to why)
-        }
-        // Said to the PERSON as well as written into stack.xml (EXPORT-FORMATS audit 11-24): the
-        // menu promises "every layer kept separate", so a layer that is not in the file is named.
-        if (omitted.isNotEmpty()) {
-            onWarning(
-                (if (omitted.size == 1) "1 layer was left out of the layered file: " else "${omitted.size} layers were left out of the layered file: ") +
-                    omitted.joinToString("; ") { (layer, why) -> "\"${layer.name}\" ($why)" }
-            )
-        }
-
-        // DOCUMENT ORDER, BOTTOM FIRST — which is what `asReversed` in [stackXml] turns into the
-        // top-first order OpenRaster reads, and what a `data/<n>.png` number follows. So `data/0.png`
-        // is the bottom layer and the numbers in the XML run downwards while the XML runs upwards.
-        //
-        // THE PAPER GOES IN AT THE BOTTOM, not at the end of this list. That is the whole reason it
-        // is inserted first: an entry added last would be the last line reversed, which is the TOP
-        // line — so a document exported with paper would open in Krita with an opaque white sheet
-        // sitting ON TOP of the painting, and the merged image would disagree with the layers. The
-        // bug is invisible in every test that only looks at one of the two halves, which is why the
-        // self-consistency test composites the stack FROM THE XML rather than from this list.
-        val entries = ArrayList<Entry>(kept.size + 1)
-        if (paper != null) {
-            entries.add(
-                Entry(
-                    name = paperName(kept),
-                    src = dataPath(entries.size),
-                    opacity = 1f,
-                    op = compositeOp(BlendMode.NORMAL),
-                    paper = paper,
-                    layer = null,
-                    doc = doc,
-                    tiles = tiles,
-                    paperRenderer = renderer,
-                    brushLookup = lookup, strokeSource = strokes, onInkRefusal = refusal,
-                ),
-            )
-        }
-        for (layer in kept) {
-            entries.add(
-                Entry(
-                    name = layer.name,
-                    src = dataPath(entries.size),
-                    opacity = opacityOf(layer),
-                    op = compositeOp(layer.blend),
-                    paper = null,
-                    layer = layer,
-                    doc = doc,
-                    tiles = tiles,
-                    brushLookup = lookup, strokeSource = strokes, onInkRefusal = refusal,
-                ),
-            )
-        }
+        val plan = plan(contents, boardId, frameId, includePaper, paperRenderer, onWarning, brushLookup, onInkRefusal, region,
+            checkOps = true)
+        val doc = plan.doc
+        val rect = plan.rect
+        val paper = plan.paper
+        val tiles = plan.tiles
+        val lookup = plan.lookup
+        val strokes = plan.strokes
+        val refusal = plan.refusal
+        val renderer = plan.renderer
+        val entries = plan.entries
+        val omitted = plan.omitted
 
         // THE PAPER LAYER'S OWN PNG IS RENDERED HERE, BEFORE THE FIRST BYTE IS WRITTEN, and this is
         // load-bearing rather than tidy. `data/0.png` is a real whole region of paper — a reader
@@ -315,6 +256,110 @@ object OraExport {
     }
 
     /**
+     * Everything an export of this board needs to know BEFORE a byte is written: the rectangle, which layers go in and
+     * which are left out (and a warning for each), the paper, and one [Entry] per layer, bottom first, the Paper first of
+     * all. Shared by the OpenRaster and the Photoshop writers so the two files can never disagree about what is in a
+     * layered export. [checkOps] makes a blend mode OpenRaster cannot express refuse here (the `.ora` rule); the Photoshop
+     * writer passes false and applies its own table.
+     */
+    internal fun plan(
+        contents: JbContents,
+        boardId: String,
+        frameId: String?,
+        includePaper: Boolean,
+        paperRenderer: ((RectPx) -> ByteArray)?,
+        onWarning: (String) -> Unit,
+        brushLookup: ((String) -> BrushPreset?)?,
+        onInkRefusal: (String) -> Unit,
+        region: RectPx?,
+        checkOps: Boolean,
+        maxSide: Int = MAX_PNG_SIDE,
+    ): StackPlan {
+        val doc = contents.doc
+        RegionRenderer.unsupportedContentReason(doc)?.let { throw JbArchiveException(it) }
+        val rect = region ?: boardOf(doc, boardId, maxSide)
+        val paper = if (includePaper && !doc.paper.screenTransparent) checkedPaper(doc) else null
+        val tiles = tileSource(contents)
+        val brushes by lazy { BrushLibrary.builtIn().associateBy { it.id } }
+        val lookup: (String) -> BrushPreset? = brushLookup ?: { brushes[it] }
+        val strokes: (String, String) -> List<StrokeRecord>? = { layer, cel -> contents.strokes[layer to cel] }
+        val warned = HashSet<InkTiles.Refusal>()
+        val refusal: (InkTiles.Refusal) -> Unit = { if (warned.add(it)) onInkRefusal(it.reason) }
+        val renderer = CanvasPng.paperRendererFor(contents, includePaper, paperRenderer, onWarning)
+
+        // Which layers, and which are not. Both decided before a byte is written, so a document that
+        // cannot be exported costs nothing to find out.
+        val kept = ArrayList<Layer>()
+        val omitted = ArrayList<Pair<Layer, String>>()
+        for (layer in doc.layers) {
+            val why = omittedBecause(layer, frameId)
+            if (why == null) kept.add(layer) else omitted.add(layer to why)
+        }
+        // Said to the PERSON as well as written into stack.xml (EXPORT-FORMATS audit 11-24): the
+        // menu promises "every layer kept separate", so a layer that is not in the file is named.
+        if (omitted.isNotEmpty()) {
+            onWarning(
+                (if (omitted.size == 1) "1 layer was left out of the layered file: " else "${omitted.size} layers were left out of the layered file: ") +
+                    omitted.joinToString("; ") { (layer, why) -> "\"${layer.name}\" ($why)" }
+            )
+        }
+
+        // DOCUMENT ORDER, BOTTOM FIRST — which is what `asReversed` in [stackXml] turns into the
+        // top-first order OpenRaster reads, and what a `data/<n>.png` number follows. So `data/0.png`
+        // is the bottom layer and the numbers in the XML run downwards while the XML runs upwards.
+        //
+        // THE PAPER GOES IN AT THE BOTTOM, not at the end of this list. That is the whole reason it
+        // is inserted first: an entry added last would be the last line reversed, which is the TOP
+        // line — so a document exported with paper would open in Krita with an opaque white sheet
+        // sitting ON TOP of the painting, and the merged image would disagree with the layers. The
+        // bug is invisible in every test that only looks at one of the two halves, which is why the
+        // self-consistency test composites the stack FROM THE XML rather than from this list.
+        val entries = ArrayList<Entry>(kept.size + 1)
+        if (paper != null) {
+            entries.add(
+                Entry(
+                    name = paperName(kept),
+                    src = dataPath(entries.size),
+                    opacity = 1f,
+                    blend = BlendMode.NORMAL,
+                    op = if (checkOps) compositeOp(BlendMode.NORMAL) else "",
+                    paper = paper,
+                    layer = null,
+                    doc = doc,
+                    tiles = tiles,
+                    paperRenderer = renderer,
+                    brushLookup = lookup, strokeSource = strokes, onInkRefusal = refusal,
+                ),
+            )
+        }
+        for (layer in kept) {
+            entries.add(
+                Entry(
+                    name = layer.name,
+                    src = dataPath(entries.size),
+                    opacity = opacityOf(layer),
+                    blend = layer.blend,
+                    op = if (checkOps) compositeOp(layer.blend) else "",
+                    paper = null,
+                    layer = layer,
+                    doc = doc,
+                    tiles = tiles,
+                    brushLookup = lookup, strokeSource = strokes, onInkRefusal = refusal,
+                ),
+            )
+        }
+
+        return StackPlan(doc, rect, paper, tiles, lookup, strokes, refusal, renderer, entries, omitted)
+    }
+
+    internal class StackPlan(
+        val doc: JbDocument, val rect: RectPx, val paper: String?, val tiles: TileSource,
+        val lookup: (String) -> BrushPreset?, val strokes: (String, String) -> List<StrokeRecord>?,
+        val refusal: (InkTiles.Refusal) -> Unit, val renderer: ((RectPx) -> ByteArray)?,
+        val entries: List<Entry>, val omitted: List<Pair<Layer, String>>,
+    )
+
+    /**
      * One `<layer>` in the stack, and the pixels that go in its `data/<n>.png`.
      *
      * A LAYER entry renders that one layer alone; a PAPER entry fills the board with the paper —
@@ -322,10 +367,11 @@ object OraExport {
      * not. Two kinds rather than one kind with a nullable layer, so there is no `!!` in the write
      * path and no way to write the paper's pixels into somebody's layer.
      */
-    private class Entry(
+    internal class Entry(
         val name: String,
         val src: String,
         val opacity: Float,
+        val blend: BlendMode,
         val op: String,
         private val paper: String?,
         private val layer: Layer?,
@@ -388,7 +434,7 @@ object OraExport {
      * one pixel past the cap nowhere near it. And a board over [MAX_REGION_PX] is refused by the
      * renderer itself, with the same number in the same words, a few lines later.
      */
-    private fun boardOf(doc: JbDocument, boardId: String): RectPx {
+    private fun boardOf(doc: JbDocument, boardId: String, maxSide: Int = MAX_PNG_SIDE): RectPx {
         val board = doc.boards.firstOrNull { it.id == boardId }
             ?: throw JbArchiveException(
                 "this document has no board called \"$boardId\" (it has ${doc.boards.size})",
@@ -397,9 +443,9 @@ object OraExport {
         if (rect.w < 1 || rect.h < 1) {
             throw JbArchiveException("board \"$boardId\" has no room: it is ${rect.w} by ${rect.h}")
         }
-        if (rect.w > MAX_PNG_SIDE || rect.h > MAX_PNG_SIDE) {
+        if (rect.w > maxSide || rect.h > maxSide) {
             throw JbArchiveException(
-                "board \"$boardId\" is ${rect.w} by ${rect.h}, and a PNG side cannot be over $MAX_PNG_SIDE. " +
+                "board \"$boardId\" is ${rect.w} by ${rect.h}, and a side cannot be over $maxSide. " +
                     "Export a smaller area, or a piece of it at a time.",
             )
         }
@@ -596,7 +642,7 @@ object OraExport {
      * `NaN` or `2.000` into a `stack.xml` that a strict reader would refuse to parse. The same
      * `coerceIn`, in the same direction, so the number in the XML is the number the renderer used.
      */
-    private fun opacityOf(layer: Layer): Float {
+    internal fun opacityOf(layer: Layer): Float {
         val o = layer.opacity
         if (o.isNaN()) return 0f
         if (o < 0f) return 0f

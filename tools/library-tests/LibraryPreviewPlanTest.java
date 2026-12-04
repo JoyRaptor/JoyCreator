@@ -71,6 +71,25 @@ public class LibraryPreviewPlanTest {
         boolean in = st.length == 9;
         for (float v : st) in &= v >= 0f && v <= 1f;
         check(in && st[0] != st[2], "stroke curve in range and curved");
+        // Sprite clips (a sequence of pictures) loop on their card.
+        LibraryItem clip = item(LibraryKind.SPRITE_SHEETS, FileKind.SPRITE_SHEET); clip.thumb = "/f0.png";
+        check(LibraryPreviewPlan.styleOf(clip) == LibraryPreviewPlan.Style.STILL, "one-frame clip is still");
+        clip.clipFrames = Arrays.asList("/f0.png");
+        check(LibraryPreviewPlan.styleOf(clip) == LibraryPreviewPlan.Style.STILL, "single frame stays still");
+        clip.clipFrames = Arrays.asList("/f0.png", "/f1.png", "/f2.png");
+        check(LibraryPreviewPlan.styleOf(clip) == LibraryPreviewPlan.Style.CLIP_LOOP, "clip loops");
+        LibraryItem clip2 = item(LibraryKind.SPRITE_SHEETS, FileKind.SPRITE_SHEET); clip2.thumb = "/f0.png";
+        clip2.clipFrames = Arrays.asList("/f0.png", "/f1.png", "/f2.png");
+        check(clip.sameShown(clip2), "same clip same card");
+        clip2.clipFrames = Arrays.asList("/f0.png", "/f2.png", "/f1.png");
+        check(!clip.sameShown(clip2), "reordered clip rebinds the card");
+        check(LibraryPreviewPlan.pickFrames(3, 8).equals(Arrays.asList(0, 1, 2)), "few frames all kept");
+        List<Integer> pk = LibraryPreviewPlan.pickFrames(100, 8);
+        check(pk.size() == 8 && pk.get(0) == 0 && pk.get(7) == 99, "long clip spread over 8: " + pk);
+        for (int i = 1; i < pk.size(); i++) check(pk.get(i) > pk.get(i - 1), "picks increase");
+        check(LibraryPreviewPlan.pickFrames(0, 8).isEmpty(), "no frames");
+        check(LibraryPreviewPlan.clipFps(8f) == 8 && LibraryPreviewPlan.clipFps(0f) == 8 && LibraryPreviewPlan.clipFps(60f) == 12,
+                "tile fps is clamped (8 default, 12 top)");
         if (fails == 0) System.out.println("LibraryPreviewPlanTest: all passed");
         else System.exit(1);
     }

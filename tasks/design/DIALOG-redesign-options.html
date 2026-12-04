@@ -52,7 +52,7 @@ h2{font-size:26px;line-height:1.1;margin-bottom:6px}
 .opt{position:relative;font:500 14px "IBM Plex Sans";color:var(--dim);background:var(--raised);border:1px solid var(--line);border-radius:22px;min-height:40px;padding:0 14px;cursor:pointer}
 .opt:hover{color:var(--ink)}
 .opt.on{background:var(--armed);border-color:var(--armed);color:#000}
-.opt.ld::after{content:"lead";position:absolute;top:-8px;right:6px;font:500 10px/1 "IBM Plex Mono";background:var(--go);color:#000;padding:2px 4px;border-radius:4px}
+.opt.ld::after{content:"yours";position:absolute;top:-8px;right:6px;font:500 10px/1 "IBM Plex Mono";background:var(--go);color:#000;padding:2px 4px;border-radius:4px}
 @media(max-width:640px){.row{grid-template-columns:1fr}}
 .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:16px 0 4px}
 .gal{display:grid;grid-template-columns:repeat(auto-fill,360px);gap:26px 18px;justify-content:center}
@@ -101,6 +101,9 @@ h2{font-size:26px;line-height:1.1;margin-bottom:6px}
 [data-wall=glass] .dlg .bg::before{opacity:.3}
 [data-wall=frost] .dlg .bg{background:rgba(17,17,20,.45);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
 [data-wall=frost] .dlg .bg::before{opacity:0}
+[data-wall=old] .dlg .bg{background:#0D0D10}
+[data-wall=old] .dlg .bg::before{opacity:.45;-webkit-mask:radial-gradient(120% 110% at 50% 40%,#000 35%,transparent 92%);mask:radial-gradient(120% 110% at 50% 40%,#000 35%,transparent 92%)}
+[data-wall=old] .scrim{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(0,0,0,.74)!important}
 [data-wall=black] .dlg .bg{background:rgba(0,0,0,.86)}
 [data-wall=black] .dlg .bg::before{opacity:0}
 
@@ -120,6 +123,8 @@ h2{font-size:26px;line-height:1.1;margin-bottom:6px}
 [data-edge=fade] .dlg .bg{background:#050507!important;box-shadow:inset 0 0 0 1px #3F3F46,inset 0 1px 0 rgba(255,255,255,.2)}
 [data-edge=tab] .dlg .bg{box-shadow:0 0 0 2px #000,0 0 0 3px #3F3F46}
 [data-edge=tab] .dlg .edgefx{top:-7px;bottom:auto;left:18px;right:auto;width:132px;height:9px;border-radius:0;background:linear-gradient(100deg,var(--sprite),var(--avatar));clip-path:polygon(0 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+/* the title tab belongs to pop-ups with a title; toasts and menus keep the black gap + keyline */
+[data-edge=tab] .toast .edgefx,[data-edge=tab] .menu .edgefx{display:none}
 [data-edge=corners] .dlg .bg{box-shadow:inset 0 0 0 1px #26262E}
 [data-edge=corners] .dlg .edgefx{inset:-3px;--c:var(--armed);background:linear-gradient(var(--c),var(--c)) 0 0/22px 2px,linear-gradient(var(--c),var(--c)) 0 0/2px 22px,linear-gradient(var(--c),var(--c)) 100% 0/22px 2px,linear-gradient(var(--c),var(--c)) 100% 0/2px 22px,linear-gradient(var(--c),var(--c)) 0 100%/22px 2px,linear-gradient(var(--c),var(--c)) 0 100%/2px 22px,linear-gradient(var(--c),var(--c)) 100% 100%/22px 2px,linear-gradient(var(--c),var(--c)) 100% 100%/2px 22px;background-repeat:no-repeat;border-radius:0}
 [data-edge=plate] .dlg .bg{box-shadow:inset 0 0 0 1px #3A3A44,7px 8px 0 0 #26262E,7px 8px 0 1px #000}
@@ -131,8 +136,8 @@ h2{font-size:26px;line-height:1.1;margin-bottom:6px}
 .hd .t{flex:1}
 .eb{font:700 9px/1 Archivo;letter-spacing:.15em;color:var(--faint);text-transform:uppercase;display:block;margin:2px 0 3px}
 .tt{font:800 18px/1.15 Archivo;display:block}
-.x{width:36px;height:36px;border-radius:18px;background:rgba(38,38,46,.6);border:1px solid rgba(60,60,70,.7);display:grid;place-items:center;color:var(--dim);flex:none}
-.x svg{width:16px;height:16px}
+.x{width:36px;height:36px;margin:-6px -6px 0 0;display:grid;place-items:center;color:var(--dim);flex:none}
+.x svg{width:18px;height:18px}
 .bd{font-size:14px;line-height:1.45;color:var(--dim);margin:0 0 12px}
 .acts{display:flex;gap:6px;justify-content:flex-end;align-items:center}
 .acts.yn{justify-content:center;gap:0}
@@ -140,7 +145,7 @@ h2{font-size:26px;line-height:1.1;margin-bottom:6px}
 
 /* ---------- BUTTONS AND CHIPS: colour lives on the one that guides ---------- */
 .b{--c1:var(--armed);--c2:var(--armedL);position:relative;isolation:isolate;font:600 14px "IBM Plex Sans";min-height:42px;min-width:84px;padding:0 18px;display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--ink);border:0;white-space:nowrap}
-.b svg{width:16px;height:16px}
+.b svg{width:16px;height:16px;flex:none}
 .b.sm{min-height:32px;min-width:0;padding:0 14px;font-size:12px}
 .b.go{--c1:var(--go);--c2:var(--goEnd)}
 .b.dn{--c1:var(--danger);--c2:var(--sprite)}
@@ -148,7 +153,7 @@ h2{font-size:26px;line-height:1.1;margin-bottom:6px}
 .b.cy{--c1:var(--armedL);--c2:var(--armed)}
 .b.vz{--c1:var(--avatar);--c2:var(--avatarD)}
 .b.tx{--c1:var(--text);--c2:var(--textD)}
-.b.gh{background:rgba(28,28,34,.85);box-shadow:inset 0 0 0 1px #3A3A44;color:var(--ink)}
+.b.gh{background:#000;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c1) 70%,transparent);color:var(--c1)}
 .b.off{background:#000;box-shadow:inset 0 0 0 1px #3A3A44;color:var(--dim)}
 .b.off svg{color:var(--c1)}
 .b.off.col{color:var(--c1);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c1) 70%,transparent)}
@@ -187,15 +192,17 @@ h2{font-size:26px;line-height:1.1;margin-bottom:6px}
 [data-btn=slant][data-slant=back] .seg:not(.prog)>.b:only-of-type{--cp:inset(0 round 4px)}
 /* outline drawn inside the slanted shape: outer layer = line colour, inner layer = fill */
 [data-btn=slant] .b::before{content:"";position:absolute;inset:1.5px;clip-path:var(--cpi,var(--cp));background:var(--fill,#000);z-index:-1}
-[data-btn=slant] .b.gh,[data-btn=slant] .b.off{background:#3A3A44}
-[data-btn=slant] .b.gh{--fill:#1C1C22}
-[data-btn=slant] .b.off.col{background:color-mix(in srgb,var(--c1) 70%,#000)}
+[data-btn=slant] .b.off{background:#3A3A44}
+[data-btn=slant] .b.gh,[data-btn=slant] .b.off.col{background:color-mix(in srgb,var(--c1) 70%,#000)}
 [data-btn=slant][data-grad=full] .b:not(.gh):not(.off)::before{display:none}
 [data-btn=slant][data-grad=soft] .b:not(.gh):not(.off){background:color-mix(in srgb,var(--c1) 60%,#000);--fill:linear-gradient(100deg,color-mix(in srgb,var(--c1) 30%,#0b0b0e),color-mix(in srgb,var(--c2) 18%,#0b0b0e))}
 [data-btn=slant][data-grad=flat] .b:not(.gh):not(.off){background:var(--c1);--fill:#000}
 [data-btn=film] .b{clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,10px 100%,0 50%);padding:0 24px;box-shadow:none!important}
-[data-btn=film] .b.gh,[data-btn=film] .b.off{background:#2C2C35}
+[data-btn=film] .b.off{background:#2C2C35}
+[data-btn=film] .b.gh,[data-btn=film] .b.off.col{background:color-mix(in srgb,var(--c1) 70%,#000)}
+[data-btn=film] .b.gh::before,[data-btn=film] .b.off.col::before{content:"";position:absolute;inset:1.5px;clip-path:inherit;background:#000;z-index:-1}
 .seg{display:flex;gap:4px;flex-wrap:nowrap}
+[data-btn=slant] .seg{gap:0}
 .seg.chips{margin:0 0 10px;justify-content:flex-start}
 .seg.chips .b{flex:1 1 auto}
 .seg.prog{margin:0 0 10px}
@@ -203,12 +210,12 @@ h2{font-size:26px;line-height:1.1;margin-bottom:6px}
 
 /* list rows */
 .ls{display:grid;gap:4px;margin:0 0 10px}
-.li{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:12px;background:rgba(28,28,34,.6);font-size:14px}
+.li{--c1:var(--armed);display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px 0 var(--ind,12px);border-radius:12px;background:#000;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c1) 55%,transparent);font-size:14px}
 .li .st{font:500 10px "IBM Plex Mono";color:var(--onGo);padding:3px 8px;clip-path:polygon(0 0,100% 0,calc(100% - 5px) 100%,5px 100%);border-radius:3px}
-.li.on{background:var(--armed);color:#000;font-weight:600}
+.li.on{background:linear-gradient(100deg,var(--armed),var(--armedL));box-shadow:none;color:var(--onGo);font-weight:600}
 .li .ck{margin-left:auto;width:22px;height:22px;border-radius:11px;background:#000;display:grid;place-items:center}
 .li .ck svg{width:14px;height:14px;color:var(--armed)}
-.li.dz{color:var(--danger)}
+.li.dz{--c1:var(--danger);color:var(--danger)}
 .li svg.ic{width:18px;height:18px;color:var(--dim)}
 .li.dz svg.ic{color:var(--danger)}
 .fld{display:block;width:100%;min-height:46px;border-radius:12px;background:rgba(22,22,27,.85);border:1px solid var(--armed);color:var(--ink);font:16px "IBM Plex Sans";padding:0 12px;margin:0 0 12px;line-height:46px}
@@ -224,15 +231,17 @@ h2{font-size:26px;line-height:1.1;margin-bottom:6px}
 .menu .ls{margin:0}
 .toast{left:auto;right:14px;bottom:24px;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 14px;border-radius:24px;font-size:14px;max-width:300px}
 .toast .b{min-height:36px;min-width:0;padding:0 14px}
-[data-btn=slant] .toast .b{--cp:inset(0 round 4px)!important}
+.toast .b{border-radius:18px}
+[data-btn=slant] .toast .b{--cp:inset(0 round 18px)!important}
+[data-btn=slant] .toast .b::before{clip-path:inset(0 round 17px)}
 
 /* ---------- DIRECTION FRAMES ---------- */
 [data-dir=B] .dlg{transform:rotate(-1.4deg)}
 .ghost{display:none;position:absolute;inset:4px -4px -6px 6px;border-radius:18px;background:linear-gradient(120deg,var(--sprite),var(--avatarD));opacity:.55;transform:rotate(3.2deg);z-index:-1}
 [data-dir=B] .ghost{display:block}
 [data-dir=B] .toast,[data-dir=B] .menu{transform:rotate(-1deg)}
-[data-dir=D] .dlg:not(.toast):not(.menu){padding-left:calc(var(--s) * .82 + 14px)}
-[data-dir=D] .dlg:not(.toast):not(.menu) .stage{display:block}
+[data-dir=D] .dlg:not(.toast):not(.menu):not(.ynd){padding-left:calc(var(--s) * .82 + 14px)}
+[data-dir=D] .dlg:not(.toast):not(.menu):not(.ynd) .stage{display:block}
 .stage{display:none;position:absolute;left:0;top:0;bottom:0;width:calc(var(--s) * .82);border-radius:18px 0 0 18px;background:radial-gradient(70% 34% at 50% 100%,rgba(255,47,168,.28),transparent 70%),linear-gradient(180deg,rgba(255,255,255,.07),transparent 60%),#050507;border-right:1px solid var(--line);z-index:0!important}
 
 /* ---------- JOYBOT ---------- */
@@ -261,9 +270,14 @@ h2{font-size:26px;line-height:1.1;margin-bottom:6px}
 [data-place=perch] .jb.c{left:4px;bottom:auto;top:calc(var(--s) * -.78)}
 [data-place=out] .jb.c{left:calc(var(--s) * -.12);bottom:auto;top:calc(var(--s) * -.92)}
 [data-place=perch] .botgap,[data-place=out] .botgap{padding-left:0}
-[data-dir=D] .jb.c{left:calc(var(--s) * -.02)!important;top:auto!important;bottom:calc(var(--s) * -.02)!important}
+[data-dir=D] .jb.c:not(.under){left:calc(var(--s) * -.02)!important;top:auto!important;bottom:calc(var(--s) * -.02)!important}
 [data-dir=D] .botgap{padding-left:0}
 .jb.mid{position:relative;flex:none;margin:calc(var(--s) * -.55) -6px -10px}
+.jb.under{left:50%;top:calc(100% - var(--s) * .1);margin-left:calc(var(--s) * -.5)}
+.dlg.ynd{bottom:calc(var(--s0) * .92 + 4px)!important}
+.acts.yn .b{flex:0 0 128px}
+.ynwrap{position:relative;padding-bottom:78px}
+.ynwrap .jb.under{top:34px}
 .jb.tst{position:relative;flex:none;margin:-22px -4px -12px -10px}
 
 /* ---------- ENTRANCES: the card (data-enter) and Joybot (data-arr, per kind) ---------- */
@@ -336,6 +350,7 @@ h2{font-size:26px;line-height:1.1;margin-bottom:6px}
 <header class="band top"><div class="wrap">
  <h1>Pop-ups with Joybot built in</h1>
  <p class="lede">Round 2. The playhead sheet was the start, not the finish: its edge melted into the graffiti behind it. So this round puts edges and layering first (fourteen ways to make the pop-up read as its own layer), sets the slanted buttons to your rule, and adds a sixth direction: graffiti on frosted glass. New in round 3: how Joybot arrives, varied by how big the ask is (a quick pop for small things, a J-shaped flight out of his button for big ones), and the same pop-ups on tall phones, tablets and desktop mode. Phones are true size.</p>
+ <p class="lede"><b>Round 4, your notes:</b> your picks are set (direction F, slanted title tab). Joybot never covers words: on yes/no the two buttons butt together and he hovers under the card, pointing up at the joint. The X is bare and only where nothing else closes the pop-up. No grey buttons: the one not chosen is black with a coloured outline. A gap dial keeps the gap even at any lean. The toast’s Undo is a black pill. List and menu rows move right so he never covers an icon. Yes/no now pops him onto the card; the flight from his button is a stand-in until the animation session makes the real one.</p>
 </div></header>
 
 <section class="band"><div class="wrap">
@@ -350,8 +365,9 @@ h2{font-size:26px;line-height:1.1;margin-bottom:6px}
  <div class="tune">
   <div>
    <div class="dial"><label for="rnd">Round-over</label><input type="range" id="rnd" min="0" max="10" step="0.5" value="3"><output id="rndv">3 dp</output></div>
-   <div class="dial"><label for="lean">Lean</label><input type="range" id="lean" min="4" max="20" step="1" value="10"><output id="leanv">10 dp</output></div>
-   <p class="now">The app’s chips today: 3 dp round-over, 10 dp lean (lobby and Library). The sharp acute corners round a little tighter than the open ones, as on the phone. Every slanted button on this page follows the dials, and your values go in the copy line.</p>
+   <div class="dial"><label for="lean">Lean</label><input type="range" id="lean" min="4" max="20" step="1" value="10"><output id="leanv">14 dp</output></div>
+   <div class="dial"><label for="gap">Gap</label><input type="range" id="gap" min="0" max="10" step="0.5" value="4"><output id="gapv">4 dp</output></div>
+   <p class="now">Set to your picks: 6.5 dp round-over, 14 dp lean. The gap is now measured across the seam, so it stays the same however far the buttons lean, and the icons never shrink. (The app’s chips today: 3 dp round-over, 10 dp lean.) Every slanted button on this page follows the dials; your values go in the copy line.</p>
   </div>
   <div class="zoomwrap" id="zoom"></div>
  </div>
@@ -407,8 +423,8 @@ const EDGES=[
  ['diecut','Die-cut outline','A bold light outline between two black lines, like a cut-out sticker. The loudest.'],
  ['film','Film rail on top','A sprocket rail along the top edge over a keyline: the film theme on every pop-up.']];
 const ROWS=[
- ['wall','Wallpaper','Behind the words, inside the pop-up',[['graffiti','Graffiti, solid (as the playhead sheet)'],['glass','Graffiti on frosted glass'],['see','Graffiti half see-through'],['frost','Frost only (blur)'],['black','Old black, no art']],'glass'],
- ['edge','Edge','Section 1 shows each one large',EDGES.map(e=>[e[0],e[1]]),'keyline'],
+ ['wall','Wallpaper','Behind the words, inside the pop-up',[['graffiti','Graffiti, solid (as the playhead sheet)'],['glass','Graffiti on frosted glass'],['old','Older phones (no blur): solid, art fades at the edge'],['see','Graffiti half see-through'],['frost','Frost only (blur)'],['black','Old black, no art']],'glass'],
+ ['edge','Edge','Section 1 shows each one large',EDGES.map(e=>[e[0],e[1]]),'tab'],
  ['behind','What happens behind','The app under the pop-up',[['dim','Dimmed'],['dark','Dimmed more'],['blur','Dimmed + blurred'],['none','Left as is']],'blur'],
  ['btn','Button shape','',[['slant','Slanted seams (your rule)'],['tilt','Tilted pills'],['pill','Flat pills'],['film','Film-tab ends']],'slant'],
  ['slant','Slant direction','One direction per row; rows may differ',[['fwd','Forward  /'],['back','Back  \\']],'fwd'],
@@ -417,39 +433,40 @@ const ROWS=[
  ['place','Where he sits','Yes/no: always between the answers. Export: always the corner, with film',[['corner','Lower-left corner'],['perch','On the top edge'],['out','Outside, over the corner']],'corner'],
  ['motion','Still or moving','Both keep the hover, rings and sparks',[['loop','Frame loop'],['still','Still card']],'loop'],
  ['rings','Ring heat','Magenta rings off his thruster, sparks, heat shimmer',[['faint','Faint'],['warm','Warm'],['hot','Red-hot']],'hot'],
- ['arrive','How Joybot arrives','Unified, not uniform: small asks get a quick pop, big ones get the flight from his button',[['weight','By size of the ask'],['appear','Always pops onto the card'],['hop','Always hops in from the edge'],['fly','Always the J flight from his button'],['carry','Always carries the card in']],'weight'],
+ ['arrive','How Joybot arrives','Small asks and yes/no: he pops onto the card. Typing and picking: he hops in at the corner. Big asks: he flies from his button (the flight here is a stand-in; the animation session makes the real one)',[['weight','By size of the ask'],['appear','Always pops onto the card'],['hop','Always hops in from the edge'],['fly','Always the J flight from his button'],['carry','Always carries the card in']],'weight'],
  ['enter','How the card arrives','',[['pop','Pop'],['slide','Slide up'],['carry','Grows out of Joybot']],'pop']];
-const WEIGHT={toast:'appear',note:'appear',menu:'appear',yn:'hop',list:'hop',input:'hop',warn:'fly',err:'fly',del:'fly',exp:'fly'};
-const ARRNAME={appear:'pops onto the card',hop:'hops in from the edge',fly:'J flight from his button',carry:'carries the card in'};
+const WEIGHT={toast:'appear',note:'appear',menu:'appear',yn:'appear',list:'hop',input:'hop',warn:'fly',err:'fly',del:'fly',exp:'fly'};
+const ARRNAME={appear:'pops onto the card',hop:'hops in from the edge',fly:'flies from his button (stand-in)',carry:'carries the card in'};
 const base={btn:'slant',slant:'fwd',grad:'full',size:'M',place:'corner',motion:'loop',rings:'hot',enter:'pop',arrive:'weight',behind:'blur'};
 const DIRS=[
- ['F','Graffiti on glass','Faint graffiti on frosted glass, a black gap and grey keyline round it, the app behind blurred. Your wallpaper, clearly its own layer.',{...base,wall:'glass',edge:'keyline'}],
+ ['F','Graffiti on glass','Faint graffiti on frosted glass, a slanted title tab over a black gap and keyline, the app behind blurred. Your wallpaper, clearly its own layer.',{...base,wall:'glass',edge:'tab'}],
  ['A','Playhead family, finished','The marks sheet as it is, but with the framed edge so it no longer melts into the graffiti.',{...base,wall:'graffiti',edge:'mat',behind:'dark'}],
  ['B','Tilted card stack','The card sits a little crooked on a solid plate; pills tilt the other way. Most playful.',{...base,wall:'see',edge:'plate',btn:'tilt',place:'out',rings:'warm',enter:'pop'}],
  ['C','Frosted glass','Blur only, no art: the quietest. Cyan rim, soft-tinted buttons, a still card of Joybot.',{...base,wall:'frost',edge:'glow',btn:'pill',grad:'soft',motion:'still',rings:'warm',enter:'slide'}],
  ['D','Joybot stage','A dark stage on the left with a spotlight where he hovers; words and buttons on the right.',{...base,wall:'black',edge:'hotrim',size:'L'}],
  ['E','Film strip','A sprocket rail on top of the graffiti, film-tab buttons. Ties every pop-up to the film theme.',{...base,wall:'graffiti',edge:'film',btn:'film',place:'perch',enter:'slide'}]];
 let S={dir:'F',...DIRS[0][3]};
-try{const o=JSON.parse(localStorage.getItem('dlgPicks3')||'null');if(o&&o.dir&&o.edge&&o.arrive)S=o}catch(e){}
+try{const o=JSON.parse(localStorage.getItem('dlgPicks4')||'null');if(o&&o.dir&&o.edge&&o.arrive)S=o}catch(e){}
 
 const ic=(id,c='')=>`<svg class="${c}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
 function bot(k,s,cls){const[f,n,fps]=P[k];return `<div class="jb ${cls}" style="--s:${s}px;--n:${n};--d:${(n/fps).toFixed(3)}s;--img:url(${K}${f}.webp);--still:url(${K}${f==='yes-no'?'double-point':f}-still.webp)"><div class="hz"></div><div class="rg"><i></i><i></i><i></i></div><div class="hov"><div class="hov2"><div class="spr"></div></div></div><div class="pt"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>`}
 const lanes=`<div class="tl"><div class="lane"><i style="width:120px;background:#4397FD"></i><i style="width:90px;background:#4397FD"></i><i style="width:140px;background:#4397FD"></i></div><div class="lane"><i style="width:60px;background:#CC27FF"></i><i style="width:180px;background:#FAA03D"></i></div><div class="lane"><i style="width:300px;background:#4ADE80;height:60%"></i></div><div class="lane"><i style="width:200px;background:#38A3FF"></i></div><div class="ph-head"></div></div>`;
 const app=gr=>`<div class="app${gr?' gr':''}"><span class="jbtn" title="Joybot"></span><div class="pv"></div>${lanes}</div>`;
-const head=(eb,t)=>`<div class="hd"><div class="t"><span class="eb">${eb}</span><span class="tt">${t}</span></div><span class="x" title="Close">${ic('x')}</span></div>`;
-const frame=(inner,cls='')=>`<div class="dlg ${cls}"><div class="ghost"></div><div class="bg"></div><div class="edgefx"></div><div class="stage"></div>${inner}</div>`;
+/* the corner X only where nothing else closes it: a No or Cancel button already does what X would */
+const head=(eb,t,x=true)=>`<div class="hd"><div class="t"><span class="eb">${eb}</span><span class="tt">${t}</span></div>${x?`<span class="x" title="Close">${ic('x')}</span>`:''}</div>`;
+const frame=(inner,cls='',style='')=>`<div class="dlg ${cls}" style="${style}"><div class="ghost"></div><div class="bg"></div><div class="edgefx"></div><div class="stage"></div>${inner}</div>`;
 const gapFor=s=>`style="--gap:${Math.round(s*.62)}px"`;
 const A={
- yn:s=>frame(head('Studio','Split the clip here?')+`<p class="bd">The clip becomes two at 0:12.4. One undo puts it back.</p><div class="acts yn seg"><button class="b gh" title="Keep it whole">No</button>${bot('yn',s,'mid')}<button class="b go" title="Split at the playhead">${ic('cut')}Split</button></div>`),
- del:s=>frame(head('Studio','Delete 3 clips?')+`<p class="bd">They leave the timeline. Undo brings them back until you close the project.</p><div class="acts seg botgap" ${gapFor(s)}><button class="b gh" title="Keep the clips">Keep</button><button class="b dn" title="Delete the 3 clips">${ic('bin')}Delete</button></div>${bot('del',s,'c')}`,'tone-dn'),
- list:s=>frame(head('Add to the timeline','Pick a clip')+`<div class="seg chips"><button class="b sm off" title="Everything">${ic('all')}All</button><button class="b sm tx" title="Video clips">${ic('vid')}Clips</button><button class="b sm off col go" title="Sounds">${ic('snd')}Sounds</button><button class="b sm off col vz" title="Pictures">${ic('pic')}Pictures</button></div><div class="ls botgap" ${gapFor(s*.5)}>${[['0:12','Beach walk',1],['0:08','Sunset pan',1],['0:31','Kids on the pier',1],['0:05','Gull close-up',1]].map((r,i)=>`<div class="li${i==2?' on':''}" title="${r[1]}"><span class="st" style="background:linear-gradient(100deg,#38A3FF,#3B4BFF);color:#fff">${r[0]}</span>${r[1]}${i==2?`<span class="ck">${ic('ok')}</span>`:''}</div>`).join('')}</div>`+bot('list',s,'c')),
- input:s=>frame(head('Marks','Name this mark')+`<span class="fld">Chorus drop</span><div class="acts seg botgap" ${gapFor(s)}><button class="b gh" title="Close without saving">Cancel</button><button class="b go" title="Save the name">${ic('ok')}Save</button></div>`+bot('input',s,'c')),
- warn:s=>frame(head('Export','Low space on the phone')+`<p class="bd">About 1.2 GB left. A 4K export needs about 2 GB. A 1080p copy fits.</p><div class="acts seg botgap" ${gapFor(s)}><button class="b gh" title="Export at 4K anyway">Export anyway</button><button class="b cf" title="Export at 1080p">Make it 1080p</button></div>`+bot('warn',s,'c'),'tone-cf'),
- err:s=>frame(head('Studio','That clip won’t open')+`<p class="bd">The file may have moved or been renamed. Find it again, or leave a gap where it was.</p><div class="acts seg botgap" ${gapFor(s)}><button class="b gh" title="Keep an empty gap">Leave a gap</button><button class="b cy" title="Pick the file again">Find it</button></div>`+bot('err',s,'c'),'tone-dn'),
- note:s=>frame(head('New','Marks follow the beat')+`<p class="bd">Hold the playhead and tap Loud moments: Joybot drops a mark on every hit.</p><div class="acts seg botgap" ${gapFor(s)}><button class="b go" title="Close this note">Got it</button></div>`+bot('note',s,'c')),
- exp:s=>frame(head('Export','Holiday cut')+`<div class="seg prog"><button class="b sm off col cy" title="Pictures done">Pictures</button><button class="b sm off col cy" title="Sound done">Sound</button><button class="b sm vz" title="Joining now">Joining</button><button class="b sm off" title="Saving comes last">Save</button></div><div class="pg"><i></i></div><div class="pgt"><span>0:38 of 1:30</span><span>1080p · 30 fps</span></div><div class="acts seg botgap" ${gapFor(s)}><button class="b gh" title="Stop exporting">Cancel</button><button class="b cy" title="Keep working while it exports">Keep editing</button></div>`+bot('exp',s,'c')),
- menu:s=>frame(`<div class="ls">${[['cut','Split'],['dup','Duplicate'],['spd','Speed'],['op','Opacity'],['swap','Replace']].map(r=>`<div class="li" title="${r[1]}">${ic(r[0],'ic')}${r[1]}</div>`).join('')}<div class="li dz" title="Delete this clip">${ic('bin','ic')}Delete</div></div>`+bot('menu',Math.min(s,84),'c'),'menu'),
- toast:s=>frame(`${bot('toast',58,'tst')}<span>Saved to Library</span><button class="b gh" title="Undo the save">Undo</button>`,'toast')};
+ yn:s=>frame(head('Studio','Split the clip here?',false)+`<p class="bd">The clip becomes two at 0:12.4. One undo puts it back.</p><div class="acts yn seg"><button class="b gh go" title="Keep it whole">No</button><button class="b go" title="Split at the playhead">${ic('cut')}Split</button></div>`+bot('yn',s,'under'),'ynd',`--s0:${s}px`),
+ del:s=>frame(head('Studio','Delete 3 clips?',false)+`<p class="bd">They leave the timeline. Undo brings them back until you close the project.</p><div class="acts seg botgap" ${gapFor(s)}><button class="b gh dn" title="Keep the clips">Keep</button><button class="b dn" title="Delete the 3 clips">${ic('bin')}Delete</button></div>${bot('del',s,'c')}`,'tone-dn'),
+ list:s=>frame(head('Add to the timeline','Pick a clip')+`<div class="seg chips"><button class="b sm off col cy" title="Everything">${ic('all')}All</button><button class="b sm tx" title="Video clips">${ic('vid')}Clips</button><button class="b sm off col go" title="Sounds">${ic('snd')}Sounds</button><button class="b sm off col vz" title="Pictures">${ic('pic')}Pictures</button></div><div class="ls" style="--ind:${Math.round(s*.42)}px">${[['0:12','Beach walk',1],['0:08','Sunset pan',1],['0:31','Kids on the pier',1],['0:05','Gull close-up',1]].map((r,i)=>`<div class="li${i==2?' on':''}" title="${r[1]}"><span class="st" style="background:linear-gradient(100deg,#38A3FF,#3B4BFF);color:#fff">${r[0]}</span>${r[1]}${i==2?`<span class="ck">${ic('ok')}</span>`:''}</div>`).join('')}</div>`+bot('list',s,'c')),
+ input:s=>frame(head('Marks','Name this mark',false)+`<span class="fld">Chorus drop</span><div class="acts seg botgap" ${gapFor(s)}><button class="b gh go" title="Close without saving">Cancel</button><button class="b go" title="Save the name">${ic('ok')}Save</button></div>`+bot('input',s,'c')),
+ warn:s=>frame(head('Export','Low space on the phone')+`<p class="bd">About 1.2 GB left. A 4K export needs about 2 GB. A 1080p copy fits.</p><div class="acts seg botgap" ${gapFor(s)}><button class="b gh cf" title="Export at 4K anyway">Export anyway</button><button class="b cf" title="Export at 1080p">Make it 1080p</button></div>`+bot('warn',s,'c'),'tone-cf'),
+ err:s=>frame(head('Studio','That clip won’t open')+`<p class="bd">The file may have moved or been renamed. Find it again, or leave a gap where it was.</p><div class="acts seg botgap" ${gapFor(s)}><button class="b gh cy" title="Keep an empty gap">Leave a gap</button><button class="b cy" title="Pick the file again">Find it</button></div>`+bot('err',s,'c'),'tone-dn'),
+ note:s=>frame(head('New','Marks follow the beat',false)+`<p class="bd">Hold the playhead and tap Loud moments: Joybot drops a mark on every hit.</p><div class="acts seg botgap" ${gapFor(s)}><button class="b go" title="Close this note">Got it</button></div>`+bot('note',s,'c')),
+ exp:s=>frame(head('Export','Holiday cut',false)+`<div class="seg prog"><button class="b sm off col cy" title="Pictures done">Pictures</button><button class="b sm off col cy" title="Sound done">Sound</button><button class="b sm vz" title="Joining now">Joining</button><button class="b sm off col vz" title="Saving comes last">Save</button></div><div class="pg"><i></i></div><div class="pgt"><span>0:38 of 1:30</span><span>1080p · 30 fps</span></div><div class="acts seg botgap" ${gapFor(s)}><button class="b gh cy" title="Stop exporting">Cancel</button><button class="b cy" title="Keep working while it exports">Keep editing</button></div>`+bot('exp',s,'c')),
+ menu:s=>frame(`<div class="ls" style="--ind:${Math.round(Math.min(s,84)*.5)}px">${[['cut','Split'],['dup','Duplicate'],['spd','Speed'],['op','Opacity'],['swap','Replace']].map(r=>`<div class="li" title="${r[1]}">${ic(r[0],'ic')}${r[1]}</div>`).join('')}<div class="li dz" title="Delete this clip">${ic('bin','ic')}Delete</div></div>`+bot('menu',Math.min(s,84),'c'),'menu'),
+ toast:s=>frame(`${bot('toast',58,'tst')}<span>Saved to Library</span><button class="b gh cy" title="Undo the save">Undo</button>`,'toast')};
 const NAMES={yn:'Yes / no',del:'Delete (can’t miss it)',list:'List picker',input:'Type a name',warn:'Warning',err:'Something went wrong',note:'Notice',exp:'Export / progress',menu:'Menu on a clip',toast:'Toast'};
 const POSE={yn:'point left, point right',del:'bins a clip',list:'A/B/C cards',input:'taking notes',warn:'checking errors',err:'oops',note:'having an idea',exp:'joining film',menu:'checklist',toast:'presenting'};
 const attrs=st=>['dir','wall','edge','behind','btn','slant','grad','place','motion','rings','enter'].map(k=>`data-${k}="${st[k]}"`).join(' ');
@@ -477,14 +494,14 @@ function ruleRows(){const c=(t,id,cls,on)=>`<button class="b ${on?cls:'off col '
   `<div class="seg prog">${c('Trim','cut','cy',0)}${c('Look','op','vz',0)}${c('Sound','snd','go',1)}${c('Export','vid','tx',0)}</div>`,'edges:  |  /  /  /  /')
  +box('Two rows, two directions','Each row keeps one direction. Here the top row leans forward, the one under it leans back.',
   `<div class="seg" style="margin-bottom:8px">${c('Bookmarks','all','cy',1)}${c('Regions','op','cy',0)}</div><div class="seg back">${c('Before','swap','vz',0)}${c('After','swap','vz',1)}</div>`,'top:  |  /  |      under:  |  \\  |')
- +box('Yes / no with Joybot','Two answers are a finished set of two. He hovers in the joint between them.',
-  `<div class="seg yn acts" style="justify-content:flex-start"><button class="b gh" title="No">No</button>${bot('yn',84,'mid')}<button class="b go" title="Yes">${ic('ok')}Yes</button></div>`,'edges:  |  /  (Joybot)  /  |');
+ +box('Yes / no with Joybot','Two answers butt together as a finished set of two. He hovers under the card, pointing up at the joint.',
+  `<div class="ynwrap"><div class="seg yn acts"><button class="b gh go" title="No">No</button><button class="b go" title="Yes">${ic('ok')}Yes</button></div>${bot('yn',84,'under')}</div>`,'edges:  |  /  |   Joybot under the joint, never over the words');
 }
 
 function draw(anim){
- document.getElementById('egal').innerHTML=EDGES.map(e=>`<div>${phone({...S,dir:'F',edge:e[0],size:'S',enter:S.enter},'warn',anim,'',true)}<h3>${e[1]}${e[0]==='keyline'?'<span class="lead">lead’s pick</span>':''}</h3><p>${e[2]}</p><button class="pick${S.edge===e[0]?' on':''}" data-edge="${e[0]}" type="button">${S.edge===e[0]?'In your mix':'Use this edge'}</button></div>`).join('');
+ document.getElementById('egal').innerHTML=EDGES.map(e=>`<div>${phone({...S,dir:'F',edge:e[0],size:'S',enter:S.enter},'warn',anim,'',true)}<h3>${e[1]}${e[0]==='tab'?'<span class="lead">your pick</span>':''}</h3><p>${e[2]}</p><button class="pick${S.edge===e[0]?' on':''}" data-edge="${e[0]}" type="button">${S.edge===e[0]?'In your mix':'Use this edge'}</button></div>`).join('');
  document.getElementById('rule').innerHTML=ruleRows();
- document.getElementById('dirs').innerHTML=DIRS.map(d=>`<div class="dir">${phone({dir:d[0],...d[3]},'yn',anim,'short')}<h3>${d[0]}. ${d[1]}${d[0]==='F'?'<span class="lead">lead’s pick</span>':''}</h3><p>${d[2]}</p><button class="pick${S.dir===d[0]?' on':''}" data-dir="${d[0]}" type="button">${S.dir===d[0]?'Picked':'Pick '+d[0]}</button></div>`).join('');
+ document.getElementById('dirs').innerHTML=DIRS.map(d=>`<div class="dir">${phone({dir:d[0],...d[3]},'yn',anim,'short')}<h3>${d[0]}. ${d[1]}${d[0]==='F'?'<span class="lead">your pick</span>':''}</h3><p>${d[2]}</p><button class="pick${S.dir===d[0]?' on':''}" data-dir="${d[0]}" type="button">${S.dir===d[0]?'Picked':'Pick '+d[0]}</button></div>`).join('');
  document.getElementById('rows').innerHTML=ROWS.map(r=>`<div class="row"><div><b>${r[1]}</b><small>${r[2]}</small></div><div class="opts">${r[3].map(o=>`<button type="button" class="opt${S[r[0]]===o[0]?' on':''}${r[4]===o[0]?' ld':''}" data-k="${r[0]}" data-v="${o[0]}" aria-pressed="${S[r[0]]===o[0]}">${o[1]}</button>`).join('')}</div></div>`).join('');
  document.getElementById('gal').innerHTML=Object.keys(A).map(k=>`<div><p class="cap">${NAMES[k]}<span>${POSE[k]} · ${ARRNAME[arrOf(S,k)]}</span></p>${phone(S,k,anim)}</div>`).join('');
  document.getElementById('devs').innerHTML=devices(anim);
@@ -495,8 +512,8 @@ function draw(anim){
 }
 function setLine(){
  const n=document.getElementById('note').value.trim();
- document.getElementById('line').textContent=`UI-DIALOGS picks: direction=${S.dir}; wallpaper=${S.wall}; edge=${S.edge}; behind=${S.behind}; buttons=${S.btn}; slant=${S.slant}; chosen=${S.grad}; joybot=${S.size}; place=${S.place}; motion=${S.motion}; rings=${S.rings}; joybot-arrives=${S.arrive}; card-arrives=${S.enter}; round-over=${T.r}dp; lean=${T.s}dp`+(n?`; note: ${n}`:'');
- try{localStorage.setItem('dlgPicks3',JSON.stringify(S));localStorage.setItem('dlgTune',JSON.stringify(T))}catch(e){}
+ document.getElementById('line').textContent=`UI-DIALOGS picks: direction=${S.dir}; wallpaper=${S.wall}; edge=${S.edge}; behind=${S.behind}; buttons=${S.btn}; slant=${S.slant}; chosen=${S.grad}; joybot=${S.size}; place=${S.place}; motion=${S.motion}; rings=${S.rings}; joybot-arrives=${S.arrive}; card-arrives=${S.enter}; round-over=${T.r}dp; lean=${T.s}dp; gap=${T.g}dp`+(n?`; note: ${n}`:'');
+ try{localStorage.setItem('dlgPicks4',JSON.stringify(S));localStorage.setItem('dlgTune4',JSON.stringify(T))}catch(e){}
 }
 /* Rounded slanted shapes, the way SlantDrawable's CornerPathEffect does it: cut each corner back by r along
    both edges and bend round the corner point, so acute corners read tighter than obtuse ones. */
@@ -507,7 +524,11 @@ function rpath(pts,r){let d='';const n=pts.length;
   const p1=[p[0]+(a[0]-p[0])*q/la,p[1]+(a[1]-p[1])*q/la],p2=[p[0]+(b[0]-p[0])*q/lb,p[1]+(b[1]-p[1])*q/lb];
   d+=(i?'L':'M')+p1[0].toFixed(2)+' '+p1[1].toFixed(2)+'Q'+p[0].toFixed(2)+' '+p[1].toFixed(2)+' '+p2[0].toFixed(2)+' '+p2[1].toFixed(2)}
  return `path('${d}Z')`}
-function roundAll(){document.querySelectorAll('[data-btn=slant] .b').forEach(b=>{
+function roundAll(){
+ document.querySelectorAll('.seg>.b').forEach(b=>b.style.marginLeft='');
+ document.querySelectorAll('[data-btn=slant] .seg>.b:not(:first-of-type)').forEach(b=>{const h=b.offsetHeight||42;
+  b.style.marginLeft=(-T.s+T.g*Math.hypot(h,T.s)/h).toFixed(2)+'px'});
+ document.querySelectorAll('[data-btn=slant] .b:not(.toast .b)').forEach(b=>{
  b.style.removeProperty('--cp');b.style.removeProperty('--cpi');
  const cp=getComputedStyle(b).getPropertyValue('--cp').trim(),w=b.offsetWidth,h=b.offsetHeight;if(!w||!h)return;
  let tops,bots;
@@ -524,14 +545,14 @@ document.addEventListener('click',e=>{
 });
 document.getElementById('replay').addEventListener('click',replay);
 document.getElementById('note').addEventListener('input',setLine);
-let T={r:3,s:10};
-try{const t=JSON.parse(localStorage.getItem('dlgTune')||'null');if(t&&t.r!=null&&t.s)T=t}catch(e){}
-const rnd=document.getElementById('rnd'),lean=document.getElementById('lean');
-function tune(){T={r:+rnd.value,s:+lean.value};document.getElementById('rndv').textContent=T.r+' dp';document.getElementById('leanv').textContent=T.s+' dp';
+let T={r:6.5,s:14,g:4};
+try{const t=JSON.parse(localStorage.getItem('dlgTune4')||'null');if(t&&t.r!=null&&t.s&&t.g!=null)T=t}catch(e){}
+const rnd=document.getElementById('rnd'),lean=document.getElementById('lean'),gap=document.getElementById('gap');
+function tune(){T={r:+rnd.value,s:+lean.value,g:+gap.value};document.getElementById('rndv').textContent=T.r+' dp';document.getElementById('leanv').textContent=T.s+' dp';document.getElementById('gapv').textContent=T.g+' dp';
  document.documentElement.style.setProperty('--slantPx',T.s+'px');roundAll();setLine()}
-rnd.value=T.r;lean.value=T.s;rnd.addEventListener('input',tune);lean.addEventListener('input',tune);
+rnd.value=T.r;lean.value=T.s;gap.value=T.g;[rnd,lean,gap].forEach(i=>i.addEventListener('input',tune));
 document.documentElement.style.setProperty('--slantPx',T.s+'px');
-document.getElementById('rndv').textContent=T.r+' dp';document.getElementById('leanv').textContent=T.s+' dp';
+document.getElementById('rndv').textContent=T.r+' dp';document.getElementById('leanv').textContent=T.s+' dp';document.getElementById('gapv').textContent=T.g+' dp';
 document.getElementById('cp').addEventListener('click',async()=>{const b=document.getElementById('cp');try{await navigator.clipboard.writeText(document.getElementById('line').textContent);b.textContent='Copied'}catch(e){const r=document.createRange();r.selectNodeContents(document.getElementById('line'));getSelection().removeAllRanges();getSelection().addRange(r);b.textContent='Selected: copy it'}setTimeout(()=>b.textContent='Copy picks',1800)});
 draw(true);
 }

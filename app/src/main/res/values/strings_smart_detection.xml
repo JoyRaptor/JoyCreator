@@ -15,4 +15,5 @@
     <string name="smart_detection_tip_sort">Sort</string>
     <string name="smart_detection_tip_grid">Change grid layout</string>
     <string name="smart_detection_tip_scroll">Scroll to top</string>
+    <string name="smart_detection_open_moment">Open this moment</string>
 </resources>

@@ -77,7 +77,9 @@ public final class DialogStage extends ViewGroup {
 
     /** Distance from the bottom: a yes/no rises to make room for Joybot under the card. */
     private float bottomGap(float base) {
-        return seat == DialogKind.Seat.UNDER ? Math.max(base, DialogGeometry.underRise(botDp)) : base;
+        if (seat == DialogKind.Seat.UNDER) return Math.max(base, DialogGeometry.underRise(botDp));
+        if (seat == DialogKind.Seat.CORNER) return Math.max(base, DialogGeometry.cornerHang(botDp));
+        return base;
     }
 
     @Override

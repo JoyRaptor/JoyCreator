@@ -42,8 +42,16 @@ public final class DialogGeometry {
     /** His idle float, either way (JoybotView's hover plus the page's 4 px bob): the margin every clearance keeps. */
     public static final float HOVER = 4f;
 
-    /** His body inside a 240 px cell, as fractions l, t, r, b ({@code acts.json} "focus"). */
-    public static final float[] FOCUS = {0.2667f, 0.1625f, 0.6833f, 0.9167f};
+    /**
+     * Where he can be drawn inside his view, as fractions of its size (l, t, r, b), for the corner seat. Measured on
+     * the cloud emulator 12-04 (DialogBench, every corner kind): JoybotView fits his body to the whole view and his
+     * acts move him (the idea act hops a third of his height above the view; delete holds the bin out to the right),
+     * so the envelope is the view's width and from a third above it to his thruster tip. Not the cell's
+     * {@code acts.json} focus: the first build used that and he covered words.
+     */
+    public static final float[] ENVELOPE = {0.00f, -0.35f, 1.00f, 0.75f};
+    /** The same for the under seat, where he plays {@code talk} (no hop): his head stays near the view's top. */
+    public static final float[] ENVELOPE_UNDER = {0.10f, -0.05f, 0.90f, 0.75f};
 
     // ── slanted seams ──────────────────────────────────────────────────────
 
@@ -107,31 +115,37 @@ public final class DialogGeometry {
         return new float[] {12f, w - 24f, 16f};          // a phone held upright
     }
 
+    /** Corner seat: how far below the card his thruster can reach, so the card sits at least that high (2 dp spare). */
+    public static float cornerHang(float s) { return body(cornerCell(s))[3] + 2f; }
+
     /** Yes/no: the card rises to make room for Joybot under it (page .dlg.ynd: s × .92 + 4). */
     public static float underRise(float s) { return s * 0.92f + 4f; }
 
     // ── Joybot beside the words ────────────────────────────────────────────
 
-    /** His cell, relative to the card's bottom-left corner (x right, y DOWN), for the corner seat: left −.2 s, bottom −.26 s. */
+    /** His view, relative to the card's bottom-left corner (x right, y DOWN), for the corner seat: left −.2 s, top −.4 s. */
     public static float[] cornerCell(float s) {
         float left = -0.20f * s;
-        float top = 0.26f * s - s;                       // the cell's bottom hangs .26 s below the card
+        float top = -0.40f * s;                          // his envelope's top then sits .75 s above the card's bottom
         return new float[] {left, top, left + s, top + s};
     }
 
-    /** His cell for the under seat (yes/no), relative to the card's bottom-left: centred, top .1 s above the card's bottom. */
+    /** His view for the under seat (yes/no), relative to the card's bottom-left: centred, just under the card. */
     public static float[] underCell(float s, float cardW) {
         float left = cardW / 2f - s / 2f;
-        float top = -0.10f * s;
+        float top = 0.02f * s;
         return new float[] {left, top, left + s, top + s};
     }
 
-    /** His body (the drawing, not the transparent cell) inside a cell, grown by his hover either way. */
-    public static float[] body(float[] cell) {
+    /** Everywhere he may be drawn from a view at {@code cell} (corner seat), grown by his hover either way. */
+    public static float[] body(float[] cell) { return within(cell, ENVELOPE); }
+
+    /** The same for the under seat. */
+    public static float[] bodyUnder(float[] cell) { return within(cell, ENVELOPE_UNDER); }
+
+    private static float[] within(float[] cell, float[] e) {
         float s = cell[2] - cell[0];
-        return new float[] {
-                cell[0] + FOCUS[0] * s, cell[1] + FOCUS[1] * s - HOVER,
-                cell[0] + FOCUS[2] * s, cell[1] + FOCUS[3] * s + HOVER};
+        return new float[] {cell[0] + e[0] * s, cell[1] + e[1] * s - HOVER, cell[0] + e[2] * s, cell[1] + e[3] * s + HOVER};
     }
 
     /**

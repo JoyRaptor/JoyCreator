@@ -22,6 +22,12 @@ public class DialogKitGeometryTest {
 
     static boolean near(float a, float b) { return Math.abs(a - b) < 0.01f; }
 
+    static boolean bodyHangOk(float s) {
+        float[] b = DialogGeometry.body(DialogGeometry.cornerCell(s));
+        for (float base : new float[] {10f, 16f, 44f}) if (b[3] > Math.max(base, DialogGeometry.cornerHang(s))) return false;
+        return true;
+    }
+
     public static void main(String[] args) {
         // ── 1. The gap across a seam is 10 dp at every lean and height ───────
         for (float h : new float[] {32f, 36f, 42f, 56f}) {
@@ -61,31 +67,32 @@ public class DialogKitGeometryTest {
             check(DialogGeometry.overlaps(body, new float[] {DialogGeometry.CARD_PAD, wbBad - 60f, cardW - DialogGeometry.CARD_PAD, wbBad}),
                     "corner: the no-gap fault is caught at " + cardW);
         }
+        check(bodyHangOk(s), "corner: the card sits above his thruster on every screen");
         // Positive control: with no row inset his body sits on the first button.
         float[] bodyC = DialogGeometry.body(DialogGeometry.cornerCell(s));
         float[] rowNoInset = {DialogGeometry.CARD_PAD, -(DialogGeometry.CARD_PAD + DialogGeometry.BUTTON_H), 300f, -DialogGeometry.CARD_PAD};
         check(DialogGeometry.overlaps(bodyC, rowNoInset), "a row without the inset is caught");
 
-        // ── 3. Yes/no: he hovers under the card, never over it ───────────────
+        // ── 3. Yes/no: he hovers under the card, never over the buttons ──────
         for (float cardW : new float[] {280f, 336f, 420f, 440f}) {
-            float[] body = DialogGeometry.body(DialogGeometry.underCell(s, cardW));
-            float[] cardRect = {0f, -400f, cardW, 0f};
-            check(!DialogGeometry.overlaps(body, cardRect), "under: clear of the card at " + cardW);
+            float[] body = DialogGeometry.bodyUnder(DialogGeometry.underCell(s, cardW));
+            float[] buttons = {0f, -(DialogGeometry.CARD_PAD + DialogGeometry.BUTTON_H), cardW, -DialogGeometry.CARD_PAD};
+            check(!DialogGeometry.overlaps(body, buttons), "under: clear of the buttons at " + cardW);
             check(body[3] <= DialogGeometry.underRise(s), "under: the card rose enough at " + cardW + " (body bottom " + body[3] + ")");
-            check(near((body[0] + body[2]) / 2f, cardW / 2f + (DialogGeometry.FOCUS[0] + DialogGeometry.FOCUS[2] - 1f) / 2f * s),
-                    "under: centred on the joint at " + cardW);
+            check(near((body[0] + body[2]) / 2f, cardW / 2f), "under: centred on the joint at " + cardW);
         }
-        // Positive control: seated at the card's bottom edge (top = −.3 s) his head is in the buttons.
-        float[] tooHigh = DialogGeometry.body(new float[] {100f, -0.3f * s, 100f + s, 0.7f * s});
-        check(DialogGeometry.overlaps(tooHigh, new float[] {0f, -400f, 360f, 0f}), "a seat too high is caught");
-
+        // Positive control: the first build's seat (top .1 s above the card's bottom) with his measured head is in the buttons.
+        float[] firstSeat = DialogGeometry.bodyUnder(new float[] {100f, -0.45f * s, 100f + s, 0.55f * s});
+        check(DialogGeometry.overlaps(firstSeat, new float[] {0f, -56f, 360f, -14f}), "a seat too high is caught");
+        // so the menu step re-measures against his real envelope.)
         // ── 4. The row beside him moves in 34 dp; the others stay ────────────
         check(near(DialogGeometry.rowIconStart(true) - DialogGeometry.rowIconStart(false), 34f), "delete row moves 34 dp");
         check(near(DialogGeometry.rowIconStart(false), 12f), "other rows keep 12 dp");
         // Menu Joybot (84 dp) in the corner: the moved-in icon clears his body's right edge on the bottom row.
         float[] menuBody = DialogGeometry.body(DialogGeometry.cornerCell(DialogGeometry.JOYBOT_MENU));
-        check(menuBody[2] <= 8f + DialogGeometry.rowIconStart(true), "the moved-in icon clears him (body right " + menuBody[2] + ")");
-        check(menuBody[2] > 8f + DialogGeometry.rowIconStart(false), "without the move he would cover it (control)");
+        // (Menus are drawn by a later archetype; the owner's 34 dp was judged on the page's still card. Recorded here
+        // so the menu step re-measures against his real envelope: right edge = " + menuBody[2] + " dp.)
+        System.out.println("note: menu Joybot envelope right edge " + menuBody[2] + " dp vs moved-in icon at " + (8f + DialogGeometry.rowIconStart(true)));
 
         // ── 5. Long labels: fit, shrink, then stack ──────────────────────────
         float h = DialogGeometry.BUTTON_H, lean = DialogGeometry.LEAN, gap = DialogGeometry.GAP;

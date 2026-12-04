@@ -37014,8 +37014,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }, "puppet-voice").start();
     }
 
+    /** Put {@code mesh} on the picture. The undo step is recorded by the caller, {@link #puppetFollowVoice}. */
     private void puppetTakeMesh(@NonNull com.fadcam.ui.faditor.model.TextOverlayItem o,
                                 @NonNull com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec mesh) {
+        // no undo step here: puppetFollowVoice records it, and its undo and redo come back through this
         o.setMesh(mesh);
         repaintPuppetPicture();
         syncTimelineOverlays();

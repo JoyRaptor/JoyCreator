@@ -74,7 +74,7 @@ public class AppIconGridBottomSheet extends BottomSheetDialogFragment {
         titleTextView.setText(R.string.app_icon_dialog_title);
 
         // Setup icon grid data - rearranged according to user preference
-        String[] iconNames = {
+        String[] allIconNames = {
             getString(R.string.app_icon_default),          // Legacy first
             getString(R.string.app_icon_minimal),          // Minimal (new)
             getString(R.string.app_icon_alternative),      // $ sign icon
@@ -94,7 +94,7 @@ public class AppIconGridBottomSheet extends BottomSheetDialogFragment {
         };
 
         // Icon resources - rearranged to match the names array
-        int[] iconResources = {
+        int[] allIconResources = {
             R.mipmap.ic_launcher,                // Legacy
             R.mipmap.ic_launcher_minimal,        // Minimal (new)
             R.mipmap.ic_launcher_2,              // Alternative ($ sign)
@@ -114,7 +114,7 @@ public class AppIconGridBottomSheet extends BottomSheetDialogFragment {
         };
 
         // Icon keys - rearranged to match the order above
-        String[] iconKeys = {
+        String[] allIconKeys = {
             Constants.APP_ICON_DEFAULT,          // Legacy
             Constants.APP_ICON_MINIMAL,          // Minimal (new)
             Constants.APP_ICON_ALTERNATIVE,      // Alternative ($ sign)
@@ -132,6 +132,12 @@ public class AppIconGridBottomSheet extends BottomSheetDialogFragment {
             Constants.APP_ICON_CALCULATOR,
             Constants.APP_ICON_BLACK
         };
+
+        // Joy Creator drops FadCam's upstream joke/brand icons from the picker (AppIconChoices).
+        final int[] shown = AppIconChoices.offeredIndexes(allIconKeys, currentIcon);
+        final String[] iconNames = AppIconChoices.pick(allIconNames, shown);
+        final int[] iconResources = AppIconChoices.pick(allIconResources, shown);
+        final String[] iconKeys = AppIconChoices.pick(allIconKeys, shown);
 
         // Check current theme for text color
         String currentTheme = sharedPreferencesManager.sharedPreferences.getString(

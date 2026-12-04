@@ -1,0 +1,12 @@
+FAIL AppIconGridBottomSheet.java goes through AppIconChoices
+FAIL ShortcutIconGridBottomSheet.java goes through AppIconChoices
+FAIL Appearance picker goes through AppIconChoices
+FAIL grid does not list APP_ICON_PAKISTAN as an offered key
+FAIL grid does not list APP_ICON_NOOR as an offered key
+FAIL grid does not list APP_ICON_BAT as an offered key
+FAIL grid does not list APP_ICON_FADED as an offered key
+FAIL grid does not list APP_ICON_REDBINARY as an offered key
+FAIL grid does not list APP_ICON_FOOTBALL as an offered key
+FAIL grid does not list APP_ICON_CAR as an offered key
+FAIL grid does not list APP_ICON_JET as an offered key
+FAIL AppIconChoices exists

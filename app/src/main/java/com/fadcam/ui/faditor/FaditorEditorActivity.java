@@ -37016,7 +37016,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                                 @NonNull com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec mesh) {
         o.setMesh(mesh);
         repaintPuppetPicture();
-        if (editorTimeline != null) editorTimeline.invalidate();
+        syncTimelineOverlays();
         if (objectDrawer != null && objectDrawer.isShowing()) objectDrawer.refreshCurrentTab();
         scheduleAutoSave();
     }

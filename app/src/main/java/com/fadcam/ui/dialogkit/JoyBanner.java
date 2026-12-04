@@ -1,0 +1,168 @@
+package com.fadcam.ui.dialogkit;
+
+import android.app.Activity;
+import android.content.Context;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.animation.PathInterpolator;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.appcompat.widget.AppCompatButton;
+import androidx.appcompat.widget.TooltipCompat;
+import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+
+import com.fadcam.R;
+
+import java.lang.ref.WeakReference;
+
+/**
+ * The app's own banner, replacing stock toasts (UI-DIALOGS §K "Toast Undo", step 6): the glass card with its
+ * title tab, words in ink, an optional Undo that is a black pill with a cyan outline and cyan words, and Joybot at
+ * its start for errors and warnings (most information banners go without him). A new banner while one is up
+ * takes its place, so repeats stack into the same Joybot instead of piling up.
+ *
+ * <p>It lives in the activity's own window, so it needs one: {@link JoyToast} falls back to a stock toast when the
+ * app has no screen showing.</p>
+ */
+public final class JoyBanner {
+
+    /** What the banner says, which picks Joybot's still pose (pose table, "Banner:" rows). */
+    public enum Kind {
+        INFO(null), DONE("bow"), WARN("confused"), SELECT_FIRST("point-down"), ERROR("oops"), FILE_ERROR("checking-errors");
+        @Nullable final String act;
+        Kind(@Nullable String act) { this.act = act; }
+    }
+
+    public static final long SHORT_MS = 2000L, LONG_MS = 3500L, ACTION_MS = 5000L;
+
+    private static WeakReference<FrameLayout> showing = new WeakReference<>(null);
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+
+    private JoyBanner() { }
+
+    /** Show a banner on {@code a}. Main thread. */
+    public static void show(@NonNull Activity a, @NonNull CharSequence words, @NonNull Kind kind, long ms,
+                            @Nullable CharSequence action, @Nullable Runnable onAction) {
+        ViewGroup host = a.findViewById(android.R.id.content);
+        if (host == null || a.isFinishing()) return;
+        FrameLayout old = showing.get();
+        if (old != null && old.getParent() != null) ((ViewGroup) old.getParent()).removeView(old);
+
+        float d = a.getResources().getDisplayMetrics().density;
+        FrameLayout layer = new FrameLayout(a);
+        layer.setClipChildren(false);
+        layer.setClipToPadding(false);
+        layer.setId(R.id.dialogkit_banner);
+
+        JoyDialogCard card = new JoyDialogCard(a);
+        card.setRadius(24f);
+        LinearLayout row = card.content();
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setClipChildren(false);
+        row.setPadding(Math.round(14 * d), Math.round(8 * d), Math.round(8 * d), Math.round(8 * d));
+
+        if (kind.act != null) {
+            DialogJoybot bot = new DialogJoybot(a);
+            bot.play(kind.act);
+            int s = Math.round(DialogGeometry.JOYBOT_BANNER * d);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(s, s);
+            lp.setMargins(Math.round(-10 * d), Math.round(-22 * d), Math.round(-4 * d), Math.round(-12 * d));
+            row.addView(bot, lp);
+            bot.arrive(DialogKind.Arrival.POP, null, new android.graphics.Rect(), null);
+        }
+        TextView t = new TextView(a);
+        t.setText(words);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        t.setTextColor(ContextCompat.getColor(a, R.color.s_ink));
+        t.setTypeface(KitButtons.body(a, 500));
+        t.setMaxLines(4);
+        row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        if (action != null) row.addView(undoPill(a, d, action, () -> { dismiss(layer); if (onAction != null) onAction.run(); }));
+
+        int maxW = Math.round(300 * d) + card.getPaddingLeft() + card.getPaddingRight();
+        int screenW = a.getResources().getDisplayMetrics().widthPixels;
+        FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(Math.min(maxW, screenW - Math.round(28 * d)),
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.END);
+        clp.rightMargin = Math.round(14 * d);
+        clp.bottomMargin = Math.round(24 * d);
+        layer.addView(card, clp);
+        ViewCompat.setOnApplyWindowInsetsListener(layer, (v, w) -> {
+            Insets i = w.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime());
+            v.setPadding(i.left, i.top, i.right, i.bottom);
+            return w;
+        });
+        // Glass from a still taken before the banner is in the picture.
+        if (JoyDialog.blurAvailable(a)) GlassStill.capture(a, card, () -> layer.getParent() != null);
+        host.addView(layer, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        layer.setClickable(false);
+        ViewCompat.requestApplyInsets(layer);
+        showing = new WeakReference<>(layer);
+
+        card.setAlpha(0f);
+        card.setScaleX(.82f);
+        card.setScaleY(.82f);
+        card.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(420L)
+                .setInterpolator(new PathInterpolator(.3f, 1.5f, .5f, 1f)).start();
+        card.announceForAccessibility(words);
+        MAIN.postDelayed(() -> dismiss(layer), action != null ? Math.max(ms, ACTION_MS) : ms);
+    }
+
+    /** Take a banner away (it fades); safe to call twice. */
+    static void dismiss(@NonNull FrameLayout layer) {
+        if (layer.getParent() == null) return;
+        View card = layer.getChildAt(0);
+        if (card == null) { ((ViewGroup) layer.getParent()).removeView(layer); return; }
+        card.animate().alpha(0f).translationY(12f).setDuration(180L).withEndAction(() -> {
+            if (layer.getParent() != null) ((ViewGroup) layer.getParent()).removeView(layer);
+        }).start();
+    }
+
+    /** Take away whatever banner is up. */
+    public static void cancelShowing() {
+        FrameLayout l = showing.get();
+        if (l != null) dismiss(l);
+    }
+
+    /** Undo: a pill (full round-over), black with a cyan outline and cyan words. Never the cloudy grey. */
+    @NonNull
+    private static View undoPill(@NonNull Context c, float d, @NonNull CharSequence label, @NonNull Runnable tap) {
+        AppCompatButton b = new AppCompatButton(c);
+        b.setText(label);
+        b.setAllCaps(false);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        b.setTypeface(KitButtons.body(c, 600));
+        int cyan = ContextCompat.getColor(c, R.color.s_armed);
+        b.setTextColor(cyan);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(ContextCompat.getColor(c, R.color.s_ground));
+        g.setCornerRadius(18 * d);
+        g.setStroke(Math.max(1, Math.round(1.5f * d)), cyan);
+        b.setBackground(g);
+        b.setBackgroundTintList(null);
+        b.setStateListAnimator(null);
+        b.setMinHeight(0);
+        b.setMinimumHeight(0);
+        b.setMinWidth(0);
+        b.setMinimumWidth(0);
+        b.setPadding(Math.round(14 * d), 0, Math.round(14 * d), 0);
+        TooltipCompat.setTooltipText(b, label);
+        b.setOnClickListener(v -> tap.run());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Math.round(36 * d));
+        lp.setMarginStart(Math.round(12 * d));
+        b.setLayoutParams(lp);
+        return b;
+    }
+}

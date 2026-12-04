@@ -218,6 +218,38 @@ public class InputsTest {
             w.letGoOfEverything();
             ok(w.windNow() == 0, "Let go of everything calms the wind");
         }
+        // Show-off loop (PARITY row 35): it performs by itself, and anything you hold is yours
+        {
+            Inputs so = new Inputs();
+            so.setSettings(new org.json.JSONObject().put("idle", false).put("blinkAuto", false).put("breathe", false));
+            for (int i = 0; i < 90; i++) tick(so);
+            ok(((Number) tick(so).get("turnX")).doubleValue() == 0.0, "show-off off: a still head stays still");
+            ok(!so.isShowOff(), "show-off starts off");
+            so.setShowOff(true);
+            double maxX = 0, maxS = 0; boolean talked = false, mouthShut = false;
+            for (int i = 0; i < 400; i++) {
+                Map<String, Object> g = tick(so);
+                maxX = Math.max(maxX, Math.abs(((Number) g.get("turnX")).doubleValue()));
+                maxS = Math.max(maxS, Math.abs(((Number) g.get("sway")).doubleValue()));
+                double mw = ((Number) g.get("mouth")).doubleValue();
+                if (i < 120 && mw > 0.1) talked = true;
+                if (i > 70 && i < 120 && mw == 0) mouthShut = true;     // t 5.4 to 7 s: the pause between speeches
+            }
+            ok(so.isShowOff(), "show-off is on");
+            ok(maxX > 0.4, "show-off looks around by itself");
+            ok(maxS > 0.1, "show-off sways by itself");
+            ok(talked, "show-off talks by itself");
+            ok(mouthShut, "and shuts its mouth between speeches");
+            so.head(0.25, 0.1);
+            Map<String, Object> h = null;
+            for (int i = 0; i < 60; i++) h = tick(so);
+            ok(Math.abs(((Number) h.get("turnX")).doubleValue() - 0.25) < 0.01, "a held head pad wins over the show-off");
+            so.releaseHead();
+            so.setShowOff(false);
+            so.letGoOfEverything();
+            for (int i = 0; i < 90; i++) h = tick(so);
+            ok(Math.abs(((Number) h.get("turnX")).doubleValue()) < 0.01 && ((Number) h.get("mouth")).doubleValue() == 0, "off again: it comes to rest");
+        }
         System.out.println((fail > 0 ? "FAILED " : "PASSED ") + pass + " checks, " + fail + " failures");
         System.exit(fail > 0 ? 1 : 0);
     }

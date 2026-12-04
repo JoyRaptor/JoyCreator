@@ -1,0 +1,8 @@
+  symbol:   method isShowOff()
+  location: variable so of type Inputs
+tools/jvm-harness/InputsTest.java:248: error: cannot find symbol
+            so.setShowOff(false);
+              ^
+  symbol:   method setShowOff(boolean)
+  location: variable so of type Inputs
+5 errors

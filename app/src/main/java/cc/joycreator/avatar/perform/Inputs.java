@@ -72,6 +72,7 @@ public final class Inputs implements Walker.Body {
     private double leanX, leanY;                                                               // the joystick on a character that does not walk
     private boolean flipped;                                                                  // the character is turned round (walking the other way)
     private final Map<String, Double> poseBefore = new LinkedHashMap<>();                     // the stance levels as they were at the start of this frame
+    private boolean showOff, showTalkWas;
     private double babbleAt, babbleHold;
     private int babbleI;
     // a finger on a hand (the pilot's pose.handL / handR and sm.hL / hR): where the hand is wanted, where it is (eased), held
@@ -253,6 +254,15 @@ public final class Inputs implements Walker.Body {
 
     public void releaseHead() {
         headHeld = false;
+    }
+
+    /** Show-off loop (the pilot's {@code inp.auto}): the character performs by itself, looks around, sways and talks. */
+    public void setShowOff(boolean on) {
+        showOff = on;
+    }
+
+    public boolean isShowOff() {
+        return showOff;
     }
 
     /** Hold to talk. */
@@ -465,11 +475,26 @@ public final class Inputs implements Walker.Body {
         boolean faceDrives = faceOn && faceDrive.drives(talking), faceEx = fo.expression;
         faceSeen = fo.drives;
         shouldersSeen = fo.shoulders;
-        if (talking && !fo.drives) babble(dt);               // (a face seen while talking: the mouth is yours, not a babble)
+        // Show-off loop: talks for 4.2 s of every 7.5 s unless Hold to talk, the microphone or a face has the mouth
+        boolean showTalk = showOff && !talking && !micOn && !fo.drives && (t % 7.5) < 4.2;
+        if ((talking || showTalk) && !fo.drives) babble(dt);
+        else if (showTalkWas && !talking) {
+            mouth = 0;
+            vis = "Neutral";
+        }
+        showTalkWas = showTalk;               // (a face seen while talking: the mouth is yours, not a babble)
         t += dt;
         boolean blink = blinkHold || nowMs < blinkUntil;
         double lookX = fo.drives ? fo.lookX : 0, lookY = fo.drives ? fo.lookY : 0, sway = 0, bounce = 0;
         double tx = fo.head ? fo.turnX : turnX, ty = fo.head ? fo.turnY : turnY, ro = fo.head ? fo.roll : roll;
+        if (showOff) {                                      // what you hold is yours: the head pad, the body stick, the face
+            if (!headHeld && !fo.head) {
+                tx = 0.9 * Math.sin(t * 0.55);
+                ty = 0.55 * Math.sin(t * 0.37 + 1);
+                ro = 0.3 * Math.sin(t * 0.8);
+            }
+            if (!bodyActive) sway = 0.5 * Math.sin(t * 0.9);
+        }
         double mo = faceEx ? fo.mouth : mouth;
         if (micOn && !talking) mo = faceEx ? Math.max(mo, micOpen) : micOpen;
         double bl = faceEx ? fo.browL : moodNow[3], bR = faceEx ? fo.browR : moodNow[3];

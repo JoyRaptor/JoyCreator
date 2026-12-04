@@ -398,6 +398,14 @@ public final class PerformPanel extends ScrollView {
         column.addView(letGo);
         // alive by itself: the character's own habits (tick boxes: on or off, never two equals)
         column.addView(label(c.getString(R.string.avatar_alive)));
+        showOffChip = chip(c, c.getString(R.string.avatar_show_off), c.getString(R.string.avatar_hover_show_off), v -> {
+            Inputs si = host.inputs();
+            si.setShowOff(!si.isShowOff());
+            paintChips();
+        });
+        LinearLayout showOffRow = new LinearLayout(c);
+        showOffRow.addView(showOffChip);
+        column.addView(showOffRow);
         column.addView(tickRow(c, "blinkAuto", true, R.string.avatar_blinks, R.string.avatar_hover_blinks));
         column.addView(tickRow(c, "breathe", true, R.string.avatar_breathes, R.string.avatar_hover_breathes));
         column.addView(tickRow(c, "idle", true, R.string.avatar_never_still, R.string.avatar_hover_never_still));
@@ -474,11 +482,14 @@ public final class PerformPanel extends ScrollView {
         if (pad != null) pad.setHead(x, y);
     }
 
+    private TextView showOffChip;
+
     private void paintChips() {
         Inputs in = host.inputs();
         for (int i = 0; i < buttonChips.size(); i++) paintChip(buttonChips.get(i), in.isOn(buttonIds.get(i)));
         for (int i = 0; i < moodChips.size(); i++) paintChip(moodChips.get(i), moodNames.get(i).equals(in.moodName()));
         if (micChip != null) paintChip(micChip, in.micOn());
+        if (showOffChip != null) paintChip(showOffChip, in.isShowOff());
         if (faceChip != null) {
             paintChip(faceChip, in.faceOn());
             int words = !in.faceOn() ? R.string.avatar_face : in.faceDrive().mode() == cc.joycreator.avatar.face.FaceDrive.Mode.TALK

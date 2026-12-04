@@ -27,6 +27,23 @@ public final class ItemLabel {
         return t.isEmpty() ? null : t;
     }
 
+    /**
+     * The person's name for an item whose name field always holds something (audio, adjustment layers): null while it
+     * still holds the automatic label.
+     */
+    @Nullable
+    public static String ownName(@Nullable String stored, @NonNull String automatic) {
+        String t = clean(stored);
+        return t == null || t.equals(automatic) ? null : t;
+    }
+
+    /** What to store back in such a field: the typed name, or the automatic label when cleared. */
+    @NonNull
+    public static String keptAs(@Nullable String typed, @NonNull String automatic) {
+        String t = clean(typed);
+        return t == null ? automatic : t;
+    }
+
     /** Drawer header: "Cat 1 \u00b7 Image" (the name, then the kind), or just the kind with no name. */
     @NonNull
     public static String drawerTitle(@Nullable String name, @NonNull String kind) {

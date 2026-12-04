@@ -42,6 +42,13 @@ public class ItemLabelTest {
         eq(box[0], null, "blank clears to automatic");
         clear.run();
         eq(box[0], "Cat 1", "undo of clear restores");
+        // audio: the stored label is only a name when it is not the automatic "Audio"
+        eq(ItemLabel.ownName("voice-note.mp3", "Audio"), "voice-note.mp3", "audio with a label");
+        eq(ItemLabel.ownName("Audio", "Audio"), null, "the automatic label is no name");
+        eq(ItemLabel.ownName("  ", "Audio"), null, "blank is no name");
+        eq(ItemLabel.ownName(null, "Audio"), null, "null is no name");
+        eq(ItemLabel.keptAs(null, "Audio"), "Audio", "clearing a name puts the automatic label back");
+        eq(ItemLabel.keptAs(" Narration ", "Audio"), "Narration", "a typed name is kept trimmed");
         System.out.println(fails == 0 ? "ALL PASS" : fails + " FAILED");
         System.exit(fails == 0 ? 0 : 1);
     }

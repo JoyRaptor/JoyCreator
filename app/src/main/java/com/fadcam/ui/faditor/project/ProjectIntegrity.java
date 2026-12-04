@@ -84,7 +84,10 @@ public final class ProjectIntegrity {
         }
         n = 1;
         for (AudioClip ac : tl.getAudioClips()) {
-            put(out, ac != null ? ac.getSourceUri() : null, "Audio " + (n++));
+            String position = "Audio " + (n++);
+            put(out, ac != null ? ac.getSourceUri() : null, ac == null ? position
+                    : com.fadcam.ui.faditor.model.ItemLabel.where(
+                            com.fadcam.ui.faditor.model.ItemLabel.ownName(ac.getLabel(), "Audio"), null, position));
         }
         // Image-sequence frames (SPEC_IMAGE_SEQUENCE §8 Missing files): ALL N, not just the
         // sheet's nominal uri. "Sequences break the instant one file is renamed" — and a check

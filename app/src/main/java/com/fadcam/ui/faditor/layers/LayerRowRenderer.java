@@ -4113,7 +4113,8 @@ public final class LayerRowRenderer {
             String name = item.getAdjustment().getName();
             return fx > 0 ? name + " · " + fx : name;
         }
-        if (item.getClip() != null) return null; // master items already show thumbnails elsewhere
+        // A video clip or video layer shows its thumbnails; only the person's own name is written on it.
+        if (item.getClip() != null) return com.fadcam.ui.faditor.model.ItemLabel.clean(item.getClip().getName());
         return null;
     }
 

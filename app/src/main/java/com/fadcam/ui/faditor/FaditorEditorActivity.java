@@ -6526,6 +6526,22 @@ public class FaditorEditorActivity extends AppCompatActivity {
         scheduleAutoSave();
     }
 
+    /** A sound's name lives in its label, which says "Audio" while nobody has named it. */
+    private void offerAudioRename(@NonNull AudioClip ac) {
+        final String automatic = "Audio";
+        offerItemRename(ensureObjectDrawer(),
+                com.fadcam.ui.faditor.model.ItemLabel.ownName(ac.getLabel(), automatic),
+                v -> ac.setLabel(com.fadcam.ui.faditor.model.ItemLabel.keptAs(v, automatic)));
+    }
+
+    /** The same for an effect layer, which is never without a name. */
+    private void offerAdjustmentRename(@NonNull com.fadcam.ui.faditor.model.AdjustmentLayer layer) {
+        final String automatic = "Adjustment";
+        offerItemRename(ensureObjectDrawer(),
+                com.fadcam.ui.faditor.model.ItemLabel.ownName(layer.getName(), automatic),
+                v -> layer.setName(com.fadcam.ui.faditor.model.ItemLabel.keptAs(v, automatic)));
+    }
+
     private void showRenameProjectDialog() {
         if (project == null) return;
         String rawName = project.getName();
@@ -32964,6 +32980,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // are editing without a row spent announcing it.
         ensureObjectDrawer().setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.VIDEO);
         ensureObjectDrawer().show(tabs, new java.util.ArrayList<>(), true);
+        offerItemRename(ensureObjectDrawer(), c.getName(), c::setName);
     }
 
     /** Open the object drawer on its Effects tab, for a clip or PiP. */
@@ -33244,6 +33261,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // are editing without a row spent announcing it.
         ensureObjectDrawer().setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.ADJUSTMENT);
         ensureObjectDrawer().show(tabs, toggles, true);
+        offerAdjustmentRename(layer);
         // AFTER show(): show() flushes any hook left by the PREVIOUS drawer by running it at once,
         // so a hook registered before it was consumed on open and the close-time undo never ran.
         ensureObjectDrawer().setOnClose(this::commitPendingCompUndo);
@@ -34452,6 +34470,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // are editing without a row spent announcing it.
         ensureObjectDrawer().setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.VIDEO);
         ensureObjectDrawer().show(tabs, toggles, true);
+        offerItemRename(ensureObjectDrawer(), c.getName(), c::setName);
         // AFTER show(): show() flushes any hook left by the PREVIOUS drawer by running it at once,
         // so a hook registered before it was consumed on open and the close-time undo never ran.
         ensureObjectDrawer().setOnClose(this::commitPendingCompUndo);
@@ -34544,6 +34563,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // are editing without a row spent announcing it.
         ensureObjectDrawer().setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.AUDIO);
         ensureObjectDrawer().show(tabs, toggles, false);
+        offerAudioRename(ac);
     }
 
     /**
@@ -34731,6 +34751,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // are editing without a row spent announcing it.
         ensureObjectDrawer().setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.AUDIO);
         ensureObjectDrawer().show(tabs, toggles, false);
+        offerItemRename(ensureObjectDrawer(), clip.getName(), clip::setName);
     }
 
     /** B2.U3 — peek inspector for the selected cross-fade pill (§5.5). */
@@ -38360,6 +38381,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         puppetWorkingRig = null;
         puppetSelectedPin = -1;
         drawer.show(tabs, toggles, true);
+        offerItemRename(drawer, o.getName(), o::setName);
         // AFTER show(): show() flushes any hook left by the PREVIOUS drawer by running it at once,
         // so a hook registered before it was consumed on open and the close-time undo never ran.
         ensureObjectDrawer().setOnClose(this::commitPendingCompUndo);

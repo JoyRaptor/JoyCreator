@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Joybot Dialog Options</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE  the owner's own studio: dark, playful, his character front and centre
+   IDEA   the playhead marks sheet (graffiti wallpaper, slanted seams, gradient stamps) grown into one dialog kit
+   PICTURE true-size phone mocks (1 CSS px = 1 dp) with Joybot hovering, rings, sparks and heat shimmer
+   COLOUR old black, zinc greys, colour only where it guides; cyan + magenta + room gradients from Studio.java
+   TYPE   Archivo (joy_display) + IBM Plex Sans (joy_body) + Plex Mono, as the app
+   LAYOUT directions in a row of phones, swap rows, then all ten pop-ups live; sticky copy line at the bottom */
+:root{color-scheme:dark;
+--ground:#000;--surface:#0D0D10;--panel:#111114;--sunk:#16161B;--raised:#1C1C22;--pressed:#26262E;--line:#2C2C35;
+--ink:#E4E4E7;--dim:#A1A1AA;--faint:#71717A;--off:#4B4B55;
+--armed:#22D3EE;--armedL:#55E0F9;--live:#F43F8E;--careful:#FBBF24;--danger:#FA3D5D;
+--go:#35F6BF;--goEnd:#97FE8B;--onGo:#050507;--sprite:#FF008C;--avatar:#CC27FF;--avatarD:#8C3DFA;--viz:#FAA03D;--vizD:#FC6818;--text:#38A3FF;--textD:#3B4BFF;
+--hot:#FF2FA8;--hotCore:#FFE3F4}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--ground);color:var(--ink)}
+body{font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:120px}
+h1,h2,h3{font-family:Archivo,system-ui,sans-serif;font-weight:800;letter-spacing:-.01em;margin:0}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05}
+h2{font-size:26px;line-height:1.1;margin-bottom:6px}
+.band{padding:28px max(4vw,16px)}
+.wrap{max-width:1600px;margin:0 auto}
+.lede{color:var(--dim);max-width:70ch;margin:10px 0 0}
+.top{background:#000 url(dialog-kit/wallpaper.jpg) center/627px;border-bottom:1px solid var(--line)}
+.note{color:var(--faint);font-size:13px}
+.lead{display:inline-block;font:500 12px/1 "IBM Plex Mono",monospace;color:var(--onGo);background:linear-gradient(100deg,var(--go),var(--goEnd));padding:4px 7px;border-radius:6px;margin-left:6px;vertical-align:2px}
+/* direction cards */
+.dirs{display:flex;gap:18px;overflow-x:auto;padding:6px 2px 16px;scroll-snap-type:x mandatory}
+.dir{flex:none;width:360px;scroll-snap-align:start}
+.dir h3{font-size:19px;display:flex;align-items:center;gap:6px;margin:12px 0 2px}
+.dir p{margin:0 0 10px;color:var(--dim);font-size:14px;min-height:63px}
+.pick{font:600 15px "IBM Plex Sans";color:var(--ink);background:var(--raised);border:1px solid var(--line);border-radius:22px;min-height:44px;padding:0 18px;cursor:pointer}
+.pick:hover{background:var(--pressed)}
+.pick:focus-visible,.opt:focus-visible{outline:2px solid var(--armed);outline-offset:2px}
+.pick.on{background:var(--armed);color:#000;border-color:var(--armed)}
+/* swap rows */
+.rows{display:grid;gap:4px;border:1px solid var(--line);border-radius:16px;padding:8px 14px;background:rgba(17,17,20,.7)}
+.row{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row b{font-family:Archivo;font-weight:700;font-size:15px}
+.row small{display:block;color:var(--faint);font-size:13px;line-height:1.3}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opt{position:relative;font:500 14px "IBM Plex Sans";color:var(--dim);background:var(--raised);border:1px solid var(--line);border-radius:22px;min-height:40px;padding:0 14px;cursor:pointer}
+.opt:hover{color:var(--ink)}
+.opt.on{background:var(--armed);border-color:var(--armed);color:#000}
+.opt.ld::after{content:"lead";position:absolute;top:-8px;right:6px;font:500 10px/1 "IBM Plex Mono";background:var(--go);color:#000;padding:2px 4px;border-radius:4px}
+@media(max-width:640px){.row{grid-template-columns:1fr}}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:16px 0 4px}
+/* gallery */
+.gal{display:grid;grid-template-columns:repeat(auto-fill,360px);gap:26px 18px;justify-content:center}
+.cap{font:600 15px Archivo;margin:0 0 6px;display:flex;justify-content:space-between;color:var(--dim)}
+.cap span{font:500 12px "IBM Plex Mono";color:var(--faint)}
+/* sticky picks line */
+.copy{position:fixed;left:0;right:0;bottom:0;z-index:50;background:rgba(13,13,16,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:10px max(4vw,16px)}
+.copy .in{max-width:1600px;margin:0 auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.copy code{flex:1 1 380px;font:500 13px/1.4 "IBM Plex Mono",monospace;color:var(--armedL);overflow-wrap:anywhere}
+.copy input{flex:1 1 220px;font:16px "IBM Plex Sans";color:var(--ink);background:var(--sunk);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 12px}
+
+/* ---------- PHONE MOCK (1px = 1dp) ---------- */
+.ph{position:relative;width:360px;height:640px;border-radius:30px;overflow:hidden;background:#000;border:1px solid #23232a;box-shadow:0 0 0 6px #0b0b0e}
+.ph.short{height:470px}
+.app{position:absolute;inset:0;padding:36px 0 0}
+.app .pv{margin:0 14px;height:200px;border-radius:12px;background:linear-gradient(160deg,#3b2a55,#0d2f3a 55%,#2f1b12)}
+.app .tl{position:absolute;left:0;right:0;bottom:0;height:300px;background:#0D0D10;border-top:1px solid var(--line);padding:16px 0 0 10px}
+.app .lane{height:34px;margin:8px 0;display:flex;gap:4px}
+.app .lane i{display:block;border-radius:7px;height:100%}
+.app .ph-head{position:absolute;left:150px;top:6px;bottom:0;width:2px;background:var(--armed)}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.5)}
+.light .scrim{background:transparent}
+
+/* the dialog */
+.dlg{position:absolute;left:12px;right:12px;bottom:16px;border-radius:18px;color:var(--ink);padding:14px 14px 14px}
+.dlg .bg{position:absolute;inset:0;border-radius:inherit;overflow:hidden;border:1px solid var(--line);z-index:0}
+.dlg .bg::before{content:"";position:absolute;inset:0;background:url(dialog-kit/wallpaper.jpg) center/420px}
+.dlg>*:not(.bg){position:relative;z-index:1}
+[data-wall=graffiti] .dlg .bg{background:#0D0D10}
+[data-wall=see] .dlg .bg{background:rgba(17,17,20,.45);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+[data-wall=see] .dlg .bg::before{opacity:.55}
+[data-wall=frost] .dlg .bg{background:rgba(17,17,20,.45);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+[data-wall=frost] .dlg .bg::before{opacity:0}
+[data-wall=black] .dlg .bg{background:rgba(0,0,0,.86)}
+[data-wall=black] .dlg .bg::before{opacity:0}
+.hd{display:flex;align-items:flex-start;gap:8px;margin-bottom:8px}
+.hd .t{flex:1}
+.eb{font:700 9px/1 Archivo;letter-spacing:.15em;color:var(--faint);text-transform:uppercase;display:block;margin:2px 0 3px}
+.tt{font:800 18px/1.15 Archivo;display:block}
+.x{width:36px;height:36px;border-radius:18px;background:rgba(38,38,46,.6);border:1px solid rgba(44,44,53,.6);display:grid;place-items:center;color:var(--dim);flex:none}
+.x svg{width:16px;height:16px}
+.bd{font-size:14px;line-height:1.45;color:var(--dim);margin:0 0 12px}
+.acts{display:flex;gap:8px;justify-content:flex-end;align-items:center}
+.acts.yn{justify-content:center;gap:0}
+.botgap{padding-left:var(--gap,0px)}
+
+/* buttons: colour lives on the button that guides */
+.b{--c1:#2a2a33;--c2:#2a2a33;position:relative;font:600 14px "IBM Plex Sans";min-height:42px;min-width:84px;padding:0 18px;display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--ink);border:0;white-space:nowrap}
+.b svg{width:16px;height:16px}
+.b.go{--c1:var(--go);--c2:var(--goEnd)}
+.b.dn{--c1:var(--danger);--c2:var(--sprite)}
+.b.cf{--c1:var(--careful);--c2:var(--viz)}
+.b.cy{--c1:var(--armed);--c2:var(--text)}
+.b.gh{background:rgba(28,28,34,.8);box-shadow:inset 0 0 0 1px rgba(44,44,53,.9);color:var(--ink)}
+[data-grad=full] .b:not(.gh){background:linear-gradient(100deg,var(--c1),var(--c2));color:var(--onGo)}
+[data-grad=soft] .b:not(.gh){background:linear-gradient(100deg,color-mix(in srgb,var(--c1) 34%,#1C1C22),color-mix(in srgb,var(--c2) 22%,#1C1C22));color:color-mix(in srgb,var(--c1) 70%,#fff);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c1) 45%,transparent)}
+[data-grad=flat] .b:not(.gh){background:#1C1C22;color:var(--c1);box-shadow:inset 0 0 0 1px var(--c1)}
+/* shape + tilt */
+[data-btn=slant] .b{clip-path:polygon(9px 0,100% 0,calc(100% - 9px) 100%,0 100%);border-radius:5px;padding:0 22px}
+[data-btn=slant] .yn .b:first-child{clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%);border-radius:12px 4px 4px 12px}
+[data-btn=slant] .yn .b:last-child{clip-path:polygon(12px 0,100% 0,100% 100%,0 100%);border-radius:4px 12px 12px 4px}
+[data-btn=slant] .b.gh{box-shadow:none;background:rgba(44,44,53,.85)}
+[data-btn=tilt] .b{border-radius:22px;transform:rotate(-3deg)}
+[data-btn=tilt] .yn .b:last-child{transform:rotate(3deg)}
+[data-btn=pill] .b{border-radius:22px}
+[data-btn=film] .b{clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,10px 100%,0 50%);padding:0 24px}
+[data-btn=film] .b.gh{box-shadow:none;background:rgba(44,44,53,.85)}
+
+/* list rows */
+.ls{display:grid;gap:4px;margin:0 0 10px}
+.li{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:12px;background:rgba(28,28,34,.6);font-size:14px}
+.li .st{font:500 10px "IBM Plex Mono";color:var(--onGo);padding:3px 8px;clip-path:polygon(0 0,100% 0,calc(100% - 5px) 100%,5px 100%);border-radius:3px}
+.li.on{background:var(--armed);color:#000;font-weight:600}
+.li .ck{margin-left:auto;width:22px;height:22px;border-radius:11px;background:#000;display:grid;place-items:center}
+.li .ck svg{width:14px;height:14px;color:var(--armed)}
+.li.dz{color:var(--danger)}
+.li svg.ic{width:18px;height:18px;color:var(--dim)}
+.li.dz svg.ic{color:var(--danger)}
+.fld{display:block;width:100%;min-height:46px;border-radius:12px;background:rgba(22,22,27,.85);border:1px solid var(--armed);color:var(--ink);font:16px "IBM Plex Sans";padding:0 12px;margin:0 0 12px;line-height:46px}
+.fld::after{content:"";display:inline-block;width:2px;height:20px;background:var(--armed);vertical-align:-4px;margin-left:2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.pg{height:10px;border-radius:5px;background:#16161B;overflow:hidden;margin:2px 0 6px;box-shadow:inset 0 0 0 1px var(--line)}
+.pg i{display:block;height:100%;width:42%;background:linear-gradient(90deg,var(--sprite),var(--avatar));animation:pg 6s linear infinite}
+@keyframes pg{from{width:18%}to{width:96%}}
+.pgt{display:flex;justify-content:space-between;font:500 12px "IBM Plex Mono";color:var(--dim);margin-bottom:12px}
+.tone-cf .tt{color:var(--careful)}
+.tone-dn .tt{color:var(--danger)}
+/* menu + toast */
+.menu{position:absolute;left:96px;right:28px;top:270px;bottom:auto;padding:8px}
+.menu .ls{margin:0}
+.toast{left:auto;right:14px;bottom:24px;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 14px;border-radius:24px;font-size:14px;max-width:300px}
+.toast .b{min-height:36px;min-width:0;padding:0 14px}
+
+/* ---------- DIRECTION FRAMES ---------- */
+[data-dir=B] .dlg{transform:rotate(-1.4deg)}
+[data-dir=B] .dlg .ghost{position:absolute;inset:4px -4px -6px 6px;border-radius:18px;background:linear-gradient(120deg,var(--sprite),var(--avatarD));opacity:.55;transform:rotate(3.2deg);z-index:-1}
+[data-dir=B] .toast,[data-dir=B] .menu{transform:rotate(-1deg)}
+.ghost{display:none}
+[data-dir=B] .ghost{display:block}
+[data-dir=D] .dlg:not(.toast):not(.menu){padding-left:calc(var(--s) * .82 + 14px)}
+[data-dir=D] .dlg:not(.toast):not(.menu) .stage{display:block}
+.stage{display:none;position:absolute;left:0;top:0;bottom:0;width:calc(var(--s) * .82);border-radius:18px 0 0 18px;background:radial-gradient(70% 34% at 50% 100%,rgba(255,47,168,.28),transparent 70%),linear-gradient(180deg,rgba(255,255,255,.07),transparent 60%),#050507;border-right:1px solid var(--line);z-index:0!important}
+[data-dir=E] .dlg:not(.toast) .bg{border-top:14px solid #1C1C22;border-bottom:14px solid #1C1C22;border-left:0;border-right:0}
+[data-dir=E] .dlg:not(.toast) .rail{display:block}
+.rail{display:none;position:absolute;left:10px;right:10px;height:6px;background:repeating-linear-gradient(90deg,#000 0 8px,transparent 8px 17px);border-radius:2px;z-index:2!important}
+.rail.r1{top:4px}.rail.r2{bottom:4px}
+[data-dir=E] .dlg:not(.toast){padding-top:24px;padding-bottom:24px}
+
+/* ---------- JOYBOT ---------- */
+.jb{position:absolute;width:var(--s);height:var(--s);pointer-events:none;z-index:3!important}
+.jb .spr{width:100%;height:100%;background:var(--img) 0 0/auto 100% no-repeat;animation:frames var(--d) steps(var(--n)) infinite}
+[data-motion=still] .jb .spr{background-image:var(--still);background-size:100% 100%;animation:none}
+@keyframes frames{to{background-position-x:calc(var(--s) * var(--n) * -1)}}
+.hov{height:100%;animation:hy 2.9s ease-in-out infinite}
+.hov2{height:100%;animation:hx 5.2s ease-in-out infinite}
+@keyframes hy{0%,100%{transform:translateY(-3px)}50%{transform:translateY(4px)}}
+@keyframes hx{0%,100%{transform:translateX(-2.6px) rotate(-1.5deg)}50%{transform:translateX(2.6px) rotate(1.5deg)}}
+.rg{position:absolute;left:50%;top:86%;width:0;height:0}
+.rg i{position:absolute;left:calc(var(--s) * -.2);top:calc(var(--s) * -.05);width:calc(var(--s) * .4);height:calc(var(--s) * .1);border-radius:50%;border:2px solid var(--hot);box-shadow:0 0 8px var(--sprite),inset 0 0 6px var(--sprite);opacity:0;animation:ring 1.1s ease-out infinite}
+.rg i:nth-child(2){animation-delay:.37s}.rg i:nth-child(3){animation-delay:.74s}
+@keyframes ring{0%{transform:translateY(0) scale(.5);opacity:var(--ro)}100%{transform:translateY(calc(var(--s) * .16)) scale(1.9);opacity:0}}
+.pt{position:absolute;left:50%;top:88%}
+.pt i{position:absolute;width:3px;height:3px;border-radius:2px;background:var(--hotCore);box-shadow:0 0 6px 2px var(--hot);opacity:0;animation:spk 1.3s linear infinite}
+.pt i:nth-child(1){--px:-14px;animation-delay:.1s}.pt i:nth-child(2){--px:10px;animation-delay:.5s}.pt i:nth-child(3){--px:-4px;animation-delay:.9s}
+.pt i:nth-child(4){--px:18px;animation-delay:.3s}.pt i:nth-child(5){--px:-20px;animation-delay:.75s}.pt i:nth-child(6){--px:4px;animation-delay:1.1s}
+@keyframes spk{0%{transform:translate(0,0);opacity:0}15%{opacity:1}100%{transform:translate(var(--px),calc(var(--s) * .22));opacity:0}}
+.hz{position:absolute;left:18%;right:18%;top:72%;height:34%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,120,200,.55),rgba(255,0,140,.18) 60%,transparent);filter:url(#heat);mix-blend-mode:screen}
+[data-rings=faint] .jb{--ro:.35}[data-rings=faint] .pt i:nth-child(n+3),[data-rings=faint] .hz{display:none}[data-rings=faint] .rg i{border-width:1px;box-shadow:none}
+[data-rings=warm] .jb{--ro:.7}[data-rings=warm] .pt i:nth-child(n+5){display:none}[data-rings=warm] .hz{opacity:.55}
+[data-rings=hot] .jb{--ro:1}[data-rings=hot] .rg i{border-color:var(--hotCore);box-shadow:0 0 4px 1px var(--hot),0 0 14px 3px var(--sprite),inset 0 0 6px var(--hot)}
+/* place: corner (lower left, poking out) / perched on the top edge / outside beside the sheet */
+.jb.c{left:calc(var(--s) * -.2);bottom:calc(var(--s) * -.26)}
+[data-place=perch] .jb.c{left:4px;bottom:auto;top:calc(var(--s) * -.78)}
+[data-place=out] .jb.c{left:calc(var(--s) * -.12);bottom:auto;top:calc(var(--s) * -.92)}
+[data-place=perch] .botgap,[data-place=out] .botgap{padding-left:0}
+[data-dir=D] .jb.c{left:calc(var(--s) * -.02)!important;top:auto!important;bottom:calc(var(--s) * -.02)!important}
+[data-dir=D] .botgap{padding-left:0}
+.jb.mid{position:relative;flex:none;margin:calc(var(--s) * -.55) -8px -10px}
+.jb.tst{position:relative;flex:none;margin:-22px -4px -12px -10px}
+
+/* ---------- ENTRANCES (replayed by .go-anim) ---------- */
+.go-anim[data-enter=slide] .dlg{animation:slide .38s cubic-bezier(.2,.9,.25,1) both}
+.go-anim[data-enter=pop] .dlg{animation:pop .42s cubic-bezier(.3,1.5,.5,1) both}
+.go-anim[data-enter=carry] .dlg{transform-origin:0 100%;animation:grow .5s .38s cubic-bezier(.25,1.3,.5,1) both}
+.go-anim[data-enter=carry] .jb{animation:fly .72s cubic-bezier(.3,.7,.3,1) both}
+@keyframes slide{from{transform:translateY(110%)}}
+@keyframes pop{from{transform:scale(.82);opacity:0}}
+@keyframes grow{from{transform:scale(.12);opacity:0}}
+@keyframes fly{0%{transform:translate(-160px,180px) scale(2.6) rotate(-14deg)}55%{transform:translate(20px,-30px) scale(1.5) rotate(6deg)}82%{transform:translate(0,4px) scale(.94)}100%{transform:none}}
+[data-dir=B].go-anim[data-enter] .dlg{rotate:-1.4deg}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <filter id="heat" x="-20%" y="-40%" width="140%" height="180%"><feTurbulence type="fractalNoise" baseFrequency="0.03 0.12" numOctaves="1" seed="3"><animate attributeName="baseFrequency" dur="1.6s" values="0.03 0.12;0.035 0.16;0.03 0.12" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" scale="9"/></filter>
+ <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></symbol>
+ <symbol id="i-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
+ <symbol id="i-bin" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"/></symbol>
+ <symbol id="i-cut" viewBox="0 0 24 24"><circle cx="6" cy="17" r="3" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="18" cy="17" r="3" stroke="currentColor" stroke-width="2" fill="none"/><path d="M8 15L18 3M16 15L6 3" stroke="currentColor" stroke-width="2" fill="none"/></symbol>
+ <symbol id="i-dup" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M16 4H6a2 2 0 0 0-2 2v10" stroke="currentColor" stroke-width="2" fill="none"/></symbol>
+ <symbol id="i-spd" viewBox="0 0 24 24"><path d="M4 16a8 8 0 1 1 16 0M12 16l4-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></symbol>
+ <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
+ <symbol id="i-op" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></symbol>
+</svg>
+
+<header class="band top"><div class="wrap">
+ <h1>Pop-ups with Joybot built in</h1>
+ <p class="lede">Every dialog, list, warning and progress card in one look, grown from the playhead marks sheet: the dark Joybot wallpaper, slanted seams, gradient buttons. Pick a whole direction, swap any part below it, and all ten kinds of pop-up redraw in your mix. Phones are true size, so Joybot and the buttons are the size you'd see them on the phone.</p>
+</div></header>
+
+<section class="band"><div class="wrap">
+ <h2>1. Pick a direction</h2>
+ <p class="note">Each phone shows the yes/no question: Joybot between the two answers, pointing at one, then the other.</p>
+ <div class="dirs" id="dirs"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+ <h2>2. Swap any part</h2>
+ <p class="note">Picking a direction sets every row to its own choices. Then change any row; the ten phones below follow.</p>
+ <div class="rows" id="rows"></div>
+ <div class="bar"><button class="pick" id="replay" type="button">Replay how they arrive</button><span class="note">Joybot always moves: hover, rings and sparks never stop, even with the phone's animations turned off.</span></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+ <h2>3. All ten, in your mix</h2>
+ <p class="note">Words on the mocks are examples. Joybot's pose per kind is from his own sheets; none were redrawn.</p>
+ <div class="gal" id="gal"></div>
+</div></section>
+
+<div class="copy"><div class="in"><code id="line"></code><input id="note" placeholder="Anything to change? (goes in the line)" aria-label="Your note"><button class="pick" id="cp" type="button">Copy picks</button></div></div>
+
+<script>
+{
+const K='dialog-kit/';
+const P={ // Joybot poses: file, frames in the loop, frames per second
+ yn:['yes-no',52,8],del:['discarding-clip',8,8],list:['choosing-video',8,8],input:['taking-notes',6,8],warn:['checking-errors',8,8],
+ err:['oops',6,8],note:['having-idea',8,8],exp:['joining-film',8,8],menu:['checklists',9,8],toast:['present-right',8,8]};
+const SIZE={S:76,M:104,L:136};
+const ROWS=[
+ ['wall','Wallpaper','Behind every pop-up',[['graffiti','Joybot graffiti, as the playhead sheet'],['see','Graffiti, see-through + blur'],['frost','Frost only (blur)'],['black','Old black, no art']],'graffiti'],
+ ['btn','Button shape and tilt','Yes/no buttons mirror each other around Joybot',[['slant','Slanted seams'],['tilt','Tilted pills'],['pill','Flat pills'],['film','Film-tab ends']],'slant'],
+ ['grad','Gradient strength','Grey buttons stay grey; only the one that guides is coloured',[['full','Full gradient'],['soft','Soft tint'],['flat','Coloured edge only']],'full'],
+ ['size','Joybot size','Toasts and menus use a smaller Joybot either way',[['S','Small 76 dp'],['M','Medium 104 dp'],['L','Large 136 dp']],'M'],
+ ['place','Where he sits','Yes/no: always between the answers. Export: always the corner, with film',[['corner','Lower-left corner'],['perch','On the top edge'],['out','Outside, over the corner']],'corner'],
+ ['motion','Still or moving','Both keep the hover, rings and sparks',[['loop','Frame loop'],['still','Still card']],'loop'],
+ ['rings','Ring heat','Magenta rings off his thruster, sparks, heat shimmer',[['faint','Faint'],['warm','Warm'],['hot','Red-hot']],'hot'],
+ ['enter','How it arrives','',[['carry','Joybot carries it in'],['pop','Pop'],['slide','Slide up']],'carry']];
+const DIRS=[
+ ['A','Playhead family','The marks sheet made universal: graffiti wallpaper, slanted seam buttons, gradient stamps on list rows.',{wall:'graffiti',btn:'slant',grad:'full',size:'M',place:'corner',motion:'loop',rings:'hot',enter:'carry'}],
+ ['B','Tilted card stack','The card sits a little crooked on a magenta card behind it; buttons tilt the other way. Most playful.',{wall:'see',btn:'tilt',grad:'full',size:'M',place:'out',motion:'loop',rings:'warm',enter:'pop'}],
+ ['C','Frosted glass','Blur only, no art: the quietest. Soft-tinted buttons, a still card of Joybot.',{wall:'frost',btn:'pill',grad:'soft',size:'M',place:'corner',motion:'still',rings:'warm',enter:'slide'}],
+ ['D','Joybot stage','A dark stage on the left with a spotlight where he hovers; words and buttons on the right.',{wall:'black',btn:'pill',grad:'flat',size:'L',place:'corner',motion:'loop',rings:'hot',enter:'carry'}],
+ ['E','Film strip','Sprocket rails top and bottom over the graffiti; film-tab buttons. Ties every pop-up to the film theme.',{wall:'graffiti',btn:'film',grad:'full',size:'M',place:'perch',motion:'loop',rings:'hot',enter:'slide'}]];
+let S={dir:'A',...DIRS[0][3]};
+try{const o=JSON.parse(localStorage.getItem('dlgPicks')||'null');if(o&&o.dir)S=o}catch(e){}
+
+const ic=(id,c='')=>`<svg class="${c}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
+function bot(k,s,cls){const[f,n,fps]=P[k];return `<div class="jb ${cls}" style="--s:${s}px;--n:${n};--d:${(n/fps).toFixed(3)}s;--img:url(${K}${f}.webp);--still:url(${K}${f==='yes-no'?'double-point':f}-still.webp)"><div class="hz"></div><div class="rg"><i></i><i></i><i></i></div><div class="hov"><div class="hov2"><div class="spr"></div></div></div><div class="pt"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>`}
+const app=`<div class="app"><div class="pv"></div><div class="tl"><div class="lane"><i style="width:120px;background:#4397FD"></i><i style="width:90px;background:#4397FD"></i><i style="width:140px;background:#4397FD"></i></div><div class="lane"><i style="width:60px;background:#CC27FF"></i><i style="width:180px;background:#FAA03D"></i></div><div class="lane"><i style="width:300px;background:#4ADE80;height:60%"></i></div><div class="lane"><i style="width:200px;background:#38A3FF"></i></div><div class="ph-head"></div></div></div>`;
+const head=(eb,t)=>`<div class="hd"><div class="t"><span class="eb">${eb}</span><span class="tt">${t}</span></div><span class="x" title="Close">${ic('x')}</span></div>`;
+const frame=(inner,cls='')=>`<div class="dlg ${cls}"><div class="ghost"></div><div class="bg"></div><div class="stage"></div><div class="rail r1"></div><div class="rail r2"></div>${inner}</div>`;
+function gapFor(s){return `style="--gap:${Math.round(s*.62)}px"`}
+const A={
+ yn:s=>frame(head('Studio','Split the clip here?')+`<p class="bd">The clip becomes two at 0:12.4. One undo puts it back.</p><div class="acts yn"><button class="b gh" title="Keep it whole">No</button>${bot('yn',s,'mid')}<button class="b go" title="Split at the playhead">${ic('cut')}Split</button></div>`),
+ del:s=>frame(head('Studio','Delete 3 clips?')+`<p class="bd">They leave the timeline. Undo brings them back until you close the project.</p><div class="acts botgap" ${gapFor(s)}><button class="b gh" title="Keep the clips">Keep</button><button class="b dn" title="Delete the 3 clips">${ic('bin')}Delete</button></div>${bot('del',s,'c')}`,'tone-dn'),
+ list:s=>frame(head('Clip','Speed')+`<div class="ls botgap" ${gapFor(s*.5)}>${[['0.25×','Slow motion',0],['0.5×','Half speed',1],['1×','Normal',2],['2×','Double',3],['4×','Time-lapse',0]].map((r,i)=>`<div class="li${i==2?' on':''}" title="${r[1]}"><span class="st" style="background:linear-gradient(100deg,${['#CC27FF,#8C3DFA','#35F6BF,#97FE8B','#FAA03D,#FC6818','#FA3D5D,#FF008C'][r[2]]})">${r[0]}</span>${r[1]}${i==2?`<span class="ck">${ic('ok')}</span>`:''}</div>`).join('')}</div>`+bot('list',s,'c')),
+ input:s=>frame(head('Marks','Name this mark')+`<span class="fld">Chorus drop</span><div class="acts botgap" ${gapFor(s)}><button class="b gh" title="Close without saving">Cancel</button><button class="b go" title="Save the name">${ic('ok')}Save</button></div>`+bot('input',s,'c')),
+ warn:s=>frame(head('Export','Low space on the phone')+`<p class="bd">About 1.2 GB left. A 4K export needs about 2 GB. A 1080p copy fits.</p><div class="acts botgap" ${gapFor(s)}><button class="b gh" title="Export at 4K anyway">Export anyway</button><button class="b cf" title="Export at 1080p">Make it 1080p</button></div>`+bot('warn',s,'c'),'tone-cf'),
+ err:s=>frame(head('Studio','That clip won’t open')+`<p class="bd">The file may have moved or been renamed. Find it again, or leave a gap where it was.</p><div class="acts botgap" ${gapFor(s)}><button class="b gh" title="Keep an empty gap">Leave a gap</button><button class="b cy" title="Pick the file again">Find it</button></div>`+bot('err',s,'c'),'tone-dn'),
+ note:s=>frame(head('New','Marks follow the beat')+`<p class="bd">Hold the playhead and tap Loud moments: Joybot drops a mark on every hit.</p><div class="acts botgap" ${gapFor(s)}><button class="b go" title="Close this note">Got it</button></div>`+bot('note',s,'c')),
+ exp:s=>frame(head('Export','Holiday cut')+`<div class="pg"><i></i></div><div class="pgt"><span>0:38 of 1:30</span><span>1080p · 30 fps</span></div><div class="acts botgap" ${gapFor(s)}><button class="b gh" title="Stop exporting">Cancel</button><button class="b cy" title="Keep working while it exports">Keep editing</button></div>`+bot('exp',s,'c exp')),
+ menu:s=>frame(`<div class="ls">${[['cut','Split'],['dup','Duplicate'],['spd','Speed'],['op','Opacity'],['swap','Replace']].map(r=>`<div class="li" title="${r[1]}">${ic(r[0],'ic')}${r[1]}</div>`).join('')}<div class="li dz" title="Delete this clip">${ic('bin','ic')}Delete</div></div>`+bot('menu',Math.min(s,84),'c'),'menu'),
+ toast:s=>frame(`${bot('toast',58,'tst')}<span>Saved to Library</span><button class="b gh" title="Undo the save">Undo</button>`,'toast')};
+const NAMES={yn:'Yes / no',del:'Delete (can’t miss it)',list:'List picker',input:'Type a name',warn:'Warning',err:'Something went wrong',note:'Notice',exp:'Export / progress',menu:'Menu on a clip',toast:'Toast'};
+const POSE={yn:'point left, point right',del:'bins a clip',list:'A/B/C cards',input:'taking notes',warn:'checking errors',err:'oops',note:'having an idea',exp:'joining film',menu:'checklist',toast:'presenting'};
+function phone(st,k,anim,short){const s=SIZE[st.size];const light=((k==='menu'||k==='toast')?' light':'')+(short?' short':'');
+ return `<div class="ph${light}${anim?' go-anim':''}" data-dir="${st.dir}" data-wall="${st.wall}" data-btn="${st.btn}" data-grad="${st.grad}" data-place="${st.place}" data-motion="${st.motion}" data-rings="${st.rings}" data-enter="${st.enter}">${app}<div class="scrim"></div>${A[k](s)}</div>`}
+
+function draw(anim){
+ document.getElementById('dirs').innerHTML=DIRS.map(d=>`<div class="dir">${phone({dir:d[0],...d[3]},'yn',anim,true)}<h3>${d[0]}. ${d[1]}${d[0]==='A'?'<span class="lead">lead’s pick</span>':''}</h3><p>${d[2]}</p><button class="pick${S.dir===d[0]?' on':''}" data-dir="${d[0]}" type="button">${S.dir===d[0]?'Picked':'Pick '+d[0]}</button></div>`).join('');
+ document.getElementById('rows').innerHTML=ROWS.map(r=>`<div class="row"><div><b>${r[1]}</b><small>${r[2]}</small></div><div class="opts">${r[3].map(o=>`<button type="button" class="opt${S[r[0]]===o[0]?' on':''}${r[4]===o[0]?' ld':''}" data-k="${r[0]}" data-v="${o[0]}" aria-pressed="${S[r[0]]===o[0]}">${o[1]}</button>`).join('')}</div></div>`).join('');
+ document.getElementById('gal').innerHTML=Object.keys(A).map(k=>`<div><p class="cap">${NAMES[k]}<span>Joybot: ${POSE[k]}</span></p>${phone(S,k,anim)}</div>`).join('');
+ const n=document.getElementById('note').value.trim();
+ document.getElementById('line').textContent=`UI-DIALOGS picks: direction=${S.dir}; wallpaper=${S.wall}; buttons=${S.btn}; gradient=${S.grad}; joybot=${S.size}; place=${S.place}; motion=${S.motion}; rings=${S.rings}; arrive=${S.enter}`+(n?`; note: ${n}`:'');
+ try{localStorage.setItem('dlgPicks',JSON.stringify(S))}catch(e){}
+}
+function replay(){document.querySelectorAll('.ph').forEach(p=>{p.classList.remove('go-anim');void p.offsetWidth;p.classList.add('go-anim')})}
+document.addEventListener('click',e=>{
+ const d=e.target.closest('[data-dir].pick');if(d){S={dir:d.dataset.dir,...DIRS.find(x=>x[0]===d.dataset.dir)[3]};draw(true);return}
+ const o=e.target.closest('.opt');if(o){S[o.dataset.k]=o.dataset.v;draw(o.dataset.k==='enter');return}
+});
+document.getElementById('replay').addEventListener('click',replay);
+document.getElementById('note').addEventListener('input',()=>draw(false));
+document.getElementById('cp').addEventListener('click',async()=>{const b=document.getElementById('cp');try{await navigator.clipboard.writeText(document.getElementById('line').textContent);b.textContent='Copied'}catch(e){const r=document.createRange();r.selectNodeContents(document.getElementById('line'));getSelection().removeAllRanges();getSelection().addRange(r);b.textContent='Selected: copy it'}setTimeout(()=>b.textContent='Copy picks',1800)});
+draw(true);
+}
+</script>
+</body>
+</html>

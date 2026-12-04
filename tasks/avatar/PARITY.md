@@ -34,7 +34,7 @@ Skipped on purpose: Landmarks (replaces "Match two angles"), face-capture intern
 | 23 | 🟡 | Arrange, size and turn | Fit it by hand, readout, Size/Turn/Mirror sliders | readout "Moved, turned, size" and Put it back only when moved (built 11-28); Size and Turn sliders built and seen on the emulator 11-29 (AvatarFitMenuTest; failed first with no drag); Mirror built 12-03 (cloud job 11, PartOpsTest; not seen on a phone) | S |
 | 24 | ⬜ | Whole stage | labelled body map, path tabs | chips row, one path line (spec A2) | L |
 | 25 | ⬜ | Arrange, stance row | picture per stance, A new stance sheet | chips in the card | M |
-| 26 | 🟡 | Set up, pins | named pins (Neck, Shoulder, Elbow, Hand, Hips, ...) | unnamed dots; built 12-03 (cloud job 10): pins carry their names on the picture, plus Heel, Toe, Rests here, a flip dot | M |
+| 26 | 🟡 | Set up, pins | named pins (Neck, Shoulder, Elbow, Hand, Hips, ...) | unnamed dots; built 12-03 (cloud job 10): pins carry their names on the picture, plus Heel, Toe, Rests here, a flip dot; head pin says Neck, torso Hips, tail Tail base (cloud job 20 run 47244077959, phone check owed) | M |
 | 27 | ✅ | Hint line | per-stage coach lines | one line | M |
 | 28 | 🟡 | Stage buttons | Hold this pose, Held pose, Back to Set up | built (cloud job 20 run 47175566930): Hold button in Motion/Perform, "Held pose ×" chip, held in Set up too; phone check owed | S |
 | 29 | 🟡 | Stage buttons | Onion skin | built (cloud job 20 run 47175566930): Set up/Arrange button ghosts the other drawings of the set in hand; phone check owed | S |

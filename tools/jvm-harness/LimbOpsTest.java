@@ -53,6 +53,13 @@ public class LimbOpsTest {
         ok(LimbOps.pinNames(legL)[1].equals("Knee") && LimbOps.pinNames(armL)[2].equals("Hand"), "pin names");
         ok(LimbOps.pinName(legL, "limb.c").equals("Foot") && LimbOps.pinName(armL, "limb.b").equals("Elbow") && LimbOps.pinName(armL, "pivot").equals("Turns about")
                 && LimbOps.pinName(armL, "pick.restAt").equals("Rests here") && LimbOps.pinName(legL, "limb.foot.toe").equals("Toe"), "named pins");
+        // row 26: the head turns about the Neck, the torso about the Hips, the tail about its base
+        JSONObject head = role(root, "head"), torso = role(root, "torso"), tail = role(root, "tail");
+        ok(head != null && torso != null && tail != null, "head, torso, tail found");
+        ok("Neck".equals(LimbOps.pinName(head, "pivot")), "head pivot is the Neck");
+        ok("Hips".equals(LimbOps.pinName(torso, "pivot")), "torso pivot is the Hips");
+        ok("Tail base".equals(LimbOps.pinName(tail, "pivot")), "tail pivot is the Tail base");
+        ok("Turns about".equals(LimbOps.pinName(new JSONObject(), "pivot")), "other parts keep Turns about");
         ok(LimbOps.drawings(armL).size() == 8, "eight drawings of the arm");
 
         // row 7: resting pose and flip

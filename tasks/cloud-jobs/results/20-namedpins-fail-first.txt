@@ -1,0 +1,4 @@
+FAIL head pivot is the Neck
+FAIL torso pivot is the Hips
+FAIL tail pivot is the Tail base
+LimbOpsTest: 56 passed, 3 failed

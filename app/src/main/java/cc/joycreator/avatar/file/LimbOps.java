@@ -419,9 +419,20 @@ public final class LimbOps {
             case "limb.foot.heel": return "Heel";
             case "limb.foot.toe": return "Toe";
             case "pick.restAt": return "Rests here";
-            case "pivot": return "Turns about";
+            case "pivot": return pivotName(set);
             case "swing.tip": return "Tip";
             default: return null;
+        }
+    }
+
+    /** What the turning point of a part is called: the head turns about the Neck, the torso about the Hips, the tail about its base. */
+    public static String pivotName(JSONObject part) {
+        String role = part == null ? "" : part.optString("role", "");
+        switch (role) {
+            case "head": return "Neck";
+            case "torso": return "Hips";
+            case "tail": return "Tail base";
+            default: return "Turns about";
         }
     }
 }

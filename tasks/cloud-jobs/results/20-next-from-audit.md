@@ -1,32 +1,19 @@
-Picked: Help answers for the STATE features still marked "Help: pending" (Joybot help, audit Joybot table row 8, second slice; queue position 53, slot 3)
-
-Why this one: slot 3 of the open list. Nearly every ranked item and most table rows were built or taken by other branches, and the
-audit is stale on several (Show me around, the trick action, the Sprite sources rail, the drawer-beside-the-picture layout all exist).
-Row 8 was genuinely open: 11 STATE rows still said "Help: pending", and the earlier slice's STATE edits had been lost in a merge, so
-10 more rows said pending although their topics existed.
+Picked: Named pins, Neck and Hips (Avatar room, PARITY row 26; audit Avatar table; queue position 42, slot 2). Ranked items 1-15 all already had a result note or branch.
 
 ## What was wrong
-Joybot could not answer a question about ten features that landed this week: the top bar in the play row, "What is this?" on an Avatar
-part, Fade selected, Sprite "Name from clips", the AI apps buttons, Joybot's flick/lift/scoot play, his idle animations, Loud moments,
-Chapters from bookmarks, and Paste picture.
+Pins in the Avatar room's Set up were named for arms and legs (Shoulder, Elbow, Hand, Hip, Knee, Foot, Heel, Toe) but the head, torso and tail pins all said "Turns about", so the Neck and Hips from the pilot never appeared.
 
 ## What changed
-- `app/.../ai/joybot/HelpBook.java`: ten new topics (`top_bar_play_row`, `avatar_what_is_this`, `fade_selected`,
-  `sprite_name_from_clips`, `ai_apps`, `joybot_play`, `joybot_idle`, `loud_moments`, `chapters_from_bookmarks`, `paste_picture`).
-  Each answer names the labels that exist in the feature's STATE row.
-- `tools/jvm-harness/IdeaEngineTest.java`: 23 questions that must reach the right topic.
-- `tasks/STATE.md`: those rows (and the ten from the first slice, whose mapping a merge had reverted) now name their topic.
-- `tasks/audits/UNBUILT_ASKS_20261202.md`: row 8 updated.
+- `app/.../avatar/file/LimbOps.java`: new `pivotName`: head = Neck, torso = Hips, tail = Tail base, else "Turns about"; `pinName` uses it.
+- `app/.../avatar/ui/PinsLayer.java`: a head, torso or tail in hand names its own pin (before, the drawing inside was asked, which has no role).
+- `tools/jvm-harness/LimbOpsTest.java`: five new checks on Topps.
+- Docs: `tasks/avatar/PARITY.md` row 26 and the audit row marked "built by cloud job 20 run 47244077959, phone check owed".
 
 ## Test
-Failing first: `bash tools/jvm-harness/run-ideas.sh` on today's code: 1466 passed, 23 failed (`20-help-gaps2-fail-first.txt`).
-After: 1509 passed, 0 failed (`20-help-gaps2-pass.txt`).
-App compile: see the last line below.
+Failing first (`results/20-namedpins-fail-first.txt`): `run-avatar-limbs.sh` gave 56 passed, 3 failed (head, torso, tail names). After the fix (`20-namedpins-pass.txt`): 59 passed, 0 failed. `:app:compileDefaultDebugJavaWithJavac` passes.
 
-## Needs the real phone (Note 9)
-Nothing visible changes except Joybot's answers: ask him a few of the questions in the chat and read the answers against the screens.
+## Needs the Note 9
+Open Avatar room > Set up with the head, body and tail in hand: dots should be labelled Neck, Hips, Tail base. Check the label sits sensibly on the picture.
 
 ## Not done
-Still no Help topic for the Capture-profiles hide-list row (nothing visible to ask about until the owner lists it), MediaPipe face
-tracking, and the older Avatar web-pilot rows. Other audit items need his decisions or a phone.
-App compile: :app:compileDefaultDebugJavaWithJavac succeeded (exit 0).
+Arms' own turning point still reads "Turns about" (its Shoulder pin is the limb.a dot). The full pilot body-map and angle pads (rows 6, 24) are other items.

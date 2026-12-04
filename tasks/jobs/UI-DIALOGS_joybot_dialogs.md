@@ -26,13 +26,12 @@ four house looks and stock Android, and Joybot is in none of them.
 ## §K: the owner's picks (12-04, locked)
 
 ```
-UI-DIALOGS picks: direction=F; wallpaper=glass; edge=tab; behind=blur; buttons=slant; slant=fwd; chosen=full; joybot=M; place=corner; motion=loop; rings=hot; joybot-arrives=weight; card-arrives=pop; round-over=6.5dp; lean=14dp; gap=4dp
+UI-DIALOGS picks: direction=F; wallpaper=glass; edge=tab; behind=blur; buttons=slant; slant=fwd; chosen=full; joybot=M; place=corner; motion=loop; rings=hot; joybot-arrives=weight; card-arrives=pop; round-over=6.5dp; lean=14dp; gap=10dp; delete-in=34dp
 ```
 
-The page was built before the gap dial existed, so his line had no gap value. **gap=4dp** is the dial's default, which he saw as
-"butted together". On the page, gap 4 means 4 dp measured across the seam.
+His line came before the gap dial. Round 5 (12-04): the "10" he meant was the gap, so **gap = 10 dp**, measured across the seam.
 
-**12-04 follow-up:** his round-4 review undid two over-reaches. List and menu rows went back to the round-1 look, and the toast kept its tab. The page added a dial, `delete-in`, with a default of 34 dp.
+**12-04 follow-up:** his round-4 review undid two over-reaches. List and menu rows went back to the round-1 look, and the toast kept its tab. The page added a dial, `delete-in`, with a default of 34 dp. His round-5 notes set gap 10 dp and delete-in 34 dp, put both ring heats in Joybot's settings, and added the one-button pill and the long-label rule. The not-chosen and switched-off looks are on the page; his pick is owed.
 
 | Part | Ruling |
 |---|---|
@@ -40,15 +39,18 @@ The page was built before the gap dial existed, so his line had no gap value. **
 | Older Android, no blur | Solid `#0D0D10` card. The graffiti sits at about 45% and fades out toward the edge (radial mask). The scrim behind gets darker instead of blurred. This is his ruling for **cards**. Drawers keep the older rule: see-through, blur only on API 31+, never solid. |
 | Edge | A black gap of 2 dp, then a keyline of 1 dp (`#3F3F46`). A slanted title tab (magenta to violet, 132 × 9 dp, leaning 8 dp) sits on the top edge at 18 dp from the left. **Every pop-up has the tab, toasts and menus included** (owner 12-04: the toast "lost its embellishment" without it). |
 | Behind | The app is dimmed (black at about 55%) and blurred about 5 dp. |
-| Buttons | Slanted seams, leaning forward ( / ). Corner round-over 6.5 dp; lean 14 dp; gap 4 dp **measured across the seam**, so it stays the same at any lean. Neighbours overlap by the lean, then open the gap: overlap = lean − gap × √(h² + lean²) / h. Icons never shrink: an icon keeps its size and the words give way. |
+| Buttons | Slanted seams, leaning forward ( / ). Corner round-over 6.5 dp; lean 14 dp; **gap 10 dp** (owner 12-04: his "10" was the gap) **measured across the seam**, so it stays the same at any lean. Neighbours overlap by the lean, then open the gap: overlap = lean − gap × √(h² + lean²) / h. Icons never shrink. |
+| One button | A pop-up with a single button ("Got it") gets a **full round-over**: a pill, radius = half its height. |
+| Long labels | Padding stays (lean + 8 dp each side, clear of the slanted ends). If the words still do not fit, they shrink (`autoSizeTextType` uniform, 14 → 12 sp). If they still do not fit at 12 sp, the row stacks: each button full width, still following the slant rule. Rare on a real phone, but the page showed it on narrow cards. |
 | Slant rule | A finished set is square, slant … slant, square. A progression is square at the start and slanted at the end. One direction per row (`tasks/lessons.md` 12-04; options page §2). |
-| Chosen / not (option buttons) | Chosen: full gradient fill with words and icon knocked out. Not chosen: **black** with an outline, words and icon in the same colour. A pair uses one colour: "No" is the outlined version of "Yes". **This black rule is for option buttons (yes/no and the button rows under a card) only, not list or menu rows** (owner 12-04). |
-| List and menu rows | **As in round 1, unchanged** (owner 12-04: "keep literally everything the same except for the Delete"): grey tiles (`#1C1C22` at 60%) with no outline; the picked row is solid cyan with black words. The **only** change: the row Joybot sits beside (Delete in a clip menu) moves its icon and word in, so he never covers the bin. Page default **34 dp** further in ("Delete moves in" dial); the 10 dp the owner was read as saying still leaves his clipboard over the bin on the page, so the dial lets him confirm. |
+| Chosen / not (option buttons) | Chosen: full gradient fill with words and icon knocked out. **Not chosen: owner choosing between five looks** on the options page §2b: black with a coloured outline (today), smoke, lit glass, colour tint, zinc with a coloured icon. The lead suggests smoke. The kit holds them as one `Unchosen` setting until he picks. A pair uses one colour: "No" is the not-chosen version of "Yes". This applies to option buttons and chips only, not list or menu rows. |
+| Switched off for now | A third state for a button that is temporarily unavailable, different from not chosen. **Owner choosing between three:** faded (35%), greyed (no colour, 50%), hatched (diagonal lines over a dimmed button). The lead suggests greyed. It keeps its hover label, which says why it is off. |
+| List and menu rows | **As in round 1, unchanged** (owner 12-04: "keep literally everything the same except for the Delete"): grey tiles (`#1C1C22` at 60%) with no outline; the picked row is solid cyan with black words. The **only** change: the row Joybot sits beside (Delete in a clip menu) moves its icon and word **34 dp** further in, so he never covers the bin (owner 12-04: "34 dp is fine, keep it"). |
 | Corner X | Just the X, with no circle (36 dp to tap, 18 dp to see). **Only on pop-ups that have no No or Cancel button.** On a yes/no, the X, No and tapping outside all do the same thing, so the X goes. |
 | Toast Undo | A pill (full round-over). Black with a cyan outline and cyan words. Never the cloudy grey. The toast itself keeps the glass card and the title tab. |
-| Joybot | Medium, 104 dp. Lower-left corner. Frame loop. Red-hot rings, sparks and heat shimmer. Hover never stops, even when reduced motion is on (ruling of 11-14). |
+| Joybot | Medium, 104 dp. Lower-left corner. Frame loop. Sparks and heat shimmer. Hover never stops, even when reduced motion is on (ruling of 11-14). **Ring heat is the user's choice in Joybot's own settings**: add a "Rings" choice, Faint ⇄ Red-hot, to the "How Joybot arrives" section (`ui/lobby/arrival/ArrivalSettings.java`), reached from his chat's gear and Settings › AI and Joybot. Default Red-hot. It is a sliding switch, because the two choices are equal (house rule). It applies to dialogs and to Joybot everywhere else. |
 | **Joybot and words** | **He never sits in front of words, an icon or a button.** |
-| Yes / no | The two buttons butt together as a finished set of two, centred. Joybot hovers **under the card**, pointing up at the joint. The card rises by about 0.9 × his size to make room. |
+| Yes / no | The two buttons butt together as a finished set of two, centred. Joybot hovers **under the card**, pointing up at the joint. The card rises by about 0.9 × his size to make room. Owner 12-04: "looks good below". |
 | Card arrives | Pop: scale from 0.82 with a little overshoot. |
 | Joybot arrives | It depends on the size of the ask. See the arrival table below. |
 | Screen shapes | On a phone held upright: full width, along the bottom (12 dp sides, 16 dp from the bottom). Wider than 600 dp: stays 440 dp wide and sits low in the middle, 44 dp up. On a phone held sideways (height 500 dp or less): 420 dp wide, 10 dp up. In desktop mode: inside the app's own window. Joybot keeps 104 dp on every screen. |

@@ -183,11 +183,11 @@ h2{font-size:26px;line-height:1.1;margin-bottom:6px}
  --cp:polygon(var(--S) 0,100% 0,calc(100% - var(--S)) 100%,0 100%);clip-path:var(--cp)}
 [data-btn=slant] .seg>.b:first-of-type{--cp:polygon(0 0,100% 0,calc(100% - var(--S)) 100%,0 100%)}
 [data-btn=slant] .seg:not(.prog)>.b:last-of-type{--cp:polygon(var(--S) 0,100% 0,100% 100%,0 100%)}
-[data-btn=slant] .seg:not(.prog)>.b:only-of-type{--cp:inset(0 round 4px)}
+[data-btn=slant] .seg:not(.prog)>.b:only-of-type{--cp:inset(0 round 999px)}
 [data-btn=slant][data-slant=back] .b,[data-btn=slant] .back .b{--cp:polygon(0 0,calc(100% - var(--S)) 0,100% 100%,var(--S) 100%)}
 [data-btn=slant][data-slant=back] .seg>.b:first-of-type,[data-btn=slant] .back.seg>.b:first-of-type{--cp:polygon(0 0,calc(100% - var(--S)) 0,100% 100%,0 100%)}
 [data-btn=slant][data-slant=back] .seg:not(.prog)>.b:last-of-type,[data-btn=slant] .back.seg:not(.prog)>.b:last-of-type{--cp:polygon(0 0,100% 0,100% 100%,var(--S) 100%)}
-[data-btn=slant][data-slant=back] .seg:not(.prog)>.b:only-of-type{--cp:inset(0 round 4px)}
+[data-btn=slant][data-slant=back] .seg:not(.prog)>.b:only-of-type{--cp:inset(0 round 999px)}
 /* outline drawn inside the slanted shape: outer layer = line colour, inner layer = fill */
 [data-btn=slant] .b::before{content:"";position:absolute;inset:1.5px;clip-path:var(--cpi,var(--cp));background:var(--fill,#000);z-index:-1}
 [data-btn=slant] .b.off{background:#3A3A44}
@@ -197,6 +197,27 @@ h2{font-size:26px;line-height:1.1;margin-bottom:6px}
 [data-btn=slant][data-grad=flat] .b:not(.gh):not(.off){background:var(--c1);--fill:#000}
 [data-btn=film] .b{clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,10px 100%,0 50%);padding:0 24px;box-shadow:none!important}
 [data-btn=film] .b.off{background:#2C2C35}
+/* NOT CHOSEN (owner 12-04: show a few, black can look harsh). Outline = the button's background, fill = ::before */
+[data-btn=slant][data-unsel=smoke] .b:is(.gh,.off.col){background:color-mix(in srgb,var(--c1) 45%,#000);--fill:color-mix(in srgb,var(--c1) 16%,#0b0b0e);color:color-mix(in srgb,var(--c1) 70%,#fff)}
+[data-btn=slant][data-unsel=lit] .b:is(.gh,.off.col){background:color-mix(in srgb,var(--c1) 50%,#000);--fill:linear-gradient(180deg,rgba(255,255,255,.11),rgba(255,255,255,0) 62%),#121217;color:var(--ink)}
+[data-btn=slant][data-unsel=lit] .b:is(.gh,.off.col) svg{color:var(--c1)}
+[data-btn=slant][data-unsel=tint] .b:is(.gh,.off.col){background:color-mix(in srgb,var(--c1) 22%,#0b0b0e);--fill:color-mix(in srgb,var(--c1) 22%,#0b0b0e);color:color-mix(in srgb,var(--c1) 80%,#fff)}
+[data-btn=slant][data-unsel=zinc] .b:is(.gh,.off.col){background:#1C1C22;--fill:#1C1C22;color:var(--ink)}
+[data-btn=slant][data-unsel=zinc] .b:is(.gh,.off.col) svg{color:var(--c1)}
+/* SWITCHED OFF for now (temporarily unavailable) */
+.b.dis{cursor:not-allowed}
+[data-dis=fade] .b.dis{opacity:.35}
+[data-dis=grey] .b.dis{filter:grayscale(1);opacity:.5}
+[data-dis=hatch] .b.dis{opacity:.62}
+[data-dis=hatch] .b.dis::after{content:"";position:absolute;inset:0;clip-path:var(--cp);background:repeating-linear-gradient(135deg,rgba(0,0,0,.6) 0 3px,transparent 3px 7px);z-index:-1;pointer-events:none}
+.ungal{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:14px;margin-bottom:18px}
+.uc{position:relative;border-radius:16px;padding:14px;overflow:hidden;background:#0D0D10 url(dialog-kit/wallpaper.jpg) center/420px;box-shadow:0 0 0 2px #000,0 0 0 3px #3F3F46}
+.uc::before{content:"";position:absolute;inset:0;background:rgba(13,13,16,.72);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.uc>*{position:relative}
+.uc h3{font-size:16px;margin:0 0 2px;display:flex;align-items:center;gap:6px}
+.uc p{margin:0 0 10px;color:var(--dim);font-size:13px;line-height:1.4;min-height:36px}
+.uc .seg{margin-bottom:8px}
+.uc .pick{margin-top:4px}
 [data-btn=film] .b.gh,[data-btn=film] .b.off.col{background:color-mix(in srgb,var(--c1) 70%,#000)}
 [data-btn=film] .b.gh::before,[data-btn=film] .b.off.col::before{content:"";position:absolute;inset:1.5px;clip-path:inherit;background:#000;z-index:-1}
 .seg{display:flex;gap:4px;flex-wrap:nowrap}
@@ -351,6 +372,7 @@ h2{font-size:26px;line-height:1.1;margin-bottom:6px}
  <h1>Pop-ups with Joybot built in</h1>
  <p class="lede">Round 2. The playhead sheet was the start, not the finish: its edge melted into the graffiti behind it. So this round puts edges and layering first (fourteen ways to make the pop-up read as its own layer), sets the slanted buttons to your rule, and adds a sixth direction: graffiti on frosted glass. New in round 3: how Joybot arrives, varied by how big the ask is (a quick pop for small things, a J-shaped flight out of his button for big ones), and the same pop-ups on tall phones, tablets and desktop mode. Phones are true size.</p>
  <p class="lede"><b>Round 4, your notes:</b> your picks are set (direction F, slanted title tab). Joybot never covers words: on yes/no the two buttons butt together and he hovers under the card, pointing up at the joint. The X is bare and only where nothing else closes the pop-up. No grey buttons: the one not chosen is black with a coloured outline. A gap dial keeps the gap even at any lean. The toast’s Undo is a black pill. In menus only the Delete row moves in, so he never covers its bin; every other row is as in round 1. Yes/no now pops him onto the card; the flight from his button is a stand-in until the animation session makes the real one.</p>
+ <p class="lede"><b>Round 5:</b> the gap is 10 dp, as you meant. A pop-up with one button gets a pill. Long labels shrink their words until they clear the slanted ends. New section 2b has five ways to draw a button that isn’t chosen and three ways to show one that is switched off for now. Faint and red-hot rings will both be choices in Joybot’s own settings.</p>
 </div></header>
 
 <section class="band"><div class="wrap">
@@ -366,13 +388,20 @@ h2{font-size:26px;line-height:1.1;margin-bottom:6px}
   <div>
    <div class="dial"><label for="rnd">Round-over</label><input type="range" id="rnd" min="0" max="10" step="0.5" value="3"><output id="rndv">3 dp</output></div>
    <div class="dial"><label for="lean">Lean</label><input type="range" id="lean" min="4" max="20" step="1" value="10"><output id="leanv">14 dp</output></div>
-   <div class="dial"><label for="gap">Gap</label><input type="range" id="gap" min="0" max="10" step="0.5" value="4"><output id="gapv">4 dp</output></div>
+   <div class="dial"><label for="gap">Gap</label><input type="range" id="gap" min="0" max="16" step="0.5" value="10"><output id="gapv">10 dp</output></div>
    <div class="dial"><label for="rin">Delete moves in</label><input type="range" id="rin" min="0" max="50" step="1" value="34"><output id="rinv">34 dp</output></div>
-   <p class="now">Set to your picks: 6.5 dp round-over, 14 dp lean. The gap is now measured across the seam, so it stays the same however far the buttons lean, and the icons never shrink. “Delete moves in” shifts only the menu row Joybot sits beside (Delete): 10 dp still leaves his clipboard over the bin, 34 dp clears it. (The app’s chips today: 3 dp round-over, 10 dp lean.) Every slanted button on this page follows the dials; your values go in the copy line.</p>
+   <p class="now">Set to your picks: 6.5 dp round-over, 14 dp lean, 10 dp gap. A pop-up with one button gets a full round-over (a pill). The gap is now measured across the seam, so it stays the same however far the buttons lean, and the icons never shrink. “Delete moves in” shifts only the menu row Joybot sits beside (Delete): 10 dp still leaves his clipboard over the bin, 34 dp clears it. (The app’s chips today: 3 dp round-over, 10 dp lean.) Every slanted button on this page follows the dials; your values go in the copy line.</p>
   </div>
   <div class="zoomwrap" id="zoom"></div>
  </div>
  <div class="rule" id="rule"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+ <h2>2b. Not chosen, and switched off</h2>
+ <p class="note">Black can look harsh, grey with a lighter outline didn’t work. Here are five ways to draw a button that isn’t chosen, each with the chosen one beside it, and three ways to show one that is switched off for now (the last chip in each row). Pick one of each; every button on the page follows. List and menu rows keep their round-1 grey tiles.</p>
+ <div class="ungal" id="ungal"></div>
+ <div class="ungal" id="disgal"></div>
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap">
@@ -433,12 +462,16 @@ const ROWS=[
  ['size','Joybot size','Toasts and menus use a smaller Joybot either way',[['S','Small 76 dp'],['M','Medium 104 dp'],['L','Large 136 dp']],'M'],
  ['place','Where he sits','Yes/no: always between the answers. Export: always the corner, with film',[['corner','Lower-left corner'],['perch','On the top edge'],['out','Outside, over the corner']],'corner'],
  ['motion','Still or moving','Both keep the hover, rings and sparks',[['loop','Frame loop'],['still','Still card']],'loop'],
- ['rings','Ring heat','Magenta rings off his thruster, sparks, heat shimmer',[['faint','Faint'],['warm','Warm'],['hot','Red-hot']],'hot'],
+ ['unsel','Not chosen','Section 2b shows each one',[['black','Black, coloured outline'],['smoke','Smoke'],['lit','Lit glass'],['tint','Colour tint, no outline'],['zinc','Zinc, coloured icon']],''],
+ ['dis','Switched off','Section 2b',[['fade','Faded'],['grey','Greyed'],['hatch','Hatched']],''],
+ ['rings','Ring heat','Both faint and red-hot go in Joybot’s own settings (How Joybot arrives), so you can switch any time; this only sets the page',[['faint','Faint'],['warm','Warm'],['hot','Red-hot']],'hot'],
  ['arrive','How Joybot arrives','Small asks and yes/no: he pops onto the card. Typing and picking: he hops in at the corner. Big asks: he flies from his button (the flight here is a stand-in; the animation session makes the real one)',[['weight','By size of the ask'],['appear','Always pops onto the card'],['hop','Always hops in from the edge'],['fly','Always the J flight from his button'],['carry','Always carries the card in']],'weight'],
  ['enter','How the card arrives','',[['pop','Pop'],['slide','Slide up'],['carry','Grows out of Joybot']],'pop']];
 const WEIGHT={toast:'appear',note:'appear',menu:'appear',yn:'appear',list:'hop',input:'hop',warn:'fly',err:'fly',del:'fly',exp:'fly'};
 const ARRNAME={appear:'pops onto the card',hop:'hops in from the edge',fly:'flies from his button (stand-in)',carry:'carries the card in'};
 const base={btn:'slant',slant:'fwd',grad:'full',size:'M',place:'corner',motion:'loop',rings:'hot',enter:'pop',arrive:'weight',behind:'blur'};
+const UNSEL=[['black','Black, coloured outline','Today’s page: strongest contrast, can look harsh next to the gradient.'],['smoke','Smoke','A dark wash of the button’s own colour with a quieter outline. Softer than black, still clearly “not this one”.'],['lit','Lit glass','Near-black with a faint shine on top, coloured outline and icon, white words. Feels like the glass card.'],['tint','Colour tint, no outline','A dim fill of its colour, no line at all. The calmest; the row reads as one colour family.'],['zinc','Zinc, coloured icon','Raised zinc grey with no outline, only the icon in colour (the round-1 list tiles, as a button).']];
+const DIS=[['fade','Faded','Same look at a third strength. Simple; can read as “not chosen” on a busy wallpaper.'],['grey','Greyed','Colour drained to grey at half strength. Clearly a different state from not chosen.'],['hatch','Hatched','Diagonal lines over a dimmed button, like a taped-off control. Unmissable.']];
 const DIRS=[
  ['F','Graffiti on glass','Faint graffiti on frosted glass, a slanted title tab over a black gap and keyline, the app behind blurred. Your wallpaper, clearly its own layer.',{...base,wall:'glass',edge:'tab'}],
  ['A','Playhead family, finished','The marks sheet as it is, but with the framed edge so it no longer melts into the graffiti.',{...base,wall:'graffiti',edge:'mat',behind:'dark'}],
@@ -446,8 +479,9 @@ const DIRS=[
  ['C','Frosted glass','Blur only, no art: the quietest. Cyan rim, soft-tinted buttons, a still card of Joybot.',{...base,wall:'frost',edge:'glow',btn:'pill',grad:'soft',motion:'still',rings:'warm',enter:'slide'}],
  ['D','Joybot stage','A dark stage on the left with a spotlight where he hovers; words and buttons on the right.',{...base,wall:'black',edge:'hotrim',size:'L'}],
  ['E','Film strip','A sprocket rail on top of the graffiti, film-tab buttons. Ties every pop-up to the film theme.',{...base,wall:'graffiti',edge:'film',btn:'film',place:'perch',enter:'slide'}]];
-let S={dir:'F',...DIRS[0][3]};
-try{const o=JSON.parse(localStorage.getItem('dlgPicks4')||'null');if(o&&o.dir&&o.edge&&o.arrive)S=o}catch(e){}
+const DEF={dir:'F',...DIRS[0][3],unsel:'black',dis:'fade'};
+let S={...DEF};
+try{const o=JSON.parse(localStorage.getItem('dlgPicks4')||'null');if(o&&o.dir&&o.edge&&o.arrive)S={...DEF,...o}}catch(e){}
 
 const ic=(id,c='')=>`<svg class="${c}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
 function bot(k,s,cls){const[f,n,fps]=P[k];return `<div class="jb ${cls}" style="--s:${s}px;--n:${n};--d:${(n/fps).toFixed(3)}s;--img:url(${K}${f}.webp);--still:url(${K}${f==='yes-no'?'double-point':f}-still.webp)"><div class="hz"></div><div class="rg"><i></i><i></i><i></i></div><div class="hov"><div class="hov2"><div class="spr"></div></div></div><div class="pt"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>`}
@@ -470,7 +504,7 @@ const A={
  toast:s=>frame(`${bot('toast',58,'tst')}<span>Saved to Library</span><button class="b gh cy" title="Undo the save">Undo</button>`,'toast')};
 const NAMES={yn:'Yes / no',del:'Delete (can’t miss it)',list:'List picker',input:'Type a name',warn:'Warning',err:'Something went wrong',note:'Notice',exp:'Export / progress',menu:'Menu on a clip',toast:'Toast'};
 const POSE={yn:'point left, point right',del:'bins a clip',list:'A/B/C cards',input:'taking notes',warn:'checking errors',err:'oops',note:'having an idea',exp:'joining film',menu:'checklist',toast:'presenting'};
-const attrs=st=>['dir','wall','edge','behind','btn','slant','grad','place','motion','rings','enter'].map(k=>`data-${k}="${st[k]}"`).join(' ');
+const attrs=st=>['dir','wall','edge','behind','btn','slant','grad','place','motion','rings','enter','unsel','dis'].map(k=>`data-${k}="${st[k]}"`).join(' ');
 const arrOf=(st,k)=>st.arrive==='weight'||!st.arrive?WEIGHT[k]:st.arrive;
 function phone(st,k,anim,cls='',gr=false,style=''){const s=SIZE[st.size];const light=(k==='menu'||k==='toast')?' light':'';
  return `<div class="ph${light} ${cls}${anim?' go-anim':''}" ${attrs(st)} data-arr="${arrOf(st,k)}" style="${style}">${app(gr)}<div class="scrim"></div>${A[k](s)}</div>`}
@@ -502,6 +536,10 @@ function ruleRows(){const c=(t,id,cls,on)=>`<button class="b ${on?cls:'off col '
 function draw(anim){
  document.getElementById('egal').innerHTML=EDGES.map(e=>`<div>${phone({...S,dir:'F',edge:e[0],size:'S',enter:S.enter},'warn',anim,'',true)}<h3>${e[1]}${e[0]==='tab'?'<span class="lead">your pick</span>':''}</h3><p>${e[2]}</p><button class="pick${S.edge===e[0]?' on':''}" data-edge="${e[0]}" type="button">${S.edge===e[0]?'In your mix':'Use this edge'}</button></div>`).join('');
  document.getElementById('rule').innerHTML=ruleRows();
+ const c=(t,id,cls,st)=>`<button class="b sm ${st==='on'?cls:'off col '+cls}${st==='dis'?' dis':''}" title="${t}${st==='dis'?' (switched off for now)':''}">${ic(id)}${t}</button>`;
+ const demo=st=>`<div class="seg">${c('Clips','vid','tx','off')}${c('Sounds','snd','go','on')}${c('Pictures','pic','vz','off')}${c('Titles','all','cy','dis')}</div><div class="seg prog">${c('Trim','cut','cy','on')}${c('Look','op','vz','off')}${c('Sound','snd','go','off')}${c('Export','vid','tx','dis')}</div><div class="seg"><button class="b gh go" title="Keep it whole">No</button><button class="b go" title="Split">${ic('cut')}Split</button></div>`;
+ document.getElementById('ungal').innerHTML=UNSEL.map(u=>{const st={...S,btn:'slant',grad:'full',slant:'fwd',unsel:u[0]};return `<div class="uc" ${attrs(st)}><h3>${u[1]}${u[0]==='smoke'?'<span class="lead">lead’s pick</span>':''}</h3><p>${u[2]}</p>${demo(st)}<button class="pick${S.unsel===u[0]?' on':''}" data-unsel="${u[0]}" type="button">${S.unsel===u[0]?'In your mix':'Use this'}</button></div>`}).join('');
+ document.getElementById('disgal').innerHTML=DIS.map(u=>{const st={...S,btn:'slant',grad:'full',slant:'fwd',dis:u[0]};return `<div class="uc" ${attrs(st)}><h3>Switched off: ${u[1]}${u[0]==='grey'?'<span class="lead">lead’s pick</span>':''}</h3><p>${u[2]}</p>${demo(st)}<button class="pick${S.dis===u[0]?' on':''}" data-dis="${u[0]}" type="button">${S.dis===u[0]?'In your mix':'Use this'}</button></div>`}).join('');
  document.getElementById('dirs').innerHTML=DIRS.map(d=>`<div class="dir">${phone({dir:d[0],...d[3]},'yn',anim,'short')}<h3>${d[0]}. ${d[1]}${d[0]==='F'?'<span class="lead">your pick</span>':''}</h3><p>${d[2]}</p><button class="pick${S.dir===d[0]?' on':''}" data-dir="${d[0]}" type="button">${S.dir===d[0]?'Picked':'Pick '+d[0]}</button></div>`).join('');
  document.getElementById('rows').innerHTML=ROWS.map(r=>`<div class="row"><div><b>${r[1]}</b><small>${r[2]}</small></div><div class="opts">${r[3].map(o=>`<button type="button" class="opt${S[r[0]]===o[0]?' on':''}${r[4]===o[0]?' ld':''}" data-k="${r[0]}" data-v="${o[0]}" aria-pressed="${S[r[0]]===o[0]}">${o[1]}</button>`).join('')}</div></div>`).join('');
  document.getElementById('gal').innerHTML=Object.keys(A).map(k=>`<div><p class="cap">${NAMES[k]}<span>${POSE[k]} · ${ARRNAME[arrOf(S,k)]}</span></p>${phone(S,k,anim)}</div>`).join('');
@@ -513,8 +551,8 @@ function draw(anim){
 }
 function setLine(){
  const n=document.getElementById('note').value.trim();
- document.getElementById('line').textContent=`UI-DIALOGS picks: direction=${S.dir}; wallpaper=${S.wall}; edge=${S.edge}; behind=${S.behind}; buttons=${S.btn}; slant=${S.slant}; chosen=${S.grad}; joybot=${S.size}; place=${S.place}; motion=${S.motion}; rings=${S.rings}; joybot-arrives=${S.arrive}; card-arrives=${S.enter}; round-over=${T.r}dp; lean=${T.s}dp; gap=${T.g}dp; delete-in=${T.i}dp`+(n?`; note: ${n}`:'');
- try{localStorage.setItem('dlgPicks4',JSON.stringify(S));localStorage.setItem('dlgTune5',JSON.stringify(T))}catch(e){}
+ document.getElementById('line').textContent=`UI-DIALOGS picks: direction=${S.dir}; wallpaper=${S.wall}; edge=${S.edge}; behind=${S.behind}; buttons=${S.btn}; slant=${S.slant}; chosen=${S.grad}; not-chosen=${S.unsel}; switched-off=${S.dis}; joybot=${S.size}; place=${S.place}; motion=${S.motion}; rings=${S.rings}; joybot-arrives=${S.arrive}; card-arrives=${S.enter}; round-over=${T.r}dp; lean=${T.s}dp; gap=${T.g}dp; delete-in=${T.i}dp`+(n?`; note: ${n}`:'');
+ try{localStorage.setItem('dlgPicks4',JSON.stringify(S));localStorage.setItem('dlgTune6',JSON.stringify(T))}catch(e){}
 }
 /* Rounded slanted shapes, the way SlantDrawable's CornerPathEffect does it: cut each corner back by r along
    both edges and bend round the corner point, so acute corners read tighter than obtuse ones. */
@@ -529,11 +567,15 @@ function roundAll(){
  document.querySelectorAll('.seg>.b').forEach(b=>b.style.marginLeft='');
  document.querySelectorAll('[data-btn=slant] .seg>.b:not(:first-of-type)').forEach(b=>{const h=b.offsetHeight||42;
   b.style.marginLeft=(-T.s+T.g*Math.hypot(h,T.s)/h).toFixed(2)+'px'});
+ /* long labels: shrink the words (never the icon, never the padding) until they fit, down to 11 px */
+ document.querySelectorAll('.b').forEach(b=>{b.style.fontSize='';const k=(b.getBoundingClientRect().width/b.offsetWidth)||1,slant=b.closest('[data-btn=slant]')&&!b.closest('.toast');
+  const room=()=>b.clientWidth-(slant?2*(T.s+8):24),words=()=>{const r=document.createRange();r.selectNodeContents(b);return r.getBoundingClientRect().width/k};
+  let f=parseFloat(getComputedStyle(b).fontSize);while(words()>room()&&f>11){f-=.5;b.style.fontSize=f+'px'}});
  document.querySelectorAll('[data-btn=slant] .b:not(.toast .b)').forEach(b=>{
  b.style.removeProperty('--cp');b.style.removeProperty('--cpi');
  const cp=getComputedStyle(b).getPropertyValue('--cp').trim(),w=b.offsetWidth,h=b.offsetHeight;if(!w||!h)return;
  let tops,bots;
- if(cp.startsWith('inset')){tops=['0','100%'];bots=['100%','0']}
+ if(cp.startsWith('inset')){const R=h/2;b.style.setProperty('--cp',`inset(0 round ${R}px)`);b.style.setProperty('--cpi',`inset(0 round ${R-1.5}px)`);return}
  else{const m=cp.replace(/^polygon\(/,'').match(/calc\([^()]*(?:\([^()]*\))?[^()]*\)|var\(--S\)|\d+(?:\.\d+)?(?:px|%)?/g)||[];if(m.length<8)return;tops=[m[0],m[2]];bots=[m[4],m[6]]}
  const make=(W,H,R)=>rpath([[cornerX(tops[0],W,T.s),0],[cornerX(tops[1],W,T.s),0],[cornerX(bots[0],W,T.s),H],[cornerX(bots[1],W,T.s),H]],R);
  b.style.setProperty('--cp',make(w,h,T.r));b.style.setProperty('--cpi',make(w-3,h-3,Math.max(0,T.r-1)))})}
@@ -541,13 +583,15 @@ function replay(){document.querySelectorAll('.ph').forEach(p=>{p.classList.remov
 document.addEventListener('click',e=>{
  const v=e.target.closest('[data-dk]');if(v){devKind=v.dataset.dk;draw(true);return}
  const d=e.target.closest('.pick[data-dir]');if(d){S={dir:d.dataset.dir,...DIRS.find(x=>x[0]===d.dataset.dir)[3]};draw(true);return}
+ const un=e.target.closest('.pick[data-unsel]');if(un){S.unsel=un.dataset.unsel;draw(false);return}
+ const ds=e.target.closest('.pick[data-dis]');if(ds){S.dis=ds.dataset.dis;draw(false);return}
  const g=e.target.closest('.pick[data-edge]');if(g){S.edge=g.dataset.edge;draw(false);return}
  const o=e.target.closest('.opt');if(o){S[o.dataset.k]=o.dataset.v;draw(o.dataset.k==='enter');return}
 });
 document.getElementById('replay').addEventListener('click',replay);
 document.getElementById('note').addEventListener('input',setLine);
-let T={r:6.5,s:14,g:4,i:34};
-try{const t=JSON.parse(localStorage.getItem('dlgTune5')||'null');if(t&&t.r!=null&&t.s&&t.g!=null&&t.i!=null)T=t}catch(e){}
+let T={r:6.5,s:14,g:10,i:34};
+try{const t=JSON.parse(localStorage.getItem('dlgTune6')||'null');if(t&&t.r!=null&&t.s&&t.g!=null&&t.i!=null)T=t}catch(e){}
 const rnd=document.getElementById('rnd'),lean=document.getElementById('lean'),gap=document.getElementById('gap'),rin=document.getElementById('rin');
 function tune(){T={r:+rnd.value,s:+lean.value,g:+gap.value,i:+rin.value};document.getElementById('rinv').textContent=T.i+' dp';document.documentElement.style.setProperty('--rowIn',T.i+'px');document.getElementById('rndv').textContent=T.r+' dp';document.getElementById('leanv').textContent=T.s+' dp';document.getElementById('gapv').textContent=T.g+' dp';
  document.documentElement.style.setProperty('--slantPx',T.s+'px');roundAll();setLine()}

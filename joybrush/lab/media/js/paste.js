@@ -10,9 +10,9 @@ export const PASTE_DEPTH = 8;
 export const PASTE_BRUSHES = {
   // The all-rounder (owner, 2026-10-06): one round that goes from a hairline tip to a full belly on pressure
   // and tilt, like the pencil; thin paint for detail, thick for impasto.
-  'All-round': { shape: 0, allround: true, tipHalfMm: 0.08, widthMm: 6, lenMm: 8, thickMm: 0.45, thinMm: 0.04, scrape: 0.4, hairDepth: 0.2, ridge: 0.25, rate: 2.4, mix: 0.12, swap: 0.5, loadLenMm: 160, wick: 0.003, bow: 0.35, lump: 0.08, rigid: 0, fingers: 0, rag: 0.35, vary: 1, pull: 0.7 },
-  'Oil flat': { shape: 1, widthMm: 7, lenMm: 6, thickMm: 0.6, scrape: 0.5, hairDepth: 0.4, ridge: 0.5, rate: 2.5, mix: 0.12, swap: 0.7, loadLenMm: 140, wick: 0.003, bow: 0.6, lump: 0.2, rigid: 0, fingers: 1, vary: 1, pull: 0.7 },
-  'Oil round': { shape: 0, widthMm: 4.5, lenMm: 7, thickMm: 0.5, scrape: 0.5, hairDepth: 0.35, ridge: 0.35, rate: 2.2, mix: 0.12, swap: 0.6, loadLenMm: 120, wick: 0.003, bow: 0.5, lump: 0.12, rigid: 0, fingers: 0.4, vary: 1, pull: 0.7 },
+  'All-round': { shape: 0, allround: true, tipHalfMm: 0.08, widthMm: 6, lenMm: 8, thickMm: 0.45, thinMm: 0.04, scrape: 0.4, hairDepth: 0.2, ridge: 0.25, rate: 2.4, mix: 0.12, swap: 0.5, loadLenMm: 160, wick: 0.003, bow: 0.35, lump: 0.08, rigid: 0, fingers: 0, rag: 0.35, vary: 1, pull: 0.7, heap: 1 },
+  'Oil flat': { shape: 1, widthMm: 7, lenMm: 6, thickMm: 0.6, scrape: 0.5, hairDepth: 0.4, ridge: 0.5, rate: 2.5, mix: 0.12, swap: 0.7, loadLenMm: 140, wick: 0.003, bow: 0.6, lump: 0.2, rigid: 0, fingers: 1, vary: 1, pull: 0.7, heap: 1 },
+  'Oil round': { shape: 0, widthMm: 4.5, lenMm: 7, thickMm: 0.5, scrape: 0.5, hairDepth: 0.35, ridge: 0.35, rate: 2.2, mix: 0.12, swap: 0.6, loadLenMm: 120, wick: 0.003, bow: 0.5, lump: 0.12, rigid: 0, fingers: 0.4, vary: 1, pull: 0.7, heap: 1 },
   // A fan: hair tips on an arc, spread apart; it feathers and blends rather than lays paint.
   'Fan blender': { shape: 1, widthMm: 14, lenMm: 2.5, thickMm: 0.1, scrape: 0.3, hairDepth: 0.95, ridge: 0.0, rate: 1.2, mix: 0.45, swap: 0.3, loadLenMm: 60, wick: 0.002, bow: 0.1, lump: 0.0, rigid: 0, fingers: 0.5, arc: 0.55, sparse: 0.6, vary: 1 },
   // The trowel knife of v6/v7, back by the owner's request (2026-10-07: "the old one had excellent texture" and
@@ -30,11 +30,11 @@ export const PASTE_BRUSHES = {
   'Scraper': { shape: 3, blade: 1, orient: 'pen', press: 'depth', edgeMinMm: 2, acrossMaxMm: 10, riseMaxMm: 0.6, bladeLenMm: 14, bladeHalfMm: 0.35, bladeHmax: 0.6, bead: 0.5, bladeCap: 3, film: 0.002, thickMm: 0, rate: 5.0, loadLenMm: 40, mix: 0, swap: 0, scrape: 0, hairDepth: 0, ridge: 0, wick: 0, bow: 0, lump: 0, rigid: 1, clean: true, soft: 1 },
   // The curated set (brush lane, 2026-11-13): hair brushes made from the existing knobs only (app: PasteBrushes).
   // A heavily loaded flat: thick ridged paint that stands up and covers what is under it.
-  'Impasto flat': { shape: 1, widthMm: 8, lenMm: 6, thickMm: 1.3, scrape: 0.25, hairDepth: 0.35, ridge: 0.9, rate: 3.2, mix: 0.06, swap: 0.3, loadLenMm: 220, wick: 0.003, bow: 0.7, lump: 0.45, rigid: 0, fingers: 0.6, force: 0.7, vary: 1, cover: 1, pull: 0.7 },
+  'Impasto flat': { shape: 1, widthMm: 8, lenMm: 6, thickMm: 1.3, scrape: 0.25, hairDepth: 0.35, ridge: 0.9, rate: 3.2, mix: 0.06, swap: 0.3, loadLenMm: 220, wick: 0.003, bow: 0.7, lump: 0.45, rigid: 0, fingers: 0.6, force: 0.7, vary: 1, cover: 1, pull: 0.7, heap: 1 },
   // The rounded flat: soft-cornered strokes between a round and a flat, for petals, faces and blending edges.
-  'Filbert': { shape: 0, widthMm: 7, lenMm: 5, thickMm: 0.5, scrape: 0.5, hairDepth: 0.4, ridge: 0.3, rate: 2.3, mix: 0.16, swap: 0.6, loadLenMm: 130, wick: 0.003, bow: 0.75, lump: 0.1, rigid: 0, fingers: 0.5, force: 0.5, vary: 1, pull: 0.7 },
+  'Filbert': { shape: 0, widthMm: 7, lenMm: 5, thickMm: 0.5, scrape: 0.5, hairDepth: 0.4, ridge: 0.3, rate: 2.3, mix: 0.16, swap: 0.6, loadLenMm: 130, wick: 0.003, bow: 0.75, lump: 0.1, rigid: 0, fingers: 0.5, force: 0.5, vary: 1, pull: 0.7, heap: 1 },
   // A long thin round with fluid paint: stems, whiskers, highlights and signatures over wet paint.
-  'Oil liner': { shape: 0, allround: true, tipHalfMm: 0.05, widthMm: 1.6, lenMm: 11, thickMm: 0.22, thinMm: 0.05, scrape: 0.2, hairDepth: 0.15, ridge: 0.15, rate: 2.6, mix: 0.05, swap: 0.25, loadLenMm: 300, wick: 0.003, bow: 0.2, lump: 0, rigid: 0, fingers: 0, rag: 0.2, vary: 0, cover: 0.8, pull: 0.7 },
+  'Oil liner': { shape: 0, allround: true, tipHalfMm: 0.05, widthMm: 1.6, lenMm: 11, thickMm: 0.22, thinMm: 0.05, scrape: 0.2, hairDepth: 0.15, ridge: 0.15, rate: 2.6, mix: 0.05, swap: 0.25, loadLenMm: 300, wick: 0.003, bow: 0.2, lump: 0, rigid: 0, fingers: 0, rag: 0.2, vary: 0, cover: 0.8, pull: 0.7, heap: 1 },
 };
 
 // Opaque paint: the colour it covers with when thick. Strong scattering; K from the KM masstone.
@@ -45,6 +45,15 @@ export function opaquePaint(rgb) {
   const K = lin.map(r => { r = Math.min(0.95, Math.max(0.06, r)); return S * (1 - r) * (1 - r) / (2 * r); });
   return { K, S };
 }
+
+// Thick paint heaped ahead and squeezed at the flanks (OIL-KNIFE ledger E2; jb_paste_dab.frag u_heap): hair brushes whose
+// hairs are long enough to pull (PasteBrush.heapNow), never a blade, the trowel or the Fan blender.
+export const PULL_MIN_LEN_MM = 4;
+export function heapNow(brush) { return brush.blade || brush.trowel || (brush.lenMm ?? 0) < PULL_MIN_LEN_MM ? 0 : (brush.heap ?? 0); }
+// How far past its outline (mm) a heaping brush pushes paint in one step (PasteFootprint.heapReachMm): ahead, its whole
+// step; at the sides, a share of its half-width (jb_paste_dab.frag jb_heapSideMm); plus one layer pixel. The splay of a
+// planted landing widens the half-width by at most LAND_SPLAY.
+export function heapReachMm(st, brush, pxMm) { return heapNow(brush) > 0 ? Math.max(st.slideMm, 0.15 * st.halfW * 1.14) + pxMm : 0; }
 
 export function cellCap(brush) {
   if (brush.blade) return brush.bladeCap;

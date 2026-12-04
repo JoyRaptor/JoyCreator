@@ -4,7 +4,7 @@
 
 import { loadShaderSource, makeProgram, use, makeTexture, makeFbo, makeQuad } from './gl.js';
 import { WET, wetUniforms } from './wet.js';
-import { PASTE_LANES, PASTE_DEPTH, cellCap, pasteRowShare } from './paste.js';
+import { PASTE_LANES, PASTE_DEPTH, cellCap, pasteRowShare, heapNow, heapReachMm } from './paste.js';
 
 const DAB_FLOATS = 20;
 // ?ends=cut paints every hair brush with the old clean-cut ends (a brush's own `ends` wins), to compare.
@@ -354,6 +354,7 @@ export class MediaEngine {
       u_bladePressMm: (brush.pressIn ?? 0.6) * paper.toothMm * (st.pressK ?? st.pressure * st.pressure), u_bladeFilm: brush.film ?? 0.004, u_bladeSoft: brush.blade ? (brush.soft ?? 0) : 0, u_hairVary: (brush.blade || brush.trowel) ? 0 : (brush.vary ?? 0), u_pull: (brush.blade || brush.trowel || (brush.lenMm ?? 0) < 4) ? 0 : (brush.pull ?? 0), u_bladeLay: st.lay ?? 1, u_bladeDrag: st.drag ?? 0.5, u_bladeLump: brush.blade ? (brush.rollLump ?? 0) : 0,
       u_hairDepth: brush.hairDepth, u_ridge: brush.ridge, u_rate: brush.rate, u_mix: brush.mix, u_swap: brush.swap ?? 0.6,
       u_bow: brush.bow ?? 0, u_lump: brush.lump ?? 0, u_rigid: brush.rigid ?? 0,
+      u_heap: heapNow(brush),
       u_slideMm: st.slideMm, u_cellCap: cap, u_seed: seed, u_pxPerMm: pxPerMm, u_toothMm: paper.toothMm,
       u_paperBake: this.bakeTex, u_p0: this.state[0].p0, u_p1: this.state[0].p1, u_pasteNoise: this.pasteNoise(),
     };
@@ -367,7 +368,8 @@ export class MediaEngine {
       u_layerSize: [this.w, this.h], u_rect: [0, 0, PASTE_LANES, PASTE_DEPTH], u_targetSize: [PASTE_LANES, PASTE_DEPTH] });
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     // Canvas side, from the same (old) brush cells, over the footprint's rectangle.
-    const r = (brush.blade ? (st.bladeLen ?? brush.bladeLenMm) + brush.bladeHalfMm + 1.5 : Math.hypot(st.halfW, st.lenMax) + 0.3) * pxPerMm;
+    // A heaping brush pushes paint out past its outline (PasteFootprint.heapReachMm).
+    const r = (brush.blade ? (st.bladeLen ?? brush.bladeLenMm) + brush.bladeHalfMm + 1.5 : Math.hypot(st.halfW, st.lenMax) + 0.3 + heapReachMm(st, brush, 1 / pxPerMm)) * pxPerMm;
     const rect = this.layerRect([st.x - r, st.y - r, st.x + r, st.y + r], 2);
     if (rect) {
       this.touch(rect);

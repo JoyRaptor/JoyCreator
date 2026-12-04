@@ -237,8 +237,8 @@ class PasteFootprintTest {
         fun blade(x: Double, y: Double, half: Double, len: Double, slide: Double, bx: Double, by: Double) =
             PasteStep(x, y, 0.0, 1.0, -1.0, 0.0, half, len, len, 0.5, slide, bladeDirX = bx, bladeDirY = by, bladeLen = len, bladeHalf = half)
         val cases = listOf(
-            Triple("Oil round", 1.0, hair(500.0, 500.0, 0.6, 0.8, -0.8, 0.6, 1.95, 4.0, 9.8)) to doubleArrayOf(407.113, 462.6174, 528.887, 585.3826),
-            Triple("Oil flat", 1.0, hair(400.0, 300.0, 0.0, 1.0, -1.0, 0.0, 3.4, 4.2, 8.4)) to doubleArrayOf(313.0, 223.0, 403.0, 377.0),
+            Triple("Oil round", 1.0, hair(500.0, 500.0, 0.6, 0.8, -0.8, 0.6, 1.95, 4.0, 9.8)) to doubleArrayOf(405.1986, 456.0634, 536.1366, 587.9352),
+            Triple("Oil flat", 1.0, hair(400.0, 300.0, 0.0, 1.0, -1.0, 0.0, 3.4, 4.2, 8.4)) to doubleArrayOf(313.0, 217.372, 414.628, 382.628),
             Triple("Fan blender", 2.0, hair(250.0, 260.0, -0.28, 0.96, -0.96, -0.28, 6.8, 1.8, 3.5)) to doubleArrayOf(172.4165, 106.3452, 293.0235, 403.5748),
             Triple("Palette knife 1", 1.0, hair(120.0, 880.0, 0.6, -0.8, 0.8, 0.6, 4.4, 10.0, 18.2)) to doubleArrayOf(58.1945, 798.726, 341.8055, 1081.274),
             Triple("Palette knife 2", 1.0, blade(700.0, 640.0, 0.6, 12.0, 0.126, 0.8, 0.6)) to doubleArrayOf(685.5584, 623.4104, 905.4336, 799.8336),
@@ -249,6 +249,29 @@ class PasteFootprintTest {
             val got = PasteFootprint.docBounds(st, PasteBrushes.ALL.getValue(name), scale, ppm)
             for (i in 0..3) assertEquals(want[i], got[i], 5e-4, "$name bound $i: got ${got.toList()}")
         }
+    }
+
+    /**
+     * OIL-KNIFE ledger E2: a heaping brush pushes paint a step ahead of its front and a share of its half-width past its
+     * sides (jb_paste_dab.frag jb_heapIn), so its box must reach that far; with the heap off it is the box from before.
+     */
+    @Test fun aHeapingBrushReachesWhereItPushesPaint() {
+        val br = PasteBrushes.ALL.getValue("Oil round")
+        assertTrue(br.heapNow > 0.0, "Oil round heaps by default")
+        val off = br.copy(heap = 0.0)
+        val st = PasteStep(500.0, 500.0, 0.0, 1.0, -1.0, 0.0, 2.0, 5.0, 9.0, 0.6, 0.4)   // wDir +y, lDir -x: ahead is +x
+        val px = 1.0 / ppm
+        val on = PasteFootprint.orientedBox(st, br, 1.0, ppm)!!
+        val was = PasteFootprint.orientedBox(st, off, 1.0, ppm)!!
+        assertEquals(-px, was.vMin, 1e-12, "no heap: the front is one pixel, as before")
+        assertTrue(on.vMin <= -(st.slideMm + px) + 1e-12, "ahead: a whole step (${on.vMin})")
+        assertTrue(on.uMax >= st.halfW + PasteFootprint.HEAP_SIDE_REACH * st.halfW, "sides: a share of the half-width (${on.uMax})")
+        val d = PasteFootprint.docBounds(st, br, 1.0, ppm)
+        assertTrue(d[2] >= st.x + (st.slideMm + px) * ppm - 1e-6, "the rect holds the paint pushed ahead (${d.toList()})")
+        // Every other brush's square is the one before, to the bit.
+        assertEquals(0.0, PasteFootprint.heapReachMm(st, off, px))
+        assertEquals(0.0, PasteFootprint.heapReachMm(st, PasteBrushes.ALL.getValue("Fan blender"), px))
+        assertEquals(0.0, PasteFootprint.heapReachMm(st, PasteBrushes.ALL.getValue("Palette knife 1"), px))
     }
 
     @Test fun degenerateFrameFallsBackToTheOldSquare() {

@@ -60,7 +60,7 @@ function parseBrushes() {
   const defaults = { shape: 0, widthMm: 0, lenMm: 0, thickMm: 0, scrape: 0, hairDepth: 0, ridge: 0, rate: 1, mix: 0, swap: 0.6, loadLenMm: 1, wick: 0, bow: 0, lump: 0, rigid: 0,
     allround: false, tipHalfMm: 0, thinMm: 0, fingers: null, rag: null, arc: null, sparse: null, trowel: false, fillDips: null, blade: false, orient: 'pen', press: null, face: null,
     edgeHalfMm: null, edgeMinMm: 0, acrossMaxMm: 0, riseMaxMm: null, bladeLenMm: 0, bladeHalfMm: 0, bladeHmax: 0, bead: 0, bladeCap: 0, film: null, clean: false, pressIn: null,
-    ends: null };
+    ends: null, heap: 0 };
   const out = {};
   const re = /"([^"]+)"\s+to\s+PasteBrush\(([^)]*)\)/g;
   let m;
@@ -69,6 +69,7 @@ function parseBrushes() {
     for (const kv of m[2].replace(/\/\/[^\n]*/g, '').split(',')) {
       const p = kv.split('=').map(s => s.trim());
       if (p.length !== 2 || !p[0]) continue;
+      if (!(p[0] in defaults)) continue;   // a term that does not move the footprint (pull, vary, turns, ...)
       let v = p[1];
       if (v === 'true') v = true; else if (v === 'false') v = false;
       else if (/^-?[\d.]+$/.test(v)) v = parseFloat(v);
@@ -93,8 +94,12 @@ function landWiden(st, b) {
   const rag0 = Math.abs(b.rag ?? 1.0) * (0.10 * 0.5 + 0.06 * 0.5);
   return (1 + LAND_SPLAY * st.land) * (1 - rag0) / Math.max(1 - rag0 * (1 + LAND_RAG * st.land), 0.5);
 }
+// PasteFootprint.heapReachMm: a heaping brush (PasteBrush.heapNow) pushes paint past its outline, ahead and at the sides.
+const HEAP_SIDE_REACH = 0.15, PULL_MIN_LEN_MM = 4.0;
+function heapNow(b) { return b.blade || b.trowel || b.lenMm < PULL_MIN_LEN_MM ? 0 : (b.heap ?? 0); }
+function heapReachMm(st, b, pxMm) { return heapNow(b) > 0 ? Math.max(st.slideMm, HEAP_SIDE_REACH * st.halfW * (1 + LAND_SPLAY)) + pxMm : 0; }
 function legacyBounds(st, b) {
-  const r = (b.blade ? (st.bladeLen ?? b.bladeLenMm) + b.bladeHalfMm + 1.5 : Math.hypot(st.halfW * landWiden(st, b), st.lenMax) + 0.3) * PPM;
+  const r = (b.blade ? (st.bladeLen ?? b.bladeLenMm) + b.bladeHalfMm + 1.5 : Math.hypot(st.halfW * landWiden(st, b), st.lenMax) + 0.3 + heapReachMm(st, b, 1 / PPM)) * PPM;
   return [st.x - r, st.y - r, st.x + r, st.y + r];
 }
 function unitFrame(ux, uy, vx, vy) {
@@ -117,9 +122,11 @@ function supportBounds(st, b, layerScale) {
     const landed = loadedEnds(b) ? 1 + LAND_RAG * (st.land ?? 0) : 1;   // PasteFootprint.LAND_RAG
     const ragMax = b.shape > 1 ? 0.14 * 0.5 + 0.05 * 0.5 : landed * Math.abs(b.rag ?? 1.0) * (0.10 * 0.5 + 0.06 * 0.5);
     if (ragMax > 0.5) return null;
-    const across = (Math.max(st.halfW * (loadedEnds(b) && b.shape <= 1 ? 1 + LAND_SPLAY * (st.land ?? 0) : 1), 1e-3) + px) / (1 - ragMax);   // PasteFootprint.LAND_SPLAY
+    const halfW = Math.max(st.halfW * (loadedEnds(b) && b.shape <= 1 ? 1 + LAND_SPLAY * (st.land ?? 0) : 1), 1e-3);   // PasteFootprint.LAND_SPLAY
+    const heap = heapReachMm(st, b, px);
+    const across = Math.max((halfW + px) / (1 - ragMax), halfW + heap);
     U = [st.wDirX, st.wDirY]; V = [st.lDirX, st.lDirY];
-    uMin = -across; uMax = across; vMin = -px; vMax = st.len + px;
+    uMin = -across; uMax = across; vMin = -Math.max(px, heap); vMax = st.len + px;
   }
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const u of [uMin, uMax]) for (const v of [vMin, vMax]) {

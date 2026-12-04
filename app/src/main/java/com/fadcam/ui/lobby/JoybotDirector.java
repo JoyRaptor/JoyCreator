@@ -28,6 +28,8 @@ public final class JoybotDirector implements JoybotView.Director {
     private final JoybotView bot;
     private final JoybotActs acts;
     private final Random dice = new Random();
+    /** Log tag for his life at rest (an act, his book, sleep, a flick): a line every 20 s at most, for checks. */
+    static final String LIFE = "JoybotLife";
 
     @Nullable private JoybotActs.Act now;
     @Nullable private JoybotView.Mood nowMood;
@@ -163,6 +165,7 @@ public final class JoybotDirector implements JoybotView.Director {
         JoybotDirector d = of(bot);
         if (d != null) d.wokeAt = android.os.SystemClock.uptimeMillis();
         JoybotFilm spin = d != null ? d.art(TUMBLE_TURN) : null, oops = d != null ? d.art(TUMBLE_OOPS) : null;
+        android.util.Log.i(LIFE, "flung, tumble drawings " + (spin != null ? "ready" : "not open yet"));
         bot.fling(vx, vy, spin, oops, () -> {
             if (d == null || !bot.isAttachedToWindow()) return;
             int r = d.dice.nextInt(4);
@@ -401,6 +404,7 @@ public final class JoybotDirector implements JoybotView.Director {
         final JoybotActs.Act a = i == null ? null : acts.named(i.act);
         if (a == null) { bot.postDelayed(idleLifeTick, JoybotIdles.nextDelayMs(dice, false, c.reading)); return; }
         idleHistory.played(i.id, t);
+        android.util.Log.i(LIFE, "act " + i.id + " at " + c.idleSec + " s" + (c.reading ? " (reading)" : ""));
         final boolean mirror = a.mirrorable && dice.nextBoolean();
         Bitmap p = acts.opened(a);
         if (p != null) { playOnce(acts.idleFilm(a, p, i, mirror)); return; }
@@ -646,6 +650,7 @@ public final class JoybotDirector implements JoybotView.Director {
         if (!bot.isAttachedToWindow() || bot.getMood() != JoybotView.Mood.IDLE || bot.getDirector() != this) return;
         if (idleStep < 0 || idleStep >= acts.idleSteps()) return;
         drift = acts.named(acts.idleAct(idleStep));
+        android.util.Log.i(LIFE, "drift " + acts.idleAct(idleStep) + " at " + (android.os.SystemClock.uptimeMillis() - idleSince) / 1000L + " s");
         idleStep++;
         if (drift != null) bot.setMood(JoybotView.Mood.IDLE);
     }

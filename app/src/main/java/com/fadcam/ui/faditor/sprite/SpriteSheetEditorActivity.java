@@ -1465,7 +1465,8 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                         ? "Every cell fits inside its own box"
                         : bad.size() + (bad.size() == 1 ? " cell looks clipped"
                                                         : " cells look clipped"),
-                        Toast.LENGTH_SHORT).show();
+                        Toast.LENGTH_SHORT).kind(bad.isEmpty() ? com.fadcam.ui.dialogkit.JoyBanner.Kind.DONE
+                                : com.fadcam.ui.dialogkit.JoyBanner.Kind.WARN).show();
             }
             tintToggle(sus, gridView.isShowingSuspect(), SpriteTheme.WARN);
         });
@@ -3310,7 +3311,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         jpg.setOnClickListener(v -> {
             bakeJpeg = true;
             syncFmt.run();
-            JoyToast.makeText(this, getString(R.string.spritelab_jpg_has_no_transparency),
+            JoyToast.warn(this, getString(R.string.spritelab_jpg_has_no_transparency),
                     Toast.LENGTH_LONG).show();
         });
         fmtSeg.addView(png); fmtSeg.addView(jpg);

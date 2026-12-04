@@ -43,3 +43,10 @@ Built by a Codex session on 10-23/24 in the main folder and **never committed**.
 - Hold on the chip opens "Marks & regions": Bookmarks 1 / Regions 0, "Bookmark 1" at 2s with a rename pencil, previous/next arrows, Set In / Set Out, Bookmark at playhead, Loop off, Export 0.
 - Set Out at 8s showed "Region Out captured" and the pill read "Out 8s . set In".
 - Not done: finishing a region (Set In after Out), Loop timing, region export (video and audio-only), rename, reopen-keeps-marks, undo of a mark. Phone 28.6 C, no throttling.
+
+## 12-04: seen on the cloud emulator (side session, Studio unbuilt asks)
+- Cloud jobs 06 and 20 had built every region band, the "End region here" chip and previous/next mark. The whole flow
+  (drop a mark from the time chip, Set In, tap outside, scrub, End region here) works on the cloud emulator.
+- Added: a mouse or pen resting on a ruler mark names it (`markers/MarkTip`). The chip covered a timeline row; it now
+  sits just above the timeline (`markers/ChipPlace`). Tests: `tools/jvm-harness/run-marks.sh`.
+- Still owed on a phone: the checks listed above (loop timing, region export, rename, reopen, undo).

@@ -259,3 +259,13 @@ voiceover lane jumps the film under it too (one rule: a jump is a jump of the wh
 
 ## 11-28 (Studio phone lane, cloud emulator): audio-only project reopen
 - ✅ An audio-only project (one 6 s sound) saves on Close & Save, the Library lists it as 0:06, and it reopens with its length 00:06 (`tasks/screens/stu4-audio-only-reopen-emulator-20261128/`). Not seen: the clip's bar on its row after reopen (dark in the emulator picture; needs the Note 9), the tap-on-a-cut check, caption-style undo and the Clean tab line after Revert then Undo.
+
+## 12-04: leftovers closed as far as a PC and the cloud emulator can (side session)
+- Caption eye is one undo step (`captions/CaptionHideStep`). Clearing an envelope refreshes its point count
+  (`tools/RowRefreshers`). Drawer scrim colour and press time are defined once (`run-drawerkit.sh`).
+- Sprite Lanes pills: fit upright on the cloud emulator (one-lane project, so only the New lane row shows).
+- **Phone check owed:** two-line caption motion, Invert on an image, Lanes pills sideways with both rows.
+- **Owner pick:** popover face and rows (`BlendPickerPopover` vs `SheetKit`), `PuppetDrawerTabs` chip ink,
+  hand-built rows in the audio and puppet tabs, `GradientRampEditorView` checkbox, `LinkTool` chip face.
+- Seen on the way, not looked into: a blank audio project holding only one picture layer reads 00:00 on the cloud
+  emulator and shows no ruler.

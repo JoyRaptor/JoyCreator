@@ -165,3 +165,11 @@ Shots in `tasks/screens/tablet/`.
 - **Part pickers** (`PartThumbs.listAdapter`, used in AlertDialog lists in the Avatar room and the Studio editor, and the LUT panel): platform dialogs cap their own width on tablets; the thumbnails are fixed-size. No break expected.
 - **Detect moments** and the **path options** screen: not built (a model and a hidden switch only), so nothing to check. Re-check when their screens exist.
 - Result: no layout fix needed. The tablet look (checked on the test tablet before) is still owed for these three.
+
+## 12-04 handoff: K7, Joybot's chat as a panel (not built)
+- Approved: 11-15 "K7. Joybot's chat stands beside a drawer as the second panel (S7 C)." (360 dp, right, full height).
+- Today the chat is its own translucent screen (`ai/ChatAssistantActivity`, `activity_chat_assistant.xml`, arrival in
+  `lobby/arrival/`), kept modal so work is not lost under it. A panel needs the chat moved into a view the editor
+  hosts, then placed by the side-drawer layout (`FaditorEditorActivity.layoutSideDrawers`, `placeObjectDrawer`,
+  `reflowBesidePanel`, `DrawerPlace`; wide means `size/WindowSize.isExpanded`, 840 dp).
+- Ask the owner how the panel sits with the tablet floating card of 11-15 (BOT-5), which is built.

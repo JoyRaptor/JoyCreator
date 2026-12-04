@@ -99,6 +99,9 @@ public final class ProjectFacts {
      */
     public String newestRecordingNotInProject = "";
 
+    /** How many moments Detect (Smart Detection) found in this project's spine clips' recordings; 0 when none or never run. */
+    public int detectMoments = 0;
+
     public final List<SheetFacts> sheets = new ArrayList<>();
 
     /** A key or a custom service is set, so tools that call a model can run. */

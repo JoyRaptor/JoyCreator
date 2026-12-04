@@ -2711,6 +2711,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
         com.fadcam.ui.faditor.ai.AIChatState.showHowTool = null;
         if (jbHow != null) showHowTool(jbHow);
 
+        // Joybot's "Add the moments": the same Detect-moments tick-list as the Marks popup's button.
+        if (com.fadcam.ui.faditor.ai.AIChatState.offerMoments) {
+            com.fadcam.ui.faditor.ai.AIChatState.offerMoments = false;
+            addDetectMomentsAsMarks(false);
+        }
+
         // Joybot's "Show me": select the clip his last change was about.
         String jbShow = com.fadcam.ui.faditor.ai.AIChatState.showClipId;
         com.fadcam.ui.faditor.ai.AIChatState.showClipId = null;

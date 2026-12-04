@@ -2709,6 +2709,16 @@ public class ChatAssistantActivity extends AppCompatActivity {
             finish();
             return;
         }
+        if (IdeaEngine.ROUTE_MOMENTS.equals(where)) {
+            // The editor owns marks and their undo, so Joybot hands over: it opens its own tick-list sheet.
+            AIChatState.offerMoments = true;
+            if (room != IdeaEngine.Room.STUDIO && projectId != null) {
+                startActivity(new Intent(this, com.fadcam.ui.faditor.FaditorEditorActivity.class)
+                        .putExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_PROJECT_ID, projectId));
+            }
+            finish();
+            return;
+        }
         int tab;
         switch (where) {
             case IdeaEngine.ROUTE_RECORD: tab = 0; break;

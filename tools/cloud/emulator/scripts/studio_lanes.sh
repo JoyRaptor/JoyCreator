@@ -19,6 +19,9 @@ CX=$(( (${a:-0} + ${c:-1080}) / 2 )); CY=$(( (${b:-200} + ${d:-1200}) / 2 ))
 echo "star at $CX,$CY"
 tap "$CX" "$CY"; sleep 0.15; tap "$CX" "$CY"
 settle 4
+tap_text "Got it" >/dev/null 2>&1; settle 2
+tap "$CX" "$CY"; sleep 0.15; tap "$CX" "$CY"
+settle 4
 shot drawer
 tap_text "=Lanes" >/dev/null 2>&1 || tap_text "Lanes" >/dev/null 2>&1
 settle 4
@@ -26,6 +29,8 @@ shot lanes_tab
 dump lanes_tab
 python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -60
 key 4; settle 3
+# the Add button is at the far left of the tool row: scroll back to it
+swipe 150 2140 1000 2140 250; settle 1; swipe 150 2140 1000 2140 250; settle 2
 shot drawer_closed
 tap_text "=Add" >/dev/null 2>&1; settle 3
 shot add_sheet

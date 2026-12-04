@@ -257,6 +257,7 @@ public class ForensicsEventsAdapter extends RecyclerView.Adapter<ForensicsEvents
     private void addFrameThumb(@NonNull Holder holder, AiEventWithMedia row, long frameMs, @androidx.annotation.Nullable String snapshotImageUri) {
         android.content.Context context = holder.itemView.getContext();
         LinearLayout wrap = new LinearLayout(context);
+        wrap.setContentDescription(context.getString(R.string.smart_detection_open_moment));
         wrap.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams wrapLp = new LinearLayout.LayoutParams(
                 dp(context, 64),

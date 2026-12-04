@@ -1,5 +1,7 @@
 package com.fadcam.ui.lobby;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.content.Intent;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
@@ -2589,7 +2591,7 @@ public class LobbyFragment extends BaseFragment {
         android.content.Context c = requireContext();
         String f = file != null ? file : cc.joycreator.joybrush.android.library.DrawingLibrary.create(c);
         if (f == null) {
-            android.widget.Toast.makeText(c, R.string.lobbyv2_no_room_for_drawing, android.widget.Toast.LENGTH_LONG).show();
+            JoyToast.error(c, R.string.lobbyv2_no_room_for_drawing, android.widget.Toast.LENGTH_LONG).show();
             return;
         }
         startActivity(cc.joycreator.joybrush.android.library.DrawingLibrary.openIntent(c, f));

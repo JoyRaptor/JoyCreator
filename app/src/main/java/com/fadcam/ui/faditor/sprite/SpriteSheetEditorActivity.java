@@ -3174,6 +3174,13 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
      * and merging must be something you asked for.</p>
      */
     private final java.util.Set<String> bakeInclude = new java.util.HashSet<>();
+    /** The chip last tapped on the Bake rail: where a press-and-hold range starts. */
+    @Nullable private String bakeAnchor;
+
+    private void setBakeInclude(@NonNull java.util.Set<String> next) {
+        bakeInclude.clear();
+        bakeInclude.addAll(next);
+    }
 
     /** The sheet you are looking at, plus whatever you added to it. */
     @NonNull
@@ -3220,14 +3227,42 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             lbl.setTextSize(9.5f);
             lbl.setTextColor(SpriteTheme.DIMMER);
             b.addView(lbl);
+            final java.util.List<String> railOrder = new java.util.ArrayList<>();
+            for (SpriteSheet o : others) railOrder.add(o.getId());
+            if (others.size() > 1) {
+                TextView allChip = chip("All");
+                allChip.setContentDescription("Merge in every sheet");
+                allChip.setOnClickListener(v -> {
+                    setBakeInclude(SourceRail.all(railOrder));
+                    showSection("out");
+                });
+                b.addView(allChip);
+                TextView noneChip = chip("None");
+                noneChip.setContentDescription("Merge in no other sheet");
+                noneChip.setOnClickListener(v -> {
+                    setBakeInclude(SourceRail.none());
+                    showSection("out");
+                });
+                b.addView(noneChip);
+            }
             for (SpriteSheet o : others) {
                 final String id = o.getId();
                 TextView c = chip(o.getName() + "  "
                         + SpriteBaker.framesToBake(o).size() + "f");
                 tintToggle(c, bakeInclude.contains(id), SpriteTheme.ACCENT_CELL);
+                c.setContentDescription(o.getName() + ". Tap to include or skip; press and hold to set every sheet"
+                        + " from the last one you tapped.");
                 c.setOnClickListener(v -> {
-                    if (!bakeInclude.remove(id)) bakeInclude.add(id);
+                    setBakeInclude(SourceRail.toggle(bakeInclude, id));
+                    bakeAnchor = id;
                     showSection("out");
+                });
+                c.setOnLongClickListener(v -> {
+                    setBakeInclude(SourceRail.range(railOrder, bakeAnchor, id,
+                            SourceRail.rangeOn(bakeInclude, id), bakeInclude));
+                    bakeAnchor = id;
+                    showSection("out");
+                    return true;
                 });
                 b.addView(c);
             }

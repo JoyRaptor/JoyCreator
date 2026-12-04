@@ -1,22 +1,15 @@
-# Job 99 result (run 47181207515, seventh pass)
+# Job 99 result (2026-12-04, queue position 60)
 
-## Landed (merged on this branch)
-- `20-next-from-audit-47178160850`: Studio Add > Paste picture (one Undo step). `run-clipboard-picture.sh` 9 checks pass.
-- `20-next-from-audit-47178236655`: words typed into XML layouts moved to strings, English check now counts layouts. `test_check_hardcoded_english_xml.py` passes, checker reports 0 lines.
-- `20-next-from-audit-47179034406`: Avatar room "What is this?" part-role picker and "Pin it again". `run-avatar-partops.sh` 58 pass.
-
-Conflicts were only in shared notes (STATE, audit, results); I kept both sides.
+## Landed
+- `20-next-from-audit-47244386422`: SpriteLab "Build a rig" from a sheet with visemes assigned. `run-sheetrig.sh` ALL GREEN; its test failed first (`SheetRig` missing, recorded in `20-sheetrig-fail-first.txt`). Only conflict: a STATE row, kept both.
+- `20-next-from-audit-47242693614`: Avatar "Round shape" per layer in Set up. `run-avatar-round.sh` 26 pass; failed first (recorded). Conflicts: notes, the PARITY rows 20/21 (kept the built rows, dropped stale ones), `PartsView` (two added lines, kept both) and `run-studio-all.sh` (merged the suite list so avatar-stream and avatar-round both run).
 
 ## Skipped
-- `-47178348122` (key-colour picker): real conflict in `SpriteGridEditorView.java`; this branch already fixes the same bug with `SpritePick`. Aborted.
-- `-47179100287` (Library clip cards loop frames): real conflicts in `LibraryPreviewPlan`/`LibraryThumbs`; clip cards already landed in an earlier pass. Aborted.
-- All other unmerged `20-next-from-audit-*` branches: duplicates of features landed in earlier passes (scrubber, routing, before/after, symmetry, sprite keys, name-from-clips, zoom, chapters, transition volume, capture column, name-an-item), listed in earlier notes `99-integrate-2026-12-03*.md`.
-- `19-rotation-fixes` (root cause unproven) and other `99-integrate-*` branches.
+- `-47244891313`: notes only, no code.
+- Everything else still unmerged: reviewed in earlier passes (see 99-integrate-2026-12-04.md and 04b).
 
 ## Checks
-- `:app:compileDefaultDebugJavaWithJavac` passes.
-- `run-studio-all`: 118 pass, 1 fail (`frame-parity`, the runner has no numpy; environment, same as earlier passes). Note the suites need a Gradle compile first (media3 jars); the first run before it showed 29 spurious failures.
-- Not run: Joybot suites, `joybrush` Gradle tests (no JoyBrush code changed).
+`:app:compileDefaultDebugJavaWithJavac` passes. Also pass: run-avatar-limbs (59), run-avatar-stream (30), run-avatar-partops (58), run-avatar-round (26), run-sheetrig. Not run: the full studio suite, Joybot suites.
 
 ## Phone checks owed (Note 9)
-Add > Paste picture with and without a copied picture, then Undo; open screens (words now from strings, check nothing looks blank); Avatar room "What is this?" and "Pin it again".
+SpriteLab Build a rig from a sheet with visemes; Avatar Round shape on a body and on a part inside it, each one Undo step.

@@ -5262,16 +5262,32 @@ if (sd.clip.hasVolumeKeyframes()) {
                     }
                 }
             }
-            if (hit != null) {
+            CharSequence tip = hit != null ? CutMarkPainter.label(getContext(), (long) hit[3]) : markTipAt(event);
+            if (tip != null) {
                 if (!showingCutMarkTip) tooltipBeforeCutMark = getTooltipText();
                 showingCutMarkTip = true;
-                setTooltipText(CutMarkPainter.label(getContext(), (long) hit[3]));
+                setTooltipText(tip);
             } else if (showingCutMarkTip) {
                 showingCutMarkTip = false;
                 setTooltipText(tooltipBeforeCutMark);
             }
         }
         return super.onHoverEvent(event);
+    }
+
+    /** The name of the bookmark or region a pen or mouse is over on the ruler, or null. */
+    @Nullable
+    private CharSequence markTipAt(@NonNull android.view.MotionEvent event) {
+        if (event.getActionMasked() == android.view.MotionEvent.ACTION_HOVER_EXIT || !isRulerBandY(event.getY())) return null;
+        com.fadcam.ui.faditor.markers.MarkTip.Hit mark = com.fadcam.ui.faditor.markers.MarkTip.at(
+                markerWorkspace, xToTime(event.getX() + scrollOffsetPx), bookmarkTolMs());
+        if (mark == null) return null;
+        String from = com.fadcam.ui.faditor.util.TimeFormatter.formatAuto(mark.startMs);
+        if (!mark.region) {
+            return getContext().getString(com.fadcam.R.string.timeline_marks_bookmark_row, mark.name, from);
+        }
+        return getContext().getString(com.fadcam.R.string.timeline_marks_region_row, mark.name, from,
+                com.fadcam.ui.faditor.util.TimeFormatter.formatAuto(mark.endMs));
     }
 
     /** Draws detected-silence candidates as translucent yellow bands. */

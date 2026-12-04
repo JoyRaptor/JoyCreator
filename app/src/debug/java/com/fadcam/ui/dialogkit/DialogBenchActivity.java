@@ -63,7 +63,7 @@ public final class DialogBenchActivity extends AppCompatActivity {
         orb.setShape(GradientDrawable.OVAL);
         orb.setColor(0xFFFF008C);
         btn.setBackground(orb);
-        btn.setTag("joybot_button");
+        com.fadcam.ui.lobby.arrival.JoybotOpen.markButton(btn);    // as each room marks his button (BOT-5)
         FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(Math.round(30 * d), Math.round(30 * d), Gravity.TOP | Gravity.END);
         blp.setMargins(0, Math.round(8 * d), Math.round(12 * d), 0);
         root.addView(btn, blp);

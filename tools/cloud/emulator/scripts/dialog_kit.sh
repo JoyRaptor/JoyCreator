@@ -20,10 +20,11 @@ for side in 0 1; do
     # The bench turns itself (--es side): a phone's home screen is held upright, so the system rotation alone left
     # the phone's "side" shots upright (12-04 runs). The rotation setting stays too, for the tablet.
     adb shell am start -n "$PKG/com.fadcam.ui.dialogkit.DialogBenchActivity" --es kind "$k" --es side "$side" >/dev/null
-    settle 7
+    settle $([ "$side" = 0 ] && echo 7 || echo 6)   # the sideways pass runs warm: 6 s is enough
     echo "${k}_${name}: $(adb shell wm size | tr -d '\r' | tail -1) $(adb shell dumpsys window displays | grep -m1 -o 'cur=[0-9]*x[0-9]*')" >> "$OUT/rotation.txt"
     snap "${k}_${name}"
-    if [ "$k" = menu ]; then for i in 1 2 3 4 5 6 7 8; do sleep 0.4; snap "menu_${name}_burst$i"; done; fi
+    # Upright only: the tablet ran out of its 10 minutes with the sideways bursts too (run 47433810760).
+    if [ "$k" = menu ] && [ "$side" = 0 ]; then for i in 1 2 3 4 5 6 7 8; do sleep 0.4; snap "menu_${name}_burst$i"; done; fi
     adb shell uiautomator dump /sdcard/d.xml >/dev/null 2>&1 && adb shell cat /sdcard/d.xml > "$OUT/${k}_${name}.xml"
   done
 done

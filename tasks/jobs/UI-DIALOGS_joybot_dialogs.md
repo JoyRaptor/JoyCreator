@@ -1,6 +1,6 @@
 # UI-DIALOGS: one look for every pop-up, with Joybot built in
 
-**Milestone:** M1  ·  **State:** ⬜ spec settled (owner's picks in 12-04), no app code yet  ·  **Owner:** open (spec by the "dialog design" side session of the 12-04 orchestrator)  ·  **Checked:** 2026-12-04 against `origin/joy-creator` @ `2804ea7ee`
+**Milestone:** M1  ·  **State:** ⬜ spec settled (owner's picks in 12-04), no app code yet  ·  **Owner:** open (spec by the "dialog design" side session of the 12-04 orchestrator)  ·  **Checked:** 2026-12-04 (final picks line, round 5) against `origin/joy-creator` @ `2804ea7ee`
 
 ## Why it matters (for the user)
 Every question, warning and progress box in Joy Creator looks like one studio and has Joybot in it, doing something that
@@ -26,7 +26,7 @@ four house looks and stock Android, and Joybot is in none of them.
 ## §K: the owner's picks (12-04, locked)
 
 ```
-UI-DIALOGS picks: direction=F; wallpaper=glass; edge=tab; behind=blur; buttons=slant; slant=fwd; chosen=full; joybot=M; place=corner; motion=loop; rings=hot; joybot-arrives=weight; card-arrives=pop; round-over=6.5dp; lean=14dp; gap=10dp; delete-in=34dp
+UI-DIALOGS picks: direction=F; wallpaper=glass; edge=tab; behind=blur; buttons=slant; slant=fwd; chosen=full; not-chosen=zinc; switched-off=hatch; joybot=M; place=corner; motion=loop; rings=faint; joybot-arrives=weight; card-arrives=pop; round-over=6.5dp; lean=14dp; gap=10dp; delete-in=34dp
 ```
 
 His line came before the gap dial. Round 5 (12-04): the "10" he meant was the gap, so **gap = 10 dp**, measured across the seam.
@@ -43,12 +43,12 @@ His line came before the gap dial. Round 5 (12-04): the "10" he meant was the ga
 | One button | A pop-up with a single button ("Got it") gets a **full round-over**: a pill, radius = half its height. |
 | Long labels | Padding stays (lean + 8 dp each side, clear of the slanted ends). If the words still do not fit, they shrink (`autoSizeTextType` uniform, 14 → 12 sp). If they still do not fit at 12 sp, the row stacks: each button full width, still following the slant rule. Rare on a real phone, but the page showed it on narrow cards. |
 | Slant rule | A finished set is square, slant … slant, square. A progression is square at the start and slanted at the end. One direction per row (`tasks/lessons.md` 12-04; options page §2). |
-| Chosen / not (option buttons) | Chosen: full gradient fill with words and icon knocked out. **Not chosen: owner choosing between five looks** on the options page §2b: black with a coloured outline (today), smoke, lit glass, colour tint, zinc with a coloured icon. The lead suggests smoke. The kit holds them as one `Unchosen` setting until he picks. A pair uses one colour: "No" is the not-chosen version of "Yes". This applies to option buttons and chips only, not list or menu rows. |
-| Switched off for now | A third state for a button that is temporarily unavailable, different from not chosen. **Owner choosing between three:** faded (35%), greyed (no colour, 50%), hatched (diagonal lines over a dimmed button). The lead suggests greyed. It keeps its hover label, which says why it is off. |
+| Chosen / not (option buttons) | Chosen: full gradient fill with words and icon knocked out. **Not chosen: zinc** (owner's final pick, 12-04): raised zinc `#1C1C22` fill, **no outline**, words in ink `#E4E4E7`, only the icon in the button's colour. A pair uses one colour: "No" is the zinc version of "Yes", with a green icon. This applies to option buttons and chips only. List and menu rows keep their round-1 tiles. |
+| Switched off for now | A third state for a button that is temporarily unavailable, different from not chosen. **Hatched** (owner's final pick, 12-04): the button at about 62% strength with diagonal dark lines (3 dp on, 4 dp off, 135°) between its fill and its words, clipped to its slanted shape. Its hover label says why it is off. |
 | List and menu rows | **As in round 1, unchanged** (owner 12-04: "keep literally everything the same except for the Delete"): grey tiles (`#1C1C22` at 60%) with no outline; the picked row is solid cyan with black words. The **only** change: the row Joybot sits beside (Delete in a clip menu) moves its icon and word **34 dp** further in, so he never covers the bin (owner 12-04: "34 dp is fine, keep it"). |
 | Corner X | Just the X, with no circle (36 dp to tap, 18 dp to see). **Only on pop-ups that have no No or Cancel button.** On a yes/no, the X, No and tapping outside all do the same thing, so the X goes. |
 | Toast Undo | A pill (full round-over). Black with a cyan outline and cyan words. Never the cloudy grey. The toast itself keeps the glass card and the title tab. |
-| Joybot | Medium, 104 dp. Lower-left corner. Frame loop. Sparks and heat shimmer. Hover never stops, even when reduced motion is on (ruling of 11-14). **Ring heat is the user's choice in Joybot's own settings**: add a "Rings" choice, Faint ⇄ Red-hot, to the "How Joybot arrives" section (`ui/lobby/arrival/ArrivalSettings.java`), reached from his chat's gear and Settings › AI and Joybot. Default Red-hot. It is a sliding switch, because the two choices are equal (house rule). It applies to dialogs and to Joybot everywhere else. |
+| Joybot | Medium, 104 dp. Lower-left corner. Frame loop. Sparks and heat shimmer. Hover never stops, even when reduced motion is on (ruling of 11-14). **Ring heat is the user's choice in Joybot's own settings**: add a "Rings" choice, Faint ⇄ Red-hot, to the "How Joybot arrives" section (`ui/lobby/arrival/ArrivalSettings.java`), reached from his chat's gear and Settings › AI and Joybot. **Default Faint** (owner's final pick, 12-04). It is a sliding switch, because the two choices are equal (house rule). It applies to dialogs and to Joybot everywhere else. |
 | **Joybot and words** | **He never sits in front of words, an icon or a button.** |
 | Yes / no | The two buttons butt together as a finished set of two, centred. Joybot hovers **under the card**, pointing up at the joint. The card rises by about 0.9 × his size to make room. Owner 12-04: "looks good below". |
 | Card arrives | Pop: scale from 0.82 with a little overshoot. |

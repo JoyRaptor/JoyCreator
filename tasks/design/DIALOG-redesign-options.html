@@ -373,6 +373,7 @@ h2{font-size:26px;line-height:1.1;margin-bottom:6px}
  <p class="lede">Round 2. The playhead sheet was the start, not the finish: its edge melted into the graffiti behind it. So this round puts edges and layering first (fourteen ways to make the pop-up read as its own layer), sets the slanted buttons to your rule, and adds a sixth direction: graffiti on frosted glass. New in round 3: how Joybot arrives, varied by how big the ask is (a quick pop for small things, a J-shaped flight out of his button for big ones), and the same pop-ups on tall phones, tablets and desktop mode. Phones are true size.</p>
  <p class="lede"><b>Round 4, your notes:</b> your picks are set (direction F, slanted title tab). Joybot never covers words: on yes/no the two buttons butt together and he hovers under the card, pointing up at the joint. The X is bare and only where nothing else closes the pop-up. No grey buttons: the one not chosen is black with a coloured outline. A gap dial keeps the gap even at any lean. The toast’s Undo is a black pill. In menus only the Delete row moves in, so he never covers its bin; every other row is as in round 1. Yes/no now pops him onto the card; the flight from his button is a stand-in until the animation session makes the real one.</p>
  <p class="lede"><b>Round 5:</b> the gap is 10 dp, as you meant. A pop-up with one button gets a pill. Long labels shrink their words until they clear the slanted ends. New section 2b has five ways to draw a button that isn’t chosen and three ways to show one that is switched off for now. Faint and red-hot rings will both be choices in Joybot’s own settings.</p>
+ <p class="lede"><b>Final picks (12-04):</b> zinc for buttons that aren’t chosen, hatched for switched off, faint rings to start. The page opens on your full mix; the spec is locked to it.</p>
 </div></header>
 
 <section class="band"><div class="wrap">
@@ -462,9 +463,9 @@ const ROWS=[
  ['size','Joybot size','Toasts and menus use a smaller Joybot either way',[['S','Small 76 dp'],['M','Medium 104 dp'],['L','Large 136 dp']],'M'],
  ['place','Where he sits','Yes/no: always between the answers. Export: always the corner, with film',[['corner','Lower-left corner'],['perch','On the top edge'],['out','Outside, over the corner']],'corner'],
  ['motion','Still or moving','Both keep the hover, rings and sparks',[['loop','Frame loop'],['still','Still card']],'loop'],
- ['unsel','Not chosen','Section 2b shows each one',[['black','Black, coloured outline'],['smoke','Smoke'],['lit','Lit glass'],['tint','Colour tint, no outline'],['zinc','Zinc, coloured icon']],''],
- ['dis','Switched off','Section 2b',[['fade','Faded'],['grey','Greyed'],['hatch','Hatched']],''],
- ['rings','Ring heat','Both faint and red-hot go in Joybot’s own settings (How Joybot arrives), so you can switch any time; this only sets the page',[['faint','Faint'],['warm','Warm'],['hot','Red-hot']],'hot'],
+ ['unsel','Not chosen','Section 2b shows each one',[['black','Black, coloured outline'],['smoke','Smoke'],['lit','Lit glass'],['tint','Colour tint, no outline'],['zinc','Zinc, coloured icon']],'zinc'],
+ ['dis','Switched off','Section 2b',[['fade','Faded'],['grey','Greyed'],['hatch','Hatched']],'hatch'],
+ ['rings','Ring heat','Both faint and red-hot go in Joybot’s own settings (How Joybot arrives), so you can switch any time; this only sets the page',[['faint','Faint'],['warm','Warm'],['hot','Red-hot']],'faint'],
  ['arrive','How Joybot arrives','Small asks and yes/no: he pops onto the card. Typing and picking: he hops in at the corner. Big asks: he flies from his button (the flight here is a stand-in; the animation session makes the real one)',[['weight','By size of the ask'],['appear','Always pops onto the card'],['hop','Always hops in from the edge'],['fly','Always the J flight from his button'],['carry','Always carries the card in']],'weight'],
  ['enter','How the card arrives','',[['pop','Pop'],['slide','Slide up'],['carry','Grows out of Joybot']],'pop']];
 const WEIGHT={toast:'appear',note:'appear',menu:'appear',yn:'appear',list:'hop',input:'hop',warn:'fly',err:'fly',del:'fly',exp:'fly'};
@@ -479,9 +480,9 @@ const DIRS=[
  ['C','Frosted glass','Blur only, no art: the quietest. Cyan rim, soft-tinted buttons, a still card of Joybot.',{...base,wall:'frost',edge:'glow',btn:'pill',grad:'soft',motion:'still',rings:'warm',enter:'slide'}],
  ['D','Joybot stage','A dark stage on the left with a spotlight where he hovers; words and buttons on the right.',{...base,wall:'black',edge:'hotrim',size:'L'}],
  ['E','Film strip','A sprocket rail on top of the graffiti, film-tab buttons. Ties every pop-up to the film theme.',{...base,wall:'graffiti',edge:'film',btn:'film',place:'perch',enter:'slide'}]];
-const DEF={dir:'F',...DIRS[0][3],unsel:'black',dis:'fade'};
+const DEF={dir:'F',...DIRS[0][3],unsel:'zinc',dis:'hatch',rings:'faint'};
 let S={...DEF};
-try{const o=JSON.parse(localStorage.getItem('dlgPicks4')||'null');if(o&&o.dir&&o.edge&&o.arrive)S={...DEF,...o}}catch(e){}
+try{const o=JSON.parse(localStorage.getItem('dlgPicks6')||'null');if(o&&o.dir&&o.edge&&o.arrive)S={...DEF,...o}}catch(e){}
 
 const ic=(id,c='')=>`<svg class="${c}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
 function bot(k,s,cls){const[f,n,fps]=P[k];return `<div class="jb ${cls}" style="--s:${s}px;--n:${n};--d:${(n/fps).toFixed(3)}s;--img:url(${K}${f}.webp);--still:url(${K}${f==='yes-no'?'double-point':f}-still.webp)"><div class="hz"></div><div class="rg"><i></i><i></i><i></i></div><div class="hov"><div class="hov2"><div class="spr"></div></div></div><div class="pt"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>`}
@@ -538,8 +539,8 @@ function draw(anim){
  document.getElementById('rule').innerHTML=ruleRows();
  const c=(t,id,cls,st)=>`<button class="b sm ${st==='on'?cls:'off col '+cls}${st==='dis'?' dis':''}" title="${t}${st==='dis'?' (switched off for now)':''}">${ic(id)}${t}</button>`;
  const demo=st=>`<div class="seg">${c('Clips','vid','tx','off')}${c('Sounds','snd','go','on')}${c('Pictures','pic','vz','off')}${c('Titles','all','cy','dis')}</div><div class="seg prog">${c('Trim','cut','cy','on')}${c('Look','op','vz','off')}${c('Sound','snd','go','off')}${c('Export','vid','tx','dis')}</div><div class="seg"><button class="b gh go" title="Keep it whole">No</button><button class="b go" title="Split">${ic('cut')}Split</button></div>`;
- document.getElementById('ungal').innerHTML=UNSEL.map(u=>{const st={...S,btn:'slant',grad:'full',slant:'fwd',unsel:u[0]};return `<div class="uc" ${attrs(st)}><h3>${u[1]}${u[0]==='smoke'?'<span class="lead">lead’s pick</span>':''}</h3><p>${u[2]}</p>${demo(st)}<button class="pick${S.unsel===u[0]?' on':''}" data-unsel="${u[0]}" type="button">${S.unsel===u[0]?'In your mix':'Use this'}</button></div>`}).join('');
- document.getElementById('disgal').innerHTML=DIS.map(u=>{const st={...S,btn:'slant',grad:'full',slant:'fwd',dis:u[0]};return `<div class="uc" ${attrs(st)}><h3>Switched off: ${u[1]}${u[0]==='grey'?'<span class="lead">lead’s pick</span>':''}</h3><p>${u[2]}</p>${demo(st)}<button class="pick${S.dis===u[0]?' on':''}" data-dis="${u[0]}" type="button">${S.dis===u[0]?'In your mix':'Use this'}</button></div>`}).join('');
+ document.getElementById('ungal').innerHTML=UNSEL.map(u=>{const st={...S,btn:'slant',grad:'full',slant:'fwd',unsel:u[0]};return `<div class="uc" ${attrs(st)}><h3>${u[1]}${u[0]==='zinc'?'<span class="lead">your pick</span>':''}</h3><p>${u[2]}</p>${demo(st)}<button class="pick${S.unsel===u[0]?' on':''}" data-unsel="${u[0]}" type="button">${S.unsel===u[0]?'In your mix':'Use this'}</button></div>`}).join('');
+ document.getElementById('disgal').innerHTML=DIS.map(u=>{const st={...S,btn:'slant',grad:'full',slant:'fwd',dis:u[0]};return `<div class="uc" ${attrs(st)}><h3>Switched off: ${u[1]}${u[0]==='hatch'?'<span class="lead">your pick</span>':''}</h3><p>${u[2]}</p>${demo(st)}<button class="pick${S.dis===u[0]?' on':''}" data-dis="${u[0]}" type="button">${S.dis===u[0]?'In your mix':'Use this'}</button></div>`}).join('');
  document.getElementById('dirs').innerHTML=DIRS.map(d=>`<div class="dir">${phone({dir:d[0],...d[3]},'yn',anim,'short')}<h3>${d[0]}. ${d[1]}${d[0]==='F'?'<span class="lead">your pick</span>':''}</h3><p>${d[2]}</p><button class="pick${S.dir===d[0]?' on':''}" data-dir="${d[0]}" type="button">${S.dir===d[0]?'Picked':'Pick '+d[0]}</button></div>`).join('');
  document.getElementById('rows').innerHTML=ROWS.map(r=>`<div class="row"><div><b>${r[1]}</b><small>${r[2]}</small></div><div class="opts">${r[3].map(o=>`<button type="button" class="opt${S[r[0]]===o[0]?' on':''}${r[4]===o[0]?' ld':''}" data-k="${r[0]}" data-v="${o[0]}" aria-pressed="${S[r[0]]===o[0]}">${o[1]}</button>`).join('')}</div></div>`).join('');
  document.getElementById('gal').innerHTML=Object.keys(A).map(k=>`<div><p class="cap">${NAMES[k]}<span>${POSE[k]} · ${ARRNAME[arrOf(S,k)]}</span></p>${phone(S,k,anim)}</div>`).join('');
@@ -552,7 +553,7 @@ function draw(anim){
 function setLine(){
  const n=document.getElementById('note').value.trim();
  document.getElementById('line').textContent=`UI-DIALOGS picks: direction=${S.dir}; wallpaper=${S.wall}; edge=${S.edge}; behind=${S.behind}; buttons=${S.btn}; slant=${S.slant}; chosen=${S.grad}; not-chosen=${S.unsel}; switched-off=${S.dis}; joybot=${S.size}; place=${S.place}; motion=${S.motion}; rings=${S.rings}; joybot-arrives=${S.arrive}; card-arrives=${S.enter}; round-over=${T.r}dp; lean=${T.s}dp; gap=${T.g}dp; delete-in=${T.i}dp`+(n?`; note: ${n}`:'');
- try{localStorage.setItem('dlgPicks4',JSON.stringify(S));localStorage.setItem('dlgTune6',JSON.stringify(T))}catch(e){}
+ try{localStorage.setItem('dlgPicks6',JSON.stringify(S));localStorage.setItem('dlgTune6',JSON.stringify(T))}catch(e){}
 }
 /* Rounded slanted shapes, the way SlantDrawable's CornerPathEffect does it: cut each corner back by r along
    both edges and bend round the corner point, so acute corners read tighter than obtuse ones. */

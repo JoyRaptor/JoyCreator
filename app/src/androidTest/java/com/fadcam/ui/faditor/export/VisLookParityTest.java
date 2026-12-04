@@ -139,8 +139,10 @@ public final class VisLookParityTest {
                 t.sampled();
                 Bitmap gpu = readFramebuffer(W, H);
 
-                Bitmap canvasFrame = ramp.copy(Bitmap.Config.ARGB_8888, true);
-                Canvas c = new Canvas(canvasFrame);
+                // The Canvas route exactly as CompositeExportOverlay runs it: the look placed on a
+                // clear frame-sized picture...
+                Bitmap overlayPic = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+                Canvas c = new Canvas(overlayPic);
                 Paint paint = null;
                 if (a255 < 255) {
                     paint = new Paint(Paint.FILTER_BITMAP_FLAG);   // CompositeExportOverlay's hostOpacityPaint
@@ -150,7 +152,15 @@ public final class VisLookParityTest {
                 c.rotate(rot, px + sw / 2f, py + sh / 2f);
                 c.drawBitmap(viaTexture, px, py, paint);
                 c.restore();
+                // ...then laid on the video as the preview shows it (premultiplied "over", what the
+                // screen's GPU does with a Bitmap). The old export's Media3 overlay multiplied by
+                // alpha a second time (GLUtils uploads premultiplied, its shader expects straight):
+                // logged, not required, since V2 brings the export to the preview there.
+                Bitmap canvasFrame = over(ramp, overlayPic, false);
                 Diff frame = diff(gpu, canvasFrame);
+                Diff oldExport = diff(over(ramp, overlayPic, true), canvasFrame);
+                Log.i(TAG, String.format(java.util.Locale.ROOT, "%s pose %d: old export vs preview: max %d mean %.3f",
+                        name, pi, oldExport.max, oldExport.mean));
 
                 boolean plain = rot == 0 && a255 == 255;
                 boolean ok = look.over8 <= look.total / 200 && look.mean < 1.0
@@ -178,6 +188,32 @@ public final class VisLookParityTest {
         assertTrue("checked " + checked + " poses", checked == LOOKS.length * poses.length);
         assertTrue("the GPU route differs from the Canvas route (see " + TAG + " in logcat)"
                 + (fault ? " [planted fault: this failure is expected]" : ""), allOk);
+    }
+
+    /** {@code top} (premultiplied) over opaque {@code base}; {@code doubled}: Media3's overlay on a premultiplied upload. */
+    private static Bitmap over(Bitmap base, Bitmap top, boolean doubled) {
+        int w = base.getWidth(), h = base.getHeight();
+        int[] b = new int[w * h], t = new int[w * h];
+        base.getPixels(b, 0, w, 0, 0, w, h);
+        // Raw premultiplied values, even where a glow's colour runs past its alpha (getPixels unpremultiplies).
+        ByteBuffer raw = ByteBuffer.allocate(w * h * 4);
+        top.copyPixelsToBuffer(raw);
+        byte[] r = raw.array();
+        for (int i = 0; i < w * h; i++) {
+            int ta = r[i * 4 + 3] & 255;
+            float k = 1f - ta / 255f;
+            int out = 0xFF000000;
+            for (int ch = 0; ch < 3; ch++) {
+                int tv = r[i * 4 + ch] & 255;   // RGBA in memory
+                int bv = (b[i] >>> (16 - ch * 8)) & 255;
+                float v = (doubled ? tv * ta / 255f : tv) + bv * k;
+                out |= Math.min(255, Math.round(v)) << (16 - ch * 8);
+            }
+            t[i] = out;
+        }
+        Bitmap o = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        o.setPixels(t, 0, w, 0, 0, w, h);
+        return o;
     }
 
     /** Mean channel difference with {@code a} moved by (dx, dy), inner pixels only. */

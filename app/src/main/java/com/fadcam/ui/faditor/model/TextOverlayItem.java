@@ -545,7 +545,11 @@ public class TextOverlayItem implements LinkFollower, MotionBlurItem {
     private cc.joycreator.textlab.TitleLook textLook;
 
     @Nullable
-    public cc.joycreator.textlab.TitleLook getTextLook() { return textLook; }
+    public cc.joycreator.textlab.TitleLook getTextLook() {
+        // "Letters: My font" follows the title's font whenever the look is read.
+        if (textLook != null) textLook.titleLetters = cc.joycreator.textlab.TitleLook.letters(fontFamily, bold, italic);
+        return textLook;
+    }
 
     public void setTextLook(@Nullable cc.joycreator.textlab.TitleLook look) { this.textLook = look; }
 

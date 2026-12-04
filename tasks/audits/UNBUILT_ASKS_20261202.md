@@ -406,3 +406,5 @@ Not on this list because they wait on him: front-door pick, app ID, intro text, 
 key and email decisions, and his verdicts on VisLab and TextLab (see `tasks/OWNER_DECISIONS_20261127.md`).
 After these: pack manager and signing, JoyBrush text tool, paint selection/move, SpriteLab phone parity, Joybot trick action and
 model routing, then polish.
+
+**Update (SPEC_SEMANTIC_CELLS 5.3, Sprite table row 6):** "build a rig from this sheet" built by cloud job 20 run 47244386422, phone check owed. The saved-animation chips and cell names on chips were already built (STATE rows 291-292); the rest of row 6, a sheet library across projects, is mostly the Library's sprite-sheet tiles.

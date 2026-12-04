@@ -43463,9 +43463,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
             if (preferAudio) {
                 AudioClip ac = project.getTimeline().getAudioClips().get(editorTimeline.getSelectedAudioIndex());
                 if (ac != null) {
-                    ac.setCaptionsEnabled(false);
-                    if (audioCaptionOverlay != null) audioCaptionOverlay.setVisibility(View.GONE);
-                    scheduleAutoSave();
+                    hideCaptionsUndoably(java.util.Collections.emptyList(), java.util.Collections.singletonList(ac),
+                            getString(R.string.studio_label_hide_captions));
                     Toast.makeText(this, R.string.studio_toast_captions_hidden_tap_a_style_chip, Toast.LENGTH_SHORT).show();
                 }
             } else {
@@ -43481,9 +43480,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         refreshCaptionKeyframeDrawer();
                         if (captionOverlay != null) captionOverlay.setVisibility(View.GONE);
                     } else {
-                        cc.setCaptionsEnabled(false);
-                        if (captionOverlay != null) captionOverlay.setVisibility(View.GONE);
-                        scheduleAutoSave();
+                        hideCaptionsUndoably(java.util.Collections.singletonList(cc), java.util.Collections.emptyList(),
+                                getString(R.string.studio_label_hide_captions));
                         Toast.makeText(this, R.string.studio_toast_captions_hidden_tap_a_style_chip, Toast.LENGTH_SHORT).show();
                     }
                 }
@@ -43519,35 +43517,37 @@ public class FaditorEditorActivity extends AppCompatActivity {
     /** Hide captions on every video + audio clip, recorded as a single undoable step. */
     private void hideCaptionsOnAllClips() {
         if (project == null) return;
-        final java.util.List<Clip> videoTargets =
-                new java.util.ArrayList<>(project.getTimeline().getClips());
-        final java.util.List<AudioClip> audioTargets =
-                new java.util.ArrayList<>(project.getTimeline().getAudioClips());
-        final java.util.List<Boolean> videoBeforeEnabled = new java.util.ArrayList<>();
-        for (Clip c : videoTargets) videoBeforeEnabled.add(c.isCaptionsEnabled());
-        final java.util.List<Boolean> audioBeforeEnabled = new java.util.ArrayList<>();
-        for (AudioClip a : audioTargets) audioBeforeEnabled.add(a.isCaptionsEnabled());
-
-        Runnable applyForward = () -> {
-            for (Clip c : videoTargets) c.setCaptionsEnabled(false);
-            for (AudioClip a : audioTargets) a.setCaptionsEnabled(false);
-            refreshCaptionOverlayVisibilityAfterBulkHide();
-        };
-        Runnable restoreBackward = () -> {
-            for (int i = 0; i < videoTargets.size(); i++) {
-                videoTargets.get(i).setCaptionsEnabled(videoBeforeEnabled.get(i));
-            }
-            for (int i = 0; i < audioTargets.size(); i++) {
-                audioTargets.get(i).setCaptionsEnabled(audioBeforeEnabled.get(i));
-            }
-            refreshCaptionOverlayVisibilityAfterBulkHide();
-        };
-
-        applyForward.run();
-        undoManager.recordAction(new EditActions.LambdaAction(
-                "Hide captions on all clips", applyForward, restoreBackward));
-        scheduleAutoSave();
+        hideCaptionsUndoably(project.getTimeline().getClips(), project.getTimeline().getAudioClips(),
+                "Hide captions on all clips");
         Toast.makeText(this, R.string.studio_toast_captions_hidden_on_all_clips, Toast.LENGTH_SHORT).show();
+    }
+
+    /** Switches captions off on these clips as ONE undo step; nothing is recorded when none were showing. */
+    private void hideCaptionsUndoably(@NonNull java.util.List<Clip> videoTargets,
+                                      @NonNull java.util.List<AudioClip> audioTargets, @NonNull String label) {
+        java.util.List<com.fadcam.ui.faditor.captions.CaptionHideStep.Switch> switches = new java.util.ArrayList<>();
+        for (final Clip c : videoTargets) {
+            switches.add(new com.fadcam.ui.faditor.captions.CaptionHideStep.Switch() {
+                @Override public boolean isOn() { return c.isCaptionsEnabled(); }
+                @Override public void set(boolean on) { c.setCaptionsEnabled(on); }
+            });
+        }
+        for (final AudioClip a : audioTargets) {
+            switches.add(new com.fadcam.ui.faditor.captions.CaptionHideStep.Switch() {
+                @Override public boolean isOn() { return a.isCaptionsEnabled(); }
+                @Override public void set(boolean on) { a.setCaptionsEnabled(on); }
+            });
+        }
+        final com.fadcam.ui.faditor.captions.CaptionHideStep step =
+                com.fadcam.ui.faditor.captions.CaptionHideStep.of(switches);
+        if (step == null) {
+            refreshCaptionOverlayVisibilityAfterBulkHide();
+            return;
+        }
+        Runnable forward = () -> { step.hide(); refreshCaptionOverlayVisibilityAfterBulkHide(); scheduleAutoSave(); };
+        Runnable back = () -> { step.restore(); refreshCaptionOverlayVisibilityAfterBulkHide(); scheduleAutoSave(); };
+        forward.run();
+        undoManager.recordAction(new EditActions.LambdaAction(label, forward, back));
     }
 
     /**

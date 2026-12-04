@@ -5,7 +5,7 @@ cd "$(dirname "$0")/../.." || exit 1
 OUT=tools/jvm-harness/out-itemlabel
 rm -rf "$OUT"; mkdir -p "$OUT"
 javac -nowarn -encoding UTF-8 -d "$OUT" -sourcepath tools/jvm-harness/stubs app/src/main/java/com/fadcam/ui/faditor/model/ItemLabel.java \
-  tools/jvm-harness/ItemLabelTest.java 2>&1 | grep -v "^Note" ; [ -f "$OUT/ItemLabelTest.class" ] || { echo "COMPILE FAILED"; exit 1; }
+  app/src/main/java/com/fadcam/ui/faditor/project/RelinkIndex.java tools/jvm-harness/ItemLabelTest.java 2>&1 | grep -v "^Note" ; [ -f "$OUT/ItemLabelTest.class" ] || { echo "COMPILE FAILED"; exit 1; }
 java -cp "$OUT" ItemLabelTest || exit 1
 F=app/src/main/java/com/fadcam/ui/faditor
 need() { grep -q "$1" "$2" || { echo "FAIL  $3"; exit 1; }; echo "PASS  $3"; }

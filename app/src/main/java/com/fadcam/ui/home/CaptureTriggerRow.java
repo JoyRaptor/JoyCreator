@@ -1,0 +1,107 @@
+package com.fadcam.ui.home;
+
+import android.content.Context;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
+
+import com.fadcam.R;
+import com.fadcam.SharedPreferencesManager;
+import com.fadcam.motion.domain.trigger.CaptureTrigger;
+import com.fadcam.ui.faditor.SheetKit;
+import com.fadcam.ui.faditor.Studio;
+
+/**
+ * "When to record" on the camera screen (SHELL-51): Always, On motion or On sound, three flat pills
+ * with the chosen one solid cyan. Adds itself under the quick tiles, upright and sideways alike.
+ */
+public final class CaptureTriggerRow extends LinearLayout {
+
+    private final SharedPreferencesManager prefs;
+    private final TextView[] pills = new TextView[CaptureTrigger.values().length];
+
+    private CaptureTriggerRow(@NonNull Context c) {
+        super(c);
+        prefs = SharedPreferencesManager.getInstance(c);
+        setOrientation(HORIZONTAL);
+        setGravity(Gravity.CENTER);
+        setPadding(0, dp(6), 0, 0);
+        setContentDescription(c.getString(R.string.capture_trigger_title));
+        int[] names = {R.string.capture_trigger_always, R.string.capture_trigger_motion,
+                R.string.capture_trigger_sound};
+        int[] hints = {R.string.capture_trigger_always_hint, R.string.capture_trigger_motion_hint,
+                R.string.capture_trigger_sound_hint};
+        for (CaptureTrigger t : CaptureTrigger.values()) {
+            TextView pill = SheetKit.chip(c, c.getString(names[t.ordinal()]));
+            pill.setContentDescription(c.getString(hints[t.ordinal()]));
+            pill.setTooltipText(c.getString(hints[t.ordinal()]));
+            pill.setOnClickListener(v -> choose(t));
+            pills[t.ordinal()] = pill;
+            addView(pill);
+        }
+        paint();
+    }
+
+    /** Adds the row under the quick tiles of a camera screen, once; does nothing if there are none. */
+    public static void attach(@Nullable View screen) {
+        if (screen == null) return;
+        View tiles = screen.findViewById(R.id.includeRecordingTiles);
+        if (tiles == null || !(tiles.getParent() instanceof LinearLayout)) return;
+        LinearLayout card = (LinearLayout) tiles.getParent();
+        for (int i = 0; i < card.getChildCount(); i++) {
+            if (card.getChildAt(i) instanceof CaptureTriggerRow) return;
+        }
+        card.addView(new CaptureTriggerRow(card.getContext()), card.indexOfChild(tiles) + 1,
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT));
+    }
+
+    private CaptureTrigger chosen() {
+        return CaptureTrigger.of(prefs.isMotionModeEnabled(), prefs.isSoundTriggerEnabled());
+    }
+
+    private void choose(@NonNull CaptureTrigger t) {
+        if (t == chosen()) return;
+        prefs.setMotionModeEnabled(t.motionSwitch());
+        prefs.setSoundTriggerEnabled(t.soundSwitch());
+        paint();
+        if (prefs.isRecordingInProgress()) {
+            Toast.makeText(getContext(), R.string.capture_trigger_next_take, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void paint() {
+        CaptureTrigger now = chosen();
+        for (CaptureTrigger t : CaptureTrigger.values()) {
+            TextView pill = pills[t.ordinal()];
+            boolean on = t == now;
+            pill.setSelected(on);
+            pill.setBackground(SheetKit.pillBackground(getContext(), on ? Studio.ARMED : Studio.RAISED));
+            pill.setTextColor(on ? ContextCompat.getColor(getContext(), R.color.s_on_go) : Studio.INK_DIM);
+        }
+    }
+
+    /** Coming back from Smart Detection's own screen may have changed the choice. */
+    @Override
+    public void onWindowFocusChanged(boolean hasWindowFocus) {
+        super.onWindowFocusChanged(hasWindowFocus);
+        if (hasWindowFocus) paint();
+    }
+
+    @Override
+    protected void onVisibilityChanged(@NonNull View changedView, int visibility) {
+        super.onVisibilityChanged(changedView, visibility);
+        if (visibility == VISIBLE && pills[0] != null) paint();
+    }
+
+    private int dp(int v) {
+        return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+}

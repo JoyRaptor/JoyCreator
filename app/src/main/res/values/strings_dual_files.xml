@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dual_files_title">Save as</string>
+    <string name="dual_files_one">One picture</string>
+    <string name="dual_files_two">Two files</string>
+    <string name="dual_files_one_hint">One video with the small camera in the corner</string>
+    <string name="dual_files_two_hint">Each camera in its own video, to arrange as layers in Studio</string>
+    <string name="dual_files_unavailable">This phone cannot save two files here, so this recording is one picture.</string>
+    <string name="dual_files_no_swap">Cameras cannot swap while saving two files.</string>
+</resources>

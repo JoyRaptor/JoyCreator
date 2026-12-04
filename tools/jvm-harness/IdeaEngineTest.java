@@ -723,6 +723,15 @@ public class IdeaEngineTest {
                     {"does double tap close the drawer", "double_tap_drawer"},
                     {"how does face tracking work", "face_tracking"},
                     {"does the camera track my face for the avatar", "face_tracking"},
+                    {"how do I send a part out as a stream of copies", "avatar_stream"},
+                    {"how do I make bubbles come from my avatar", "avatar_stream"},
+                    {"how many copies can the stream have", "avatar_stream"},
+                    {"what is a new stance in the avatar room", "avatar_stance_pictures"},
+                    {"why is there a picture on my stance button", "avatar_stance_pictures"},
+                    {"how do I turn my avatar right round", "avatar_turn_round"},
+                    {"what are turn pads on an avatar part", "avatar_turn_round"},
+                    {"what is the show-off loop", "avatar_show_off"},
+                    {"what does the voice meter show on the avatar", "avatar_show_off"},
             };
             for (String[] c : gapHelp) {
                 t = com.fadcam.ui.faditor.ai.joybot.HelpBook.find(c[0]);

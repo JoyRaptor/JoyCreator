@@ -416,6 +416,7 @@ public class DualCameraRecordingService extends Service {
         primaryCameraDevice = null;
         secondarySession = null;
         secondaryCameraDevice = null;
+        finishSecondFile();
 
         // Close SAF file descriptor if used
         if (safRecordingPfd != null) {
@@ -451,6 +452,7 @@ public class DualCameraRecordingService extends Service {
         if (recordingPipeline != null) {
             recordingPipeline.pauseRecording();
         }
+        if (secondFile != null) secondFile.pause();
         if (watermarkManager != null) watermarkManager.pauseSensors();
         state = DualCameraState.PAUSED;
         pauseStartedAt = SystemClock.elapsedRealtime();
@@ -469,6 +471,7 @@ public class DualCameraRecordingService extends Service {
         if (recordingPipeline != null) {
             recordingPipeline.resumeRecording();
         }
+        if (secondFile != null) secondFile.resume();
         if (watermarkManager != null) watermarkManager.resumeSensors(null);
         state = DualCameraState.RECORDING;
         if (pauseStartedAt > 0L) {
@@ -488,6 +491,12 @@ public class DualCameraRecordingService extends Service {
     private void handleSwapCameras() {
         if (state != DualCameraState.RECORDING && state != DualCameraState.PAUSED) {
             FLog.w(TAG, "Cannot swap cameras — state=" + state);
+            return;
+        }
+
+        if (secondFile != null) {
+            // Swapping would change which camera each file holds halfway through.
+            Toast.makeText(getApplicationContext(), R.string.dual_files_no_swap, Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -1248,6 +1257,7 @@ public class DualCameraRecordingService extends Service {
             }
 
             recordingPipeline.prepareSurfaces();
+            openSecondFile(outputFile);
 
             // ── Create capture sessions ───────────────────────────────
             createCaptureSession(
@@ -1282,6 +1292,43 @@ public class DualCameraRecordingService extends Service {
         }
     }
 
+    /** The second camera's own file, when "Two files" is chosen (FOLD-1); null for one picture. */
+    private SecondCameraFile secondFile;
+
+    private void openSecondFile(@Nullable File mainFile) {
+        if (!prefs.isDualTwoFiles()) return;
+        if (com.fadcam.dualcam.SecondCameraPlan.wanted(true, fallbackMode, useBlackFrameFallback)
+                && secondaryCameraDevice != null) {
+            secondFile = SecondCameraFile.open(this, prefs, cameraManager, secondaryCameraDevice.getId(),
+                    safRecordingPfd == null ? mainFile : null, safOutputFileName, roomWatch::writeFailed);
+        }
+        if (secondFile == null) {
+            sayCannotSaveTwo();
+        } else {
+            recordingPipeline.setSecondaryInRecording(false);
+        }
+    }
+
+    /** Back to one picture: the small camera goes into the main file again. */
+    private void giveUpSecondFile() {
+        if (secondFile == null) return;
+        secondFile.discard();
+        secondFile = null;
+        if (recordingPipeline != null) recordingPipeline.setSecondaryInRecording(true);
+        sayCannotSaveTwo();
+    }
+
+    private void sayCannotSaveTwo() {
+        mainHandler.post(() -> Toast.makeText(getApplicationContext(),
+                R.string.dual_files_unavailable, Toast.LENGTH_LONG).show());
+    }
+
+    private void finishSecondFile() {
+        if (secondFile == null) return;
+        secondFile.finish();
+        secondFile = null;
+    }
+
     /**
      * Creates a Camera2 capture session that targets the given surface.
      */
@@ -1294,6 +1341,13 @@ public class DualCameraRecordingService extends Service {
             CaptureRequest.Builder builder =
                     camera.createCaptureRequest(CameraDevice.TEMPLATE_RECORD);
             builder.addTarget(targetSurface);
+            java.util.List<Surface> targets = new java.util.ArrayList<>();
+            targets.add(targetSurface);
+            final boolean alsoToFile = !isPrimary && secondFile != null;
+            if (alsoToFile) {
+                builder.addTarget(secondFile.surface());
+                targets.add(secondFile.surface());
+            }
 
             // AF + AE auto
             builder.set(CaptureRequest.CONTROL_AF_MODE,
@@ -1302,7 +1356,7 @@ public class DualCameraRecordingService extends Service {
                     CaptureRequest.CONTROL_AE_MODE_ON);
 
             camera.createCaptureSession(
-                    Collections.singletonList(targetSurface),
+                    targets,
                     new CameraCaptureSession.StateCallback() {
                         @Override
                         public void onConfigured(@NonNull CameraCaptureSession session) {
@@ -1334,6 +1388,11 @@ public class DualCameraRecordingService extends Service {
                         public void onConfigureFailed(@NonNull CameraCaptureSession session) {
                             FLog.e(TAG, (isPrimary ? "Primary" : "Secondary")
                                     + " capture session configuration failed");
+                            if (alsoToFile && !isStopping) {
+                                giveUpSecondFile();
+                                createCaptureSession(camera, targetSurface, false);
+                                return;
+                            }
                             transitionToError("Camera session failed");
                         }
                     },
@@ -1359,6 +1418,7 @@ public class DualCameraRecordingService extends Service {
         try {
             recordingPipeline.setWriteFailureListener(roomWatch::writeFailed);
             recordingPipeline.startRecording();
+            if (secondFile != null) secondFile.start();
             roomWatch.start();
             state = DualCameraState.RECORDING;
             recordingStartTime = SystemClock.elapsedRealtime();
@@ -1512,6 +1572,7 @@ public class DualCameraRecordingService extends Service {
         primaryCameraDevice = null;
         secondarySession = null;
         secondaryCameraDevice = null;
+        finishSecondFile();
 
         state = DualCameraState.DISABLED;
         sessionsConfigured = 0;

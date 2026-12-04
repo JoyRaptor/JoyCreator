@@ -105,9 +105,11 @@ public final class ContentColumn {
             added = want;
             setL = baseL + want;
             setR = baseR + want;
-            // Inside a layout pass: Android runs a second pass before drawing, so the full-width
-            // frame is never shown.
             v.setPadding(setL, v.getPaddingTop(), setR, v.getPaddingBottom());
+            // Called from inside a layout pass, the request setPadding makes can be swallowed: the
+            // children then keep the width measured with the old padding (thin after turning back
+            // upright, stretched after turning sideways). Ask again once the pass is over.
+            if (v.isInLayout()) v.post(v::requestLayout);
         }
     }
 }

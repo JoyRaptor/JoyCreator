@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="capture_trigger_title">When to record</string>
+    <string name="capture_trigger_always">Always</string>
+    <string name="capture_trigger_motion">On motion</string>
+    <string name="capture_trigger_sound">On sound</string>
+    <string name="capture_trigger_always_hint">Record the whole time</string>
+    <string name="capture_trigger_motion_hint">Record only while something moves</string>
+    <string name="capture_trigger_sound_hint">Record only while something is heard</string>
+    <string name="capture_trigger_next_take">This changes your next recording.</string>
+    <string name="capture_trigger_sound_waiting">Waiting for a sound.</string>
+    <string name="capture_trigger_sound_no_mic">Recording on sound needs the microphone, so this one records the whole time.</string>
+</resources>

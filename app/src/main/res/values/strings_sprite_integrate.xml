@@ -29,4 +29,6 @@
         <item quantity="one">%d sheet</item>
         <item quantity="other">%d sheets</item>
     </plurals>
+    <string name="sprite_merge_all_sheets">Merge in every sheet</string>
+    <string name="sprite_merge_no_sheets">Merge in no other sheet</string>
 </resources>

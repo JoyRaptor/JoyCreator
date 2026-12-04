@@ -3230,14 +3230,14 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             for (SpriteSheet o : others) railOrder.add(o.getId());
             if (others.size() > 1) {
                 TextView allChip = chip("All");
-                allChip.setContentDescription("Merge in every sheet");
+                allChip.setContentDescription(getString(R.string.sprite_merge_all_sheets));
                 allChip.setOnClickListener(v -> {
                     setBakeInclude(SourceRail.all(railOrder));
                     showSection("out");
                 });
                 b.addView(allChip);
                 TextView noneChip = chip("None");
-                noneChip.setContentDescription("Merge in no other sheet");
+                noneChip.setContentDescription(getString(R.string.sprite_merge_no_sheets));
                 noneChip.setOnClickListener(v -> {
                     setBakeInclude(SourceRail.none());
                     showSection("out");

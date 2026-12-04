@@ -84,6 +84,9 @@
     <string name="region_chip_cancel">Cancel the half-made region</string>
     <string name="region_chip_prev">Jump to the previous mark</string>
     <string name="region_chip_next">Jump to the next mark</string>
+    <string name="mark_name_start">%1$s (start)</string>
+    <string name="mark_name_end">%1$s (end)</string>
+    <string name="mark_name_region">Region</string>
     <string name="region_chip_no_next">No mark after this</string>
     <string name="region_chip_no_prev">No mark before this</string>
 </resources>

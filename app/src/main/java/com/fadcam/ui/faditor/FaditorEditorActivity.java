@@ -5862,7 +5862,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         editorTimeline.setMarkerInteractionListener(new EditorTimelineView.MarkerInteractionListener() {
             @Override public void onDropBookmark(long ms) { dropTimelineBookmark(ms); }
             @Override public void onOpenMarks(@Nullable String pointId) { showTimelineMarks(pointId); }
-            @Override public void onSeekBookmark(long ms) { seekMarkerPosition(ms); }
+            @Override public void onSeekBookmark(long ms) { seekMarkerPosition(ms); announceMark(ms); }
         });
         editorTimeline.setBookmarkListener(list -> {
             final java.util.List<Long> before =
@@ -5981,6 +5981,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
             return;
         }
         seekMarkerPosition(to);
+        announceMark(to);
+    }
+
+    /** Says what the playhead just jumped to ("Verse (start)"), as a short toast; silent for an unnamed spot. */
+    private void announceMark(long ms) {
+        String name = com.fadcam.ui.faditor.markers.MarkNames.at(markerState, ms, 40,
+                getString(R.string.mark_name_start), getString(R.string.mark_name_end), getString(R.string.mark_name_region));
+        if (name != null) Toast.makeText(this, name, Toast.LENGTH_SHORT).show();
     }
 
     /** Taps the floating chip: drops the missing flag at the playhead and finishes the region (one undo step). */

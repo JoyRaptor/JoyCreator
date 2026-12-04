@@ -1,32 +1,29 @@
-Picked: Help answers for the STATE features still marked "Help: pending" (Joybot help, audit Joybot table row 8, second slice; queue position 53, slot 3)
+Picked: Say the name of the mark you jump to, the unbuilt "names" half of audit Studio row "Previous / next mark buttons, or tap a flag to jump" (Studio timeline marks; queue position 8, slot 8). Ranked items 1-15 and the nearby table rows already had a result note, landed work or an open branch; the other candidates I checked (key-colour picker, sources rail, unreadable-look fallback, lobby ask-first, tap-flag-to-jump) turned out already built, so the audit is stale on them.
 
-Why this one: slot 3 of the open list. Nearly every ranked item and most table rows were built or taken by other branches, and the
-audit is stale on several (Show me around, the trick action, the Sprite sources rail, the drawer-beside-the-picture layout all exist).
-Row 8 was genuinely open: 11 STATE rows still said "Help: pending", and the earlier slice's STATE edits had been lost in a merge, so
-10 more rows said pending although their topics existed.
+# Result: Job 20, marks tell you their name when you jump to them
 
 ## What was wrong
-Joybot could not answer a question about ten features that landed this week: the top bar in the play row, "What is this?" on an Avatar
-part, Fade selected, Sprite "Name from clips", the AI apps buttons, Joybot's flick/lift/scoot play, his idle animations, Loud moments,
-Chapters from bookmarks, and Paste picture.
+Jump to the next/previous mark (the chip's arrows) or tap a flag on the ruler, and the playhead moved but nothing said which
+bookmark or region edge you had landed on. Job 06 listed this under "Not done".
 
 ## What changed
-- `app/.../ai/joybot/HelpBook.java`: ten new topics (`top_bar_play_row`, `avatar_what_is_this`, `fade_selected`,
-  `sprite_name_from_clips`, `ai_apps`, `joybot_play`, `joybot_idle`, `loud_moments`, `chapters_from_bookmarks`, `paste_picture`).
-  Each answer names the labels that exist in the feature's STATE row.
-- `tools/jvm-harness/IdeaEngineTest.java`: 23 questions that must reach the right topic.
-- `tasks/STATE.md`: those rows (and the ten from the first slice, whose mapping a merge had reverted) now name their topic.
-- `tasks/audits/UNBUILT_ASKS_20261202.md`: row 8 updated.
+- `markers/MarkNames.java` (new, pure Java): names the mark(s) at a time ("Drop", "Verse (start)", "Verse (end), Region (start)"),
+  tolerates a few ms, says a twin once, falls back to "Region" for a blank name, null when nothing is marked there.
+- `FaditorEditorActivity.java`: `announceMark(ms)` shows the name as a short toast after a ◀ ▶ jump or a ruler-flag tap.
+- `strings_timeline_marks.xml`: `mark_name_start`, `mark_name_end`, `mark_name_region`.
+- `tools/jvm-harness/markers/MarkNameChecks.java` + `run-marknames.sh`.
+- Audit file: row marked built, phone check owed.
 
 ## Test
-Failing first: `bash tools/jvm-harness/run-ideas.sh` on today's code: 1466 passed, 23 failed (`20-help-gaps2-fail-first.txt`).
-After: 1509 passed, 0 failed (`20-help-gaps2-pass.txt`).
-App compile: see the last line below.
+- Failing first: `20-marknames-fail-first.txt` (MarkNames did not exist, so the run failed).
+- Then `20-marknames-pass.txt`: ALL PASS (8 checks).
+- Neighbours: `markers/run-draft.sh` ALL PASS, `run-copy-lint.sh`, `run-english-lint.sh` pass.
+- `./gradlew :app:compileDefaultDebugJavaWithJavac` passes.
 
-## Needs the real phone (Note 9)
-Nothing visible changes except Joybot's answers: ask him a few of the questions in the chat and read the answers against the screens.
+## Needs the Note 9
+Tap a flag and use ◀ ▶: the toast appears and reads well over the chip. No undo needed (nothing is edited).
 
 ## Not done
-Still no Help topic for the Capture-profiles hide-list row (nothing visible to ask about until the owner lists it), MediaPipe face
-tracking, and the older Avatar web-pilot rows. Other audit items need his decisions or a phone.
-App compile: :app:compileDefaultDebugJavaWithJavac succeeded (exit 0).
+- Long-press or hover name on a flag without moving the playhead.
+- The word "Bookmark" for a blank bookmark name is still English in `MarkNames` (the default name is English everywhere).
+- STATE.md / roadmap not updated (landing session does that).

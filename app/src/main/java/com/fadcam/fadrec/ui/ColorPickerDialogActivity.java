@@ -77,6 +77,12 @@ public class ColorPickerDialogActivity extends Activity {
             colorSwatch.setBackgroundTintList(android.content.res.ColorStateList.valueOf(color));
             colorSwatch.setElevation(dpToPx(4));
             
+            // Hover label and spoken name: "Blue, colour 5 of 24" (HOVER-1: a swatch names itself).
+            String[] words = getResources().getStringArray(R.array.color_family_names);
+            String name = getString(R.string.color_swatch_label, words[com.fadcam.ui.ColorNames.family(color)],
+                    colorGrid.getChildCount() + 1, colors.length);
+            colorSwatch.setContentDescription(name);
+            androidx.appcompat.widget.TooltipCompat.setTooltipText(colorSwatch, name);
             colorGrid.addView(colorSwatch);
         }
         

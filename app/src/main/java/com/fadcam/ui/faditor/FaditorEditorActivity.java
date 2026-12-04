@@ -33718,8 +33718,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
             slackX = slot.getWidth() - pic.width();
             slackY = slot.getHeight() - pic.height();
         }
-        com.fadcam.ui.faditor.tools.DrawerPlace.Place place = com.fadcam.ui.faditor.tools.DrawerPlace.choose(com.fadcam.ui.faditor.tools.DrawerPlace.mode(this), com.fadcam.ui.faditor.tools.DrawerPlace.column(this),
-                getResources().getConfiguration().screenWidthDp, slackX, slackY);
+        // The Puppet tab places pins on the picture, so it must not drop over it (ANI-1 11-14).
+        boolean onPicture = getString(R.string.drawer_tab_puppet).equals(objectDrawer.currentTabTitle());
+        android.content.res.Configuration cfg = getResources().getConfiguration();
+        com.fadcam.ui.faditor.tools.DrawerPlace.Place place = onPicture
+                ? com.fadcam.ui.faditor.tools.DrawerPlace.choosePlacing(com.fadcam.ui.faditor.tools.DrawerPlace.mode(this), com.fadcam.ui.faditor.tools.DrawerPlace.column(this),
+                        cfg.screenWidthDp, cfg.screenHeightDp, slackX, slackY)
+                : com.fadcam.ui.faditor.tools.DrawerPlace.choose(com.fadcam.ui.faditor.tools.DrawerPlace.mode(this), com.fadcam.ui.faditor.tools.DrawerPlace.column(this),
+                        cfg.screenWidthDp, slackX, slackY);
         drawerPlace = place;
         android.widget.FrameLayout.LayoutParams lp =
                 (android.widget.FrameLayout.LayoutParams) objectDrawer.getLayoutParams();

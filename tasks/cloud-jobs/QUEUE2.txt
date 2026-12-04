@@ -1,34 +1,4 @@
-# Ten chains run side by side: chain k runs lines k, k+10, k+20 ... (job model max_turns). The integrator runs one at a time.
-21-joybot-flick-drag-notes claude-sonnet-5-5 180
-22-joybot-idle-animations claude-sonnet-5-5 160
-20-next-from-audit claude-sonnet-5-5 180
-20-next-from-audit claude-sonnet-5-5 180
-20-next-from-audit claude-sonnet-5-5 180
-20-next-from-audit claude-sonnet-5-5 180
-20-next-from-audit claude-sonnet-5-5 180
-20-next-from-audit claude-sonnet-5-5 180
-20-next-from-audit claude-sonnet-5-5 180
-20-next-from-audit claude-sonnet-5-5 180
-20-next-from-audit claude-sonnet-5-5 180
-20-next-from-audit claude-sonnet-5-5 180
-20-next-from-audit claude-sonnet-5-5 180
-20-next-from-audit claude-sonnet-5-5 180
-20-next-from-audit claude-sonnet-5-5 180
-20-next-from-audit claude-sonnet-5-5 180
-20-next-from-audit claude-sonnet-5-5 180
-20-next-from-audit claude-sonnet-5-5 180
-20-next-from-audit claude-sonnet-5-5 180
-99-integrate claude-sonnet-5-5 200
-20-next-from-audit claude-sonnet-5-5 180
-20-next-from-audit claude-sonnet-5-5 180
-20-next-from-audit claude-sonnet-5-5 180
-20-next-from-audit claude-sonnet-5-5 180
-20-next-from-audit claude-sonnet-5-5 180
-20-next-from-audit claude-sonnet-5-5 180
-20-next-from-audit claude-sonnet-5-5 180
-20-next-from-audit claude-sonnet-5-5 180
-20-next-from-audit claude-sonnet-5-5 180
-99-integrate claude-sonnet-5-5 200
+# Round 3 (12-03 evening, ~$29 left). Ten chains: chain k runs lines k, k+10, k+20 ... The integrator runs one at a time.
 20-next-from-audit claude-sonnet-5-5 180
 20-next-from-audit claude-sonnet-5-5 180
 20-next-from-audit claude-sonnet-5-5 180

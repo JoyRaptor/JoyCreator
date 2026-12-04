@@ -46,6 +46,13 @@ radial symmetry). Use them as direction and inspiration, not as files to ship.
       character = Avatar Studio, hand animation / tile / sprite = their boards, the three perspectives = the guides).
       Picks, per-icon notes and the copy line live in the page; a "your picks in place" block shows the lobby rooms,
       JoyBrush Tools and Joybot's make list at true size. **Owed: his picks.** His pick line becomes §K below.
+      **12-04, both studies on one page (owner's ask):** Codex's competing study (`art/codex icons/`, untracked: 27
+      subjects x 6 options + 20 cleaned favourites) is merged into the same page, every drawing in its row beside
+      Claude's (195 Codex cards; JoyBrush's set also shows under Drawing or painting, the sprite set under SpriteLab, the
+      mirror/radial flower under both symmetry rows). New row: **Tools** (the Tools button; Codex only). He picks one
+      drawing per row from anyone; Claude's directions are now only a starting point. Every card has **Redraw later**,
+      which puts it in a **redraw bucket for Fable 5.2** (the row's note is its brief); "Copy the redraw list" and the
+      pick line carry it. Filter: everyone / Claude only / Codex only.
 - [ ] The picked set built as Android vector drawables in one consistent style (white glyph; cut-out when chosen,
       on solid cyan per the ON-state rule; legible at 24 dp and 48 dp), with names the code uses.
 - [ ] JoyBrush and Joybot lanes told where they are.

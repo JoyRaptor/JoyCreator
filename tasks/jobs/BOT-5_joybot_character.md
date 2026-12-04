@@ -205,20 +205,53 @@ Causes found in the code (12-04):
   falling frames of oops, no way in or out).
 - Typing picked any LISTEN act (taking notes only 3 times in 5); the pencil did not follow the keys.
 
-Plan:
-- [ ] Tumble from his own drawn turn: the spin sheet turns him round (front, side, back) at a rate set by his speed,
-      with the oops frames for the launch and each wall hit; the card only ever turns like a clock hand (roll), with a
-      stretch along his flight and a pop toward the camera. Wall sparks back on the wall's side. No moments mid-flight.
-- [ ] Idle: the reading and sleep clock counts from when he settled, whatever he does meanwhile; calm acts picked
-      from frames I looked at (paint, the scroll, notes, a ponder, a look round, a doze before sleep, a wave when you
-      come back, a bow after a job), each in and out through his home pose, every 20-45 s, never twitchy.
-- [ ] Notes: typing always takes out the notepad, and each key you type moves his pencil; a pause and he looks up.
-- [ ] Every event: a tested table from each AI tool to the animation that shows it (cutting, deleting, joining,
-      ordering, colour, words, drawing and animation, sound, files, reading, checking, plans, export, looking), the
-      kind of thinking from your words, a small oops when a tool fails and a nod when a change lands.
-- [ ] Options: now and then he hops over and lands on them, looks down at them and flies back; never a flip.
-- [ ] Keep from jobs 21-22: shouts left behind, wall words, lift and hover, scoot and glide, the note fix.
-- [ ] Host tests, cloud build, a phone check with frame scans; principles doc, STATE, roadmap.
+Plan (built on `claude/joybot-play-20261204`, 2f614da1d):
+- [x] Tumble from his own drawn turn (`JoybotTumble`): the spin sheet's nine drawings turn him round one at a time,
+      at most 1.6 turns a second, the way he was thrown; the oops drawings for the launch ("whoa", 220 ms) and each
+      wall (eyes shut, 170 ms); the view only rolls (gentler, at most 380°/s), with a stretch along his flight (at
+      most 14%, volume kept) and a pop toward the camera (14% at the throw, 5% at a wall). Wall sparks back, drawn in
+      his rolled frame on the wall's side. No moments mid-flight. He ends on a whole turn, facing you. Pictures open
+      when a finger touches him (`JoybotDirector.ready`); before they are open he only rolls.
+- [x] Idle: one clock from when he settled (`idleSince`, absolute due times); calm acts from frames looked at
+      (paint, scroll, jot, look round, ponder, idea, doze, wave, bow), each home pose to home pose, 20-40 s apart awake
+      and 40-70 s while he reads; while reading the book goes away first and comes back after. Spec:
+      [IDLES_20261204.md](../joybot/IDLES_20261204.md). The old paintbrush wave timer is gone (now the paint act).
+- [x] Notes: typing always takes out the notepad (`JoybotDirector.notes`); each key moves his pencil a stroke
+      (`JoybotFilm.withKeys`, at most one stroke per 70 ms); paused 0.5 s: pencil ready; 1.6 s: he looks up; 6 s: put away.
+- [x] Every event (`JoybotCues`): all 151 tools the app declares map to one of 17 animations (cutting-film,
+      discarding-clip, joining-film, arranging-clips, color-grading, adjusting-colors, choosing-video, checking-errors,
+      checklists, transcribing-audio, reading-transcript, inspecting-files, inspecting-video, listening, painting,
+      showcasing-video, having-idea); `do_trick` and `open_room` have their own show. Kinds of thinking from your words
+      (brainstorming, comparing, choosing, checklist, scroll). A failed tool: question marks (at most every 20 s);
+      a change landed: a small nod and glint. The chat now also tells him "open", "job-done" and the room.
+- [x] Options (`JoybotHops`): about one arrival in three, never two running, at most four without; he lands on them and
+      points down, then flies back (`JoybotView.hopOnto`, `hopHome`), or perks up where he is (`TRICK_PERK`). No flips.
+- [x] Kept from jobs 21-22: shouts left behind, wall words, lift and hover, scoot and glide (its dust-off now soft
+      grey motes, `TRICK_DUST`, no zaps), the note fix (`JoybotNotes`).
+- [x] Host tests: `run-joybot-play.sh` (71k checks), `run-joybot-idles.sh` (1.3k), `run-joybot-cues.sh` (187); each
+      proven to fail on a deliberate break (twitchy gaps, early doze, a tool without an animation, a spinning top, a
+      hop every time, ending facing away). Body, flight and actions suites still pass. All four added to the cloud
+      `joybot` suite.
+- [x] Cloud build (2f614da1d) and cloud `joybot` tests green (the four new suites join the cloud run once landed: it
+      runs the default branch's suite list). No phone reachable (12-04): the cloud emulator stands in, script
+      `tools/cloud/emulator/scripts/joybot_life.sh`, with his own log (tag `JoybotLife`: each touch, mood, picture
+      opened, act, drift and why one waits).
+- [x] **Found by the emulator, fixed:** he froze in his idle for good (run 47366811540: the book never came out, no acts,
+      no sleep; a tap and typing did nothing). A flourish asked for before its picture was open (his greeting on arrival,
+      a tap's act) waited with the flourish chained; the opened picture came back through `setMood`, which `keeps()`
+      answered "carry on" because the chain was set, so it never played and every later mood, drift and moment queued
+      behind it. Older than jobs 21-22; more pictures in play (his tumble's, opened on a touch) made it likelier. The
+      open callback now re-enters with `refreshMood()` (principles 2.4). Also: a rest act held while he is in the air
+      re-posts itself; the same mood asked while its picture opens keeps the drift on its way in.
+- [x] After the fix (run 47374873710): greeting, ponder 24 s, scroll 30 s, book at 45 s, paint while reading (book away
+      and back), doze at 164 s, asleep at 180 s, a tap wakes him, typing brings his notepad (pad out about 1 s after the
+      first key). Screens and log in `build/cloud/emulator-47374873710/` (local, not committed).
+- [x] Touch on the emulator (runs 47374873710, 47380155599): taps reach him (asleep: woken; awake: one of his acts). A
+      throw can't be made there: injected moves come further apart than Android's 40 ms "finger stopped" rule, so the
+      flick went in as a lift and let go (he rose off his seat, then went home) and his rest carried on whole after it
+      (book at 45 s, asleep at 180 s). The throw (tumble, sparks) is for the phone; its motion is host-tested.
+- [ ] The owner's phone look: flick frames, the rest's calm, the pencil per key, options. A tap during a calm act waits
+      for it to end (up to about 5 s); judge whether that feels slow.
 
 ## What is left
 - [ ] Load the owner's labelled sheet; check each mood on the phone. (Owner: the sheet, and OK the names.)

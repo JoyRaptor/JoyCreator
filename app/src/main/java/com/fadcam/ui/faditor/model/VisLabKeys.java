@@ -42,6 +42,29 @@ public final class VisLabKeys {
     public static final String[] VALUES = {REACT, FADE, BRIGHT, HUE, SIZE, SPEED};
     /** A look key's value meaning "the classic style here". */
     public static final String CLASSIC = "";
+    /** Before the name ("type.knob") of one of a look's own key knobs: a strength, 0..2, 1 = as made. */
+    public static final String KNOB = "vis_k:";
+
+    @NonNull
+    public static String knobKey(@NonNull String name) {
+        return KNOB + name;
+    }
+
+    /** The strengths in force at item-local {@code localMs}, by "type.knob"; null when none differs from 1. */
+    @Nullable
+    public Map<String, Float> knobsAt(long localMs) {
+        java.util.Set<String> names = new java.util.LinkedHashSet<>(statics.keySet());
+        for (KeyframeTrack tr : keys.tracks()) if (!tr.isEmpty()) names.add(tr.property);
+        Map<String, Float> out = null;
+        for (String key : names) {
+            if (!key.startsWith(KNOB)) continue;
+            float v = at(key, localMs);
+            if (v == 1f) continue;
+            if (out == null) out = new HashMap<>();
+            out.put(key.substring(KNOB.length()), v);
+        }
+        return out;
+    }
 
     @NonNull private final KeyframeSet keys = new KeyframeSet();
     @NonNull private final TreeMap<Long, String> looks = new TreeMap<>();
@@ -182,6 +205,11 @@ public final class VisLabKeys {
             Float v = statics.get(key);
             if (v != null) j.addProperty(jsonName(key), v);
         }
+        JsonObject knobs = new JsonObject();
+        for (Map.Entry<String, Float> e : new TreeMap<>(statics).entrySet()) {
+            if (e.getKey().startsWith(KNOB)) knobs.addProperty(e.getKey().substring(KNOB.length()), e.getValue());
+        }
+        if (knobs.size() > 0) j.add("knobs", knobs);
         if (!looks.isEmpty()) {
             JsonObject l = new JsonObject();
             for (Map.Entry<Long, String> e : looks.entrySet()) l.addProperty(String.valueOf(e.getKey()), e.getValue());
@@ -212,6 +240,11 @@ public final class VisLabKeys {
             for (String key : VALUES) {
                 String n = jsonName(key);
                 if (j.has(n) && j.get(n).isJsonPrimitive()) set(key, j.get(n).getAsFloat());
+            }
+            if (j.has("knobs") && j.get("knobs").isJsonObject()) {
+                for (Map.Entry<String, JsonElement> e : j.getAsJsonObject("knobs").entrySet()) {
+                    if (e.getValue().isJsonPrimitive()) set(knobKey(e.getKey()), e.getValue().getAsFloat());
+                }
             }
             if (j.has("looks") && j.get("looks").isJsonObject()) {
                 for (Map.Entry<String, JsonElement> e : j.getAsJsonObject("looks").entrySet()) {

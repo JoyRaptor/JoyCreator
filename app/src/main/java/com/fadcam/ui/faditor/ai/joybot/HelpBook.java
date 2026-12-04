@@ -406,14 +406,15 @@ public final class HelpBook {
                     null, null),
             new Topic("joybot_play", "joybot tumble|joybot when i flick|flick him|flick joybot|pick joybot up|pick him up|lift joybot"
                             + "|joybot walk away from my finger|joybot walks away|scoot joybot|joybot shouts|joybot hits the wall|joybot take notes",
-                    "You can play with me. Flick me and I tumble, leaving my shout behind; hit a wall and I say ow. Drag slowly"
+                    "You can play with me. Flick me and I tumble, leaving my shout behind; hit a wall and sparks fly and I say ow. Drag slowly"
                             + " from my body and I lift off, then drop home. A light touch on my edge, or a slow drag along my"
                             + " bottom, makes me walk away from your finger. When you type, I take notes.",
                     null, null),
             new Topic("joybot_idle", "joybot idle|joybot's idle|do things when i leave him alone|do things when i leave joybot alone|when i leave him alone"
                             + "|idle animations|joybot does something when i leave|joybot fidget",
-                    "Left alone, I do something different every 14 to 30 seconds: peek, wobble, nod off, polish my screen, bow,"
-                            + " dust myself off, or wave. It is just for company; nothing changes in your project.",
+                    "Left alone, I rest calmly. Now and then I paint, read my scroll, jot a note, ponder or look round. After"
+                            + " about 45 seconds I take out my book, and after about 3 minutes I fall asleep until you tap me. It is"
+                            + " just for company; nothing changes in your project.",
                     null, null),
             new Topic("loud_moments", "loud moments|loud moment|loudest moments|claps and bangs|mark the claps|mark the bangs|mark the loud"
                             + "|find the bangs|find the claps|marks from the sound",

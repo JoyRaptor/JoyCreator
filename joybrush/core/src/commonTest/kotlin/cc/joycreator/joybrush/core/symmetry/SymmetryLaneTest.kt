@@ -567,15 +567,12 @@ class SymmetryLaneTest {
      */
     @Test
     fun aFamilyThatIsNotADabPathIsRefusedInWords() {
-        for (family in listOf(
-            SymmetryFamily.TUFT,
-            SymmetryFamily.WATERCOLOUR,
-            SymmetryFamily.FILL,
-        )) {
-            val sentence = assertNotNull(SymmetryLanes.refusalFor(family), "$family was not refused")
-            assertTrue(sentence.isNotBlank(), "$family was refused with no words")
-            assertTrue(sentence.contains("not available"), "$family was refused with: $sentence")
-        }
+        // JBX-22: the tuft and the fill pen are copied now (their own lanes in the canvas), so only the legacy
+        // watercolour engine is still refused.
+        val sentence = assertNotNull(SymmetryLanes.refusalFor(SymmetryFamily.WATERCOLOUR), "WATERCOLOUR was not refused")
+        assertTrue(sentence.contains("not available"), "WATERCOLOUR was refused with: $sentence")
+        assertNull(SymmetryLanes.refusalFor(SymmetryFamily.TUFT), "the tuft brush is copied under symmetry (JBX-22)")
+        assertNull(SymmetryLanes.refusalFor(SymmetryFamily.FILL), "the fill pen is copied under symmetry (JBX-22)")
         assertNull(SymmetryLanes.refusalFor(SymmetryFamily.STAMP))
         assertNull(SymmetryLanes.refusalFor(SymmetryFamily.ERASER))
         assertNull(SymmetryLanes.refusalFor(SymmetryFamily.SMUDGE))

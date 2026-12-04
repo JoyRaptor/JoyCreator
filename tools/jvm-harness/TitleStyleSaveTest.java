@@ -35,12 +35,41 @@ public class TitleStyleSaveTest {
                 .getAsJsonArray("textOverlays").get(0).getAsJsonObject();
     }
 
+    /** "Letters: My font": a looked title may draw in its own font; the look's font stays the default. */
+    static void ownLetters(ProjectStorage ps) throws Exception {
+        TextOverlayItem t = new TextOverlayItem("Hello", 0xFFFFFFFF, 0.5f, 0.5f, 0.1f, 0f);
+        t.setFontFamily("serif");
+        t.setTextLook(cc.joycreator.textlab.TitleLook.of("k", "Chrome",
+                "{\"font\":{\"family\":\"pacifico\",\"weight\":900,\"tracking\":0.1,\"caps\":true},\"p\":{}}"));
+        check("pacifico".equals(t.getTextLook().lookToDraw().getAsJsonObject("font").get("family").getAsString()),
+                "by default a looked title draws in the look's font");
+        String plain = t.getTextLook().lookSignature();
+        t.getTextLook().ownLetters = true;
+        JsonObject font = t.getTextLook().lookToDraw().getAsJsonObject("font");
+        check("title:00:serif".equals(font.get("family").getAsString()), "My font: the title's own font");
+        check(!font.has("weight") && font.get("tracking").getAsFloat() == 0.1f && font.get("caps").getAsBoolean(),
+                "My font keeps the look's spacing and capitals, not its weight");
+        check(!plain.equals(t.getTextLook().lookSignature()), "choosing My font redraws the title");
+        String serif = t.getTextLook().lookSignature();
+        t.setBold(true);
+        check(!serif.equals(t.getTextLook().lookSignature()), "a bold change redraws a My-font title");
+        check("pacifico".equals(t.getTextLook().look.getAsJsonObject("font").get("family").getAsString()),
+                "the saved look itself is never changed");
+        TextOverlayItem r = ps.fromJson(ps.toJson(project(t))).getTimeline().getTextOverlays().get(0);
+        check(r.getTextLook().ownLetters && "title:10:serif".equals(
+                r.getTextLook().lookToDraw().getAsJsonObject("font").get("family").getAsString()),
+                "My font survives save and reopen");
+        check(r.getTextLook().copy().ownLetters, "and a copy (undo)");
+    }
+
     public static void main(String[] args) throws Exception {
         final File root = new File(System.getProperty("java.io.tmpdir"), "titlestyle-test");
         root.mkdirs();
         ProjectStorage ps = new ProjectStorage(new android.content.Context() {
             @Override public java.io.File getFilesDir() { return root; }
         });
+
+        ownLetters(ps);
 
         // 1. every style round-trips
         TextOverlayItem t = new TextOverlayItem("Hello", 0xFFFFFFFF, 0.5f, 0.5f, 0.1f, 0f);

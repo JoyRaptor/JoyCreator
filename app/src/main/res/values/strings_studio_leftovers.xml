@@ -170,4 +170,13 @@ You can keep going without them, or open the last saved backup instead."</string
     <string name="studio_undo_viz_style">Visualizer style</string>
     <string name="studio_case_none">Normal case</string>
     <string name="studio_case_cycle">Letter case: %1$s. Tap to change.</string>
+    <!-- Share to Joy Creator: start a project from the shared files -->
+    <plurals name="share_start_project">
+        <item quantity="one">Start a project with it</item>
+        <item quantity="other">Start a project with these %d</item>
+    </plurals>
+    <plurals name="share_start_left_out">
+        <item quantity="one">%d file couldn\'t be read, so it was left out. It is still in your folder.</item>
+        <item quantity="other">%d files couldn\'t be read, so they were left out. They are still in your folder.</item>
+    </plurals>
 </resources>

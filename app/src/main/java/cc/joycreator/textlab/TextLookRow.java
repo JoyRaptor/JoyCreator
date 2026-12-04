@@ -56,8 +56,8 @@ public final class TextLookRow extends LinearLayout {
     private final Host host;
     private final LookChipRow chips;
     private final List<TextLookShelf.Item> shelf = new ArrayList<>();
-    private final LinearLayout lightRow, progressRow;
-    private final TextView still, sway, record, byItself, pinned, note, editIn;
+    private final LinearLayout lightRow, progressRow, lettersRow;
+    private final TextView still, sway, record, byItself, pinned, note, editIn, looksFont, myFont;
     private final TlLightPad pad;
     private final SeekBar progress;
     private final LightTake take;
@@ -88,6 +88,16 @@ public final class TextLookRow extends LinearLayout {
         chips = new LookChipRow(c);
         chips.setPadding(0, dp(6), 0, dp(6));
         addView(chips, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        lettersRow = row(c);
+        lettersRow.addView(small(c, c.getString(com.fadcam.R.string.textlab_letters), com.fadcam.R.drawable.ic_tl_look));
+        looksFont = pill(c, c.getString(com.fadcam.R.string.textlab_letters_look), c.getString(com.fadcam.R.string.textlab_letters_look_tip),
+                com.fadcam.R.drawable.ic_tl_look);
+        myFont = pill(c, c.getString(com.fadcam.R.string.textlab_letters_mine), c.getString(com.fadcam.R.string.textlab_letters_mine_tip),
+                com.fadcam.R.drawable.ic_tl_plain);
+        lettersRow.addView(looksFont);
+        lettersRow.addView(myFont);
+        addView(lettersRow);
 
         lightRow = row(c);
         lightRow.addView(small(c, c.getString(com.fadcam.R.string.textlab_light), com.fadcam.R.drawable.ic_tl_light));
@@ -253,6 +263,7 @@ public final class TextLookRow extends LinearLayout {
                 TextLookShelf.Item it = shelf.get(i - 1);
                 after = TitleLook.of(it.key, it.name, it.look.toString());
                 if (before != null) {   // keep the light the person set; knobs belonged to the old look
+                    after.ownLetters = before.ownLetters;
                     after.light = before.light;
                     after.stillX = before.stillX;
                     after.stillY = before.stillY;
@@ -265,6 +276,8 @@ public final class TextLookRow extends LinearLayout {
                     : getContext().getString(com.fadcam.R.string.textlab_undo_look, after.name));
             refresh();
         });
+        looksFont.setOnClickListener(v -> setLetters(false));
+        myFont.setOnClickListener(v -> setLetters(true));
         still.setOnClickListener(v -> setLight(TitleLook.STILL));
         sway.setOnClickListener(v -> setLight(TitleLook.SWAY));
         record.setOnClickListener(v -> {
@@ -322,6 +335,19 @@ public final class TextLookRow extends LinearLayout {
 
     @Nullable private TitleLook padBefore, progressBefore;
 
+    private void setLetters(boolean mine) {
+        TitleLook t = item.getTextLook();
+        if (t == null || t.ownLetters == mine) {
+            refresh();
+            return;
+        }
+        TitleLook before = t.copy(), after = t.copy();
+        after.ownLetters = mine;
+        host.apply(before, after, getContext().getString(mine ? com.fadcam.R.string.textlab_undo_letters_mine
+                : com.fadcam.R.string.textlab_undo_letters_look));
+        refresh();
+    }
+
     private void setLight(String mode) {
         TitleLook t = item.getTextLook();
         if (t == null) return;
@@ -377,6 +403,11 @@ public final class TextLookRow extends LinearLayout {
         TitleLook t = item.getTextLook();
         boolean on = t != null;
         lightRow.setVisibility(on ? VISIBLE : GONE);
+        lettersRow.setVisibility(on ? VISIBLE : GONE);
+        if (on) {
+            paint(looksFont, !t.ownLetters);
+            paint(myFont, t.ownLetters);
+        }
         editIn.setVisibility(on ? VISIBLE : GONE);   // a plain title has no look to edit
         progressRow.setVisibility(on && t.hasProgress() ? VISIBLE : GONE);
         if (on) {

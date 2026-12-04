@@ -130,7 +130,7 @@ final class JoybotRoam implements Runnable {
             away.step(dt);
             if (away.dusting() && !dusted) {
                 dusted = true;
-                bot.trick(JoybotView.TRICK_SHAKE);                              // shakes the dust off
+                bot.trick(JoybotView.TRICK_DUST);                               // brushes the dust off (no zaps)
                 bot.say("phew!");
             }
             bot.setTranslationX(away.x);

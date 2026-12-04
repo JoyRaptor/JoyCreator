@@ -4120,8 +4120,10 @@ public final class LayerRowRenderer {
         if (item.getAudioClip() != null) return item.getAudioClip().getLabel();
         if (item.getSprite() != null) {
             int keys = item.getSprite().getFrameTrack().size();
+            com.fadcam.ui.faditor.sprite.SpriteSheet sheet = spriteCellProvider == null ? null
+                    : spriteCellProvider.sheet(item.getSprite().getSheetId());
             return com.fadcam.ui.faditor.model.ItemLabel.of(item.getSprite().getName(),
-                    keys > 1 ? "✦ " + keys : "✦");
+                    com.fadcam.ui.faditor.model.ItemLabel.spriteAuto(sheet == null ? null : sheet.getName(), keys));
         }
         if (item.getWaveform() != null) {
             return com.fadcam.ui.faditor.model.ItemLabel.of(item.getWaveform().getName(), "VIZ");

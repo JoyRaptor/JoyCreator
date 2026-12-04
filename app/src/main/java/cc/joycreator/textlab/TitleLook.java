@@ -42,6 +42,11 @@ public final class TitleLook {
     @NonNull public JsonObject knobs = new JsonObject();
     @NonNull public String light = SWAY;
     public float stillX, stillY;
+    /** "Letters: My font": draw in the title's own font, bold and italic. False (the default) = the look's font. */
+    public boolean ownLetters;
+    /** The title's font as {@link #letters} spells it; the title keeps it current, it is not saved here. */
+    @Nullable public String titleLetters;
+    public static final String TITLE_FONT = "title:";
     @NonNull public final KeyframeSet keys;
 
     public TitleLook(@NonNull String key, @NonNull String name, @NonNull JsonObject look) {
@@ -68,7 +73,33 @@ public final class TitleLook {
         c.light = light;
         c.stillX = stillX;
         c.stillY = stillY;
+        c.ownLetters = ownLetters;
+        c.titleLetters = titleLetters;
         return c;
+    }
+
+    /** The title's font as a family key TextLab can draw: {@code title:<bold><italic>:<Studio family>}. */
+    @NonNull
+    public static String letters(@NonNull String family, boolean bold, boolean italic) {
+        return TITLE_FONT + (bold ? "1" : "0") + (italic ? "1" : "0") + ":" + family;
+    }
+
+    /**
+     * The look as it is to be drawn: itself, or with {@link #ownLetters} a copy whose font is the title's (the look's
+     * spacing and capitals stay; its weight, width and slant belong to its own face). The saved look never changes.
+     */
+    @NonNull
+    public JsonObject lookToDraw() {
+        if (!ownLetters || titleLetters == null) return look;
+        JsonObject out = look.deepCopy();
+        JsonElement f = out.get("font");
+        JsonObject font = f != null && f.isJsonObject() ? f.getAsJsonObject() : new JsonObject();
+        font.addProperty("family", titleLetters);
+        font.remove("weight");
+        font.remove("width");
+        font.remove("slant");
+        out.add("font", font);
+        return out;
     }
 
     // ---- saving --------------------------------------------------------------------------------------
@@ -83,6 +114,7 @@ public final class TitleLook {
         o.addProperty("light", light);
         if (stillX != 0) o.addProperty("stillX", stillX);
         if (stillY != 0) o.addProperty("stillY", stillY);
+        if (ownLetters) o.addProperty("ownLetters", true);
         if (!keys.isEmpty()) o.add("keys", KeyframeCodec.toJson(keys));
         return o;
     }
@@ -102,6 +134,7 @@ public final class TitleLook {
         t.light = STILL.equals(l) || TAKE.equals(l) ? l : SWAY;
         t.stillX = num(o, "stillX");
         t.stillY = num(o, "stillY");
+        t.ownLetters = o.has("ownLetters") && o.get("ownLetters").isJsonPrimitive() && o.get("ownLetters").getAsBoolean();
         return t;
     }
 
@@ -165,7 +198,8 @@ public final class TitleLook {
     /** Changes when what the look draws changes (not the light or the time): the renderer re-sets the look then. */
     @NonNull
     public String lookSignature() {
-        return look.toString().hashCode() + "|" + knobs.toString().hashCode();
+        return look.toString().hashCode() + "|" + knobs.toString().hashCode()
+                + (ownLetters && titleLetters != null ? "|" + titleLetters : "");
     }
 
     /** For a title's own cache keys: everything that changes the picture apart from time. */

@@ -243,6 +243,9 @@ public final class JoybotActs {
     @Nullable
     public Act forTask(@Nullable String task) {
         if (task == null) return null;
+        // A tool by name first: every tool he can run has its own animation (JoybotCues, owner 12-04).
+        String cue = JoybotCues.forTask(task);
+        if (cue != null && named(cue) != null) { lastTask = named(cue); return lastTask; }
         String t = " " + task.toLowerCase(Locale.US) + " ";
         // The words each animation fits come from acts.json "uses" (owner, 11-15: one animation, many uses); several
         // can fit one job, so he picks one of them, not the one he played last.
@@ -330,8 +333,43 @@ public final class JoybotActs {
         Rect[] r = new Rect[a.in.length + a.loop.length];
         for (int i = 0; i < a.in.length; i++) r[i] = cell(a, picture, a.in[i]);
         for (int i = 0; i < a.loop.length; i++) r[a.in.length + i] = cell(a, picture, a.loop[i]);
-        return new JoybotFilm(picture, r, null, a.fps, true).withIntro(a.in.length).asActor(focus).withStyle(a.style)
-                .withMoves(a.moves(flip), mirror).withRests(a.restsAt).withBody(a.body);
+        JoybotFilm f = new JoybotFilm(picture, r, null, a.fps, true).withIntro(a.in.length).asActor(focus).withStyle(a.style)
+                .withMoves(a.moves(flip), mirror).withRests(a.restsAt).withBody(a.body).tagged(a.name);
+        if (NOTES.equals(a.name)) {
+            // His pencil follows your keys (owner, 12-04): writing cells there and back, the pad ready, the pencil up.
+            int[] write = new int[NOTES_WRITE.length];
+            for (int i = 0; i < write.length; i++) write[i] = loopIndex(a, NOTES_WRITE[i]);
+            int ready = loopIndex(a, NOTES_READY), look = loopIndex(a, NOTES_LOOK);
+            boolean ok = ready >= 0 && look >= 0;
+            for (int w : write) ok &= w >= 0;
+            if (ok) f.withKeys(write, ready, look);
+        }
+        return f;
+    }
+
+    /** The notepad animation, whose pencil follows your typing. Cells: writing 4-7, pad ready 3, pencil up 8. */
+    static final String NOTES = "taking-notes";
+    static final int[] NOTES_WRITE = {4, 5, 6, 7, 6, 5};
+    static final int NOTES_READY = 3, NOTES_LOOK = 8;
+
+    /** Where cell {@code c} sits in {@link #film}'s frames (in, then loop), or -1 when the loop does not use it. */
+    private static int loopIndex(@NonNull Act a, int c) {
+        for (int i = 0; i < a.loop.length; i++) if (a.loop[i] == c) return a.in.length + i;
+        return -1;
+    }
+
+    /**
+     * Every cell of an animation, none playing by itself: a frame is chosen with {@link JoybotFilm#scrubTo} (frame i
+     * is cell i). For his tumble, which picks drawings by how fast he turns.
+     */
+    @NonNull
+    JoybotFilm cellsFilm(@NonNull Act a, @NonNull Bitmap picture) {
+        int n = Math.max(1, a.frames());
+        Rect[] r = new Rect[n];
+        for (int i = 0; i < n; i++) r[i] = cell(a, picture, i);
+        JoybotFilm f = new JoybotFilm(picture, r, null, a.fps, false).asActor(focus).tagged(a.name);
+        f.scrubTo(0, false);
+        return f;
     }
 
     /** The whole animation once through (in, loop, out), for an entrance or a flourish before something else. */
@@ -383,7 +421,8 @@ public final class JoybotActs {
         JoybotFilm.Moves m = new JoybotFilm.Moves();
         m.scale = a.scale * i.scale;
         m.hopDp = i.hopDp; m.hopMs = i.hopMs; m.driftDp = i.driftDp; m.driftMs = i.driftMs; m.sparks = i.sparks;
-        return new JoybotFilm(picture, r, i.holds, a.fps, false).asActor(focus).withMoves(m, mirror).withBody(i.body);
+        return new JoybotFilm(picture, r, i.holds, a.fps, false).asActor(focus).withMoves(m, mirror).withBody(i.body)
+                .tagged(a.name);
     }
 
     /** The way out (played once), or null when this animation has none. */

@@ -23,9 +23,20 @@ public class GLES30 {
     public static int failOneIn = 0;
     private static java.util.Random failures = new java.util.Random(1);
 
+    /**
+     * The n-th texture given storage from now ({@link #glTexImage2D}; 1 = the next) gets none behind it, as on a phone short
+     * of graphics memory: storage is only promised when a texture is made, so no error is raised, and a framebuffer it is
+     * attached to says incomplete at first use (0 = never). Counts down; set it again for another.
+     */
+    public static int refuseStorageAt = 0;
+    private static final Set<Integer> storageless = new HashSet<>();
+    private static int boundTexture = 0;
+
     /** Forget every name (call at the start of a test). */
-    public static synchronized void reset() { nextName = 1; freed.clear(); alive.clear(); attached.clear(); failOneIn = 0; failures = new java.util.Random(1); }
+    public static synchronized void reset() { nextName = 1; freed.clear(); alive.clear(); attached.clear(); failOneIn = 0; failures = new java.util.Random(1); refuseStorageAt = 0; storageless.clear(); boundTexture = 0; }
     public static synchronized Set<Integer> liveTextures() { return new HashSet<>(alive); }
+    /** Whether [t] is a texture with memory behind it (see {@link #refuseStorageAt}). */
+    public static synchronized boolean hasStorage(int t) { return alive.contains(t) && !storageless.contains(t); }
 
     private static synchronized void gen(int n, int[] out, int offset) {
         for (int i = 0; i < n; i++) {
@@ -35,14 +46,14 @@ public class GLES30 {
     }
     public static synchronized void glGenTextures(int n, int[] t, int o) { gen(n, t, o); for (int i = 0; i < n; i++) alive.add(t[o + i]); }
     public static synchronized void glDeleteTextures(int n, int[] t, int o) {
-        for (int i = 0; i < n; i++) { int x = t[o + i]; if (x != 0 && alive.remove(x)) freed.add(x); }
+        for (int i = 0; i < n; i++) { int x = t[o + i]; if (x != 0 && alive.remove(x)) { freed.add(x); storageless.remove(x); } }
     }
     public static synchronized boolean glIsTexture(int t) { return alive.contains(t); }
     public static synchronized void glFramebufferTexture2D(int target, int attachment, int texTarget, int tex, int level) { attached.put(target == 0x8D40 ? 0x8CA9 : target, tex); }
     public static synchronized int glCheckFramebufferStatus(int target) {
         Integer t = attached.get(target == 0x8D40 ? 0x8CA9 : target);
         if (failOneIn > 0 && target != 0x8CA8 && failures.nextInt(failOneIn) == 0) return 0x8CD6;
-        return t != null && alive.contains(t) ? 0x8CD5 : 0x8CD6;
+        return t != null && alive.contains(t) && !storageless.contains(t) ? 0x8CD5 : 0x8CD6;
     }
     public static int glGetError() { return 0; }
     public static void glGenFramebuffers(int n, int[] t, int o) { for (int i = 0; i < n; i++) t[o + i] = 100000 + i; }
@@ -55,7 +66,7 @@ public class GLES30 {
     public static void glActiveTexture(int a) {}
     public static void glBindBuffer(int a, int b) {}
     public static void glBindFramebuffer(int a, int b) {}
-    public static void glBindTexture(int a, int b) {}
+    public static synchronized void glBindTexture(int a, int b) { if (a == 0x0DE1) boundTexture = b; }
     public static void glBindVertexArray(int a) {}
     public static void glBlendFunc(int a, int b) {}
     public static void glBlendFuncSeparate(int a, int b, int c, int d) {}
@@ -80,7 +91,10 @@ public class GLES30 {
     public static void glReadBuffer(int a) {}
     public static void glReadPixels(int a, int b, int c, int d, int e, int f, Buffer g) {}
     public static void glScissor(int a, int b, int c, int d) {}
-    public static void glTexImage2D(int a, int b, int c, int d, int e, int f, int g, int h, Buffer i) {}
+    public static synchronized void glTexImage2D(int a, int b, int c, int d, int e, int f, int g, int h, Buffer i) {
+        if (a != 0x0DE1 || boundTexture == 0) return;
+        if (refuseStorageAt > 0 && --refuseStorageAt == 0) storageless.add(boundTexture); else storageless.remove(boundTexture);
+    }
     public static void glTexParameteri(int a, int b, int c) {}
     public static void glTexSubImage2D(int a, int b, int c, int d, int e, int f, int g, int h, Buffer i) {}
     public static void glUniform1f(int a, float b) {}

@@ -62,10 +62,34 @@ Each line is a ruling of his (date in brackets). Treat them as requirements, not
     swell and squash with overshoot: continuous acting, not one sprite per mood. Use every mouth he drew. Plasma
     arms are good; the ring emitter under him should lag and spring like a tail.
 
-14. **Eight idle acts, interesting when nothing happens** (12-03). Curious, a little mischievous, cute above all: peek,
-    wobble on a ring, nod off and startle, polish his face, an overdone bow, chase a speck of dust, a tiny dance in the music room,
-    a wave at the person. Built only from existing frames plus squash, offsets and timing; never the same one twice running, each
-    with its own cooldown and trigger (idle time, room, time of day, what the person just did). Spec: [IDLES_20261203.md](IDLES_20261203.md).
+14. **Idle acts, interesting when nothing happens** (12-03), **and calm** (12-04, which overrides the 12-03 set). Job 22's
+    eight busy acts made him "sit there twitching"; now: paint with his brush, read the scroll, jot notes, look round, ponder
+    (sometimes a light bulb), a doze late in his reading. Each a small story from home pose to home pose, 20 to 40 s apart,
+    never the same twice running. Spec: [IDLES_20261204.md](IDLES_20261204.md).
+
+Rulings of 12-04 (his review of cloud jobs 21 and 22, which a cloud agent built to a lower bar):
+
+15. **Add, never replace.** "It didn't seem to add to your animations, it seemed to replace them." New work keeps every
+    detail already there unless he asks for it gone. The wall sparks after a flick vanished because the new tumble scaled
+    the view through zero, squashing away the sparks drawn inside it.
+16. **The card faces the user; it only turns like a clock hand.** "The card may only rotate in z axis (as a clock hand)
+    not x or y." Never scale a view through zero or negative to fake a 3D turn (the Paper Mario flip "shows that it is a
+    sprite on a card"). A turn about his upright or sideways axis is drawn: pick it from his sheets. His tumble
+    (`JoybotTumble`) shows the spin sheet's nine drawings of him going round, one drawing at a time, speed set by the
+    throw, and the oops drawings for the throw ("whoa") and each wall (eyes screwed shut); the view only rolls, plus a
+    small stretch along the flight and a pop toward the camera. He always ends facing you.
+17. **Pixar, not cheap cartoons.** "He's too active, too much flipping." One clear gesture beats three; hold the
+    drawings that tell the story; ease in and out; nothing every few seconds. Options arriving get one calm gesture at
+    most, now and then (he lands on them and points down, or perks up on his seat); never a flip.
+18. **His rest has one clock.** He reads at 45 s and sleeps at 3 minutes counted from when he settled, whatever small
+    acts he does meanwhile. Any change that re-enters a mood must not restart it (`JoybotDirector.enter`, `idleSince`).
+19. **Notes follow your keys.** While you type he always takes out his notepad, and every key you type moves his pencil
+    a stroke; paused, he holds the pencil ready, then looks up thinking, then puts the pad away ("it looked like he was
+    literally thinking and writing down notes for everything that you were typing").
+20. **Everything he is told shows.** "Every possible thing that he can receive feedback from ... he should have some
+    animation for responding." Every tool his agent (or the computer's AI, over the bridge) can run maps to an animation
+    in `JoybotCues` (tested: a new tool without one fails `run-joybot-cues.sh`); the kind of thinking follows your words
+    (ideas, comparing, choosing, a plan, reading); a failed tool gets a puzzled look, a change a small nod.
 
 ---
 
@@ -134,10 +158,19 @@ Each line is a ruling of his (date in brackets). Treat them as requirements, not
 - **Moments** are one-shot flourishes asked for by name: greet, on-it, thanks, done, you-did-it, cheer, confetti,
   present, tip, options, discard, notes, ponder, brush, point-left/right/down, bow, tap, wake, flung, dizzy, shake,
   roll. A flourish plays to its end, then he goes back to the current mood (or the next one asked for).
+- **The director's own re-entries go past `keeps()`** (12-04). `keeps()` answers "carry on" while a flourish is chained
+  (`chainTo`), including while its picture is still opening. So when the director itself brings something in (a
+  picture just opened), it calls `refreshMood()`, never `setMood()`: asked through `keeps()`, the flourish never
+  played, the chain never cleared, and he froze in his idle with every mood, drift and moment queued behind it. His
+  log (`adb logcat -s JoybotLife`) says each touch, mood, picture opened and why a rest act or drift waits.
 - **Way in and way out**: most animations have in and out frames (taking the notepad out, putting it away). Leaving a
   mood plays its way out first.
-- **Idle has a life**: reading after 45 s, sleeping after 3 minutes; a paintbrush wave now and then (one in three
-  rests, after 18 to 32 s); mid-think a thinking pose (after 5.5 to 9 s).
+- **Idle has a life**: reading after 45 s, sleeping after 3 minutes, on one clock from when he settled; small calm acts
+  in between and while he reads (`JoybotIdles`, [IDLES_20261204.md](IDLES_20261204.md)); mid-think a thinking pose
+  (after 5.5 to 9 s). An act puts away what he holds first (the way out of the current animation) and takes it up again
+  after (its way in).
+- **Told what is coming**: `hint` (a job's words or tool name, through `JoybotCues`), `thinking` (the kind of thinking
+  your words ask for) and `notes` (typing) pick the next animation for any mood, used once.
 - **He checks before he promises** (BOT-7): no "On it" for something that can't run here; one plain sentence, the
   nervous look, and the nearest thing he can do.
 
@@ -171,7 +204,13 @@ Each line is a ruling of his (date in brackets). Treat them as requirements, not
 | `JoybotActs` | The catalogue (`assets/joybot/acts.json`) and the picture cache (6 open at a time) |
 | `JoybotDirector` | Picks what he plays: moods, moments, chains, weights, idle life, tricks (`trick`, `TRICKS`, `trickFor`) |
 | `JoybotBody` | The body layer: hover D, habits, body language per kind, blends |
-| `JoybotTouch` | Tap, poke, flick |
+| `JoybotTouch` | Tap, poke, flick, lift (job 21's `JoybotGesture` tells them apart) |
+| `JoybotTumble` | The flick's tumble in his own drawings (spin turn, oops poses), stretch and depth; pure Java |
+| `JoybotIdles` | His calm acts at rest and their timing; pure Java |
+| `JoybotCues` | Every tool to the animation that shows it; the kind of thinking your words ask for; pure Java |
+| `JoybotHops` | Whether and how he reacts to options arriving (land on them, or perk up); pure Java |
+| `JoybotRoam`, `JoybotLift`, `JoybotAway` | Picked up and hovering; scooted, glided, dusting off, walking home (job 21) |
+| `JoybotShouts`, `JoybotShoutLayer` | His shout left behind as he flies; the word on the wall he hits (job 21) |
 | `arrival/ChatArrival` | The chat opening out of his button, his flight in, his seat, close and fly home |
 | `arrival/Flight`, `FlightPaths` | Flight maths (paths, depth, rise); pure Java, tested on the PC |
 | `arrival/HomeFlight` | The flight back into the button |
@@ -184,7 +223,11 @@ Each line is a ruling of his (date in brackets). Treat them as requirements, not
 - `actor.setMood(JoybotView.Mood.THINK)`: he goes into thinking (the way out of what he was doing first).
 - `JoybotDirector.moment(actor, "thanks")` or `actor.playMoment("thanks")`: a one-shot flourish, then back.
 - `JoybotDirector.trick(actor, "backflip")`: a trick; `TrickWords` / `JoybotDirector.trickFor(text)` match typed ones.
-- `actor.say("oopsies!")`: a word pops above his head. `actor.nudge(dx, dy)`, `actor.fling(vx, vy, settled)`.
+- `actor.say("oopsies!")`: a word pops above his head. `actor.nudge(dx, dy)`; a flick: `JoybotDirector.flung(actor, vx, vy)`.
+- `JoybotDirector.notes(actor)` (typing; then `actor.keystroke()` per key), `thinking(actor, words)`,
+  `hint(actor, task)` (a job), `toolDone(actor, failed, changed)`, `optionsArrived(actor, n, row)`,
+  `noteUser(actor, "open" | "job-done" | ...)`, `noteRoom(actor, room)`.
+- A new AI tool: add it to a row of `JoybotCues.TABLE` (the test lists any tool without one).
 - `JoybotOpen.start(activity, button, intent)`: open the chat out of a room's Joybot button (lobby, Studio, TextLab,
   VisLab, SpriteLab, Library do).
 
@@ -205,7 +248,9 @@ Each line is a ruling of his (date in brackets). Treat them as requirements, not
 ### 4.4 Tests and checks
 - PC tests (no phone): `tools/jvm-harness/run-joybot-flight.sh` (88 flights end on the seat, upright, facing
   front; depth bounds), `run-joybot-body.sh` (body language bounds), `run-joybot-bench.sh` (his replies, with a
-  fake model).
+  fake model), `run-joybot-play.sh` (tumble: no flip, one drawing at a time, ends facing you; options; job 21's
+  shouts, lift, scoot), `run-joybot-idles.sh` (calm acts against the real sheets, the rest timeline),
+  `run-joybot-cues.sh` (every tool has an animation). Prove a new check fails on a deliberate break first.
 - Cloud: `.\tools\cloud-build.ps1 test <branch> joybot` (about 5 minutes); a debug build with
   `C:\Temp\cloud-build-latest.ps1 run <branch>` (then `fetch <runId>` if the download drops).
 - Devices, through `tools/phone.ps1` only: **claim first** (`claim <name> <why>`, then `holds`; stop if you don't

@@ -136,10 +136,10 @@ class SymmetryLaneSet(
  *
      * ## The families this phase does NOT copy
      *
-     * The tuft engine lays footprints, the legacy watercolour engine keeps its own dab array and
-     * the fill pen rasterises a shape: none of them is a stroke of dabs, and none of them can be
-     * copied by running a brush again. They are refused in words by [refusalFor] rather than
-     * half-drawn.
+     * The legacy watercolour engine keeps its own dab array and cannot be copied by running a
+     * brush again: it is refused in words by [refusalFor] rather than half-drawn. The tuft engine
+     * (footprints) and the fill pen (a rasterised shape) are not strokes of dabs either, so they
+     * get no [SymmetryLane]; the canvas copies them its own way (JBX-22).
      *
      * The MEDIA families — the pencil, the watercolour and the oil — ARE copied (JB-2.12a's
      * Phase E): the media engine paints them through one window pinned on the symmetry centre, so
@@ -234,15 +234,15 @@ object SymmetryLanes {
      *
      * The MEDIA families are NOT refused any more (JB-2.12a's Phase E): the pencil, the
      * watercolour and the oil are copied by the media engine's lanes, and the caps above are
-     * their caps. The tuft engine lays footprints, the legacy watercolour engine keeps its own
-     * dab array and the fill pen rasterises a shape: none of them is a stroke of dabs, and none
-     * of them can be copied by running a brush again.
+     * their caps. The legacy watercolour engine keeps its own dab array and cannot be copied by
+     * running a brush again. The tuft engine and the fill pen are not strokes of dabs either, but
+     * the canvas copies them its own way (JBX-22): a tuft stroke per copy, and the fill's shape
+     * filled with every copy of it, in one step.
      */
     fun refusalFor(family: SymmetryFamily): String? = when (family) {
-        SymmetryFamily.TUFT,
-        SymmetryFamily.WATERCOLOUR,
-        SymmetryFamily.FILL,
-        -> "Symmetry is not available for this brush."
+        // JBX-22: the tuft and the fill pen are copied by the canvas's own lanes (SymmetryTuft, SymmetryFill), so only
+        // the legacy watercolour engine, with its own dab array, is still refused.
+        SymmetryFamily.WATERCOLOUR -> "Symmetry is not available for this brush."
         else -> null
     }
 

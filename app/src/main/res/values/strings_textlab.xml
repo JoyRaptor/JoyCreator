@@ -184,6 +184,13 @@
     <string name="textlab_title_look">Title look: %1$s</string>
 
     <string name="textlab_light">Light</string>
+    <string name="textlab_letters">Letters</string>
+    <string name="textlab_letters_look">Look\'s font</string>
+    <string name="textlab_letters_look_tip">Draw the words in the font this look came with</string>
+    <string name="textlab_letters_mine">My font</string>
+    <string name="textlab_letters_mine_tip">Draw the words in this title\'s own font, bold and italic. Colors are changed with Look sliders.</string>
+    <string name="textlab_undo_letters_look">Look\'s font</string>
+    <string name="textlab_undo_letters_mine">My font</string>
     <string name="textlab_light_live">Live</string>
     <string name="textlab_light_live_tip">The light follows the phone as you tilt it</string>
     <string name="textlab_light_still">Still</string>

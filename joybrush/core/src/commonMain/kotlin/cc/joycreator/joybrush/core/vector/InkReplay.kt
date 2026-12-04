@@ -105,9 +105,14 @@ object InkReplay {
     class Replayed(val dabs: List<Dab>, val strokeHardness: Float, val strokeOpacity: Float,
                    val strokeGrain: GrainMath.StrokeGrain)
 
-    /** [dabs] with its whole-stroke numbers; see [Replayed]. Same refusals, same throw. */
+    /**
+     * [dabs] with its whole-stroke numbers; see [Replayed]. Same refusals, same throw. A symmetry copy (JBX-22) passes its
+     * lane's [frame] and [flipAcross] (stamp brushes only) so the replay is the copy its live lane drew.
+     */
     fun replay(record: StrokeRecord, brush: BrushPreset?, sampledTips: SampledTipSet? = null,
-               dualMask: cc.joycreator.joybrush.core.brush.DualMask? = null): Replayed {
+               dualMask: cc.joycreator.joybrush.core.brush.DualMask? = null,
+               frame: cc.joycreator.joybrush.core.brush.AngleFrame = cc.joycreator.joybrush.core.brush.AngleFrame.IDENTITY,
+               flipAcross: Boolean = false): Replayed {
         refusal(record, brush, sampledTips, dualMask)?.let { throw InkReplayException(it) }
         val preset = brush!!
         if(preset.engine == cc.joycreator.joybrush.core.brush.ENGINE_WATERCOLOUR) {
@@ -121,7 +126,7 @@ object InkReplay {
             return Replayed(rescaled(dabs,widthScaleOf(record.widthScale)),preset.tip.hardness.base,watercolor.strokeOpacity,
                 GrainMath.StrokeGrain(GrainMath.GrainUniforms.OFF, GrainMath.GrainUniforms.OFF))
         }
-        val dabber = BrushDabber(preset, record.seed, StrokeColors(record.colorArgb, record.secondaryColorArgb ?: -1), sampledTips, dualMask)
+        val dabber = BrushDabber(preset, record.seed, StrokeColors(record.colorArgb, record.secondaryColorArgb ?: -1), sampledTips, dualMask, frame)
         // A fill is a SHAPE, not a row of dabs: its raster is `InkRaster.fill` over
         // `FillPen.outline(record.samples, record.smoothing, record.screenPerDoc)`. Asking the
         // dabber for dabs here would draw the fill pen as a line of beads, which is the outline of
@@ -140,7 +145,9 @@ object InkReplay {
             placed,
             preset.scatter,
             SplitMix(record.seed xor Scatter.SALT),
-        ) { dab -> dabInputsOf(dab) }
+            { dab -> dabInputsOf(dab) },
+            flipAcross,
+        )
         return Replayed(rescaled(scattered, widthScaleOf(record.widthScale)), dabber.strokeHardness, dabber.strokeOpacity, dabber.strokeGrain)
     }
 
@@ -196,7 +203,7 @@ object InkReplay {
         admit: (Dab) -> Unit): Replayed {
         refusal(record, brush, sampledTips, dualMask)?.let { throw InkReplayException(it) }
         require(brush!!.line != null) { "Whole-stroke work allowances require a shaped stroke recipe" }
-        return ShapedReplay.replayAdmitted(record,brush,sampledTips,dualMask,limits,admit)
+        return ShapedReplay.replayAdmitted(record,brush,sampledTips,dualMask,limits,admit = admit)
     }
 
     /**

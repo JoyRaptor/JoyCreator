@@ -72,6 +72,32 @@ public final class ItemLabel {
         return (f == null || f.equalsIgnoreCase(n)) ? n : n + " (" + f + ")";
     }
 
+    /** The bar of a sprite nobody has named: its sheet's name, with the frame-key count when it has several. */
+    @NonNull
+    public static String spriteAuto(@Nullable String sheetName, int keys) {
+        String count = keys > 1 ? "✦ " + keys : "✦";
+        String sheet = clean(sheetName);
+        if (sheet == null) return count;
+        return keys > 1 ? sheet + " " + count : sheet;
+    }
+
+    /**
+     * What a picked sound is called: its file name without the ending. A name that says nothing (a bare number,
+     * a random id) keeps the automatic label.
+     */
+    @NonNull
+    public static String audioFileName(@Nullable String file, @NonNull String automatic) {
+        String f = clean(file);
+        if (f == null) return automatic;
+        int dot = f.lastIndexOf('.');
+        String stem = clean(dot >= 0 ? f.substring(0, dot) : f);
+        if (stem == null || stem.matches("[0-9]+")
+                || stem.matches("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")) {
+            return automatic;
+        }
+        return stem;
+    }
+
     /** A long name cut with an ellipsis for a bar or chip; the drawer shows it whole. */
     @NonNull
     public static String cut(@NonNull String s, int max) {

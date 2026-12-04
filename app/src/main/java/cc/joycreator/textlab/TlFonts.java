@@ -93,9 +93,22 @@ final class TlFonts {
     Face face(@Nullable String family) {
         Face f = family != null ? faces.get(family) : null;
         if (f == null && family != null && family.startsWith(FILE) && !missing.contains(family)) f = folderFace(family);
+        if (f == null && family != null && family.startsWith(TitleLook.TITLE_FONT)) f = titleFace(family);
         if (f == null) f = faces.get("archivo");
         if (f == null) throw new IllegalStateException("TextLab has no fonts");
         return f;
+    }
+
+    /** A Studio title's own font ({@link TitleLook#letters}), from the same lookup Studio's plain titles use. */
+    @Nullable
+    private Face titleFace(@NonNull String key) {
+        int at = TitleLook.TITLE_FONT.length();
+        if (key.length() < at + 3) return null;
+        Face face = new Face(key, 0, null, 400, 400, 0, 0);
+        face.typeface = com.fadcam.ui.faditor.model.TextOverlayItem.typefaceFor(
+                key.substring(at + 3), key.charAt(at) == '1', key.charAt(at + 1) == '1');
+        faces.put(key, face);
+        return face;
     }
 
     /**

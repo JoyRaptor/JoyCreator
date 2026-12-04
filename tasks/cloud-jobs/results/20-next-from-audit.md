@@ -10,11 +10,11 @@ Recording, export and the rest only reported inside the screen that started them
 - `app/.../ui/livestrip/LiveStrip.java` (new): a small pill at the top centre of every room, house look (panel colour, thin accent outline: pink recording, cyan export, green done, red failed). It listens to the export broadcasts and the camera and screen recording broadcasts, shows percent or elapsed time, adds "+N more" when several things run, and has a hover label. A running pill lets touches fall through; only a done or failed pill takes a tap (to hide it).
 - `MainActivity.java`: attaches it after `setContentView`, detaches in `onDestroy`.
 - `res/values/strings_livestrip.xml`: the words.
-- `tools/jvm-harness/LiveJobsTest.java` + `run-livejobs.sh`: 24 checks.
+- `tools/jvm-harness/LiveJobsTest.java` + `run-livejobs.sh`: 22 checks.
 - `tasks/STATE.md` row `shell.live-strip`, audit row marked "built by cloud job 47239981611, phone check owed".
 
 ## Test: failed first, then passed
-Before the class existed the harness could not even compile it (`results/20-livestrip-fail-first.txt`: file not found). After: `results/20-livestrip-pass.txt`, ALL PASS. `run-sprite-pick.sh` still passes. `./gradlew :app:compileDefaultDebugJavaWithJavac` succeeds.
+Before the class existed the harness could not even compile it (`results/20-livestrip-fail-first.txt`: file not found). After: `results/20-livestrip-pass.txt`, ALL PASS. `run-sprite-pick.sh` (neighbour) still passes. `./gradlew :app:compileDefaultDebugJavaWithJavac` succeeds.
 
 ## Needs the real phone (Note 9)
 Everything visual: where the pill sits under the status bar, whether it overlaps the lobby hairline or a room's own top controls, that the recording broadcasts really arrive (camera and screen), an export started in the editor still showing after leaving it, and the pill vanishing after "done". Written blind.

@@ -9,6 +9,7 @@ import android.os.SystemClock;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.fadcam.ui.lobby.RingHeat;
 import com.fadcam.ui.lobby.arrival.Flight;
 import com.fadcam.ui.lobby.arrival.Show;
 import com.fadcam.vislab.gl.GlProgram;
@@ -248,8 +249,19 @@ final class StageRenderer {
             for (Fx.Ring r : fx.rings) {
                 float f = r.age / r.life;
                 float rad = r.r0 + r.grow * (1f - (1f - f) * (1f - f));
-                float alpha = (float) Math.pow(1f - f, 1.6) * (r.calm ? .55f : 1f), hot = Math.max(0f, 1f - f * 2.2f);
                 float lw = 2f * (1f - f * .6f) + 2.4f * f, blur = 5f + 8f * f;
+                if (r.calm) {
+                    // his resting rings, faint or red-hot as the user chose: the same as his own view draws on the seat
+                    // (JoybotView, RingHeat), so nothing changes when it takes over
+                    boolean heat = show.ringsHot;
+                    float alpha = (float) Math.pow(1f - f, 1.6) * RingHeat.peak(heat);
+                    float hot = Math.max(0f, 1f - f * 2.2f) * RingHeat.white(heat), glowK = RingHeat.glow(heat);
+                    ring(r.x, r.y, rad, rad * .3f, r.rot, lw * RingHeat.line(heat), blur,
+                            1f, (70f + 175f * hot) / 255f, (200f + 50f * hot) / 255f, alpha,
+                            1f, 40f / 255f, 190f / 255f, Math.min(1f, alpha * .5f * glowK));
+                    continue;
+                }
+                float alpha = (float) Math.pow(1f - f, 1.6), hot = Math.max(0f, 1f - f * 2.2f);
                 ring(r.x, r.y, rad, rad * .3f, r.rot, lw, blur,
                         1f, (70f + 110f * hot) / 255f, (200f + 45f * hot) / 255f, alpha * (.55f + .4f * hot),
                         1f, 40f / 255f, 190f / 255f, alpha * .9f);

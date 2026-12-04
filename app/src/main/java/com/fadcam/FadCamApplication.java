@@ -14,6 +14,7 @@ public class FadCamApplication extends Application implements LifecycleObserver 
     public void onCreate() {
         super.onCreate();
         com.fadcam.ui.faditor.util.HoverLabels.installEverywhere(this);
+        com.fadcam.ui.lobby.arrival.DialogFlight.install();      // Joybot flies out of his button into big pop-ups
         com.fadcam.streaming.StreamingModeMigration.run(this);
         ProcessLifecycleOwner.get().getLifecycle().addObserver(this);
     }

@@ -207,8 +207,64 @@ public final class Flight {
     }
 
     /** His zoom toward us through the flight ({@link #DEPTH}), sampled every {@link #DEPTH_STEP_MS} from {@link #T0}. */
-    @Nullable private final float[] depthT;
+    @Nullable private float[] depthT;
     private static final int DEPTH_STEP_MS = 4;
+    /** The least he swells toward us mid-flight, as a share of {@link #DEPTH} ({@link #withSwell}); 0 = only in the loops. */
+    private float swell;
+
+    /**
+     * Swell toward us mid-flight on every path, not only where it loops: by at least {@code share} of {@link #DEPTH} at
+     * the middle of the flight (UI-DIALOGS, a pop-up's big ask: "he starts small at his button, grows to about 300% toward
+     * the camera ... then lands in his seat"). The same fades as the loops' zoom: none leaving the button, none near the
+     * ground or in a braking burn, exactly his own size on landing. The chat's arrival does not use it.
+     */
+    public Flight withSwell(float share) {
+        swell = clamp(share, 0f, 1f);
+        if (!quick) depthT = depthProfile();
+        return this;
+    }
+
+    /** {@link #withSwell}'s floor at {@code ue}: a hump over the middle of the flight. */
+    private float swellAt(float ue) {
+        return swell <= 0f ? 0f : swell * (float) Math.sin(Math.PI * clamp((ue - .1f) / .75f, 0f, 1f));
+    }
+
+    /** The biggest he gets toward us on this flight (1 = his own size). */
+    public float peakDepth() {
+        if (depthT == null) return 1f;
+        float m = 1f;
+        for (float v : depthT) m = Math.max(m, v);
+        return m;
+    }
+
+    /**
+     * A pop-up's flight from his button ({@code DialogFlight}): the shorter show with {@link #withSwell}, on the first
+     * of the owner's paths and approaches, counted on from {@code path} and {@code approach}, that lets him grow to at
+     * least {@code least} times his size. Some cannot: the dive and skim runs low, and he is exactly his own size near
+     * the ground, so it never swells there. When none can (a phone on its side has little height to swell in), the one
+     * that grows most. No paths: the quick hop.
+     */
+    @NonNull
+    public static Flight popUp(float sx, float sy, float ex, float ey, float pegUp, @NonNull java.util.List<float[]> paths,
+                               int path, int approach, float swell, float least) {
+        Approach[] aps = Approach.values();
+        if (paths.isEmpty()) return new Flight(sx, sy, ex, ey, pegUp, null, aps[0], Landing.DOUBLE, true);
+        Flight best = null;
+        int n = paths.size();
+        for (int k = 0; k < n * aps.length; k++) {
+            int pi = Math.floorMod(path + k / aps.length, n), ai = Math.floorMod(approach + k, aps.length);
+            Flight f = new Flight(sx, sy, ex, ey, pegUp, paths.get(pi), aps[ai], Landing.DOUBLE, true).withSwell(swell);
+            f.pathIndex = pi;
+            if (f.peakDepth() >= least) return f;
+            if (best == null || f.peakDepth() > best.peakDepth()) best = f;
+        }
+        return best;
+    }
+
+    private int pathIndex = -1;
+
+    /** Which of the paths a {@link #popUp} flight follows, or -1. */
+    public int pathIndex() { return pathIndex; }
 
     /**
      * How big he is at each moment: bigger where the path turns back on itself, fading to his own size well before the
@@ -225,7 +281,7 @@ public final class Flight {
             float near = smooth(1f - clamp(((ey - p[1]) - 40f) / 220f, 0f, 1f));
             float burn = leg != null ? smooth((ue - (leg.a - .14f)) / .1f) : 0f;
             float away = smooth((ue - .1f) / .12f) * (1f - Math.max(near, burn));
-            raw[i] = DEPTH * backAt(ue) * away;
+            raw[i] = DEPTH * Math.max(backAt(ue), swellAt(ue)) * away;
         }
         int half = 70 / DEPTH_STEP_MS;
         for (int pass = 0; pass < 2; pass++) {

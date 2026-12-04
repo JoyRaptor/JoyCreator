@@ -49,6 +49,17 @@ public final class JoybotOpen {
                 && !com.fadcam.ui.faditor.ai.AIChatState.chatActive;
     }
 
+    /** The tag a room puts on Joybot's button: the dialog kit looks for it, and his flights into pop-ups start there. */
+    public static final String BUTTON_TAG = "joybot_button";
+
+    /**
+     * Mark {@code button} as Joybot's button in this room's bar, so a big pop-up's Joybot flies out of it
+     * (UI-DIALOGS; {@code JoyDialog} finds it with {@code findViewWithTag}). Without it he pops onto the card.
+     */
+    public static void markButton(@Nullable View button) {
+        if (button != null) button.setTag(BUTTON_TAG);
+    }
+
     /** Open the chat from {@code button} (null: from where his button usually is, top right). */
     public static void start(@NonNull Activity from, @Nullable View button, @NonNull Intent intent) {
         long now = android.os.SystemClock.uptimeMillis();

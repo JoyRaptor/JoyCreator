@@ -369,6 +369,7 @@ public final class ChatArrival {
             Bitmap home = homeSharp != null ? homeSharp : idle;
             int hc = homeSharp != null ? 1 : idleCols, hr = homeSharp != null ? 1 : idleRows;
             Show show = new Show(f, r, d, t0, home, hc, hr, spin, spinCols, spinRows, spinCount, focus, ACTOR_DP);
+            show.ringsHot = com.fadcam.ui.lobby.RingHeat.hot(a);
             if (back != null) {
                 show.back = back;
                 show.backRect.set((bs.left - ro[0]) / d, (bs.top - ro[1]) / d, (bs.right - ro[0]) / d, (bs.bottom - ro[1]) / d);

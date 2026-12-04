@@ -288,6 +288,7 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
         joy.setPadding(jp, jp, jp, jp);
         joy.setContentDescription(getString(R.string.vl_room_joybot));
         androidx.appcompat.widget.TooltipCompat.setTooltipText(joy, getString(R.string.vl_room_joybot_tip));
+        com.fadcam.ui.lobby.arrival.JoybotOpen.markButton(joy);                   // big pop-ups: he flies out of here
         joy.setOnClickListener(v -> {
             com.fadcam.ui.lobby.arrival.JoybotOpen.start(this, v, new Intent(this, com.fadcam.ui.faditor.ai.ChatAssistantActivity.class)
                     .putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_ROOM, "VISLAB"));

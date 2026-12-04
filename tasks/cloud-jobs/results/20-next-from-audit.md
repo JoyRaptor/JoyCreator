@@ -1,32 +1,28 @@
-Picked: Help answers for the STATE features still marked "Help: pending" (Joybot help, audit Joybot table row 8, second slice; queue position 53, slot 3)
+Picked: nothing buildable was left for slot 2 (queue position 52). I checked each candidate; every one was already built, taken by one of the 56 open `cloud-job/20-*` branches, waiting on the owner, or needs the phone to prove. I corrected one stale audit row.
 
-Why this one: slot 3 of the open list. Nearly every ranked item and most table rows were built or taken by other branches, and the
-audit is stale on several (Show me around, the trick action, the Sprite sources rail, the drawer-beside-the-picture layout all exist).
-Row 8 was genuinely open: 11 STATE rows still said "Help: pending", and the earlier slice's STATE edits had been lost in a merge, so
-10 more rows said pending although their topics existed.
+# Result: Job 20, queue position 52 (no new feature built)
 
-## What was wrong
-Joybot could not answer a question about ten features that landed this week: the top bar in the play row, "What is this?" on an Avatar
-part, Fade selected, Sprite "Name from clips", the AI apps buttons, Joybot's flick/lift/scoot play, his idle animations, Loud moments,
-Chapters from bookmarks, and Paste picture.
+## What I checked
+- **Key-colour picker samples the wrong pixel after a reorder** (audit SpriteLab row 13): already fixed in `8bb9a6b8c`
+  (`SpritePick.artPoint`, used by `SpriteGridEditorView.handleTap`). `tools/jvm-harness/run-sprite-pick.sh` passes (8 checks).
+  The audit row said "unconfirmed, no fix commit"; I corrected it.
+- **Hover labels on Avatar buttons** (Studio table row): the Avatar room builds every icon view with a tooltip and a content
+  description (`PartsView`, `SceneUi`, `LayersView` eye); `tools/check_hover_labels.py` is ok; the old scanner skips Avatar only
+  by choice. Nothing missing in code; a phone hover check is all that is owed.
+- **Fit by hand Mirror** (Avatar row 23): built by job 11 (commit `9b9eb97e6`).
+- **Joybot lobby ask-first** (BOT-7): built (`Preflight.lobbyAsk`, tested in `IdeaEngineTest`).
+- **Previous/next mark buttons**: built; the names half is on branch `cloud-job/20-next-from-audit-47239968202`.
+- **About footer "Based on FadCam by FadSec Lab"**: a deliberate GPL credit, not a leftover.
+- Waiting on the owner: Recents cap, AvatarToggle retirement, intro text, icon picks, length-change picks, Joybot skins.
+- Phone-only to prove or tune: sprite warp net, puppet drawer on tablet, corner pin, transitions, many "owner has tried it" boxes.
 
 ## What changed
-- `app/.../ai/joybot/HelpBook.java`: ten new topics (`top_bar_play_row`, `avatar_what_is_this`, `fade_selected`,
-  `sprite_name_from_clips`, `ai_apps`, `joybot_play`, `joybot_idle`, `loud_moments`, `chapters_from_bookmarks`, `paste_picture`).
-  Each answer names the labels that exist in the feature's STATE row.
-- `tools/jvm-harness/IdeaEngineTest.java`: 23 questions that must reach the right topic.
-- `tasks/STATE.md`: those rows (and the ten from the first slice, whose mapping a merge had reverted) now name their topic.
-- `tasks/audits/UNBUILT_ASKS_20261202.md`: row 8 updated.
+- `tasks/audits/UNBUILT_ASKS_20261202.md`: key-colour picker row corrected.
+- No code changed, so there was no failing-first test and no compile run (nothing to compile).
 
-## Test
-Failing first: `bash tools/jvm-harness/run-ideas.sh` on today's code: 1466 passed, 23 failed (`20-help-gaps2-fail-first.txt`).
-After: 1509 passed, 0 failed (`20-help-gaps2-pass.txt`).
-App compile: see the last line below.
-
-## Needs the real phone (Note 9)
-Nothing visible changes except Joybot's answers: ask him a few of the questions in the chat and read the answers against the screens.
+## Needs the Note 9
+Nothing new from this job.
 
 ## Not done
-Still no Help topic for the Capture-profiles hide-list row (nothing visible to ask about until the owner lists it), MediaPipe face
-tracking, and the older Avatar web-pilot rows. Other audit items need his decisions or a phone.
-App compile: :app:compileDefaultDebugJavaWithJavac succeeded (exit 0).
+The queue is saturated with duplicates (about 20 branches built the same SpriteLab shortcut or Help topics). A fresh ranked list
+would help more than more runs of this job.

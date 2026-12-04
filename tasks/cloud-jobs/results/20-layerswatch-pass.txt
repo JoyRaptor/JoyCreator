@@ -1,0 +1,8 @@
+ok   a layer with no palette shows the look's five colours
+ok   a layer palette of its own wins
+ok   a short palette repeats its last colour to five stops
+ok   no palette anywhere gives a quiet grey strip, never nothing
+ok   three-digit hex reads
+ok   an unreadable colour falls back to grey, the rest still show
+ok   own palette is told apart
+PASS

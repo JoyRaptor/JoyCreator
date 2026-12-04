@@ -1,5 +1,7 @@
 package cc.joycreator.textlab;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
@@ -152,7 +154,7 @@ public final class PackOpenActivity extends Activity {
             }
             String where = done, why = problem;
             runOnUiThread(() -> {
-                Toast.makeText(getApplicationContext(), where != null ? getString(R.string.textlab_pack_installed, r.pack.name, where)
+                JoyToast.done(getApplicationContext(), where != null ? getString(R.string.textlab_pack_installed, r.pack.name, where)
                         : getString(R.string.textlab_pack_not_installed, why), Toast.LENGTH_LONG).show();
                 finish();
             });

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hover_swatch_pen_red">Red pen colour</string>
+    <string name="hover_swatch_pen_blue">Blue pen colour</string>
+    <string name="hover_swatch_pen_green">Green pen colour</string>
+    <string name="hover_swatch_pen_yellow">Yellow pen colour</string>
+    <string name="hover_swatch_pen_white">White pen colour</string>
+    <string name="hover_swatch_pen_black">Black pen colour</string>
+    <string name="hover_width_thin">Thin line</string>
+    <string name="hover_width_medium">Medium line</string>
+    <string name="hover_width_thick">Thick line</string>
+    <string name="hover_width_extra_thick">Extra thick line</string>
+    <string name="hover_swatch_shape_red">Red shape colour</string>
+    <string name="hover_swatch_shape_orange">Orange shape colour</string>
+    <string name="hover_swatch_shape_yellow">Yellow shape colour</string>
+    <string name="hover_swatch_shape_green">Green shape colour</string>
+    <string name="hover_swatch_shape_blue">Blue shape colour</string>
+    <string name="hover_swatch_shape_purple">Purple shape colour</string>
+    <string name="hover_swatch_text_white">White text colour</string>
+    <string name="hover_swatch_text_red">Red text colour</string>
+    <string name="hover_swatch_text_yellow">Yellow text colour</string>
+    <string name="hover_swatch_text_green">Green text colour</string>
+    <string name="hover_swatch_text_blue">Blue text colour</string>
+    <string name="hover_swatch_text_black">Black text colour</string>
+</resources>

@@ -36,17 +36,17 @@
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center" android:layout_marginBottom="24dp">
 
-        <View android:id="@+id/colorWhite" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:background="@color/s_ink" android:layout_marginEnd="4dp" android:clickable="true" android:focusable="true" />
+        <View android:id="@+id/colorWhite" android:contentDescription="@string/hover_swatch_text_white" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:background="@color/s_ink" android:layout_marginEnd="4dp" android:clickable="true" android:focusable="true" />
 
-        <View android:id="@+id/colorRed" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:background="#F44336" android:layout_marginEnd="4dp" android:clickable="true" android:focusable="true" />
+        <View android:id="@+id/colorRed" android:contentDescription="@string/hover_swatch_text_red" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:background="#F44336" android:layout_marginEnd="4dp" android:clickable="true" android:focusable="true" />
 
-        <View android:id="@+id/colorYellow" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:background="#FFEB3B" android:layout_marginEnd="4dp" android:clickable="true" android:focusable="true" />
+        <View android:id="@+id/colorYellow" android:contentDescription="@string/hover_swatch_text_yellow" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:background="#FFEB3B" android:layout_marginEnd="4dp" android:clickable="true" android:focusable="true" />
 
-        <View android:id="@+id/colorGreen" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:background="@color/s_go" android:layout_marginEnd="4dp" android:clickable="true" android:focusable="true" />
+        <View android:id="@+id/colorGreen" android:contentDescription="@string/hover_swatch_text_green" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:background="@color/s_go" android:layout_marginEnd="4dp" android:clickable="true" android:focusable="true" />
 
-        <View android:id="@+id/colorBlue" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:background="#2196F3" android:layout_marginEnd="4dp" android:clickable="true" android:focusable="true" />
+        <View android:id="@+id/colorBlue" android:contentDescription="@string/hover_swatch_text_blue" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:background="#2196F3" android:layout_marginEnd="4dp" android:clickable="true" android:focusable="true" />
 
-        <View android:id="@+id/colorBlack" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:background="@color/s_ground" android:clickable="true" android:focusable="true" />
+        <View android:id="@+id/colorBlack" android:contentDescription="@string/hover_swatch_text_black" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:background="@color/s_ground" android:clickable="true" android:focusable="true" />
     </LinearLayout>
 
     <!-- Action buttons -->

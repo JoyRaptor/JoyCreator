@@ -21,8 +21,13 @@ echo "Joybot at $JX,$JY"
 # this emulator draws a few frames a second, so the lift came long after the last move and read as 0 dp/s (a "poke",
 # run 47371258698). sendevent gives every move and the lift their own kernel times, a few ms apart.
 flick_raw() {   # x0 y0 x1 y1 (screen px)
-    local dev mx my mp sw sh cmd i x y
-    dev=$(adb shell getevent -pl 2>/dev/null | tr -d '\r' | awk '/^add device/ {d=$4} /ABS_MT_POSITION_X/ {print d; exit}')
+    local list dev mx my mp sw sh cmd i x y
+    # Every multi-touch screen (the emulator has one per possible display); display 0's is virtio_input_multi_touch_1,
+    # else the lowest-numbered one (run 47378302693 took event10, another display's, and nothing reached him).
+    list=$(adb shell getevent -pl 2>/dev/null | tr -d '\r' | awk '/^add device/ {d=$4} /^ *name:/ {n=$2} /ABS_MT_POSITION_X/ {print d, n}')
+    echo "touch screens:"; echo "$list" | sed 's/^/  /'
+    dev=$(echo "$list" | awk '$2 ~ /multi_touch_1"$/ {print $1; exit}')
+    [ -n "$dev" ] || dev=$(echo "$list" | awk '{s=$1; sub(/.*event/, "", s); print s, $1}' | sort -n | head -1 | awk '{print $2}')
     [ -n "$dev" ] || return 1
     mx=$(adb shell getevent -pl "$dev" | tr -d '\r' | grep ABS_MT_POSITION_X | sed 's/.*max \([0-9]*\).*/\1/')
     my=$(adb shell getevent -pl "$dev" | tr -d '\r' | grep ABS_MT_POSITION_Y | sed 's/.*max \([0-9]*\).*/\1/')

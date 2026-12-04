@@ -5923,6 +5923,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             editorTimeline.setMarkerFrameRate(projectFps()); editorTimeline.setMarkerWorkspace(next);
         }
         if (markerPopup != null) markerPopup.refresh();
+        refreshRegionChip();
         return true;
     }
 
@@ -5955,6 +5956,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private final com.fadcam.ui.faditor.markers.RegionDraft regionDraft = new com.fadcam.ui.faditor.markers.RegionDraft();
     @Nullable private LinearLayout regionChip;
     @Nullable private TextView regionChipLabel;
+    @Nullable private TextView regionChipCancel;
 
     private TextView chipButton(String text, int descRes, View.OnClickListener click) {
         TextView t = new TextView(this);
@@ -5973,14 +5975,21 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void jumpToMark(boolean forward) {
         if (markerState == null || editorTimeline == null) return;
         long here = editorTimeline.getPlayheadPositionMs();
-        long to = forward
-                ? com.fadcam.ui.faditor.markers.MarkJump.next(markerState, here, regionDraft.pendingMs())
-                : com.fadcam.ui.faditor.markers.MarkJump.prev(markerState, here, regionDraft.pendingMs());
-        if (to < 0) {
+        com.fadcam.ui.faditor.markers.MarkStep.Hit hit = com.fadcam.ui.faditor.markers.MarkStep.step(
+                markerState, here, forward, regionDraft.pendingMs());
+        if (hit == null) {
             Toast.makeText(this, forward ? R.string.region_chip_no_next : R.string.region_chip_no_prev, Toast.LENGTH_SHORT).show();
             return;
         }
-        seekMarkerPosition(to);
+        seekMarkerPosition(hit.timeMs);
+        String what;
+        switch (hit.kind) {
+            case REGION_START: what = getString(R.string.mark_step_region_start, hit.name); break;
+            case REGION_END: what = getString(R.string.mark_step_region_end, hit.name); break;
+            case PENDING: what = getString(R.string.mark_step_waiting_flag); break;
+            default: what = hit.name; break;
+        }
+        Toast.makeText(this, getString(R.string.mark_step_landed, hit.index, hit.total, what), Toast.LENGTH_SHORT).show();
     }
 
     /** Taps the floating chip: drops the missing flag at the playhead and finishes the region (one undo step). */
@@ -6004,7 +6013,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
     private void refreshRegionChip() {
         if (editorTimeline != null) editorTimeline.setPendingRegionMs(regionDraft.pendingMs());
-        if (!regionDraft.isPending()) {
+        final boolean pending = regionDraft.isPending();
+        final int marks = com.fadcam.ui.faditor.markers.MarkStep.total(markerState, regionDraft.pendingMs());
+        if (!pending && marks == 0) {
             if (regionChip != null) regionChip.setVisibility(View.GONE);
             return;
         }
@@ -6022,10 +6033,13 @@ public class FaditorEditorActivity extends AppCompatActivity {
             chip.setBackground(bg);
             chip.setElevation(8 * d);
             chip.addView(chipButton("\u25C0", R.string.region_chip_prev, v -> jumpToMark(false)));
-            regionChipLabel = chipButton("", R.string.region_chip_finish, v -> finishRegionFromChip());
+            regionChipLabel = chipButton("", R.string.region_chip_finish, v -> {
+                if (regionDraft.isPending()) finishRegionFromChip(); else showTimelineMarks(null);
+            });
             regionChipLabel.setPadding((int) (10 * d), 0, (int) (10 * d), 0);
             chip.addView(regionChipLabel);
-            chip.addView(chipButton("\u2715", R.string.region_chip_cancel, v -> { regionDraft.clear(); refreshRegionChip(); }));
+            regionChipCancel = chipButton("\u2715", R.string.region_chip_cancel, v -> { regionDraft.clear(); refreshRegionChip(); });
+            chip.addView(regionChipCancel);
             chip.addView(chipButton("\u25B6", R.string.region_chip_next, v -> jumpToMark(true)));
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -6035,7 +6049,13 @@ public class FaditorEditorActivity extends AppCompatActivity {
             regionChip = chip;
         }
         boolean needEnd = regionDraft.inMs() >= 0;
-        regionChipLabel.setText(getString(needEnd ? R.string.region_chip_end_here : R.string.region_chip_start_here));
+        regionChipLabel.setText(pending
+                ? getString(needEnd ? R.string.region_chip_end_here : R.string.region_chip_start_here)
+                : getResources().getQuantityString(R.plurals.mark_step_count, marks, marks));
+        String tip = getString(pending ? R.string.region_chip_finish : R.string.mark_step_open_marks);
+        regionChipLabel.setContentDescription(tip);
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(regionChipLabel, tip);
+        if (regionChipCancel != null) regionChipCancel.setVisibility(pending ? View.VISIBLE : View.GONE);
         regionChip.setVisibility(View.VISIBLE);
         regionChip.bringToFront();
     }

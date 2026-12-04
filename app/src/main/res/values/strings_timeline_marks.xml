@@ -86,4 +86,13 @@
     <string name="region_chip_next">Jump to the next mark</string>
     <string name="region_chip_no_next">No mark after this</string>
     <string name="region_chip_no_prev">No mark before this</string>
+    <plurals name="mark_step_count">
+        <item quantity="one">%d mark</item>
+        <item quantity="other">%d marks</item>
+    </plurals>
+    <string name="mark_step_open_marks">Open the marks list</string>
+    <string name="mark_step_landed">Mark %1$d of %2$d: %3$s</string>
+    <string name="mark_step_region_start">%1$s starts</string>
+    <string name="mark_step_region_end">%1$s ends</string>
+    <string name="mark_step_waiting_flag">Waiting flag of the new region</string>
 </resources>

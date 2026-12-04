@@ -1,0 +1,18 @@
+ok   no marks: total 0
+ok   no marks: nothing to step to
+ok   four marks: two bookmarks plus region start and end
+ok   next from 0 is bookmark Intro
+ok   Intro is mark 1 of 4
+ok   next is Verse start
+ok   Verse start is mark 2
+ok   next is Verse end, mark 4
+ok   none after the last
+ok   prev from Joke is Verse start
+ok   none before the first
+ok   a waiting flag is a mark too
+ok   waiting flag counts in the total
+ok   playhead on Verse start is at mark 2
+ok   between marks, shows the mark just passed
+ok   before the first mark is 0
+ok   two marks at one time count once
+ALL PASS

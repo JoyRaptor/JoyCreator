@@ -52,8 +52,13 @@ public final class DialogFlight implements DialogJoybot.Flight {
 
     /** His log (adb logcat -s JoybotLife): every flight, with its path, approach and length. */
     private static final String LIFE = "JoybotLife";
-    /** The longest the flight waits for his pictures; the card is already up, so not long. */
-    private static final long SPRITE_WAIT_MS = 260L;
+    /**
+     * The longest the flight waits for his pictures. The card is already up, so he may come a beat after it; the first
+     * pop-up after the app starts opens three pictures (on the cloud emulator 260 ms was not enough, run 47410895505).
+     */
+    private static final long SPRITE_WAIT_MS = 700L;
+    /** His entrance when the flight cannot be shown: the kit's pop (to 118% and back), but on the frame clock. */
+    private static final long POP_MS = 500L;
     /** He swells toward us by at least this share of {@link Flight#DEPTH} mid-flight: about 2.9 times his seat size. */
     static final float SWELL = .75f;
     /** A path he cannot grow to this size on (the dive and skim runs low) gives way to the next. */
@@ -74,12 +79,17 @@ public final class DialogFlight implements DialogJoybot.Flight {
     @Override
     public boolean fly(@NonNull JoybotView bot, @NonNull Rect from, @NonNull Rect seat, @NonNull Runnable landed) {
         View root = bot.getRootView();
-        if (!(root instanceof ViewGroup) || !bot.isAttachedToWindow() || seat.width() < 2 || seat.height() < 2) return false;
+        if (!(root instanceof ViewGroup) || !bot.isAttachedToWindow() || bot.getWidth() < 2 || bot.getHeight() < 2) return false;
+        // His seat from his own view, whole: {@code seat} is its visible part, cut where he hangs past the screen's edge
+        // (95 of his 104 dp on the cloud emulator's phone), which would land the flight beside his view's centre.
+        int[] at = new int[2];
+        bot.getLocationInWindow(at);
+        Rect whole = new Rect(at[0], at[1], at[0] + bot.getWidth(), at[1] + bot.getHeight());
         float d = bot.getResources().getDisplayMetrics().density;
-        if (Math.hypot(from.exactCenterX() - seat.exactCenterX(), from.exactCenterY() - seat.exactCenterY()) < MIN_TRIP_DP * d) {
+        if (Math.hypot(from.exactCenterX() - whole.exactCenterX(), from.exactCenterY() - whole.exactCenterY()) < MIN_TRIP_DP * d) {
             return false;
         }
-        new Trip(bot, (ViewGroup) root, new Rect(from), new Rect(seat), landed, dice).start();
+        new Trip(bot, (ViewGroup) root, new Rect(from), whole, landed, dice).start();
         return true;
     }
 
@@ -98,7 +108,7 @@ public final class DialogFlight implements DialogJoybot.Flight {
         @NonNull private RectF focus = DEFAULT_FOCUS;
         @Nullable private List<float[]> paths;
         private boolean spritesDone, begun, handed;
-        private long waitUntil, t0;
+        private long asked, waitUntil, t0;
         @Nullable private Flight flight;
         @Nullable private StageView gl;
 
@@ -116,7 +126,8 @@ public final class DialogFlight implements DialogJoybot.Flight {
 
         void start() {
             bot.setVisibility(View.INVISIBLE);                  // in his seat already; seen once he lands there
-            waitUntil = SystemClock.uptimeMillis() + SPRITE_WAIT_MS;
+            asked = SystemClock.uptimeMillis();
+            waitUntil = asked + SPRITE_WAIT_MS;
             IO.execute(() -> {
                 JoybotActs acts = JoybotActs.get(app);
                 List<float[]> ps = FlightPaths.get(app);
@@ -162,8 +173,9 @@ public final class DialogFlight implements DialogJoybot.Flight {
         private void begin() {
             begun = true;
             Bitmap still = idle;
+            long waited = SystemClock.uptimeMillis() - asked;
             if (still == null) {
-                Log.i(LIFE, "flight into a pop-up: no pictures in time, he appears in his seat");
+                Log.i(LIFE, "flight into a pop-up: no pictures after " + waited + " ms, he pops in instead");
                 handOff(false);
                 return;
             }
@@ -185,7 +197,8 @@ public final class DialogFlight implements DialogJoybot.Flight {
             t0 = System.nanoTime();
             Log.i(LIFE, "flight into a pop-up: " + (f.quick ? "hop" : "path " + f.pathIndex()) + ", " + f.approach
                     + ", " + f.dur + " ms, swells to " + Math.round(f.peakDepth() * 100f) + "%, " + Math.round(actorDp)
-                    + " dp, rings " + (RingHeat.hot(app) ? "red-hot" : "faint"));
+                    + " dp, rings " + (RingHeat.hot(app) ? "red-hot" : "faint") + ", pictures in " + waited + " ms"
+                    + (spin == null ? " (no tumble picture yet)" : ""));
             try {
                 Bitmap home = homeSharp != null ? homeSharp : still;
                 int hc = homeSharp != null ? 1 : idleCols, hr = homeSharp != null ? 1 : idleRows;
@@ -221,8 +234,35 @@ public final class DialogFlight implements DialogJoybot.Flight {
             if (!bot.isAttachedToWindow()) return;
             bot.setVisibility(View.VISIBLE);
             bot.setCalmThruster(true);                          // his resting rings, as on the chat's seat
-            if (flew) bot.replayFilm();                         // his act begins as he lands, not part-way through
-            landed.run();
+            if (flew) {
+                bot.replayFilm();                               // his act begins as he lands, not part-way through
+                landed.run();
+            } else {
+                popIn();                                        // never just there: an entrance whatever went wrong
+            }
+        }
+
+        /**
+         * The kit's pop (from nothing to 118% to his size), on the frame clock rather than a system animator, so he still
+         * makes his entrance with the phone's animations off (he always animates: owner, 11-14).
+         */
+        private void popIn() {
+            bot.setPivotX(bot.getWidth() / 2f);
+            bot.setPivotY(bot.getHeight() / 2f);
+            bot.setScaleX(0f);
+            bot.setScaleY(0f);
+            final long start = System.nanoTime();
+            Choreographer.getInstance().postFrameCallback(new Choreographer.FrameCallback() {
+                @Override
+                public void doFrame(long nanos) {
+                    float u = Math.max(0f, (nanos - start) / 1_000_000f / POP_MS);
+                    float s = u >= 1f ? 1f : u < .6f ? 1.18f * Flight.easeOut(u / .6f) : 1.18f - .18f * Flight.smooth((u - .6f) / .4f);
+                    bot.setScaleX(s);
+                    bot.setScaleY(s);
+                    if (u < 1f && bot.isAttachedToWindow()) Choreographer.getInstance().postFrameCallback(this);
+                    else { bot.setScaleX(1f); bot.setScaleY(1f); landed.run(); }
+                }
+            });
         }
 
         /** The stage has shown everything (or could not): it goes, and he is in his seat whatever happened. */
@@ -231,7 +271,7 @@ public final class DialogFlight implements DialogJoybot.Flight {
             gl = null;
             if (v != null && v.getParent() == root) root.removeView(v);
             if (!handed) {
-                if (!drew) Log.i(LIFE, "flight into a pop-up: the stage could not draw, he appears in his seat");
+                if (!drew) Log.i(LIFE, "flight into a pop-up: the stage could not draw, he pops in instead");
                 handOff(false);
             }
         }

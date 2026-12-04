@@ -14,7 +14,7 @@ When a visualizer's VisLab look was deleted or couldn't be drawn, Studio quietly
 ## Tests
 - Failing first: `results/20-lookfallback-fail-first.txt` (class did not exist).
 - Passing: `results/20-lookfallback-pass.txt`, 8 pass. `run-vislab.sh` still passes.
-- `:app:compileDefaultDebugJavaWithJavac`: see the end of this note.
+- `:app:compileDefaultDebugJavaWithJavac`: passed (exit 0, only the usual deprecation notes).
 
 ## Needs the real phone (Note 9)
 Delete a look used by a visualizer in Studio and see the chip; check it fits a small box and doesn't cover the picture badly.

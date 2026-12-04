@@ -17,9 +17,12 @@ xy=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "chat_actor")
 set -- $xy; JX=$1; JY=$2
 echo "Joybot at $JX,$JY"
 
-# A finger-like flick through the emulator's own touch screen. `input swipe` waits for the app to take each move, and
-# this emulator draws a few frames a second, so the lift came long after the last move and read as 0 dp/s (a "poke",
-# run 47371258698). sendevent gives every move and the lift their own kernel times, a few ms apart.
+# A finger on him through the emulator's own touch screen. `input swipe` waits for the app to take each move, and this
+# emulator draws a few frames a second, so the lift came long after the last move and read as 0 dp/s (a "poke", run
+# 47371258698). sendevent reaches him as a finger, but its moves still come further apart than Android's 40 ms "the
+# finger stopped" rule, so he is picked up and let go rather than thrown (run 47380155599). That still proves a lift and
+# release leave his rest whole; the throw itself (tumble, sparks) is for a phone, its motion host-tested
+# (run-joybot-play.sh).
 flick_raw() {   # x0 y0 x1 y1 (screen px)
     local list dev mx my mp sw sh cmd i x y
     # Every multi-touch screen (the emulator has one per possible display); display 0's is virtio_input_multi_touch_1,

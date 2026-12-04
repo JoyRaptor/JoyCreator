@@ -43,5 +43,12 @@
             android:showWhenLocked="true"
             android:turnScreenOn="true"
             android:theme="@android:style/Theme.Black.NoTitleBar" />
+        <!-- UI-DIALOGS kit bench: one pop-up of each kind over a stand-in Studio screen (tools/cloud/emulator/scripts/dialog_kit.sh) -->
+        <activity
+            android:name="com.fadcam.ui.dialogkit.DialogBenchActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
+            android:theme="@style/Theme.Material3.Dark.NoActionBar" />
     </application>
 </manifest>

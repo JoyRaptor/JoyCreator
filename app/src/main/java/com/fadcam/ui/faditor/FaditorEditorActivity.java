@@ -6062,6 +6062,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
             lp.bottomMargin = (int) (150 * d);
             root.addView(chip, lp);
             regionChip = chip;
+            // the timeline can be dragged taller, and the window can turn: follow it
+            root.getViewTreeObserver().addOnGlobalLayoutListener(this::placeRegionChip);
         }
         boolean needEnd = regionDraft.inMs() >= 0;
         regionChipLabel.setText(pending
@@ -6073,6 +6075,33 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (regionChipCancel != null) regionChipCancel.setVisibility(pending ? View.VISIBLE : View.GONE);
         regionChip.setVisibility(View.VISIBLE);
         regionChip.bringToFront();
+        placeRegionChip();
+    }
+
+    /** The marks chip sits just above the timeline, over the preview's lower edge, never on a timeline row. */
+    private void placeRegionChip() {
+        if (regionChip == null || regionChip.getVisibility() != View.VISIBLE) return;
+        View root = findViewById(android.R.id.content);
+        View anchor = findViewById(R.id.timeline_grab_bar);
+        if (anchor == null || !anchor.isShown()) anchor = editorTimeline;
+        if (root == null) return;
+        float d = getResources().getDisplayMetrics().density;
+        int[] at = new int[2];
+        root.getLocationOnScreen(at);
+        int rootTop = at[1];
+        int anchorTop = -1;
+        if (anchor != null && anchor.isShown() && anchor.getHeight() > 0) {
+            anchor.getLocationOnScreen(at);
+            anchorTop = at[1];
+        }
+        int chipHeight = regionChip.getHeight() > 0 ? regionChip.getHeight() : (int) (48 * d);
+        int margin = com.fadcam.ui.faditor.markers.ChipPlace.bottomMargin(rootTop, root.getHeight(), anchorTop,
+                chipHeight, (int) (4 * d), (int) (150 * d));
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) regionChip.getLayoutParams();
+        if (lp.bottomMargin != margin) {
+            lp.bottomMargin = margin;
+            regionChip.setLayoutParams(lp);
+        }
     }
 
     private void showTimelineMarks(@Nullable String pointId) {

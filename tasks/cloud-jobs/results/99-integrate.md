@@ -20,3 +20,6 @@ Conflicts were only in shared notes (STATE, audit, results); I kept both sides.
 
 ## Phone checks owed (Note 9)
 Add > Paste picture with and without a copied picture, then Undo; open screens (words now from strings, check nothing looks blank); Avatar room "What is this?" and "Pin it again".
+
+---
+Latest pass (2026-12-04, position 50): see `99-integrate-2026-12-04b.md`. Landed 5 branches (-47242843706, -47243246418, -47243771346, -47243800890, -47244077959); compile ok.

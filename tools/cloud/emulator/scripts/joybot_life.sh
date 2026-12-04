@@ -26,7 +26,8 @@ flick_raw() {   # x0 y0 x1 y1 (screen px)
     [ -n "$dev" ] || return 1
     mx=$(adb shell getevent -pl "$dev" | tr -d '\r' | grep ABS_MT_POSITION_X | sed 's/.*max \([0-9]*\).*/\1/')
     my=$(adb shell getevent -pl "$dev" | tr -d '\r' | grep ABS_MT_POSITION_Y | sed 's/.*max \([0-9]*\).*/\1/')
-    sw=$(adb shell wm size | tr -d '\r' | sed 's/.*: \([0-9]*\)x.*/\1/'); sh=$(adb shell wm size | tr -d '\r' | sed 's/.*x\([0-9]*\)$/\1/')
+    # the size the app sees: the override when there is one (the phone profile), the last line wm prints
+    sw=$(adb shell wm size | tr -d '\r' | tail -1 | sed 's/.*: \([0-9]*\)x.*/\1/'); sh=$(adb shell wm size | tr -d '\r' | tail -1 | sed 's/.*x\([0-9]*\)$/\1/')
     mp=$(adb shell getevent -pl "$dev" | tr -d '\r' | grep ABS_MT_PRESSURE | sed 's/.*max \([0-9]*\).*/\1/')
     echo "touch screen $dev (0..$mx x 0..$my, pressure to ${mp:-none}) for ${sw}x${sh}"
     cmd="d=$dev; sendevent \$d 3 47 0; sendevent \$d 3 57 77"

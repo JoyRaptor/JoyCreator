@@ -124,6 +124,12 @@ public final class PuppetDrawerTabs {
      * the user's place every time a value changed.
      */
     public interface Host {
+        /**
+         * Make {@code pin} follow the sound under this picture: it travels by {@code dx,dy} (unit picture space) while
+         * the sound is loud and comes home when it is quiet. One press, one undo step.
+         */
+        default void followVoice(int pin, float dx, float dy) {}
+
         @NonNull PuppetRig rig();
 
         /** Index into the rig's pins, or -1 when nothing is selected. */
@@ -675,6 +681,12 @@ public final class PuppetDrawerTabs {
                 break;
         }
 
+        // FOLLOW VOICE (ledger C4). Not on a Dangle (its own simulation writes its keys) or a Stiff area (it has no
+        // pose to move).
+        if (pin.type != PuppetPin.Type.DANGLE && pin.type != PuppetPin.Type.STIFF) {
+            voiceRows(ctx, host, root, d, i);
+        }
+
         // WHOSE KEYS THE TAPE IS SHOWING. One pin at a time was JoyRaptor’s own ruling — a
         // ghost strip of every other pin’s live take is "completely incomprehensible" — and the
         // price of that ruling is that the tape must say which pin it belongs to, or a user who
@@ -682,6 +694,61 @@ public final class PuppetDrawerTabs {
         if (rig.pinCount() > 1) {
             root.addView(hint(ctx, d, ctx.getString(R.string.lane_b_puppet_hint_tape, pin.name)));
         }
+    }
+
+    // ── follow voice ─────────────────────────────────────────────────────
+
+    /** How far a pin travels at full voice, as fractions of the picture; the chosen one lasts while the app is open. */
+    private static final float[] VOICE_REACH = {0.025f, 0.06f, 0.12f};
+    private static int voiceReach = 1;
+
+    private static void voiceRows(@NonNull Context ctx, @NonNull Host host,
+                                  @NonNull LinearLayout root, float d, int pin) {
+        gap(ctx, root, d, 4);
+        root.addView(fold(ctx, d, ctx.getString(R.string.puppet_voice_title)));
+        int[] reachNames = {R.string.puppet_voice_small, R.string.puppet_voice_medium, R.string.puppet_voice_big};
+        LinearLayout reach = row(ctx);
+        reach.setBackground(pill(ctx, WELL, 0));
+        reach.setPadding(pad(d, 2), pad(d, 2), pad(d, 2), pad(d, 2));
+        for (int r = 0; r < VOICE_REACH.length; r++) {
+            final int at = r;
+            String name = ctx.getString(reachNames[r]);
+            voiceChip(ctx, reach, d, name, ctx.getString(R.string.puppet_voice_reach_spoken, name),
+                    voiceReach == r, () -> { voiceReach = at; host.rebuildRows(); });
+        }
+        root.addView(reach);
+        gap(ctx, root, d, 5);
+        int[] names = {R.string.puppet_voice_down, R.string.puppet_voice_up,
+                R.string.puppet_voice_left, R.string.puppet_voice_right};
+        final float[][] way = {{0f, 1f}, {0f, -1f}, {-1f, 0f}, {1f, 0f}};
+        LinearLayout go = row(ctx);
+        for (int w = 0; w < way.length; w++) {
+            final float[] to = way[w];
+            String name = ctx.getString(names[w]);
+            voiceChip(ctx, go, d, name, ctx.getString(R.string.puppet_voice_way_spoken, name), false,
+                    () -> host.followVoice(pin, to[0] * VOICE_REACH[voiceReach], to[1] * VOICE_REACH[voiceReach]));
+        }
+        root.addView(go);
+        root.addView(hint(ctx, d, ctx.getString(R.string.puppet_voice_hint)));
+    }
+
+    private static void voiceChip(@NonNull Context ctx, @NonNull LinearLayout parent, float d,
+                                  @NonNull String label, @NonNull String spoken, boolean on,
+                                  @NonNull Runnable tap) {
+        TextView t = text(ctx, d, 11f, on ? ON_FILL_INK : TXT);
+        t.setText(label);
+        t.setSingleLine(true);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        t.setGravity(Gravity.CENTER);
+        t.setMinHeight(pad(d, 34));
+        t.setBackground(pill(ctx, on ? Studio.ARMED : CTL_FILL, 0));
+        hoverLabel(t, spoken);
+        press(t);
+        t.setOnClickListener(v -> tap.run());
+        LinearLayout.LayoutParams lp =
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        lp.rightMargin = pad(d, 4);
+        parent.addView(t, lp);
     }
 
     /**

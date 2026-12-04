@@ -30,7 +30,7 @@ import java.util.List;
  * <p>Plain Java on files, no Android, so the JVM harness tests it. Call it off the main thread:
  * a long image sequence is many files.</p>
  */
-final class SheetCopies {
+public final class SheetCopies {
 
     /** Under the app's files folder, beside the projects. */
     static final String FOLDER = "vislab/sheets";
@@ -43,7 +43,7 @@ final class SheetCopies {
      * keeps its own permission) and pictures already in {@code home} stay as they are.
      */
     @NonNull
-    static JsonObject own(@NonNull File home, @NonNull JsonObject sheetJson) {
+    public static JsonObject own(@NonNull File home, @NonNull JsonObject sheetJson) {
         SpriteSheet s;
         try {
             s = SpriteSheet.fromJson(sheetJson);
@@ -69,7 +69,7 @@ final class SheetCopies {
      * True when the sheet links to a picture FILE that is no longer there: the layer then says so
      * and offers to choose the sheet again, instead of playing something else.
      */
-    static boolean missing(@Nullable JsonObject sheetJson) {
+    public static boolean missing(@Nullable JsonObject sheetJson) {
         if (sheetJson == null) return false;
         try {
             SpriteSheet s = SpriteSheet.fromJson(sheetJson);

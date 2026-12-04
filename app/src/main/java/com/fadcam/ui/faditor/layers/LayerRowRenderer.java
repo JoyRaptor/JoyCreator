@@ -3194,18 +3194,44 @@ public final class LayerRowRenderer {
             return;
         }
 
-        for (FrameTrack.Key k : sprite.getFrameTrack().keys()) {
+        java.util.List<FrameTrack.Key> keys = sprite.getFrameTrack().keys();
+        for (int i = 0; i < keys.size(); i++) {
+            FrameTrack.Key k = keys.get(i);
             float dx = timeToX.map(item.getTimelineStartMs() + k.timeMs);
-            if (dx + w < Math.max(x0, viewLeft) || dx > Math.min(x1, viewRight)) continue; // cull
+            float next = i + 1 < keys.size()
+                    ? timeToX.map(item.getTimelineStartMs() + keys.get(i + 1).timeMs) : x1;
+            if (Math.max(next, dx + w) < Math.max(x0, viewLeft) || dx > Math.min(x1, viewRight)) continue; // cull
             int cell = spriteCellProvider.cellForKey(sprite, k);
-            if (cell < 0) continue;
-            previewDst.set(dx, top, Math.min(dx + w, x1), bottom);
-            sr.drawCell(canvas, cell, previewDst, previewPaint);
-            // The FIRST cell that survives culling is the one the label has to clear. Later
-            // keyframes sit further along the tape and the label never reaches them.
-            if (Float.isNaN(lastArtRightPx)) lastArtRightPx = Math.min(dx + w, x1);
+            if (cell >= 0) {
+                previewDst.set(dx, top, Math.min(dx + w, x1), bottom);
+                sr.drawCell(canvas, cell, previewDst, previewPaint);
+                // The FIRST cell that survives culling is the one the label has to clear. Later
+                // keyframes sit further along the tape and the label never reaches them.
+                if (Float.isNaN(lastArtRightPx)) lastArtRightPx = Math.min(dx + w, x1);
+            }
+            drawTapeName(canvas, com.fadcam.ui.faditor.sprite.TapeLabel.of(sheet, k), dx,
+                    com.fadcam.ui.faditor.sprite.TapeLabel.room(dx, next, x1, 3f * density), top, bottom);
         }
         canvas.restore();
+    }
+
+    private final android.text.TextPaint tapeNamePaint = new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint tapeNameBack = new Paint();
+
+    /** SPEC_SEMANTIC_CELLS 5.1: the cell's or animation's name along the foot of its keyframe picture. */
+    private void drawTapeName(@NonNull Canvas canvas, @Nullable String name, float x, float room,
+                              float top, float bottom) {
+        // A collapsed row, or a gap too narrow for a few letters, keeps just the picture.
+        if (name == null || room < 18f * density || bottom - top < 22f * density) return;
+        tapeNamePaint.setTextSize(8f * density);
+        tapeNamePaint.setColor(Studio.INK);
+        String shown = android.text.TextUtils.ellipsize(name, tapeNamePaint, room - 4f * density,
+                android.text.TextUtils.TruncateAt.END).toString();
+        if (shown.isEmpty()) return;
+        tapeNameBack.setColor(0xB0000000);
+        float h = 10f * density;
+        canvas.drawRect(x, bottom - h, x + tapeNamePaint.measureText(shown) + 4f * density, bottom, tapeNameBack);
+        canvas.drawText(shown, x + 2f * density, bottom - 2.5f * density, tapeNamePaint);
     }
 
     /** Repeat-pass thumbnails are dimmed rather than recoloured — §4's "reads as a repeat". */

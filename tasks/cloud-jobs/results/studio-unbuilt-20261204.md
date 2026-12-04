@@ -7,7 +7,7 @@ with Generate, Paste and Files. Sound drawer: clearing an envelope updates its c
 
 **Failing first, then passing.** Each fix has a host suite that failed before the change: run-marks (hover names, chip
 place), run-spriteglpose, run-finegesture, run-captionhide, run-itemlabel, run-addimage, run-rowrefresh, run-drawerkit.
-Cloud: Studio suites 124/124 (run 47336243273) and 131/131 after merging joy-creator (run 47340...).
+Cloud: Studio suites 124/124 (run 47336243273) and 131/131 and 134/134 after merging joy-creator (run 47344128762).
 
 **Seen on the cloud emulator:** the region flow and the chip's new place (run 47342293276); the Add image sheet and the
 sprite Lanes tab upright (run 47344070702).

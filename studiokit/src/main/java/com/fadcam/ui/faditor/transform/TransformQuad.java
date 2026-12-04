@@ -135,6 +135,20 @@ public final class TransformQuad {
         return true;
     }
 
+    /**
+     * A rectangle drawn mirrored, with its corner labels put back in the plain order (TL, TR, BR,
+     * BL read clockwise again). Corner labels swap; no point moves.
+     */
+    public static void relabelMirrored(float[] q, boolean mirrorX, boolean mirrorY, float[] out) {
+        for (int i = 0; i < 4; i++) {
+            int from = i;
+            if (mirrorX) from ^= 1;            // TL<->TR, BR<->BL
+            if (mirrorY) from = 3 - from;      // TL<->BL, TR<->BR
+            out[i * 2] = q[from * 2];
+            out[i * 2 + 1] = q[from * 2 + 1];
+        }
+    }
+
     /** Every coordinate finite AND the shape convex. The guard every gesture is tested against. */
     public static boolean isValid(float[] q) {
         for (int i = 0; i < 8; i++) if (!isFinite(q[i])) return false;

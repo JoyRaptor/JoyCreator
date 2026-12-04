@@ -22919,9 +22919,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             out.add(new String[]{t.getId(), t.isImage() ? "Picture " + (++pics)
                                     : "Text: " + t.getText()});
                         }
-                        int sprites = 0;
+                        int sprites = 0, characters = 0;
                         for (com.fadcam.ui.faditor.sprite.SpriteOverlayItem s : tl.getSpriteOverlays()) {
-                            out.add(new String[]{s.getId(), "Sprite " + (++sprites)});
+                            out.add(new String[]{s.getId(), s.isCharacter()
+                                    ? getString(R.string.vislab_show_character, ++characters)
+                                    : "Sprite " + (++sprites)});
                         }
                         return out;
                     }
@@ -29426,6 +29428,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         o.setCornerPin(pin8);
                         return true;
                     }
+
+                    @Override
+                    public float mirrorSignX() { return o.mirrorSignX(); }
+
+                    @Override
+                    public float mirrorSignY() { return o.mirrorSignY(); }
                 },
                 // THE BEND itself (2026-09-24). The 09-16 change below flipped the switches but
                 // never handed the host a bend, so supportsBend() stayed false and the
@@ -29524,7 +29532,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     }
 
                     @Override
-                    public boolean mirrored() { return sp.isFlipH() || sp.isFlipV(); }
+                    public float mirrorSignX() { return sp.isFlipH() ? -1f : 1f; }
+
+                    @Override
+                    public float mirrorSignY() { return sp.isFlipV() ? -1f : 1f; }
                 },
                 // THE BEND, through the seam the image host uses — one copy, not a sprite-shaped
                 // second one. The comment below used to say the mesh "has no renderer on either
@@ -36470,6 +36481,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
             @Override public void confirmResetRig() { puppetConfirmReset(o); }
 
+            @Override public void followVoice(int pin, float dx, float dy) { puppetFollowVoice(o, pin, dx, dy); }
+
             @Override public void setReachPreview(boolean on) {
                 puppetReachPreview = on;
                 if (puppetOverlay != null) puppetOverlay.refresh();
@@ -37004,6 +37017,72 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 .setPositiveButton(R.string.studio_ui_delete_it_all, (d, w) -> puppetResetRig(o))
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
+    }
+
+    /**
+     * Ledger C4: a picture rig's pin follows the sound under the picture (the sound layer covering most of it), baked
+     * to ordinary keys as ONE undo step.
+     */
+    private void puppetFollowVoice(@NonNull com.fadcam.ui.faditor.model.TextOverlayItem o, int pin,
+                                   float dx, float dy) {
+        if (project == null || o.getPuppet() == null) return;
+        com.fadcam.ui.faditor.model.AudioClip under = null;
+        long most = 0L;
+        for (com.fadcam.ui.faditor.model.AudioClip a : project.getTimeline().getAudioClips()) {
+            if (a.isMuted()) continue;
+            long shared = Math.min(o.getEndMs(), a.getEndOnTimelineMs()) - Math.max(o.getStartMs(), a.getOffsetMs());
+            if (shared > most) { most = shared; under = a; }
+        }
+        if (under == null) {
+            Toast.makeText(this, R.string.puppet_voice_no_sound, Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (o.getMesh() == null) rebuildPuppetMesh(o, -1);
+        final com.fadcam.ui.faditor.model.AudioClip clip = under;
+        final android.net.Uri uri = clip.getSourceUri();
+        final android.content.Context app = getApplicationContext();
+        Toast.makeText(this, R.string.puppet_voice_listening, Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            com.fadcam.ui.faditor.model.WaveformData heard = null;
+            try {
+                heard = new com.fadcam.ui.faditor.waveform.WaveformExtractor(app).extractCached(uri, 8);
+            } catch (Exception e) {
+                FLog.w(TAG, "Puppet: the sound could not be read", e);
+            }
+            final com.fadcam.ui.faditor.model.WaveformData data = heard;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec now = o.getMesh();
+                if (data == null || now == null || o.getPuppet() == null) {
+                    Toast.makeText(this, R.string.puppet_voice_unreadable, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                final com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec was = now.copy();
+                final com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec made = now.copy();
+                int keys = com.fadcam.ui.faditor.puppet.PuppetVoiceDrive.drive(made, o.getPuppet(), pin, dx, dy,
+                        new com.fadcam.ui.faditor.puppet.PuppetVoiceDrive.Sound(clip.getOffsetMs(),
+                                clip.getEndOnTimelineMs(), clip.getInPointMs(), data.amplitudes, data.bucketMs,
+                                data.startOffsetMs), o.getStartMs(), o.getEndMs());
+                if (keys == 0) {
+                    Toast.makeText(this, R.string.puppet_voice_silent, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.puppet_voice_title),
+                        () -> puppetTakeMesh(o, made.copy()), () -> puppetTakeMesh(o, was.copy())));
+                puppetTakeMesh(o, made.copy());
+            });
+        }, "puppet-voice").start();
+    }
+
+    /** Put {@code mesh} on the picture. The undo step is recorded by the caller, {@link #puppetFollowVoice}. */
+    private void puppetTakeMesh(@NonNull com.fadcam.ui.faditor.model.TextOverlayItem o,
+                                @NonNull com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec mesh) {
+        // no undo step here: puppetFollowVoice records it, and its undo and redo come back through this
+        o.setMesh(mesh);
+        repaintPuppetPicture();
+        syncTimelineOverlays();
+        if (objectDrawer != null && objectDrawer.isShowing()) objectDrawer.refreshCurrentTab();
+        scheduleAutoSave();
     }
 
     /** The reset itself, as ONE undo step covering the rig AND the mesh together. */
@@ -45420,7 +45499,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final int seqFolderIdx = sheets.size() + 1;
         final int seqFilesIdx = sheets.size() + 2;
         final int avatarsIdx = sheets.size() + 3;
-        final String[] items = new String[sheets.size() + 4];
+        final int libraryIdx = sheets.size() + 4;
+        final String[] items = new String[sheets.size() + 5];
         final boolean[] missing = new boolean[sheets.size()];
         for (int i = 0; i < sheets.size(); i++) {
             com.fadcam.ui.faditor.sprite.SpriteSheet s = sheets.get(i);
@@ -45442,6 +45522,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         items[seqFolderIdx] = "＋ Image sequence from folder…";
         items[seqFilesIdx] = "＋ Image sequence from files…";
         items[avatarsIdx] = getString(R.string.sprite_sheet_picker_avatars);
+        items[libraryIdx] = getString(R.string.sprite_sheet_picker_other_projects);
 
         android.widget.ArrayAdapter<String> adapter = new android.widget.ArrayAdapter<String>(
                 this, android.R.layout.simple_list_item_1, items) {
@@ -45469,6 +45550,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         openAvatarStudioManager();
                         return;
                     }
+                    if (which == libraryIdx) { openSheetsFromOtherProjects(); return; }
                     if (which == seqFolderIdx) { pickSequenceFolder(); return; }
                     if (which == seqFilesIdx) { pickSequenceFiles(); return; }
                     if (which < sheets.size()) {
@@ -45478,6 +45560,72 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     launchSpriteSheetEditor(null); // + New sprite sheet
                 })
                 .show();
+    }
+
+    /** SPEC_SEMANTIC_CELLS 5.4: the sheets of every other project, each with its picture. */
+    private void openSheetsFromOtherProjects() {
+        if (project == null || projectStorage == null) return;
+        final String own = project.getId();
+        final java.io.File root = projectStorage.projectDir(own).getParentFile();
+        if (root == null) return;
+        final java.util.Set<String> have = new java.util.HashSet<>();
+        for (com.fadcam.ui.faditor.sprite.SpriteSheet s : project.getSpriteSheets()) have.add(s.getId());
+        new Thread(() -> {
+            final java.util.List<com.fadcam.ui.faditor.sprite.SheetLibrary.Entry> found =
+                    com.fadcam.ui.faditor.sprite.SheetLibrary.others(root, own, have);
+            runOnUiThread(() -> showSheetsFromOtherProjects(found));
+        }, "sheet-library").start();
+    }
+
+    private void showSheetsFromOtherProjects(
+            @NonNull java.util.List<com.fadcam.ui.faditor.sprite.SheetLibrary.Entry> found) {
+        if (project == null || isFinishing() || isDestroyed()) return;
+        if (found.isEmpty()) {
+            Toast.makeText(this, R.string.sprite_library_empty, Toast.LENGTH_LONG).show();
+            return;
+        }
+        String[] names = new String[found.size()];
+        for (int i = 0; i < names.length; i++) {
+            names[i] = getString(R.string.sprite_library_row,
+                    found.get(i).sheet.getName(), found.get(i).projectName);
+        }
+        StudioDialog.builder(this)
+                .setTitle(R.string.sprite_library_title)
+                .setAdapter(com.fadcam.ui.faditor.PartThumbs.listAdapter(this, names,
+                        new com.fadcam.ui.faditor.PartThumbs.Source() {
+                            @Override public String key(int i) {
+                                return "lib:" + found.get(i).sheet.getId() + found.get(i).sheet.getSheetUri();
+                            }
+
+                            @Override public android.graphics.Bitmap load(int i) {
+                                return com.fadcam.ui.faditor.PartThumbs.sheetCell(
+                                        FaditorEditorActivity.this, found.get(i).sheet, 0);
+                            }
+                        }), (d, which) -> bringSheetHere(found.get(which).sheet))
+                .show();
+    }
+
+    /** Copy the pictures into this project, then add the sheet and place it: one undo step for the lot. */
+    private void bringSheetHere(@NonNull com.fadcam.ui.faditor.sprite.SpriteSheet from) {
+        if (project == null || projectStorage == null) return;
+        final java.io.File dir = projectStorage.projectDir(project.getId());
+        new Thread(() -> {
+            final com.fadcam.ui.faditor.sprite.SpriteSheet made =
+                    com.fadcam.ui.faditor.sprite.SheetLibrary.bringInto(dir, from);
+            runOnUiThread(() -> {
+                if (project == null || isFinishing() || isDestroyed()) return;
+                if (made == null) {
+                    Toast.makeText(this, R.string.sprite_library_missing, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                if (project.spriteSheetById(made.getId()) != null) {   // arrived twice: one copy
+                    placeSpriteOnVideo(project.spriteSheetById(made.getId()));
+                    return;
+                }
+                project.getSpriteSheets().add(made);
+                placeSpriteOnVideo(made, made);
+            });
+        }, "sheet-library-copy").start();
     }
 
     /** Existing sheet tapped: edit, place an instance, or relink dead art (S7). */
@@ -45611,6 +45759,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
     @Nullable
     private com.fadcam.ui.faditor.sprite.SpriteOverlayItem placeSpriteOnVideo(
             @NonNull com.fadcam.ui.faditor.sprite.SpriteSheet sheet) {
+        return placeSpriteOnVideo(sheet, null);
+    }
+
+    /** As above; {@code arrived} is a sheet this same step added to the project, so Undo takes it out again. */
+    @Nullable
+    private com.fadcam.ui.faditor.sprite.SpriteOverlayItem placeSpriteOnVideo(
+            @NonNull com.fadcam.ui.faditor.sprite.SpriteSheet sheet,
+            @Nullable com.fadcam.ui.faditor.sprite.SpriteSheet arrived) {
         if (project == null) return null;
         final com.fadcam.ui.faditor.sprite.SpriteOverlayItem item =
                 com.fadcam.ui.faditor.sprite.SpriteOverlayItem.create(sheet.getId());
@@ -45639,8 +45795,18 @@ public class FaditorEditorActivity extends AppCompatActivity {
         project.getTimeline().addSpriteOverlay(item);
         syncTimelineOverlays();
         undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_place_sprite),
-                () -> { project.getTimeline().addSpriteOverlay(item); syncTimelineOverlays(); },
-                () -> { project.getTimeline().removeSpriteOverlay(item); syncTimelineOverlays(); }));
+                () -> {
+                    if (arrived != null && project.spriteSheetById(arrived.getId()) == null) {
+                        project.getSpriteSheets().add(arrived);
+                    }
+                    project.getTimeline().addSpriteOverlay(item);
+                    syncTimelineOverlays();
+                },
+                () -> {
+                    project.getTimeline().removeSpriteOverlay(item);
+                    if (arrived != null) project.getSpriteSheets().remove(arrived);
+                    syncTimelineOverlays();
+                }));
         scheduleAutoSave();
         selectAndRevealNewObject(item.getId());   // SPEC_U §3
         Toast.makeText(this, R.string.sprite_placed, Toast.LENGTH_SHORT).show();

@@ -1,0 +1,68 @@
+tools/jvm-harness/ExportFailureReportTest.java:2: error: cannot find symbol
+import com.fadcam.ui.faditor.export.ExportFailureReport;
+                                   ^
+  symbol:   class ExportFailureReport
+  location: package com.fadcam.ui.faditor.export
+tools/jvm-harness/ExportFailureReportTest.java:39: error: package ExportFailureReport does not exist
+    static ExportFailureReport.Context one() { ExportFailureReport.Context c = new ExportFailureReport.Context(); c.clipCount = 1; c.totalMs = 5000; return c; }
+                              ^
+tools/jvm-harness/ExportFailureReportTest.java:40: error: package ExportFailureReport does not exist
+    static String reportAudio(ExportFailureReport.Context c) {
+                                                 ^
+tools/jvm-harness/ExportFailureReportTest.java:10: error: package ExportFailureReport does not exist
+        ExportFailureReport.Context c = new ExportFailureReport.Context();
+                           ^
+tools/jvm-harness/ExportFailureReportTest.java:10: error: package ExportFailureReport does not exist
+        ExportFailureReport.Context c = new ExportFailureReport.Context();
+                                                               ^
+tools/jvm-harness/ExportFailureReportTest.java:14: error: cannot find symbol
+        String r = ExportFailureReport.build(ExportFailureCause.STORAGE_FULL, "java.io.IOException",
+                   ^
+  symbol:   variable ExportFailureReport
+  location: class ExportFailureReportTest
+tools/jvm-harness/ExportFailureReportTest.java:29: error: cannot find symbol
+        check("non-retryable wording", ExportFailureReport.build(ExportFailureCause.SEAM_STALL, "X", "y", c).contains("Retry: not worth repeating"));
+                                       ^
+  symbol:   variable ExportFailureReport
+  location: class ExportFailureReportTest
+tools/jvm-harness/ExportFailureReportTest.java:31: error: cannot find symbol
+        check("null message safe", ExportFailureReport.build(ExportFailureCause.UNKNOWN, null, null, c).contains("UNKNOWN"));
+                                   ^
+  symbol:   variable ExportFailureReport
+  location: class ExportFailureReportTest
+tools/jvm-harness/ExportFailureReportTest.java:32: error: package ExportFailureReport does not exist
+        check("unknown project shape safe", !ExportFailureReport.build(ExportFailureCause.UNKNOWN, null, null, new ExportFailureReport.Context()).contains("-1"));
+                                                                                                                                      ^
+tools/jvm-harness/ExportFailureReportTest.java:32: error: cannot find symbol
+        check("unknown project shape safe", !ExportFailureReport.build(ExportFailureCause.UNKNOWN, null, null, new ExportFailureReport.Context()).contains("-1"));
+                                             ^
+  symbol:   variable ExportFailureReport
+  location: class ExportFailureReportTest
+tools/jvm-harness/ExportFailureReportTest.java:33: error: cannot find symbol
+        check("long message is capped", ExportFailureReport.build(ExportFailureCause.UNKNOWN, "X", new String(new char[5000]).replace('\0', 'z'), c).length() < 2500);
+                                        ^
+  symbol:   variable ExportFailureReport
+  location: class ExportFailureReportTest
+tools/jvm-harness/ExportFailureReportTest.java:34: error: cannot find symbol
+        check("single clip wording", ExportFailureReport.build(ExportFailureCause.UNKNOWN, "X", "y", one()).contains("1 clip,"));
+                                     ^
+  symbol:   variable ExportFailureReport
+  location: class ExportFailureReportTest
+tools/jvm-harness/ExportFailureReportTest.java:39: error: package ExportFailureReport does not exist
+    static ExportFailureReport.Context one() { ExportFailureReport.Context c = new ExportFailureReport.Context(); c.clipCount = 1; c.totalMs = 5000; return c; }
+                                                                  ^
+tools/jvm-harness/ExportFailureReportTest.java:39: error: package ExportFailureReport does not exist
+    static ExportFailureReport.Context one() { ExportFailureReport.Context c = new ExportFailureReport.Context(); c.clipCount = 1; c.totalMs = 5000; return c; }
+                                                                                                      ^
+tools/jvm-harness/ExportFailureReportTest.java:41: error: package ExportFailureReport does not exist
+        ExportFailureReport.Context d = new ExportFailureReport.Context(); d.audioOnly = true; d.clipCount = 2; d.totalMs = 1000;
+                           ^
+tools/jvm-harness/ExportFailureReportTest.java:41: error: package ExportFailureReport does not exist
+        ExportFailureReport.Context d = new ExportFailureReport.Context(); d.audioOnly = true; d.clipCount = 2; d.totalMs = 1000;
+                                                               ^
+tools/jvm-harness/ExportFailureReportTest.java:42: error: cannot find symbol
+        return ExportFailureReport.build(ExportFailureCause.UNKNOWN, "X", "y", d);
+               ^
+  symbol:   variable ExportFailureReport
+  location: class ExportFailureReportTest
+17 errors

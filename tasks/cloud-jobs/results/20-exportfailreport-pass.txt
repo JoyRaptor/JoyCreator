@@ -1,0 +1,19 @@
+ok: names the cause
+ok: has plain message
+ok: says whether retry helps
+ok: app version
+ok: android level
+ok: device
+ok: project shape
+ok: audio and text noted
+ok: error class kept
+ok: keeps the file name
+ok: folder path scrubbed
+ok: content uri scrubbed
+ok: non-retryable wording
+ok: audio-only noted
+ok: null message safe
+ok: unknown project shape safe
+ok: long message is capped
+ok: single clip wording
+ALL PASS

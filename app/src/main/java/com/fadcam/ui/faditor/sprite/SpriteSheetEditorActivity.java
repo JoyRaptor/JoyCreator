@@ -591,6 +591,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         joybotButton = joy;
         androidx.appcompat.widget.TooltipCompat.setTooltipText(joy,
                 "Joybot — ideas for this sprite sheet");
+        com.fadcam.ui.lobby.arrival.JoybotOpen.markButton(joy);                   // big pop-ups: he flies out of here
         joy.setOnClickListener(v -> {
             // Joybot reads this project from DISK, not from the copy held here. Write an unsaved
             // edit first, or Joybot works on a stale sheet and this screen's next save undoes its work.

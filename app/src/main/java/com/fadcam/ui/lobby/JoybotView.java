@@ -573,6 +573,9 @@ public final class JoybotView extends FrameLayout {
             float dp = getResources().getDisplayMetrics().density;
             ringCore.setStyle(android.graphics.Paint.Style.STROKE);
             ringGlow.setStyle(android.graphics.Paint.Style.STROKE);
+            // faint or red-hot: the user's choice (RingHeat; UI-DIALOGS §K, default faint)
+            boolean heat = RingHeat.hot(getContext());
+            float peak = RingHeat.peak(heat), line = RingHeat.line(heat), glowK = RingHeat.glow(heat), white = RingHeat.white(heat);
             for (int i = 0; i < RINGS; i++) {
                 if (ringBorn[i] == 0L) continue;
                 long age = now - ringBorn[i];
@@ -581,14 +584,17 @@ public final class JoybotView extends FrameLayout {
                 float rad = (3.64f + 12.6f * (1f - (1f - f) * (1f - f))) * f0 * dp;
                 // drifts off the peg, slowing, and spreads on the seat's sill below him
                 float drop = Math.min(Math.max(1f * dp, dropMax), 13f * dp * (1f - (float) Math.pow(.3, age / 1000.0)));
-                float alpha = (float) Math.pow(1f - f, 1.6) * .55f, hot = Math.max(0f, 1f - f * 2.2f);
+                // born at its heat's strength, white-hot (red-hot) or pink (faint), cooling to pink as it spreads
+                float alpha = (float) Math.pow(1f - f, 1.6) * peak, hot = Math.max(0f, 1f - f * 2.2f) * white;
                 ringBox.set(px - rad, py + drop - rad * .3f, px + rad, py + drop + rad * .3f);
-                ringGlow.setStrokeWidth((5f + 8f * f) * dp);
-                ringGlow.setColor(android.graphics.Color.argb(Math.round(255 * alpha * .22f), 255, 40, 190));
-                canvas.drawOval(ringBox, ringGlow);
-                ringCore.setStrokeWidth((2f * (1f - f * .6f) + 2.4f * f) * dp);
-                ringCore.setColor(android.graphics.Color.argb(Math.round(255 * alpha * (.55f + .4f * hot)),
-                        255, Math.round(70 + 110 * hot), Math.round(200 + 45 * hot)));
+                if (glowK > 0f) {
+                    ringGlow.setStrokeWidth((5f + 8f * f) * dp);
+                    ringGlow.setColor(android.graphics.Color.argb(Math.min(255, Math.round(255 * alpha * .22f * glowK)), 255, 40, 190));
+                    canvas.drawOval(ringBox, ringGlow);
+                }
+                ringCore.setStrokeWidth((2f * (1f - f * .6f) + 2.4f * f) * line * dp);
+                ringCore.setColor(android.graphics.Color.argb(Math.round(255 * alpha),
+                        255, Math.round(70 + 175 * hot), Math.round(200 + 50 * hot)));
                 canvas.drawOval(ringBox, ringCore);
             }
         }
@@ -939,6 +945,17 @@ public final class JoybotView extends FrameLayout {
 
     /** He has just flown in and landed on his seat (the chat's arrival): that was his entrance. */
     public void markArrived() { arrived = true; setCalmThruster(true); }
+
+    /**
+     * Start what he is playing again from its way in, without the pop a new animation gets: he has just landed from a
+     * flight he made hidden from this view (a pop-up's flight from his button), so his act begins as he lands instead
+     * of part-way through, and the landing's own bounce was his entrance.
+     */
+    public void replayFilm() {
+        if (film == null || film.f == null) return;
+        film.play(film.f);
+        film.popAt = 0L;
+    }
 
     private boolean calmThruster;
 

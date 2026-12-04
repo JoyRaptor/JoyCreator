@@ -111,6 +111,74 @@ public class JoybotFlightTest {
         }
         check(deepest > 2f, "no flight zooms toward us (deepest " + deepest + ")");
         System.out.println("deepest swing toward us: " + deepest);
+
+        // A pop-up's flight from his button (UI-DIALOGS, BOT-5 12-04; DialogFlight): the shorter show, swelling toward
+        // us mid-flight on EVERY path ("grows to about 300% toward the camera"), not only where a path loops, and still
+        // exactly his own size on landing. {button centre x, y, seat centre x, y}, dp: a phone upright (Studio's button
+        // top right, the corner seat low on the left), a tablet, and a phone on its side (little height to swell in).
+        float[][] pops = {{385, 30, 66, 700}, {1180, 40, 300, 760}, {820, 26, 120, 300}};
+        float swellLow = 99f;
+        int popFlights = 0;
+        for (float[] w : pops) {
+            float pegP = 50f;
+            for (int i = 0; i < paths.size(); i++) {
+                for (Flight.Approach ap : Flight.Approach.values()) {
+                    String name = "pop-up path " + i + " " + ap + " @" + (int) w[0];
+                    Flight f = new Flight(w[0], w[1], w[2], w[3], pegP, paths.get(i), ap, Flight.Landing.DOUBLE, true)
+                            .withSwell(0.75f);
+                    Flight plain = new Flight(w[0], w[1], w[2], w[3], pegP, paths.get(i), ap, Flight.Landing.DOUBLE, true);
+                    Flight.Player pl = new Flight.Player(f), pp = new Flight.Player(plain);
+                    Flight.Pose o = new Flight.Pose(), q = new Flight.Pose();
+                    float maxScale = 0f, maxPlain = 0f, scaleStep = 0f, ps = Float.NaN, landedOff = 0f;
+                    boolean nan = false;
+                    for (long t = 0; t <= f.tSettle() + 200; t += 8) {
+                        pl.pose(t, o);
+                        pp.pose(t, q);
+                        if (!o.visible) continue;
+                        if (Float.isNaN(o.x) || Float.isNaN(o.scale)) nan = true;
+                        if (t > Flight.T0 + 200) {
+                            maxScale = Math.max(maxScale, o.scale);
+                            maxPlain = Math.max(maxPlain, q.scale);
+                            if (!Float.isNaN(ps)) scaleStep = Math.max(scaleStep, Math.abs(o.scale / ps - 1f));
+                        }
+                        ps = o.scale;
+                        if (o.down) landedOff = Math.max(landedOff, Math.abs(o.scale - 1f));
+                    }
+                    check(!nan, name + ": a NaN in his pose");
+                    check(maxScale <= 1f + Flight.DEPTH + .001f, name + ": swells to " + maxScale);
+                    check(maxScale >= maxPlain - .001f, name + ": the swell made him smaller (" + maxScale + " < " + maxPlain + ")");
+                    check(scaleStep < .06f, name + ": his size jumps " + Math.round(scaleStep * 100f) + "% in 8 ms");
+                    check(landedOff == 0f, name + ": not his own size on the ground");
+                    pl.pose(f.tLand() - 8, o);
+                    check(Math.abs(o.scale - 1f) < .03f, name + ": touches down at size " + o.scale);
+                    pl.pose(f.tSettle(), o);
+                    check(Math.abs(o.x - w[2]) < .01f && Math.abs(o.y - w[3]) < .01f, name + ": ends at " + o.x + "," + o.y + ", not his seat");
+                    check(f.dur == plain.dur, name + ": the swell changed the flight's length");
+                    check(Math.abs(f.peakDepth() - maxScale) < .05f, name + ": peakDepth " + f.peakDepth() + " but he reached " + maxScale);
+                    popFlights++;
+                }
+            }
+            // The flight a pop-up takes (Flight.popUp, as DialogFlight calls it): from whichever path and approach his
+            // turn starts on, upright and on a tablet he always grows to at least 2.2 times his size; on a phone on its
+            // side, the path that grows most.
+            for (int i = 0; i < paths.size(); i++) {
+                for (int a2 = 0; a2 < Flight.Approach.values().length; a2++) {
+                    Flight f = Flight.popUp(w[0], w[1], w[2], w[3], pegP, paths, i, a2, 0.75f, 2.2f);
+                    String name = "pop-up from path " + i + " approach " + a2 + " @" + (int) w[0];
+                    check(f.pathIndex() >= 0 && !f.quick, name + ": no path taken");
+                    if (w[3] - w[1] > 500f) {
+                        check(f.peakDepth() >= 2.2f, name + ": only swells to " + f.peakDepth() + " (about 3x wanted)");
+                        swellLow = Math.min(swellLow, f.peakDepth());
+                    }
+                    Flight.Pose o = new Flight.Pose();
+                    new Flight.Player(f).pose(f.tSettle(), o);
+                    check(Math.abs(o.x - w[2]) < .01f && Math.abs(o.y - w[3]) < .01f, name + ": ends off his seat");
+                }
+            }
+        }
+        check(Flight.popUp(385, 30, 66, 700, 50f, new java.util.ArrayList<>(), 0, 0, .75f, 2.2f).quick, "no paths: not the hop");
+        System.out.println(popFlights + " pop-up flights; a pop-up's chosen flight swells to at least " + swellLow + " upright or on a tablet");
+        flights += popFlights;
         System.out.println(flights + " flights, " + (fails == 0 ? "all pass" : fails + " FAILED"));
         if (fails > 0) System.exit(1);
     }

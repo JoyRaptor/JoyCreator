@@ -1756,6 +1756,7 @@ public class RecordsFragment extends BaseFragment implements
             joybotButton.setOnClickListener(v -> openJoybot());
             androidx.appcompat.widget.TooltipCompat.setTooltipText(joybotButton,
                     "Joybot — ideas about your recordings");
+            com.fadcam.ui.lobby.arrival.JoybotOpen.markButton(joybotButton);   // big pop-ups: he flies out of here
         }
         if (closeButton != null) {
             closeButton.setOnClickListener(v -> exitSelectionMode());

@@ -974,6 +974,7 @@ class JoyBrushActivity : Activity() {
             fun face(name: String) = resources.getIdentifier(name, "drawable", packageName).takeIf { it != 0 }?.let { androidx.core.content.ContextCompat.getDrawable(this@JoyBrushActivity, it)?.mutate() }
             val neutral = face("joybot_neutral"); val smile = face("joybot_smile")
             if (neutral != null && smile != null) faces = neutral to smile
+            tag = "joybot_button"   // big pop-ups (the app's dialog kit, JoybotOpen.BUTTON_TAG): he flies out of here
             setOnClickListener {
                 startActivity(Intent().setClassName(packageName, "com.fadcam.ui.faditor.ai.ChatAssistantActivity").putExtra("chat_room", "JOYBRUSH"))
             }

@@ -36,6 +36,8 @@ public final class Show {
     @Nullable public Bitmap panelPic;
     /** Frost: how blurred the screen behind the drawer looks (a mip bias for the haze). */
     public float frostBias;
+    /** Red-hot resting rings, else faint (the user's choice, {@link com.fadcam.ui.lobby.RingHeat}): the calm phase follows it. */
+    public boolean ringsHot;
 
     public Show(@NonNull Flight flight, @NonNull Reveal reveal, float density, long startNanos,
                 @NonNull Bitmap idle, int idleCols, int idleRows,

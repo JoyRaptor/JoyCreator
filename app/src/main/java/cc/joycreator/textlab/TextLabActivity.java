@@ -271,6 +271,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         int jp = dp(7);
         joy.setPadding(jp, jp, jp, jp);
         label(joy, getString(R.string.textlab_hover_joybot));
+        com.fadcam.ui.lobby.arrival.JoybotOpen.markButton(joy);                   // big pop-ups: he flies out of here
         joy.setOnClickListener(v -> {
             com.fadcam.ui.lobby.arrival.JoybotOpen.start(this, v, new Intent(this, com.fadcam.ui.faditor.ai.ChatAssistantActivity.class)
                     .putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_ROOM, "TEXTLAB"));

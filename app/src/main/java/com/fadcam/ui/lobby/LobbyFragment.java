@@ -410,6 +410,7 @@ public class LobbyFragment extends BaseFragment {
         // reacting". The smile is the acknowledgement that a tap landed; what the tap opens
         // is the assistant (below).
         joybot = v.findViewById(R.id.lobby_bot);
+        com.fadcam.ui.lobby.arrival.JoybotOpen.markButton(joybot);                 // big pop-ups: he flies out of here
         joybot.setOrb(Studio.ROOM_AVATAR, Studio.ORB_DEEP);
         // Joybot opens the ASSISTANT. He used to open the Studio's project list, which is
         // arbitrary: he is the AI everywhere else in the app — the button in the editor's

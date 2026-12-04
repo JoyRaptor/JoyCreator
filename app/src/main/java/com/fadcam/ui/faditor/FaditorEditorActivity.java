@@ -4489,6 +4489,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         findViewById(R.id.btn_ai_assistant).setOnClickListener(v -> openJoybot(v, null));
         androidx.appcompat.widget.TooltipCompat.setTooltipText(findViewById(R.id.btn_ai_assistant),
                 getString(R.string.studio_topbar_joybot_hover));
+        com.fadcam.ui.lobby.arrival.JoybotOpen.markButton(findViewById(R.id.btn_ai_assistant));   // big pop-ups: he flies out of here
         // UI-TOPBAR: on a tablet and on a phone held sideways the five top-bar controls live in the play row (direction 4).
         topBarPlacement = new com.fadcam.ui.faditor.tools.TopBarPlacement(this);
         topBarPlacement.apply();

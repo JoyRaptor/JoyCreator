@@ -102,7 +102,7 @@ public class DialogKitGeometryTest {
         // the bottom row (14 dp up from the card's bottom, 44 tall) is beside him; a row wholly above his head is not
         float bottomRowTop = DialogGeometry.CARD_PAD + DialogGeometry.ROW_H;
         check(DialogGeometry.CARD_PAD < DialogGeometry.menuReachUp(ms), "menu: the bottom row is beside him");
-        check(bottomRowTop + 200f > DialogGeometry.menuReachUp(ms), "menu: a row far above is not");
+        check(bottomRowTop + DialogGeometry.ROW_GAP > DialogGeometry.menuReachUp(ms), "menu: only the bottom row is beside him (measured 12-04)");
         // Positive control: the page's 34 dp alone, against this envelope, is caught when it does not clear him.
         float pageWords = DialogGeometry.CARD_PAD + 12f + DialogGeometry.DELETE_IN;
         float[] pageRow = {pageWords, -bottomRowTop, 300f, -DialogGeometry.CARD_PAD};

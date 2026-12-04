@@ -187,10 +187,13 @@ public final class DialogGeometry {
     public static final float ROW_BREATH = 4f;
 
     /**
-     * His reach beside a menu ({@code checklists}, 84 dp), as fractions of his view like {@link #ENVELOPE}. Kept
-     * apart from the corner envelope so the menu can be re-measured on its own act.
+     * His reach beside a menu ({@code checklists}, 84 dp), as fractions of his view like {@link #ENVELOPE}.
+     * Measured 12-04 on the cloud emulator (run 47430880662, phone and tablet: nine frames over 3.2 s, every pixel
+     * that moved): within the bottom row's height he reaches 62.5 dp right of the card's edge, and his head at most
+     * 37.6 dp above the card's bottom (not the corner envelope's 75, which allows for the idea act's bulb). So the
+     * right edge is .95 (63 dp) and the top .08 above the view (44 dp with hover): only the bottom row is beside him.
      */
-    public static final float[] ENVELOPE_MENU = {0.00f, -0.45f, 1.00f, 0.75f};
+    public static final float[] ENVELOPE_MENU = {0.00f, -0.08f, 0.95f, 0.75f};
 
     /** His body beside a menu, relative to the card's bottom-left (same view as the corner seat). */
     public static float[] bodyMenu(float s) { return within(cornerCell(s), ENVELOPE_MENU); }

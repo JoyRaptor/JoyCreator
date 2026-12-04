@@ -60,7 +60,7 @@ Card: `tasks/jobs/OIL-KNIFE_real_knife_and_glop.md`. The lab draws oil on the PC
 | # | What the person meets today | What to build | Where |
 |---|---|---|---|
 | E1 | Palette knife 1 (the trowel) still leaves a hard line where it crosses wet paint; the hair brushes now pull the colour along | Its pull costs 17 % a step on the Note 9 as written (two more surface reads a pixel). Try reading the pulled paint only where the trowel's cover is above a threshold, or at half the rate, and measure `paste.frame / paste.steps` before and after | `jb_paste_dab.frag` (`u_pull`), `Paste.kt` Palette knife 1 |
-| E2 | The pull moves colour only; thick paint is not heaped up ahead of the brush or left in a ridge where it stops | Owner's words 11-11: "if thick the paint would be pulled as something went across". Moving thickness with the colour flattened every ridge to the canvas weave (tried 11-13). A bow wave needs its own small term: a share of the thickness above the brush's underside pushed ahead along the travel, kept off the canvas grain | `jb_paste_dab.frag`, lab sheets `oilover`, `oildirty` |
+| E2 | **Built 12-04** (`u_heap`, branch claude/oil-heap-e2; lab check tools/oil_heap_check.js; phone check owed). Was: the pull moves colour only; thick paint is not heaped up ahead of the brush or left in a ridge where it stops | Owner's words 11-11: "if thick the paint would be pulled as something went across". Moving thickness with the colour flattened every ridge to the canvas weave (tried 11-13). A bow wave needs its own small term: a share of the thickness above the brush's underside pushed ahead along the travel, kept off the canvas grain | `jb_paste_dab.frag`, lab sheets `oilover`, `oildirty` |
 
 ## F. Found 2026-11-14
 

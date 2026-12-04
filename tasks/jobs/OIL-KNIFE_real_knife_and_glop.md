@@ -115,8 +115,10 @@ Research 11-11 (read by a helper agent; mechanisms, not marketing):
   is installed; **never seen working**: the bench cannot hover a pen, so the lean's direction on screen is unchecked.
 
 ## What is left
-- [~] 1. Crossings. Blades: the soft passage (11-11). Hair brushes: the colour pull (11-13). Still open: paint squeezed up
-      at a stroke's flanks and heaped ahead of it (thickness, not colour: ledger E2), and Palette knife 1 (ledger E1).
+- [~] 1. Crossings. Blades: the soft passage (11-11). Hair brushes: the colour pull (11-13). Thickness heaped ahead and
+      squeezed up at the flanks (ledger E2): built 12-04 (`u_heap`, lab check `tools/oil_heap_check.js`; result note
+      [result note](../cloud-jobs/results/claude-oil-heap-e2.md)); Note 9 brush check and the owner's look owed.
+      Still open: Palette knife 1 (ledger E1).
 - [x] 2. (built 11-11, be4cdee6d; owner has not tried it) Palette knife 3: outline with a straight edge, a facet and a curved tip; contact from tilt; pressure as bearing;
       lay or scrape by travel against the blade's normal; a lumpy, depleting roll. Bench strokes with tilt and lean.
 - [x] 3. (built 11-11, 41926d158: uneven bunches, Hairs Varied / Even; owner look owed) Hair brushes: per-run variance in length, load and width that drifts along the stroke (clumps), instead of a

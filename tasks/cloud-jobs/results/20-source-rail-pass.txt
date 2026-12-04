@@ -1,0 +1,13 @@
+PASS  toggle adds
+PASS  toggle removes
+PASS  all lights every chip
+PASS  none clears
+PASS  range lights b..d from anchor b to d
+PASS  range works backwards
+PASS  range off greys the span, keeps others
+PASS  no anchor: just that chip
+PASS  unknown anchor: just that chip
+PASS  unknown target changes nothing
+PASS  input set is not mutated
+PASS  tap on a lit chip with range: state follows the tapped chip
+ALL PASS

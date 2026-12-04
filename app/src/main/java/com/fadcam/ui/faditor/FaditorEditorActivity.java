@@ -38192,6 +38192,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 o.getPuppet().locked = false;
                 scheduleAutoSave();
             }
+            // The Puppet tab stands beside the picture on a wide window, other tabs may drop:
+            // re-place when the tab changes (wide windows only; a phone is untouched).
+            if (com.fadcam.ui.faditor.tools.DrawerPlace.switchable(
+                    getResources().getConfiguration().screenWidthDp)) {
+                replaceObjectDrawer();
+            }
             syncPuppetOverlay(o);
         }));
         // A fresh item starts with no working rig: the scratch below belongs to whichever

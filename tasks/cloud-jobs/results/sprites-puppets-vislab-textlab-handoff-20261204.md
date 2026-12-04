@@ -1,6 +1,7 @@
 # Handoff: open sprites, puppets, VisLab and TextLab items (12-04)
 
-Session retired at about 61% context. Branch `claude/busy-kalam-805d79` (pushed). **Nothing is on `joy-creator` yet.**
+Session retired at about 61% context. **Landed on `joy-creator` 12-04** (items 1-5a) after a cloud build (run 47343827482)
+and Studio tests 125/125 (run 47341963190, one merge earlier). The "Proof so far" column below is history. All of it still needs a phone check.
 
 ## Built on the branch
 | Item | Commit(s) | Proof so far | Result note |
@@ -10,15 +11,6 @@ Session retired at about 61% context. Branch `claude/busy-kalam-805d79` (pushed)
 | 3 Puppet pin follows a voice (face driver written up, not built) | `ceee2294f`, `7119ffbb7` | `run-puppet.sh` all pass; cloud build 47337688282 (at `7119ffbb7`) was running | `puppet-follow-voice.md` |
 | 4 Grab bar / corner widget / Everything chip | row marked | C1 closed 11-15; C2 needs the owner's screenshot; C3 owner (S11) | none |
 | 5a Avatar Studio character performs inside a VisLab look (R9) | `2e956b21c` | **not yet compiled**; no off-device test (Android drawing); phone check owed | audit row, STATE row |
-
-## To land
-1. Cloud build and Studio tests on the branch tip.
-2. **Overlap:** the "Studio open items" session claims studiokit `transform/**` and sprite corner pin (BOARD). Item 1 touches
-   `TransformQuad`, `AffineTransformHost` and the sprite/text `PinChannel`s. It was asked on 12-04 whether item 1 may land;
-   the answer was still owed. A trial merge with `claude/studio-marks-20261204` conflicts only in `tasks/BOARD.md` and
-   `tools/jvm-harness/run-studio-all.sh` (keep both suite names). Its `SpriteGlPose` draws in the order item 1 assumes.
-3. `git pull --rebase origin joy-creator`, `git push origin HEAD:joy-creator`, never force; check the remote has it.
-4. Remove this job's claim row from `tasks/BOARD.md`.
 
 ## Not started
 - **5b A look's own key knobs (3-4 per family)** (`VISLAB_TODO.md` ~153). Suggested shape: one table keyed by the scene's

@@ -260,6 +260,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         export.setImageResource(R.drawable.ic_export_studio);
         export.setPadding(dp(8), dp(8), dp(8), dp(8));
         label(export, getString(R.string.textlab_hover_export));
+        export.setContentDescription(export.getContext().getString(com.fadcam.R.string.hover_sweep_export_video));
         export.setOnClickListener(v -> askExport());
         top.addView(export, new LinearLayout.LayoutParams(dp(40), dp(40)));
         top.addView(iconButton("more_vert", getString(R.string.textlab_hover_more), v -> more()));

@@ -610,6 +610,7 @@ public class ForensicsInsightsFragment extends Fragment {
             final int count = hourlyCounts[h];
             bar.setClickable(true);
             bar.setTag(R.id.container_bars, barBg); // store original bg for restoration
+            bar.setContentDescription(bar.getContext().getString(com.fadcam.R.string.hover_sweep_forensics_hour));
             bar.setOnClickListener(v -> showHourDetail(v, hour, count));
             containerBars.addView(bar);
         }

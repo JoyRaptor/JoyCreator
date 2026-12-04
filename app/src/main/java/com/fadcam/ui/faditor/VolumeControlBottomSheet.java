@@ -224,6 +224,7 @@ public class VolumeControlBottomSheet extends BottomSheetDialogFragment {
         });
 
         // Tap volume icon to toggle mute
+        volumeIcon.setContentDescription(volumeIcon.getContext().getString(com.fadcam.R.string.hover_sweep_volume_mute));
         volumeIcon.setOnClickListener(v -> muteRow.performClick());
 
         // -- Reset row (matches mute row style) -----------------------------

@@ -771,17 +771,17 @@
                 <!-- Colors Row -->
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center" android:paddingTop="2dp">
 
-                    <View android:id="@+id/btnColorRed" android:layout_width="24dp" android:layout_height="24dp" android:layout_margin="3dp" android:background="@drawable/annotation_color_circle" android:backgroundTint="#F44336" android:clickable="true" android:focusable="true" />
+                    <View android:id="@+id/btnColorRed" android:contentDescription="@string/hover_swatch_pen_red" android:layout_width="24dp" android:layout_height="24dp" android:layout_margin="3dp" android:background="@drawable/annotation_color_circle" android:backgroundTint="#F44336" android:clickable="true" android:focusable="true" />
 
-                    <View android:id="@+id/btnColorBlue" android:layout_width="24dp" android:layout_height="24dp" android:layout_margin="3dp" android:background="@drawable/annotation_color_circle" android:backgroundTint="#2196F3" android:clickable="true" android:focusable="true" />
+                    <View android:id="@+id/btnColorBlue" android:contentDescription="@string/hover_swatch_pen_blue" android:layout_width="24dp" android:layout_height="24dp" android:layout_margin="3dp" android:background="@drawable/annotation_color_circle" android:backgroundTint="#2196F3" android:clickable="true" android:focusable="true" />
 
-                    <View android:id="@+id/btnColorGreen" android:layout_width="24dp" android:layout_height="24dp" android:layout_margin="3dp" android:background="@drawable/annotation_color_circle" android:backgroundTint="#4CAF50" android:clickable="true" android:focusable="true" />
+                    <View android:id="@+id/btnColorGreen" android:contentDescription="@string/hover_swatch_pen_green" android:layout_width="24dp" android:layout_height="24dp" android:layout_margin="3dp" android:background="@drawable/annotation_color_circle" android:backgroundTint="#4CAF50" android:clickable="true" android:focusable="true" />
 
-                    <View android:id="@+id/btnColorYellow" android:layout_width="24dp" android:layout_height="24dp" android:layout_margin="3dp" android:background="@drawable/annotation_color_circle" android:backgroundTint="#FFEB3B" android:clickable="true" android:focusable="true" />
+                    <View android:id="@+id/btnColorYellow" android:contentDescription="@string/hover_swatch_pen_yellow" android:layout_width="24dp" android:layout_height="24dp" android:layout_margin="3dp" android:background="@drawable/annotation_color_circle" android:backgroundTint="#FFEB3B" android:clickable="true" android:focusable="true" />
 
-                    <View android:id="@+id/btnColorWhite" android:layout_width="24dp" android:layout_height="24dp" android:layout_margin="3dp" android:background="@drawable/annotation_color_circle" android:backgroundTint="#FFFFFF" android:clickable="true" android:focusable="true" />
+                    <View android:id="@+id/btnColorWhite" android:contentDescription="@string/hover_swatch_pen_white" android:layout_width="24dp" android:layout_height="24dp" android:layout_margin="3dp" android:background="@drawable/annotation_color_circle" android:backgroundTint="#FFFFFF" android:clickable="true" android:focusable="true" />
 
-                    <View android:id="@+id/btnColorBlack" android:layout_width="24dp" android:layout_height="24dp" android:layout_margin="3dp" android:background="@drawable/annotation_color_circle_black" android:clickable="true" android:focusable="true" />
+                    <View android:id="@+id/btnColorBlack" android:contentDescription="@string/hover_swatch_pen_black" android:layout_width="24dp" android:layout_height="24dp" android:layout_margin="3dp" android:background="@drawable/annotation_color_circle_black" android:clickable="true" android:focusable="true" />
 
                     <!-- Color Picker -->
                     <TextView android:id="@+id/btnColorPicker" android:layout_width="24dp" android:layout_height="24dp" android:layout_margin="3dp" android:gravity="center" android:text="palette" android:textSize="16sp" android:textColor="@color/s_ink" android:fontFamily="@font/materialicons" android:background="@drawable/annotation_color_circle" android:backgroundTint="@color/s_line" android:clickable="true" android:focusable="true" />
@@ -793,13 +793,13 @@
                 <!-- Stroke Widths Row -->
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center" android:paddingTop="2dp" android:paddingBottom="6dp">
 
-                    <View android:id="@+id/btnWidthThin" android:layout_width="10dp" android:layout_height="10dp" android:layout_margin="6dp" android:background="@drawable/annotation_width_circle" android:clickable="true" android:focusable="true" />
+                    <View android:id="@+id/btnWidthThin" android:contentDescription="@string/hover_width_thin" android:layout_width="10dp" android:layout_height="10dp" android:layout_margin="6dp" android:background="@drawable/annotation_width_circle" android:clickable="true" android:focusable="true" />
 
-                    <View android:id="@+id/btnWidthMedium" android:layout_width="16dp" android:layout_height="16dp" android:layout_margin="6dp" android:background="@drawable/annotation_width_circle" android:clickable="true" android:focusable="true" />
+                    <View android:id="@+id/btnWidthMedium" android:contentDescription="@string/hover_width_medium" android:layout_width="16dp" android:layout_height="16dp" android:layout_margin="6dp" android:background="@drawable/annotation_width_circle" android:clickable="true" android:focusable="true" />
 
-                    <View android:id="@+id/btnWidthThick" android:layout_width="24dp" android:layout_height="24dp" android:layout_margin="6dp" android:background="@drawable/annotation_width_circle" android:clickable="true" android:focusable="true" />
+                    <View android:id="@+id/btnWidthThick" android:contentDescription="@string/hover_width_thick" android:layout_width="24dp" android:layout_height="24dp" android:layout_margin="6dp" android:background="@drawable/annotation_width_circle" android:clickable="true" android:focusable="true" />
 
-                    <View android:id="@+id/btnWidthExtraThick" android:layout_width="32dp" android:layout_height="32dp" android:layout_margin="6dp" android:background="@drawable/annotation_width_circle" android:clickable="true" android:focusable="true" />
+                    <View android:id="@+id/btnWidthExtraThick" android:contentDescription="@string/hover_width_extra_thick" android:layout_width="32dp" android:layout_height="32dp" android:layout_margin="6dp" android:background="@drawable/annotation_width_circle" android:clickable="true" android:focusable="true" />
                 </LinearLayout>
 
                 <!-- Board Heading -->

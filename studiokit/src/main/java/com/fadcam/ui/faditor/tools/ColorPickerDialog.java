@@ -194,6 +194,7 @@ public final class ColorPickerDialog {
             @Override public void onStopTrackingTouch(SeekBar sb) { }
         });
         // Same "looks like text, is a control" affordance as the H/S/B numbers.
+        alphaNum.setContentDescription(alphaNum.getContext().getString(com.fadcam.studiokit.R.string.hover_sweep_color_opacity));
         alphaNum.setOnClickListener(v -> promptForNumber(ctx, "Opacity", 100,
                 Math.round(alpha[0] * 100f / 255f), val -> {
                     alpha[0] = Math.round(val * 255f / 100f);
@@ -287,6 +288,7 @@ public final class ColorPickerDialog {
                 @Override public void onStartTrackingTouch(SeekBar s) { }
                 @Override public void onStopTrackingTouch(SeekBar s) { }
             });
+            num.setContentDescription(num.getContext().getString(com.fadcam.studiokit.R.string.hover_sweep_color_number));
             num.setOnClickListener(v -> promptForNumber(ctx, labels[idx], maxes[idx],
                     Math.round(idx == 0 ? hsb[0] : hsb[idx] * 100f), val -> {
                         hsb[idx] = idx == 0 ? val : val / 100f;
@@ -334,6 +336,7 @@ public final class ColorPickerDialog {
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         leftCol.addView(hexRow);
 
+        copy.setContentDescription(copy.getContext().getString(com.fadcam.studiokit.R.string.hover_sweep_color_copy));
         copy.setOnClickListener(v -> {
             ClipboardManager cm =
                     (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
@@ -477,6 +480,7 @@ public final class ColorPickerDialog {
             pushRecent(ctx, rgb);
             onPicked.onPicked(rgb);
         };
+        setBtn.setContentDescription(setBtn.getContext().getString(com.fadcam.studiokit.R.string.hover_sweep_color_set));
         setBtn.setOnClickListener(v -> {
             commit.run();
             dlg.dismiss();
@@ -485,6 +489,7 @@ public final class ColorPickerDialog {
         // tracking every drag, so undoing that means replaying the ORIGINAL value through the
         // same onLive path — anything else leaves the object showing whatever the last drag
         // happened to land on. dismiss() does not fire onCancel, so this path reverts once.
+        cancelBtn.setContentDescription(cancelBtn.getContext().getString(com.fadcam.studiokit.R.string.hover_sweep_color_cancel));
         cancelBtn.setOnClickListener(v -> {
             onLive.onLive(initial);
             dlg.dismiss();

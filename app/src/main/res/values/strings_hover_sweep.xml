@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hover_sweep_export_video">Export the finished video</string>
+    <string name="hover_sweep_forensics_hour">Show the details for this hour</string>
+    <string name="hover_sweep_share_close">Close without sharing</string>
+    <string name="hover_sweep_gesture_tip_hide">Got it, hide this tip</string>
+    <string name="hover_sweep_volume_mute">Mute or unmute the sound</string>
+</resources>

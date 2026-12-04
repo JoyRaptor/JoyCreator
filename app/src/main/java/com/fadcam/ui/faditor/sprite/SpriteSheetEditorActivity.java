@@ -3466,6 +3466,28 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         return s2.isEmpty() ? "sprite" : s2;
     }
 
+    /** "Build a rig": a new avatar in this project whose mouth already uses this sheet's visemes, then open it. */
+    private void buildRigFromSheet() {
+        if (!save(true)) {
+            Toast.makeText(this, R.string.sprite_editor_save_failed, Toast.LENGTH_LONG).show();
+            return;
+        }
+        com.fadcam.ui.faditor.avatar.AvatarRig rig =
+                com.fadcam.ui.faditor.avatar.SheetRig.build(sheet, sheet.getName());
+        project.getAvatarRigs().add(rig);
+        if (!storage.save(project)) {
+            project.getAvatarRigs().remove(rig);
+            Toast.makeText(this, R.string.sprite_editor_save_failed, Toast.LENGTH_LONG).show();
+            return;
+        }
+        AIChatState.signalModified(project.getId());
+        android.content.Intent i = new android.content.Intent(this,
+                com.fadcam.ui.faditor.avatar.AvatarStudioActivity.class);
+        i.putExtra(com.fadcam.ui.faditor.avatar.AvatarStudioActivity.EXTRA_PROJECT_ID, project.getId());
+        i.putExtra(com.fadcam.ui.faditor.avatar.AvatarStudioActivity.EXTRA_RIG_ID, rig.getId());
+        startActivity(i);
+    }
+
     private void openSheet(@NonNull String sheetId) {
         if (!save(true)) {   // the new screen would load the stale file: stay with the edits
             Toast.makeText(this, R.string.sprite_editor_save_failed, Toast.LENGTH_LONG).show();
@@ -3526,6 +3548,14 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             }
         });
         b.addView(copy);
+
+        if (com.fadcam.ui.faditor.avatar.SheetRig.isReady(sheet)) {
+            TextView rigChip = ichip("braces", getString(R.string.spritelab_build_rig));
+            tintToggle(rigChip, true, SpriteTheme.ACCENT_GRID);
+            androidx.appcompat.widget.TooltipCompat.setTooltipText(rigChip, getString(R.string.hover_spritelab_build_rig));
+            rigChip.setOnClickListener(v -> buildRigFromSheet());
+            b.addView(rigChip);
+        }
 
         benchBody.addView(g);
 

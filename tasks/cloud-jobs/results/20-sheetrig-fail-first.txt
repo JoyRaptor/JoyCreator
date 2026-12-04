@@ -1,0 +1,6 @@
+tools/jvm-harness/SheetRigTest.java:39: error: cannot find symbol
+        AvatarRig seeded = SheetRig.build(bare, "B");
+                           ^
+  symbol:   variable SheetRig
+  location: class SheetRigTest
+6 errors

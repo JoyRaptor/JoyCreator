@@ -11,6 +11,8 @@
     <string name="spritelab_fill_crops_whatever_does">Fill crops whatever does not fit the cell</string>
     <string name="spritelab_jpg_has_no_transparency">JPG has no transparency — the sheet bakes onto white</string>
     <string name="spritelab_json_copied">JSON copied</string>
+    <string name="spritelab_build_rig">Build a rig</string>
+    <string name="hover_spritelab_build_rig">Make an avatar from this sheet. Its mouth frames are already matched to sounds.</string>
     <string name="spritelab_nothing_to_centre">Nothing to centre</string>
     <string name="spritelab_drag">drag</string>
     <string name="spritelab_tags">Tags</string>

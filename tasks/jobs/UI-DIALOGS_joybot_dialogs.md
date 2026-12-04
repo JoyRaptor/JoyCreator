@@ -17,6 +17,13 @@ four house looks and stock Android, and Joybot is in none of them.
 - [ ] STATE.md row (§7.5 visual system) with proof level and help mapping; roadmap row updated.
 
 ## Where it stands
+- **12-04 (later), "Dialog kit" session, branch `claude/wizardly-wilson-b89f80`.**
+  - **Lists and menus are in the kit** (`KitList`, a real `ListView`, so `getListView()` keeps working). Rows are grey full pills (`s_zinc_60`), 4 dp apart. The picked row is solid cyan with black words, and rows that lose something are red. `setItems` guesses MENU (Joybot `checklists`, 84 dp). Single and multiple choice guess SETTING_LIST (no Joybot, bare X). Lists built from an adapter or a cursor keep the old frame.
+  - **Delete move-in: measured, not guessed.** Run 47430880662 took nine frames on phone and tablet and kept every pixel that moved. Beside the bottom row he reaches 62.5 dp right of the card edge. His head rises only 37.6 dp above the card bottom, not 75. So only the Delete row is beside him (`DialogGeometry.ENVELOPE_MENU`), and it moves **41 dp**, against the page's 34. The owner should see this before it is final.
+  - **Toasts:** every room goes through `JoyToast` (`route_toasts.py`, one commit per room): Library, lobby, Settings, Avatar, TextLab, VisLab, Capture and the app shell. Services fall back to a stock toast when no screen is showing. JoyBrush is not routed yet: it is a separate Kotlin module, so it needs the step 7 bridge. A wording pass gave 52 plain-info toasts the right kind: 41 of Studio's 112 and 11 elsewhere. The rest are toggles, tips and progress messages, and plain info is honest for those.
+  - **Pop-ups:** the raw AlertDialogs in Avatar, TextLab packs, Capture, Records/Trash, Settings and About now go through `StudioDialog` (danger for deletes, kinds where the guess was wrong). Old frame-restyling code that would read null views was removed. Three kinds stay stock: the dialogs that draw over other apps (`AnnotationService` and the three FadRec `*DialogActivity` overlay windows), and the TextLab debug screen.
+  - **Proof:** cloud tests Studio 141/141 and every Joybot suite, on the lists commit and again on the routed head. Cloud emulator `dialog_kit`, every kind plus menu, list and multi: phone run 47433810760 and tablet run 47437040525, no crash, only Delete moved in (words at 70 dp, the other rows at 31). Library walk run 47437137199 (rename, trash, put back): no crash. Every run is Android 10, so only the solid card was seen. Check the glass on the tablet or the Note 20.
+  - **Emulator script:** the phone's sideways shots now turn. The bench sets its own orientation (`--es side 1`); before, the phone's upright home screen undid the system rotation. `rotation.txt` records every shot's shape (phone side = 2220×1080).
 - **12-04 kit landed ("Dialog kit" session).** `com.fadcam.ui.dialogkit`: `JoyDialogCard` (glass from a PixelCopy still
   blurred 22 dp + saturation 1.2 on Android 12+ with cross-window blur on; otherwise the solid card with the graffiti
   fading out), `CardWall` (2 dp gap + keyline, title tab), `SlantRow` + `SlantButtonDrawable` + `KitButtons` (6.5/14,
@@ -177,7 +184,7 @@ under the 11-14 ruling.
       shapes (`claude-job.yml`), then the Note 9.
 - [~] 2. (12-04: `StudioDialog` routed, kinds guessed; explicit `.kind()` per call and before/after shots still owed) **Studio first.** Route `StudioDialog` through the kit. Give a kind to every yes/no and delete call first. Take
       before and after shots per screen (`tasks/screens/`).
-- [ ] 3. **The rest of the app.** App-shell sheets, `TlSheet`, the 35 files with plain AlertDialogs, and Avatar.
+- [~] 3. (12-04 later: AlertDialogs routed in every room; app-shell bottom sheets, `TlSheet`, SheetKit still owed) **The rest of the app.** App-shell sheets, `TlSheet`, the 35 files with plain AlertDialogs, and Avatar.
 - [ ] 4. **Size: decided (owner, 12-04).** Build at 104 dp with the 240 px cells as they are; **no 480 px repack for
       now**. It is only a little past the sharp size (about 92 dp) and his motion should cover it. Revisit only if he
       looks off on the phone.

@@ -53,6 +53,32 @@ public class FineSeekBar extends SeekBar {
      */
     private boolean driving;
 
+    /** @see FineGesture */
+    private final FineGesture gesture = new FineGesture();
+    private OnSeekBarChangeListener rowListener;
+
+    @Override
+    public void setOnSeekBarChangeListener(OnSeekBarChangeListener listener) {
+        rowListener = listener;
+        if (listener == null) {
+            super.setOnSeekBarChangeListener(null);
+            return;
+        }
+        super.setOnSeekBarChangeListener(new OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar s, int progress, boolean fromUser) {
+                rowListener.onProgressChanged(s, progress, fromUser);
+            }
+            @Override public void onStartTrackingTouch(SeekBar s) {
+                gesture.platformStarted();
+                rowListener.onStartTrackingTouch(s);
+            }
+            @Override public void onStopTrackingTouch(SeekBar s) {
+                gesture.platformStopped();
+                rowListener.onStopTrackingTouch(s);
+            }
+        });
+    }
+
     public FineSeekBar(@NonNull Context ctx) {
         super(ctx);
         density = ctx.getResources().getDisplayMetrics().density;
@@ -69,6 +95,7 @@ public class FineSeekBar extends SeekBar {
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 fine = false;
+                gesture.down();
                 downY = e.getY();
                 // Claim the gesture up front. Entering fine mode requires a deliberate VERTICAL
                 // drag, and these rows live inside a ScrollView — which would otherwise take the
@@ -84,6 +111,8 @@ public class FineSeekBar extends SeekBar {
                     fine = true;
                     anchorProgress = getProgress();
                     anchorX = e.getX();
+                    // Before the first value change, so the row can remember what to undo to.
+                    if (gesture.enterFine() && rowListener != null) rowListener.onStartTrackingTouch(this);
                     invalidate();
                 }
                 if (fine) {
@@ -118,6 +147,7 @@ public class FineSeekBar extends SeekBar {
                     cancel.setAction(MotionEvent.ACTION_CANCEL);
                     super.onTouchEvent(cancel);
                     cancel.recycle();
+                    if (gesture.end() && rowListener != null) rowListener.onStopTrackingTouch(this);
                     invalidate();
                     return true;
                 }

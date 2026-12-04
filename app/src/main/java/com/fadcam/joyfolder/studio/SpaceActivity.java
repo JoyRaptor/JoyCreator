@@ -311,7 +311,7 @@ public class SpaceActivity extends AppCompatActivity {
         StudioDialog.builder(this)
                 .setTitle(getString(com.fadcam.R.string.space_move_title, name))
                 .setMessage(com.fadcam.R.string.space_move_message)
-                .setPositiveButton("Move to Trash", (d, w) -> {
+                .setPositiveButton(com.fadcam.R.string.btn_move_to_trash, (d, w) -> {
                     final Context app = getApplicationContext();
                     JoyFolderHome.io().execute(() -> {
                         String msg;
@@ -329,7 +329,7 @@ public class SpaceActivity extends AppCompatActivity {
                         });
                     });
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(com.fadcam.R.string.btn_cancel, null)
                 .show();
     }
 
@@ -345,7 +345,7 @@ public class SpaceActivity extends AppCompatActivity {
         StudioDialog.builder(this)
                 .setTitle(com.fadcam.R.string.space_unused_title)
                 .setMultiChoiceItems(labels, ticked, (d, which, isChecked) -> ticked[which] = isChecked)
-                .setPositiveButton("Move to Trash", (d, w) -> {
+                .setPositiveButton(com.fadcam.R.string.btn_move_to_trash, (d, w) -> {
                     List<String> paths = new ArrayList<>();
                     for (int i = 0; i < unused.size(); i++) {
                         if (ticked[i]) paths.add(unused.get(i).path);
@@ -385,7 +385,7 @@ public class SpaceActivity extends AppCompatActivity {
                         });
                     });
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(com.fadcam.R.string.btn_cancel, null)
                 .show();
     }
 

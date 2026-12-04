@@ -480,7 +480,7 @@ public class AnnotationService extends Service {
                         createNewProject();
                     }
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(R.string.btn_cancel, null)
                 .create();
 
         // Set dialog window type for overlay
@@ -594,7 +594,7 @@ public class AnnotationService extends Service {
             androidx.appcompat.app.AlertDialog deleteDialog = builder
                     .setTitle(com.fadcam.R.string.annotation_delete_project_title)
                     .setMessage(AnnotationService.this.getString(com.fadcam.R.string.annotation_delete_project_message, displayName))
-                    .setPositiveButton("Delete", (dialog, which) -> {
+                    .setPositiveButton(R.string.btn_delete, (dialog, which) -> {
                         boolean deleted = projectFileManager.deleteProject(folderName);
                         if (deleted) {
                             Toast.makeText(AnnotationService.this, AnnotationService.this.getString(R.string.annotation_project_deleted), Toast.LENGTH_SHORT).show();
@@ -606,7 +606,7 @@ public class AnnotationService extends Service {
                                     .show();
                         }
                     })
-                    .setNegativeButton("Cancel", null)
+                    .setNegativeButton(R.string.btn_cancel, null)
                     .create();
 
             // Set dialog window type for overlay
@@ -827,12 +827,12 @@ public class AnnotationService extends Service {
         androidx.appcompat.app.AlertDialog startupDialog = builder
                 .setTitle(getString(R.string.annotation_welcome_back))
                 .setMessage(getString(com.fadcam.R.string.annotation_continue_message, sanitizedName))
-                .setPositiveButton("Continue", (dialog, which) -> {
+                .setPositiveButton(R.string.btn_continue, (dialog, which) -> {
                     dialog.dismiss();
                     FLog.i(TAG, "User chose to continue with: " + existingProjectName);
                     loadExistingProject(existingProjectName);
                 })
-                .setNegativeButton("New Project", (dialog, which) -> {
+                .setNegativeButton(R.string.btn_new_project, (dialog, which) -> {
                     dialog.dismiss();
                     FLog.i(TAG, "User chose to create new project");
                     createNewProject();

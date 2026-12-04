@@ -75,7 +75,7 @@ public class DualCameraInfoBottomSheet extends BottomSheetDialogFragment {
         // Android Version
         TextView androidVal = view.findViewById(R.id.info_android_value);
         if (androidVal != null) {
-            androidVal.setText("Android " + Build.VERSION.RELEASE);
+            androidVal.setText(androidVal.getContext().getString(com.fadcam.R.string.jw_android, Build.VERSION.RELEASE));
         }
 
         // API Level
@@ -118,7 +118,7 @@ public class DualCameraInfoBottomSheet extends BottomSheetDialogFragment {
         if (reasonText != null && !supported) {
             String reason = capability.getUnsupportedReason();
             if (reason != null) {
-                reasonText.setText("Reason: " + reason);
+                reasonText.setText(reasonText.getContext().getString(com.fadcam.R.string.jw_reason, reason));
                 reasonText.setVisibility(View.VISIBLE);
             }
         }

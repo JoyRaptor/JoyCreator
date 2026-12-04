@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- L18 (job 20): dialog button words that were typed in code. English; other languages fall back. -->
+<resources>
+    <string name="btn_add">Add</string>
+    <string name="btn_autocentre_it">Auto-centre it</string>
+    <string name="btn_cancel">Cancel</string>
+    <string name="btn_close">Close</string>
+    <string name="btn_continue">Continue</string>
+    <string name="btn_continue_recording">Continue Recording</string>
+    <string name="btn_copy_error">Copy Error</string>
+    <string name="btn_delete">Delete</string>
+    <string name="btn_do_it">Do it</string>
+    <string name="btn_done">Done</string>
+    <string name="btn_forget_it">Forget it</string>
+    <string name="btn_grant">Grant</string>
+    <string name="btn_import">Import</string>
+    <string name="btn_keep">Keep</string>
+    <string name="btn_move_to_trash">Move to Trash</string>
+    <string name="btn_new_project">New Project</string>
+    <string name="btn_ok">OK</string>
+    <string name="btn_open_it">Open it</string>
+    <string name="btn_remove">Remove</string>
+    <string name="btn_remove_account">Remove account</string>
+    <string name="btn_rename">Rename</string>
+    <string name="btn_report">Report</string>
+    <string name="btn_save">Save</string>
+    <string name="btn_set">Set</string>
+    <string name="btn_stay_here">Stay here</string>
+    <string name="btn_stop_and_exit">Stop and Exit</string>
+    <string name="btn_take_me_to_bake">Take me to Bake</string>
+    <string name="btn_undo_from_here">Undo from here</string>
+    <string name="btn_write_the_json">Write the JSON</string>
+</resources>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- L18 (job 20): words that were joined to a value in code; now %1$s fill-ins. English; other languages fall back. -->
+<resources>
+    <string name="jw_android">Android %1$s</string>
+    <string name="jw_bringing_back">Bringing back %1$s…</string>
+    <string name="jw_choose_where_your_work_is_kept">Choose where your work is kept</string>
+    <string name="jw_client">Client %1$s</string>
+    <string name="jw_completed_of_failed">Completed: %1$s/%2$s (Failed: %3$s)</string>
+    <string name="jw_completed_failed">Completed: %1$s, Failed: %2$s</string>
+    <string name="jw_current_size">Current Size: %1$s</string>
+    <string name="jw_face_test_try_every_expression_the">Face test: try every expression the camera reads, on a test face</string>
+    <string name="jw_failed_to_process_items">Failed to process %1$s items</string>
+    <string name="jw_image_tap_for_overlay_long_press_f">Image — tap for overlay, long-press for clip</string>
+    <string name="jw_last_tested">Last tested: %1$s</string>
+    <string name="jw_modified">Modified: %1$s • %2$s</string>
+    <string name="jw_moving_into">Moving %1$s %2$s into %3$s…</string>
+    <string name="jw_one_undo_in_takes_all_of_these_bac">One Undo in %1$s takes all of these back.</string>
+    <string name="jw_playback_tap_to_change">Playback: %1$s  (tap to change)</string>
+    <string name="jw_processed_skipped">Processed %1$s, skipped %2$s</string>
+    <string name="jw_reason">Reason: %1$s</string>
+    <string name="jw_restoring_item_s">Restoring %1$s item(s)...</string>
+    <string name="jw_saving_file">Saving \'%1$s\'...</string>
+    <string name="jw_saving_name">Saving %1$s…</string>
+    <string name="jw_successfully_processed_items">Successfully processed %1$s items</string>
+    <string name="jw_will_be_saved_as">Will be saved as: %1$s</string>
+    <string name="jw_folder_consent">Your projects use %1$s of pictures, clips and sounds that only exist inside the app. Copy them into your folder too, so nothing is missing if the app is removed?</string>
+    <string name="jw_folder_consent_free"> You have %1$s free.</string>
+    <string name="jw_folder_consent_again">\n\nYour projects are already in the folder; this only adds their media.</string>
+    <string name="jw_cell_of">Cell %1$s  ·  %2$s of %3$s</string>
+    <string name="jw_align_cell">  cell %1$s</string>
+</resources>

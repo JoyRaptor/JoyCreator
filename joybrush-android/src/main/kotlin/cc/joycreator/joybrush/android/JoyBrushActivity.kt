@@ -3251,7 +3251,7 @@ class JoyBrushActivity : Activity() {
                 else "Your saved drawing is safe and hasn't been changed. Nothing can be drawn here until it opens, " +
                     "because it couldn't be saved.")
             .setCancelable(false)
-            .setNegativeButton("Close") { _, _ -> finish() }
+            .setNegativeButton(cc.joycreator.joybrush.android.R.string.jb_btn_close) { _, _ -> finish() }
         if (file != null) {
             dialog.setPositiveButton(if (lastSaveFailed) "Open saved drawing" else "Try again") { _, _ ->
                 unopenedDialog = null
@@ -3261,7 +3261,7 @@ class JoyBrushActivity : Activity() {
                 readWorkingFile(file)
             }
         }
-        dialog.setNeutralButton("New drawing") { _, _ ->
+        dialog.setNeutralButton(cc.joycreator.joybrush.android.R.string.jb_btn_new_drawing) { _, _ ->
             // A fresh file of its own, so what is drawn next is saved and the one that didn't open is untouched.
             val fresh = cc.joycreator.joybrush.android.library.DrawingLibrary.create(this)
             if (fresh != null) startActivity(cc.joycreator.joybrush.android.library.DrawingLibrary.openIntent(this, fresh))

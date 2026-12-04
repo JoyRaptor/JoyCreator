@@ -1991,8 +1991,8 @@ public class ChatAssistantActivity extends AppCompatActivity {
         StudioDialog.builder(this)
                 .setTitle(com.fadcam.R.string.chat_recipe_name_title)
                 .setView(box)
-                .setPositiveButton("Save", (d, w) -> saveRecipe(f, field.getText().toString(), card))
-                .setNegativeButton("Cancel", null)
+                .setPositiveButton(R.string.btn_save, (d, w) -> saveRecipe(f, field.getText().toString(), card))
+                .setNegativeButton(R.string.btn_cancel, null)
                 .show();
     }
 
@@ -2104,7 +2104,7 @@ public class ChatAssistantActivity extends AppCompatActivity {
         StudioDialog.danger(this)
                 .setTitle(getString(com.fadcam.R.string.chat_recipe_delete_title, s.recipe.name))
                 .setMessage(com.fadcam.R.string.chat_recipe_delete_message)
-                .setPositiveButton("Delete", (d, w) -> aiExecutor.execute(() -> {
+                .setPositiveButton(R.string.btn_delete, (d, w) -> aiExecutor.execute(() -> {
                     String failed = null;
                     try {
                         RecipeStore.delete(this, s.file);
@@ -2123,7 +2123,7 @@ public class ChatAssistantActivity extends AppCompatActivity {
                         checkRecipes();
                     });
                 }))
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(R.string.btn_cancel, null)
                 .show();
     }
 
@@ -2320,7 +2320,7 @@ public class ChatAssistantActivity extends AppCompatActivity {
         if (pid == null) {
             // No project, so no per-change snapshots: say how they all come back (BOT-A18).
             TextView how = new TextView(this);
-            how.setText("One Undo in " + roomWords() + " takes all of these back.");
+            how.setText(how.getContext().getString(com.fadcam.R.string.jw_one_undo_in_takes_all_of_these_bac, roomWords()));
             how.setTextSize(12);
             how.setTextColor(Studio.INK_DIM);
             how.setPadding(0, dp(8), 0, 0);
@@ -2384,8 +2384,8 @@ public class ChatAssistantActivity extends AppCompatActivity {
         StudioDialog.builder(this)
                 .setTitle(com.fadcam.R.string.chat_undo_here_title)
                 .setMessage(getString(com.fadcam.R.string.chat_undo_here_message, rest))
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Undo from here", (d, w) -> undoFrom(pid, changes, index, rows))
+                .setNegativeButton(R.string.btn_cancel, null)
+                .setPositiveButton(R.string.btn_undo_from_here, (d, w) -> undoFrom(pid, changes, index, rows))
                 .show();
     }
 
@@ -4231,19 +4231,19 @@ public class ChatAssistantActivity extends AppCompatActivity {
                 StudioDialog.dangerNeutral(this)
                 .setCustomTitle(titleRow)
                 .setView(scrolling(root))
-                .setPositiveButton("Save", null)
-                .setNegativeButton("Cancel", null);
+                .setPositiveButton(R.string.btn_save, null)
+                .setNegativeButton(R.string.btn_cancel, null);
         if (accountCount > 1) {
-            builder.setNeutralButton("Remove account", (d, w) ->
+            builder.setNeutralButton(R.string.btn_remove_account, (d, w) ->
                     StudioDialog.danger(this)
                             .setMessage(getString(com.fadcam.R.string.chat_forget_account, account.name))
-                            .setPositiveButton("Forget it", (d2, w2) -> {
+                            .setPositiveButton(R.string.btn_forget_it, (d2, w2) -> {
                                 AiAccounts.remove(this, account.id);
                                 reloadAccount();
                                 addBotMessage("Forgot that account. Now using "
                                         + AiAccounts.active(this).name + ".");
                             })
-                            .setNegativeButton("Keep", null)
+                            .setNegativeButton(R.string.btn_keep, null)
                             .show());
         }
         androidx.appcompat.app.AlertDialog dialog = builder.create();
@@ -4439,8 +4439,8 @@ public class ChatAssistantActivity extends AppCompatActivity {
         StudioDialog.builder(this)
                 .setTitle(com.fadcam.R.string.chat_report_title)
                 .setMessage(com.fadcam.R.string.chat_report_message)
-                .setPositiveButton("Report", (d, w) -> sendReport(reply))
-                .setNegativeButton("Cancel", null)
+                .setPositiveButton(R.string.btn_report, (d, w) -> sendReport(reply))
+                .setNegativeButton(R.string.btn_cancel, null)
                 .show();
     }
 

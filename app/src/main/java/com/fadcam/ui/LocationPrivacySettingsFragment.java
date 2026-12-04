@@ -102,7 +102,7 @@ public class LocationPrivacySettingsFragment extends Fragment implements com.fad
         new AlertDialog.Builder(requireContext(), com.google.android.material.R.style.MaterialAlertDialog_Material3)
                 .setTitle(R.string.location_permission_title)
                 .setMessage(R.string.location_permission_description)
-                .setPositiveButton("Grant", (d,w)->{
+                .setPositiveButton(R.string.btn_grant, (d,w)->{
                     pendingGrantAction = proceed;
                     permissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION);
                 })

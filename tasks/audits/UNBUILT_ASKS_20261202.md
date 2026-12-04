@@ -339,7 +339,7 @@ Note on `app/src/main/assets/launch/hidden_features.json`: `hide_unproven` is tr
 | 38 | Joy packs: install from file, shelf, packs read by VisLab and Studio (`PACK-1`) | half-built | `.joypack` install built; owner has not tried it. Open: opening a pack from the Library or a share, JoyBrush shelf, VisLab element packs, signing, shop. Help mapping "pending" (`help_pending` row 388). | large | yes |
 | 39 | Joy pack shop and signing (owner decisions) | not-built | `PACK-1` lines 118, 142: "Owner decisions, not built". | large | no |
 | 40 | Help mapping for STATE rows marked pending (about 50 rows, `help_pending_20261113.md`) | half-built | List made 11-13 against 110 topics; `HelpBook` now has 148 topics, so some were filled, but the list was not re-run. | medium | no |
-| 41 | Hard-coded English removed from user-visible code (`hardcoded_english_20261113.md`) | half-built (layout half built by cloud job 47178236655, phone check owed) | 517-line audit; no card closes it. | large | no |
+| 41 | Hard-coded English removed from user-visible code (`hardcoded_english_20261113.md`) | half-built (layout half built by cloud job 47178236655; dialog button words, tooltips and words joined to a value built by cloud job 47243771346, phone check owed) | 517-line audit; no card closes it. | large | no |
 | 42 | Tests of the Library on a cold start, Note 9 and Note 20, never uninstalling (`OWNER_TEST_LIST_20261128.md`) | not-built (owner's list) | The test list covers Studio, JoyBrush and Avatar; it has no Library or lobby item, so those are untested by him. | small | yes |
 
 ## Table 2: Joybot (BOT-1 to BOT-7, help, tools)

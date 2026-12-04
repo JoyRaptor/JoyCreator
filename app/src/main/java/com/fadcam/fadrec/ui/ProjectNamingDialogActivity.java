@@ -84,8 +84,8 @@ public class ProjectNamingDialogActivity extends Activity {
         
         // Show real-time sanitized preview
         if (tvSanitizedPreview != null) {
-            tvSanitizedPreview.setText("Will be saved as: " + 
-                ProjectFileManager.sanitizeProjectName(currentProjectName));
+            tvSanitizedPreview.setText(tvSanitizedPreview.getContext().getString(com.fadcam.R.string.jw_will_be_saved_as,
+                ProjectFileManager.sanitizeProjectName(currentProjectName)));
             
             etProjectName.addTextChangedListener(new TextWatcher() {
                 @Override
@@ -96,7 +96,7 @@ public class ProjectNamingDialogActivity extends Activity {
                     String input = s.toString().trim();
                     String sanitized = ProjectFileManager.sanitizeProjectName(
                         input.isEmpty() ? "Untitled" : input);
-                    tvSanitizedPreview.setText("Will be saved as: " + sanitized);
+                    tvSanitizedPreview.setText(tvSanitizedPreview.getContext().getString(com.fadcam.R.string.jw_will_be_saved_as, sanitized));
                 }
                 
                 @Override
@@ -110,7 +110,7 @@ public class ProjectNamingDialogActivity extends Activity {
         builder.setMessage(R.string.project_naming_message);
         builder.setView(dialogView);
         
-        builder.setPositiveButton("Save", (dialog, which) -> {
+        builder.setPositiveButton(R.string.btn_save, (dialog, which) -> {
             String newName = etProjectName.getText().toString().trim();
             String newDescription = etProjectDescription.getText().toString().trim();
             
@@ -128,7 +128,7 @@ public class ProjectNamingDialogActivity extends Activity {
             finish();
         });
         
-        builder.setNegativeButton("Cancel", (dialog, which) -> finish());
+        builder.setNegativeButton(R.string.btn_cancel, (dialog, which) -> finish());
         builder.setOnCancelListener(dialog -> finish());
         
         androidx.appcompat.app.AlertDialog alertDialog = builder.create();

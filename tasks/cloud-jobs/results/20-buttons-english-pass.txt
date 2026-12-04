@@ -1,0 +1,14 @@
+ok   positive button word counts
+ok   negative button word counts
+ok   neutral button word counts
+ok   Kotlin button word counts
+ok   button by string id is fine
+ok   button by getString is fine
+ok   tooltip counts
+ok   subtitle counts
+ok   typed text plus a value counts
+ok   value then typed text still fine to leave (no leading words)
+ok   plain symbol button is fine
+ok   L18-ok is skipped
+ok   old patterns still count
+ok   comment lines skipped

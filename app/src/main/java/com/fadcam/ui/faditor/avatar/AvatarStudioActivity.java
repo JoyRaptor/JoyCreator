@@ -1074,7 +1074,7 @@ public class AvatarStudioActivity extends AppCompatActivity {
         faceTest.setOnClickListener(v -> startActivity(new android.content.Intent(this,
                 com.fadcam.ui.faditor.avatar.face.FaceBenchActivity.class)));
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-            faceTest.setTooltipText("Face test: try every expression the camera reads, on a test face");
+            faceTest.setTooltipText(faceTest.getContext().getString(com.fadcam.R.string.jw_face_test_try_every_expression_the));
         }
         controls.addView(faceTest, chipLp());
 

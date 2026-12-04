@@ -385,7 +385,7 @@ public class WatermarkSettingsFragment extends Fragment implements com.fadcam.ui
         new AlertDialog.Builder(requireContext(), com.google.android.material.R.style.MaterialAlertDialog_Material3)
                 .setTitle(R.string.location_permission_title)
                 .setMessage(R.string.location_permission_description)
-                .setPositiveButton("Grant", (d, w) -> {
+                .setPositiveButton(R.string.btn_grant, (d, w) -> {
                     pendingGrantAction = proceed;
                     permissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION);
                 })
@@ -917,7 +917,7 @@ public class WatermarkSettingsFragment extends Fragment implements com.fadcam.ui
                 .setPositiveButton(R.string.watermark_network_warning_enable, (d, w) -> {
                     onConfirm.run();
                 })
-                .setNegativeButton("Cancel", (d, w) -> {
+                .setNegativeButton(R.string.btn_cancel, (d, w) -> {
                     // Reset the switch
                     View switchWeather = getView().findViewById(R.id.switch_weather);
                     if (switchWeather instanceof com.fadcam.ui.joybot.JoybotSwitch) {

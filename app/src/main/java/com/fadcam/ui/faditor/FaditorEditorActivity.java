@@ -4316,7 +4316,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             });
             // Discoverability: chevron affordance is drawn by FaditorToolsAdapter.buildCell;
             // also expose as accessibility long-click hint.
-            stickerTool.setTooltipText("Image — tap for overlay, long-press for clip");
+            stickerTool.setTooltipText(stickerTool.getContext().getString(com.fadcam.R.string.jw_image_tap_for_overlay_long_press_f));
             // Touch helper so the tiny chevron hit is included in the cell's bounds.
         }
         findViewById(R.id.tool_silence).setOnClickListener(v -> toggleSilenceDetect());

@@ -90,7 +90,7 @@ public final class ModelPicker {
         AlertDialog dialog = StudioDialog.builder(a)
                 .setTitle(com.fadcam.R.string.model_picker_title)
                 .setView(root)
-                .setNegativeButton("Close", null)
+                .setNegativeButton(com.fadcam.R.string.btn_close, null)
                 .create();
 
         BaseAdapter adapter = new BaseAdapter() {

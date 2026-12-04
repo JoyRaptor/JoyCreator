@@ -28,6 +28,9 @@ PATS = [
     re.compile('Toast\\.makeText\\([^,]+,\\s*' + LIT),
     re.compile('\\.setText\\(\\s*' + LIT + '\\s*\\)'),
     re.compile('\\.(setTitle|setMessage|setHint|setContentDescription)\\(\\s*' + LIT + '\\s*\\)'),
+    # job 20 (47243771346): dialog button words, tooltips and subtitles, and a typed phrase joined to a value
+    re.compile('\\.(setPositiveButton|setNegativeButton|setNeutralButton|setSubtitle|setTooltipText)\\(\\s*' + LIT),
+    re.compile('\\.setText\\(\\s*"[^"\\\\]*[A-Za-z]{3,}[^"\\\\]*"\\s*\\+'),
 ]
 
 
@@ -47,6 +50,13 @@ def is_words(rx, line):
         return False
     lit = re.search('"([^"\\\\]*)"', m.group(0))
     return not (lit and ICON.match(lit.group(1)))
+
+
+def count_line(line):
+    """1 when one line of Java/Kotlin puts typed words on screen, else 0 (comments and L18-ok lines are skipped)."""
+    if line.strip().startswith(("//", "*", "/*")) or "L18-ok" in line:
+        return 0
+    return 1 if any(is_words(r, line) for r in PATS) else 0
 
 
 # XML layouts (L18 follow-on, job 20): android:text / hint / contentDescription / tooltipText typed straight into a layout.
@@ -107,14 +117,8 @@ def count():
                     continue
                 n = 0
                 with open(p, encoding="utf-8", errors="replace") as fh:
-                    for line in fh:
-                        s = line.strip()
-                        if s.startswith(("//", "*", "/*")):
-                            continue
-                        if "L18-ok" in line:      # a line that is deliberately not translatable (placeholder, example, format)
-                            continue
-                        if any(is_words(r, line) for r in PATS):
-                            n += 1
+                    for line in fh:               # L18-ok lines (placeholder, example, format) are skipped inside count_line
+                        n += count_line(line)
                 if n:
                     out[rel] = n
     out.update(count_xml_tree())

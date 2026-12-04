@@ -1367,7 +1367,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             StudioDialog.builder(this)
                     .setTitle(getString(R.string.spritelab_new_tag))
                     .setView(in)
-                    .setPositiveButton("Add", (dl, w) -> {
+                    .setPositiveButton(R.string.btn_add, (dl, w) -> {
                         String t = in.getText().toString().trim().toLowerCase(java.util.Locale.US);
                         if (t.isEmpty()) return;
                         java.util.List<String> tl = ensureCell(currentCell()).tags;
@@ -1375,7 +1375,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                         markDirty();
                         showSection("slice");
                     })
-                    .setNegativeButton("Cancel", null)
+                    .setNegativeButton(R.string.btn_cancel, null)
                     .show();
         });
         cb.addView(addTag);
@@ -1555,7 +1555,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                                 markDirtyQuiet();
                             }).show();
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(R.string.btn_cancel, null)
                 .show();
     }
 
@@ -1745,8 +1745,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             field.setSelection(field.getText().length());
             // "Cell 0 of 31" on a 32-cell sheet: the number was right and the idiom was
             // not, because "N of M" counts and that M was a maximum index. Say both plainly.
-            caption.setText("Cell " + at[0] + "  \u00b7  " + (at[0] + 1)
-                    + " of " + sheet.cellCount());
+            caption.setText(caption.getContext().getString(com.fadcam.R.string.jw_cell_of, at[0], at[0] + 1, sheet.cellCount()));
         };
         final Runnable commit = () -> {
             ensureCell(at[0]);
@@ -1766,12 +1765,12 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                 .setView(box)
                 // "Next" keeps the dialog open by design — that is the whole point of it.
                 .setNeutralButton("Next \u203a", null)
-                .setPositiveButton("Done", (dl, w) -> {
+                .setPositiveButton(R.string.btn_done, (dl, w) -> {
                     commit.run();
                     gridView.refresh();
                     showSection("slice");
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(R.string.btn_cancel, null)
                 .show()
                 .getButton(android.content.DialogInterface.BUTTON_NEUTRAL)
                 .setOnClickListener(v -> step.run());
@@ -2001,7 +2000,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         final androidx.appcompat.app.AlertDialog dlg = StudioDialog.builder(this)
                 .setTitle(past ? "Past ghosts" : "Future ghosts")
                 .setView(row)
-                .setNegativeButton("Close", null)
+                .setNegativeButton(R.string.btn_close, null)
                 .create();
         for (int c : SWATCHES) {
             final int colour = c;
@@ -2341,8 +2340,8 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         StudioDialog.builder(this)
                 .setTitle(getString(R.string.spritelab_drift))
                 .setView(sv)
-                .setPositiveButton("Close", null)
-                .setNeutralButton("Auto-centre it", (d, w) -> autoCentre(false))
+                .setPositiveButton(R.string.btn_close, null)
+                .setNeutralButton(R.string.btn_autocentre_it, (d, w) -> autoCentre(false))
                 .show();
     }
 
@@ -2467,7 +2466,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         if (alignSub != null) {
             int cell = currentCell();
             String nm = sheet.cellName(cell);
-            alignSub.setText("  cell " + cell
+            alignSub.setText(alignSub.getContext().getString(com.fadcam.R.string.jw_align_cell, cell)
                     + (nm == null || nm.isEmpty() ? "" : " - " + nm));
         }
         for (Runnable r : stepperSyncs) r.run();
@@ -2539,11 +2538,11 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             StudioDialog.builder(this)
                     .setTitle(getString(R.string.spritelab_name_this_sequence))
                     .setView(in)
-                    .setPositiveButton("Set", (dl, w) -> {
+                    .setPositiveButton(R.string.btn_set, (dl, w) -> {
                         rollName = in.getText().toString().trim();
                         showSection("play");
                     })
-                    .setNegativeButton("Cancel", null)
+                    .setNegativeButton(R.string.btn_cancel, null)
                     .show();
         });
         b.addView(nameRoll);
@@ -2607,7 +2606,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         StudioDialog.builder(this)
                 .setTitle(getString(R.string.spritelab_name_this_animation))
                 .setView(input)
-                .setPositiveButton("Save", (dl, w) -> {
+                .setPositiveButton(R.string.btn_save, (dl, w) -> {
                     String name = input.getText().toString().trim();
                     if (name.isEmpty()) name = "clip" + (sheet.getPresets().size() + 1);
                     SpriteSheet.Preset pr = new SpriteSheet.Preset(
@@ -2624,7 +2623,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                             + pr.frames.size() + " frames", Toast.LENGTH_SHORT).show();
                     showSection("clips");
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(R.string.btn_cancel, null)
                 .show();
     }
 
@@ -2799,13 +2798,13 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             TextView del = ichip("x", "Delete");
             del.setOnClickListener(v -> StudioDialog.danger(this)
                     .setTitle("Delete \u201c" + pick.name + "\u201d?")
-                    .setPositiveButton("Delete", (dl, w) -> {
+                    .setPositiveButton(R.string.btn_delete, (dl, w) -> {
                         sheet.getPresets().remove(pick);
                         pickedClip = null;
                         markDirty();
                         showSection("clips");
                     })
-                    .setNegativeButton("Cancel", null).show());
+                    .setNegativeButton(R.string.btn_cancel, null).show());
             acts.addView(del);
             benchBody.addView(acts);
         } else {
@@ -2832,11 +2831,11 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         final String[] types = {"loop", "pingpong", "once"};
         final int[] idx = {java.util.Arrays.asList(types).indexOf(pr.type)};
         if (idx[0] < 0) idx[0] = 0;
-        wrap.setText("Playback: " + types[idx[0]] + "  (tap to change)");
+        wrap.setText(wrap.getContext().getString(com.fadcam.R.string.jw_playback_tap_to_change, types[idx[0]]));
         wrap.setTextColor(SpriteTheme.SELECTED);
         wrap.setOnClickListener(v -> {
             idx[0] = (idx[0] + 1) % types.length;
-            wrap.setText("Playback: " + types[idx[0]] + "  (tap to change)");
+            wrap.setText(wrap.getContext().getString(com.fadcam.R.string.jw_playback_tap_to_change, types[idx[0]]));
         });
         box.addView(wrap);
 
@@ -2850,7 +2849,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         StudioDialog.builder(this)
                 .setTitle(getString(R.string.spritelab_edit_clip))
                 .setView(box)
-                .setPositiveButton("Save", (dl, w) -> {
+                .setPositiveButton(R.string.btn_save, (dl, w) -> {
                     String n = name.getText().toString().trim();
                     if (!n.isEmpty()) pr.name = n;
                     pr.type = types[idx[0]];
@@ -2861,7 +2860,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                     markDirty();
                     showSection("clips");
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(R.string.btn_cancel, null)
                 .show();
     }
 
@@ -3116,7 +3115,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         StudioDialog.builder(this)
                 .setTitle(getString(R.string.spritelab_rename_sheet))
                 .setView(in)
-                .setPositiveButton("Rename", (dl, w) -> {
+                .setPositiveButton(R.string.btn_rename, (dl, w) -> {
                     String n = in.getText().toString().trim();
                     if (n.isEmpty()) return;
                     target.setName(n);
@@ -3126,7 +3125,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                     markDirty();
                     showSection("out");
                 })
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(R.string.btn_cancel, null)
                 .show();
     }
 
@@ -3137,7 +3136,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                         + "but the slicing, the names, the alignment and the animations on it "
                         + "go with it.\n\nYou can put it back while you are still on this "
                         + "screen. After that, only by re-importing and doing the work again.")
-                .setPositiveButton("Remove", (dl, w) -> {
+                .setPositiveButton(R.string.btn_remove, (dl, w) -> {
                     // NOT noteChange(). The undo snapshot holds the open sheet only, so an
                     // undo step here would light the button and then do nothing about the
                     // thing you actually asked to undo. Recovery is the chip below instead,
@@ -3151,7 +3150,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                     save(true);
                     showSection("out");
                 })
-                .setNegativeButton("Keep", null)
+                .setNegativeButton(R.string.btn_keep, null)
                 .show();
     }
 
@@ -3434,8 +3433,8 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                                     + "bake does not contain." : "")
                                 + "\n\nThe original is untouched \u2014 this is a new sheet in "
                                 + "the same project.")
-                        .setPositiveButton("Open it", (dl, w) -> openSheet(made.getId()))
-                        .setNegativeButton("Stay here", null)
+                        .setPositiveButton(R.string.btn_open_it, (dl, w) -> openSheet(made.getId()))
+                        .setNegativeButton(R.string.btn_stay_here, null)
                         .show();
             });
         }, "sprite-bake").start();
@@ -4303,7 +4302,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             StudioDialog.builder(SpriteSheetEditorActivity.this)
                     .setTitle(key.isEmpty() ? "Value" : key)
                     .setView(in)
-                    .setPositiveButton("Set", (dl, w) -> {
+                    .setPositiveButton(R.string.btn_set, (dl, w) -> {
                         try {
                             set.set(Float.parseFloat(in.getText().toString().trim()));
                             sync();
@@ -4311,7 +4310,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                             // An unparseable entry means "never mind", not a crash.
                         }
                     })
-                    .setNegativeButton("Cancel", null)
+                    .setNegativeButton(R.string.btn_cancel, null)
                     .show();
         }
     }
@@ -4644,9 +4643,9 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                         + "untouched, so anything that reads the PNG on its own will show the "
                         + "art where it originally sat.\n\nBake instead if you want the "
                         + "alignment drawn into the pixels.")
-                .setPositiveButton("Write the JSON", (d, w) -> exportSidecar())
-                .setNeutralButton("Take me to Bake", (d, w) -> showSection("out"))
-                .setNegativeButton("Cancel", null)
+                .setPositiveButton(R.string.btn_write_the_json, (d, w) -> exportSidecar())
+                .setNeutralButton(R.string.btn_take_me_to_bake, (d, w) -> showSection("out"))
+                .setNegativeButton(R.string.btn_cancel, null)
                 .show();
     }
 

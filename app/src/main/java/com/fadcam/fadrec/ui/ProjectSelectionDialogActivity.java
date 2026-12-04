@@ -85,7 +85,7 @@ public class ProjectSelectionDialogActivity extends Activity {
         MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this);
         builder.setTitle(getString(R.string.annotation_my_projects));
         builder.setView(scrollView);
-        builder.setNegativeButton("Close", (dialog, which) -> finish());
+        builder.setNegativeButton(R.string.btn_close, (dialog, which) -> finish());
         builder.setOnCancelListener(dialog -> finish());
         
         androidx.appcompat.app.AlertDialog alertDialog = builder.create();
@@ -158,7 +158,7 @@ public class ProjectSelectionDialogActivity extends Activity {
         String dateStr = new SimpleDateFormat("MMM dd, yyyy HH:mm", Locale.US)
                 .format(new Date(projectFile.lastModified()));
         String sizeStr = String.format(Locale.US, "%.1f KB", projectFile.length() / 1024.0);
-        txtProjectMeta.setText("Modified: " + dateStr + " • " + sizeStr);
+        txtProjectMeta.setText(txtProjectMeta.getContext().getString(com.fadcam.R.string.jw_modified, dateStr, sizeStr));
         
         // Click to select
         itemView.setOnClickListener(v -> {

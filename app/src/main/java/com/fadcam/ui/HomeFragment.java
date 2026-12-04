@@ -2408,8 +2408,8 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
         )
             .setTitle(com.fadcam.R.string.home_recording_failed)
             .setMessage(fullErrorMessage)
-            .setPositiveButton("OK", (dialog, which) -> dialog.dismiss())
-            .setNeutralButton("Copy Error", (dialog, which) -> {
+            .setPositiveButton(R.string.btn_ok, (dialog, which) -> dialog.dismiss())
+            .setNeutralButton(R.string.btn_copy_error, (dialog, which) -> {
                 android.content.ClipboardManager clipboard =
                     (android.content.ClipboardManager) requireContext().getSystemService(
                         Context.CLIPBOARD_SERVICE
@@ -10694,14 +10694,14 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
             new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(com.fadcam.R.string.home_recording_in_progress)
                 .setMessage(com.fadcam.R.string.home_stop_and_exit_question)
-                .setPositiveButton("Stop and Exit", (dialog, which) -> {
+                .setPositiveButton(R.string.btn_stop_and_exit, (dialog, which) -> {
                     stopRecording();
                     // Allow normal back behavior after stopping recording
                     requireActivity()
                         .getOnBackPressedDispatcher()
                         .onBackPressed();
                 })
-                .setNegativeButton("Continue Recording", null)
+                .setNegativeButton(R.string.btn_continue_recording, null)
                 .show();
             return true; // We handled the back press
         }

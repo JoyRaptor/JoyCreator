@@ -1088,22 +1088,22 @@ public class RecordsFragment extends BaseFragment implements
                 deletionDockTitle.animateSlot(
                         getOperationTypeName(snapshot.getOperationType()) + " completed", 300);
                 deletionDockIcon.setImageResource(R.drawable.ic_check_circle);
-                deletionDockCurrentItem.setText("Successfully processed " + snapshot.getCompletedItemCount() + " items");
+                deletionDockCurrentItem.setText(deletionDockCurrentItem.getContext().getString(com.fadcam.R.string.jw_successfully_processed_items, snapshot.getCompletedItemCount()));
             } else if (snapshot.getState() == BatchOperationSessionSnapshot.State.COMPLETED_PARTIAL) {
                 deletionDockTitle.animateSlot(
                         getOperationTypeName(snapshot.getOperationType()) + " completed",
                         300);
                 deletionDockIcon.setImageResource(R.drawable.ic_error);
-                deletionDockCurrentItem.setText("Processed " + snapshot.getCompletedItemCount() + ", skipped " + snapshot.getSkippedItemCount());
+                deletionDockCurrentItem.setText(deletionDockCurrentItem.getContext().getString(com.fadcam.R.string.jw_processed_skipped, snapshot.getCompletedItemCount(), snapshot.getSkippedItemCount()));
             } else {
                 deletionDockTitle.animateSlot(
                         getOperationTypeName(snapshot.getOperationType()) + " failed", 300);
                 deletionDockIcon.setImageResource(R.drawable.ic_error);
-                deletionDockCurrentItem.setText("Failed to process " + snapshot.getFailedItemCount() + " items");
+                deletionDockCurrentItem.setText(deletionDockCurrentItem.getContext().getString(com.fadcam.R.string.jw_failed_to_process_items, snapshot.getFailedItemCount()));
             }
             deletionDockProgress.setProgress(100);
             deletionDockEta.setText(getString(R.string.records_delete_header_dismiss_hint));
-            deletionDockSummary.setText("Completed: " + snapshot.getCompletedItemCount() + "/" + snapshot.getTotalItemCount() + " (Failed: " + snapshot.getFailedItemCount() + ")");
+            deletionDockSummary.setText(deletionDockSummary.getContext().getString(com.fadcam.R.string.jw_completed_of_failed, snapshot.getCompletedItemCount(), snapshot.getTotalItemCount(), snapshot.getFailedItemCount()));
             showDeletionDockActionButton(true, false, immediate);
             animateDeletionDock(true, immediate);
             return;
@@ -1120,7 +1120,7 @@ public class RecordsFragment extends BaseFragment implements
                 : snapshot.getCurrentItemName());
         String eta = buildBatchOperationEta(snapshot);
         deletionDockEta.setText(eta == null ? getString(R.string.records_delete_header_working) : eta);
-        deletionDockSummary.setText("Completed: " + snapshot.getCompletedItemCount() + ", Failed: " + snapshot.getFailedItemCount());
+        deletionDockSummary.setText(deletionDockSummary.getContext().getString(com.fadcam.R.string.jw_completed_failed, snapshot.getCompletedItemCount(), snapshot.getFailedItemCount()));
         showDeletionDockActionButton(true, true, immediate);
         animateDeletionDock(true, immediate);
     }
@@ -2214,7 +2214,7 @@ public class RecordsFragment extends BaseFragment implements
 
         TextView progressText = dialogView.findViewById(R.id.progress_text);
         if (progressText != null) {
-            progressText.setText("Saving '" + fileName + "'..."); // Indicate which file
+            progressText.setText(progressText.getContext().getString(com.fadcam.R.string.jw_saving_file, fileName)); // Indicate which file
             // Set text color based on theme
             progressText.setTextColor(ContextCompat.getColor(requireContext(),
                     isSnowVeilTheme ? android.R.color.black : android.R.color.white));

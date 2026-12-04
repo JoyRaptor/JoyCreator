@@ -734,7 +734,7 @@ public class AssetBrowserPanel extends FrameLayout {
                 StudioDialog.builder(getContext())
                         .setTitle(com.fadcam.R.string.space_unused_title)
                         .setMultiChoiceItems(names.toArray(new String[0]), ticked, (d, which, on) -> ticked[which] = on)
-                        .setPositiveButton("Move to Trash", (d, w) -> {
+                        .setPositiveButton(R.string.btn_move_to_trash, (d, w) -> {
                             final List<String> chosen = new ArrayList<>();
                             for (int i = 0; i < paths.size(); i++) if (ticked[i]) chosen.add(paths.get(i));
                             if (chosen.isEmpty()) return;

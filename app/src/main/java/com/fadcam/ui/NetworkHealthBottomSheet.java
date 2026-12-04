@@ -116,7 +116,7 @@ public class NetworkHealthBottomSheet extends BottomSheetDialogFragment {
                 SimpleDateFormat sdf = new SimpleDateFormat("HH:mm", Locale.US);
                 timeStr = sdf.format(new Date(health.getLastMeasurementTime()));
             }
-            lastTestedText.setText("Last tested: " + timeStr);
+            lastTestedText.setText(lastTestedText.getContext().getString(com.fadcam.R.string.jw_last_tested, timeStr));
         } else {
             lastTestedText.setText(com.fadcam.R.string.network_last_tested_never);
         }

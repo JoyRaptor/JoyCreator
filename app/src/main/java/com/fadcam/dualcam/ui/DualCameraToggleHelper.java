@@ -1,5 +1,7 @@
 package com.fadcam.dualcam.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.Log;
 import com.fadcam.FLog;
 import android.content.Context;
@@ -64,7 +66,7 @@ public class DualCameraToggleHelper {
         if (!isDeviceSupported()) {
             String reason = getUnsupportedReason();
             FLog.w(TAG, "Dual camera not supported: " + reason);
-            Toast.makeText(appContext, reason != null ? reason
+            JoyToast.warn(appContext, reason != null ? reason
                     : "Dual camera not supported on this device", Toast.LENGTH_LONG).show();
             return false;
         }

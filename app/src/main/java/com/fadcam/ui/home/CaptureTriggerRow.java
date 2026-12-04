@@ -1,5 +1,7 @@
 package com.fadcam.ui.home;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.content.Context;
 import android.view.Gravity;
 import android.view.View;
@@ -73,7 +75,7 @@ public final class CaptureTriggerRow extends LinearLayout {
         prefs.setSoundTriggerEnabled(t.soundSwitch());
         paint();
         if (prefs.isRecordingInProgress()) {
-            Toast.makeText(getContext(), R.string.capture_trigger_next_take, Toast.LENGTH_SHORT).show();
+            JoyToast.makeText(getContext(), R.string.capture_trigger_next_take, Toast.LENGTH_SHORT).show();
         }
     }
 

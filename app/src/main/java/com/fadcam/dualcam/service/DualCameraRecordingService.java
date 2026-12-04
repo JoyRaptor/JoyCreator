@@ -1,5 +1,7 @@
 package com.fadcam.dualcam.service;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.Log;
 import com.fadcam.FLog;
 import android.Manifest;
@@ -496,7 +498,7 @@ public class DualCameraRecordingService extends Service {
 
         if (secondFile != null) {
             // Swapping would change which camera each file holds halfway through.
-            Toast.makeText(getApplicationContext(), R.string.dual_files_no_swap, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(getApplicationContext(), R.string.dual_files_no_swap, Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -1526,7 +1528,7 @@ public class DualCameraRecordingService extends Service {
     private void stopForStorage(int messageRes) {
         if (state != DualCameraState.RECORDING && state != DualCameraState.PAUSED) return;
         FLog.w(TAG, "Stopping the front and back recording: no room to go on");
-        Toast.makeText(getApplicationContext(), messageRes, Toast.LENGTH_LONG).show();
+        JoyToast.error(getApplicationContext(), messageRes, Toast.LENGTH_LONG).show();
         handleStopDualRecording();
     }
 

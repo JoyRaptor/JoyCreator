@@ -1,5 +1,7 @@
 package com.fadcam.fadrec.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.Log;
 import com.fadcam.FLog;
 import android.content.Context;
@@ -876,7 +878,7 @@ public class AnnotationView extends View {
         if (canvasHidden && !currentLayer.isPinned()) {
             // Show helpful toast only on ACTION_DOWN (not on every move)
             if (event.getAction() == MotionEvent.ACTION_DOWN && getContext() != null) {
-                android.widget.Toast.makeText(
+                JoyToast.warn(
                     getContext(), 
                     "⚠️ Canvas hidden! Show canvas or switch to a pinned layer to draw", 
                     android.widget.Toast.LENGTH_SHORT

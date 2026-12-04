@@ -1,5 +1,7 @@
 package com.fadcam.fadrec.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -489,7 +491,7 @@ public class FloatingWebcamService extends Service {
     private void cycleAvatar() {
         java.util.List<AvatarLibrary.Entry> entries = AvatarLibrary.list(this);
         if (entries.isEmpty()) {
-            android.widget.Toast.makeText(this,
+            JoyToast.selectFirst(this,
                     "No saved avatars — Avatar Studio → Library ⇪ to add one",
                     android.widget.Toast.LENGTH_SHORT).show();
             return;
@@ -504,12 +506,12 @@ public class FloatingWebcamService extends Service {
         int next = idx + 1;
         if (next >= entries.size()) {
             prefs.edit().remove("avatarEntryDir").apply();
-            android.widget.Toast.makeText(this, com.fadcam.R.string.webcam_avatar_off,
+            JoyToast.makeText(this, com.fadcam.R.string.webcam_avatar_off,
                     android.widget.Toast.LENGTH_SHORT).show();
         } else {
             AvatarLibrary.Entry e = entries.get(next);
             prefs.edit().putString("avatarEntryDir", e.dir.getName()).apply();
-            android.widget.Toast.makeText(this, getString(com.fadcam.R.string.webcam_avatar_name, e.rig.getName()),
+            JoyToast.makeText(this, getString(com.fadcam.R.string.webcam_avatar_name, e.rig.getName()),
                     android.widget.Toast.LENGTH_SHORT).show();
         }
         applyAvatarSelection();
@@ -549,7 +551,7 @@ public class FloatingWebcamService extends Service {
             // Stale selection (entry deleted since) — honest fallback to webcam.
             getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                     .edit().remove("avatarEntryDir").apply();
-            android.widget.Toast.makeText(this, com.fadcam.R.string.webcam_avatar_missing,
+            JoyToast.warn(this, com.fadcam.R.string.webcam_avatar_missing,
                     android.widget.Toast.LENGTH_SHORT).show();
             exitAvatarMode();
             return;

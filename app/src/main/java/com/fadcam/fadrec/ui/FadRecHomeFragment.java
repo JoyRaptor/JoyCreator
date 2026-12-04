@@ -1,5 +1,7 @@
 package com.fadcam.fadrec.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.Log;
 import com.fadcam.FLog;
 import android.Manifest;
@@ -161,7 +163,7 @@ public class FadRecHomeFragment extends HomeFragment {
                 if (resultCode == Activity.RESULT_OK && data != null) {
                     if (pendingPreviewOnlyPermission) {
                         pendingPreviewOnlyPermission = false;
-                        Toast.makeText(
+                        JoyToast.selectFirst(
                             requireContext(),
                             com.fadcam.R.string.fullscreen_preview_not_recording,
                             Toast.LENGTH_LONG
@@ -180,7 +182,7 @@ public class FadRecHomeFragment extends HomeFragment {
                     updateUIForRecordingState();
                     pendingPreviewOnlyPermission = false;
                     // FLog.w(TAG, "Screen capture permission denied: resultCode=" + resultCode);
-                    Toast.makeText(requireContext(), 
+                    JoyToast.error(requireContext(), 
                         com.fadcam.R.string.fadrec_permission_denied, 
                         Toast.LENGTH_SHORT).show();
                 }
@@ -338,7 +340,7 @@ public class FadRecHomeFragment extends HomeFragment {
                         
                         // Show toast to user
                         if (isAdded()) {
-                            android.widget.Toast.makeText(getContext(), 
+                            JoyToast.warn(getContext(), 
                                 "Overlay permission required for floating controls", 
                                 android.widget.Toast.LENGTH_SHORT).show();
                         }
@@ -1052,7 +1054,7 @@ public class FadRecHomeFragment extends HomeFragment {
                 sharedPreferencesManager.sharedPreferences.edit()
                         .putBoolean(com.fadcam.Constants.PREF_FADREC_LIVE_VIZ, armed).apply();
                 updateVizButtonUi();
-                Toast.makeText(requireContext(),
+                JoyToast.makeText(requireContext(),
                         armed ? "Live visualizer armed" : "Live visualizer off",
                         Toast.LENGTH_SHORT).show();
             });
@@ -1101,7 +1103,7 @@ public class FadRecHomeFragment extends HomeFragment {
         final java.util.List<com.fadcam.ui.faditor.model.WaveformStyle> styles =
                 com.fadcam.visualizer.LiveVisualizer.loadLiveEligibleBuiltins(requireContext());
         if (styles.isEmpty()) {
-            Toast.makeText(requireContext(), com.fadcam.R.string.fadrec_no_live_styles,
+            JoyToast.warn(requireContext(), com.fadcam.R.string.fadrec_no_live_styles,
                     Toast.LENGTH_SHORT).show();
             return;
         }
@@ -1234,7 +1236,7 @@ public class FadRecHomeFragment extends HomeFragment {
         FLog.d(TAG, "Requesting screen recording permission");
         
         if (!mediaProjectionHelper.isAvailable()) {
-            Toast.makeText(requireContext(), 
+            JoyToast.error(requireContext(), 
                 "Screen recording not available on this device", 
                 Toast.LENGTH_SHORT).show();
             return;
@@ -1283,13 +1285,13 @@ public class FadRecHomeFragment extends HomeFragment {
             if (permissionIntent != null) {
                 screenCapturePermissionLauncher.launch(permissionIntent);
             } else {
-                Toast.makeText(requireContext(), 
+                JoyToast.error(requireContext(), 
                     "Failed to create screen capture intent", 
                     Toast.LENGTH_SHORT).show();
             }
         } catch (Exception e) {
             FLog.e(TAG, "Error requesting screen recording permission", e);
-            Toast.makeText(requireContext(), 
+            JoyToast.error(requireContext(), 
                 "Error starting screen recording", 
                 Toast.LENGTH_SHORT).show();
         }
@@ -1417,7 +1419,7 @@ public class FadRecHomeFragment extends HomeFragment {
                             persistRecordingState(screenRecordingState);
                             updateUIForRecordingState();
                             syncMuteUiState();
-                            // Toast.makeText(context, com.fadcam.R.string.fadrec_screen_recording_started, 
+                            // JoyToast.makeText(context, com.fadcam.R.string.fadrec_screen_recording_started, 
                             //     Toast.LENGTH_SHORT).show();
                             break;
                             
@@ -1433,7 +1435,7 @@ public class FadRecHomeFragment extends HomeFragment {
                             isRecordingForcedMuted = false;
                             updateUIForRecordingState();
                             syncMuteUiState();
-                            // Toast.makeText(context, com.fadcam.R.string.fadrec_screen_recording_stopped, 
+                            // JoyToast.makeText(context, com.fadcam.R.string.fadrec_screen_recording_stopped, 
                             //     Toast.LENGTH_SHORT).show();
                             break;
                             
@@ -1445,7 +1447,7 @@ public class FadRecHomeFragment extends HomeFragment {
                             persistRecordingState(screenRecordingState);
                             updateUIForRecordingState();
                             syncMuteUiState();
-                            // Toast.makeText(context, com.fadcam.R.string.fadrec_screen_recording_paused, 
+                            // JoyToast.makeText(context, com.fadcam.R.string.fadrec_screen_recording_paused, 
                             //     Toast.LENGTH_SHORT).show();
                             break;
                             
@@ -1457,7 +1459,7 @@ public class FadRecHomeFragment extends HomeFragment {
                             persistRecordingState(screenRecordingState);
                             updateUIForRecordingState();
                             syncMuteUiState();
-                            // Toast.makeText(context, com.fadcam.R.string.fadrec_screen_recording_resumed, 
+                            // JoyToast.makeText(context, com.fadcam.R.string.fadrec_screen_recording_resumed, 
                             //     Toast.LENGTH_SHORT).show();
                             break;
 
@@ -1521,7 +1523,7 @@ public class FadRecHomeFragment extends HomeFragment {
                             pendingPreviewOnlyPermission = false;
                             pendingPreviewOpenUntilSurfaceReady = false;
                             updateUIForRecordingState();
-                            Toast.makeText(context, com.fadcam.R.string.fadrec_permission_denied, Toast.LENGTH_SHORT).show();
+                            JoyToast.error(context, com.fadcam.R.string.fadrec_permission_denied, Toast.LENGTH_SHORT).show();
                             break;
                             
                         case Constants.ACTION_PAUSE_SCREEN_RECORDING:
@@ -2198,7 +2200,7 @@ public class FadRecHomeFragment extends HomeFragment {
             return true;
         }
 
-        Toast.makeText(
+        JoyToast.selectFirst(
             requireContext(),
             com.fadcam.R.string.fullscreen_preview_not_recording,
             Toast.LENGTH_LONG

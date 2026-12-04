@@ -43,7 +43,7 @@ SpriteLab: grid, names, animations, sequences.
       says "Detect in the lobby" and Take me there opens Smart Detection through the shell's door (the tab now reads
       Detect); the pack answer's Take me there opens the Library on Fonts and supplies
       ([1](../joybot/evidence/route_detect_door_tablet_20261113.png), [2](../joybot/evidence/route_supplies_tablet_20261113.png)).
-- [~] **Capture** (11-13, audit BOT-A29): `recording` (app-wide family "capture"): status, start (back / front / dual),
+- [~] **Capture** (11-13, audit BOT-A29; 12-04 Capture lane added the screen start through Android's prompt and the `camera_bubble` action; phone check owed): `recording` (app-wide family "capture"): status, start (back / front / dual),
       pause, resume, stop, each through a door the app already has (the shortcut's `RecordingStartActivity`, the
       service intents the Remote Studio page sends, `RecordingStopActivity`). The camera starts only on the person's
       own words asking to record (a model's guess or a computer on the bridge can't; `joybot/CaptureRules`); missing

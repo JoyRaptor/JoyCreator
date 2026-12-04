@@ -132,10 +132,10 @@ public final class AudioDrawerTabs {
     public static View levelTab(@NonNull Context ctx, @NonNull AudioClip clip,
                                 @NonNull Host host, boolean allowPan) {
         LinearLayout root = column(ctx);
-        final List<Runnable> refreshers = new ArrayList<>();
-        refreshers.add(levelRow(ctx, root, clip, host));
-        if (allowPan) refreshers.add(panRow(ctx, root, clip, host));
-        refreshers.add(envelopeStateRow(ctx, root, clip, host));
+        final RowRefreshers rows = new RowRefreshers();
+        rows.add(levelRow(ctx, root, clip, host));
+        if (allowPan) rows.add(panRow(ctx, root, clip, host));
+        rows.add(envelopeStateRow(ctx, root, clip, host));
         // A zero-length clip has nothing to fade — omit the rows rather than show dead ones.
         if (clip.getTrimmedDurationMs() > 0) {
             // Both fades share ONE line (JoyRaptor 2026-08-23) — see fadeRow's `half`.
@@ -145,20 +145,18 @@ public final class AudioDrawerTabs {
             root.addView(fades);
             // The short "In" / "Out" words fit the half-width label column; each slider
             // still says its full name ("Fade in") to TalkBack.
-            refreshers.add(fadeRow(ctx, fades,
-                    ctx.getString(R.string.lane_b_audio_fade_in_short), true, clip, host, true));
-            refreshers.add(fadeRow(ctx, fades,
-                    ctx.getString(R.string.lane_b_audio_fade_out_short), false, clip, host, true));
+            rows.add(fadeRow(ctx, fades,
+                    ctx.getString(R.string.lane_b_audio_fade_in_short), true, clip, host, true, rows::all));
+            rows.add(fadeRow(ctx, fades,
+                    ctx.getString(R.string.lane_b_audio_fade_out_short), false, clip, host, true, rows::all));
         }
         // One pass NOW. The rows are built empty and only fill in on refresh, so without this
         // a drawer opened on a paused playhead showed blank value pills and every slider at
         // zero until something moved the playhead (PipDrawerTabs.videoTab does the same).
-        for (Runnable r : refreshers) r.run();
+        rows.all();
         // Same row-refresh contract as PipDrawerTabs.videoTab: hang the refresh off the VIEW
         // so the drawer can re-read every row at the live playhead without knowing tabs.
-        root.setTag(R.id.faditor_tag_row_refresh, (Runnable) () -> {
-            for (Runnable r : refreshers) r.run();
-        });
+        root.setTag(R.id.faditor_tag_row_refresh, (Runnable) rows::all);
         return root;
     }
 
@@ -393,7 +391,7 @@ public final class AudioDrawerTabs {
 private static Runnable fadeRow(@NonNull Context ctx, @NonNull LinearLayout parent,
                                    @NonNull String label, boolean fadeIn,
                                    @NonNull AudioClip clip, @NonNull Host host,
-                                   boolean half) {
+                                   boolean half, @NonNull Runnable everyRow) {
         LinearLayout row = sliderRow(ctx);
         row.addView(PipDrawerTabs.rowIcon(ctx, fadeIn ? "audio_fade_in" : "audio_fade_out"));
         row.addView(inlineLabel(ctx, label, half ? HALF_LABEL_W : LABEL_W));
@@ -409,9 +407,8 @@ private static Runnable fadeRow(@NonNull Context ctx, @NonNull LinearLayout pare
                 : R.string.lane_b_audio_fade_out_value);
 
         final Runnable[] selfRefresh = new Runnable[1];
-        final Runnable refreshAll = () -> {
-            if (selfRefresh[0] != null) selfRefresh[0].run();
-        };
+        // A fade is written into the volume line, so the "points" row changes with it: re-read the whole tab.
+        final Runnable refreshAll = everyRow;
 
         bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Nullable List<VolumeKeyframe> beforeKfs;

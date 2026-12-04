@@ -670,6 +670,8 @@ public final class JoybotAgent {
         final HonestClaim.Ledger ledger = new HonestClaim.Ledger();
         /** The project as the last Director-tracked tool left it, so the next needn't re-read it. */
         @Nullable String lastAfter;
+        /** RevisionGuard digest of the project as this request last saw or left it (null = not looked yet). */
+        @Nullable String seenShape;
         /**
          * The model this request talks to now. Starts as the person's pick; if that model is busy or
          * gone on OpenRouter, the rest of the request falls back ONCE to the free router (gap F9) —
@@ -1017,6 +1019,17 @@ public final class JoybotAgent {
                 if (pv.kind == Preflight.Verdict.Kind.CANT) lastError = lastResult;
                 return name + " → " + lastResult;
             }
+            // BOT-3: the person moved things since Joybot last looked, so its times and positions
+            // may be stale. Hold this one step and make it read again first.
+            if (ask.projectId != null && !AgentTools.isRead(name) && !RevisionGuard.exempt(name)
+                    && RevisionGuard.moved(seenShape,
+                            RevisionGuard.digest(liveSnapshot(app, ask.projectId)))) {
+                toolRan = true;
+                lastError = RevisionGuard.REFUSAL;
+                lastResult = RevisionGuard.REFUSAL;
+                ledger.ran(name, targetOf(args), RevisionGuard.REFUSAL, false);
+                return name + " → " + lastResult;
+            }
             toolRan = true;
             final String task = (ask.director ? "Step " + (round + 1) + " of up to " + ask.maxSteps + " · " : "")
                     + name.replace('_', ' ');
@@ -1091,6 +1104,7 @@ public final class JoybotAgent {
                     && com.fadcam.ui.faditor.ai.actions.AppActions.changes() != appChangesBefore) {
                 out.changes.add(new Change(name, shortOf(result.split("\n", 2)[0]), new ArrayList<String>(), null));
             }
+            if (ask.projectId != null) seenShape = RevisionGuard.digest(liveSnapshot(app, ask.projectId));
             cardWaiting = result != null && result.startsWith("@@PROPOSAL:");
             if (cardWaiting) {
                 // The card is for the person; the model saw the raw sentinel and told them "Your

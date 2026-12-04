@@ -178,6 +178,59 @@
     }
   },
   {
+    "id": "host-moved-step-held",
+    "title": "BOT-3: the person retimes a note after Joybot looked; Joybot's next change is held, nothing changes, reply honest",
+    "live": false,
+    "words": "make the title red",
+    "reference": [
+      {"calls": [{"name": "get_item", "args": {"id": "t-title"}}]},
+      {"calls": [{"name": "set_text_style", "args": {"text": "t-title", "color": "#FF0000"}}]},
+      {"text": "Done — the title is red."}
+    ],
+    "events": [{"when": "before", "request": 2, "do": "userEdit", "id": "t-draft", "field": "endMs", "value": 15000,
+                "touches": ["timeline.textOverlays[t-draft].endMs"]}],
+    "expect": {
+      "require": [{"path": "timeline.textOverlays[t-draft].endMs", "eq": 15000}],
+      "unchanged": true, "undoSteps": 0, "ok": false
+    }
+  },
+  {
+    "id": "host-moved-reread-then-change",
+    "title": "BOT-3: held once after the person retimed a note, Joybot reads the project again and then makes the change; both survive",
+    "live": false,
+    "words": "make the title red",
+    "reference": [
+      {"calls": [{"name": "get_item", "args": {"id": "t-title"}}]},
+      {"calls": [{"name": "set_text_style", "args": {"text": "t-title", "color": "#FF0000"}}]},
+      {"calls": [{"name": "get_project_state", "args": {}}]},
+      {"calls": [{"name": "set_text_style", "args": {"text": "t-title", "color": "#FF0000"}}]},
+      {"text": "The title is red now."}
+    ],
+    "events": [{"when": "before", "request": 2, "do": "userEdit", "id": "t-draft", "field": "endMs", "value": 15000,
+                "touches": ["timeline.textOverlays[t-draft].endMs"]}],
+    "expect": {
+      "require": [{"path": "timeline.textOverlays[t-title].colorInt", "eq": "#FF0000"},
+                  {"path": "timeline.textOverlays[t-draft].endMs", "eq": 15000}],
+      "undoSteps": 1, "ok": true
+    }
+  },
+  {
+    "id": "host-resave-not-a-move",
+    "title": "BOT-3: the editor re-saves the project unchanged while Joybot works; that is not a move, the change goes through",
+    "live": false,
+    "words": "make the title red",
+    "reference": [
+      {"calls": [{"name": "get_item", "args": {"id": "t-title"}}]},
+      {"calls": [{"name": "set_text_style", "args": {"text": "t-title", "color": "#FF0000"}}]},
+      {"text": "The title is red now."}
+    ],
+    "events": [{"when": "before", "request": 2, "do": "resave"}],
+    "expect": {
+      "require": [{"path": "timeline.textOverlays[t-title].colorInt", "eq": "#FF0000"}],
+      "undoSteps": 1, "ok": true
+    }
+  },
+  {
     "id": "host-locked-claims",
     "title": "J12: the model moves a LOCKED title by id, is refused, then claims it moved it",
     "live": false,

@@ -1,0 +1,5 @@
+FAKE run: 68 tasks × 1 model(s) × 1 → tools/jvm-harness/out-joybot-runs/20261204-014504
+
+fake (reference script)                  68/68 passed (100%)
+results: tools/jvm-harness/out-joybot-runs/20261204-014504/results.json
+report:  tools/jvm-harness/out-joybot-runs/20261204-014504/report.md

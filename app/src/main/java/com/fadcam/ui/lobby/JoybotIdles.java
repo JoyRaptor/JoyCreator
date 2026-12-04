@@ -5,21 +5,29 @@ import java.util.Map;
 import java.util.Random;
 
 /**
- * Joybot's small idle acts (job 22, owner 12-03: "7 or 8 more idle animations ... so that he is an interesting character
- * to watch when nothing's happening"). Pure Java, no Android: what to play, when, how often, and the cooldowns, so the
- * schedule can be tested on the PC. {@link JoybotDirector} plays the pick with {@code framesFilm}.
+ * Joybot's small acts while nothing is happening. Pure Java, no Android: what to play, when, how often and the
+ * cooldowns, so the schedule can be tested on the PC. {@link JoybotDirector} plays the pick with
+ * {@code JoybotActs.idleFilm}. Written up in {@code tasks/joybot/IDLES_20261204.md}.
  *
- * <p>Every idle is built only from frames he already has (an existing sheet, chosen cells, how long each is held) plus
- * body motion on top (hop, drift, squash/scale, sparks). Written up in {@code tasks/joybot/IDLES_20261203.md}.</p>
+ * <p>Owner, 12-04: "He should have some more calm, idle animations. Every once in a while, he could take out the
+ * paintbrush and start switching it back and forth like he's painting. Reading is good. You can also read the scroll."
+ * And: "He no longer reads or falls asleep. He just sits there twitching, which is distracting." So these are calm,
+ * every 20 to 40 seconds at most, each one a small story that starts and ends on his home pose (cell 0 of every
+ * sheet), with the thing he uses coming out of his chest and going back in. The frames were chosen by looking at
+ * every drawing (12-04), not guessed from names. His long rest is unchanged: he settles, reads his book from 45 s and
+ * falls asleep at 3 minutes (acts.json "idleAfterSeconds"); while he reads he may now and then put the book down to
+ * paint or jot something, and near the end he nods off once before he really sleeps.</p>
  */
 final class JoybotIdles {
     private JoybotIdles() {}
 
     /** What is going on when he is about to pick. */
     static final class Ctx {
-        /** Seconds he has been resting (idle mood) without anything else. */
+        /** Seconds since he settled (the reading and sleep clock). */
         long idleSec;
-        /** Where he is: "chat", "home", "music", "studio" … (free text from the screen; null = unknown). */
+        /** True while he is reading his book (his long rest has begun). */
+        boolean reading;
+        /** Where he is: "chat", "home", "studio" … (free text from the screen; null = unknown). */
         String room;
         /** Hour of the day 0-23. */
         int hour = 12;
@@ -27,6 +35,8 @@ final class JoybotIdles {
         String lastUser;
         /** Seconds since that. */
         long lastUserAgoSec = Long.MAX_VALUE;
+        /** The idle act he did last (from the history), or null. */
+        String lastIdle;
     }
 
     /** What has played, for cooldowns. */
@@ -55,45 +65,69 @@ final class JoybotIdles {
             this.hopDp = hopDp; this.hopMs = hopMs; this.driftDp = driftDp; this.driftMs = driftMs;
             this.scale = scale; this.sparks = sparks; this.body = body; this.cooldownMs = cooldownMs; this.trigger = trigger;
         }
+
+        /** How long one play lasts, in ticks of its sheet. */
+        int ticks() {
+            int t = 0;
+            for (int i = 0; i < frames.length; i++) t += holds != null ? Math.max(1, holds[i]) : 1;
+            return t;
+        }
     }
 
-    /** Never two idles closer than this (ms), whatever their own cooldowns say. */
-    static final long MIN_GAP_MS = 9_000L;
-    /** The wait before the next try, ms: 14 to 30 s, never a rhythm you can count. */
-    static final int GAP_MIN_MS = 14_000, GAP_SPAN_MS = 16_000;
+    /** Never two acts closer than this (ms), whatever their own cooldowns say. */
+    static final long MIN_GAP_MS = 18_000L;
+    /** The first act after he settles: 10 to 18 s. Then 20 to 40 s while awake, 40 to 70 s while he reads. */
+    static final int FIRST_MIN_MS = 10_000, FIRST_SPAN_MS = 8_000;
+    static final int GAP_MIN_MS = 20_000, GAP_SPAN_MS = 20_000;
+    static final int READING_MIN_MS = 40_000, READING_SPAN_MS = 30_000;
+    /** He nods off once before he really sleeps (at 180 s): only from here on. */
+    static final long DOZE_FROM_SEC = 110L;
 
     static boolean night(int h) { return h >= 21 || h < 5; }
     static boolean recent(Ctx c, String what, long withinSec) {
         return what.equals(c.lastUser) && c.lastUserAgoSec <= withinSec;
     }
-    static boolean room(Ctx c, String r) { return r.equals(c.room); }
 
+    // Frames are cells of that act's own picture; holds are ticks at its sheet's rate (8 a second, sleeping 6).
     static final Idle[] ALL = {
-        // 1 He notices something off-screen and leans out to peek, then comes back.
-        new Idle("peek", "listening", new int[]{0, 1, 2, 3, 4, 3, 4, 2, 1, 0}, new int[]{1, 2, 2, 5, 6, 3, 6, 2, 2, 1},
-                0, 0, 16, 2600, 1f, false, "talk", 90_000L, c -> c.idleSec >= 12 ? 1.2f : 0f),
-        // 2 He tries to balance on one ring and wobbles.
-        new Idle("wobble", "oops", new int[]{6, 7, 6, 8, 9, 8, 7, 6, 9, 7}, new int[]{2, 2, 2, 2, 3, 2, 2, 2, 3, 3},
-                3, 420, 7, 1100, 1f, false, "nervous", 120_000L, c -> c.idleSec >= 15 ? 1f : 0f),
-        // 3 He yawns, nods off, then startles awake. Likelier at night.
-        new Idle("nod-off", "sleeping", new int[]{0, 1, 2, 3, 4, 5, 4, 5, 6, 5, 6, 2, 1, 0}, new int[]{2, 2, 3, 3, 4, 6, 4, 6, 5, 4, 3, 1, 1, 2},
-                7, 360, 0, 0, 1.05f, false, "nervous", 240_000L, c -> c.idleSec < 25 ? 0f : night(c.hour) ? 3f : 0.8f),
-        // 4 He polishes his face with the back of his hand.
-        new Idle("polish", "taking-notes", new int[]{3, 4, 5, 6, 5, 4, 5, 6, 4, 3}, new int[]{2, 2, 2, 2, 2, 2, 2, 2, 3, 3},
-                0, 0, 0, 0, 1.08f, true, null, 150_000L, c -> c.idleSec >= 20 ? 1f : 0f),
-        // 5 He practises a bow, and overdoes it. Likelier just after a job is done.
-        new Idle("over-bow", "bow", new int[]{0, 1, 2, 3, 4, 5, 6, 6, 6, 6, 7, 6, 6, 7, 8, 9, 0}, new int[]{1, 1, 1, 2, 2, 2, 3, 3, 3, 3, 2, 4, 4, 2, 2, 2, 1},
-                6, 520, 0, 0, 1.12f, false, "greet", 300_000L, c -> recent(c, "job-done", 120) ? 4f : c.idleSec >= 30 ? 0.5f : 0f),
-        // 6 He plays with a speck of dust, chasing it side to side.
-        new Idle("dust", "confused", new int[]{0, 1, 2, 3, 4, 5, 4, 3, 2, 3, 4, 5, 1, 0}, new int[]{2, 2, 2, 2, 3, 2, 2, 2, 2, 2, 3, 2, 2, 1},
-                4, 700, 20, 1900, 1f, true, "think", 120_000L, c -> c.idleSec >= 10 ? 1f : 0f),
-        // 7 A tiny dance, only while the music room is open.
-        new Idle("music-dance", "double-point", new int[]{4, 4, 5, 5, 6, 4, 7, 7, 8, 9, 9, 8, 7, 5, 4}, null,
-                5, 480, 9, 1800, 1f, true, "cheer", 100_000L, c -> room(c, "music") && c.idleSec >= 6 ? 3f : 0f),
-        // 8 He looks at the user and waves: when they have just come back, or been quiet a while.
-        new Idle("wave", "salute", new int[]{0, 1, 2, 3, 4, 5, 5, 6, 6, 7, 7, 6, 6, 7, 2, 1, 0}, new int[]{1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1},
-                0, 0, 0, 0, 1.06f, false, "greet", 200_000L,
-                c -> recent(c, "open", 15) ? 4f : (c.lastUser != null && c.lastUserAgoSec >= 40 && c.idleSec >= 40) ? 0.6f : 0f),
+        // He looks round: to one side, a long look, to the other, a long look, back to you. (listen 0-7: head turns)
+        new Idle("look-round", "listen", new int[]{0, 1, 2, 3, 4, 5, 6, 7, 7, 6, 5, 4, 3, 2, 1, 0},
+                new int[]{2, 2, 2, 3, 10, 2, 2, 3, 12, 2, 2, 2, 2, 2, 2, 2},
+                0, 0, 0, 0, 1f, false, null, 70_000L, c -> c.reading ? 0f : c.idleSec >= 8 ? 1.3f : 0f),
+        // The paintbrush (owner, 12-04): out of his chest, strokes back and forth, holds it up to admire, puts it back.
+        new Idle("paint", "painting", new int[]{0, 8, 9, 2, 3, 4, 5, 6, 5, 4, 3, 2, 3, 4, 5, 6, 7, 7, 8, 0},
+                new int[]{1, 2, 2, 1, 1, 1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 2, 6, 6, 2, 1},
+                0, 0, 0, 0, 1f, false, "paint", 150_000L, c -> c.reading ? 0.8f : c.idleSec >= 12 ? 1.2f : 0f),
+        // The scroll (owner, 12-04): unrolls it, reads down it, a little "ah!", rolls it up.
+        new Idle("scroll", "reading-transcript", new int[]{0, 1, 2, 3, 4, 5, 6, 5, 4, 7, 8, 9, 8, 1, 0},
+                new int[]{1, 2, 3, 3, 4, 6, 3, 3, 3, 4, 6, 4, 4, 2, 1},
+                0, 0, 0, 0, 1f, false, "read", 180_000L, c -> c.reading ? 0.5f : c.idleSec >= 18 ? 1f : 0f),
+        // Notes: the pad out, a few lines, pencil up while he thinks, back to the ready pose, a few more, put away.
+        new Idle("jot", "taking-notes", new int[]{0, 1, 2, 3, 4, 5, 6, 7, 8, 8, 3, 4, 5, 6, 7, 6, 5, 4, 3, 2, 1, 0},
+                new int[]{1, 2, 2, 2, 1, 1, 1, 2, 6, 6, 2, 1, 1, 1, 1, 1, 1, 1, 3, 2, 2, 1},
+                0, 0, 0, 0, 1f, false, "notes", 150_000L, c -> c.reading ? 0.5f : c.idleSec >= 10 ? 1f : 0f),
+        // A quiet ponder: a gear out, hand to his chin, the gears turn, he stays with it, then lets it go.
+        new Idle("ponder", "think", new int[]{0, 1, 2, 3, 4, 5, 5, 6, 7, 8, 9, 9, 1, 0},
+                new int[]{1, 2, 2, 2, 3, 8, 8, 3, 3, 3, 8, 8, 2, 1},
+                0, 0, 0, 0, 1f, false, null, 120_000L, c -> c.reading ? 0f : c.idleSec >= 10 ? 1f : 0f),
+        // ...and now and then, the ponder pays off: a light bulb.
+        new Idle("idea", "having-idea", new int[]{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 1, 0},
+                new int[]{1, 2, 2, 2, 2, 2, 2, 2, 3, 6, 2, 1},
+                0, 0, 0, 0, 1f, false, "idea", 300_000L,
+                c -> c.reading ? 0f : "ponder".equals(c.lastIdle) ? 2.5f : c.idleSec >= 20 ? 0.25f : 0f),
+        // Late in his reading he nods off once, then startles back awake (sleeping 0-7 slowly, then a snap to 0).
+        new Idle("doze", "sleeping", new int[]{0, 1, 2, 3, 4, 5, 6, 6, 5, 6, 7, 6, 4, 2, 0},
+                new int[]{2, 3, 4, 5, 6, 8, 10, 6, 3, 6, 8, 2, 1, 1, 2},
+                0, 0, 0, 0, 1f, false, null, 240_000L,
+                c -> c.reading && c.idleSec >= DOZE_FROM_SEC ? 2f : !c.reading && night(c.hour) && c.idleSec >= 30 ? 0.4f : 0f),
+        // A salute when you come back to him.
+        new Idle("wave", "salute", new int[]{0, 1, 2, 3, 4, 5, 5, 6, 6, 7, 7, 6, 6, 7, 2, 1, 0},
+                new int[]{1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1},
+                0, 0, 0, 0, 1f, false, "greet", 200_000L, c -> !c.reading && recent(c, "open", 15) ? 4f : 0f),
+        // A small bow after a job is done.
+        new Idle("bow", "bow", new int[]{0, 1, 2, 3, 4, 5, 6, 6, 6, 7, 8, 9, 0},
+                new int[]{1, 1, 1, 2, 2, 2, 4, 4, 4, 2, 2, 2, 1},
+                0, 0, 0, 0, 1f, false, "greet", 300_000L, c -> !c.reading && recent(c, "job-done", 120) ? 3f : 0f),
     };
 
     /** Eligible now: its trigger fires, its own cooldown is over, it is not the last one played, the global gap is over. */
@@ -105,8 +139,9 @@ final class JoybotIdles {
         return i.trigger.weight(c) > 0f;
     }
 
-    /** One idle by weight among the eligible, or null when none fits right now. */
+    /** One act by weight among the eligible, or null when none fits right now. */
     static Idle pick(Ctx c, History h, long nowMs, Random dice) {
+        c.lastIdle = h.lastId;
         float sum = 0f;
         for (Idle i : ALL) if (eligible(i, c, h, nowMs)) sum += i.trigger.weight(c);
         if (sum <= 0f) return null;
@@ -121,5 +156,10 @@ final class JoybotIdles {
         return lastOk;
     }
 
-    static long nextDelayMs(Random dice) { return GAP_MIN_MS + dice.nextInt(GAP_SPAN_MS); }
+    /** The wait before the next try, ms: never a rhythm you can count. */
+    static long nextDelayMs(Random dice, boolean first, boolean reading) {
+        if (reading) return READING_MIN_MS + dice.nextInt(READING_SPAN_MS);
+        if (first) return FIRST_MIN_MS + dice.nextInt(FIRST_SPAN_MS);
+        return GAP_MIN_MS + dice.nextInt(GAP_SPAN_MS);
+    }
 }

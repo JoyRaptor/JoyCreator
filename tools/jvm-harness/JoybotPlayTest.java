@@ -132,53 +132,70 @@ public class JoybotPlayTest {
         check(dw.alpha(JoybotShouts.WALL_LIFE_MS - 1) < .05f && !dw.alive(JoybotShouts.WALL_LIFE_MS), "fades away comically then gone");
     }
 
-    // 1. Tumble.
+    // 1. Tumble (owner, 12-04: "The card may only rotate in z axis (as a clock hand) not x or y"; tumbling is drawn
+    // from his own sheets). The pose carries no scale that could flip him; it picks drawings, a stretch and a depth.
     static void tumble() {
         JoybotTumble.Pose p = new JoybotTumble.Pose();
-        for (long seed = 1; seed <= 40; seed++) {
-            JoybotTumble t = new JoybotTumble(new Random(seed), seed % 2 == 0 ? 900f : -900f);
-            boolean flippedX = false, flippedY = false, edgeOn = false;
-            float maxRoll = 0f, maxAbs = 0f;
-            java.util.Set<String> frames = new java.util.HashSet<>();
-            String lastFrame = null;
+        for (int seed = 1; seed <= 40; seed++) {
+            float vx = (seed % 2 == 0 ? 1 : -1) * (600f + seed * 45f);
+            JoybotTumble t = new JoybotTumble(rnd(seed), vx);
+            java.util.Set<Integer> cells = new java.util.HashSet<>();
+            int lastSpin = -1;
+            boolean whoaFirst = false, sawSpin = false;
             long age = 0;
-            for (int i = 0; i < 125; i++) {                          // 2 s at speed
-                t.advance(16, 1800f - i * 6f, p);
+            float speed = Math.abs(vx) * 2.2f;
+            for (int i = 0; i < 150; i++) {                          // 2.4 s of flight, slowing
+                float v = speed * (1f - i / 170f);
+                t.advance(16, Math.signum(vx) * v, v * .3f, p);
                 age += 16;
-                flippedX |= p.scaleX < -.2f; flippedY |= p.scaleY < -.2f;
-                edgeOn |= Math.abs(p.scaleX) < .1f || Math.abs(p.scaleY) < .1f;
-                maxRoll = Math.max(maxRoll, Math.abs(p.rollDeg));
-                maxAbs = Math.max(maxAbs, Math.max(Math.abs(p.scaleX), Math.abs(p.scaleY)));
-                String f = t.frameAt(age);
-                if (f != null) { check(!f.equals(lastFrame), "no frame twice running"); lastFrame = f; frames.add(f); }
+                check(p.stretch >= 0f && p.stretch <= JoybotTumble.MAX_STRETCH + 1e-4f, "a small stretch, never a squash through zero: " + p.stretch);
+                check(p.depth >= 1f && p.depth <= 1f + JoybotTumble.LAUNCH_DEPTH + JoybotTumble.HIT_DEPTH + 1e-4f, "toward the camera a little, never away to nothing: " + p.depth);
+                if (age <= JoybotTumble.WHOA_MS) {
+                    whoaFirst |= p.sheet == JoybotTumble.Sheet.OOPS && p.cell == JoybotTumble.CELL_WHOA;
+                    check(p.sheet == JoybotTumble.Sheet.OOPS, "the throw starts on his alarmed drawing");
+                    continue;
+                }
+                if (p.sheet != JoybotTumble.Sheet.SPIN) continue;
+                sawSpin = true;
+                check(p.cell >= 1 && p.cell <= 9, "his turn's drawings only (spin 1-9): " + p.cell);
+                cells.add(p.cell);
+                if (lastSpin >= 0 && lastSpin != p.cell) {
+                    int step = Math.floorMod(p.cell - lastSpin, 9);         // round the ring of nine drawings
+                    if (step > 4) step -= 9;
+                    if (vx > 0) check(step == 1 || p.cell == 1 && lastSpin == 9, "thrown right he turns 1, 2, 3 ... one drawing at a time: " + lastSpin + " -> " + p.cell);
+                    else check(step == -1 || p.cell == 9 && lastSpin == 1, "thrown left he turns 9, 8, 7 ... one drawing at a time: " + lastSpin + " -> " + p.cell);
+                }
+                lastSpin = p.cell;
             }
-            check(flippedX && flippedY, "seed " + seed + ": flips through nothing about both axes");
-            check(edgeOn, "seed " + seed + ": passes edge-on");
-            check(maxRoll > 360f, "seed " + seed + ": spins round more than once " + maxRoll);
-            check(maxAbs < 1.4f, "seed " + seed + ": never swells " + maxAbs);
-            check(frames.size() >= 3, "seed " + seed + ": borrows frames from several sets " + frames);
-            for (String f : frames) {
-                boolean known = false;
-                for (String k : JoybotTumble.FRAMES) known |= k.equals(f);
-                check(known, "frame is an existing moment: " + f);
-            }
-            // he slows: finishes the turn and lands upright, unmirrored
-            for (int i = 0; i < 400 && !t.settled(); i++) t.advance(16, 0f, p);
-            check(t.settled(), "seed " + seed + ": settles when slow");
-            check(Math.abs(p.scaleX - 1f) < .001f && Math.abs(p.scaleY - 1f) < .001f, "seed " + seed + ": upright scale " + p.scaleX + "," + p.scaleY);
-            check(Math.abs(p.rollDeg - Math.round(p.rollDeg / 360f) * 360f) < .1f, "seed " + seed + ": upright roll " + p.rollDeg);
-            check(t.frameAt(100_000L) == null, "no frame changes once he is slow");
+            check(whoaFirst && sawSpin, "seed " + seed + ": alarmed first, then he turns");
+            check(cells.size() >= 7, "seed " + seed + ": he goes all the way round in drawings " + cells);
+            // he slows: finishes the turn he is on and faces you (spin 1 and 9 face front)
+            for (int i = 0; i < 400 && !t.settled(); i++) t.advance(16, 0f, 0f, p);
+            t.advance(16, 0f, 0f, p);                                   // at rest
+            check(t.settled(), "seed " + seed + ": settles once slow");
+            check(p.sheet == JoybotTumble.Sheet.SPIN && (p.cell == 1 || p.cell == 9), "seed " + seed + ": ends facing you: " + p.cell);
+            check(Math.abs(t.turns() - Math.round(t.turns())) < 1e-3f, "seed " + seed + ": on a whole turn " + t.turns());
+            check(Math.abs(p.depth - 1f) < 1e-3f && p.stretch < .01f, "seed " + seed + ": his own size, unstretched");
         }
-        // no jumps from one frame to the next
-        JoybotTumble t = new JoybotTumble(new Random(5), 800f);
-        float px = 1f, py = 1f, pr = 0f, worst = 0f;
-        for (int i = 0; i < 300; i++) {
-            t.advance(16, 2000f, p);
-            worst = Math.max(worst, Math.max(Math.abs(p.scaleX - px), Math.abs(p.scaleY - py)));
-            check(Math.abs(p.rollDeg - pr) < 90f, "roll does not jump");
-            px = p.scaleX; py = p.scaleY; pr = p.rollDeg;
-        }
-        check(worst < .9f, "scale changes smoothly " + worst);
+        // Pixar, not a spinning top: even the hardest throw turns him under two times a second
+        JoybotTumble hard = new JoybotTumble(rnd(3), 9000f);
+        for (int i = 0; i < 125; i++) hard.advance(8, 9000f, 0f, p);
+        check(hard.turns() <= 1.7f, "at most 1.6 turns in a second at full speed: " + hard.turns());
+        check(hard.turns() >= 1f, "a hard throw turns him round at least once a second: " + hard.turns());
+        // a gentle throw still turns him visibly, but less
+        JoybotTumble soft = new JoybotTumble(rnd(4), 500f);
+        for (int i = 0; i < 125; i++) soft.advance(8, 500f, 0f, p);
+        check(soft.turns() > .1f && soft.turns() < hard.turns(), "a soft throw turns less: " + soft.turns());
+        // a wall: eyes screwed shut a moment, leaning away from the wall, and a small pop toward the camera
+        JoybotTumble w = new JoybotTumble(rnd(6), 1500f);
+        for (int i = 0; i < 40; i++) w.advance(16, 1500f, 0f, p);
+        w.hit();
+        w.advance(16, -1200f, 0f, p);
+        check(p.sheet == JoybotTumble.Sheet.OOPS && p.cell == JoybotTumble.CELL_HIT, "a wall: eyes screwed shut");
+        check(p.mirror, "bounced back to the left: the hit drawing leans the other way");
+        check(p.depth > 1f, "and a little pop toward you");
+        for (int i = 0; i < 15; i++) w.advance(16, -1200f, 0f, p);
+        check(p.sheet == JoybotTumble.Sheet.SPIN, "then he tumbles on");
     }
 
     // 4 and 7: telling touches apart.
@@ -313,27 +330,31 @@ public class JoybotPlayTest {
         check(hovers.size() > 5, "hover time varies");
     }
 
-    // 6. Hops on options.
+    // 6. Options arriving (owner, 12-03 "hop on them as they come in"; 12-04 "too active, too much flipping ... think
+    // Pixar"): one calm gesture at most, now and then; he lands on them when he can reach them, else perks up.
     static void hops() {
-        JoybotHops h = new JoybotHops(new Random(11));
-        int arrivals = 5000, hopped = 0, run = 0, maxRun = 0, dry = 0, maxDry = 0;
-        java.util.Set<JoybotHops.Kind> kinds = new java.util.HashSet<>();
-        java.util.Set<Integer> counts = new java.util.HashSet<>();
+        JoybotHops h = new JoybotHops(rnd(11));
+        int arrivals = 5000, went = 0, run = 0, maxRun = 0, dry = 0, maxDry = 0, land = 0;
         for (int i = 0; i < arrivals; i++) {
-            List<JoybotHops.Hop> plan = h.arrive(3, 250L);
-            if (plan.isEmpty()) { run = 0; dry++; maxDry = Math.max(maxDry, dry); }
-            else {
-                hopped++; run++; dry = 0; maxRun = Math.max(maxRun, run);
-                counts.add(plan.size());
-                for (JoybotHops.Hop p : plan) { kinds.add(p.kind); check(p.delayMs >= 0 && p.delayMs <= 3000, "hop delay sane " + p.delayMs); }
-            }
+            JoybotHops.Hop g = h.arrive(3, true);
+            if (g == null) { run = 0; dry++; maxDry = Math.max(maxDry, dry); continue; }
+            went++; run++; dry = 0; maxRun = Math.max(maxRun, run);
+            if (g.kind == JoybotHops.Kind.LAND) land++;
+            check(g.delayMs >= 200 && g.delayMs <= 700, "he lets them arrive first, not long after: " + g.delayMs);
         }
-        double share = hopped / (double) arrivals;
-        check(share > .3 && share < .6, "hops on some of the arrivals, not all: " + share);
-        check(maxRun <= 2, "never three in a row " + maxRun);
-        check(maxDry <= 4, "never long without one " + maxDry);
-        check(kinds.size() == 3, "kinds vary " + kinds);
-        check(counts.size() >= 2, "number of hops varies " + counts);
-        check(new JoybotHops(new Random(1)).arrive(1, 250L).isEmpty(), "a single option is no cause to hop");
+        double share = went / (double) arrivals;
+        check(share > .2 && share < .45, "now and then, not every time: " + share);
+        check(maxRun <= 1, "never two arrivals running " + maxRun);
+        check(maxDry <= JoybotHops.MAX_QUIET, "never long without one " + maxDry);
+        check(land > went / 4 && land < went * 3 / 4, "lands on them about half the time he can reach them: " + land + "/" + went);
+        // out of reach he never tries to land
+        JoybotHops far = new JoybotHops(rnd(12));
+        for (int i = 0; i < 2000; i++) {
+            JoybotHops.Hop g = far.arrive(4, false);
+            check(g == null || g.kind == JoybotHops.Kind.PERK, "out of reach: a perk, never a landing");
+        }
+        check(new JoybotHops(rnd(1)).arrive(1, true) == null, "a single option is no cause to move");
+        // the kinds are only these two: no flip, no double hop
+        check(JoybotHops.Kind.values().length == 2, "two calm gestures only: " + java.util.Arrays.toString(JoybotHops.Kind.values()));
     }
 }

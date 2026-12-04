@@ -302,9 +302,13 @@ public final class JoybotView extends FrameLayout {
                 case TRICK_ROLL: return 1700L;
                 case TRICK_SHAKE: return 1500L;
                 case TRICK_BEG: return 2300L;
+                case TRICK_PERK: return 760L;
+                case TRICK_DUST: return 1300L;
                 default: return 0L;
             }
         }
+
+        private long lastDust;
 
         /** The trick's motion at {@code ft} ms, about his peg ({@code px, py}) and body centre ({@code cy}). */
         private void applyTrick(@NonNull Canvas canvas, long ft, float px, float py, float cy, float dp) {
@@ -348,6 +352,36 @@ public final class JoybotView extends FrameLayout {
                     canvas.translate(0f, -b * 6f * dp * env);
                     canvas.rotate((float) Math.sin(ft / 760.0 * Math.PI * 2.0) * 5f * env, px, py);
                     canvas.scale(1f + .04f * (1f - b) * env, 1f - .04f * (1f - b) * env, px, py);
+                    break;
+                }
+                case TRICK_PERK: {
+                    // perks up (owner, 12-04, options arriving; Pixar, not a cartoon): a crouch to wind up, a small
+                    // spring, stretched on the way up, and a soft squash as he lands
+                    float t = ft / (float) trickMs(TRICK_PERK);
+                    if (t < .22f) {
+                        float q = .10f * (float) Math.sin(Math.PI * t / .22f * .5f);
+                        canvas.scale(1f + q, 1f - q, px, py);
+                    } else if (t < .78f) {
+                        float u = (t - .22f) / .56f;
+                        canvas.translate(0f, -4f * u * (1f - u) * 13f * dp);
+                        float st = u < .35f ? .07f * (float) Math.sin(Math.PI * u / .35f) : 0f;
+                        canvas.scale(1f - st * .6f, 1f + st, px, py);
+                    } else {
+                        float u = (t - .78f) / .22f;
+                        float q = .08f * (float) Math.sin(Math.PI * u);
+                        canvas.scale(1f + q, 1f - q, px, py);
+                    }
+                    break;
+                }
+                case TRICK_DUST: {
+                    // brushes himself down: a soft wiggle, and a few specks of dust drift off him
+                    canvas.translate((float) Math.sin(ft / 1000.0 * Math.PI * 2.0 * 6.0) * 2.5f * dp * env, 0f);
+                    canvas.rotate((float) Math.sin(ft / 1000.0 * Math.PI * 2.0 * 5.0) * 4f * env, px, cy);
+                    long now = android.os.SystemClock.uptimeMillis();
+                    if (now - lastDust > 110L && ft < trickMs(TRICK_DUST) - 300L) {
+                        lastDust = now;
+                        dust(px + (dice.nextFloat() - .5f) * 30f * dp, cy + (dice.nextFloat() - .2f) * 26f * dp, 2, dp);
+                    }
                     break;
                 }
                 default:
@@ -449,6 +483,8 @@ public final class JoybotView extends FrameLayout {
         private final float[] sx = new float[SPARKS], sy = new float[SPARKS], svx = new float[SPARKS], svy = new float[SPARKS];
         private final long[] sBorn = new long[SPARKS];
         private final boolean[] sGlint = new boolean[SPARKS];
+        /** A speck of dust rather than a spark: soft grey, floats down slowly. */
+        private final boolean[] sDust = new boolean[SPARKS];
         private int sNext;
         private long lastSpark, lastSparkDraw;
         private final android.graphics.Paint sparkPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
@@ -468,6 +504,7 @@ public final class JoybotView extends FrameLayout {
                 svy[k] = (float) Math.sin(a) * sp - 60f * dp;
                 sBorn[k] = now;
                 sGlint[k] = dice.nextInt(4) == 0;
+                sDust[k] = false;
             }
         }
 
@@ -477,6 +514,17 @@ public final class JoybotView extends FrameLayout {
             float dp = getResources().getDisplayMetrics().density;
             for (int k = 0; k < SPARKS; k++) {
                 if (sBorn[k] == 0L) continue;
+                if (sDust[k]) {
+                    float age = (now - sBorn[k]) / 1100f;
+                    if (age >= 1f) { sBorn[k] = 0L; continue; }
+                    svx[k] *= (float) Math.pow(.5, dt);
+                    sx[k] += svx[k] * dt;
+                    sy[k] += svy[k] * dt;
+                    float a = (float) Math.sin(Math.PI * age) * .55f;
+                    sparkPaint.setColor(android.graphics.Color.argb(Math.round(255 * a), 214, 204, 196));
+                    canvas.drawCircle(sx[k], sy[k], (1.1f + .9f * (1f - age)) * dp, sparkPaint);
+                    continue;
+                }
                 float age = (now - sBorn[k]) / 520f;
                 if (age >= 1f) { sBorn[k] = 0L; continue; }
                 svy[k] += 260f * dp * dt;
@@ -562,9 +610,17 @@ public final class JoybotView extends FrameLayout {
                     colour, android.graphics.PorterDuff.Mode.SRC_ATOP));
         }
 
+        // -- thrown (owner, 12-04): while he tumbles, his own drawings of the turn are shown instead of the film (which
+        // carries on underneath), stretched a little along his flight. The card never flips; only the view rolls. --
+        /** The tumble's drawing, shown instead of {@link #f} while he is thrown; null otherwise. */
+        @Nullable JoybotFilm puppet;
+        /** Stretch along his flight (0 = none) and the flight's direction in his own frame, degrees. */
+        float stretch, stretchDeg;
+
         @Override
         protected void onDraw(@NonNull Canvas canvas) {
             if (f == null || getWidth() == 0) return;
+            if (puppet != null) { drawPuppet(canvas, puppet); return; }
             // Fit the cell, preserving its aspect. A claymation cell is a photograph of a
             // physical object; stretching it is immediately visible in a way that stretching
             // line art is not.
@@ -633,6 +689,43 @@ public final class JoybotView extends FrameLayout {
                 if (f.isActor()) postInvalidateOnAnimation();
             } else {
                 postInvalidateOnAnimation();
+            }
+        }
+
+        /** His tumble: the chosen drawing, fitted like the film, stretched along his flight; his sparks and words on top. */
+        private void drawPuppet(@NonNull Canvas canvas, @NonNull JoybotFilm p) {
+            float cw = p.cellWidth(), ch = p.cellHeight();
+            android.graphics.RectF body = p.focus();
+            if (body == null || body.width() <= 0f || body.height() <= 0f) body = new android.graphics.RectF(0f, 0f, 1f, 1f);
+            float s = Math.min(getWidth() / (cw * body.width()), getHeight() / (ch * body.height()));
+            float left = getWidth() / 2f - cw * s * body.centerX();
+            float top = getHeight() / 2f - ch * s * body.centerY();
+            box.set(left, top, left + cw * s, top + ch * s);
+            long now = android.os.SystemClock.uptimeMillis();
+            float px = getWidth() / 2f, cy = box.top + box.height() * body.centerY();
+            int saved = canvas.save();
+            if (stretch > 0f) {
+                // along the flight, keeping his volume: longer one way, thinner the other
+                canvas.rotate(stretchDeg, px, cy);
+                canvas.scale(1f + stretch, 1f / (1f + stretch), px, cy);
+                canvas.rotate(-stretchDeg, px, cy);
+            }
+            p.draw(canvas, box, plain, now);
+            canvas.restoreToCount(saved);
+            drawSparks(canvas, now);
+            drawWord(canvas, now, box.top + box.height() * body.top);
+            postInvalidateOnAnimation();
+        }
+
+        // a little dust off him as he brushes himself down (job 21's glide, owner 12-04: no zaps for dust)
+        void dust(float x, float y, int n, float dp) {
+            for (int i = 0; i < n; i++) {
+                int k = sNext;
+                spark(x, y, 1, dp);
+                sDust[k] = true;
+                sGlint[k] = false;
+                svy[k] = (10f + dice.nextFloat() * 30f) * dp;           // drifts down and sideways, slowly
+                svx[k] *= .35f;
             }
         }
     }
@@ -1088,6 +1181,8 @@ public final class JoybotView extends FrameLayout {
 
     /** Tricks played on top of whatever he is doing ({@link #trick}). */
     public static final int TRICK_FLIP = 1, TRICK_HOP = 2, TRICK_ROLL = 3, TRICK_SHAKE = 4, TRICK_BEG = 5;
+    /** A small spring where he sits (options arriving), and brushing the dust off (after a glide). */
+    public static final int TRICK_PERK = 6, TRICK_DUST = 7;
 
     /** A backflip on top of whatever he is doing. */
     public void backflip() { trick(TRICK_FLIP); }
@@ -1182,21 +1277,36 @@ public final class JoybotView extends FrameLayout {
 
     /**
      * Flung by a flick ({@code vx, vy} px/s): he flies off, bounces off the edges of what he is in (the chat), slows, then
-     * comes home and rights himself; {@code settled} runs once he is back on his seat.
+     * comes home and rights himself; {@code settled} runs once he is back on his seat. {@code spinArt} and
+     * {@code oopsArt} ({@link JoybotActs#cellsFilm}) are his drawn turn and his alarmed poses: with them he tumbles in his
+     * own drawings ({@link JoybotTumble}); without them (not open yet) he rolls as he is.
      */
-    public void fling(float vx, float vy, @Nullable Runnable settled) {
+    public void fling(float vx, float vy, @Nullable JoybotFilm spinArt, @Nullable JoybotFilm oopsArt, @Nullable Runnable settled) {
         if (!(getParent() instanceof View)) return;
         float dp = getResources().getDisplayMetrics().density;
         float sp = (float) Math.hypot(vx, vy), cap = 4200f * dp;
         if (sp > cap) { vx *= cap / sp; vy *= cap / sp; }
-        toss = new Toss(++flight, (View) getParent(), vx, vy, settled);
+        toss = new Toss(++flight, (View) getParent(), vx, vy, spinArt, oopsArt, settled);
         postOnAnimation(toss);
+    }
+
+    /** As {@link #fling(float, float, JoybotFilm, JoybotFilm, Runnable)} without his tumble drawings. */
+    public void fling(float vx, float vy, @Nullable Runnable settled) { fling(vx, vy, null, null, settled); }
+
+    /** His tumble's drawing in place of the film (null: the film again). */
+    private void puppet(@Nullable JoybotFilm p, float stretch, float stretchDeg) {
+        if (film == null) return;
+        film.puppet = p;
+        film.stretch = stretch;
+        film.stretchDeg = stretchDeg;
+        film.invalidate();
     }
 
     private final class Toss implements Runnable {
         final int turn;
         final View parent;
         @Nullable final Runnable settled;
+        @Nullable final JoybotFilm spinArt, oopsArt;
         float x, y, vx, vy, rot, spin;
         final long start;
         long last, hitAt = -1L, homeAt = -1L;
@@ -1206,20 +1316,24 @@ public final class JoybotView extends FrameLayout {
         final JoybotTumble.Pose pose = new JoybotTumble.Pose();
         @Nullable JoybotShouts.Trail trail;
         float lastCx, lastCy;
-        long tumbleAt;
 
-        Toss(int turn, @NonNull View parent, float vx, float vy, @Nullable Runnable settled) {
+        Toss(int turn, @NonNull View parent, float vx, float vy, @Nullable JoybotFilm spinArt, @Nullable JoybotFilm oopsArt,
+             @Nullable Runnable settled) {
             this.turn = turn;
             this.parent = parent;
             this.settled = settled;
+            this.spinArt = spinArt;
+            this.oopsArt = spinArt != null ? oopsArt : null;
             this.vx = vx;
             this.vy = vy;
             x = getTranslationX();
             y = getTranslationY();
             rot = getRotation();
             float dp = getResources().getDisplayMetrics().density;
-            spin = Math.max(-720f, Math.min(720f, vx / dp * .35f));
-            start = last = tumbleAt = android.os.SystemClock.uptimeMillis();
+            // The roll, the one turn his card may make (a clock hand, owner 12-04): gentler than before, because his
+            // drawings now carry the turn round his middle.
+            spin = Math.max(-380f, Math.min(380f, vx / dp * .22f));
+            start = last = android.os.SystemClock.uptimeMillis();
             tumble = new JoybotTumble(new java.util.Random(), vx);
             // His shout stays where it was shouted (owner, 12-03): a short one whole at the launch point, a long one
             // letter by letter along his path.
@@ -1234,11 +1348,20 @@ public final class JoybotView extends FrameLayout {
             }
         }
 
+        /** Show the tumble's drawing for this frame. */
+        private void draw(float dp) {
+            if (spinArt == null) return;
+            JoybotFilm art = pose.sheet == JoybotTumble.Sheet.OOPS && oopsArt != null ? oopsArt : spinArt;
+            art.scrubTo(pose.cell, pose.mirror);
+            puppet(art, pose.stretch, pose.stretchDeg - rot);
+        }
+
         @Override
         public void run() {
-            if (turn != flight) return;
+            if (turn != flight) { if (film != null && film.puppet != null) puppet(null, 0f, 0f); return; }
             long now = android.os.SystemClock.uptimeMillis();
             float dt = Math.min(.034f, (now - last) / 1000f);
+            long dtMs = Math.max(1L, (long) (dt * 1000f));
             last = now;
             float dp = getResources().getDisplayMetrics().density;
             if (homeAt < 0L) {
@@ -1257,9 +1380,7 @@ public final class JoybotView extends FrameLayout {
                 spin *= (float) Math.exp(-1.0 * dt);
                 rot += spin * dt;
                 float speed = (float) Math.hypot(vx, vy) / dp;
-                tumble.advance(Math.max(1L, (long) (dt * 1000f)), speed, pose);
-                String frame = tumble.frameAt(now - start);
-                if (frame != null) JoybotDirector.moment(JoybotView.this, frame);
+                tumble.advance(dtMs, vx / dp, vy / dp, pose);
                 if (trail != null) {
                     JoybotShoutLayer layer = shouts();
                     float cx = centreX(), cy = centreY();
@@ -1276,13 +1397,14 @@ public final class JoybotView extends FrameLayout {
                 setTranslationX(x);
                 setTranslationY(y);
                 setRotation(rot);
+                draw(dp);
                 float a = hitAt < 0L ? 0f : .2f * Math.max(0f, 1f - (now - hitAt) / 220f);
-                setScaleX(pose.scaleX * (hitSide ? 1f - a : 1f + a * .7f));
-                setScaleY(pose.scaleY * (hitSide ? 1f + a * .7f : 1f - a));
+                setScaleX(pose.depth * (hitSide ? 1f - a : 1f + a * .7f));
+                setScaleY(pose.depth * (hitSide ? 1f + a * .7f : 1f - a));
                 postOnAnimation(this);
                 return;
             }
-            // home: an arc back to his seat, righting himself on the way
+            // home: an arc back to his seat, righting himself on the way and finishing the turn to face you
             float k = Math.min(1f, (now - homeAt) / 560f);
             float e = Motion.EASE_IN_OUT.getInterpolation(k);
             float arc = (float) Math.sin(Math.PI * e);
@@ -1290,10 +1412,15 @@ public final class JoybotView extends FrameLayout {
             setTranslationX(hx * (1f - e));
             setTranslationY(hy * (1f - e) + lift * arc);
             setRotation(hr * (1f - e));
-            tumble.advance(Math.max(1L, (long) (dt * 1000f)), 0f, pose);            // finishes the turn he is on
-            setScaleX(1f + (pose.scaleX - 1f) * (1f - e));
-            setScaleY(1f + (pose.scaleY - 1f) * (1f - e));
+            rot = hr * (1f - e);
+            tumble.advance(dtMs, 0f, 0f, pose);
+            if (!tumble.settled()) draw(dp);
+            else if (film != null && film.puppet != null) { puppet(null, 0f, 0f); film.pop(); }
+            float d = 1f + (pose.depth - 1f) * (1f - e);
+            setScaleX(d);
+            setScaleY(d);
             if (k < 1f) { postOnAnimation(this); return; }
+            if (film != null && film.puppet != null) puppet(null, 0f, 0f);
             setScaleX(1f);
             setScaleY(1f);
             setTranslationX(0f);
@@ -1304,16 +1431,20 @@ public final class JoybotView extends FrameLayout {
             if (settled != null) settled.run();
         }
 
-        /** A bounce off an edge: a squash against it and a few sparks on that side. */
+        /** A bounce off an edge: a squash against it, his eyes screwed shut, and his sparks off that side. */
         private void hit(long now, boolean side, int dir, float dp, float impact) {
             if (now - hitAt < 60L || impact < 220f * dp) return;           // resting against an edge is not a bounce
             hitAt = now;
             hitSide = side;
-            spin = -spin * .8f + (side ? 0f : vx / dp * .15f);
+            spin = -spin * .8f + (side ? 0f : vx / dp * .1f);
+            tumble.hit();
             if (film == null) return;
-            float px = getWidth() / 2f + (side ? dir * getWidth() * .45f : 0f);
-            float py = getHeight() / 2f + (side ? 0f : dir * getHeight() * .45f);
-            film.spark(px, py, 5, dp);
+            // The sparks knock off where he meets the wall (owner, 11-15; 12-04: "keep the really subtle detail of
+            // the sparks"). They are drawn in his own frame, which is rolled: turn the wall's side into it.
+            double r = Math.toRadians(-rot);
+            float wx = side ? dir : 0f, wy = side ? 0f : dir;
+            float lx = (float) (wx * Math.cos(r) - wy * Math.sin(r)), ly = (float) (wx * Math.sin(r) + wy * Math.cos(r));
+            film.spark(getWidth() / 2f + lx * getWidth() * .42f, getHeight() / 2f + ly * getHeight() * .42f, 6, dp);
             // "ah", "ow", "oof", "uh" or "ngk" ON the wall at the point of impact, pops out and fades (owner, 12-03)
             JoybotShoutLayer layer = shouts();
             if (layer != null) {
@@ -1330,6 +1461,51 @@ public final class JoybotView extends FrameLayout {
     /** Back to where his layout put him. */
     public void flyHome(@Nullable Runnable then) {
         flyTo(getLeft() + getWidth() / 2f, getTop() + getHeight() / 2f, then);
+    }
+
+    /**
+     * Hop over and land on top of {@code target} (options that just came in, owner 12-03/12-04): an arc there on his
+     * rings, a soft landing with his base on its top edge; {@code landed} runs once he is down. False (and nothing
+     * happens) when it is not on screen inside what he moves in.
+     */
+    public boolean hopOnto(@NonNull View target, @Nullable Runnable landed) {
+        if (!(getParent() instanceof View) || !target.isShown() || target.getWidth() == 0) return false;
+        View p = (View) getParent();
+        int[] a = new int[2], b = new int[2];
+        p.getLocationInWindow(a);
+        target.getLocationInWindow(b);
+        float tx = b[0] - a[0] + target.getWidth() * (.3f + .4f * dice.nextFloat());
+        float ty = b[1] - a[1] - getHeight() * .42f;                       // his thruster just on its top edge
+        float half = getWidth() / 2f;
+        tx = Math.max(half, Math.min(p.getWidth() - half, tx));
+        if (ty < getHeight() / 2f || ty > p.getHeight() - getHeight() / 2f) return false;
+        setRingsLit(true);
+        flyTo(tx, ty, () -> {
+            if (film != null) film.pop();                                 // a soft squash as he lands
+            if (landed != null) landed.run();
+        });
+        return true;
+    }
+
+    /** Back to his seat after {@link #hopOnto}, rings firing, settling with a little squash. */
+    public void hopHome() {
+        flyHome(() -> {
+            setRingsLit(false);
+            if (film != null) film.pop();
+        });
+    }
+
+    /** A key was typed: while he takes notes, his pencil moves on a stroke (owner, 12-04). */
+    public void keystroke() {
+        if (film != null && film.f != null && film.f.keyed()) film.f.key(android.os.SystemClock.uptimeMillis());
+    }
+
+    /** A small nod of "done" (a change landed): a squash that springs back and a glint or two. Subtle on purpose. */
+    public void nod() {
+        if (film == null || film.f == null || !film.f.isActor()) return;
+        film.pop();
+        float dp = getResources().getDisplayMetrics().density;
+        film.spark(getWidth() / 2f, getHeight() * .3f, 2, dp);
     }
 
     // ── expressions ─────────────────────────────────────────────────────────

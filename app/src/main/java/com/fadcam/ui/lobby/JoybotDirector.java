@@ -155,39 +155,119 @@ public final class JoybotDirector implements JoybotView.Director {
         if (d.dice.nextInt(4) == 0) bot.say(d.dice.nextBoolean() ? "hey!" : "oof!");
     }
 
-    /** A flick ({@code vx, vy} px/s): flung round the chat in a scramble, then dizzy or a bow once he is back. */
+    /**
+     * A flick ({@code vx, vy} px/s): flung round the chat, tumbling in his own drawings (his drawn turn and his alarmed
+     * poses, owner 12-04: never a flipped card), then dizzy or a bow once he is back.
+     */
     public static void flung(@NonNull JoybotView bot, float vx, float vy) {
         JoybotDirector d = of(bot);
         if (d != null) d.wokeAt = android.os.SystemClock.uptimeMillis();
-        moment(bot, "flung");               // his shout is left behind as he flies (JoybotView.Toss, JoybotShouts)
-        bot.fling(vx, vy, () -> {
+        JoybotFilm spin = d != null ? d.art(TUMBLE_TURN) : null, oops = d != null ? d.art(TUMBLE_OOPS) : null;
+        bot.fling(vx, vy, spin, oops, () -> {
             if (d == null || !bot.isAttachedToWindow()) return;
             int r = d.dice.nextInt(4);
             if (r < 2) moment(bot, "dizzy");
             else if (r == 2) moment(bot, "bow");
+            else bot.trick(JoybotView.TRICK_DUST);                // dusts himself off
         });
     }
 
-    /** Options have just come in (chips, buttons on a card): now and then he hops on them (owner, 12-03). */
-    public static void optionsArrived(@NonNull JoybotView bot, int options) {
+    /** The sheets his tumble is drawn from: his turn round (spin) and his alarmed poses (oops). */
+    static final String TUMBLE_TURN = "spin", TUMBLE_OOPS = "oops";
+
+    /** A finger is on him: open his tumble's pictures now, so a flick finds them ready. */
+    public static void ready(@NonNull JoybotView bot) {
         JoybotDirector d = of(bot);
-        if (d == null || asleep(bot) || bot.tossed() || !bot.isShown()) return;
-        for (JoybotHops.Hop h : d.hops.arrive(options, 220L)) {
-            bot.postDelayed(() -> {
-                if (!bot.isAttachedToWindow() || asleep(bot) || bot.tossed()) return;
-                switch (h.kind) {
-                    case FLIP: bot.backflip(); break;
-                    case DOUBLE:
-                        bot.trick(JoybotView.TRICK_HOP);
-                        bot.postDelayed(() -> { if (bot.isAttachedToWindow() && !bot.tossed()) bot.trick(JoybotView.TRICK_HOP); }, 560L);
-                        break;
-                    default: bot.trick(JoybotView.TRICK_HOP);
-                }
-            }, h.delayMs);
+        if (d == null) return;
+        for (String n : new String[]{TUMBLE_TURN, TUMBLE_OOPS}) {
+            JoybotActs.Act a = d.acts.named(n);
+            if (a != null && d.acts.opened(a) == null) d.acts.open(a, bot, got -> { });
         }
     }
 
+    /** Every cell of {@code name}'s picture, to pick from by hand; null when it is not open yet (it opens for next time). */
+    @Nullable
+    private JoybotFilm art(@NonNull String name) {
+        JoybotActs.Act a = acts.named(name);
+        if (a == null) return null;
+        Bitmap p = acts.opened(a);
+        if (p == null) { acts.open(a, bot, got -> { }); return null; }
+        return acts.cellsFilm(a, p);
+    }
+
+    /**
+     * Options have just come in (chips, buttons on a card; {@code where}: the row they sit in). Now and then (owner,
+     * 12-03, 12-04: cinematic, but calm) he hops over and lands on them, points down at them and flies back; or, out of
+     * reach, he perks up on his seat and points down at them. One gesture at most ({@link JoybotHops}).
+     */
+    public static void optionsArrived(@NonNull JoybotView bot, int options, @Nullable android.view.View where) {
+        JoybotDirector d = of(bot);
+        if (d == null || asleep(bot) || bot.tossed() || !bot.isShown()) return;
+        // Whether he can reach them is known only once they are laid out; hopOnto checks, and he perks up instead.
+        boolean reach = where != null && bot.getParent() instanceof android.view.View;
+        JoybotHops.Hop h = d.hops.arrive(options, reach);
+        if (h == null) return;
+        bot.postDelayed(() -> {
+            if (!bot.isAttachedToWindow() || asleep(bot) || bot.tossed()) return;
+            if (h.kind == JoybotHops.Kind.LAND && where != null && bot.hopOnto(where, () -> {
+                moment(bot, "point-down");
+                bot.postDelayed(() -> { if (bot.isAttachedToWindow() && !bot.tossed()) bot.hopHome(); }, 1700L);
+            })) return;
+            bot.trick(JoybotView.TRICK_PERK);
+            bot.postDelayed(() -> { if (bot.isAttachedToWindow()) moment(bot, "point-down"); }, 380L);
+        }, h.delayMs);
+    }
+
+    /** As {@link #optionsArrived(JoybotView, int, android.view.View)} with nowhere to land. */
+    public static void optionsArrived(@NonNull JoybotView bot, int options) { optionsArrived(bot, options, null); }
+
     private final JoybotHops hops = new JoybotHops(new java.util.Random());
+
+    // ── what he is told (owner, 12-04: "every possible thing ... he should have some animation for responding") ──
+
+    /**
+     * You are typing: out comes the notepad, every time (not one listening act in three), and his pencil follows your
+     * keys ({@link JoybotView#keystroke}).
+     */
+    public static void notes(@NonNull JoybotView bot) {
+        JoybotDirector d = of(bot);
+        if (d != null) {
+            JoybotActs.Act a = d.acts.named(JoybotActs.NOTES);
+            if (a != null) d.hinted = a;
+            d.lastUser = "typed";
+            d.lastUserAt = android.os.SystemClock.uptimeMillis();
+        }
+        bot.setMood(JoybotView.Mood.LISTEN);
+    }
+
+    /** He starts thinking about {@code asked}: the kind of thinking your words call for ({@link JoybotCues#thinkingFor}). */
+    public static void thinking(@NonNull JoybotView bot, @Nullable String asked) {
+        JoybotDirector d = of(bot);
+        if (d != null) {
+            String n = JoybotCues.thinkingFor(asked);
+            d.hinted = n != null ? d.acts.named(n) : null;
+        }
+        bot.setMood(JoybotView.Mood.THINK);
+    }
+
+    private long lastOops = -60_000L;
+
+    /**
+     * A tool has finished: when it failed, a puzzled look (question marks, now and then, never a run of them); when it
+     * changed something, a small nod. He then carries on with what he is doing.
+     */
+    public static void toolDone(@NonNull JoybotView bot, boolean failed, boolean changed) {
+        JoybotDirector d = of(bot);
+        if (d == null || asleep(bot) || bot.tossed()) return;
+        long t = android.os.SystemClock.uptimeMillis();
+        if (failed) {
+            if (t - d.lastOops < 20_000L) return;
+            d.lastOops = t;
+            moment(bot, "dizzy");
+        } else if (changed) {
+            bot.nod();
+        }
+    }
 
     /** "Do a backflip" (asked in the chat): a backflip, then confetti or a bow. */
     public static void backflip(@NonNull JoybotView bot) {
@@ -278,7 +358,6 @@ public final class JoybotDirector implements JoybotView.Director {
     }
 
     private final Runnable ponderTick = this::ponder;
-    private final Runnable brushTick = this::brush;
     private final Runnable idleLifeTick = this::idleLife;
 
     // ── idle life (job 22) ──────────────────────────────────────────────────
@@ -300,22 +379,29 @@ public final class JoybotDirector implements JoybotView.Director {
         if (d != null) { d.lastUser = what; d.lastUserAt = android.os.SystemClock.uptimeMillis(); }
     }
 
-    /** Resting, awake, nothing else on: one of his small idle acts, picked by {@link JoybotIdles}. */
+    /** True while his long rest has reached his book. */
+    private boolean reading() { return now != null && "reading".equals(now.name); }
+
+    /**
+     * Resting, awake or reading, nothing else on: now and then one of his calm acts, picked by {@link JoybotIdles}. While
+     * he reads he puts the book down first and picks it up again after ({@link #playOnce}). Never while asleep.
+     */
     private void idleLife() {
         if (!bot.isAttachedToWindow() || bot.getDirector() != this || bot.getMood() != JoybotView.Mood.IDLE || chainTo != null
-                || asleep(bot) || (now != null && "reading".equals(now.name)) || bot.hasMoment()) return;
+                || asleep(bot) || bot.hasMoment() || waiting != null || bot.tossed()) return;
         long t = android.os.SystemClock.uptimeMillis();
         JoybotIdles.Ctx c = new JoybotIdles.Ctx();
         c.idleSec = (t - idleSince) / 1000L;
+        c.reading = reading();
         c.room = room;
         c.hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
         c.lastUser = lastUser;
         c.lastUserAgoSec = lastUser == null ? Long.MAX_VALUE : (t - lastUserAt) / 1000L;
         final JoybotIdles.Idle i = JoybotIdles.pick(c, idleHistory, t, dice);
         final JoybotActs.Act a = i == null ? null : acts.named(i.act);
-        if (a == null) { bot.postDelayed(idleLifeTick, JoybotIdles.nextDelayMs(dice)); return; }
+        if (a == null) { bot.postDelayed(idleLifeTick, JoybotIdles.nextDelayMs(dice, false, c.reading)); return; }
         idleHistory.played(i.id, t);
-        final boolean mirror = dice.nextBoolean();
+        final boolean mirror = a.mirrorable && dice.nextBoolean();
         Bitmap p = acts.opened(a);
         if (p != null) { playOnce(acts.idleFilm(a, p, i, mirror)); return; }
         acts.open(a, bot, got -> {
@@ -340,23 +426,21 @@ public final class JoybotDirector implements JoybotView.Director {
         });
     }
 
-    /** Resting, awake: a wave of the paintbrush. */
-    private void brush() {
-        if (!bot.isAttachedToWindow() || bot.getDirector() != this || bot.getMood() != JoybotView.Mood.IDLE || chainTo != null
-                || asleep(bot) || (now != null && "reading".equals(now.name))) return;
-        moment(bot, "brush");
-    }
-
-    /** A film played once as a flourish, then back to what he was doing. */
+    /**
+     * A film played once as a flourish, then back to what he was doing. He leaves what he is doing first (the book
+     * shut and put away, his hand down from his chin), so an act never starts in the middle of another pose, and takes
+     * it up again after through its way in.
+     */
     private void playOnce(@NonNull JoybotFilm film) {
         final JoybotView.Mood m = bot.getMood();
         final JoybotActs.Act next = now != null ? now : pick(m.sheetName);
         if (next == null) return;
+        final JoybotFilm out = leave();
         chainTo = next;
         chainMood = m;
         now = null;
         nowMood = null;
-        bot.setFilm(film.thenRun(() -> {
+        final JoybotFilm act = film.thenRun(() -> {
             if (chainTo != next) return;
             chainTo = null;
             chainMood = null;
@@ -364,6 +448,10 @@ public final class JoybotDirector implements JoybotView.Director {
             if (bot.getMood() != m || bot.hasMoment()) { bot.refreshMood(); return; }
             reopened = next;
             bot.setMood(m);
+        });
+        if (out == null) { bot.setFilm(act); return; }
+        bot.setFilm(out.thenRun(() -> {
+            if (chainTo == next && bot.isAttachedToWindow() && bot.getDirector() == this) bot.setFilm(act);
         }));
     }
 
@@ -418,34 +506,33 @@ public final class JoybotDirector implements JoybotView.Director {
     public JoybotFilm enter(@NonNull JoybotView.Mood m) {
         bot.removeCallbacks(idleTick);
         bot.removeCallbacks(ponderTick);
-        bot.removeCallbacks(brushTick);
-        waiting = null;
-        // A long think stops now and then in his thinking pose; resting, now and then he waves his paintbrush about
-        // ("as the mascot, I'd love to find an excuse for him to every once in a while wave his paintbrush around").
-        if (m == JoybotView.Mood.THINK) bot.postDelayed(ponderTick, 5500L + dice.nextInt(3500));
-        if (m == JoybotView.Mood.IDLE && reopened == null && dice.nextInt(3) == 0) bot.postDelayed(brushTick, 18_000L + dice.nextInt(14_000));
-        // His small idle acts (job 22): peek, wobble, nod off, polish, over-bow, dust, dance, wave. Scheduled in JoybotIdles.
         bot.removeCallbacks(idleLifeTick);
-        if (m == JoybotView.Mood.IDLE) {
-            if (idleStep < 0) idleSince = android.os.SystemClock.uptimeMillis();
-            bot.postDelayed(idleLifeTick, JoybotIdles.nextDelayMs(dice));
-        }
-        // An animation whose picture has just finished opening comes back through here: take it.
+        waiting = null;
+        // A long think stops now and then in his thinking pose.
+        if (m == JoybotView.Mood.THINK) bot.postDelayed(ponderTick, 5500L + dice.nextInt(3500));
+        // An animation whose picture has just finished opening, or the one he takes up again after an act, comes back
+        // through here: take it.
         JoybotActs.Act a = reopened;
         reopened = null;
         final boolean fresh = a == null;
         if (fresh) { chainTo = null; chainMood = null; flourishMirror = false; flourishLively = false; }
         if (m == JoybotView.Mood.IDLE) {
-            if (a == null) {
-                if (drift == null) idleStep = 0;
-                a = drift != null ? drift : pick("idle");
-            }
+            // His rest has one clock (owner, 12-04: "he no longer reads or falls asleep"): it starts when he settles and
+            // runs on through his small acts, which come back here; only a new start (another mood, a moment) resets it.
+            boolean restart = idleStep < 0 || (a == null && drift == null);
+            if (restart) { idleStep = 0; idleSince = android.os.SystemClock.uptimeMillis(); }
+            if (drift != null) a = drift;                       // one that came due during an act comes now
+            else if (a == null) a = pick("idle");
             drift = null;
             scheduleDrift();
+            // Now and then one of his calm acts (JoybotIdles): paint, read his scroll, jot, ponder, look round.
+            boolean book = a != null && "reading".equals(a.name);
+            bot.postDelayed(idleLifeTick, JoybotIdles.nextDelayMs(dice, restart, book));
         } else {
             idleStep = -1;
             drift = null;
-            if (a == null) a = m == JoybotView.Mood.WORK && hinted != null ? hinted : pick(m.sheetName);
+            // What he was told he is about to do (a job's words, the kind of thinking, your typing) picks the act.
+            if (a == null) a = hinted != null ? hinted : pick(m.sheetName);
             hinted = null;
         }
         if (a == null) { now = null; nowMood = null; return null; }
@@ -547,10 +634,12 @@ public final class JoybotDirector implements JoybotView.Director {
         return pool.get(0);
     }
 
+    /** The next drift (reading, then sleep) at its time on his rest's clock, counted from when he settled. */
     private void scheduleDrift() {
+        bot.removeCallbacks(idleTick);
         if (idleStep < 0 || idleStep >= acts.idleSteps()) return;
-        long from = idleStep == 0 ? 0L : acts.idleSeconds(idleStep - 1);
-        bot.postDelayed(idleTick, Math.max(1L, acts.idleSeconds(idleStep) - from) * 1000L);
+        long due = idleSince + acts.idleSeconds(idleStep) * 1000L;
+        bot.postDelayed(idleTick, Math.max(500L, due - android.os.SystemClock.uptimeMillis()));
     }
 
     private void driftOn() {

@@ -56,6 +56,7 @@ public final class JoybotTouch implements View.OnTouchListener {
                 if (vt != null) vt.recycle();
                 vt = VelocityTracker.obtain();
                 track(e);
+                JoybotDirector.ready(bot);                  // his tumble's drawings, open before a flick needs them
                 return true;
             case MotionEvent.ACTION_MOVE:
                 track(e);

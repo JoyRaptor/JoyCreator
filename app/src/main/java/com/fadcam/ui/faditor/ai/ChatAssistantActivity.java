@@ -1318,7 +1318,7 @@ public class ChatAssistantActivity extends AppCompatActivity {
                     "Joybot points at the button so you can tap it yourself", v -> showHow(where)));
         }
         if (card.buttons.getChildCount() == 0) card.root.removeView(card.buttons);
-        else if (actor != null) com.fadcam.ui.lobby.JoybotDirector.optionsArrived(actor, card.buttons.getChildCount());   // now and then he hops on them
+        else if (actor != null) com.fadcam.ui.lobby.JoybotDirector.optionsArrived(actor, card.buttons.getChildCount(), card.buttons);   // now and then he hops on them
         messagesContainer.addView(card.root);
         messageViews.add(card.root);
         addTickerTick(false);
@@ -1382,7 +1382,7 @@ public class ChatAssistantActivity extends AppCompatActivity {
         addBotMessage(imageDataUrl != null ? "Looking…" : "Thinking…");
         cancelled = false;
         setBusy(true);
-        actor.setMood(JoybotView.Mood.THINK);
+        com.fadcam.ui.lobby.JoybotDirector.thinking(actor, text);   // the kind of thinking it calls for (12-04)
         // A question: he checks the help, thinking and looking it up in the handbook in turns (owner, 11-15 midday).
         actor.removeCallbacks(helpLook);
         if (HelpBook.isQuestion(text)) actor.postDelayed(helpLook, 1500L);
@@ -1493,6 +1493,8 @@ public class ChatAssistantActivity extends AppCompatActivity {
             if (line.startsWith("ai_enhance")) for (int i = 0; i < 5; i++) checkChecklistItem(i, true);
             hideStatus();
             addToolResultMessage(line);
+            int arrow = line.indexOf(" → ");                       // a tool that failed: a puzzled look, now and then
+            if (arrow > 0 && DirectRunner.isFailure(line.substring(arrow + 3))) com.fadcam.ui.lobby.JoybotDirector.toolDone(actor, true, false);
             // An open_room action names a room; going there is a screen change, so it happens here.
             String room = com.fadcam.ui.faditor.ai.actions.AppActions.takePendingRoute();
             if (room != null) {
@@ -1508,7 +1510,9 @@ public class ChatAssistantActivity extends AppCompatActivity {
         }
 
         @Override public void onStep(@NonNull AIChatState.Step step) {
-            if (!gone()) addUndoRow(step);
+            if (gone()) return;
+            addUndoRow(step);
+            com.fadcam.ui.lobby.JoybotDirector.toolDone(actor, false, true);   // a change landed: a small nod
         }
 
         @Override public boolean onFinished(@NonNull JoybotAgent.Finished f) {
@@ -1528,6 +1532,7 @@ public class ChatAssistantActivity extends AppCompatActivity {
             }
             // "I can't do that" is an answer too, and he is nervous saying it (owner, 11-15 midday).
             doneTalking(f.ok, f.ok && HelpBook.saysItCant(f.reply));
+            if (f.ok && f.step != null) com.fadcam.ui.lobby.JoybotDirector.noteUser(actor, "job-done");   // a bow a while after
             playPendingTrick();
             renderFinishedExtras(f);
             if (f.held != null) showHeld(f.held, f.asked);
@@ -1566,13 +1571,17 @@ public class ChatAssistantActivity extends AppCompatActivity {
             if (!busy && slideFlow == null) refreshIdeas(false);
         });
         com.fadcam.ui.lobby.JoybotTouch.attach(actor);
+        com.fadcam.ui.lobby.JoybotDirector.noteRoom(actor, room.name().toLowerCase(java.util.Locale.ROOT));   // his idles suit the room
+        com.fadcam.ui.lobby.JoybotDirector.noteUser(actor, "open");                                          // a wave, now and then
         inputField.setOnFocusChangeListener((v, has) -> {
             if (has && inputField.getText().length() == 0) pointAtInput();
         });
         // While you type he takes notes in his notepad (owner, 11-15 evening: "he's taking notes while you're typing").
         inputField.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int st, int c, int a) {}
-            @Override public void onTextChanged(CharSequence s, int st, int b, int c) {}
+            @Override public void onTextChanged(CharSequence s, int st, int b, int c) {
+                if (actor != null && (b > 0 || c > 0)) actor.keystroke();   // his pencil writes as you type (12-04)
+            }
             @Override public void afterTextChanged(android.text.Editable s) { onTyping(s.length() > 0); }
         });
         // The drawer opening, the title and his flight in (owner's picks, 15 Nov): ChatArrival.
@@ -1765,7 +1774,7 @@ public class ChatAssistantActivity extends AppCompatActivity {
     private void presentIdeas() {
         long now = android.os.SystemClock.uptimeMillis();
         if (!busy && actor != null && actor.getVisibility() == View.VISIBLE && chipsRow != null && chipsRow.getChildCount() >= 2)
-            com.fadcam.ui.lobby.JoybotDirector.optionsArrived(actor, chipsRow.getChildCount());   // the ideas come in: he may hop
+            com.fadcam.ui.lobby.JoybotDirector.optionsArrived(actor, chipsRow.getChildCount(), chipsRow);   // the ideas come in: he may hop
         if (busy || actor == null || actor.getVisibility() != View.VISIBLE || now - lastPresent < 30_000L) return;
         lastPresent = now;
         final String what = chipsRow != null && chipsRow.getChildCount() >= 3 && Math.random() < .4 ? "options" : "present";
@@ -1787,9 +1796,10 @@ public class ChatAssistantActivity extends AppCompatActivity {
         // Any calm mood, not only IDLE (job 21: after a reply or a card he sat in READ, TALK or SHOW and never took notes).
         if (com.fadcam.ui.lobby.JoybotNotes.shouldStart(actor.getMood().name(), busy, has, takingNotes)) {
             takingNotes = true;
-            actor.setMood(JoybotView.Mood.LISTEN);
+            com.fadcam.ui.lobby.JoybotDirector.notes(actor);          // out comes the notepad, every time (12-04)
         }
-        if (takingNotes) actor.postDelayed(notesDone, 3500L);
+        // Paused, he looks up from his pad a while before he puts it away (JoybotFilm.keyFrame).
+        if (takingNotes) actor.postDelayed(notesDone, 6000L);
     }
 
     /** The box to type in: he points down at it when you tap into it (owner, 11-15: "pointing down below him"). */

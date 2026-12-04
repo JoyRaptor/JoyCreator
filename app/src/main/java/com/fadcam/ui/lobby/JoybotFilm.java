@@ -276,6 +276,66 @@ public final class JoybotFilm {
         }
     }
 
+    // ── drawn by hand (owner, 12-04) ────────────────────────────────────────
+    // A tumble picks its drawing from how fast he turns; his pencil moves with the keys you type. Both set the frame
+    // from outside instead of from the clock.
+
+    /** Which animation this plays (its acts.json name), or null. */
+    @Nullable private String tag;
+
+    @NonNull
+    public JoybotFilm tagged(@Nullable String name) { tag = name; return this; }
+
+    @Nullable public String tag() { return tag; }
+
+    /** The frame to show whatever the clock says (an index into this film's frames), or -1 to follow the clock. */
+    private int scrub = -1;
+    private boolean scrubMirror;
+
+    /** Show frame {@code i} (0-based among this film's frames) until told otherwise; -1 hands back to the clock. */
+    public void scrubTo(int i, boolean mirror) {
+        scrub = cellRects == null ? -1 : Math.min(i, cellRects.length - 1);
+        scrubMirror = mirror;
+    }
+
+    /**
+     * Notes in time with your typing (owner, 12-04: "when you're typing, he should be taking notes and writing as you're
+     * typing characters"). {@code write}: the frames of his pencil moving (shown one after another, a key at a time);
+     * {@code ready}: pencil on the pad, waiting (a short pause); {@code look}: pencil up, looking up (a longer one).
+     * Only once the way in has played; after a long pause the loop plays on its own as before.
+     */
+    @Nullable private int[] keyWrite;
+    private int keyReady = -1, keyLook = -1, keyStep;
+    private long lastKeyAt = Long.MIN_VALUE / 2, lastStepAt = Long.MIN_VALUE / 2;
+    static final long KEY_WRITING_MS = 480L, KEY_READY_MS = 1600L, KEY_LOOK_MS = 6000L, KEY_STEP_MS = 70L;
+
+    @NonNull
+    public JoybotFilm withKeys(@NonNull int[] write, int ready, int look) {
+        keyWrite = write.length > 0 ? write : null;
+        keyReady = ready;
+        keyLook = look;
+        return this;
+    }
+
+    public boolean keyed() { return keyWrite != null; }
+
+    /** A key was typed at {@code nowMs}: the pencil moves on a stroke (never faster than the eye can follow). */
+    public void key(long nowMs) {
+        if (keyWrite == null) return;
+        if (nowMs - lastStepAt >= KEY_STEP_MS) { keyStep++; lastStepAt = nowMs; }
+        lastKeyAt = nowMs;
+    }
+
+    /** The frame the keys ask for at {@code nowMs}, or -1 to let the loop play. */
+    int keyFrame(long nowMs) {
+        if (keyWrite == null) return -1;
+        long since = nowMs - lastKeyAt;
+        if (since < KEY_WRITING_MS) return keyWrite[Math.floorMod(keyStep, keyWrite.length)];
+        if (since < KEY_READY_MS) return keyReady;
+        if (since < KEY_LOOK_MS) return keyLook;
+        return -1;
+    }
+
     /** Mark this as the full-colour character and say where his body is inside a cell. */
     @NonNull
     public JoybotFilm asActor(@Nullable RectF bodyInCell) {
@@ -326,8 +386,22 @@ public final class JoybotFilm {
         long elapsed = Math.max(0L, nowMs - startedAtMs);
         int tick = (int) (elapsed / framePeriodMs);
         mirrorNow = false;
+        if (scrub >= 0 && cellRects != null) {
+            src.set(cellRects[scrub]);
+            shown = scrub;
+            mirrorNow = scrubMirror;
+            drawCell(canvas, into, paint);
+            return;
+        }
         int introFrames = introTicks;                       // styled films hold every frame one tick
         int n = loopFrames(introFrames);
+        int kf = loop && cellRects != null && tick >= introTicks ? keyFrame(nowMs) : -1;
+        if (kf >= 0 && kf < cellRects.length) {
+            src.set(cellRects[kf]);
+            shown = kf;
+            drawCell(canvas, into, paint);
+            return;
+        }
         if (loop && style != Style.LOOP && cellRects != null && n > 0 && tick >= introTicks) {
             int v = planned(tick - introTicks, n);
             mirrorNow = (v & MIRROR) != 0;

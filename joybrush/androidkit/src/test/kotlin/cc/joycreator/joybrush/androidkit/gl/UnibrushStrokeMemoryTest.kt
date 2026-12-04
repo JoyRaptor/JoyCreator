@@ -36,6 +36,15 @@ class UnibrushStrokeMemoryTest {
     private fun GlPaintEngine.begin() =
         beginStroke(layer, 0xFFE0402A.toInt(), 1f, Accumulate.WASH, StrokeBlend.NORMAL, TipShape())
 
+    /**
+     * [GlPaintEngine.addDabs] without its Systrace wrapper (gl/media/MediaTrace reads android.os.Build, which the host does
+     * not have; a stand-in for it would also let MediaWindowPinTest's deliberate host failure succeed). Same body, same throw.
+     */
+    private fun GlPaintEngine.paint(dabs: List<Dab>) {
+        val inner = GlPaintEngine::class.java.getDeclaredMethod("addDabsInner", List::class.java).apply { isAccessible = true }
+        try { inner.invoke(this, dabs) } catch (x: java.lang.reflect.InvocationTargetException) { throw x.targetException }
+    }
+
     /** One dab well inside tile [tx], 0 (tiles are 256 px), with Unibrush's per-dab colour when [colour] is given. */
     private fun dabIn(tx: Int, colour: ColorDab? = null) = listOf(Dab(tx * 256f + 100f, 100f, 6f, color = colour))
 
@@ -53,9 +62,9 @@ class UnibrushStrokeMemoryTest {
     @Test fun aStrokeTileWithNoMemoryBehindItRefusesTheStroke() {
         val e = engine()
         e.begin()
-        e.addDabs(dabIn(0))
+        e.paint(dabIn(0))
         GLES30.refuseStorageAt = 1   // the stroke tile the next dab needs
-        val refused = assertFailsWith<GraphicsMemoryException> { e.addDabs(dabIn(1)) }
+        val refused = assertFailsWith<GraphicsMemoryException> { e.paint(dabIn(1)) }
         assertTrue(refused.message!!.startsWith("The phone has no graphics memory"), refused.message)
         assertDroppedWhole(e)
     }
@@ -64,7 +73,7 @@ class UnibrushStrokeMemoryTest {
         val e = engine()
         e.begin()
         GLES30.refuseStorageAt = 2   // the stroke tile is made first, then its colour tile: the colour tile has none
-        val refused = assertFailsWith<GraphicsMemoryException> { e.addDabs(dabIn(0, red)) }
+        val refused = assertFailsWith<GraphicsMemoryException> { e.paint(dabIn(0, red)) }
         assertTrue(refused.message!!.startsWith("The phone has no graphics memory"), refused.message)
         assertDroppedWhole(e)
     }
@@ -72,12 +81,12 @@ class UnibrushStrokeMemoryTest {
     @Test fun theNextStrokeAfterARefusalPaintsWithTexturesThatHaveMemory() {
         val e = engine()
         e.begin()
-        e.addDabs(dabIn(0, red))
+        e.paint(dabIn(0, red))
         GLES30.refuseStorageAt = 1
-        assertFailsWith<GraphicsMemoryException> { e.addDabs(dabIn(1, red)) }
+        assertFailsWith<GraphicsMemoryException> { e.paint(dabIn(1, red)) }
         assertDroppedWhole(e)
         e.begin()
-        e.addDabs(dabIn(0, red) + dabIn(1, red) + dabIn(2, red))
+        e.paint(dabIn(0, red) + dabIn(1, red) + dabIn(2, red))
         assertTrue(e.strokeInProgress)
         assertTrue(GLES30.liveTextures().all(GLES30::hasStorage))
         assertEquals(e.heldTextureNames(), GLES30.liveTextures().size)
@@ -86,7 +95,7 @@ class UnibrushStrokeMemoryTest {
     @Test fun aContextLossMidUnibrushStrokeLetsGoOfItWithoutTouchingTheReplacementsNames() {
         val e = engine()
         e.begin()
-        e.addDabs(dabIn(0, red) + dabIn(1, red))
+        e.paint(dabIn(0, red) + dabIn(1, red))
         val before = GLES30.liveTextures()
         assertTrue(before.size >= 4, "the stroke holds its stroke tiles and its colour tiles")
         // The new context: its names may be the old numbers, so the old stroke's must be abandoned, never deleted.
@@ -99,7 +108,7 @@ class UnibrushStrokeMemoryTest {
         // And a stroke on the new context starts clean.
         e.addLayer(layer)
         e.begin()
-        e.addDabs(dabIn(0, red))
+        e.paint(dabIn(0, red))
         assertTrue(e.strokeInProgress)
     }
 }

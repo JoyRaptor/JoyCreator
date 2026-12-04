@@ -90,7 +90,8 @@ public final class PinsLayer implements StageView.LandmarkLayer {
             return out;
         }
         for (CharacterDoc.Node k : r.shown(n)) {
-            JSONObject owner = isLimb ? n.json : k.json;
+            // a head, torso or tail in hand names its own turning point; a limb names its pins; else the drawing does
+            JSONObject owner = isLimb || !"Turns about".equals(LimbOps.pivotName(n.json)) ? n.json : k.json;
             add(out, n, k, "pivot", k.json.optJSONObject("pivot"), YELLOW, LimbOps.pinName(owner, "pivot"));
             JSONObject limb = k.json.optJSONObject("limb");
             if (limb != null) {

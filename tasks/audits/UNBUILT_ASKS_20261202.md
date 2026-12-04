@@ -259,7 +259,7 @@ Reachable: lobby door (`LobbyFragment` lines 1353, 1432) and Studio (`FaditorEdi
 | Fit by hand: readout and Size/Turn built; Mirror owed (row 23) | half-built | Emulator `AvatarFitMenuTest`; Mirror absent | small | yes |
 | Labelled body map and path tabs; tablet rail map (row 24) | not-built | Chips row and one path line only | large | yes |
 | Stance row with a picture per stance, "A new stance" sheet (row 25) | half-built | `StanceCard.java` chips; "A new stance" appears in code only | medium | yes |
-| Named pins: Neck, Shoulder, Elbow, Hand, Hips (row 26) | not-built | `PinsLayer` unnamed dots | medium | yes |
+| Named pins: Neck, Shoulder, Elbow, Hand, Hips (row 26) | built by cloud job 20 run 47244077959, phone check owed (limb pins named earlier; head Neck, torso Hips, tail Tail base added) | `PinsLayer` unnamed dots | medium | yes |
 | Stage buttons: Hold this pose / Held pose / Back to Set up; Onion skin (rows 28-29) | built by cloud job 20 run 47175566930, phone check owed | No "Hold this pose" string; "Onion" only in Studio's Frame/Item, not the room | small | yes |
 | Body's own angles, Follows the head (row 33) | half-built; built by cloud job 20 run 47239950014, phone check owed | Give angles, Follows the head, Mirror the other side (`BodyAngles`); adding a further angle from a picture and dragging dots not built | medium | yes |
 | Perform: more pads to turn, Turn right round, Show-off loop, voice meter (rows 35-36) | half-built | "Let go of everything" built; "Turn right round" and show-off absent; one head pad | medium | yes |

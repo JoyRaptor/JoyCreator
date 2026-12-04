@@ -3254,16 +3254,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
     // For dialogs, use themed MaterialAlertDialogBuilder as in SettingsFragment
     private MaterialAlertDialogBuilder themedDialogBuilder(Context context) {
-        int dialogTheme = R.style.ThemeOverlay_FadCam_Dialog;
-        SharedPreferencesManager spm = SharedPreferencesManager.getInstance(context);
-        String currentTheme = spm.sharedPreferences.getString(Constants.PREF_APP_THEME, Constants.DEFAULT_APP_THEME);
-        if ("Crimson Bloom".equals(currentTheme))
-            dialogTheme = R.style.ThemeOverlay_FadCam_Red_Dialog;
-        else if ("Faded Night".equals(currentTheme))
-            dialogTheme = R.style.ThemeOverlay_FadCam_Amoled_MaterialAlertDialog;
-        else if ("Snow Veil".equals(currentTheme))
-            dialogTheme = R.style.ThemeOverlay_FadCam_SnowVeil_Dialog;
-        return new MaterialAlertDialogBuilder(context, dialogTheme);
+        return com.fadcam.ui.faditor.StudioDialog.builder(context);
     }
 
     /**

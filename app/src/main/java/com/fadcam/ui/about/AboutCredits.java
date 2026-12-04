@@ -125,7 +125,7 @@ final class AboutCredits {
         body.setPadding(pad, pad, pad, pad);
         android.widget.ScrollView scroll = new android.widget.ScrollView(c);
         scroll.addView(body);
-        new android.app.AlertDialog.Builder(c, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        com.fadcam.ui.faditor.StudioDialog.builder(c).kind(com.fadcam.ui.dialogkit.DialogKind.HELP)
                 .setTitle(R.string.aboutjoy_mediapipe_read)
                 .setView(scroll)
                 .setPositiveButton(android.R.string.ok, null)

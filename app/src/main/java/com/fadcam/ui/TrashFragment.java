@@ -786,7 +786,7 @@ public class TrashFragment extends BaseFragment implements TrashAdapter.OnTrashI
             }
 
             // Use the themed dialog builder
-            MaterialAlertDialogBuilder builder = themedDialogBuilder(requireContext());
+            MaterialAlertDialogBuilder builder = themedDialogBuilder(requireContext()).kind(com.fadcam.ui.dialogkit.DialogKind.WORKING);
             LayoutInflater inflater = LayoutInflater.from(getContext());
             View dialogView = inflater.inflate(R.layout.dialog_progress, null);
 
@@ -798,8 +798,7 @@ public class TrashFragment extends BaseFragment implements TrashAdapter.OnTrashI
                 String currentTheme = sharedPreferencesManager.sharedPreferences
                         .getString(com.fadcam.Constants.PREF_APP_THEME, com.fadcam.Constants.DEFAULT_APP_THEME);
                 boolean isSnowVeilTheme = "Snow Veil".equals(currentTheme);
-                progressText.setTextColor(ContextCompat.getColor(requireContext(),
-                        isSnowVeilTheme ? android.R.color.black : android.R.color.white));
+                progressText.setTextColor(ContextCompat.getColor(requireContext(), android.R.color.white));
             }
 
             builder.setView(dialogView);
@@ -1318,21 +1317,8 @@ public class TrashFragment extends BaseFragment implements TrashAdapter.OnTrashI
     // TrashManager and called periodically or on fragment load)
 
     // Add a helper method for themedDialogBuilder similar to other fragments
-    private MaterialAlertDialogBuilder themedDialogBuilder(Context context) {
-        int dialogTheme = R.style.ThemeOverlay_FadCam_Dialog;
-
-        // Check the current theme
-        String currentTheme = sharedPreferencesManager.sharedPreferences.getString(com.fadcam.Constants.PREF_APP_THEME,
-                com.fadcam.Constants.DEFAULT_APP_THEME);
-        if ("Snow Veil".equals(currentTheme)) {
-            dialogTheme = R.style.ThemeOverlay_FadCam_SnowVeil_Dialog;
-        } else if ("Crimson Bloom".equals(currentTheme)) {
-            dialogTheme = R.style.ThemeOverlay_FadCam_Red_Dialog;
-        } else if ("Faded Night".equals(currentTheme)) {
-            dialogTheme = R.style.ThemeOverlay_FadCam_Amoled_MaterialAlertDialog;
-        }
-
-        return new MaterialAlertDialogBuilder(context, dialogTheme);
+    private com.fadcam.ui.dialogkit.JoyDialogBuilder themedDialogBuilder(Context context) {
+        return com.fadcam.ui.faditor.StudioDialog.builder(context);
     }
 
     /**
@@ -1505,14 +1491,6 @@ public class TrashFragment extends BaseFragment implements TrashAdapter.OnTrashI
                 .create();
 
         dialog.show();
-        setDialogButtonColors(dialog);
-
-        // Color the restore button specially for Faded Night theme
-        String currentTheme = sharedPreferencesManager.sharedPreferences.getString(com.fadcam.Constants.PREF_APP_THEME, com.fadcam.Constants.DEFAULT_APP_THEME);
-        boolean isFadedNightTheme = "Faded Night".equals(currentTheme);
-        if (isFadedNightTheme && dialog.getButton(AlertDialog.BUTTON_POSITIVE) != null) {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(Color.parseColor("#4285F4"));
-        }
     }
 
     /**

@@ -237,7 +237,7 @@ public final class PartsView extends ScrollView {
         final String[][] choices = cc.joycreator.avatar.file.PartOps.ROLE_CHOICES;
         String[] labels = new String[choices.length];
         for (int i = 0; i < choices.length; i++) labels[i] = choices[i][1];
-        new android.app.AlertDialog.Builder(getContext(), android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        com.fadcam.ui.faditor.StudioDialog.builder(getContext())
                 .setTitle(getContext().getString(R.string.avatar_what_is_title, node.name.isEmpty() ? node.id : node.name))
                 .setItems(labels, (d, which) -> host.setRole(node.id, choices[which][0]))
                 .setNegativeButton(android.R.string.cancel, null)

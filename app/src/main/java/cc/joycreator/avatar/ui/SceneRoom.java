@@ -819,7 +819,7 @@ public final class SceneRoom {
         if (scene == null) return;
         String[] items = {c.getString(com.fadcam.R.string.avatar_sc_export_file), c.getString(com.fadcam.R.string.avatar_sc_export_frame),
                 c.getString(com.fadcam.R.string.avatar_sc_export_studio), c.getString(com.fadcam.R.string.avatar_sc_export_video)};
-        new android.app.AlertDialog.Builder(c).setTitle(com.fadcam.R.string.avatar_sc_export_title).setItems(items, (d, i) -> {
+        com.fadcam.ui.faditor.StudioDialog.builder(c).setTitle(com.fadcam.R.string.avatar_sc_export_title).setItems(items, (d, i) -> {
             if (i == 0) shareFile();
             else if (i == 1) shareFrame();
             else sendToStudio(i == 3);

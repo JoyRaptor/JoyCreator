@@ -1,6 +1,5 @@
 package cc.joycreator.avatar.ui;
 
-import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.drawable.GradientDrawable;
 import android.text.InputType;
@@ -108,7 +107,7 @@ final class SceneSheets {
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(px(c, 16), px(c, 8), px(c, 16), px(c, 8));
         sv.addView(body);
-        AlertDialog d = new AlertDialog.Builder(c, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(R.string.avatar_sc_frame_title).setView(sv)
+        androidx.appcompat.app.AlertDialog d = com.fadcam.ui.faditor.StudioDialog.builder(c).setTitle(R.string.avatar_sc_frame_title).setView(sv)
                 .setPositiveButton(R.string.avatar_sc_done, null).create();
         fillFrame(c, body, prefs, changed);
         d.show();
@@ -190,7 +189,7 @@ final class SceneSheets {
             body.addView(name);
         }
         final EditText nm = name;
-        AlertDialog.Builder b = new AlertDialog.Builder(c, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(title).setView(body);
+        com.fadcam.ui.dialogkit.JoyDialogBuilder b = com.fadcam.ui.faditor.StudioDialog.builder(c).setTitle(title).setView(body);
         if (own) {
             b.setNegativeButton(R.string.avatar_sc_shot_remove, (d, w) -> {
                 try {

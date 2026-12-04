@@ -2203,15 +2203,8 @@ public class RecordsFragment extends BaseFragment implements
             progressDialog.dismiss(); // Dismiss any previous dialog
         }
 
-        // Check for Snow Veil theme
-        String currentTheme = sharedPreferencesManager.sharedPreferences.getString(com.fadcam.Constants.PREF_APP_THEME,
-                Constants.DEFAULT_APP_THEME);
-        boolean isSnowVeilTheme = "Snow Veil".equals(currentTheme);
-        int dialogTheme = isSnowVeilTheme ? R.style.ThemeOverlay_FadCam_SnowVeil_Dialog
-                : R.style.ThemeOverlay_FadCam_Dialog;
-
         // Create and show the progress dialog
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(getContext(), dialogTheme);
+        MaterialAlertDialogBuilder builder = com.fadcam.ui.faditor.StudioDialog.builder(getContext()).kind(com.fadcam.ui.dialogkit.DialogKind.WORKING);
         LayoutInflater inflater = LayoutInflater.from(getContext());
         View dialogView = inflater.inflate(R.layout.dialog_progress, null);
 
@@ -2219,8 +2212,7 @@ public class RecordsFragment extends BaseFragment implements
         if (progressText != null) {
             progressText.setText(progressText.getContext().getString(com.fadcam.R.string.jw_saving_file, fileName)); // Indicate which file
             // Set text color based on theme
-            progressText.setTextColor(ContextCompat.getColor(requireContext(),
-                    isSnowVeilTheme ? android.R.color.black : android.R.color.white));
+            progressText.setTextColor(ContextCompat.getColor(requireContext(), android.R.color.white));
         }
 
         builder.setView(dialogView);

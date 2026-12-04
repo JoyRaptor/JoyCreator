@@ -384,7 +384,7 @@ public class WatermarkSettingsFragment extends Fragment implements com.fadcam.ui
     }
 
     private void showPermissionDialog(Runnable proceed) {
-        new AlertDialog.Builder(requireContext(), com.google.android.material.R.style.MaterialAlertDialog_Material3)
+        com.fadcam.ui.faditor.StudioDialog.builder(requireContext()).kind(com.fadcam.ui.dialogkit.DialogKind.PERMISSION)
                 .setTitle(R.string.location_permission_title)
                 .setMessage(R.string.location_permission_description)
                 .setPositiveButton(R.string.btn_grant, (d, w) -> {
@@ -913,7 +913,7 @@ public class WatermarkSettingsFragment extends Fragment implements com.fadcam.ui
     }
 
     private void showNetworkWarningDialog(Runnable onConfirm) {
-        new AlertDialog.Builder(requireContext(), com.google.android.material.R.style.MaterialAlertDialog_Material3)
+        com.fadcam.ui.faditor.StudioDialog.builder(requireContext()).kind(com.fadcam.ui.dialogkit.DialogKind.WARN)
                 .setTitle(R.string.watermark_network_warning_title)
                 .setMessage(R.string.watermark_network_warning_message)
                 .setPositiveButton(R.string.watermark_network_warning_enable, (d, w) -> {

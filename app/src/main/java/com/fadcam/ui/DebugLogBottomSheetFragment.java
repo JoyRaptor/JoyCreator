@@ -221,7 +221,7 @@ public class DebugLogBottomSheetFragment extends BottomSheetDialogFragment {
     }
 
     private void onDeleteWithConfirm() {
-        new MaterialAlertDialogBuilder(requireContext())
+        com.fadcam.ui.faditor.StudioDialog.danger(requireContext())
                 .setTitle(R.string.debug_log_delete_title)
                 .setMessage(R.string.debug_log_delete_subtitle)
                 .setPositiveButton(R.string.universal_delete, (d, which) -> {

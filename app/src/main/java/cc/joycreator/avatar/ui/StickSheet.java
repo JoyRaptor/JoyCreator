@@ -1,6 +1,5 @@
 package cc.joycreator.avatar.ui;
 
-import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
@@ -46,7 +45,7 @@ public final class StickSheet {
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding((int) (16 * dp), (int) (8 * dp), (int) (16 * dp), (int) (8 * dp));
         sv.addView(body);
-        final AlertDialog d = new AlertDialog.Builder(c, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        final androidx.appcompat.app.AlertDialog d = com.fadcam.ui.faditor.StudioDialog.builder(c)
                 .setTitle(R.string.avatar_stick_sheet_title).setView(sv).setPositiveButton(R.string.avatar_done, null).create();
         fill(c, body, stick, characterName, host, dp);
         d.show();

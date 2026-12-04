@@ -3442,8 +3442,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
     // --- End Lifecycle Management ---
 
     private MaterialAlertDialogBuilder themedDialogBuilder() {
-        int dialogTheme = R.style.ThemeOverlay_FadCam_Dialog;
-        return new MaterialAlertDialogBuilder(this, dialogTheme);
+        return com.fadcam.ui.faditor.StudioDialog.builder(this);
     }
 
 

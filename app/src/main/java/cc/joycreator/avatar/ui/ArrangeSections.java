@@ -295,7 +295,7 @@ final class ArrangeSections {
         }
         final String[] names = new String[list.size()];
         for (int i = 0; i < names.length; i++) names[i] = list.get(i) == null ? namer.of(null) : namer.of(list.get(i));
-        new android.app.AlertDialog.Builder(c, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        com.fadcam.ui.faditor.StudioDialog.builder(c)
                 .setTitle(title)
                 .setItems(names, (dl, which) -> done.to(list.get(which)))
                 .show();

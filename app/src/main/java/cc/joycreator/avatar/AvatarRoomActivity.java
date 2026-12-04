@@ -1502,7 +1502,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         final android.widget.EditText box = new android.widget.EditText(this);
         box.setText(initial);
         box.setSelectAllOnFocus(true);
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        com.fadcam.ui.faditor.StudioDialog.builder(this)
                 .setTitle(title)
                 .setView(box)
                 .setPositiveButton(android.R.string.ok, (dl, w) -> {
@@ -1525,7 +1525,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         final CharacterDoc.Node n = character == null ? null : character.find(nodeId);
         if (n == null) return;
         final String label = n.name.isEmpty() ? n.id : n.name;
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        com.fadcam.ui.faditor.StudioDialog.danger(this)
                 .setTitle(getString(R.string.avatar_remove_title, label))
                 .setMessage(R.string.avatar_remove_body)
                 .setPositiveButton(R.string.avatar_remove, (dl, w) -> {
@@ -1551,8 +1551,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     @Override
     public void addStance() {
         final float dp = getResources().getDisplayMetrics().density;
-        final android.app.AlertDialog[] dlg = {null};
-        dlg[0] = new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        final androidx.appcompat.app.AlertDialog[] dlg = {null};
+        dlg[0] = com.fadcam.ui.faditor.StudioDialog.builder(this)
                 .setTitle(R.string.avatar_new_stance)
                 .setView(cc.joycreator.avatar.ui.StanceCard.sheet(this, cc.joycreator.avatar.file.Stances.fours(character.json) == null && canFours(), dp, kind -> {
                     dlg[0].dismiss();
@@ -2180,7 +2180,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     }
 
     private cc.joycreator.avatar.face.DirectionPrompts dirPrompts;
-    private android.app.AlertDialog dirDialog;
+    private androidx.appcompat.app.AlertDialog dirDialog;
     private int dirShown = -1;
     private static final int[] DIR_WORDS = {R.string.avatar_face_dir_yaw, R.string.avatar_face_dir_pitch, R.string.avatar_face_dir_roll,
             R.string.avatar_face_dir_lean, R.string.avatar_face_dir_eye};
@@ -2202,7 +2202,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             }
         });
         dirShown = -1;
-        dirDialog = new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        dirDialog = com.fadcam.ui.faditor.StudioDialog.builder(this).kind(com.fadcam.ui.dialogkit.DialogKind.WORKING)
                 .setTitle(R.string.avatar_face_dirs_title)
                 .setMessage("")
                 .setNegativeButton(R.string.avatar_face_dirs_stop, (d, w) -> finishDirections())
@@ -2789,7 +2789,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     @Override
     public void clearTake() {
         if (inputs.recorder.take() == null) return;
-        new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        com.fadcam.ui.faditor.StudioDialog.danger(this)
                 .setTitle(R.string.avatar_clear_ask)
                 .setPositiveButton(R.string.avatar_clear_yes, (dl, w) -> {
                     inputs.recorder.clear();

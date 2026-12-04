@@ -2405,9 +2405,9 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
             (stackTrace != null ? stackTrace : "No stack trace") +
             "\n-----------------------------------";
 
-        new com.google.android.material.dialog.MaterialAlertDialogBuilder(
+        com.fadcam.ui.faditor.StudioDialog.builder(
             requireContext()
-        )
+        ).kind(com.fadcam.ui.dialogkit.DialogKind.ERROR)
             .setTitle(com.fadcam.R.string.home_recording_failed)
             .setMessage(fullErrorMessage)
             .setPositiveButton(R.string.btn_ok, (dialog, which) -> dialog.dismiss())
@@ -5537,7 +5537,7 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
     private void showCodecIncompatibilityDialog() {
         if (getContext() == null) return;
 
-        new MaterialAlertDialogBuilder(getContext())
+        com.fadcam.ui.faditor.StudioDialog.builder(getContext())
                 .setTitle(getString(R.string.codec_hevc_incompatible_title))
                 .setMessage(getString(R.string.codec_hevc_incompatible_message))
                 .setPositiveButton(getString(R.string.codec_switch_and_record), (dialog, which) -> {
@@ -10695,7 +10695,7 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
         // Handle any special cases for the HomeFragment's back button
         if (isRecordingOrPaused()) {
             // If recording is in progress, show a confirmation dialog
-            new MaterialAlertDialogBuilder(requireContext())
+            com.fadcam.ui.faditor.StudioDialog.builder(requireContext())
                 .setTitle(com.fadcam.R.string.home_recording_in_progress)
                 .setMessage(com.fadcam.R.string.home_stop_and_exit_question)
                 .setPositiveButton(R.string.btn_stop_and_exit, (dialog, which) -> {

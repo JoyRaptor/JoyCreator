@@ -101,7 +101,7 @@ public class LocationPrivacySettingsFragment extends Fragment implements com.fad
     }
 
     private void showPermissionDialog(boolean embedding, Runnable proceed){
-        new AlertDialog.Builder(requireContext(), com.google.android.material.R.style.MaterialAlertDialog_Material3)
+        com.fadcam.ui.faditor.StudioDialog.builder(requireContext()).kind(com.fadcam.ui.dialogkit.DialogKind.PERMISSION)
                 .setTitle(R.string.location_permission_title)
                 .setMessage(R.string.location_permission_description)
                 .setPositiveButton(R.string.btn_grant, (d,w)->{

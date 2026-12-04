@@ -6,7 +6,6 @@ import com.fadcam.Log;
 import com.fadcam.FLog;
 import android.graphics.Outline;
 import android.view.ViewOutlineProvider;
-import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
@@ -334,7 +333,7 @@ public class WatchRecordsFragment extends Fragment {
     }
 
     private void confirmDeleteVideo(@NonNull RecordingEntry entry) {
-        new AlertDialog.Builder(requireContext(), R.style.WatchDeleteConfirmDialog)
+        com.fadcam.ui.faditor.StudioDialog.danger(requireContext())
                 .setTitle(R.string.watch_delete_confirm_title)
                 .setMessage(getString(R.string.watch_delete_confirm_msg, entry.displayName))
                 .setPositiveButton(R.string.watch_delete_confirm_action, (d, w) -> deleteVideo(entry))

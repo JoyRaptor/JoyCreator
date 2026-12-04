@@ -6,7 +6,6 @@ import com.fadcam.Log;
 import com.fadcam.FLog;
 import android.graphics.Outline;
 import android.view.ViewOutlineProvider;
-import android.app.AlertDialog;
 import android.graphics.Bitmap;
 import android.os.Build;
 import android.os.Bundle;
@@ -233,7 +232,7 @@ public class WatchTrashFragment extends Fragment {
     private void confirmDeleteItem(int position) {
         if (position < 0 || position >= items.size()) return;
         final String name = items.get(position).getOriginalDisplayName();
-        new AlertDialog.Builder(requireContext(), R.style.WatchDeleteConfirmDialog)
+        com.fadcam.ui.faditor.StudioDialog.danger(requireContext())
                 .setTitle(R.string.watch_perm_delete_title)
                 .setMessage(getString(R.string.watch_perm_delete_msg, name != null ? name : ""))
                 .setPositiveButton(R.string.watch_perm_delete_action, (d, w) -> deleteItem(position))
@@ -243,7 +242,7 @@ public class WatchTrashFragment extends Fragment {
 
     private void confirmDeleteAll() {
         if (items.isEmpty()) return;
-        new AlertDialog.Builder(requireContext(), R.style.WatchDeleteConfirmDialog)
+        com.fadcam.ui.faditor.StudioDialog.danger(requireContext())
                 .setTitle(R.string.watch_perm_delete_all_title)
                 .setMessage(getString(R.string.watch_perm_delete_all_msg, items.size()))
                 .setPositiveButton(R.string.watch_perm_delete_action, (d, w) -> deleteAll())

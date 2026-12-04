@@ -483,7 +483,7 @@ public class FaditorMiniFragment extends BaseFragment {
         int count = selectedIds.size();
         if (count == 0) return;
 
-        new MaterialAlertDialogBuilder(requireContext())
+        com.fadcam.ui.faditor.StudioDialog.danger(requireContext())
                 .setTitle(R.string.faditor_delete_projects_title)
                 .setMessage(com.fadcam.joyfolder.android.JoyFolderHome.isReachable(requireContext())
                         // With a Joy Creator folder, deleting is no longer final: the folder copy goes to Trash.

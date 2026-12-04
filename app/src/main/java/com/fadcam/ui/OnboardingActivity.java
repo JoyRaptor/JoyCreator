@@ -300,7 +300,7 @@ public class OnboardingActivity extends AppIntro {
         int selectedIndex = getLanguageIndex(savedLanguageCode);
         chooseButton.setText(languages[selectedIndex]);
         chooseButton.setOnClickListener(v -> {
-            android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(this);
+            com.fadcam.ui.dialogkit.JoyDialogBuilder builder = com.fadcam.ui.faditor.StudioDialog.builder(this).kind(com.fadcam.ui.dialogkit.DialogKind.PICK);
             android.view.LayoutInflater inflater = android.view.LayoutInflater.from(this);
             android.view.View dialogView = inflater.inflate(R.layout.dialog_language_dark, null);
             android.widget.ListView listView = dialogView.findViewById(R.id.language_list);
@@ -323,7 +323,7 @@ public class OnboardingActivity extends AppIntro {
             });
             listView.setChoiceMode(android.widget.ListView.CHOICE_MODE_SINGLE);
             listView.setItemChecked(selectedIndex, true);
-            final android.app.AlertDialog[] dialogHolder = new android.app.AlertDialog[1];
+            final androidx.appcompat.app.AlertDialog[] dialogHolder = new androidx.appcompat.app.AlertDialog[1];
             listView.setOnItemClickListener((parent, view1, position, id) -> {
                 String newLangCode = getLanguageCode(position);
                 if (!newLangCode.equals(sharedPreferencesManager.getLanguage())) {
@@ -337,15 +337,9 @@ public class OnboardingActivity extends AppIntro {
             });
             builder.setView(dialogView);
             builder.setNegativeButton(R.string.universal_cancel, (dialogInterface, i) -> dialogInterface.dismiss());
-            android.app.AlertDialog dialog = builder.create();
+            androidx.appcompat.app.AlertDialog dialog = builder.create();
             dialogHolder[0] = dialog;
-            Objects.requireNonNull(dialog.getWindow()).setBackgroundDrawableResource(android.R.color.background_dark);
             dialog.show();
-            // Set cancel button text color to white
-            android.widget.Button negativeButton = dialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE);
-            if (negativeButton != null) {
-                negativeButton.setTextColor(android.graphics.Color.WHITE);
-            }
         });
     }
 

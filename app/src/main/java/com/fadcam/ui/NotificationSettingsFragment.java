@@ -1,5 +1,7 @@
 package com.fadcam.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -169,7 +171,7 @@ public class NotificationSettingsFragment extends Fragment implements com.fadcam
                 }
             }
             refreshValues();
-            Toast.makeText(requireContext(), getString(R.string.notification_settings_saved), Toast.LENGTH_SHORT).show();
+            JoyToast.done(requireContext(), getString(R.string.notification_settings_saved), Toast.LENGTH_SHORT).show();
         });
         dialog.show();
     }

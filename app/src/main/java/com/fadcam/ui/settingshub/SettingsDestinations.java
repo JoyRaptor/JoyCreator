@@ -1,5 +1,7 @@
 package com.fadcam.ui.settingshub;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
@@ -51,7 +53,7 @@ final class SettingsDestinations {
             route(host, a, key);
         } catch (RuntimeException e) {
             FLog.w(TAG, "could not open " + key, e);
-            Toast.makeText(a, R.string.settingshub_open_failed, Toast.LENGTH_LONG).show();
+            JoyToast.error(a, R.string.settingshub_open_failed, Toast.LENGTH_LONG).show();
         }
     }
 

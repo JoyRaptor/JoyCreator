@@ -1,5 +1,7 @@
 package com.fadcam.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.Manifest;
 import android.content.Context;
 import android.content.pm.PackageManager;
@@ -112,10 +114,10 @@ public class LocationPrivacySettingsFragment extends Fragment implements com.fad
 
     private void onPermissionGrantedPostRequest(){
         if(pendingGrantAction!=null){ pendingGrantAction.run(); pendingGrantAction=null; }
-        Toast.makeText(requireContext(), R.string.location_permission_title, Toast.LENGTH_SHORT).show();
+        JoyToast.warn(requireContext(), R.string.location_permission_title, Toast.LENGTH_SHORT).show();
     }
     private void onPermissionDeniedPostRequest(){
         pendingGrantAction=null;
-        Toast.makeText(requireContext(), R.string.location_permission_denied, Toast.LENGTH_SHORT).show();
+        JoyToast.warn(requireContext(), R.string.location_permission_denied, Toast.LENGTH_SHORT).show();
     }
 }

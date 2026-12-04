@@ -1,5 +1,7 @@
 package com.fadcam.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.content.BroadcastReceiver;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -475,7 +477,7 @@ public class MotionLabSettingsFragment extends Fragment implements com.fadcam.ui
             return;
         }
         clipboard.setPrimaryClip(ClipData.newPlainText("Motion monitor snapshot", snapshot));
-        Toast.makeText(requireContext(), getString(R.string.motion_lab_debug_copy_done), Toast.LENGTH_SHORT).show();
+        JoyToast.done(requireContext(), getString(R.string.motion_lab_debug_copy_done), Toast.LENGTH_SHORT).show();
     }
 
     private interface IntConsumer {

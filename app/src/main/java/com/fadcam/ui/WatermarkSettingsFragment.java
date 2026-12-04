@@ -1,5 +1,7 @@
 package com.fadcam.ui;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.ui.joybot.JoybotSwitch;
 
 import com.fadcam.Log;
@@ -373,7 +375,7 @@ public class WatermarkSettingsFragment extends Fragment implements com.fadcam.ui
             onGranted.run();
         } else {
             // Just show toast - app can't work without mic anyway
-            Toast.makeText(ctx, R.string.watermark_audio_permission_required, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(ctx, R.string.watermark_audio_permission_required, Toast.LENGTH_SHORT).show();
             View switchNoise = getView().findViewById(R.id.switch_noise);
             if (switchNoise instanceof com.fadcam.ui.joybot.JoybotSwitch) {
                 ((com.fadcam.ui.joybot.JoybotSwitch) switchNoise).setChecked(false);
@@ -398,12 +400,12 @@ public class WatermarkSettingsFragment extends Fragment implements com.fadcam.ui
             pendingGrantAction.run();
             pendingGrantAction = null;
         }
-        Toast.makeText(requireContext(), R.string.location_permission_title, Toast.LENGTH_SHORT).show();
+        JoyToast.warn(requireContext(), R.string.location_permission_title, Toast.LENGTH_SHORT).show();
     }
 
     private void onPermissionDeniedPostRequest() {
         pendingGrantAction = null;
-        Toast.makeText(requireContext(), R.string.location_permission_denied, Toast.LENGTH_SHORT).show();
+        JoyToast.warn(requireContext(), R.string.location_permission_denied, Toast.LENGTH_SHORT).show();
     }
 
     private void startLocationHelperIfNeeded() {

@@ -75,8 +75,7 @@ if open_chat side; then
     echo "== typed, not sent, then turned and turned back"
     tap_text "chat_input" >/dev/null 2>&1; settle 2
     adb shell input text "typed_not_sent"; settle 2
-    key KEYCODE_BACK; settle 3
-    shot "typed"
+    shot "typed"          # the keyboard stays up: Back with no keyboard closes the chat, by design
     turn 0; shot "turned_upright"; facts turned_upright
     turn 1; shot "turned_back"; facts turned_back
     tap_text "chat_back" >/dev/null 2>&1; settle 6
@@ -84,6 +83,10 @@ if open_chat side; then
     echo "== reopen: the conversation is kept"
     if open_chat reopen; then shot "reopened"; facts reopened; tap_text "chat_back" >/dev/null 2>&1; settle 6; fi
 fi
+
+echo "== Back closes the chat before the editor"
+turn 1
+if open_chat back; then key KEYCODE_BACK; settle 6; shot "after_back"; facts after_back; fi
 
 echo "== upright: a phone keeps the chat's own screen, a tablet a panel below"
 turn 0

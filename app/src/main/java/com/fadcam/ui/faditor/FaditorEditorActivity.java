@@ -4573,7 +4573,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * writes land live in it (AIChatState.liveEditor, one undo step per request).
      */
     private void openChatHere(@NonNull Intent intent, @NonNull View from) {
-        ViewGroup content = findViewById(android.R.id.content);
+        // On the window's own top view, as the chat's own window was: the whole screen (the content view stops short of a
+        // sideways phone's navigation side, and its buttons there could not be tapped) and above everything in the editor
+        // (raised controls drew over the panel inside the content view).
+        View decorView = getWindow() != null ? getWindow().getDecorView() : null;
+        ViewGroup content = decorView instanceof ViewGroup ? (ViewGroup) decorView : null;
         if (content == null || !com.fadcam.ui.lobby.arrival.JoybotOpen.claim()) {
             if (content == null) com.fadcam.ui.lobby.arrival.JoybotOpen.start(this, from, intent);
             else leaveChatPanel();

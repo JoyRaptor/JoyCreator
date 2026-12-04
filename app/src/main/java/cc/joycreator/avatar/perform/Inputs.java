@@ -56,6 +56,8 @@ public final class Inputs implements Walker.Body {
     private String vis = "Neutral", mood = "Neutral";
     private double[] moodNow = MOODS.get("Neutral");
     private boolean headHeld, talking, blinkHold, micOn, faceOn;
+    private double mouthNow;                                              // the mouth as last given out, for the voice meter
+    private boolean showOff, showTalking;                                     // the Show-off loop (PARITY 35) and its mouth right now
     private Map<String, Float> face;
     // the face camera (the pilot's face branch): its chip's modes, the hand-over from the head pad, its own lanes
     private final cc.joycreator.avatar.face.FaceDrive faceDrive = new cc.joycreator.avatar.face.FaceDrive();
@@ -255,6 +257,32 @@ public final class Inputs implements Walker.Body {
         headHeld = false;
     }
 
+    /**
+     * The Show-off loop (the pilot's {@code inp.auto}): the character performs by itself, looking around, tilting, swaying
+     * and talking in turns. Whatever a finger holds (the head pad, Hold to talk, the face camera) stays the finger's.
+     * Switching it off puts the head and mouth back at rest, as the pilot does.
+     */
+    public void setShowOff(boolean on) {
+        if (showOff && !on) {
+            turnX = turnY = roll = 0;
+            if (showTalking) {
+                mouth = 0;
+                vis = "Neutral";
+            }
+            showTalking = false;
+        }
+        showOff = on;
+    }
+
+    public boolean showOff() {
+        return showOff;
+    }
+
+    /** How open the mouth is now (0..1), from whatever drives it: a voice, Hold to talk, the face or the loop. The voice meter shows it. */
+    public double mouthLevel() {
+        return mouthNow;
+    }
+
     /** Hold to talk. */
     public void talk(boolean on) {
         talking = on;
@@ -401,6 +429,7 @@ public final class Inputs implements Walker.Body {
         mood = "Neutral";
         moodNow = MOODS.get("Neutral");
         headHeld = talking = blinkHold = false;
+        showOff = showTalking = false;                       // (the pilot's resetPose does not stop the loop, but its Let go chip does)
         trig.clear();
         // the hands go home too (the pilot's resetPose: handL = handR = null); a new character never inherits the last
         // one's hand places (X6 P13)
@@ -466,10 +495,25 @@ public final class Inputs implements Walker.Body {
         faceSeen = fo.drives;
         shouldersSeen = fo.shoulders;
         if (talking && !fo.drives) babble(dt);               // (a face seen while talking: the mouth is yours, not a babble)
+        boolean showTalk = showOff && !talking && !micOn && !faceOn && (t % 7.5) < 4.2;   // the loop talks for 4.2 s of every 7.5
+        if (showTalk) babble(dt);
+        else if (showTalking) {
+            mouth = 0;
+            vis = "Neutral";
+        }
+        showTalking = showTalk;
         t += dt;
         boolean blink = blinkHold || nowMs < blinkUntil;
         double lookX = fo.drives ? fo.lookX : 0, lookY = fo.drives ? fo.lookY : 0, sway = 0, bounce = 0;
         double tx = fo.head ? fo.turnX : turnX, ty = fo.head ? fo.turnY : turnY, ro = fo.head ? fo.roll : roll;
+        if (showOff && !faceDrives) {                        // the pilot's auto branch: slow looks round, a tilt and a sway, unless held
+            if (!headHeld && !fo.head) {
+                tx = 0.9 * Math.sin(t * 0.55);
+                ty = 0.55 * Math.sin(t * 0.37 + 1);
+                ro = 0.3 * Math.sin(t * 0.8);
+            }
+            if (!bodyActive) sway = 0.5 * Math.sin(t * 0.9);
+        }
         double mo = faceEx ? fo.mouth : mouth;
         if (micOn && !talking) mo = faceEx ? Math.max(mo, micOpen) : micOpen;
         double bl = faceEx ? fo.browL : moodNow[3], bR = faceEx ? fo.browR : moodNow[3];
@@ -551,6 +595,7 @@ public final class Inputs implements Walker.Body {
         m.put("lookX", lookX);
         m.put("lookY", lookY);
         boolean followMic = micOn && !talking;
+        mouthNow = clamp(mo, 0, 1);
         m.put("mouth", mo);                                 // (without the character's settings these are the hands as they are)
         m.put("vis", followMic ? micVis : faceEx ? fo.vis : vis);
         m.put("browL", bl);

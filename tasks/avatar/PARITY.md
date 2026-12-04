@@ -43,7 +43,7 @@ Skipped on purpose: Landmarks (replaces "Match two angles"), face-capture intern
 | 32 | ✅ | Set up, facing | Drawn facing Left/Front/Right, See it flipped, Turn around by itself | tick only if not front | S |
 | 33 | 🟡 | Set up, body angles | Give the body its own angles, Follows the head | built (cloud job 20): Give the body its own angles, Follows the head, Mirror the other side on the torso's Set up card; phone check owed. Adding further angles by picture is not built | M |
 | 34 | ✅ | Perform | Voice file | none (spec A7) | S |
-| 35 | 🟡 | Perform | Let go of everything (built 11-27); Show-off loop; voice meter | Let go only | S each |
+| 35 | 🟡 | Perform | Let go of everything (built 11-27); Show-off loop; voice meter | Let go built 11-27. Show-off loop (head looks round, tilts, sways, talks; a held pad wins; Let go switches it off) and the voice meter bar built 12-04 (cloud job 20 run 47246415752, host-tested, phone check owed). Hands waving in the loop not built | S each |
 | 36 | ⬜ | Perform | More to turn pads; Turn right round | one head pad | M |
 | 37 | ✅ | Perform words | Mood (eyelids and brows); Weather with readout; hover texts | Mood, Breeze, shorter hovers | S |
 | 38 | ✅ | Perform take strip | lane bars, writing: head, face; recording… | a bar per lane and "writing: ..." (built 11-28, not seen; lane logic checked in InputsTest) | S |

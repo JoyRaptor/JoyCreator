@@ -1,23 +1,21 @@
-Picked: Library font tiles show a real sample line (audit Table 1 row 3, job 14 step 3.1) (Library; queue position 1)
+Picked: Avatar room Perform "Show-off loop" and the voice meter, PARITY row 35 (Avatar; queue position 48, slot 8). Ranked items 1-15 and most nearby small items already had a result note or open branch; nobody had Perform row 35.
 
-Ranked items 1-15 each already have a result note, a branch or a landing. The VisLab "unreadable look" row (VL-01) is already
-fixed on joy-creator (`StudioVis.cannotDraw`, commit 27059ab1a); the audit row is stale.
+## What was missing
+The web pilot has a "Show-off loop" button: the character looks around, tilts, sways and talks by itself, and a bar that shows how open the mouth is. The phone room had neither (PARITY row 35 said "Let go only").
 
-**What was wrong:** a font tile in the Library drew the font's name and just "Aa". A symbol or capitals-only font could show
-boxes, and a good font told you little about itself.
+## What changed
+- `perform/Inputs.java`: `setShowOff` / `showOff` / `mouthLevel`. In the loop the head looks round, tilts and sways on the pilot's own slow curves, and it talks for 4.2 s of every 7.5 s. Anything a finger holds (head pad, Hold to talk, the Mic, the face camera, the walking body) stays the finger's. Switching it off brings head and mouth back to rest. "Let go of everything" also switches it off.
+- `ui/PerformPanel.java`: a "Show-off loop" chip at the top of "Alive by itself" (lit when on), and a thin voice meter under Hold to talk. Both have hover labels.
+- `res/values/strings_avatar_room.xml`: the three strings.
+- `tools/jvm-harness/InputsTest.java`: 9 new checks. Docs: `tasks/STATE.md` (new row `avatar.showoff`), `tasks/avatar/PARITY.md` row 35, audit row marked "built by cloud job 20 run 47246415752, phone check owed".
 
-**What changed**
-- New `app/src/main/java/com/fadcam/ui/library/LibraryFontSample.java` (pure Java): picks the longest sample line the font can
-  fully draw ("The quick brown fox 123", then shorter or capitals-only versions, down to "Aa"), or none.
-- `LibraryThumbs.bind` uses it (asks the font with `Paint.hasGlyph`). If the font draws none of it, the tile keeps the kind's
-  glyph instead of boxes. Removed the now-unused `library_font_sample` string.
-- Test `tools/jvm-harness/LibraryFontSampleTest.java`, runner `run-libraryfontsample.sh`.
-- Audit row marked "built by cloud job 20 run 47239917161, phone check owed".
+## Test
+Failing first: the new checks did not even compile on the old code (`showOff()` did not exist); output in `20-showoff-fail-first.txt`. After the fix `run-avatar-take.sh` passes (30 + 43 checks); the face, stick, walk and blink suites still pass. `./gradlew :app:compileDefaultDebugJavaWithJavac` passes. `check_hover_labels` and `check_strings` pass. `check_hardcoded_english` (SpriteSheetEditorActivity) and `check_palette_hex` (FacePinsLayer, PinsLayer) fail, in files I did not touch.
 
-**Test:** failed first because the class did not exist (`20-fontsample-fail-first.txt`: javac "file not found"); then 5/5 pass
-(`20-fontsample-pass.txt`). `:app:compileDefaultDebugJavaWithJavac` compiles; `run-libraryclassifier.sh` has 0 failures.
+## Needs the real phone (Note 9)
+Avatar room > Perform: switch Show-off loop on and watch it move and talk; grab the head pad (it should win); hold Hold to talk; Let go of everything (loop goes off); watch the meter follow your voice with Mic on and when babbling. Look of the meter and chip not seen.
 
-**Needs the Note 9:** look at Library with a few fonts (a script font, a capitals-only font, a symbol font): the tile text may
-be too long for a small tile (it wraps; not checked on a screen).
-
-**Not done:** no animated or cached font previews (job 14 decisions); `tasks/STATE.md` not changed (small tile detail).
+## Not done
+- The pilot's loop also makes the hands wave by itself; the phone needs the rest-hand places for that, so hands stay still.
+- Recording a take while the loop runs does not write the loop's movement (only what you drive is recorded, as before).
+- Row 36 (more turn pads, Turn right round) is still open. Help topic: pending.

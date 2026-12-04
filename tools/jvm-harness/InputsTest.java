@@ -218,6 +218,43 @@ public class InputsTest {
             w.letGoOfEverything();
             ok(w.windNow() == 0, "Let go of everything calms the wind");
         }
+        // Show-off loop (PARITY 35): the character performs by itself; whatever a finger holds stays the finger's
+        {
+            Inputs s = new Inputs();
+            s.setSettings(new org.json.JSONObject());
+            ok(!s.showOff(), "the show-off loop is off until it is switched on");
+            double maxTurn = 0, maxSway = 0, maxMouth = 0, maxRoll = 0;
+            for (int i = 0; i < 120; i++) {
+                Map<String, Object> g = tick(s);
+                maxTurn = Math.max(maxTurn, Math.abs(((Number) g.get("turnX")).doubleValue()));
+                maxMouth = Math.max(maxMouth, ((Number) g.get("mouth")).doubleValue());
+            }
+            ok(maxTurn < 0.1 && maxMouth == 0, "with the loop off a still character stays still");
+            s.setShowOff(true);
+            ok(s.showOff(), "the loop switches on");
+            for (int i = 0; i < 120; i++) {
+                Map<String, Object> g = tick(s);
+                maxTurn = Math.max(maxTurn, Math.abs(((Number) g.get("turnX")).doubleValue()));
+                maxSway = Math.max(maxSway, Math.abs(((Number) g.get("sway")).doubleValue()));
+                maxRoll = Math.max(maxRoll, Math.abs(((Number) g.get("roll")).doubleValue()));
+                maxMouth = Math.max(maxMouth, ((Number) g.get("mouth")).doubleValue());
+            }
+            ok(maxTurn > 0.5, "the loop looks around by itself");
+            ok(maxSway > 0.1 && maxRoll > 0.05, "the loop sways and tilts");
+            ok(maxMouth > 0.2, "the loop talks for part of its cycle");
+            s.head(0.25, 0.25);
+            Map<String, Object> g = null;
+            for (int i = 0; i < 60; i++) g = tick(s);
+            ok(Math.abs(((Number) g.get("turnX")).doubleValue() - 0.25) < 0.05, "a finger on the head pad beats the loop");
+            s.setShowOff(false);
+            s.releaseHead();
+            s.letGoOfEverything();
+            for (int i = 0; i < 90; i++) g = tick(s);
+            ok(Math.abs(((Number) g.get("turnX")).doubleValue()) < 0.1 && ((Number) g.get("mouth")).doubleValue() == 0, "switching it off brings the character back to rest");
+            s.setShowOff(true);
+            s.letGoOfEverything();
+            ok(!s.showOff(), "Let go of everything switches the loop off too (as in the pilot)");
+        }
         System.out.println((fail > 0 ? "FAILED " : "PASSED ") + pass + " checks, " + fail + " failures");
         System.exit(fail > 0 ? 1 : 0);
     }

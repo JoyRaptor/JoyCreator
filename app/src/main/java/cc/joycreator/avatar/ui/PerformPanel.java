@@ -161,7 +161,8 @@ public final class PerformPanel extends ScrollView {
     private final List<String> buttonIds = new ArrayList<>();
     private final List<TextView> moodChips = new ArrayList<>();
     private final List<String> moodNames = new ArrayList<>();
-    private TextView micChip, faceChip, faceSettingsChip;
+    private TextView micChip, faceChip, faceSettingsChip, showChip;
+    private View voiceMeter;                                        // the bar under Hold to talk: how open the mouth is
     private FaceSheet faceSheet;                                    // the face's settings, behind the Face chip
     private boolean compact, walkOpen;
     private final List<Hold> activeHolds = new ArrayList<>();                  // hold buttons with a finger on them now
@@ -243,6 +244,25 @@ public final class PerformPanel extends ScrollView {
                 in.talk(false);
             }
         }), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(44)));
+        voiceMeter = new View(c) {
+            @Override
+            protected void onDraw(android.graphics.Canvas cv) {
+                android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+                float r = getHeight() / 2f;
+                p.setColor(Studio.RAISED);
+                cv.drawRoundRect(0, 0, getWidth(), getHeight(), r, r, p);
+                float w = (float) (getWidth() * Math.max(0, Math.min(1, in.mouthLevel())));
+                if (w > 0) {
+                    p.setColor(Studio.LIVE);
+                    cv.drawRoundRect(0, 0, Math.max(w, getHeight()), getHeight(), r, r, p);
+                }
+            }
+        };
+        voiceMeter.setContentDescription(c.getString(R.string.avatar_hover_voice_meter));
+        TooltipCompat.setTooltipText(voiceMeter, c.getString(R.string.avatar_hover_voice_meter));
+        LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(6));
+        ml.topMargin = px(6);
+        side.addView(voiceMeter, ml);
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(40));
         bl.topMargin = px(8);
         side.addView(holdButton(c, c.getString(R.string.avatar_blink), c.getString(R.string.avatar_hover_blink), new Hold() {
@@ -398,6 +418,14 @@ public final class PerformPanel extends ScrollView {
         column.addView(letGo);
         // alive by itself: the character's own habits (tick boxes: on or off, never two equals)
         column.addView(label(c.getString(R.string.avatar_alive)));
+        LinearLayout showRow = new LinearLayout(c);
+        showChip = chip(c, c.getString(R.string.avatar_show_off), c.getString(R.string.avatar_hover_show_off), v -> {
+            in.setShowOff(!in.showOff());
+            paintChips();
+        });
+        paintChip(showChip, in.showOff());
+        showRow.addView(showChip);
+        column.addView(showRow);
         column.addView(tickRow(c, "blinkAuto", true, R.string.avatar_blinks, R.string.avatar_hover_blinks));
         column.addView(tickRow(c, "breathe", true, R.string.avatar_breathes, R.string.avatar_hover_breathes));
         column.addView(tickRow(c, "idle", true, R.string.avatar_never_still, R.string.avatar_hover_never_still));
@@ -465,6 +493,7 @@ public final class PerformPanel extends ScrollView {
         Inputs in = host.inputs();
         if (strip != null) strip.invalidate();
         if (stickPad != null) stickPad.tick();
+        if (voiceMeter != null) voiceMeter.invalidate();
         if (rec != null) paintTakeBar();
         paintChips();
     }
@@ -479,6 +508,7 @@ public final class PerformPanel extends ScrollView {
         for (int i = 0; i < buttonChips.size(); i++) paintChip(buttonChips.get(i), in.isOn(buttonIds.get(i)));
         for (int i = 0; i < moodChips.size(); i++) paintChip(moodChips.get(i), moodNames.get(i).equals(in.moodName()));
         if (micChip != null) paintChip(micChip, in.micOn());
+        if (showChip != null) paintChip(showChip, in.showOff());
         if (faceChip != null) {
             paintChip(faceChip, in.faceOn());
             int words = !in.faceOn() ? R.string.avatar_face : in.faceDrive().mode() == cc.joycreator.avatar.face.FaceDrive.Mode.TALK

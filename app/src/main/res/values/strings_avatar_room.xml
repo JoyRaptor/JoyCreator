@@ -118,6 +118,9 @@
     <string name="avatar_clear_ask">Throw this take away?</string>
     <string name="avatar_clear_yes">Throw away</string>
     <string name="avatar_clear_no">Keep it</string>
+    <string name="avatar_show_off">Show-off loop</string>
+    <string name="avatar_hover_show_off">The character performs by itself: looks around, tilts, sways and talks. Anything you hold is yours.</string>
+    <string name="avatar_hover_voice_meter">How open the mouth is now</string>
     <string name="avatar_alive">Alive by itself</string>
     <string name="avatar_blinks">Blinks</string>
     <string name="avatar_breathes">Breathes</string>

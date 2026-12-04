@@ -1,6 +1,6 @@
 # UI-DIALOGS: one look for every pop-up, with Joybot built in
 
-**Milestone:** M1  ·  **State:** ⬜ spec settled (owner's picks in 12-04), no app code yet  ·  **Owner:** open (spec by the "dialog design" side session of the 12-04 orchestrator)  ·  **Checked:** 2026-12-04 (final picks line, round 5) against `origin/joy-creator` @ `2804ea7ee`
+**Milestone:** M1  ·  **State:** 🟡 kit built and landed 12-04 (Studio pop-ups and Studio toasts draw through it); emulator-checked, not phone-checked, not owner-seen  ·  **Owner:** "Dialog kit" side session of the 12-04 orchestrator (until handed off)  ·  **Checked:** 2026-12-04 against `origin/joy-creator`
 
 ## Why it matters (for the user)
 Every question, warning and progress box in Joy Creator looks like one studio and has Joybot in it, doing something that
@@ -17,6 +17,26 @@ four house looks and stock Android, and Joybot is in none of them.
 - [ ] STATE.md row (§7.5 visual system) with proof level and help mapping; roadmap row updated.
 
 ## Where it stands
+- **12-04 kit landed ("Dialog kit" session).** `com.fadcam.ui.dialogkit`: `JoyDialogCard` (glass from a PixelCopy still
+  blurred 22 dp + saturation 1.2 on Android 12+ with cross-window blur on; otherwise the solid card with the graffiti
+  fading out), `CardWall` (2 dp gap + keyline, title tab), `SlantRow` + `SlantButtonDrawable` + `KitButtons` (6.5/14,
+  10 dp across the seam, pill when alone, zinc not-chosen, hatched off, 14 → 12 sp then stack), `DialogJoybot` (wraps the
+  real `JoybotView` through `ui/lobby/DialogActs`; pop with ring burst, hop; `setFlight()` hook for BOT-5), `DialogKind`
+  (the pose table), `DialogStage` (screen shapes, insets, tap-outside), `JoyDialog` + `JoyDialogBuilder` (still an
+  `AlertDialog`; `getButton`, show listeners, setTitle/setMessage keep working), `JoyBanner` + `JoyToast` (our toast:
+  glass card with its tab, black Undo pill, Joybot for errors and warnings), Rings Faint ⇄ Red-hot in
+  `ArrivalSettings` (stored; JoybotView reading it is BOT-5's).
+- **Routing now:** every `StudioDialog.builder/danger/dangerNeutral` call draws through the kit (kind guessed: danger =
+  delete, two buttons = yes/no, three = fork, a typing box = name, else notice without Joybot; callers may add
+  `.kind(...)`). Lists, single/multiple choice and custom titles still take the old Studio frame (fallback only).
+  Studio's 505 toasts (15 files under `ui/faditor`) go through `JoyToast`, kinds matched to the inventory by what they
+  say (`tools/dialogkit/route_toasts.py`); stored `Toast` variables stay stock.
+- **Measured, not guessed:** JoybotView fits his body to the whole view and acts move him, so clearances use a measured
+  envelope (`DialogGeometry.ENVELOPE`), not `acts.json` focus (the first build had him over words on the emulator).
+- **Proof:** `run-dialogkit.sh` 344 checks with positive controls (in `run-studio-all`); cloud tests Studio 139/139,
+  Joybot 8/8 suites, jb-core 3075; cloud emulator `dialog_kit` (phone + tablet, every kind) runs 47408764901,
+  47411412027, 47414383214: no crash, words and buttons clear of Joybot. The emulator is API 29, so only the SOLID
+  card was seen; glass is unseen anywhere. Phone sideways shots did not rotate (script; tablet rotates).
 - Options page, round 4, with all his notes applied: `tasks/design/DIALOG-redesign-options.html`
   (+ `tasks/design/dialog-kit/`). Published privately: https://claude.ai/artifact/JTF2j1izDp7xnSWNdJaeZK
 - What exists today: [popup inventory](../audits/POPUP_INVENTORY_20261204.md). It lists 2,296 reachable pop-ups, 40 Joybot
@@ -152,10 +172,10 @@ under the 11-14 ruling.
 - The unpacked sets found 12-04 under `art/Joybot-sprite-assets/` (offering-help, editing-timeline, celebrating, and others).
 
 ## What is left
-- [ ] 1. **Kit core.** Build `JoyDialogCard`, `SlantRow`, `DialogJoybot` (pop and hop; flight falls back to pop), and
+- [x] 1. (12-04, emulator only; Note 9 and owner owed) **Kit core.** Build `JoyDialogCard`, `SlantRow`, `DialogJoybot` (pop and hop; flight falls back to pop), and
       `DialogKind`. Add a bench screen showing every kind (like `SelectBench`). Check it on cloud emulators across five
       shapes (`claude-job.yml`), then the Note 9.
-- [ ] 2. **Studio first.** Route `StudioDialog` through the kit. Give a kind to every yes/no and delete call first. Take
+- [~] 2. (12-04: `StudioDialog` routed, kinds guessed; explicit `.kind()` per call and before/after shots still owed) **Studio first.** Route `StudioDialog` through the kit. Give a kind to every yes/no and delete call first. Take
       before and after shots per screen (`tasks/screens/`).
 - [ ] 3. **The rest of the app.** App-shell sheets, `TlSheet`, the 35 files with plain AlertDialogs, and Avatar.
 - [ ] 4. **Size: decided (owner, 12-04).** Build at 104 dp with the 240 px cells as they are; **no 480 px repack for
@@ -163,10 +183,10 @@ under the 11-14 ruling.
       looks off on the phone.
 - [ ] 5. **Resting heat shimmer.** Build it, measure it on the Note 9 with a temperature log, and keep it only if it
       costs nothing visible.
-- [ ] 6. **`JoyBanner`** replaces toasts, room by room, errors first. Rewrite any wording that breaks the "no technical
+- [~] 6. (12-04: `JoyBanner`/`JoyToast` built; Studio room routed; other rooms owed: `python tools/dialogkit/route_toasts.py <dir>`) **`JoyBanner`** replaces toasts, room by room, errors first. Rewrite any wording that breaks the "no technical
       errors shown" rule along the way. The inventory lists a stack trace, "nuke", "REORDER op" and "Error stop svc".
 - [ ] 7. **JoyBrush bridge.** Popovers, BoardPanels and SelectToast.
-- [ ] 8. **(BOT-5, Joybot sprites session)** The flight from his button behind `DialogJoybot.arrive(FLY, …)`.
+- [ ] 8. (hook built 12-04: `DialogJoybot.setFlight`; rooms tag his button `joybot_button`; sprites session messaged) **(BOT-5, Joybot sprites session)** The flight from his button behind `DialogJoybot.arrive(FLY, …)`.
 - [ ] 9. Owner look on the Note 9, then the STATE row.
 
 ## Specs, handoffs and evidence

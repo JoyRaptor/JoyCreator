@@ -48814,19 +48814,15 @@ public class FaditorEditorActivity extends AppCompatActivity {
             container.setTranslationX(0f);
             container.setTranslationY(0f);
         }
-        ViewGroup group = (ViewGroup) container;
-        for (int i = 0; i < group.getChildCount(); i++) {
-            View child = group.getChildAt(i);
-            int id = child.getId();
-            // HOLD STATION: the backdrop is the workspace, and the drawer owns its own slide.
-            if (id == R.id.canvas_frame || id == R.id.transcript_panel
-                    || id == R.id.transcript_reopen_tab) {
-                continue;
-            }
-            // The puppet helper strip is parked by parkPuppetHelper (setX/setY are its translation). Writing the picture's
-            // shift over it put it back at the container's origin whenever a drawer opened or changed: top left, over the
-            // drawer's first rows, whatever side it had been parked on (STU-4 11-27, found with a log on the Note 9).
-            if (child == puppetHelper) continue;
+        // HOLD STATION: the backdrop is the workspace, and the drawer owns its own slide. The puppet helper strip is
+        // parked by parkPuppetHelper (setX/setY are its translation); writing the picture's shift over it put it back
+        // at the container's origin whenever a drawer opened or changed, over the drawer's first rows, whatever side
+        // it had been parked on (STU-4 11-27, found with a log on the Note 9).
+        for (View child : com.fadcam.ui.faditor.player.PictureShift.<View>movers(container,
+                FaditorEditorActivity::childViews,
+                v -> v.getId() == R.id.canvas_frame || v.getId() == R.id.transcript_panel
+                        || v.getId() == R.id.transcript_reopen_tab || v == puppetHelper,
+                v -> v.getId() == R.id.fx_below_group)) {
             if (animate) {
                 child.animate().translationX(dx).translationY(dy).setDuration(220)
                         .setInterpolator(new android.view.animation.DecelerateInterpolator())
@@ -48839,6 +48835,15 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         if (canvasFrame != null) canvasFrame.setCanvasOffset(dx, dy);
         if (puppetHelper != null && puppetHelper.getVisibility() == View.VISIBLE) parkPuppetHelper();
+    }
+
+    private static java.util.List<View> childViews(View parent) {
+        java.util.List<View> out = new java.util.ArrayList<>();
+        if (parent instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) parent;
+            for (int i = 0; i < group.getChildCount(); i++) out.add(group.getChildAt(i));
+        }
+        return out;
     }
 
     /**

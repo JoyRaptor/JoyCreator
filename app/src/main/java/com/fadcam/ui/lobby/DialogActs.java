@@ -28,7 +28,8 @@ public final class DialogActs {
             return;
         }
         acts.open(a, bot, picture -> {
-            if (picture != null && bot.isAttachedToWindow()) show(bot, acts, a, picture);
+            // The picture often lands before the pop-up is on screen; JoybotView keeps a film set while detached.
+            if (picture != null) show(bot, acts, a, picture);
             if (ready != null) ready.run();
         });
     }

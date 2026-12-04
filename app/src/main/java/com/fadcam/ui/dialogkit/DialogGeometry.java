@@ -45,11 +45,11 @@ public final class DialogGeometry {
     /**
      * Where he can be drawn inside his view, as fractions of its size (l, t, r, b), for the corner seat. Measured on
      * the cloud emulator 12-04 (DialogBench, every corner kind): JoybotView fits his body to the whole view and his
-     * acts move him (the idea act hops a third of his height above the view; delete holds the bin out to the right),
+     * acts move him (the idea act's bulb reached .45 of his height above the view; delete holds the bin out to the right),
      * so the envelope is the view's width and from a third above it to his thruster tip. Not the cell's
      * {@code acts.json} focus: the first build used that and he covered words.
      */
-    public static final float[] ENVELOPE = {0.00f, -0.35f, 1.00f, 0.75f};
+    public static final float[] ENVELOPE = {0.00f, -0.45f, 1.00f, 0.75f};
     /** The same for the under seat, where he plays {@code talk} (no hop): his head stays near the view's top. */
     public static final float[] ENVELOPE_UNDER = {0.10f, -0.05f, 0.90f, 0.75f};
 
@@ -170,6 +170,11 @@ public final class DialogGeometry {
     public static boolean overlaps(float[] a, float[] b) {
         return a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
     }
+
+    /** List and menu rows (owner 12-04): grey tiles that are FULL pills, 44 dp tall, radius half the height. */
+    public static final float ROW_H = 44f;
+
+    public static float rowRadius(float rowH) { return rowH / 2f; }
 
     /** Start of a menu row's icon: 12 dp, plus {@link #DELETE_IN} for the one row beside him. */
     public static float rowIconStart(boolean besideJoybot) { return 12f + (besideJoybot ? DELETE_IN : 0f); }

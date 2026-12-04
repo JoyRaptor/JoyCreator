@@ -32,7 +32,7 @@ public enum DialogKind {
     ERROR        ("oops",               Seat.CORNER,  Arrival.FLY,      Tone.DANGER,  true),
     HELP         ("reading",            Seat.CORNER,  Arrival.POP,      Tone.CYAN,    true),
     WELCOME      ("salute",             Seat.CORNER,  Arrival.POP,      Tone.GO,      true),
-    RESULT       ("having-idea",        Seat.CORNER,  Arrival.POP,      Tone.GO,      true),
+    RESULT       ("present-right",        Seat.CORNER,  Arrival.POP,      Tone.GO,      true),
     /** The default for a builder nobody has given a kind yet: the new look, without Joybot (spec, routing). */
     NOTICE       (null,                 Seat.NONE,    Arrival.NONE,     Tone.GO,      true),
     EXPORT       ("joining-film",       Seat.CORNER,  Arrival.FLY,      Tone.CYAN,    false),

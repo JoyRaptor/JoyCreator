@@ -218,7 +218,7 @@ public final class JoyDialog extends AlertDialog {
         hd.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         if (showX) {
             ImageButton x = new ImageButton(c);
-            x.setImageResource(R.drawable.ic_close);
+            x.setImageResource(R.drawable.dialogkit_x);
             x.setColorFilter(ContextCompat.getColor(c, R.color.s_ink_dim));
             x.setBackground(null);
             int pad = Math.round((DialogGeometry.X_TAP - DialogGeometry.X_SEE) / 2f * d);

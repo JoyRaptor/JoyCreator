@@ -340,7 +340,7 @@ Note on `app/src/main/assets/launch/hidden_features.json`: `hide_unproven` is tr
 | 39 | Joy pack shop and signing (owner decisions) | not-built | `PACK-1` lines 118, 142: "Owner decisions, not built". | large | no |
 | 40 | Help mapping for STATE rows marked pending (about 50 rows, `help_pending_20261113.md`) | half-built | List made 11-13 against 110 topics; `HelpBook` now has 148 topics, so some were filled, but the list was not re-run. | medium | no |
 | 41 | Hard-coded English removed from user-visible code (`hardcoded_english_20261113.md`) | half-built (layout half built by cloud job 47178236655, phone check owed) | 517-line audit; no card closes it. | large | no |
-| 42 | Tests of the Library on a cold start, Note 9 and Note 20, never uninstalling (`OWNER_TEST_LIST_20261128.md`) | not-built (owner's list) | The test list covers Studio, JoyBrush and Avatar; it has no Library or lobby item, so those are untested by him. | small | yes |
+| 42 | Tests of the Library on a cold start, Note 9 and Note 20, never uninstalling (`OWNER_TEST_LIST_20261128.md`) | built by cloud job 20 run 47239922688, phone check owed (owner's list now has a Library and lobby section) | The test list covers Studio, JoyBrush and Avatar; it has no Library or lobby item, so those are untested by him. | small | yes |
 
 ## Table 2: Joybot (BOT-1 to BOT-7, help, tools)
 

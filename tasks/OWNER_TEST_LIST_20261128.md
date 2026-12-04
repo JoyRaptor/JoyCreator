@@ -37,6 +37,27 @@ Everything below is in this build. Tick what works, and note what feels wrong. Y
 - [ ] **Scenes:** walk a character across a scene; Send to Studio arrives as separate layers.
 - [ ] **A voice on a take.**
 
+## Library and lobby (added 12-04; the first list had none of these)
+Do these on the Note 9 and the Note 20, and again after a fresh install over the top (never uninstall). Each is built and
+agent-checked or host-tested; none has been seen by you.
+- [ ] **Cold start into the Library:** close the app from recents, open it, tap **Library** on the home page. It opens every time,
+  including straight after coming back from Settings or About (this was a dead tap before). Count looks right against yesterday.
+- [ ] **Lobby on a cold start:** the front door draws, Joybot greets you as guide with Create something, Help, Show me around,
+  What can I do. Tap Show me around: the rooms come one at a time, each with Take me there.
+- [ ] **Previews:** scroll with an audio file, a font, a palette, a paper and a brush on screen. Audio moves, the font shows its
+  own name, the rest show a swatch. The scroll stays smooth.
+- [ ] **Select several:** long-press a card, tick three more, then use the bar (Move to Trash). Trash shows one Undo, and Undo
+  brings all of them back.
+- [ ] **Save to gallery and Details:** on one picture, Save to gallery puts it in the phone gallery. Details names the file, size
+  and where it lives.
+- [ ] **Sources:** the chips (recordings, drawings, avatars...) filter the list and the count follows.
+- [ ] **Paste a picture:** copy a picture in another app, then Library > Add > Paste. It arrives as a new item.
+- [ ] **Joy packs:** Library options > Joy packs lists what you installed; Remove, then Put back from Recently deleted.
+- [ ] **Recently deleted:** trash a file, open Recently deleted from Settings, put it back. It returns to its old place.
+- [ ] **Wide and sideways:** turn the Note 20 sideways. The Library grid and the lobby still fit and nothing is cut off.
+- [ ] **Never lose work:** after an install over the top, the Library still shows all your projects.
+Tell me anything that looks stale (an old FadCam name, a "coming soon" row) as you go.
+
 ## Decisions only you can make
 - **Length-change picks** page (what happens to the layers above when a transition or trim changes the length).
 - **Store basics:** app ID, privacy email, Play account.

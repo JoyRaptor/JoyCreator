@@ -126,10 +126,10 @@ final class VisLookGlEffect implements GlEffect {
         private int frameW, frameH;
 
         /**
-         * How to sample the look: unfiltered only where the Canvas copied it pixel for pixel (full
-         * strength, upright, the frame the size of the canvas: both ways give the same pixels
-         * there); filtered wherever the Canvas filtered (its fade paint, a rotation, a frame scaled
-         * from the canvas), as the screen does in the preview.
+         * How to sample the look: filtered, as the preview draws it (WaveformOverlayView's visPaint),
+         * except an upright full-strength look in a frame the canvas's size, which is a pixel-for-pixel
+         * copy either way and stays unfiltered so it cannot soften. (The old Canvas route drew a
+         * full-strength rotated look unfiltered, unlike the preview.)
          */
         static int filterFor(int outW, int outH, int frameW, int frameH, float rotDeg, int alpha255) {
             boolean oneToOne = alpha255 >= 255 && rotDeg % 360f == 0f && frameW == outW && frameH == outH;

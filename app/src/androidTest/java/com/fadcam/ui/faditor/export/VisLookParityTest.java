@@ -149,11 +149,11 @@ public final class VisLookParityTest {
                 // clear frame-sized picture...
                 Bitmap overlayPic = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
                 Canvas c = new Canvas(overlayPic);
-                Paint paint = null;
-                if (a255 < 255) {
-                    paint = new Paint(Paint.FILTER_BITMAP_FLAG);   // CompositeExportOverlay's hostOpacityPaint
-                    paint.setAlpha(a255);
-                }
+                // Filtered always, as the preview draws a look (WaveformOverlayView's visPaint). The old
+                // export drew a full-strength look with no paint, so unfiltered even when rotated;
+                // at an upright 1:1 copy the two give the same pixels.
+                Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
+                paint.setAlpha(a255);
                 c.save();
                 c.rotate(rot, px + sw / 2f, py + sh / 2f);
                 c.drawBitmap(clean, px, py, paint);

@@ -25,6 +25,7 @@ import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.fadcam.R;
 import com.fadcam.joyfolder.Fingerprint;
 import com.fadcam.joyfolder.JoyFolder;
 import com.fadcam.joyfolder.Placement;
@@ -317,11 +318,8 @@ public class ShareInActivity extends AppCompatActivity {
                 sb.toString().trim(), null);
 
         ArrayList<Uri> uris = new ArrayList<>();
-        Uri firstVideo = null;
         for (Saved s : saved) {
-            if (s.uri == null) continue;
-            uris.add(s.uri);
-            if (firstVideo == null && s.mime != null && s.mime.startsWith("video/")) firstVideo = s.uri;
+            if (s.uri != null) uris.add(s.uri);
         }
         if (projectId != null && !uris.isEmpty()) {
             String label = projectName == null || projectName.trim().isEmpty() ? "the open project" : "“" + projectName + "”";
@@ -333,11 +331,10 @@ public class ShareInActivity extends AppCompatActivity {
                 startActivity(i);
                 finish();
             });
-        } else if (firstVideo != null) {
-            final Uri video = firstVideo;
-            addButton("Start a project with it", true, v -> {
+        } else if (!uris.isEmpty()) {
+            addButton(getResources().getQuantityString(R.plurals.share_start_project, uris.size(), uris.size()), true, v -> {
                 Intent i = new Intent(this, FaditorEditorActivity.class)
-                        .setData(video)
+                        .putParcelableArrayListExtra(FaditorEditorActivity.EXTRA_START_SHARED, uris)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 startActivity(i);
                 finish();
@@ -360,7 +357,7 @@ public class ShareInActivity extends AppCompatActivity {
                 v.setVisibility(View.GONE);
             });
         }
-        addButton("Done", projectId == null && firstVideo == null, v -> finish());
+        addButton("Done", projectId == null && uris.isEmpty(), v -> finish());
     }
 
     // ── What was shared ──────────────────────────────────────────────────

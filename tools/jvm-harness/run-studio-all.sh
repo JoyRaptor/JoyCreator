@@ -15,7 +15,7 @@ STUDIO_SUITES="adjust align anchor audio-fx audio-fx2 audioid avatar-draw avatar
 clipwarp consolidate flipped-handles cutjumps textfxpreview ripplecheck spritefx gaplesselig spritekfwrite pipvolume reversebake pingpong mastersound cutspan downmix duck envelope flextime flip frame-parity frame-time fx gestureangle pipaudiolanes
 key lane lanechain live-flow-gl mask matte mesh motion motionflow motioncard motionmodes motionrange objtime para pinbudget pip preview-parity puppet rebase resample
 rotation scalesnap sequence sidecars specj-suite stereo speck specq specr spect splitcopy sheetcopies sheet-library sprite spritelab-audit spritesplit textstyle
-transvol timemap footagespans titlestyle undo visfollow snap previewclock studiopath pathplan workloss diskstamp vislab-home looks-home recording-room dualstream capture-trigger app-names dual-files english-lint plain-errors undo-lint undosteps copy-lint deadstate-lint orphan-lint persist-lint stub-lint marks spriteglpose finegesture captionhide itemlabel addimage rowrefresh drawerkit"
+transvol timemap footagespans titlestyle undo visfollow snap previewclock studiopath pathplan workloss diskstamp vislab-home looks-home recording-room dualstream capture-trigger app-names dual-files english-lint plain-errors undo-lint undosteps copy-lint deadstate-lint orphan-lint persist-lint stub-lint marks spriteglpose finegesture captionhide itemlabel addimage rowrefresh drawerkit sharedstart"
 
 SUITES="${*:-$STUDIO_SUITES}"
 LOCK="${TEMP:-$HOME/AppData/Local/Temp}/jb-gradle.lock"

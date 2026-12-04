@@ -134,6 +134,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
     /** Intent extra key for opening a saved project by ID. */
     public static final String EXTRA_PROJECT_ID = "faditor_project_id";
+    /** Shared files (an ArrayList of Uri) that make a new project: see startSharedProject. */
+    public static final String EXTRA_START_SHARED = "faditor_start_shared";
 
     /**
      * G21/B9: start a BLANK AUDIO project — no video pick, empty spine, timeline ready for
@@ -2399,6 +2401,13 @@ public class FaditorEditorActivity extends AppCompatActivity {
             return;
         }
 
+        // "Start a project" from Share to Joy Creator: pictures, clips and sounds, each where it belongs
+        java.util.ArrayList<Uri> startShared = getIntent().getParcelableArrayListExtra(EXTRA_START_SHARED);
+        if (startShared != null && !startShared.isEmpty()) {
+            startSharedProject(startShared);
+            return;
+        }
+
         // Avatar Studio's Send to Studio / Video: a new project made for the character, or for a whole scene
         if (getIntent().getStringExtra(cc.joycreator.avatar.studio.RoomExportSheet.EXTRA_DROP_CHARACTER) != null
                 || getIntent().getStringExtra(cc.joycreator.avatar.studio.RoomExportSheet.EXTRA_DROP_SCENE) != null) {
@@ -2467,6 +2476,70 @@ public class FaditorEditorActivity extends AppCompatActivity {
     // added, read as empty: the loader fell through to the new-project path and closed with
     // "No video selected", stranding its titles, sprites and undo history. A saved project
     // always opens; an empty one opens like a blank audio project, ready for the Add sheet.
+
+    /**
+     * A new project from shared files (BOT-4, Share to Joy Creator): {@link
+     * com.fadcam.joyfolder.studio.SharedStart} says what goes on the main strip and what on the sound
+     * lane. It is the project's starting state, so there is nothing to undo, and it then opens like
+     * any saved project (pictures only and sound only both work).
+     */
+    private void startSharedProject(@NonNull List<Uri> shared) {
+        initViews();
+        project = StudioLayerOrder.newProject(this, new ProjectStorage(this).uniqueName(
+                getString(R.string.studio_opt_untitled)));
+        java.util.List<com.fadcam.joyfolder.studio.SharedStart.Kind> kinds = new ArrayList<>();
+        long[] lengths = new long[shared.size()];
+        for (int i = 0; i < shared.size(); i++) {
+            Uri u = shared.get(i);
+            com.fadcam.joyfolder.studio.SharedStart.Kind k = com.fadcam.joyfolder.studio.SharedStart.kindOf(
+                    getContentResolver().getType(u), u.getLastPathSegment());
+            kinds.add(k);
+            lengths[i] = k == com.fadcam.joyfolder.studio.SharedStart.Kind.VIDEO ? getVideoDuration(u)
+                    : k == com.fadcam.joyfolder.studio.SharedStart.Kind.SOUND ? getAudioDuration(u) : 0;
+        }
+        com.fadcam.joyfolder.studio.SharedStart.Plan plan =
+                com.fadcam.joyfolder.studio.SharedStart.plan(kinds, lengths, IMAGE_CLIP_DURATION_MS);
+        for (com.fadcam.joyfolder.studio.SharedStart.Piece piece : plan.strip) {
+            boolean picture = piece.kind == com.fadcam.joyfolder.studio.SharedStart.Kind.PICTURE;
+            Uri uri = importInsertedAsset(shared.get(piece.index), picture
+                    ? com.fadcam.ui.faditor.assetbrowser.AssetItem.Type.IMAGE
+                    : com.fadcam.ui.faditor.assetbrowser.AssetItem.Type.VIDEO, sharedName(shared.get(piece.index)));
+            Clip clip;
+            if (picture) {
+                clip = newImageClip(uri, piece.durationMs);
+                clip.setAudioMuted(true);
+            } else {
+                clip = new Clip(uri, piece.durationMs);
+            }
+            project.getTimeline().addClip(clip);
+        }
+        for (com.fadcam.joyfolder.studio.SharedStart.Piece piece : plan.sounds) {
+            String name = sharedName(shared.get(piece.index));
+            Uri uri = importInsertedAsset(shared.get(piece.index),
+                    com.fadcam.ui.faditor.assetbrowser.AssetItem.Type.AUDIO, name);
+            AudioClip sound = new AudioClip(uri, piece.durationMs);
+            sound.setLabel(name);
+            sound.setOffsetMs(piece.startMs);
+            project.getTimeline().addAudioClip(sound);
+        }
+        int left = shared.size() - plan.strip.size() - plan.sounds.size();
+        if (left > 0) {
+            Toast.makeText(this, getResources().getQuantityString(R.plurals.share_start_left_out, left, left),
+                    Toast.LENGTH_LONG).show();
+        }
+        wireBookmarks();
+        saveProjectNow();
+        // Once, not on every rebuild: from here this screen holds a saved project.
+        getIntent().removeExtra(EXTRA_START_SHARED);
+        getIntent().putExtra(EXTRA_PROJECT_ID, project.getId());
+        continueLoadFromSavedProject();
+        syncTimelineOverlays();
+    }
+
+    @NonNull
+    private static String sharedName(@NonNull Uri uri) {
+        return uri.getLastPathSegment() == null ? "Shared" : new File(uri.getLastPathSegment()).getName();
+    }
 
     /**
      * E5 (bug hunt 11-15): the "Opening project…" cover waits for the player's first frame.

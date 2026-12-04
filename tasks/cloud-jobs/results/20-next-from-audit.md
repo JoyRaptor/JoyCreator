@@ -11,7 +11,7 @@ The phone's Avatar room had no way to give the body its own turn drawings (a fro
 ## Test
 - Failing first: `20-bodyangles-fail-first.txt` (the class did not exist; compile error).
 - Passing: `20-bodyangles-pass.txt`, 25 checks. Neighbours `run-avatar-partops.sh` (58), `run-avatar-stances.sh` (10), `run-avatar-limbs.sh` (54) still pass.
-- App compile: see the last section.
+- App compile: `./gradlew :app:compileDefaultDebugJavaWithJavac` passed (exit 0).
 
 ## Needs the real phone (Note 9)
 Open a character, pick the Body, Set up: give it angles, move Follows the head, mirror the other side, Undo each, and turn the head in Perform to see the body turn.

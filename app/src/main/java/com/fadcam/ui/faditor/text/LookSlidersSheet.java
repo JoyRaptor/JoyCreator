@@ -1,5 +1,7 @@
 package com.fadcam.ui.faditor.text;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.app.Activity;
 import android.view.Gravity;
 import android.view.View;
@@ -66,7 +68,7 @@ public final class LookSlidersSheet {
             }
         });
         if (panel == null) {
-            Toast.makeText(a, R.string.tx01_no_sliders, Toast.LENGTH_SHORT).show();
+            JoyToast.error(a, R.string.tx01_no_sliders, Toast.LENGTH_SHORT).show();
             return;
         }
 

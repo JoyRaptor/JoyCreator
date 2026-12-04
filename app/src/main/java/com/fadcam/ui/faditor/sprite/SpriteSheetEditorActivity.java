@@ -1,5 +1,7 @@
 package com.fadcam.ui.faditor.sprite;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.ui.faditor.StudioDialog;
 
 import com.fadcam.ui.faditor.Studio;
@@ -141,7 +143,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         String projectId = getIntent().getStringExtra(EXTRA_PROJECT_ID);
         project = projectId != null ? storage.load(projectId) : null;
         if (project == null) {
-            Toast.makeText(this, R.string.sprite_editor_no_project, Toast.LENGTH_LONG).show();
+            JoyToast.error(this, R.string.sprite_editor_no_project, Toast.LENGTH_LONG).show();
             finish();
             return;
         }
@@ -213,7 +215,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             // existing sheet is also its own undo step; before 11-24 it rode on the next edit's.
             if (isNewSheet) markDirtyQuiet(); else markDirty();
         } catch (Exception e) {
-            Toast.makeText(this, R.string.sprite_editor_import_failed, Toast.LENGTH_LONG).show();
+            JoyToast.error(this, R.string.sprite_editor_import_failed, Toast.LENGTH_LONG).show();
             if (isNewSheet) finish();
         }
     }
@@ -225,7 +227,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             com.fadcam.ui.faditor.gif.GifData g = com.fadcam.ui.faditor.gif.GifDecoder.decode(raw);
             com.fadcam.ui.faditor.gif.GifSheet out = com.fadcam.ui.faditor.gif.GifSheet.of(g);
             if (out == null && g != null && g.isAnimated())
-                Toast.makeText(this, R.string.sprite_gif_too_big, Toast.LENGTH_LONG).show();
+                JoyToast.selectFirst(this, R.string.sprite_gif_too_big, Toast.LENGTH_LONG).show();
             return out;
         } catch (RuntimeException | OutOfMemoryError e) {
             return null;
@@ -289,7 +291,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         if (ok) AIChatState.signalModified(project.getId());
         if (ok) { labDirty = false; syncSaveBtn(); }
         if (!quiet) {
-            Toast.makeText(this, ok ? R.string.sprite_editor_saved : R.string.sprite_editor_save_failed,
+            JoyToast.done(this, ok ? R.string.sprite_editor_saved : R.string.sprite_editor_save_failed,
                     Toast.LENGTH_SHORT).show();
         }
         return ok;
@@ -346,7 +348,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         SpriteSheet fresh = reloaded.spriteSheetById(sheet.getId());
         com.fadcam.FLog.i("SpriteLab", "Joybot reload: sheet " + sheet.getId() + (fresh == null ? " gone" : " found"));
         if (fresh == null) {   // Joybot removed this sheet: there is nothing here left to keep
-            Toast.makeText(this, R.string.sprite_editor_no_project, Toast.LENGTH_LONG).show();
+            JoyToast.error(this, R.string.sprite_editor_no_project, Toast.LENGTH_LONG).show();
             finish();
             return;
         }
@@ -370,7 +372,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         if (pruned) markDirtyQuiet();   // a pruned roll is a change on disk: save it like an edit
         syncSaveBtn();
         syncUndo();
-        Toast.makeText(this, R.string.studio_toast_ai_edits_applied, Toast.LENGTH_SHORT).show();
+        JoyToast.done(this, R.string.studio_toast_ai_edits_applied, Toast.LENGTH_SHORT).show();
     }
 
     @Override
@@ -836,7 +838,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
     }
 
     private void undo() {
-        if (undoStack.isEmpty()) { Toast.makeText(this, getString(R.string.spritelab_nothing_to_undo), Toast.LENGTH_SHORT).show(); return; }
+        if (undoStack.isEmpty()) { JoyToast.warn(this, getString(R.string.spritelab_nothing_to_undo), Toast.LENGTH_SHORT).show(); return; }
         redoStack.push(snapshot());
         restore(undoStack.pop());
         settled = snapshot();
@@ -930,7 +932,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             // approximation available here draws something that LOOKS like a difference and
             // is not one, and a tool you cannot trust is worse than a tool you cannot open.
             if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) {
-                Toast.makeText(this, getString(R.string.spritelab_the_difference_view_needs),
+                JoyToast.error(this, getString(R.string.spritelab_the_difference_view_needs),
                         Toast.LENGTH_LONG).show();
                 return;
             }
@@ -938,7 +940,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             syncDiff();
             if (preview != null) preview.invalidate();
             if (diffMode) {
-                Toast.makeText(this, com.fadcam.R.string.sprite_diff_toast, Toast.LENGTH_LONG).show();
+                JoyToast.makeText(this, com.fadcam.R.string.sprite_diff_toast, Toast.LENGTH_LONG).show();
             }
         });
         syncDiff();
@@ -1286,7 +1288,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                 markDirty();
                 refreshArt();
                 showSection("slice");
-                Toast.makeText(this, getString(R.string.spritelab_every_drawing_is_back),
+                JoyToast.done(this, getString(R.string.spritelab_every_drawing_is_back),
                         Toast.LENGTH_SHORT).show();
             });
             b.addView(reset);
@@ -1458,7 +1460,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             } else {
                 java.util.Set<Integer> bad = findSuspectCells();
                 gridView.setSuspect(bad);
-                Toast.makeText(this, bad.isEmpty()
+                JoyToast.makeText(this, bad.isEmpty()
                         ? "Every cell fits inside its own box"
                         : bad.size() + (bad.size() == 1 ? " cell looks clipped"
                                                         : " cells look clipped"),
@@ -1492,14 +1494,14 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         java.util.Map<Integer, String> plan = CellNaming.planFromClips(sheet, false);
         int n = CellNaming.apply(sheet, plan);
         if (n == 0) {
-            Toast.makeText(this, sheet.getPresets().isEmpty()
+            JoyToast.selectFirst(this, sheet.getPresets().isEmpty()
                     ? getString(R.string.sprite_name_save_anim_first)
                     : getString(R.string.sprite_name_all_named), Toast.LENGTH_LONG).show();
             return;
         }
         markDirty();
         gridView.refresh();
-        Toast.makeText(this, getResources().getQuantityString(R.plurals.sprite_named_frames, n, n),
+        JoyToast.done(this, getResources().getQuantityString(R.plurals.sprite_named_frames, n, n),
                 Toast.LENGTH_SHORT).show();
     }
 
@@ -1511,7 +1513,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         final java.util.List<SpriteSheet> others = new java.util.ArrayList<>();
         for (SpriteSheet o : project.getSpriteSheets()) if (!o.getId().equals(sheet.getId())) others.add(o);
         if (others.isEmpty()) {
-            Toast.makeText(this, getString(R.string.sprite_copy_no_other_sheet), Toast.LENGTH_LONG).show();
+            JoyToast.warn(this, getString(R.string.sprite_copy_no_other_sheet), Toast.LENGTH_LONG).show();
             return;
         }
         final boolean[] on = new boolean[others.size()];
@@ -1535,7 +1537,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                         if (c > 0) { before.put(o, was); names += c; }
                     }
                     if (names == 0) {
-                        Toast.makeText(this, getString(R.string.sprite_copy_nothing),
+                        JoyToast.warn(this, getString(R.string.sprite_copy_nothing),
                                 Toast.LENGTH_LONG).show();
                         return;
                     }
@@ -1577,7 +1579,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         b.setOnClickListener(v -> {
             setDragMode(mode);
             if (mode == DragMode.SWAP || mode == DragMode.RIPPLE) {
-                Toast.makeText(this, mode == DragMode.SWAP
+                JoyToast.makeText(this, mode == DragMode.SWAP
                         ? "Drag a cell onto another to trade places"
                         : "Drag a cell where you want it; the rest shuffle up",
                         Toast.LENGTH_SHORT).show();
@@ -2236,7 +2238,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         final int ref = currentCell();
         float[] target = inkBox(bmp, ref);
         if (target == null) {
-            Toast.makeText(this, getString(R.string.spritelab_this_frame_is_empty),
+            JoyToast.warn(this, getString(R.string.spritelab_this_frame_is_empty),
                     Toast.LENGTH_LONG).show();
             return;
         }
@@ -2262,7 +2264,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         markDirty();
         refreshArt();
         syncAlign();
-        Toast.makeText(this, n == 0 ? "Nothing else to match"
+        JoyToast.done(this, n == 0 ? "Nothing else to match"
                 : n + " frames matched to cell " + ref, Toast.LENGTH_SHORT).show();
     }
 
@@ -2279,7 +2281,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         markDirty();
         refreshArt();
         syncAlign();
-        Toast.makeText(this, src == null
+        JoyToast.done(this, src == null
                 ? "Cleared the alignment on " + n + " frames"
                 : "Copied cell " + from + " alignment to " + n + " frames",
                 Toast.LENGTH_SHORT).show();
@@ -2297,7 +2299,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         java.util.List<Integer> cells = alignTargets();
         java.util.Map<Integer, float[]> boxes = inkBoxes(cells);
         if (boxes.isEmpty()) {
-            Toast.makeText(this, getString(R.string.spritelab_no_ink_to_measure), Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, getString(R.string.spritelab_no_ink_to_measure), Toast.LENGTH_SHORT).show();
             return;
         }
         float sx = 0, sy = 0;
@@ -2521,7 +2523,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             rebuildFilm();
             focusRoll(0, true);
             if (preview != null && !preview.isPlaying()) togglePlay();
-            Toast.makeText(this, getString(com.fadcam.R.string.sprite_playing_all, labSeq.size()),
+            JoyToast.makeText(this, getString(com.fadcam.R.string.sprite_playing_all, labSeq.size()),
                     Toast.LENGTH_SHORT).show();
         });
         b.addView(playAll);
@@ -2596,7 +2598,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
     /** The roll becomes a named animation on the sheet — which is what the drawer reads back. */
     private void saveLabClip() {
         if (labSeq.size() < 1) {
-            Toast.makeText(this, getString(R.string.spritelab_tap_cells_to_build), Toast.LENGTH_SHORT).show();
+            JoyToast.selectFirst(this, getString(R.string.spritelab_tap_cells_to_build), Toast.LENGTH_SHORT).show();
             return;
         }
         final EditText input = new EditText(this);
@@ -2619,7 +2621,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                     }
                     sheet.getPresets().add(pr);
                     markDirty();
-                    Toast.makeText(this, "“" + pr.name + "” saved · "
+                    JoyToast.done(this, "“" + pr.name + "” saved · "
                             + pr.frames.size() + " frames", Toast.LENGTH_SHORT).show();
                     showSection("clips");
                 })
@@ -3288,7 +3290,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         fitFill.setOnClickListener(v -> {
             bakeFit = SpriteBaker.Fit.FILL;
             syncFit.run();
-            Toast.makeText(this, getString(R.string.spritelab_fill_crops_whatever_does),
+            JoyToast.makeText(this, getString(R.string.spritelab_fill_crops_whatever_does),
                     Toast.LENGTH_LONG).show();
         });
         fitSeg.addView(fitArt); fitSeg.addView(fitCell); fitSeg.addView(fitFill);
@@ -3307,7 +3309,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         jpg.setOnClickListener(v -> {
             bakeJpeg = true;
             syncFmt.run();
-            Toast.makeText(this, getString(R.string.spritelab_jpg_has_no_transparency),
+            JoyToast.makeText(this, getString(R.string.spritelab_jpg_has_no_transparency),
                     Toast.LENGTH_LONG).show();
         });
         fmtSeg.addView(png); fmtSeg.addView(jpg);
@@ -3348,7 +3350,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
      */
     private void doBake(boolean framesOnly) {
         if (renderer == null) {
-            Toast.makeText(this, getString(R.string.spritelab_no_art_loaded), Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, getString(R.string.spritelab_no_art_loaded), Toast.LENGTH_SHORT).show();
             return;
         }
         final SpriteBaker.Options opt = new SpriteBaker.Options();
@@ -3446,7 +3448,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                 try { busy.dismiss(); } catch (RuntimeException ignored) { }
                 if (baked == null || file == null) {
                     if (baked != null) baked.bitmap.recycle();
-                    Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+                    JoyToast.error(this, msg, Toast.LENGTH_LONG).show();
                     return;
                 }
                 // The model is only ever touched here, on the main thread.
@@ -3503,7 +3505,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
     /** "Build a rig": a new avatar in this project whose mouth already uses this sheet's visemes, then open it. */
     private void buildRigFromSheet() {
         if (!save(true)) {
-            Toast.makeText(this, R.string.sprite_editor_save_failed, Toast.LENGTH_LONG).show();
+            JoyToast.error(this, R.string.sprite_editor_save_failed, Toast.LENGTH_LONG).show();
             return;
         }
         com.fadcam.ui.faditor.avatar.AvatarRig rig =
@@ -3511,7 +3513,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         project.getAvatarRigs().add(rig);
         if (!storage.save(project)) {
             project.getAvatarRigs().remove(rig);
-            Toast.makeText(this, R.string.sprite_editor_save_failed, Toast.LENGTH_LONG).show();
+            JoyToast.error(this, R.string.sprite_editor_save_failed, Toast.LENGTH_LONG).show();
             return;
         }
         AIChatState.signalModified(project.getId());
@@ -3524,7 +3526,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
 
     private void openSheet(@NonNull String sheetId) {
         if (!save(true)) {   // the new screen would load the stale file: stay with the edits
-            Toast.makeText(this, R.string.sprite_editor_save_failed, Toast.LENGTH_LONG).show();
+            JoyToast.error(this, R.string.sprite_editor_save_failed, Toast.LENGTH_LONG).show();
             return;
         }
         android.content.Intent i = new android.content.Intent(this, SpriteSheetEditorActivity.class);
@@ -3578,7 +3580,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                     (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             if (cb != null) {
                 cb.setPrimaryClip(android.content.ClipData.newPlainText("sprite.json", json));
-                Toast.makeText(this, getString(R.string.spritelab_json_copied), Toast.LENGTH_SHORT).show();
+                JoyToast.done(this, getString(R.string.spritelab_json_copied), Toast.LENGTH_SHORT).show();
             }
         });
         b.addView(copy);
@@ -3892,7 +3894,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         }
         markDirty();
         refreshArt();
-        Toast.makeText(this, feet ? "Bottom edges aligned" : "Centred " + n + " cells",
+        JoyToast.done(this, feet ? "Bottom edges aligned" : "Centred " + n + " cells",
                 Toast.LENGTH_SHORT).show();
     }
 
@@ -4452,7 +4454,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         } else {
             focusRoll(labCur, true);
         }
-        Toast.makeText(this, all ? "Removed every use of cell " + cell
+        JoyToast.done(this, all ? "Removed every use of cell " + cell
                 : "Removed one use of cell " + cell, Toast.LENGTH_SHORT).show();
     }
 
@@ -4552,7 +4554,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         } else {
             focusRoll(labCur, true);
         }
-        Toast.makeText(this, count(dropped, "frame") + " dropped \u2014 "
+        JoyToast.warn(this, count(dropped, "frame") + " dropped \u2014 "
                 + (dropped == 1 ? "it pointed" : "they pointed")
                 + " at cells this grid no longer has. Undo brings the grid and the frames back.",
                 Toast.LENGTH_LONG).show();
@@ -4626,13 +4628,13 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
      *  SOURCE pixels (the space the sheet's margins/spacing live in). */
     private void autoDetectGrid() {
         if (renderer == null) {
-            Toast.makeText(this, R.string.sprite_editor_auto_failed, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, R.string.sprite_editor_auto_failed, Toast.LENGTH_SHORT).show();
             return;
         }
         android.graphics.Bitmap bmp = renderer.getBitmap();
         SpriteGridDetector.Result r = SpriteGridDetector.detect(bmp, sheet.getBgKeyColor());
         if (r == null) {
-            Toast.makeText(this, R.string.sprite_editor_auto_failed, Toast.LENGTH_LONG).show();
+            JoyToast.warn(this, R.string.sprite_editor_auto_failed, Toast.LENGTH_LONG).show();
             return;
         }
         float sx = renderer.sourceWidth() / (float) Math.max(1, bmp.getWidth());
@@ -4641,7 +4643,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         sheet.setMargins(Math.round(r.marginX * sx), Math.round(r.marginY * sy));
         sheet.setSpacing(Math.round(r.spacingX * sx), Math.round(r.spacingY * sy));
         gridChanged();
-        Toast.makeText(this, getString(R.string.sprite_editor_auto_applied, r.cols, r.rows),
+        JoyToast.done(this, getString(R.string.sprite_editor_auto_applied, r.cols, r.rows),
                 Toast.LENGTH_SHORT).show();
     }
 
@@ -4652,13 +4654,13 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             reloadRenderer(); // re-decode without the key
             syncKeyChip();
             markDirty();      // one undo step, and saved (before 11-24: neither)
-            Toast.makeText(this, R.string.sprite_editor_key_cleared, Toast.LENGTH_SHORT).show();
+            JoyToast.done(this, R.string.sprite_editor_key_cleared, Toast.LENGTH_SHORT).show();
             return;
         }
         gridView.setColorPickMode(!gridView.isColorPickMode());
         syncKeyChip();
         if (gridView.isColorPickMode()) {
-            Toast.makeText(this, R.string.sprite_editor_key_pick_hint, Toast.LENGTH_SHORT).show();
+            JoyToast.makeText(this, R.string.sprite_editor_key_pick_hint, Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -4721,7 +4723,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             android.net.Uri uri = android.net.Uri.parse(sheet.getSheetUri());
             String path = uri.getPath();
             if (path == null || !"file".equals(uri.getScheme())) {
-                Toast.makeText(this, R.string.sprite_editor_sidecar_failed, Toast.LENGTH_LONG).show();
+                JoyToast.error(this, R.string.sprite_editor_sidecar_failed, Toast.LENGTH_LONG).show();
                 return;
             }
             File img = new File(path);
@@ -4733,10 +4735,10 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             }
             // S2b: the plan asks for the written path in the toast — sidecar_saved
             // stays the a11y-friendly base string, path appended as a literal.
-            Toast.makeText(this, getString(R.string.sprite_editor_sidecar_saved) + ": " + out.getPath(),
+            JoyToast.done(this, getString(R.string.sprite_editor_sidecar_saved) + ": " + out.getPath(),
                     Toast.LENGTH_LONG).show();
         } catch (Exception e) {
-            Toast.makeText(this, R.string.sprite_editor_sidecar_failed, Toast.LENGTH_LONG).show();
+            JoyToast.error(this, R.string.sprite_editor_sidecar_failed, Toast.LENGTH_LONG).show();
         }
     }
 
@@ -4818,9 +4820,9 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             // be an undo step and reach the disk like any other edit (it was neither: Home then a
             // kill kept the old sheet, Undo skipped back past it).
             markDirty();
-            Toast.makeText(this, R.string.sprite_editor_sidecar_imported, Toast.LENGTH_SHORT).show();
+            JoyToast.done(this, R.string.sprite_editor_sidecar_imported, Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
-            Toast.makeText(this, R.string.sprite_editor_sidecar_import_failed, Toast.LENGTH_LONG).show();
+            JoyToast.error(this, R.string.sprite_editor_sidecar_import_failed, Toast.LENGTH_LONG).show();
         }
     }
 

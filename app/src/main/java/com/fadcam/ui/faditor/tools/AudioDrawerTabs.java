@@ -1,5 +1,7 @@
 package com.fadcam.ui.faditor.tools;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.ui.faditor.StudioDialog;
 
 import com.fadcam.ui.faditor.Studio;
@@ -738,7 +740,7 @@ private static Runnable fadeRow(@NonNull Context ctx, @NonNull LinearLayout pare
                         () -> clip.setVoiceFxEnabled(on),
                         () -> clip.setVoiceFxEnabled(before));
                 clip.setVoiceFxEnabled(on);
-                Toast.makeText(ctx, on
+                JoyToast.makeText(ctx, on
                                 ? R.string.lane_b_audio_voice_on
                                 : R.string.lane_b_audio_voice_off,
                         Toast.LENGTH_SHORT).show();

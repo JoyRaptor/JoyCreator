@@ -1,5 +1,7 @@
 package com.fadcam.ui.faditor.tools;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.ui.faditor.Studio;
 
 import android.animation.ValueAnimator;
@@ -374,7 +376,7 @@ public class FaditorToolsAdapter {
         // Say what the mode is for. Its only signs used to be a 2.5-degree wiggle and a
         // greener divider: with system animations off (or reduced) the wiggle never runs, and
         // Edit read as a button that flips to Done and does nothing (STU-4, Note 9 10-28).
-        android.widget.Toast.makeText(context, R.string.faditor_tools_edit_hint,
+        JoyToast.makeText(context, R.string.faditor_tools_edit_hint,
                 android.widget.Toast.LENGTH_LONG).show();
     }
 

@@ -1,5 +1,7 @@
 package com.fadcam.ui.faditor.avatar;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.ui.faditor.StudioDialog;
 
 import com.fadcam.ui.faditor.Studio;
@@ -132,7 +134,7 @@ public class AvatarStudioActivity extends AppCompatActivity {
                 AvatarLibrary.Entry e = AvatarLibrary.load(
                         new java.io.File(AvatarLibrary.libraryDir(this), dirName));
                 if (e == null) {
-                    Toast.makeText(this, com.fadcam.R.string.avatar_library_missing, Toast.LENGTH_LONG).show();
+                    JoyToast.error(this, com.fadcam.R.string.avatar_library_missing, Toast.LENGTH_LONG).show();
                     finish();
                     return;
                 }
@@ -145,7 +147,7 @@ public class AvatarStudioActivity extends AppCompatActivity {
 
         project = storage.load(projectId);
         if (project == null) {
-            Toast.makeText(this, R.string.avatar_studio_no_project, Toast.LENGTH_LONG).show();
+            JoyToast.error(this, R.string.avatar_studio_no_project, Toast.LENGTH_LONG).show();
             finish();
             return;
         }
@@ -241,7 +243,7 @@ public class AvatarStudioActivity extends AppCompatActivity {
                 java.util.Collections.singletonList(sheet));
         AvatarLibrary.Entry e = dir != null ? AvatarLibrary.load(dir) : null;
         if (e == null) {
-            Toast.makeText(this, com.fadcam.R.string.avatar_bundle_failed, Toast.LENGTH_LONG).show();
+            JoyToast.error(this, com.fadcam.R.string.avatar_bundle_failed, Toast.LENGTH_LONG).show();
             if (rig == null) finish();
             return;
         }
@@ -330,10 +332,10 @@ public class AvatarStudioActivity extends AppCompatActivity {
             // Ask now; this session falls back to synthetic, next tap uses the camera.
             ActivityCompat.requestPermissions(this,
                     new String[]{Manifest.permission.CAMERA}, RC_FACE_CAMERA);
-            Toast.makeText(this, com.fadcam.R.string.avatar_grant_camera,
+            JoyToast.selectFirst(this, com.fadcam.R.string.avatar_grant_camera,
                     Toast.LENGTH_SHORT).show();
         } else if (!modelPresent) {
-            Toast.makeText(this, com.fadcam.R.string.avatar_face_model_missing,
+            JoyToast.warn(this, com.fadcam.R.string.avatar_face_model_missing,
                     Toast.LENGTH_SHORT).show();
         }
         TrackingSource source = face
@@ -471,7 +473,7 @@ public class AvatarStudioActivity extends AppCompatActivity {
         AvatarRig.Cell cell = domain.cellAt(armedCol, armedRow);
         if (cell != null) {
             domain.cells.remove(cell);
-            Toast.makeText(this, R.string.avatar_studio_cell_cleared, Toast.LENGTH_SHORT).show();
+            JoyToast.done(this, R.string.avatar_studio_cell_cleared, Toast.LENGTH_SHORT).show();
         }
         refreshMatrix();
         syncPoseControls();
@@ -509,7 +511,7 @@ public class AvatarStudioActivity extends AppCompatActivity {
         }
         refreshMatrix();
         resolveNow();
-        Toast.makeText(this, R.string.avatar_studio_mirrored, Toast.LENGTH_SHORT).show();
+        JoyToast.done(this, R.string.avatar_studio_mirrored, Toast.LENGTH_SHORT).show();
     }
 
     private void refreshMatrix() {
@@ -534,7 +536,7 @@ public class AvatarStudioActivity extends AppCompatActivity {
     private void addPartFlow() {
         java.util.List<SpriteSheet> sheets = sheetList();
         if (sheets.isEmpty()) {
-            Toast.makeText(this, R.string.avatar_studio_no_sheets, Toast.LENGTH_LONG).show();
+            JoyToast.selectFirst(this, R.string.avatar_studio_no_sheets, Toast.LENGTH_LONG).show();
             return;
         }
         String[] items = new String[sheets.size()];
@@ -778,7 +780,7 @@ public class AvatarStudioActivity extends AppCompatActivity {
             @Override
             public void onPinAdd(float cellX, float cellY) {
                 if (!fRest) {
-                    Toast.makeText(AvatarStudioActivity.this,
+                    JoyToast.selectFirst(AvatarStudioActivity.this,
                             R.string.avatar_studio_pin_add_disarmed, Toast.LENGTH_SHORT).show();
                     return;
                 }
@@ -825,7 +827,7 @@ public class AvatarStudioActivity extends AppCompatActivity {
             }
         }
         if (reseeded > 0) {
-            Toast.makeText(this, R.string.avatar_studio_pins_reseeded, Toast.LENGTH_SHORT).show();
+            JoyToast.makeText(this, R.string.avatar_studio_pins_reseeded, Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -857,7 +859,7 @@ public class AvatarStudioActivity extends AppCompatActivity {
             java.io.File out = e != null
                     ? AvatarLibrary.save(this, rig, e.sheets) : null;
             if (!quiet || out == null) {
-                Toast.makeText(this, out != null
+                JoyToast.done(this, out != null
                         ? getString(R.string.avatar_studio_saved)
                         : getString(R.string.avatar_studio_save_failed), Toast.LENGTH_SHORT).show();
             }
@@ -870,7 +872,7 @@ public class AvatarStudioActivity extends AppCompatActivity {
         boolean ok = storage.save(project);
         if (ok) AIChatState.signalModified(project.getId());
         if (!quiet || !ok) {
-            Toast.makeText(this, ok ? R.string.avatar_studio_saved : R.string.avatar_studio_save_failed,
+            JoyToast.done(this, ok ? R.string.avatar_studio_saved : R.string.avatar_studio_save_failed,
                     Toast.LENGTH_SHORT).show();
         }
     }
@@ -892,7 +894,7 @@ public class AvatarStudioActivity extends AppCompatActivity {
             if (s != null && !sheets.contains(s)) sheets.add(s);
         }
         java.io.File out = AvatarLibrary.save(this, rig, sheets);
-        Toast.makeText(this, out != null
+        JoyToast.done(this, out != null
                 ? "Saved to avatar library: " + rig.getName()
                 : "Library save failed", Toast.LENGTH_SHORT).show();
     }

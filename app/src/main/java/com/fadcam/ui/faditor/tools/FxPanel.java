@@ -1,5 +1,7 @@
 package com.fadcam.ui.faditor.tools;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.ui.faditor.StudioDialog;
 
 import com.fadcam.ui.faditor.Studio;
@@ -1645,7 +1647,7 @@ public final class FxPanel {
                 }
             });
             repaint.run();
-            android.widget.Toast.makeText(ctx,
+            JoyToast.done(ctx,
                     ctx.getString(com.fadcam.R.string.faditor_fx_toast_keys_cleared, param.label),
                     android.widget.Toast.LENGTH_SHORT).show();
         };
@@ -1750,7 +1752,7 @@ public final class FxPanel {
                             if (name.isEmpty()) return;
                             FxPresetStore.save(ctx, name, stack);
                             rebuild.run();
-                            android.widget.Toast.makeText(ctx,
+                            JoyToast.done(ctx,
                                     ctx.getString(com.fadcam.R.string.faditor_fx_toast_saved, name),
                                     android.widget.Toast.LENGTH_SHORT).show();
                         })
@@ -1818,7 +1820,7 @@ public final class FxPanel {
         // the single most destructive action in the panel and it had no undo at all.
         FxStack before = stack.copy();
         if (!FxPresetStore.load(ctx, name, stack)) {
-            android.widget.Toast.makeText(ctx,
+            JoyToast.error(ctx,
                     ctx.getString(com.fadcam.R.string.faditor_fx_toast_load_failed, name),
                     android.widget.Toast.LENGTH_SHORT).show();
             return;
@@ -1840,7 +1842,7 @@ public final class FxPanel {
             String phrase = ctx.getString(com.fadcam.R.string.faditor_fx_layer_only_left_out,
                     ctx.getResources().getQuantityString(
                             com.fadcam.R.plurals.faditor_fx_effect_count, dropped, dropped));
-            android.widget.Toast.makeText(ctx, phrase, android.widget.Toast.LENGTH_LONG).show();
+            JoyToast.warn(ctx, phrase, android.widget.Toast.LENGTH_LONG).show();
         }
         FxStack after = stack.copy();
         rebuild.run();

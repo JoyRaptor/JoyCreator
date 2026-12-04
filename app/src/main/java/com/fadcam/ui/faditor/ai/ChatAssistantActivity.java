@@ -1,5 +1,7 @@
 package com.fadcam.ui.faditor.ai;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.ui.faditor.StudioDialog;
 
 import com.fadcam.ui.faditor.Studio;
@@ -626,7 +628,7 @@ public class ChatAssistantActivity extends AppCompatActivity {
         }
         String packed = com.fadcam.ui.faditor.ai.joybot.AiApps.pack(inputField.getText().toString(), w, h);
         if (!com.fadcam.ui.faditor.ai.joybot.AiLaunch.open(this, app, packed)) {
-            Toast.makeText(this, getString(R.string.ai_apps_open_failed, app.name), Toast.LENGTH_SHORT).show();
+            JoyToast.error(this, getString(R.string.ai_apps_open_failed, app.name), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -651,7 +653,7 @@ public class ChatAssistantActivity extends AppCompatActivity {
                     String after = com.fadcam.ui.faditor.ai.joybot.AiApps.keepOwn(before,
                             name.getText().toString(), addr.getText().toString());
                     if (after.equals(before)) {
-                        Toast.makeText(this, getString(R.string.ai_apps_needs), Toast.LENGTH_SHORT).show();
+                        JoyToast.warn(this, getString(R.string.ai_apps_needs), Toast.LENGTH_SHORT).show();
                     } else {
                         com.fadcam.ui.faditor.ai.joybot.AiAppStore.setKept(this, after);
                     }
@@ -1114,7 +1116,7 @@ public class ChatAssistantActivity extends AppCompatActivity {
             return;
         }
         if (busy) {
-            Toast.makeText(this, com.fadcam.R.string.chat_still_working, Toast.LENGTH_SHORT).show();
+            JoyToast.selectFirst(this, com.fadcam.R.string.chat_still_working, Toast.LENGTH_SHORT).show();
             return;
         }
         // Thanked or praised: he takes a bow (owner, 11-15). Told no: he bins the idea (owner, 11-15 evening).
@@ -1824,7 +1826,7 @@ public class ChatAssistantActivity extends AppCompatActivity {
     /** A tapped idea (or a typed sentence that matched one). */
     private void runIdea(@NonNull Idea idea, boolean sayIt) {
         if (busy) {
-            Toast.makeText(this, com.fadcam.R.string.chat_still_working, Toast.LENGTH_SHORT).show();
+            JoyToast.selectFirst(this, com.fadcam.R.string.chat_still_working, Toast.LENGTH_SHORT).show();
             return;
         }
         if (MY_RECIPES.key.equals(idea.key)) {
@@ -2234,7 +2236,7 @@ public class ChatAssistantActivity extends AppCompatActivity {
     /** False (with a note) while Joybot is still working: a card button must not start a second request. */
     private boolean idleOrSay() {
         if (!busy) return true;
-        Toast.makeText(this, com.fadcam.R.string.chat_still_working, Toast.LENGTH_SHORT).show();
+        JoyToast.selectFirst(this, com.fadcam.R.string.chat_still_working, Toast.LENGTH_SHORT).show();
         return false;
     }
 
@@ -2656,7 +2658,7 @@ public class ChatAssistantActivity extends AppCompatActivity {
     private void undoStep(@NonNull JoybotChatViews.Card card, @NonNull AIChatState.Step step) {
         if (projectId == null) return;
         if (AIChatState.peekStep(projectId) != step) {
-            Toast.makeText(this, com.fadcam.R.string.chat_undo_newer_first, Toast.LENGTH_SHORT).show();
+            JoyToast.selectFirst(this, com.fadcam.R.string.chat_undo_newer_first, Toast.LENGTH_SHORT).show();
             return;
         }
         if (busy) return;
@@ -2911,7 +2913,7 @@ public class ChatAssistantActivity extends AppCompatActivity {
                     stopDictation();
                     if (text == null) {
                         endHandsFree();
-                        Toast.makeText(ChatAssistantActivity.this,
+                        JoyToast.selectFirst(ChatAssistantActivity.this,
                                 "I didn't catch that. Hold the mic and try again.", Toast.LENGTH_SHORT).show();
                         return;
                     }
@@ -2928,7 +2930,7 @@ public class ChatAssistantActivity extends AppCompatActivity {
             @Override public void onProblem(@NonNull String message) {
                 stopDictation();
                 endHandsFree();
-                Toast.makeText(ChatAssistantActivity.this, message, Toast.LENGTH_SHORT).show();
+                JoyToast.makeText(ChatAssistantActivity.this, message, Toast.LENGTH_SHORT).show();
             }
         }, dictateToSend ? HANDS_FREE_GAP_MS : 4000L);
     }
@@ -4426,7 +4428,7 @@ public class ChatAssistantActivity extends AppCompatActivity {
             ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             if (cm != null) {
                 cm.setPrimaryClip(ClipData.newPlainText("message", (CharSequence) v.getTag()));
-                Toast.makeText(this, com.fadcam.R.string.bridge_copied, Toast.LENGTH_SHORT).show();
+                JoyToast.done(this, com.fadcam.R.string.bridge_copied, Toast.LENGTH_SHORT).show();
             }
         });
         wrapper.addView(copyBtn);
@@ -4487,9 +4489,9 @@ public class ChatAssistantActivity extends AppCompatActivity {
                 String kept = saved != null ? "Saved in " + saved.where + "." : "Could not save a copy.";
                 try {
                     startActivity(mail);
-                    Toast.makeText(this, kept, Toast.LENGTH_LONG).show();
+                    JoyToast.makeText(this, kept, Toast.LENGTH_LONG).show();
                 } catch (android.content.ActivityNotFoundException e) {
-                    Toast.makeText(this, kept + " No email app here: send it to "
+                    JoyToast.makeText(this, kept + " No email app here: send it to "
                             + com.fadcam.ui.faditor.ai.joybot.ReplyReport.CONTACT + ".", Toast.LENGTH_LONG).show();
                 }
             });

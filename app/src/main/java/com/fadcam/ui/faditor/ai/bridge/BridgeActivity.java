@@ -1,5 +1,7 @@
 package com.fadcam.ui.faditor.ai.bridge;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -220,7 +222,7 @@ public class BridgeActivity extends AppCompatActivity implements BridgeService.W
         bottom.addView(pill("New code", "A new code; your computer will need the new words", v -> {
             BridgeService.forgetCode(this);
             BridgeService.stop(this);
-            Toast.makeText(this, com.fadcam.R.string.bridge_new_code, Toast.LENGTH_SHORT).show();
+            JoyToast.makeText(this, com.fadcam.R.string.bridge_new_code, Toast.LENGTH_SHORT).show();
         }));
         col.addView(bottom);
     }
@@ -273,7 +275,7 @@ public class BridgeActivity extends AppCompatActivity implements BridgeService.W
     private void copy(@NonNull String s) {
         ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
         if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Joy Creator bridge", s));
-        Toast.makeText(this, com.fadcam.R.string.bridge_copied, Toast.LENGTH_SHORT).show();
+        JoyToast.done(this, com.fadcam.R.string.bridge_copied, Toast.LENGTH_SHORT).show();
     }
 
     private void share(@NonNull String s) {

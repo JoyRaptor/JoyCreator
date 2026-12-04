@@ -1,5 +1,7 @@
 package com.fadcam.ui.faditor.markers;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
@@ -601,12 +603,12 @@ public final class TimelineMarksPopup {
         MarkerWorkspace.State next = host.snapshot().copy();
         java.util.List<MarkerWorkspace.Region> made = ChapterRegions.plan(next, host.durationMs(), 1_000L);
         if (made.isEmpty()) {
-            Toast.makeText(context, R.string.timeline_marks_chapters_none, Toast.LENGTH_SHORT).show();
+            JoyToast.selectFirst(context, R.string.timeline_marks_chapters_none, Toast.LENGTH_SHORT).show();
             return;
         }
         next.regions.addAll(made);
         host.apply(next, context.getString(R.string.timeline_marks_undo_add_chapters));
-        Toast.makeText(context, context.getString(R.string.timeline_marks_chapters_added, made.size()), Toast.LENGTH_SHORT).show();
+        JoyToast.done(context, context.getString(R.string.timeline_marks_chapters_added, made.size()), Toast.LENGTH_SHORT).show();
         tab = TAB_REGIONS;
         editingId = null;
         refresh();
@@ -1032,7 +1034,7 @@ public final class TimelineMarksPopup {
 
     private static String secondsValue(long millis) { return String.format(Locale.US, "%.3f", millis / 1000.0); }
 
-    private void toast(int text) { Toast.makeText(context, text, Toast.LENGTH_SHORT).show(); }
+    private void toast(int text) { JoyToast.makeText(context, text, Toast.LENGTH_SHORT).show(); }
 
     private final class GradientStampDrawable extends android.graphics.drawable.Drawable {
         private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);

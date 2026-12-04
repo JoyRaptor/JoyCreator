@@ -1,5 +1,7 @@
 package com.fadcam.ui.faditor.avatar;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.os.Build;
@@ -258,7 +260,7 @@ public final class MediaPipeTrackingSource implements TrackingSource, LifecycleO
                 // Host-neutral wording: the studio falls back to synthetic, the
                 // recorder bubble just shows a non-tracking (neutral) puppet.
                 // FACE-1: plain words, never a technical error.
-                Toast.makeText(appContext,
+                JoyToast.error(appContext,
                         "The face camera could not start, so the character will stay still",
                         Toast.LENGTH_LONG).show();
                 stopInternal();
@@ -387,7 +389,7 @@ public final class MediaPipeTrackingSource implements TrackingSource, LifecycleO
                 analysis.setAnalyzer(exec, img -> analyze(img, true));
                 TrackerCameras.open(cameraProvider, this, pl, analysis, analysis);
             } catch (Exception e) {
-                Toast.makeText(appContext,
+                JoyToast.error(appContext,
                         "The front camera isn't free right now", Toast.LENGTH_SHORT).show();
             }
         }, ContextCompat.getMainExecutor(appContext));

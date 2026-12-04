@@ -1,5 +1,7 @@
 package com.fadcam.ui.faditor.tools;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.ui.faditor.StudioDialog;
 
 import com.fadcam.ui.faditor.Studio;
@@ -1066,7 +1068,7 @@ public final class PipDrawerTabs {
             spec.maskKeys.getOrCreate(MaskAnimator.FEATHER).put(t, spec.maskFeather, ease);
             refresh.run();
             apply.run();
-            android.widget.Toast.makeText(ctx,
+            JoyToast.done(ctx,
                     ctx.getString(R.string.lane_a_mask_keyed_toast, sel[0] + 1, t / 1000f),
                     android.widget.Toast.LENGTH_SHORT).show();
         });
@@ -1217,7 +1219,7 @@ public final class PipDrawerTabs {
             ObjectDrawer.Kit.pressable(dropper);
             dropper.setOnClickListener(v -> host.pickColorFromPreview(rgb -> {
                 if (rgb == null) {
-                    android.widget.Toast.makeText(ctx, R.string.faditor_key_eyedropper_failed,
+                    JoyToast.error(ctx, R.string.faditor_key_eyedropper_failed,
                             android.widget.Toast.LENGTH_SHORT).show();
                     return;
                 }
@@ -1529,7 +1531,7 @@ public final class PipDrawerTabs {
         lp.rightMargin = Math.round(5 * d);
         iv.setLayoutParams(lp);
         iv.setOnLongClickListener(v -> {
-            android.widget.Toast.makeText(ctx, name, android.widget.Toast.LENGTH_SHORT).show();
+            JoyToast.makeText(ctx, name, android.widget.Toast.LENGTH_SHORT).show();
             return true;
         });
         return iv;

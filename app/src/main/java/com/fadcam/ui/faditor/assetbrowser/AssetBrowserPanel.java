@@ -1,5 +1,7 @@
 package com.fadcam.ui.faditor.assetbrowser;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.ui.faditor.StudioDialog;
 
 import com.fadcam.ui.faditor.SheetKit;
@@ -609,7 +611,7 @@ public class AssetBrowserPanel extends FrameLayout {
                 : filterMode == FilterMode.UNUSED ? "Showing files this project doesn't use"
                 : "Showing files no project uses";
         SheetKit.label(btnFilter, what);
-        Toast.makeText(getContext(), what, Toast.LENGTH_SHORT).show();
+        JoyToast.makeText(getContext(), what, Toast.LENGTH_SHORT).show();
         if (filterMode == FilterMode.NOWHERE) {
             // Every project's links, read fresh each time this mode is picked (projects change).
             final Context app = getContext().getApplicationContext();
@@ -725,7 +727,7 @@ public class AssetBrowserPanel extends FrameLayout {
                     paths.add(rels.get(i));
                 }
                 if (paths.isEmpty()) {
-                    Toast.makeText(getContext(), com.fadcam.R.string.assets_only_folder_to_trash,
+                    JoyToast.warn(getContext(), com.fadcam.R.string.assets_only_folder_to_trash,
                             Toast.LENGTH_LONG).show();
                     return;
                 }
@@ -749,7 +751,7 @@ public class AssetBrowserPanel extends FrameLayout {
                                 }
                                 final String done = msg;
                                 mainHandler.post(() -> {
-                                    Toast.makeText(app, done, Toast.LENGTH_LONG).show();
+                                    JoyToast.done(app, done, Toast.LENGTH_LONG).show();
                                     loadAssets();
                                 });
                             });
@@ -783,7 +785,7 @@ public class AssetBrowserPanel extends FrameLayout {
 
     private void confirmDeleteFromHistory() {
         if (historyIndex < 0 || dirHistory.isEmpty()) {
-            Toast.makeText(getContext(), R.string.faditor_asset_browser_empty,
+            JoyToast.warn(getContext(), R.string.faditor_asset_browser_empty,
                     Toast.LENGTH_SHORT).show();
             return;
         }

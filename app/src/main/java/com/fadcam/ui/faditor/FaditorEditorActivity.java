@@ -1,5 +1,7 @@
 package com.fadcam.ui.faditor;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.Log;
 import com.fadcam.FLog;
 import com.fadcam.ui.faditor.project.AssetResolver;
@@ -1050,7 +1052,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         String layerId = editorTimeline == null ? null : editorTimeline.getSelectedLayerItemId();
         MotionBlurItem item = layerId == null ? getSelectedClip() : findMotionBlurItem(layerId);
         if (item == null) {
-            Toast.makeText(this, R.string.studio_motion_select_item, Toast.LENGTH_SHORT).show();
+            JoyToast.selectFirst(this, R.string.studio_motion_select_item, Toast.LENGTH_SHORT).show();
             return;
         }
         if (askedAboutLockedSelection(this::showMotionBlurForSelection)) return;
@@ -1889,7 +1891,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final String label = labelText;
         strip.post(() -> {
             if (cell.getVisibility() != View.VISIBLE) {
-                Toast.makeText(this, "“" + label + "” isn't in the tool strip for this selection right now.",
+                JoyToast.selectFirst(this, "“" + label + "” isn't in the tool strip for this selection right now.",
                         Toast.LENGTH_SHORT).show();
                 return;
             }
@@ -1907,7 +1909,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             ring.setCornerRadius(dp(10));
             ring.setStroke(dp(2), Studio.ARMED);
             cell.setForeground(ring);
-            Toast.makeText(this, getString(R.string.studio_d3_tap_in_tool_strip, label), Toast.LENGTH_SHORT).show();
+            JoyToast.makeText(this, getString(R.string.studio_d3_tap_in_tool_strip, label), Toast.LENGTH_SHORT).show();
             if (reduced) {
                 ring.setAlpha(255);
                 cell.postDelayed(() -> cell.setForeground(null), SHOW_HOW_MS);
@@ -2052,10 +2054,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     if (uri == null || s == null) return;
                     try (java.io.OutputStream out = getContentResolver().openOutputStream(uri)) {
                         boolean ok = out != null && com.fadcam.ui.faditor.waveform.WaveformStyleIO.write(out, s);
-                        Toast.makeText(this, ok ? getString(R.string.studio_waveform_style_exported, s.displayName) : getString(R.string.studio_toast_export_failed),
+                        JoyToast.done(this, ok ? getString(R.string.studio_waveform_style_exported, s.displayName) : getString(R.string.studio_toast_export_failed),
                                 Toast.LENGTH_SHORT).show();
                     } catch (Exception e) {
-                        Toast.makeText(this, R.string.studio_toast_export_failed, Toast.LENGTH_SHORT).show();
+                        JoyToast.error(this, R.string.studio_toast_export_failed, Toast.LENGTH_SHORT).show();
                     }
                 });
 
@@ -2070,7 +2072,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         if (in != null) imported = com.fadcam.ui.faditor.waveform.WaveformStyleIO.read(in);
                     } catch (Exception ignored) { }
                     if (imported == null || imported.type == null) {
-                        Toast.makeText(this, R.string.studio_toast_import_failed_invalid_style_json, Toast.LENGTH_SHORT).show();
+                        JoyToast.error(this, R.string.studio_toast_import_failed_invalid_style_json, Toast.LENGTH_SHORT).show();
                         return;
                     }
                     onVisualizerStyleImported(target, imported);
@@ -2091,7 +2093,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     String name = displayNameOf(uri);
                     if (name == null || !(name.toLowerCase(java.util.Locale.US).endsWith(".ttf")
                             || name.toLowerCase(java.util.Locale.US).endsWith(".otf"))) {
-                        Toast.makeText(this, R.string.studio_toast_not_a_ttf_otf_font_file, Toast.LENGTH_SHORT).show();
+                        JoyToast.error(this, R.string.studio_toast_not_a_ttf_otf_font_file, Toast.LENGTH_SHORT).show();
                         return;
                     }
                     // App-private storage, NOT Pictures/. Scoped storage refuses a plain write
@@ -2103,7 +2105,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     com.fadcam.ui.faditor.text.FontLibrary.init(this);
                     File dest = com.fadcam.ui.faditor.text.FontLibrary.destFor(name);
                     if (dest == null) {
-                        Toast.makeText(this, R.string.studio_toast_import_failed, Toast.LENGTH_SHORT).show();
+                        JoyToast.error(this, R.string.studio_toast_import_failed, Toast.LENGTH_SHORT).show();
                         return;
                     }
                     try (java.io.InputStream in = getContentResolver().openInputStream(uri);
@@ -2112,12 +2114,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         byte[] buf = new byte[8192];
                         int n;
                         while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
-                        Toast.makeText(this, getString(R.string.studio_fmt_imported_1_s, name), Toast.LENGTH_SHORT).show(); // TODO(strings)
+                        JoyToast.done(this, getString(R.string.studio_fmt_imported_1_s, name), Toast.LENGTH_SHORT).show(); // TODO(strings)
                         com.fadcam.joyfolder.studio.SuppliesFolderCopy.fontImported(this);   // its copy in the Joy Creator folder
                         if (cb != null) cb.accept("file:" + dest.getAbsolutePath());
                     } catch (Exception e) {
                         FLog.w(TAG, "Font import failed", e);
-                        Toast.makeText(this, R.string.studio_toast_import_failed, Toast.LENGTH_SHORT).show();
+                        JoyToast.error(this, R.string.studio_toast_import_failed, Toast.LENGTH_SHORT).show();
                     }
                 });
 
@@ -2140,7 +2142,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     }
                     if (html == null || html.trim().isEmpty()) {
                         // TODO(strings)
-                        Toast.makeText(this, R.string.studio_toast_could_not_read_that_file, Toast.LENGTH_SHORT).show();
+                        JoyToast.error(this, R.string.studio_toast_could_not_read_that_file, Toast.LENGTH_SHORT).show();
                         return;
                     }
                     importSlideHtml(html, "external-file");
@@ -2427,7 +2429,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         Uri videoUri = parseVideoUri();
         if (videoUri == null) {
             FLog.e(TAG, "No video URI provided");
-            Toast.makeText(this, R.string.faditor_error_no_video, Toast.LENGTH_SHORT).show();
+            JoyToast.error(this, R.string.faditor_error_no_video, Toast.LENGTH_SHORT).show();
             finish();
             return;
         }
@@ -2465,7 +2467,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         continueLoadFromSavedProject();
         syncTimelineOverlays();
         FLog.i(TAG, "G21: blank audio project started");
-        Toast.makeText(this,
+        JoyToast.done(this,
                 getString(R.string.studio_project_blank_audio_started),
                 Toast.LENGTH_LONG).show();
         showAddAssetPicker();
@@ -2525,7 +2527,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         int left = shared.size() - plan.strip.size() - plan.sounds.size();
         if (left > 0) {
-            Toast.makeText(this, getResources().getQuantityString(R.plurals.share_start_left_out, left, left),
+            JoyToast.makeText(this, getResources().getQuantityString(R.plurals.share_start_left_out, left, left),
                     Toast.LENGTH_LONG).show();
         }
         wireBookmarks();
@@ -2630,7 +2632,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 ExportService.markTerminalResultConsumed(this, resultTime);
                 String name = path != null
                         ? new java.io.File(path).getName() : null;
-                Toast.makeText(this,
+                JoyToast.makeText(this,
                         prefs.getBoolean("last_export_copy_failed", false)
                                 ? getString(R.string.faditor_export_copy_failed_toast)
                                 : name != null ? getString(R.string.studio_export_saved_named, name) : getString(R.string.studio_export_complete),
@@ -2738,18 +2740,18 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     }
                     FLog.i(TAG, "AI reload: undo checkpoint recorded=" + aiStepRecorded);
                     swapInProject(reloaded, aiStepRecorded);
-                    Toast.makeText(this, aiSignal ? R.string.studio_toast_ai_edits_applied
+                    JoyToast.done(this, aiSignal ? R.string.studio_toast_ai_edits_applied
                             : R.string.studio_toast_changed_elsewhere, Toast.LENGTH_SHORT).show();
                 } else {
                     // The signal was consumed above, so refusing here means the change on disk
                     // is lost the moment this activity autosaves. Never do that silently.
                     FLog.w(TAG, "Refused to reload after an external edit: the file came back "
                             + "empty or unreadable. This editor is holding a STALE project.");
-                    Toast.makeText(this, R.string.studio_toast_changes_were_saved_reopen_the_project, Toast.LENGTH_LONG).show();
+                    JoyToast.error(this, R.string.studio_toast_changes_were_saved_reopen_the_project, Toast.LENGTH_LONG).show();
                 }
             } catch (Exception e) {
                 FLog.e(TAG, "Failed to reload project after AI edits", e);
-                Toast.makeText(this, R.string.studio_toast_ai_edits_saved_reopen_project_to, Toast.LENGTH_LONG).show();
+                JoyToast.error(this, R.string.studio_toast_ai_edits_saved_reopen_project_to, Toast.LENGTH_LONG).show();
             }
         }
 
@@ -2950,7 +2952,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             jbLiveRequest = request;
             jbLiveUndoCount = undoManager.getUndoCount();
             if (!sameRequest) {
-                Toast.makeText(FaditorEditorActivity.this, label, Toast.LENGTH_SHORT).show();
+                JoyToast.makeText(FaditorEditorActivity.this, label, Toast.LENGTH_SHORT).show();
             }
             return true;
         }
@@ -4073,7 +4075,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 if (editorTimeline != null && editorTimeline.wasLastTransitionDragSpanClamped()) {
                     String msg = getString(R.string.studio_transition_span_limited,
                             String.format(java.util.Locale.US, "%.1fs", durationMs / 1000f));
-                    Toast.makeText(FaditorEditorActivity.this, msg, Toast.LENGTH_SHORT).show();
+                    JoyToast.makeText(FaditorEditorActivity.this, msg, Toast.LENGTH_SHORT).show();
                 }
             }
 
@@ -5338,7 +5340,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             // Auto-relink siblings from the same folder
             int autoFound = autoRelinkSiblings(newUri, timelineIndex);
             if (autoFound > 0) {
-                Toast.makeText(this,
+                JoyToast.done(this,
                         getString(R.string.faditor_relink_auto_found, autoFound),
                         Toast.LENGTH_LONG).show();
             }
@@ -5756,7 +5758,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 // Toast on the first capped failure and every 5th after (round 2: play into
                 // a dead clip minutes later gave no feedback at all — "play does nothing").
                 if ((n - (MAX_UNPOISONED_RECOVERY_REBUILDS + 1)) % 5 == 0) {
-                    android.widget.Toast.makeText(this,
+                    JoyToast.error(this,
                             R.string.studio_playback_paused_media,
                             android.widget.Toast.LENGTH_LONG).show();
                 }
@@ -5823,7 +5825,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             // Guard: span too long to bake — one-time toast, keep forward-tail fallback.
             if (!reverseLongGuardToastShown) {
                 reverseLongGuardToastShown = true;
-                Toast.makeText(this, R.string.faditor_reverse_long_loop_later,
+                JoyToast.warn(this, R.string.faditor_reverse_long_loop_later,
                         Toast.LENGTH_LONG).show();
             }
             return;
@@ -6039,7 +6041,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (project == null) return false;
         next = next.copy(); next.normalize(markerDurationMs());
         if (!com.fadcam.ui.faditor.markers.MarkerWorkspaceStore.save(projectStorage.projectDir(project.getId()), next)) {
-            Toast.makeText(this, R.string.markers_host_save_failed, Toast.LENGTH_LONG).show();
+            JoyToast.error(this, R.string.markers_host_save_failed, Toast.LENGTH_LONG).show();
             return false;
         }
         markerState = next; markerProjectId = project.getId();
@@ -6109,7 +6111,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         com.fadcam.ui.faditor.markers.MarkStep.Hit hit = com.fadcam.ui.faditor.markers.MarkStep.step(
                 markerState, here, forward, regionDraft.pendingMs());
         if (hit == null) {
-            Toast.makeText(this, forward ? R.string.region_chip_no_next : R.string.region_chip_no_prev, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, forward ? R.string.region_chip_no_next : R.string.region_chip_no_prev, Toast.LENGTH_SHORT).show();
             return;
         }
         seekMarkerPosition(hit.timeMs);
@@ -6120,7 +6122,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             case PENDING: what = getString(R.string.mark_step_waiting_flag); break;
             default: what = hit.name; break;
         }
-        Toast.makeText(this, getString(R.string.mark_step_landed, hit.index, hit.total, what), Toast.LENGTH_SHORT).show();
+        JoyToast.makeText(this, getString(R.string.mark_step_landed, hit.index, hit.total, what), Toast.LENGTH_SHORT).show();
     }
 
     /** Taps the floating chip: drops the missing flag at the playhead and finishes the region (one undo step). */
@@ -6133,13 +6135,13 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (next == null) {
             // Same time as the other flag: keep waiting, nothing lost.
             if (regionDraft.inMs() >= 0) regionDraft.setOut(-1); else regionDraft.setIn(-1);
-            Toast.makeText(this, R.string.timeline_marks_invalid_range, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, R.string.timeline_marks_invalid_range, Toast.LENGTH_SHORT).show();
             return;
         }
         regionDraft.clear();
         changeMarkerState(next, getString(R.string.timeline_marks_undo_add_region));
         refreshRegionChip();
-        Toast.makeText(this, R.string.timeline_marks_region_added, Toast.LENGTH_SHORT).show();
+        JoyToast.done(this, R.string.timeline_marks_region_added, Toast.LENGTH_SHORT).show();
     }
 
     private void refreshRegionChip() {
@@ -6278,7 +6280,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed() || markerState == null) return;
                 if (wanted.isEmpty()) {
-                    Toast.makeText(this, loud ? R.string.timeline_marks_loud_none : R.string.timeline_marks_moments_none, Toast.LENGTH_SHORT).show();
+                    JoyToast.warn(this, loud ? R.string.timeline_marks_loud_none : R.string.timeline_marks_moments_none, Toast.LENGTH_SHORT).show();
                     return;
                 }
                 java.util.List<com.fadcam.ui.faditor.markers.AutoMarkMapper.Mark> existing = new java.util.ArrayList<>();
@@ -6288,7 +6290,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 final java.util.List<com.fadcam.ui.faditor.markers.AutoMarkMapper.Mark> fresh =
                         com.fadcam.ui.faditor.markers.AutoMarkMapper.withoutDuplicates(wanted, existing, 500L);
                 if (fresh.isEmpty()) {
-                    Toast.makeText(this, R.string.timeline_marks_moments_all_there, Toast.LENGTH_SHORT).show();
+                    JoyToast.warn(this, R.string.timeline_marks_moments_all_there, Toast.LENGTH_SHORT).show();
                     return;
                 }
                 showDetectMomentsSheet(fresh, loud);
@@ -6356,7 +6358,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 dialog.dismiss();
                 if (added == 0) return;
                 changeMarkerState(next, getString(R.string.timeline_marks_undo_add_moments));
-                Toast.makeText(this, getString(R.string.timeline_marks_moments_added, added), Toast.LENGTH_SHORT).show();
+                JoyToast.done(this, getString(R.string.timeline_marks_moments_added, added), Toast.LENGTH_SHORT).show();
                 if (markerPopup != null) markerPopup.dismiss();
                 showTimelineMarks(null);
             });
@@ -6553,7 +6555,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         saveProjectNow();
         final String id = project.getId();
         final android.content.Context app = getApplicationContext();
-        Toast.makeText(this, take.size() == 1 ? "Bringing it into your Joy Creator folder\u2026"
+        JoyToast.makeText(this, take.size() == 1 ? "Bringing it into your Joy Creator folder\u2026"
                 : "Bringing " + take.size() + " files into your Joy Creator folder\u2026", Toast.LENGTH_SHORT).show();
         com.fadcam.joyfolder.android.JoyFolderHome.io().execute(() -> {
             java.util.Map<String, Uri> copied = new java.util.HashMap<>();
@@ -7038,7 +7040,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void runConsolidation() {
         final com.fadcam.ui.faditor.model.FaditorProject target = project;
         if (target == null) return;
-        Toast.makeText(this, R.string.studio_toast_copying_files, Toast.LENGTH_SHORT).show();
+        JoyToast.makeText(this, R.string.studio_toast_copying_files, Toast.LENGTH_SHORT).show();
         // Off the main thread: this copies whole video files and would ANR for any real project.
         new Thread(() -> {
             // The third argument is a ProgressListener, not a directory — the consolidator
@@ -7168,13 +7170,13 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final Timeline timeline = project.getTimeline();
         final int idx = selectedClipIndex;
         if (idx < 0 || idx >= timeline.getClipCount()) {
-            Toast.makeText(this, R.string.faditor_m12_select_clip_first, Toast.LENGTH_SHORT).show();
+            JoyToast.selectFirst(this, R.string.faditor_m12_select_clip_first, Toast.LENGTH_SHORT).show();
             return null;
         }
         if (timeline.getClipCount() <= 1) {
             // The spine cannot become empty: with no master clip there is no timeline to hang a
             // layer off, and the editor's whole coordinate system is the master tape.
-            Toast.makeText(this, R.string.faditor_m12_need_one_clip, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, R.string.faditor_m12_need_one_clip, Toast.LENGTH_SHORT).show();
             return null;
         }
         final Clip moving = timeline.getClip(idx);
@@ -7215,7 +7217,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
         selectSegment(Math.min(idx, timeline.getClipCount() - 1));
         afterSpineLayerMove(landedAt);
-        Toast.makeText(this, R.string.faditor_m12_moved_to_layer, Toast.LENGTH_SHORT).show();
+        JoyToast.done(this, R.string.faditor_m12_moved_to_layer, Toast.LENGTH_SHORT).show();
         return demoted.getId();
     }
 
@@ -7245,7 +7247,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             return;
         }
         if (itemId == null) {
-            Toast.makeText(this, R.string.faditor_m12_select_object_first, Toast.LENGTH_SHORT).show();
+            JoyToast.selectFirst(this, R.string.faditor_m12_select_object_first, Toast.LENGTH_SHORT).show();
             return;
         }
         Clip overlay = null;
@@ -7254,7 +7256,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         if (overlay == null) {
             // Selected object exists but is not an overlay CLIP — i.e. text/sticker/sprite.
-            Toast.makeText(this, R.string.faditor_m12_only_video_images, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, R.string.faditor_m12_only_video_images, Toast.LENGTH_SHORT).show();
             return;
         }
         final Clip promoting = overlay;
@@ -7307,7 +7309,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
         selectSegment(insertAt);
         afterSpineLayerMove(timeline.getClipStartMs(insertAt));
-        Toast.makeText(this, R.string.faditor_m12_moved_to_main, Toast.LENGTH_SHORT).show();
+        JoyToast.done(this, R.string.faditor_m12_moved_to_main, Toast.LENGTH_SHORT).show();
     }
 
     /**
@@ -7573,7 +7575,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (announce) {
             // A remembered "delete" makes this silent otherwise, and silently removing the user's
             // objects is exactly the kind of thing §4A forbids.
-            Toast.makeText(this, getString(R.string.faditor_orphan_removed, removed.size()),
+            JoyToast.done(this, getString(R.string.faditor_orphan_removed, removed.size()),
                     Toast.LENGTH_SHORT).show();
         }
     }
@@ -8101,7 +8103,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             // Standalone audio clip selected → keyframe on AudioClip
             audioVolumeKeyframeMode = !audioVolumeKeyframeMode;
             updateVolumeKeyframeModeUI();
-            Toast.makeText(this,
+            JoyToast.makeText(this,
                     audioVolumeKeyframeMode
                             ? getString(R.string.studio_opt_volume_keyframes_on_adjust_volume) : getString(R.string.studio_opt_volume_keyframes_off),
                     Toast.LENGTH_SHORT).show();
@@ -8111,13 +8113,13 @@ public class FaditorEditorActivity extends AppCompatActivity {
             // Video clip selected → keyframe on Clip.VolumeKeyframe
             audioVolumeKeyframeMode = !audioVolumeKeyframeMode;
             updateVolumeKeyframeModeUI();
-            Toast.makeText(this,
+            JoyToast.makeText(this,
                     audioVolumeKeyframeMode
                             ? getString(R.string.studio_opt_volume_keyframes_on_adjust_volume) : getString(R.string.studio_opt_volume_keyframes_off),
                     Toast.LENGTH_SHORT).show();
             return true;
         }
-        Toast.makeText(this, R.string.studio_toast_select_a_clip_to_use_volume, Toast.LENGTH_SHORT).show();
+        JoyToast.selectFirst(this, R.string.studio_toast_select_a_clip_to_use_volume, Toast.LENGTH_SHORT).show();
         return true;
     }
 
@@ -8144,12 +8146,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private boolean toggleClipOpacityKeyframeMode() {
         Clip clip = getSelectedClip();
         if (clip == null) {
-            Toast.makeText(this, R.string.studio_toast_select_a_video_clip_to_use, Toast.LENGTH_SHORT).show();
+            JoyToast.selectFirst(this, R.string.studio_toast_select_a_video_clip_to_use, Toast.LENGTH_SHORT).show();
             return true;
         }
         clipOpacityKeyframeMode = !clipOpacityKeyframeMode;
         updateOpacityKeyframeModeUI();
-        Toast.makeText(this,
+        JoyToast.makeText(this,
                 clipOpacityKeyframeMode
                         ? getString(R.string.studio_opt_opacity_keyframes_on_adjust_opacity) : getString(R.string.studio_opt_opacity_keyframes_off),
                 Toast.LENGTH_SHORT).show();
@@ -8165,7 +8167,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private boolean toggleCaptionStyleKeyframeMode() {
         Clip clip = getSelectedClip();
         if (clip == null) {
-            Toast.makeText(this, R.string.studio_toast_select_a_video_clip_to_use_2, Toast.LENGTH_SHORT).show();
+            JoyToast.selectFirst(this, R.string.studio_toast_select_a_video_clip_to_use_2, Toast.LENGTH_SHORT).show();
             return true;
         }
         captionStyleKeyframeMode = !captionStyleKeyframeMode;
@@ -8185,9 +8187,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         () -> { keys.execute(); clip.setCaptionsEnabled(true); refreshCaptionKeyframeDrawer(); scheduleAutoSave(); },
                         () -> { keys.undo(); clip.setCaptionsEnabled(wasEnabled); refreshCaptionKeyframeDrawer(); scheduleAutoSave(); }));
             }
-            Toast.makeText(this, R.string.studio_toast_caption_style_keyframes_on_tap_a, Toast.LENGTH_SHORT).show();
+            JoyToast.makeText(this, R.string.studio_toast_caption_style_keyframes_on_tap_a, Toast.LENGTH_SHORT).show();
         } else {
-            Toast.makeText(this, R.string.studio_toast_caption_style_keyframes_off, Toast.LENGTH_SHORT).show();
+            JoyToast.makeText(this, R.string.studio_toast_caption_style_keyframes_off, Toast.LENGTH_SHORT).show();
         }
         scheduleAutoSave();
         refreshCaptionKeyframeDrawer();
@@ -8885,7 +8887,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             refreshOpacityDrawer();
             updateOpacityUI();
             scheduleAutoSave();
-            Toast.makeText(this, R.string.studio_toast_keyframe_removed, Toast.LENGTH_SHORT).show();
+            JoyToast.makeText(this, R.string.studio_toast_keyframe_removed, Toast.LENGTH_SHORT).show();
         });
 
         View.OnTouchListener swipeUp = new View.OnTouchListener() {
@@ -9504,7 +9506,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 }
             }
         } catch (NumberFormatException e) {
-            Toast.makeText(this, R.string.studio_toast_invalid_format_use_hh_mm_ss, Toast.LENGTH_SHORT).show();
+            JoyToast.error(this, R.string.studio_toast_invalid_format_use_hh_mm_ss, Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -9522,7 +9524,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void moveSelectedClipBy(int delta) {
         if (project == null) return;
         if (selectedClipIndex < 0) {
-            Toast.makeText(this, R.string.faditor_move_clip_none, Toast.LENGTH_SHORT).show();
+            JoyToast.selectFirst(this, R.string.faditor_move_clip_none, Toast.LENGTH_SHORT).show();
             return;
         }
         moveSelectedClipTo(selectedClipIndex + delta);
@@ -9539,12 +9541,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
         int from = selectedClipIndex;
         int count = tl.getClipCount();
         if (from < 0 || from >= count) {
-            Toast.makeText(this, R.string.faditor_move_clip_none, Toast.LENGTH_SHORT).show();
+            JoyToast.selectFirst(this, R.string.faditor_move_clip_none, Toast.LENGTH_SHORT).show();
             return;
         }
         int to = Math.max(0, Math.min(count - 1, toIndex));
         if (to == from) {
-            Toast.makeText(this,
+            JoyToast.selectFirst(this,
                     from == 0 ? R.string.faditor_move_clip_at_start
                               : R.string.faditor_move_clip_at_end,
                     Toast.LENGTH_SHORT).show();
@@ -9742,7 +9744,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void showSpeedSlider() {
         Clip clip = selectedTargetClip();
         if (clip == null) {
-            Toast.makeText(this, R.string.studio_toast_select_a_clip_first, Toast.LENGTH_SHORT).show();
+            JoyToast.selectFirst(this, R.string.studio_toast_select_a_clip_first, Toast.LENGTH_SHORT).show();
             return;
         }
         float oldSpeed = clip.getSpeedMultiplier();
@@ -10077,7 +10079,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 highlightActivePresetChip("free");
                 updateCropUI("custom");
             }
-            Toast.makeText(this, R.string.faditor_crop_reset, Toast.LENGTH_SHORT).show();
+            JoyToast.makeText(this, R.string.faditor_crop_reset, Toast.LENGTH_SHORT).show();
         });
         findViewById(R.id.crop_btn_auto_crop).setContentDescription(getString(R.string.desc_crop_auto));
         androidx.appcompat.widget.TooltipCompat.setTooltipText(findViewById(R.id.crop_btn_auto_crop), getString(R.string.desc_crop_auto));
@@ -10182,7 +10184,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         newPreset, newL, newT, newR, newB));
             }
             // else keep "custom" preset with current bounds
-            Toast.makeText(this, R.string.faditor_crop_applied, Toast.LENGTH_SHORT).show();
+            JoyToast.done(this, R.string.faditor_crop_applied, Toast.LENGTH_SHORT).show();
             FLog.d(TAG, "Crop applied: preset=" + clip.getCropPreset()
                     + ", bounds=[" + clip.getCropLeft() + "," + clip.getCropTop()
                     + "," + clip.getCropRight() + "," + clip.getCropBottom() + "]");
@@ -10190,7 +10192,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             // Revert to saved state
             clip.setCropPreset(preCropPreset);
             clip.setCustomCropBounds(preCropLeft, preCropTop, preCropRight, preCropBottom);
-            Toast.makeText(this, R.string.faditor_crop_cancelled, Toast.LENGTH_SHORT).show();
+            JoyToast.makeText(this, R.string.faditor_crop_cancelled, Toast.LENGTH_SHORT).show();
             FLog.d(TAG, "Crop cancelled, reverted to: " + preCropPreset);
         }
 
@@ -10614,7 +10616,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             cropOverlay.setSnapToCenter(cropSnapToCenter);
         }
         updateCropUI(getSelectedClip() != null ? getSelectedClip().getCropPreset() : "custom");
-        Toast.makeText(this,
+        JoyToast.makeText(this,
                 cropSnapToCenter ? R.string.faditor_crop_snap_on : R.string.faditor_crop_snap_off,
                 Toast.LENGTH_SHORT).show();
     }
@@ -10622,7 +10624,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void autoCropBlackBars() {
         Clip clip = getSelectedClip();
         if (clip == null || clip.isImageClip()) {
-            Toast.makeText(this, R.string.faditor_crop_error, Toast.LENGTH_SHORT).show();
+            JoyToast.selectFirst(this, R.string.faditor_crop_error, Toast.LENGTH_SHORT).show();
             return;
         }
         float[] detected = detectBlackBarCropBounds(clip);
@@ -10630,7 +10632,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             detected = autoAspectCropBounds(clip);
         }
         if (detected == null) {
-            Toast.makeText(this, R.string.faditor_crop_no_black_bars, Toast.LENGTH_SHORT).show();
+            JoyToast.makeText(this, R.string.faditor_crop_no_black_bars, Toast.LENGTH_SHORT).show();
             return;
         }
         clip.setCropPreset("custom");
@@ -10641,7 +10643,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         updateCropUI("custom");
         updatePreviewTransforms();
-        Toast.makeText(this, R.string.faditor_crop_auto_applied, Toast.LENGTH_SHORT).show();
+        JoyToast.done(this, R.string.faditor_crop_auto_applied, Toast.LENGTH_SHORT).show();
     }
 
     @Nullable
@@ -10760,7 +10762,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
             // Format label for toast
             String displayLabel = CanvasPickerBottomSheet.displayLabel(this, preset);
-            Toast.makeText(this, getString(R.string.faditor_canvas_applied, displayLabel), Toast.LENGTH_SHORT).show();
+            JoyToast.makeText(this, getString(R.string.faditor_canvas_applied, displayLabel), Toast.LENGTH_SHORT).show();
         });
         if (StudioLayerOrder.enabled(this) && !project.isLoadedFromNewerVersion()) {
             String projectId = project.getId();
@@ -11183,14 +11185,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void extractAudioFromCurrentClip() {
         Clip clip = getSelectedClip();
         if (clip == null || clip.isImageClip()) {
-            Toast.makeText(this, R.string.faditor_audio_no_track, Toast.LENGTH_SHORT).show();
+            JoyToast.error(this, R.string.faditor_audio_no_track, Toast.LENGTH_SHORT).show();
             return;
         }
 
         Uri videoUri = clip.getSourceUri();
         // The clip the audio is taken FROM, by id: the work takes seconds and the selection can move.
         final String extractFromClipId = clip.getId();
-        Toast.makeText(this, R.string.faditor_audio_extracting, Toast.LENGTH_SHORT).show();
+        JoyToast.makeText(this, R.string.faditor_audio_extracting, Toast.LENGTH_SHORT).show();
 
         audioExecutor.execute(() -> {
             try {
@@ -11313,7 +11315,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     updateAudioToolUI();
                     prepareAudioPlayer();
                     scheduleAutoSave();
-                    Toast.makeText(this, R.string.faditor_audio_extracted,
+                    JoyToast.done(this, R.string.faditor_audio_extracted,
                             Toast.LENGTH_SHORT).show();
                 });
 
@@ -11828,7 +11830,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             com.fadcam.ui.faditor.export.ExportSheetParts.stop(this);
             exportStartedLocallyAtMs = 0;
             hideExportProgress();
-            Toast.makeText(this, R.string.faditor_export_cancelled, Toast.LENGTH_SHORT).show();
+            JoyToast.makeText(this, R.string.faditor_export_cancelled, Toast.LENGTH_SHORT).show();
         });
 
         androidx.appcompat.widget.TooltipCompat.setTooltipText(findViewById(R.id.export_btn_back), getString(R.string.faditor_export_back));
@@ -12068,7 +12070,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         if (exportProgressOverlay != null
                                 && exportProgressOverlay.getVisibility() != View.VISIBLE) {
                             reacquirePreviewIfReleased();
-                            Toast.makeText(FaditorEditorActivity.this,
+                            JoyToast.makeText(FaditorEditorActivity.this,
                                     completeSummaryRes,
                                     Toast.LENGTH_LONG).show();
                         }
@@ -12180,7 +12182,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                                     .setPositiveButton(R.string.studio_ui_copy, (d2, w2) -> {
                                         android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
                                         if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("Export error", report));
-                                        android.widget.Toast.makeText(FaditorEditorActivity.this, R.string.studio_toast_copied, android.widget.Toast.LENGTH_SHORT).show();
+                                        JoyToast.done(FaditorEditorActivity.this, R.string.studio_toast_copied, android.widget.Toast.LENGTH_SHORT).show();
                                     })
                                     .setNegativeButton(R.string.studio_ui_close, null)
                                     .show();
@@ -12189,7 +12191,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             b.show();
                         } catch (Exception e) {
                             // Fallback to toast if dialog fails (e.g. activity finishing)
-                            android.widget.Toast.makeText(FaditorEditorActivity.this, userMsg, android.widget.Toast.LENGTH_LONG).show();
+                            JoyToast.makeText(FaditorEditorActivity.this, userMsg, android.widget.Toast.LENGTH_LONG).show();
                         }
                         FLog.e(TAG, "Export failed [" + cause.name() + "]: " + raw + " (" + rawClass + ")");
                     });
@@ -12290,7 +12292,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     handleClose();
                 } else {
                     lastBackPressTime = now;
-                    Toast.makeText(FaditorEditorActivity.this,
+                    JoyToast.makeText(FaditorEditorActivity.this,
                             R.string.faditor_back_press_exit, Toast.LENGTH_SHORT).show();
                 }
             }
@@ -14897,7 +14899,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         com.fadcam.ui.faditor.markers.RegionExportPlan.create(
                                 namedRegions, totalDurationMs, project.getName());
                 if (plan.getJobs().isEmpty()) {
-                    Toast.makeText(this, R.string.studio_d3_select_a_region, Toast.LENGTH_LONG).show();
+                    JoyToast.selectFirst(this, R.string.studio_d3_select_a_region, Toast.LENGTH_LONG).show();
                     return;
                 }
                 StringBuilder summary = new StringBuilder()
@@ -14916,7 +14918,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 }
                 helperText = summary.toString();
             } catch (IllegalArgumentException exception) {
-                Toast.makeText(this, cc.joycreator.joybrush.android.chrome.PlainWords.forPerson(exception.getMessage()), Toast.LENGTH_LONG).show();
+                JoyToast.makeText(this, cc.joycreator.joybrush.android.chrome.PlainWords.forPerson(exception.getMessage()), Toast.LENGTH_LONG).show();
                 return;
             }
         }
@@ -15365,7 +15367,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         } catch (Exception e) {
             FLog.e(TAG, "Failed to show export confirmation", e);
             if (namedRegionExport) {
-                Toast.makeText(this, getString(R.string.faditor_export_error,
+                JoyToast.error(this, getString(R.string.faditor_export_error,
                         "could not prepare named regions"), Toast.LENGTH_LONG).show();
             } else {
                 startExportViaService();
@@ -15426,7 +15428,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 && !project.getTimeline().hasAudioClips()) {
             pendingMarkerExportRegions = null;
             pendingRangeStartMs = pendingRangeEndMs = -1L;
-            Toast.makeText(this,
+            JoyToast.selectFirst(this,
                     R.string.studio_export_nothing_to_export,
                     Toast.LENGTH_LONG).show();
             return;
@@ -15434,7 +15436,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (countMissingMedia() > 0) {
             pendingMarkerExportRegions = null;
             pendingRangeStartMs = pendingRangeEndMs = -1L;
-            Toast.makeText(this,
+            JoyToast.error(this,
                     getString(R.string.studio_export_missing_media, countMissingMedia()),
                     Toast.LENGTH_LONG).show();
             return;
@@ -15496,7 +15498,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     exportProgressOverlay.setVisibility(View.GONE)).start();
         }
         reacquirePreviewIfReleased();
-        Toast.makeText(this, R.string.studio_toast_exporting_in_background_edits_won_t, Toast.LENGTH_LONG).show();
+        JoyToast.done(this, R.string.studio_toast_exporting_in_background_edits_won_t, Toast.LENGTH_LONG).show();
     }
 
     /** Re-open the export overlay from the minimized state, keeping live progress. */
@@ -15524,7 +15526,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 && !project.getTimeline().hasAudioClips()) {
             pendingMarkerExportRegions = null;
             pendingRangeStartMs = pendingRangeEndMs = -1L;
-            Toast.makeText(this,
+            JoyToast.selectFirst(this,
                     R.string.studio_export_nothing_to_export,
                     Toast.LENGTH_LONG).show();
             return;
@@ -15534,7 +15536,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (countMissingMedia() > 0) {
             pendingMarkerExportRegions = null;
             pendingRangeStartMs = pendingRangeEndMs = -1L;
-            Toast.makeText(this,
+            JoyToast.error(this,
                     getString(R.string.studio_export_missing_media, countMissingMedia()),
                     Toast.LENGTH_LONG).show();
             return;
@@ -15625,7 +15627,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         pendingRangeStartMs = pendingRangeEndMs = -1L;
         final boolean queued = isExportRunning();
         if (queued) {
-            Toast.makeText(this, R.string.export_queued_toast, Toast.LENGTH_LONG).show();
+            JoyToast.makeText(this, R.string.export_queued_toast, Toast.LENGTH_LONG).show();
         } else {
             showExportProgress();
             if (exportProgressText != null) exportProgressText.setText(R.string.export_preparing);
@@ -15666,7 +15668,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             return;
         }
 
-        Toast.makeText(this, getString(R.string.studio_export_preparing_slides,
+        JoyToast.makeText(this, getString(R.string.studio_export_preparing_slides,
                 pendingSlides.size() + pendingOverlaySlides.size()), Toast.LENGTH_SHORT).show();
         lastExportWasAudioOnly = audioOnly;
         exportStartedLocallyAtMs = System.currentTimeMillis();
@@ -15685,7 +15687,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 if (err != null) {
                     exportStartedLocallyAtMs = 0;
                     if (!queued) hideExportProgress();
-                    Toast.makeText(this, getString(R.string.studio_fmt_could_not_render_slide_1, err), Toast.LENGTH_LONG).show();
+                    JoyToast.error(this, getString(R.string.studio_fmt_could_not_render_slide_1, err), Toast.LENGTH_LONG).show();
                     return;
                 }
                 resolvableCache.clear();
@@ -15763,7 +15765,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         String snapshotPath = writeExportSnapshotFile();
         if (snapshotPath == null) {
             if (!queued) hideExportProgress();
-            Toast.makeText(this,
+            JoyToast.error(this,
                     getString(R.string.faditor_export_error, "could not snapshot the project"),
                     Toast.LENGTH_LONG).show();
             return;
@@ -15875,7 +15877,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             String detail = dispatched > 0
                     ? dispatched + " region exports queued; could not queue the rest"
                     : exception.getMessage();
-            Toast.makeText(this, getString(R.string.faditor_export_error,
+            JoyToast.error(this, getString(R.string.faditor_export_error,
                     detail == null ? "could not export named regions" : detail), Toast.LENGTH_LONG).show();
         }
     }
@@ -17459,7 +17461,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // both affordances' state tint in sync.
         TextView transportIcon = findViewById(R.id.btn_select_mode);
         if (transportIcon != null) transportIcon.setTextColor(tint);
-        Toast.makeText(this, hint, Toast.LENGTH_SHORT).show();
+        JoyToast.makeText(this, hint, Toast.LENGTH_SHORT).show();
     }
 
     private void wireMarqueeListener() {
@@ -17674,7 +17676,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     || it.getWaveform() != null) targets.add(it);
         }
         if (targets.isEmpty()) {
-            Toast.makeText(this, R.string.studio_trim_nothing_fits, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, R.string.studio_trim_nothing_fits, Toast.LENGTH_SHORT).show();
             return;
         }
         final int n = targets.size();
@@ -17686,7 +17688,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final java.util.List<com.fadcam.ui.faditor.layers.BatchTrim.Change> plan =
                 com.fadcam.ui.faditor.layers.BatchTrim.plan(st, en, playhead, edge);
         if (!com.fadcam.ui.faditor.layers.BatchTrim.anyChanged(plan)) {
-            Toast.makeText(this, R.string.studio_trim_none_under_playhead, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, R.string.studio_trim_none_under_playhead, Toast.LENGTH_SHORT).show();
             return;
         }
         final Runnable redo = () -> {
@@ -17708,7 +17710,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         for (com.fadcam.ui.faditor.layers.BatchTrim.Change c : plan) if (c.changed()) changed++;
         undoManager.recordAction(new EditActions.LambdaAction(
                 getString(R.string.studio_trim_undo_label, changed), redo, undo));
-        Toast.makeText(this, getString(R.string.studio_trim_done, changed), Toast.LENGTH_SHORT).show();
+        JoyToast.done(this, getString(R.string.studio_trim_done, changed), Toast.LENGTH_SHORT).show();
     }
 
     private void applyBatchFade(@NonNull java.util.List<
@@ -17724,7 +17726,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     || it.getSprite() != null || it.getAudioClip() != null) targets.add(it);
         }
         if (targets.isEmpty()) {
-            Toast.makeText(this, R.string.studio_fade_nothing_fits, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, R.string.studio_fade_nothing_fits, Toast.LENGTH_SHORT).show();
             return;
         }
         final int n = targets.size();
@@ -17746,7 +17748,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final java.util.List<com.fadcam.ui.faditor.layers.BatchFade.Change> plan =
                 com.fadcam.ui.faditor.layers.BatchFade.plan(dur, cin, cout, side, fadeMs);
         if (!com.fadcam.ui.faditor.layers.BatchFade.anyChanged(plan)) {
-            Toast.makeText(this, R.string.studio_fade_already, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, R.string.studio_fade_already, Toast.LENGTH_SHORT).show();
             return;
         }
         final Runnable redo = () -> {
@@ -17766,7 +17768,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         redo.run();
         undoManager.recordAction(new EditActions.LambdaAction(
                 getString(R.string.studio_fade_undo_label, n), redo, undo));
-        Toast.makeText(this, getString(R.string.studio_fade_done, n), Toast.LENGTH_SHORT).show();
+        JoyToast.done(this, getString(R.string.studio_fade_done, n), Toast.LENGTH_SHORT).show();
     }
 
     private static void writeFade(@NonNull com.fadcam.ui.faditor.layers.TimedItem it,
@@ -17854,7 +17856,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             return;
         }
         if (deletable == 0) {
-            Toast.makeText(this, R.string.studio_toast_nothing_deletable_in_the_selection, Toast.LENGTH_SHORT).show();
+            JoyToast.selectFirst(this, R.string.studio_toast_nothing_deletable_in_the_selection, Toast.LENGTH_SHORT).show();
             return;
         }
         final Runnable applyDelete = () -> {
@@ -17889,7 +17891,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         StringBuilder msg = new StringBuilder().append(getString(R.string.studio_marquee_deleted, deletable));
         if (!locked.isEmpty()) msg.append(getString(R.string.studio_marquee_locked_kept, locked.size()));
         if (skipped > 0) msg.append(getString(R.string.studio_marquee_skipped, skipped));
-        Toast.makeText(this, msg.toString(), Toast.LENGTH_SHORT).show();
+        JoyToast.makeText(this, msg.toString(), Toast.LENGTH_SHORT).show();
     }
 
 
@@ -17974,7 +17976,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             String why = members.size() < 2
                     ? (stripped > 0 ? getString(R.string.studio_opt_not_enough_linkable_objects) : getString(R.string.studio_opt_select_at_least_2_linkable))
                     : getString(R.string.studio_link_nothing_to_link, android.text.TextUtils.join(", ", droppedAxes));
-            Toast.makeText(this, why, Toast.LENGTH_LONG).show();
+            JoyToast.makeText(this, why, Toast.LENGTH_LONG).show();
             return;
         }
         for (com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit h : members) {
@@ -17989,7 +17991,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         scheduleAutoSave();
         if (editorTimeline != null) editorTimeline.clearMarqueeSelection();
         String axesLabel = describeLinkAxes(g);
-        Toast.makeText(this, droppedAxes.isEmpty()
+        JoyToast.makeText(this, droppedAxes.isEmpty()
                 ? getString(R.string.studio_link_objects_linked, g.members.size(), axesLabel)
                 : getString(R.string.studio_link_objects_linked_dropped, g.members.size(), axesLabel,
                         android.text.TextUtils.join(", ", droppedAxes)),
@@ -18053,7 +18055,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         syncTimelineOverlays(); }));
         scheduleAutoSave();
         if (editorTimeline != null) editorTimeline.clearMarqueeSelection();
-        Toast.makeText(this, R.string.studio_toast_clips_linked_edits_mirror_across_both, Toast.LENGTH_SHORT).show();
+        JoyToast.done(this, R.string.studio_toast_clips_linked_edits_mirror_across_both, Toast.LENGTH_SHORT).show();
     }
 
     /** Break a dual-stream link on both sides (one undo step, toast). */
@@ -18065,7 +18067,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             clip.setLinkedClipId(null);
             syncTimelineOverlays();
             scheduleAutoSave();
-            Toast.makeText(this, R.string.studio_toast_clip_unlinked, Toast.LENGTH_SHORT).show();
+            JoyToast.done(this, R.string.studio_toast_clip_unlinked, Toast.LENGTH_SHORT).show();
             return;
         }
         timeline.unlinkClip(clip);
@@ -18076,7 +18078,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 () -> { Timeline.linkClips(clip, partner); syncTimelineOverlays(); }));
         scheduleAutoSave();
         if (editorTimeline != null) editorTimeline.clearMarqueeSelection();
-        Toast.makeText(this, R.string.studio_toast_clips_unlinked, Toast.LENGTH_SHORT).show();
+        JoyToast.done(this, R.string.studio_toast_clips_unlinked, Toast.LENGTH_SHORT).show();
     }
 
     /**
@@ -18187,7 +18189,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         undoManager.recordAction(new EditActions.LambdaAction(
                 wholeGroup ? getString(R.string.studio_opt_unlink_group) : getString(R.string.studio_opt_unlink_object), redo, undo));
         scheduleAutoSave();
-        Toast.makeText(this, wholeGroup ? getString(R.string.studio_opt_group_unlinked) : getString(R.string.studio_opt_object_unlinked),
+        JoyToast.done(this, wholeGroup ? getString(R.string.studio_opt_group_unlinked) : getString(R.string.studio_opt_object_unlinked),
                 Toast.LENGTH_SHORT).show();
     }
 
@@ -18682,7 +18684,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (redos.isEmpty()) {
             // Nothing to duck under is a real answer and the user must SEE it land, or the
             // feature is indistinguishable from broken (the G18 lesson).
-            Toast.makeText(this, R.string.studio_toast_nothing_to_duck_under_no_speech, Toast.LENGTH_LONG).show();
+            JoyToast.warn(this, R.string.studio_toast_nothing_to_duck_under_no_speech, Toast.LENGTH_LONG).show();
             return;
         }
         undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_duck_under_voice),
@@ -18694,7 +18696,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         String how = getString(usedTranscript ? R.string.studio_duck_source_transcript : R.string.studio_duck_source_levels);
         String msg = getString(R.string.studio_duck_result, written, how);
         if (displaced > 0) msg += getString(R.string.studio_duck_replaced_existing, displaced);
-        Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+        JoyToast.makeText(this, msg, Toast.LENGTH_LONG).show();
     }
 
     /** Redraw + persist after a duck curve lands or is taken back. */
@@ -18719,7 +18721,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (project == null || editorTimeline == null) return;
         final java.util.List<Clip> overlays = project.getTimeline().getOverlayClips();
         if (overlays.isEmpty()) {
-            Toast.makeText(this, R.string.studio_toast_no_overlay_pip_clips_to_drive, Toast.LENGTH_LONG).show();
+            JoyToast.selectFirst(this, R.string.studio_toast_no_overlay_pip_clips_to_drive, Toast.LENGTH_LONG).show();
             return;
         }
 
@@ -18783,7 +18785,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         EditorTimelineView.AnalysisEnvelope env = editorTimeline.bandedEnvelopeFor(src, band);
         if (env == null) {
             // The cache fetches asynchronously; this is "try again", not "no result".
-            Toast.makeText(this, R.string.studio_toast_waveform_not_ready_try_again, Toast.LENGTH_LONG).show();
+            JoyToast.warn(this, R.string.studio_toast_waveform_not_ready_try_again, Toast.LENGTH_LONG).show();
             return;
         }
 
@@ -18814,7 +18816,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         envStartTimelineMs, tgtStart, target.getTrimmedDurationMs(), p);
         if (curve.isEmpty()) {
             // A silent or steady band says nothing — a real answer, and the user sees it.
-            Toast.makeText(this, R.string.studio_toast_that_band_has_nothing_to_react, Toast.LENGTH_LONG).show();
+            JoyToast.warn(this, R.string.studio_toast_that_band_has_nothing_to_react, Toast.LENGTH_LONG).show();
             return;
         }
 
@@ -18847,7 +18849,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 property, tgt.getDisplayName() != null
                         ? tgt.getDisplayName() : getString(R.string.studio_react_overlay_fallback));
         if (displaced > 0) msg += getString(R.string.studio_react_replaced_existing, displaced);
-        Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+        JoyToast.makeText(this, msg, Toast.LENGTH_LONG).show();
     }
 
     /** Redraw + persist after a beat-reactive link lands or is taken back. */
@@ -18920,7 +18922,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         int target = idx + (up ? -1 : 1);
         if (idx < 0 || target < 0 || target >= band.size()) {
-            Toast.makeText(this, up ? getString(R.string.studio_opt_already_at_top) : getString(R.string.studio_opt_already_at_bottom),
+            JoyToast.warn(this, up ? getString(R.string.studio_opt_already_at_top) : getString(R.string.studio_opt_already_at_bottom),
                     Toast.LENGTH_SHORT).show();
             return;
         }
@@ -19074,7 +19076,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         updateRippleModeButton();
         scheduleAutoSave();
         // TODO(strings)
-        Toast.makeText(this, "gap".equals(after) // L18-ok: not a literal on screen: the text comes from getString below
+        JoyToast.makeText(this, "gap".equals(after) // L18-ok: not a literal on screen: the text comes from getString below
                 ? getString(R.string.studio_opt_gap_mode_deleting_a_clip) : getString(R.string.studio_opt_ripple_mode_deleting_a_clip), Toast.LENGTH_SHORT).show();
     }
 
@@ -19102,7 +19104,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final Clip original = timeline.getClip(index);
         Uri blackUri = ensureBlackSpacerUri();
         if (blackUri == null) {
-            Toast.makeText(this, R.string.studio_toast_could_not_create_gap_spacer, Toast.LENGTH_SHORT).show();
+            JoyToast.error(this, R.string.studio_toast_could_not_create_gap_spacer, Toast.LENGTH_SHORT).show();
             return;
         }
         long durMs = original.hasLoopExtension()
@@ -19126,7 +19128,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // (image window) so the engine stops playing the removed clip's stale window. No-op legacy.
         resyncGaplessAfterStructuralEdit(spacer.getId(), 0L, false);
         saveProjectNow();
-        Toast.makeText(this, R.string.studio_toast_clip_removed_gap_left_in_place, Toast.LENGTH_SHORT).show();
+        JoyToast.done(this, R.string.studio_toast_clip_removed_gap_left_in_place, Toast.LENGTH_SHORT).show();
     }
 
     /**
@@ -19151,12 +19153,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
         long dur = Math.max(100L, durationMs);
         Uri blackUri = ensureBlackSpacerUri();
         if (blackUri == null) {
-            Toast.makeText(this, R.string.studio_toast_could_not_create_the_black_clip, Toast.LENGTH_SHORT).show();
+            JoyToast.error(this, R.string.studio_toast_could_not_create_the_black_clip, Toast.LENGTH_SHORT).show();
             return;
         }
         insertStillClipAfterSelected(blackUri, USER_BLANK_NAME, dur, "insertBlank",
                 getString(R.string.studio_label_add_black_clip));
-        Toast.makeText(this, getString(R.string.faditor_blank_clip_added,
+        JoyToast.done(this, getString(R.string.faditor_blank_clip_added,
                 TimeFormatter.formatAuto(dur)), Toast.LENGTH_SHORT).show();
     }
 
@@ -19172,12 +19174,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
         try { aspect = resolveCanvasAspect(); } catch (Exception e) { aspect = 0f; }
         Uri uri = com.fadcam.ui.faditor.model.SolidColourFile.ensure(this, argb, aspect);
         if (uri == null) {
-            Toast.makeText(this, R.string.ava_studio_solid_failed, Toast.LENGTH_SHORT).show();
+            JoyToast.error(this, R.string.ava_studio_solid_failed, Toast.LENGTH_SHORT).show();
             return;
         }
         insertStillClipAfterSelected(uri, com.fadcam.ui.faditor.model.SolidColour.displayName(argb), dur,
                 "insertSolidColour", getString(R.string.ava_studio_solid_undo));
-        Toast.makeText(this, getString(R.string.ava_studio_solid_added,
+        JoyToast.done(this, getString(R.string.ava_studio_solid_added,
                 TimeFormatter.formatAuto(dur)), Toast.LENGTH_SHORT).show();
     }
 
@@ -20612,7 +20614,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     }
                     editorTimeline.invalidate();
                     scheduleAutoSave();
-                    Toast.makeText(FaditorEditorActivity.this, R.string.studio_toast_overlay_removed, Toast.LENGTH_SHORT).show();
+                    JoyToast.done(FaditorEditorActivity.this, R.string.studio_toast_overlay_removed, Toast.LENGTH_SHORT).show();
                 })
                 .show();
     }
@@ -20643,7 +20645,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         prepareAudioPlayer();
                     }
                     scheduleAutoSave();
-                    Toast.makeText(FaditorEditorActivity.this, R.string.studio_toast_audio_clip_removed, Toast.LENGTH_SHORT).show();
+                    JoyToast.done(FaditorEditorActivity.this, R.string.studio_toast_audio_clip_removed, Toast.LENGTH_SHORT).show();
                 })
                 .show();
     }
@@ -20669,7 +20671,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     syncTimelineOverlays();
                     editorTimeline.invalidate();
                     scheduleAutoSave();
-                    Toast.makeText(FaditorEditorActivity.this, R.string.studio_toast_video_overlay_removed, Toast.LENGTH_SHORT).show();
+                    JoyToast.done(FaditorEditorActivity.this, R.string.studio_toast_video_overlay_removed, Toast.LENGTH_SHORT).show();
                 })
                 .show();
     }
@@ -20697,7 +20699,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     syncTimelineOverlays();
                     editorTimeline.invalidate();
                     scheduleAutoSave();
-                    Toast.makeText(FaditorEditorActivity.this, R.string.studio_toast_visualizer_removed, Toast.LENGTH_SHORT).show();
+                    JoyToast.done(FaditorEditorActivity.this, R.string.studio_toast_visualizer_removed, Toast.LENGTH_SHORT).show();
                 })
                 .show();
     }
@@ -20902,7 +20904,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         long newAbs = parseTsMs(tin.getText().toString());
                         onTimeSet.accept(newAbs);
                     } catch (Exception e) {
-                        Toast.makeText(this, R.string.studio_toast_invalid_time_format, Toast.LENGTH_SHORT).show();
+                        JoyToast.error(this, R.string.studio_toast_invalid_time_format, Toast.LENGTH_SHORT).show();
                     }
                 })
                 .setNegativeButton(R.string.studio_ui_cancel, null)
@@ -21688,7 +21690,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         editorTimeline.invalidate();
         if (captionsActive && clip.hasTranscript()) bindCaptionData(clip);
         scheduleAutoSave();
-        Toast.makeText(this, R.string.studio_toast_centered_word, Toast.LENGTH_SHORT).show();
+        JoyToast.makeText(this, R.string.studio_toast_centered_word, Toast.LENGTH_SHORT).show();
     }
 
     // ── SPEC_20260829_WORD_SYNC — Word Sync mode (bulk transcript fixing) ─────
@@ -22061,7 +22063,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (idx < 0) {
             // Fallback to first word.
             if (transcriptView.getWordCount() > 0) idx = 0;
-            if (idx < 0) { android.widget.Toast.makeText(this, R.string.studio_toast_tap_a_word_first, android.widget.Toast.LENGTH_SHORT).show(); return; }
+            if (idx < 0) { JoyToast.selectFirst(this, R.string.studio_toast_tap_a_word_first, android.widget.Toast.LENGTH_SHORT).show(); return; }
         }
         com.fadcam.ui.faditor.transcript.TranscriptWord w = transcriptView.getWord(idx);
         if (w == null) return;
@@ -22187,7 +22189,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         Timeline.CompactResult result = tl.compactOverlayLanes();
         int emptied = result.removedLanes.size();
         if (result.moved == 0 && emptied == 0 && result.omittedLanes == 0) {
-            Toast.makeText(this, R.string.studio_toast_lanes_already_compact, Toast.LENGTH_SHORT).show();
+            JoyToast.makeText(this, R.string.studio_toast_lanes_already_compact, Toast.LENGTH_SHORT).show();
             return;
         }
         if (result.moved > 0 || emptied > 0) {
@@ -22222,10 +22224,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             refreshAfterLaneChange(); }));
 
             refreshAfterLaneChange();
-            Toast.makeText(this, compactSummary(result.moved, emptied), Toast.LENGTH_SHORT).show();
+            JoyToast.makeText(this, compactSummary(result.moved, emptied), Toast.LENGTH_SHORT).show();
         }
         if (result.omittedLanes > 0) {
-            Toast.makeText(this, result.omittedLanes + " lane"
+            JoyToast.makeText(this, result.omittedLanes + " lane"
                             + (result.omittedLanes == 1 ? " was" : "s were")
                             + " omitted from compaction because "
                             + (result.omittedLanes == 1 ? "it is" : "they are")
@@ -22310,7 +22312,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         boolean on = !com.fadcam.ui.faditor.tools.SnapSettings.master(this);
         com.fadcam.ui.faditor.tools.SnapSettings.setMaster(this, on);
         applySnapSettings();   // the listener would too, a frame later; the button must not lag
-        android.widget.Toast.makeText(this, on ? R.string.snap_on : R.string.snap_off,
+        JoyToast.makeText(this, on ? R.string.snap_on : R.string.snap_off,
                 android.widget.Toast.LENGTH_SHORT).show();
     }
 
@@ -22516,7 +22518,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         String sel = editorTimeline != null ? editorTimeline.getSelectedLayerItemId() : null;
         if (sel == null) { android.widget.Toast.makeText(this, R.string.studio_toast_select_an_item_to_link, android.widget.Toast.LENGTH_SHORT).show(); return; }
         // If already linked, unlink quickly; otherwise show link options
-        android.widget.Toast.makeText(this, R.string.studio_toast_link_tap_to_link_unlink_long, android.widget.Toast.LENGTH_SHORT).show();
+        JoyToast.makeText(this, R.string.studio_toast_link_tap_to_link_unlink_long, android.widget.Toast.LENGTH_SHORT).show();
         showLinkOptions();
     }
     private void showLinkOptions() {
@@ -22561,7 +22563,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             runOnUiThread(() -> {
                 if (isFinishing()) return;
                 if (first == null) {
-                    Toast.makeText(this, R.string.studio_sheet_gather_unreachable, Toast.LENGTH_LONG).show();
+                    JoyToast.error(this, R.string.studio_sheet_gather_unreachable, Toast.LENGTH_LONG).show();
                     return;
                 }
                 int own = first.plan.moves.size();
@@ -22619,7 +22621,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
     private void runGather(android.content.Context app, String id,
                            com.fadcam.joyfolder.ConsolidatePlan.Options chosen) {
-        Toast.makeText(this, R.string.studio_sheet_gather_working, Toast.LENGTH_SHORT).show();
+        JoyToast.makeText(this, R.string.studio_sheet_gather_working, Toast.LENGTH_SHORT).show();
         com.fadcam.joyfolder.android.JoyFolderHome.io().execute(() -> {
             String result;
             try {
@@ -22686,9 +22688,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 }
                 pd.dismiss();
                 if (res.cancelled) {
-                    android.widget.Toast.makeText(this, R.string.studio_toast_consolidate_cancelled_project_still_works, android.widget.Toast.LENGTH_LONG).show();
+                    JoyToast.makeText(this, R.string.studio_toast_consolidate_cancelled_project_still_works, android.widget.Toast.LENGTH_LONG).show();
                 } else if (!res.ok) {
-                    android.widget.Toast.makeText(this, getString(R.string.studio_fmt_consolidate_failed_1_s, res.error), android.widget.Toast.LENGTH_LONG).show();
+                    JoyToast.error(this, getString(R.string.studio_fmt_consolidate_failed_1_s, res.error), android.widget.Toast.LENGTH_LONG).show();
                 } else {
                     // Refresh UI — project now has project:// refs
                     if (project != null) saveProjectNow();
@@ -22705,7 +22707,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                                 .setPositiveButton(android.R.string.ok, null)
                                 .show();
                     } else {
-                        android.widget.Toast.makeText(this, getString(R.string.studio_sheet_consolidate_done, res.copied, res.deduped > 0 ? getString(R.string.studio_sheet_consolidate_deduped, res.deduped) : ""), android.widget.Toast.LENGTH_LONG).show();
+                        JoyToast.makeText(this, getString(R.string.studio_sheet_consolidate_done, res.copied, res.deduped > 0 ? getString(R.string.studio_sheet_consolidate_deduped, res.deduped) : ""), android.widget.Toast.LENGTH_LONG).show();
                     }
                 }
             });
@@ -22715,7 +22717,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void doConsolidateRevert() {
         if (project == null) return;
         boolean ok = ProjectConsolidator.revert(this, project.getId());
-        android.widget.Toast.makeText(this, ok ? getString(R.string.studio_opt_reverted_to_external_references) : getString(R.string.studio_opt_nothing_to_revert), android.widget.Toast.LENGTH_SHORT).show();
+        JoyToast.done(this, ok ? getString(R.string.studio_opt_reverted_to_external_references) : getString(R.string.studio_opt_nothing_to_revert), android.widget.Toast.LENGTH_SHORT).show();
         if (ok) {
             // Through this editor's own storage, so it knows the file it now holds (changedOutside).
             // A reload that fails must not leave the editor holding no project at all.
@@ -22787,9 +22789,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
         new Thread(() -> {
             ProjectBundle.ImportResult r = ProjectBundle.importFromZip(this, zip);
             runOnUiThread(() -> {
-                if (!r.ok) android.widget.Toast.makeText(this, getString(R.string.studio_fmt_import_failed_1_s, r.error), android.widget.Toast.LENGTH_LONG).show();
+                if (!r.ok) JoyToast.error(this, getString(R.string.studio_fmt_import_failed_1_s, r.error), android.widget.Toast.LENGTH_LONG).show();
                 else {
-                    android.widget.Toast.makeText(this, getString(R.string.studio_d3_imported_project, r.project.getName()), android.widget.Toast.LENGTH_LONG).show();
+                    JoyToast.done(this, getString(R.string.studio_d3_imported_project, r.project.getName()), android.widget.Toast.LENGTH_LONG).show();
                     // Optionally open it — for now just toast. Project appears in list.
                 }
             });
@@ -22873,7 +22875,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (inCropMode) exitCropMode(false);
         Clip clip = getSelectedClip();
         if (clip == null) {
-            Toast.makeText(this, R.string.studio_toast_select_a_clip_first, Toast.LENGTH_SHORT).show();
+            JoyToast.selectFirst(this, R.string.studio_toast_select_a_clip_first, Toast.LENGTH_SHORT).show();
             return;
         }
         com.fadcam.ui.faditor.model.WaveformOverlayInstance wo =
@@ -22886,7 +22888,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         boolean spineIsSilent = clip.isImageClip() || clip.isAudioMuted();
         if (spineIsSilent && vizAudio != null) {
             wo.setAudioSourceRef(vizAudio.getId());
-            Toast.makeText(this, R.string.studio_toast_visualizer_reading_the_audio_track, Toast.LENGTH_SHORT).show();
+            JoyToast.makeText(this, R.string.studio_toast_visualizer_reading_the_audio_track, Toast.LENGTH_SHORT).show();
         } else {
             wo.setAudioSourceRef(clip.getId());
         }
@@ -22910,7 +22912,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         refreshWaveformOverlays();
         scheduleAutoSave();
         selectAndRevealNewObject(addedWo.getId());   // SPEC_U §3
-        Toast.makeText(this, R.string.studio_toast_visualizer_added, Toast.LENGTH_SHORT).show();
+        JoyToast.done(this, R.string.studio_toast_visualizer_added, Toast.LENGTH_SHORT).show();
     }
 
     /** Open the color/filter editor for the selected clip; live-applies to the preview. */
@@ -22919,7 +22921,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (inCropMode) exitCropMode(false);
         Clip clip = selectedTargetClip();   // §3.5: a selected PiP grades itself, not the master
         if (clip == null) {
-            Toast.makeText(this, R.string.studio_toast_select_a_clip_first, Toast.LENGTH_SHORT).show();
+            JoyToast.selectFirst(this, R.string.studio_toast_select_a_clip_first, Toast.LENGTH_SHORT).show();
             return;
         }
         // Snapshot the color grade BEFORE editing so the whole grading session
@@ -22947,7 +22949,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     }
                 }
                 scheduleAutoSave();
-                Toast.makeText(FaditorEditorActivity.this,
+                JoyToast.done(FaditorEditorActivity.this,
                         "Look applied to " + count + " clip(s)", Toast.LENGTH_SHORT).show();
             }
 
@@ -23503,16 +23505,16 @@ public class FaditorEditorActivity extends AppCompatActivity {
             if (wo.isAttached()) {
                 tl.detachVisualizer(wo);
                 desc = "Detach visualizer";
-                Toast.makeText(this, R.string.studio_toast_visualizer_detached_window_frozen_where_it, Toast.LENGTH_SHORT).show();
+                JoyToast.makeText(this, R.string.studio_toast_visualizer_detached_window_frozen_where_it, Toast.LENGTH_SHORT).show();
             } else {
                 Clip host = tl.attachVisualizerToHostUnderStart(wo);
                 if (host == null) {
-                    Toast.makeText(this, R.string.studio_toast_no_clip_to_attach_to, Toast.LENGTH_SHORT).show();
+                    JoyToast.warn(this, R.string.studio_toast_no_clip_to_attach_to, Toast.LENGTH_SHORT).show();
                     return;
                 }
                 int hostIdx = tl.getClips().indexOf(host) + 1;
                 desc = "Attach visualizer";
-                Toast.makeText(this, getString(R.string.studio_d3_attached_to_clip, hostIdx),
+                JoyToast.makeText(this, getString(R.string.studio_d3_attached_to_clip, hostIdx),
                         Toast.LENGTH_SHORT).show();
             }
             final String afterId = wo.getAttachedClipId();
@@ -23893,7 +23895,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         chipsRow.addView(makeVizActionBtn("🗑", R.string.studio_hover_viz_delete_layer, dp, v -> {
             vizUndoable(overlay, () -> {
                 if (fLayers.size() <= 1) { // min 1 layer stays
-                    Toast.makeText(this, R.string.studio_toast_at_least_one_lane, Toast.LENGTH_SHORT).show();
+                    JoyToast.warn(this, R.string.studio_toast_at_least_one_lane, Toast.LENGTH_SHORT).show();
                     return;
                 }
                 fLayers.remove(visualizerSelectedLayer);
@@ -24880,7 +24882,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 && editorTimeline.getSelectedAudioIndex() < project.getTimeline().getAudioClips().size()) {
             AudioClip ac = project.getTimeline().getAudioClips().get(editorTimeline.getSelectedAudioIndex());
             if (ac == null || !ac.canAddCaptionBinding()) {
-                Toast.makeText(this, R.string.studio_toast_max_3_tracks, Toast.LENGTH_SHORT).show();
+                JoyToast.warn(this, R.string.studio_toast_max_3_tracks, Toast.LENGTH_SHORT).show();
                 return;
             }
             for (AudioClip.CaptionBinding b : ac.getCaptionBindings()) baseY = Math.min(baseY, b.centerY);
@@ -24895,7 +24897,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         } else if (getSelectedClip() != null) {
             Clip c = getSelectedClip();
             if (!c.canAddCaptionBinding()) {
-                Toast.makeText(this, R.string.studio_toast_max_3_tracks, Toast.LENGTH_SHORT).show();
+                JoyToast.warn(this, R.string.studio_toast_max_3_tracks, Toast.LENGTH_SHORT).show();
                 return;
             }
             for (Clip.CaptionBinding b : c.getCaptionBindings()) baseY = Math.min(baseY, b.centerY);
@@ -25022,8 +25024,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
     }
 
     private void showAddCaptionTrackDialog(@NonNull Clip clip) {
-        if (!clip.canAddCaptionBinding()) { android.widget.Toast.makeText(this, R.string.studio_toast_max_3_tracks, android.widget.Toast.LENGTH_SHORT).show(); return; }
-        if (clip.getTranscripts().isEmpty()) { android.widget.Toast.makeText(this, R.string.studio_toast_add_a_transcript_first, android.widget.Toast.LENGTH_SHORT).show(); return; }
+        if (!clip.canAddCaptionBinding()) { JoyToast.warn(this, R.string.studio_toast_max_3_tracks, android.widget.Toast.LENGTH_SHORT).show(); return; }
+        if (clip.getTranscripts().isEmpty()) { JoyToast.selectFirst(this, R.string.studio_toast_add_a_transcript_first, android.widget.Toast.LENGTH_SHORT).show(); return; }
         String[] labels = new String[clip.getTranscripts().size()];
         for (int i = 0; i < clip.getTranscripts().size(); i++) labels[i] = clip.getTranscripts().get(i).label + " (" + clip.getTranscripts().get(i).engine + ")";
         final int[] picked = {0};
@@ -25055,8 +25057,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
     }
 
     private void showAddAudioCaptionTrackDialog(@NonNull AudioClip clip) {
-        if (!clip.canAddCaptionBinding()) { android.widget.Toast.makeText(this, R.string.studio_toast_max_3_tracks, android.widget.Toast.LENGTH_SHORT).show(); return; }
-        if (clip.getTranscripts().isEmpty()) { android.widget.Toast.makeText(this, R.string.studio_toast_add_a_transcript_first, android.widget.Toast.LENGTH_SHORT).show(); return; }
+        if (!clip.canAddCaptionBinding()) { JoyToast.warn(this, R.string.studio_toast_max_3_tracks, android.widget.Toast.LENGTH_SHORT).show(); return; }
+        if (clip.getTranscripts().isEmpty()) { JoyToast.selectFirst(this, R.string.studio_toast_add_a_transcript_first, android.widget.Toast.LENGTH_SHORT).show(); return; }
         String[] labels = new String[clip.getTranscripts().size()];
         for (int i = 0; i < clip.getTranscripts().size(); i++) labels[i] = clip.getTranscripts().get(i).label + " (" + clip.getTranscripts().get(i).engine + ")";
         final int[] picked = {0};
@@ -25358,7 +25360,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             editorTimeline.invalidate();
             scheduleAutoSave();
             recordCaptionTracks(capBefore, getString(R.string.undo_step_caption_layout));
-            Toast.makeText(this, R.string.caption_copy_all_done, Toast.LENGTH_SHORT).show();
+            JoyToast.done(this, R.string.caption_copy_all_done, Toast.LENGTH_SHORT).show();
         });
         growRow.addView(slideChip);
         growRow.addView(growChip);
@@ -26407,7 +26409,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     com.fadcam.ui.faditor.transcript.CaptionStyleStore.put(named);
                     applyCaptionStyle(id);
                     rebuildCaptionStyleChips();
-                    Toast.makeText(this, "\"" + name + "\" added to your styles", Toast.LENGTH_SHORT).show();
+                    JoyToast.makeText(this, "\"" + name + "\" added to your styles", Toast.LENGTH_SHORT).show();
                 })
                 .show();
     }
@@ -26416,7 +26418,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void confirmDeleteCaptionStyle() {
         com.fadcam.ui.faditor.transcript.CaptionStyle cur = currentCaptionStyle();
         if (!cur.isCustom()) {
-            Toast.makeText(this, R.string.studio_toast_built_in_styles_can_t_be, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, R.string.studio_toast_built_in_styles_can_t_be, Toast.LENGTH_SHORT).show();
             return;
         }
         final String id = cur.id;
@@ -26442,7 +26444,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (cm == null) return;
         cm.setPrimaryClip(android.content.ClipData.newPlainText(
                 "Studio caption style", cur.toJson().toString()));
-        Toast.makeText(this, R.string.studio_toast_style_copied_paste_it_into_import, Toast.LENGTH_SHORT).show();
+        JoyToast.done(this, R.string.studio_toast_style_copied_paste_it_into_import, Toast.LENGTH_SHORT).show();
     }
 
     /** Paste a style exported as text; it joins the bottom ticker. TODO(strings) */
@@ -26462,7 +26464,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                                 new org.json.JSONObject(input.getText().toString().trim()));
                     } catch (Exception ignored) { }
                     if (parsed == null) {
-                        Toast.makeText(this, R.string.studio_toast_that_doesn_t_look_like_a, Toast.LENGTH_SHORT).show();
+                        JoyToast.error(this, R.string.studio_toast_that_doesn_t_look_like_a, Toast.LENGTH_SHORT).show();
                         return;
                     }
                     String id = "custom_" + java.util.UUID.randomUUID().toString().substring(0, 8);
@@ -26471,7 +26473,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     com.fadcam.ui.faditor.transcript.CaptionStyleStore.put(named);
                     applyCaptionStyle(id);
                     rebuildCaptionStyleChips();
-                    Toast.makeText(this, "\"" + named.label + "\" added to your styles",
+                    JoyToast.makeText(this, "\"" + named.label + "\" added to your styles",
                             Toast.LENGTH_SHORT).show();
                 })
                 .show();
@@ -27240,7 +27242,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (project == null) return;
         String pinned = project.getPinnedAssetDir();
         if (pinned == null) {
-            Toast.makeText(this, R.string.studio_toast_pin_a_folder_first_push_pin, Toast.LENGTH_SHORT).show();
+            JoyToast.selectFirst(this, R.string.studio_toast_pin_a_folder_first_push_pin, Toast.LENGTH_SHORT).show();
             return;
         }
         java.util.List<com.fadcam.ui.faditor.model.WaveformStyle> builtins =
@@ -27262,7 +27264,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         effective.displayName = "My Visualizer " + stamp;
         String fileName = com.fadcam.ui.faditor.waveform.WaveformStyleIO.saveToPinned(
                 this, android.net.Uri.parse(pinned), effective);
-        Toast.makeText(this, fileName != null ? "Saved " + fileName + " to your folder"
+        JoyToast.done(this, fileName != null ? "Saved " + fileName + " to your folder"
                 : "Save failed", Toast.LENGTH_SHORT).show();
     }
 
@@ -27314,7 +27316,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     () -> { target.setStyleId(styleNow); repaint.run(); },
                     () -> { target.setStyleId(styleWas); repaint.run(); }));
         }
-        Toast.makeText(this, getString(R.string.studio_fmt_imported_1_s, imported.displayName), Toast.LENGTH_SHORT).show();
+        JoyToast.done(this, getString(R.string.studio_fmt_imported_1_s, imported.displayName), Toast.LENGTH_SHORT).show();
     }
 
     /** Synthetic waveform data for rendering style-preview thumbnails (a representative audio shape). */
@@ -27660,7 +27662,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (at < 0) return false;
         int to = at + (up ? 1 : -1);
         if (to < 0 || to >= lanes.size()) {
-            Toast.makeText(this, up ? getString(R.string.studio_opt_already_on_the_top_lane) : getString(R.string.studio_opt_already_on_the_bottom_lane),
+            JoyToast.warn(this, up ? getString(R.string.studio_opt_already_on_the_top_lane) : getString(R.string.studio_opt_already_on_the_bottom_lane),
                     Toast.LENGTH_SHORT).show();
             return true;
         }
@@ -27669,7 +27671,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             if (o == item) continue;
             if (!java.util.Objects.equals(o.getLayerId(), dest)) continue;
             if (o.getStartMs() < item.getEndMs() && item.getStartMs() < o.getEndMs()) {
-                Toast.makeText(this, R.string.studio_toast_that_lane_is_occupied_at_this, Toast.LENGTH_SHORT).show();
+                JoyToast.warn(this, R.string.studio_toast_that_lane_is_occupied_at_this, Toast.LENGTH_SHORT).show();
                 return true;
             }
         }
@@ -27857,7 +27859,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 scheduleAutoSave();
                 if (spriteOverlayView != null) spriteOverlayView.invalidate();
                 p.setPlayheadMs(lastPlayheadAbsoluteMs);
-                Toast.makeText(FaditorEditorActivity.this,
+                JoyToast.done(FaditorEditorActivity.this,
                         R.string.sprite_palette_swap_dropped, Toast.LENGTH_SHORT).show();
             }
 
@@ -27889,7 +27891,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 if (spriteOverlayView != null) spriteOverlayView.invalidate();
                 if (spritePalettePanel != null) spritePalettePanel.setPlayheadMs(lastPlayheadAbsoluteMs);
                 com.fadcam.ui.faditor.sprite.SpriteSheet.Preset p = sheet.presetById(presetId);
-                android.widget.Toast.makeText(FaditorEditorActivity.this,
+                JoyToast.makeText(FaditorEditorActivity.this,
                         (p != null ? p.name : "Animation") + " → playhead",
                         android.widget.Toast.LENGTH_SHORT).show();
             }
@@ -28067,7 +28069,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 com.fadcam.ui.faditor.sprite.SpriteSheet sheet =
                         project.spriteSheetById(item.getSheetId());
                 if (sheet == null) {
-                    Toast.makeText(FaditorEditorActivity.this, R.string.studio_toast_sheet_missing_can_t_stamp_preset, Toast.LENGTH_SHORT).show();
+                    JoyToast.error(FaditorEditorActivity.this, R.string.studio_toast_sheet_missing_can_t_stamp_preset, Toast.LENGTH_SHORT).show();
                     return;
                 }
                 // Anchor at the item-LOCAL playhead; HOLD_CURRENT wants the cell
@@ -28079,7 +28081,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         com.fadcam.ui.faditor.sprite.SpritePresetStamper.generate(
                                 kind, sheet, localMs, currentCell);
                 if (generated.isEmpty()) {
-                    Toast.makeText(FaditorEditorActivity.this, R.string.studio_toast_no_enabled_cells_to_stamp, Toast.LENGTH_SHORT).show();
+                    JoyToast.warn(FaditorEditorActivity.this, R.string.studio_toast_no_enabled_cells_to_stamp, Toast.LENGTH_SHORT).show();
                     return;
                 }
                 // Whole-track before/after swap, ONE undo step — mirrors the
@@ -28095,7 +28097,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 scheduleAutoSave();
                 if (spriteOverlayView != null) spriteOverlayView.invalidate();
                 p.setPlayheadMs(lastPlayheadAbsoluteMs);
-                Toast.makeText(FaditorEditorActivity.this, R.string.studio_toast_preset_stamped, Toast.LENGTH_SHORT).show();
+                JoyToast.done(FaditorEditorActivity.this, R.string.studio_toast_preset_stamped, Toast.LENGTH_SHORT).show();
             }
 
             @Override
@@ -28209,7 +28211,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         com.fadcam.ui.faditor.avatar.AvatarRig rig =
                 project != null ? project.avatarRigById(item.getAvatarRigId()) : null;
         if (rig == null) {
-            Toast.makeText(this, R.string.studio_toast_this_item_s_avatar_rig_is, Toast.LENGTH_SHORT).show();
+            JoyToast.error(this, R.string.studio_toast_this_item_s_avatar_rig_is, Toast.LENGTH_SHORT).show();
             return;
         }
         // Camera + model gating — the studio's D4 source swap verbatim:
@@ -28224,9 +28226,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (!camGranted) {
             androidx.core.app.ActivityCompat.requestPermissions(this,
                     new String[]{android.Manifest.permission.CAMERA}, RC_PERF_CAMERA);
-            Toast.makeText(this, R.string.studio_toast_grant_camera_then_tap_again_for, Toast.LENGTH_SHORT).show();
+            JoyToast.selectFirst(this, R.string.studio_toast_grant_camera_then_tap_again_for, Toast.LENGTH_SHORT).show();
         } else if (!modelPresent) {
-            Toast.makeText(this, R.string.studio_toast_face_model_missing_recording_synthetic_tracking, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, R.string.studio_toast_face_model_missing_recording_synthetic_tracking, Toast.LENGTH_SHORT).show();
         }
         java.util.List<String> ikParts = new java.util.ArrayList<>();
         for (com.fadcam.ui.faditor.avatar.AvatarRig.Part part : rig.getParts()) {
@@ -28247,7 +28249,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // Roll playback so the performance lines up with the video under it.
         if (playerManager != null && !playerManager.isPlaying()) playerManager.play();
         if (spriteOverlayView != null) spriteOverlayView.postOnAnimation(perfRecordTick);
-        Toast.makeText(this, face
+        JoyToast.makeText(this, face
                 ? getString(R.string.studio_opt_recording_performance_tap_stop_to) : getString(R.string.studio_opt_recording_synthetic_tap_stop_to),
                 Toast.LENGTH_SHORT).show();
     }
@@ -28270,7 +28272,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (after == null || after.isEmpty()) {
             item.setAvatarTrack(before); // nothing captured — keep the prior take
             if (spriteOverlayView != null) spriteOverlayView.resetAvatarPuppet(item.getId());
-            Toast.makeText(this, R.string.studio_toast_no_tracking_captured_kept_the_previous, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, R.string.studio_toast_no_tracking_captured_kept_the_previous, Toast.LENGTH_SHORT).show();
         } else {
             undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_record_performance),
                     () -> {
@@ -28287,7 +28289,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     }));
             scheduleAutoSave();
             if (spriteOverlayView != null) spriteOverlayView.resetAvatarPuppet(item.getId());
-            Toast.makeText(this, String.format(java.util.Locale.US,
+            JoyToast.makeText(this, String.format(java.util.Locale.US,
                     "Performance recorded (%.1fs)", after.durationMs() / 1000f),
                     Toast.LENGTH_SHORT).show();
         }
@@ -28307,28 +28309,28 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void sweepPerformanceFromVideo(
             @NonNull com.fadcam.ui.faditor.sprite.SpriteOverlayItem item) {
         if (perfRecordBus != null) {
-            Toast.makeText(this, R.string.studio_toast_stop_the_live_recording_first, Toast.LENGTH_SHORT).show();
+            JoyToast.selectFirst(this, R.string.studio_toast_stop_the_live_recording_first, Toast.LENGTH_SHORT).show();
             return;
         }
         if (perfSweeper != null) {
-            Toast.makeText(this, R.string.studio_toast_a_sweep_is_already_running, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, R.string.studio_toast_a_sweep_is_already_running, Toast.LENGTH_SHORT).show();
             return;
         }
         if (project == null || project.avatarRigById(item.getAvatarRigId()) == null) {
-            Toast.makeText(this, R.string.studio_toast_this_item_s_avatar_rig_is, Toast.LENGTH_SHORT).show();
+            JoyToast.error(this, R.string.studio_toast_this_item_s_avatar_rig_is, Toast.LENGTH_SHORT).show();
             return;
         }
         // Unlike 🎯 Record there is no synthetic fallback — sweeping a video
         // without the face model would only ever bake an empty track.
         if (!com.fadcam.ui.faditor.avatar.MediaPipeTrackingSource.isModelPresent(this)) {
-            Toast.makeText(this, R.string.studio_toast_face_model_missing_can_t_sweep, Toast.LENGTH_LONG).show();
+            JoyToast.error(this, R.string.studio_toast_face_model_missing_can_t_sweep, Toast.LENGTH_LONG).show();
             return;
         }
         long videoEndMs = project.getTimeline().getVideoTrackDurationMs();
         long startMs = Math.max(0, item.getStartMs());
         long endMs = Math.min(item.getEndMs(), videoEndMs);
         if (endMs <= startMs) {
-            Toast.makeText(this, R.string.studio_toast_no_video_under_this_item_to, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, R.string.studio_toast_no_video_under_this_item_to, Toast.LENGTH_SHORT).show();
             return;
         }
         if (playerManager != null && playerManager.isPlaying()) playerManager.pause();
@@ -28373,13 +28375,13 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     @Override
                     public void onCancelled() {
                         finishSweep(dialog);
-                        Toast.makeText(FaditorEditorActivity.this, R.string.studio_toast_sweep_cancelled_kept_the_previous_take, Toast.LENGTH_SHORT).show();
+                        JoyToast.makeText(FaditorEditorActivity.this, R.string.studio_toast_sweep_cancelled_kept_the_previous_take, Toast.LENGTH_SHORT).show();
                     }
 
                     @Override
                     public void onError(@NonNull String message) {
                         finishSweep(dialog);
-                        Toast.makeText(FaditorEditorActivity.this, message,
+                        JoyToast.makeText(FaditorEditorActivity.this, message,
                                 Toast.LENGTH_LONG).show();
                     }
                 });
@@ -28397,7 +28399,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             @NonNull com.fadcam.ui.faditor.sprite.SpriteOverlayItem item,
             @NonNull com.fadcam.ui.faditor.avatar.AvatarParamTrack after) {
         if (after.isEmpty()) {
-            Toast.makeText(this, R.string.studio_toast_no_face_found_in_the_video, Toast.LENGTH_LONG).show();
+            JoyToast.error(this, R.string.studio_toast_no_face_found_in_the_video, Toast.LENGTH_LONG).show();
             return;
         }
         final com.fadcam.ui.faditor.avatar.AvatarParamTrack before = item.getAvatarTrack();
@@ -28417,7 +28419,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     }
                 }));
         scheduleAutoSave();
-        Toast.makeText(this, String.format(java.util.Locale.US,
+        JoyToast.makeText(this, String.format(java.util.Locale.US,
                 "Performance baked from video (%.1fs, %d samples)",
                 after.durationMs() / 1000f, after.size()), Toast.LENGTH_SHORT).show();
         if (spritePalettePanel != null && spritePalettePanel.isAttachedToWindow()) {
@@ -28786,7 +28788,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 hideRemuxProgress();
                 if (isFinishing() || isDestroyed() || project == null) return;
                 if (finalDuration <= 0) {
-                    Toast.makeText(this, R.string.faditor_asset_error, Toast.LENGTH_SHORT).show();
+                    JoyToast.error(this, R.string.faditor_asset_error, Toast.LENGTH_SHORT).show();
                     return;
                 }
                 final Clip overlay = new Clip(videoUri, finalDuration);
@@ -28817,7 +28819,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         () -> { project.getTimeline().removeOverlayClip(overlay); syncTimelineOverlays(); }));
                 scheduleAutoSave();
                 selectAndRevealNewObject(overlay.getId());   // SPEC_U §3
-                Toast.makeText(this, R.string.faditor_pip_added, Toast.LENGTH_SHORT).show();
+                JoyToast.done(this, R.string.faditor_pip_added, Toast.LENGTH_SHORT).show();
             });
         });
     }
@@ -28879,7 +28881,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             if (sp.getBoolean(PREF_IMAGE_STICKER_HINT_SHOWN, false)) return;
             sp.edit().putBoolean(PREF_IMAGE_STICKER_HINT_SHOWN, true).apply();
         }
-        Toast.makeText(this, R.string.studio_toast_tip_long_press_image_for_timeline, Toast.LENGTH_LONG).show();
+        JoyToast.makeText(this, R.string.studio_toast_tip_long_press_image_for_timeline, Toast.LENGTH_LONG).show();
     }
 
     /** Long-press sheet: Image as clip (spine) — the rare path, same payload as Add > More. */
@@ -29002,7 +29004,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_add_image_as_new_layer), redo, undo));
         scheduleAutoSave();
         selectAndRevealNewObject(item.getId());   // SPEC_U §3
-        Toast.makeText(this, R.string.studio_toast_image_added_as_new_layer, Toast.LENGTH_SHORT).show();
+        JoyToast.done(this, R.string.studio_toast_image_added_as_new_layer, Toast.LENGTH_SHORT).show();
     }
 
     /**
@@ -31569,7 +31571,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             com.fadcam.ui.faditor.model.TimerSpec next = spec.copy();
             flip.accept(next);
             if (!next.hasAnyField()) {
-                android.widget.Toast.makeText(this,
+                JoyToast.warn(this,
                         R.string.studio_timer_needs_one_field,
                         android.widget.Toast.LENGTH_SHORT).show();
                 return;
@@ -31993,12 +31995,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
             @NonNull com.fadcam.ui.faditor.model.TextOverlayItem o, boolean startEdge, long ph) {
         if (startEdge) {
             if (o.getEndMs() != Long.MAX_VALUE && ph >= o.getEndMs()) {
-                Toast.makeText(this, R.string.faditor_kf_range_invalid, Toast.LENGTH_SHORT).show();
+                JoyToast.warn(this, R.string.faditor_kf_range_invalid, Toast.LENGTH_SHORT).show();
                 return;
             }
         } else {
             if (ph <= o.getStartMs()) {
-                Toast.makeText(this, R.string.faditor_kf_range_invalid, Toast.LENGTH_SHORT).show();
+                JoyToast.warn(this, R.string.faditor_kf_range_invalid, Toast.LENGTH_SHORT).show();
                 return;
             }
         }
@@ -32012,7 +32014,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 () -> { o.setTrimmedTimeRange(afterStart, afterEnd, timelineDur); refreshOverlayAfterRangeEdit(); },
                 () -> { o.setTrimmedTimeRange(beforeStart, beforeEnd, timelineDur); refreshOverlayAfterRangeEdit(); }));
         refreshOverlayAfterRangeEdit();
-        Toast.makeText(this, R.string.faditor_kf_range_set, Toast.LENGTH_SHORT).show();
+        JoyToast.done(this, R.string.faditor_kf_range_set, Toast.LENGTH_SHORT).show();
     }
 
     private void refreshOverlayAfterRangeEdit() {
@@ -32471,7 +32473,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         long curEnd = ac.getEndOnTimelineMs();
         if (startEdge) {
             if (ph >= curEnd) {
-                android.widget.Toast.makeText(this, R.string.faditor_kf_range_invalid, android.widget.Toast.LENGTH_SHORT).show();
+                JoyToast.warn(this, R.string.faditor_kf_range_invalid, android.widget.Toast.LENGTH_SHORT).show();
                 return;
             }
             if (ph < 0) ph = 0;
@@ -32481,7 +32483,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             long tmpIn = beforeIn + delta;
             if (tmpIn < 0) tmpIn = 0;
             if (tmpIn >= beforeOut) {
-                android.widget.Toast.makeText(this, R.string.faditor_kf_range_invalid, android.widget.Toast.LENGTH_SHORT).show();
+                JoyToast.warn(this, R.string.faditor_kf_range_invalid, android.widget.Toast.LENGTH_SHORT).show();
                 return;
             }
             final long fNewIn = tmpIn;
@@ -32494,14 +32496,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     () -> { ac.setInPointMs(fBeforeIn); ac.setOutPointMs(fBeforeOut); ac.setOffsetMs(fBeforeOff); syncTimelineOverlays(); if (editorTimeline != null) editorTimeline.invalidate(); }));
         } else {
             if (ph <= curStart) {
-                android.widget.Toast.makeText(this, R.string.faditor_kf_range_invalid, android.widget.Toast.LENGTH_SHORT).show();
+                JoyToast.warn(this, R.string.faditor_kf_range_invalid, android.widget.Toast.LENGTH_SHORT).show();
                 return;
             }
             long beforeIn2 = ac.getInPointMs(), beforeOut2 = ac.getOutPointMs();
             long beforeOff2 = ac.getOffsetMs();
             long tmpOut = beforeIn2 + (ph - curStart);
             if (tmpOut <= beforeIn2) {
-                android.widget.Toast.makeText(this, R.string.faditor_kf_range_invalid, android.widget.Toast.LENGTH_SHORT).show();
+                JoyToast.warn(this, R.string.faditor_kf_range_invalid, android.widget.Toast.LENGTH_SHORT).show();
                 return;
             }
             if (tmpOut > ac.getSourceDurationMs()) tmpOut = ac.getSourceDurationMs();
@@ -32515,7 +32517,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         syncTimelineOverlays();
         if (editorTimeline != null) editorTimeline.invalidate();
         scheduleAutoSave();
-        android.widget.Toast.makeText(this, R.string.faditor_kf_range_set, android.widget.Toast.LENGTH_SHORT).show();
+        JoyToast.done(this, R.string.faditor_kf_range_set, android.widget.Toast.LENGTH_SHORT).show();
     }
 
 
@@ -32651,7 +32653,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             () -> c.setOverlayBlendMode(after),
                             () -> c.setOverlayBlendMode(before)));
                     scheduleAutoSave();
-                    android.widget.Toast.makeText(this,
+                    JoyToast.makeText(this,
                             getString(R.string.faditor_blend_title) + ": "
                                     + getString(com.fadcam.ui.faditor.tools.BlendPickerPopover
                                             .labelRes(after)),
@@ -32916,7 +32918,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             // LONG, not SHORT: this one asks the user to understand something
                             // about their device, and it replaces a failure mode whose entire
                             // previous symptom was an effect quietly doing nothing.
-                            android.widget.Toast.makeText(FaditorEditorActivity.this, reason,
+                            JoyToast.makeText(FaditorEditorActivity.this, reason,
                                     android.widget.Toast.LENGTH_LONG).show();
                         }
                         @Override public android.graphics.Bitmap layerImageOverlayFor(int frameW, int frameH, long playheadMs) {
@@ -33071,7 +33073,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             showAdjustmentDrawer(layers.get(layers.size() - 1));
             return;
         }
-        android.widget.Toast.makeText(this, R.string.studio_toast_select_a_clip_or_object_to, android.widget.Toast.LENGTH_SHORT).show();
+        JoyToast.selectFirst(this, R.string.studio_toast_select_a_clip_or_object_to, android.widget.Toast.LENGTH_SHORT).show();
     }
 
     /**
@@ -33161,7 +33163,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void togglePipSoundStrip(@NonNull Clip c) {
         if (editorTimeline == null) return;
         if (!c.isOverlayAudioEnabled()) {
-            Toast.makeText(this, R.string.pip_sound_off, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, R.string.pip_sound_off, Toast.LENGTH_SHORT).show();
             return;
         }
         String lane = pipLaneId(c);
@@ -33281,7 +33283,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 // adjustment layer to sample, since it has no footage of its own. Declining
                 // honestly beats arming a dropper that would silently sample the wrong thing
                 // (or nothing) on the next tap.
-                android.widget.Toast.makeText(FaditorEditorActivity.this, R.string.studio_toast_pick_a_swatch_the_eyedropper_isn, android.widget.Toast.LENGTH_SHORT).show();
+                JoyToast.selectFirst(FaditorEditorActivity.this, R.string.studio_toast_pick_a_swatch_the_eyedropper_isn, android.widget.Toast.LENGTH_SHORT).show();
                 cb.onPicked(null);
             }
             @Override public void recordUndo(@NonNull String label, @NonNull Runnable redo,
@@ -33470,7 +33472,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             long effEnd = (end == Long.MAX_VALUE || end <= 0)
                     ? Math.max(cut + 1, timeline.getTotalDurationMs()) : end;
             if (cut <= start || cut >= effEnd) {
-                Toast.makeText(this,
+                JoyToast.warn(this,
                         getString(R.string.faditor_split_playhead_text),
                         Toast.LENGTH_SHORT).show();
                 return true;
@@ -33522,7 +33524,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             long effEnd = (end == Long.MAX_VALUE || end <= 0)
                     ? Math.max(cut + 1, timeline.getTotalDurationMs()) : end;
             if (cut <= start || cut >= effEnd) {
-                Toast.makeText(this,
+                JoyToast.warn(this,
                         getString(R.string.faditor_split_playhead_sprite),
                         Toast.LENGTH_SHORT).show();
                 return true;
@@ -33562,7 +33564,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             float speed = Math.max(0.01f, c.getSpeedMultiplier());
             long dur = Math.round((out - in) / speed);
             if (cut <= oStart || cut >= oStart + dur) {
-                Toast.makeText(this,
+                JoyToast.warn(this,
                         getString(R.string.faditor_split_playhead_pip),
                         Toast.LENGTH_SHORT).show();
                 return true;
@@ -33572,7 +33574,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             // Extreme slow-mo can round a tiny local span to zero source distance — refuse rather
             // than mint an empty (invisible) left half (adversarial review #2).
             if (absSplit <= in || absSplit >= out) {
-                Toast.makeText(this,
+                JoyToast.warn(this,
                         getString(R.string.faditor_split_playhead_pip),
                         Toast.LENGTH_SHORT).show();
                 return true;
@@ -33646,7 +33648,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // A cut ON either edge produces a zero-length half, which is a layer that renders
         // nothing and cannot be grabbed. Refuse rather than create one.
         if (cut <= layer.getStartMs() || cut >= endMs) {
-            Toast.makeText(this, getString(R.string.faditor_split_playhead_layer),
+            JoyToast.warn(this, getString(R.string.faditor_split_playhead_layer),
                     Toast.LENGTH_SHORT).show();
             return true;
         }
@@ -33722,7 +33724,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         long end = layer.getDurationMs() > 0L ? layer.getEndMs()
                 : project.getTimeline().getTotalDurationMs();
         if (cut >= end) {
-            Toast.makeText(this, getString(R.string.faditor_trim_start_impossible),
+            JoyToast.warn(this, getString(R.string.faditor_trim_start_impossible),
                     Toast.LENGTH_SHORT).show();
             return;
         }
@@ -33753,7 +33755,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             @NonNull com.fadcam.ui.faditor.model.AdjustmentLayer layer, long cut) {
         if (project == null) return;
         if (cut <= layer.getStartMs()) {
-            Toast.makeText(this, getString(R.string.faditor_trim_end_impossible),
+            JoyToast.warn(this, getString(R.string.faditor_trim_end_impossible),
                     Toast.LENGTH_SHORT).show();
             return;
         }
@@ -34408,7 +34410,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             @Override public void pickColorFromPreview(
                     @NonNull com.fadcam.ui.faditor.tools.PipDrawerTabs.ColorPicked cb) {
                 if (overlayVideoLayer == null) { cb.onPicked(null); return; }
-                android.widget.Toast.makeText(FaditorEditorActivity.this,
+                JoyToast.selectFirst(FaditorEditorActivity.this,
                         R.string.faditor_key_tap_prompt,
                         android.widget.Toast.LENGTH_SHORT).show();
                 pendingEyedropper = cb;
@@ -34589,7 +34591,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 c::isPassThrough,
                 () -> {
                     c.setPassThrough(!c.isPassThrough());
-                    android.widget.Toast.makeText(this,
+                    JoyToast.makeText(this,
                             c.isPassThrough()
                                     ? getString(R.string.studio_opt_taps_now_pass_through_this) : getString(R.string.studio_opt_touchable_in_the_preview_again),
                             android.widget.Toast.LENGTH_SHORT).show();
@@ -34719,7 +34721,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 () -> {
                     boolean now = !com.fadcam.ui.faditor.tools.AudioDrawerTabs.fxChainBypassed;
                     com.fadcam.ui.faditor.tools.AudioDrawerTabs.fxChainBypassed = now;
-                    Toast.makeText(this, now ? getString(R.string.studio_opt_a_b_fx_chain_off) : getString(R.string.studio_opt_a_b_fx_chain_on),
+                    JoyToast.makeText(this, now ? getString(R.string.studio_opt_a_b_fx_chain_off) : getString(R.string.studio_opt_a_b_fx_chain_on),
                             Toast.LENGTH_SHORT).show();
                 }, true));
         // B9: audio-only projects raise the drawer's height cap to 0.75 (§2.3 rider) —
@@ -34908,7 +34910,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 () -> {
                     boolean now = !com.fadcam.ui.faditor.tools.AudioDrawerTabs.fxChainBypassed;
                     com.fadcam.ui.faditor.tools.AudioDrawerTabs.fxChainBypassed = now;
-                    Toast.makeText(this, now ? getString(R.string.studio_opt_a_b_fx_chain_off) : getString(R.string.studio_opt_a_b_fx_chain_on),
+                    JoyToast.makeText(this, now ? getString(R.string.studio_opt_a_b_fx_chain_off) : getString(R.string.studio_opt_a_b_fx_chain_on),
                             Toast.LENGTH_SHORT).show();
                 }, true));
         // B9: same audio-only drawer cap for the clip-audio shelf drawer.
@@ -35805,12 +35807,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final long ph = lastPlayheadAbsoluteMs;
         if (startEdge) {
             if (wf.getEndMs() != Long.MAX_VALUE && ph >= wf.getEndMs()) {
-                Toast.makeText(this, R.string.faditor_kf_range_invalid, Toast.LENGTH_SHORT).show();
+                JoyToast.warn(this, R.string.faditor_kf_range_invalid, Toast.LENGTH_SHORT).show();
                 return;
             }
         } else {
             if (ph <= wf.getStartMs()) {
-                Toast.makeText(this, R.string.faditor_kf_range_invalid, Toast.LENGTH_SHORT).show();
+                JoyToast.warn(this, R.string.faditor_kf_range_invalid, Toast.LENGTH_SHORT).show();
                 return;
             }
         }
@@ -35823,7 +35825,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 () -> { wf.setTimeRange(afterStart, afterEnd); refreshVizAfterMenuWrite(); },
                 () -> { wf.setTimeRange(beforeStart, beforeEnd); refreshVizAfterMenuWrite(); }));
         refreshVizAfterMenuWrite();
-        Toast.makeText(this, R.string.faditor_kf_range_set, Toast.LENGTH_SHORT).show();
+        JoyToast.done(this, R.string.faditor_kf_range_set, Toast.LENGTH_SHORT).show();
     }
 
     /** Build one §2 property row adapter: keyframe-aware write + diamond state. */
@@ -36148,7 +36150,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     refreshAfterOverlayLayerChange();
                 }));
         scheduleAutoSave();
-        Toast.makeText(this, above ? getString(R.string.studio_opt_moved_to_new_lane_above) : getString(R.string.studio_opt_moved_to_new_lane_below),
+        JoyToast.makeText(this, above ? getString(R.string.studio_opt_moved_to_new_lane_above) : getString(R.string.studio_opt_moved_to_new_lane_below),
                 Toast.LENGTH_SHORT).show();
     }
 
@@ -36169,7 +36171,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 () -> { move.redo.run(); refreshAfterOverlayLayerChange(); },
                 () -> { move.undo.run(); refreshAfterOverlayLayerChange(); }));
         scheduleAutoSave();
-        Toast.makeText(this, up ? getString(R.string.studio_opt_moved_up_a_lane) : getString(R.string.studio_opt_moved_down_a_lane),
+        JoyToast.makeText(this, up ? getString(R.string.studio_opt_moved_up_a_lane) : getString(R.string.studio_opt_moved_down_a_lane),
                 Toast.LENGTH_SHORT).show();
     }
 
@@ -37151,14 +37153,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
             if (shared > most) { most = shared; under = a; }
         }
         if (under == null) {
-            Toast.makeText(this, R.string.puppet_voice_no_sound, Toast.LENGTH_LONG).show();
+            JoyToast.selectFirst(this, R.string.puppet_voice_no_sound, Toast.LENGTH_LONG).show();
             return;
         }
         if (o.getMesh() == null) rebuildPuppetMesh(o, -1);
         final com.fadcam.ui.faditor.model.AudioClip clip = under;
         final android.net.Uri uri = clip.getSourceUri();
         final android.content.Context app = getApplicationContext();
-        Toast.makeText(this, R.string.puppet_voice_listening, Toast.LENGTH_SHORT).show();
+        JoyToast.makeText(this, R.string.puppet_voice_listening, Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             com.fadcam.ui.faditor.model.WaveformData heard = null;
             try {
@@ -37171,7 +37173,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 if (isFinishing() || isDestroyed()) return;
                 com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec now = o.getMesh();
                 if (data == null || now == null || o.getPuppet() == null) {
-                    Toast.makeText(this, R.string.puppet_voice_unreadable, Toast.LENGTH_LONG).show();
+                    JoyToast.error(this, R.string.puppet_voice_unreadable, Toast.LENGTH_LONG).show();
                     return;
                 }
                 final com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec was = now.copy();
@@ -37181,7 +37183,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                                 clip.getEndOnTimelineMs(), clip.getInPointMs(), data.amplitudes, data.bucketMs,
                                 data.startOffsetMs), o.getStartMs(), o.getEndMs());
                 if (keys == 0) {
-                    Toast.makeText(this, R.string.puppet_voice_silent, Toast.LENGTH_LONG).show();
+                    JoyToast.warn(this, R.string.puppet_voice_silent, Toast.LENGTH_LONG).show();
                     return;
                 }
                 undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.puppet_voice_title),
@@ -38008,7 +38010,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 bmp, rig.edgeThreshold);
         if (islands > 1 && islands != puppetLastIslandWarning) {
             puppetLastIslandWarning = islands;
-            android.widget.Toast.makeText(this,
+            JoyToast.warn(this,
                     getString(R.string.studio_puppet_islands_warning, islands),
                     android.widget.Toast.LENGTH_LONG).show();
             FLog.w(TAG, "Puppet: " + islands + " opaque islands; only the largest is meshed");
@@ -38438,7 +38440,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 // The chroma tab's eyedropper samples a decoder texture through
                 // OverlayVideoPreviewView.sampleAt — an image overlay has no footage of its own
                 // to sample, so decline honestly (same call the adjustment layer makes).
-                android.widget.Toast.makeText(FaditorEditorActivity.this, R.string.studio_toast_pick_a_swatch_the_eyedropper_isn_2, android.widget.Toast.LENGTH_SHORT).show();
+                JoyToast.selectFirst(FaditorEditorActivity.this, R.string.studio_toast_pick_a_swatch_the_eyedropper_isn_2, android.widget.Toast.LENGTH_SHORT).show();
                 cb.onPicked(null);
             }
             @Override public void recordUndo(@NonNull String label, @NonNull Runnable redo,
@@ -38981,7 +38983,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         long dur = o.getImageDurationMs(project != null && project.getTimeline() != null ? project.getTimeline().getTotalDurationMs() : 5000);
         boolean ok = o.applyImagePreset(kind, canvas[0], canvas[1], img[0], img[1], dur);
         if (!ok) {
-            android.widget.Toast.makeText(this, R.string.studio_toast_image_already_fills_canvas_no_room, android.widget.Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, R.string.studio_toast_image_already_fills_canvas_no_room, android.widget.Toast.LENGTH_SHORT).show();
             return;
         }
         recordOverlayMenuUndo(o, before, kind == com.fadcam.ui.faditor.model.ImageAnimPreset.Kind.NONE ? getString(R.string.studio_opt_clear_animation) : getString(R.string.studio_opt_apply) + kind.name());
@@ -39577,7 +39579,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (linkTool.isArmed()) { linkTool.disarm(); return; }
         String sel = editorTimeline.getSelectedLayerItemId();
         if (followerById(sel) == null) {
-            Toast.makeText(this, sel == null ? R.string.link_select_first : R.string.link_cant_kind,
+            JoyToast.selectFirst(this, sel == null ? R.string.link_select_first : R.string.link_cant_kind,
                     Toast.LENGTH_SHORT).show();
             return;
         }
@@ -39585,7 +39587,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // Say what to do next, a beat later, so a double-tap (settings) does not flash it.
         btnLinkTool.postDelayed(() -> {
             if (linkTool != null && linkTool.isArmed()) {
-                Toast.makeText(this, R.string.link_armed_toast, Toast.LENGTH_SHORT).show();
+                JoyToast.makeText(this, R.string.link_armed_toast, Toast.LENGTH_SHORT).show();
             }
         }, LINK_DOUBLE_TAP_MS);
     }
@@ -39625,15 +39627,15 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 project.getTimeline().linkPoseById(targetId);
         if (child == null) return;
         if (parent == null) {
-            Toast.makeText(this, R.string.link_cant_kind, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, R.string.link_cant_kind, Toast.LENGTH_SHORT).show();
             return;
         }
         if (targetId.equals(srcId)) {
-            Toast.makeText(this, R.string.link_cant_self, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, R.string.link_cant_self, Toast.LENGTH_SHORT).show();
             return;
         }
         if (linkWouldCycle(child, parent)) {
-            Toast.makeText(this, R.string.link_cant_cycle, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, R.string.link_cant_cycle, Toast.LENGTH_SHORT).show();
             return;
         }
         // A bent or puppeted picture can be followed as a whole or by one of its pins.
@@ -39731,7 +39733,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         refreshProxyDrawerFor(child);
         com.fadcam.ui.faditor.model.LinkPose np = parentId.isEmpty() ? null
                 : project.getTimeline().linkPoseById(parentId);
-        Toast.makeText(this, np == null
+        JoyToast.makeText(this, np == null
                         ? getString(R.string.proxy_let_go_done, formatMs(atMs))
                         : getString(R.string.proxy_switch_done, linkName(np), formatMs(atMs)),
                 Toast.LENGTH_SHORT).show();
@@ -39793,7 +39795,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         swapTimeLink(beforeTime, afterTime); afterLinkChange(); },
                 () -> { child.restorePose(beforePose); child.setSpaceLink(beforeLink);
                         swapTimeLink(afterTime, beforeTime); afterLinkChange(); }));
-        Toast.makeText(this, getString(R.string.link_done, linkName(child), linkName(parent)),
+        JoyToast.done(this, getString(R.string.link_done, linkName(child), linkName(parent)),
                 Toast.LENGTH_SHORT).show();
     }
 
@@ -39896,7 +39898,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 }));
         editorTimeline.clearMarqueeSelection();
         selectAndRevealNewObject(proxy.getId());
-        Toast.makeText(this, n == 0 ? getString(R.string.proxy_added, proxy.getText())
+        JoyToast.makeText(this, n == 0 ? getString(R.string.proxy_added, proxy.getText())
                 : getResources().getQuantityString(R.plurals.proxy_added_with, n,
                         proxy.getText(), n), Toast.LENGTH_SHORT).show();
     }
@@ -40216,7 +40218,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final com.fadcam.ui.faditor.model.LinkPose meAsParent =
                 sel == null ? null : project.getTimeline().linkPoseById(sel);
         if (me == null && meAsParent == null) {
-            Toast.makeText(this, sel == null ? R.string.link_select_first : R.string.link_cant_kind,
+            JoyToast.selectFirst(this, sel == null ? R.string.link_select_first : R.string.link_cant_kind,
                     Toast.LENGTH_SHORT).show();
             return;
         }
@@ -40258,7 +40260,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             acts.addView(SheetKit.pillButton(this, getString(R.string.link_change_parent), false, v -> {
                 dialog.dismiss();
                 if (linkTool != null) linkTool.toggle(me.getId());
-                Toast.makeText(this, R.string.link_armed_toast, Toast.LENGTH_SHORT).show();
+                JoyToast.makeText(this, R.string.link_armed_toast, Toast.LENGTH_SHORT).show();
             }));
             android.view.View gap = new android.view.View(this);
             acts.addView(gap, new android.widget.LinearLayout.LayoutParams(SheetKit.dp(this, 8), 1));
@@ -40274,7 +40276,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             acts.addView(SheetKit.pillButton(this, getString(R.string.link_pick_parent), true, v -> {
                 dialog.dismiss();
                 if (linkTool != null) linkTool.toggle(me.getId());
-                Toast.makeText(this, R.string.link_armed_toast, Toast.LENGTH_SHORT).show();
+                JoyToast.makeText(this, R.string.link_armed_toast, Toast.LENGTH_SHORT).show();
             }));
             root.addView(acts);
         }
@@ -40492,7 +40494,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             if (linkTool == null) return;
             linkTool.armSwitch(item.getId(), Math.max(0, lastPlayheadAbsoluteMs));
             if (objectDrawer != null) objectDrawer.foldIfOpen();
-            Toast.makeText(this, R.string.link_armed_toast, Toast.LENGTH_SHORT).show();
+            JoyToast.makeText(this, R.string.link_armed_toast, Toast.LENGTH_SHORT).show();
         });
         acts.addView(swBtn);
         android.widget.TextView goBtn = com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.chip(this,
@@ -40662,7 +40664,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 o::isPassThrough,
                 () -> {
                     o.setPassThrough(!o.isPassThrough());
-                    android.widget.Toast.makeText(this,
+                    JoyToast.makeText(this,
                             o.isPassThrough()
                                     ? getString(R.string.studio_opt_taps_now_pass_through_this) : getString(R.string.studio_opt_touchable_in_the_preview_again),
                             android.widget.Toast.LENGTH_SHORT).show();
@@ -43143,7 +43145,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             else currentTranscript.chapterTitles.put(pIdx, title);
                             if (transcriptView != null) transcriptView.invalidate();
                             scheduleAutoSave();
-                            android.widget.Toast.makeText(FaditorEditorActivity.this,
+                            JoyToast.makeText(FaditorEditorActivity.this,
                                     title.isEmpty() ? getString(R.string.studio_opt_chapter_cleared) : getString(R.string.studio_opt_chapter) + title,
                                     android.widget.Toast.LENGTH_SHORT).show();
                         })
@@ -43152,7 +43154,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             if (text.isEmpty()) text = "(no chapters yet — name a collapsed paragraph)";
                             android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
                             if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("YouTube chapters", text));
-                            android.widget.Toast.makeText(FaditorEditorActivity.this, R.string.studio_toast_chapters_copied, android.widget.Toast.LENGTH_SHORT).show();
+                            JoyToast.done(FaditorEditorActivity.this, R.string.studio_toast_chapters_copied, android.widget.Toast.LENGTH_SHORT).show();
                         })
                         .show();
             }
@@ -43183,7 +43185,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             }
                             if (transcriptView != null) transcriptView.invalidate();
                             scheduleAutoSave();
-                            android.widget.Toast.makeText(FaditorEditorActivity.this, R.string.studio_toast_speaker_cleared, android.widget.Toast.LENGTH_SHORT).show();
+                            JoyToast.makeText(FaditorEditorActivity.this, R.string.studio_toast_speaker_cleared, android.widget.Toast.LENGTH_SHORT).show();
                         })
                         .setPositiveButton(android.R.string.ok, (dlg, w) -> {
                             String name = input.getText().toString().trim();
@@ -43199,7 +43201,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             else currentTranscript.paragraphSpeakers.put(pIdx, name);
                             if (transcriptView != null) transcriptView.invalidate();
                             scheduleAutoSave();
-                            android.widget.Toast.makeText(FaditorEditorActivity.this,
+                            JoyToast.makeText(FaditorEditorActivity.this,
                                     name.isEmpty() ? getString(R.string.studio_opt_speaker_cleared) : getString(R.string.studio_opt_speaker) + name,
                                     android.widget.Toast.LENGTH_SHORT).show();
                         })
@@ -43225,7 +43227,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 }
                 lastTranscriptStrikesSnapshot = new java.util.ArrayList<>(after);
             }
-            Toast.makeText(this, getString(R.string.faditor_transcript_cleaned, n),
+            JoyToast.done(this, getString(R.string.faditor_transcript_cleaned, n),
                     Toast.LENGTH_SHORT).show();
         });
         findViewById(R.id.transcript_apply).setOnClickListener(v -> commitTranscript());
@@ -43250,7 +43252,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 if (currentTranscript == null || transcriptView == null) return;
                 int para = transcriptView.getSelectedParagraph();
                 if (para < 0) {
-                    android.widget.Toast.makeText(this, R.string.studio_toast_tap_a_paragraph_s_rail_to, android.widget.Toast.LENGTH_SHORT).show();
+                    JoyToast.selectFirst(this, R.string.studio_toast_tap_a_paragraph_s_rail_to, android.widget.Toast.LENGTH_SHORT).show();
                     return;
                 }
                 String cur = currentTranscript.getParagraphSpeaker(para);
@@ -43279,7 +43281,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             currentTranscript.paragraphSpeakers.remove(pIdx);
                             transcriptView.invalidate();
                             scheduleAutoSave();
-                            android.widget.Toast.makeText(this, R.string.studio_toast_speaker_cleared, android.widget.Toast.LENGTH_SHORT).show();
+                            JoyToast.makeText(this, R.string.studio_toast_speaker_cleared, android.widget.Toast.LENGTH_SHORT).show();
                         })
                         .setPositiveButton(android.R.string.ok, (dlg, w) -> {
                             String name = input.getText().toString().trim();
@@ -43295,7 +43297,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             else currentTranscript.paragraphSpeakers.put(pIdx, name);
                             transcriptView.invalidate();
                             scheduleAutoSave();
-                            android.widget.Toast.makeText(this, name.isEmpty() ? getString(R.string.studio_opt_speaker_cleared) : getString(R.string.studio_opt_speaker) + name, android.widget.Toast.LENGTH_SHORT).show();
+                            JoyToast.makeText(this, name.isEmpty() ? getString(R.string.studio_opt_speaker_cleared) : getString(R.string.studio_opt_speaker) + name, android.widget.Toast.LENGTH_SHORT).show();
                         })
                         .show();
             });
@@ -43312,7 +43314,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 transcriptView.invalidate();
                 updateTranscriptBreakButton();
                 scheduleAutoSave();
-                android.widget.Toast.makeText(this,
+                JoyToast.makeText(this,
                         w.forceLineBreakAfter ? getString(R.string.studio_opt_paragraph_break_added) : getString(R.string.studio_opt_paragraph_break_removed),
                         android.widget.Toast.LENGTH_SHORT).show();
             });
@@ -43395,7 +43397,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      */
     private void handleTranscriptParagraphReordered(int from, int to) {
         if (project == null || currentTranscript == null) {
-            android.widget.Toast.makeText(this, R.string.studio_toast_no_transcript_to_reorder, android.widget.Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, R.string.studio_toast_no_transcript_to_reorder, android.widget.Toast.LENGTH_SHORT).show();
             return;
         }
         // Find the clip that owns the current transcript
@@ -43409,11 +43411,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         if (targetClip == null) {
             if (transcriptIsForAudio) {
-                android.widget.Toast.makeText(this, R.string.studio_toast_audio_paragraph_reorder_not_yet_via, android.widget.Toast.LENGTH_LONG).show();
+                JoyToast.warn(this, R.string.studio_toast_audio_paragraph_reorder_not_yet_via, android.widget.Toast.LENGTH_LONG).show();
                 com.fadcam.FLog.w("Faditor", "Paragraph reorder for audio not yet implemented via EditScript");
                 return;
             }
-            android.widget.Toast.makeText(this, R.string.studio_toast_could_not_find_clip_for_paragraph, android.widget.Toast.LENGTH_SHORT).show();
+            JoyToast.error(this, R.string.studio_toast_could_not_find_clip_for_paragraph, android.widget.Toast.LENGTH_SHORT).show();
             return;
         }
         com.fadcam.ui.faditor.transcript.TranscriptParagraphs paras = com.fadcam.ui.faditor.transcript.TranscriptParagraphs.of(currentTranscript);
@@ -43483,7 +43485,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 prevBoundary = boundary;
                 if (boundary <= inPoint + 100 || boundary >= outPoint - 100) {
                     putLabelsBack.run();   // refused: the titles and speakers must not move alone
-                    android.widget.Toast.makeText(this, R.string.studio_toast_paragraph_boundary_outside_clip_trim, android.widget.Toast.LENGTH_SHORT).show();
+                    JoyToast.warn(this, R.string.studio_toast_paragraph_boundary_outside_clip_trim, android.widget.Toast.LENGTH_SHORT).show();
                     return;
                 }
                 String firstId = pieceId[i];
@@ -43518,7 +43520,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             com.fadcam.ui.faditor.ai.EditScriptApplier.Result result = applier.apply(project, script);
             if (!result.success) {
                 putLabelsBack.run();
-                android.widget.Toast.makeText(this, getString(R.string.studio_fmt_reorder_failed_1_s, result.error), android.widget.Toast.LENGTH_LONG).show();
+                JoyToast.error(this, getString(R.string.studio_fmt_reorder_failed_1_s, result.error), android.widget.Toast.LENGTH_LONG).show();
                 return;
             }
             undoManager.recordSnapshotStep(getString(R.string.studio_toast_paragraph_moved), reorderBefore);
@@ -43527,10 +43529,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
             syncTimelineOverlays();
             transcriptView.setTranscript(currentTranscript);
             scheduleAutoSave();
-            android.widget.Toast.makeText(this, R.string.studio_toast_paragraph_moved, android.widget.Toast.LENGTH_SHORT).show();
+            JoyToast.done(this, R.string.studio_toast_paragraph_moved, android.widget.Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
             putLabelsBack.run();
-            android.widget.Toast.makeText(this, cc.joycreator.joybrush.android.chrome.PlainWords.forPerson(getString(R.string.studio_fmt_reorder_error_1_s, e.getMessage())), android.widget.Toast.LENGTH_LONG).show();
+            JoyToast.error(this, cc.joycreator.joybrush.android.chrome.PlainWords.forPerson(getString(R.string.studio_fmt_reorder_error_1_s, e.getMessage())), android.widget.Toast.LENGTH_LONG).show();
             com.fadcam.FLog.e("Faditor", "Paragraph reorder failed", e);
         }
     }
@@ -43654,7 +43656,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             if (editorTimeline != null) editorTimeline.invalidate();
                             scheduleAutoSave();
                             refreshCaptionKeyframeDrawer();
-                            Toast.makeText(this,
+                            JoyToast.makeText(this,
                                     action == com.fadcam.ui.faditor.captions.CaptionStyleKeyframeController.TapAction.REPLACE
                                             ? getString(R.string.studio_opt_keyframe_style_replaced) : getString(R.string.studio_opt_style_keyframe_dropped),
                                     Toast.LENGTH_SHORT).show();
@@ -43722,7 +43724,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 if (ac != null) {
                     hideCaptionsUndoably(java.util.Collections.emptyList(), java.util.Collections.singletonList(ac),
                             getString(R.string.studio_label_hide_captions));
-                    Toast.makeText(this, R.string.studio_toast_captions_hidden_tap_a_style_chip, Toast.LENGTH_SHORT).show();
+                    JoyToast.makeText(this, R.string.studio_toast_captions_hidden_tap_a_style_chip, Toast.LENGTH_SHORT).show();
                 }
             } else {
                 Clip cc = getSelectedClip();
@@ -43739,7 +43741,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     } else {
                         hideCaptionsUndoably(java.util.Collections.singletonList(cc), java.util.Collections.emptyList(),
                                 getString(R.string.studio_label_hide_captions));
-                        Toast.makeText(this, R.string.studio_toast_captions_hidden_tap_a_style_chip, Toast.LENGTH_SHORT).show();
+                        JoyToast.makeText(this, R.string.studio_toast_captions_hidden_tap_a_style_chip, Toast.LENGTH_SHORT).show();
                     }
                 }
             }
@@ -43776,7 +43778,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (project == null) return;
         hideCaptionsUndoably(project.getTimeline().getClips(), project.getTimeline().getAudioClips(),
                 "Hide captions on all clips");
-        Toast.makeText(this, R.string.studio_toast_captions_hidden_on_all_clips, Toast.LENGTH_SHORT).show();
+        JoyToast.makeText(this, R.string.studio_toast_captions_hidden_on_all_clips, Toast.LENGTH_SHORT).show();
     }
 
     /** Switches captions off on these clips as ONE undo step; nothing is recorded when none were showing. */
@@ -44008,7 +44010,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         undoManager.recordAction(new EditActions.LambdaAction(
                 "Apply caption style \"" + styleId + "\" to all clips", applyForward, restoreBackward));
         scheduleAutoSave();
-        Toast.makeText(this, R.string.studio_toast_style_applied_to_all_clips, Toast.LENGTH_SHORT).show();
+        JoyToast.done(this, R.string.studio_toast_style_applied_to_all_clips, Toast.LENGTH_SHORT).show();
     }
 
     /**
@@ -44214,7 +44216,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                                     () -> cc.setCaptionsEnabled(false),
                                     () -> cc.setCaptionsEnabled(true)));
                             scheduleAutoSave();
-                            Toast.makeText(FaditorEditorActivity.this, R.string.studio_toast_captions_hidden_for_this_clip, Toast.LENGTH_SHORT).show();
+                            JoyToast.makeText(FaditorEditorActivity.this, R.string.studio_toast_captions_hidden_for_this_clip, Toast.LENGTH_SHORT).show();
                         }
                     }
 
@@ -44308,7 +44310,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                                     () -> ac.setCaptionsEnabled(false),
                                     () -> ac.setCaptionsEnabled(true)));
                             scheduleAutoSave();
-                            Toast.makeText(FaditorEditorActivity.this, R.string.studio_toast_captions_hidden_tap_a_style_chip, Toast.LENGTH_SHORT).show();
+                            JoyToast.makeText(FaditorEditorActivity.this, R.string.studio_toast_captions_hidden_tap_a_style_chip, Toast.LENGTH_SHORT).show();
                         }
                     }
 
@@ -45074,7 +45076,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (project == null || editorTimeline == null) return;
         Timeline timeline = project.getTimeline();
         if (timeline.getClipCount() < 2) {
-            Toast.makeText(this, R.string.faditor_transition_need_two_clips, Toast.LENGTH_SHORT).show();
+            JoyToast.selectFirst(this, R.string.faditor_transition_need_two_clips, Toast.LENGTH_SHORT).show();
             return;
         }
         seam = Math.max(0, Math.min(seam, timeline.getClipCount() - 2));
@@ -45094,7 +45096,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         editorTimeline.scrollToSeam(seam); // reveal where it landed so the user isn't hunting
         showTransitionInspector(timeline.getTransitions().size() - 1);
         saveProjectNow();
-        Toast.makeText(this, R.string.faditor_transition_added, Toast.LENGTH_SHORT).show();
+        JoyToast.done(this, R.string.faditor_transition_added, Toast.LENGTH_SHORT).show();
     }
 
     private void updateTransitionSelection() {
@@ -45149,12 +45151,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (project == null || editorTimeline == null) return;
         Timeline timeline = project.getTimeline();
         if (timeline.getClipCount() < 2) {
-            Toast.makeText(this, R.string.faditor_transition_need_two_clips, Toast.LENGTH_SHORT).show();
+            JoyToast.selectFirst(this, R.string.faditor_transition_need_two_clips, Toast.LENGTH_SHORT).show();
             return;
         }
         int seam = resolveTransitionSeamAtPlayhead();
         if (seam < 0 || seam >= timeline.getClipCount()) {
-            Toast.makeText(this, R.string.faditor_transition_need_two_clips, Toast.LENGTH_SHORT).show();
+            JoyToast.selectFirst(this, R.string.faditor_transition_need_two_clips, Toast.LENGTH_SHORT).show();
             return;
         }
         Transition replaced = transitionAtSeam(seam);
@@ -45173,7 +45175,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         showTransitionInspector(timeline.getTransitions().size() - 1);
         showTransitionPanel(false);
         saveProjectNow();
-        Toast.makeText(this, R.string.faditor_transition_added, Toast.LENGTH_SHORT).show();
+        JoyToast.done(this, R.string.faditor_transition_added, Toast.LENGTH_SHORT).show();
     }
 
     /**
@@ -45520,7 +45522,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         hideTransitionInspector();
         resyncPlayerForTransitionChange();
         saveProjectNow();
-        Toast.makeText(this, R.string.faditor_transition_removed, Toast.LENGTH_SHORT).show();
+        JoyToast.done(this, R.string.faditor_transition_removed, Toast.LENGTH_SHORT).show();
     }
 
     /**
@@ -45698,7 +45700,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             @NonNull java.util.List<com.fadcam.ui.faditor.sprite.SheetLibrary.Entry> found) {
         if (project == null || isFinishing() || isDestroyed()) return;
         if (found.isEmpty()) {
-            Toast.makeText(this, R.string.sprite_library_empty, Toast.LENGTH_LONG).show();
+            JoyToast.warn(this, R.string.sprite_library_empty, Toast.LENGTH_LONG).show();
             return;
         }
         String[] names = new String[found.size()];
@@ -45732,7 +45734,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             runOnUiThread(() -> {
                 if (project == null || isFinishing() || isDestroyed()) return;
                 if (made == null) {
-                    Toast.makeText(this, R.string.sprite_library_missing, Toast.LENGTH_LONG).show();
+                    JoyToast.error(this, R.string.sprite_library_missing, Toast.LENGTH_LONG).show();
                     return;
                 }
                 if (project.spriteSheetById(made.getId()) != null) {   // arrived twice: one copy
@@ -45825,7 +45827,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
             newUri = Uri.fromFile(dest).toString();
         } catch (Exception e) {
-            Toast.makeText(this, R.string.sprite_editor_import_failed, Toast.LENGTH_LONG).show();
+            JoyToast.error(this, R.string.sprite_editor_import_failed, Toast.LENGTH_LONG).show();
             return;
         }
         applySpriteRelinkUri(sheetId, newUri);
@@ -45833,7 +45835,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 () -> applySpriteRelinkUri(sheetId, newUri),
                 () -> applySpriteRelinkUri(sheetId, oldUri)));
         scheduleAutoSave();
-        Toast.makeText(this, sheet.getName() + ": relinked", Toast.LENGTH_SHORT).show();
+        JoyToast.makeText(this, sheet.getName() + ": relinked", Toast.LENGTH_SHORT).show();
     }
 
     /** Redo/undo body: point the sheet (same object/id) at a URI and refresh
@@ -45926,7 +45928,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 }));
         scheduleAutoSave();
         selectAndRevealNewObject(item.getId());   // SPEC_U §3
-        Toast.makeText(this, R.string.sprite_placed, Toast.LENGTH_SHORT).show();
+        JoyToast.done(this, R.string.sprite_placed, Toast.LENGTH_SHORT).show();
         return item;
     }
 
@@ -46073,7 +46075,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             FLog.w(TAG, "sequence: could not list folder", e);
         }
         if (names.isEmpty()) {
-            Toast.makeText(this, R.string.studio_toast_no_images_in_that_folder, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, R.string.studio_toast_no_images_in_that_folder, Toast.LENGTH_SHORT).show();
             return;
         }
         // Detect from the FIRST numbered image. §3a is explicit that the result is an OFFER with
@@ -46089,7 +46091,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         com.fadcam.ui.faditor.sprite.SequenceDetector.Candidate cand = seed == null ? null
                 : com.fadcam.ui.faditor.sprite.SequenceDetector.detect(seed, names);
         if (cand == null) {
-            Toast.makeText(this, R.string.studio_toast_no_numbered_image_sequence_found_in, Toast.LENGTH_LONG).show();
+            JoyToast.warn(this, R.string.studio_toast_no_numbered_image_sequence_found_in, Toast.LENGTH_LONG).show();
             return;
         }
         java.util.List<String> ordered = new java.util.ArrayList<>();
@@ -46209,7 +46211,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 }));
         scheduleAutoSave();
         selectAndRevealNewObject(item.getId());   // SPEC_U §3
-        Toast.makeText(this, frameUris.size() + " frames · "
+        JoyToast.makeText(this, frameUris.size() + " frames · "
                         + com.fadcam.ui.faditor.sprite.DurationParser.formatMs(span),
                 Toast.LENGTH_SHORT).show();
     }
@@ -46345,7 +46347,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         java.util.List<Integer> idx = new java.util.ArrayList<>(keyIndices);
         java.util.Collections.sort(idx);
         if (idx.size() < 2) {
-            Toast.makeText(this, R.string.studio_toast_select_at_least_two_frames, Toast.LENGTH_SHORT).show();
+            JoyToast.selectFirst(this, R.string.studio_toast_select_at_least_two_frames, Toast.LENGTH_SHORT).show();
             return;
         }
         final com.fadcam.ui.faditor.sprite.SpriteSheet.Preset preset =
@@ -46369,7 +46371,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             consumed.add(i);
         }
         if (preset.frames.size() < 2) {
-            Toast.makeText(this, R.string.studio_toast_those_keys_can_t_make_a, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, R.string.studio_toast_those_keys_can_t_make_a, Toast.LENGTH_SHORT).show();
             return;
         }
         final long anchorMs = anchor;
@@ -46394,7 +46396,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         apply.run();
         undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_make_preset), apply, undo));
         scheduleAutoSave();
-        Toast.makeText(this, preset.name + " · " + preset.frames.size() + " frames",
+        JoyToast.makeText(this, preset.name + " · " + preset.frames.size() + " frames",
                 Toast.LENGTH_SHORT).show();
     }
 
@@ -46416,12 +46418,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final com.fadcam.ui.faditor.sprite.SpriteSheet seq =
                 project.spriteSheetById(item.getSheetId());
         if (seq == null || !seq.isSequence()) {
-            Toast.makeText(this, R.string.studio_toast_not_an_image_sequence, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, R.string.studio_toast_not_an_image_sequence, Toast.LENGTH_SHORT).show();
             return;
         }
         final int n = seq.cellCount();
         if (n <= 0) return;
-        Toast.makeText(this, getString(R.string.studio_d3_packing_frames, n), Toast.LENGTH_SHORT).show();
+        JoyToast.makeText(this, getString(R.string.studio_d3_packing_frames, n), Toast.LENGTH_SHORT).show();
 
         final String seqId = seq.getId();
         thumbnailExecutorRun(() -> {
@@ -46437,7 +46439,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             final com.fadcam.ui.faditor.sprite.SpriteSheet result = packed;
             runOnUiThread(() -> {
                 if (result == null) {
-                    Toast.makeText(this, R.string.studio_toast_couldn_t_pack_that_sequence, Toast.LENGTH_LONG).show();
+                    JoyToast.error(this, R.string.studio_toast_couldn_t_pack_that_sequence, Toast.LENGTH_LONG).show();
                     return;
                 }
                 final String oldSheetId = seqId;
@@ -46467,7 +46469,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         new EditActions.LambdaAction(getString(R.string.studio_label_convert_to_sprite_sheet), apply, undo));
                 scheduleAutoSave();
                 if (spriteOverlayView != null) spriteOverlayView.invalidate();
-                Toast.makeText(this, getString(R.string.studio_d3_packed_sheet,
+                JoyToast.done(this, getString(R.string.studio_d3_packed_sheet,
                         result.getCols(), result.getRows()), Toast.LENGTH_SHORT).show();
             });
         });
@@ -46545,7 +46547,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (item.isClippedByNeighbour()) {
             // "Never silently" (§6): if a neighbour cut it short, say so at the moment it
             // happens as well as marking it on the tape.
-            Toast.makeText(this, R.string.studio_toast_shortened_by_the_next_object_in, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, R.string.studio_toast_shortened_by_the_next_object_in, Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -46579,7 +46581,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         apply.run();
         undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_resize_mode), apply, undo));
         scheduleAutoSave();
-        Toast.makeText(this,
+        JoyToast.makeText(this,
                 after == com.fadcam.ui.faditor.sprite.SequenceTiming.ResizeMode.ABSOLUTE
                         ? getString(R.string.studio_opt_dragging_the_edge_now_adds) : getString(R.string.studio_opt_dragging_the_edge_now_retimes),
                 Toast.LENGTH_SHORT).show();
@@ -46680,7 +46682,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         java.io.File assetsDir = new java.io.File(
                 projectStorage.projectDir(project.getId()), "assets");
         if (!assetsDir.exists() && !assetsDir.mkdirs()) {
-            Toast.makeText(this, R.string.studio_toast_couldn_t_create_project_assets, Toast.LENGTH_SHORT).show();
+            JoyToast.error(this, R.string.studio_toast_couldn_t_create_project_assets, Toast.LENGTH_SHORT).show();
             return;
         }
         // 1) Neutral-pose bake → 1-cell sheet asset.
@@ -46689,7 +46691,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         java.io.File baked = new java.io.File(assetsDir, assetName);
         if (!com.fadcam.ui.faditor.avatar.AvatarNeutralBaker.bakeNeutralPng(
                 this, entry.rig, entry.sheets, baked, 1024)) {
-            Toast.makeText(this, R.string.studio_toast_avatar_bake_failed, Toast.LENGTH_SHORT).show();
+            JoyToast.error(this, R.string.studio_toast_avatar_bake_failed, Toast.LENGTH_SHORT).show();
             return;
         }
         // 2) Register (or refresh) the baked sheet — stable id from the rig so
@@ -46793,7 +46795,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         cc.joycreator.avatar.studio.StudioCharacter.prepare(this, ref, assetsDir, p -> {
             if (isFinishing() || project == null) return;
             if (p == null) {
-                Toast.makeText(this, R.string.ava_studio_character_failed, Toast.LENGTH_SHORT).show();
+                JoyToast.error(this, R.string.ava_studio_character_failed, Toast.LENGTH_SHORT).show();
                 return;
             }
             if (empty) {
@@ -46821,7 +46823,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         cc.joycreator.avatar.studio.StudioScene.prepare(this, new java.io.File(path), assetsDir, sc -> {
             if (isFinishing() || project == null) return;
             if (sc == null) {
-                Toast.makeText(this, R.string.ava_studio_scene_failed, Toast.LENGTH_SHORT).show();
+                JoyToast.error(this, R.string.ava_studio_scene_failed, Toast.LENGTH_SHORT).show();
                 return;
             }
             final boolean empty = project.getTimeline().getClipCount() == 0;
@@ -46853,7 +46855,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         cc.joycreator.avatar.studio.StudioCharacter.prepare(this, ref, assetsDir, p -> {
             if (isFinishing() || project == null) return;
             if (p == null) {
-                Toast.makeText(this, R.string.ava_studio_character_failed, Toast.LENGTH_SHORT).show();
+                JoyToast.error(this, R.string.ava_studio_character_failed, Toast.LENGTH_SHORT).show();
                 return;
             }
             insertStudioCharacter(p, at);
@@ -46926,7 +46928,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         scheduleAutoSave();
         if (toast) {
             selectAndRevealNewObject(item.getId());
-            Toast.makeText(this, getString(R.string.ava_studio_character_added, name), Toast.LENGTH_SHORT).show();
+            JoyToast.done(this, getString(R.string.ava_studio_character_added, name), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -46960,7 +46962,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                                      @NonNull cc.joycreator.avatar.studio.Acting.Plan plan, boolean shown) {
         if (project == null || actingRun != null) return;
         if (!com.fadcam.ui.faditor.avatar.MediaPipeTrackingSource.isModelPresent(this)) {
-            Toast.makeText(this, R.string.ava_act_could_not, Toast.LENGTH_LONG).show();
+            JoyToast.error(this, R.string.ava_act_could_not, Toast.LENGTH_LONG).show();
             return;
         }
         if (playerManager != null && playerManager.isPlaying()) playerManager.pause();
@@ -46990,7 +46992,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     actingRun = null;
                     if (dialog != null) dialog.dismiss();
                     if (takeJson == null) {
-                        if (shown) Toast.makeText(this, R.string.ava_act_could_not, Toast.LENGTH_SHORT).show();
+                        if (shown) JoyToast.error(this, R.string.ava_act_could_not, Toast.LENGTH_SHORT).show();
                         return;
                     }
                     final String afterPlan = work.toJson().toString();
@@ -47025,7 +47027,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             getString(R.string.ava_act_undo), redo, undo);
                     if (shown || !undoManager.amendTopAction(step)) undoManager.recordAction(step);
                     scheduleAutoSave();
-                    if (shown) Toast.makeText(this, R.string.ava_act_done, Toast.LENGTH_SHORT).show();
+                    if (shown) JoyToast.done(this, R.string.ava_act_done, Toast.LENGTH_SHORT).show();
                 });
     }
 
@@ -47054,7 +47056,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         redo.run();
         undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.ava_act_bake_undo), redo, undo));
         scheduleAutoSave();
-        Toast.makeText(this, main ? R.string.ava_act_main_stays : R.string.ava_act_baked, Toast.LENGTH_LONG).show();
+        JoyToast.done(this, main ? R.string.ava_act_main_stays : R.string.ava_act_baked, Toast.LENGTH_LONG).show();
     }
 
     /**
@@ -47151,7 +47153,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         redo.run();
         undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.ava_perform_pass_undo), redo, undo));
         scheduleAutoSave();
-        Toast.makeText(this, R.string.ava_perform_pass_done, Toast.LENGTH_SHORT).show();
+        JoyToast.done(this, R.string.ava_perform_pass_done, Toast.LENGTH_SHORT).show();
     }
 
     private long voiceLengthMs(@NonNull java.io.File f) {
@@ -47178,7 +47180,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             Clip clip = getSelectedClip();
             if (clip == null) return;
             if (clip.isImageClip()) {
-                Toast.makeText(this, R.string.faditor_transcript_image, Toast.LENGTH_SHORT).show();
+                JoyToast.warn(this, R.string.faditor_transcript_image, Toast.LENGTH_SHORT).show();
                 return;
             }
         }
@@ -47443,7 +47445,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             applyTranscriptClipWindow();
             transcriptView.invalidate();
             scheduleAutoSave();
-            android.widget.Toast.makeText(this, R.string.studio_toast_transcript_loaded, android.widget.Toast.LENGTH_SHORT).show();
+            JoyToast.done(this, R.string.studio_toast_transcript_loaded, android.widget.Toast.LENGTH_SHORT).show();
         });
         builder.setNegativeButton(android.R.string.cancel, null);
         builder.show();
@@ -47734,7 +47736,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             editorTimeline.clearSegmentTranscribing(fSegmentIndex);
                         }
                         if (t.isEmpty()) {
-                            Toast.makeText(FaditorEditorActivity.this,
+                            JoyToast.warn(FaditorEditorActivity.this,
                                     R.string.faditor_transcript_empty, Toast.LENGTH_SHORT).show();
                         }
                         if (updateTranscriptVersion(clipId, versionId, t)) {
@@ -47799,7 +47801,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             transcriptModelChoice.setVisibility(View.VISIBLE);
                         }
                         refreshTranscriptVersionBar();
-                        Toast.makeText(FaditorEditorActivity.this,
+                        JoyToast.error(FaditorEditorActivity.this,
                                 getString(R.string.faditor_transcript_error, message),
                                 Toast.LENGTH_LONG).show();
                         if (onDone != null) onDone.run();
@@ -48376,7 +48378,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         android.content.ClipboardManager cm =
                 (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         cm.setPrimaryClip(android.content.ClipData.newPlainText("transcript", text));
-        Toast.makeText(this, R.string.studio_toast_copied_to_clipboard, Toast.LENGTH_SHORT).show();
+        JoyToast.done(this, R.string.studio_toast_copied_to_clipboard, Toast.LENGTH_SHORT).show();
     }
 
     /** Paste SRT / WebVTT / [mm:ss]-stamped text → new transcript version on the selection. */
@@ -48394,7 +48396,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             com.fadcam.ui.faditor.transcript.TranscriptIO.parse(
                                     input.getText().toString());
                     if (parsed == null) {
-                        Toast.makeText(this, R.string.studio_toast_no_timestamps_found_expected_srt_vtt, Toast.LENGTH_LONG).show();
+                        JoyToast.warn(this, R.string.studio_toast_no_timestamps_found_expected_srt_vtt, Toast.LENGTH_LONG).show();
                         return;
                     }
                     com.fadcam.ui.faditor.transcript.NamedTranscript named =
@@ -48463,7 +48465,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         }
                     }
                     recordCaptionTracks(before, getString(R.string.undo_step_import_transcript));
-                    Toast.makeText(this, getString(R.string.studio_d3_imported_words, parsed.words.size()),
+                    JoyToast.done(this, getString(R.string.studio_d3_imported_words, parsed.words.size()),
                             Toast.LENGTH_SHORT).show();
                 })
                 .show();
@@ -48937,7 +48939,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         showTranscriptPanel(false);
         transcriptReopenTab.setVisibility(
                 currentTranscript != null ? View.VISIBLE : View.GONE);
-        Toast.makeText(this, R.string.faditor_transcript_committed, Toast.LENGTH_SHORT).show();
+        JoyToast.done(this, R.string.faditor_transcript_committed, Toast.LENGTH_SHORT).show();
     }
 
     /** Reflect the active word's forced-break state in the header toggle. */
@@ -48973,7 +48975,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         Clip clip = getSelectedClip();
         if (clip == null) return;
         if (clip.isImageClip()) {
-            Toast.makeText(this, R.string.faditor_silence_image, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, R.string.faditor_silence_image, Toast.LENGTH_SHORT).show();
             return;
         }
         if (inCropMode) exitCropMode(false);
@@ -49093,7 +49095,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.faditor_silence_audio_btn, (d, w) -> {
                     ++silencePreviewGen; // a late preview must not write into a closed dialog
-                    Toast.makeText(this, R.string.faditor_silence_analyzing, Toast.LENGTH_SHORT).show();
+                    JoyToast.makeText(this, R.string.faditor_silence_analyzing, Toast.LENGTH_SHORT).show();
                     detectAudioSilence(target, seek.getProgress() / 100f,
                             (keep, gaps, saved) -> cutAudioSilences(target, keep, gaps, saved),
                             () -> Toast.makeText(this, R.string.faditor_silence_none,
@@ -49131,7 +49133,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final List<AudioClip> pieces =
                 com.fadcam.ui.faditor.audio.AudioSilenceCut.pieces(original, keep);
         if (pieces.isEmpty()) {
-            Toast.makeText(this, R.string.faditor_silence_none, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, R.string.faditor_silence_none, Toast.LENGTH_SHORT).show();
             return;
         }
         playerManager.pause();
@@ -49151,7 +49153,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         undoManager.recordAction(new EditActions.LambdaAction(
                 getString(R.string.faditor_tool_silence), cut, uncut));
         cut.run();
-        Toast.makeText(this, getString(R.string.faditor_silence_result, gaps, savedMs / 1000f),
+        JoyToast.done(this, getString(R.string.faditor_silence_result, gaps, savedMs / 1000f),
                 Toast.LENGTH_LONG).show();
     }
 
@@ -49168,7 +49170,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     // ── C3: Fix audio — one-tap baked chain (highpass → afftdn → acompressor → loudnorm) ──
     private void fixSelectedAudio() {
         if (project == null) {
-            Toast.makeText(this, R.string.studio_toast_no_project, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, R.string.studio_toast_no_project, Toast.LENGTH_SHORT).show();
             return;
         }
         // Resolve selected audio: prefer the audio-band selection, else the master clip's audio
@@ -49185,7 +49187,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             clip = findAudioClipAtTimelineMs(lastPlayheadAbsoluteMs);
         }
         if (clip == null) {
-            Toast.makeText(this, R.string.studio_toast_select_an_audio_clip_first, Toast.LENGTH_SHORT).show();
+            JoyToast.selectFirst(this, R.string.studio_toast_select_an_audio_clip_first, Toast.LENGTH_SHORT).show();
             return;
         }
         final AudioClip target = clip;
@@ -49193,7 +49195,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         long endMs = target.getOutPointMs();
         if (endMs <= startMs) endMs = target.getSourceDurationMs();
         if (endMs <= startMs) {
-            Toast.makeText(this, R.string.studio_toast_audio_has_no_duration, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, R.string.studio_toast_audio_has_no_duration, Toast.LENGTH_SHORT).show();
             return;
         }
         // On a clip that is already a bake, Fix processes what the clip plays now (the bake),
@@ -49219,7 +49221,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             if (result == null) {
                 // Plain words for the person; the ffmpeg detail goes to the log only.
                 FLog.w(TAG, "Fix audio failed: " + error);
-                Toast.makeText(this, R.string.studio_d3_fix_audio_failed, Toast.LENGTH_LONG).show();
+                JoyToast.error(this, R.string.studio_d3_fix_audio_failed, Toast.LENGTH_LONG).show();
                 return;
             }
             applyBakedAudio(target, result.bakedFile, "Fix audio");
@@ -49234,7 +49236,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final long outPoint = target.getOutPointMs();
         final long end = outPoint > start ? outPoint : target.getSourceDurationMs();
         if (end <= start) {
-            Toast.makeText(this, R.string.studio_toast_audio_has_no_duration, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, R.string.studio_toast_audio_has_no_duration, Toast.LENGTH_SHORT).show();
             return;
         }
         android.app.ProgressDialog dialog = new android.app.ProgressDialog(this);
@@ -49268,10 +49270,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
                                     || target.getOutPointMs() != outPoint) return;
                             if (error != null) {
                                 FLog.w(TAG, "Studio Voice: " + error);
-                                Toast.makeText(FaditorEditorActivity.this, error instanceof UnsupportedOperationException
+                                JoyToast.error(FaditorEditorActivity.this, error instanceof UnsupportedOperationException
                                         ? R.string.studio_voice_layout : R.string.studio_voice_failed, Toast.LENGTH_LONG).show();
                             } else if (file == null) {
-                                Toast.makeText(FaditorEditorActivity.this, R.string.studio_voice_already_quiet, Toast.LENGTH_SHORT).show();
+                                JoyToast.warn(FaditorEditorActivity.this, R.string.studio_voice_already_quiet, Toast.LENGTH_SHORT).show();
                             } else {
                                 applyBakedAudio(target, file, getString(R.string.studio_voice));
                             }
@@ -49320,13 +49322,13 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     afterSwap.run();
                 }));
         afterSwap.run();
-        Toast.makeText(this, R.string.studio_toast_audio_fixed_revert_in_clean_tab, Toast.LENGTH_SHORT).show();
+        JoyToast.done(this, R.string.studio_toast_audio_fixed_revert_in_clean_tab, Toast.LENGTH_SHORT).show();
     }
 
     // ── D6: Beat detection door ──
     private void showBeatDetectionSheet() {
         if (project == null || editorTimeline == null) {
-            android.widget.Toast.makeText(this, R.string.studio_toast_no_project, android.widget.Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, R.string.studio_toast_no_project, android.widget.Toast.LENGTH_SHORT).show();
             return;
         }
         com.fadcam.ui.faditor.model.AudioClip ac = null;
@@ -49339,7 +49341,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             ac = findAudioClipAtTimelineMs(lastPlayheadAbsoluteMs);
         }
         if (ac == null) {
-            android.widget.Toast.makeText(this, R.string.studio_toast_select_an_audio_clip_first, android.widget.Toast.LENGTH_SHORT).show();
+            JoyToast.selectFirst(this, R.string.studio_toast_select_an_audio_clip_first, android.widget.Toast.LENGTH_SHORT).show();
             return;
         }
         final com.fadcam.ui.faditor.model.AudioClip clip = ac;
@@ -49391,22 +49393,22 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     float sens = sensSlider.getValue();
                     boolean ok = editorTimeline.detectBeatsForAudioClip(clip, sens);
                     if (!ok) {
-                        android.widget.Toast.makeText(this, R.string.studio_toast_waveform_not_ready_try_again_after, android.widget.Toast.LENGTH_SHORT).show();
+                        JoyToast.warn(this, R.string.studio_toast_waveform_not_ready_try_again_after, android.widget.Toast.LENGTH_SHORT).show();
                         return;
                     }
                     long[] newBeats = editorTimeline.getBeatMarkers();
                     float newBpm = editorTimeline.getLastDetectedBpm();
                     if (newBeats.length == 0) {
-                        android.widget.Toast.makeText(this, R.string.studio_toast_no_beats_found_try_different_sensitivity, android.widget.Toast.LENGTH_SHORT).show();
+                        JoyToast.warn(this, R.string.studio_toast_no_beats_found_try_different_sensitivity, android.widget.Toast.LENGTH_SHORT).show();
                     } else {
                         bpmLabel.setText(String.format(java.util.Locale.US, getString(R.string.studio_beats_bpm_summary), newBpm, newBeats.length));
-                        android.widget.Toast.makeText(this, String.format(java.util.Locale.US, getString(R.string.studio_beats_found_toast), newBeats.length, newBpm), android.widget.Toast.LENGTH_SHORT).show();
+                        JoyToast.done(this, String.format(java.util.Locale.US, getString(R.string.studio_beats_found_toast), newBeats.length, newBpm), android.widget.Toast.LENGTH_SHORT).show();
                     }
                     if (editorTimeline != null) editorTimeline.invalidate();
                 })
                 .setNegativeButton(R.string.studio_ui_clear_beats, (d,w) -> {
                     editorTimeline.setBeatMarkers(null);
-                    android.widget.Toast.makeText(this, R.string.studio_toast_beats_cleared, android.widget.Toast.LENGTH_SHORT).show();
+                    JoyToast.done(this, R.string.studio_toast_beats_cleared, android.widget.Toast.LENGTH_SHORT).show();
                     if (editorTimeline != null) editorTimeline.invalidate();
                 })
                 .setNeutralButton(R.string.studio_ui_close, null)
@@ -49416,12 +49418,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
     // ── D7: Clap sync door ──
     private void showAlignClipsSheet() {
         if (project == null || project.getTimeline() == null) {
-            android.widget.Toast.makeText(this, R.string.studio_toast_no_project, android.widget.Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, R.string.studio_toast_no_project, android.widget.Toast.LENGTH_SHORT).show();
             return;
         }
         java.util.List<com.fadcam.ui.faditor.model.AudioClip> clips = project.getTimeline().getAudioClips();
         if (clips.size() < 2) {
-            android.widget.Toast.makeText(this, R.string.studio_toast_need_at_least_2_audio_clips, android.widget.Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, R.string.studio_toast_need_at_least_2_audio_clips, android.widget.Toast.LENGTH_SHORT).show();
             return;
         }
         String[] labels = new String[clips.size()];
@@ -49462,30 +49464,30 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     int refIdx = refSpinner.getSelectedItemPosition();
                     int targetIdx = targetSpinner.getSelectedItemPosition();
                     if (refIdx == targetIdx) {
-                        android.widget.Toast.makeText(this, R.string.studio_toast_pick_two_different_clips, android.widget.Toast.LENGTH_SHORT).show();
+                        JoyToast.selectFirst(this, R.string.studio_toast_pick_two_different_clips, android.widget.Toast.LENGTH_SHORT).show();
                         return;
                     }
                     com.fadcam.ui.faditor.model.AudioClip ref = clips.get(refIdx);
                     com.fadcam.ui.faditor.model.AudioClip target = clips.get(targetIdx);
                     if (editorTimeline == null) {
-                        android.widget.Toast.makeText(this, R.string.studio_toast_timeline_not_ready, android.widget.Toast.LENGTH_SHORT).show();
+                        JoyToast.warn(this, R.string.studio_toast_timeline_not_ready, android.widget.Toast.LENGTH_SHORT).show();
                         return;
                     }
                     try {
                         com.fadcam.ui.faditor.timeline.EditorTimelineView.AnalysisEnvelope env1 = editorTimeline.analysisEnvelopeFor(ref);
                     com.fadcam.ui.faditor.timeline.EditorTimelineView.AnalysisEnvelope env2 = editorTimeline.analysisEnvelopeFor(target);
                     if (env1 == null || env2 == null) {
-                        android.widget.Toast.makeText(this, R.string.studio_toast_waveform_not_cached_yet_try_again, android.widget.Toast.LENGTH_SHORT).show();
+                        JoyToast.warn(this, R.string.studio_toast_waveform_not_cached_yet_try_again, android.widget.Toast.LENGTH_SHORT).show();
                         return;
                     }
                     if (Math.abs(env1.framesPerSecond - env2.framesPerSecond) > 1e-6) {
-                        android.widget.Toast.makeText(this, R.string.studio_toast_waveforms_at_different_resolutions_try_again, android.widget.Toast.LENGTH_SHORT).show();
+                        JoyToast.warn(this, R.string.studio_toast_waveforms_at_different_resolutions_try_again, android.widget.Toast.LENGTH_SHORT).show();
                         return;
                     }
                     long maxOffsetMs = 10000;
                     com.fadcam.ui.faditor.waveform.TrackAligner.Result res = com.fadcam.ui.faditor.waveform.TrackAligner.align(env1.samples, env2.samples, env1.framesPerSecond, maxOffsetMs);
                         if (!res.isUsable()) {
-                            android.widget.Toast.makeText(this, getString(R.string.studio_align_no_match, String.format(java.util.Locale.US, "%.2f", res.confidence)), android.widget.Toast.LENGTH_LONG).show();
+                            JoyToast.warn(this, getString(R.string.studio_align_no_match, String.format(java.util.Locale.US, "%.2f", res.confidence)), android.widget.Toast.LENGTH_LONG).show();
                             return;
                         }
                         long before = target.getOffsetMs();
@@ -49508,9 +49510,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         syncTimelineOverlays();
                         if (editorTimeline != null) editorTimeline.invalidate();
                         scheduleAutoSave();
-                        android.widget.Toast.makeText(this, getString(R.string.studio_align_done, String.valueOf(res.offsetMs/1000.0), String.format(java.util.Locale.US, "%.2f", res.confidence)), android.widget.Toast.LENGTH_SHORT).show();
+                        JoyToast.done(this, getString(R.string.studio_align_done, String.valueOf(res.offsetMs/1000.0), String.format(java.util.Locale.US, "%.2f", res.confidence)), android.widget.Toast.LENGTH_SHORT).show();
                     } catch (Exception e) {
-                        android.widget.Toast.makeText(this, cc.joycreator.joybrush.android.chrome.PlainWords.forPerson(getString(R.string.studio_fmt_align_failed_1_s, e.getMessage())), android.widget.Toast.LENGTH_LONG).show();
+                        JoyToast.error(this, cc.joycreator.joybrush.android.chrome.PlainWords.forPerson(getString(R.string.studio_fmt_align_failed_1_s, e.getMessage())), android.widget.Toast.LENGTH_LONG).show();
                     }
                 })
                 .setNegativeButton(R.string.studio_ui_cancel, null)
@@ -49589,7 +49591,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void runSilenceDetect(float sensitivity) {
         final Clip clip = getSelectedClip();
         if (clip == null) return;
-        Toast.makeText(this, R.string.faditor_silence_analyzing, Toast.LENGTH_SHORT).show();
+        JoyToast.makeText(this, R.string.faditor_silence_analyzing, Toast.LENGTH_SHORT).show();
         playerManager.pause();
         if (silenceDetector == null) silenceDetector = new SilenceDetector(this);
         final long inMs = clip.getInPointMs();
@@ -49609,21 +49611,21 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         if (cursor < outMs) silent.add(new long[]{cursor, outMs});
 
                         if (silent.isEmpty()) {
-                            Toast.makeText(FaditorEditorActivity.this,
+                            JoyToast.warn(FaditorEditorActivity.this,
                                     R.string.faditor_silence_none, Toast.LENGTH_SHORT).show();
                             return;
                         }
                         clip.setSilenceCandidates(silent);
                         editorTimeline.setShowSilence(true);
                         editorTimeline.invalidate();
-                        Toast.makeText(FaditorEditorActivity.this,
+                        JoyToast.done(FaditorEditorActivity.this,
                                 getString(R.string.faditor_silence_found, silent.size()),
                                 Toast.LENGTH_LONG).show();
                     }
 
                     @Override
                     public void onError(@NonNull Exception e) {
-                        Toast.makeText(FaditorEditorActivity.this,
+                        JoyToast.warn(FaditorEditorActivity.this,
                                 R.string.faditor_silence_none, Toast.LENGTH_SHORT).show();
                     }
                 });
@@ -49697,7 +49699,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             editorTimeline.invalidate();
             refreshTotalTimeDisplay();
             scheduleAutoSave();
-            Toast.makeText(this, R.string.studio_toast_cut_removed, Toast.LENGTH_SHORT).show();
+            JoyToast.done(this, R.string.studio_toast_cut_removed, Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -49730,7 +49732,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         Clip clip = getSelectedClip();
         if (clip == null) return;
         if (clip.isImageClip()) {
-            Toast.makeText(this, R.string.faditor_silence_image, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, R.string.faditor_silence_image, Toast.LENGTH_SHORT).show();
             return;
         }
         if (inCropMode) exitCropMode(false);
@@ -49767,7 +49769,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final Clip clip = getSelectedClip();
         if (clip == null) return;
         if (clip.getSilenceCandidates() == null || clip.getSilenceCandidates().isEmpty()) {
-            Toast.makeText(this, R.string.faditor_silence_none, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, R.string.faditor_silence_none, Toast.LENGTH_SHORT).show();
             return;
         }
         List<long[]> candidates = new ArrayList<>(clip.getSilenceCandidates());
@@ -49787,7 +49789,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             keepRanges.add(new long[]{cursor, clip.getOutPointMs()});
         }
         if (keepRanges.size() <= 1) {
-            Toast.makeText(this, R.string.faditor_silence_none, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, R.string.faditor_silence_none, Toast.LENGTH_SHORT).show();
             return;
         }
         applySilenceCuts(selectedClipIndex, clip, keepRanges, candidates.size(), saved);
@@ -49798,7 +49800,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (clip == null) return;
         final int index = selectedClipIndex;
 
-        Toast.makeText(this, R.string.faditor_silence_analyzing, Toast.LENGTH_SHORT).show();
+        JoyToast.makeText(this, R.string.faditor_silence_analyzing, Toast.LENGTH_SHORT).show();
         playerManager.pause();
 
         if (silenceDetector == null) {
@@ -49811,7 +49813,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     public void onResult(@NonNull List<long[]> keepRanges,
                                          int gapsRemoved, long msSaved) {
                         if (gapsRemoved == 0 || keepRanges.size() <= 1) {
-                            Toast.makeText(FaditorEditorActivity.this,
+                            JoyToast.warn(FaditorEditorActivity.this,
                                     R.string.faditor_silence_none, Toast.LENGTH_SHORT).show();
                             return;
                         }
@@ -49820,7 +49822,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
                     @Override
                     public void onError(@NonNull Exception e) {
-                        Toast.makeText(FaditorEditorActivity.this,
+                        JoyToast.warn(FaditorEditorActivity.this,
                                 R.string.faditor_silence_none, Toast.LENGTH_SHORT).show();
                     }
                 });
@@ -49869,7 +49871,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 keeps.isEmpty() ? null : keeps.get(0).getId(), 0L, false);
         saveProjectNow();
 
-        Toast.makeText(this,
+        JoyToast.done(this,
                 getString(R.string.faditor_silence_result, gapsRemoved, msSaved / 1000f),
                 Toast.LENGTH_LONG).show();
     }
@@ -49966,7 +49968,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     long ms = com.fadcam.ui.faditor.util.FlexibleTimeParser.parseToMs(
                             input.getText().toString(), projectFps());
                     if (ms == com.fadcam.ui.faditor.util.FlexibleTimeParser.INVALID) {
-                        Toast.makeText(this, R.string.studio_time_jump_unreadable,
+                        JoyToast.error(this, R.string.studio_time_jump_unreadable,
                                 Toast.LENGTH_SHORT).show();
                         return;
                     }
@@ -50301,7 +50303,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 new ActivityResultContracts.RequestPermission(),
                 granted -> {
                     if (granted) startVoiceoverRecordingInternal();
-                    else android.widget.Toast.makeText(this, R.string.studio_toast_microphone_permission_needed_for_voiceover, android.widget.Toast.LENGTH_SHORT).show();
+                    else JoyToast.warn(this, R.string.studio_toast_microphone_permission_needed_for_voiceover, android.widget.Toast.LENGTH_SHORT).show();
                 });
 
         spriteRelinkPickerLauncher = registerForActivityResult(
@@ -50367,7 +50369,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             FLog.w(TAG, "Audio duration probe failed", e);
         }
         if (durationMs <= 0) {
-            Toast.makeText(this, R.string.faditor_audio_import_error, Toast.LENGTH_SHORT).show();
+            JoyToast.error(this, R.string.faditor_audio_import_error, Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -50405,7 +50407,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         updateAudioToolUI();
         refreshTotalTimeDisplay();
         saveProjectNow();
-        Toast.makeText(this, R.string.faditor_audio_import_added, Toast.LENGTH_SHORT).show();
+        JoyToast.done(this, R.string.faditor_audio_import_added, Toast.LENGTH_SHORT).show();
     }
 
     /**
@@ -50767,7 +50769,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 hideRemuxProgress();
                 if (isFinishing() || isDestroyed() || project == null) return;
                 if (fScreenDur <= 0 || fWebcamDur <= 0) {
-                    Toast.makeText(this, R.string.faditor_asset_error, Toast.LENGTH_SHORT).show();
+                    JoyToast.error(this, R.string.faditor_asset_error, Toast.LENGTH_SHORT).show();
                     return;
                 }
                 final Timeline timeline = project.getTimeline();
@@ -50828,7 +50830,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         getString(R.string.studio_tail_add_linked_pair), apply, revert));
                 saveProjectNow();
                 if (assetBrowserPanel != null) assetBrowserPanel.collapse();
-                Toast.makeText(this, R.string.studio_toast_linked_pair_added_edits_mirror_across, Toast.LENGTH_SHORT).show();
+                JoyToast.done(this, R.string.studio_toast_linked_pair_added_edits_mirror_across, Toast.LENGTH_SHORT).show();
             });
         });
     }
@@ -50975,12 +50977,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 selectAndRevealNewObject(ac.getId());   // SPEC_U §3
                 refreshTotalTimeDisplay();
                 saveProjectNow();
-                Toast.makeText(this, R.string.faditor_asset_added, Toast.LENGTH_SHORT).show();
+                JoyToast.done(this, R.string.faditor_asset_added, Toast.LENGTH_SHORT).show();
                 return;
             } else {
                 long dur = getVideoDuration(uri);
                 if (dur <= 0) {
-                    Toast.makeText(this, R.string.faditor_asset_error, Toast.LENGTH_SHORT).show();
+                    JoyToast.error(this, R.string.faditor_asset_error, Toast.LENGTH_SHORT).show();
                     return;
                 }
                 newClip = new Clip(uri, dur);
@@ -51068,10 +51070,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
             // engine's playlist — rebuild and home to the inserted clip. No-op on legacy.
             resyncGaplessAfterStructuralEdit(newClip.getId(), 0L, false);
             saveProjectNow();
-            Toast.makeText(this, R.string.faditor_asset_added, Toast.LENGTH_SHORT).show();
+            JoyToast.done(this, R.string.faditor_asset_added, Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
             FLog.e(TAG, "Failed to insert asset at playhead", e);
-            Toast.makeText(this, R.string.faditor_asset_error, Toast.LENGTH_SHORT).show();
+            JoyToast.error(this, R.string.faditor_asset_error, Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -51105,7 +51107,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             } else {
                 long dur = getVideoDuration(uri);
                 if (dur <= 0) {
-                    Toast.makeText(this, R.string.faditor_asset_error, Toast.LENGTH_SHORT).show();
+                    JoyToast.error(this, R.string.faditor_asset_error, Toast.LENGTH_SHORT).show();
                     return;
                 }
                 newClip = new Clip(uri, dur);
@@ -51125,14 +51127,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
             // GAPLESS: new clip isn't in the engine's playlist — rebuild, home to it. No-op legacy.
             resyncGaplessAfterStructuralEdit(newClip.getId(), 0L, false);
             saveProjectNow();
-            Toast.makeText(this, R.string.faditor_asset_added, Toast.LENGTH_SHORT).show();
+            JoyToast.done(this, R.string.faditor_asset_added, Toast.LENGTH_SHORT).show();
             if (item.type != com.fadcam.ui.faditor.assetbrowser.AssetItem.Type.IMAGE
                     && item.type != com.fadcam.ui.faditor.assetbrowser.AssetItem.Type.AUDIO) {
                 maybeShowTranscribePrompt();
             }
         } catch (Exception e) {
             FLog.e(TAG, "Failed to insert asset", e);
-            Toast.makeText(this, R.string.faditor_asset_error, Toast.LENGTH_SHORT).show();
+            JoyToast.error(this, R.string.faditor_asset_error, Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -51205,17 +51207,17 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     if (assetBrowserPanel != null) {
                         assetBrowserPanel.refresh();
                     }
-                    Toast.makeText(this,
+                    JoyToast.done(this,
                             getString(R.string.faditor_asset_browser_rename_success, finalName),
                             Toast.LENGTH_SHORT).show();
                 } else {
-                    Toast.makeText(this, R.string.faditor_asset_browser_rename_error,
+                    JoyToast.error(this, R.string.faditor_asset_browser_rename_error,
                             Toast.LENGTH_SHORT).show();
                 }
             }
         } catch (Exception e) {
             FLog.e(TAG, "Failed to rename asset", e);
-            Toast.makeText(this, R.string.faditor_asset_browser_rename_error,
+            JoyToast.error(this, R.string.faditor_asset_browser_rename_error,
                     Toast.LENGTH_SHORT).show();
         }
     }
@@ -51227,7 +51229,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void deleteDirFromHistory(@NonNull String treeUriStr) {
         if (project == null) return;
         if (isDirectoryInUse(treeUriStr)) {
-            Toast.makeText(this, R.string.faditor_asset_browser_delete_blocked,
+            JoyToast.error(this, R.string.faditor_asset_browser_delete_blocked,
                     Toast.LENGTH_SHORT).show();
             return;
         }
@@ -51325,7 +51327,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             public void onPastePictureSelected() {
                 Uri pasted = com.fadcam.ui.library.ClipboardPicture.find(FaditorEditorActivity.this);
                 if (pasted == null) {
-                    Toast.makeText(FaditorEditorActivity.this, R.string.studio_addasset_paste_nothing, Toast.LENGTH_LONG).show();
+                    JoyToast.selectFirst(FaditorEditorActivity.this, R.string.studio_addasset_paste_nothing, Toast.LENGTH_LONG).show();
                     return;
                 }
                 onImageAsNewLayerPicked(pasted);   // copies it into the project; one undo step
@@ -51467,7 +51469,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         adapter.setCallback(new com.fadcam.ui.faditor.assetbrowser.AssetBrowserAdapter.Callback() {
             @Override public void onItemTapped(@NonNull com.fadcam.ui.faditor.assetbrowser.AssetItem item) {
                 if (item.type != com.fadcam.ui.faditor.assetbrowser.AssetItem.Type.IMAGE) {
-                    android.widget.Toast.makeText(FaditorEditorActivity.this, R.string.studio_toast_please_select_an_image, android.widget.Toast.LENGTH_SHORT).show(); return;
+                    JoyToast.selectFirst(FaditorEditorActivity.this, R.string.studio_toast_please_select_an_image, android.widget.Toast.LENGTH_SHORT).show(); return;
                 }
                 int existing = -1;
                 for (int i = 0; i < selectedInOrder.size(); i++) {
@@ -51533,7 +51535,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 hideRemuxProgress();
                 if (isFinishing() || isDestroyed() || project == null) return;
                 if (ok.isEmpty()) {
-                    Toast.makeText(this, R.string.faditor_asset_error, Toast.LENGTH_SHORT).show();
+                    JoyToast.error(this, R.string.faditor_asset_error, Toast.LENGTH_SHORT).show();
                     return;
                 }
                 Timeline tl = project.getTimeline();
@@ -51586,7 +51588,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 resyncGaplessAfterStructuralEdit(createdClips.get(createdClips.size() - 1).getId(), 0L, false);
                 saveProjectNow();
                 String msg = createdClips.size() == 1 ? getString(R.string.faditor_asset_added) : "Added " + createdClips.size() + " image clips in selection order";
-                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
+                JoyToast.makeText(this, msg, Toast.LENGTH_SHORT).show();
                 FLog.d(TAG, "Image-as-clip multi-add: inserted " + ok.size() + "/" + ordered.size() + " in selection order (base=" + baseInsert + ")");
             });
         });
@@ -51686,10 +51688,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
         adapter.setCallback(new com.fadcam.ui.faditor.assetbrowser.AssetBrowserAdapter.Callback() {
             @Override public void onItemTapped(@NonNull com.fadcam.ui.faditor.assetbrowser.AssetItem item) {
                 if (forImage && item.type != com.fadcam.ui.faditor.assetbrowser.AssetItem.Type.IMAGE) {
-                    android.widget.Toast.makeText(FaditorEditorActivity.this, R.string.studio_toast_please_select_an_image, android.widget.Toast.LENGTH_SHORT).show(); return;
+                    JoyToast.selectFirst(FaditorEditorActivity.this, R.string.studio_toast_please_select_an_image, android.widget.Toast.LENGTH_SHORT).show(); return;
                 }
                 if (!forImage && item.type != com.fadcam.ui.faditor.assetbrowser.AssetItem.Type.VIDEO) {
-                    android.widget.Toast.makeText(FaditorEditorActivity.this, R.string.studio_toast_please_select_a_video, android.widget.Toast.LENGTH_SHORT).show(); return;
+                    JoyToast.selectFirst(FaditorEditorActivity.this, R.string.studio_toast_please_select_a_video, android.widget.Toast.LENGTH_SHORT).show(); return;
                 }
                 // Toggle: if already selected, remove (and renumber remaining); else append.
                 int existing = -1;
@@ -51802,7 +51804,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 hideRemuxProgress();
                 if (isFinishing() || isDestroyed() || project == null) return;
                 if (ok.isEmpty()) {
-                    Toast.makeText(this, R.string.faditor_asset_error, Toast.LENGTH_SHORT).show();
+                    JoyToast.error(this, R.string.faditor_asset_error, Toast.LENGTH_SHORT).show();
                     return;
                 }
                 Timeline tl = project.getTimeline();
@@ -51836,7 +51838,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                                 () -> { for (com.fadcam.ui.faditor.model.TextOverlayItem it : fCreated) tl.removeTextOverlay(it); refreshAfterOverlayLayerChange(); }));
                         refreshAfterOverlayLayerChange();
                         saveProjectNow();
-                        Toast.makeText(this, getResources().getQuantityString(R.plurals.studio_d3_added_images, fCreated.size(), fCreated.size()), Toast.LENGTH_SHORT).show();
+                        JoyToast.makeText(this, getResources().getQuantityString(R.plurals.studio_d3_added_images, fCreated.size(), fCreated.size()), Toast.LENGTH_SHORT).show();
                     }
                 } else {
                     // Video multi-select: insert clips in selection order at successive indices.
@@ -51887,7 +51889,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     resyncGaplessAfterStructuralEdit(createdClips.get(createdClips.size() - 1).getId(), 0L, false);
                     saveProjectNow();
                     String msg = createdClips.size() == 1 ? getString(R.string.faditor_asset_added) : "Added " + createdClips.size() + " clips in selection order";
-                    Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
+                    JoyToast.warn(this, msg, Toast.LENGTH_SHORT).show();
                     if (createdClips.size() == 1) maybeShowTranscribePrompt();
                 }
                 FLog.d(TAG, "Multi-add: inserted " + ok.size() + "/" + ordered.size() + " in selection order (base=" + baseInsert + ")");
@@ -51919,7 +51921,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             return;
         }
         if (project == null) {
-            android.widget.Toast.makeText(this, R.string.studio_toast_no_project, android.widget.Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, R.string.studio_toast_no_project, android.widget.Toast.LENGTH_SHORT).show();
             return;
         }
         if (androidx.core.content.ContextCompat.checkSelfPermission(this, android.Manifest.permission.RECORD_AUDIO)
@@ -51950,15 +51952,15 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     try { mp.setVolume(0f, 0f); } catch (Exception ignored) {}
                 }
             }
-            android.widget.Toast.makeText(this, R.string.studio_toast_playback_muted_to_prevent_feedback_use, android.widget.Toast.LENGTH_LONG).show();
+            JoyToast.makeText(this, R.string.studio_toast_playback_muted_to_prevent_feedback_use, android.widget.Toast.LENGTH_LONG).show();
         } else {
-            android.widget.Toast.makeText(this, R.string.studio_toast_recording_voiceover_timeline_playing, android.widget.Toast.LENGTH_SHORT).show();
+            JoyToast.makeText(this, R.string.studio_toast_recording_voiceover_timeline_playing, android.widget.Toast.LENGTH_SHORT).show();
         }
         voiceoverRecorder = new com.fadcam.ui.faditor.audio.VoiceoverRecorder();
         boolean started = voiceoverRecorder.start(this, playheadMs);
         if (!started) {
             voiceoverRecorder = null;
-            android.widget.Toast.makeText(this, R.string.studio_toast_could_not_start_microphone, android.widget.Toast.LENGTH_SHORT).show();
+            JoyToast.error(this, R.string.studio_toast_could_not_start_microphone, android.widget.Toast.LENGTH_SHORT).show();
             return;
         }
         // Punch-in: start timeline playback if not already playing
@@ -52003,7 +52005,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         if (btnPlayPause != null) btnPlayPause.setText("play_arrow");
         if (wavFile == null) {
-            android.widget.Toast.makeText(this, R.string.studio_toast_voiceover_too_short_discarded, android.widget.Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, R.string.studio_toast_voiceover_too_short_discarded, android.widget.Toast.LENGTH_SHORT).show();
             return;
         }
         // Create AudioClip at the punch-in point — one undo step (§0 rule 7)
@@ -52030,7 +52032,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         undoManager.recordAction(new EditActions.AddAudioClipAction(project.getTimeline(), ac, null, false, 1f));
         prepareAudioPlayer();
         scheduleAutoSave();
-        android.widget.Toast.makeText(this, getString(R.string.studio_d3_voiceover_added, durationMs / 1000f, startMs / 1000f), android.widget.Toast.LENGTH_SHORT).show();
+        JoyToast.done(this, getString(R.string.studio_d3_voiceover_added, durationMs / 1000f, startMs / 1000f), android.widget.Toast.LENGTH_SHORT).show();
     }
 
     // ── AI slide: copy-a-prompt / paste-HTML import (API-less path) ──────
@@ -52072,7 +52074,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (cm == null) return;
         cm.setPrimaryClip(android.content.ClipData.newPlainText("Studio slide prompt", prompt));
         // TODO(strings)
-        Toast.makeText(this, R.string.studio_slide_prompt_copied, Toast.LENGTH_LONG).show();
+        JoyToast.done(this, R.string.studio_slide_prompt_copied, Toast.LENGTH_LONG).show();
     }
 
     private void importSlideHtmlFromClipboard() {
@@ -52085,7 +52087,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         if (text == null || text.toString().trim().isEmpty()) {
             // TODO(strings)
-            Toast.makeText(this, R.string.studio_toast_clipboard_is_empty_copy_the_chatbot, Toast.LENGTH_SHORT).show();
+            JoyToast.selectFirst(this, R.string.studio_toast_clipboard_is_empty_copy_the_chatbot, Toast.LENGTH_SHORT).show();
             return;
         }
         importSlideHtml(text.toString(), "external-paste");
@@ -52101,13 +52103,13 @@ public class FaditorEditorActivity extends AppCompatActivity {
         String html = com.fadcam.ui.faditor.slides.SlideContract.stripFences(raw);
         String reason = com.fadcam.ui.faditor.slides.SlideContract.validate(html);
         if (reason != null) {
-            Toast.makeText(this, getString(R.string.studio_fmt_that_doesn_t_look_like, reason), Toast.LENGTH_LONG).show();
+            JoyToast.error(this, getString(R.string.studio_fmt_that_doesn_t_look_like, reason), Toast.LENGTH_LONG).show();
             return;
         }
         int contractVersion = com.fadcam.ui.faditor.slides.SlideContract
                 .extractContractVersion(html);
         if (contractVersion > com.fadcam.ui.faditor.slides.SlideContract.CONTRACT_VERSION) {
-            Toast.makeText(this, getString(R.string.studio_slide_needs_newer_app, contractVersion), Toast.LENGTH_LONG).show();
+            JoyToast.error(this, getString(R.string.studio_slide_needs_newer_app, contractVersion), Toast.LENGTH_LONG).show();
             return;
         }
         long durationMs = com.fadcam.ui.faditor.slides.SlideContract
@@ -52148,7 +52150,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             com.fadcam.ui.faditor.ai.EditScriptApplier.Result result =
                     applier.apply(project, script);
             if (!result.success) {
-                Toast.makeText(this, getString(R.string.studio_fmt_slide_import_failed_1_s, result.error), Toast.LENGTH_LONG).show();
+                JoyToast.error(this, getString(R.string.studio_fmt_slide_import_failed_1_s, result.error), Toast.LENGTH_LONG).show();
                 return;
             }
 
@@ -52166,14 +52168,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
             renderSlidesInBackground();
 
             // TODO(strings)
-            Toast.makeText(this, R.string.studio_toast_animated_slide_added_preparing_video_in, Toast.LENGTH_SHORT).show();
+            JoyToast.done(this, R.string.studio_toast_animated_slide_added_preparing_video_in, Toast.LENGTH_SHORT).show();
             FLog.d(TAG, "Imported external slide at index " + insertIndex
                     + " duration=" + durationMs + "ms source=" + sourceLabel
                     + " contractV=" + contractVersion);
         } catch (Exception e) {
             FLog.e(TAG, "Slide import failed", e);
             // TODO(strings)
-            Toast.makeText(this, R.string.studio_toast_slide_import_failed, Toast.LENGTH_SHORT).show();
+            JoyToast.error(this, R.string.studio_toast_slide_import_failed, Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -52194,7 +52196,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         String html = htmlFile != null
                 ? com.fadcam.ui.faditor.slides.SlideHtmlReader.read(htmlFile) : null;
         if (html == null) {
-            Toast.makeText(this, R.string.studio_toast_slide_code_not_found, Toast.LENGTH_SHORT).show();
+            JoyToast.error(this, R.string.studio_toast_slide_code_not_found, Toast.LENGTH_SHORT).show();
             return;
         }
         SlideCodeBottomSheet sheet = SlideCodeBottomSheet.newInstance();
@@ -52216,13 +52218,13 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (html.trim().equals(oldHtml.trim())) return;
         String reason = com.fadcam.ui.faditor.slides.SlideContract.validate(html);
         if (reason != null) {
-            Toast.makeText(this, getString(R.string.studio_fmt_that_doesn_t_look_like, reason), Toast.LENGTH_LONG).show();
+            JoyToast.error(this, getString(R.string.studio_fmt_that_doesn_t_look_like, reason), Toast.LENGTH_LONG).show();
             return;
         }
         int contractVersion = com.fadcam.ui.faditor.slides.SlideContract
                 .extractContractVersion(html);
         if (contractVersion > com.fadcam.ui.faditor.slides.SlideContract.CONTRACT_VERSION) {
-            Toast.makeText(this, getString(R.string.studio_slide_needs_newer_app, contractVersion), Toast.LENGTH_LONG).show();
+            JoyToast.error(this, getString(R.string.studio_slide_needs_newer_app, contractVersion), Toast.LENGTH_LONG).show();
             return;
         }
         long durationMs = com.fadcam.ui.faditor.slides.SlideContract
@@ -52309,13 +52311,13 @@ public class FaditorEditorActivity extends AppCompatActivity {
             renderSlidesInBackground();
             showSlidePreview(fresh, 0);
             // TODO(strings)
-            Toast.makeText(this, R.string.studio_toast_slide_updated_re_rendering_in_background, Toast.LENGTH_SHORT).show();
+            JoyToast.done(this, R.string.studio_toast_slide_updated_re_rendering_in_background, Toast.LENGTH_SHORT).show();
             FLog.d(TAG, "Slide code edited: clip=" + oldClip.getId()
                     + " newDuration=" + durationMs + "ms hash=" + hash.substring(0, 12));
         } catch (Exception e) {
             FLog.e(TAG, "Slide code edit failed", e);
             // TODO(strings)
-            Toast.makeText(this, R.string.studio_toast_couldn_t_apply_the_slide_edit, Toast.LENGTH_SHORT).show();
+            JoyToast.error(this, R.string.studio_toast_couldn_t_apply_the_slide_edit, Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -52361,12 +52363,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
             refreshTotalTimeDisplay();
             saveProjectNow();
 
-            Toast.makeText(this, R.string.faditor_asset_added, Toast.LENGTH_SHORT).show();
+            JoyToast.done(this, R.string.faditor_asset_added, Toast.LENGTH_SHORT).show();
             FLog.d(TAG, "Image asset added at index " + insertIndex
                     + " duration=" + IMAGE_CLIP_DURATION_MS + "ms uri=" + imageUri);
         } catch (Exception e) {
             FLog.e(TAG, "Failed to add image asset", e);
-            Toast.makeText(this, R.string.faditor_asset_error, Toast.LENGTH_SHORT).show();
+            JoyToast.error(this, R.string.faditor_asset_error, Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -52408,7 +52410,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 if (isFinishing() || isDestroyed() || project == null) return;
                 if (finalDuration <= 0) {
                     FLog.w(TAG, "Could not determine video duration for added asset");
-                    Toast.makeText(this, R.string.faditor_asset_error, Toast.LENGTH_SHORT).show();
+                    JoyToast.error(this, R.string.faditor_asset_error, Toast.LENGTH_SHORT).show();
                     return;
                 }
                 try {
@@ -52435,14 +52437,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     refreshTotalTimeDisplay();
                     saveProjectNow();
 
-                    Toast.makeText(this, R.string.faditor_asset_added, Toast.LENGTH_SHORT).show();
+                    JoyToast.done(this, R.string.faditor_asset_added, Toast.LENGTH_SHORT).show();
                     FLog.d(TAG, "Video asset added at index " + insertIndex
                             + " duration=" + finalDuration + "ms uri=" + videoUri);
 
                     maybeShowTranscribePrompt();
                 } catch (Exception e) {
                     FLog.e(TAG, "Failed to add video asset", e);
-                    Toast.makeText(this, R.string.faditor_asset_error, Toast.LENGTH_SHORT).show();
+                    JoyToast.error(this, R.string.faditor_asset_error, Toast.LENGTH_SHORT).show();
                 }
             });
         });
@@ -52694,13 +52696,13 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void healAtPlayhead() {
         try {
             if (editorTimeline.getSelectedAudioIndex() >= 0) {
-                Toast.makeText(this, R.string.faditor_split_error, Toast.LENGTH_SHORT).show();
+                JoyToast.warn(this, R.string.faditor_split_error, Toast.LENGTH_SHORT).show();
                 return;
             }
             long playheadMs = editorTimeline.getPlayheadPositionMs();
             int seam = healableSeam(playheadMs);
             if (seam < 0) {
-                Toast.makeText(this, R.string.faditor_heal_error, Toast.LENGTH_SHORT).show();
+                JoyToast.warn(this, R.string.faditor_heal_error, Toast.LENGTH_SHORT).show();
                 return;
             }
             playerManager.pause();
@@ -52738,7 +52740,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 editorTimeline.invalidate();
                 refreshTotalTimeDisplay();
                 saveProjectNow();
-                Toast.makeText(FaditorEditorActivity.this,
+                JoyToast.done(FaditorEditorActivity.this,
                         R.string.faditor_heal_success, Toast.LENGTH_SHORT).show();
             };
 
@@ -52759,7 +52761,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
         } catch (Exception e) {
             FLog.e(TAG, "healAtPlayhead failed", e);
-            Toast.makeText(this, R.string.faditor_heal_error, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, R.string.faditor_heal_error, Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -52772,13 +52774,13 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void removeSectionAtPlayhead() {
         try {
             if (editorTimeline.getSelectedAudioIndex() >= 0) {
-                Toast.makeText(this, R.string.faditor_split_error, Toast.LENGTH_SHORT).show();
+                JoyToast.warn(this, R.string.faditor_split_error, Toast.LENGTH_SHORT).show();
                 return;
             }
 
             final Clip clip = clipUnderPlayhead();
             if (clip == null || clip.isImageClip()) {
-                Toast.makeText(this, R.string.faditor_heal_error, Toast.LENGTH_SHORT).show();
+                JoyToast.warn(this, R.string.faditor_heal_error, Toast.LENGTH_SHORT).show();
                 return;
             }
             int playheadIdx = -1;
@@ -52801,7 +52803,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             long leftRoom = playheadSourceMs - clip.getInPointMs();
             long rightRoom = clip.getOutPointMs() - playheadSourceMs;
             if (leftRoom < HEAL_MIN_EDGE_MS || rightRoom < HEAL_MIN_EDGE_MS) {
-                Toast.makeText(this, R.string.faditor_heal_error, Toast.LENGTH_SHORT).show();
+                JoyToast.warn(this, R.string.faditor_heal_error, Toast.LENGTH_SHORT).show();
                 return;
             }
 
@@ -52811,7 +52813,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             long end = Math.min(clip.getOutPointMs() - HEAL_MIN_EDGE_MS,
                     playheadSourceMs + half);
             if (end - start < HEAL_MIN_EDGE_MS) {
-                Toast.makeText(this, R.string.faditor_heal_error, Toast.LENGTH_SHORT).show();
+                JoyToast.warn(this, R.string.faditor_heal_error, Toast.LENGTH_SHORT).show();
                 return;
             }
 
@@ -52830,14 +52832,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         editorTimeline.invalidate();
                         refreshTotalTimeDisplay();
                         saveProjectNow();
-                        Toast.makeText(FaditorEditorActivity.this,
+                        JoyToast.done(FaditorEditorActivity.this,
                                 R.string.faditor_heal_success, Toast.LENGTH_SHORT).show();
                     })
                     .setNegativeButton(android.R.string.cancel, null)
                     .show();
         } catch (Exception e) {
             FLog.e(TAG, "removeSectionAtPlayhead failed", e);
-            Toast.makeText(this, R.string.faditor_heal_error, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, R.string.faditor_heal_error, Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -52898,7 +52900,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     timeline.snapshotTransitions();
             int newIndex = timeline.splitAt(selectedClipIndex, absoluteSplitMs);
             if (newIndex < 0) {
-                Toast.makeText(this, R.string.faditor_split_error, Toast.LENGTH_SHORT).show();
+                JoyToast.warn(this, R.string.faditor_split_error, Toast.LENGTH_SHORT).show();
                 return;
             }
             timeline.shiftTransitionsAfterSplit(newIndex);
@@ -52947,10 +52949,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
             syncTimelineOverlays();
             editorTimeline.invalidate();
             saveProjectNow();
-            Toast.makeText(this, R.string.faditor_split_success, Toast.LENGTH_SHORT).show();
+            JoyToast.done(this, R.string.faditor_split_success, Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
             FLog.e(TAG, "splitAtPlayhead failed", e);
-            Toast.makeText(this, R.string.faditor_split_error, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, R.string.faditor_split_error, Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -53028,14 +53030,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
         // Check if playhead is within the audio clip
         if (playheadMs <= audioStartOnTimeline || playheadMs >= audioEndOnTimeline) {
-            Toast.makeText(this, R.string.faditor_split_error, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, R.string.faditor_split_error, Toast.LENGTH_SHORT).show();
             return;
         }
 
         // Minimum 500ms on each side
         long splitInSource = ac.getInPointMs() + (playheadMs - audioStartOnTimeline);
         if (splitInSource - ac.getInPointMs() < 500 || ac.getOutPointMs() - splitInSource < 500) {
-            Toast.makeText(this, R.string.faditor_split_error, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, R.string.faditor_split_error, Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -53065,7 +53067,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         editorTimeline.selectLayerItemById(left.getId());
         prepareAudioPlayer();
         scheduleAutoSave();
-        Toast.makeText(this, R.string.faditor_split_success, Toast.LENGTH_SHORT).show();
+        JoyToast.done(this, R.string.faditor_split_success, Toast.LENGTH_SHORT).show();
     }
 
     /**
@@ -53150,7 +53152,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
             Timeline timeline = project.getTimeline();
             if (timeline.getClipCount() <= 1) {
-                Toast.makeText(this, R.string.faditor_delete_last_segment, Toast.LENGTH_SHORT).show();
+                JoyToast.warn(this, R.string.faditor_delete_last_segment, Toast.LENGTH_SHORT).show();
                 return;
             }
 
@@ -53192,7 +53194,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             resyncGaplessAfterStructuralEdit(
                     homeAfterDelete != null ? homeAfterDelete.getId() : null, 0L, false);
             saveProjectNow();
-            Toast.makeText(this, R.string.faditor_segment_deleted, Toast.LENGTH_SHORT).show();
+            JoyToast.done(this, R.string.faditor_segment_deleted, Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
             FLog.e(TAG, "deleteSelectedSegment failed", e);
         }
@@ -53278,7 +53280,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     undoManager.recordAction(new EditActions.LambdaAction(
                             getString(R.string.studio_tail_delete_linked_pair), apply, revert));
                     saveProjectNow();
-                    Toast.makeText(this, R.string.studio_toast_linked_pair_deleted, Toast.LENGTH_SHORT).show();
+                    JoyToast.done(this, R.string.studio_toast_linked_pair_deleted, Toast.LENGTH_SHORT).show();
                 })
                 .show();
     }
@@ -53305,7 +53307,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         updateAudioToolUI();
         saveProjectNow();
-        Toast.makeText(this, R.string.faditor_segment_deleted, Toast.LENGTH_SHORT).show();
+        JoyToast.done(this, R.string.faditor_segment_deleted, Toast.LENGTH_SHORT).show();
     }
 
     /**
@@ -53515,7 +53517,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
         }
         if (made == 0) {
-            Toast.makeText(this, lockedCount > 0
+            JoyToast.selectFirst(this, lockedCount > 0
                             ? getString(R.string.studio_opt_everything_selected_is_locked) : getString(R.string.studio_opt_nothing_in_the_selection_can),
                     Toast.LENGTH_SHORT).show();
             return true;
@@ -53538,7 +53540,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         StringBuilder msg = new StringBuilder().append(getString(R.string.studio_duplicate_done, madeFinal));
         if (lockedCount > 0) msg.append(getString(R.string.studio_duplicate_locked_skipped, lockedCount));
         if (skipped > 0) msg.append(getString(R.string.studio_duplicate_skipped, skipped));
-        Toast.makeText(this, msg.toString(), Toast.LENGTH_SHORT).show();
+        JoyToast.makeText(this, msg.toString(), Toast.LENGTH_SHORT).show();
         return true;
     }
 
@@ -53732,7 +53734,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 () -> { undo.run(); refreshAfterMarqueeBatchDelete(); scheduleAutoSave(); }));
         refreshAfterMarqueeBatchDelete();
         saveProjectNow();
-        Toast.makeText(this, R.string.studio_duplicate_new_lane_toast,
+        JoyToast.done(this, R.string.studio_duplicate_new_lane_toast,
                 Toast.LENGTH_SHORT).show();
     }
 
@@ -53760,7 +53762,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             syncTimelineOverlays();
             editorTimeline.invalidate();
             saveProjectNow();
-            Toast.makeText(this, R.string.faditor_segment_duplicated, Toast.LENGTH_SHORT).show();
+            JoyToast.done(this, R.string.faditor_segment_duplicated, Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
             FLog.e(TAG, "duplicateSelectedSegment failed", e);
         }

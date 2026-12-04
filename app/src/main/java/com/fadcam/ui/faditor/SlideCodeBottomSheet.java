@@ -1,5 +1,7 @@
 package com.fadcam.ui.faditor;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import android.app.Dialog;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -146,7 +148,7 @@ public class SlideCodeBottomSheet extends BottomSheetDialogFragment {
             if (cm != null && codeBox != null) {
                 cm.setPrimaryClip(android.content.ClipData.newPlainText(
                         "Studio slide HTML", codeBox.getText().toString()));
-                Toast.makeText(requireContext(), R.string.studio_slidecode_copied, Toast.LENGTH_SHORT).show();
+                JoyToast.done(requireContext(), R.string.studio_slidecode_copied, Toast.LENGTH_SHORT).show();
             }
         }));
         buttons.addView(makeButton(getString(R.string.studio_slidecode_paste_replace), false, dp, () -> {
@@ -158,7 +160,7 @@ public class SlideCodeBottomSheet extends BottomSheetDialogFragment {
                 text = cm.getPrimaryClip().getItemAt(0).coerceToText(requireContext());
             }
             if (text == null || text.toString().trim().isEmpty()) {
-                Toast.makeText(requireContext(),
+                JoyToast.selectFirst(requireContext(),
                         R.string.studio_slidecode_clipboard_empty,
                         Toast.LENGTH_SHORT).show();
             } else if (codeBox != null) {

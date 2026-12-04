@@ -1,5 +1,7 @@
 package com.fadcam.ui.faditor.waveform;
 
+
+import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.ui.faditor.Studio;
 
 import android.graphics.Color;
@@ -66,13 +68,13 @@ public class WaveformDebugActivity extends AppCompatActivity {
                 if (uri == null || idx < 0 || idx >= styles.size()) return;
                 try (OutputStream out = getContentResolver().openOutputStream(uri)) {
                     if (out != null && WaveformStyleIO.write(out, styles.get(idx))) {
-                        Toast.makeText(this, "Exported " + styles.get(idx).displayName, Toast.LENGTH_SHORT).show();
+                        JoyToast.done(this, "Exported " + styles.get(idx).displayName, Toast.LENGTH_SHORT).show();
                     } else {
-                        Toast.makeText(this, "Export failed", Toast.LENGTH_SHORT).show();
+                        JoyToast.error(this, "Export failed", Toast.LENGTH_SHORT).show();
                     }
                 } catch (Exception e) {
                     FLog.w(TAG, "Style export failed", e);
-                    Toast.makeText(this, "Export failed", Toast.LENGTH_SHORT).show();
+                    JoyToast.error(this, "Export failed", Toast.LENGTH_SHORT).show();
                 }
             });
 
@@ -86,11 +88,11 @@ public class WaveformDebugActivity extends AppCompatActivity {
                     FLog.w(TAG, "Style import failed", e);
                 }
                 if (imported == null || imported.type == null) {
-                    Toast.makeText(this, "Import failed: invalid style JSON", Toast.LENGTH_SHORT).show();
+                    JoyToast.error(this, "Import failed: invalid style JSON", Toast.LENGTH_SHORT).show();
                     return;
                 }
                 addStyleRow(imported);
-                Toast.makeText(this, "Imported " + imported.displayName, Toast.LENGTH_SHORT).show();
+                JoyToast.done(this, "Imported " + imported.displayName, Toast.LENGTH_SHORT).show();
             });
 
     @Override

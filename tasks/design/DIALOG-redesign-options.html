@@ -250,16 +250,54 @@ h2{font-size:26px;line-height:1.1;margin-bottom:6px}
 .jb.mid{position:relative;flex:none;margin:calc(var(--s) * -.55) -6px -10px}
 .jb.tst{position:relative;flex:none;margin:-22px -4px -12px -10px}
 
-/* ---------- ENTRANCES ---------- */
+/* ---------- ENTRANCES: the card (data-enter) and Joybot (data-arr, per kind) ---------- */
 .go-anim[data-enter=slide] .dlg{animation:slide .38s cubic-bezier(.2,.9,.25,1) both}
 .go-anim[data-enter=pop] .dlg{animation:pop .42s cubic-bezier(.3,1.5,.5,1) both}
 .go-anim[data-enter=carry] .dlg{transform-origin:0 100%;animation:grow .5s .38s cubic-bezier(.25,1.3,.5,1) both}
-.go-anim[data-enter=carry] .jb{animation:fly .72s cubic-bezier(.3,.7,.3,1) both}
+.go-anim[data-enter=carry][data-arr=fly] .dlg{animation-delay:.78s}
+.go-anim[data-arr=carry] .jb{animation:fly .72s cubic-bezier(.3,.7,.3,1) both}
+.go-anim[data-arr=appear] .jb{animation:appear .5s .15s cubic-bezier(.3,1.6,.5,1) both}
+.go-anim[data-arr=appear] .jb::after{content:"";position:absolute;left:15%;right:15%;top:15%;bottom:15%;border-radius:50%;border:2px solid var(--hotCore);box-shadow:0 0 16px 3px var(--hot);animation:burst .55s .2s ease-out both}
+.go-anim[data-arr=hop] .jb{animation:hop .62s .1s cubic-bezier(.3,.8,.35,1) both}
+.go-anim[data-arr=fly] .jb{animation:flyJ 1s cubic-bezier(.4,.05,.3,1) both}
 @keyframes slide{from{transform:translateY(110%)}}
 @keyframes pop{from{transform:scale(.82);opacity:0}}
 @keyframes grow{from{transform:scale(.12);opacity:0}}
 @keyframes fly{0%{transform:translate(-160px,180px) scale(2.6) rotate(-14deg)}55%{transform:translate(20px,-30px) scale(1.5) rotate(6deg)}82%{transform:translate(0,4px) scale(.94)}100%{transform:none}}
+@keyframes appear{0%{transform:scale(0);opacity:0}60%{transform:scale(1.18);opacity:1}100%{transform:none}}
+@keyframes burst{from{transform:scale(.3);opacity:1}to{transform:scale(1.9);opacity:0}}
+@keyframes hop{0%{transform:translate(-70px,14px) scale(.85);opacity:0}20%{opacity:1}55%{transform:translate(-26px,-36px) scale(1.18) rotate(-6deg)}85%{transform:translate(0,3px) scale(.96)}100%{transform:none}}
+/* J flight: out of his button, down and round in a half-circle that grows toward you, then hooks up into his seat */
+@keyframes flyJ{0%{transform:translate(var(--fx,200px),var(--fy,-400px)) scale(.22);opacity:0}
+ 8%{opacity:1}
+ 32%{transform:translate(calc(var(--fx,200px) * .78 + 30px),calc(var(--fy,-400px) * .45)) scale(1.5) rotate(-8deg)}
+ 58%{transform:translate(calc(var(--fx,200px) * .3),calc(var(--fy,-400px) * .02 + 34px)) scale(2.3) rotate(-16deg)}
+ 78%{transform:translate(-44px,6px) scale(1.6) rotate(10deg)}
+ 91%{transform:translate(-8px,-16px) scale(1.08) rotate(2deg)}
+ 100%{transform:none}}
 [data-dir=B].go-anim[data-enter] .dlg{rotate:-1.4deg}
+/* his button in the room's bar: where he lives when not in a pop-up */
+.jbtn{position:absolute;top:4px;right:12px;width:30px;height:30px;border-radius:15px;background:radial-gradient(circle at 40% 35%,#ff7ccf,var(--sprite) 55%,#5c0d3a);box-shadow:0 0 10px rgba(255,0,140,.6)}
+
+/* ---------- EVERY SCREEN: the card follows the screen's shape ---------- */
+.ph{container-type:size}
+.app .pv{height:31%}
+.app .tl{height:47%}
+@container (orientation:landscape){.app .pv{width:52%;margin:0 auto;height:40%}.app .tl{height:46%}}
+@container (min-width:600px){.dlg:not(.toast):not(.menu){left:50%;right:auto;width:440px;translate:-50% 0;bottom:44px}.menu{left:auto;right:30%;width:300px;top:42%}}
+@container (orientation:landscape) and (max-height:500px){.dlg:not(.toast):not(.menu){width:420px;bottom:10px}.menu{top:24px;right:18%}}
+.devs{display:flex;flex-wrap:wrap;gap:22px 20px;align-items:flex-end}
+.dv h3{font-size:15px;margin:8px 0 0}
+.dv p{margin:0;color:var(--faint);font-size:13px}
+.sc{position:relative;overflow:hidden;border-radius:10px}
+.sc>.inner{position:absolute;left:0;top:0;transform-origin:0 0}
+.sc .ph{border-radius:22px}
+.desk{width:1600px;height:1000px;background:linear-gradient(160deg,#20232c,#0c0d12);position:relative}
+.desk .win{position:absolute;left:300px;top:150px;width:1000px;height:680px;border-radius:12px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.8),0 0 0 1px #3A3A44}
+.desk .bar2{height:40px;background:#1C1C22;display:flex;align-items:center;padding:0 16px;font:600 18px Archivo;color:var(--dim);gap:10px}
+.desk .bar2 i{width:12px;height:12px;border-radius:6px;background:#3A3A44;display:inline-block}
+.desk .ph{width:1000px;height:640px;border-radius:0;border:0;box-shadow:none}
+.desk .task{position:absolute;left:0;right:0;bottom:0;height:56px;background:rgba(0,0,0,.6)}
 </style>
 </head>
 <body>
@@ -281,7 +319,7 @@ h2{font-size:26px;line-height:1.1;margin-bottom:6px}
 
 <header class="band top"><div class="wrap">
  <h1>Pop-ups with Joybot built in</h1>
- <p class="lede">Round 2. The playhead sheet was the start, not the finish: its edge melted into the graffiti behind it. So this round puts edges and layering first (fourteen ways to make the pop-up read as its own layer), sets the slanted buttons to your rule, and adds a sixth direction: graffiti on frosted glass. Phones are true size.</p>
+ <p class="lede">Round 2. The playhead sheet was the start, not the finish: its edge melted into the graffiti behind it. So this round puts edges and layering first (fourteen ways to make the pop-up read as its own layer), sets the slanted buttons to your rule, and adds a sixth direction: graffiti on frosted glass. New in round 3: how Joybot arrives, varied by how big the ask is (a quick pop for small things, a J-shaped flight out of his button for big ones), and the same pop-ups on tall phones, tablets and desktop mode. Phones are true size.</p>
 </div></header>
 
 <section class="band"><div class="wrap">
@@ -313,6 +351,13 @@ h2{font-size:26px;line-height:1.1;margin-bottom:6px}
  <h2>5. All ten, in your mix</h2>
  <p class="note">Words on the mocks are examples. Joybot’s poses are from his packed sheets; the sprites session is checking which of your other sets never made it in.</p>
  <div class="gal" id="gal"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+ <h2>6. On every screen</h2>
+ <p class="note">One look on every shape. On a tall phone held upright the card sits along the bottom, under your thumb. On anything wider it keeps its phone size (440 dp) and sits low in the middle, so it never stretches into a long bar. Sideways on a phone it hugs the bottom edge so the picture stays visible. In desktop mode it stays inside the app’s own window. Joybot keeps his size everywhere and flies from his own button on that screen.</p>
+ <div class="bar"><button class="pick" data-dk="yn" type="button">Yes / no</button><button class="pick" data-dk="exp" type="button">Export</button><button class="pick" data-dk="list" type="button">List picker</button><button class="pick" data-dk="warn" type="button">Warning</button></div>
+ <div class="devs" id="devs"></div>
 </div></section>
 
 <div class="copy"><div class="in"><code id="line"></code><input id="note" placeholder="Anything to change? (goes in the line)" aria-label="Your note"><button class="pick" id="cp" type="button">Copy picks</button></div></div>
@@ -348,8 +393,11 @@ const ROWS=[
  ['place','Where he sits','Yes/no: always between the answers. Export: always the corner, with film',[['corner','Lower-left corner'],['perch','On the top edge'],['out','Outside, over the corner']],'corner'],
  ['motion','Still or moving','Both keep the hover, rings and sparks',[['loop','Frame loop'],['still','Still card']],'loop'],
  ['rings','Ring heat','Magenta rings off his thruster, sparks, heat shimmer',[['faint','Faint'],['warm','Warm'],['hot','Red-hot']],'hot'],
- ['enter','How it arrives','',[['carry','Joybot carries it in'],['pop','Pop'],['slide','Slide up']],'carry']];
-const base={btn:'slant',slant:'fwd',grad:'full',size:'M',place:'corner',motion:'loop',rings:'hot',enter:'carry',behind:'blur'};
+ ['arrive','How Joybot arrives','Unified, not uniform: small asks get a quick pop, big ones get the flight from his button',[['weight','By size of the ask'],['appear','Always pops onto the card'],['hop','Always hops in from the edge'],['fly','Always the J flight from his button'],['carry','Always carries the card in']],'weight'],
+ ['enter','How the card arrives','',[['pop','Pop'],['slide','Slide up'],['carry','Grows out of Joybot']],'pop']];
+const WEIGHT={toast:'appear',note:'appear',menu:'appear',yn:'hop',list:'hop',input:'hop',warn:'fly',err:'fly',del:'fly',exp:'fly'};
+const ARRNAME={appear:'pops onto the card',hop:'hops in from the edge',fly:'J flight from his button',carry:'carries the card in'};
+const base={btn:'slant',slant:'fwd',grad:'full',size:'M',place:'corner',motion:'loop',rings:'hot',enter:'pop',arrive:'weight',behind:'blur'};
 const DIRS=[
  ['F','Graffiti on glass','Faint graffiti on frosted glass, a black gap and grey keyline round it, the app behind blurred. Your wallpaper, clearly its own layer.',{...base,wall:'glass',edge:'keyline'}],
  ['A','Playhead family, finished','The marks sheet as it is, but with the framed edge so it no longer melts into the graffiti.',{...base,wall:'graffiti',edge:'mat',behind:'dark'}],
@@ -358,12 +406,12 @@ const DIRS=[
  ['D','Joybot stage','A dark stage on the left with a spotlight where he hovers; words and buttons on the right.',{...base,wall:'black',edge:'hotrim',size:'L'}],
  ['E','Film strip','A sprocket rail on top of the graffiti, film-tab buttons. Ties every pop-up to the film theme.',{...base,wall:'graffiti',edge:'film',btn:'film',place:'perch',enter:'slide'}]];
 let S={dir:'F',...DIRS[0][3]};
-try{const o=JSON.parse(localStorage.getItem('dlgPicks2')||'null');if(o&&o.dir&&o.edge)S=o}catch(e){}
+try{const o=JSON.parse(localStorage.getItem('dlgPicks3')||'null');if(o&&o.dir&&o.edge&&o.arrive)S=o}catch(e){}
 
 const ic=(id,c='')=>`<svg class="${c}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
 function bot(k,s,cls){const[f,n,fps]=P[k];return `<div class="jb ${cls}" style="--s:${s}px;--n:${n};--d:${(n/fps).toFixed(3)}s;--img:url(${K}${f}.webp);--still:url(${K}${f==='yes-no'?'double-point':f}-still.webp)"><div class="hz"></div><div class="rg"><i></i><i></i><i></i></div><div class="hov"><div class="hov2"><div class="spr"></div></div></div><div class="pt"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>`}
 const lanes=`<div class="tl"><div class="lane"><i style="width:120px;background:#4397FD"></i><i style="width:90px;background:#4397FD"></i><i style="width:140px;background:#4397FD"></i></div><div class="lane"><i style="width:60px;background:#CC27FF"></i><i style="width:180px;background:#FAA03D"></i></div><div class="lane"><i style="width:300px;background:#4ADE80;height:60%"></i></div><div class="lane"><i style="width:200px;background:#38A3FF"></i></div><div class="ph-head"></div></div>`;
-const app=gr=>`<div class="app${gr?' gr':''}"><div class="pv"></div>${lanes}</div>`;
+const app=gr=>`<div class="app${gr?' gr':''}"><span class="jbtn" title="Joybot"></span><div class="pv"></div>${lanes}</div>`;
 const head=(eb,t)=>`<div class="hd"><div class="t"><span class="eb">${eb}</span><span class="tt">${t}</span></div><span class="x" title="Close">${ic('x')}</span></div>`;
 const frame=(inner,cls='')=>`<div class="dlg ${cls}"><div class="ghost"></div><div class="bg"></div><div class="edgefx"></div><div class="stage"></div>${inner}</div>`;
 const gapFor=s=>`style="--gap:${Math.round(s*.62)}px"`;
@@ -381,8 +429,19 @@ const A={
 const NAMES={yn:'Yes / no',del:'Delete (can’t miss it)',list:'List picker',input:'Type a name',warn:'Warning',err:'Something went wrong',note:'Notice',exp:'Export / progress',menu:'Menu on a clip',toast:'Toast'};
 const POSE={yn:'point left, point right',del:'bins a clip',list:'A/B/C cards',input:'taking notes',warn:'checking errors',err:'oops',note:'having an idea',exp:'joining film',menu:'checklist',toast:'presenting'};
 const attrs=st=>['dir','wall','edge','behind','btn','slant','grad','place','motion','rings','enter'].map(k=>`data-${k}="${st[k]}"`).join(' ');
-function phone(st,k,anim,cls='',gr=false){const s=SIZE[st.size];const light=(k==='menu'||k==='toast')?' light':'';
- return `<div class="ph${light} ${cls}${anim?' go-anim':''}" ${attrs(st)}>${app(gr)}<div class="scrim"></div>${A[k](s)}</div>`}
+const arrOf=(st,k)=>st.arrive==='weight'||!st.arrive?WEIGHT[k]:st.arrive;
+function phone(st,k,anim,cls='',gr=false,style=''){const s=SIZE[st.size];const light=(k==='menu'||k==='toast')?' light':'';
+ return `<div class="ph${light} ${cls}${anim?' go-anim':''}" ${attrs(st)} data-arr="${arrOf(st,k)}" style="${style}">${app(gr)}<div class="scrim"></div>${A[k](s)}</div>`}
+/* every screen: drawn at half size so phones and tablets compare honestly */
+const DEV=[['Tall phone, upright',360,780],['Tall phone, sideways',780,360],['Tablet, upright',800,1280],['Tablet, sideways',1280,800],['Tablet in desktop mode',1600,1000,1]];
+let devKind='yn';
+function devices(anim){const k=.5;
+ return DEV.map(d=>{const[n,w,h,desk]=d;const inner=desk?`<div class="desk"><div class="win"><div class="bar2"><i></i><i></i><i></i>Joy Creator · Studio</div>${phone(S,devKind,anim,'','', '')}</div><div class="task"></div></div>`:phone(S,devKind,anim,'',false,`width:${w}px;height:${h}px`);
+  return `<div class="dv"><div class="sc" style="width:${w*k}px;height:${h*k}px"><div class="inner" style="transform:scale(${k})">${inner}</div></div><h3>${n}</h3><p>${w} × ${h} dp, shown at half size</p></div>`}).join('')}
+/* aim each J flight at the Joybot button of its own screen */
+function aim(){document.querySelectorAll('.ph[data-arr=fly]').forEach(ph=>{const b=ph.querySelector('.jbtn'),j=ph.querySelector('.jb');if(!b||!j)return;
+ j.style.animation='none';const k=ph.getBoundingClientRect().width/ph.offsetWidth||1,br=b.getBoundingClientRect(),jr=j.getBoundingClientRect();j.style.animation='';
+ j.style.setProperty('--fx',((br.left+br.width/2-(jr.left+jr.width/2))/k).toFixed(0)+'px');j.style.setProperty('--fy',((br.top+br.height/2-(jr.top+jr.height/2))/k).toFixed(0)+'px')})}
 
 /* the slant rule, drawn with the same buttons */
 function ruleRows(){const c=(t,id,cls,on)=>`<button class="b ${on?cls:'off col '+cls}" title="${t}">${ic(id)}${t}</button>`;
@@ -403,13 +462,17 @@ function draw(anim){
  document.getElementById('rule').innerHTML=ruleRows();
  document.getElementById('dirs').innerHTML=DIRS.map(d=>`<div class="dir">${phone({dir:d[0],...d[3]},'yn',anim,'short')}<h3>${d[0]}. ${d[1]}${d[0]==='F'?'<span class="lead">lead’s pick</span>':''}</h3><p>${d[2]}</p><button class="pick${S.dir===d[0]?' on':''}" data-dir="${d[0]}" type="button">${S.dir===d[0]?'Picked':'Pick '+d[0]}</button></div>`).join('');
  document.getElementById('rows').innerHTML=ROWS.map(r=>`<div class="row"><div><b>${r[1]}</b><small>${r[2]}</small></div><div class="opts">${r[3].map(o=>`<button type="button" class="opt${S[r[0]]===o[0]?' on':''}${r[4]===o[0]?' ld':''}" data-k="${r[0]}" data-v="${o[0]}" aria-pressed="${S[r[0]]===o[0]}">${o[1]}</button>`).join('')}</div></div>`).join('');
- document.getElementById('gal').innerHTML=Object.keys(A).map(k=>`<div><p class="cap">${NAMES[k]}<span>Joybot: ${POSE[k]}</span></p>${phone(S,k,anim)}</div>`).join('');
+ document.getElementById('gal').innerHTML=Object.keys(A).map(k=>`<div><p class="cap">${NAMES[k]}<span>${POSE[k]} · ${ARRNAME[arrOf(S,k)]}</span></p>${phone(S,k,anim)}</div>`).join('');
+ document.getElementById('devs').innerHTML=devices(anim);
+ document.querySelectorAll('[data-dk]').forEach(b=>{b.classList.toggle('on',b.dataset.dk===devKind)});
+ requestAnimationFrame(aim);
  const n=document.getElementById('note').value.trim();
- document.getElementById('line').textContent=`UI-DIALOGS picks: direction=${S.dir}; wallpaper=${S.wall}; edge=${S.edge}; behind=${S.behind}; buttons=${S.btn}; slant=${S.slant}; chosen=${S.grad}; joybot=${S.size}; place=${S.place}; motion=${S.motion}; rings=${S.rings}; arrive=${S.enter}`+(n?`; note: ${n}`:'');
- try{localStorage.setItem('dlgPicks2',JSON.stringify(S))}catch(e){}
+ document.getElementById('line').textContent=`UI-DIALOGS picks: direction=${S.dir}; wallpaper=${S.wall}; edge=${S.edge}; behind=${S.behind}; buttons=${S.btn}; slant=${S.slant}; chosen=${S.grad}; joybot=${S.size}; place=${S.place}; motion=${S.motion}; rings=${S.rings}; joybot-arrives=${S.arrive}; card-arrives=${S.enter}`+(n?`; note: ${n}`:'');
+ try{localStorage.setItem('dlgPicks3',JSON.stringify(S))}catch(e){}
 }
-function replay(){document.querySelectorAll('.ph').forEach(p=>{p.classList.remove('go-anim');void p.offsetWidth;p.classList.add('go-anim')})}
+function replay(){document.querySelectorAll('.ph').forEach(p=>{p.classList.remove('go-anim');void p.offsetWidth;p.classList.add('go-anim')});aim()}
 document.addEventListener('click',e=>{
+ const v=e.target.closest('[data-dk]');if(v){devKind=v.dataset.dk;draw(true);return}
  const d=e.target.closest('.pick[data-dir]');if(d){S={dir:d.dataset.dir,...DIRS.find(x=>x[0]===d.dataset.dir)[3]};draw(true);return}
  const g=e.target.closest('.pick[data-edge]');if(g){S.edge=g.dataset.edge;draw(false);return}
  const o=e.target.closest('.opt');if(o){S[o.dataset.k]=o.dataset.v;draw(o.dataset.k==='enter');return}

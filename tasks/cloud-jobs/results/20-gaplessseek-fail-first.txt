@@ -1,0 +1,7 @@
+FAIL 2x clip: source 8000 stays 8000, not clamped to the middle
+FAIL 2x clip: past the end clamps to the source end (10000)
+FAIL 0.5x clip: clamps to source end
+FAIL 2x looped: source 12000 is 2000 into the second rep
+FAIL 2x looped: source 9000 is in the first rep
+FAIL 2x looped: past the end clamps to the last rep's end
+6 FAILED of 12

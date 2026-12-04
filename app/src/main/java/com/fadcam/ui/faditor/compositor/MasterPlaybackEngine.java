@@ -720,9 +720,9 @@ public class MasterPlaybackEngine {
     }
 
     /**
-     * Resolve a VISUAL position (0-based within the clip, across all its reps — the
-     * {@code Clip#getVisualDurationMs()} convention) to the playlist window that contains it and
-     * the window-LOCAL position within that window. Clamps to [0, clip's total visual length].
+     * Resolve a clip-relative position (0-based across all the clip's reps, in SOURCE ms: timeline
+     * ms x speed, equal to visual ms at 1x) to the playlist window that contains it and the
+     * window-LOCAL source position. Clamps to [0, the clip's total length].
      * {@code fromWindow} is any window belonging to the target clip (used to scan forward/back to
      * that clip's contiguous window run without a clip-id string compare per window).
      */
@@ -737,18 +737,17 @@ public class MasterPlaybackEngine {
         while (first > 0 && windows.get(first - 1).clipId.equals(clipId)) first--;
         int last = fromWindow;
         while (last < windows.size() - 1 && windows.get(last + 1).clipId.equals(clipId)) last++;
-        long clamped = Math.max(0L, visualPositionMs);
+        // The position is SOURCE time (the editor passes timeline ms x speed): see GaplessSeekMap (STU-5 D10).
+        int n = windows.size();
+        long[] vs = new long[n], vl = new long[n];
+        float[] sp = new float[n];
         for (int i = first; i <= last; i++) {
             WindowInfo w = windows.get(i);
-            if (clamped < w.visualStartMs + w.visualLenMs || i == last) {
-                long local = clamped - w.visualStartMs;
-                local = Math.max(0L, Math.min(local, w.visualLenMs));
-                return new int[]{i, (int) local};
-            }
+            vs[i] = w.visualStartMs;
+            vl[i] = w.visualLenMs;
+            sp[i] = w.speed;
         }
-        // Unreachable (loop always returns at i==last), but keep the compiler happy.
-        WindowInfo w = windows.get(last);
-        return new int[]{last, (int) Math.max(0L, Math.min(clamped - w.visualStartMs, w.visualLenMs))};
+        return GaplessSeekMap.resolve(vs, vl, sp, first, last, clampedInput);
     }
 
     // ── Position / transport (all single-clip-relative; CONTINUOUS/visual across loop reps) ──

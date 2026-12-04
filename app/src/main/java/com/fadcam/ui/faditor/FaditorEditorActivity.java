@@ -22864,9 +22864,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             out.add(new String[]{t.getId(), t.isImage() ? "Picture " + (++pics)
                                     : "Text: " + t.getText()});
                         }
-                        int sprites = 0;
+                        int sprites = 0, characters = 0;
                         for (com.fadcam.ui.faditor.sprite.SpriteOverlayItem s : tl.getSpriteOverlays()) {
-                            out.add(new String[]{s.getId(), "Sprite " + (++sprites)});
+                            out.add(new String[]{s.getId(), s.isCharacter()
+                                    ? getString(R.string.vislab_show_character, ++characters)
+                                    : "Sprite " + (++sprites)});
                         }
                         return out;
                     }

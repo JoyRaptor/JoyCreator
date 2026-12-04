@@ -2484,6 +2484,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * any saved project (pictures only and sound only both work).
      */
     private void startSharedProject(@NonNull List<Uri> shared) {
+        // No undo step: these clips are the new project's starting state, as with initProject.
         initViews();
         project = StudioLayerOrder.newProject(this, new ProjectStorage(this).uniqueName(
                 getString(R.string.studio_opt_untitled)));

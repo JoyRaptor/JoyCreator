@@ -7,61 +7,78 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
-/* VOICE   the owner's studio; JoyBrush should feel like the same app as the pop-ups he just locked
-   IDEA    every big JoyBrush surface (34 found in the code) drawn in his locked dialog language, with swaps per part
-   PICTURE true-size Note 9 phones (360 x 740 dp) over a real light paper with strokes on it
-   COLOUR  old black, zinc greys; JoyBrush's own room gradient (indigo to blue) as its identity; cyan stays "selected"
+/* VOICE   the owner's studio; JoyBrush should feel like the same app as the pop-ups he locked
+   IDEA    one scrolling picker on the left, every JoyBrush surface live on the right; every part on its own row
+   PICTURE true-size Note 9 phones (360 x 740 dp) over a light paper with strokes on it
+   COLOUR  old black, zinc greys; JoyBrush indigo to blue as identity; cyan = chosen
    TYPE    Archivo + IBM Plex Sans + Plex Mono (the app); "today" shows the system font JoyBrush uses now
-   LAYOUT  whole looks, Joybot's corner, every surface, swap rows, sticky copy line */
+   LAYOUT  sticky side panel (looks, rows, copy line) + live gallery; changed phones flash */
 :root{color-scheme:dark;--ground:#000;--surface:#0D0D10;--panel:#111114;--raised:#1C1C22;--line:#2C2C35;--ink:#E4E4E7;--dim:#A1A1AA;--faint:#71717A;
 --dink:#F2F2F5;--ddim:#C9C9D3;--armed:#22D3EE;--armedL:#55E0F9;--go:#35F6BF;--goEnd:#97FE8B;--onGo:#050507;--danger:#FA3D5D;--careful:#FBBF24;
---roomA:#5C43FD;--roomB:#4397FD;--sprite:#FF008C;--avatar:#CC27FF;--hot:#FF2FA8;--hotCore:#FFE3F4;--paper:#F3F1EC}
+--roomA:#5C43FD;--roomB:#4397FD;--sprite:#FF008C;--avatar:#CC27FF;--hot:#FF2FA8;--paper:#F3F1EC;--brushC:#E8A35A}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:#000;color:var(--ink)}
-body{font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:130px}
+body{font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;display:grid;grid-template-columns:372px minmax(0,1fr);min-height:100vh}
 h1,h2,h3{font-family:Archivo,system-ui,sans-serif;font-weight:800;letter-spacing:-.01em;margin:0}
-h1{font-size:clamp(32px,5vw,46px);line-height:1.05}
-h2{font-size:26px;line-height:1.1;margin-bottom:6px}
-.band{padding:28px max(4vw,16px)}
-.wrap{max-width:1600px;margin:0 auto}
-.lede{color:var(--dim);max-width:76ch;margin:10px 0 0}
-.top{background:#000 url(dialog-kit/wallpaper.jpg) center/627px;border-bottom:1px solid var(--line)}
-.note{color:var(--faint);font-size:14px;max-width:84ch}
-.lead{display:inline-block;font:500 12px/1 "IBM Plex Mono",monospace;color:var(--onGo);background:linear-gradient(100deg,var(--go),var(--goEnd));padding:4px 7px;border-radius:6px;margin-left:6px;vertical-align:2px}
-.now{display:inline-block;font:500 12px/1 "IBM Plex Mono",monospace;color:var(--ink);background:#26262E;padding:4px 7px;border-radius:6px;margin-left:6px;vertical-align:2px}
-.strip{display:flex;gap:18px;overflow-x:auto;padding:6px 2px 16px;scroll-snap-type:x mandatory}
-.col{flex:none;width:360px;scroll-snap-align:start}
-.col h3{font-size:18px;display:flex;align-items:center;gap:4px;margin:12px 0 2px;flex-wrap:wrap}
-.col p{margin:0 0 10px;color:var(--dim);font-size:14px;min-height:84px}
-.pick{font:600 15px "IBM Plex Sans";color:var(--ink);background:var(--raised);border:1px solid var(--line);border-radius:22px;min-height:44px;padding:0 18px;cursor:pointer}
-.pick:hover{background:#26262E}.pick.on{background:var(--armed);color:#000;border-color:var(--armed)}
-.pick:focus-visible,.opt:focus-visible{outline:2px solid var(--armed);outline-offset:2px}
-.rows{display:grid;gap:4px;border:1px solid var(--line);border-radius:16px;padding:8px 14px;background:rgba(17,17,20,.7)}
-.row{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr);gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
-.row:last-child{border-bottom:0}.row b{font-family:Archivo;font-weight:700;font-size:15px}.row small{display:block;color:var(--faint);font-size:13px;line-height:1.3}
-.opts{display:flex;flex-wrap:wrap;gap:6px}
-.opt{position:relative;font:500 14px "IBM Plex Sans";color:var(--dim);background:var(--raised);border:1px solid var(--line);border-radius:22px;min-height:40px;padding:0 14px;cursor:pointer}
-.opt:hover{color:var(--ink)}.opt.on{background:var(--armed);border-color:var(--armed);color:#000}
-.opt.td::after{content:"today";position:absolute;top:-8px;right:6px;font:500 10px/1 "IBM Plex Mono";background:#3A3A44;color:#fff;padding:2px 4px;border-radius:4px}
-@media(max-width:640px){.row{grid-template-columns:1fr}}
-.gal{display:grid;grid-template-columns:repeat(auto-fill,360px);gap:26px 18px;justify-content:center}
-.cap{font:600 15px Archivo;margin:0 0 2px;display:flex;justify-content:space-between;gap:8px;color:var(--ink)}
-.cap span{font:500 12px "IBM Plex Mono";color:var(--faint);text-align:right}
-.sub{color:var(--faint);font-size:13px;line-height:1.35;margin:0 0 8px;min-height:36px}
-.copy{position:fixed;left:0;right:0;bottom:0;z-index:50;background:rgba(13,13,16,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:10px max(4vw,16px)}
-.copy .in{max-width:1600px;margin:0 auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.copy code{flex:1 1 380px;font:500 13px/1.4 "IBM Plex Mono",monospace;color:var(--armedL);overflow-wrap:anywhere}
-.copy input{flex:1 1 220px;font:16px "IBM Plex Sans";color:var(--ink);background:#16161B;border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 12px}
 
-/* ---------- THE PHONE: JoyBrush on a light paper (1 px = 1 dp) ---------- */
+/* ---------- side panel ---------- */
+.side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;background:#0B0B0E;border-right:1px solid var(--line);z-index:20}
+.side .scroll{flex:1;overflow-y:auto;padding:16px 16px 10px;scrollbar-width:thin;scrollbar-color:#3A3A44 transparent}
+.side h1{font-size:24px;line-height:1.1}
+.hint{color:var(--faint);font-size:13px;line-height:1.4;margin:6px 0 4px}
+.grp{margin-top:14px}
+.grp>h2{font-size:12px;font-family:"IBM Plex Mono",monospace;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--armedL);margin:0 0 2px;padding-top:12px;border-top:1px solid var(--line)}
+.o{padding:9px 0 8px;border-bottom:1px solid #1A1A20}
+.o:last-child{border-bottom:0}
+.o b{font:700 14px/1.2 Archivo,sans-serif;display:block}
+.o small{display:block;color:var(--faint);font-size:12px;line-height:1.3;margin:2px 0 6px}
+.opts{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.o small+.opts{margin-top:0}
+.opt,.lk{font:500 12.5px/1.2 "IBM Plex Sans",sans-serif;color:var(--dim);background:var(--raised);border:1px solid transparent;border-radius:16px;min-height:32px;padding:4px 11px;cursor:pointer;text-align:left}
+.opt:hover,.lk:hover{color:var(--ink);background:#26262E}
+.opt.on,.lk.on{background:var(--armed);color:#000;font-weight:600}
+.opt:focus-visible,.lk:focus-visible,.pick:focus-visible,.csc:focus-visible{outline:2px solid var(--armed);outline-offset:2px}
+.bd{display:inline-block;font:500 9px/1 "IBM Plex Mono",monospace;font-style:normal;padding:2px 4px;border-radius:4px;background:#3A3A44;color:#fff;margin-left:5px;vertical-align:1px}
+.bd.n{background:linear-gradient(100deg,var(--sprite),var(--avatar))}
+.lk b{font-family:Archivo;font-weight:800;margin-right:4px}
+.lookd{color:var(--dim);font-size:13px;line-height:1.4;margin:8px 0 0;min-height:36px}
+.side .foot{border-top:1px solid var(--line);padding:10px 14px 12px;background:#0D0D10}
+.foot code{display:block;max-height:64px;overflow:auto;font:500 11px/1.4 "IBM Plex Mono",monospace;color:var(--armedL);overflow-wrap:anywhere;margin-bottom:8px}
+.foot .fr{display:flex;gap:8px}
+.foot input{flex:1;font:14px "IBM Plex Sans";color:var(--ink);background:#16161B;border:1px solid var(--line);border-radius:12px;min-height:40px;padding:0 10px}
+.pick{font:600 14px "IBM Plex Sans";color:#000;background:var(--armed);border:0;border-radius:20px;min-height:40px;padding:0 16px;cursor:pointer;white-space:nowrap}
+
+/* ---------- gallery ---------- */
+main{padding:22px 26px 60px}
+.mh1{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;margin-bottom:18px}
+.mh1 p{margin:0;color:var(--dim);font-size:14px;max-width:96ch}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,360px);gap:30px 22px}
+.cap{font:600 15px Archivo;margin:0 0 2px;color:var(--ink)}
+.sub{color:var(--faint);font-size:13px;line-height:1.35;margin:0 0 8px;min-height:36px}
+.it .ph,.it .cs{transition:box-shadow .2s}
+.it.chg .ph,.it.chg .cs{animation:flash 1.1s ease-out}
+@keyframes flash{0%{box-shadow:0 0 0 6px #0b0b0e,0 0 0 10px var(--armed)}100%{box-shadow:0 0 0 6px #0b0b0e,0 0 0 10px rgba(34,211,238,0)}}
+@media(max-width:900px){body{grid-template-columns:1fr}.side{position:fixed;left:0;right:0;bottom:0;top:auto;height:46vh;border-right:0;border-top:1px solid var(--line)}main{padding:16px 10px 50vh}.gal{justify-content:center}}
+
+/* ---------- THE PHONE (1 px = 1 dp) ---------- */
 .ph{position:relative;width:360px;height:740px;border-radius:30px;overflow:hidden;border:1px solid #23232a;box-shadow:0 0 0 6px #0b0b0e;
  background:radial-gradient(circle at 20% 30%,rgba(0,0,0,.025) 0 1px,transparent 2px) 0 0/7px 7px,radial-gradient(circle at 60% 70%,rgba(0,0,0,.03) 0 1px,transparent 2px) 0 0/11px 11px,var(--paper);
- color:var(--dink);font-family:Roboto,"Segoe UI",system-ui,sans-serif}
+ color:var(--dink);font-family:Roboto,"Segoe UI",system-ui,sans-serif;
+ --invg:var(--dink);--invInk:#050507}
 [data-font=house].ph{font-family:"IBM Plex Sans",system-ui,sans-serif}
 [data-font=house] .ttl{font-family:Archivo,system-ui,sans-serif;font-weight:800}
+[data-sel=grad].ph,[data-sel=swash].ph{--invg:var(--selg);--invInk:var(--selInk)}
+[data-selc=room]{--selg:linear-gradient(100deg,var(--roomA),var(--roomB));--selInk:#fff}
+[data-selc=cyan]{--selg:linear-gradient(100deg,var(--armed),var(--armedL));--selInk:#050507}
+[data-selc=go]{--selg:linear-gradient(100deg,var(--go),var(--goEnd));--selInk:#050507}
+[data-selc=white]{--selg:linear-gradient(100deg,#F2F2F5,#D4D4DA);--selInk:#050507}
+[data-selc=mine]{--selg:linear-gradient(100deg,var(--brushC),#F6CB94);--selInk:#1A1006}
+[data-tabc=room]{--tabg:linear-gradient(100deg,var(--roomA),var(--roomB))}
+[data-tabc=hot]{--tabg:linear-gradient(100deg,var(--sprite),var(--avatar))}
+[data-tabc=cyan]{--tabg:linear-gradient(100deg,var(--armed),var(--armedL))}
 .ph .art-s{position:absolute;inset:0;pointer-events:none}
 .hair{position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,var(--roomA),var(--roomB))}
-.tb{position:absolute;left:4px;right:4px;top:6px;height:40px;display:flex;align-items:center;gap:0;z-index:4}
+.tb{position:absolute;left:4px;right:4px;top:6px;height:40px;display:flex;align-items:center;z-index:4}
 .tb .sp{flex:1}
 .tbb{width:40px;height:40px;display:grid;place-items:center;color:#111;border-radius:20px;position:relative}
 .tbb svg{width:22px;height:22px}
@@ -74,87 +91,125 @@ h2{font-size:26px;line-height:1.1;margin-bottom:6px}
 .badge svg{width:11px;height:11px}
 .badge.on{background:var(--armed);color:#000}
 /* tool strip and layer column */
-.ts{position:absolute;left:0;top:220px;width:46px;padding:8px 0 10px;border-radius:0 23px 23px 0;display:flex;flex-direction:column;align-items:center;gap:8px;z-index:3}
+.ts{position:absolute;left:0;top:200px;width:46px;padding:8px 0 10px;border-radius:0 23px 23px 0;display:flex;flex-direction:column;align-items:center;gap:8px;z-index:3}
 .lc{position:absolute;right:0;top:56px;width:60px;padding:8px 0 10px;border-radius:14px 0 0 14px;display:flex;flex-direction:column;align-items:center;gap:8px;z-index:3}
 [data-chrome=now] :is(.ts,.lc){background:rgba(17,17,20,.9);box-shadow:inset 0 0 0 .75px #2C2C35}
-[data-chrome=keyline] :is(.ts,.lc){background:rgba(17,17,20,.9);box-shadow:0 0 0 2px #000,0 0 0 3px #3F3F46}
-[data-chrome=glass] :is(.ts,.lc){background:rgba(13,13,16,.55);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 0 0 2px #000,0 0 0 3px #3F3F46}
 .grip{width:14px;height:3px;border-radius:2px;background:rgba(242,242,245,.3)}
-.tool{width:34px;height:34px;border-radius:17px;display:grid;place-items:center;color:var(--dink)}
+.tool{position:relative;width:34px;height:34px;border-radius:17px;display:grid;place-items:center;color:var(--dink)}
 .tool svg{width:18px;height:18px}
-[data-sel=ring] .tool.on{box-shadow:inset 0 0 0 1.5px var(--armed)}
-[data-sel=grad] .tool.on{background:var(--selg);color:var(--selInk)}
-.dot{width:26px;height:26px;border-radius:13px;border:2px solid var(--dink)}
+.tool .lvp{width:30px;height:18px;border-radius:9px;background:var(--paper);display:block;overflow:hidden}
+.tool .lvp svg{width:30px;height:18px;display:block}
 .lc .plus{color:var(--dink);font:300 26px/1 system-ui}
 .lc .cnt{font:500 9px "IBM Plex Mono";color:var(--ddim)}
 .thumb{width:40px;height:62px;border-radius:20px;background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/10px 10px}
-[data-sel=ring] .thumb.on{box-shadow:0 0 0 2px #111114,0 0 0 3.5px var(--armed)}
-[data-sel=grad] .thumb.on{box-shadow:0 0 0 2px #111114,0 0 0 4.5px var(--roomB)}
 .ppr{width:30px;height:30px;border-radius:15px;background:var(--paper);box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}
+/* colour and size buttons */
+.dot{display:block;width:26px;height:26px;border-radius:13px;border:2px solid var(--dink);flex:none}
+.cchip{width:28px;height:28px;border-radius:14px;background:var(--paper);display:grid;place-items:center;flex:none}
+.cchip i{width:18px;height:18px;border-radius:9px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.28)}
+.csv{width:30px;height:30px;overflow:visible;flex:none;display:block}
+.sdisc{width:28px;height:28px;border-radius:14px;background:var(--paper);display:grid;place-items:center;flex:none}
+.sdisc i{display:block;border-radius:50%;background:#141416}
+.snum{min-width:32px;height:22px;border-radius:11px;background:#26262E;color:var(--dink);font:500 11px/22px "IBM Plex Mono",monospace;text-align:center;flex:none;padding:0 5px}
 
-/* ---------- PANELS: one look for every sheet, drawer, popover and card ---------- */
+/* ---------- PANELS: every sheet, drawer, popover, card (class sk = skinned) ---------- */
 .pn{position:absolute;z-index:6;color:var(--dink);font-size:13px}
-.pn>.art{position:absolute;inset:0;border-radius:inherit;overflow:hidden;z-index:0;pointer-events:none}
-.pn>.art::before{content:"";position:absolute;inset:0;background:url(dialog-kit/wallpaper.jpg) center/420px;opacity:0}
-.pn>.tab{display:none;position:absolute;top:-7px;left:18px;width:120px;height:9px;background:var(--tabg);clip-path:polygon(0 0,100% 0,calc(100% - 8px) 100%,0 100%);z-index:2}
-.pn>*:not(.art,.tab,.jb){position:relative;z-index:1}
-[data-surf=now] .pn>.art{background:rgba(0,0,0,.5)}
-[data-surf=glass] .pn>.art{background:rgba(13,13,16,.55);backdrop-filter:blur(22px) saturate(1.2);-webkit-backdrop-filter:blur(22px) saturate(1.2)}
-[data-surf=glass] .pn>.art::before{opacity:.3}
-[data-surf=frost] .pn>.art{background:rgba(17,17,20,.5);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
-[data-surf=solid] .pn>.art{background:rgba(17,17,20,.94)}
-[data-edge=keyline] .pn>.art,[data-edge=tab] .pn>.art{box-shadow:0 0 0 2px #000,0 0 0 3px #3F3F46,0 14px 30px rgba(0,0,0,.35)}
-[data-edge=tab] .pn:not(.notab)>.tab{display:block}
-[data-tabc=room]{--tabg:linear-gradient(100deg,var(--roomA),var(--roomB))}
-[data-tabc=hot]{--tabg:linear-gradient(100deg,var(--sprite),var(--avatar))}
-[data-selc=cyan]{--selg:linear-gradient(100deg,var(--armed),var(--armedL));--selInk:#050507}
-[data-selc=room]{--selg:linear-gradient(100deg,var(--roomA),var(--roomB));--selInk:#fff}
-[data-selc=go]{--selg:linear-gradient(100deg,var(--go),var(--goEnd));--selInk:#050507}
+.sk>.art{position:absolute;inset:0;border-radius:inherit;overflow:hidden;z-index:0;pointer-events:none}
+.sk>.art::before{content:"";position:absolute;inset:0;background:url(dialog-kit/wallpaper.jpg) center/420px;opacity:0}
+.sk>.art::after{content:"";position:absolute;inset:0;opacity:0;background:var(--noise);mix-blend-mode:overlay}
+[data-grain=on] .sk>.art::after{opacity:.5}
+.sk>.ef,.sk>.eb{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.sk>.ef{z-index:3}.sk>.eb{z-index:-1}
+.pn>.tab{display:none;position:absolute;top:-7px;left:22px;width:120px;height:9px;background:var(--tabg);clip-path:polygon(0 0,100% 0,calc(100% - 8px) 100%,0 100%);z-index:2}
+.sk>*:not(.art,.tab,.jb,.ef,.eb){position:relative;z-index:1}
+[data-surf=now] .sk>.art{background:rgba(0,0,0,.5)}
+[data-surf=glass] .sk>.art{background:rgba(13,13,16,.55);backdrop-filter:blur(22px) saturate(1.2);-webkit-backdrop-filter:blur(22px) saturate(1.2)}
+[data-surf=glass] .sk>.art::before{opacity:.3}
+[data-surf=frost] .sk>.art{background:rgba(17,17,20,.5);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+[data-surf=tint] .sk>.art{background:linear-gradient(165deg,rgba(92,67,253,.34),rgba(16,14,30,.6) 45%,rgba(13,13,16,.62));backdrop-filter:blur(20px) saturate(1.3);-webkit-backdrop-filter:blur(20px) saturate(1.3)}
+[data-surf=solid] .sk>.art{background:rgba(17,17,20,.94)}
+[data-tab=tab] .pn:not(.notab)>.tab{display:block}
+[data-tab=pill] .ttl{background:var(--tabg);color:#fff;padding:3px 16px 3px 10px;clip-path:polygon(0 0,100% 0,calc(100% - 8px) 100%,0 100%);border-radius:5px 0 0 5px}
 .sheet{left:0;right:0;bottom:0;border-radius:16px 16px 0 0;padding:10px 10px 14px}
 .pop{border-radius:14px;padding:8px}
 .card{left:12px;right:12px;border-radius:18px;padding:14px}
 .hdr{display:flex;align-items:center;gap:8px;margin:2px 2px 8px}
-[data-edge=tab] .hdr{margin-top:6px}
+[data-tab=tab] .hdr{margin-top:6px}
 .ttl{font-weight:700;font-size:14px;flex:none}
 .hdr .x{margin-left:auto;width:32px;height:32px;display:grid;place-items:center;color:var(--ddim)}
 .hdr .x svg{width:16px;height:16px}
+.grab{display:block;width:36px;height:4px;border-radius:2px;background:rgba(242,242,245,.35);margin:0 auto 8px}
+/* group headings */
 .mh{font:600 10.5px/1 system-ui;letter-spacing:.08em;text-transform:uppercase;color:var(--ddim);margin:10px 8px 4px}
-[data-font=house] .mh{font:500 9.5px/1 "IBM Plex Mono";letter-spacing:.14em}
+[data-head=mono] .mh{font:500 9.5px/1 "IBM Plex Mono";letter-spacing:.14em}
+[data-head=swash] .mh{display:table;position:relative;isolation:isolate;font:700 12px/1.2 inherit;font-family:inherit;text-transform:none;letter-spacing:0;color:var(--dink);margin:12px 10px 5px;padding:0 4px}
+[data-head=swash] .mh::after{content:"";position:absolute;left:-4px;right:-8px;bottom:-2px;height:9px;background:var(--tabg);-webkit-mask:var(--swash) center/100% 100% no-repeat;mask:var(--swash) center/100% 100% no-repeat;z-index:-1;opacity:.95}
+/* menu rows: fill and icons are separate */
 .mr{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 10px;font-size:14px;color:var(--dink)}
 .mr .mi{display:none;width:17px;height:17px;color:var(--ddim);flex:none}
 .mr .val{margin-left:auto;color:var(--ddim);font-size:12px}
 .mr.dz::before{content:"";width:7px;height:7px;border-radius:4px;background:var(--danger);flex:none}
-[data-rows=tiles] .mr,[data-rows=icons] .mr{background:rgba(28,28,34,.6);border-radius:20px;padding:0 14px;margin:3px 0}
-[data-rows=icons] .mr .mi{display:block}
-[data-rows=icons] .mr.dz::before{display:none}
-[data-rows=icons] .mr.dz,[data-rows=icons] .mr.dz .mi{color:var(--danger)}
-/* selected vs not: chips, shelf rows, round group buttons */
-.chip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border-radius:16px;font-size:13px;color:var(--dink)}
+[data-rowfill=pill] .mr{background:rgba(28,28,34,.6);border-radius:20px;padding:0 14px;margin:3px 0}
+[data-rowfill=line] .mr{border-bottom:1px solid rgba(242,242,245,.1)}
+[data-rowfill=line] .mr:last-child{border-bottom:0}
+[data-rowicon=grey] .mr .mi,[data-rowicon=colour] .mr .mi{display:block}
+[data-rowicon=colour] .mr .mi{color:var(--ic,var(--ddim))}
+:is([data-rowicon=grey],[data-rowicon=colour]) .mr.dz::before{display:none}
+:is([data-rowicon=grey],[data-rowicon=colour]) .mr.dz,:is([data-rowicon=grey],[data-rowicon=colour]) .mr.dz .mi{color:var(--danger)}
+.reach .mr{min-height:46px;font-size:15px}
+/* chosen vs not: chips, shelf rows, round buttons, tools */
+.chip{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border-radius:16px;font-size:13px;color:var(--dink)}
 .chip svg{width:15px;height:15px;flex:none}
-[data-sel=ring] .chip{background:rgba(242,242,245,.1)}
-[data-sel=ring] .chip.on{box-shadow:inset 0 0 0 1.5px var(--armed)}
-[data-sel=grad] .chip{background:#1C1C22}
-[data-sel=grad] .chip.on{background:var(--selg);color:var(--selInk);font-weight:700}
-.rb{width:34px;height:34px;border-radius:17px;display:grid;place-items:center;color:var(--dink);flex:none}
+.rb{position:relative;width:34px;height:34px;border-radius:17px;display:grid;place-items:center;color:var(--dink);flex:none}
 .rb svg{width:17px;height:17px}
-[data-sel=ring] .rb{background:rgba(242,242,245,.1)}
+[data-sel=ring] :is(.chip,.rb){background:rgba(242,242,245,.1)}
+[data-sel=ring] .chip.on{box-shadow:inset 0 0 0 1.5px var(--armed)}
 [data-sel=ring] .rb.on{background:rgba(34,211,238,.7);color:#050507}
-[data-sel=grad] .rb{background:#1C1C22}
-[data-sel=grad] .rb.on{background:var(--selg);color:var(--selInk)}
-/* brush drawer */
+[data-sel=ring] .tool.on{box-shadow:inset 0 0 0 1.5px var(--armed)}
+:is([data-sel=grad],[data-sel=swash]) :is(.chip,.rb){background:#1C1C22}
+[data-sel=grad] :is(.chip,.rb,.tool).on{background:var(--selg);color:var(--selInk)}
+[data-sel=grad] .chip.on{font-weight:700}
+[data-sel=swash] :is(.chip,.rb,.tool,.br).on{background:none;color:var(--selInk);isolation:isolate;font-weight:700}
+[data-sel=swash] :is(.chip,.rb,.tool,.br).on::before{content:"";position:absolute;inset:-3px -6px;background:var(--selg);-webkit-mask:var(--swash) center/100% 100% no-repeat;mask:var(--swash) center/100% 100% no-repeat;z-index:-1}
+[data-sel=swash] :is(.rb,.tool).on::before{inset:-3px;-webkit-mask-image:var(--swashR);mask-image:var(--swashR)}
+[data-sel=ring] .thumb.on{box-shadow:0 0 0 2px #111114,0 0 0 3.5px var(--armed)}
+:is([data-sel=grad],[data-sel=swash]) .thumb.on{box-shadow:0 0 0 2px #111114,0 0 0 4.5px var(--roomB)}
+/* brush drawer: shelf and brush rows */
 .drw{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px}
+.drw.l{grid-template-columns:116px minmax(0,1fr)}
+.drw.g{grid-template-columns:98px minmax(0,1fr)}
 .shelf{display:grid;gap:3px;align-content:start}
 .shelf .chip{border-radius:17px;justify-content:flex-start;min-height:34px}
 [data-sel=ring] .shelf .chip{background:none;color:var(--ddim)}
 [data-sel=ring] .shelf .chip.on{background:rgba(242,242,245,.1);color:var(--dink)}
-.br{display:grid;grid-template-columns:minmax(0,1fr) 22px;align-items:center;gap:6px;height:52px;padding:4px;border-radius:10px}
-.br .pv{height:44px;border-radius:6px;background:var(--paper);overflow:hidden;position:relative}
+.cat{display:flex;align-items:center;gap:8px;color:var(--dink);font-size:12.5px;min-height:38px}
+.cat .cd{position:relative;width:36px;height:36px;border-radius:18px;display:grid;place-items:center;flex:none;isolation:isolate}
+.cat .cd svg{width:24px;height:24px}
+.cat em{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cat.on .cd{background:var(--invg);color:var(--invInk)}
+[data-sel=swash] .cat.on .cd{background:none}
+[data-sel=swash] .cat.on .cd::before{content:"";position:absolute;inset:-2px;background:var(--selg);-webkit-mask:var(--swashR) center/100% 100% no-repeat;mask:var(--swashR) center/100% 100% no-repeat;z-index:-1}
+.cats{display:grid;gap:1px;align-content:start;overflow:hidden}
+.cstrip{display:flex;gap:2px;overflow:hidden;margin:0 -4px 8px}
+.cstrip .cat{flex:none;width:62px;flex-direction:column;gap:3px;font-size:10px;min-height:0}
+.cstrip .cat em{max-width:60px;color:var(--ddim)}
+.cgrid{display:grid;grid-template-columns:repeat(2,44px);gap:6px 4px;align-content:start;justify-content:center}
+.cgrid .cat .cd{width:42px;height:42px;border-radius:21px}
+.br{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 22px;align-items:center;gap:6px;height:52px;padding:4px;border-radius:10px}
+.br .pv{height:44px;border-radius:6px;background:var(--paper);color:#2c2c30;overflow:hidden;position:relative}
 .br .pv svg{position:absolute;inset:0;width:100%;height:100%}
 .br .pv b{position:absolute;left:6px;top:3px;font:600 10px system-ui;color:#333}
 .br .st{color:var(--armed);font-size:15px;text-align:center}
 [data-sel=ring] .br.on{box-shadow:inset 0 0 0 1.5px var(--armed);background:rgba(242,242,245,.08)}
 [data-sel=grad] .br.on{background:var(--selg)}
-[data-sel=grad] .br.on .st{color:var(--selInk)}
+:is([data-sel=grad],[data-sel=swash]) .br.on .st{color:var(--selInk)}
+[data-brow=dark] .br .pv{background:none;color:#D4D4D8}
+[data-brow=dark] .br .pv b{left:auto;right:6px;top:auto;bottom:2px;color:var(--ddim);font-weight:500}
+[data-brow=dark] .br.on{background:none;box-shadow:none}
+[data-brow=dark] .br.on::before{display:none}
+[data-brow=dark] .br.on .pv{background:#C9C9D0;color:#18181C}
+[data-brow=dark] .br.on .pv b{color:#18181C}
+[data-brow=dark] .br.on .st{color:var(--dink)}
 /* brush settings */
 .stage{height:120px;border-radius:8px;background:var(--paper);overflow:hidden;position:relative}
 .stage svg{position:absolute;inset:0;width:100%;height:100%}
@@ -162,11 +217,16 @@ h2{font-size:26px;line-height:1.1;margin-bottom:6px}
 .sl i{display:block;height:4px;border-radius:2px;background:rgba(242,242,245,.25);position:relative}
 .sl i::after{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--v);border-radius:2px;background:var(--dink)}
 .sl i::before{content:"";position:absolute;left:calc(var(--v) - 7px);top:-5px;width:14px;height:14px;border-radius:7px;background:var(--dink);z-index:1}
-[data-sel=grad] .sl i::after{background:var(--selg)}
+:is([data-sel=grad],[data-sel=swash]) .sl i::after{background:var(--selg)}
 .sl .e{width:22px;height:22px;border-radius:11px;background:var(--paper);display:grid;place-items:center}
 .sl .e span{display:block;border-radius:50%;background:#222}
 .sl .v{font:500 11px "IBM Plex Mono";color:var(--dink);text-align:right}
-/* on/off: today's Off|On chips, or the house tick box */
+.peeking>.art{opacity:.18}
+.peeking>*:not(.art,.ef,.eb,.keep,.tab){opacity:.08}
+.peeking>.ef{opacity:.35}
+.peeking .keep{background:rgba(13,13,16,.82);border-radius:17px;padding:0 6px;color:var(--dink)}
+.finger{position:absolute;width:30px;height:30px;border-radius:15px;background:rgba(255,255,255,.35);box-shadow:0 0 0 1.5px rgba(0,0,0,.25);z-index:9;pointer-events:none}
+/* on/off */
 .tog{display:flex;align-items:center;gap:10px;min-height:40px;font-size:13px}
 .tog .chips{display:flex;gap:4px}
 .tog .chips span{min-width:44px;height:32px;display:grid;place-items:center;border-radius:6px;background:rgba(242,242,245,.08);color:var(--ddim)}
@@ -177,24 +237,21 @@ h2{font-size:26px;line-height:1.1;margin-bottom:6px}
 [data-tog=tick] .tog .chips{display:none}
 [data-tog=tick] .tog .tk{display:grid}
 [data-tog=tick] .tog{flex-direction:row-reverse;justify-content:flex-end}
-/* button rows: today's text buttons, or the slant rule */
+/* button rows */
 .btns{display:flex;justify-content:flex-end;gap:0;margin:8px 0 4px}
 .b{position:relative;isolation:isolate;font:600 13px inherit;font-family:inherit;min-height:36px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--dink);border:0;background:none;white-space:nowrap}
 .b svg{width:15px;height:15px;flex:none}
-[data-btns=slant] .btns .b{--S:14px;--c1:var(--go);--c2:var(--goEnd);padding:0 26px;background:#1C1C22;clip-path:var(--cp)}
+[data-btns=slant] .btns .b{--c1:var(--go);--c2:var(--goEnd);padding:0 26px;background:#1C1C22;clip-path:var(--cp)}
 [data-btns=slant] .btns .b svg{color:var(--c1)}
 [data-btns=slant] .btns .b.cy{--c1:var(--armed);--c2:var(--armedL)}
-[data-btns=slant] .btns .b.rm{--c1:var(--roomB)}
-[data-btns=slant] .btns .b.dn{--c1:var(--danger);--c2:var(--sprite)}
 [data-btns=slant] .btns .b.do{background:linear-gradient(100deg,var(--c1),var(--c2));color:var(--onGo)}
 [data-btns=slant] .btns .b.do svg{color:var(--onGo)}
 .b.single{border-radius:18px}
 [data-btns=slant] .btns .b.single{clip-path:none;border-radius:18px}
 .newb{font:600 13px inherit;font-family:inherit;color:var(--dink);background:rgba(242,242,245,.1);border:0;border-radius:4px;height:36px;padding:0 14px}
 [data-btns=slant] .newb{border-radius:18px;background:linear-gradient(100deg,var(--go),var(--goEnd));color:var(--onGo)}
-/* field, colour wheel, swatches */
-.fld{display:block;min-height:36px;line-height:36px;padding:0 10px;border-radius:10px;font-size:14px}
-[data-surf] .fld{background:rgba(242,242,245,.08)}
+/* field, wheel, swatches */
+.fld{display:block;min-height:36px;line-height:36px;padding:0 10px;border-radius:10px;font-size:14px;background:rgba(242,242,245,.08)}
 .wheel{width:176px;height:176px;border-radius:50%;margin:4px auto 6px;background:radial-gradient(circle,#fff 0,rgba(255,255,255,0) 70%),conic-gradient(red,#ff0,lime,cyan,blue,#f0f,red);position:relative}
 .wheel::after{content:"";position:absolute;left:118px;top:40px;width:16px;height:16px;border-radius:8px;box-shadow:0 0 0 2px #fff,0 0 0 3.5px #000}
 .pair{display:flex;height:22px;border-radius:11px;overflow:hidden;margin:0 6px 6px}
@@ -202,16 +259,16 @@ h2{font-size:26px;line-height:1.1;margin-bottom:6px}
 .sw{display:flex;gap:8px;flex-wrap:wrap;padding:2px}
 .sw span{width:44px;height:44px;border-radius:22px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
 [data-sel=ring] .sw span.on{box-shadow:0 0 0 2px #111,0 0 0 3.5px var(--armed)}
-[data-sel=grad] .sw span.on{box-shadow:0 0 0 2px #111,0 0 0 4.5px var(--roomB)}
+:is([data-sel=grad],[data-sel=swash]) .sw span.on{box-shadow:0 0 0 2px #111,0 0 0 4.5px var(--roomB)}
 /* messages */
 .stock{position:absolute;left:50%;bottom:70px;translate:-50% 0;background:#3c3c3e;color:#fff;border-radius:18px;padding:9px 16px;font:14px Roboto,system-ui;z-index:7;white-space:nowrap}
 .banner{left:auto;right:14px;bottom:56px;display:flex;align-items:center;gap:10px;padding:6px 8px 6px 6px;border-radius:24px;font-size:14px;max-width:300px}
 .banner .b.single{background:#000;color:var(--armed);box-shadow:inset 0 0 0 1.5px var(--armed);min-height:34px;padding:0 14px}
 .bface{width:40px;height:40px;flex:none;background:var(--still) center/contain no-repeat}
-/* selection chrome on the paper colour (JoyBrush's own pills) */
+/* selection chrome */
 .selbar{position:absolute;left:30px;right:30px;bottom:110px;height:40px;border-radius:20px;display:flex;align-items:center;gap:4px;padding:0 6px;z-index:6}
 [data-selui=paper] .selbar{background:rgba(243,241,236,.88);box-shadow:0 2px 10px rgba(0,0,0,.18);color:#121214}
-[data-selui=kit] .selbar{background:rgba(13,13,16,.6);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 0 0 2px #000,0 0 0 3px #3F3F46;color:var(--dink)}
+[data-selui=kit] .selbar{color:var(--dink)}
 .selbar .sb{width:32px;height:32px;display:grid;place-items:center;border-radius:16px}
 .selbar .sb svg{width:17px;height:17px}
 .selbar .sep{width:1px;height:20px;background:currentColor;opacity:.2}
@@ -219,11 +276,11 @@ h2{font-size:26px;line-height:1.1;margin-bottom:6px}
 .lasso{position:absolute;left:96px;top:300px;width:170px;height:120px;border:1.5px dashed var(--armed);border-radius:40% 55% 45% 50%}
 .selnote{position:absolute;left:50%;bottom:160px;translate:-50% 0;padding:8px 8px 8px 16px;border-radius:20px;font-size:14px;display:flex;gap:10px;align-items:center;white-space:nowrap;z-index:6}
 [data-selui=paper] .selnote{background:rgba(243,241,236,.9);color:#121214;box-shadow:0 2px 10px rgba(0,0,0,.18)}
-[data-selui=kit] .selnote{background:rgba(13,13,16,.6);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 0 0 2px #000,0 0 0 3px #3F3F46;color:var(--dink)}
+[data-selui=kit] .selnote{color:var(--dink)}
 .selnote .u{border-radius:16px;padding:6px 12px;font-weight:600;font-size:13px}
 [data-selui=paper] .selnote .u{background:#121214;color:#F3F1EC}
 [data-selui=kit] .selnote .u{background:#000;color:var(--armed);box-shadow:inset 0 0 0 1.5px var(--armed)}
-/* Joybot (same sprites and effects as the pop-ups) */
+/* Joybot */
 .jb{position:absolute;width:var(--s);height:var(--s);pointer-events:none;z-index:8}
 .jb .spr{width:100%;height:100%;background:var(--img) 0 0/auto 100% no-repeat;animation:frames var(--d) steps(var(--n)) infinite}
 @keyframes frames{to{background-position-x:calc(var(--s) * var(--n) * -1)}}
@@ -235,13 +292,13 @@ h2{font-size:26px;line-height:1.1;margin-bottom:6px}
 .rg i{position:absolute;left:calc(var(--s) * -.2);top:calc(var(--s) * -.05);width:calc(var(--s) * .4);height:calc(var(--s) * .1);border-radius:50%;border:1px solid var(--hot);opacity:0;animation:ring 1.1s ease-out infinite}
 .rg i:nth-child(2){animation-delay:.37s}.rg i:nth-child(3){animation-delay:.74s}
 @keyframes ring{0%{transform:translateY(0) scale(.5);opacity:.4}100%{transform:translateY(calc(var(--s) * .16)) scale(1.9);opacity:0}}
-/* Joybot's panel (his chat), opened from the top-right corner */
 .jp{right:8px;left:8px;top:52px;bottom:86px;border-radius:18px;padding:12px 12px 10px;display:flex;flex-direction:column}
 .jp .body{flex:1;overflow:hidden;display:flex;flex-direction:column;gap:2px}
 .seg{display:flex;flex-wrap:nowrap}
-.seg .s{--S:12px;position:relative;flex:1 1 0;min-height:32px;display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--dink);background:#1C1C22;clip-path:var(--cp);padding:0 14px;white-space:nowrap}
+.seg .s{position:relative;flex:1 1 0;min-height:32px;display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--dink);background:#1C1C22;clip-path:var(--cp);padding:0 8px;white-space:nowrap;font-size:11.5px}
 .seg .s.on{background:var(--selg);color:var(--selInk)}
-.switch{display:flex;align-self:flex-start;background:#1C1C22;border-radius:18px;padding:3px;gap:0;margin:0 0 8px}
+[data-sel=ring] .seg .s.on{background:rgba(34,211,238,.7);color:#050507}
+.switch{display:flex;align-self:flex-start;background:#1C1C22;border-radius:18px;padding:3px;margin:0 0 8px}
 .switch span{min-width:76px;height:30px;border-radius:15px;display:grid;place-items:center;font-size:13px;font-weight:600;color:var(--ddim)}
 .switch span.on{background:var(--selg);color:var(--selInk)}
 .bub{align-self:flex-start;max-width:86%;background:rgba(28,28,34,.85);border-radius:14px 14px 14px 4px;padding:8px 11px;font-size:13px;line-height:1.35;margin:3px 0}
@@ -254,10 +311,31 @@ h2{font-size:26px;line-height:1.1;margin-bottom:6px}
 .ask .snd svg{width:18px;height:18px}
 .dvd{font:500 9.5px "IBM Plex Mono";letter-spacing:.14em;text-transform:uppercase;color:var(--ddim);margin:10px 4px 4px;display:flex;align-items:center;gap:8px}
 .dvd::after{content:"";flex:1;height:1px;background:rgba(242,242,245,.15)}
+
+/* ---------- colour + size close-up card ---------- */
+.cs{width:360px;border-radius:24px;background:var(--paper);color:#26262b;padding:14px 12px 12px;box-shadow:0 0 0 6px #0b0b0e}
+.csh{font:600 12px/1.2 "IBM Plex Sans";color:#3a3a40;margin:12px 4px 6px}
+.csh:first-child{margin-top:0}
+.csr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.csr.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.csc{display:grid;justify-items:center;gap:4px;background:none;border:0;padding:4px 0;border-radius:12px;cursor:pointer;font:inherit;color:inherit}
+.csc:hover{background:rgba(0,0,0,.06)}
+.csc.on{background:rgba(34,211,238,.22);box-shadow:inset 0 0 0 1.5px #0EA5C0}
+.csc small{font:500 10.5px/1.15 "IBM Plex Sans";color:#3a3a40;text-align:center}
+.mini{width:46px;border-radius:23px;background:rgba(17,17,20,.92);padding:10px 0;display:flex;flex-direction:column;align-items:center;gap:10px;min-height:46px;justify-content:center}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <defs>
+  <filter id="f-rough" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="4.5"/></filter>
+  <filter id="f-rough2" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="11"/><feDisplacementMap in="SourceGraphic" scale="5"/></filter>
+  <filter id="f-b1" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.3"/></filter>
+  <filter id="f-b3" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>
+  <filter id="f-b6" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+  <filter id="f-b9" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>
+  <filter id="f-b12" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="12"/></filter>
+ </defs>
  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z" fill="currentColor"/></symbol>
  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h11a5 5 0 0 1 0 10h-2" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
  <symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 7l5 5-5 5M20 12H9a5 5 0 0 0 0 10h2" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -292,78 +370,116 @@ h2{font-size:26px;line-height:1.1;margin-bottom:6px}
  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M16 4H6a2 2 0 0 0-2 2v10" stroke="currentColor" stroke-width="2" fill="none"/></symbol>
  <symbol id="i-flip" viewBox="0 0 24 24"><path d="M12 3v18M10 6L3 18h7zM14 6l7 12h-7z" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/></symbol>
  <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2-6z" fill="currentColor"/></symbol>
- <symbol id="s-oil" viewBox="0 0 240 44"><path d="M8 30C40 6 70 40 110 22S180 6 232 24" stroke="#3a3a3a" stroke-width="12" fill="none" stroke-linecap="round" opacity=".85"/><path d="M8 30C40 6 70 40 110 22S180 6 232 24" stroke="#555" stroke-width="2" stroke-dasharray="3 2" fill="none" opacity=".6"/></symbol>
- <symbol id="s-pen" viewBox="0 0 240 44"><path d="M8 30C40 8 70 38 110 22S180 8 232 22" stroke="#141418" stroke-width="3" fill="none" stroke-linecap="round"/></symbol>
- <symbol id="s-pencil" viewBox="0 0 240 44"><path d="M8 28C40 10 70 36 110 22S180 10 232 22" stroke="#666" stroke-width="3" fill="none" stroke-linecap="round" stroke-dasharray="1.5 1.2"/></symbol>
- <symbol id="s-water" viewBox="0 0 240 44"><path d="M8 26C40 12 70 34 110 22S180 12 232 22" stroke="#4397FD" stroke-width="16" fill="none" stroke-linecap="round" opacity=".35"/></symbol>
- <symbol id="s-cal" viewBox="0 0 240 44"><path d="M8 32C30 20 50 8 80 20s50 18 80 4 40-12 72-2" stroke="#141418" stroke-width="5" fill="none" stroke-linecap="round"/></symbol>
+ <!-- brush-category icons, our own: the tip on top, the mark it leaves underneath (line style, inverts when chosen) -->
+ <symbol id="c-mine" viewBox="0 0 24 24"><path d="M12 19.5C6.5 15.4 4 12.4 4 9.3A3.9 3.9 0 0 1 12 7.6a3.9 3.9 0 0 1 8 1.7c0 3.1-2.5 6.1-8 10.2z" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linejoin="round"/></symbol>
+ <symbol id="c-pencil" viewBox="0 0 24 24"><g transform="rotate(28 12 8)"><path d="M8.5 1v7.5L12 14.5l3.5-6V1M8.5 8.5h7" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M11 12.8l1 1.7 1-1.7z" fill="currentColor"/></g><path d="M4 20.2c3-1.6 6.5 1.2 9.5-.2 1.6-.7 3-1 4.5-.4" stroke="currentColor" stroke-dasharray=".1 1.9" stroke-width="1.9" stroke-linecap="round" fill="none"/></symbol>
+ <symbol id="c-ink" viewBox="0 0 24 24"><g transform="rotate(28 12 8)"><path d="M9 1.5h6v4l1.2 3.5L12 15 7.8 9 9 5.5zM12 15v-5.2" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round" stroke-linecap="round"/><circle cx="12" cy="8.8" r="1" fill="currentColor"/></g><path d="M4 20.5c3.5-3 6 .8 9.5-.9 1.6-.8 3-1.6 4.5-1.4" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linecap="round"/></symbol>
+ <symbol id="c-marker" viewBox="0 0 24 24"><g transform="rotate(28 12 8)"><path d="M8.5 1v6M15.5 1v6M7.8 7h8.4v2.4H7.8zM9.4 9.4l.6 4.3 4.6-1.6V9.4" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/></g><path d="M4.5 21.3l1.8-3h13.2l-1.8 3z" fill="currentColor"/></symbol>
+ <symbol id="c-calli" viewBox="0 0 24 24"><g transform="rotate(28 12 8)"><path d="M8.8 1.5h6.4l.4 6.2-1.6 5H10l-1.6-5zM12 12.7V8.2" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round" stroke-linecap="round"/></g><path d="M4.4 20.6c2.4-3.7 4.4-3.6 6.5-1.6 2 1.9 3.9 2 8.4-1.4l.4 1.1c-4.4 3.9-7 3.6-9.3 1.6-1.6-1.4-3-1.4-5.1 1.2z" fill="currentColor"/></symbol>
+ <symbol id="c-paint" viewBox="0 0 24 24"><g transform="rotate(28 12 8)"><path d="M10 0.5v6.1M14 0.5v6.1M8.6 6.6h6.8v2.2H8.6zM8.8 8.8c0 2.6 1.4 4.4 3.2 6.2 1.8-1.8 3.2-3.6 3.2-6.2" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round" stroke-linecap="round"/></g><path d="M4.4 19.9c1.6-1.9 5.6-2.4 9.6-1.8 2.5.4 4.8.8 5.6 1.8-.9 1.2-4.6 1-7.6 1.2-3 .2-6 .6-7.6-1.2z" fill="currentColor"/></symbol>
+ <symbol id="c-water" viewBox="0 0 24 24"><g transform="rotate(28 12 8)"><path d="M10.4 0.5v4.9M13.6 0.5v4.9M9.4 5.4h5.2M9.6 5.4c0 2.4 1.1 3.9 2.4 5.3 1.3-1.4 2.4-2.9 2.4-5.3" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round" stroke-linecap="round"/><circle cx="12" cy="13.6" r="1.1" fill="currentColor"/></g><g stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M4.6 19.8c.6-2.2 5.4-2.3 8.6-1.8 3.6.6 6.4 1 6.1 2.3-.4 1.5-5.6 1.6-9.4 1.2-2.9-.3-5.5-.6-5.3-1.7z"/></g><path d="M5.6 19.9c1.4-1.3 5.4-1.2 7.6-.9 2.4.4 4.6.7 5.1 1.3-1 .7-4.4.8-7.4.5-2.6-.2-4.6-.4-5.3-.9z" fill="currentColor" opacity=".4"/></symbol>
+ <symbol id="c-oil" viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M17.5 2l-3.2 4.2M14.3 6.2l-1.4 3.1"/><path d="M12.9 9.3c-2.7.6-5.4 2.7-6.2 5.4 2.7-.1 5.6-1.9 6.8-4.5z"/></g><path fill-rule="evenodd" fill="currentColor" d="M4.4 19.4c2.6-1.8 7.6-2 15.2-1.2v2.9c-5.6.6-10.6.6-15.2-.1zM8 18.9h7v.6H8zM10 20h7v.5h-7z"/></symbol>
+ <symbol id="c-char" viewBox="0 0 24 24"><g transform="rotate(28 12 8)"><path d="M9 0.5v10.7l6 2.5V0.5M9 6.2l6 1.8" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round" stroke-linecap="round"/></g><g stroke="currentColor" fill="none"><path d="M4.8 20h14.4" stroke-width="3" stroke-dasharray="2.2 .9 .7 1.2 3 .8" stroke-linecap="butt"/></g></symbol>
+ <symbol id="c-chalk" viewBox="0 0 24 24"><g transform="rotate(28 12 8)"><path d="M8.6 2h6.8v7.8c0 1.9-1.5 3.2-3.4 3.2s-3.4-1.3-3.4-3.2zM8.6 5.8h6.8" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/></g><g fill="currentColor"><circle cx="5" cy="20" r=".8"/><circle cx="7.4" cy="18.8" r=".7"/><circle cx="8.8" cy="21" r=".9"/><circle cx="11" cy="19.4" r=".8"/><circle cx="13.2" cy="20.8" r=".7"/><circle cx="15" cy="19" r=".9"/><circle cx="17.2" cy="20.6" r=".8"/><circle cx="19.2" cy="19.4" r=".6"/><circle cx="16.6" cy="15.4" r=".6"/><circle cx="18" cy="13.6" r=".45"/></g></symbol>
+ <symbol id="c-air" viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"><path d="M9.6 2h4.8v3.6l-1 3.4h-2.8l-1-3.4z"/></g><g fill="currentColor"><circle cx="12" cy="11.2" r=".75"/><circle cx="10.6" cy="12.8" r=".75"/><circle cx="13.4" cy="12.8" r=".75"/><circle cx="9.3" cy="14.5" r=".7"/><circle cx="12" cy="14.6" r=".7"/><circle cx="14.7" cy="14.5" r=".7"/><ellipse cx="12" cy="19.6" rx="7.4" ry="1.9" opacity=".35"/><ellipse cx="12" cy="19.6" rx="4.4" ry="1.1" opacity=".6"/></g></symbol>
+ <symbol id="c-frill" viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2.2c.6 3.8 1.9 5.1 5.6 5.7-3.7.6-5 1.9-5.6 5.7-.6-3.8-1.9-5.1-5.6-5.7 3.7-.6 5-1.9 5.6-5.7z"/><path d="M4.5 20.2q1.9-2.6 3.8 0t3.8 0 3.8 0 3.6 0"/></g></symbol>
+ <!-- brush previews: dark parts follow currentColor so the rows can invert -->
+ <symbol id="s-oil" viewBox="0 0 240 44"><path d="M8 30C40 6 70 40 110 22S180 6 232 24" stroke="currentColor" stroke-width="12" fill="none" stroke-linecap="round" opacity=".85"/><path d="M8 30C40 6 70 40 110 22S180 6 232 24" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2" fill="none" opacity=".35"/></symbol>
+ <symbol id="s-pen" viewBox="0 0 240 44"><path d="M8 30C40 8 70 38 110 22S180 8 232 22" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/></symbol>
+ <symbol id="s-pencil" viewBox="0 0 240 44"><path d="M8 28C40 10 70 36 110 22S180 10 232 22" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-dasharray="1.5 1.2" opacity=".75"/></symbol>
+ <symbol id="s-water" viewBox="0 0 240 44"><path d="M8 26C40 12 70 34 110 22S180 12 232 22" stroke="#4397FD" stroke-width="16" fill="none" stroke-linecap="round" opacity=".45"/></symbol>
+ <symbol id="s-cal" viewBox="0 0 240 44"><path d="M8 32C30 20 50 8 80 20s50 18 80 4 40-12 72-2" stroke="currentColor" stroke-width="5" fill="none" stroke-linecap="round"/></symbol>
 </svg>
 
-<header class="band top"><div class="wrap">
- <h1>JoyBrush, on brand</h1>
- <p class="lede">The pop-up look you locked, carried into JoyBrush. The code has 34 big surfaces: drawers, sheets, menus, pickers, panels and messages. Today they are see-through black boxes with a cyan ring for “chosen”, the system font, plain-text buttons, seven stock Android dialogs and a stock Android toast (about 48 places in the code). Below: whole looks first, then Joybot’s corner (your question), then every surface. Change any part in section 4 and every phone follows. Phones are true size (Note 9).</p>
- <p class="lede">Already settled, and kept as they are: your brush editor layout (11-14: stage, round group buttons in the header, curves and helper row); JoyBrush’s own colour, indigo to blue, on its top hairline; the pop-up kit itself (zinc for not chosen, hatched for switched off, faint rings).</p>
-</div></header>
+<aside class="side" aria-label="Options">
+ <div class="scroll">
+  <h1>JoyBrush, on brand</h1>
+  <p class="hint">Pick here. Every phone on the right changes as you click, and the ones that changed flash cyan. Each part has its own row, so you can mix anything. <span class="bd">today</span> marks what ships now, <span class="bd n">new</span> marks an idea you haven’t seen.</p>
+  <div class="grp"><h2>Start from a whole look</h2><div class="opts" id="looks"></div><p class="lookd" id="lookd"></p></div>
+  <div id="rows"></div>
+ </div>
+ <div class="foot"><code id="line"></code><div class="fr"><input id="note" placeholder="Anything to change? (goes in the line)" aria-label="Your note"><button class="pick" id="cp" type="button">Copy picks</button></div></div>
+</aside>
 
-<section class="band"><div class="wrap">
- <h2>1. Whole looks</h2>
- <p class="note">Each phone shows JoyBrush with the brush drawer open. Picking a look sets every row in section 4; then change any row.</p>
- <div class="strip" id="looks"></div>
-</div></section>
-
-<section class="band" style="padding-top:0"><div class="wrap">
- <h2>2. Joybot in the top-right corner</h2>
- <p class="note">Everywhere else Joybot lives top right; in JoyBrush the ⋯ menu sits there and he is in the middle of the bar. Six ways to give him his corner. In the ones that fold the menu into his panel, tapping him from JoyBrush shows the menu first and the chat with it.</p>
- <div class="strip" id="corner"></div>
-</div></section>
-
-<section class="band" style="padding-top:0"><div class="wrap">
- <h2>3. Every surface, in your mix</h2>
- <p class="note">The big ones from the code inventory. Each caption says what it is today and where it opens.</p>
+<main>
+ <div class="mh1"><p>The 34 big JoyBrush surfaces in the code come down to the twelve below: drawers, sheets, menus, pickers, panels and messages. Phones are true size (Note 9). Your locked pop-up kit already settled the parts it shares: zinc for not chosen, hatched for switched off, faint rings. Your 11-14 brush-editor layout stays as it is.</p></div>
  <div class="gal" id="gal"></div>
-</div></section>
-
-<section class="band" style="padding-top:0"><div class="wrap">
- <h2>4. Swap any part</h2>
- <p class="note">“today” marks what JoyBrush ships now.</p>
- <div class="rows" id="rows"></div>
-</div></section>
-
-<div class="copy"><div class="in"><code id="line"></code><input id="note" placeholder="Anything to change? (goes in the line)" aria-label="Your note"><button class="pick" id="cp" type="button">Copy picks</button></div></div>
+</main>
 
 <script>
 {
 const K='dialog-kit/';
 const ic=(id,c='')=>`<svg class="${c}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
-const P={talk:['present-right',8,8],idea:['having-idea',8,8],notes:['taking-notes',6,8],list:['checklists',9,8]};
+const ci=id=>`<svg aria-hidden="true"><use href="#c-${id}"/></svg>`;
+const P={talk:['present-right',8,8],idea:['having-idea',8,8],notes:['taking-notes',6,8]};
 function bot(k,s,style){const[f,n,fps]=P[k];return `<div class="jb" style="--s:${s}px;--n:${n};--d:${(n/fps).toFixed(3)}s;--img:url(${K}${f}.webp);${style}"><div class="rg"><i></i><i></i><i></i></div><div class="hov"><div class="hov2"><div class="spr"></div></div></div></div>`}
 const STILL=`--still:url(${K}having-idea-still.webp)`;
+const BRUSHC='#E8A35A';
 
-const ROWS=[
- ['surf','Panels','Every sheet, drawer, menu and picker',[['now','See-through black (50%)'],['glass','Graffiti on frosted glass (pop-ups)'],['frost','Frost only, no art'],['solid','Near-solid panel']],'now'],
- ['edge','Edge','',[['none','None'],['keyline','Black gap + grey keyline'],['tab','Keyline + slanted title tab (pop-ups)']],'none'],
- ['tabc','Tab colour','Only with the title tab',[['room','JoyBrush indigo to blue'],['hot','Joybot magenta (as pop-ups)']],''],
- ['sel','Chosen','Brushes, shelves, chips, tools, round buttons',[['ring','Cyan ring'],['grad','Gradient, words punched out']],'ring'],
- ['selc','Chosen colour','Only with the gradient',[['room','JoyBrush indigo to blue'],['cyan','Cyan'],['go','Aqua to lime']],''],
- ['rows','Menu rows','⋯ menu, Tools, Layer options',[['text','Text only'],['tiles','Grey tiles (as pop-up menus)'],['icons','Grey tiles with icons']],'text'],
- ['btns','Buttons','Reset / Clear / Test, Cancel / Done, New brush',[['text','Plain words'],['slant','Your slant rule, zinc + gradient']],'text'],
- ['tog','On / off','Unibrush and Paper toggles',[['chips','Off | On boxes'],['tick','Cyan tick box (house rule)']],'chips'],
- ['msg','Messages','“Saved a copy”, “Can’t do that here”…',[['stock','Android toast'],['banner','Joybot banner (pop-up kit)']],'stock'],
- ['selui','Selection pills','The bar, row and note around a selection',[['paper','Paper-coloured'],['kit','Dark glass + keyline']],'paper'],
- ['font','Type','',[['system','System font'],['house','Archivo + IBM Plex (the app)']],'system'],
- ['chrome','Tool strip + layer column','Always on screen',[['now','Dark, hairline'],['keyline','Dark + keyline'],['glass','Frosted + keyline']],'now'],
- ['corner','Joybot’s corner','Section 2',[['now','Middle of the bar'],['swap','Top right, menu beside him'],['top','His panel: menu on top, chat under'],['switch','His panel: Menu ⇄ Chat switch'],['chat','His panel: chat first, menu as his tiles'],['badge','Top right, menu on a small badge']],'now']];
-const NOW={surf:'now',edge:'none',tabc:'room',sel:'ring',selc:'room',rows:'text',btns:'text',tog:'chips',msg:'stock',selui:'paper',font:'system',chrome:'now',corner:'now'};
+/* swash, round dab and paper-tooth images (data URIs) */
+const SW='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 60" preserveAspectRatio="none"><path fill-rule="evenodd" d="M7 33C4 21 19 12 41 11 71 9 111 7 151 9c22 1 39 4 44 13 4 8 1 20-9 25-26 7-66 5-106 5-30 0-58 2-70-5-5-3-3-8-3-14zM160 21c15 1 25 4 30 8l-1 1c-7-3-17-5-29-7zM30 40c20 3 50 3 80 2v1c-30 2-60 2-80-1z"/><path d="M150 5c20-1 36 2 44 8l-1 2c-9-5-25-7-43-7zM9 50c21 7 51 7 81 5v2c-30 3-62 2-82-5z"/></svg>';
+const SR='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60" preserveAspectRatio="none"><path d="M30 4c14-1 26 10 26 25 1 15-10 27-25 27C16 57 4 47 4 31 3 17 14 5 30 4zM49 9c4 2 7 6 8 10l-1 1c-2-4-4-7-8-10z"/></svg>';
+const NZ='<svg xmlns="http://www.w3.org/2000/svg" width="140" height="140"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter><rect width="140" height="140" filter="url(#n)"/></svg>';
+const uri=s=>`url("data:image/svg+xml,${encodeURIComponent(s)}")`;
+const RS=document.documentElement.style;RS.setProperty('--swash',uri(SW));RS.setProperty('--swashR',uri(SR));RS.setProperty('--noise',uri(NZ));
+
+/* ---------- every row; [value,label,badge] ; badge n = new idea ---------- */
+const ROWS={
+ surf:['Panel fill','Every sheet, drawer, menu and picker',[['now','See-through black'],['glass','Graffiti glass (pop-ups)'],['frost','Frost, no art'],['tint','Indigo-tinted glass','n'],['solid','Near solid']],'now'],
+ line:['Edge line','The outline itself. Separate from the title tab and the lift.',[['none','None'],['keyline','Keyline (pop-ups)'],['light','Light-catch: glass edge lit from above','n'],['rim','Colour rim, indigo to blue','n'],['neon','Neon tube','n'],['ink','Inked by hand','n'],['sketch','Two loose pencil lines','n']],'none'],
+ lift:['Lift off the paper','What sits under the panel',[['none','None'],['soft','Soft shadow, very subtle','n'],['deep','Deep shadow','n'],['glow','Indigo glow','n'],['offset','Offset print (a coloured slab behind)','n'],['bevel','Glass thickness (inner bevel)','n']],'none'],
+ corn:['Corners','',[['round','Round'],['cut1','One slant-cut corner','n'],['cut2','Two slant-cut corners','n']],'round'],
+ tab:['Title','Separate from the edge',[['plain','Plain words'],['tab','Slanted tab on the edge (pop-ups)'],['pill','Title on a slanted pill','n']],'plain'],
+ tabc:['Title colour','Tab, pill and brush-underline headings',[['room','JoyBrush indigo to blue'],['hot','Joybot magenta'],['cyan','Cyan']],''],
+ grain:['Paper tooth','A faint grain inside panels, like the paper under them',[['off','Off'],['on','On','n']],'off'],
+ sel:['Chosen','Brushes, shelves, chips, tools, round buttons',[['ring','Cyan ring'],['grad','Gradient, words punched out'],['swash','A brush swash behind it','n']],'ring'],
+ selc:['Chosen colour','For the gradient, the swash and the inverted shelf icon',[['room','Indigo to blue'],['cyan','Cyan'],['go','Aqua to lime'],['white','White (pure invert)','n'],['mine','Your brush colour','n']],''],
+ rowfill:['Row fill','⋯ menu, Tools, Layer options. Separate from icons.',[['none','None'],['pill','Grey pills'],['line','Hairlines between']],'none'],
+ rowicon:['Row icons','',[['off','Off'],['grey','Grey icons'],['colour','Coloured by group','n']],'off'],
+ head:['Group headings','“Drawing”, “Files”, “Pen”…',[['sys','Small caps'],['mono','Mono caps (house)'],['swash','Words on a brush underline','n']],'sys'],
+ shelf:['Brush shelf','Categories in the brush drawer. Only the icon inverts when chosen, never the word.',[['words','Words'],['list','Icons with names, a column','n'],['strip','Icon strip along the top','n'],['grid','Icon grid, no words','n']],'words'],
+ brow:['Brush rows','The stroke previews in the drawer',[['paper','Stroke on a paper chip'],['dark','Light stroke on the panel; chosen inverts','n']],'paper'],
+ reach:['One hand','Menus open where your thumb is',[['off','Off: menus drop from the top'],['on','On: menus rise from the bottom','n']],'off'],
+ btns:['Buttons','Reset / Clear / Test, Cancel / Done, New brush',[['text','Plain words'],['slant','Your slant rule, zinc + gradient']],'text'],
+ tog:['On / off','Unibrush and Paper toggles',[['chips','Off | On boxes'],['tick','Cyan tick box (house rule)']],'chips'],
+ colui:['Colour button','On the tool strip. Black and greys must still read. The card beside the phones shows the hard cases.',[['dot','Dot'],['chip','Colour on a paper chip','n'],['pal','Palette that takes the colour','n'],['drop','Paint drop','n'],['daub','Paint daub','n']],'dot'],
+ sizeui:['Size button','Must never look like the colour button, even at big sizes',[['ring','Ring'],['disc','Black dot on a paper chip','n'],['line','Line sample','n'],['cursor','Brush cursor','n'],['wedge','Wedge that fills up','n'],['num','Number','n']],'ring'],
+ livetool:['Brush button','The first tool on the strip',[['icon','Brush icon'],['live','Shows your brush’s own stroke','n']],'icon'],
+ peek:['Sliding a setting','Brush settings, while your finger is on a slider',[['stay','Panel stays'],['peek','Panel fades so you see the drawing','n']],'stay'],
+ chrome:['Tool strip + layers','Always on screen',[['now','Dark, hairline'],['match','Same as the panels']],'now'],
+ selui:['Selection pills','The bar, row and note around a selection',[['paper','Paper-coloured'],['kit','Same as the panels']],'paper'],
+ msg:['Messages','“Saved a copy”, “Can’t do that here”…',[['stock','Android toast'],['banner','Joybot banner (pop-up kit)']],'stock'],
+ font:['Type','',[['system','System font'],['house','Archivo + IBM Plex (the app)']],'system'],
+ corner:['Joybot’s corner','Everywhere else he lives top right; in JoyBrush the ⋯ menu sits there',[['now','Middle of the bar'],['swap','Top right, ⋯ beside him'],['top','His panel: menu on top, chat under'],['switch','His panel: Menu ⇄ Chat switch'],['chat','His panel: chat first, menu as tiles'],['badge','Top right, ⋯ on a badge']],'now']};
+const GROUPS=[['Panels',['surf','line','lift','corn','tab','tabc','grain']],['Chosen',['sel','selc']],['Lists and the brush drawer',['shelf','brow','rowfill','rowicon','head','reach']],['Controls',['btns','tog','colui','sizeui','livetool','peek']],['Around the drawing',['chrome','selui','msg','font']],['Joybot',['corner']]];
+const NOW=Object.fromEntries(Object.entries(ROWS).map(([k,r])=>[k,r[3]||r[2][0][0]]));
 const LOOKS=[
- ['K','Pop-up kit, everywhere','The look you locked for pop-ups on every JoyBrush panel: graffiti glass, slanted tab in JoyBrush’s colour, gradient chosen, grey tile menus, slanted buttons, house type.',{surf:'glass',edge:'tab',tabc:'room',sel:'grad',selc:'room',rows:'icons',btns:'slant',tog:'tick',msg:'banner',selui:'kit',font:'house',chrome:'keyline',corner:'top'}],
- ['Q','Quiet glass','The same parts, but frost without the graffiti, so the drawing stays the loudest thing on screen. Cyan for chosen.',{surf:'frost',edge:'keyline',tabc:'room',sel:'grad',selc:'cyan',rows:'tiles',btns:'slant',tog:'tick',msg:'banner',selui:'kit',font:'house',chrome:'glass',corner:'switch'}],
- ['S','See-through, tidied','Keeps today’s see-through black (your “never opaque” drawers) and only fixes what is off-brand: edges, chosen, buttons, toggles, type, messages.',{surf:'now',edge:'keyline',tabc:'room',sel:'grad',selc:'room',rows:'tiles',btns:'slant',tog:'tick',msg:'banner',selui:'paper',font:'house',chrome:'keyline',corner:'swap'}],
+ ['L','Lead’s mix','My pick for you to react to. Graffiti glass with a light-catch edge and a soft shadow instead of the keyline, the tab, gradient chosen, icon shelf, palette colour button, size as a dot on paper, your brush on the brush button, and panels that fade while you slide.',{surf:'glass',line:'light',lift:'soft',corn:'round',tab:'tab',tabc:'room',grain:'on',sel:'grad',selc:'room',rowfill:'pill',rowicon:'grey',head:'mono',shelf:'list',brow:'dark',reach:'off',btns:'slant',tog:'tick',colui:'pal',sizeui:'disc',livetool:'live',peek:'peek',chrome:'match',selui:'kit',msg:'banner',font:'house',corner:'top'}],
+ ['K','Pop-up kit as locked','Exactly the pop-up look you locked, keyline included, on every JoyBrush panel. Everything new stays as it is today.',{...NOW,surf:'glass',line:'keyline',tab:'tab',sel:'grad',rowfill:'pill',rowicon:'grey',head:'mono',btns:'slant',tog:'tick',chrome:'match',selui:'kit',msg:'banner',font:'house',corner:'top'}],
+ ['Q','Quiet glass','Frost without graffiti, so the drawing stays loudest. Light-catch edge, cyan chosen, icon grid, size as a brush cursor.',{surf:'frost',line:'light',lift:'soft',corn:'round',tab:'plain',tabc:'cyan',grain:'off',sel:'grad',selc:'cyan',rowfill:'pill',rowicon:'off',head:'mono',shelf:'grid',brow:'paper',reach:'off',btns:'slant',tog:'tick',colui:'chip',sizeui:'cursor',livetool:'icon',peek:'peek',chrome:'match',selui:'kit',msg:'banner',font:'house',corner:'switch'}],
+ ['P','Made of paint','The new ideas together: panels look inked and printed, chosen is a brush swash in your own colour, headings sit on brush marks, menus rise to your thumb.',{surf:'tint',line:'ink',lift:'offset',corn:'cut1',tab:'pill',tabc:'room',grain:'on',sel:'swash',selc:'mine',rowfill:'pill',rowicon:'colour',head:'swash',shelf:'strip',brow:'paper',reach:'on',btns:'slant',tog:'tick',colui:'drop',sizeui:'line',livetool:'live',peek:'peek',chrome:'match',selui:'kit',msg:'banner',font:'house',corner:'chat'}],
+ ['S','See-through, tidied','Keeps today’s see-through black (your “never opaque” drawers) and fixes only what is off-brand.',{...NOW,line:'rim',sel:'grad',rowfill:'line',rowicon:'grey',head:'mono',shelf:'list',btns:'slant',tog:'tick',colui:'chip',sizeui:'disc',msg:'banner',font:'house',corner:'swap'}],
  ['N','Today','JoyBrush as it ships, for comparison.',{...NOW}]];
-let S={look:'K',...LOOKS[0][3]};
-try{const o=JSON.parse(localStorage.getItem('jbuiPicks1')||'null');if(o&&o.look)S={...S,...o}}catch(e){}
+let S={look:'L',...LOOKS[0][3]};
+try{const o=JSON.parse(localStorage.getItem('jbuiPicks2')||'null');if(o&&o.look)S={...S,...o}}catch(e){}
 const attrs=st=>Object.keys(NOW).map(k=>`data-${k}="${st[k]}"`).join(' ');
 
-/* the room around every surface: top bar (by corner), tool strip, layer column, the drawing */
+/* ---------- colour and size buttons ---------- */
+const CPATH={pal:'M12 2.8C6.6 2.8 2.5 6.9 2.5 12s4.1 9.2 9.5 9.2c1.5 0 2.2-.9 1.7-2-.5-1.2.2-2.4 1.6-2.4h2.3c2.3 0 4-1.8 4-4.2C21.6 7 17.3 2.8 12 2.8zM5.5 14a1.9 1.9 0 1 0 3.8 0a1.9 1.9 0 1 0-3.8 0zM6.5 8.6a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0-2.6 0zM10.3 6.2a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0-2.6 0zM14.5 7.6a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0-2.6 0z',
+ drop:'M12 2.5c4.2 5.3 6.6 8.8 6.6 12.2a6.6 6.6 0 0 1-13.2 0c0-3.4 2.4-6.9 6.6-12.2z',
+ daub:'M4.6 9.2c1.8-3.6 6-5 9.8-4.4 3.4.5 6.7 2.2 6.9 5.6.2 2.6-1.6 4-1.2 6.1.3 1.8-1.4 3.4-3.6 3.1-2-.3-3 .9-5.3.6-3.3-.4-6.9-2.4-7.4-5.7-.3-1.9-.1-3.6.8-5.3z'};
+function colEl(m,C){if(m==='dot')return `<span class="dot" title="Colour" style="background:${C}"></span>`;
+ if(m==='chip')return `<span class="cchip" title="Colour"><i style="background:${C}"></i></span>`;
+ return `<svg class="csv" viewBox="0 0 24 24" aria-label="Colour"><path d="${CPATH[m]}" fill="${C}" fill-rule="evenodd" stroke="#F3F1EC" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke"/></svg>`}
+function sizeEl(m,s){if(m==='ring'){const d=Math.round(8+18*s);return `<span class="dot" title="Size" style="width:${d}px;height:${d}px"></span>`}
+ if(m==='disc'){const d=Math.round(3+19*s);return `<span class="sdisc" title="Size"><i style="width:${d}px;height:${d}px"></i></span>`}
+ if(m==='num')return `<span class="snum" title="Size">${Math.round(2+s*58)}</span>`;
+ if(m==='line')return `<svg class="csv" viewBox="0 0 28 28" aria-label="Size"><path d="M8 20L20 8" stroke="#F2F2F5" stroke-width="${(1.5+10*s).toFixed(1)}" stroke-linecap="round"/></svg>`;
+ if(m==='cursor'){const r=(3+10*s).toFixed(1);return `<svg class="csv" viewBox="0 0 28 28" aria-label="Size"><circle cx="14" cy="14" r="${r}" stroke="#F2F2F5" stroke-width="1.4" fill="none"/><circle cx="14" cy="14" r="1.2" fill="#F2F2F5"/></svg>`}
+ const y=(26-22*s).toFixed(1),hw=(2+6*s).toFixed(1);
+ return `<svg class="csv" viewBox="0 0 30 30" aria-label="Size"><path d="M13 26h4l6-22H7z" fill="#F2F2F5" opacity=".22"/><path d="M13 26h4l${(+hw-2).toFixed(1)} -${(26-y).toFixed(1)}h-${(2*hw).toFixed(1)}z" fill="#F2F2F5"/></svg>`}
+
+/* ---------- the room around every surface ---------- */
 function topbar(st,open){const c=st.corner,b=(id,t,cls='')=>`<span class="tbb ${cls}" title="${t}">${ic(id)}</span>`;
  const jb=(cls='')=>`<span class="jbb ${cls}" title="Joybot" style="${STILL}"><span class="face"></span>${c==='badge'?`<span class="badge${open==='menu'?' on':''}" title="Menu">${ic('more')}</span>`:''}</span>`;
  const left=b('home','Home')+b('undo','Undo')+b('redo','Redo')+'<span class="sp"></span>';
@@ -371,85 +487,137 @@ function topbar(st,open){const c=st.corner,b=(id,t,cls='')=>`<span class="tbb ${
  if(c==='swap')return left+b('sq','Tools')+b('pin','Pin a picture')+b('lay','Layers')+b('more','Menu',open==='menu'?'sel':'')+jb('big');
  if(c==='badge')return left+b('sq','Tools')+b('pin','Pin a picture')+b('lay','Layers')+jb('big');
  return left+b('sq','Tools')+b('pin','Pin a picture')+b('lay','Layers')+jb('big'+(open==='menu'?' open':''))}
-const drawing=`<svg class="art-s" viewBox="0 0 360 740"><path d="M70 330c30-60 90-40 120-70s70-20 80 30-30 90-80 100-110-10-120-60z" fill="#8a8a8a" opacity=".35"/><path d="M60 360c40-30 60 40 100 10s50-80 90-40 40 60 60 20" stroke="#18181c" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M230 250c40-10 50 60 20 100" stroke="#18181c" stroke-width="5" fill="none" stroke-linecap="round"/></svg>`;
-const strip=st=>`<div class="ts"><span class="grip"></span><span class="tool on" title="Brush">${ic('brush')}</span><span class="tool" title="Smudge">${ic('leaf')}</span><span class="tool" title="Eraser">${ic('erase')}</span><span class="tool" title="Select">${ic('sel')}</span><span class="dot" title="Size" style="width:22px;height:22px"></span><span class="dot" title="Colour" style="background:#18181c"></span></div>`;
-const column=`<div class="lc"><span class="plus" title="Add a layer">+</span><span class="cnt">1/40</span><span class="thumb on" title="Layer 1"></span><span class="ppr" title="Paper"></span></div>`;
-const phone=(st,inner,open='',style='')=>`<div class="ph" ${attrs(st)} style="${style}">${drawing}<span class="hair"></span><div class="tb">${topbar(st,open)}</div>${strip(st)}${column}${inner}</div>`;
-const panel=(cls,inner,style='',x='')=>`<div class="pn ${cls}" style="${style}"><i class="art"></i><i class="tab"></i>${inner}</div>`;
+const drawing=`<svg class="art-s" viewBox="0 0 360 740"><path d="M70 330c30-60 90-40 120-70s70-20 80 30-30 90-80 100-110-10-120-60z" fill="#8a8a8a" opacity=".35"/><path d="M60 360c40-30 60 40 100 10s50-80 90-40 40 60 60 20" stroke="#18181c" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M230 250c40-10 50 60 20 100" stroke="#18181c" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M120 470c30-20 60 10 90-10" stroke="${BRUSHC}" stroke-width="14" fill="none" stroke-linecap="round" opacity=".9"/></svg>`;
+const sk=st=>st.chrome==='match'?' sk':'';
+const ART='<i class="art"></i>';
+function strip(st){const brushBtn=st.livetool==='live'?`<span class="tool on" title="Brush: Oil round"><span class="lvp"><svg viewBox="0 0 30 18"><path d="M4 12C9 4 15 15 26 6" stroke="${BRUSHC}" stroke-width="5" fill="none" stroke-linecap="round"/></svg></span></span>`:`<span class="tool on" title="Brush">${ic('brush')}</span>`;
+ return `<div class="ts${sk(st)}">${sk(st)?ART:''}<span class="grip"></span>${brushBtn}<span class="tool" title="Smudge">${ic('leaf')}</span><span class="tool" title="Eraser">${ic('erase')}</span><span class="tool" title="Select">${ic('sel')}</span>${sizeEl(st.sizeui,.35)}${colEl(st.colui,BRUSHC)}</div>`}
+const column=st=>`<div class="lc${sk(st)}">${sk(st)?ART:''}<span class="plus" title="Add a layer">+</span><span class="cnt">1/40</span><span class="thumb on" title="Layer 1"></span><span class="ppr" title="Paper"></span></div>`;
+const phone=(st,inner,open='')=>`<div class="ph" ${attrs(st)}>${drawing}<span class="hair"></span><div class="tb">${topbar(st,open)}</div>${strip(st)}${column(st)}${inner}</div>`;
+const panel=(cls,inner,style='')=>`<div class="pn sk ${cls}" style="${style}">${ART}<i class="tab"></i>${inner}</div>`;
 const hdr=(t,extra='',x=true)=>`<div class="hdr"><span class="ttl">${t}</span>${extra}${x?`<span class="x" title="Close">${ic('x')}</span>`:''}</div>`;
-const mr=(t,icon,cls='',val='')=>`<div class="mr ${cls}" title="${t}">${ic(icon,'mi')}${t}${val?`<span class="val">${val}</span>`:''}</div>`;
-const btns=(list)=>`<div class="btns seg2">${list.map(([t,cls,icon])=>`<button class="b ${cls}" title="${t}">${icon?ic(icon):''}${t}</button>`).join('')}</div>`;
+const ICOL={brush:'#8B7BFF',steady:'#8B7BFF',save:'var(--go)',open:'var(--go)',clock:'var(--go)',exp:'var(--go)',tilt:'var(--armed)',sun:'var(--careful)',wave:'var(--careful)',lay:'#4397FD',eye:'#4397FD',lock:'#4397FD',merge:'#4397FD',copy:'#4397FD',grid:'#CC27FF',sq:'#CC27FF',flip:'#CC27FF'};
+const mr=(t,icon,cls='',val='')=>`<div class="mr ${cls}" title="${t}" style="--ic:${ICOL[icon]||'var(--ddim)'}">${ic(icon,'mi')}${t}${val?`<span class="val">${val}</span>`:''}</div>`;
+const btns=list=>`<div class="btns">${list.map(([t,cls,icon])=>`<button class="b ${cls}" title="${t}">${icon?ic(icon):''}${t}</button>`).join('')}</div>`;
 const tog=(t,on)=>`<div class="tog"><span>${t}</span><span class="chips"><span class="${on?'':'on'}">Off</span><span class="${on?'on':''}">On</span></span><span class="tk${on?'':' off'}">${on?ic('ok'):''}</span></div>`;
-const sl=(t,v,a,b)=>`<div class="sl" title="${t}"><span>${t}</span><span class="e"><span style="width:${a}px;height:${a}px"></span></span><i style="--v:${v}%"></i><span class="e"><span style="width:${b}px;height:${b}px"></span></span><span class="v">${v}%</span></div>`;
+const sl=(t,v,a,b,cls='')=>`<div class="sl ${cls}" title="${t}"><span>${t}</span><span class="e"><span style="width:${a}px;height:${a}px"></span></span><i style="--v:${v}%"></i><span class="e"><span style="width:${b}px;height:${b}px"></span></span><span class="v">${v}%</span></div>`;
+/* a menu that drops from the top, or (one hand) rises from the bottom */
+const place=(st,inner,popStyle,cls='pop')=>st.reach==='on'?panel('sheet reach '+(cls.includes('notab')?'notab':''),'<span class="grab"></span>'+inner,'top:auto'):panel(cls,inner,popStyle);
 
-/* the surfaces */
+/* ---------- the surfaces ---------- */
 const BR=[['Ink pen','pen'],['Oil round','oil',1],['Pencil HB','pencil'],['Watercolour','water'],['Calligraphy','cal']];
+const CATS=[['mine','Mine'],['pencil','Pencils'],['ink','Inks'],['marker','Markers'],['calli','Calligraphy'],['paint','Paints'],['water','Watercolour'],['oil','Oils'],['char','Charcoal'],['chalk','Chalk'],['air','Airbrush'],['frill','Frills']];
+const cat=c=>`<span class="cat${c[0]==='oil'?' on':''}" title="${c[1]}"><i class="cd">${ci(c[0])}</i><em>${c[1]}</em></span>`;
+const brushes=()=>BR.map(b=>`<div class="br${b[2]?' on':''}" title="${b[0]}"><span class="pv"><svg><use href="#s-${b[1]}"/></svg><b>${b[0]}</b></span><span class="st">${b[2]?'★':'☆'}</span></div>`).join('');
 const S_={
- drawer:{n:'Brush drawer',t:'Today: see-through bottom sheet, shelf list left, stroke previews. Opens: tap the brush tool.',h:st=>panel('sheet',`<div class="drw"><div class="shelf">${['Mine','All','Pencils','Inks','Paints','Water','Import…'].map((s,i)=>`<span class="chip${i==1?' on':''}" title="${s}">${s}</span>`).join('')}</div><div>${BR.map(b=>`<div class="br${b[2]?' on':''}" title="${b[0]}"><span class="pv"><svg><use href="#s-${b[1]}"/></svg><b>${b[0]}</b></span><span class="st">${b[2]?'★':'☆'}</span></div>`).join('')}</div></div>`,'top:auto;height:330px')},
- settings:{n:'Brush settings',t:'Today: grey sheet, cyan group pills, text buttons. Your 11-14 layout stays: title, round group buttons, stage, curves. Opens: hold a brush.',h:st=>panel('sheet',hdr('Oil round',`<span class="rb on" title="Shape">${ic('shape')}</span><span class="rb" title="Wet">${ic('drop')}</span><span class="rb" title="Colour">${ic('pal')}</span><span class="rb" title="Scatter">${ic('wave')}</span><span class="rb" title="Stroke ends">${ic('taper')}</span><span class="rb" title="Curves">${ic('curve')}</span>`)+`<div class="stage"><svg viewBox="0 0 340 120"><path d="M10 80C60 20 110 110 170 60s110-40 160 0" stroke="#3a3a3a" stroke-width="18" fill="none" stroke-linecap="round" opacity=".8"/><circle cx="150" cy="96" r="18" fill="#E8A35A" opacity=".85"/></svg></div>`+btns([['Reset','cy'],['Clear','cy'],['Test','do cy']])+sl('Size',42,6,16)+sl('Softness',30,8,14)+sl('Paint load',70,6,14)+tog('Editable lines',false)+`<div style="display:flex;justify-content:flex-end;margin-top:6px"><button class="newb" title="Save as a new brush">New brush</button></div>`,'top:auto;height:470px')},
- uni:{n:'Unibrush tip',t:'Today: solid cyan chips and Off | On boxes (both break the “state colour is a ring” rule). Opens: hold a Unibrush.',h:st=>panel('sheet',hdr('Calligraphy',`<span class="rb on" title="Shape">${ic('shape')}</span><span class="rb" title="Colour">${ic('pal')}</span><span class="rb" title="Scatter">${ic('wave')}</span><span class="rb" title="Stroke ends">${ic('taper')}</span>`)+`<div class="mh">Tip</div>${tog('Four-point shape',true)}${tog('Directional softness',false)}${tog('Dual tip',false)}<div class="mh">Pen behaviour</div>${sl('Angle',35,8,8)+sl('Squash',60,10,5)}<div class="mh">Stabilizer</div><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip" title="Off">Off</span><span class="chip on" title="Light">Light</span><span class="chip" title="Strong">Strong</span><span class="chip" title="Pulled string">Pulled string</span></div>`+btns([['Cancel','cy'],['Done','do cy','ok']]),'top:auto;height:420px')},
- menu:{n:'⋯ menu',t:'Today: text rows, about 25, under small headings. Opens: ⋯ (or Joybot, section 2).',h:st=>panel('pop notab',`<div class="mh">Drawing</div>${mr('Oil round settings…','brush')}${mr('Stabilizer…','steady')}${mr('Stroke smoothing','steady','','Off')}<div class="mh">Files</div>${mr('Save a copy…','save')}${mr('Open…','open')}${mr('Recent drawings…','clock')}${mr('Export…','exp')}<div class="mh">Pen</div>${mr('Tilt pad','tilt')}<div class="mh">Watercolour</div>${mr('Dry the wash now','sun')}${mr('Wash','wave','','A little wavy')}<div class="mh">Layers</div>${mr('Hidden layers on Flatten','lay','','Ask')}`,`right:8px;top:50px;width:250px`)},
- tools:{n:'Tools menu',t:'Today: text rows with “✓” for what is on. Opens: the set-square button.',h:st=>panel('pop',`<div class="mh" style="margin-top:6px">Boards</div>${mr('Boards','grid')}<div class="mh">Guides</div>${mr('Grid','grid','','✓')}${mr('Isometric','grid')}${mr('Perspective','sq')}${mr('Ruler','sq')}${mr('Symmetry','flip','','✓')}${mr('Snap to guides','grid')}${mr('Clear guides','bin','dz')}`,`right:60px;top:56px;width:230px`)},
- layer:{n:'Layer options',t:'Today: popover beside the layer column, Delete marked with a red dot. Opens: tap the active layer.',h:st=>panel('pop',`<span class="fld" style="margin-top:6px">Layer 1</span>${sl('Opacity',100,4,14)}${mr('Blend','wave','','Normal ›')}${mr('Hide','eye')}${mr('Lock','lock')}${mr('Merge down','merge')}${mr('Duplicate','copy')}${mr('Delete layer','bin','dz')}`,`right:68px;top:100px;width:230px`)},
- colour:{n:'Colour picker',t:'Today: popover with a wheel and an old/new bar. Opens: tap the colour swatch.',h:st=>panel('pop',`<div class="wheel" style="margin-top:10px"></div><div class="pair"><i style="background:#18181c"></i><i style="background:#E8A35A"></i></div><div class="btns" style="justify-content:center"><button class="b single" title="More colours">More colours…</button></div>`,`left:54px;top:250px;width:200px`)},
+ drawer:{n:'Brush drawer',t:'Today: see-through bottom sheet, word shelf on the left, stroke previews. Opens: tap the brush tool.',h:st=>{
+  if(st.shelf==='list')return panel('sheet',`<div class="drw l"><div class="cats">${CATS.map(cat).join('')}</div><div>${brushes()}</div></div>`,'top:auto;height:420px');
+  if(st.shelf==='strip')return panel('sheet',`<div class="cstrip">${CATS.slice(3).map(cat).join('')}</div><div>${brushes()}</div>`,'top:auto;height:370px');
+  if(st.shelf==='grid')return panel('sheet',`<div class="drw g"><div class="cgrid">${CATS.map(c=>cat(c).replace(/<em>.*?<\/em>/,'')).join('')}</div><div>${brushes()}</div></div>`,'top:auto;height:330px');
+  return panel('sheet',`<div class="drw"><div class="shelf">${['Mine','All','Pencils','Inks','Paints','Water','Import…'].map((s,i)=>`<span class="chip${i==1?' on':''}" title="${s}">${s}</span>`).join('')}</div><div>${brushes()}</div></div>`,'top:auto;height:330px')}},
+ colsize:{card:true,n:'Colour and size buttons, close up',t:'Top: your pick in the hard cases. Below: every option in the worst case. Tap one to pick it.',h:st=>{
+  const CASES=[['#141416',.95,'black, big'],['#7A7A82',.12,'grey, small'],['#FFFFFF',.45,'white'],[BRUSHC,.6,'orange']];
+  return `<div class="cs"><p class="csh">Your pick</p><div class="csr c4">${CASES.map(([C,s,l])=>`<div class="csc" style="cursor:default"><div class="mini">${sizeEl(st.sizeui,s)}${colEl(st.colui,C)}</div><small>${l}</small></div>`).join('')}</div>
+  <p class="csh">Every colour button, black</p><div class="csr">${ROWS.colui[2].map(([v,l])=>`<button type="button" class="csc${st.colui===v?' on':''}" data-k="colui" data-v="${v}" title="${l}"><div class="mini">${colEl(v,'#141416')}</div><small>${l.split(' ')[0]==='Colour'?'Paper chip':l.replace('Palette that takes the colour','Palette')}</small></button>`).join('')}</div>
+  <p class="csh">Every size button, big</p><div class="csr">${ROWS.sizeui[2].map(([v,l])=>`<button type="button" class="csc${st.sizeui===v?' on':''}" data-k="sizeui" data-v="${v}" title="${l}"><div class="mini">${sizeEl(v,.95)}</div><small>${{ring:'Ring',disc:'Dot on paper',line:'Line',cursor:'Cursor',wedge:'Wedge',num:'Number'}[v]}</small></button>`).join('')}</div></div>`}},
+ settings:{n:'Brush settings',t:st=>st.peek==='peek'?'Shown with your finger on Size: the panel fades to the one slider so you see the drawing behind. Opens: hold a brush.':'Today: grey sheet, cyan group pills, text buttons. Your 11-14 layout stays. Opens: hold a brush.',h:st=>{const pk=st.peek==='peek';
+  return panel('sheet'+(pk?' peeking':''),hdr('Oil round',`<span class="rb on" title="Shape">${ic('shape')}</span><span class="rb" title="Wet">${ic('drop')}</span><span class="rb" title="Colour">${ic('pal')}</span><span class="rb" title="Scatter">${ic('wave')}</span><span class="rb" title="Stroke ends">${ic('taper')}</span><span class="rb" title="Curves">${ic('curve')}</span>`)+`<div class="stage"><svg viewBox="0 0 340 120"><path d="M10 80C60 20 110 110 170 60s110-40 160 0" stroke="#3a3a3a" stroke-width="18" fill="none" stroke-linecap="round" opacity=".8"/><circle cx="150" cy="96" r="18" fill="${BRUSHC}" opacity=".85"/></svg></div>`+btns([['Reset','cy'],['Clear','cy'],['Test','do cy']])+sl('Size',42,6,16,pk?'keep':'')+sl('Softness',30,8,14)+sl('Paint load',70,6,14)+tog('Editable lines',false)+`<div style="display:flex;justify-content:flex-end;margin-top:6px"><button class="newb" title="Save as a new brush">New brush</button></div>`+(pk?'<span class="finger" style="left:150px;top:228px"></span>':''),'top:auto;height:470px')}},
+ menu:{n:'The ⋯ menu and Joybot’s corner',t:st=>({now:'Today: text rows, about 25, under small headings. ⋯ in the corner, Joybot mid-bar.',swap:'Joybot takes the corner; ⋯ moves one place left.',top:'Tap Joybot: the menu’s groups as a slanted row, that group’s rows, then chat and the ask box. One tap for both.',switch:'His panel with a switch at the top. From JoyBrush it opens on Menu; one tap flips to Chat.',chat:'He greets you with the menu as tiles in his first message; type or tap.',badge:'Tap Joybot for chat; tap the small ⋯ on his button for the menu.'})[st.corner],open:'menu',h:st=>cornerOpen(st)},
+ tools:{n:'Tools menu',t:'Today: text rows with “✓” for what is on. Opens: the set-square button.',open:'',h:st=>place(st,`<div class="mh">Boards</div>${mr('Boards','grid')}<div class="mh">Guides</div>${mr('Grid','grid','','✓')}${mr('Isometric','grid')}${mr('Perspective','sq')}${mr('Ruler','sq')}${mr('Symmetry','flip','','✓')}${mr('Snap to guides','grid')}${mr('Clear guides','bin','dz')}`,`right:60px;top:56px;width:230px`)},
+ layer:{n:'Layer options',t:'Today: popover beside the layer column, Delete marked with a red dot. Opens: tap the active layer.',h:st=>place(st,`<span class="fld" style="margin-top:6px">Layer 1</span>${sl('Opacity',100,4,14)}${mr('Blend','wave','','Normal ›')}${mr('Hide','eye')}${mr('Lock','lock')}${mr('Merge down','merge')}${mr('Duplicate','copy')}${mr('Delete layer','bin','dz')}`,`right:68px;top:100px;width:230px`)},
+ uni:{n:'Unibrush tip',t:'Today: solid cyan chips and Off | On boxes. Opens: hold a Unibrush.',h:st=>panel('sheet',hdr('Calligraphy',`<span class="rb on" title="Shape">${ic('shape')}</span><span class="rb" title="Colour">${ic('pal')}</span><span class="rb" title="Scatter">${ic('wave')}</span><span class="rb" title="Stroke ends">${ic('taper')}</span>`)+`<div class="mh">Tip</div>${tog('Four-point shape',true)}${tog('Directional softness',false)}${tog('Dual tip',false)}<div class="mh">Pen behaviour</div>${sl('Angle',35,8,8)+sl('Squash',60,10,5)}<div class="mh">Stabilizer</div><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip" title="Off">Off</span><span class="chip on" title="Light">Light</span><span class="chip" title="Strong">Strong</span><span class="chip" title="Pulled string">Pulled string</span></div>`+btns([['Cancel','cy'],['Done','do cy','ok']]),'top:auto;height:430px')},
+ colour:{n:'Colour picker',t:'Today: popover with a wheel and an old/new bar. Opens: tap the colour button.',h:st=>panel('pop',`<div class="wheel" style="margin-top:10px"></div><div class="pair"><i style="background:#18181c"></i><i style="background:${BRUSHC}"></i></div><div class="btns" style="justify-content:center"><button class="b single" title="More colours">More colours…</button></div>`,`left:54px;top:250px;width:200px`)},
  paper:{n:'Paper sheet',t:'Today: sheet with round paper swatches and checkboxes. Opens: tap the paper in the layer column.',h:st=>panel('sheet',hdr('Paper','',true)+`<div class="mh">Background</div><div class="sw">${['#F3F1EC','#E9DCC6','#C9B79A','#DDE5EA','#2B2B30','#fff'].map((c,i)=>`<span class="${i==0?'on':''}" style="background:${c}" title="Paper ${i+1}"></span>`).join('')}</div>${sl('Grain',55,4,12)+sl('Bite',30,4,12)}${tog('Light from the top',true)}${tog('Include in export',true)}`+btns([['Done','do cy single','ok']]),'top:auto;height:400px')},
- dialog:{n:'A question (stock dialog today)',t:'Today: one of seven stock Android dialogs (Stabilizer, mode name, “Drawing didn’t open”). Here as the pop-up kit, Joybot under the buttons.',h:st=>panel('card',hdr('Stabilizer','',false)+`<p style="margin:0 0 8px;color:var(--ddim);font-size:13px">Use each brush’s own setting, or one steadiness for every brush.</p><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px"><span class="chip on" title="Each brush">Each brush</span><span class="chip" title="Mine for all">Mine for all</span></div>${sl('Steadiness',40,4,14)}`+`<div class="btns" style="justify-content:center"><button class="b cy" style="flex:0 0 130px" title="Cancel">Cancel</button><button class="b do cy" style="flex:0 0 130px" title="Keep">${ic('ok')}Keep</button></div>`+bot('notes',96,'left:50%;margin-left:-48px;top:calc(100% - 10px)'),'top:300px')},
- select:{n:'Selection pills',t:'Today: paper-coloured bar, row and note around a selection. Opens: loop something with Select.',h:st=>`<span class="lasso"></span><div class="selnote">Took 3 lines<span class="u" title="Undo">Undo</span></div><div class="selbar"><span class="sb on" title="Lines">${ic('curve')}</span><span class="sb" title="Paint">${ic('brush')}</span><span class="sep"></span><span class="sb" title="Duplicate">${ic('copy')}</span><span class="sb" title="Flip">${ic('flip')}</span><span class="sb" title="Delete">${ic('bin')}</span><span class="sep"></span><span class="sb" title="More">${ic('more')}</span></div>`},
+ dialog:{n:'A question (stock dialog today)',t:'Today: one of seven stock Android dialogs. Here in the pop-up kit, Joybot under the buttons.',h:st=>panel('card',hdr('Stabilizer','',false)+`<p style="margin:0 0 8px;color:var(--ddim);font-size:13px">Use each brush’s own setting, or one steadiness for every brush.</p><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px"><span class="chip on" title="Each brush">Each brush</span><span class="chip" title="Mine for all">Mine for all</span></div>${sl('Steadiness',40,4,14)}`+`<div class="btns" style="justify-content:center"><button class="b cy" style="flex:0 0 130px" title="Cancel">Cancel</button><button class="b do cy" style="flex:0 0 130px" title="Keep">${ic('ok')}Keep</button></div>`+bot('notes',96,'left:50%;margin-left:-48px;top:calc(100% - 10px)'),'top:300px')},
+ select:{n:'Selection pills',t:'Today: paper-coloured bar, row and note around a selection. Opens: loop something with Select.',h:st=>{const k=st.selui==='kit';return `<span class="lasso"></span><div class="selnote${k?' sk':''}">${k?ART:''}<span>Took 3 lines</span><span class="u" title="Undo">Undo</span></div><div class="selbar${k?' sk':''}">${k?ART:''}<span class="sb on" title="Lines">${ic('curve')}</span><span class="sb" title="Paint">${ic('brush')}</span><span class="sep"></span><span class="sb" title="Duplicate">${ic('copy')}</span><span class="sb" title="Flip">${ic('flip')}</span><span class="sb" title="Delete">${ic('bin')}</span><span class="sep"></span><span class="sb" title="More">${ic('more')}</span></div>`}},
  msg:{n:'A message',t:'Today: a stock Android toast. In the kit: Joybot’s banner with a black pill Undo.',h:st=>st.msg==='stock'?`<div class="stock">Saved a copy to Downloads</div>`:panel('banner',`<span class="bface" style="${STILL}"></span><span>Saved a copy</span><button class="b single" title="Undo">Undo</button>`,'top:auto')}
 };
-
-/* Joybot's corner: what opens */
 function cornerOpen(st){const c=st.corner;
- const menuPop=(right)=>panel('pop notab',`<div class="mh">Drawing</div>${mr('Oil round settings…','brush')}${mr('Stabilizer…','steady')}<div class="mh">Files</div>${mr('Save a copy…','save')}${mr('Open…','open')}${mr('Export…','exp')}<div class="mh">Pen</div>${mr('Tilt pad','tilt')}`,`right:${right}px;top:50px;width:240px`);
+ const menuRows=`<div class="mh">Drawing</div>${mr('Oil round settings…','brush')}${mr('Stabilizer…','steady')}${mr('Stroke smoothing','steady','','Off')}<div class="mh">Files</div>${mr('Save a copy…','save')}${mr('Open…','open')}${mr('Recent drawings…','clock')}${mr('Export…','exp')}<div class="mh">Pen</div>${mr('Tilt pad','tilt')}<div class="mh">Watercolour</div>${mr('Dry the wash now','sun')}`;
  const groups=`<div class="seg">${['Drawing','Files','Pen','Water','Layers'].map((g,i)=>`<span class="s${i==1?' on':''}" title="${g}">${g}</span>`).join('')}</div>`;
  const fileRows=`${mr('Save a copy…','save')}${mr('Open…','open')}${mr('Recent drawings…','clock')}${mr('Export…','exp')}`;
  const ask=`<div class="ask"><span class="in">Ask Joybot…</span><span class="snd" title="Send">${ic('send')}</span></div>`;
  const jbBot=bot('talk',84,'left:4px;bottom:-4px');
- if(c==='now')return menuPop(8);
- if(c==='swap')return menuPop(48);
- if(c==='badge')return menuPop(8);
+ if(c==='now'||c==='badge')return place(st,menuRows,'right:8px;top:50px;width:250px','pop notab');
+ if(c==='swap')return place(st,menuRows,'right:48px;top:50px;width:250px','pop notab');
  if(c==='top')return panel('jp',`${hdr('Joybot','',true)}<div class="body">${groups}<div style="margin-top:6px">${fileRows}</div><div class="dvd">Chat</div><div class="bub">Want me to export this board as a layered file?</div></div>${ask}${jbBot}`);
  if(c==='switch')return panel('jp',`${hdr('Joybot','',true)}<div class="switch"><span class="on">Menu</span><span>Chat</span></div><div class="body">${groups}<div style="margin-top:6px">${fileRows}${mr('Dry the wash now','sun')}</div></div>${ask}${jbBot}`);
- if(c==='chat')return panel('jp',`${hdr('Joybot','',true)}<div class="body"><div class="bub">Here’s the menu. Tap one, or ask me anything.</div><div class="grid2">${mr('Brush settings','brush')}${mr('Stabilizer','steady')}${mr('Save a copy','save')}${mr('Open','open')}${mr('Export','exp')}${mr('Recent','clock')}${mr('Tilt pad','tilt')}${mr('Dry the wash','sun')}</div><div class="bub me">Make the paper warmer</div><div class="bub">Done: Cream paper. Undo is one tap.</div></div>${ask}${jbBot}`)}
-const CORN={now:['Today','Joybot in the middle of the bar, ⋯ in the corner.'],swap:['Joybot top right, menu beside him','He takes the corner; ⋯ moves one place left. Nothing else changes.'],
- top:['His panel: menu on top, chat under','Tap Joybot: the menu’s groups as a slanted row, that group’s rows, then the chat and the ask box. One tap for both.'],
- switch:['His panel: Menu ⇄ Chat','The same panel with a switch at the top. From JoyBrush it opens on Menu; one tap flips to Chat.'],
- chat:['His panel: chat first','He greets you with the menu as tiles in his first message; type or tap. Feels most like asking him.'],
- badge:['Top right, menu on a badge','Tap Joybot for chat; tap the small ⋯ on his button for the menu. Two targets in one corner.']};
+ return panel('jp',`${hdr('Joybot','',true)}<div class="body"><div class="bub">Here’s the menu. Tap one, or ask me anything.</div><div class="grid2">${mr('Brush settings','brush')}${mr('Stabilizer','steady')}${mr('Save a copy','save')}${mr('Open','open')}${mr('Export','exp')}${mr('Recent','clock')}${mr('Tilt pad','tilt')}${mr('Dry the wash','sun')}</div><div class="bub me">Make the paper warmer</div><div class="bub">Done: Cream paper. Undo is one tap.</div></div>${ask}${jbBot}`)}
 
-/* slanted shapes with the locked round-over, lean and gap (6.5 / 14 / 10 dp) */
+/* ---------- slanted shapes, locked 6.5 / 14 / 10 dp ---------- */
 const T={r:6.5,s:14,g:10};
-function rpath(pts,r){let d='';const n=pts.length;for(let i=0;i<n;i++){const p=pts[i],a=pts[(i+n-1)%n],b=pts[(i+1)%n];
- const la=Math.hypot(a[0]-p[0],a[1]-p[1]),lb=Math.hypot(b[0]-p[0],b[1]-p[1]),q=Math.min(r,la/2,lb/2);
+function rpath(pts){let d='';const n=pts.length;for(let i=0;i<n;i++){const p=pts[i],a=pts[(i+n-1)%n],b=pts[(i+1)%n];
+ const la=Math.hypot(a[0]-p[0],a[1]-p[1])||1,lb=Math.hypot(b[0]-p[0],b[1]-p[1])||1,q=Math.min(p[2],la/2,lb/2);
  const p1=[p[0]+(a[0]-p[0])*q/la,p[1]+(a[1]-p[1])*q/la],p2=[p[0]+(b[0]-p[0])*q/lb,p[1]+(b[1]-p[1])*q/lb];
- d+=(i?'L':'M')+p1[0].toFixed(2)+' '+p1[1].toFixed(2)+'Q'+p[0].toFixed(2)+' '+p[1].toFixed(2)+' '+p2[0].toFixed(2)+' '+p2[1].toFixed(2)}return `path('${d}Z')`}
+ d+=(i?'L':'M')+p1[0].toFixed(2)+' '+p1[1].toFixed(2)+'Q'+p[0].toFixed(2)+' '+p[1].toFixed(2)+' '+p2[0].toFixed(2)+' '+p2[1].toFixed(2)}return d+'Z'}
 function shape(row,sel,lean){const items=[...row.querySelectorAll(sel)];items.forEach((b,i)=>{b.style.marginLeft='';const w=b.offsetWidth,h=b.offsetHeight;if(!w)return;
   if(items.length===1){b.style.setProperty('--cp',`inset(0 round ${h/2}px)`);return}
   const first=i===0,last=i===items.length-1,L=lean;
   if(!first)b.style.marginLeft=(-L+T.g*Math.hypot(h,L)/h).toFixed(2)+'px';
-  const pts=[[first?0:L,0],[last?w:w,0],[last?w:w-L,h],[0,h]];
-  b.style.setProperty('--cp',rpath(pts,T.r))})}
+  const pts=[[first?0:L,0,T.r],[w,0,T.r],[last?w:w-L,h,T.r],[0,h,T.r]];
+  b.style.setProperty('--cp',`path('${rpath(pts)}')`)})}
 function shapeAll(){
- document.querySelectorAll('[data-btns=slant] .btns').forEach(r=>{const bs=[...r.querySelectorAll('.b:not(.single)')];bs.forEach(b=>{b.style.marginLeft=''});if(bs.length)shape(r,'.b:not(.single)',T.s)});
+ document.querySelectorAll('[data-btns=slant] .btns').forEach(r=>{const bs=[...r.querySelectorAll('.b:not(.single)')];if(bs.length)shape(r,'.b:not(.single)',T.s)});
  document.querySelectorAll('.seg').forEach(r=>shape(r,'.s',12));
- document.querySelectorAll('[data-btns=text] .btns .b').forEach(b=>{b.style.marginLeft='';b.style.removeProperty('--cp')});}
+ document.querySelectorAll('[data-btns=text] .btns .b').forEach(b=>{b.style.marginLeft='';b.style.removeProperty('--cp')})}
 
+/* ---------- edges: one outline path per panel; line in front, lift behind ---------- */
+let EID=0;
+function outline(w,h,R,corn){const C=3,cx=12,cy=Math.min(30,h*.4);
+ const tl=corn==='round'?[[0,0,R[0]]]:[[0,cy,C],[cx,0,C]];
+ const br=corn==='cut2'?[[w,h-cy,C],[w-cx,h,C]]:[[w,h,R[2]]];
+ return rpath([...tl,[w,0,R[1]],...br,[0,h,R[3]]])}
+function edgeAll(){
+ document.querySelectorAll('.sk').forEach(pn=>{
+  pn.querySelectorAll(':scope>.ef,:scope>.eb').forEach(e=>e.remove());
+  const art=pn.querySelector(':scope>.art'),d=pn.closest('.ph').dataset,w=pn.offsetWidth,h=pn.offsetHeight;if(!art||!w)return;
+  const cs=getComputedStyle(pn),R=[cs.borderTopLeftRadius,cs.borderTopRightRadius,cs.borderBottomRightRadius,cs.borderBottomLeftRadius].map(v=>parseFloat(v)||0);
+  const p=outline(w,h,R,d.corn);art.style.clipPath=`path('${p}')`;
+  const id='e'+(EID++),M=60,box=`x="-${M}" y="-${M}" width="${w+2*M}" height="${h+2*M}"`;
+  const defs=`<defs><linearGradient id="g${id}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${w}" y2="${h}"><stop offset="0" stop-color="#5C43FD"/><stop offset="1" stop-color="#4397FD"/></linearGradient>
+   <linearGradient id="n${id}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${w}" y2="${h}"><stop offset="0" stop-color="#FF2FA8"/><stop offset="1" stop-color="#5C43FD"/></linearGradient>
+   <linearGradient id="l${id}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${(w*.3).toFixed(0)}" y2="${h}"><stop offset="0" stop-color="#fff" stop-opacity=".8"/><stop offset=".3" stop-color="#fff" stop-opacity=".14"/><stop offset=".8" stop-color="#fff" stop-opacity=".04"/><stop offset="1" stop-color="#fff" stop-opacity=".18"/></linearGradient>
+   <linearGradient id="b${id}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${h}"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset="${Math.min(.2,24/h).toFixed(3)}" stop-color="#fff" stop-opacity="0"/><stop offset="${Math.max(.8,1-30/h).toFixed(3)}" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></linearGradient>
+   <mask id="i${id}" maskUnits="userSpaceOnUse" ${box}><path d="${p}" fill="#fff"/></mask>
+   <mask id="o${id}" maskUnits="userSpaceOnUse" ${box}><rect ${box} fill="#fff"/><path d="${p}" fill="#000"/></mask></defs>`;
+  const L={none:'',
+   keyline:`<g mask="url(#o${id})"><path d="${p}" stroke="#3F3F46" stroke-width="6" fill="none"/><path d="${p}" stroke="#000" stroke-width="4" fill="none"/></g>`,
+   light:`<g mask="url(#i${id})"><path d="${p}" stroke="url(#l${id})" stroke-width="2.4" fill="none"/></g>`,
+   rim:`<g mask="url(#i${id})"><path d="${p}" stroke="url(#g${id})" stroke-width="3.4" fill="none"/></g>`,
+   neon:`<path d="${p}" stroke="url(#n${id})" stroke-width="4" fill="none" filter="url(#f-b3)" opacity=".95"/><path d="${p}" stroke="url(#n${id})" stroke-width="1.5" fill="none"/><path d="${p}" stroke="#fff" stroke-width=".6" fill="none" opacity=".55"/>`,
+   ink:`<path d="${p}" stroke="#141418" stroke-width="2.8" fill="none" stroke-linejoin="round" filter="url(#f-rough)"/>`,
+   sketch:`<path d="${p}" stroke="#2B2B31" stroke-width="1.3" fill="none" opacity=".85" filter="url(#f-rough)"/><path d="${p}" stroke="#2B2B31" stroke-width="1.1" fill="none" opacity=".6" transform="translate(1.8 -1.4)" filter="url(#f-rough2)"/>`}[d.line]||'';
+  const bevel=d.lift==='bevel'?`<g mask="url(#i${id})"><path d="${p}" stroke="url(#b${id})" stroke-width="8" fill="none" filter="url(#f-b1)"/></g>`:'';
+  const B={soft:`<g mask="url(#o${id})"><path d="${p}" fill="#000" opacity=".3" transform="translate(0 3)" filter="url(#f-b6)"/></g>`,
+   deep:`<g mask="url(#o${id})"><path d="${p}" fill="#000" opacity=".55" transform="translate(0 10)" filter="url(#f-b12)"/></g>`,
+   glow:`<g mask="url(#o${id})"><path d="${p}" fill="url(#g${id})" opacity=".85" filter="url(#f-b9)"/></g>`,
+   offset:`<g mask="url(#o${id})"><path d="${p}" fill="url(#g${id})" transform="translate(5 6)"/></g>`}[d.lift]||'';
+  const sv=(cls,inner)=>`<svg class="${cls}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${defs}${inner}</svg>`;
+  if(L||bevel)pn.insertAdjacentHTML('beforeend',sv('ef',bevel+L));
+  if(B)pn.insertAdjacentHTML('afterbegin',sv('eb',B));
+ })}
+
+/* ---------- draw ---------- */
+const prev={};
+const lookOf=()=>{const m=LOOKS.find(l=>Object.keys(NOW).every(k=>l[3][k]===S[k]));return m?m[0]:'mix'};
 function draw(){
- document.getElementById('looks').innerHTML=LOOKS.map(l=>{const st={...l[3]};return `<div class="col">${phone(st,S_.drawer.h(st))}<h3>${l[0]}. ${l[1]}${l[0]==='K'?'<span class="lead">lead’s pick</span>':''}${l[0]==='N'?'<span class="now">today</span>':''}</h3><p>${l[2]}</p><button class="pick${S.look===l[0]?' on':''}" data-look="${l[0]}" type="button">${S.look===l[0]?'Picked':'Pick '+l[0]}</button></div>`}).join('');
- document.getElementById('corner').innerHTML=Object.keys(CORN).map(c=>{const st={...S,corner:c};const open=(c==='now'||c==='swap'||c==='badge')?'menu':'menu';return `<div class="col">${phone(st,cornerOpen(st),open)}<h3>${CORN[c][0]}${c==='top'?'<span class="lead">lead’s pick</span>':''}${c==='now'?'<span class="now">today</span>':''}</h3><p>${CORN[c][1]}</p><button class="pick${S.corner===c?' on':''}" data-corner="${c}" type="button">${S.corner===c?'In your mix':'Use this'}</button></div>`}).join('');
- document.getElementById('gal').innerHTML=Object.keys(S_).map(k=>`<div><p class="cap">${S_[k].n}</p><p class="sub">${S_[k].t}</p>${phone(S,S_[k].h(S))}</div>`).join('');
- document.getElementById('rows').innerHTML=ROWS.map(r=>`<div class="row"><div><b>${r[1]}</b><small>${r[2]}</small></div><div class="opts">${r[3].map(o=>`<button type="button" class="opt${S[r[0]]===o[0]?' on':''}${r[4]===o[0]?' td':''}" data-k="${r[0]}" data-v="${o[0]}" aria-pressed="${S[r[0]]===o[0]}">${o[1]}</button>`).join('')}</div></div>`).join('');
- requestAnimationFrame(shapeAll);setLine()}
+ document.getElementById('looks').innerHTML=LOOKS.map(l=>`<button type="button" class="lk${S.look===l[0]?' on':''}" data-look="${l[0]}" title="${l[2]}"><b>${l[0]}</b>${l[1]}</button>`).join('');
+ const cur=LOOKS.find(l=>l[0]===S.look);document.getElementById('lookd').textContent=cur?cur[2]:'Your own mix.';
+ document.getElementById('rows').innerHTML=GROUPS.map(([g,keys])=>`<div class="grp"><h2>${g}</h2>${keys.map(k=>{const r=ROWS[k];return `<div class="o"><b>${r[0]}</b>${r[1]?`<small>${r[1]}</small>`:''}<div class="opts">${r[2].map(([v,l,f])=>`<button type="button" class="opt${S[k]===v?' on':''}" data-k="${k}" data-v="${v}" aria-pressed="${S[k]===v}">${l}${r[3]===v?'<i class="bd">today</i>':''}${f==='n'?'<i class="bd n">new</i>':''}</button>`).join('')}</div></div>`}).join('')}</div>`).join('');
+ document.getElementById('gal').innerHTML=Object.keys(S_).map(k=>{const s=S_[k];const html=s.card?s.h(S):phone(S,s.h(S),s.open||'');const chg=prev[k]!==undefined&&prev[k]!==html;prev[k]=html;
+  return `<div class="it${chg?' chg':''}"><p class="cap">${s.n}</p><p class="sub">${typeof s.t==='function'?s.t(S):s.t}</p>${html}</div>`}).join('');
+ shapeAll();edgeAll();setLine()}
 function setLine(){const n=document.getElementById('note').value.trim();
- document.getElementById('line').textContent=`JOYBRUSH-UI picks: look=${S.look}; panels=${S.surf}; edge=${S.edge}; tab=${S.tabc}; chosen=${S.sel}; chosen-colour=${S.selc}; menu-rows=${S.rows}; buttons=${S.btns}; on-off=${S.tog}; messages=${S.msg}; selection=${S.selui}; type=${S.font}; strip=${S.chrome}; joybot-corner=${S.corner}`+(n?`; note: ${n}`:'');
- try{localStorage.setItem('jbuiPicks1',JSON.stringify(S))}catch(e){}}
+ const key={surf:'panels',line:'edge-line',lift:'lift',corn:'corners',tab:'title',tabc:'title-colour',grain:'paper-tooth',sel:'chosen',selc:'chosen-colour',shelf:'brush-shelf',brow:'brush-rows',rowfill:'row-fill',rowicon:'row-icons',head:'headings',reach:'one-hand',btns:'buttons',tog:'on-off',colui:'colour-button',sizeui:'size-button',livetool:'brush-button',peek:'peek',chrome:'strip',selui:'selection',msg:'messages',font:'type',corner:'joybot-corner'};
+ document.getElementById('line').textContent=`JOYBRUSH-UI picks: look=${S.look}; `+Object.keys(key).map(k=>`${key[k]}=${S[k]}`).join('; ')+(n?`; note: ${n}`:'');
+ try{localStorage.setItem('jbuiPicks2',JSON.stringify(S))}catch(e){}}
 document.addEventListener('click',e=>{
- const l=e.target.closest('.pick[data-look]');if(l){S={look:l.dataset.look,...LOOKS.find(x=>x[0]===l.dataset.look)[3]};draw();return}
- const c=e.target.closest('.pick[data-corner]');if(c){S.corner=c.dataset.corner;draw();return}
- const o=e.target.closest('.opt');if(o){S[o.dataset.k]=o.dataset.v;draw();return}});
+ const l=e.target.closest('.lk');if(l){S={look:l.dataset.look,...LOOKS.find(x=>x[0]===l.dataset.look)[3]};draw();return}
+ const o=e.target.closest('[data-k][data-v]');if(o){S[o.dataset.k]=o.dataset.v;S.look=lookOf();const sc=document.querySelector('.side .scroll').scrollTop;draw();document.querySelector('.side .scroll').scrollTop=sc}});
 document.getElementById('note').addEventListener('input',setLine);
 document.getElementById('cp').addEventListener('click',async()=>{const b=document.getElementById('cp');try{await navigator.clipboard.writeText(document.getElementById('line').textContent);b.textContent='Copied'}catch(e){const r=document.createRange();r.selectNodeContents(document.getElementById('line'));getSelection().removeAllRanges();getSelection().addRange(r);b.textContent='Selected: copy it'}setTimeout(()=>b.textContent='Copy picks',1800)});
 draw();
+document.fonts.ready.then(()=>{shapeAll();edgeAll()});
 }
 </script>
 </body>

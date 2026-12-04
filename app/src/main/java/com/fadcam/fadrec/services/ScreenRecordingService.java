@@ -673,6 +673,7 @@ public class ScreenRecordingService extends Service {
 
                                     recordingPipeline.setNextOutputPath(null, pfd.getFileDescriptor());
                                     FLog.d(TAG, "SAF segment " + nextSegmentNumber + " created: " + safUri);
+                                    rollWebcamSegment(videoFile.getName(), null, pickedDir);
                                 } catch (Exception e) {
                                     FLog.e(TAG, "Error creating SAF segment " + nextSegmentNumber, e);
                                 }
@@ -683,6 +684,8 @@ public class ScreenRecordingService extends Service {
                                         + "_part" + nextSegmentNumber + ".mp4";
                                 recordingPipeline.setNextOutputPath(segmentPath, null);
                                 FLog.d(TAG, "Internal segment " + nextSegmentNumber + ": " + segmentPath);
+                                File part = new File(segmentPath);
+                                rollWebcamSegment(part.getName(), part.getParentFile(), null);
                             }
                         }
                     });
@@ -1120,10 +1123,10 @@ public class ScreenRecordingService extends Service {
             String screenName = safRecordingUri != null
                     ? new java.io.File(safRecordingUri.getPath()).getName()
                     : (Constants.RECORDING_FILE_PREFIX_FADREC + "webcam");
-            int dot = screenName.lastIndexOf('.');
             boolean joy = com.fadcam.utils.RecordingStoragePaths.isJoyFolder(this, customUriString);
-            String webcamName = (dot > 0 ? screenName.substring(0, dot) : screenName)
-                    + (joy ? " webcam." : "_webcam.") + Constants.RECORDING_FILE_EXTENSION;
+            String webcamName = com.fadcam.fadrec.encoding.WebcamSegments.siblingName(
+                    screenName.lastIndexOf('.') > 0 ? screenName
+                            : screenName + "." + Constants.RECORDING_FILE_EXTENSION, joy);
             androidx.documentfile.provider.DocumentFile f =
                     dir.createFile("video/" + Constants.RECORDING_FILE_EXTENSION, webcamName);
             if (f == null) {
@@ -1139,6 +1142,45 @@ public class ScreenRecordingService extends Service {
         } catch (Exception e) {
             FLog.e(TAG, "Failed to configure webcam output", e);
             return false;
+        }
+    }
+
+    /**
+     * The screen file just moved on to a new part: the webcam file does too (SHELL-54), named after
+     * it, in the same folder ({@code folder} inside the app, or {@code tree} in a chosen folder).
+     * A failure leaves the webcam file where it is: one longer part is better than none.
+     */
+    private void rollWebcamSegment(@androidx.annotation.Nullable String screenName,
+            @androidx.annotation.Nullable File folder,
+            @androidx.annotation.Nullable androidx.documentfile.provider.DocumentFile tree) {
+        WebcamEncoderPipeline pipeline;
+        synchronized (webcamLock) {
+            pipeline = webcamPipeline;
+        }
+        if (pipeline == null || screenName == null) return;
+        try {
+            if (folder != null) {
+                String name = com.fadcam.fadrec.encoding.WebcamSegments.siblingName(screenName, false);
+                pipeline.rollToNext(new File(folder, name).getAbsolutePath(), null, null);
+                return;
+            }
+            if (tree == null) return;
+            boolean joy = com.fadcam.utils.RecordingStoragePaths.isJoyFolder(this,
+                    sharedPreferencesManager.getCustomStorageUri());
+            androidx.documentfile.provider.DocumentFile f = tree.createFile(
+                    "video/" + Constants.RECORDING_FILE_EXTENSION,
+                    com.fadcam.fadrec.encoding.WebcamSegments.siblingName(screenName, joy));
+            if (f == null) return;
+            final android.os.ParcelFileDescriptor pfd = getContentResolver().openFileDescriptor(f.getUri(), "w");
+            if (pfd == null) return;
+            pipeline.rollToNext(null, pfd.getFileDescriptor(), () -> {
+                try {
+                    pfd.close();
+                } catch (IOException ignore) {
+                }
+            });
+        } catch (Exception e) {
+            FLog.e(TAG, "Could not start the next webcam part; the current one carries on", e);
         }
     }
 

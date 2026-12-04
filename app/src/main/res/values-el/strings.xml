@@ -600,7 +600,6 @@
     <string name="quick_speed_option_2">2x</string>
     <string name="quick_speed_option_2_5">2.5x</string>
     <string name="quick_speed_option_custom">Προσαρμοσμένο</string>
-    <string name="toast_video_saved">Το βίντεο αποθηκεύτηκε στον φάκελο FadCam στο Downloads</string>
     <string name="toast_video_save_fail">Αποτυχία αποθήκευσης βίντεο</string>
     <string name="rename_video_title">Μετονομασία Βίντεο</string>
     <string name="rename_video_hint">Εισαγάγετε νέο όνομα</string>
@@ -2382,7 +2381,6 @@ Fun fact: 10/Ιουλ/2024 04:47 ΜΜ είναι όταν κυκλοφόρησε
 
     <string name="notification_action_stop">Διακοπή</string>
 
-    <string name="fadmic_coming_soon">FadMic (Εγγραφή Μικροφώνου) σύντομα!</string>
 
     <string name="toast_stream_server_starting">Ο διακομιστής ροής εκκινεί...</string>
 

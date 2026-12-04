@@ -54,7 +54,7 @@
     <string name="lx_dialog_loading_loading_projects">Loading projects...</string>
     <string name="lx_dialog_progress_saving_to_gallery">Saving to gallery...</string>
     <string name="lx_dialog_project_management_current_untitled">Current: Untitled</string>
-    <string name="lx_dialog_project_management_projects_saved_at_documents">Projects saved at: ~/Documents/FadRec/Projects</string>
+    <string name="lx_dialog_project_management_projects_saved_at_documents">Projects saved at: Documents/Joy Creator/Screen drawings</string>
     <string name="lx_dialog_project_name_will_be_saved_as_untitled">Will be saved as: untitled</string>
     <string name="lx_endpoint_row_item_server_root">Server Root</string>
     <string name="lx_fadrec_screen_icon_land_bubble_background_shape">Bubble background shape</string>

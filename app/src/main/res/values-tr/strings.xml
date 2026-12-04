@@ -179,7 +179,6 @@
     <string name="array_watermark_timeonly">Zaman Damgası</string>
     <string name="array_watermark_nomark">Filigran Yok</string>
     <string name="toast_video_not_found">Hata: Video bulunamadı</string>
-    <string name="toast_video_saved">Video, İndirilenler\'deki FadCam klasörüne kaydedildi</string>
     <string name="toast_video_save_fail">Video kaydedilemedi</string>
     <string name="rename_video_title">Videoyu Yeniden Adlandır</string>
     <string name="rename_video_hint">Yeni adı girin</string>
@@ -2230,7 +2229,6 @@ En sorunsuz oynatma deneyimi için VLC gibi harici bir oynatıcı kullanabilirsi
     <string name="screen_recording_saved">Ekran Kaydı Kaydedildi</string>
     <string name="screen_recording_tap_to_view">Kaydınızı görüntülemek için dokunun</string>
     <string name="notification_action_stop">Durdur</string>
-    <string name="fadmic_coming_soon">FadMic (Mikrofon Kaydı) çok yakında!</string>
     <string name="toast_stream_server_starting">Yayın sunucusu başlatılıyor...</string>
     <string name="toast_stream_server_stopped">Yayın sunucusu durduruldu</string>
     <string name="toast_no_clients">Bağlı istemci yok</string>

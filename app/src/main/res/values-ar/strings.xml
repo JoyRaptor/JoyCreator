@@ -123,7 +123,6 @@
     <string name="array_watermark_timeonly">الوقت فقط</string>
     <string name="array_watermark_nomark">بدون علامة مائية</string>
     <string name="toast_video_not_found">خطأ: لم يتم العثور على الفيديو</string>
-    <string name="toast_video_saved">تم حفظ الفيديو في مجلد FadCam داخل دليل التنزيلات</string>
     <string name="toast_video_save_fail">فشل حفظ الفيديو</string>
     <string name="rename_video_title">إعادة تسمية الفيديو</string>
     <string name="toast_rename_name_empty">لا يمكن أن يكون الاسم فارغًا</string>
@@ -4032,7 +4031,6 @@
 
     <string name="notification_action_stop">إيقاف</string>
 
-    <string name="fadmic_coming_soon">FadMic (تسجيل الميكروفون) قريبًا!</string>
 
     <string name="toast_stream_server_starting">جارٍ تشغيل خادم البث...</string>
 

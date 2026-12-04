@@ -653,7 +653,6 @@
     <string name="quick_speed_option_2">2x</string>
     <string name="quick_speed_option_2_5">2.5x</string>
     <string name="quick_speed_option_custom">Personalizzata</string>
-    <string name="toast_video_saved">Video salvato nella cartella FadCam in Downloads</string>
     <string name="toast_video_save_fail">Impossibile salvare il video</string>
     <string name="rename_video_title">Rinomina video</string>
     <string name="rename_video_hint">Inserisci nuovo nome</string>
@@ -2303,7 +2302,6 @@
 
     <string name="notification_action_stop">Ferma</string>
 
-    <string name="fadmic_coming_soon">FadMic (Registrazione microfono) in arrivo!</string>
 
     <string name="toast_stream_server_starting">Avvio server streaming…</string>
 

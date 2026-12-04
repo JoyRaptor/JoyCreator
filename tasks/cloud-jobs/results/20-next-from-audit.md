@@ -1,32 +1,24 @@
-Picked: Help answers for the STATE features still marked "Help: pending" (Joybot help, audit Joybot table row 8, second slice; queue position 53, slot 3)
+Picked: FadCam text still in everyday strings, the strings slice of audit Table 1 row 21 (Library/Settings, FadCam leftovers; queue position 46, slot 6)
 
-Why this one: slot 3 of the open list. Nearly every ranked item and most table rows were built or taken by other branches, and the
-audit is stale on several (Show me around, the trick action, the Sprite sources rail, the drawer-beside-the-picture layout all exist).
-Row 8 was genuinely open: 11 STATE rows still said "Help: pending", and the earlier slice's STATE edits had been lost in a merge, so
-10 more rows said pending although their topics existed.
+# Result: Job 20, no visible "FadCam" words left in the app's strings
 
 ## What was wrong
-Joybot could not answer a question about ten features that landed this week: the top bar in the play row, "What is this?" on an Avatar
-part, Fade selected, Sprite "Name from clips", the AI apps buttons, Joybot's flick/lift/scoot play, his idle animations, Loud moments,
-Chapters from bookmarks, and Paste picture.
+Most audit items are already built, taken by one of the 40-plus open `cloud-job/20-*` branches, or wait on the owner or a phone (two earlier slot-6 runs found the same). The open item I could prove here was row 21: words like FadCam, FadRec and FadMic in the app's text.
+- The Screen-drawing project dialog's layout default named the old folder `~/Documents/FadRec/Projects`. Code replaces it at run time, but the default was wrong. It now says `Documents/Joy Creator/Screen drawings`.
+- Two sentences nothing reads anymore ("Video saved to FadCam folder", "FadMic coming soon!") were still shipped in every language. They are removed from all languages.
+- Nothing stopped such text from coming back.
 
 ## What changed
-- `app/.../ai/joybot/HelpBook.java`: ten new topics (`top_bar_play_row`, `avatar_what_is_this`, `fade_selected`,
-  `sprite_name_from_clips`, `ai_apps`, `joybot_play`, `joybot_idle`, `loud_moments`, `chapters_from_bookmarks`, `paste_picture`).
-  Each answer names the labels that exist in the feature's STATE row.
-- `tools/jvm-harness/IdeaEngineTest.java`: 23 questions that must reach the right topic.
-- `tasks/STATE.md`: those rows (and the ten from the first slice, whose mapping a merge had reverted) now name their topic.
-- `tasks/audits/UNBUILT_ASKS_20261202.md`: row 8 updated.
+- `tools/check_visible_fadcam.py` (new): fails if any string in any `values*` folder says FadCam, FadRec, FadMic or Faditor. Allowed: the "Based on FadCam" credit line and the hidden search keywords.
+- `app/src/main/res/values*/strings.xml`: removed `toast_video_saved` and `fadmic_coming_soon` everywhere.
+- `app/src/main/res/values/strings_layout_words.xml`: path text fixed.
+- `tasks/audits/UNBUILT_ASKS_20261202.md`: row 21 marked; SpriteLab row 13 (key-colour picker) corrected, because `SpritePick` already fixed it.
 
 ## Test
-Failing first: `bash tools/jvm-harness/run-ideas.sh` on today's code: 1466 passed, 23 failed (`20-help-gaps2-fail-first.txt`).
-After: 1509 passed, 0 failed (`20-help-gaps2-pass.txt`).
-App compile: see the last line below.
+Failing first: `20-visiblefadcam-fail-first.txt` (26 problems on today's code: the strings in each of 13 languages, plus the path text). After: `20-visiblefadcam-pass.txt` (0). `tools/check_strings.py` still OK; `run-no-dead-ends.sh` passes. App compile result: see the final line below.
 
-## Needs the real phone (Note 9)
-Nothing visible changes except Joybot's answers: ask him a few of the questions in the chat and read the answers against the screens.
+## Needs the Note 9
+Open the screen-drawing project list and read the "Projects saved at" line (code overrides it, so expect the real path).
 
 ## Not done
-Still no Help topic for the Capture-profiles hide-list row (nothing visible to ask about until the owner lists it), MediaPipe face
-tracking, and the older Avatar web-pilot rows. Other audit items need his decisions or a phone.
-App compile: :app:compileDefaultDebugJavaWithJavac succeeded (exit 0).
+The licence/source links in About and `RECORDING_DIRECTORY = "FadCam"` are owner calls. Rest of row 21 (native review of fr/ps) not touched.

@@ -1,0 +1,180 @@
+# UI-DIALOGS: one look for every pop-up, with Joybot built in
+
+**Milestone:** M1  ·  **State:** ⬜ spec settled (owner's picks in 12-04), no app code yet  ·  **Owner:** open (spec by the "dialog design" side session of the 12-04 orchestrator)  ·  **Checked:** 2026-12-04 against `origin/joy-creator` @ `2804ea7ee`
+
+## Why it matters (for the user)
+Every question, warning and progress box in Joy Creator looks like one studio and has Joybot in it, doing something that
+fits the moment (binning the clip, taking notes while you type, joining film while it exports). Today they are a mix of
+four house looks and stock Android, and Joybot is in none of them.
+
+## Done when
+- [ ] One dialog kit exists, and every route in "Routing" below draws through it. Nothing builds its own pop-up look.
+- [ ] Each kind in the pose table shows its pose, place and arrival, on a phone held upright and sideways, a tablet both
+      ways, and a tablet in desktop mode.
+- [ ] Joybot never covers words, an icon or a button anywhere (checked with screenshots of every kind on every shape).
+- [ ] Older Android (no blur) shows the solid card with the art fading at the edge, never a broken see-through card.
+- [ ] Phone look on the Note 9 by the owner. Agent checks do not count as his look.
+- [ ] STATE.md row (§7.5 visual system) with proof level and help mapping; roadmap row updated.
+
+## Where it stands
+- Options page, round 4, with all his notes applied: `tasks/design/DIALOG-redesign-options.html`
+  (+ `tasks/design/dialog-kit/`). Published privately: https://claude.ai/artifact/JTF2j1izDp7xnSWNdJaeZK
+- What exists today: [popup inventory](../audits/POPUP_INVENTORY_20261204.md). It lists 2,296 reachable pop-ups, 40 Joybot
+  animations, the live effects, and what is missing.
+- Branch `claude/awesome-edison-9fc0f3`. Design files only.
+
+## §K: the owner's picks (12-04, locked)
+
+```
+UI-DIALOGS picks: direction=F; wallpaper=glass; edge=tab; behind=blur; buttons=slant; slant=fwd; chosen=full; joybot=M; place=corner; motion=loop; rings=hot; joybot-arrives=weight; card-arrives=pop; round-over=6.5dp; lean=14dp; gap=4dp
+```
+
+The page was built before the gap dial existed, so his line had no gap value. **gap=4dp** is the dial's default, which he saw as
+"butted together". On the page, gap 4 means 4 dp measured across the seam.
+
+| Part | Ruling |
+|---|---|
+| Card | Graffiti (`studio_backdrop_graffiti`) at about 30% on frosted glass: blur about 22 dp and saturation 1.2 over `#0D0D10` at 50%. |
+| Older Android, no blur | Solid `#0D0D10` card. The graffiti sits at about 45% and fades out toward the edge (radial mask). The scrim behind gets darker instead of blurred. This is his ruling for **cards**. Drawers keep the older rule: see-through, blur only on API 31+, never solid. |
+| Edge | A black gap of 2 dp, then a keyline of 1 dp (`#3F3F46`). A slanted title tab (magenta to violet, 132 × 9 dp, leaning 8 dp) sits on the top edge at 18 dp from the left. Toasts and menus have no title, so they get no tab, only the gap and keyline. |
+| Behind | The app is dimmed (black at about 55%) and blurred about 5 dp. |
+| Buttons | Slanted seams, leaning forward ( / ). Corner round-over 6.5 dp; lean 14 dp; gap 4 dp **measured across the seam**, so it stays the same at any lean. Neighbours overlap by the lean, then open the gap: overlap = lean − gap × √(h² + lean²) / h. Icons never shrink: an icon keeps its size and the words give way. |
+| Slant rule | A finished set is square, slant … slant, square. A progression is square at the start and slanted at the end. One direction per row (`tasks/lessons.md` 12-04; options page §2). |
+| Chosen / not | Chosen: full gradient fill with words and icon knocked out. Not chosen: **black** with an outline, words and icon in the same colour. **No grey buttons anywhere.** A pair uses one colour: "No" is the outlined version of "Yes". |
+| List and menu rows | Unselected row: black, with an outline in its colour. Selected row: full gradient with the words knocked out. Each row's icon and words are moved right by about half of Joybot's size, so he never covers an icon. |
+| Corner X | Just the X, with no circle (36 dp to tap, 18 dp to see). **Only on pop-ups that have no No or Cancel button.** On a yes/no, the X, No and tapping outside all do the same thing, so the X goes. |
+| Toast Undo | A pill (full round-over). Black with a cyan outline and cyan words. Never the cloudy grey. |
+| Joybot | Medium, 104 dp. Lower-left corner. Frame loop. Red-hot rings, sparks and heat shimmer. Hover never stops, even when reduced motion is on (ruling of 11-14). |
+| **Joybot and words** | **He never sits in front of words, an icon or a button.** |
+| Yes / no | The two buttons butt together as a finished set of two, centred. Joybot hovers **under the card**, pointing up at the joint. The card rises by about 0.9 × his size to make room. |
+| Card arrives | Pop: scale from 0.82 with a little overshoot. |
+| Joybot arrives | It depends on the size of the ask. See the arrival table below. |
+| Screen shapes | On a phone held upright: full width, along the bottom (12 dp sides, 16 dp from the bottom). Wider than 600 dp: stays 440 dp wide and sits low in the middle, 44 dp up. On a phone held sideways (height 500 dp or less): 420 dp wide, 10 dp up. In desktop mode: inside the app's own window. Joybot keeps 104 dp on every screen. |
+
+### How he arrives (by the size of the ask)
+
+| Ask | Kinds | Arrival |
+|---|---|---|
+| Small | toast or banner, notice, menu, **yes/no** | **Pop** onto the card: from 0 to 118% to 100% with a ring burst. He always likes this one. |
+| Typing or picking | type a name or number, choose from a list | **Hop** in from the near edge to the corner. Never on a centred Joybot: on yes/no it pulls him to one side, so yes/no pops. |
+| Big | warning, error, delete, export or progress | **Flight from his button.** He starts small at his button, grows to about 300% toward the camera with trails and a whoosh, then lands in his seat. **This is the Joybot sprites session's job (BOT-5), not this one.** The page's J flight is only a stand-in, and he does not like how it is done there. Until that session lands it, big asks use Pop. |
+
+**Hook for the flight:** the kit calls one method, roughly
+`DialogJoybot.arrive(Arrival kind, Rect from /* his button, or null */, Rect seat, Runnable landed)`. When the flight
+is not available, or `from` is null (no button on screen), `FLY` runs `POP`. The sprites session builds the flight
+behind this method. It uses the GL stage's light trail and plasma (`ui/lobby/arrival/stage/`) and follows
+[the animation principles](../joybot/JOYBOT_ANIMATION_PRINCIPLES.md) on wind-ups, arcs and growing toward you.
+
+## The one dialog kit (plan)
+
+Small new classes (house rule: small files), in a new package `com.fadcam.ui.dialogkit`. Legacy code stays until the
+kit is definitely better.
+
+| Class | Does |
+|---|---|
+| `JoyDialogCard` | The card view: glass wall plus graffiti, the older-Android fallback, gap + keyline, title tab, behind-scrim. It also handles placement for each screen shape (the rules in §K). |
+| `SlantRow` | A row of buttons following the slant rule. Finished set or progression, chosen or not. It holds round-over, lean and gap measured across the seam. It extends `ui/lobby/SlantDrawable` with a round-over setting instead of the fixed 3 dp (lobby and Library chips keep 3 dp / 10 dp unless the owner says otherwise). |
+| `DialogJoybot` | Wraps `JoybotView`, which keeps its hover, rings and sparks. It provides size, seat (corner / under / toast) and `arrive(…)`. **No JoybotView rewrite.** |
+| `DialogKind` | An enum of the kinds in the pose table below. Each kind carries its pose, its seat, its arrival and whether it has an X. |
+| `JoyBanner` | The app's own banner that replaces stock toasts, one kind at a time (see step 6). |
+| `RestingHaze` | A small heat shimmer under him at rest. It is new: today haze only runs on the GL stage while the chat opens. Measure its cost on the Note 9 and keep it only if it is cheap (ambient extras stay subtle and cost no frame rate). |
+
+### Routing: existing builders draw through the kit
+
+| Today | Count | Route |
+|---|---|---|
+| `StudioDialog.builder()`, `.danger()`, `.dangerNeutral()` (Studio; returns `MaterialAlertDialogBuilder`) | 171 calls | Keep the method names. `StudioDialog.install(dialog, …)` swaps in `JoyDialogCard`, `SlantRow` buttons and `DialogJoybot`. Callers add `.kind(DialogKind.X)` one call at a time; until then a default kind (notice, without Joybot) still gets the new look. |
+| `SheetKit` (Studio sheets) | about 720 lines | It already draws Studio's sheet background. Point `sheetBackground()` at the card's wall and edge. Sheets that are tools stay without Joybot (inventory: tools are not messages). |
+| App-shell bottom sheets: `InputActionBottomSheetFragment`, `ui/picker/*`, update and info sheets | about 20 files | Input and picker go through the kit with their kinds. Info sheets use the notice kind. |
+| `cc/joycreator/textlab/TlSheet` | 1 | Same card and rows. |
+| Plain `AlertDialog` and `MaterialAlertDialogBuilder` outside `StudioDialog` | 35 files | Move to `StudioDialog.builder` with a kind, room by room. |
+| JoyBrush: `Popovers`, `BoardPanels`, `SelectToast` (separate module) | — | Needs a **bridge**: JoyBrush cannot use `JoybotView`. Expose a small interface in the module, with the app providing the implementation. Last, after the app side is proven. |
+| Stock `Toast` | 1,298 | `JoyBanner`, room by room. Errors and warnings get him. Repeats stack into the same Joybot. Most information toasts go without him. |
+| Android's own screens (149) | — | Out of reach. Where it matters, show our own kit card just before. |
+
+## Archetype → Joybot pose table
+
+Poses and counts are from [the popup inventory](../audits/POPUP_INVENTORY_20261204.md). Each name is an act in
+`app/src/main/assets/joybot/acts.json`. "Still" means a still card that keeps hover and rings, which counts as alive
+under the 11-14 ruling.
+
+| Kind | n | Pose | Seat | Arrival | X |
+|---|---|---|---|---|---|
+| Yes / no | 31 | `talk` (hands to both sides), leaning toward the button under your finger. The options page uses `yes-no` (point-left, point-right). | under the card, pointing up at the joint | pop | no |
+| Locked: unlock? | 11 | `talk`, then a point at Unlock | under | pop | no |
+| Cost / AI / send-away question | 2 | `talk` | under | pop | no |
+| Install or update a pack | 2 | `present-right`; `bow` on yes | under | pop | no |
+| Delete / discard / empty trash | 50 | `discarding-clip`: cells 5 to 7 hold the clip over the bin. Yes drops it (8, 9); No takes it back. | corner | flight (pop until then) | no |
+| Overwrite / replace | 3 | `comparing-videos` | corner | flight | no |
+| Reset / start over | 4 | `confused` | corner | flight | no |
+| Short fork (2 or 3 roads) | 26 | `choosing-video` (A/B/C) | corner | hop | yes |
+| Pick a file, project, track or character | 76 | `inspecting-files`, small; only when the list fills the screen | corner | hop | yes |
+| Settings value lists | 50 | none | — | — | yes |
+| Name / rename | 51 | `taking-notes` | corner; rides on top of the box when the keyboard is up | hop | no |
+| Numbers and times | 50 | `taking-notes`, small | corner | hop | no |
+| Captions, prompts, other words | 11 | `transcribing-audio` | corner | hop | no |
+| PIN / password | 6 | `salute` | corner | hop | no |
+| Warning: files missing | 4 | `checking-errors` | corner | flight | if there is no cancel |
+| Warning: this phone can't | 4 | `confused` | corner | flight | if there is no cancel |
+| Warning: read-only, unsaved, privacy | 6 | `oops`, gently | corner | flight | if there is no cancel |
+| Error: export failed | 3 | `checking-errors`; his tangled-film drawing once packed | corner | flight | if there is no cancel |
+| Error: couldn't open, load or save | 7 | `checking-errors` | corner | flight | if there is no cancel |
+| Error: other | 3 | `oops` | corner | flight | if there is no cancel |
+| Help / about | 20 | `reading` | corner | pop | yes |
+| What's new / welcome | 8 | `salute`, then `present-right` | corner | pop | yes |
+| Results, reports, offers | 24 | `having-idea` or `present-right` | corner | pop | yes |
+| Export / render / bake | 11 | `joining-film` loop, `cutting-film` for variety; when done: `showcasing-video`, then `excited`; if it fails: `oops` | corner, with film | flight | no (Cancel) |
+| Open, copy, import, save, restore | 16 | `inspecting-files` or `arranging-clips` | corner | flight | no |
+| Tracking, tracing, checking | 5 | `inspecting-video` | corner | flight | no |
+| Transcribe, audio repair | 4 | `transcribing-audio` | corner | flight | no |
+| AI jobs | 2 | `work` or `think` | corner | flight | no |
+| Permission: microphone | 1 | `listening` | corner | pop | no |
+| Permission: camera, overlay, location, folder | 7 | `present-right`, then a point at Allow | corner | pop | no |
+| Menu on a thing | 39 | `checklists`, small (84 dp); rows moved right of him | corner | pop | — |
+| Picker grids, colour, tool sheets | 229 | none | — | — | — |
+| Banner: error | 406 | still `oops` (`checking-errors` for files) | banner start | pop | — |
+| Banner: "select something first" | 133 | still `point-down` / `point-left` | banner start | pop | — |
+| Banner: other warnings and limits | 281 | still `confused` | banner start | pop | — |
+| Banner: done | 241 | still `bow`; for exports `showcasing-video` | banner start | pop | — |
+| Banner: information | 237 | still `idle`, or no Joybot | banner start | pop | — |
+| Banner with a button (Undo) | 10 | still `point-right` at the button; the button is a black pill | banner start | pop | — |
+
+**Art still owed (his hand, never generated):**
+- "Weighing it": palms rising lower-left, then lower-right. This is the true yes/no pose.
+- Points down-left and down-right.
+
+**Packing owed (BOT-5):**
+- `presenting-player` and the large stills (`film`, `surprised`, `suggestion`, `laughing`, `asleep`).
+- The unpacked sets found 12-04 under `art/Joybot-sprite-assets/` (offering-help, editing-timeline, celebrating, and others).
+
+## What is left
+- [ ] 1. **Kit core.** Build `JoyDialogCard`, `SlantRow`, `DialogJoybot` (pop and hop; flight falls back to pop), and
+      `DialogKind`. Add a bench screen showing every kind (like `SelectBench`). Check it on cloud emulators across five
+      shapes (`claude-job.yml`), then the Note 9.
+- [ ] 2. **Studio first.** Route `StudioDialog` through the kit. Give a kind to every yes/no and delete call first. Take
+      before and after shots per screen (`tasks/screens/`).
+- [ ] 3. **The rest of the app.** App-shell sheets, `TlSheet`, the 35 files with plain AlertDialogs, and Avatar.
+- [ ] 4. **Size.** At 104 dp he is past the point where 240 px cells stay sharp (about 92 dp). BOT-5 packs the dialog
+      poses at 480 px, or the kit uses 92 dp. The owner picks by eye on the phone.
+- [ ] 5. **Resting heat shimmer.** Build it, measure it on the Note 9 with a temperature log, and keep it only if it
+      costs nothing visible.
+- [ ] 6. **`JoyBanner`** replaces toasts, room by room, errors first. Rewrite any wording that breaks the "no technical
+      errors shown" rule along the way. The inventory lists a stack trace, "nuke", "REORDER op" and "Error stop svc".
+- [ ] 7. **JoyBrush bridge.** Popovers, BoardPanels and SelectToast.
+- [ ] 8. **(BOT-5, Joybot sprites session)** The flight from his button behind `DialogJoybot.arrive(FLY, …)`.
+- [ ] 9. Owner look on the Note 9, then the STATE row.
+
+## Specs, handoffs and evidence
+- Options page (round 4): `tasks/design/DIALOG-redesign-options.html`, with sprite strips in `tasks/design/dialog-kit/`.
+- Inventory: `tasks/audits/POPUP_INVENTORY_20261204.md` (+ `_rows.tsv`).
+- Joybot motion rules: `tasks/joybot/JOYBOT_ANIMATION_PRINCIPLES.md`.
+
+## Files and traps
+- `StudioDialog` has 171 callers. Keep its method names, so no caller breaks.
+- `JoybotView` (about 1,650 lines) is shared with the lobby and chat. Wrap it; never fork it.
+- `SlantDrawable` is used by the lobby and Library chips. Add the round-over setting so their 3 dp / 10 dp look does not
+  change.
+- Blur is API 31+ (`RenderEffect`). Below that, the solid card in §K. Never a see-through card without blur.
+- With the keyboard up, the lower-left corner is covered, so typing kinds ride on top of the text box.
+- The Note 9 driver dislikes big shaders. Split the haze into passes and measure it.
+- Don't touch the phones without the BOARD's say. Never launch with `monkey`. Never install while he is drawing.

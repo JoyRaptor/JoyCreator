@@ -130,13 +130,19 @@ public final class VisLookParityTest {
                 GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0,
                         GLES20.GL_TEXTURE_2D, outTex, 0);
                 GLES20.glViewport(0, 0, W, H);
-                int filter = a255 < 255 ? GLES20.GL_LINEAR : GLES20.GL_NEAREST;
-                GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, t.texId);
+                t.sampled();
+                // The composite is checked on a copy of the look with colour clamped to alpha: where
+                // a glow's colour runs past its alpha, Skia (the reference) clamps and a GPU does
+                // not. The look's own pixels were compared unclamped in (1).
+                Bitmap clean = clampPremul(viaTexture);
+                int cleanTex = texture(clean, true);
+                int filter = VisLookGlEffect.Program.filterFor(W, H, W, H, rot, a255);
+                GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, cleanTex);
                 GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, filter);
                 GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, filter);
+                GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, outFbo);
                 float[] m = LookQuad.frameToLook(W, H, px + (fault ? 2 : 0), py, sw, sh, rot);
-                VisLookGlEffect.Program.composite(program, input, t.texId, m, a255 / 255f);
-                t.sampled();
+                VisLookGlEffect.Program.composite(program, input, cleanTex, m, a255 / 255f);
                 Bitmap gpu = readFramebuffer(W, H);
 
                 // The Canvas route exactly as CompositeExportOverlay runs it: the look placed on a
@@ -150,7 +156,7 @@ public final class VisLookParityTest {
                 }
                 c.save();
                 c.rotate(rot, px + sw / 2f, py + sh / 2f);
-                c.drawBitmap(viaTexture, px, py, paint);
+                c.drawBitmap(clean, px, py, paint);
                 c.restore();
                 // ...then laid on the video as the preview shows it (premultiplied "over", what the
                 // screen's GPU does with a Bitmap). The old export's Media3 overlay multiplied by
@@ -188,6 +194,21 @@ public final class VisLookParityTest {
         assertTrue("checked " + checked + " poses", checked == LOOKS.length * poses.length);
         assertTrue("the GPU route differs from the Canvas route (see " + TAG + " in logcat)"
                 + (fault ? " [planted fault: this failure is expected]" : ""), allOk);
+    }
+
+    /** The same look with each colour no higher than its alpha (a valid premultiplied picture). */
+    private static Bitmap clampPremul(Bitmap b) {
+        int w = b.getWidth(), h = b.getHeight();
+        ByteBuffer raw = ByteBuffer.allocate(w * h * 4);
+        b.copyPixelsToBuffer(raw);
+        byte[] r = raw.array();
+        for (int i = 0; i < w * h; i++) {
+            int a = r[i * 4 + 3] & 255;
+            for (int ch = 0; ch < 3; ch++) if ((r[i * 4 + ch] & 255) > a) r[i * 4 + ch] = (byte) a;
+        }
+        Bitmap o = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        o.copyPixelsFromBuffer(ByteBuffer.wrap(r));
+        return o;
     }
 
     /** {@code top} (premultiplied) over opaque {@code base}; {@code doubled}: Media3's overlay on a premultiplied upload. */

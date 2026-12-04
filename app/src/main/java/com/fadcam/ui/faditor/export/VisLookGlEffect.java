@@ -27,9 +27,11 @@ import com.fadcam.vislab.studio.StudioVis;
  *
  * <p><b>Same picture as the Canvas route.</b> Time, placement, rotation, link, fades and host
  * opacity come from the one-visualizer {@link CompositeExportOverlay} it holds
- * ({@link CompositeExportOverlay#visLookFrame}); {@link LookQuad} inverts the Canvas placement; the
- * texture is sampled unfiltered as the Canvas drew it, filtered when the Canvas's fade paint would
- * have filtered; the look is premultiplied, composited "over" like the Bitmap overlay.</p>
+ * ({@link CompositeExportOverlay#visLookFrame}); {@link LookQuad} inverts the Canvas placement;
+ * {@link Program#filterFor} samples as the Canvas did. The look is premultiplied and laid on with
+ * the preview's "over". (The old route's Media3 overlay multiplied by alpha a second time, since
+ * GLUtils uploads premultiplied and its shader expects straight alpha, so soft glows came out
+ * darker in the video than on screen. Measured in VisLookParityTest; V2 fixes it.)</p>
  *
  * <p><b>Falls back, never fails over.</b> Wherever this route cannot give the frame (the classic
  * style at this moment, no ES 3 context to share, a look VisLab cannot draw), it draws that
@@ -121,10 +123,25 @@ final class VisLookGlEffect implements GlEffect {
             return g;
         }
 
+        private int frameW, frameH;
+
+        /**
+         * How to sample the look: unfiltered only where the Canvas copied it pixel for pixel (full
+         * strength, upright, the frame the size of the canvas: both ways give the same pixels
+         * there); filtered wherever the Canvas filtered (its fade paint, a rotation, a frame scaled
+         * from the canvas), as the screen does in the preview.
+         */
+        static int filterFor(int outW, int outH, int frameW, int frameH, float rotDeg, int alpha255) {
+            boolean oneToOne = alpha255 >= 255 && rotDeg % 360f == 0f && frameW == outW && frameH == outH;
+            return oneToOne ? GLES20.GL_NEAREST : GLES20.GL_LINEAR;
+        }
+
         @NonNull
         @Override
         public Size configure(int inputWidth, int inputHeight) {
             Size size = new Size(Math.max(1, inputWidth), Math.max(1, inputHeight));
+            frameW = size.getWidth();
+            frameH = size.getHeight();
             overlay.configure(size);
             return size;
         }
@@ -152,8 +169,7 @@ final class VisLookGlEffect implements GlEffect {
                 if (look != null) {
                     CompositeExportOverlay.SlotPose p = f.pose;
                     look.waitReady();
-                    // The Canvas drew unfiltered at full strength, through its filtering fade paint below.
-                    int filter = f.alpha255 < 255 ? GLES20.GL_LINEAR : GLES20.GL_NEAREST;
+                    int filter = filterFor(f.outW, f.outH, frameW, frameH, p.rot, f.alpha255);
                     GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, look.texId);
                     GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, filter);
                     GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, filter);

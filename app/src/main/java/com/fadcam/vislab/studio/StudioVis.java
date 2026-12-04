@@ -378,6 +378,7 @@ public final class StudioVis {
             int fbo = gl.framebuffer(r.w, r.h);
             it.renderer.setReactivity(r.ctl.react);
             it.renderer.setLookControls(r.ctl.bright, r.ctl.hue, r.ctl.size, r.ctl.speed);
+            it.renderer.setKeyKnobs(r.ctl.keyKnobs);   // the look's own key knobs
             it.renderer.setLayerFollow(r.ctl.follow);   // layers following a Studio object (R8)
             // Picture layers showing a Studio picture, title, sprite or video (R9).
             if (it.pictures != null) it.pictures.setShow(r.ctl.show, child);

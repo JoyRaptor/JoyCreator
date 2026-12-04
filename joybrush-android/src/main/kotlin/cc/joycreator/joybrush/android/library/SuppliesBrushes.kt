@@ -8,6 +8,7 @@ import cc.joycreator.joybrush.core.brush.FrozenBrushPngs
 import com.fadcam.joyfolder.FileKind
 import com.fadcam.joyfolder.Fingerprint
 import com.fadcam.joyfolder.JoyFolder
+import com.fadcam.joyfolder.PackShelf
 import com.fadcam.joyfolder.Placement
 import com.fadcam.joyfolder.ReadableNames
 
@@ -29,17 +30,42 @@ object SuppliesBrushes {
 
     /** Every readable brush in `Supplies/Brushes/`, in name order. Reading never creates a folder. */
     fun load(jf: JoyFolder): List<Brush> {
-        val dir = Placement.dirFor(Placement.What.SUPPLY, null, null, FileKind.BRUSH, jf.roles).dir
-        if (dir.isEmpty() || jf.fs.stat(dir)?.dir != true) return emptyList()
         val out = ArrayList<Brush>()
-        for (e in jf.fs.list(dir).sortedBy { it.name.lowercase() }) {
-            if (e.dir || !e.name.lowercase().endsWith(BrushFile.ENDING)) continue
-            val rel = Placement.join(dir, e.name)
+        val dir = Placement.dirFor(Placement.What.SUPPLY, null, null, FileKind.BRUSH, jf.roles).dir
+        if (dir.isNotEmpty() && jf.fs.stat(dir)?.dir == true) {
+            for (e in jf.fs.list(dir).sortedBy { it.name.lowercase() }) {
+                if (e.dir || !e.name.lowercase().endsWith(BrushFile.ENDING)) continue
+                val rel = Placement.join(dir, e.name)
+                try {
+                    val read = BrushFile.read(jf.readAll(rel).decodeToString())
+                    out += Brush(named(read.preset, e.name), read.images, rel)
+                } catch (t: Throwable) {
+                    Log.w(TAG, "skipped $rel", t)
+                }
+            }
+        }
+        out += fromPacks(jf)
+        return out
+    }
+
+    /**
+     * PACK-1: the brushes of installed Joy packs (`Supplies/Packs/<pack>/`, socket "brush"), in pack order. They join the
+     * same Imported shelf; the id carries the pack's folder so two packs can hold a brush of the same name. Nothing is
+     * copied into the person's own brushes. An unreadable one is skipped and logged.
+     */
+    private fun fromPacks(jf: JoyFolder): List<Brush> {
+        val out = ArrayList<Brush>()
+        val found = try { PackShelf.installed(jf.fs, "brush") } catch (t: Throwable) { return out }
+        for (f in found) {
+            if (!f.rel.lowercase().endsWith(BrushFile.ENDING)) continue
             try {
-                val read = BrushFile.read(jf.readAll(rel).decodeToString())
-                out += Brush(named(read.preset, e.name), read.images, rel)
+                val read = BrushFile.read(jf.readAll(f.rel).decodeToString())
+                val name = Placement.nameOf(f.rel)
+                val p = named(read.preset, name)
+                val slug = f.packDir.lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-')
+                out += Brush(p.copy(id = p.id + "-pack-" + slug + "-" + Integer.toHexString(f.packDir.hashCode())), read.images, f.rel)
             } catch (t: Throwable) {
-                Log.w(TAG, "skipped $rel", t)
+                Log.w(TAG, "pack brush skipped ${f.rel}", t)
             }
         }
         return out

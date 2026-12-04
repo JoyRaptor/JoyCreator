@@ -65,6 +65,29 @@ class SuppliesBrushesTest {
         assertTrue(!java.io.File(tmp.root, "Supplies").exists())
     }
 
+    private fun packWith(pack: String, brushFile: String, content: String, socket: String = "brush") {
+        val d = java.io.File(tmp.root, "Supplies/Packs/$pack"); d.mkdirs()
+        java.io.File(d, "joypack.json").writeText(
+            "{\"id\":\"${pack.lowercase()}\",\"name\":\"$pack\",\"contents\":[{\"socket\":\"$socket\",\"file\":\"brushes/$brushFile\"}]}")
+        java.io.File(d, "brushes").mkdirs()
+        java.io.File(d, "brushes/$brushFile").writeText(content)
+    }
+
+    @Test fun brushesFromInstalledPacksJoinTheImportedShelf() {
+        val jf = JoyFolder.open(FileJoyFs(tmp.root))
+        SuppliesBrushes.add(jf, listOf(imported("Mine")))
+        val text = java.io.File(tmp.root, "Supplies/Brushes/Mine.brush.json").readText()
+        packWith("Ink pack", "Quill.brush.json", text)
+        packWith("Other pack", "Quill.brush.json", text)          // same brush name in a second pack: no id clash
+        packWith("Fonts only", "Tube.brush.json", text, socket = "font")   // not a brush socket: left out
+        packWith("Broken pack", "Bad.brush.json", "{ not a brush")        // unreadable: skipped
+        val back = SuppliesBrushes.load(JoyFolder.open(FileJoyFs(tmp.root)))
+        assertEquals(listOf("Mine", "Quill", "Quill"), back.map { it.preset.name })
+        assertEquals(back.size, back.map { it.preset.id }.toSet().size)
+        assertTrue(back.all { it.preset.id.startsWith(SuppliesBrushes.ID_PREFIX) })
+        assertTrue(back.all { BrushShelf.kindOf(it.preset) == BrushShelf.Kind.IMPORTED })
+    }
+
     @Test fun aRenamedFileIsARenamedBrush() {
         val a = SuppliesBrushes.named(BrushPreset(id = "x", name = "Old", size = Param(4f)), "New name.brush.json")
         assertEquals("New name", a.name)

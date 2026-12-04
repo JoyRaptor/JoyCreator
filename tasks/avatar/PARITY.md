@@ -44,7 +44,7 @@ Skipped on purpose: Landmarks (replaces "Match two angles"), face-capture intern
 | 33 | 🟡 | Set up, body angles | Give the body its own angles, Follows the head | built (cloud job 20): Give the body its own angles, Follows the head, Mirror the other side on the torso's Set up card; phone check owed. Adding further angles by picture is not built | M |
 | 34 | ✅ | Perform | Voice file | none (spec A7) | S |
 | 35 | 🟡 | Perform | Let go of everything (built 11-27); Show-off loop; voice meter | Let go only | S each |
-| 36 | ⬜ | Perform | More to turn pads; Turn right round | one head pad | M |
+| 36 | 🟡 | Perform | More to turn pads; Turn right round | built 12-04 (cloud job 20 run 47245440438): Turn right round slider (shown when a round part can spin) and a pad per extra set with a dial; both recorded in takes, Let go of everything resets them; host-tested (InputsTest, SignalMapTest, TurnPadsTest), not seen on a phone | M |
 | 37 | ✅ | Perform words | Mood (eyelids and brows); Weather with readout; hover texts | Mood, Breeze, shorter hovers | S |
 | 38 | ✅ | Perform take strip | lane bars, writing: head, face; recording… | a bar per lane and "writing: ..." (built 11-28, not seen; lane logic checked in InputsTest) | S |
 | 39 | 🟡 | Menu | Create new avatar card, open now/unsaved/built in, long-press Rename/Copy/Remove | long-press a card: Rename, Copy, Remove (built 11-28); open now / open, not saved / built in captions built and seen on the emulator 11-29; the Create new avatar card owed | M |

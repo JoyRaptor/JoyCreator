@@ -218,6 +218,54 @@ public class InputsTest {
             w.letGoOfEverything();
             ok(w.windNow() == 0, "Let go of everything calms the wind");
         }
+        // Turn right round and the extra turn pads (parity row 36)
+        {
+            Inputs r = new Inputs();
+            r.setSettings(new org.json.JSONObject().put("idle", false).put("blinkAuto", false).put("breathe", false));
+            now = 0;
+            r.spin(0.8, now);
+            Map<String, Object> g = null;
+            for (int i = 0; i < 40; i++) g = tick(r);
+            ok(g.get("spin") instanceof Number && Math.abs(((Number) g.get("spin")).doubleValue() - 0.8) < 0.02, "Turn right round eases to where the slider put it");
+            r.spin(2, now);
+            ok(r.spinNow() == 1.0, "Turn right round stops at the edge");
+            Inputs r2 = new Inputs();
+            now = 0;
+            r2.spin(0.5, now);
+            ok(r2.owners(now + 100).contains("body"), "the slider owns the body while it is being moved");
+            ok(!r2.owners(now + 2000).contains("body"), "and lets it go a moment after");
+            r.letGoOfEverything();
+            for (int i = 0; i < 80; i++) g = tick(r);
+            ok(Math.abs(((Number) g.get("spin")).doubleValue()) < 0.02, "Let go of everything turns it back to the front");
+            // pads
+            Inputs d = new Inputs();
+            d.setSettings(new org.json.JSONObject().put("idle", false).put("blinkAuto", false).put("breathe", false));
+            d.dial("padB", 0.5, -0.5);
+            for (int i = 0; i < 40; i++) g = tick(d);
+            ok(g.get("dx:padB") instanceof Number && Math.abs(((Number) g.get("dx:padB")).doubleValue() - 0.5) < 0.02 && Math.abs(((Number) g.get("dy:padB")).doubleValue() + 0.5) < 0.02, "an extra pad turns its own set");
+            ok(d.owners(now).contains("head"), "a finger on an extra pad owns the head lane while it is down");
+            d.releaseDial("padB");
+            ok(!d.owners(now).contains("head"), "and lets it go on lifting");
+            ok(d.channels().contains("dx:padB") && d.channels().contains("dy:padB"), "the pad's lanes are in the take's channels");
+            d.dial("padB", 9, -9);
+            ok(d.dialNow("padB")[0] == 1.0 && d.dialNow("padB")[1] == -1.0, "a pad stops at the edge");
+            d.letGoOfEverything();
+            for (int i = 0; i < 80; i++) g = tick(d);
+            ok(Math.abs(((Number) g.get("dx:padB")).doubleValue()) < 0.02, "Let go of everything centres every pad");
+            // a pass records both
+            Inputs rec = new Inputs();
+            rec.setSettings(new org.json.JSONObject().put("idle", false).put("blinkAuto", false).put("breathe", false));
+            now = 0;
+            rec.record();
+            for (int i = 0; i < 30; i++) {
+                rec.spin(i / 30.0, now);
+                rec.dial("padB", i / 30.0, 0);
+                tick(rec);
+            }
+            rec.recorder.stop();
+            ok(rec.recorder.take().ch.containsKey("spin") && rec.recorder.take().ch.containsKey("dx:padB"), "a pass keeps the spin and the pad's lanes");
+            ok(lane(rec.recorder.take(), "spin", 25) > lane(rec.recorder.take(), "spin", 5), "and the spin as it moved");
+        }
         System.out.println((fail > 0 ? "FAILED " : "PASSED ") + pass + " checks, " + fail + " failures");
         System.exit(fail > 0 ? 1 : 0);
     }

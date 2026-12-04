@@ -93,6 +93,13 @@
     <string name="avatar_hover_button">%1$s: on and off</string>
     <string name="avatar_breeze">Weather</string>
     <string name="avatar_weather_still">still</string>
+    <string name="avatar_more_to_turn">More to turn</string>
+    <string name="avatar_hover_extra_pad">Drag to turn %1$s on its own. Each dot is one drawing of it.</string>
+    <string name="avatar_turn_round">Turn right round</string>
+    <string name="avatar_turn_front">front</string>
+    <string name="avatar_turn_left">%1$d° left</string>
+    <string name="avatar_turn_right">%1$d° right</string>
+    <string name="avatar_hover_turn_round">Spin the whole character round: to its side, to its back</string>
     <string name="avatar_let_go">Let go of everything</string>
     <string name="avatar_hover_let_go">Head to the middle, hands to rest</string>
     <string name="avatar_hover_breeze">Wind. Hair, feathers, tails and chains with Breeze turned on lean and wave in it.</string>

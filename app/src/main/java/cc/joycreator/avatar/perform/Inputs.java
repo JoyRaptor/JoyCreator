@@ -38,9 +38,10 @@ public final class Inputs implements Walker.Body {
     /** A hand's lanes in a take (the pilot's HAND): where the left and the right hand are, character pixels; null = at rest. */
     public static final String[] HAND_LANES = {"hLx", "hLy", "hRx", "hRy"};
 
+    private static final long SPIN_OWN_MS = 500;
     private static final List<String> BODY_NAMES = java.util.Arrays.asList("turnX", "turnY", "roll", "sway", "bounce", "lookX", "lookY", "mouth", "vis",
             "browL", "browR", "blinkL", "blinkR", "lidUp", "lidLow", "lidTilt", "wind",
-            "flip", "rootX", "rootY", "rootS", "walk", "fLr", "fRr");
+            "flip", "rootX", "rootY", "rootS", "walk", "fLr", "fRr", "spin");
 
     public final TakeRecorder recorder = new TakeRecorder();
     private final List<String> buttonIds = new ArrayList<>();
@@ -49,6 +50,11 @@ public final class Inputs implements Walker.Body {
     private final Random rnd = new Random(7);
 
     private double turnX, turnY, roll, mouth, wind;
+    // Turn right round (the whole character on its ball) and the extra turn pads (one dial per set that has its own pad)
+    private double spin, smSpin;
+    private long spinUntil;                                  // the slider owns the body for a moment after each move (the pilot's 500 ms)
+    private final Map<String, double[]> dials = new LinkedHashMap<>(), smDials = new LinkedHashMap<>();
+    private final Set<String> dialHeld = new HashSet<>();
     // life (the pilot's step): a character that is alive by itself: eased movement, idle sway, darting eyes, auto blinks, breathing
     private org.json.JSONObject settings;                                    // null until the room gives it: then the raw hands are used as they are
     private final Random life = new Random(11);
@@ -255,6 +261,32 @@ public final class Inputs implements Walker.Body {
         headHeld = false;
     }
 
+    /** Turn right round: -1 (left round to the back) .. 1; the slider owns the body for a moment after each move. */
+    public void spin(double v, long nowMs) {
+        spin = Math.max(-1, Math.min(1, v));
+        spinUntil = nowMs + SPIN_OWN_MS;
+    }
+
+    public double spinNow() {
+        return spin;
+    }
+
+    /** A finger on an extra turn pad ({@code name}: the set's dial): -1..1 each way; it owns the head lane until it lifts. */
+    public void dial(String name, double x, double y) {
+        dials.put(name, new double[] {Math.max(-1, Math.min(1, x)), Math.max(-1, Math.min(1, y))});
+        dialHeld.add(name);
+    }
+
+    public void releaseDial(String name) {
+        dialHeld.remove(name);
+    }
+
+    /** Where the pad's set is turned to now (never null). */
+    public double[] dialNow(String name) {
+        double[] d = dials.get(name);
+        return d == null ? new double[2] : d.clone();
+    }
+
     /** Hold to talk. */
     public void talk(boolean on) {
         talking = on;
@@ -397,6 +429,10 @@ public final class Inputs implements Walker.Body {
     /** Head to the middle, no buttons, no wind, neutral mood. */
     public void letGoOfEverything() {
         turnX = turnY = roll = mouth = wind = 0;
+        spin = 0;
+        spinUntil = 0;
+        for (double[] d : dials.values()) d[0] = d[1] = 0;
+        dialHeld.clear();
         vis = "Neutral";
         mood = "Neutral";
         moodNow = MOODS.get("Neutral");
@@ -437,7 +473,8 @@ public final class Inputs implements Walker.Body {
             o.add("facepins");
             o.add("puff");
         }
-        if (bodyActive) o.add("body");
+        if (bodyActive || nowMs < spinUntil) o.add("body");
+        if (!dialHeld.isEmpty()) o.add("head");
         if (faceDrive.puffing()) o.add("puff");
         if (shouldersSeen) o.add("shoulders");
         if (nowMs < moodUntil) o.add("mood");
@@ -452,6 +489,10 @@ public final class Inputs implements Walker.Body {
         List<String> n = new ArrayList<>(BODY_NAMES);
         for (String id : buttonIds) n.add("g:" + id);
         for (String k : faceLanes) if (!n.contains(k)) n.add(k);
+        for (String k : dials.keySet()) {
+            n.add("dx:" + k);
+            n.add("dy:" + k);
+        }
         if (handsUsed) for (String k : HAND_LANES) if (!n.contains(k)) n.add(k);
         Take t = recorder.take();
         if (t != null) for (String k : t.ch.keySet()) if (!n.contains(k)) n.add(k);
@@ -540,6 +581,16 @@ public final class Inputs implements Walker.Body {
         m.put("turnY", ty);
         m.put("roll", ro);
         m.put("flip", flipped ? 1.0 : 0.0);
+        smSpin = ease(smSpin, spin, 11, dt);
+        m.put("spin", Math.abs(smSpin) < 0.002 ? 0.0 : smSpin);
+        for (Map.Entry<String, double[]> e : dials.entrySet()) {      // each extra pad eases like the head's
+            double[] q = smDials.get(e.getKey());
+            if (q == null) smDials.put(e.getKey(), q = new double[2]);
+            q[0] = ease(q[0], e.getValue()[0], 11, dt);
+            q[1] = ease(q[1], e.getValue()[1], 11, dt);
+            m.put("dx:" + e.getKey(), Math.abs(q[0]) < 0.002 ? 0.0 : q[0]);
+            m.put("dy:" + e.getKey(), Math.abs(q[1]) < 0.002 ? 0.0 : q[1]);
+        }
         m.put("rootX", bodyX);
         m.put("rootY", bodyY);
         m.put("rootS", bodyS);

@@ -1,0 +1,9 @@
+FAIL the Turn right round lane becomes the spin signal
+FAIL an extra pad's dx:/dy: lanes become that pad's dial
+Exception in thread "main" java.lang.NullPointerException: Cannot load from double array because the return value of "java.util.Map.get(Object)" is null
+	at SignalMapTest.main(SignalMapTest.java:38)
+                rec.dial("padB", i / 30.0, 0);
+                   ^
+  symbol:   method dial(String,double,int)
+  location: variable rec of type Inputs
+11 errors

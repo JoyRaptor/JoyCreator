@@ -97,15 +97,15 @@ public final class ArrivalSettings {
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(0, Math.round(10 * d), 0, 0);
         TextView label = new TextView(a);
-        label.setText("Rings");
+        label.setText(R.string.dialogkit_rings);
         label.setTextColor(ContextCompat.getColor(a, R.color.s_ink_dim));
         label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         label.setPadding(0, 0, Math.round(12 * d), 0);
         row.addView(label);
         TextView faint = new TextView(a);
-        faint.setText("Faint");
+        faint.setText(R.string.dialogkit_rings_faint);
         TextView hot = new TextView(a);
-        hot.setText("Red-hot");
+        hot.setText(R.string.dialogkit_rings_hot);
         androidx.appcompat.widget.SwitchCompat sw = new androidx.appcompat.widget.SwitchCompat(a);
         sw.setChecked(ringsHot(a));
         Runnable paint = () -> {
@@ -116,9 +116,9 @@ public final class ArrivalSettings {
         sw.setOnCheckedChangeListener((b, on) -> { setRingsHot(a, on); paint.run(); });
         faint.setOnClickListener(v -> sw.setChecked(false));
         hot.setOnClickListener(v -> sw.setChecked(true));
-        androidx.appcompat.widget.TooltipCompat.setTooltipText(sw, "Joybot's rings: faint or red-hot");
-        androidx.appcompat.widget.TooltipCompat.setTooltipText(faint, "Rings: faint");
-        androidx.appcompat.widget.TooltipCompat.setTooltipText(hot, "Rings: red-hot");
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(sw, a.getString(R.string.dialogkit_rings_hover));
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(faint, a.getString(R.string.dialogkit_rings_hover_faint));
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(hot, a.getString(R.string.dialogkit_rings_hover_hot));
         for (TextView t : new TextView[] {faint, hot}) {
             t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
             t.setPadding(Math.round(6 * d), Math.round(8 * d), Math.round(6 * d), Math.round(8 * d));

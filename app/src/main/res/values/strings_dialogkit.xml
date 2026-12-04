@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UI-DIALOGS kit: words the kit itself shows. -->
+<resources>
+    <string name="dialogkit_rings">Rings</string>
+    <string name="dialogkit_rings_faint">Faint</string>
+    <string name="dialogkit_rings_hot">Red-hot</string>
+    <string name="dialogkit_rings_hover">Joybot\'s rings: faint or red-hot</string>
+    <string name="dialogkit_rings_hover_faint">Rings: faint</string>
+    <string name="dialogkit_rings_hover_hot">Rings: red-hot</string>
+    <string name="dialogkit_close">Close</string>
+</resources>

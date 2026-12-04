@@ -225,7 +225,7 @@ public final class JoyDialog extends AlertDialog {
             x.setPadding(pad, pad, pad, pad);
             x.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
             x.setContentDescription(c.getString(android.R.string.cancel));
-            TooltipCompat.setTooltipText(x, "Close");
+            TooltipCompat.setTooltipText(x, c.getString(R.string.dialogkit_close));
             x.setOnClickListener(v -> cancel());
             int s = Math.round(DialogGeometry.X_TAP * d);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(s, s);

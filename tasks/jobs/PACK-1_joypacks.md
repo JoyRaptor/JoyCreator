@@ -138,7 +138,7 @@ the audio branch records one).
 
 ## What is left
 - [x] Studio's LUT list and caption ticker with a pack's grade and style, seen on the phone (11-13, above).
-- [ ] JoyBrush's shelf (spec above) when its lead takes it; `vis-element` (new shader pieces) with VisLab.
+- [~] JoyBrush's shelf: brushes built (cloud job 20 run 47239941871, `SuppliesBrushes.loadPacks`, phone check owed); papers and palettes wait for a JoyBrush papers/palettes shelf; `vis-element` (new shader pieces) with VisLab.
 - [ ] Signing, the shop (owner).
 
 ## Specs, handoffs and evidence

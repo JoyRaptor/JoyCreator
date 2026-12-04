@@ -1,32 +1,24 @@
-Picked: Help answers for the STATE features still marked "Help: pending" (Joybot help, audit Joybot table row 8, second slice; queue position 53, slot 3)
+Picked: Brushes from installed Joy packs on JoyBrush's shelf, PACK-1 / JBX-48 (JoyBrush, audit JoyBrush table row 10; queue position 5)
 
-Why this one: slot 3 of the open list. Nearly every ranked item and most table rows were built or taken by other branches, and the
-audit is stale on several (Show me around, the trick action, the Sprite sources rail, the drawer-beside-the-picture layout all exist).
-Row 8 was genuinely open: 11 STATE rows still said "Help: pending", and the earlier slice's STATE edits had been lost in a merge, so
-10 more rows said pending although their topics existed.
+Most of the ranked list is already built or taken (items 1-10 have result notes, 11-15 were built in slices, 13 waits on the
+owner). Several audit rows I looked at first were stale (Joybot tricks, VisLab unreadable-look fallback, tablet puppet drawer
+are already landed), so I took row 10, which a grep confirmed was open.
 
-## What was wrong
-Joybot could not answer a question about ten features that landed this week: the top bar in the play row, "What is this?" on an Avatar
-part, Fade selected, Sprite "Name from clips", the AI apps buttons, Joybot's flick/lift/scoot play, his idle animations, Loud moments,
-Chapters from bookmarks, and Paste picture.
+**What was wrong:** Joy packs can carry `brush` entries, but JoyBrush never read them. Installing a brush pack changed nothing
+in the brush drawer.
 
-## What changed
-- `app/.../ai/joybot/HelpBook.java`: ten new topics (`top_bar_play_row`, `avatar_what_is_this`, `fade_selected`,
-  `sprite_name_from_clips`, `ai_apps`, `joybot_play`, `joybot_idle`, `loud_moments`, `chapters_from_bookmarks`, `paste_picture`).
-  Each answer names the labels that exist in the feature's STATE row.
-- `tools/jvm-harness/IdeaEngineTest.java`: 23 questions that must reach the right topic.
-- `tasks/STATE.md`: those rows (and the ten from the first slice, whose mapping a merge had reverted) now name their topic.
-- `tasks/audits/UNBUILT_ASKS_20261202.md`: row 8 updated.
+**What changed:**
+- `joybrush-android/.../library/SuppliesBrushes.kt`: new `loadPacks` reads every installed pack's brush files through
+  `PackShelf`. `load` now returns pack brushes first, then the person's own (old behaviour is `loadOwn`). Names read
+  "Soft pencil · Film pack"; ids include the pack id (still under `supplies.`, so a saved tool holding one is restored).
+  Nothing is written or copied; a broken, missing or removed pack brush is skipped.
+- `SuppliesBrushesTest`: three new tests. Docs: STATE row, audit row 10, PACK-1 card.
 
-## Test
-Failing first: `bash tools/jvm-harness/run-ideas.sh` on today's code: 1466 passed, 23 failed (`20-help-gaps2-fail-first.txt`).
-After: 1509 passed, 0 failed (`20-help-gaps2-pass.txt`).
-App compile: see the last line below.
+**Test, failing first then passing:** before the code, 3 of 7 tests failed (`tasks/cloud-jobs/results/20-packbrushes-fail-first.txt`);
+after, all pass (`...-pass.txt` is empty because the quiet run printed nothing). The other `library` and brush-chrome suites pass,
+and `:app:compileDefaultDebugJavaWithJavac` succeeds.
 
-## Needs the real phone (Note 9)
-Nothing visible changes except Joybot's answers: ask him a few of the questions in the chat and read the answers against the screens.
+**Still needs the Note 9:** install a pack with a `.brush.json`, open the brush drawer, check it is on the Imported shelf and paints.
 
-## Not done
-Still no Help topic for the Capture-profiles hide-list row (nothing visible to ask about until the owner lists it), MediaPipe face
-tracking, and the older Avatar web-pilot rows. Other audit items need his decisions or a phone.
-App compile: :app:compileDefaultDebugJavaWithJavac succeeded (exit 0).
+**Not done:** papers and palettes (JoyBrush has no shelf for them); "edit makes your own copy" and proving a drawing keeps a
+pack brush after the pack is removed; the Joybot help topic.

@@ -195,43 +195,45 @@ Shots in `tasks/screens/tablet/`.
       turning steps the bar behind the timeline's drag handle shows grey (outside the preview; likely key focus).
 - Emulator scripts: `joybot_panel`, `joybot_panel_more` (TextLab starves the emulator's software GPU; use Settings).
 
-## Next: work beside the open chat (handoff for a fresh session, 12-04)
-**Asked (orchestrator, 12-04):** the point of a side panel is to work beside it. The chat becomes a view or fragment
-inside the room, so the room stays touchable. Keep `ChatPlace`'s placement rules and its tests. Not started.
-
-**Why the docked activity cannot do it:** the room under it is paused and takes nothing, and Studio reloads from disk
-on resume.
-
-**What the chat is** (`ui/faditor/ai/ChatAssistantActivity`, about 5300 lines, layout `activity_chat_assistant.xml`):
-- about 376 `this`, 25 `findViewById`, 12 `getIntent()` (project id, room, playhead, selected id, starter text,
-  open settings, from pulse), 25 `finish()`, 21 `startActivity`, 29 `runOnUiThread`, 24 `isFinishing/isDestroyed`;
-- two `startActivityForResult` (voice, picture pick), one permission result; no fragments, no back dispatcher;
-- lifecycle: `onCreate`, `onResume` (re-attaches `JoybotJobs`/`JoybotAgent` listeners, shows what finished),
-  `onPause` (stops dictation, counts an ignored idea), `onDestroy`; `AIChatState.chatActive` is "one chat";
-- `lobby/arrival/ChatArrival` and `CardFrame` take an `Activity` and drive its window; the panel path needs only
-  the rect from `ChatPlace.rect`, `FrostView` and the entrance.
-
-**Suggested shape:** move the body into a `ChatPane` that is given a view root and a `Host` (context, activity for
-results and permissions, close(), intent extras as a Bundle, isGone()). `ChatAssistantActivity` becomes one host
-(phone upright, floating card, rooms not moved yet); Studio is the second. Move Studio first, other rooms after.
-Opened from: `FaditorEditorActivity` ~4500, `SpriteSheetEditorActivity` ~598, `VisLabActivity` ~292,
-`LobbyFragment` ~1446, `RecordsFragment` ~4723, `SettingsDestinations` ~74, `OnboardingHumanFragment` ~101,
-`AIJobService` ~212, `cc/joycreator/textlab/TextLabActivity` ~275.
-
-**Traps once the editor stays resumed:**
-- Studio picks up Joybot's side effects in `onResume`: `takeLayerInserts` (~2773), `takeBringInFromJoybot` (~6595),
-  `takeSharedFiles`, `checkRunningExportState`, `refreshOutsideWarning`, the `projectModifiedByAI` reload. An
-  in-room pane never resumes it, so each needs a direct call after a step.
-- Writes: `JoybotStorage` goes to the open editor (`AIChatState.liveEditor`, one undo step per request). Plain
-  `ProjectStorage` writers do not: `DirectRunner.undo` (~140) is one; audit `CreateActions`, `JoybotAgent` ~2105 and
-  the chat's own `new ProjectStorage` uses (~620, ~714, ~3992, ~4794). Reads of the file can be behind the screen.
-- The person can now edit during a request: the playhead and selection extras go stale (ask the host live), and a
-  step's Undo must not wipe the person's newer edits.
-- The chat's `route()` and open actions start Studio again and `finish()`; inside Studio they must not stack a
-  second editor on the same project.
-- Keyboard: the pane must lift above it without resizing the picture. Back closes the pane before the editor.
-- Rooms that reload or lose unsaved work (SpriteLab) need the same audit before they stop being modal.
-
-**Done looks like:** on a wide window, scrub, select and edit in Studio with the chat open; Joybot's change shows at
-once and undoes in one press; nothing the person did is lost; phone upright unchanged; `run-chatplace.sh`, Studio and
-Joybot suites pass; emulator shots on phone and tablet, upright and sideways.
+## 12-04 evening: K7b built, work beside the open chat (Studio)
+**Asked (orchestrator, 12-04):** the point of a side panel is to work beside it. Built for Studio on branch
+`claude/youthful-snyder-33c8cb`, landed on `joy-creator`.
+- [x] **One chat, two homes.** The chat's body moved out of its Activity into `ui/faditor/ai/ChatPane` (a
+      `ContextWrapper` over the room, given a view root, the extras and a `Host`: close, inRoom, afterStep, the live
+      playhead and selection, hasProject). `ChatAssistantActivity` is now a 100-line host: phone upright, the floating
+      card, and every room not moved yet, all as before.
+- [x] **Studio holds it** when `ChatPlace.holdInRoom` (a docked panel: sideways, or an upright tablet): the chat's
+      layout goes on Studio's window's top view (`FaditorEditorActivity.openChatHere` / `dropChatHere`). Studio stays
+      resumed, so a tap or a scrub beside the panel works and the chat stays. Back, or Joybot's button again, closes it.
+      Placement, Side panel / Floating card, the picture sliding aside without shrinking and the backdrop are the K7
+      code unchanged (`standBesideChat`, `PictureShift`).
+- [x] **Joybot's changes land live.** Studio never pauses, so Joybot's writes go to the open editor
+      (`AIChatState.liveEditor`, one undo step per request). What `onResume` used to pick up (layer inserts, bring-ins,
+      shared files, a reload of a changed file, Show me / Show me how / moments) is now `reloadIfChangedOnDisk` +
+      `takeJoybotRequests`, called by onResume as before and by `pickUpFromJoybot` after each step. In the room, Show
+      me, Show me how, the moments list and a bring-in keep the chat open; "open this project" for the project already
+      open never stacks a second editor.
+- [x] **Undo never rewrites the file under the open editor:** `DirectRunner.undo` sends the before-state to the
+      editor as its own undo step when it is live (`JoybotStorage.saveAs`).
+- [x] **Keyboard:** Studio's window never resizes, so `lobby/arrival/KeyboardLift` (a zero-width popup that does)
+      measures it; the panel ends above it or, along the bottom, rides up (`ChatPlace.aboveKeyboard`). On a sideways
+      phone Android's own keyboard fills the screen, as it did for the chat's own screen.
+- [x] **The navigation bar's strip:** Studio draws under its hidden bar; the chat stays out of that strip
+      (`ChatPlace.inside`). Found by the emulator: on the content view the close and send buttons, and on the upright
+      tablet the typing box, sat under it.
+- Tests: `run-chatplace.sh` 49 (the 33 K7 checks plus 16; each new rule failed first: 7, then 2). Cloud suites on
+  a88f8a0cc: Studio 141/141 and every Joybot suite (run 47438916157). Emulator `joybot_beside` (new) and
+  `joybot_panel`: runs 47430808321, 47434385177, 47438911093 and 47443067720 (close by its button, after the keyboard is put away). Sideways phone: the chat open beside the work,
+  a scrub of the timeline moves the playhead 00:00 to 00:05 with the chat still open and Studio the screen in front
+  (`04_after_timeline_scrub.png`); half-typed words kept through turning upright and back; Back closes the chat
+  before Studio; the phone held upright still opens the chat's own screen. Tablet: placement and close seen.
+- **Limits, not checked:** the upright tablet puts the panel along the bottom (the K7 rule for a wide project), which
+  covers the timeline there, so working beside it means turning the tablet or choosing the floating card; the
+  emulator's typing on the tablet is too slow to judge the kept words there; a real Joybot request with a model (the
+  cloud has none), so "his change shows at once and undoes in one press" is from the code path, not seen; Frost in
+  the room is the plain see-through panel (a still picture would go stale under live work); no real device. The
+  chat's own reads of the project (`new ProjectStorage(..).load`, and `JoybotAgent.snapshot` for Review's put-back)
+  read the file, which can be behind edits not yet autosaved.
+- [ ] **Other rooms** still use the chat's own screen (modal over their work): SpriteLab, VisLab, TextLab, lobby,
+      Library. Each needs the same steps as Studio: a host, its onResume pick-ups called after a step, and an audit of
+      what it loses or reloads while the chat is open (SpriteLab first: it can lose unsaved work).

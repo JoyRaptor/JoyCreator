@@ -1,22 +1,24 @@
-# Job 99 result (run 47181207515, seventh pass)
+# Job 99 result (2026-12-04, queue position 30, slot 0 of 10)
 
-## Landed (merged on this branch)
-- `20-next-from-audit-47178160850`: Studio Add > Paste picture (one Undo step). `run-clipboard-picture.sh` 9 checks pass.
-- `20-next-from-audit-47178236655`: words typed into XML layouts moved to strings, English check now counts layouts. `test_check_hardcoded_english_xml.py` passes, checker reports 0 lines.
-- `20-next-from-audit-47179034406`: Avatar room "What is this?" part-role picker and "Pin it again". `run-avatar-partops.sh` 58 pass.
+I took every tenth unmerged branch, starting at the first: five branches.
 
-Conflicts were only in shared notes (STATE, audit, results); I kept both sides.
+## Landed (on this branch)
+- `20-next-from-audit-47192870916`: rename a sound in its Studio drawer, one Undo step. `run-itemlabel.sh` passes; the test failed first (compile failure recorded in `20-audiorename-fail-first.txt`).
+- `20-next-from-audit-47239941871`: JoyBrush shows brushes from installed Joy packs on the Imported shelf. Its `SuppliesBrushes` unit tests pass; fail-first output is in `20-packbrushes-fail-first.txt`.
 
 ## Skipped
-- `-47178348122` (key-colour picker): real conflict in `SpriteGridEditorView.java`; this branch already fixes the same bug with `SpritePick`. Aborted.
-- `-47179100287` (Library clip cards loop frames): real conflicts in `LibraryPreviewPlan`/`LibraryThumbs`; clip cards already landed in an earlier pass. Aborted.
-- All other unmerged `20-next-from-audit-*` branches: duplicates of features landed in earlier passes (scrubber, routing, before/after, symmetry, sprite keys, name-from-clips, zoom, chapters, transition volume, capture column, name-an-item), listed in earlier notes `99-integrate-2026-12-03*.md`.
-- `19-rotation-fixes` (root cause unproven) and other `99-integrate-*` branches.
+- `20-next-from-audit-47167592379` (symmetry-line moves as Undo steps): conflicts with the interceptor-based guide undo already on `joy-creator`. Needs a rework, not a quick resolve.
+- `20-next-from-audit-47173842412` (chapters from bursts of moments): conflicts in `TimelineMarksPopup.java` and `STATE.md` with the chapters feature already landed.
+- `19-rotation-fixes-47036521129`: unproven in earlier passes; not re-reviewed.
 
 ## Checks
-- `:app:compileDefaultDebugJavaWithJavac` passes.
-- `run-studio-all`: 118 pass, 1 fail (`frame-parity`, the runner has no numpy; environment, same as earlier passes). Note the suites need a Gradle compile first (media3 jars); the first run before it showed 29 spurious failures.
-- Not run: Joybot suites, `joybrush` Gradle tests (no JoyBrush code changed).
+- `./gradlew -p joybrush :core:jvmTest` passes.
+- `:app:compileDefaultDebugJavaWithJavac` compiles. It needed `--no-configuration-cache` on this runner (stale cache).
+- `:joybrush-android:testDebugUnitTest --tests '*SuppliesBrushes*'` passes.
+- I did not run the full Studio harness or `tools/cloud/run-tests.sh`.
+
+## Not pushed
+You told me not to push, so I did not run `git push origin HEAD:joy-creator`. The workflow pushes this branch; landing on `joy-creator` is still to do.
 
 ## Phone checks owed (Note 9)
-Add > Paste picture with and without a copied picture, then Undo; open screens (words now from strings, check nothing looks blank); Avatar room "What is this?" and "Pin it again".
+Studio: rename a sound in its drawer, undo it. JoyBrush: with a Joy pack installed, its brushes appear on the Imported shelf.

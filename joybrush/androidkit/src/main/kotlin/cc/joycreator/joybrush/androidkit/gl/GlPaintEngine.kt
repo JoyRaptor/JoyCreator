@@ -6266,8 +6266,10 @@ class GlPaintEngine(
                 attach(color)
                 GLES30.glClearColor(0f, 0f, 0f, 0f)
                 GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
-                check(GLES30.glCheckFramebufferStatus(GLES30.GL_FRAMEBUFFER) == GLES30.GL_FRAMEBUFFER_COMPLETE &&
-                    GLES30.glGetError() == GLES30.GL_NO_ERROR) { "Could not initialize a stamp color tile" }
+                // No memory behind it is the graphics-memory refusal (said plainly), not an inside sentence (JBX-41).
+                val status = GLES30.glCheckFramebufferStatus(GLES30.GL_FRAMEBUFFER)
+                if (status != GLES30.GL_FRAMEBUFFER_COMPLETE || GLES30.glGetError() != GLES30.GL_NO_ERROR)
+                    throw GraphicsMemoryException("The phone has no graphics memory for this stroke (framebuffer status $status)")
             })
         // A stroke's dabs wait for one paint pass a frame (paintWaitingTileStroke). The tiles are made and the size refusal
         // given now, as before; a lean or tip the waiting run does not share paints the run first.
@@ -8602,6 +8604,9 @@ class GlPaintEngine(
             freeStrokeTex.removeLastOrNull() ?: newTexture(size, strokeInternal, GLES30.GL_RED, strokeType)
         }
         attach(tex)
+        // JBX-41: a tile with no memory behind it drew nothing, and its refused attach left the tile before it bound, so its
+        // clear and its dabs landed on another tile of the stroke. Refused (and let go, never pooled) before anything draws.
+        refuseUnusableTile(tex, "stroke tile")
         GLES30.glClearColor(0f, 0f, 0f, 0f)
         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
         return tex

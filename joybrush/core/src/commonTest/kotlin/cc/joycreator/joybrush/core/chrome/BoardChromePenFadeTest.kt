@@ -70,6 +70,20 @@ class BoardChromePenFadeTest {
         fade.reset()
         assertEquals(1f,alpha(fade.apply(input,0)),.00001f)
     }
+    // Note 20, 12-03: a full fade from some starting opacities rounds to 0.11999999, just under the floor, and the
+    // next lift of the pen failed drawingAlpha's check and closed the app.
+    @Test fun aFullFadeNeverRoundsUnderTheFloorAndTheNextLiftIsSafe() {
+        val faded=BoardChromeLayout.drawingAlpha(true,BoardChromeLayout.FADE_OUT_MS,.24942471f)
+        assertTrue(faded>=BoardChromeLayout.DRAWING_ALPHA,"faded to $faded")
+        BoardChromeLayout.drawingAlpha(false,0,faded)
+        for (i in 0..2000) {
+            val start=BoardChromeLayout.DRAWING_ALPHA+(1f-BoardChromeLayout.DRAWING_ALPHA)*i/2000f
+            for (down in listOf(true,false)) for (ms in listOf(0L,30L,60L,120L,300L,1000L)) {
+                val a=BoardChromeLayout.drawingAlpha(down,ms,start)
+                assertTrue(a in BoardChromeLayout.DRAWING_ALPHA..1f,"start $start down $down ms $ms gave $a")
+            }
+        }
+    }
     @Test fun timeMustBeMonotonicAndOpacityMustBeValid() {
         val fade=BoardChromePenFade();fade.apply(input,100)
         assertFailsWith<IllegalArgumentException> {fade.apply(input,99)}

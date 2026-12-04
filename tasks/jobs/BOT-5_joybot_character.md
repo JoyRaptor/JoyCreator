@@ -188,6 +188,38 @@ stepped up to 7 px a frame at 8 fps on top of his smooth hover.
 - [ ] Not yet seen on a device: the Note 9 was PIN-locked and the tablet and Fold not connected (11-20). A head
       tracker for the recording is ready (counts 3 px jumps per second; old build at rest: 1-12 a second).
 
+## 12-04: cloud jobs 21-22 put right (owner's review)
+Owner, on the cloud session's jobs 21 and 22: the new work **replaced** the old instead of adding to it (the wall
+sparks were gone); the tumble **flips the sprite card** in 3D, which he has ruled out ("the card may only rotate in
+z, as a clock hand, not x or y"); far too active, "think Pixar, not cheap cartoons"; he **no longer reads or falls
+asleep**, "just sits there twitching"; he wants calm idles (the paintbrush, the book, the scroll), **notes written as
+you type**, and an animation for **everything** the agent or the app tells him. Keep the best of both.
+
+Causes found in the code (12-04):
+- Every idle act re-entered his idle mood, and that restarted the 45 s reading timer: he never reached reading or sleep
+  and got an act every 14-30 s for ever (`JoybotDirector.enter` → `scheduleDrift`).
+- The tumble squeezed the whole view through scale 0 (the card flip), which also squeezed away the sparks drawn
+  inside it, and fired a full moment (bow, cheer, shake, dizzy, roll) every 300-480 ms, some with backflips.
+- Options: up to three 2.4 s hop tricks per batch, a double, or a backflip.
+- Idle acts were guessed from sheet names without seeing the frames (polish = note-writing cells, wobble = the
+  falling frames of oops, no way in or out).
+- Typing picked any LISTEN act (taking notes only 3 times in 5); the pencil did not follow the keys.
+
+Plan:
+- [ ] Tumble from his own drawn turn: the spin sheet turns him round (front, side, back) at a rate set by his speed,
+      with the oops frames for the launch and each wall hit; the card only ever turns like a clock hand (roll), with a
+      stretch along his flight and a pop toward the camera. Wall sparks back on the wall's side. No moments mid-flight.
+- [ ] Idle: the reading and sleep clock counts from when he settled, whatever he does meanwhile; calm acts picked
+      from frames I looked at (paint, the scroll, notes, a ponder, a look round, a doze before sleep, a wave when you
+      come back, a bow after a job), each in and out through his home pose, every 20-45 s, never twitchy.
+- [ ] Notes: typing always takes out the notepad, and each key you type moves his pencil; a pause and he looks up.
+- [ ] Every event: a tested table from each AI tool to the animation that shows it (cutting, deleting, joining,
+      ordering, colour, words, drawing and animation, sound, files, reading, checking, plans, export, looking), the
+      kind of thinking from your words, a small oops when a tool fails and a nod when a change lands.
+- [ ] Options: now and then he hops over and lands on them, looks down at them and flies back; never a flip.
+- [ ] Keep from jobs 21-22: shouts left behind, wall words, lift and hover, scoot and glide, the note fix.
+- [ ] Host tests, cloud build, a phone check with frame scans; principles doc, STATE, roadmap.
+
 ## What is left
 - [ ] Load the owner's labelled sheet; check each mood on the phone. (Owner: the sheet, and OK the names.)
 - [ ] Fly-to-corner and show-off moves.

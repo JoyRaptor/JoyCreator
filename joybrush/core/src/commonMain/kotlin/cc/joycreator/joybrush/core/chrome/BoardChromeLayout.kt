@@ -74,7 +74,8 @@ object BoardChromeLayout {
         require(startAlpha.isFinite() && startAlpha in DRAWING_ALPHA..1f)
         val t=(elapsedMs.toFloat()/(if(down) FADE_OUT_MS else FADE_BACK_MS)).coerceIn(0f,1f)
         val target = if (down) DRAWING_ALPHA else 1f
-        return startAlpha + (target-startAlpha)*t
+        // Float rounding can land a hair outside the range (0.11999999); the next call's check must still pass.
+        return (startAlpha + (target-startAlpha)*t).coerceIn(DRAWING_ALPHA, 1f)
     }
     fun wheelFrame(start: Int, dragPx: Float, density: Float, count: Int): Int {
         require(density.isFinite() && density>0)

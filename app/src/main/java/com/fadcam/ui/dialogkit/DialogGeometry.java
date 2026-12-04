@@ -178,4 +178,34 @@ public final class DialogGeometry {
 
     /** Start of a menu row's icon: 12 dp, plus {@link #DELETE_IN} for the one row beside him. */
     public static float rowIconStart(boolean besideJoybot) { return 12f + (besideJoybot ? DELETE_IN : 0f); }
+
+    /** Rows sit 4 dp apart; words start 14 dp in (page CSS .ls, .li). */
+    public static final float ROW_GAP = 4f, ROW_START = 14f;
+    /** A corner radius past any row's half height: GradientDrawable clamps it, so every row is a full pill. */
+    public static final float PILL = 1000f;
+    /** Breath between his body and the first letter of a row beside him. */
+    public static final float ROW_BREATH = 4f;
+
+    /**
+     * His reach beside a menu ({@code checklists}, 84 dp), as fractions of his view like {@link #ENVELOPE}. Kept
+     * apart from the corner envelope so the menu can be re-measured on its own act.
+     */
+    public static final float[] ENVELOPE_MENU = {0.00f, -0.45f, 1.00f, 0.75f};
+
+    /** His body beside a menu, relative to the card's bottom-left (same view as the corner seat). */
+    public static float[] bodyMenu(float s) { return within(cornerCell(s), ENVELOPE_MENU); }
+
+    /** How far above the card's bottom his head reaches beside a menu: rows lower than this are beside him. */
+    public static float menuReachUp(float s) { return -bodyMenu(s)[1]; }
+
+    /**
+     * Where a beside-row's words start, from the row's own start (the row starts at {@link #CARD_PAD}): never less
+     * than the owner's page value (12 + {@link #DELETE_IN}), and as far as it takes to clear his body.
+     */
+    public static float menuWordsStart(float s) {
+        return Math.max(12f + DELETE_IN, bodyMenu(s)[2] + ROW_BREATH - CARD_PAD);
+    }
+
+    /** The move-in itself, comparable to the owner's 34 dp: the beside-row's start less the page's 12 dp. */
+    public static float menuRowIn(float s) { return menuWordsStart(s) - 12f; }
 }

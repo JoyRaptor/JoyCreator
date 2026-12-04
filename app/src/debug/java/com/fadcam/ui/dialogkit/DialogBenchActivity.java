@@ -23,13 +23,18 @@ import com.fadcam.ui.faditor.StudioDialog;
  * {@link StudioDialog} route, so the cloud emulator can photograph every archetype (UI-DIALOGS step 1, "a bench
  * screen showing every kind"). Start it with:
  * <pre>adb shell am start -n com.fadcam.beta/com.fadcam.ui.dialogkit.DialogBenchActivity --es kind yes_no</pre>
- * Kinds: yes_no, delete, warn, error, notice, export, name, fork, long, banner, undo. Logs to {@code DialogBench}.
+ * Kinds: yes_no, delete, warn, error, notice, export, name, fork, long, banner, undo, menu, list, multi.
+ * {@code --es side 1} turns the screen sideways from inside (a phone's home screen is held upright, so turning the
+ * system rotation before launch did not reach the bench on phones). Logs to {@code DialogBench}.
  */
 public final class DialogBenchActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(@Nullable Bundle b) {
         super.onCreate(b);
+        setRequestedOrientation("1".equals(getIntent().getStringExtra("side"))
+                ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         setContentView(stand_in());
         String kind = getIntent().getStringExtra("kind");
         getWindow().getDecorView().postDelayed(() -> open(kind == null ? "yes_no" : kind), 600L);
@@ -68,6 +73,33 @@ public final class DialogBenchActivity extends AppCompatActivity {
         blp.setMargins(0, Math.round(8 * d), Math.round(12 * d), 0);
         root.addView(btn, blp);
         return root;
+    }
+
+    /** Where each row's words start and where Joybot is, in dp from the card's left, once settled (menu re-measure). */
+    private void logRows(androidx.appcompat.app.AlertDialog m) {
+        getWindow().getDecorView().postDelayed(() -> {
+            if (!(m instanceof JoyDialog) || ((JoyDialog) m).stage() == null || m.getListView() == null) {
+                Log.i("DialogBench", "rows: not drawn by the kit");
+                return;
+            }
+            float d = getResources().getDisplayMetrics().density;
+            DialogStage st = ((JoyDialog) m).stage();
+            int[] card = new int[2], at = new int[2];
+            st.card().getLocationInWindow(card);
+            int cardBottom = card[1] + st.card().getHeight();
+            android.widget.ListView l = m.getListView();
+            for (int i = 0; i < l.getChildCount(); i++) {
+                View r = l.getChildAt(i);
+                r.getLocationInWindow(at);
+                Log.i("DialogBench", "row " + i + " words at " + Math.round((at[0] + r.getPaddingStart() - card[0]) / d)
+                        + " dp, bottom " + Math.round((cardBottom - at[1] - r.getHeight()) / d) + " dp above card bottom");
+            }
+            if (st.joybot() != null) {
+                st.joybot().getLocationInWindow(at);
+                Log.i("DialogBench", "joybot view " + Math.round((at[0] - card[0]) / d) + ".." + Math.round((at[0] + st.joybot().getWidth() - card[0]) / d)
+                        + " dp; card px left " + card[0] + " bottom " + cardBottom + "; density " + d);
+            }
+        }, 2500L);
     }
 
     private void open(String k) {
@@ -119,6 +151,30 @@ public final class DialogBenchActivity extends AppCompatActivity {
                         .setNegativeButton("No, keep every caption exactly as it is", null)
                         .setPositiveButton("Yes, replace all forty-two captions now", null).show();
                 break;
+            case "menu": {
+                // A clip menu: Delete is the row beside him (UI-DIALOGS §K "List and menu rows").
+                androidx.appcompat.app.AlertDialog m = StudioDialog.builder(a).setTitle("Clip")
+                        .setItems(new CharSequence[] {"Split", "Duplicate", "Speed", "Opacity", "Replace", "Delete"}, null)
+                        .show();
+                logRows(m);
+                break;
+            }
+            case "list": {
+                androidx.appcompat.app.AlertDialog m = StudioDialog.builder(a).setTitle("Frame rate")
+                        .setSingleChoiceItems(new CharSequence[] {"24 fps", "25 fps", "30 fps", "60 fps"}, 2, null)
+                        .show();
+                logRows(m);
+                break;
+            }
+            case "multi": {
+                androidx.appcompat.app.AlertDialog m = StudioDialog.builder(a).setTitle("Show on the timeline")
+                        .setMultiChoiceItems(new CharSequence[] {"Waveforms", "Thumbnails", "Marks", "Captions"},
+                                new boolean[] {true, true, false, true}, null)
+                        .setNegativeButton("Cancel", null).setPositiveButton("Done", null)
+                        .show();
+                logRows(m);
+                break;
+            }
             case "banner":
                 JoyToast.error(a, "That clip won't open", JoyToast.LENGTH_LONG).show();
                 getWindow().getDecorView().postDelayed(() -> JoyToast.error(a, "That clip won't open", JoyToast.LENGTH_LONG).show(), 4000L);

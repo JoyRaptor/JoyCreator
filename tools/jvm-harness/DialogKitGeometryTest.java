@@ -93,6 +93,23 @@ public class DialogKitGeometryTest {
         // (Menus are drawn by a later archetype; the owner's 34 dp was judged on the page's still card. Recorded here
         // so the menu step re-measures against his real envelope: right edge = " + menuBody[2] + " dp.)
         System.out.println("note: menu Joybot envelope right edge " + menuBody[2] + " dp vs moved-in icon at " + (8f + DialogGeometry.rowIconStart(true)));
+        // ── 4b. Menus in the kit (12-04): the rows beside him clear his body, whatever the number comes to ──
+        float ms = DialogGeometry.JOYBOT_MENU;
+        float[] mb = DialogGeometry.bodyMenu(ms);
+        float wordsAt = DialogGeometry.CARD_PAD + DialogGeometry.menuWordsStart(ms);      // from the card's left
+        check(wordsAt >= mb[2] + DialogGeometry.ROW_BREATH - 0.01f, "menu: beside-row words clear his body (" + wordsAt + " vs " + mb[2] + ")");
+        check(DialogGeometry.menuRowIn(ms) >= DialogGeometry.DELETE_IN - 0.01f, "menu: never less than the owner's 34 dp");
+        // the bottom row (14 dp up from the card's bottom, 44 tall) is beside him; a row wholly above his head is not
+        float bottomRowTop = DialogGeometry.CARD_PAD + DialogGeometry.ROW_H;
+        check(DialogGeometry.CARD_PAD < DialogGeometry.menuReachUp(ms), "menu: the bottom row is beside him");
+        check(bottomRowTop + 200f > DialogGeometry.menuReachUp(ms), "menu: a row far above is not");
+        // Positive control: the page's 34 dp alone, against this envelope, is caught when it does not clear him.
+        float pageWords = DialogGeometry.CARD_PAD + 12f + DialogGeometry.DELETE_IN;
+        float[] pageRow = {pageWords, -bottomRowTop, 300f, -DialogGeometry.CARD_PAD};
+        float[] clearRow = {wordsAt, -bottomRowTop, 300f, -DialogGeometry.CARD_PAD};
+        check(!DialogGeometry.overlaps(mb, clearRow), "menu: moved-in words clear of his body");
+        check(pageWords >= mb[2] || DialogGeometry.overlaps(mb, pageRow), "positive control: 34 dp under his reach is caught");
+        System.out.println("note: menu move-in " + DialogGeometry.menuRowIn(ms) + " dp (owner's page 34); his reach up " + DialogGeometry.menuReachUp(ms) + " dp");
 
         // ── 5. Long labels: fit, shrink, then stack ──────────────────────────
         float h = DialogGeometry.BUTTON_H, lean = DialogGeometry.LEAN, gap = DialogGeometry.GAP;

@@ -18,4 +18,12 @@ final class DialogSpec {
     /** The neutral button is the one that loses something. */
     boolean dangerNeutral;
     @Nullable DialogKind kind;
+    /** List or menu rows (setItems / setSingleChoiceItems / setMultiChoiceItems), drawn by {@link KitList}. */
+    @Nullable CharSequence[] items;
+    /** {@link KitList#NONE} (a menu), {@link KitList#SINGLE} or {@link KitList#MULTI}. */
+    int choice;
+    int checked = -1;
+    @Nullable boolean[] checkedItems;
+    @Nullable DialogInterface.OnClickListener onItem;
+    @Nullable DialogInterface.OnMultiChoiceClickListener onMulti;
 }

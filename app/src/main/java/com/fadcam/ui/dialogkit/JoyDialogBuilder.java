@@ -18,7 +18,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
  * {@link MaterialAlertDialogBuilder}, so all callers compile and behave as before, and it remembers what it was
  * told so {@link #create()} can draw the pop-up through the kit instead.
  *
- * <p>Kinds the kit does not draw yet (lists, single and multiple choice, a custom title view) take the old path:
+ * <p>Kinds the kit does not draw yet (a list from an adapter or a cursor, a custom title view) take the old path:
  * {@code super.create()} with the Studio frame. That path is a fallback only, never a user-facing choice.</p>
  *
  * <p>A caller may name its kind with {@link #kind}; otherwise {@link DialogKind#guess} picks one.</p>
@@ -108,17 +108,34 @@ public class JoyDialogBuilder extends MaterialAlertDialogBuilder {
     // ── kinds the kit does not draw yet: the old path ─────────────────────
 
     @NonNull @Override public JoyDialogBuilder setCustomTitle(@Nullable View v) { legacy = true; super.setCustomTitle(v); return this; }
-    @NonNull @Override public JoyDialogBuilder setItems(int res, @Nullable DialogInterface.OnClickListener l) { legacy = true; super.setItems(res, l); return this; }
-    @NonNull @Override public JoyDialogBuilder setItems(@Nullable CharSequence[] i, @Nullable DialogInterface.OnClickListener l) { legacy = true; super.setItems(i, l); return this; }
     @NonNull @Override public JoyDialogBuilder setAdapter(@Nullable ListAdapter a, @Nullable DialogInterface.OnClickListener l) { legacy = true; super.setAdapter(a, l); return this; }
     @NonNull @Override public JoyDialogBuilder setCursor(@Nullable Cursor c, @Nullable DialogInterface.OnClickListener l, @NonNull String col) { legacy = true; super.setCursor(c, l, col); return this; }
-    @NonNull @Override public JoyDialogBuilder setMultiChoiceItems(int res, @Nullable boolean[] on, @Nullable DialogInterface.OnMultiChoiceClickListener l) { legacy = true; super.setMultiChoiceItems(res, on, l); return this; }
-    @NonNull @Override public JoyDialogBuilder setMultiChoiceItems(@Nullable CharSequence[] i, @Nullable boolean[] on, @Nullable DialogInterface.OnMultiChoiceClickListener l) { legacy = true; super.setMultiChoiceItems(i, on, l); return this; }
     @NonNull @Override public JoyDialogBuilder setMultiChoiceItems(@Nullable Cursor c, @NonNull String isOn, @NonNull String label, @Nullable DialogInterface.OnMultiChoiceClickListener l) { legacy = true; super.setMultiChoiceItems(c, isOn, label, l); return this; }
-    @NonNull @Override public JoyDialogBuilder setSingleChoiceItems(int res, int on, @Nullable DialogInterface.OnClickListener l) { legacy = true; super.setSingleChoiceItems(res, on, l); return this; }
     @NonNull @Override public JoyDialogBuilder setSingleChoiceItems(@Nullable Cursor c, int on, @NonNull String label, @Nullable DialogInterface.OnClickListener l) { legacy = true; super.setSingleChoiceItems(c, on, label, l); return this; }
-    @NonNull @Override public JoyDialogBuilder setSingleChoiceItems(@Nullable CharSequence[] i, int on, @Nullable DialogInterface.OnClickListener l) { legacy = true; super.setSingleChoiceItems(i, on, l); return this; }
     @NonNull @Override public JoyDialogBuilder setSingleChoiceItems(@Nullable ListAdapter a, int on, @Nullable DialogInterface.OnClickListener l) { legacy = true; super.setSingleChoiceItems(a, on, l); return this; }
+
+    // ── lists and menus: the kit's rows (KitList) ─────────────────────────
+
+    @NonNull @Override public JoyDialogBuilder setItems(int res, @Nullable DialogInterface.OnClickListener l) { return setItems(array(res), l); }
+    @NonNull @Override public JoyDialogBuilder setItems(@Nullable CharSequence[] i, @Nullable DialogInterface.OnClickListener l) {
+        rows(i, KitList.NONE); spec.onItem = l; super.setItems(i, l); return this;
+    }
+    @NonNull @Override public JoyDialogBuilder setSingleChoiceItems(int res, int on, @Nullable DialogInterface.OnClickListener l) { return setSingleChoiceItems(array(res), on, l); }
+    @NonNull @Override public JoyDialogBuilder setSingleChoiceItems(@Nullable CharSequence[] i, int on, @Nullable DialogInterface.OnClickListener l) {
+        rows(i, KitList.SINGLE); spec.checked = on; spec.onItem = l; super.setSingleChoiceItems(i, on, l); return this;
+    }
+    @NonNull @Override public JoyDialogBuilder setMultiChoiceItems(int res, @Nullable boolean[] on, @Nullable DialogInterface.OnMultiChoiceClickListener l) { return setMultiChoiceItems(array(res), on, l); }
+    @NonNull @Override public JoyDialogBuilder setMultiChoiceItems(@Nullable CharSequence[] i, @Nullable boolean[] on, @Nullable DialogInterface.OnMultiChoiceClickListener l) {
+        rows(i, KitList.MULTI); spec.checkedItems = on; spec.onMulti = l; super.setMultiChoiceItems(i, on, l); return this;
+    }
+
+    private void rows(@Nullable CharSequence[] i, int mode) {
+        spec.items = i == null ? new CharSequence[0] : i;
+        spec.choice = mode;
+    }
+
+    @NonNull
+    private CharSequence[] array(int res) { return getContext().getResources().getTextArray(res); }
 
     @Nullable
     private CharSequence text(int res) { return res == 0 ? null : getContext().getText(res); }

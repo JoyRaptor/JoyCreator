@@ -48,6 +48,7 @@ public final class JoyDialog extends AlertDialog {
     @Nullable private Button positive, negative, neutral;
     @Nullable private TextView titleView, messageView;
     @Nullable private DialogStage stage;
+    @Nullable private KitList list;
 
     JoyDialog(@NonNull Context c, int theme, @NonNull DialogSpec spec) {
         super(c, theme);
@@ -62,6 +63,7 @@ public final class JoyDialog extends AlertDialog {
     @NonNull
     static DialogKind resolveKind(@NonNull DialogSpec s) {
         if (s.kind != null) return s.kind;
+        if (s.items != null) return s.choice == KitList.NONE ? DialogKind.MENU : DialogKind.SETTING_LIST;
         boolean typing = s.view instanceof EditText || (s.view instanceof ViewGroup && hasEditText((ViewGroup) s.view));
         return DialogKind.guess(s.danger, s.positive != null, s.negative != null, s.neutral != null, typing);
     }
@@ -113,7 +115,20 @@ public final class JoyDialog extends AlertDialog {
         SlantRow row = buttons(c);
         boolean corner = kind.hasJoybot() && kind.seat == DialogKind.Seat.CORNER;
         float botDp = kind == DialogKind.MENU ? DialogGeometry.JOYBOT_MENU : DialogGeometry.JOYBOT;
-        if (body.getChildCount() > 0) {
+        if (spec.items != null) {
+            // Rows: the words above them scroll with them only if there are words; his clearance is the rows'
+            // own move-in (KitList), so nothing lifts.
+            list = rows(c);
+            if (body.getChildCount() > 0) {
+                LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                bl.bottomMargin = Math.round(DialogGeometry.BODY_GAP * d);
+                col.addView(body, bl);
+            }
+            LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            ll.bottomMargin = row.getChildCount() > 0 ? Math.round(DialogGeometry.BODY_GAP * d) : 0;
+            col.addView(list, ll);
+            if (corner) list.besideJoybot(card, botDp);
+        } else if (body.getChildCount() > 0) {
             ScrollView scroll = new ScrollView(c);
             scroll.setFillViewport(false);
             scroll.setVerticalScrollBarEnabled(false);
@@ -278,6 +293,34 @@ public final class JoyDialog extends AlertDialog {
             dismiss();
         });
     }
+
+    /** The kit's rows, wired as AlertDialog wires its own: a menu tap picks and closes; a choice tap only picks. */
+    @NonNull
+    private KitList rows(@NonNull Context c) {
+        CharSequence[] items = spec.items == null ? new CharSequence[0] : spec.items;
+        KitList l = new KitList(c, items, spec.choice);
+        if (spec.choice == KitList.SINGLE && spec.checked >= 0 && spec.checked < items.length) l.setItemChecked(spec.checked, true);
+        if (spec.choice == KitList.MULTI && spec.checkedItems != null) {
+            for (int i = 0; i < Math.min(items.length, spec.checkedItems.length); i++) l.setItemChecked(i, spec.checkedItems[i]);
+        }
+        l.setOnItemClickListener((parent, v, pos, id) -> {
+            if (spec.choice == KitList.MULTI) {
+                boolean on = l.isItemChecked(pos);
+                if (spec.checkedItems != null && pos < spec.checkedItems.length) spec.checkedItems[pos] = on;
+                l.refresh();
+                if (spec.onMulti != null) spec.onMulti.onClick(this, pos, on);
+                return;
+            }
+            l.refresh();
+            if (spec.onItem != null) spec.onItem.onClick(this, pos);
+            if (spec.choice == KitList.NONE) dismiss();
+        });
+        return l;
+    }
+
+    /** The rows, as AlertDialog's own list: callers read checked rows from it. Null when there are none. */
+    @Override
+    public android.widget.ListView getListView() { return list != null ? list : super.getListView(); }
 
     @Override
     public Button getButton(int which) {

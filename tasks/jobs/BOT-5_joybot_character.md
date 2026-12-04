@@ -253,6 +253,53 @@ Plan (built on `claude/joybot-play-20261204`, 2f614da1d):
 - [ ] The owner's phone look: flick frames, the rest's calm, the pencil per key, options. A tap during a calm act waits
       for it to end (up to about 5 s); judge whether that feels slow.
 
+## 12-04 (later): the flight from his button into a pop-up (UI-DIALOGS step 8)
+
+The dialog kit ([UI-DIALOGS](UI-DIALOGS_joybot_dialogs.md)) left a hook for this lane: `DialogJoybot.setFlight(Flight)`,
+called for big asks (delete, warnings, errors, export, progress). Spec: "He starts small at his button, grows to about
+300% toward the camera with trails and a whoosh, then lands in his seat." Branch `claude/joybot-flight-20261204`, on top
+of the kit's branch `claude/hungry-wing-3ba6ce` (it lands after the kit does).
+
+- [x] `ui/lobby/arrival/DialogFlight`: the chat's arrival reused whole on the GL stage (his paths, the tumble out of
+      the button, rocket / plop / skim, the double bounce, light trail, plasma rings, landing flash), the shorter show
+      because the card is already up. The pop-up's own Joybot is hidden until the stage's settle frame, then takes over
+      where the flight ends and starts his act from its way in (`JoybotView.replayFilm`, no second pop). No drawer,
+      title or heat haze. The whoosh is the trail's streak: the app has no sounds (a sound would be the owner's call).
+      Registered in `FadCamApplication`. Declines (the kit pops him) when the pop-up is off screen or his button is
+      beside his seat; slow pictures or no GL: he simply appears in his seat. His log (`JoybotLife`) names each flight.
+- [x] He grows toward you on every path (`Flight.withSwell`), not only the looping ones; a pop-up takes the first of
+      the owner's paths and approaches he can grow to 2.2x on (`Flight.popUp`): the dive and skim runs low, where he is
+      always his own size, so it gives way. Host test `run-joybot-flight.sh`: 151 flights pass (the chat's 88
+      unchanged); a pop-up's chosen flight grows to at least 2.31x upright or on a tablet. The per-path check failed
+      first on the dive and skim (2 of 7 paths), which is why the choice exists.
+- [x] Rings: the owner's Faint ⇄ Red-hot choice (`ArrivalSettings.ringsHot`, default Faint) drives his resting rings in
+      `JoybotView` and the stage's calm phase alike (`RingHeat`: faint 35%, hairline, no glow; red-hot a white-hot core
+      in a magenta glow). His thruster in flight and his sparks are unchanged (the owner wanted the sparks back).
+- [x] His button is tagged (`JoybotOpen.markButton`, tag `joybot_button`) in the lobby, Studio, Library, SpriteLab,
+      VisLab, TextLab and JoyBrush bars. Rooms without a Joybot button (Avatar Studio) pop him.
+- [x] Cloud emulator, kit bench (`tools/cloud/emulator/scripts/joybot_dialog_flight.sh`; frames and log in
+      [screens/bot5-dialog-flight-20261204](../screens/bot5-dialog-flight-20261204/README.md)). Run 47410895505: delete
+      and warning flew; error and export waited 260 ms for his pictures on a cold start and he just appeared, so the wait
+      is now 700 ms and a miss pops him in (on the frame clock) instead. The log also showed 95 dp: the kit's seat rect is
+      the visible part of his view, so the seat now comes from his own view. Run 47413383604: delete (path 3, plop,
+      281%), warning (path 6, skim, 278%) and export (path 4, plop, 278%) flew and landed at 104 dp; the error step was
+      lost when the emulator's own system process ran out of memory (not the app). Seen in the recording: out of the top
+      right, head first down the right side about 2.8 times his size with his trail, into the corner seat.
+- [x] Picture loading made dependable. Run 47415507801 flew 1 of 4: his flight pictures queued on Joybot's one
+      picture worker behind the pop-up's own act and missed the 700 ms wait. They now open on the flight's own worker
+      (`JoybotActs.openNow`), kept softly, and as soon as a room puts his button up (`JoybotOpen.markButton` warms
+      them). Run 47417410801 (bench still tagging its orb by hand, so every pop-up cold): 3 of 4, opening them cold took
+      up to 1119 ms on the emulator. The bench now marks its orb as the rooms do: **run 47419499166, 4 of 4 flew**,
+      pictures ready in 0-3 ms, 276-278%, 104 dp ([frames](../screens/bot5-dialog-flight-20261204/README.md)). A
+      cold pop-up with no room button behind it can still miss the wait on a slow device; he then pops in.
+- [x] Told the kit session (12-04) what the recordings show on its side: a frame of him at his seat before the flight
+      (and before a pop; run 47419499166 shows it as a white ghost of him), his view about 9 dp past the left screen
+      edge and over the delete message's first words,
+      no resting rings on popped Joybots (`setCalmThruster`), and pop/hop on system animators (they snap with animations
+      off).
+- [ ] The owner's look on the Note 9: the size at the top of the swoop (104 dp at about 2.3 to 2.8 times), the shorter
+      show's length, faint against red-hot rings.
+
 ## What is left
 - [ ] Load the owner's labelled sheet; check each mood on the phone. (Owner: the sheet, and OK the names.)
 - [ ] Fly-to-corner and show-off moves.

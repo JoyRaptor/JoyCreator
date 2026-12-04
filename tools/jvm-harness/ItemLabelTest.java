@@ -49,6 +49,21 @@ public class ItemLabelTest {
         eq(ItemLabel.ownName(null, "Audio"), null, "null is no name");
         eq(ItemLabel.keptAs(null, "Audio"), "Audio", "clearing a name puts the automatic label back");
         eq(ItemLabel.keptAs(" Narration ", "Audio"), "Narration", "a typed name is kept trimmed");
+        // an unnamed sprite bar says its sheet's name, with the key count when it has more than one
+        eq(ItemLabel.spriteAuto("Dino", 0), "Dino", "sprite default is the sheet name");
+        eq(ItemLabel.spriteAuto("Dino", 5), "Dino ✦ 5", "sheet name with keys");
+        eq(ItemLabel.spriteAuto(null, 5), "✦ 5", "no sheet: as before");
+        eq(ItemLabel.spriteAuto("  ", 1), "✦", "blank sheet name: as before");
+        // a picked sound is called by its file, unless the file name says nothing
+        eq(ItemLabel.audioFileName("Rain on tin.mp3", "Audio"), "Rain on tin", "audio called by its file");
+        eq(ItemLabel.audioFileName("1000004521", "Audio"), "Audio", "a bare number says nothing");
+        eq(ItemLabel.audioFileName("3f2504e0-4f89-11d3-9a0c-0305e82c3301.m4a", "Audio"), "Audio", "a random id says nothing");
+        eq(ItemLabel.audioFileName(null, "Audio"), "Audio", "no file name");
+        eq(ItemLabel.audioFileName(".mp3", "Audio"), "Audio", "only an ending");
+        // relink list rows: clips are 0 and up, sounds -1 and down, picture layers further down
+        eq(com.fadcam.ui.faditor.project.RelinkIndex.isImageLayer(-1), false, "-1 is the first sound");
+        eq(com.fadcam.ui.faditor.project.RelinkIndex.isImageLayer(com.fadcam.ui.faditor.project.RelinkIndex.ofImageLayer(0)), true, "picture layer row");
+        eq(com.fadcam.ui.faditor.project.RelinkIndex.imageLayer(com.fadcam.ui.faditor.project.RelinkIndex.ofImageLayer(7)), 7, "picture layer back");
         System.out.println(fails == 0 ? "ALL PASS" : fails + " FAILED");
         System.exit(fails == 0 ? 0 : 1);
     }

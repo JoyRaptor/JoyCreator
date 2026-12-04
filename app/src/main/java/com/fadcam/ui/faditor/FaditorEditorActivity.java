@@ -4982,6 +4982,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             String name = c.getDisplayName() != null
                     ? c.getDisplayName() : originalFilename(c.getSourceUri());
             if (name == null) name = "clip_" + i;
+            name = com.fadcam.ui.faditor.model.ItemLabel.where(c.getName(), name, name);
             boolean generated = isGeneratedMedia(c.getSourceUri());
             RelinkCatalogBottomSheet.MediaType type =
                     (c.isImageClip() || isImageMime(c.getSourceUri())
@@ -5011,6 +5012,24 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     name, ac.getSourceUri().toString(),
                     ac.getSourceDurationMs(), generated, status));
             audioIdx++;
+        }
+
+        // Picture layers (their link lives on the overlay).
+        java.util.List<com.fadcam.ui.faditor.model.TextOverlayItem> overlays = tl.getTextOverlays();
+        for (int i = 0; i < overlays.size(); i++) {
+            com.fadcam.ui.faditor.model.TextOverlayItem o = overlays.get(i);
+            if (o == null || o.getImageUri() == null || o.getImageUri().isEmpty()) continue;
+            Uri uri = Uri.parse(o.getImageUri());
+            String file = originalFilename(uri);
+            if (file == null) file = "picture_" + i;
+            RelinkCatalogBottomSheet.Status status = isSourceAccessible(uri)
+                    ? RelinkCatalogBottomSheet.Status.OK
+                    : RelinkCatalogBottomSheet.Status.MISSING;
+            entries.add(new RelinkCatalogBottomSheet.MediaEntry(
+                    com.fadcam.ui.faditor.project.RelinkIndex.ofImageLayer(i),
+                    RelinkCatalogBottomSheet.MediaType.IMAGE,
+                    com.fadcam.ui.faditor.model.ItemLabel.where(o.getName(), file, file),
+                    o.getImageUri(), 0, isGeneratedMedia(uri), status));
         }
         return entries;
     }
@@ -5278,7 +5297,19 @@ public class FaditorEditorActivity extends AppCompatActivity {
         resolvableCache.clear();
         Timeline tl = project.getTimeline();
 
-        if (timelineIndex >= 0) {
+        if (com.fadcam.ui.faditor.project.RelinkIndex.isImageLayer(timelineIndex)) {
+            int at = com.fadcam.ui.faditor.project.RelinkIndex.imageLayer(timelineIndex);
+            if (at >= tl.getTextOverlays().size()) return;
+            final com.fadcam.ui.faditor.model.TextOverlayItem picture = tl.getTextOverlays().get(at);
+            final String was = picture.getImageUri();
+            if (was == null) return;
+            final String now = copyUriToInternalStorage(newUri, "images").toString();
+            Runnable apply = () -> { resolvableCache.clear(); picture.setImageUri(now); syncTimelineOverlays(); };
+            Runnable restore = () -> { resolvableCache.clear(); picture.setImageUri(was); syncTimelineOverlays(); };
+            apply.run();
+            undoManager.recordAction(new EditActions.LambdaAction(
+                    getString(R.string.faditor_relink_confirm_title), apply, restore));
+        } else if (timelineIndex >= 0) {
             // Video/image clip
             if (timelineIndex >= tl.getClipCount()) return;
             Clip oldClip = tl.getClip(timelineIndex);
@@ -5321,7 +5352,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 ac.setSourceDurationMs(newDuration);
                 ac.setOutPointMs(newDuration);
             }
-            ac.setLabel(newName);
+            // A name the person gave stays; only the automatic label follows the new file.
+            if (com.fadcam.ui.faditor.model.ItemLabel.ownName(ac.getLabel(), "Audio") == null) ac.setLabel(newName);
         }
 
         saveProjectNow();
@@ -5460,6 +5492,16 @@ public class FaditorEditorActivity extends AppCompatActivity {
         int slash = s.lastIndexOf('/');
         if (slash >= 0) s = s.substring(slash + 1);
         return s.isEmpty() ? null : s;
+    }
+
+    /** The file name as its app shows it, else the end of its link; may be null. */
+    @Nullable
+    private String shownFileName(@NonNull Uri uri) {
+        try (android.database.Cursor c = getContentResolver().query(
+                uri, new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (c != null && c.moveToFirst() && !c.isNull(0)) return c.getString(0);
+        } catch (RuntimeException ignored) { }
+        return originalFilename(uri);
     }
 
     @NonNull
@@ -50329,7 +50371,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
         final com.fadcam.ui.faditor.model.AudioClip ac =
                 new com.fadcam.ui.faditor.model.AudioClip(audioUri, durationMs);
-        ac.setLabel(getString(R.string.faditor_add_asset_audio));
+        // Called by its file, so several sounds are told apart; "Audio" when the file name says nothing.
+        ac.setLabel(com.fadcam.ui.faditor.model.ItemLabel.audioFileName(
+                shownFileName(audioUri), getString(R.string.faditor_add_asset_audio)));
         // Place at current playhead position, not beginning
         long playheadMs = editorTimeline != null ? editorTimeline.getPlayheadPositionMs() : 0;
         ac.setOffsetMs(playheadMs);

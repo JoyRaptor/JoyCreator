@@ -832,6 +832,8 @@ public final class ObjectDrawer extends LinearLayout {
         titleView.setMaxWidth(dp(now[0] == null ? 120 : 170));
         titleView.setContentDescription(getContext().getString(com.fadcam.R.string.drawer_rename_hint));
         titleView.setClickable(true);
+        // Holding the name renames too, like the project title.
+        titleView.setOnLongClickListener(v -> { v.performClick(); return true; });
         titleView.setOnClickListener(v -> {
             final android.widget.EditText input = new android.widget.EditText(getContext());
             input.setSingleLine(true);

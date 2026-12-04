@@ -2428,6 +2428,24 @@ public class SharedPreferencesManager {
         sharedPreferences.edit().putBoolean(Constants.PREF_MOTION_MODE_ENABLED, enabled).apply();
     }
 
+    /** "When to record: on sound" (SHELL-51); motion triggering is {@link #isMotionModeEnabled}. */
+    public boolean isSoundTriggerEnabled() {
+        return sharedPreferences.getBoolean("capture_sound_trigger", false);
+    }
+
+    public void setSoundTriggerEnabled(boolean enabled) {
+        sharedPreferences.edit().putBoolean("capture_sound_trigger", enabled).apply();
+    }
+
+    /** Front and back saved as two files, to arrange as layers in Studio (FOLD-1). */
+    public boolean isDualTwoFiles() {
+        return sharedPreferences.getBoolean("dualcam_two_files", false);
+    }
+
+    public void setDualTwoFiles(boolean twoFiles) {
+        sharedPreferences.edit().putBoolean("dualcam_two_files", twoFiles).apply();
+    }
+
     public String getMotionTriggerMode() {
         return sharedPreferences.getString(Constants.PREF_MOTION_TRIGGER_MODE, "any_motion");
     }

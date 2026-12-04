@@ -153,6 +153,12 @@ public class GLWatermarkRenderer {
     private volatile DualCameraConfig pipConfig;
     /** Whether PiP rendering is enabled (initializePiP has been called). */
     private boolean pipEnabled = false;
+    /** False while the second camera is saved to its own file: the preview shows it, the recording does not. */
+    private volatile boolean pipInRecording = true;
+
+    void setPipInRecording(boolean in) {
+        pipInRecording = in;
+    }
     /** Whether cameras are swapped — when true, textures are drawn in reverse roles. */
     private volatile boolean camerasSwapped = false;
     /** PiP shader program handle for rounded corner + border rendering. */
@@ -707,7 +713,7 @@ public class GLWatermarkRenderer {
                 // The PiP geometry is computed in post-rotation NDC space.
                 if (pipEnabled) {
                     updatePipTexture();
-                    drawPipOverlay(pipMvpMatrix); // identity, not recordingMvpMatrix
+                    if (pipInRecording) drawPipOverlay(pipMvpMatrix); // identity, not recordingMvpMatrix
                 }
 
                 drawWatermark();

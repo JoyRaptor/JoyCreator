@@ -26323,7 +26323,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         if (cm == null) return;
         cm.setPrimaryClip(android.content.ClipData.newPlainText(
-                "Faditor caption style", cur.toJson().toString()));
+                "Studio caption style", cur.toJson().toString()));
         Toast.makeText(this, R.string.studio_toast_style_copied_paste_it_into_import, Toast.LENGTH_SHORT).show();
     }
 
@@ -51785,7 +51785,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         android.content.ClipboardManager cm =
                 (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         if (cm == null) return;
-        cm.setPrimaryClip(android.content.ClipData.newPlainText("Faditor slide prompt", prompt));
+        cm.setPrimaryClip(android.content.ClipData.newPlainText("Studio slide prompt", prompt));
         // TODO(strings)
         Toast.makeText(this, R.string.studio_slide_prompt_copied, Toast.LENGTH_LONG).show();
     }

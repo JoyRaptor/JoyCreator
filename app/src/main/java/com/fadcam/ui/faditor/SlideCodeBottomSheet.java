@@ -145,7 +145,7 @@ public class SlideCodeBottomSheet extends BottomSheetDialogFragment {
                     requireContext().getSystemService(android.content.Context.CLIPBOARD_SERVICE);
             if (cm != null && codeBox != null) {
                 cm.setPrimaryClip(android.content.ClipData.newPlainText(
-                        "Faditor slide HTML", codeBox.getText().toString()));
+                        "Studio slide HTML", codeBox.getText().toString()));
                 Toast.makeText(requireContext(), R.string.studio_slidecode_copied, Toast.LENGTH_SHORT).show();
             }
         }));

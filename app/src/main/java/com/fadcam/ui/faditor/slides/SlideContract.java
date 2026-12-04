@@ -41,7 +41,7 @@ public final class SlideContract {
                                            @NonNull String styleHint, long durationHintMs) {
         String bg = MODE_OVERLAY.equals(mode) ? "transparent" : DEFAULT_BG;
         return "You are an animation engineer generating a single self-contained HTML file\n"
-                + "for a mobile video editor named Faditor. Your output becomes one short\n"
+                + "for a mobile video editor named Joy Creator. Your output becomes one short\n"
                 + "animated clip (\"slide\") that gets rasterized into real video frames.\n"
                 + "Follow these rules exactly.\n\n"
                 + "OUTPUT FORMAT\n"
@@ -119,7 +119,7 @@ public final class SlideContract {
      */
     @NonNull
     public static String buildExternalPrompt(int width, int height, long durationHintMs) {
-        return "I'm using a mobile video editor (Faditor) that can turn one self-contained\n"
+        return "I'm using a mobile video editor (Joy Creator) that can turn one self-contained\n"
                 + "HTML file into a short animated video clip (\"slide\") — a chapter card,\n"
                 + "stylized title, that kind of thing. Please author that HTML file for me.\n"
                 + "The editor rasterizes it into real video frames, so follow these rules\n"
@@ -160,7 +160,7 @@ public final class SlideContract {
                 + "  narration transcript if I give you one with timestamps.\n"
                 + "- When your MASTER timeline is fully built, call exactly once:\n"
                 + "  Faditor.register(masterTimeline, durationMs);\n"
-                + "  (Faditor is provided by faditor_runtime.js.) durationMs is your own\n"
+                + "  (The Faditor object is provided by faditor_runtime.js.) durationMs is your own\n"
                 + "  authored length as a plain integer literal — aim for roughly\n"
                 + "  " + durationHintMs + "ms, exact precision not required.\n"
                 + "- The editor may hold your final frame longer than your authored\n"

@@ -48,3 +48,10 @@ DECISIONS"): Remote / Server Room and Smart Detection are launch features. Plann
 **11-24 later:** auto-markers wired: `markers/MomentsReader` (reads `ai_event` through the Detect database by the clip's source uri, never throws), a **Moments Detect found** button in the marks popup (`TimelineMarksPopup.Host.addDetectedMoments`, implemented in `FaditorEditorActivity.addDetectMomentsAsMarks`), one undo step, no doubles, capped at 50. Cloud build run 45385200770 on `b7f1651cf`: green. Owed: a Note 9 check with a real short recording made with Detect on; the list sheet with a picture per moment and the best-20 default from the spec; Joybot's idea button. Next FOLD-1 piece: Smart Detection restyle pass 2 and Story Board need design pages first (owner's mix-and-match habit), so no code until those exist.
 
 **11-24 (the list):** the sheet from the spec is built: a list with a frame from the recording beside each moment (`PartThumbs.videoFrameAt`), the best 20 by confidence ticked (`AutoMarkMapper.best`), choose then **Add marks**, one undo step. Cloud build run 45388172736 on `0b71fe67a`: green; 23 host checks. Owed: the Note 9 check with a real recording made with Detect on; Joybot's "add the moments" idea button. Nothing else on FOLD-1 can start without a design page (Smart Detection restyle pass 2, Story Board, multi-camera).
+
+## 12-04 (Capture lane, no phone): multi-camera, first part
+Front-and-back camera settings: **Save as: One picture / Two files**. Two files = main camera alone in the main video
+(`GLWatermarkRenderer.setPipInRecording`), second camera in its own silent video beside it
+(`dualcam/service/SecondCameraFile`, the dual-stream webcam encoder), named so Studio offers them as a linked pair.
+Left: phone proof; remote phone as another angle (design page); more than two angles. Also 12-04: record on motion or
+on sound on the camera screen ([result](../cloud-jobs/results/capture-detect-20261204.md)).

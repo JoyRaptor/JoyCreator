@@ -1581,6 +1581,35 @@ public class IdeaEngineTest {
         check("lobby: 'tour the clips' isn't", !com.fadcam.ui.faditor.ai.joybot.LobbyGuide.asksTour("show me around the clips"), "");
         helpIs("how do I make something new", "joybot_create");
         helpIs("why is joybot purple", "joybot_colours");
+        // Job 20 (12-04): help for the next STATE rows that said "Help: pending".
+        helpIs("how do I make black see-through", "studio_luma_key");
+        helpIs("how do I key out the white parts of a picture", "studio_luma_key");
+        helpIs("what does the dark chip in chroma key do", "studio_luma_key");
+        helpIs("how do I close a drawer by double tapping", "studio_drawer_double_tap");
+        helpIs("why did my caption drawer close when I double tapped", "studio_drawer_double_tap");
+        helpIs("can I use keyboard shortcuts in the sprite editor", "sprite_keys");
+        helpIs("how do I nudge a sprite frame with the arrow keys", "sprite_keys");
+        helpIs("how do I add a solid colour clip", "studio_solid_colour");
+        helpIs("how do I make a green screen backdrop", "studio_solid_colour");
+        helpIs("how do I see the packs I installed", "joy_pack_manager");
+        helpIs("how do I remove a joy pack", "joy_pack_manager");
+        helpIs("how do I update a pack", "joy_pack_manager");
+        helpIs("what is the percent when I pinch in joybrush", "joybrush_zoom");
+        helpIs("how do I get back to 100 percent zoom in joybrush", "joybrush_zoom");
+        helpIs("how do I save my drawing as a jpeg", "joybrush_jpeg");
+        helpIs("can I export a webp from joybrush", "joybrush_jpeg");
+        helpIs("what does the onion skin button do in the avatar room", "avatar_stage_aids");
+        helpIs("how do I hold this pose in the avatar room", "avatar_stage_aids");
+        helpIs("how do I make my character follow my face", "avatar_face");
+        helpIs("how do I make my avatar shrug with my shoulders", "avatar_face");
+        helpIs("how do I put an avatar character in my video", "avatar_in_studio");
+        helpIs("can an avatar act from a video", "avatar_in_studio");
+        for (String id : new String[]{"studio_luma_key", "studio_drawer_double_tap", "sprite_keys", "studio_solid_colour",
+                "joy_pack_manager", "joybrush_zoom", "joybrush_jpeg", "avatar_stage_aids", "avatar_face", "avatar_in_studio"}) {
+            boolean found = false;
+            for (com.fadcam.ui.faditor.ai.joybot.HelpBook.Topic x : com.fadcam.ui.faditor.ai.joybot.HelpBook.TOPICS) found |= x.id.equals(id);
+            check("help: topic exists: " + id, found, "");
+        }
         // The tour leaves out rooms this version doesn't have.
         java.util.List<com.fadcam.ui.faditor.ai.joybot.LobbyGuide.Stop> all =
                 com.fadcam.ui.faditor.ai.joybot.LobbyGuide.tour(r -> false);

@@ -988,7 +988,81 @@ public final class HelpBook {
                     + "|bad answer from joybot|report an answer",
                     "Tap the small flag beside Copy under any of my answers. It asks first, then saves the answer and "
                             + "your question as a readable file in your Joy Creator folder (Joybot/Reports) and opens an "
-                            + "email with both filled in. Nothing is sent unless you send that email.", null, null)));
+                            + "email with both filled in. Nothing is sent unless you send that email.", null, null),
+            // Job 20 (12-04): help for STATE rows that said "Help: pending", worded from the real buttons.
+            new Topic("studio_luma_key", "luma key|key out the dark|key out the bright|key out the white|key out the black"
+                            + "|make black see-through|make white see-through|black see-through|white see-through"
+                            + "|dark chip|bright chip|dark or bright parts",
+                    "Tap a floating video or picture, open the Chroma key tab and pick Dark or Bright instead of Colour. "
+                            + "Dark makes the black parts see-through, Bright makes the white parts see-through. Tolerance, "
+                            + "Softness and Choke work the same, and what you see is what the export draws.",
+                    "studio", null),
+            new Topic("studio_drawer_double_tap", "double tap to close a drawer|drawer close when i double|caption drawer close|double tapping a drawer|double tap closes"
+                            + "|double-tap closes|close a drawer by double|drawer closed when i double|drawer closes when i double"
+                            + "|double tapped and the drawer",
+                    "With an object's drawer open, double-tap that object and the drawer closes. That works for text, "
+                            + "captions, sprites, visualizers and adjustments. A sound or a picture-in-picture keeps its own "
+                            + "toggle.",
+                    "studio", null),
+            new Topic("sprite_keys", "sprite keyboard|keyboard shortcuts in the sprite|sprite editor shortcut|arrow keys"
+                            + "|nudge a sprite frame|nudge the frame|shift arrow|space plays|ctrl z in the sprite",
+                    "With a keyboard plugged in, in the sprite editor: the arrow keys nudge the frame (hold Shift for ten "
+                            + "times as far), Space plays, Delete takes the frame out of the roll, and Ctrl+Z / "
+                            + "Ctrl+Shift+Z undo and redo. Typing in a text field is left alone.",
+                    "spritelab", null),
+            new Topic("studio_solid_colour", "solid colour clip|solid color clip|solid colour|solid color|colour backdrop"
+                            + "|color backdrop|green screen backdrop|key colour backdrop|plain colour clip|one colour clip"
+                            + "|backdrop colour",
+                    "In Studio tap Add, then Solid colour (key colour / backdrop). Pick the colour (broadcast green is "
+                            + "first) and the length. A one-colour clip fills the frame edge to edge after the selected clip, "
+                            + "in one Undo step, and the export draws it like any picture.",
+                    "studio", null),
+            new Topic("joy_pack_manager", "installed packs|packs i installed|see my packs|list of packs|manage packs"
+                            + "|pack manager|remove a joy pack|remove a pack|delete a pack|uninstall a pack|update a pack"
+                            + "|pack update|newer version of a pack|install an older pack",
+                    "In the Library, tap the options (\u22EF) and choose Joy packs. It lists the packs you installed: "
+                            + "author, version, what each holds and its size, and says if one needs a newer Joy Creator. "
+                            + "Remove moves a pack's folder to Recently deleted, with a Put back strip right away. Opening a "
+                            + ".joypack you already have offers Update, Install again or Install older. Your own saved copies "
+                            + "are never touched.",
+                    "library", null),
+            new Topic("joybrush_zoom", "zoom percent|zoom readout|percent when i pinch|back to 100|100 percent|100%"
+                            + "|reset zoom in joybrush|reset the zoom|pinch zoom in joybrush|how zoomed in am i",
+                    "While you pinch in JoyBrush a small pill at the bottom middle shows the zoom as a percent and fades a "
+                            + "moment after you stop. Away from 100% it has a line round it: tap it to put the page back to "
+                            + "100% about the middle of the screen, with your turn kept.",
+                    "joybrush", null),
+            new Topic("joybrush_jpeg", "save as jpeg|drawing as a jpeg|drawing as a webp|export a webp|save a webp|export as jpeg|export a jpeg|save a jpeg|jpeg|jpg|webp|small picture file"
+                            + "|smaller picture file",
+                    "In JoyBrush's Export menu choose Export as JPEG or Export as WebP for a small flat picture. It is one "
+                            + "picture with no layers, and clear parts become white. For a picture that keeps its see-through "
+                            + "parts, export the PNG instead.",
+                    "joybrush", null),
+            new Topic("avatar_stage_aids", "onion skin in the avatar|onion skin button do in the avatar|onion skin button in the avatar|avatar room onion|avatar onion|hold this pose|hold the pose|held pose"
+                            + "|freeze the pose|freeze my character|round buttons beside the stage|stage tools in the avatar",
+                    "At the stage's right edge in the Avatar room are two round buttons. Onion skin (in Set up and Arrange) "
+                            + "draws the part's other drawings faintly. Hold this pose (in Motion and Perform) freezes the "
+                            + "living pose, and a Held pose \u00D7 chip lets it go. The held pose also shows in Set up, so you "
+                            + "can mend a pin. Leaving the room lets it go.",
+                    "avatar", null),
+            new Topic("avatar_face", "follow my face|drive my character with my face|face capture|face drives|my face moves"
+                            + "|face pins|face pin|shrug with my shoulders|shoulder shrug|shrugs|shoulders tick|walk with your face"
+                            + "|calibrate my face|neutral face",
+                    "In the Avatar room's Perform stage, tap Face: your front camera drives the character (blinks, winks, brows, "
+                            + "mouth and jaw, a lean). It takes your first look as the neutral face, and Check directions makes "
+                            + "it move like your reflection. Tick Shoulders so your shrugs lift its arms (Shoulder sensitivity "
+                            + "tunes it, and Motion, Shrug sets how far). Face pins pull any pin from a point on your face. "
+                            + "Passes are recorded by lane and stay editable. The preview is never stored.",
+                    "avatar", null),
+            new Topic("avatar_in_studio", "avatar in my video|character in my video|avatar in studio|character in studio"
+                            + "|add a character|put a character in|act from a video|act from my video|keep as driver|bake the acting"
+                            + "|avatar characters in",
+                    "In Studio tap Add, then Character (Avatar Studio): Topps, Pip or your own. It lands at the playhead on its "
+                            + "own lane, as long as its recorded performance, with its voice as a sound clip, in one Undo step. "
+                            + "On the character's panel, Perform records a pass while Studio plays, and Act from a video reads "
+                            + "lips, head, eyes, brows and leaning from a video or sound of yours (Keep as driver, or Bake to "
+                            + "keep the keyframes).",
+                    "studio", null)));
 
     /**
      * L37: no answer about a place on the launch list, nor a topic listed by itself as {@code help_<id>}

@@ -4,6 +4,7 @@ import android.content.Context;
 import android.view.View;
 import android.widget.LinearLayout;
 
+import cc.joycreator.avatar.file.BodyAngles;
 import cc.joycreator.avatar.file.CharacterDoc;
 import cc.joycreator.avatar.file.LimbOps;
 import cc.joycreator.avatar.file.PartOps;
@@ -229,6 +230,50 @@ final class ArrangeSections {
             host.partEdit("Mirror", nid, (d, s) -> PartOps.toggleMirror(s, centre));
         }));
         col.addView(MotionSections.scroll(c, r));
+    }
+
+    // ── row 33: the body's own angles ────────────────────────────────────────────────────────────
+
+    private static String freshId(java.util.Random rnd) {
+        return "n" + Long.toString((long) (rnd.nextDouble() * 60466176L), 36);
+    }
+
+    /** The body's own turn drawings: Give the body its own angles, Follows the head, Mirror the other side. One undo step each. */
+    static void bodyAngles(Context c, LinearLayout col, CharacterDoc.Node n, Host host, float dp) {
+        if (!"torso".equals(n.role)) return;
+        final String nid = n.id;
+        col.addView(MotionSections.label(c, "Its own turn drawings", dp));
+        if (!BodyAngles.hasAngles(n.json)) {
+            if (!"art".equals(n.type)) return;
+            col.addView(MotionSections.note(c, "One drawing of the body for now. Give it its own angles (a front view, the other side) and it turns through them as the head turns, instead of only flipping.", dp));
+            LinearLayout r = new LinearLayout(c);
+            r.addView(MotionSections.chip(c, "Give the body its own angles", false, "The drawing you have becomes the first angle. Then add more, or mirror it.", dp, v ->
+                    host.partEdit("Give the body its own angles", nid, (d, s) -> {
+                        JSONObject st = d.optJSONObject("settings");
+                        BodyAngles.giveOwnAngles(s, st == null ? "" : st.optString("facing"), freshId(new java.util.Random()));
+                    })));
+            col.addView(MotionSections.scroll(c, r));
+            return;
+        }
+        col.addView(MotionSections.slider(c, "Follows the head", 0, 150, 5, BodyAngles.follows(n.json), v -> Math.round(v) + "%",
+                "How far the body turns when the head turns all the way. Less than 100%: the head leads and the body follows a little.",
+                v -> host.partEdit("Follows the head", nid, (d, s) -> BodyAngles.setFollows(s, (int) Math.round(v))), dp));
+        final int auto = BodyAngles.mirroredCount(n.json);
+        if (auto > 0 || BodyAngles.canMirrorOtherSide(n.json)) {
+            LinearLayout r = new LinearLayout(c);
+            if (auto > 0)
+                r.addView(MotionSections.chip(c, "Remove the " + auto + " mirrored", false, "Take away the angles that were made by mirroring", dp,
+                        v -> host.partEdit("Remove the mirrored angles", nid, (d, s) -> BodyAngles.removeMirrored(s))));
+            else
+                r.addView(MotionSections.chip(c, "Mirror the other side", false, "Make the missing side by flipping the drawings you have", dp, v ->
+                        host.partEdit("Mirror the other side", nid, (d, s) -> {
+                            java.util.Random rnd = new java.util.Random();
+                            String[] ids = new String[s.optJSONArray("kids").length()];
+                            for (int i = 0; i < ids.length; i++) ids[i] = freshId(rnd);
+                            BodyAngles.mirrorOtherSide(s, ids);
+                        })));
+            col.addView(MotionSections.scroll(c, r));
+        }
     }
 
     // ── a small list to choose from ──────────────────────────────────────────────────────────────

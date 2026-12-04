@@ -1,32 +1,20 @@
-Picked: Help answers for the STATE features still marked "Help: pending" (Joybot help, audit Joybot table row 8, second slice; queue position 53, slot 3)
-
-Why this one: slot 3 of the open list. Nearly every ranked item and most table rows were built or taken by other branches, and the
-audit is stale on several (Show me around, the trick action, the Sprite sources rail, the drawer-beside-the-picture layout all exist).
-Row 8 was genuinely open: 11 STATE rows still said "Help: pending", and the earlier slice's STATE edits had been lost in a merge, so
-10 more rows said pending although their topics existed.
+Picked: Avatar room PARITY row 33, the body's own angles and "Follows the head" (Avatar; queue position 6). Ranked items 1-15 all had a result note, branch or landing; jobs 08-12 and other branches covered the other open Avatar rows I checked, but none named row 33.
 
 ## What was wrong
-Joybot could not answer a question about ten features that landed this week: the top bar in the play row, "What is this?" on an Avatar
-part, Fade selected, Sprite "Name from clips", the AI apps buttons, Joybot's flick/lift/scoot play, his idle animations, Loud moments,
-Chapters from bookmarks, and Paste picture.
+The phone's Avatar room had no way to give the body its own turn drawings (a front view, the other side) or to say how far the body follows the head. The web pilot has both. A body was one picture that could only flip.
 
 ## What changed
-- `app/.../ai/joybot/HelpBook.java`: ten new topics (`top_bar_play_row`, `avatar_what_is_this`, `fade_selected`,
-  `sprite_name_from_clips`, `ai_apps`, `joybot_play`, `joybot_idle`, `loud_moments`, `chapters_from_bookmarks`, `paste_picture`).
-  Each answer names the labels that exist in the feature's STATE row.
-- `tools/jvm-harness/IdeaEngineTest.java`: 23 questions that must reach the right topic.
-- `tasks/STATE.md`: those rows (and the ten from the first slice, whose mapping a merge had reverted) now name their topic.
-- `tasks/audits/UNBUILT_ASKS_20261202.md`: row 8 updated.
+- `app/.../avatar/file/BodyAngles.java` (new, pure Java): turn a single body drawing into a set that turns through its drawings (the drawing keeps its picture, place, breathe and opacity, and sits on the side it was drawn facing); "Follows the head" 0 to 150 percent; mirror the missing side; remove the mirrored ones.
+- `ui/ArrangeSections.java` `bodyAngles(...)` and one call in `ui/PartsView.java`: on the torso's Set up card, section "Its own turn drawings": the chip "Give the body its own angles", the "Follows the head" slider, "Mirror the other side" / "Remove the N mirrored". Each control has a hover label and is one named undo step.
+- `tools/jvm-harness/BodyAnglesTest.java`, `run-avatar-bodyangles.sh`; `tasks/avatar/PARITY.md` row 33 and the audit row updated.
 
 ## Test
-Failing first: `bash tools/jvm-harness/run-ideas.sh` on today's code: 1466 passed, 23 failed (`20-help-gaps2-fail-first.txt`).
-After: 1509 passed, 0 failed (`20-help-gaps2-pass.txt`).
-App compile: see the last line below.
+- Failing first: `20-bodyangles-fail-first.txt` (the class did not exist; compile error).
+- Passing: `20-bodyangles-pass.txt`, 25 checks. Neighbours `run-avatar-partops.sh` (58), `run-avatar-stances.sh` (10), `run-avatar-limbs.sh` (54) still pass.
+- App compile: see the last section.
 
 ## Needs the real phone (Note 9)
-Nothing visible changes except Joybot's answers: ask him a few of the questions in the chat and read the answers against the screens.
+Open a character, pick the Body, Set up: give it angles, move Follows the head, mirror the other side, Undo each, and turn the head in Perform to see the body turn.
 
 ## Not done
-Still no Help topic for the Capture-profiles hide-list row (nothing visible to ask about until the owner lists it), MediaPipe face
-tracking, and the older Avatar web-pilot rows. Other audit items need his decisions or a phone.
-App compile: :app:compileDefaultDebugJavaWithJavac succeeded (exit 0).
+Adding a further angle from a new picture, copying an angle, and dragging the angle dots on a pad (the pilot's "Add a drawing", "Copy this angle", "Tip/Size of the whole angle") are not built.

@@ -30641,6 +30641,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             card.animate().alpha(1f).translationY(0f).setDuration(220).start();
 
             gotIt.setOnClickListener(v -> dismissGestureCoachMark());
+            card.setContentDescription(card.getContext().getString(com.fadcam.R.string.hover_sweep_gesture_tip_hide));
             card.setOnClickListener(v -> dismissGestureCoachMark());
             card.postDelayed(this::dismissGestureCoachMark, 7000);
         } catch (Exception e) {

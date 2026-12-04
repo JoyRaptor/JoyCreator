@@ -64,6 +64,7 @@ public class ShareInActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         FrameLayout scrim = new FrameLayout(this);
         scrim.setBackgroundColor(0x99000000);
+        scrim.setContentDescription(scrim.getContext().getString(com.fadcam.R.string.hover_sweep_share_close));
         scrim.setOnClickListener(v -> finish());
         card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);

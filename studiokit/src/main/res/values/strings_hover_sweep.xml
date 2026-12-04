@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hover_sweep_color_opacity">Type an exact opacity percentage</string>
+    <string name="hover_sweep_color_number">Type an exact number</string>
+    <string name="hover_sweep_color_copy">Copy this colour</string>
+    <string name="hover_sweep_color_set">Set this colour</string>
+    <string name="hover_sweep_color_cancel">Cancel and keep the old colour</string>
+</resources>

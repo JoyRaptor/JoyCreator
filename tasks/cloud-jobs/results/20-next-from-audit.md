@@ -22,3 +22,5 @@ Open the screen-drawing project list and read the "Projects saved at" line (code
 
 ## Not done
 The licence/source links in About and `RECORDING_DIRECTORY = "FadCam"` are owner calls. Rest of row 21 (native review of fr/ps) not touched.
+
+App compile (`:app:compileDefaultDebugJavaWithJavac`): passes.

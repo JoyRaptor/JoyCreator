@@ -69,8 +69,14 @@ class SymmetryTuftTest {
         t.add(samples.take(20))
         val press = samples[19].copy(pressure = 1f, timeMs = samples[19].timeMs + 30)
         val stamps = t.dwell(press)
-        val left = stamps.count { it.ax < AXIS }; val right = stamps.count { it.ax > AXIS }
-        assertEquals(left, right, "the copy grows its blot as the original does")
+        // Each side is its own tuft stroke pressed in place: the original on the drawn path, the copy on the mirrored one.
+        fun pressed(path: List<PenSample>, at: PenSample) = TuftStroke(p, 7L).let { it.add(path); it.dwell(at) }
+        fun mirrored(s: PenSample) = s.copy(x = 2 * AXIS.toFloat() - s.x)
+        assertEquals(pressed(samples.take(20), press), stamps.filter { it.ax < AXIS }, "the original grows its blot as before")
+        val copy = stamps.filter { it.ax > AXIS }
+        val expected = pressed(samples.take(20).map(::mirrored), mirrored(press))
+        assertEquals(expected.size, copy.size, "the copy grows its blot too")
+        for (k in expected.indices) assertEquals(expected[k].ax, copy[k].ax, 1e-2f, "blot $k")
     }
 
     @Test fun aKaleidoscopeDrawsEveryCopy() {

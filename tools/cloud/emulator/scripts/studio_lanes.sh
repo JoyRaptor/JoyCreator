@@ -5,11 +5,14 @@ seed_picture_project || echo "seed_picture_project stopped early"
 # 2. the sprite project
 A="$HERE_LIB/assets/sprite_fx"
 adb shell am force-stop "$PKG"; settle 2
+# with the system picker on, a relaunch asks for the Joy Creator folder first: switch it off again
+adb shell pm disable-user --user 0 com.android.documentsui >/dev/null 2>&1
 adb push "$A/project.json" /data/local/tmp/sfx_project.json >/dev/null
 adb push "$A/sheet.png" /data/local/tmp/sfx_sheet.png >/dev/null
 P=files/faditor/projects/emu-sprite-fx-0001
 adb shell "run-as $PKG mkdir -p $P && run-as $PKG cp /data/local/tmp/sfx_project.json $P/project.json && run-as $PKG cp /data/local/tmp/sfx_sheet.png $P/sheet.png"
-launch_app; settle 10
+launch_app; settle 8
+through_intro; settle 4
 tap_text "Got it" >/dev/null 2>&1; settle 2
 tap_text "Sprite fx tab" >/dev/null 2>&1 || { shot lobby_no_sprite_project; }
 settle 12

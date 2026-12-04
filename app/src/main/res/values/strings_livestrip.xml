@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The live strip (com.fadcam.ui.livestrip): one small pill that shows a running recording,
+     export, transcribe or AI job in every room, so leaving the editor does not hide it. -->
+<resources>
+    <string name="livestrip_recording">Recording %1$s</string>
+    <string name="livestrip_recording_paused">Recording paused %1$s</string>
+    <string name="livestrip_export">Exporting</string>
+    <string name="livestrip_export_pct">Exporting %1$d%%</string>
+    <string name="livestrip_transcribe">Reading the words</string>
+    <string name="livestrip_ai">Joybot is working</string>
+    <string name="livestrip_done_export">Export finished</string>
+    <string name="livestrip_done_recording">Recording saved</string>
+    <string name="livestrip_done_other">Finished</string>
+    <string name="livestrip_failed_export">Export failed. Tap to dismiss</string>
+    <string name="livestrip_failed_other">Something failed. Tap to dismiss</string>
+    <string name="livestrip_more">+%1$d more</string>
+    <string name="livestrip_hover_running">Work in progress. It keeps going while you move around the app</string>
+    <string name="livestrip_hover_done">Finished. Tap to hide this</string>
+</resources>

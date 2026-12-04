@@ -91,6 +91,7 @@ public class MainActivity extends AppCompatActivity {
 
     private boolean doubleBackToExitPressedOnce = false;
     private boolean skipNextBackHandling = false; // New flag to skip toast on next back press
+    private com.fadcam.ui.livestrip.LiveStrip liveStrip;
     private Handler backPressHandler = new Handler();
     private static final int BACK_PRESS_DELAY = 2000; // 2 seconds
 
@@ -470,6 +471,9 @@ public class MainActivity extends AppCompatActivity {
         // The onboarding check was already done at the beginning of onCreate
 
         setContentView(R.layout.activity_main);
+
+        // One strip in every room for a running recording or export (SHELL-20).
+        liveStrip = com.fadcam.ui.livestrip.LiveStrip.attach(this);
 
         // Enable edge-to-edge display for Android 15 compatibility
         enableEdgeToEdge();
@@ -1618,6 +1622,7 @@ public class MainActivity extends AppCompatActivity {
         super.onDestroy();
         // Clean up handler callbacks to prevent memory leaks
         backPressHandler.removeCallbacks(backPressRunnable);
+        if (liveStrip != null) { liveStrip.detach(); liveStrip = null; }
     }
 
     // Helper to resolve theme color attribute

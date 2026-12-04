@@ -1,32 +1,27 @@
-Picked: Help answers for the STATE features still marked "Help: pending" (Joybot help, audit Joybot table row 8, second slice; queue position 53, slot 3)
+Picked: One persistent live strip for recording / export / AI / transcribe (SHELL-20; ranked list's open Studio-table row; queue position 10) (Studio / every room)
 
-Why this one: slot 3 of the open list. Nearly every ranked item and most table rows were built or taken by other branches, and the
-audit is stale on several (Show me around, the trick action, the Sprite sources rail, the drawer-beside-the-picture layout all exist).
-Row 8 was genuinely open: 11 STATE rows still said "Help: pending", and the earlier slice's STATE edits had been lost in a merge, so
-10 more rows said pending although their topics existed.
+Ranked items 1-15 each already had landed work, a result note or an open branch (several, like the sprite shortcuts and the help topics, many times over), so I took an open row nobody had: the live strip. The "key-colour picker after a reorder" row was already fixed (`SpritePick`); the audit is stale there.
 
 ## What was wrong
-Joybot could not answer a question about ten features that landed this week: the top bar in the play row, "What is this?" on an Avatar
-part, Fade selected, Sprite "Name from clips", the AI apps buttons, Joybot's flick/lift/scoot play, his idle animations, Loud moments,
-Chapters from bookmarks, and Paste picture.
+Recording, export and the rest only reported inside the screen that started them. Start an export in the editor, go back to the lobby or another room, and nothing in the app said it was still running (the lobby has a thin hairline for export only, and only while that screen is open).
 
 ## What changed
-- `app/.../ai/joybot/HelpBook.java`: ten new topics (`top_bar_play_row`, `avatar_what_is_this`, `fade_selected`,
-  `sprite_name_from_clips`, `ai_apps`, `joybot_play`, `joybot_idle`, `loud_moments`, `chapters_from_bookmarks`, `paste_picture`).
-  Each answer names the labels that exist in the feature's STATE row.
-- `tools/jvm-harness/IdeaEngineTest.java`: 23 questions that must reach the right topic.
-- `tasks/STATE.md`: those rows (and the ten from the first slice, whose mapping a merge had reverted) now name their topic.
-- `tasks/audits/UNBUILT_ASKS_20261202.md`: row 8 updated.
+- `app/.../ui/livestrip/LiveJobs.java` (new, pure Java): the strip's rules. One entry per kind (recording, export, transcribe, AI); the highest priority running job leads; a finished job shows "done" for 6 seconds; a failure stays until tapped.
+- `app/.../ui/livestrip/LiveStrip.java` (new): a small pill at the top centre of every room, house look (panel colour, thin accent outline: pink recording, cyan export, green done, red failed). It listens to the export broadcasts and the camera and screen recording broadcasts, shows percent or elapsed time, adds "+N more" when several things run, and has a hover label. A running pill lets touches fall through; only a done or failed pill takes a tap (to hide it).
+- `MainActivity.java`: attaches it after `setContentView`, detaches in `onDestroy`.
+- `res/values/strings_livestrip.xml`: the words.
+- `tools/jvm-harness/LiveJobsTest.java` + `run-livejobs.sh`: 24 checks.
+- `tasks/STATE.md` row `shell.live-strip`, audit row marked "built by cloud job 47239981611, phone check owed".
 
-## Test
-Failing first: `bash tools/jvm-harness/run-ideas.sh` on today's code: 1466 passed, 23 failed (`20-help-gaps2-fail-first.txt`).
-After: 1509 passed, 0 failed (`20-help-gaps2-pass.txt`).
-App compile: see the last line below.
+## Test: failed first, then passed
+Before the class existed the harness could not even compile it (`results/20-livestrip-fail-first.txt`: file not found). After: `results/20-livestrip-pass.txt`, ALL PASS. `run-sprite-pick.sh` still passes. `./gradlew :app:compileDefaultDebugJavaWithJavac` succeeds.
 
 ## Needs the real phone (Note 9)
-Nothing visible changes except Joybot's answers: ask him a few of the questions in the chat and read the answers against the screens.
+Everything visual: where the pill sits under the status bar, whether it overlaps the lobby hairline or a room's own top controls, that the recording broadcasts really arrive (camera and screen), an export started in the editor still showing after leaving it, and the pill vanishing after "done". Written blind.
 
 ## Not done
-Still no Help topic for the Capture-profiles hide-list row (nothing visible to ask about until the owner lists it), MediaPipe face
-tracking, and the older Avatar web-pilot rows. Other audit items need his decisions or a phone.
-App compile: :app:compileDefaultDebugJavaWithJavac succeeded (exit 0).
+- Transcribe and Joybot/AI jobs: the strip supports them (`LiveStrip.JOBS.start(Kind.TRANSCRIBE, ...)`), but nothing calls it yet.
+- Tapping a running pill does not jump to the job.
+- The pill only exists in `MainActivity` rooms; the Studio editor (separate activity) keeps its own export stripe.
+- If the app is reopened mid-recording, the strip learns of it only if the service replies with its state; elapsed time then starts at reopening.
+- Help topic for it: pending.

@@ -139,7 +139,6 @@
     <string name="array_watermark_timeonly">Timestamp</string>
     <string name="array_watermark_nomark">No Watermark</string>
     <string name="toast_video_not_found">Error: Video milao na shwa</string>
-    <string name="toast_video_saved">Video ~/Downloads/Joy Creator folder ki save shwa</string>
     <string name="toast_video_save_fail">Video save kolo ke fail shwa</string>
     <string name="rename_video_title">Video la num badal kae</string>
     <string name="rename_video_hint">Nawe num olekai</string>
@@ -2320,7 +2319,6 @@ For the smoothest playback experience, you can use an external player like VLC. 
 
     <string name="notification_action_stop">Band Ka</string>
 
-    <string name="fadmic_coming_soon">FadMic (Mic Recording) zur razai!</string>
 
     <string name="toast_stream_server_starting">Stream server shuru kegi…</string>
 

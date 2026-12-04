@@ -1,0 +1,3 @@
+FAIL: app/src/main/res/values/strings.xml: fadmic_coming_soon
+FAIL: app/src/main/res/values/strings_layout_words.xml: lx_dialog_project_management_projects_saved_at_documents
+visible FadCam text: 26 problem(s)

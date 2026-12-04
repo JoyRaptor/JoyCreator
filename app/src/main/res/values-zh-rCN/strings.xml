@@ -125,7 +125,6 @@
     <string name="array_watermark_timeonly">仅时间</string>
     <string name="array_watermark_nomark">无水印</string>
     <string name="toast_video_not_found">出错：视频未找到</string>
-    <string name="toast_video_saved">视频已保存至Download目录的FadCam文件夹中</string>
     <string name="toast_video_save_fail">视频保存失败</string>
     <string name="rename_video_title">重命名视频</string>
     <string name="toast_rename_name_empty">名称不可为空</string>
@@ -4167,7 +4166,6 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
     <string name="screen_recording_saved">屏幕录制已保存</string>
     <string name="screen_recording_tap_to_view">点击查看您的录制内容</string>
     <string name="notification_action_stop">停止</string>
-    <string name="fadmic_coming_soon">FadMic（麦克风录制）即将推出！</string>
     <string name="toast_stream_server_starting">流媒体服务器正在启动...</string>
     <string name="toast_stream_server_stopped">流媒体服务器已停止</string>
     <string name="toast_no_clients">没有客户端连接</string>

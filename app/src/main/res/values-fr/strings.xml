@@ -137,7 +137,6 @@ Joy Creator est une application d\'enregistrement vidéo open-source sans public
     <string name="array_watermark_timeonly">Horodatage</string>
     <string name="array_watermark_nomark">Aucun</string>
     <string name="toast_video_not_found">Erreur : Vidéo introuvable</string>
-    <string name="toast_video_saved">Vidéo enregistrée dans le dossier FadCam dans Téléchargements</string>
     <string name="toast_video_save_fail">Échec de sauvegarde de la vidéo</string>
     <string name="rename_video_title">Renommer la vidéo</string>
     <string name="rename_video_hint">Entrez un nouveau nom</string>
@@ -3964,7 +3963,6 @@ For the smoothest playback experience, you can use an external player like VLC. 
 
 <string name="notification_action_stop">Arrêter</string>
 
-<string name="fadmic_coming_soon">FadMic (Enregistrement micro) arrive bientôt !</string>
 
 <string name="toast_stream_server_starting">Serveur de streaming démarrage…</string>
 

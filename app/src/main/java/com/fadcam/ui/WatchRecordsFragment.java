@@ -359,7 +359,7 @@ public class WatchRecordsFragment extends Fragment {
                     loadRecordings();
                     JoyToast.makeText(requireContext(),
                             success ? R.string.video_moved_to_trash : R.string.universal_delete_failed,
-                            Toast.LENGTH_SHORT).show();
+                            Toast.LENGTH_SHORT).kind(success ? com.fadcam.ui.dialogkit.JoyBanner.Kind.DONE : com.fadcam.ui.dialogkit.JoyBanner.Kind.ERROR).show();
                 }
             });
         });

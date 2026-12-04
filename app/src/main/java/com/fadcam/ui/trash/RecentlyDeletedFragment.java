@@ -185,7 +185,7 @@ public class RecentlyDeletedFragment extends BaseFragment {
             List<String> keys = new ArrayList<>(l.items.keySet());
             selection.retainOnly(keys);
             if (l.swept > 0) {
-                JoyToast.makeText(requireContext(), getResources().getQuantityString(R.plurals.trash_done_swept,
+                JoyToast.done(requireContext(), getResources().getQuantityString(R.plurals.trash_done_swept,
                         l.swept, l.swept), Toast.LENGTH_LONG).show();
             }
             notice.setVisibility(l.folderUnreachable ? View.VISIBLE : View.GONE);

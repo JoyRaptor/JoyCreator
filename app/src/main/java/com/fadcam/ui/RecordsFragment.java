@@ -4494,7 +4494,7 @@ public class RecordsFragment extends BaseFragment implements
         }
         RecordsDeletionService.startSaveSession(requireContext(), requestItems, moveToGallery);
         syncDeletionUiFromStore(false);
-        JoyToast.makeText(requireContext(),
+        JoyToast.done(requireContext(),
                 getString(R.string.records_batch_save_queued, requestItems.size()),
                 Toast.LENGTH_SHORT).show();
     }
@@ -4528,7 +4528,7 @@ public class RecordsFragment extends BaseFragment implements
         // Use RecordsDeletionService for consistent dock UI and progress tracking
         RecordsDeletionService.startExportSession(requireContext(), requestItems, treeUri);
         syncDeletionUiFromStore(false);
-        JoyToast.makeText(requireContext(),
+        JoyToast.done(requireContext(),
                 getString(R.string.records_batch_save_queued, requestItems.size()),
                 Toast.LENGTH_SHORT).show();
     }

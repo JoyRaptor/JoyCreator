@@ -152,7 +152,7 @@ public class TrashFragment extends BaseFragment implements TrashAdapter.OnTrashI
             int autoDeletedCount = TrashManager.autoDeleteExpiredItems(getContext(), autoDeleteMinutes)
                     + com.fadcam.joyfolder.studio.JoyTrashBridge.autoDelete(getContext(), autoDeleteMinutes);
             if (autoDeletedCount > 0) {
-                JoyToast.makeText(getContext(), getString(R.string.trash_auto_deleted_toast, autoDeletedCount),
+                JoyToast.done(getContext(), getString(R.string.trash_auto_deleted_toast, autoDeletedCount),
                         Toast.LENGTH_LONG).show();
             }
         }
@@ -956,7 +956,7 @@ public class TrashFragment extends BaseFragment implements TrashAdapter.OnTrashI
                 int autoDeletedCount = TrashManager.autoDeleteExpiredItems(getContext(), newMinutes)
                         + com.fadcam.joyfolder.studio.JoyTrashBridge.autoDelete(getContext(), newMinutes);
                 if (autoDeletedCount > 0) {
-                    JoyToast.makeText(getContext(), getString(R.string.trash_auto_deleted_toast, autoDeletedCount), Toast.LENGTH_LONG).show();
+                    JoyToast.done(getContext(), getString(R.string.trash_auto_deleted_toast, autoDeletedCount), Toast.LENGTH_LONG).show();
                     itemsWereAutoDeleted = true;
                 }
             }
@@ -1062,7 +1062,7 @@ public class TrashFragment extends BaseFragment implements TrashAdapter.OnTrashI
                             int autoDeletedCount = TrashManager.autoDeleteExpiredItems(getContext(), selectedMinutes)
                         + com.fadcam.joyfolder.studio.JoyTrashBridge.autoDelete(getContext(), selectedMinutes);
                             if (autoDeletedCount > 0) {
-                                JoyToast.makeText(getContext(),
+                                JoyToast.done(getContext(),
                                         getString(R.string.trash_auto_deleted_toast, autoDeletedCount),
                                         Toast.LENGTH_LONG).show();
                                 itemsWereAutoDeleted = true;

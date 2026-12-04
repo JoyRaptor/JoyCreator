@@ -3760,7 +3760,7 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
     // if (allGranted) {
     // startRecording();
     // } else {
-    // JoyToast.makeText(requireContext(), "Essential permissions are required to start
+    // JoyToast.warn(requireContext(), "Essential permissions are required to start
     // recording", Toast.LENGTH_SHORT).show();
     // }
     // }
@@ -11048,7 +11048,7 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
             if ("#673AB7".equals(savedColor)) {
                 // If it's still the default purple
                 sharedPreferencesManager.setClockCardColor("#424242"); // Force set to Dark Grey
-                JoyToast.makeText(
+                JoyToast.done(
                     requireContext(),
                     "Applied Dark Grey for AMOLED theme",
                     Toast.LENGTH_SHORT

@@ -148,7 +148,7 @@ public final class NewProjectFlow {
             else host.startActivity(intent);
         } catch (Exception e) {
             FLog.e(TAG, "Failed to launch editor", e);
-            JoyToast.makeText(host.requireContext(), failure, Toast.LENGTH_LONG).show();
+            JoyToast.error(host.requireContext(), failure, Toast.LENGTH_LONG).show();
         }
     }
 

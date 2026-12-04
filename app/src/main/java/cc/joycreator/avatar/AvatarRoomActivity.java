@@ -3479,7 +3479,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                 adopt(result, null, true);
                 inHand = null;
                 showCharacter();
-                JoyToast.makeText(this, R.string.avatar_wizard_pinned, Toast.LENGTH_LONG).show();
+                JoyToast.done(this, R.string.avatar_wizard_pinned, Toast.LENGTH_LONG).show();
                 main.postDelayed(autosave, 1500);
             });
         });

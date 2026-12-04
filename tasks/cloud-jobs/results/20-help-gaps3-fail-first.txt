@@ -1,0 +1,1536 @@
+PASS  empty: opener
+PASS  empty: buttons
+PASS  empty: hasIdea
+PASS  empty, slide flow not built: no slide button
+PASS  untranscribed: first button
+PASS  untranscribed: second button
+PASS  untranscribed: opener
+PASS  transcribe is direct
+PASS  transcribe step
+PASS  captions = transcribe then switch on
+PASS  last is Something else
+PASS  no transcribe for muted/still/short
+PASS  three untranscribed: label
+PASS  three untranscribed: three steps
+PASS  three untranscribed: opener
+PASS  three ideas + something else
+PASS  busy project: capped at three + something else
+PASS  busy project: best first
+PASS  busy project: something else last
+PASS  fillers: first
+PASS  fillers: opener quotes the count
+PASS  fillers: undo label
+PASS  fillers: singular
+PASS  no visible ums, not synthesized: offer find
+PASS  synthesized and clean: no um button
+PASS  captions off: first
+PASS  captions off: step
+PASS  silences: opener
+PASS  no silences found yet, long talk: tighten offered
+PASS  tighten = detect then remove
+PASS  offline: chapters offered
+PASS  offline: best 60 hidden (needs a key)
+PASS  chapters opener
+PASS  online: best 60 offered
+PASS  quiet id hides that idea
+PASS  next idea moves up and the opener follows it
+PASS  quiet key hides every target
+PASS  no title: offered first
+PASS  no title: opener
+PASS  title is the slide flow
+PASS  has title: not offered
+PASS  audio only: visualizer first
+PASS  visualizer step
+PASS  lyrics need a key
+PASS  has a visualizer: not offered again
+PASS  4 clips, no transitions: offered
+PASS  one crossfade per seam
+PASS  first seam
+PASS  last seam
+PASS  undo label
+PASS  studio: captions first
+PASS  spritelab: name cells first
+PASS  spritelab opener
+PASS  offline: sheet ideas need a key, hidden
+PASS  vislab: kick idea first
+PASS  vislab: no Studio ideas
+PASS  vislab: no opener
+PASS  vislab: after the first four, another look is offered
+PASS  vislab: first screen unchanged
+PASS  vislab: later ideas need a key (hidden offline)
+PASS  textlab: after the first four, another look is offered
+PASS  textlab: then what the look is made of
+PASS  textlab: first screen has no later idea
+PASS  joybrush: colour layer first
+PASS  joybrush: no Studio ideas
+PASS  joybrush: no lobby ideas
+PASS  joybrush: no opener
+PASS  drawing: parsed
+PASS  drawing: one layer
+PASS  drawing: no animation
+PASS  drawing: one layer, colour layer first
+PASS  drawing: the colour layer goes above the named sketch
+PASS  drawing: no animation yet offers one
+PASS  drawing: no frames idea without frames
+PASS  drawing: layers bottom first
+PASS  drawing: one hidden, an 8-frame animation on frame 3
+PASS  drawing: a colour layer exists, so no colour idea
+PASS  drawing: the hidden layer can come back
+PASS  drawing: an animation exists, so no Start an animation
+PASS  drawing: frames idea names the frame
+PASS  drawing: after the first ones, a shading layer
+PASS  drawing: then a brush
+PASS  drawing: first screen has no later idea
+PASS  drawing: a layer already called Shading, no shading idea
+PASS  drawing: unread drawing gets no later idea
+PASS  drawing: a one-frame animation gets more frames
+PASS  drawing: an error text is no drawing
+PASS  drawing: JoybotHands still writes sb.append("Drawing “")
+PASS  drawing: JoybotHands still writes .append(". ").append(l.name)
+PASS  drawing: JoybotHands still writes .append(" — ").append(if (l.visible) "shown" else "hidden")
+PASS  drawing: JoybotHands still writes sb.append("Board “").append(b.name).append("” (")
+PASS  drawing: JoybotHands still writes .append(" frame").append(if (b.frames.size == 1) "" else "s")
+PASS  drawing: JoybotHands still writes .append(", on frame ").append(at)
+PASS  every opener number comes from the facts
+PASS  outcome: transcribed
+PASS  outcome: transcribed + captions
+PASS  outcome: ums cut, shorter
+PASS  outcome: nothing changed
+PASS  outcome: transitions
+PASS  outcome: each transcribed clip named
+PASS  outcome: a slide, not '1 clip'
+PASS  outcome: thousands
+PASS  slide: first question
+PASS  slide: five kinds
+PASS  slide: nonsense kind refused
+PASS  slide: chapter accepted
+PASS  slide: asks the words
+PASS  slide: words typed
+PASS  slide: asks the mood
+PASS  slide: typed mood synonym
+PASS  slide: asks where
+PASS  slide: four places when the playhead is mid-project
+PASS  slide: here accepted
+PASS  slide: done
+PASS  slide: text
+PASS  slide: placement before the playhead clip
+PASS  slide: chapter length
+PASS  slide: cinematic style
+PASS  slide: summary
+PASS  title: offers the project name
+PASS  title: prefill
+PASS  title: asks in line or on top
+PASS  title: on-top choice offered
+PASS  title: in line at index 0
+PASS  title: in line is fullscreen
+PASS  title: text is the name
+PASS  on top: overlay mode
+PASS  on top: at the playhead
+PASS  on top: summary
+PASS  overlay design: see-through
+PASS  overlay design: no letterbox
+PASS  overlay design: still valid
+PASS  no playhead: start, end, on top
+PASS  no playhead: 'here' refused
+PASS  credits at the end
+PASS  designs: all 25 pass the contract
+PASS  designs: words cannot close the script
+PASS  designs: unknown kind falls back, still valid
+PASS  designs: knows
+PASS  help: captions
+PASS  help: recordings -> library
+PASS  help: ums
+PASS  help: drums is not ums
+PASS  help: slides
+PASS  help: slides can be done
+PASS  help: joybrush route
+PASS  help: unknown
+PASS  help BOT-2: joybrush_brushes
+PASS  help BOT-2: joybrush_lines
+PASS  help BOT-2: joybrush_select
+PASS  help BOT-2: joybrush_paper
+PASS  help BOT-2: joybrush_boards
+PASS  help BOT-2: joybrush_onion
+PASS  help BOT-2: joybrush_clips
+PASS  help BOT-2: joybrush_tile
+PASS  help BOT-2: joybrush_sprite_roll
+PASS  help BOT-2: joybrush_export
+PASS  help BOT-2: joybrush_symmetry
+PASS  help BOT-2: sprite_align
+PASS  help BOT-2: sprite_sheets
+PASS  help BOT-2: sprite_reorder
+PASS  help BOT-2: library_find
+PASS  help BOT-2: library_projects
+PASS  help BOT-2: library_import
+PASS  help BOT-2: library_look
+PASS  help BOT-2: settings_find
+PASS  help BOT-2: settings_location
+PASS  help BOT-2: settings_tips
+PASS  help BOT-2: remote_lan
+PASS  help BOT-2: joybrush_layers
+PASS  help BOT-2: joybrush_layers
+PASS  help BOT-2: joybrush_layers
+PASS  help BOT-2: joybrush_layers
+PASS  help BOT-2: joybrush_clips
+PASS  help BOT-2: studio_marks
+PASS  help BOT-2: studio_marks
+PASS  help BOT-2: studio_marks
+PASS  help BOT-2: studio_marks
+PASS  help BOT-2: studio_title_rename
+PASS  help BOT-2: library_projects
+PASS  help BOT-2: studio_arrange_tools
+PASS  help BOT-2: studio_arrange_tools
+PASS  help BOT-2: export_safety
+PASS  help BOT-2: export_safety
+PASS  help BOT-2: export
+PASS  help BOT-2: studio_drawer_back
+PASS  help BOT-2: silence
+PASS  help BOT-2: smart_detection
+PASS  help BOT-2: smart_detection
+PASS  help BOT-2: smart_detection
+PASS  help BOT-2: library_item
+PASS  help BOT-2: library_item
+PASS  help BOT-2: vislab_words_look
+PASS  help BOT-2: joybrush_watercolour
+PASS  help BOT-2: joybrush_watercolour
+PASS  help BOT-2: joybrush_knife
+PASS  help BOT-2: name_layers
+PASS  help BOT-2: textlab_pack
+PASS  help BOT-2: textlab_pack
+PASS  help BOT-2: library_find
+PASS  help BOT-2: library_projects
+PASS  help BOT-2: joybrush_brushes
+PASS  help BOT-2: capture_photo
+PASS  help BOT-2: capture_photo
+PASS  help BOT-2: capture_screenshot
+PASS  help BOT-2: dual_camera
+PASS  help BOT-2: dual_camera
+PASS  help BOT-2: watermark
+PASS  help BOT-2: watermark
+PASS  help BOT-2: about
+PASS  help BOT-2: about
+PASS  help BOT-2: remote_lan
+PASS  help BOT-2: remote_lan
+PASS  help BOT-2: capture_modes
+PASS  help BOT-2: capture_modes
+PASS  help BOT-2: lobby_floor
+PASS  help BOT-2: settings_find
+PASS  help BOT-2: joybrush_import
+PASS  help BOT-2: joybrush_import
+PASS  help BOT-2: joybrush_guides
+PASS  help BOT-2: joybrush_guides
+PASS  help BOT-2: joybrush_fibres
+PASS  help BOT-2: send_to_studio
+PASS  help BOT-2: send_to_studio
+PASS  help BOT-2: studio_title_sliders
+PASS  help BOT-2: joybot_tricks
+PASS  help BOT-2: joybot_report
+PASS  help BOT-2: detect_marks
+PASS  help BOT-2: joybrush_pencil_colour
+PASS  help BOT-2: joybrush_brush_editor
+PASS  help BOT-2: joybrush_new_brushes
+PASS  help BOT-2: joybrush_menu_open
+PASS  help BOT-2: joybrush_tablet
+PASS  help BOT-2: studio_strike_words
+PASS  help BOT-2: studio_tablet_drawers
+PASS  help BOT-2: joybrush_line_erasers
+PASS  help BOT-2: joybrush_line_erasers
+PASS  help BOT-2: joybrush_line_erasers
+PASS  help BOT-2: joybrush_select
+PASS  help BOT-2: joybrush_lines
+PASS  help BOT-2: joybrush_brush_editor
+PASS  help BOT-2: studio_pip_sound
+PASS  help BOT-2: studio_pip_sound
+PASS  help BOT-2: studio_pingpong
+PASS  help BOT-2: studio_pingpong
+PASS  help BOT-2: studio_audio_only
+PASS  help BOT-2: studio_audio_only
+PASS  help BOT-2: studio_text_width
+PASS  help BOT-2: studio_text_width
+PASS  help BOT-2: studio_voice
+PASS  help BOT-2: studio_voice
+PASS  help BOT-2: slides
+PASS  help BOT-2: blend
+PASS  help BOT-2: image
+PASS  help A6: Play build has no screenshot answer
+PASS  help A6: nor in the model's index
+PASS  help A6: back when not listed
+PASS  help gap: how do I export just from the playhead to the end
+PASS  help gap: can I export from 0:10 to 0:30
+PASS  help gap: how do I export only the start to the playhead
+PASS  help gap: what is the End region here button
+PASS  help gap: I lost my half-made region when I tapped outside
+PASS  help gap: how do I jump to the next mark
+PASS  help gap: how do I see all my regions on the timeline
+PASS  help gap: how do I record my screen in landscape
+PASS  help gap: my screen recording is the wrong way round
+PASS  help gap: why does it ask permission to record the screen every time
+PASS  help gap: capture looks stretched on my tablet
+PASS  help gap: how do I add eyelids to my avatar
+PASS  help gap: how do I make my character blink with lids
+PASS  help gap: how do I flip the elbow on my avatar arm
+PASS  help gap: how do I make the avatar leg walk
+PASS  help gap: how do I put an arm behind the body on my character
+PASS  help gap: how do I use a mask on an avatar part
+PASS  help gap: how do I give my character another colour
+PASS  help gap: what are colour sets on an avatar
+PASS  help gap: will splitting a sprite restart its animation
+PASS  help gap: does duplicating a sprite keep its recorded motion
+PASS  help gap: how do I write sprite frames to a folder
+PASS  help gap: why did my sprite bake come out smaller
+PASS  help gap: where did the back button and Export go on my tablet
+PASS  help gap: why is the top bar in the play row
+PASS  help gap: what does What is this do on an avatar part
+PASS  help gap: how do I tell the avatar a layer is an arm
+PASS  help gap: how do I pin the tail again
+PASS  help gap: how do I fade several objects at once
+PASS  help gap: what is Fade selected
+PASS  help gap: how do I name my sprite cells from the clips
+PASS  help gap: how do I copy cell names to another sheet
+PASS  help gap: what are the AI apps buttons
+PASS  help gap: how do I open ChatGPT from Joybot
+PASS  help gap: keep a button in Joybot
+PASS  help gap: why does Joybot tumble when I flick him
+PASS  help gap: can I pick Joybot up
+PASS  help gap: why does Joybot walk away from my finger
+PASS  help gap: why does Joybot do things when I leave him alone
+PASS  help gap: what are Joybot's idle animations
+PASS  help gap: how do I find the loud moments in my sound
+PASS  help gap: mark the claps and bangs automatically
+PASS  help gap: how do I make chapters from my bookmarks
+PASS  help gap: turn my bookmarks into regions
+PASS  help gap: how do I paste a picture into Studio
+PASS  help gap: I copied a picture in another app, how do I add it
+FAIL  help gap: how do I export only part of my video   want=export_range got=studio_marks
+PASS  help gap: export from the playhead to the end
+FAIL  help gap: how do I export a marked region   want=export_range got=export
+FAIL  help gap: how do I export a JPEG from JoyBrush   want=joybrush_jpeg_webp got=joybrush
+FAIL  help gap: can I save my drawing as a WebP   want=joybrush_jpeg_webp got=joybrush
+FAIL  help gap: why is my JPEG background white   want=joybrush_jpeg_webp got=null
+FAIL  help gap: does screen recording turn with my phone   want=landscape_recording got=record_screen
+FAIL  help gap: how do I record the screen sideways   want=landscape_recording got=record_screen
+FAIL  help gap: why is my camera bubble turned in landscape   want=landscape_recording got=record_webcam
+PASS  help gap: how do I give my avatar eyelids
+PASS  help gap: how do I make my avatar blink
+FAIL  help gap: how do I flip the elbow on an avatar arm   want=avatar_limb_card got=avatar_limbs
+FAIL  help gap: how do I copy this arm to the other side   want=avatar_limb_card got=avatar_limbs
+FAIL  help gap: what is Resting pose on an avatar leg   want=avatar_limb_card got=avatar_limbs
+FAIL  help gap: how do I put an avatar arm behind the body   want=avatar_arrange_part got=avatar_arrange
+FAIL  help gap: what are masks on an avatar part   want=avatar_arrange_part got=avatar
+FAIL  help gap: what is Carried by on an avatar part   want=avatar_arrange_part got=avatar_arrange
+FAIL  help gap: what is onion skin in the avatar room   want=avatar_stage_aids got=sprite_onion
+FAIL  help gap: how do I hold this pose in the avatar room   want=avatar_stage_aids got=avatar
+PASS  help gap: what are colour sets in the avatar room
+FAIL  help gap: how do I make my avatar a different colour   want=avatar_colour_sets got=effects
+FAIL  help gap: how do I close a drawer by double tapping   want=double_tap_drawer got=joybrush
+FAIL  help gap: does double tap close the drawer   want=double_tap_drawer got=joybrush
+FAIL  help gap: how does face tracking work   want=face_tracking got=avatar
+FAIL  help gap: does the camera track my face for the avatar   want=face_tracking got=avatar
+PASS  howto: how do I
+PASS  howto: not a command
+PASS  help: every topic has an answer
+PASS  help G3: 60+ topics
+PASS  help G3: no two topics share an id
+PASS  help G3: route is a real one: studio_motion_blur
+PASS  help G3: "Or I can do it" only with a doIt: studio_motion_blur
+PASS  help G3: route is a real one: transcribe
+PASS  help G3: "Or I can do it" only with a doIt: transcribe
+PASS  help G3: route is a real one: captions
+PASS  help G3: "Or I can do it" only with a doIt: captions
+PASS  help G3: route is a real one: ums
+PASS  help G3: "Or I can do it" only with a doIt: ums
+PASS  help G3: route is a real one: silence
+PASS  help G3: "Or I can do it" only with a doIt: silence
+PASS  help G3: route is a real one: split
+PASS  help G3: "Or I can do it" only with a doIt: split
+PASS  help G3: route is a real one: delete
+PASS  help G3: "Or I can do it" only with a doIt: delete
+PASS  help G3: route is a real one: duplicate
+PASS  help G3: "Or I can do it" only with a doIt: duplicate
+PASS  help G3: route is a real one: speed
+PASS  help G3: "Or I can do it" only with a doIt: speed
+PASS  help G3: route is a real one: volume
+PASS  help G3: "Or I can do it" only with a doIt: volume
+PASS  help G3: route is a real one: fixaudio
+PASS  help G3: "Or I can do it" only with a doIt: fixaudio
+PASS  help G3: route is a real one: text
+PASS  help G3: "Or I can do it" only with a doIt: text
+PASS  help G3: route is a real one: image
+PASS  help G3: "Or I can do it" only with a doIt: image
+PASS  help G3: route is a real one: add
+PASS  help G3: "Or I can do it" only with a doIt: add
+PASS  help G3: route is a real one: transitions
+PASS  help G3: "Or I can do it" only with a doIt: transitions
+PASS  help G3: route is a real one: visualizer
+PASS  help G3: "Or I can do it" only with a doIt: visualizer
+PASS  help G3: route is a real one: crop
+PASS  help G3: "Or I can do it" only with a doIt: crop
+PASS  help G3: route is a real one: rotate
+PASS  help G3: "Or I can do it" only with a doIt: rotate
+PASS  help G3: route is a real one: opacity
+PASS  help G3: "Or I can do it" only with a doIt: opacity
+PASS  help G3: route is a real one: effects
+PASS  help G3: "Or I can do it" only with a doIt: effects
+PASS  help G3: route is a real one: beats
+PASS  help G3: "Or I can do it" only with a doIt: beats
+PASS  help G3: route is a real one: loop
+PASS  help G3: "Or I can do it" only with a doIt: loop
+PASS  help G3: route is a real one: keyframes
+PASS  help G3: "Or I can do it" only with a doIt: keyframes
+PASS  help G3: route is a real one: slides
+PASS  help G3: "Or I can do it" only with a doIt: slides
+PASS  help G3: route is a real one: export
+PASS  help G3: "Or I can do it" only with a doIt: export
+PASS  help G3: route is a real one: export_safety
+PASS  help G3: "Or I can do it" only with a doIt: export_safety
+PASS  help G3: route is a real one: studio_marks
+PASS  help G3: "Or I can do it" only with a doIt: studio_marks
+PASS  help G3: route is a real one: studio_title_rename
+PASS  help G3: "Or I can do it" only with a doIt: studio_title_rename
+PASS  help G3: route is a real one: studio_arrange_tools
+PASS  help G3: "Or I can do it" only with a doIt: studio_arrange_tools
+PASS  help G3: route is a real one: studio_drawer_back
+PASS  help G3: "Or I can do it" only with a doIt: studio_drawer_back
+PASS  help G3: route is a real one: joybrush_pencil_colour
+PASS  help G3: "Or I can do it" only with a doIt: joybrush_pencil_colour
+PASS  help G3: route is a real one: joybrush_brush_editor
+PASS  help G3: "Or I can do it" only with a doIt: joybrush_brush_editor
+PASS  help G3: route is a real one: joybrush_new_brushes
+PASS  help G3: "Or I can do it" only with a doIt: joybrush_new_brushes
+PASS  help G3: route is a real one: joybrush_menu_open
+PASS  help G3: "Or I can do it" only with a doIt: joybrush_menu_open
+PASS  help G3: route is a real one: joybrush_tablet
+PASS  help G3: "Or I can do it" only with a doIt: joybrush_tablet
+PASS  help G3: route is a real one: detect_marks
+PASS  help G3: "Or I can do it" only with a doIt: detect_marks
+PASS  help G3: route is a real one: studio_strike_words
+PASS  help G3: "Or I can do it" only with a doIt: studio_strike_words
+PASS  help G3: route is a real one: studio_tablet_drawers
+PASS  help G3: "Or I can do it" only with a doIt: studio_tablet_drawers
+PASS  help G3: route is a real one: undo
+PASS  help G3: "Or I can do it" only with a doIt: undo
+PASS  help G3: route is a real one: sprites
+PASS  help G3: "Or I can do it" only with a doIt: sprites
+PASS  help G3: route is a real one: joybrush
+PASS  help G3: "Or I can do it" only with a doIt: joybrush
+PASS  help G3: route is a real one: avatar
+PASS  help G3: "Or I can do it" only with a doIt: avatar
+PASS  help G3: route is a real one: record
+PASS  help G3: "Or I can do it" only with a doIt: record
+PASS  help G3: route is a real one: library
+PASS  help G3: "Or I can do it" only with a doIt: library
+PASS  help G3: route is a real one: share
+PASS  help G3: "Or I can do it" only with a doIt: share
+PASS  help G3: route is a real one: folder
+PASS  help G3: "Or I can do it" only with a doIt: folder
+PASS  help G3: route is a real one: space
+PASS  help G3: "Or I can do it" only with a doIt: space
+PASS  help G3: route is a real one: trash
+PASS  help G3: "Or I can do it" only with a doIt: trash
+PASS  help G3: route is a real one: ai
+PASS  help G3: "Or I can do it" only with a doIt: ai
+PASS  help G3: route is a real one: bridge
+PASS  help G3: "Or I can do it" only with a doIt: bridge
+PASS  help G3: route is a real one: joybot
+PASS  help G3: "Or I can do it" only with a doIt: joybot
+PASS  help G3: route is a real one: joybot_create
+PASS  help G3: "Or I can do it" only with a doIt: joybot_create
+PASS  help G3: route is a real one: joybot_colours
+PASS  help G3: "Or I can do it" only with a doIt: joybot_colours
+PASS  help G3: route is a real one: joybot_tour
+PASS  help G3: "Or I can do it" only with a doIt: joybot_tour
+PASS  help G3: route is a real one: export_range
+PASS  help G3: "Or I can do it" only with a doIt: export_range
+PASS  help G3: route is a real one: studio_region_chip
+PASS  help G3: "Or I can do it" only with a doIt: studio_region_chip
+PASS  help G3: route is a real one: record_orientation
+PASS  help G3: "Or I can do it" only with a doIt: record_orientation
+PASS  help G3: route is a real one: capture_tablet
+PASS  help G3: "Or I can do it" only with a doIt: capture_tablet
+PASS  help G3: route is a real one: avatar_eyelids
+PASS  help G3: "Or I can do it" only with a doIt: avatar_eyelids
+PASS  help G3: route is a real one: avatar_limbs
+PASS  help G3: "Or I can do it" only with a doIt: avatar_limbs
+PASS  help G3: route is a real one: avatar_arrange
+PASS  help G3: "Or I can do it" only with a doIt: avatar_arrange
+PASS  help G3: route is a real one: avatar_colour_sets
+PASS  help G3: "Or I can do it" only with a doIt: avatar_colour_sets
+PASS  help G3: route is a real one: sprite_split_keeps
+PASS  help G3: "Or I can do it" only with a doIt: sprite_split_keeps
+PASS  help G3: route is a real one: sprite_frames_folder
+PASS  help G3: "Or I can do it" only with a doIt: sprite_frames_folder
+PASS  help G3: route is a real one: top_bar_play_row
+PASS  help G3: "Or I can do it" only with a doIt: top_bar_play_row
+PASS  help G3: route is a real one: avatar_what_is_this
+PASS  help G3: "Or I can do it" only with a doIt: avatar_what_is_this
+PASS  help G3: route is a real one: fade_selected
+PASS  help G3: "Or I can do it" only with a doIt: fade_selected
+PASS  help G3: route is a real one: sprite_name_from_clips
+PASS  help G3: "Or I can do it" only with a doIt: sprite_name_from_clips
+PASS  help G3: route is a real one: ai_apps
+PASS  help G3: "Or I can do it" only with a doIt: ai_apps
+PASS  help G3: route is a real one: joybot_play
+PASS  help G3: "Or I can do it" only with a doIt: joybot_play
+PASS  help G3: route is a real one: joybot_idle
+PASS  help G3: "Or I can do it" only with a doIt: joybot_idle
+PASS  help G3: route is a real one: loud_moments
+PASS  help G3: "Or I can do it" only with a doIt: loud_moments
+PASS  help G3: route is a real one: chapters_from_bookmarks
+PASS  help G3: "Or I can do it" only with a doIt: chapters_from_bookmarks
+PASS  help G3: route is a real one: paste_picture
+PASS  help G3: "Or I can do it" only with a doIt: paste_picture
+PASS  help G3: route is a real one: sprite_open
+PASS  help G3: "Or I can do it" only with a doIt: sprite_open
+PASS  help G3: route is a real one: sprite_slice
+PASS  help G3: "Or I can do it" only with a doIt: sprite_slice
+PASS  help G3: route is a real one: sprite_names
+PASS  help G3: "Or I can do it" only with a doIt: sprite_names
+PASS  help G3: route is a real one: sprite_animation
+PASS  help G3: "Or I can do it" only with a doIt: sprite_animation
+PASS  help G3: route is a real one: sprite_onion
+PASS  help G3: "Or I can do it" only with a doIt: sprite_onion
+PASS  help G3: route is a real one: sprite_bake
+PASS  help G3: "Or I can do it" only with a doIt: sprite_bake
+PASS  help G3: route is a real one: sprite_export
+PASS  help G3: "Or I can do it" only with a doIt: sprite_export
+PASS  help G3: route is a real one: sprite_place
+PASS  help G3: "Or I can do it" only with a doIt: sprite_place
+PASS  help G3: route is a real one: joybrush_open
+PASS  help G3: "Or I can do it" only with a doIt: joybrush_open
+PASS  help G3: route is a real one: record_screen
+PASS  help G3: "Or I can do it" only with a doIt: record_screen
+PASS  help G3: route is a real one: record_webcam
+PASS  help G3: "Or I can do it" only with a doIt: record_webcam
+PASS  help G3: route is a real one: record_background
+PASS  help G3: "Or I can do it" only with a doIt: record_background
+PASS  help G3: route is a real one: library_open_studio
+PASS  help G3: "Or I can do it" only with a doIt: library_open_studio
+PASS  help G3: route is a real one: library_exports
+PASS  help G3: "Or I can do it" only with a doIt: library_exports
+PASS  help G3: route is a real one: trash_restore
+PASS  help G3: "Or I can do it" only with a doIt: trash_restore
+PASS  help G3: route is a real one: chroma
+PASS  help G3: "Or I can do it" only with a doIt: chroma
+PASS  help G3: route is a real one: mask
+PASS  help G3: "Or I can do it" only with a doIt: mask
+PASS  help G3: route is a real one: puppet
+PASS  help G3: "Or I can do it" only with a doIt: puppet
+PASS  help G3: route is a real one: text_animation
+PASS  help G3: "Or I can do it" only with a doIt: text_animation
+PASS  help G3: route is a real one: text_font
+PASS  help G3: "Or I can do it" only with a doIt: text_font
+PASS  help G3: route is a real one: voiceover
+PASS  help G3: "Or I can do it" only with a doIt: voiceover
+PASS  help G3: route is a real one: extract_audio
+PASS  help G3: "Or I can do it" only with a doIt: extract_audio
+PASS  help G3: route is a real one: blend
+PASS  help G3: "Or I can do it" only with a doIt: blend
+PASS  help G3: route is a real one: fx_layer
+PASS  help G3: "Or I can do it" only with a doIt: fx_layer
+PASS  help G3: route is a real one: share_add
+PASS  help G3: "Or I can do it" only with a doIt: share_add
+PASS  help G3: route is a real one: recipes
+PASS  help G3: "Or I can do it" only with a doIt: recipes
+PASS  help G3: route is a real one: joybrush_brushes
+PASS  help G3: "Or I can do it" only with a doIt: joybrush_brushes
+PASS  help G3: route is a real one: joybrush_lines
+PASS  help G3: "Or I can do it" only with a doIt: joybrush_lines
+PASS  help G3: route is a real one: joybrush_select
+PASS  help G3: "Or I can do it" only with a doIt: joybrush_select
+PASS  help G3: route is a real one: joybrush_paper
+PASS  help G3: "Or I can do it" only with a doIt: joybrush_paper
+PASS  help G3: route is a real one: joybrush_boards
+PASS  help G3: "Or I can do it" only with a doIt: joybrush_boards
+PASS  help G3: route is a real one: joybrush_onion
+PASS  help G3: "Or I can do it" only with a doIt: joybrush_onion
+PASS  help G3: route is a real one: joybrush_clips
+PASS  help G3: "Or I can do it" only with a doIt: joybrush_clips
+PASS  help G3: route is a real one: joybrush_tile
+PASS  help G3: "Or I can do it" only with a doIt: joybrush_tile
+PASS  help G3: route is a real one: joybrush_sprite_roll
+PASS  help G3: "Or I can do it" only with a doIt: joybrush_sprite_roll
+PASS  help G3: route is a real one: joybrush_export
+PASS  help G3: "Or I can do it" only with a doIt: joybrush_export
+PASS  help G3: route is a real one: joybrush_symmetry
+PASS  help G3: "Or I can do it" only with a doIt: joybrush_symmetry
+PASS  help G3: route is a real one: joybrush_layers
+PASS  help G3: "Or I can do it" only with a doIt: joybrush_layers
+PASS  help G3: route is a real one: sprite_align
+PASS  help G3: "Or I can do it" only with a doIt: sprite_align
+PASS  help G3: route is a real one: sprite_sheets
+PASS  help G3: "Or I can do it" only with a doIt: sprite_sheets
+PASS  help G3: route is a real one: sprite_reorder
+PASS  help G3: "Or I can do it" only with a doIt: sprite_reorder
+PASS  help G3: route is a real one: library_find
+PASS  help G3: "Or I can do it" only with a doIt: library_find
+PASS  help G3: route is a real one: library_projects
+PASS  help G3: "Or I can do it" only with a doIt: library_projects
+PASS  help G3: route is a real one: library_import
+PASS  help G3: "Or I can do it" only with a doIt: library_import
+PASS  help G3: route is a real one: library_look
+PASS  help G3: "Or I can do it" only with a doIt: library_look
+PASS  help G3: route is a real one: settings_find
+PASS  help G3: "Or I can do it" only with a doIt: settings_find
+PASS  help G3: route is a real one: settings_location
+PASS  help G3: "Or I can do it" only with a doIt: settings_location
+PASS  help G3: route is a real one: settings_tips
+PASS  help G3: "Or I can do it" only with a doIt: settings_tips
+PASS  help G3: route is a real one: remote_lan
+PASS  help G3: "Or I can do it" only with a doIt: remote_lan
+PASS  help G3: route is a real one: capture_modes
+PASS  help G3: "Or I can do it" only with a doIt: capture_modes
+PASS  help G3: route is a real one: capture_photo
+PASS  help G3: "Or I can do it" only with a doIt: capture_photo
+PASS  help G3: route is a real one: capture_screenshot
+PASS  help G3: "Or I can do it" only with a doIt: capture_screenshot
+PASS  help G3: route is a real one: dual_camera
+PASS  help G3: "Or I can do it" only with a doIt: dual_camera
+PASS  help G3: route is a real one: watermark
+PASS  help G3: "Or I can do it" only with a doIt: watermark
+PASS  help G3: route is a real one: about
+PASS  help G3: "Or I can do it" only with a doIt: about
+PASS  help G3: route is a real one: lobby_floor
+PASS  help G3: "Or I can do it" only with a doIt: lobby_floor
+PASS  help G3: route is a real one: smart_detection
+PASS  help G3: "Or I can do it" only with a doIt: smart_detection
+PASS  help G3: route is a real one: library_item
+PASS  help G3: "Or I can do it" only with a doIt: library_item
+PASS  help G3: route is a real one: vislab_words_look
+PASS  help G3: "Or I can do it" only with a doIt: vislab_words_look
+PASS  help G3: route is a real one: joybrush_watercolour
+PASS  help G3: "Or I can do it" only with a doIt: joybrush_watercolour
+PASS  help G3: route is a real one: joybrush_knife
+PASS  help G3: "Or I can do it" only with a doIt: joybrush_knife
+PASS  help G3: route is a real one: name_layers
+PASS  help G3: "Or I can do it" only with a doIt: name_layers
+PASS  help G3: route is a real one: textlab
+PASS  help G3: "Or I can do it" only with a doIt: textlab
+PASS  help G3: route is a real one: textlab_title
+PASS  help G3: "Or I can do it" only with a doIt: textlab_title
+PASS  help G3: route is a real one: textlab_light
+PASS  help G3: "Or I can do it" only with a doIt: textlab_light
+PASS  help G3: route is a real one: textlab_save
+PASS  help G3: "Or I can do it" only with a doIt: textlab_save
+PASS  help G3: route is a real one: textlab_export
+PASS  help G3: "Or I can do it" only with a doIt: textlab_export
+PASS  help G3: route is a real one: textlab_pack
+PASS  help G3: "Or I can do it" only with a doIt: textlab_pack
+PASS  help G3: route is a real one: vislab
+PASS  help G3: "Or I can do it" only with a doIt: vislab
+PASS  help G3: route is a real one: vislab_build
+PASS  help G3: "Or I can do it" only with a doIt: vislab_build
+PASS  help G3: route is a real one: vislab_music
+PASS  help G3: "Or I can do it" only with a doIt: vislab_music
+PASS  help G3: route is a real one: vislab_words
+PASS  help G3: "Or I can do it" only with a doIt: vislab_words
+PASS  help G3: route is a real one: vislab_midi
+PASS  help G3: "Or I can do it" only with a doIt: vislab_midi
+PASS  help G3: route is a real one: vislab_float
+PASS  help G3: "Or I can do it" only with a doIt: vislab_float
+PASS  help G3: route is a real one: vislab_in_studio
+PASS  help G3: "Or I can do it" only with a doIt: vislab_in_studio
+PASS  help G3: route is a real one: vislab_follow
+PASS  help G3: "Or I can do it" only with a doIt: vislab_follow
+PASS  help G3: route is a real one: vislab_show
+PASS  help G3: "Or I can do it" only with a doIt: vislab_show
+PASS  help G3: route is a real one: vislab_video
+PASS  help G3: "Or I can do it" only with a doIt: vislab_video
+PASS  help G3: route is a real one: vislab_effects
+PASS  help G3: "Or I can do it" only with a doIt: vislab_effects
+PASS  help G3: route is a real one: director
+PASS  help G3: "Or I can do it" only with a doIt: director
+PASS  help G3: route is a real one: hands_free
+PASS  help G3: "Or I can do it" only with a doIt: hands_free
+PASS  help G3: route is a real one: joybrush_import
+PASS  help G3: "Or I can do it" only with a doIt: joybrush_import
+PASS  help G3: route is a real one: joybrush_guides
+PASS  help G3: "Or I can do it" only with a doIt: joybrush_guides
+PASS  help G3: route is a real one: joybrush_fibres
+PASS  help G3: "Or I can do it" only with a doIt: joybrush_fibres
+PASS  help G3: route is a real one: send_to_studio
+PASS  help G3: "Or I can do it" only with a doIt: send_to_studio
+PASS  help G3: route is a real one: joybrush_line_erasers
+PASS  help G3: "Or I can do it" only with a doIt: joybrush_line_erasers
+PASS  help G3: route is a real one: studio_pip_sound
+PASS  help G3: "Or I can do it" only with a doIt: studio_pip_sound
+PASS  help G3: route is a real one: studio_pingpong
+PASS  help G3: "Or I can do it" only with a doIt: studio_pingpong
+PASS  help G3: route is a real one: studio_audio_only
+PASS  help G3: "Or I can do it" only with a doIt: studio_audio_only
+PASS  help G3: route is a real one: studio_text_width
+PASS  help G3: "Or I can do it" only with a doIt: studio_text_width
+PASS  help G3: route is a real one: studio_voice
+PASS  help G3: "Or I can do it" only with a doIt: studio_voice
+PASS  help G3: route is a real one: studio_title_sliders
+PASS  help G3: "Or I can do it" only with a doIt: studio_title_sliders
+PASS  help G3: route is a real one: joybot_tricks
+PASS  help G3: "Or I can do it" only with a doIt: joybot_tricks
+PASS  help G3: route is a real one: joybot_report
+PASS  help G3: "Or I can do it" only with a doIt: joybot_report
+PASS  help show-me: studio_motion_blur points at a registered tool: motion_blur
+PASS  help show-me: transcribe points at a registered tool: transcript
+PASS  help show-me: captions points at a registered tool: captions
+PASS  help show-me: ums points at a registered tool: transcript
+PASS  help show-me: silence points at a registered tool: silence
+PASS  help show-me: split points at a registered tool: split
+PASS  help show-me: delete points at a registered tool: delete
+PASS  help show-me: duplicate points at a registered tool: duplicate
+PASS  help show-me: speed points at a registered tool: speed
+PASS  help show-me: volume points at a registered tool: mute
+PASS  help show-me: fixaudio points at a registered tool: fix_audio
+PASS  help show-me: text points at a registered tool: text
+PASS  help show-me: image points at a registered tool: sticker
+PASS  help show-me: add points at a registered tool: add_asset
+PASS  help show-me: transitions points at a registered tool: transitions
+PASS  help show-me: visualizer points at a registered tool: visualizer
+PASS  help show-me: crop points at a registered tool: crop
+PASS  help show-me: rotate points at a registered tool: rotate
+PASS  help show-me: opacity points at a registered tool: opacity
+PASS  help show-me: effects points at a registered tool: filter
+PASS  help show-me: beats points at a registered tool: beats
+PASS  help show-me: loop points at a registered tool: loop
+PASS  help show-me: sprites points at a registered tool: sprites
+PASS  help show-me: sprite_split_keeps points at a registered tool: sprites
+PASS  help show-me: sprite_open points at a registered tool: sprites
+PASS  help show-me: sprite_place points at a registered tool: sprites
+PASS  help show-me: library_open_studio points at a registered tool: add_asset
+PASS  help show-me: voiceover points at a registered tool: add_asset
+PASS  help show-me: extract_audio points at a registered tool: audio
+PASS  help show-me: fx_layer points at a registered tool: add_asset
+PASS  help show-me: vislab_in_studio points at a registered tool: visualizer
+PASS  help show-me: vislab_follow points at a registered tool: visualizer
+PASS  help show-me: vislab_show points at a registered tool: visualizer
+PASS  help show-me: studio_pingpong points at a registered tool: loop
+PASS  help show-me: studio_text_width points at a registered tool: text
+PASS  help show-me: 20+ topics point at a tool
+PASS  help: How do I make a sprite animation?
+PASS  help: How do I slice my sprite sheet?
+PASS  help: How do I name cells in my sprite sheet?
+PASS  help: How do I turn on onion skin?
+PASS  help: How do I bake a clean sprite sheet?
+PASS  help: How do I export the sprite file?
+PASS  help: How do I place a sprite on my video?
+PASS  help: How do I open Sprite Lab?
+PASS  help: How do I open my drawing?
+PASS  help: How do I record my screen?
+PASS  help: How do I add my webcam bubble while I record?
+PASS  help: Can I record with the screen off?
+PASS  help: How do I edit a recording in the Studio?
+PASS  help: Where did my export go?
+PASS  help: How do I restore a deleted video?
+PASS  help: How do I use a green screen?
+PASS  help: How do I put a mask on my video?
+PASS  help: How do I bend a picture?
+PASS  help: How do I animate text?
+PASS  help: How do I change a text's font?
+PASS  help: How do I record a voiceover?
+PASS  help: How do I extract audio from my clip?
+PASS  help: How do I change the blend mode?
+PASS  help: How do I add an adjustment layer?
+PASS  help: How do I add to the timeline after sharing?
+PASS  um is a filler
+PASS  UHH is a filler
+PASS  hmm... is a filler
+PASS  like is not
+PASS  umbrella is not
+PASS  inside a cut
+PASS  straddling a cut is not cut
+PASS  router: vague request gets core + everyday
+PASS  router: phone test #3 gets clips+audio+text+motion
+PASS  router: sprite request gets sprites
+PASS  router: library question gets media + core
+PASS  router: 'cut the ums' gets transcript
+PASS  router: 'mute' does not wake 'music'
+PASS  router: legacy tool family
+PASS  router: typed tool family
+PASS  router: inside VisLab = core + vislab only
+PASS  router: 'VisLab' from elsewhere wakes vislab
+PASS  router: vislab actions are the vislab family
+PASS  router: unknown tool is core (always sent)
+PASS  router: more_tools definition names every family
+PASS  router: every legacy tool has a family
+PASS  key: sk-proj- is OpenAI
+PASS  key: sk-or- is OpenRouter (default address)
+PASS  key: sk-ant- is Anthropic
+PASS  key: AIza is Google
+PASS  key: unknown shape says nothing
+PASS  base name: OpenAI
+PASS  base name: default
+PASS  base name: on the phone
+PASS  base name: other host
+PASS  chat model: gpt-4o-mini
+PASS  not chat: embeddings
+PASS  not chat: whisper
+PASS  not chat: dall-e
+PASS  tool docs: four tools
+PASS  tool docs: names in order
+PASS  tool docs: args ride along
+PASS  tool docs: the EditScript block stays out of fix_audio
+PASS  tool docs: repeated name keeps the first
+PASS  real tool docs: 60+ tools
+PASS  real tool docs: has look
+PASS  real tool docs: has label_sprite_cells
+PASS  real tool docs: has set_fades
+PASS  real tool docs: has auto_chapters
+PASS  real tool docs: has health_check
+PASS  real tool docs: has export_project
+PASS  real tool docs: has apply_edit_script
+PASS  real tool docs: names and lengths fit every provider
+PASS  help BOT-2: how do I use vislab
+PASS  help BOT-2: can I build a look from scratch?
+PASS  help BOT-2: how do I make the bars react to the kick
+PASS  help BOT-2: how do I get words on a spiral
+PASS  help BOT-2: can I play a midi file
+PASS  help BOT-2: how do I put a visualiser over other apps
+PASS  help BOT-2: how do I add a VHS effect
+PASS  help BOT-2: can you do a big job, the whole video
+PASS  help BOT-2: how do I add a visualizer
+PASS  help BOT-2: how do I add captions
+PASS  says it can't: I can't draw on the vide
+PASS  says it can't: There is no tool that dr
+PASS  says it can't: The title is locked, so 
+PASS  says it can't: That isn't possible here
+PASS  a real claim is not a can't: Done! The title is
+PASS  a real claim is not a can't: I've moved the log
+PASS  a real claim is not a can't: I changed the font
+PASS  a real claim is not a can't: The first clip is 
+PASS  tips: a big library (40+)
+PASS  tips: route is a real one: studio_undo
+PASS  tips: reads after 'Did you know ': studio_undo
+PASS  tips: short enough for one look: studio_undo
+PASS  tips: route is a real one: studio_transitions
+PASS  tips: reads after 'Did you know ': studio_transitions
+PASS  tips: short enough for one look: studio_transitions
+PASS  tips: route is a real one: studio_greenscreen
+PASS  tips: reads after 'Did you know ': studio_greenscreen
+PASS  tips: short enough for one look: studio_greenscreen
+PASS  tips: route is a real one: studio_bend
+PASS  tips: reads after 'Did you know ': studio_bend
+PASS  tips: short enough for one look: studio_bend
+PASS  tips: route is a real one: studio_keyframes
+PASS  tips: reads after 'Did you know ': studio_keyframes
+PASS  tips: short enough for one look: studio_keyframes
+PASS  tips: route is a real one: studio_motion_blur
+PASS  tips: reads after 'Did you know ': studio_motion_blur
+PASS  tips: short enough for one look: studio_motion_blur
+PASS  tips: route is a real one: studio_masks
+PASS  tips: reads after 'Did you know ': studio_masks
+PASS  tips: short enough for one look: studio_masks
+PASS  tips: route is a real one: studio_fx_layer
+PASS  tips: reads after 'Did you know ': studio_fx_layer
+PASS  tips: short enough for one look: studio_fx_layer
+PASS  tips: route is a real one: studio_vislab_fx
+PASS  tips: reads after 'Did you know ': studio_vislab_fx
+PASS  tips: short enough for one look: studio_vislab_fx
+PASS  tips: route is a real one: studio_hold_drawer
+PASS  tips: reads after 'Did you know ': studio_hold_drawer
+PASS  tips: short enough for one look: studio_hold_drawer
+PASS  tips: route is a real one: studio_export_name
+PASS  tips: reads after 'Did you know ': studio_export_name
+PASS  tips: short enough for one look: studio_export_name
+PASS  tips: route is a real one: sound_transcribe
+PASS  tips: reads after 'Did you know ': sound_transcribe
+PASS  tips: short enough for one look: sound_transcribe
+PASS  tips: route is a real one: sound_ums
+PASS  tips: reads after 'Did you know ': sound_ums
+PASS  tips: short enough for one look: sound_ums
+PASS  tips: route is a real one: sound_silences
+PASS  tips: reads after 'Did you know ': sound_silences
+PASS  tips: short enough for one look: sound_silences
+PASS  tips: route is a real one: sound_fix
+PASS  tips: reads after 'Did you know ': sound_fix
+PASS  tips: short enough for one look: sound_fix
+PASS  tips: route is a real one: sound_captions
+PASS  tips: reads after 'Did you know ': sound_captions
+PASS  tips: short enough for one look: sound_captions
+PASS  tips: route is a real one: sound_beats
+PASS  tips: reads after 'Did you know ': sound_beats
+PASS  tips: short enough for one look: sound_beats
+PASS  tips: route is a real one: sound_voiceover
+PASS  tips: reads after 'Did you know ': sound_voiceover
+PASS  tips: short enough for one look: sound_voiceover
+PASS  tips: route is a real one: textlab_room
+PASS  tips: reads after 'Did you know ': textlab_room
+PASS  tips: short enough for one look: textlab_room
+PASS  tips: route is a real one: textlab_title
+PASS  tips: reads after 'Did you know ': textlab_title
+PASS  tips: short enough for one look: textlab_title
+PASS  tips: route is a real one: textlab_pieces
+PASS  tips: reads after 'Did you know ': textlab_pieces
+PASS  tips: short enough for one look: textlab_pieces
+PASS  tips: route is a real one: textlab_tilt
+PASS  tips: reads after 'Did you know ': textlab_tilt
+PASS  tips: short enough for one look: textlab_tilt
+PASS  tips: route is a real one: textlab_export
+PASS  tips: reads after 'Did you know ': textlab_export
+PASS  tips: short enough for one look: textlab_export
+PASS  tips: route is a real one: textlab_edit_title
+PASS  tips: reads after 'Did you know ': textlab_edit_title
+PASS  tips: short enough for one look: textlab_edit_title
+PASS  tips: route is a real one: textlab_in_vislab
+PASS  tips: reads after 'Did you know ': textlab_in_vislab
+PASS  tips: short enough for one look: textlab_in_vislab
+PASS  tips: route is a real one: textlab_saved_move
+PASS  tips: reads after 'Did you know ': textlab_saved_move
+PASS  tips: short enough for one look: textlab_saved_move
+PASS  tips: route is a real one: textlab_packs
+PASS  tips: reads after 'Did you know ': textlab_packs
+PASS  tips: short enough for one look: textlab_packs
+PASS  tips: route is a real one: vislab_room
+PASS  tips: reads after 'Did you know ': vislab_room
+PASS  tips: short enough for one look: vislab_room
+PASS  tips: route is a real one: vislab_build
+PASS  tips: reads after 'Did you know ': vislab_build
+PASS  tips: short enough for one look: vislab_build
+PASS  tips: route is a real one: vislab_words
+PASS  tips: reads after 'Did you know ': vislab_words
+PASS  tips: short enough for one look: vislab_words
+PASS  tips: route is a real one: vislab_midi
+PASS  tips: reads after 'Did you know ': vislab_midi
+PASS  tips: short enough for one look: vislab_midi
+PASS  tips: route is a real one: vislab_float
+PASS  tips: reads after 'Did you know ': vislab_float
+PASS  tips: short enough for one look: vislab_float
+PASS  tips: route is a real one: vislab_in_studio
+PASS  tips: reads after 'Did you know ': vislab_in_studio
+PASS  tips: short enough for one look: vislab_in_studio
+PASS  tips: route is a real one: vislab_parts
+PASS  tips: reads after 'Did you know ': vislab_parts
+PASS  tips: short enough for one look: vislab_parts
+PASS  tips: route is a real one: vislab_follow
+PASS  tips: reads after 'Did you know ': vislab_follow
+PASS  tips: short enough for one look: vislab_follow
+PASS  tips: route is a real one: vislab_show
+PASS  tips: reads after 'Did you know ': vislab_show
+PASS  tips: short enough for one look: vislab_show
+PASS  tips: route is a real one: vislab_video
+PASS  tips: reads after 'Did you know ': vislab_video
+PASS  tips: short enough for one look: vislab_video
+PASS  tips: route is a real one: vislab_heat
+PASS  tips: reads after 'Did you know ': vislab_heat
+PASS  tips: short enough for one look: vislab_heat
+PASS  tips: route is a real one: joybrush_layers
+PASS  tips: reads after 'Did you know ': joybrush_layers
+PASS  tips: short enough for one look: joybrush_layers
+PASS  tips: route is a real one: joybrush_reference
+PASS  tips: reads after 'Did you know ': joybrush_reference
+PASS  tips: short enough for one look: joybrush_reference
+PASS  tips: route is a real one: joybrush_brush_settings
+PASS  tips: reads after 'Did you know ': joybrush_brush_settings
+PASS  tips: short enough for one look: joybrush_brush_settings
+PASS  tips: route is a real one: joybrush_joybot
+PASS  tips: reads after 'Did you know ': joybrush_joybot
+PASS  tips: short enough for one look: joybrush_joybot
+PASS  tips: route is a real one: joybrush_layer_menu
+PASS  tips: reads after 'Did you know ': joybrush_layer_menu
+PASS  tips: short enough for one look: joybrush_layer_menu
+PASS  tips: route is a real one: joybrush_symmetry
+PASS  tips: reads after 'Did you know ': joybrush_symmetry
+PASS  tips: short enough for one look: joybrush_symmetry
+PASS  tips: route is a real one: joybrush_to_project
+PASS  tips: reads after 'Did you know ': joybrush_to_project
+PASS  tips: short enough for one look: joybrush_to_project
+PASS  tips: route is a real one: joybrush_water_fast
+PASS  tips: reads after 'Did you know ': joybrush_water_fast
+PASS  tips: short enough for one look: joybrush_water_fast
+PASS  tips: route is a real one: joybrush_import_brushes
+PASS  tips: reads after 'Did you know ': joybrush_import_brushes
+PASS  tips: short enough for one look: joybrush_import_brushes
+PASS  tips: route is a real one: joybrush_guides
+PASS  tips: reads after 'Did you know ': joybrush_guides
+PASS  tips: short enough for one look: joybrush_guides
+PASS  tips: route is a real one: joybrush_pencil_colour
+PASS  tips: reads after 'Did you know ': joybrush_pencil_colour
+PASS  tips: short enough for one look: joybrush_pencil_colour
+PASS  tips: route is a real one: joybrush_brush_editor
+PASS  tips: reads after 'Did you know ': joybrush_brush_editor
+PASS  tips: short enough for one look: joybrush_brush_editor
+PASS  tips: route is a real one: studio_strike_words
+PASS  tips: reads after 'Did you know ': studio_strike_words
+PASS  tips: short enough for one look: studio_strike_words
+PASS  tips: route is a real one: joybot_tricks
+PASS  tips: reads after 'Did you know ': joybot_tricks
+PASS  tips: short enough for one look: joybot_tricks
+PASS  tips: route is a real one: sprite_grid
+PASS  tips: reads after 'Did you know ': sprite_grid
+PASS  tips: short enough for one look: sprite_grid
+PASS  tips: route is a real one: sprite_animations
+PASS  tips: reads after 'Did you know ': sprite_animations
+PASS  tips: short enough for one look: sprite_animations
+PASS  tips: route is a real one: sprite_dope
+PASS  tips: reads after 'Did you know ': sprite_dope
+PASS  tips: short enough for one look: sprite_dope
+PASS  tips: route is a real one: puppet_bend
+PASS  tips: reads after 'Did you know ': puppet_bend
+PASS  tips: short enough for one look: puppet_bend
+PASS  tips: route is a real one: puppet_keys
+PASS  tips: reads after 'Did you know ': puppet_keys
+PASS  tips: short enough for one look: puppet_keys
+PASS  tips: route is a real one: capture_screen
+PASS  tips: reads after 'Did you know ': capture_screen
+PASS  tips: short enough for one look: capture_screen
+PASS  tips: route is a real one: capture_background
+PASS  tips: reads after 'Did you know ': capture_background
+PASS  tips: short enough for one look: capture_background
+PASS  tips: route is a real one: capture_dual
+PASS  tips: reads after 'Did you know ': capture_dual
+PASS  tips: short enough for one look: capture_dual
+PASS  tips: route is a real one: capture_remote
+PASS  tips: reads after 'Did you know ': capture_remote
+PASS  tips: short enough for one look: capture_remote
+PASS  tips: route is a real one: library_everything
+PASS  tips: reads after 'Did you know ': library_everything
+PASS  tips: short enough for one look: library_everything
+PASS  tips: route is a real one: library_folder
+PASS  tips: reads after 'Did you know ': library_folder
+PASS  tips: short enough for one look: library_folder
+PASS  tips: route is a real one: library_share_in
+PASS  tips: reads after 'Did you know ': library_share_in
+PASS  tips: short enough for one look: library_share_in
+PASS  tips: route is a real one: library_trash
+PASS  tips: reads after 'Did you know ': library_trash
+PASS  tips: short enough for one look: library_trash
+PASS  tips: route is a real one: library_recordings_filter
+PASS  tips: reads after 'Did you know ': library_recordings_filter
+PASS  tips: short enough for one look: library_recordings_filter
+PASS  tips: route is a real one: library_hold_item
+PASS  tips: reads after 'Did you know ': library_hold_item
+PASS  tips: short enough for one look: library_hold_item
+PASS  tips: route is a real one: library_lobby_recents
+PASS  tips: reads after 'Did you know ': library_lobby_recents
+PASS  tips: short enough for one look: library_lobby_recents
+PASS  tips: route is a real one: library_zip
+PASS  tips: reads after 'Did you know ': library_zip
+PASS  tips: short enough for one look: library_zip
+PASS  tips: route is a real one: joybot_offline
+PASS  tips: reads after 'Did you know ': joybot_offline
+PASS  tips: short enough for one look: joybot_offline
+PASS  tips: route is a real one: joybot_recipes
+PASS  tips: reads after 'Did you know ': joybot_recipes
+PASS  tips: short enough for one look: joybot_recipes
+PASS  tips: route is a real one: joybot_plan
+PASS  tips: reads after 'Did you know ': joybot_plan
+PASS  tips: short enough for one look: joybot_plan
+PASS  tips: route is a real one: joybot_one_undo
+PASS  tips: reads after 'Did you know ': joybot_one_undo
+PASS  tips: short enough for one look: joybot_one_undo
+PASS  tips: route is a real one: joybot_locked
+PASS  tips: reads after 'Did you know ': joybot_locked
+PASS  tips: short enough for one look: joybot_locked
+PASS  tips: route is a real one: joybot_bridge
+PASS  tips: reads after 'Did you know ': joybot_bridge
+PASS  tips: short enough for one look: joybot_bridge
+PASS  tips: route is a real one: joybot_how
+PASS  tips: reads after 'Did you know ': joybot_how
+PASS  tips: short enough for one look: joybot_how
+PASS  tips: no two share an id
+PASS  tips: every wing has some
+PASS  motion blur help stays hidden with the feature
+PASS  motion blur model help stays hidden with the feature
+PASS  motion blur stays out of the tip fallback
+PASS  motion blur help selects its tool when shown
+PASS  motion blur tip is available when shown
+PASS  routes: open_room's list is readable
+PASS  routes: open_room has remote and finder
+PASS  routes: route() has a case for avatar
+PASS  routes: route() has a case for bridge
+PASS  routes: route() has a case for finder
+PASS  routes: route() has a case for joybrush
+PASS  routes: route() has a case for library
+PASS  routes: route() has a case for record
+PASS  routes: route() has a case for remote
+PASS  routes: route() has a case for setup
+PASS  routes: route() has a case for space
+PASS  routes: route() has a case for spritelab
+PASS  routes: route() has a case for studio
+PASS  routes: route() has a case for supplies
+PASS  routes: route() has a case for textlab
+PASS  routes: route() has a case for trash
+PASS  routes: route() has a case for vislab
+PASS  routes: 13+ routes checked
+PASS  routes: Avatar opens standalone with no project (no Studio fallback)
+PASS  routes: open_room lists 14 rooms
+PASS  tips: a drawer gets mostly JoyBrush (> 30%)
+PASS  tips: ...and still some from other wings (> 15%)
+PASS  tips: no repeat before all are seen (0)
+PASS  tips: no repeat before all are seen (1)
+PASS  tips: no repeat before all are seen (2)
+PASS  tips: no repeat before all are seen (3)
+PASS  tips: no repeat before all are seen (4)
+PASS  tips: no repeat before all are seen (5)
+PASS  tips: no repeat before all are seen (6)
+PASS  tips: no repeat before all are seen (7)
+PASS  tips: no repeat before all are seen (8)
+PASS  tips: no repeat before all are seen (9)
+PASS  tips: no repeat before all are seen (10)
+PASS  tips: no repeat before all are seen (11)
+PASS  tips: no repeat before all are seen (12)
+PASS  tips: no repeat before all are seen (13)
+PASS  tips: no repeat before all are seen (14)
+PASS  tips: no repeat before all are seen (15)
+PASS  tips: no repeat before all are seen (16)
+PASS  tips: no repeat before all are seen (17)
+PASS  tips: no repeat before all are seen (18)
+PASS  tips: no repeat before all are seen (19)
+PASS  tips: no repeat before all are seen (20)
+PASS  tips: no repeat before all are seen (21)
+PASS  tips: no repeat before all are seen (22)
+PASS  tips: no repeat before all are seen (23)
+PASS  tips: no repeat before all are seen (24)
+PASS  tips: no repeat before all are seen (25)
+PASS  tips: no repeat before all are seen (26)
+PASS  tips: no repeat before all are seen (27)
+PASS  tips: no repeat before all are seen (28)
+PASS  tips: no repeat before all are seen (29)
+PASS  tips: no repeat before all are seen (30)
+PASS  tips: no repeat before all are seen (31)
+PASS  tips: no repeat before all are seen (32)
+PASS  tips: no repeat before all are seen (33)
+PASS  tips: no repeat before all are seen (34)
+PASS  tips: no repeat before all are seen (35)
+PASS  tips: no repeat before all are seen (36)
+PASS  tips: no repeat before all are seen (37)
+PASS  tips: no repeat before all are seen (38)
+PASS  tips: no repeat before all are seen (39)
+PASS  tips: no repeat before all are seen (40)
+PASS  tips: no repeat before all are seen (41)
+PASS  tips: no repeat before all are seen (42)
+PASS  tips: no repeat before all are seen (43)
+PASS  tips: no repeat before all are seen (44)
+PASS  tips: no repeat before all are seen (45)
+PASS  tips: no repeat before all are seen (46)
+PASS  tips: no repeat before all are seen (47)
+PASS  tips: no repeat before all are seen (48)
+PASS  tips: no repeat before all are seen (49)
+PASS  tips: no repeat before all are seen (50)
+PASS  tips: no repeat before all are seen (51)
+PASS  tips: no repeat before all are seen (52)
+PASS  tips: no repeat before all are seen (53)
+PASS  tips: no repeat before all are seen (54)
+PASS  tips: no repeat before all are seen (55)
+PASS  tips: no repeat before all are seen (56)
+PASS  tips: no repeat before all are seen (57)
+PASS  tips: no repeat before all are seen (58)
+PASS  tips: no repeat before all are seen (59)
+PASS  tips: no repeat before all are seen (60)
+PASS  tips: no repeat before all are seen (61)
+PASS  tips: no repeat before all are seen (62)
+PASS  tips: no repeat before all are seen (63)
+PASS  tips: no repeat before all are seen (64)
+PASS  tips: no repeat before all are seen (65)
+PASS  tips: no repeat before all are seen (66)
+PASS  tips: no repeat before all are seen (67)
+PASS  tips: no repeat before all are seen (68)
+PASS  tips: no repeat before all are seen (69)
+PASS  tips: no repeat before all are seen (70)
+PASS  tips: no repeat before all are seen (71)
+PASS  tips: no repeat before all are seen (72)
+PASS  tips: no repeat before all are seen (73)
+PASS  tips: no repeat before all are seen (74)
+PASS  tips: no repeat before all are seen (75)
+PASS  tips: all seen, still one to show
+PASS  tips: offline starts with the problem
+PASS  tips: offline says I'm still here
+PASS  tips: offline ends on a tip
+PASS  key: a pasted OpenRouter key is caught
+PASS  key: ...and named OpenRouter
+PASS  key: ...and the chat keeps only its last four
+PASS  key: inside a sentence
+PASS  key: ...the sentence is kept, the key masked
+PASS  key: broken across lines by the copy, joined
+PASS  key: an unknown shape is not caught out of the blue
+PASS  key: ...but is, right after Joybot asked for one
+PASS  key: not a key, even when expecting one: make the title say sk-8 skateboard
+PASS  key: not a key, even when expecting one: skip the first 20 seconds
+PASS  key: not a key, even when expecting one: add a title that says ChatGPT
+PASS  key: not a key, even when expecting one: rename it to my_holiday_video_2026_final_cut.mp4
+PASS  key: not a key, even when expecting one: open https://openrouter.ai/keys please
+PASS  key: not a key, even when expecting one: use a key frame on the logo
+PASS  connect: connect an AI
+PASS  connect: Connect AI
+PASS  connect: how do I connect my ChatGPT?
+PASS  connect: I have Claude Pro
+PASS  connect: i pay for chatgpt plus
+PASS  connect: set up the AI
+PASS  connect: add my api key
+PASS  connect: I've got a Gemini subscription
+PASS  connect: can I hook up Claude Code
+PASS  connect: api key
+PASS  not connect: add a title that says ChatGPT
+PASS  not connect: use a key frame on the logo
+PASS  not connect: make a slide about Claude Monet
+PASS  not connect: connect the two clips
+PASS  not connect: add a link to the description
+PASS  not connect: I have an AI generated picture
+PASS  not connect: set up a slide
+PASS  check: 200 works
+PASS  check: 401 wrong key
+PASS  check: 402 no credit
+PASS  check: 500 service trouble
+PASS  check words name the service: WORKS
+PASS  check words: a failure says nothing was saved: WORKS
+PASS  check words name the service: WRONG_KEY
+PASS  check words: a failure says nothing was saved: WRONG_KEY
+PASS  check words name the service: NO_CREDIT
+PASS  check words: a failure says nothing was saved: NO_CREDIT
+PASS  check words name the service: OFFLINE
+PASS  check words: a failure says nothing was saved: OFFLINE
+PASS  check words name the service: SERVICE_TROUBLE
+PASS  check words: a failure says nothing was saved: SERVICE_TROUBLE
+PASS  plan: no computer door promised before it's built
+PASS  plan: the door, once built
+PASS  free: promises the key stays on the phone
+PASS  what here: what can I do here?
+PASS  what here: What can you do in here
+PASS  what here: what can I make here
+PASS  what here: so what can we do now
+PASS  what here: what else can you do here?
+PASS  not what here: what can I do about the noise
+PASS  not what here: make the title say what can I do here
+PASS  not what here: what can you do
+PASS  what here: Studio lists Studio actions, changes first
+PASS  what here: Studio names what works with no AI
+PASS  what here: VisLab lists only VisLab, says it needs an AI
+PASS  what here: JoyBrush lists only JoyBrush
+PASS  what here: the lobby lists app-wide ones
+PASS  what here: a long list ends with how many more
+PASS  honest: the bench's rename claim is a claim
+PASS  honest: the old tells still count
+PASS  honest: a plain description is not a claim
+PASS  honest: one of two failed, the claim gets a note
+PASS  honest: the note names the failed step and its reason
+PASS  honest: a reply that owns up gets no note
+PASS  honest: a question back gets no note
+PASS  honest: a failed step made good on retry is no failure
+PASS  honest: nothing changed at all is the agent's own path, not a note
+PASS  honest: counts the other changes, keeps a long error short
+PASS  honest item: the same tool working on another clip does not clear the failure
+PASS  honest item: a retry on the same clip does clear it
+PASS  honest item: no target on the failure keeps the old tool-wide rule
+PASS  job key: a Studio project's job is resumable
+PASS  job key: a VISLAB job with no project is resumable
+PASS  job key: a JOYBRUSH job with no project is resumable
+PASS  job key: a TEXTLAB job with no project is resumable
+PASS  job key: a lobby question is not kept
+PASS  job key: spelled like the agent's conversation key (project)
+PASS  job key: spelled like the agent's conversation key (room)
+PASS  job key: a pre-11-13 file (project id only) is a Studio job
+PASS  job key: a saved room key is kept
+PASS  job key: a file naming nothing has nothing to carry on
+PASS  job key: room of a project job
+PASS  job key: room of a VisLab job
+PASS  job key: Studio's carry-on words unchanged
+PASS  job key: VisLab carry-on reads the look first, no repeats
+PASS  job key: JoybotAgent.conversationKey has the same spelling
+PASS  job key: a finished request clears only its own job
+PASS  job key: every checkpoint goes through JobFile.save's own rule
+PASS  align: centre puts cell 0's middle on the pivot
+PASS  align: centre puts cell 1's middle on the pivot
+PASS  align: feet line both bottoms up at the average
+PASS  align: feet still centre across
+PASS  align: nothing to align, nothing moved
+PASS  align: 'feet' mode
+PASS  align: 'center' mode
+PASS  align: an unknown mode is refused
+PASS  greeting: offline says free and no account
+PASS  greeting: offline says how to get more
+PASS  greeting: connected names the account and model
+PASS  greeting: never a markup, never sees the bill
+PASS  greeting: a paid model is told to watch usage
+PASS  greeting: a free model is not nagged about usage
+PASS  greeting: the free router counts as free
+PASS  greeting: no names, no empty 'Connected to'
+PASS  capture: start when asked, allowed, idle
+PASS  capture: a computer on the bridge (no words) can't start it
+PASS  capture: a request that isn't about recording can't start it
+PASS  capture: 'stop recording' is no start
+PASS  capture: no permission is reported, not worked round
+PASS  capture: start while recording is the wrong state
+PASS  capture: pause a running recording
+PASS  capture: no dual pause
+PASS  capture: resume only when paused
+PASS  capture: stop needs something recording
+PASS  screen: a start is never done from here (Android's prompt is the person's tap)
+PASS  screen: a start while recording is the wrong state
+PASS  screen: pause a running screen recording
+PASS  screen: resume only when paused
+PASS  screen: resume a paused one
+PASS  screen: stop needs one running
+PASS  screen: stop a paused one, with no words
+PASS  capture: stop works with no words (a computer may stop it)
+PASS  capture: 'start recording' wakes the capture tools
+PASS  router: 'show me a trick' sends do_trick
+PASS  router: 'can you do a backflip for me' sends do_trick
+PASS  router: 'do a little dance' sends do_trick
+PASS  router: 'time for a nap' sends do_trick
+PASS  router: 'flip the clip' leaves do_trick out
+PASS  router: 'shake the camera less' leaves do_trick out
+PASS  router: 'play it back' leaves do_trick out
+PASS  router: 'jump to the end' leaves do_trick out
+PASS  router: do_trick is in its own family
+PASS  sprite: mouth 'AA'
+PASS  sprite: mouth 'ah'
+PASS  sprite: mouth 'mbp'
+PASS  sprite: mouth 'm/b/p'
+PASS  sprite: mouth 'f-v'
+PASS  sprite: mouth 'oo'
+PASS  sprite: mouth 'rest'
+PASS  sprite: mouth 'Ee'
+PASS  sprite: a yawn is no mouth shape
+PASS  sprite: the six names match the lip-sync's (SpectralVisemeAnalyzer)
+PASS  sprite: green
+PASS  sprite: #ff00ff
+PASS  sprite: none is no key
+PASS  sprite: an unreadable colour is refused
+PASS  sprite: tolerance 15% is 0.15
+PASS  sprite: tolerance capped at 50%
+PASS  sprite: no tolerance keeps the sheet's
+PASS  sprite: SpectralVisemeAnalyzer still names these six
+PASS  cell tags: cleaned, split on commas, no repeats
+PASS  cell tags: add keeps the old and adds the new
+PASS  cell tags: set replaces
+PASS  cell tags: remove takes off only those
+PASS  cell tags: remove with none given clears
+PASS  cell tags: unknown mode is add
+PASS  cell tags: replace means set
+PASS  cell tags: 'lip sync' wakes the sprite tools
+PASS  wants change: name every cell
+PASS  wants change: fade the title
+PASS  not a change: look and tell me, do not change
+PASS  not a change: a question
+PASS  not a change: describe
+PASS  not a change: 'names' inside a word
+PASS  slide gate: the empty Note 9 slide is refused
+PASS  slide gate: a real slide (with a colour that looks like an id) passes
+PASS  slide gate: loose gsap tweens are refused
+PASS  slide gate: a script that builds its elements passes
+PASS  slide gate: the plain fallback passes
+PASS  spritelab: sheet-only project offers ideas
+PASS  spritelab: all named, no animation: make an animation
+PASS  spritelab: make an animation is ASK
+PASS  spritelab: the idea targets the sheet
+PASS  spritelab: no name-the-cells when every cell is named
+PASS  spritelab: unnamed cells: name the cells first
+PASS  spritelab: name the cells is ASK
+PASS  spritelab: name the cells asks Joybot to look
+PASS  spritelab: animations exist, no make-an-animation
+PASS  spritelab: no talking-video ideas
+PASS  spritelab offline: sheet ideas hidden
+PASS  library: newest recording first
+PASS  library: it is a route
+PASS  library: route goes to the library tab
+PASS  library opener
+PASS  library: two entries with Something else
+PASS  library offline: route still offered (no model needed)
+PASS  library: nothing unused, nothing offered
+PASS  library: only the library idea beside Something else
+PASS  studio: no library route
+PASS  recipe: all-clips steps are portable
+PASS  recipe: a clip id makes it not portable
+PASS  recipe: a named text makes it not portable
+PASS  recipe: an empty recipe is not portable
+PASS  recipe: slug drops punctuation
+PASS  recipe: describe says offline when portable
+PASS  honest: lobby transition asks first
+PASS  honest: lobby ask in their words
+PASS  honest: lobby ask opens that project
+PASS  honest: lobby ask wears Studio's colour
+PASS  honest: older tool asks too
+PASS  honest: no name → 'the last project you had open'
+PASS  honest: no project at all → can't
+PASS  honest: no project sentence
+PASS  honest: no project → offers a new video
+PASS  honest: Studio with a project → go
+PASS  honest: VisLab from lobby asks
+PASS  honest: VisLab ask opens VisLab
+PASS  honest: VisLab in VisLab goes
+PASS  honest: VisLab read goes anywhere
+PASS  honest: TextLab from Studio asks
+PASS  honest: TextLab ask wears TextLab
+PASS  honest: JoyBrush outside JoyBrush can't
+PASS  honest: JoyBrush nearest
+PASS  honest: JoyBrush drawings list reads anywhere
+PASS  honest: JoyBrush in JoyBrush goes
+PASS  honest: new project goes from the lobby
+PASS  honest: open_room goes
+PASS  honest: Studio tool inside VisLab can't
+PASS  honest: model told it didn't run
+PASS  honest: model told never 'doing it'
+PASS  honest: model's own offer to open gets the button
+PASS  honest: a mention without a question gets none
+PASS  lobby asks first: “make a transition”
+PASS  lobby asks first: “add captions”
+PASS  lobby asks first: “cut the ums”
+PASS  lobby asks first: “turn the music down”
+PASS  lobby asks first: “put a title on it”
+PASS  lobby doesn't ask: “a new blank studio project 3:1”
+PASS  lobby doesn't ask: “turn on dark mode”
+PASS  lobby doesn't ask: “how do I add captions?”
+PASS  lobby doesn't ask: “tell me a joke”
+PASS  lobby doesn't ask: “I want to make something”
+PASS  lobby doesn't ask: “open vislab”
+PASS  lobby ask sentence
+PASS  lobby ask with no last project
+PASS  honest: long request → the action's title
+PASS  shape: 3:1
+PASS  shape: voice '3.1'
+PASS  shape: 3 by 1
+PASS  shape: 1920x640
+PASS  shape: 2.35:1
+PASS  shape: square
+PASS  shape: vertical
+PASS  shape: none
+PASS  shape: 3:1 canvas is custom
+PASS  shape: 16:9 canvas is Studio's own
+PASS  shape: 9:16 pixels
+PASS  tree A8: how do I make a board is help
+PASS  tree A8: make a board is still an order
+PASS  tree A8: a question leaves
+PASS  tree A8: where is leaves
+PASS  tree A8: stop stops
+PASS  tree A8: an answer stays: 3:1
+PASS  tree A8: an answer stays: 16:9
+PASS  tree A8: an answer stays: square
+PASS  tree A8: an answer stays: 12
+PASS  tree A8: an answer stays: 12 fps
+PASS  tree A8: an answer stays: 2-point
+PASS  tree A8: an answer stays: a walk cycle
+PASS  tree A8: an answer stays: Hero sheet
+PASS  tree A8: an answer stays: wide
+PASS  tree A8: an answer stays: 64
+PASS  tree: owner's order
+PASS  tree: most made first, ties in the owner's order
+PASS  tree: 'I want to make something'
+PASS  tree: 'Create something'
+PASS  tree: 'make the title red' is not 'create'
+PASS  tree: the owner's 3:1 → video
+PASS  tree: 'make the title red' starts nothing
+PASS  tree: 'make a transition' starts nothing
+PASS  tree: new podcast → audio
+PASS  tree: perspective
+PASS  tree: animation
+PASS  tree: sprite new
+PASS  tree: tile
+PASS  tree: painting
+PASS  tree: a new video starts from any room
+PASS  tree: a new title in the Studio stays a title there
+PASS  tree: 3.1 needs no question
+PASS  tree: 3.1 lands as 3:1
+PASS  tree: 3:1 sentence
+PASS  tree: starts picking
+PASS  tree: pick by id
+PASS  tree: animation asks shape first
+PASS  tree: shape buttons + type your own
+PASS  tree: typed 2:3
+PASS  tree: then speed
+PASS  tree: a nonsense speed is asked again
+PASS  tree: 12
+PASS  tree: animation lands
+PASS  tree: 16:9 not read as 16 fps
+PASS  tree: 3 of 3:1 not read as 3-point
+PASS  tree: grid typed
+PASS  tree: grid default px
+PASS  tree: tile 300x200
+PASS  tree: tile too big
+PASS  tree: music visuals asks nothing
+PASS  tree: music visuals → VisLab
+PASS  tree: paint has a room and an icon
+PASS  tree: perspective has a room and an icon
+PASS  tree: animation has a room and an icon
+PASS  tree: tile has a room and an icon
+PASS  tree: sprite_new has a room and an icon
+PASS  tree: sprite_edit has a room and an icon
+PASS  tree: video has a room and an icon
+PASS  tree: audio has a room and an icon
+PASS  tree: music_visuals has a room and an icon
+PASS  tree: titles has a room and an icon
+PASS  tree: character has a room and an icon
+PASS  tree: find has a room and an icon
+PASS  tree: sheet buttons
+PASS  tree: pick a sheet
+PASS  tree: sheet landing
+PASS  tree: find typed
+PASS  lobby: first buttons
+PASS  lobby: Create something has a hover label
+PASS  lobby: Create something never quietened
+PASS  lobby: Help has a hover label
+PASS  lobby: Help never quietened
+PASS  lobby: Show me around has a hover label
+PASS  lobby: Show me around never quietened
+PASS  lobby: What can I do? has a hover label
+PASS  lobby: What can I do? never quietened
+PASS  lobby: what-can-I-do names the last project
+PASS  lobby: offline offers Connect an AI
+PASS  lobby: online doesn't
+PASS  lobby help answers: How do I edit a video?
+PASS  lobby help answers: How do I start a drawing?
+PASS  lobby help answers: How do I record my screen?
+PASS  lobby help answers: Where are my things?
+PASS  lobby help answers: How do I export?
+PASS  lobby help answers: How do I connect an AI?
+PASS  lobby: 'show me around' is a tour
+PASS  lobby: 'give me a tour please' is a tour
+PASS  lobby: 'tour the clips' isn't
+PASS  help: how do I make something new
+PASS  help: why is joybot purple
+PASS  tour: one fewer stop without Avatar
+PASS  jokes: at least 60
+PASS  jokes: no duplicates
+PASS  jokes: asks “tell me a joke”
+PASS  jokes: asks “Tell me another joke!”
+PASS  jokes: asks “joke”
+PASS  jokes: asks “make me laugh”
+PASS  jokes: asks “got any jokes?”
+PASS  jokes: asks “Joybot, tell me a joke please”
+PASS  jokes: not “add a joke as a title”
+PASS  jokes: not “is this a joke”
+PASS  jokes: not “make the joke text red”
+PASS  tricks: “go to sleep”
+PASS  tricks: “Joybot, go to sleep!”
+PASS  tricks: “time for bed”
+PASS  tricks: “night night”
+PASS  tricks: “take a nap”
+PASS  tricks: “hop on one foot”
+PASS  tricks: “can you hop on one foot?”
+PASS  tricks: “hop”
+PASS  tricks: “do a backflip”
+PASS  tricks: “Can you do a backflip for me?”
+PASS  tricks: “backflip!”
+PASS  tricks: “beg”
+PASS  tricks: “beg please”
+PASS  tricks: “roll over”
+PASS  tricks: “roll over please joybot”
+PASS  tricks: “shake”
+PASS  tricks: “shake it off”
+PASS  tricks: “Shake!”
+PASS  tricks: “trim the sleep scene”
+PASS  tricks: “flip the clip”
+PASS  tricks: “shake the camera less”
+PASS  tricks: “add a hop sound”
+PASS  tricks: “roll the credits”
+PASS  tricks: “how do I flip a layer”
+PASS  jokes: none back before most others have had a turn (500 draws)
+PASS  colour: Studio is aqua to lime
+PASS  colour: lobby home is Joybot
+PASS  colour: Studio home is Studio
+PASS  colour: unknown → Joybot
+PASS  colour: route 'record' → Capture
+PASS  colour: 'send this to VisLab?' wears VisLab
+PASS  colour: two rooms keep home
+PASS  colour: Avatar Studio isn't the Studio
+PASS  colour: a new Studio project → Studio
+PASS  colour: nothing named keeps home
+PASS  colour: bubble paint has its room's colours
+PASS  colour: bubble perspective has its room's colours
+PASS  colour: bubble animation has its room's colours
+PASS  colour: bubble tile has its room's colours
+PASS  colour: bubble sprite_new has its room's colours
+PASS  colour: bubble sprite_edit has its room's colours
+PASS  colour: bubble video has its room's colours
+PASS  colour: bubble audio has its room's colours
+PASS  colour: bubble music_visuals has its room's colours
+PASS  colour: bubble titles has its room's colours
+PASS  colour: bubble character has its room's colours
+PASS  colour: bubble find has its room's colours
+
+1513 passed, 21 failed

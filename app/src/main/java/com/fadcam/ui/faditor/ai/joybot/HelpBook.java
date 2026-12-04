@@ -292,7 +292,7 @@ public final class HelpBook {
             // ── Gaps named in STATE (cloud job 20, 12-03): each answer names labels read from the strings/code ──
             new Topic("export_range", "export from the playhead|export just from the playhead|playhead to the end"
                             + "|start to the playhead|export from 0|export a range|export range|export a time range|from and to"
-                            + "|export between|export only the start|export the first|export the last part|typed from",
+                            + "|export between|export only part of my video|export only part of my|export part of my|export a marked region|export a region|export only the start|export the first|export the last part|typed from",
                     "Tap Export, then pick a Range: Whole project, Playhead to end, Start to playhead, Region (one of your"
                             + " marked regions) or Custom. Custom has From and To boxes: type a time like 0:12.500 or just"
                             + " seconds like 12.5. The sheet says “Exports” and the length it will make, and tells you in"
@@ -308,7 +308,7 @@ public final class HelpBook {
                     "studio", null),
             new Topic("record_orientation", "record my screen in landscape|screen recording is the wrong way round|recording is the wrong way round|screen recording in landscape|record in landscape|record landscape|wrong way round"
                             + "|recording is sideways|recording sideways|recording upside|video is sideways|camera bubble sideways"
-                            + "|record the screen in landscape|asks permission to record|ask permission to record the screen"
+                            + "|record the screen in landscape|record the screen sideways|screen recording turn with|recording turn with my phone|camera bubble turned|bubble turned|asks permission to record|ask permission to record the screen"
                             + "|permission every time|casting permission|follow the screen|rotation of the recording",
                     "Screen recording now follows how you hold the phone: in Capture's screen settings, Orientation is"
                             + " “Auto (follow the screen)”, and Portrait or Landscape are still there if you want to force one."
@@ -338,7 +338,7 @@ public final class HelpBook {
                             + " its pins if a pin went wrong. Pins are named Shoulder, Elbow, Hand, Heel and Toe.",
                     "avatar", null),
             new Topic("avatar_arrange", "arm behind the body|arm behind|in front or behind|behind the body|half and half"
-                            + "|hand comes in front|comes in front from|show only inside|hide where|mask on an avatar|avatar mask"
+                            + "|hand comes in front|comes in front from|show only inside|hide where|mask on an avatar|avatar mask|masks on an avatar|what are masks"
                             + "|carried by|loose wrist|turns with it|always in front|its looks|make this its usual look"
                             + "|change its picture|mirror a part|mirror this part",
                     "In the Avatar room, tap a part. Arrange: a limb drawing can sit In front, Behind or Half and half (and"
@@ -349,7 +349,7 @@ public final class HelpBook {
                     "avatar", null),
             new Topic("avatar_colour_sets", "colour sets|color sets|colour set|another colour for my character"
                             + "|another colour on an avatar|give my character another colour|recolour my character|recolor my character"
-                            + "|recolour the avatar|different colours for my avatar|more colour|from a picture or by hand",
+                            + "|recolour the avatar|different colour|different colours for my avatar|more colour|from a picture or by hand",
                     "In the Avatar room's Set up, Colour sets lets one character wear another set of colours. Make a set"
                             + " From a picture (it pairs the main colours, biggest to biggest) or by hand, then rename or"
                             + " remove it. For each colour choose what it Becomes, how far it Reaches, More colour or"
@@ -434,6 +434,33 @@ public final class HelpBook {
                             + " playhead, copied into the project, in one Undo step. If nothing is copied, I tell you how to copy one."
                             + " Android 12 and later also shows its own \u201cpasted from clipboard\u201d notice.",
                     "studio", null),
+
+            // ── Third batch of STATE rows that said Help: pending (cloud job 20, 12-04) ──
+            new Topic("joybrush_jpeg_webp", "jpeg from joybrush|export a jpeg|export as jpeg|save as jpeg|save my drawing as a jpeg|jpeg export"
+                            + "|webp|export as webp|save as a webp|as a webp|drawing as a webp|jpeg background|jpeg is white|jpeg white|why is my jpeg",
+                    "In JoyBrush, open Export and pick Export as JPEG or Export as WebP for a small flat picture. Clear parts"
+                            + " become white, because neither keeps see-through, and there are no layers in the file. For layers or"
+                            + " see-through, use the other export choices.",
+                    "joybrush", null),
+            new Topic("avatar_stage_aids", "onion skin in the avatar|onion skin on an avatar|avatar onion|hold this pose|hold the pose"
+                            + "|held pose|freeze the pose|freeze my character|round buttons on the avatar stage|avatar stage buttons",
+                    "On the Avatar room's stage, two round buttons sit at its right edge. Onion skin (Set up, Arrange) draws the"
+                            + " part's other drawings faintly behind the one in hand, so you can line them up. Hold this pose (Motion,"
+                            + " Perform) freezes the living pose; a Held pose chip lets it go. The held pose also shows in Set up, so"
+                            + " you can mend a pin against it. It is not kept when you leave the room.",
+                    "avatar", null),
+            new Topic("double_tap_drawer", "double tap close|double tap closes|double tap to close|double-tap closes|double tap the object|double tap a drawer"
+                            + "|double tap an object|close a drawer by double|close the drawer by double|tap twice to close",
+                    "In Studio, double-tap an object whose drawer is open and the drawer closes. This works for text, captions,"
+                            + " sprites, visualizers and adjustments; sound and picture-in-picture keep their own open and close"
+                            + " buttons.",
+                    "studio", null),
+            new Topic("face_tracking", "how does face tracking work|face tracking work|does the camera track my face|track my face"
+                            + "|camera track my face|follow my face|my face move the avatar|face move my character|blinks and brows",
+                    "Avatar Studio's Track button opens the front camera and follows your face on the phone itself (nothing is"
+                            + " sent anywhere): head turn and nod, mouth, blinks and brows reach the character. It uses about half a"
+                            + " core with no face in view, and the camera is let go when you leave.",
+                    "avatar", null),
 
             // ── Wing help (G3, 2026-10-15): every answer names a control confirmed in the code or strings ──
             new Topic("sprite_open", "open sprite|sprite lab|new sprite sheet|make a sprite sheet",

@@ -71,6 +71,10 @@ public class FloatingWebcamService extends Service {
 
     /** True while the service is alive; lets the floating menu show overlay state. */
     public static volatile boolean isRunning = false;
+    /** Shrink, grow or move the bubble from outside it (Joybot, BOT-A29). */
+    public static final String ACTION_PLACE = "com.fadcam.fadrec.WEBCAM_PLACE";
+    /** shrink, grow, top_left, top_right, bottom_left or bottom_right. */
+    public static final String EXTRA_PLACE = "place";
 
     /**
      * Live instance, for the dual-stream recording feature: ScreenRecordingService
@@ -181,6 +185,8 @@ public class FloatingWebcamService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && ACTION_TOGGLE_MINIMIZE.equals(intent.getAction())) {
             setMinimized(!isMinimized);
+        } else if (intent != null && ACTION_PLACE.equals(intent.getAction())) {
+            place(intent.getStringExtra(EXTRA_PLACE));
         }
         return START_STICKY;
     }
@@ -791,6 +797,25 @@ public class FloatingWebcamService extends Service {
         if (resizeHandle == null) return;
         mainHandler.removeCallbacks(hideHandleRunnable);
         mainHandler.postDelayed(hideHandleRunnable, HANDLE_HIDE_DELAY_MS);
+    }
+
+    private void place(@Nullable String where) {
+        if (where == null || overlayView == null) return;
+        if ("shrink".equals(where) || "grow".equals(where)) {
+            boolean small = "shrink".equals(where);
+            if (small != isMinimized) setMinimized(small);
+            return;
+        }
+        android.util.DisplayMetrics screen = getResources().getDisplayMetrics();
+        int width = layoutParams.width > 0 ? layoutParams.width : overlayView.getWidth();
+        int height = layoutParams.height > 0 ? layoutParams.height : overlayView.getHeight();
+        BubbleCorner at = BubbleCorner.of(where, screen.widthPixels, screen.heightPixels, width, height,
+                dp(12));
+        if (at == null) return;
+        layoutParams.x = at.x;
+        layoutParams.y = at.y;
+        windowManager.updateViewLayout(overlayView, layoutParams);
+        savePosition();
     }
 
     private void setMinimized(boolean minimize) {

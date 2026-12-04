@@ -42,9 +42,8 @@ import java.nio.ByteBuffer;
  * subtracts the same accumulated pause duration, giving matching effective
  * duration and segment boundaries.</p>
  *
- * <p><b>v1 limitation:</b> segment rollover (auto-splitting) is intentionally
- * NOT implemented for the webcam file — it writes one continuous file. If the
- * screen recording rolls over, the webcam file simply keeps going.</p>
+ * <p>When the screen file rolls over (auto-splitting), {@link #rollToNext} moves this
+ * file on too, at the next key frame, so every screen part has its webcam part.</p>
  */
 public class WebcamEncoderPipeline {
 
@@ -80,7 +79,27 @@ public class WebcamEncoderPipeline {
     }
     private int videoTrackIndex = -1;
     private int audioTrackIndex = -1;
-    private boolean muxerStarted = false;
+    private volatile boolean muxerStarted = false;
+    /** Guards the muxer: both drain threads write to it and a rollover replaces it. */
+    private final Object muxerLock = new Object();
+    private final WebcamSegments.Switch<Output> segments = new WebcamSegments.Switch<>();
+    private MediaFormat videoFormat;
+    private MediaFormat audioFormat;
+    /** Closes the file behind the current muxer once that muxer is finished; null for none. */
+    private Runnable closeCurrentOutput;
+
+    /** Where one webcam part goes: a path or an open descriptor, and how to close it afterwards. */
+    private static final class Output {
+        final String path;
+        final FileDescriptor fd;
+        final Runnable close;
+
+        Output(String path, FileDescriptor fd, Runnable close) {
+            this.path = path;
+            this.fd = fd;
+            this.close = close;
+        }
+    }
 
     private HandlerThread videoEncodingThread;
     private Handler videoEncodingHandler;
@@ -175,6 +194,67 @@ public class WebcamEncoderPipeline {
         this.clock = b.clock;
         this.stream = b.clock.newStream();
         initialize();
+    }
+
+    /**
+     * Starts the next webcam part at the next key frame (one is asked for at once). {@code closeWhenDone}
+     * closes the new part's file after it has been finished, and may be null.
+     */
+    public void rollToNext(@Nullable String path, @Nullable FileDescriptor fd, @Nullable Runnable closeWhenDone) {
+        Output next = new Output(path, fd, closeWhenDone);
+        if (!isRecording || isStopped) {
+            run(next.close);
+            return;
+        }
+        Output overtaken = segments.ask(next);
+        if (overtaken != null) run(overtaken.close);
+        try {
+            android.os.Bundle sync = new android.os.Bundle();
+            sync.putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0);
+            videoEncoder.setParameters(sync);
+        } catch (Exception e) {
+            FLog.w(TAG, "Could not ask for a key frame; the next regular one will do", e);
+        }
+    }
+
+    private static void run(@Nullable Runnable r) {
+        if (r == null) return;
+        try {
+            r.run();
+        } catch (Exception e) {
+            FLog.w(TAG, "Closing a webcam part failed", e);
+        }
+    }
+
+    /** Finishes the current part and begins {@code next}; called under {@link #muxerLock}. */
+    private void changeOver(Output next) {
+        try {
+            muxer.stop();
+            muxer.release();
+        } catch (Exception e) {
+            FLog.e(TAG, "Error finishing a webcam part", e);
+        }
+        run(closeCurrentOutput);
+        closeCurrentOutput = next.close;
+        muxerStarted = false;
+        try {
+            muxer = next.fd != null
+                    ? new FragmentedMp4MuxerWrapper(next.fd)
+                    : new FragmentedMp4MuxerWrapper(next.path);
+            muxer.setWriteFailureListener(writeFailureListener);
+            if (orientationHint != 0) {
+                muxer.setOrientationHint(orientationHint);
+            }
+            videoTrackIndex = muxer.addTrack(videoFormat);
+            audioTrackIndex = audioFormat != null ? muxer.addTrack(audioFormat) : -1;
+            muxer.start();
+            muxerStarted = true;
+            FLog.i(TAG, "Webcam moved on to its next part");
+        } catch (Exception e) {
+            FLog.e(TAG, "Could not start the next webcam part", e);
+            Runnable listener = writeFailureListener;
+            if (listener != null) listener.run();
+        }
     }
 
     private void initialize() throws IOException {
@@ -302,8 +382,11 @@ public class WebcamEncoderPipeline {
             while (true) {
                 int idx = videoEncoder.dequeueOutputBuffer(bufferInfo, 0);
                 if (idx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                    videoTrackIndex = muxer.addTrack(videoEncoder.getOutputFormat());
-                    tryStartMuxer();
+                    synchronized (muxerLock) {
+                        videoFormat = videoEncoder.getOutputFormat();
+                        videoTrackIndex = muxer.addTrack(videoFormat);
+                        tryStartMuxer();
+                    }
                 } else if (idx >= 0) {
                     ByteBuffer outputBuffer = videoEncoder.getOutputBuffer(idx);
                     if ((bufferInfo.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0) {
@@ -313,7 +396,12 @@ public class WebcamEncoderPipeline {
                         bufferInfo.presentationTimeUs = stream.videoPtsUs(bufferInfo.presentationTimeUs);
                         outputBuffer.position(bufferInfo.offset);
                         outputBuffer.limit(bufferInfo.offset + bufferInfo.size);
-                        muxer.writeSampleData(videoTrackIndex, outputBuffer, bufferInfo);
+                        synchronized (muxerLock) {
+                            Output next = segments.takeAt(
+                                    (bufferInfo.flags & MediaCodec.BUFFER_FLAG_KEY_FRAME) != 0);
+                            if (next != null) changeOver(next);
+                            if (muxerStarted) muxer.writeSampleData(videoTrackIndex, outputBuffer, bufferInfo);
+                        }
                     }
                     videoEncoder.releaseOutputBuffer(idx, false);
                     if ((bufferInfo.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
@@ -383,8 +471,11 @@ public class WebcamEncoderPipeline {
         while (true) {
             int idx = audioEncoder.dequeueOutputBuffer(bufferInfo, 0);
             if (idx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                audioTrackIndex = muxer.addTrack(audioEncoder.getOutputFormat());
-                tryStartMuxer();
+                synchronized (muxerLock) {
+                    audioFormat = audioEncoder.getOutputFormat();
+                    audioTrackIndex = muxer.addTrack(audioFormat);
+                    tryStartMuxer();
+                }
             } else if (idx >= 0) {
                 ByteBuffer outputBuffer = audioEncoder.getOutputBuffer(idx);
                 if ((bufferInfo.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0) {
@@ -394,7 +485,9 @@ public class WebcamEncoderPipeline {
                     // Audio PTS was already computed at queue time; keep the encoder's value.
                     outputBuffer.position(bufferInfo.offset);
                     outputBuffer.limit(bufferInfo.offset + bufferInfo.size);
-                    muxer.writeSampleData(audioTrackIndex, outputBuffer, bufferInfo);
+                    synchronized (muxerLock) {
+                        if (muxerStarted) muxer.writeSampleData(audioTrackIndex, outputBuffer, bufferInfo);
+                    }
                 }
                 audioEncoder.releaseOutputBuffer(idx, false);
                 if ((bufferInfo.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
@@ -478,5 +571,9 @@ public class WebcamEncoderPipeline {
             }
             muxer = null;
         }
+        Output never = segments.drop();
+        if (never != null) run(never.close);
+        run(closeCurrentOutput);
+        closeCurrentOutput = null;
     }
 }

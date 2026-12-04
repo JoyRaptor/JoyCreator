@@ -21,6 +21,11 @@ import com.fadcam.fadrec.MediaProjectionHelper;
  */
 public class TransparentPermissionActivity extends ComponentActivity {
     private static final String TAG = "TransparentPermission";
+    /**
+     * Start the screen recording from here once allowed, instead of telling a listening screen
+     * (there may be none: Joybot asks from anywhere in the app).
+     */
+    public static final String EXTRA_START_HERE = "startHere";
     
     private MediaProjectionHelper mediaProjectionHelper;
     private ActivityResultLauncher<Intent> screenCapturePermissionLauncher;
@@ -59,6 +64,11 @@ public class TransparentPermissionActivity extends ComponentActivity {
                     
                     FLog.d(TAG, "Permission GRANTED - resultCode: " + result.getResultCode());
                     
+                    if (startHere(data)) {
+                        finish();
+                        return;
+                    }
+
                     // Send broadcast with permission result to start recording
                     // Use LocalBroadcastManager to guarantee delivery on Android 12+
                     Intent broadcastIntent = new Intent(Constants.ACTION_SCREEN_RECORDING_PERMISSION_GRANTED);
@@ -90,6 +100,14 @@ public class TransparentPermissionActivity extends ComponentActivity {
         requestScreenCapturePermission();
     }
     
+    /** Starts the recording with this grant if the caller asked for that; false otherwise. */
+    private boolean startHere(@NonNull Intent grant) {
+        if (!getIntent().getBooleanExtra(EXTRA_START_HERE, false)) return false;
+        new MediaProjectionHelper(getApplicationContext()).startScreenRecording(Activity.RESULT_OK, grant,
+                getIntent().getBooleanExtra(Constants.EXTRA_SCREEN_RECORDING_FORCE_NO_AUDIO, false));
+        return true;
+    }
+
     @Override
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
@@ -105,6 +123,10 @@ public class TransparentPermissionActivity extends ComponentActivity {
         
         Intent reusable = MediaProjectionHelper.reusableGrant();
         if (reusable != null) {
+            if (startHere(reusable)) {
+                finish();
+                return;
+            }
             Intent broadcastIntent = new Intent(Constants.ACTION_SCREEN_RECORDING_PERMISSION_GRANTED);
             broadcastIntent.putExtra("resultCode", Activity.RESULT_OK);
             if (reusable.getExtras() != null) broadcastIntent.putExtras(reusable.getExtras());

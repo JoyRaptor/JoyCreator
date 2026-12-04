@@ -27,6 +27,7 @@ javac -nowarn -encoding UTF-8 -d "$OUT" \
   app/src/main/java/com/fadcam/ui/faditor/ai/joybot/DrawingFacts.java \
   app/src/main/java/com/fadcam/ui/faditor/ai/joybot/SpriteOptions.java \
   app/src/main/java/com/fadcam/ui/faditor/ai/joybot/CaptureRules.java \
+  app/src/main/java/com/fadcam/fadrec/ui/BubbleCorner.java \
   app/src/main/java/com/fadcam/ui/faditor/ai/joybot/Greeting.java \
   app/src/main/java/com/fadcam/ui/faditor/ai/joybot/InkAlign.java \
   app/src/main/java/com/fadcam/ui/faditor/ai/joybot/TipBook.java \

@@ -1348,24 +1348,45 @@ public class IdeaEngineTest {
                     com.fadcam.ui.faditor.ai.joybot.CaptureRules.decide("resume", true, false, false, true, ""));
             eq("capture: stop needs something recording", com.fadcam.ui.faditor.ai.joybot.CaptureRules.Verdict.WRONG_STATE,
                     com.fadcam.ui.faditor.ai.joybot.CaptureRules.decide("stop", false, false, false, true, ""));
-            com.fadcam.ui.faditor.ai.joybot.CaptureRules.Verdict NP = com.fadcam.ui.faditor.ai.joybot.CaptureRules.Verdict.NEEDS_PERSON;
-            eq("screen: a start is never done from here (Android's prompt is the person's tap)", NP,
-                    com.fadcam.ui.faditor.ai.joybot.CaptureRules.decideScreen("start", "NONE"));
-            eq("screen: a start while recording is the wrong state",
-                    com.fadcam.ui.faditor.ai.joybot.CaptureRules.Verdict.WRONG_STATE,
-                    com.fadcam.ui.faditor.ai.joybot.CaptureRules.decideScreen("start", "IN_PROGRESS"));
+            eq("screen: asked in their own words, Android's prompt is opened", com.fadcam.ui.faditor.ai.joybot.CaptureRules.Verdict.ASK_ANDROID,
+                    com.fadcam.ui.faditor.ai.joybot.CaptureRules.decideScreen("start", "NONE", "record my screen"));
+            eq("screen: a computer on the bridge (no words) can't ask for it", com.fadcam.ui.faditor.ai.joybot.CaptureRules.Verdict.NOT_ASKED,
+                    com.fadcam.ui.faditor.ai.joybot.CaptureRules.decideScreen("start", "NONE", ""));
+            eq("screen: a start while recording is the wrong state", com.fadcam.ui.faditor.ai.joybot.CaptureRules.Verdict.WRONG_STATE,
+                    com.fadcam.ui.faditor.ai.joybot.CaptureRules.decideScreen("start", "IN_PROGRESS", "record my screen"));
+            // The camera bubble (BOT-A29, last half)
+            eq("bubble: show it when asked", GO, com.fadcam.ui.faditor.ai.joybot.CaptureRules.decideBubble("show", false, true, true, "show my webcam bubble"));
+            eq("bubble: never shown on the AI's own idea", com.fadcam.ui.faditor.ai.joybot.CaptureRules.Verdict.NOT_ASKED,
+                    com.fadcam.ui.faditor.ai.joybot.CaptureRules.decideBubble("show", false, true, true, "make the title red"));
+            eq("bubble: 'hide the webcam' is no request to show it", com.fadcam.ui.faditor.ai.joybot.CaptureRules.Verdict.NOT_ASKED,
+                    com.fadcam.ui.faditor.ai.joybot.CaptureRules.decideBubble("show", false, true, true, "hide the webcam"));
+            eq("bubble: drawing over other apps is the person's switch", com.fadcam.ui.faditor.ai.joybot.CaptureRules.Verdict.NO_OVERLAY,
+                    com.fadcam.ui.faditor.ai.joybot.CaptureRules.decideBubble("show", false, false, true, "turn on the camera bubble"));
+            eq("bubble: camera permission is the person's tap", com.fadcam.ui.faditor.ai.joybot.CaptureRules.Verdict.NO_PERMISSION,
+                    com.fadcam.ui.faditor.ai.joybot.CaptureRules.decideBubble("show", false, true, false, "show my face"));
+            eq("bubble: already showing", com.fadcam.ui.faditor.ai.joybot.CaptureRules.Verdict.WRONG_STATE, com.fadcam.ui.faditor.ai.joybot.CaptureRules.decideBubble("show", true, true, true, "show my webcam"));
+            eq("bubble: hide a showing one, no words needed", GO, com.fadcam.ui.faditor.ai.joybot.CaptureRules.decideBubble("hide", true, true, true, ""));
+            eq("bubble: shrink needs one showing", com.fadcam.ui.faditor.ai.joybot.CaptureRules.Verdict.WRONG_STATE, com.fadcam.ui.faditor.ai.joybot.CaptureRules.decideBubble("shrink", false, true, true, ""));
+            eq("bubble: move a showing one", GO, com.fadcam.ui.faditor.ai.joybot.CaptureRules.decideBubble("top_left", true, true, true, ""));
+            eq("bubble: status", com.fadcam.ui.faditor.ai.joybot.CaptureRules.Verdict.STATUS, com.fadcam.ui.faditor.ai.joybot.CaptureRules.decideBubble("status", false, false, false, ""));
+            eq("bubble: unknown step", com.fadcam.ui.faditor.ai.joybot.CaptureRules.Verdict.UNKNOWN, com.fadcam.ui.faditor.ai.joybot.CaptureRules.decideBubble("explode", true, true, true, ""));
+            eq("bubble corner: top right", 1080 - 300 - 20, com.fadcam.fadrec.ui.BubbleCorner.of("top_right", 1080, 2000, 300, 400, 20).x);
+            eq("bubble corner: bottom left stays above the bottom bar", 2000 - 400 - 120, com.fadcam.fadrec.ui.BubbleCorner.of("bottom_left", 1080, 2000, 300, 400, 20).y);
+            check("bubble corner: shrink is not a corner", com.fadcam.fadrec.ui.BubbleCorner.of("shrink", 1080, 2000, 300, 400, 20) == null, "");
+            check("capture: 'show my webcam' wakes the capture tools",
+                    com.fadcam.ui.faditor.ai.joybot.ToolRouter.pick("show my webcam bubble").contains("capture"), "");
             eq("screen: pause a running screen recording", GO,
-                    com.fadcam.ui.faditor.ai.joybot.CaptureRules.decideScreen("pause", "IN_PROGRESS"));
+                    com.fadcam.ui.faditor.ai.joybot.CaptureRules.decideScreen("pause", "IN_PROGRESS", ""));
             eq("screen: resume only when paused",
                     com.fadcam.ui.faditor.ai.joybot.CaptureRules.Verdict.WRONG_STATE,
-                    com.fadcam.ui.faditor.ai.joybot.CaptureRules.decideScreen("resume", "IN_PROGRESS"));
+                    com.fadcam.ui.faditor.ai.joybot.CaptureRules.decideScreen("resume", "IN_PROGRESS", ""));
             eq("screen: resume a paused one", GO,
-                    com.fadcam.ui.faditor.ai.joybot.CaptureRules.decideScreen("resume", "PAUSED"));
+                    com.fadcam.ui.faditor.ai.joybot.CaptureRules.decideScreen("resume", "PAUSED", ""));
             eq("screen: stop needs one running",
                     com.fadcam.ui.faditor.ai.joybot.CaptureRules.Verdict.WRONG_STATE,
-                    com.fadcam.ui.faditor.ai.joybot.CaptureRules.decideScreen("stop", "NONE"));
+                    com.fadcam.ui.faditor.ai.joybot.CaptureRules.decideScreen("stop", "NONE", ""));
             eq("screen: stop a paused one, with no words", GO,
-                    com.fadcam.ui.faditor.ai.joybot.CaptureRules.decideScreen("stop", "PAUSED"));
+                    com.fadcam.ui.faditor.ai.joybot.CaptureRules.decideScreen("stop", "PAUSED", ""));
             eq("capture: stop works with no words (a computer may stop it)", GO,
                     com.fadcam.ui.faditor.ai.joybot.CaptureRules.decide("stop", true, true, true, true, ""));
             check("capture: 'start recording' wakes the capture tools",

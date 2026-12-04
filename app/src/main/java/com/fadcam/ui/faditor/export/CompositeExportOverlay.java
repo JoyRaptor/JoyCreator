@@ -910,6 +910,107 @@ public class CompositeExportOverlay extends BitmapOverlay {
         return captionFrame;
     }
 
+    /** Where a visualizer sits at a moment, in the canvas's (outW x outH) space. */
+    static final class SlotPose {
+        int sw, sh, px, py;
+        float rot;
+        /** A parent link's opacity (1 unlinked). */
+        float linkAlpha = 1f;
+    }
+
+    /**
+     * LINKED to a parent (SPEC_20260924_LINKING): placed per frame from the WORLD pose, the same
+     * getters WaveformOverlayView draws with. Unlinked, the slot's statics. Null = the parent has
+     * faded it out. Shared by the Canvas route and {@link VisLookGlEffect}, so both place it alike.
+     */
+    @Nullable
+    static SlotPose poseAt(@NonNull WaveformSlot ws, long timelineMs) {
+        SlotPose p = new SlotPose();
+        p.sw = ws.slotW;
+        p.sh = ws.slotH;
+        p.px = ws.posX;
+        p.py = ws.posY;
+        p.rot = ws.instance.getRotationDeg();
+        if (ws.instance.isLinked() || ws.instance.isArmed()) {
+            p.sw = Math.max(1, Math.round(ws.outW * ws.instance.animatedWidthFraction(timelineMs)));
+            p.sh = Math.max(1, Math.round(ws.outH * ws.instance.animatedHeightFraction(timelineMs)));
+            p.px = Math.round(ws.outW * ws.instance.animatedCenterX(timelineMs) - p.sw / 2f);
+            p.py = Math.round(ws.outH * ws.instance.animatedCenterY(timelineMs) - p.sh / 2f);
+            p.rot = ws.instance.animatedRotation(timelineMs);
+            p.linkAlpha = Math.max(0f, Math.min(1f, ws.instance.animatedOpacity(timelineMs)));
+            if (p.linkAlpha <= 0.004f) return null;
+        }
+        return p;
+    }
+
+    /** The VisLab look this visualizer shows at a moment (its file text), or null = the classic style. */
+    @Nullable
+    static String visJsonAt(@NonNull WaveformSlot ws, long timelineMs) {
+        String visId = ws.visLooks != null ? ws.instance.visLookAt(timelineMs) : null;
+        return visId != null ? ws.visLooks.get(visId) : null;
+    }
+
+    /**
+     * The strength a visualizer is drawn at, 0..255 as the Canvas paint's alpha holds it.
+     * FADE_KNOBS §2.5: the visualizer's own fade knobs, a parent link's opacity, a VisLab look's
+     * Fade and (G5(b) piggyback-looks) an attached rider's host clip opacity all COMPOSE.
+     */
+    static int strength255(@NonNull WaveformSlot ws, long timelineMs, float linkAlpha, float visFade) {
+        float ownFade = ws.instance.fadeFactorAt(timelineMs) * linkAlpha * visFade;
+        if (ownFade <= 0.004f) return 0;
+        float a = ownFade;
+        if (ws.hostClip != null) {
+            a = Math.max(0f, Math.min(1f, ws.hostClip.opacityAtClipMs(timelineMs - ws.hostStartMs))) * ownFade;
+            if (a <= 0.004f) return 0;
+        }
+        return a < 0.999f ? Math.round(a * 255f) : 255;
+    }
+
+    /** A VisLab look's frame for {@link VisLookGlEffect}: what to ask StudioVis for and where it goes. */
+    static final class VisLookFrame {
+        /** Nothing of this visualizer at this moment. */
+        static final VisLookFrame NOTHING = new VisLookFrame();
+        WaveformSlot slot;
+        SlotPose pose;
+        String lookJson;
+        long sourceMs, timelineMs;
+        com.fadcam.vislab.studio.VisControls ctl;
+        /** Strength 0..255 with the look's Fade in. */
+        int alpha255;
+        int outW, outH;
+    }
+
+    /**
+     * For {@link VisLookGlEffect}, on an overlay holding exactly one visualizer: this frame's
+     * VisLab look, {@link VisLookFrame#NOTHING}, or null = draw {@link #getBitmap} instead (the
+     * classic style at this moment, or not a one-visualizer pass).
+     */
+    @Nullable
+    VisLookFrame visLookFrame(long presentationTimeUs) {
+        if (waveformSlots.size() != 1) return null;
+        long timelineMs = presentationTimeUs / 1000 + editorTimeOffsetMs;
+        if (nothingToDrawAt(timelineMs)) return VisLookFrame.NOTHING;
+        WaveformSlot ws = waveformSlots.get(0);
+        if (timelineMs < ws.instance.getStartMs() || timelineMs > ws.instance.getEndMs()) return VisLookFrame.NOTHING;
+        String json = visJsonAt(ws, timelineMs);
+        if (json == null) return null;
+        SlotPose pose = poseAt(ws, timelineMs);
+        if (pose == null) return VisLookFrame.NOTHING;
+        int a = strength255(ws, timelineMs, pose.linkAlpha, ws.instance.visFadeAt(timelineMs));
+        if (a <= 0) return VisLookFrame.NOTHING;
+        VisLookFrame f = new VisLookFrame();
+        f.slot = ws;
+        f.pose = pose;
+        f.lookJson = json;
+        f.timelineMs = timelineMs;
+        f.sourceMs = ws.instance.mapToSourceMs(timelineMs);
+        f.ctl = com.fadcam.vislab.studio.VisControls.at(ws.instance, timelineMs, (float) outW / Math.max(1, outH));
+        f.alpha255 = a;
+        f.outW = outW;
+        f.outH = outH;
+        return f;
+    }
+
     @Override
     public void configure(@NonNull Size size) {
         int w = Math.max(1, size.getWidth());
@@ -1039,24 +1140,14 @@ public class CompositeExportOverlay extends BitmapOverlay {
             // toggle that the WaveformStyleRenderer applies to the drawing; it
             // must not change the audio-data lookup.
             long wsMs = ws.instance.mapToSourceMs(timelineMs);
-            // LINKED to a parent (SPEC_20260924_LINKING): placed per frame from the WORLD pose,
-            // the same getters WaveformOverlayView draws with. Unlinked, the slot's statics.
-            int sw = ws.slotW, sh = ws.slotH, px = ws.posX, py = ws.posY;
-            float rot = ws.instance.getRotationDeg();
-            float linkAlpha = 1f;
-            if (ws.instance.isLinked() || ws.instance.isArmed()) {
-                sw = Math.max(1, Math.round(ws.outW * ws.instance.animatedWidthFraction(timelineMs)));
-                sh = Math.max(1, Math.round(ws.outH * ws.instance.animatedHeightFraction(timelineMs)));
-                px = Math.round(ws.outW * ws.instance.animatedCenterX(timelineMs) - sw / 2f);
-                py = Math.round(ws.outH * ws.instance.animatedCenterY(timelineMs) - sh / 2f);
-                rot = ws.instance.animatedRotation(timelineMs);
-                linkAlpha = Math.max(0f, Math.min(1f, ws.instance.animatedOpacity(timelineMs)));
-                if (linkAlpha <= 0.004f) continue;   // parent faded out: nothing to draw
-            }
+            SlotPose pose = poseAt(ws, timelineMs);
+            if (pose == null) continue;   // parent faded out: nothing to draw
+            int sw = pose.sw, sh = pose.sh, px = pose.px, py = pose.py;
+            float rot = pose.rot;
+            float linkAlpha = pose.linkAlpha;
             Bitmap wfBmp = null;
             float visFade = 1f;
-            String visId = ws.visLooks != null ? ws.instance.visLookAt(timelineMs) : null;
-            String visJson = visId != null ? ws.visLooks.get(visId) : null;
+            String visJson = visJsonAt(ws, timelineMs);
             if (visJson != null) {
                 // A VisLab look: the renderer the preview used (StudioVis, its own GL thread),
                 // at this frame, with the item's keyframable Reactivity and Fade. Null (no ES 3,
@@ -1090,26 +1181,13 @@ public class CompositeExportOverlay extends BitmapOverlay {
             // opacity envelope (clip-local time, same convention as
             // OpacityExportShaderProgram). Detached / hostless slots draw at full.
             Paint wfPaint = null;
-            // FADE_KNOBS §2.5: the visualizer's own fade knobs multiply in too — the
-            // piggyback envelope and the instance's fades COMPOSE (both are multipliers).
-            float ownFade = ws.instance.fadeFactorAt(timelineMs) * linkAlpha * visFade;
-            if (ownFade <= 0.004f) {
+            int alpha255 = strength255(ws, timelineMs, linkAlpha, visFade);
+            if (alpha255 <= 0) {
                 wfBmp.recycle();
-                continue; // fully faded by its own knobs — nothing to draw
+                continue; // fully faded (its own knobs, a parent, the host clip): nothing to draw
             }
-            if (ws.hostClip != null) {
-                float hostOpacity = Math.max(0f, Math.min(1f,
-                        ws.hostClip.opacityAtClipMs(timelineMs - ws.hostStartMs))) * ownFade;
-                if (hostOpacity <= 0.004f) {
-                    wfBmp.recycle();
-                    continue; // host fully faded — rider vanishes with it
-                }
-                if (hostOpacity < 0.999f) {
-                    hostOpacityPaint.setAlpha(Math.round(hostOpacity * 255f));
-                    wfPaint = hostOpacityPaint;
-                }
-            } else if (ownFade < 0.999f) {
-                hostOpacityPaint.setAlpha(Math.round(ownFade * 255f));
+            if (alpha255 < 255) {
+                hostOpacityPaint.setAlpha(alpha255);
                 wfPaint = hostOpacityPaint;
             }
             drawnWaveform++;

@@ -3,6 +3,8 @@ package com.fadcam.vislab.studio;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.net.Uri;
+import android.opengl.EGLContext;
+import android.opengl.GLES30;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -57,21 +59,48 @@ public final class StudioVis {
     @Nullable private static StudioVis instance;
 
     private final Context app;
-    private final OffscreenGl gl = new OffscreenGl();
+    /** VisLab's own context: the preview, and an export that cannot share Media3's context. */
+    private final Lane mainLane = new Lane(new OffscreenGl(), false);
+    /** Per Media3 context, a VisLab context in its share group (V2). Guarded by itself. */
+    private final Map<EGLContext, Lane> sharedLanes = new HashMap<>();
+    private static final long SHARED_SETUP_MS = 5_000;
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final Map<String, Item> items = new HashMap<>();   // GL thread only
     private final Map<String, Bitmap> latest = new HashMap<>(); // guarded by itself
+    /** Per preview key, a picture off screen to draw the next frame into (guarded by {@link #latest}). */
+    private final Map<String, Bitmap> spare = new HashMap<>();
     private final Map<String, Request> pending = new HashMap<>(); // guarded by itself
     /** The last moment the preview asked for, per item (guarded by {@link #pending}). */
     private final Map<String, Request> asked = new HashMap<>();
-    private boolean sweeping;   // GL thread
-    /** The last {@link #draw} threw on a look that had been drawing (GL thread). */
-    private boolean brokeDrawing;
     /** Per key, the look VisLab could not draw at all (never drew; no ES 3). Guarded by itself. */
     private final Map<String, String> cannotDraw = new HashMap<>();
     private static final int COST_FRAMES = 120;
-    private int costFrames;    // GL thread, with the two below
-    private long costRenderNs, costAllocNs;
+
+    /** A GL thread and the items drawn on it (their renderers hold GL objects of its context). */
+    private static final class Lane {
+        final OffscreenGl gl;
+        final boolean shared;
+        final Map<String, Item> items = new HashMap<>();   // its GL thread only
+        boolean sweeping;   // its GL thread
+        /** Per key, a look this lane could not draw at all: the Bitmap route takes it (any thread). */
+        final Map<String, String> noTexture = new java.util.concurrent.ConcurrentHashMap<>();
+        /** Set-up failed: never asked again (any thread). */
+        volatile boolean dead;
+        int costFrames;    // its GL thread, with the two below
+        long costRenderNs, costAllocNs;
+
+        Lane(@NonNull OffscreenGl gl, boolean shared) {
+            this.gl = gl;
+            this.shared = shared;
+        }
+    }
+
+    /** What one {@link #draw} gave: a picture, a texture, or why not. */
+    private static final class Drawn {
+        @Nullable Bitmap bitmap;
+        @Nullable LookTexture texture;
+        /** The look had been drawing and broke: there is no right picture for this frame. */
+        boolean broke;
+    }
 
     /** A look that was drawing could not give this frame: the export must stop, not carry on. */
     public static final class LookFailed extends RuntimeException {
@@ -95,8 +124,11 @@ public final class StudioVis {
         long wordsKey;
         /** Its picture source, told each frame which Studio items are shown (R9). */
         @Nullable StudioPictures pictures;
+        /** On a shared lane: the textures the export samples (V2). */
+        @Nullable LookTextures textures;
 
         void release() {
+            if (textures != null) textures.release();
             renderer.release();
             if (feed != null) feed.release();   // safe twice: the renderer may hold it too
             if (pictures != null) pictures.release();   // video decoders, sprite frames (R9, R12)
@@ -194,16 +226,77 @@ public final class StudioVis {
         Request r = new Request(lookJson, uri, sourceMs, timelineMs, w, h, ctl, words);
         cc.joycreator.textlab.StudioTextLab.NestedExport child = new cc.joycreator.textlab.StudioTextLab.NestedExport(key,
                 () -> !ticket.begin() || (cancelled != null && cancelled.getAsBoolean()));
-        gl.handler().post(() -> {
+        mainLane.gl.handler().post(() -> {
             if (!ticket.begin()) return;   // the export gave up on this frame
-            Bitmap b = draw(key, r, child);
-            ticket.finish(b, brokeDrawing);
+            Drawn d = draw(mainLane, key, r, child, null);
+            ticket.finish(d.bitmap, d.broke);
         });
         LookTicket.Outcome o = ticket.await(EXPORT_WAIT_MS, cancelled);
         if (o != LookTicket.Outcome.READY) {
             throw new LookFailed("VisLab look " + o + " for " + key + " at " + timelineMs + " ms" + child.detail());
         }
         return ticket.take();
+    }
+
+    /**
+     * Export on the GPU (V2): as {@link #renderBlocking}, but the look is drawn into a texture in
+     * the share group of {@code media3}, the context current on the calling thread (Media3's), and
+     * nothing is read back. Call on that thread; then {@link LookTexture#waitReady}, sample it, and
+     * {@link LookTexture#sampled}. Returns null when this route cannot give the frame (no shared
+     * context on this phone, or VisLab cannot draw this look): draw the Bitmap route instead, which
+     * gives the look or the classic style exactly as before.
+     *
+     * @throws LookFailed as {@link #renderBlocking}
+     */
+    @Nullable
+    public LookTexture renderTexture(@NonNull EGLContext media3, @NonNull String key, @NonNull String lookJson,
+                                     @Nullable Uri uri, long sourceMs, long timelineMs, int w, int h,
+                                     @NonNull VisControls ctl, @Nullable StudioWords words,
+                                     @Nullable BooleanSupplier cancelled) {
+        if (w <= 0 || h <= 0) return null;
+        Lane lane = sharedLane(media3);
+        if (lane == null || lookJson.equals(lane.noTexture.get(key))) return null;
+        LookTicket<LookTexture> ticket = new LookTicket<>(LookTexture::drop);
+        Request r = new Request(lookJson, uri, sourceMs, timelineMs, w, h, ctl, words);
+        cc.joycreator.textlab.StudioTextLab.NestedExport child = new cc.joycreator.textlab.StudioTextLab.NestedExport(key,
+                () -> !ticket.begin() || (cancelled != null && cancelled.getAsBoolean()));
+        boolean[] cannot = new boolean[1];
+        boolean posted = lane.gl.handler().post(() -> {
+            if (!ticket.begin()) return;
+            Drawn d = draw(lane, key, r, child, new Object());
+            cannot[0] = d.texture == null && !d.broke;
+            ticket.finish(d.texture, d.broke);
+        });
+        if (!posted) return null;   // the lane was let go after a long idle: the Bitmap route, this once
+        LookTicket.Outcome o = ticket.await(EXPORT_WAIT_MS, cancelled);
+        if (o != LookTicket.Outcome.READY) {
+            throw new LookFailed("VisLab look " + o + " for " + key + " at " + timelineMs + " ms" + child.detail());
+        }
+        LookTexture t = ticket.take();
+        // Never drew here: the Bitmap route gives this look (or the classic style) from now on.
+        if (t == null && cannot[0]) lane.noTexture.put(key, lookJson);
+        return t;
+    }
+
+    /** The lane sharing {@code media3}'s textures, made on first use; null when it cannot be made. */
+    @Nullable
+    private Lane sharedLane(@NonNull EGLContext media3) {
+        Lane lane;
+        synchronized (sharedLanes) {
+            lane = sharedLanes.get(media3);
+            if (lane == null) {
+                lane = new Lane(new OffscreenGl(media3), true);
+                sharedLanes.put(media3, lane);
+            }
+        }
+        if (lane.dead) return null;
+        if (!lane.gl.awaitReady(SHARED_SETUP_MS)) {
+            lane.dead = true;
+            lane.gl.quit();
+            Log.w(TAG, "No VisLab context shares Media3's: looks in this export are read back (the old route)");
+            return null;
+        }
+        return lane;
     }
 
     /**
@@ -237,13 +330,17 @@ public final class StudioVis {
             pending.put(key, want);
         }
         if (queue) {
-            gl.handler().post(() -> {
+            mainLane.gl.handler().post(() -> {
                 Request r;
                 synchronized (pending) {
                     r = pending.remove(key);
                 }
                 if (r == null) return;
-                Bitmap b = draw(key, r, null);
+                Bitmap reuse;
+                synchronized (latest) {
+                    reuse = spare.remove(key);
+                }
+                Bitmap b = draw(mainLane, key, r, null, reuse).bitmap;
                 if (b == null) {
                     // Say so: the view asks again and draws the classic style, not a blank.
                     if (cannotDraw(key, r.lookJson) && onReady != null) main.post(onReady);
@@ -254,8 +351,15 @@ public final class StudioVis {
                     old = latest.put(key, b);
                 }
                 main.post(() -> {
-                    // The old picture may still be on screen until this frame's draw: recycle after.
-                    if (old != null && old != b) old.recycle();
+                    // The old picture may still be on screen until this frame's draw: it becomes
+                    // the next frame's canvas only after (one picture per item made, not one a frame).
+                    if (old != null && old != b) {
+                        Bitmap dropped;
+                        synchronized (latest) {
+                            dropped = spare.put(key, old);
+                        }
+                        if (dropped != null && dropped != old) dropped.recycle();
+                    }
                     if (onReady != null) onReady.run();
                 });
             });
@@ -276,8 +380,8 @@ public final class StudioVis {
 
     /** The editor closed: forget the preview's renderers and pictures (an export keeps its own). */
     public void releasePreview() {
-        gl.handler().post(() -> {
-            Iterator<Map.Entry<String, Item>> i = items.entrySet().iterator();
+        mainLane.gl.handler().post(() -> {
+            Iterator<Map.Entry<String, Item>> i = mainLane.items.entrySet().iterator();
             while (i.hasNext()) {
                 Map.Entry<String, Item> e = i.next();
                 if (!e.getKey().startsWith("preview:")) continue;
@@ -291,6 +395,7 @@ public final class StudioVis {
         }
         synchronized (latest) {
             latest.keySet().removeIf(k -> k.startsWith("preview:"));
+            spare.keySet().removeIf(k -> k.startsWith("preview:"));
         }
     }
 
@@ -299,47 +404,65 @@ public final class StudioVis {
     }
 
     // GL thread: every COST_FRAMES frames, where the time went (the GPU-handoff job needs this).
-    private void noteCost(@NonNull String key, @NonNull Request r, long renderNs, long allocNs) {
-        costRenderNs += renderNs;
-        costAllocNs += allocNs;
-        if (++costFrames < COST_FRAMES) return;
-        double f = 1e6 * costFrames;
+    private void noteCost(@NonNull Lane lane, @NonNull String key, @NonNull Request r, long renderNs, long allocNs) {
+        lane.costRenderNs += renderNs;
+        lane.costAllocNs += allocNs;
+        if (++lane.costFrames < COST_FRAMES) return;
+        double f = 1e6 * lane.costFrames;
+        OffscreenGl gl = lane.gl;
         com.fadcam.FLog.d(TAG, String.format(java.util.Locale.ROOT,
-                "cost %s %dx%d over %d frames, ms each: submit %.2f, gpu wait %.2f, read %.2f, "
-                        + "flip %.2f, alloc %.2f, into bitmap %.2f", key, r.w, r.h, costFrames,
-                costRenderNs / f, gl.finishNs / f, gl.readNs / f, gl.flipNs / f, costAllocNs / f, gl.copyNs / f));
-        costFrames = 0;
-        costRenderNs = costAllocNs = 0;
+                "cost %s %s %dx%d over %d frames, ms each: submit %.2f, gpu wait %.2f, read %.2f, "
+                        + "alloc %.2f, into bitmap %.2f", lane.shared ? "texture" : "readback", key, r.w, r.h,
+                lane.costFrames, lane.costRenderNs / f, gl.finishNs / f, gl.readNs / f, lane.costAllocNs / f,
+                gl.copyNs / f));
+        lane.costFrames = 0;
+        lane.costRenderNs = lane.costAllocNs = 0;
         gl.finishNs = gl.readNs = gl.flipNs = gl.copyNs = 0;
     }
 
     // GL thread: let go of items nobody has drawn for a while.
-    private void sweepLater() {
-        if (sweeping) return;
-        sweeping = true;
-        gl.handler().postDelayed(() -> {
-            sweeping = false;
+    private void sweepLater(@NonNull Lane lane) {
+        if (lane.sweeping) return;
+        lane.sweeping = true;
+        lane.gl.handler().postDelayed(() -> {
+            lane.sweeping = false;
             long now = SystemClock.uptimeMillis();
-            Iterator<Map.Entry<String, Item>> i = items.entrySet().iterator();
+            Iterator<Map.Entry<String, Item>> i = lane.items.entrySet().iterator();
             while (i.hasNext()) {
                 Item it = i.next().getValue();
                 if (now - it.usedAt < IDLE_MS) continue;
                 it.release();
                 i.remove();
             }
-            if (!items.isEmpty()) sweepLater();
+            if (!lane.items.isEmpty()) {
+                sweepLater(lane);
+            } else if (lane.shared) {
+                // Its export ended (Media3 makes a context per export): the lane goes with it.
+                synchronized (sharedLanes) {
+                    sharedLanes.values().remove(lane);
+                }
+                lane.gl.quit();
+            }
         }, IDLE_MS);
     }
 
     // ------------------------------------------------------------------ GL thread
 
-    @Nullable
-    private Bitmap draw(@NonNull String key, @NonNull Request r, @Nullable cc.joycreator.textlab.StudioTextLab.NestedExport child) {
-        brokeDrawing = false;
+    /**
+     * Draws {@code r} on {@code lane}'s thread. {@code into}: a Bitmap to reuse (or null) for a
+     * read-back, any other non-null object on a shared lane for a texture.
+     */
+    @NonNull
+    private Drawn draw(@NonNull Lane lane, @NonNull String key, @NonNull Request r,
+                       @Nullable cc.joycreator.textlab.StudioTextLab.NestedExport child, @Nullable Object into) {
+        Drawn out = new Drawn();
+        OffscreenGl gl = lane.gl;
+        boolean toTexture = lane.shared;
         if (!gl.ready()) {
             markCannotDraw(key, r.lookJson, true);
-            return null;
+            return out;
         }
+        Map<String, Item> items = lane.items;
         Item it = items.get(key);
         try {
             if (it == null) {
@@ -361,7 +484,7 @@ public final class StudioVis {
                 items.put(key, it);
             }
             it.usedAt = SystemClock.uptimeMillis();
-            sweepLater();
+            sweepLater(lane);
             if (!r.lookJson.equals(it.lookJson)) {
                 it.renderer.setScene(VisScene.parse(r.lookJson));
                 it.lookJson = r.lookJson;
@@ -375,7 +498,15 @@ public final class StudioVis {
             double t = r.timelineMs / 1000.0;
             double dt = Double.isNaN(it.lastTime) ? 1.0 / 30 : Math.max(0, Math.min(0.1, t - it.lastTime));
             it.lastTime = t;
-            int fbo = gl.framebuffer(r.w, r.h);
+            int slot = -1;
+            int fbo;
+            if (toTexture) {
+                if (it.textures == null) it.textures = new LookTextures();
+                slot = it.textures.prepare(r.w, r.h);
+                fbo = it.textures.fbo(slot);
+            } else {
+                fbo = gl.framebuffer(r.w, r.h);
+            }
             it.renderer.setReactivity(r.ctl.react);
             it.renderer.setLookControls(r.ctl.bright, r.ctl.hue, r.ctl.size, r.ctl.speed);
             it.renderer.setKeyKnobs(r.ctl.keyKnobs);   // the look's own key knobs
@@ -399,19 +530,33 @@ public final class StudioVis {
             long t0 = System.nanoTime();
             it.renderer.render(f, t, dt, fbo, r.w, r.h);
             long t1 = System.nanoTime();
-            Bitmap out = Bitmap.createBitmap(r.w, r.h, Bitmap.Config.ARGB_8888);
-            long t2 = System.nanoTime();
-            gl.readInto(out);
+            long t2 = t1;
+            if (toTexture) {
+                GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0);
+                long fence = GLES30.glFenceSync(GLES30.GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+                GLES30.glFlush();   // the fence reaches the GPU before Media3 waits on it
+                out.texture = new LookTexture(it.textures, slot, r.w, r.h, fence);
+            } else {
+                Bitmap bmp = into instanceof Bitmap ? (Bitmap) into : null;
+                if (bmp == null || bmp.isRecycled() || bmp.getWidth() != r.w || bmp.getHeight() != r.h) {
+                    if (bmp != null && !bmp.isRecycled()) bmp.recycle();
+                    bmp = Bitmap.createBitmap(r.w, r.h, Bitmap.Config.ARGB_8888);
+                }
+                t2 = System.nanoTime();
+                gl.readInto(bmp);
+                out.bitmap = bmp;
+            }
             it.drewLook = r.lookJson;
             markCannotDraw(key, r.lookJson, false);
-            noteCost(key, r, t1 - t0, t2 - t1);
+            noteCost(lane, key, r, t1 - t0, t2 - t1);
             return out;
         } catch (RuntimeException | OutOfMemoryError e) {
             Log.w(TAG, "VisLab look failed to draw for " + key, e);
-            brokeDrawing = (child != null && e instanceof cc.joycreator.textlab.StudioTextLab.LookFailed)
+            out.broke = (child != null && e instanceof cc.joycreator.textlab.StudioTextLab.LookFailed)
                     || (it != null && r.lookJson.equals(it.drewLook));
-            if (!brokeDrawing) markCannotDraw(key, r.lookJson, true);   // never drew: classic, as export
-            return null;
+            if (!out.broke) markCannotDraw(key, r.lookJson, true);   // never drew: classic, as export
+            if (into instanceof Bitmap && into != out.bitmap) ((Bitmap) into).recycle();
+            return out;
         } finally {
             if (child != null && it != null && it.pictures != null) it.pictures.setShow(r.ctl.show, null);
         }

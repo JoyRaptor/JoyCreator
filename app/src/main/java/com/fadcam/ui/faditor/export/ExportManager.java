@@ -6213,6 +6213,13 @@ public class ExportManager {
     static final boolean GL_IMAGE_PASS = true;
 
     /**
+     * VisLab V2 (tasks/VISLAB_REVIEW_V1_V5_20261101.md): a VisLab look is composited from its own
+     * GL texture by {@link VisLookGlEffect} instead of being read back, turned over, drawn on a
+     * Canvas and uploaded again every frame. False restores the single Canvas visualizer pass.
+     */
+    static final boolean VISLAB_GPU_PASS = true;
+
+    /**
      * Captions composited by {@link GlCaptionEffect} (same renderer pixels, tight boxes uploaded
      * only on change) instead of blitted into the full-frame Canvas pass. Proven on the Note 20
      * 2026-09-24: captions pixel-identical to the Canvas pass; part 3 10:19 vs 15+ min Canvas.
@@ -7762,15 +7769,37 @@ public class ExportManager {
             // the look in the video. Above the PiPs and the adjustment layers, as in the preview.
             addVisualizerBlendEffects(videoEffects, clipBlendSlots, clip, project,
                     timelineCursorMs, overlayW, overlayH, overlayOffsetMs, pieceClipStartMs);
-            if (!clipWaveformSlots.isEmpty()) {
-                CompositeExportOverlay vizPass = new CompositeExportOverlay(
+            // V2: a VisLab visualizer gets a GPU pass of its own (VisLookGlEffect samples the look's
+            // texture, no read-back); a run of classic ones keeps one Canvas pass. Same order as
+            // the single pass drew them, so the stack is unchanged.
+            List<CompositeExportOverlay.WaveformSlot> canvasRun = new ArrayList<>();
+            for (int wi = 0; wi <= clipWaveformSlots.size(); wi++) {
+                CompositeExportOverlay.WaveformSlot ws = wi < clipWaveformSlots.size() ? clipWaveformSlots.get(wi) : null;
+                boolean gpu = ws != null && VISLAB_GPU_PASS && ws.visLooks != null;
+                if ((ws == null || gpu) && !canvasRun.isEmpty()) {
+                    CompositeExportOverlay vizPass = new CompositeExportOverlay(
+                            context, timelineCursorMs, clip, overlayW, overlayH,
+                            Collections.emptyList(), new ArrayList<>(canvasRun), Collections.emptyList(),
+                            Collections.emptyList(), project.getSpriteSheets(), project.getAvatarRigs(),
+                            project.getTimeline().getTotalDurationMs(), overlayOffsetMs,
+                            pieceClipStartMs, motionBlurEnabled);
+                    vizPass.setCaptionsViaGl(true);   // captions belong to the final pass
+                    videoEffects.add(new OverlayEffect(Collections.singletonList(vizPass)));
+                    canvasRun.clear();
+                }
+                if (ws == null) break;
+                if (!gpu) {
+                    canvasRun.add(ws);
+                    continue;
+                }
+                CompositeExportOverlay one = new CompositeExportOverlay(
                         context, timelineCursorMs, clip, overlayW, overlayH,
-                        Collections.emptyList(), clipWaveformSlots, Collections.emptyList(),
+                        Collections.emptyList(), Collections.singletonList(ws), Collections.emptyList(),
                         Collections.emptyList(), project.getSpriteSheets(), project.getAvatarRigs(),
                         project.getTimeline().getTotalDurationMs(), overlayOffsetMs,
                         pieceClipStartMs, motionBlurEnabled);
-                vizPass.setCaptionsViaGl(true);   // captions belong to the final pass
-                videoEffects.add(new OverlayEffect(Collections.singletonList(vizPass)));
+                one.setCaptionsViaGl(true);
+                videoEffects.add(new VisLookGlEffect(one));
             }
             if (GL_IMAGE_PASS) {
                 // LAYER ORDER IS PAINT ORDER. Every image composites on the GPU now, so the

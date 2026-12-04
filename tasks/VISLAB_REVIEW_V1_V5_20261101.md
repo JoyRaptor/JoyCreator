@@ -83,7 +83,7 @@ surface, with rotation, fades, links and stacking against the picture, sprite an
 So an export with a VisLab look looks slightly different than before: it now matches the screen.
 
 **Proof.** `bash tools/jvm-harness/run-lookquad.sh`: 1224/1224 placement checks. Emulator
-`.	ools\cloud-build.ps1 avatar-emu <ref> com.fadcam.ui.faditor.export.VisLookParityTest`: 3 looks x 4 poses
+`.\tools\cloud-build.ps1 avatar-emu <ref> com.fadcam.ui.faditor.export.VisLookParityTest`: 3 looks x 4 poses
 (plain, rotated, faded, off the edge). The look's pixels are identical on both routes (max 0), and the frame matches
 the preview's composite within 2 levels (run on 5bc1b9637). With `fault=shift` (look 2 px off), 11 of 12 poses fail.
 Studio cloud suite 138/138. **Note 9 not measured**: the phone was unreachable all session (no USB, Wi-Fi timed out).

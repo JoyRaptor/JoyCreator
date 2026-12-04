@@ -274,7 +274,7 @@ Reachable: lobby door (`LobbyFragment` lines 1353, 1432) and Studio (`FaditorEdi
 | A blank start: first-run door and guided path for someone with no art (`AVA-1` 861) | not-built | "answered in chat, not built" | medium | yes |
 | Pose keys beside performed takes; library of saved looks (`AVA-1` 866) | not-built | No code | medium | yes |
 | Avatar ideas: viseme calibration, behaviour hotbar, mesh density, auto cut-out, AI 3/4 views (FUTURE_PLANS A7, AN-19) | not-built | Only `LifeSignals` exists; nothing reads it per the FACE-1 card | large | no |
-| Pilot gaps: clipping layers and blend modes from a PSD; eye whites (`AVA-1` 215) | not-built | Card lists "not built in the pilot" | medium | no |
+| Pilot gaps: clipping layers and blend modes from a PSD; eye whites (`AVA-1` 215) | clipping layers built by cloud job 20 run 47242968347, phone check owed; blend modes and eye whites not-built | Card lists "not built in the pilot" | medium | no |
 | The whole phone run on the Note 9, then the owner's look (`PROGRESS.md` last row) | not-built | "⬜ lead"; most rows say "not tried on a phone" | large | yes |
 | Owner's yes on the phone spec; his verdict on the pilot structure (`AVA-1` 13, 214) | not-built (owner) | Unticked | small | no |
 

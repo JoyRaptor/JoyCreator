@@ -1,0 +1,6 @@
+PASSED 16 checks, 0 failures
+PASSED 17 checks, 0 failures
+PASSED 12 checks, 0 failures
+FAIL the clipped layer is cut away where the layer under it is empty
+FAIL outside the base layer's rectangle a clipped layer is cut away
+FAILED 5 checks, 2 failures

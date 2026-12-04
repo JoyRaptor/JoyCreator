@@ -57,6 +57,37 @@ cost, and V2 does not touch it.** So V2 is worth doing, but it is not the big wi
    preview, whose plain visualizers are drawn by a software View. Blend, alpha, orientation, effect
    order and cancellation all need proving again. A large job with export parity at stake.
 
+## V2 built (2026-12-04, branch `claude/strange-galileo-0fc901`, not landed)
+
+**Export: no read-back.** Each VisLab visualizer gets its own GPU pass, `export/VisLookGlEffect`. VisLab draws the
+look on a GL thread whose context is in Media3's share group (`vislab/studio/OffscreenGl(share)`, one lane per Media3
+context in `StudioVis.renderTexture`) into two textures per item, used in turn (`LookTextures`). The hand-over is a
+fence each way, so neither CPU waits on the GPU. The pass samples the texture with `LookQuad`, the exact inverse of
+the Canvas placement. Placement, links, fades and host opacity come from the same `CompositeExportOverlay` helpers
+(`poseAt`, `strength255`, `visJsonAt`, `visLookFrame`). Classic visualizers keep the Canvas pass, in the same stack
+order. If the route cannot give a frame (a classic moment, a Media3 context that is not ES 3, a look the shared lane
+cannot draw), that pass draws its own Bitmap overlay instead: the old route. `ExportManager.VISLAB_GPU_PASS = false`
+restores the old route completely.
+
+**Preview: the safe part only.** The GPU turns the picture over (a blit, not a CPU row flip). Each item keeps one
+spare picture, so no new Bitmap is made each frame. It still reads back once per frame. Zero copy in the preview would
+need a TextureView per VisLab visualizer inside `WaveformOverlayView`, drawn by VisLab's thread through an EGL window
+surface, with rotation, fades, links and stacking against the picture, sprite and text views proven again. Not done.
+
+**Two old export-vs-preview differences, fixed as a side effect** (measured by the test, logged on every run):
+1. The old route's Media3 `BitmapOverlay` multiplied by alpha a second time: GLUtils uploads premultiplied, and its
+   shader expects straight alpha. Soft glows came out darker in the video than on screen (mean 2 to 17 levels,
+   up to 104). The new pass uses the preview's premultiplied "over".
+2. A full-strength rotated look was drawn unfiltered (no paint); the preview filters (`visPaint`). The new pass
+   filters, except an upright 1:1 copy, where both give the same pixels.
+So an export with a VisLab look looks slightly different than before: it now matches the screen.
+
+**Proof.** `bash tools/jvm-harness/run-lookquad.sh`: 1224/1224 placement checks. Emulator
+`.	ools\cloud-build.ps1 avatar-emu <ref> com.fadcam.ui.faditor.export.VisLookParityTest`: 3 looks x 4 poses
+(plain, rotated, faded, off the edge). The look's pixels are identical on both routes (max 0), and the frame matches
+the preview's composite within 2 levels (run on 5bc1b9637). With `fault=shift` (look 2 px off), 11 of 12 poses fail.
+Studio cloud suite 138/138. **Note 9 not measured**: the phone was unreachable all session (no USB, Wi-Fi timed out).
+
 ## Phone notes
 
 Temperatures logged every 30 s: battery 26.6 to 30.9 C, chip 33.8 to 60.4 C, no throttling seen (the

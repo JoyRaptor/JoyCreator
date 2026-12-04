@@ -137,6 +137,7 @@ public final class JoybotDirector implements JoybotView.Director {
         if (t - d.wokeAt < 900L || t - d.lastTap < 380L) return;
         d.lastTap = t;
         d.lastUser = "tap"; d.lastUserAt = t;
+        android.util.Log.i(LIFE, "tapped" + (asleep(bot) ? " awake" : ""));
         if (asleep(bot)) {
             d.wokeAt = t;
             bot.say(d.dice.nextInt(3) == 0 ? "huh?!" : "oopsies!");
@@ -390,8 +391,16 @@ public final class JoybotDirector implements JoybotView.Director {
      * he reads he puts the book down first and picks it up again after ({@link #playOnce}). Never while asleep.
      */
     private void idleLife() {
-        if (!bot.isAttachedToWindow() || bot.getDirector() != this || bot.getMood() != JoybotView.Mood.IDLE || chainTo != null
-                || asleep(bot) || bot.hasMoment() || waiting != null || bot.tossed()) return;
+        String held = !bot.isAttachedToWindow() ? "not on screen" : bot.getDirector() != this ? "another director"
+                : bot.getMood() != JoybotView.Mood.IDLE ? "mood " + bot.getMood() : chainTo != null ? "a flourish playing"
+                : asleep(bot) ? "asleep" : bot.hasMoment() ? "a moment waiting"
+                : waiting != null ? "opening " + waiting.name : bot.tossed() ? "in the air" : null;
+        if (held != null) {
+            if (!held.equals(lastHeld)) android.util.Log.i(LIFE, "no act now: " + held);
+            lastHeld = held;
+            return;
+        }
+        lastHeld = null;
         long t = android.os.SystemClock.uptimeMillis();
         JoybotIdles.Ctx c = new JoybotIdles.Ctx();
         c.idleSec = (t - idleSince) / 1000L;
@@ -534,12 +543,15 @@ public final class JoybotDirector implements JoybotView.Director {
             // Now and then one of his calm acts (JoybotIdles): paint, read his scroll, jot, ponder, look round.
             boolean book = a != null && "reading".equals(a.name);
             bot.postDelayed(idleLifeTick, JoybotIdles.nextDelayMs(dice, restart, book));
+            if (restart || book) android.util.Log.i(LIFE, (restart ? "settled, rest clock from 0" : "rest goes on")
+                    + (a != null ? ", " + a.name : ", nothing to play"));
         } else {
             idleStep = -1;
             drift = null;
             // What he was told he is about to do (a job's words, the kind of thinking, your typing) picks the act.
             if (a == null) a = hinted != null ? hinted : pick(m.sheetName);
             hinted = null;
+            android.util.Log.i(LIFE, "mood " + m + ", " + (a != null ? a.name : "nothing to play"));
         }
         if (a == null) { now = null; nowMood = null; return null; }
         if (fresh) {
@@ -574,10 +586,15 @@ public final class JoybotDirector implements JoybotView.Director {
             now = null;
             nowMood = null;
             waiting = want;
+            android.util.Log.i(LIFE, "opening " + want.name + " for " + m);
             acts.open(a, bot, got -> {
-                if (waiting != want) return;                    // he has moved on to something else since
+                if (waiting != want) {                          // he has moved on to something else since
+                    android.util.Log.i(LIFE, "opened " + want.name + ", no longer wanted");
+                    return;
+                }
                 waiting = null;
                 if (!bot.isAttachedToWindow() || bot.getDirector() != this) return;
+                android.util.Log.i(LIFE, (got == null ? "could not open " : "opened ") + want.name);
                 if (got == null) { bot.pictureFailed(); return; }
                 if (bot.getMood() != m) { bot.refreshMood(); return; }
                 reopened = want;
@@ -614,6 +631,8 @@ public final class JoybotDirector implements JoybotView.Director {
     }
 
     @Nullable private JoybotActs.Act reopened;
+    /** Why his last calm act was held back (logged once per reason, so a stuck rest shows in his log). */
+    @Nullable private String lastHeld;
     /** The animation whose picture is opening, while it is. */
     @Nullable private JoybotActs.Act waiting;
 
@@ -649,7 +668,10 @@ public final class JoybotDirector implements JoybotView.Director {
     }
 
     private void driftOn() {
-        if (!bot.isAttachedToWindow() || bot.getMood() != JoybotView.Mood.IDLE || bot.getDirector() != this) return;
+        if (!bot.isAttachedToWindow() || bot.getMood() != JoybotView.Mood.IDLE || bot.getDirector() != this) {
+            android.util.Log.i(LIFE, "no drift now: " + (bot.isAttachedToWindow() ? "mood " + bot.getMood() : "not on screen"));
+            return;
+        }
         if (idleStep < 0 || idleStep >= acts.idleSteps()) return;
         drift = acts.named(acts.idleAct(idleStep));
         android.util.Log.i(LIFE, "drift " + acts.idleAct(idleStep) + " at " + (android.os.SystemClock.uptimeMillis() - idleSince) / 1000L + " s");

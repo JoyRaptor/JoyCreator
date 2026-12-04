@@ -57,6 +57,7 @@ public final class JoybotTouch implements View.OnTouchListener {
                 vt = VelocityTracker.obtain();
                 track(e);
                 JoybotDirector.ready(bot);                  // his tumble's drawings, open before a flick needs them
+                android.util.Log.i(JoybotDirector.LIFE, "touch on his " + zone.name().toLowerCase(java.util.Locale.ROOT));
                 return true;
             case MotionEvent.ACTION_MOVE:
                 track(e);
@@ -86,6 +87,8 @@ public final class JoybotTouch implements View.OnTouchListener {
                     return true;
                 }
                 JoybotGesture.Kind kind = JoybotGesture.onRelease(zone, (float) Math.hypot(dx, dy) / dp, slop / dp, speed, e.getEventTime() - downAt);
+                android.util.Log.i(JoybotDirector.LIFE, "let go: " + kind.name().toLowerCase(java.util.Locale.ROOT) + ", "
+                        + Math.round(Math.hypot(dx, dy) / dp) + " dp at " + Math.round(speed) + " dp/s");
                 switch (kind) {
                     case TAP: v.performClick(); break;
                     case FLICK: JoybotDirector.flung(bot, vx, vy); break;
@@ -106,6 +109,7 @@ public final class JoybotTouch implements View.OnTouchListener {
                 done();
                 return true;
             case MotionEvent.ACTION_CANCEL:
+                android.util.Log.i(JoybotDirector.LIFE, "touch taken away (cancelled)");
                 if (lifting != null) { lifting.release(); lifting = null; }
                 done();
                 return true;

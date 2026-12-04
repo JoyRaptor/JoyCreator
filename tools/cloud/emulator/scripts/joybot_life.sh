@@ -19,9 +19,10 @@ adb logcat -c
 
 # 1. The flick. A tap first (one of his actions; a finger on him also opens his tumble's drawings), then a fast swipe.
 tap "$JX" "$JY"; settle 4
+dump after_tap
 adb shell screenrecord --time-limit 10 /sdcard/flick.mp4 & REC=$!
 sleep 1.5
-swipe "$JX" "$JY" $((JX + 520)) $((JY - 1000)) 60
+swipe "$JX" "$JY" $((JX + 520)) $((JY - 1000)) 100
 sleep 10; wait $REC 2>/dev/null
 adb pull /sdcard/flick.mp4 "$OUT/flick.mp4" >/dev/null 2>&1 && echo "recording flick.mp4 ($(stat -c %s "$OUT/flick.mp4") bytes)"
 shot after_flick
@@ -29,7 +30,7 @@ shot after_flick
 # 2. His rest: nobody touches him for 220 s. A shot every 20 s; his log says what he did and when.
 settle 3
 for k in $(seq 1 11); do sleep 20; shot "rest_$((k * 20))s"; done
-adb logcat -d -s JoybotLife:I > "$OUT/joybot_life_rest.txt" 2>/dev/null
+adb logcat -d -s JoybotLife:V > "$OUT/joybot_life_rest.txt" 2>/dev/null
 cat "$OUT/joybot_life_rest.txt"
 
 # 3. Typing (he wakes for it: a tap first).
@@ -45,7 +46,7 @@ sleep 9; wait $REC 2>/dev/null
 adb pull /sdcard/typing.mp4 "$OUT/typing.mp4" >/dev/null 2>&1 && echo "recording typing.mp4 ($(stat -c %s "$OUT/typing.mp4") bytes)"
 shot after_typing
 
-adb logcat -d -s JoybotLife:I > "$OUT/joybot_life.txt" 2>/dev/null
+adb logcat -d -s JoybotLife:V > "$OUT/joybot_life.txt" 2>/dev/null
 echo "=== his log"; cat "$OUT/joybot_life.txt"
 adb logcat -d -b crash > "$OUT/crash_buffer.txt" 2>/dev/null
 grep -q "FATAL EXCEPTION" "$OUT/crash_buffer.txt" && { echo "RESULT crash"; head -40 "$OUT/crash_buffer.txt"; exit 1; }

@@ -1,5 +1,6 @@
 package cc.joycreator.joybrush.core.vector
 
+import cc.joycreator.joybrush.core.brush.AngleFrame
 import cc.joycreator.joybrush.core.brush.BrushDabber
 import cc.joycreator.joybrush.core.brush.BrushPreset
 import cc.joycreator.joybrush.core.brush.DabInputs
@@ -32,10 +33,13 @@ data class ShapedReplayLimits(
  * placed-dab arc length without retaining a dab list. Pass2 repeats placement from the same raw
  * samples/seed, applies the existing taper/dash equations, scatters, scales, and admits before
  * retaining each final dab. No densification and no changes to sample/image/color RNG order.
+ * A symmetry copy (JBX-22) is replayed in its own [AngleFrame] with its scatter's across offset negated when it is a
+ * mirror ([flipAcross]), exactly as its live lane drew it; the defaults are the plain stroke, unchanged.
  */
 object ShapedReplay {
     fun replayAdmitted(record: StrokeRecord, preset: BrushPreset, sampled: SampledTipSet?, dual: DualMask?,
-                       limits: ShapedReplayLimits, admit: (Dab) -> Unit): InkReplay.Replayed {
+                       limits: ShapedReplayLimits, frame: AngleFrame = AngleFrame.IDENTITY, flipAcross: Boolean = false,
+                       admit: (Dab) -> Unit): InkReplay.Replayed {
         InkReplay.refusal(record, preset, sampled, dual)?.let { throw InkReplayException(it) }
         require(preset.engine == "stamp" && preset.line != null) { "Shaped admission requires a whole-stroke stamp recipe" }
         require(record.brushId == preset.id) { "Shaped admission requires the record's own frozen brush" }
@@ -45,7 +49,7 @@ object ShapedReplay {
         var total = 0f
         var measuredCount = 0
         var previous: Dab? = null
-        walk(record, preset, sampled, dual, limits) { dab ->
+        walk(record, preset, sampled, dual, limits, frame) { dab ->
             previous?.let { old -> total += hypot(dab.x - old.x, dab.y - old.y) }
             if (!total.isFinite()) throw InkReplayException("Stroke arc length is outside the replay range")
             previous = dab; measuredCount++
@@ -72,7 +76,7 @@ object ShapedReplay {
         var prior: Dab? = null
         val output = ArrayList<Dab>()
         val scatter = SplitMix(record.seed xor Scatter.SALT)
-        val dabber = walk(record, preset, sampled, dual, limits) { original ->
+        val dabber = walk(record, preset, sampled, dual, limits, frame) { original ->
             prior?.let { old -> along += hypot(original.x - old.x, original.y - old.y) }
             prior = original
             var dab = original
@@ -88,7 +92,7 @@ object ShapedReplay {
                 keep = u <= window || k != lastPeriod
                 lastPeriod = k
             }
-            if (keep) Scatter.expandTo(dab, preset.scatter, scatter, ::inputs) { leaf ->
+            if (keep) Scatter.expandTo(dab, preset.scatter, scatter, ::inputs, flipAcross) { leaf ->
                 val final = rescale(leaf, scale)
                 if (output.size >= limits.maxFinalDabs) throw InkReplayException("Stroke exceeds its final-dab allowance")
                 admit(final) // Admission can abort before this dab or any subsequent dab is retained.
@@ -99,9 +103,9 @@ object ShapedReplay {
     }
 
     private fun walk(record: StrokeRecord, preset: BrushPreset, sampled: SampledTipSet?, dual: DualMask?,
-                     limits: ShapedReplayLimits, emit: (Dab) -> Unit): BrushDabber {
+                     limits: ShapedReplayLimits, frame: AngleFrame, emit: (Dab) -> Unit): BrushDabber {
         val dabber = BrushDabber(preset, record.seed,
-            StrokeColors(record.colorArgb, record.secondaryColorArgb ?: -1), sampled, dual)
+            StrokeColors(record.colorArgb, record.secondaryColorArgb ?: -1), sampled, dual, frame)
         val placer = DabPlacer(spacing = dabber.spacing, look = dabber::look)
         val smoother = cc.joycreator.joybrush.core.input.StrokeStabilizer(record.stabilizer, record.smoothing, record.screenPerDoc)
         var smoothed = 0

@@ -12,7 +12,7 @@ On a tablet in landscape the Puppet tab grows once a pin exists (name row, pin c
 ## Tests
 - Failed first: `tasks/cloud-jobs/results/20-puppetdrawer-fail-first.txt` (the rule did not exist, so the test could not compile).
 - Passed after: `20-puppetdrawer-pass.txt` (5 checks).
-- App compile: `:app:compileDefaultDebugJavaWithJavac` run, see result below.
+- App compile: `:app:compileDefaultDebugJavaWithJavac` passed (exit 0, warnings only). Neighbouring suites `run-puppet.sh` (16/16) and `run-drawerplace.sh` (21/21) pass.
 
 ## Needs the Note 9 / tablet
 Open a rigged picture's Puppet tab on the tablet in landscape: it should open short, the upper body should be tappable, MORE should reveal the Selected panel. Check portrait is unchanged. The row count is fixed when the drawer is built, so a pin added while it is open keeps the old height until the next open.

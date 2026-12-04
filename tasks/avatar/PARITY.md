@@ -41,7 +41,7 @@ Skipped on purpose: Landmarks (replaces "Match two angles"), face-capture intern
 | 30 | ✅ | Motion, swing | Make it move by itself, Bendy/Stiff, Hangs down, Hangs from | no way to add a swing | M |
 | 31 | ✅ | Motion, body | Breathing toggle, How deep, Never quite still | Breaths a minute only | S |
 | 32 | ✅ | Set up, facing | Drawn facing Left/Front/Right, See it flipped, Turn around by itself | tick only if not front | S |
-| 33 | ⬜ | Set up, body angles | Give the body its own angles, Follows the head | none | M |
+| 33 | 🟡 | Set up, body angles | Give the body its own angles, Follows the head | built (cloud job 20): Give the body its own angles, Follows the head, Mirror the other side on the torso's Set up card; phone check owed. Adding further angles by picture is not built | M |
 | 34 | ✅ | Perform | Voice file | none (spec A7) | S |
 | 35 | 🟡 | Perform | Let go of everything (built 11-27); Show-off loop; voice meter | Let go only | S each |
 | 36 | ⬜ | Perform | More to turn pads; Turn right round | one head pad | M |

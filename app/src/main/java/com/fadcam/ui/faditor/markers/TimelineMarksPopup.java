@@ -534,6 +534,9 @@ public final class TimelineMarksPopup {
             chipGradient.setCornerRadius(dp(16));
             if (i == chosen[0]) chipGradient.setStroke(dp(2), Studio.INK);
             chip.setBackground(chipGradient);
+            String chipName = context.getString(R.string.mark_colour_swatch, i + 1, SWATCHES.length);
+            chip.setContentDescription(chipName);
+            androidx.appcompat.widget.TooltipCompat.setTooltipText(chip, chipName);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(44), dp(44));
             lp.setMargins(dp(4), dp(8), dp(4), dp(5));
             chip.setOnClickListener(v -> {

@@ -3467,4 +3467,11 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="desc_wave_center_mode">Center mode</string>
     <string name="desc_wave_render_mode">Render mode</string>
     <string name="desc_wave_attach">Attach to a clip or detach</string>
+    <!-- Colour words for swatch hover labels; order is ColorNames.RED..WHITE -->
+    <string-array name="color_family_names">
+        <item>Red</item><item>Orange</item><item>Yellow</item><item>Green</item><item>Teal</item><item>Blue</item>
+        <item>Purple</item><item>Pink</item><item>Brown</item><item>Grey</item><item>Black</item><item>White</item>
+    </string-array>
+    <string name="color_swatch_label">%1$s, colour %2$d of %3$d</string>
+    <string name="mark_colour_swatch">Mark colour %1$d of %2$d</string>
 </resources>

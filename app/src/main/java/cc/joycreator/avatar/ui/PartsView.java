@@ -279,6 +279,7 @@ public final class PartsView extends ScrollView {
         if (facePins != null) column.addView(facePins);
         ArrangeSections.carriedBy(getContext(), column, doc, node, more, dp);              // row 19, any part
         ArrangeSections.bodyAngles(getContext(), column, node, more, dp);                  // row 33, the body only
+        RoundSections.add(getContext(), column, doc, node, more, dp);                      // row 21, round shape per layer
         if (!"set".equals(node.type) || node.kids.isEmpty()) {
             column.addView(body(getContext().getString(R.string.avatar_ask_stage_1)));
             return;

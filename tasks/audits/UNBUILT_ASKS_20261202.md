@@ -255,6 +255,8 @@ Reachable: lobby door (`LobbyFragment` lines 1353, 1432) and Studio (`FaditorEdi
 | Carried by, Its looks, Make this its usual look, Change its picture (row 19) | not-built | `SheetParts` has a "usual look" string for the sheet cutter only | medium | yes |
 | Loop speed and Stream (How many, Each lasts, Drifts, Fades out, Sways) (row 20) | half-built | "Loop speed" in `MotionSections`; stream controls absent ("Fades out" none); **Stream built by cloud job 20 run 47243800890, phone check owed** | medium | yes |
 | Round shape per layer: Turns, Nods, lies flat, stands off (row 21) | not-built | Round-head sliders only | medium | yes |
+| Loop speed and Stream (How many, Each lasts, Drifts, Fades out, Sways) (row 20) | half-built | "Loop speed" in `MotionSections`; stream controls absent ("Fades out" none) | medium | yes |
+| Round shape per layer: Turns, Nods, lies flat, stands off (row 21), built by cloud job 20 (queue 27), phone check owed | built-hidden-or-unreachable | Round-head sliders only | medium | yes |
 | What is this? and Pin it again (row 22), built by cloud job 20 run 47179034406, phone check owed | not-built | Rename and Remove built; strings absent | small | yes |
 | Fit by hand: readout and Size/Turn built; Mirror owed (row 23) | half-built | Emulator `AvatarFitMenuTest`; Mirror absent | small | yes |
 | Labelled body map and path tabs; tablet rail map (row 24) | not-built | Chips row and one path line only | large | yes |

@@ -1,7 +1,17 @@
 # Studio marks: drop a bookmark from the ruler's time chip, see the floating marks chip, and where it sits.
+# Uses the sprite project (it has a real length; a blank audio project holding one picture reads 00:00 and takes no marks).
 . "$HERE_LIB/lib_app.sh"
-seed_picture_project || echo "seed_picture_project stopped early"
-settle 3
+A="$HERE_LIB/assets/sprite_fx"
+through_intro
+adb shell am force-stop "$PKG"; settle 2
+adb push "$A/project.json" /data/local/tmp/sfx_project.json >/dev/null
+adb push "$A/sheet.png" /data/local/tmp/sfx_sheet.png >/dev/null
+P=files/faditor/projects/emu-sprite-fx-0001
+adb shell "run-as $PKG mkdir -p $P && run-as $PKG cp /data/local/tmp/sfx_project.json $P/project.json && run-as $PKG cp /data/local/tmp/sfx_sheet.png $P/sheet.png"
+launch_app; settle 10
+tap_text "Got it" >/dev/null 2>&1; settle 2
+tap_text "Sprite fx tab" >/dev/null 2>&1 || { tap_text "Carry on" >/dev/null 2>&1; }
+settle 12
 shot marks_before
 dump marks_before
 box=$(python3 "$HERE_LIB/uia.py" find /tmp/ui.xml "editor_timeline_view" | head -1)

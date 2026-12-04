@@ -3175,6 +3175,27 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
      */
     private final java.util.Set<String> bakeInclude = new java.util.HashSet<>();
 
+    /** The sheet last tapped on the merge-in rail: where a long-press range starts. */
+    @Nullable private String railAnchor;
+
+    private void replaceBakeInclude(@NonNull java.util.Set<String> next) {
+        bakeInclude.clear();
+        bakeInclude.addAll(next);
+    }
+
+    /** An All / None / Flip chip for the merge-in rail. */
+    @NonNull
+    private TextView railButton(@NonNull String label, @NonNull String hint,
+                                @NonNull java.util.function.Supplier<java.util.Set<String>> next) {
+        TextView c = chip(label);
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(c, hint);
+        c.setOnClickListener(v -> {
+            replaceBakeInclude(next.get());
+            showSection("out");
+        });
+        return c;
+    }
+
     /** The sheet you are looking at, plus whatever you added to it. */
     @NonNull
     private java.util.List<SpriteSheet> bakeSources() {
@@ -3220,16 +3241,41 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             lbl.setTextSize(9.5f);
             lbl.setTextColor(SpriteTheme.DIMMER);
             b.addView(lbl);
+            final java.util.List<String> railOrder = new java.util.ArrayList<>();
+            for (SpriteSheet o : others) railOrder.add(o.getId());
+            // A sheet that left the project cannot stay ticked, nor stay the range anchor.
+            replaceBakeInclude(SourcesRail.prune(railOrder, bakeInclude));
+            if (railAnchor != null && !railOrder.contains(railAnchor)) railAnchor = null;
             for (SpriteSheet o : others) {
                 final String id = o.getId();
                 TextView c = chip(o.getName() + "  "
                         + SpriteBaker.framesToBake(o).size() + "f");
                 tintToggle(c, bakeInclude.contains(id), SpriteTheme.ACCENT_CELL);
+                androidx.appcompat.widget.TooltipCompat.setTooltipText(c,
+                        getString(R.string.spritelab_rail_chip_hint));
                 c.setOnClickListener(v -> {
-                    if (!bakeInclude.remove(id)) bakeInclude.add(id);
+                    replaceBakeInclude(SourcesRail.toggle(bakeInclude, id));
+                    railAnchor = id;
                     showSection("out");
                 });
+                c.setOnLongClickListener(v -> {
+                    replaceBakeInclude(SourcesRail.range(railOrder, railAnchor, id, bakeInclude));
+                    railAnchor = id;
+                    showSection("out");
+                    return true;
+                });
                 b.addView(c);
+            }
+            if (others.size() > 1) {
+                b.addView(railButton(getString(R.string.spritelab_rail_all),
+                        getString(R.string.spritelab_rail_all_hint),
+                        () -> SourcesRail.all(railOrder)));
+                b.addView(railButton(getString(R.string.spritelab_rail_none),
+                        getString(R.string.spritelab_rail_none_hint),
+                        SourcesRail::none));
+                b.addView(railButton(getString(R.string.spritelab_rail_flip),
+                        getString(R.string.spritelab_rail_flip_hint),
+                        () -> SourcesRail.flip(railOrder, bakeInclude)));
             }
         }
 

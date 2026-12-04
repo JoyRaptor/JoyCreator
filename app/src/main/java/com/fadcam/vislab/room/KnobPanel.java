@@ -480,6 +480,8 @@ final class KnobPanel extends LinearLayout {
         for (com.fadcam.vislab.model.VisPart part : list) {
             VisType t = types.type(str(part.layer, "type"));
             TextView p = pill(c, part.name, false);
+            p.setCompoundDrawablePadding(Ui.dp(c, 6));
+            p.setCompoundDrawablesRelativeWithIntrinsicBounds(stripDrawable(c, part.layer, s.palette(), 18, 18), null, null, null);
             Ui.label(p, (t != null ? t.label : c.getString(R.string.vl_knob_a_layer)) + (part.from.isEmpty() ? "" : c.getString(R.string.vl_knob_part_from, part.from)));
             p.setOnClickListener(v -> {
                 Motion.press(v);
@@ -839,6 +841,7 @@ final class KnobPanel extends LinearLayout {
                     rebuild();
                 });
         row.addView(eye);
+        row.addView(colourStrip(c, L, s.palette(), 22, 28));
         LinearLayout names = new LinearLayout(c);
         names.setOrientation(VERTICAL);
         names.setPadding(Ui.dp(c, 6), 0, 0, 0);
@@ -1137,6 +1140,26 @@ final class KnobPanel extends LinearLayout {
         Context c = t.getContext();
         t.setBackground(Ui.round(on ? Studio.ARMED : Studio.RAISED, Ui.dp(c, 999)));
         t.setTextColor(on ? Studio.GROUND : Studio.INK_DIM);
+    }
+
+    /** PREVIEW-1: the colours this layer draws with, as a small strip (its own palette, else the look's). */
+    @NonNull
+    private static View colourStrip(@NonNull Context c, @NonNull JsonObject L, @Nullable String[] scene, int wDp, int hDp) {
+        View v = new View(c);
+        v.setBackground(stripDrawable(c, L, scene, wDp, hDp));
+        v.setLayoutParams(new LayoutParams(Ui.dp(c, wDp), Ui.dp(c, hDp)));
+        v.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        return v;
+    }
+
+    @NonNull
+    private static android.graphics.drawable.GradientDrawable stripDrawable(@NonNull Context c, @NonNull JsonObject L,
+                                                                          @Nullable String[] scene, int wDp, int hDp) {
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR, com.fadcam.vislab.model.LayerSwatch.colours(L, scene));
+        g.setCornerRadius(Ui.dp(c, 5));
+        g.setSize(Ui.dp(c, wDp), Ui.dp(c, hDp));
+        return g;
     }
 
     @NonNull

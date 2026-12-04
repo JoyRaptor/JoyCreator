@@ -40,6 +40,8 @@ final class CardFrame {
     private final View card;
     private final float d;
     private boolean windowed;
+    /** The full window's own flags and gravity, put back when it stops being the card. */
+    private int fullFlags, fullGravity;
     /** The root's place on screen and size while the window covered the screen, px: card bounds are kept as fractions of it. */
     private final Rect ref = new Rect();
 
@@ -127,6 +129,8 @@ final class CardFrame {
         int[] at = new int[2];
         card.getLocationOnScreen(at);
         WindowManager.LayoutParams lp = w.getAttributes();
+        fullFlags = lp.flags;
+        fullGravity = lp.gravity;
         lp.gravity = Gravity.TOP | Gravity.START;
         lp.x = at[0];
         lp.y = at[1];
@@ -156,9 +160,10 @@ final class CardFrame {
         lp.y = 0;
         lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
         lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
-        lp.flags &= ~(WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
-                | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
-                | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN);
+        // Exactly as it was: clearing flags the window had before left a turned-back full sheet
+        // under the status and navigation bars.
+        lp.flags = fullFlags;
+        lp.gravity = fullGravity;
         w.setAttributes(lp);
         w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
         windowed = false;

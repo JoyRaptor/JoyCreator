@@ -21,12 +21,14 @@ done
 settle 12
 shot lobby_chat_settings
 dump lobby_chat_settings
+# the dialog stands in the middle of the screen: scroll inside it down to the arrival choices
+read -r W H < <(adb exec-out screencap -p | python3 -c 'import sys,struct; d=sys.stdin.buffer.read(24); print(*struct.unpack(">II",d[16:24]))')
 for i in 1 2 3; do
     python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "Floating card" | grep -qv '^0$' && break
-    swipe 500 900 500 400; settle 2; dump lobby_chat_settings
+    swipe $((W * 46 / 100)) $((H * 55 / 100)) $((W * 46 / 100)) $((H * 30 / 100)) 500; settle 2; dump lobby_chat_settings
 done
 shot lobby_chat_settings_scrolled
-key KEYCODE_BACK; settle 4
+tap_text "=Cancel" >/dev/null 2>&1 || tap_text "=CANCEL" >/dev/null 2>&1 || key KEYCODE_BACK; settle 4
 shot lobby_chat_panel
 dump lobby_chat_panel
 for r in 1 0; do
@@ -36,7 +38,7 @@ echo "== a touch beside it reaches the screen below"
 dump lobby_chat_before_close
 close_chat
 shot lobby_closed
-launch_app; settle 8
+adb shell am force-stop "$PKG"; settle 2; launch_app; settle 12
 
 echo "== a drawer standing beside, then the chat"
 tap_text "demo project" >/dev/null 2>&1; settle 20

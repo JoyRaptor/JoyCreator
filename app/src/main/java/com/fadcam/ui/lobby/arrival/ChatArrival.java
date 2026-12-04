@@ -72,6 +72,18 @@ public final class ChatArrival {
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
 
     private final Activity a;
+    /** The chat's extras (its screen's intent, or the room's for a chat inside a room). */
+    private final android.content.Intent intent;
+    /** Closes the chat (ChatPane.finish). */
+    private final Runnable closer;
+    /**
+     * A view inside a room on a wide window (TAB-1 K7b): never its own window, never modal, and the room beside it
+     * takes every touch that misses the panel. The keyboard lifts it with {@link KeyboardLift}.
+     */
+    private boolean inRoom;
+    /** How far the keyboard reaches over the chat's root from below, px (a chat inside a room only). */
+    private int keyboardPx;
+    @Nullable private Runnable stopKeyboard;
     private final float d;
     private final FrameLayout root, reveal, stage;
     private final LinearLayout panel, title;
@@ -110,22 +122,26 @@ public final class ChatArrival {
     // the opening circle, px in chat_reveal's own coordinates
     private float cx, cy, cr = -1f;
 
-    public ChatArrival(@NonNull Activity a, @NonNull JoybotView actor) {
+    /** {@code chatRoot} is {@code R.id.chat_root}; {@code closer} closes the chat the way the pane does. */
+    public ChatArrival(@NonNull Activity a, @NonNull View chatRoot, @NonNull android.content.Intent intent,
+                       @NonNull Runnable closer, @NonNull JoybotView actor) {
         this.a = a;
+        this.intent = intent;
+        this.closer = closer;
         this.actor = actor;
         this.d = a.getResources().getDisplayMetrics().density;
-        root = a.findViewById(R.id.chat_root);
-        reveal = a.findViewById(R.id.chat_reveal);
-        stage = a.findViewById(R.id.chat_stage);
-        panel = a.findViewById(R.id.chat_panel);
-        title = a.findViewById(R.id.chat_title);
-        header = a.findViewById(R.id.chat_header);
-        titleBlock = a.findViewById(R.id.chat_title_block);
-        seat = a.findViewById(R.id.chat_seat);
-        row = a.findViewById(R.id.chat_row);
-        grip = a.findViewById(R.id.chat_grip);
-        chips = a.findViewById(R.id.chat_chips);
-        closeBtn = a.findViewById(R.id.chat_back);
+        root = (FrameLayout) chatRoot;
+        reveal = chatRoot.findViewById(R.id.chat_reveal);
+        stage = chatRoot.findViewById(R.id.chat_stage);
+        panel = chatRoot.findViewById(R.id.chat_panel);
+        title = chatRoot.findViewById(R.id.chat_title);
+        header = chatRoot.findViewById(R.id.chat_header);
+        titleBlock = chatRoot.findViewById(R.id.chat_title_block);
+        seat = chatRoot.findViewById(R.id.chat_seat);
+        row = chatRoot.findViewById(R.id.chat_row);
+        grip = chatRoot.findViewById(R.id.chat_grip);
+        chips = chatRoot.findViewById(R.id.chat_chips);
+        closeBtn = chatRoot.findViewById(R.id.chat_back);
         frame = new CardFrame(a, root, reveal);
         frost = new FrostView(a);
         frame.setOnMoved(() -> { frost.invalidate(); frost.postOnAnimation(frost::invalidate); frost.postDelayed(frost::invalidate, 60L); });
@@ -134,7 +150,13 @@ public final class ChatArrival {
     // ── set up ──────────────────────────────────────────────────────────────
 
     /** Opened over a room where work is edited (not the lobby or the Library): the card is modal there. Before install. */
-    public void setModal(boolean modal) { this.modal = modal; }
+    public void setModal(boolean modal) { this.modal = modal || inRoom; }
+
+    /** A view inside a room (TAB-1 K7b); see {@link #inRoom}. Before install. */
+    public void setInRoom(boolean on) {
+        inRoom = on;
+        if (on) modal = true;   // never windowed: the room is the window
+    }
 
     /** Call once, after the chat's views are set up. The show starts by itself once laid out. */
     public void install() {
@@ -168,7 +190,16 @@ public final class ChatArrival {
         });
         // A modal card: a tap beside it closes the chat; touches on the card that nothing on it takes stay on the card.
         reveal.setOnTouchListener((v, e) -> true);
-        root.setOnClickListener(v -> { if (card && modal && opened) a.finish(); });
+        if (inRoom) {
+            // The room beside the panel stays touchable: the chat's root takes nothing the panel does not.
+            root.setClickable(false);
+            stopKeyboard = KeyboardLift.watch(a, root, px -> {
+                keyboardPx = px;
+                if (kind.panel() && !closing && opened) frame.place(home(null));
+            });
+        } else {
+            root.setOnClickListener(v -> { if (card && modal && opened) closer.run(); });
+        }
         root.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         loadSprites();
         waitUntil = SystemClock.uptimeMillis() + SPRITE_WAIT_MS;
@@ -178,7 +209,7 @@ public final class ChatArrival {
                 if (root.getWidth() == 0) return;
                 if (card && !placed) {
                     placed = true;
-                    frame.place(home(a.getIntent().getSourceBounds()));
+                    frame.place(home(intent.getSourceBounds()));
                     return;                                   // wait for the card's own layout
                 }
                 root.getViewTreeObserver().removeOnGlobalLayoutListener(this);
@@ -207,7 +238,7 @@ public final class ChatArrival {
     }
 
     private void choosePlace() {
-        kind = JoybotArrival.place(a, a.getIntent().getFloatExtra(EXTRA_PICTURE_ASPECT, 0f));
+        kind = JoybotArrival.place(a, intent.getFloatExtra(EXTRA_PICTURE_ASPECT, 0f));
         card = kind != ChatPlace.Kind.SCREEN;
         frame.setCornerDp(kind.panel() ? 0f : 24f);
     }
@@ -218,7 +249,8 @@ public final class ChatArrival {
     @NonNull
     private Rect home(@Nullable Rect buttonOnScreen) {
         if (!kind.panel()) return frame.bounds(buttonOnScreen);
-        return frame.docked(ChatPlace.rect(kind, root.getWidth(), root.getHeight(), Math.round(ChatPlace.PANEL_DP * d)));
+        int[] r = ChatPlace.rect(kind, root.getWidth(), root.getHeight(), Math.round(ChatPlace.PANEL_DP * d));
+        return frame.docked(ChatPlace.aboveKeyboard(kind, r, root.getHeight(), keyboardPx, Math.round(ChatPlace.MIN_ABOVE_KEYBOARD_DP * d)));
     }
 
     /** JOYBOT, one view a letter, the way a Studio room is titled. */
@@ -325,7 +357,7 @@ public final class ChatArrival {
         int[] ro = new int[2];
         root.getLocationOnScreen(ro);
         float W = root.getWidth() / d;
-        Rect sb = a.getIntent().getSourceBounds();
+        Rect sb = intent.getSourceBounds();
         float bx = sb != null ? (sb.exactCenterX() - ro[0]) / d : W - 30f;
         float by = sb != null ? (sb.exactCenterY() - ro[1]) / d : 30f;
         RectF pr = new RectF(reveal.getLeft() / d, reveal.getTop() / d, reveal.getRight() / d, reveal.getBottom() / d);
@@ -540,7 +572,7 @@ public final class ChatArrival {
         stage.getLocationOnScreen(s);
         float fx = s[0] + actor.getLeft() + actor.getTranslationX() + actor.getWidth() / 2f;
         float fy = s[1] + actor.getTop() + actor.getTranslationY() + actor.getHeight() / 2f;
-        Rect sb = a.getIntent().getSourceBounds();
+        Rect sb = intent.getSourceBounds();
         float tx, ty;
         if (sb != null) {
             tx = sb.exactCenterX();
@@ -607,7 +639,7 @@ public final class ChatArrival {
         if (closeBtn == null) return;
         closeBtn.setTranslationX(0f);
         closeBtn.setTranslationY(0f);
-        Rect sb = a.getIntent().getSourceBounds();
+        Rect sb = intent.getSourceBounds();
         if (card || sb == null || closeBtn.getWidth() == 0 || !(closeBtn.getParent() instanceof View)) return;
         int[] p = new int[2];
         closeBtn.getLocationOnScreen(p);
@@ -643,6 +675,7 @@ public final class ChatArrival {
 
     public void onDestroy() {
         running = false;
+        if (stopKeyboard != null) { stopKeyboard.run(); stopKeyboard = null; }
         StageView v = gl;
         if (v != null) v.stop();
     }

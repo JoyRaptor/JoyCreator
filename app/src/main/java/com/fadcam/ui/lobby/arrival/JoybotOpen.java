@@ -49,6 +49,13 @@ public final class JoybotOpen {
                 && !com.fadcam.ui.faditor.ai.AIChatState.chatActive;
     }
 
+    /** Take the one chat for a chat a room holds inside itself (TAB-1 K7b): false when {@link #start} would refuse. */
+    public static boolean claim() {
+        if (!free()) return false;
+        lastOpen = android.os.SystemClock.uptimeMillis();
+        return true;
+    }
+
     /** The tag a room puts on Joybot's button: the dialog kit looks for it, and his flights into pop-ups start there. */
     public static final String BUTTON_TAG = "joybot_button";
 

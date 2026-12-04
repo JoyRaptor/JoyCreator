@@ -1953,6 +1953,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     @Override
     public boolean dispatchTouchEvent(@NonNull MotionEvent ev) {
         int action = ev.getActionMasked();
+        if (chatPane != null) chatPane.onTouch(ev);   // any tap ends Joybot's hands-free listening
         if (action == MotionEvent.ACTION_DOWN) {
             editorTouchDown = true;
             pokeRestFrame();   // STU-7 §K.3: a finger down takes the frame at rest away
@@ -2657,7 +2658,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        leaveChatPanel();
+        // A chat inside this editor (TAB-1 K7b) stays where it is; one on its own screen has gone.
+        if (chatPane == null) leaveChatPanel(); else chatPane.onResume();
         checkRunningExportState();
         takeSharedFiles(0);
         takeBringInFromJoybot();
@@ -2679,6 +2681,30 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
                 View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
 
+        reloadIfChangedOnDisk();
+
+        // From here this editor is the one on screen: its copy is the one to save (saveProjectNow).
+        editorOnScreen = true;
+
+        // Files can change while we are backgrounded (the user goes to a file manager, or to the
+        // sprite-sheet editor and relinks). Missing-frame state is cached to keep it off the draw
+        // path, so this is the moment to let it be re-asked — lazily, on the next thing that needs
+        // it, not by re-statting anything here.
+        invalidateSpriteMissingState();
+
+        takeJoybotRequests();
+
+        // FX-1: the room is open. It shows the arriving item's row, is pictured, and says where the item is;
+        // the item is selected (by the timeline's own selection) the moment Joybot slaps it down.
+        if (handoffArrival != null && editorTimeline != null) {
+            handoffArrival.roomReady(editorTimeline, findViewById(R.id.btn_ai_assistant), findViewById(R.id.canvas_frame));
+        }
+
+        playheadHandler.post(playheadUpdater);
+    }
+
+    /** Someone (Joybot, a second editor, the Library) wrote this project's file while it was not ours: take it in. */
+    private void reloadIfChangedOnDisk() {
         // If the AI assistant modified the project on disk, reload it
         // so the editor reflects the AI's changes instead of the stale
         // in-memory copy (which would overwrite the AI's work on next save).
@@ -2755,16 +2781,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 JoyToast.error(this, R.string.studio_toast_ai_edits_saved_reopen_project_to, Toast.LENGTH_LONG).show();
             }
         }
+    }
 
-        // From here this editor is the one on screen: its copy is the one to save (saveProjectNow).
-        editorOnScreen = true;
-
-        // Files can change while we are backgrounded (the user goes to a file manager, or to the
-        // sprite-sheet editor and relinks). Missing-frame state is cached to keep it off the draw
-        // path, so this is the moment to let it be re-asked — lazily, on the next thing that needs
-        // it, not by re-statting anything here.
-        invalidateSpriteMissingState();
-
+    /** What Joybot left for this editor: the live link for his writes, pictures to layer, Show me / Show me how. */
+    private void takeJoybotRequests() {
         // Joybot's long jobs outlive his chat: while this editor is on screen, his reads and writes
         // go to the project open here (JoybotStorage), never to the file under it.
         if (project != null) {
@@ -2824,14 +2844,19 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 selectAndRevealNewObject(jbShow);
             }
         }
+    }
 
-        // FX-1: the room is open. It shows the arriving item's row, is pictured, and says where the item is;
-        // the item is selected (by the timeline's own selection) the moment Joybot slaps it down.
-        if (handoffArrival != null && editorTimeline != null) {
-            handoffArrival.roomReady(editorTimeline, findViewById(R.id.btn_ai_assistant), findViewById(R.id.canvas_frame));
-        }
+    /**
+     * Joybot finished a step while his chat stands inside this editor (TAB-1 K7b), which then never pauses and resumes:
+     * pick up what onResume would have, at once.
+     */
+    private void pickUpFromJoybot() {
+        if (isFinishing() || isDestroyed()) return;
+        takeSharedFiles(0);
+        takeBringInFromJoybot();
+        reloadIfChangedOnDisk();
+        takeJoybotRequests();
 
-        playheadHandler.post(playheadUpdater);
     }
 
     /**
@@ -2962,6 +2987,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     @Override
     protected void onPause() {
         super.onPause();
+        if (chatPane != null) chatPane.onPause();
         markerPlaybackRequested = false;
         if (markerPopup != null) markerPopup.dismiss();
         com.fadcam.ui.faditor.ai.AIChatState.clearLiveEditor(joybotLive);
@@ -3000,6 +3026,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        dropChatHere();
         if (motionFrameDialog != null) motionFrameDialog.dismiss();
         if (restFrame != null) restFrame.release();
         if (studioVoiceJob != null) studioVoiceJob.cancel();
@@ -4500,6 +4527,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
     /** Joybot's chat for this project, from {@code from}; {@code starter} puts words in the box ready to finish. */
     private void openJoybot(@NonNull View from, @Nullable String starter) {
+        if (chatPane != null) {                       // his button again with his chat beside the work: put it away
+            chatPane.finish();
+            return;
+        }
         Intent intent = new Intent(this, com.fadcam.ui.faditor.ai.ChatAssistantActivity.class);
         intent.putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_PROJECT_ID,
                 project != null ? project.getId() : "");
@@ -4524,11 +4555,80 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         chatUp = true;
         standBesideChat();
-        if (!chatPlace.panel()) {
-            com.fadcam.ui.lobby.arrival.JoybotOpen.start(this, from, intent);
+        if (com.fadcam.ui.lobby.arrival.ChatPlace.holdInRoom(chatPlace)) {
+            openChatHere(intent, from);
         } else {
-            // A moment, so the picture he opens over (his Frost) already has ours moved.
-            from.postDelayed(() -> com.fadcam.ui.lobby.arrival.JoybotOpen.start(this, from, intent), 48L);
+            com.fadcam.ui.lobby.arrival.JoybotOpen.start(this, from, intent);
+        }
+    }
+
+    // ── TAB-1 K7b: Joybot's chat as a view inside the editor, so the work beside it stays touchable ──────────
+
+    /** The chat standing inside this editor on a wide window, or null (on a phone it is its own screen). */
+    @Nullable private com.fadcam.ui.faditor.ai.ChatPane chatPane;
+
+    /**
+     * The same chat as its own screen ({@link com.fadcam.ui.faditor.ai.ChatPane}), laid over this editor as a view: the
+     * editor stays resumed and on screen, so scrubbing, selecting and editing beside the panel all work, and Joybot's
+     * writes land live in it (AIChatState.liveEditor, one undo step per request).
+     */
+    private void openChatHere(@NonNull Intent intent, @NonNull View from) {
+        ViewGroup content = findViewById(android.R.id.content);
+        if (content == null || !com.fadcam.ui.lobby.arrival.JoybotOpen.claim()) {
+            if (content == null) com.fadcam.ui.lobby.arrival.JoybotOpen.start(this, from, intent);
+            else leaveChatPanel();
+            return;
+        }
+        if (from.isAttachedToWindow() && from.getWidth() > 0) {
+            int[] at = new int[2];
+            from.getLocationOnScreen(at);
+            intent.setSourceBounds(new android.graphics.Rect(at[0], at[1], at[0] + from.getWidth(), at[1] + from.getHeight()));
+        }
+        View root = getLayoutInflater().inflate(R.layout.activity_chat_assistant, content, false);
+        content.addView(root, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        chatPane = new com.fadcam.ui.faditor.ai.ChatPane(this, root, intent, new com.fadcam.ui.faditor.ai.ChatPane.Host() {
+            @Override public void close() { dropChatHere(); }
+            @Override public boolean inRoom() { return true; }
+            @Override public void afterStep() { pickUpFromJoybot(); }
+            @Nullable @Override public Long playheadMs() { return Math.max(0L, lastPlayheadAbsoluteMs); }
+            @Nullable @Override public String selectedId() {
+                String layer = editorTimeline != null ? editorTimeline.getSelectedLayerItemId() : null;
+                Clip clip = getSelectedClip();
+                return layer != null ? layer : (clip != null ? clip.getId() : null);
+            }
+            @Override public boolean hasProject(@Nullable String id) { return project != null && project.getId().equals(id); }
+        });
+        chatPane.create(null);
+        chatPane.onResume();
+    }
+
+    /** The chat inside the editor has closed (or the editor is going): take its view away, the picture back. */
+    private void dropChatHere() {
+        com.fadcam.ui.faditor.ai.ChatPane p = chatPane;
+        if (p == null) return;
+        chatPane = null;
+        p.onPause();
+        p.onDestroy();
+        com.fadcam.ui.faditor.ai.AIChatState.chatActive = false;
+        if (p.root().getParent() instanceof ViewGroup) ((ViewGroup) p.root().getParent()).removeView(p.root());
+        if (isFinishing() || isDestroyed()) return;
+        leaveChatPanel();
+        pickUpFromJoybot();
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (chatPane != null && com.fadcam.ui.faditor.ai.ChatPane.owns(requestCode)) {
+            chatPane.onActivityResult(requestCode, resultCode, data);
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (chatPane != null && com.fadcam.ui.faditor.ai.ChatPane.owns(requestCode)) {
+            chatPane.onRequestPermissionsResult(requestCode, permissions, grantResults);
         }
     }
 
@@ -4619,6 +4719,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     @Override
     public void onConfigurationChanged(@NonNull android.content.res.Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
+        if (chatPane != null) chatPane.onConfigurationChanged(newConfig);
         if (topBarPlacement != null) {
             topBarPlacement.apply();
             View root = findViewById(R.id.editor_root);
@@ -12311,6 +12412,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
+                // Joybot's chat standing inside the editor (TAB-1 K7b) closes first.
+                if (chatPane != null) {
+                    chatPane.finish();
+                    return;
+                }
                 // The Stage 2 all-tools drawer closes on back before anything else.
                 if (toolsDrawer != null && toolsDrawer.isShowing()) {
                     toolsDrawer.dismiss();

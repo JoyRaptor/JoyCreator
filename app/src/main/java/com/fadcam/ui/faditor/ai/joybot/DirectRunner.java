@@ -137,14 +137,21 @@ public final class DirectRunner {
     public static boolean undo(@NonNull Context context, @NonNull String projectId) {
         AIChatState.Step s = AIChatState.popStep(projectId);
         if (s == null) return false;
-        ProjectStorage storage = new ProjectStorage(context.getApplicationContext());
+        // With the editor on screen (his chat inside it, TAB-1 K7b) the before-state goes to the editor as its own undo
+        // step, never to the file under it: a reload from the file would throw away what the person did since.
+        ProjectStorage storage = JoybotStorage.isLive(projectId)
+                ? new JoybotStorage(context.getApplicationContext())
+                : new ProjectStorage(context.getApplicationContext());
         FaditorProject restored = storage.fromJson(s.before);
-        if (restored == null || !storage.save(restored)) {
+        boolean saved = restored != null && (storage instanceof JoybotStorage
+                ? ((JoybotStorage) storage).saveAs(restored, "Undo " + s.label, "")
+                : storage.save(restored));
+        if (!saved) {
             // Put it back: an undo that could not be written must not vanish from the list.
             AIChatState.pushStep(projectId, s.label, s.before);
             return false;
         }
-        AIChatState.signalModified(projectId);
+        if (!(storage instanceof JoybotStorage) || !JoybotStorage.isLive(projectId)) AIChatState.signalModified(projectId);
         return true;
     }
 

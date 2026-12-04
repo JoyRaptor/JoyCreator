@@ -93,4 +93,35 @@ public final class ChatPlace {
         boolean same = (chat == Kind.RIGHT && drawerEdge > 0) || (chat == Kind.LEFT && drawerEdge < 0);
         return same && widthDp >= CARD_FROM_DP ? PANEL_DP : 0;
     }
+
+    /** A panel beside never gets shorter than this above the keyboard, dp; past it the keyboard overlaps it. */
+    public static final int MIN_ABOVE_KEYBOARD_DP = 200;
+
+    /**
+     * True when a room that can hold the chat inside itself should (TAB-1 K7b): a docked panel, so the work beside it
+     * stays touchable. The full screen and the floating card stay the chat's own screen.
+     */
+    public static boolean holdInRoom(Kind kind) {
+        return kind.panel();
+    }
+
+    /**
+     * A panel inside a room on a wide window, out of the keyboard's way (the room never resizes for it): a panel
+     * beside ends above the keyboard, but keeps at least {@code minPx} (then the keyboard overlaps it); a panel below
+     * rides up over the picture, at most to the window's top. {@code r} unchanged when there is no keyboard;
+     * null stays null.
+     *
+     * @param keyboardPx how far the keyboard reaches up from the window's bottom, px
+     */
+    public static int[] aboveKeyboard(Kind kind, int[] r, int height, int keyboardPx, int minPx) {
+        if (r == null || keyboardPx <= 0) return r;
+        int top = height - keyboardPx;                       // the keyboard's top edge
+        if (r[3] <= top) return r;
+        if (kind == Kind.BOTTOM) {
+            int up = Math.min(r[3] - top, r[1]);             // ride up, never past the window's top
+            return new int[]{r[0], r[1] - up, r[2], r[3] - up};
+        }
+        int bottom = Math.max(top, Math.min(r[3], r[1] + minPx));
+        return new int[]{r[0], r[1], r[2], bottom};
+    }
 }

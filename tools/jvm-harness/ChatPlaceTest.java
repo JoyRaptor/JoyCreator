@@ -60,6 +60,26 @@ public class ChatPlaceTest {
         eq("too narrow for two: the chat overlaps", 0, ChatPlace.drawerInsetDp(Kind.RIGHT, 1, 780));
         eq("panel below: drawers stay", 0, ChatPlace.drawerInsetDp(Kind.BOTTOM, 1, 924));
 
+        // K7b: a room holds the chat inside itself only as a docked panel (so the work beside it stays touchable)
+        eq("panel right: in the room", true, ChatPlace.holdInRoom(Kind.RIGHT));
+        eq("panel left: in the room", true, ChatPlace.holdInRoom(Kind.LEFT));
+        eq("panel below: in the room", true, ChatPlace.holdInRoom(Kind.BOTTOM));
+        eq("phone upright: its own screen", false, ChatPlace.holdInRoom(Kind.SCREEN));
+        eq("floating card: its own screen", false, ChatPlace.holdInRoom(Kind.CARD));
+
+        // K7b: the keyboard over a chat inside a room (the room never resizes for it)
+        rect("no keyboard: unchanged", ChatPlace.aboveKeyboard(Kind.RIGHT, new int[]{1120, 0, 1480, 900}, 900, 0, 200),
+                1120, 0, 1480, 900);
+        rect("beside: ends above the keyboard", ChatPlace.aboveKeyboard(Kind.RIGHT, new int[]{1120, 0, 1480, 900}, 900, 400, 200),
+                1120, 0, 1480, 500);
+        rect("beside, tall keyboard: keeps its least height", ChatPlace.aboveKeyboard(Kind.LEFT, new int[]{0, 0, 360, 900}, 900, 800, 200),
+                0, 0, 360, 200);
+        rect("below: rides up over the picture", ChatPlace.aboveKeyboard(Kind.BOTTOM, new int[]{0, 1300, 924, 1800}, 1800, 600, 200),
+                0, 700, 924, 1200);
+        rect("below: never past the window's top", ChatPlace.aboveKeyboard(Kind.BOTTOM, new int[]{0, 1000, 924, 1800}, 1800, 1200, 200),
+                0, 0, 924, 800);
+        eq("no panel: null stays null", true, ChatPlace.aboveKeyboard(Kind.CARD, null, 900, 400, 200) == null);
+
         System.out.println(passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }

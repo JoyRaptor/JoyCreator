@@ -295,6 +295,26 @@ public final class JoybotActs {
         return b != null && !b.isRecycled() ? b : null;
     }
 
+    /**
+     * Open an animation's picture on the calling worker thread, now, and keep it open for {@link #opened}; null when it
+     * cannot be read. For a caller with its own worker that must not queue behind the animations {@link #open} is
+     * already reading (a pop-up's flight opens his flight pictures while the pop-up's own act is opening, 12-04).
+     */
+    @androidx.annotation.WorkerThread
+    @Nullable
+    public Bitmap openNow(@NonNull Act a) {
+        Bitmap b = open.get(a.file);
+        if (b != null && !b.isRecycled()) return b;
+        try {
+            byte[] bytes = read(app, DIR + a.file);
+            b = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+        } catch (Exception | OutOfMemoryError e) {
+            return null;
+        }
+        if (b != null) open.put(a.file, b);
+        return b;
+    }
+
     /** Open an animation's picture off the main thread; {@code then} runs on the caller's view thread via {@code post}. */
     public void open(@NonNull Act a, @NonNull android.view.View poster, @NonNull Ready then) {
         IO.execute(() -> {

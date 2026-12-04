@@ -55,9 +55,12 @@ public final class JoybotOpen {
     /**
      * Mark {@code button} as Joybot's button in this room's bar, so a big pop-up's Joybot flies out of it
      * (UI-DIALOGS; {@code JoyDialog} finds it with {@code findViewWithTag}). Without it he pops onto the card.
+     * Also opens his flight pictures now, off the main thread, so the room's first big pop-up has them to hand.
      */
     public static void markButton(@Nullable View button) {
-        if (button != null) button.setTag(BUTTON_TAG);
+        if (button == null) return;
+        button.setTag(BUTTON_TAG);
+        DialogFlight.warm(button.getContext());
     }
 
     /** Open the chat from {@code button} (null: from where his button usually is, top right). */

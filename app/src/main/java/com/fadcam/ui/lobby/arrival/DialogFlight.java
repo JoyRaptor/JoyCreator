@@ -70,11 +70,86 @@ public final class DialogFlight implements DialogJoybot.Flight {
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
 
     private final Random dice = new Random();
+    private static final android.os.Handler MAIN = new android.os.Handler(android.os.Looper.getMainLooper());
 
     private DialogFlight() {}
 
     /** Joybot flies out of his button into every big pop-up from now on. Call once, at start-up. */
     public static void install() { DialogJoybot.setFlight(new DialogFlight()); }
+
+    // ── his flight pictures, opened ahead of time ──────────────────────────────────────────────────────────────────
+    // On the cloud emulator (runs 47410895505, 47415507801) the flight often waited out its 700 ms: the pop-up's own act
+    // was being opened on JoybotActs' one worker, and his flight pictures queued behind it. Now they open on this class's
+    // own worker, and as soon as a room puts his button up (JoybotOpen.markButton), so the first big pop-up has them.
+    // Kept softly: the system may take them back when memory is short, and the next room or flight opens them again.
+
+    /** Everything a flight draws him with. */
+    private static final class Pictures {
+        @Nullable Bitmap idle, spin, hi;
+        int idleCols = 8, idleRows = 2, spinCols = 8, spinRows = 2, spinCount = 10;
+        @NonNull RectF focus = DEFAULT_FOCUS;
+        @NonNull List<float[]> paths = java.util.Collections.emptyList();
+    }
+
+    @Nullable private static volatile java.lang.ref.SoftReference<Pictures> kept;
+    private static boolean warming;
+
+    @Nullable
+    private static Pictures kept() {
+        java.lang.ref.SoftReference<Pictures> r = kept;
+        Pictures p = r != null ? r.get() : null;
+        if (p == null || p.idle == null || p.idle.isRecycled() || (p.spin != null && p.spin.isRecycled())
+                || (p.hi != null && p.hi.isRecycled())) return null;
+        return p;
+    }
+
+    /** Open them now, on this thread (a worker); the kept ones if they are still there. */
+    @androidx.annotation.WorkerThread
+    @NonNull
+    private static Pictures load(@NonNull Context app, @NonNull String why) {
+        Pictures k = kept();
+        if (k != null) return k;
+        long t = SystemClock.uptimeMillis();
+        Pictures p = new Pictures();
+        p.paths = FlightPaths.get(app);
+        // his home pose at 480 px: he swells to about three times his size on the way (as the chat's arrival)
+        try (InputStream in = app.getAssets().open("joybot/hi/home.webp")) {
+            p.hi = BitmapFactory.decodeStream(in);
+        } catch (java.io.IOException | RuntimeException | OutOfMemoryError ignored) { /* the 240 px home will do */ }
+        JoybotActs acts = JoybotActs.get(app);
+        JoybotActs.Act ia = acts != null ? acts.named("idle") : null;
+        if (acts == null || ia == null) {
+            Log.i(LIFE, "flight pictures: no acts to open");
+            return p;
+        }
+        RectF f = acts.focus();
+        if (f != null) p.focus = f;
+        p.idleCols = ia.cols();
+        p.idleRows = ia.rows();
+        p.idle = acts.openNow(ia);
+        JoybotActs.Act sa = acts.named("spin");
+        if (sa != null) {
+            p.spinCols = sa.cols();
+            p.spinRows = sa.rows();
+            p.spinCount = sa.frames();
+            p.spin = acts.openNow(sa);
+        }
+        if (p.idle != null) kept = new java.lang.ref.SoftReference<>(p);
+        Log.i(LIFE, "flight pictures opened " + why + " in " + (SystemClock.uptimeMillis() - t) + " ms"
+                + (p.idle == null ? " (no idle picture)" : ""));
+        return p;
+    }
+
+    /** Open his flight pictures ahead of the first big pop-up: a room has put his button up. Main thread. */
+    static void warm(@NonNull Context c) {
+        if (warming || kept() != null) return;
+        warming = true;
+        final Context app = c.getApplicationContext();
+        IO.execute(() -> {
+            load(app, "ahead (his button is up)");
+            MAIN.post(() -> warming = false);
+        });
+    }
 
     @Override
     public boolean fly(@NonNull JoybotView bot, @NonNull Rect from, @NonNull Rect seat, @NonNull Runnable landed) {
@@ -103,11 +178,8 @@ public final class DialogFlight implements DialogJoybot.Flight {
         private final Context app;
         private final float d;
 
-        @Nullable private Bitmap idle, spin, homeSharp;
-        private int idleCols = 8, idleRows = 2, spinCols = 8, spinRows = 2, spinCount = 10;
-        @NonNull private RectF focus = DEFAULT_FOCUS;
-        @Nullable private List<float[]> paths;
-        private boolean spritesDone, begun, handed;
+        @Nullable private Pictures pics;
+        private boolean begun, handed;
         private long asked, waitUntil, t0;
         @Nullable private Flight flight;
         @Nullable private StageView gl;
@@ -128,51 +200,29 @@ public final class DialogFlight implements DialogJoybot.Flight {
             bot.setVisibility(View.INVISIBLE);                  // in his seat already; seen once he lands there
             asked = SystemClock.uptimeMillis();
             waitUntil = asked + SPRITE_WAIT_MS;
-            IO.execute(() -> {
-                JoybotActs acts = JoybotActs.get(app);
-                List<float[]> ps = FlightPaths.get(app);
-                // his home pose at 480 px: he swells to about three times his size on the way (as the chat's arrival)
-                Bitmap sharp = null;
-                try (InputStream in = app.getAssets().open("joybot/hi/home.webp")) {
-                    sharp = BitmapFactory.decodeStream(in);
-                } catch (java.io.IOException | RuntimeException | OutOfMemoryError ignored) { /* the 240 px home will do */ }
-                final Bitmap hi = sharp;
-                bot.post(() -> {
-                    paths = ps;
-                    homeSharp = hi;
-                    JoybotActs.Act ia = acts != null ? acts.named("idle") : null;
-                    if (ia == null) { spritesDone = true; return; }
-                    RectF f = acts.focus();
-                    if (f != null) focus = f;
-                    idleCols = ia.cols();
-                    idleRows = ia.rows();
-                    JoybotActs.Act sa = acts.named("spin");
-                    if (sa != null) { spinCols = sa.cols(); spinRows = sa.rows(); spinCount = sa.frames(); }
-                    Bitmap got = acts.opened(ia);
-                    if (got != null) { idle = got; openSpin(acts, sa); return; }
-                    acts.open(ia, bot, b -> { idle = b; openSpin(acts, sa); });
+            Pictures k = kept();
+            if (k != null) {
+                pics = k;                                       // opened ahead (a room's button, or the last flight)
+            } else {
+                IO.execute(() -> {
+                    Pictures p = load(app, "for a pop-up");
+                    MAIN.post(() -> pics = p);
                 });
-            });
-            bot.postDelayed(this::tryBegin, 16L);
-        }
-
-        private void openSpin(@NonNull JoybotActs acts, @Nullable JoybotActs.Act sa) {
-            if (sa == null) { spritesDone = true; return; }
-            Bitmap got = acts.opened(sa);
-            if (got != null) { spin = got; spritesDone = true; return; }
-            acts.open(sa, bot, b -> { spin = b; spritesDone = true; });
+            }
+            Choreographer.getInstance().postFrameCallback(n -> tryBegin());
         }
 
         private void tryBegin() {
             if (begun) return;
             if (!bot.isAttachedToWindow()) { begun = true; return; }       // the pop-up closed while his pictures opened
-            if (!spritesDone && SystemClock.uptimeMillis() < waitUntil) { bot.postDelayed(this::tryBegin, 16L); return; }
+            if (pics == null && SystemClock.uptimeMillis() < waitUntil) { bot.postDelayed(this::tryBegin, 16L); return; }
             begin();
         }
 
         private void begin() {
             begun = true;
-            Bitmap still = idle;
+            Pictures p = pics;
+            Bitmap still = p != null ? p.idle : null;
             long waited = SystemClock.uptimeMillis() - asked;
             if (still == null) {
                 Log.i(LIFE, "flight into a pop-up: no pictures after " + waited + " ms, he pops in instead");
@@ -184,9 +234,9 @@ public final class DialogFlight implements DialogJoybot.Flight {
             float bx = from.exactCenterX() / d, by = from.exactCenterY() / d;
             float ex = seat.exactCenterX() / d, ey = seat.exactCenterY() / d;   // his body centre sits at his view's centre
             float actorDp = seat.width() / d;
-            float cellW = still.getWidth() / (float) idleCols, cellH = still.getHeight() / (float) idleRows;
-            float pegUp = Show.pegUp(cellW, cellH, focus, actorDp);
-            List<float[]> ps = paths != null ? paths : java.util.Collections.emptyList();
+            float cellW = still.getWidth() / (float) p.idleCols, cellH = still.getHeight() / (float) p.idleRows;
+            float pegUp = Show.pegUp(cellW, cellH, p.focus, actorDp);
+            List<float[]> ps = p.paths;
             // the owner's paths in turn, as the chat's arrival takes them, skipping any he could not grow on
             int path = ps.isEmpty() ? 0 : JoybotArrival.nextPath(app, ps.size(), dice);
             int approach = JoybotArrival.nextApproach(app, Flight.Approach.values().length, dice);
@@ -198,11 +248,11 @@ public final class DialogFlight implements DialogJoybot.Flight {
             Log.i(LIFE, "flight into a pop-up: " + (f.quick ? "hop" : "path " + f.pathIndex()) + ", " + f.approach
                     + ", " + f.dur + " ms, swells to " + Math.round(f.peakDepth() * 100f) + "%, " + Math.round(actorDp)
                     + " dp, rings " + (RingHeat.hot(app) ? "red-hot" : "faint") + ", pictures in " + waited + " ms"
-                    + (spin == null ? " (no tumble picture yet)" : ""));
+                    + (p.spin == null ? " (no tumble picture)" : ""));
             try {
-                Bitmap home = homeSharp != null ? homeSharp : still;
-                int hc = homeSharp != null ? 1 : idleCols, hr = homeSharp != null ? 1 : idleRows;
-                Show show = new Show(f, r, d, t0, home, hc, hr, spin, spinCols, spinRows, spinCount, focus, actorDp);
+                Bitmap home = p.hi != null ? p.hi : still;
+                int hc = p.hi != null ? 1 : p.idleCols, hr = p.hi != null ? 1 : p.idleRows;
+                Show show = new Show(f, r, d, t0, home, hc, hr, p.spin, p.spinCols, p.spinRows, p.spinCount, p.focus, actorDp);
                 show.ringsHot = RingHeat.hot(app);
                 StageView v = new StageView(bot.getContext());
                 root.addView(v, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));

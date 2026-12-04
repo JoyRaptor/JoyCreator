@@ -3028,7 +3028,7 @@ public final class ChatPane extends android.content.ContextWrapper {
             @Override public void onProblem(@NonNull String message) {
                 stopDictation();
                 endHandsFree();
-                JoyToast.makeText(ChatPane.this, message, Toast.LENGTH_SHORT).show();
+                JoyToast.error(ChatPane.this, message, Toast.LENGTH_SHORT).show();
             }
         }, dictateToSend ? HANDS_FREE_GAP_MS : 4000L);
     }
@@ -4582,7 +4582,7 @@ public final class ChatPane extends android.content.ContextWrapper {
                     startActivity(mail);
                     JoyToast.makeText(this, kept, Toast.LENGTH_LONG).show();
                 } catch (android.content.ActivityNotFoundException e) {
-                    JoyToast.makeText(this, kept + " No email app here: send it to "
+                    JoyToast.warn(this, kept + " No email app here: send it to "
                             + com.fadcam.ui.faditor.ai.joybot.ReplyReport.CONTACT + ".", Toast.LENGTH_LONG).show();
                 }
             });

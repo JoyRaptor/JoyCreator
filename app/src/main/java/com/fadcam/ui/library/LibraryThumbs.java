@@ -57,9 +57,13 @@ public final class LibraryThumbs {
         if (it.fileKind == FileKind.FONT && it.fontPath != null) {
             Typeface face = FontLibrary.typefaceForFile(it.fontPath);
             if (face != null) {
+                // The font's name drawn in itself, then the longest sample line it can fully draw.
+                android.graphics.Paint probe = new android.graphics.Paint();
+                probe.setTypeface(face);
+                String sample = LibraryFontSample.line(cp -> probe.hasGlyph(new String(Character.toChars(cp))));
+                if (sample == null) return;   // draws none of it: keep the kind's glyph, not boxes
                 glyph.setTypeface(face);
-                // The font's name drawn in itself, then a short sample line.
-                glyph.setText(it.name + "\n" + glyph.getContext().getString(R.string.library_font_sample));
+                glyph.setText(LibraryFontSample.tileText(it.name, sample));
             }
             return;
         }

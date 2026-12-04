@@ -77,7 +77,6 @@
     <string name="library_a11y_card">%1$s. %2$s, %3$s.</string>
     <string name="library_a11y_shared">Shared in.</string>
     <!-- A font's card draws this in the font itself: a type specimen, not words. -->
-    <string name="library_font_sample" translatable="false">Aa</string>
     <string name="library_ago_now">just now</string>
     <string name="library_ago_minutes">%dm ago</string>
     <string name="library_ago_hours">%dh ago</string>

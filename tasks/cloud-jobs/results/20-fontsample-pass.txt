@@ -1,0 +1,5 @@
+PASS a full font gets a long sample, more than 'Aa'
+PASS a capitals-only font gets a capitals sample
+PASS a font with only A and a gets 'Aa'
+PASS a font with no Latin letters gets no sample
+PASS tile text puts the name first, then the sample

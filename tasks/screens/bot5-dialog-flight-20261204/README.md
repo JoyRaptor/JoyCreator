@@ -5,7 +5,10 @@ Cloud emulator, phone profile (API 29, software GL, about 5 frames a second), on
 `tools/cloud/emulator/scripts/joybot_dialog_flight.sh`; runs 47410895505, 47413383604, 47415507801, 47417410801 and
 47419499166 (raw recordings and logs are local under `build/cloud/`, not committed).
 
-**Latest, run 47419499166: 4 of 4 pop-ups flew from his button**, each app start cold. The bench now marks its orb
+**On the landed code (rebased onto the kit on `joy-creator`), run 47424581708: 4 of 4 flew** (delete path 3 skim
+281%, warning path 5 rocket 277%, error path 6 skim 278%, export path 1 rocket 276%; pictures ready in 6-15 ms).
+
+**Before landing, run 47419499166: 4 of 4 pop-ups flew from his button**, each app start cold. The bench now marks its orb
 with `JoybotOpen.markButton` as the rooms do, which opens his flight pictures ahead (132-766 ms on this emulator), so
 every flight had them in 0-3 ms: delete (path 3, rocket, 278%), warning (path 6, skim, 278%), error (path 4, rocket,
 277%), export (path 1, plop, 276%), all at 104 dp, rings faint. The delete flight's stage drew only 2 frames (the

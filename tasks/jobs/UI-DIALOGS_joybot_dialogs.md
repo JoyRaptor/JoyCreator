@@ -186,7 +186,7 @@ under the 11-14 ruling.
 - [~] 6. (12-04: `JoyBanner`/`JoyToast` built; Studio room routed; other rooms owed: `python tools/dialogkit/route_toasts.py <dir>`) **`JoyBanner`** replaces toasts, room by room, errors first. Rewrite any wording that breaks the "no technical
       errors shown" rule along the way. The inventory lists a stack trace, "nuke", "REORDER op" and "Error stop svc".
 - [ ] 7. **JoyBrush bridge.** Popovers, BoardPanels and SelectToast.
-- [ ] 8. (hook built 12-04: `DialogJoybot.setFlight`; rooms tag his button `joybot_button`; sprites session messaged) **(BOT-5, Joybot sprites session)** The flight from his button behind `DialogJoybot.arrive(FLY, …)`.
+- [x] 8. (landed 12-04 by BOT-5: `ui/lobby/arrival/DialogFlight` fills `DialogJoybot.setFlight`; rooms mark his button with `JoybotOpen.markButton`; cloud emulator 4 of 4 big pop-ups flew, run 47424581708; owner look rides on step 9; see [BOT-5](BOT-5_joybot_character.md) "12-04 (later)") **(BOT-5, Joybot sprites session)** The flight from his button behind `DialogJoybot.arrive(FLY, …)`.
 - [ ] 9. Owner look on the Note 9, then the STATE row.
 
 ## Specs, handoffs and evidence

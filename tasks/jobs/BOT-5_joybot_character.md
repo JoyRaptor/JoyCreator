@@ -258,7 +258,7 @@ Plan (built on `claude/joybot-play-20261204`, 2f614da1d):
 The dialog kit ([UI-DIALOGS](UI-DIALOGS_joybot_dialogs.md)) left a hook for this lane: `DialogJoybot.setFlight(Flight)`,
 called for big asks (delete, warnings, errors, export, progress). Spec: "He starts small at his button, grows to about
 300% toward the camera with trails and a whoosh, then lands in his seat." Branch `claude/joybot-flight-20261204`, on top
-of the kit's branch `claude/hungry-wing-3ba6ce` (it lands after the kit does).
+of the kit's branch `claude/hungry-wing-3ba6ce`; landed on `joy-creator` after the kit (last item below).
 
 - [x] `ui/lobby/arrival/DialogFlight`: the chat's arrival reused whole on the GL stage (his paths, the tumble out of
       the button, rocket / plop / skim, the double bounce, light trail, plasma rings, landing flash), the shorter show
@@ -292,6 +292,13 @@ of the kit's branch `claude/hungry-wing-3ba6ce` (it lands after the kit does).
       up to 1119 ms on the emulator. The bench now marks its orb as the rooms do: **run 47419499166, 4 of 4 flew**,
       pictures ready in 0-3 ms, 276-278%, 104 dp ([frames](../screens/bot5-dialog-flight-20261204/README.md)). A
       cold pop-up with no room button behind it can still miss the wait on a slow device; he then pops in.
+- [x] **Landed on `joy-creator` 12-04**, after the kit (orchestrator's go): rebased onto the kit's landing
+      `e6b3e7e28` as `claude/joybot-flight-land-20261204` (one conflict, `JoybotOpen`: the new `free()` and
+      `markButton` both kept). Cloud build passes; run 47422929968 flew delete, warning and error, then the emulator's
+      own system process ran out of memory (Google's config updater, not the app); rerun 47424581708 on the same build:
+      **4 of 4 flew**, pictures ready in 6-15 ms; the kit's own bench script passes on it (run 47425650277). Host
+      tests: flight 151 pass, body, cues, idles, play pass (the Joybot bench harness fails to compile on stale studiokit
+      hover strings, not this change).
 - [x] Told the kit session (12-04) what the recordings show on its side: a frame of him at his seat before the flight
       (and before a pop; run 47419499166 shows it as a white ghost of him), his view about 9 dp past the left screen
       edge and over the delete message's first words,

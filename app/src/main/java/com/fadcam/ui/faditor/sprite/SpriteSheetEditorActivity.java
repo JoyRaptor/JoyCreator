@@ -3174,6 +3174,8 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
      * and merging must be something you asked for.</p>
      */
     private final java.util.Set<String> bakeInclude = new java.util.HashSet<>();
+    /** The chip last tapped on the Sources rail: where a press-and-hold range starts. */
+    @Nullable private String railAnchor;
 
     /** The sheet you are looking at, plus whatever you added to it. */
     @NonNull
@@ -3220,14 +3222,40 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             lbl.setTextSize(9.5f);
             lbl.setTextColor(SpriteTheme.DIMMER);
             b.addView(lbl);
-            for (SpriteSheet o : others) {
+            final java.util.List<String> railIds = new java.util.ArrayList<>();
+            for (SpriteSheet o : others) railIds.add(o.getId());
+            SourcesRail.prune(bakeInclude, railIds);
+            final int[] railColours = {SpriteTheme.ACCENT_ALIGN, SpriteTheme.ACCENT_CELL,
+                    SpriteTheme.ACCENT_GRID, SpriteTheme.ACCENT_SEQ};
+            TextView allChip = chip(getString(R.string.spritelab_rail_all));
+            androidx.appcompat.widget.TooltipCompat.setTooltipText(allChip,
+                    getString(R.string.hover_spritelab_rail_all));
+            allChip.setOnClickListener(v -> { SourcesRail.all(bakeInclude, railIds); showSection("out"); });
+            b.addView(allChip);
+            TextView noneChip = chip(getString(R.string.spritelab_rail_none));
+            androidx.appcompat.widget.TooltipCompat.setTooltipText(noneChip,
+                    getString(R.string.hover_spritelab_rail_none));
+            noneChip.setOnClickListener(v -> { SourcesRail.none(bakeInclude, railIds); showSection("out"); });
+            b.addView(noneChip);
+            for (int oi = 0; oi < others.size(); oi++) {
+                SpriteSheet o = others.get(oi);
                 final String id = o.getId();
                 TextView c = chip(o.getName() + "  "
                         + SpriteBaker.framesToBake(o).size() + "f");
-                tintToggle(c, bakeInclude.contains(id), SpriteTheme.ACCENT_CELL);
+                tintToggle(c, bakeInclude.contains(id),
+                        railColours[SourcesRail.colourIndex(oi)]);
+                androidx.appcompat.widget.TooltipCompat.setTooltipText(c,
+                        getString(R.string.hover_spritelab_rail_chip));
                 c.setOnClickListener(v -> {
-                    if (!bakeInclude.remove(id)) bakeInclude.add(id);
+                    SourcesRail.tap(bakeInclude, railIds, id);
+                    railAnchor = id;
                     showSection("out");
+                });
+                c.setOnLongClickListener(v -> {
+                    SourcesRail.rangeTo(bakeInclude, railIds, railAnchor, id);
+                    railAnchor = id;
+                    showSection("out");
+                    return true;
                 });
                 b.addView(c);
             }

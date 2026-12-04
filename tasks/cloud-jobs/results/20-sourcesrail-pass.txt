@@ -1,0 +1,12 @@
+PASS tap lights a grey sheet
+PASS tap again greys it
+PASS range from last tap lights b..d
+PASS range works backwards
+PASS range with no anchor lights just that one
+PASS range from a removed sheet lights just the target
+PASS all lights every sheet
+PASS none greys every sheet
+PASS prune drops ids no longer in the project
+PASS colours cycle cyan violet yellow pink
+PASS summary counts lit of total
+ALL PASS

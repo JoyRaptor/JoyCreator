@@ -19,6 +19,11 @@
     <string name="spritelab_tap_a_clip_to">Tap a clip to see it on the sheet. Long-press to drag it somewhere else.</string>
     <string name="spritelab_tap_a_sheet_to">Tap a sheet to open, rename or remove it.</string>
     <string name="spritelab_merge_in">merge in</string>
+    <string name="spritelab_rail_all">All</string>
+    <string name="spritelab_rail_none">None</string>
+    <string name="hover_spritelab_rail_chip">Tap to leave this sheet out or put it back. Press and hold to light every sheet from the last one you tapped to this one.</string>
+    <string name="hover_spritelab_rail_all">Merge every sheet into the bake</string>
+    <string name="hover_spritelab_rail_none">Leave every other sheet out of the bake</string>
     <string name="spritelab_tap_cells_on_the">Tap cells on the sheet to build a sequence</string>
     <string name="spritelab_joybot">Joybot</string>
     <string name="spritelab_mouth_hand_blink">mouth, hand, blink…</string>

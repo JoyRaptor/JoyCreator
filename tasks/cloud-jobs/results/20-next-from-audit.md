@@ -1,32 +1,25 @@
-Picked: Help answers for the STATE features still marked "Help: pending" (Joybot help, audit Joybot table row 8, second slice; queue position 53, slot 3)
+Picked: SpriteLab Sources rail, grey out / restore each merged sheet and range select on chips (SpriteLab, audit SpriteLab table row 11; queue position 14, slot 4)
 
-Why this one: slot 3 of the open list. Nearly every ranked item and most table rows were built or taken by other branches, and the
-audit is stale on several (Show me around, the trick action, the Sprite sources rail, the drawer-beside-the-picture layout all exist).
-Row 8 was genuinely open: 11 STATE rows still said "Help: pending", and the earlier slice's STATE edits had been lost in a merge, so
-10 more rows said pending although their topics existed.
+Why this one: the ranked 1-15 list and most small rows were already built or claimed by other `cloud-job/20-*` branches. Dangle swing (job 02), tricks, the lobby tour and the key-colour picker are all done or taken. The puppet-drawer-over-the-picture finding looks stale: the object drawer now sits beside the picture on wide windows (TAB-1 §K), so I left it.
 
-## What was wrong
-Joybot could not answer a question about ten features that landed this week: the top bar in the play row, "What is this?" on an Avatar
-part, Fade selected, Sprite "Name from clips", the AI apps buttons, Joybot's flick/lift/scoot play, his idle animations, Loud moments,
-Chapters from bookmarks, and Paste picture.
+**What was wrong:** The Bake group's "merge in" row only toggled a sheet on or off, one chip at a time. There was no way to light or grey several at once, no All / None, and every chip was the same colour, so you could not tell merged sheets apart.
 
-## What changed
-- `app/.../ai/joybot/HelpBook.java`: ten new topics (`top_bar_play_row`, `avatar_what_is_this`, `fade_selected`,
-  `sprite_name_from_clips`, `ai_apps`, `joybot_play`, `joybot_idle`, `loud_moments`, `chapters_from_bookmarks`, `paste_picture`).
-  Each answer names the labels that exist in the feature's STATE row.
-- `tools/jvm-harness/IdeaEngineTest.java`: 23 questions that must reach the right topic.
-- `tasks/STATE.md`: those rows (and the ten from the first slice, whose mapping a merge had reverted) now name their topic.
-- `tasks/audits/UNBUILT_ASKS_20261202.md`: row 8 updated.
+**What changed:**
+- `sprite/SourcesRail.java` (new): the rail's rules, with no views in them. Tap toggles, press-and-hold lights the run from the last tapped chip to this one (either direction), All, None, drop ids of removed sheets, four source colours in rotation.
+- `SpriteSheetEditorActivity.java`: the merge row now has All and None chips. Each sheet chip wears one of four colours (cyan, violet, amber, pink) when lit and goes grey when left out. Tap toggles; press-and-hold selects a range. Every chip has a hover label.
+- `strings_spritelab_words.xml`: new words and hover labels.
+- `tools/jvm-harness/SourcesRailTest.java` and `run-sourcesrail.sh` (new).
+- Audit row marked built; STATE row added.
+- No off switch, and the old tap-to-toggle behaviour is unchanged. There is no undo step because the rail is a Bake setting, not an edit.
 
-## Test
-Failing first: `bash tools/jvm-harness/run-ideas.sh` on today's code: 1466 passed, 23 failed (`20-help-gaps2-fail-first.txt`).
-After: 1509 passed, 0 failed (`20-help-gaps2-pass.txt`).
-App compile: see the last line below.
+**Test:** `20-sourcesrail-fail-first.txt` shows it failing on today's code (no `SourcesRail` class, 17 compile errors). `20-sourcesrail-pass.txt` shows all 11 checks passing. `:app:compileDefaultDebugJavaWithJavac` passes, and the hover-label check reports 0 unnamed.
 
-## Needs the real phone (Note 9)
-Nothing visible changes except Joybot's answers: ask him a few of the questions in the chat and read the answers against the screens.
+**Needs the real phone (Note 9):**
+- Open a project with 3+ sheets, then Out > Bake a new sheet.
+- Check that tap toggles, press-and-hold ranges, All and None work, and the chip colours read well.
+- Check that the frame and sheet count in the group header follows.
 
-## Not done
-Still no Help topic for the Capture-profiles hide-list row (nothing visible to ask about until the owner lists it), MediaPipe face
-tracking, and the older Avatar web-pilot rows. Other audit items need his decisions or a phone.
-App compile: :app:compileDefaultDebugJavaWithJavac succeeded (exit 0).
+**Not done:**
+- The spec's coloured cell borders on the grid itself and showing the rail beside the grid (it lives only in the Bake group).
+- Greyed-out cells for a removed source.
+- A Joybot help topic ("Help: pending" in the STATE row).

@@ -1,0 +1,5 @@
+                && SourcesRail.summary(1, 1).equals("1 of 1 sheet"));
+                   ^
+  symbol:   variable SourcesRail
+  location: class SourcesRailTest
+17 errors

@@ -172,9 +172,57 @@ public class AvatarCardsTest {
         log.append("hold: stage ").append(stageNow).append(", held ").append(held).append(", chip ").append(chipShown).append('\n');
         if (stageNow != 0) problems.append("Hold this pose from Perform did not go to Set up (stage ").append(stageNow).append(")\n");
         if (!held || !chipShown) problems.append("Hold this pose: held ").append(held).append(", chip shown ").append(chipShown).append('\n');
+        if (held) heldPinsSitOnThePicture();
         ui(() -> call("toggleHold"));
         Emu.sleep(600);
         if (get("heldPose") != null) problems.append("the Held pose chip did not let the pose go\n");
+    }
+
+    /**
+     * Set up's pins on a held pose sit where the part is drawn, not where it was painted (the pilot's {@code pinsNow} puts every pin
+     * through its drawing's matrix). The held pose is pushed 90 px aside so the drawn head is far from its painted place; the head's
+     * pins must move with it. On the old code (pins on the rest pose) every pin stayed where it was painted.
+     */
+    private void heldPinsSitOnThePicture() throws Exception {
+        ui(() -> {
+            try {
+                Object s = get("heldPose");
+                java.lang.reflect.Field fx = s.getClass().getField("rootX");
+                fx.setDouble(s, fx.getDouble(s) + 90);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        part("head", "setup-pins-held-pose");
+        float[] most = {0, -1, 0};                                     // how far the pins sit from where they were painted; how many; how far from drawn
+        ui(() -> {
+            try {
+                Object layer = get("pins");
+                @SuppressWarnings("unchecked")
+                List<cc.joycreator.avatar.ui.StageView.Dot> dots = (List<cc.joycreator.avatar.ui.StageView.Dot>) layer.getClass().getMethod("dots").invoke(layer);
+                CharacterDoc doc = (CharacterDoc) get("character");
+                CharacterDoc.Node head = doc.find((String) get("inHand"));
+                most[1] = dots.size();
+                for (cc.joycreator.avatar.ui.StageView.Dot d : dots) {
+                    if (d.small) continue;
+                    float best = Float.MAX_VALUE, drawnOff = Float.MAX_VALUE;
+                    for (CharacterDoc.Node k : head.kids.isEmpty() ? java.util.Collections.singletonList(head) : head.kids) {
+                        org.json.JSONObject pv = k.json.optJSONObject("pivot");
+                        if (pv == null) continue;
+                        float px = (float) pv.optDouble("x"), py = (float) pv.optDouble("y");
+                        best = Math.min(best, (float) Math.hypot(d.x - px, d.y - py));
+                        double[] m = room.matrix(k.id);
+                        if (m != null) drawnOff = Math.min(drawnOff, (float) Math.hypot(d.x - (m[0] * px + m[2] * py + m[4]), d.y - (m[1] * px + m[3] * py + m[5])));
+                    }
+                    if (best != Float.MAX_VALUE) { most[0] = Math.max(most[0], best); most[2] = drawnOff; break; }
+                }
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        log.append("held pins: ").append((int) most[1]).append(" dots, the turning pin ").append(most[0]).append(" px from where painted, ").append(most[2]).append(" from where drawn\n");
+        if (most[1] < 1) problems.append("held pose: the head in hand shows no pins\n");
+        else if (most[0] < 45 || most[2] > 3) problems.append("held pose: the head's turning pin is ").append(most[0]).append(" px from where it was painted and ").append(most[2]).append(" from where it is drawn (the pose is 90 px aside)\n");
     }
 
     /** How many drawings sit in the character's Extras group now. */

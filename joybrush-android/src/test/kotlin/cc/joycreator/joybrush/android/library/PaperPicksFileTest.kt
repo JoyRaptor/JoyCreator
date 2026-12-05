@@ -8,6 +8,9 @@ import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.io.File
 
 /**
@@ -15,6 +18,8 @@ import java.io.File
  * survive a reinstall and can be pulled off the phone; a private copy keeps them when no folder can be reached.
  * Real files in a real folder.
  */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [28])
 class PaperPicksFileTest {
     @get:Rule val temp = TemporaryFolder()
 

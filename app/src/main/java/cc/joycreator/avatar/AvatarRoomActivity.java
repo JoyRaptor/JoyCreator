@@ -310,6 +310,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                 applyPanels();
                 if (edit != null) paintUndo();                       // Undo and Redo follow the scene, or the character again
                 if (sceneUi != null) sceneUi.roomChanged();
+                paintTopName();                                      // the scene's name in the bar, or the character's again
             }
 
             @Override
@@ -335,6 +336,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                 showCharacter();
                 inputs.recorder.setTake(take);
                 applyPanels();
+                paintTopName();
             }
 
             @Override
@@ -439,32 +441,59 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     public void onConfigurationChanged(Configuration c) {
         super.onConfigurationChanged(c);
         applyOrientation(c);
+        roomChat.onConfigurationChanged(c);
     }
 
+    /**
+     * The top bar, as the pilot's #top (audit item 5): Menu, the save dot and the character's name (a tap renames it),
+     * Undo, Redo, Export, and Joybot's orb at the right end. Panel grey with a hairline under it; round buttons 34 dp, dim ink.
+     */
     private View buildTopBar() {
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding(px(8), 0, px(8), 0);
-        TextView menu = roundButton("menu", getString(R.string.avatar_hover_menu));
+        bar.setPadding(px(10), 0, px(12), 0);
+        GradientDrawable panelFill = new GradientDrawable();
+        panelFill.setColor(Studio.PANEL);
+        android.graphics.drawable.LayerDrawable ground = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{
+                new android.graphics.drawable.ColorDrawable(Studio.LINE), panelFill});
+        ground.setLayerInset(1, 0, 0, 0, Math.max(1, px(1)));        // the hairline under the bar (border-bottom: 1px var(--line))
+        bar.setBackground(ground);
+        int ib = px(RoomLook.TOP_BUTTON_DP);
+        TextView menu = topButton("menu", getString(R.string.avatar_hover_menu));
         menu.setOnClickListener(v -> openMenu());
-        bar.addView(menu, new LinearLayout.LayoutParams(px(36), px(36)));
-        undoButton = roundButton("undo", getString(R.string.avatar_hover_undo_none));
+        bar.addView(menu, new LinearLayout.LayoutParams(ib, ib));
+        // the name: the save dot (spec A2: never "saved" for a character nobody has saved) and the character's name; a tap renames
+        LinearLayout nameBox = new LinearLayout(this);
+        nameBox.setGravity(Gravity.CENTER_VERTICAL);
+        nameBox.setPadding(px(8), 0, px(8), 0);
+        TypedValue press = new TypedValue();
+        if (getTheme().resolveAttribute(android.R.attr.selectableItemBackground, press, true)) nameBox.setBackgroundResource(press.resourceId);
+        saveDot = new View(this);
+        nameBox.addView(saveDot, new LinearLayout.LayoutParams(px(RoomLook.TOP_DOT_DP), px(RoomLook.TOP_DOT_DP)));
+        topName = new TextView(this);
+        topName.setTextColor(Studio.INK);
+        topName.setTextSize(TypedValue.COMPLEX_UNIT_SP, RoomLook.TOP_NAME_SP);
+        topName.setSingleLine(true);
+        topName.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        com.fadcam.ui.type.Type.display(topName, com.fadcam.ui.type.Type.BOLD);
+        LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        nl.leftMargin = px(8);
+        nameBox.addView(topName, nl);
+        nameBox.setOnClickListener(v -> askRenameCharacter());
+        topNameBox = nameBox;
+        LinearLayout.LayoutParams nbl = new LinearLayout.LayoutParams(0, px(34), 1f);
+        nbl.leftMargin = px(6);
+        bar.addView(nameBox, nbl);
+        paintSaveDot();
+        LinearLayout.LayoutParams ul = new LinearLayout.LayoutParams(ib, ib);
+        ul.leftMargin = px(6);
+        undoButton = topButton("undo", getString(R.string.avatar_hover_undo_none));
         undoButton.setOnClickListener(v -> { if (sceneRoom != null && sceneRoom.isOpen()) sceneRoom.undo(false); else if (edit != null && edit.undo()) rebindCards(); });
-        LinearLayout.LayoutParams ul = new LinearLayout.LayoutParams(px(36), px(36));
-        ul.leftMargin = px(8);
         bar.addView(undoButton, ul);
-        redoButton = roundButton("redo", getString(R.string.avatar_hover_redo_none));
+        redoButton = topButton("redo", getString(R.string.avatar_hover_redo_none));
         redoButton.setOnClickListener(v -> { if (sceneRoom != null && sceneRoom.isOpen()) sceneRoom.undo(true); else if (edit != null && edit.redo()) rebindCards(); });
         bar.addView(redoButton, ul);
-        // the save dot (spec A2): never says "saved" for a character nobody has saved; says so on a long press or hover
-        saveDot = new View(this);
-        LinearLayout.LayoutParams dot = new LinearLayout.LayoutParams(px(8), px(8));
-        dot.leftMargin = px(10);
-        bar.addView(saveDot, dot);
-        paintSaveDot();
-        // the export mark: Studio's own vector in the Avatar gradient, at the bar's right end (spec A2)
-        View gap = new View(this);
-        bar.addView(gap, new LinearLayout.LayoutParams(0, 1, 1f));
+        // the export mark: Studio's own vector in the Avatar colour (spec A2)
         android.widget.ImageView export = new android.widget.ImageView(this);
         export.setImageResource(R.drawable.ic_export_studio);
         export.setColorFilter(Studio.ROOM_AVATAR);
@@ -472,9 +501,79 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         TooltipCompat.setTooltipText(export, getString(R.string.avatar_hover_export));
         export.setContentDescription(getString(R.string.avatar_hover_export));
         export.setOnClickListener(v -> openExport());
-        bar.addView(export, new LinearLayout.LayoutParams(px(40), px(40)));
-        // Joybot joins the bar when his orb is wired to this room.
+        LinearLayout.LayoutParams el = new LinearLayout.LayoutParams(px(40), px(40));
+        el.leftMargin = px(6);
+        bar.addView(export, el);
+        // Joybot: his violet orb, 40 dp, at the bar's right end (#bjoy); his chat about this room, beside it on a tablet
+        joy = new android.widget.ImageView(this);
+        joy.setImageResource(R.drawable.joybot_neutral);
+        joy.setBackgroundResource(R.drawable.joybot_orb);
+        joy.setImageTintList(android.content.res.ColorStateList.valueOf(Studio.INK));
+        joy.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        joy.setPadding(px(4), px(4), px(4), px(4));
+        TooltipCompat.setTooltipText(joy, getString(R.string.avatar_hover_joybot));
+        joy.setContentDescription(getString(R.string.avatar_hover_joybot));
+        com.fadcam.ui.faditor.SheetKit.press(joy);
+        com.fadcam.ui.lobby.arrival.JoybotOpen.markButton(joy);                   // big pop-ups: he flies out of here
+        joy.setOnClickListener(v -> {
+            roomChat.open(v, new Intent(this, com.fadcam.ui.faditor.ai.ChatAssistantActivity.class)
+                    .putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_ROOM, "AVATAR"), 0f);
+            com.fadcam.ui.faditor.ai.joybot.JoybotPulse.breathe(v, false);
+        });
+        LinearLayout.LayoutParams jl = new LinearLayout.LayoutParams(px(RoomLook.TOP_JOYBOT_DP), px(RoomLook.TOP_JOYBOT_DP));
+        jl.leftMargin = px(4);
+        bar.addView(joy, jl);
         return bar;
+    }
+
+    private TextView topName;
+    private View topNameBox;
+    private android.widget.ImageView joy;
+
+    /** Joybot's chat inside the room where the window has a panel's place (a tablet), else his own screen. */
+    private final com.fadcam.ui.faditor.ai.RoomChat roomChat = new com.fadcam.ui.faditor.ai.RoomChat(this,
+            new com.fadcam.ui.faditor.ai.RoomChat.Room() {
+                @Override public View workArea() { return root; }
+
+                @Override public void afterStep() { rebindCards(); }
+            });
+
+    @Override
+    public boolean dispatchTouchEvent(android.view.MotionEvent ev) {
+        roomChat.onTouch(ev);                                   // any tap ends Joybot's hands-free listening
+        return super.dispatchTouchEvent(ev);
+    }
+
+    /** A top-bar round button: the pilot's .ib, 34 dp, dim ink (the stage's tools keep the brighter ink). */
+    private TextView topButton(String ligature, String hover) {
+        TextView t = roundButton(ligature, hover);
+        t.setTextColor(Studio.INK_DIM);
+        return t;
+    }
+
+    /** The name in the top bar: a tap renames the character, one undo step (the pilot's name button). */
+    private void askRenameCharacter() {
+        if (character == null || edit == null || (sceneRoom != null && sceneRoom.isOpen())) return;
+        promptText(getString(R.string.avatar_card_rename_title), character.name, name -> {
+            if (name.equals(character.name)) return;                    // a step that changes nothing is no step
+            edit.apply(getString(R.string.avatar_step_rename_character), d -> {
+                d.json.put("name", name);
+                org.json.JSONObject r = d.json.optJSONObject("root");
+                if (r != null) r.put("name", name);                     // (as the pilot: the character and its top part)
+            });
+        });
+    }
+
+    private void paintTopName() {
+        if (topName == null) return;
+        boolean inScene = sceneRoom != null && sceneRoom.isOpen();
+        // in a scene: the scene's name, and who is in hand after a dot (the pilot's "Meadow · Topps")
+        String scene = inScene && sceneRoom.scene() != null ? sceneRoom.scene().name() : null;
+        topName.setText(scene == null ? characterName() : sceneRoom.hand() != null ? scene + " · " + characterName() : scene);
+        if (pathName != null && scene == null) pathName.setText(characterName());   // (the panel's title follows a rename)
+        String s = getString(R.string.avatar_hover_rename_character);
+        TooltipCompat.setTooltipText(topNameBox, s);
+        topNameBox.setContentDescription(characterName() + ". " + s);
     }
 
     private TextView pickTool, onionTool, holdTool, heldChip;
@@ -606,10 +705,14 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     private void paintSaveDot() {
         boolean saved = characterPath != null && !unsaved;
-        GradientDrawable g = new GradientDrawable();
+        // the pilot's dot: the room's own gradient = saved; amber = changes not kept yet; faint grey = never saved
+        GradientDrawable g = saved
+                ? new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{Studio.ROOM_AVATAR, Studio.ROOM_AVATAR_DEEP})
+                : new GradientDrawable();
         g.setShape(GradientDrawable.OVAL);
-        g.setColor(saved ? Studio.ARMED : Studio.INK_OFF);
+        if (!saved) g.setColor(characterPath == null && !unsaved ? Studio.INK_FAINT : Studio.CAREFUL);
         saveDot.setBackground(g);
+        paintTopName();
         String s = getString(saved ? R.string.avatar_hover_saved : R.string.avatar_hover_not_saved);
         TooltipCompat.setTooltipText(saveDot, s);
         saveDot.setContentDescription(s);
@@ -1930,6 +2033,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     @Override
     public void onBackPressed() {
+        if (roomChat.back()) return;                                   // Joybot's chat beside the room closes first
         if (doorView != null) {                                        // the pin wizard or the sheet cutter over the room: Back leaves it, not the room
             View v = doorView;
             doorView = null;
@@ -2086,6 +2190,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         syncTake(d);
         performPanel.refreshSettings(d);
         syncCameras();                                          // (cameras per tracker: an undone choice opens the camera it names)
+        paintTopName();                                         // (a rename, or its undo)
         if (fromEdit) {
             unsaved = true;
             editStamp++;
@@ -2699,6 +2804,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     @Override
     public void onRequestPermissionsResult(int req, String[] perms, int[] results) {
         super.onRequestPermissionsResult(req, perms, results);
+        roomChat.onRequestPermissionsResult(req, perms, results);
         if (req == REQ_CAMERA && results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED && !isFinishing()
                 && stageIndex >= 2) faceOn();
         if (req == REQ_MIC && results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED && !isFinishing()
@@ -2980,6 +3086,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     @Override
     protected void onResume() {
         super.onResume();
+        roomChat.onResume();
+        if (joy != null) com.fadcam.ui.faditor.ai.joybot.JoybotPulse.lightButton(joy, null, com.fadcam.ui.faditor.ai.joybot.IdeaEngine.Room.AVATAR);   // the idea glow (#bjoy.idea)
         glStage.onResume();
         looping = true;
         lastFrameNs = 0;
@@ -3193,6 +3301,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     @Override
     protected void onDestroy() {
+        roomChat.onDestroy();
         super.onDestroy();
         if (current() == this) current = null;
     }
@@ -3200,6 +3309,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     @Override
     protected void onPause() {
         super.onPause();
+        roomChat.onPause();
         glStage.onPause();
         looping = false;
         micOff();                                               // the microphone's light goes out with the room
@@ -3880,6 +3990,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
+        roomChat.onActivityResult(req, res, data);
         if (req == REQ_UPDATE && res == RESULT_OK && data != null && data.getData() != null) {
             updateDoor(data.getData());
             return;

@@ -554,5 +554,9 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
         <item>the whole character turning round</item>
         <item>all the time</item>
     </string-array>
+    <!-- the top bar's name and Joybot (audit item 5) -->
+    <string name="avatar_hover_joybot">Joybot: ask what you can do here</string>
+    <string name="avatar_hover_rename_character">Tap to rename this character</string>
+    <string name="avatar_step_rename_character">Rename the character</string>
 </resources>
 

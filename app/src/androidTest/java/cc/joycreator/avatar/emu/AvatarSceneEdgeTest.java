@@ -135,7 +135,7 @@ public class AvatarSceneEdgeTest {
             assertEquals("he stays where he was when the finger is lifted", atEnd, stand(room, id), 25);
 
             // 3. a finger on the tab, dragged to the middle: he walks in after it
-            View tab = tabView(room, id);
+            final View tab = tabView(room, id);
             assertNotNull("his tab", tab);
             int[] tl = new int[2];
             Emu.ins().runOnMainSync(() -> tab.getLocationOnScreen(tl));
@@ -159,9 +159,9 @@ public class AvatarSceneEdgeTest {
 
             // 4. out again; a tap on the tab brings him to the edge
             walkOut(room, id, loc, gw, v, log);
-            tab = tabView(room, id);
-            assertNotNull("his tab again", tab);
-            Emu.tap(tab);
+            View tabAgain = tabView(room, id);
+            assertNotNull("his tab again", tabAgain);
+            Emu.tap(tabAgain);
             double atTap = Double.NaN;
             for (int i = 0; i < 20; i++) {
                 Emu.sleep(500);

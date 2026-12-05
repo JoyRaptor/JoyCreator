@@ -33,6 +33,12 @@ public class OverlapClockTest {
         }
     }
 
+    static TextOverlayItem text(long start, long end) {
+        TextOverlayItem t = new TextOverlayItem("Hi", 0xFFFFFFFF, 0.5f, 0.5f, 0.1f, 0f);
+        t.setTimeRange(start, end);
+        return t;
+    }
+
     /** The older editor clock, frozen: a plain sum of spans. */
     static long oldStart(Timeline tl, int idx) {
         long t = 0;
@@ -172,6 +178,38 @@ public class OverlapClockTest {
         int handoffs = act.split("continueAfterBlend\\(transitionPlaybackSeam \\+ 1", -1).length - 1;
         eq(handoffs, 3, "preview: the three polled hand-overs go through continueAfterBlend");
         check(act.contains("continueAfterBlend(seam + 1, resume)"), "preview: the animated hand-over does too when clips overlap");
+
+        // 10. Step 6: moving a project onto the overlap clock keeps every layer over the same footage.
+        Timeline mig = three(false);
+        TextOverlayItem early = text(3_000, 5_000);       // over clip 1: stays
+        TextOverlayItem mid = text(12_000, 14_000);       // over clip 2: 1 s earlier, as the export put it
+        TextOverlayItem head = text(10_500, 11_000);      // in clip 2's first second: over that head, inside the blend
+        TextOverlayItem late = text(20_000, 22_000);      // over clip 3: 1 s earlier
+        mig.addTextOverlay(early);
+        mig.addTextOverlay(mid);
+        mig.addTextOverlay(head);
+        mig.addTextOverlay(late);
+        com.fadcam.ui.faditor.model.AudioClip song = new com.fadcam.ui.faditor.model.AudioClip(null, 4_000);
+        song.setOffsetMs(19_000);
+        mig.addAudioClip(song);
+        TimeMap before = TimeMap.of(mig);
+        long midFile = before.editorToFileMs(12_000), lateFile = before.editorToFileMs(20_000);
+        mig.setRippleMode("gap");
+        check(com.fadcam.ui.faditor.model.OverlapMigration.on(mig), "migration: an older project moves onto the clock");
+        check(mig.isClipsOverlapAtTransitions(), "migration: the flag is on");
+        eq(early.getStartMs(), 3_000, "migration: a layer before the transition stays");
+        eq(mid.getStartMs(), 11_000, "migration: a layer over clip 2 keeps its footage (1 s earlier)");
+        eq(mid.getStartMs(), midFile, "migration: ...exactly where the export used to put it");
+        eq(late.getStartMs(), lateFile, "migration: a layer over clip 3 too");
+        eq(head.getStartMs(), 9_500, "migration: a layer on clip 2's head sits over that head inside the blend");
+        eq(song.getOffsetMs(), 18_000, "migration: sounds move with their footage");
+        check("gap".equals(mig.getRippleMode()), "migration: the project's own mode is put back (gap)");
+        check(!com.fadcam.ui.faditor.model.OverlapMigration.on(mig), "migration: once only");
+        eq(mid.getStartMs(), 11_000, "migration: a second run moves nothing");
+        check(com.fadcam.ui.faditor.model.OverlapMigration.off(mig), "back to the older clock");
+        eq(mid.getStartMs(), 12_000, "back: layers return to where they were");
+        eq(song.getOffsetMs(), 19_000, "back: sounds too");
+        check(!com.fadcam.ui.faditor.model.OverlapMigration.ENABLED, "the migration stays off until the timeline draws overlaps");
 
         System.out.println("OverlapClockTest: " + pass + " pass, " + fail + " fail");
         if (fail > 0) System.exit(1);

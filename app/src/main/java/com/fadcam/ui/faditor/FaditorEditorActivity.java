@@ -47035,7 +47035,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
             final boolean empty = project.getTimeline().getClipCount() == 0;
             if (empty) {
-                project.setCanvasPreset(sc.shape);
+                project.setCanvasPreset(cc.joycreator.avatar.scene.SceneToStudio.studioCanvas(sc.shape));   // Studio's key ("16_9"), not the scene's "16:9"
                 insertBlankClipAfterSelected(sc.lengthMs);
             }
             final long at = empty ? 0 : Math.max(0, lastPlayheadAbsoluteMs);

@@ -444,11 +444,11 @@ public class HomeSidebarFragment extends DialogFragment {
     }
 
     private void openWhatsNew() {
-        // WhatsNewActivity uses WebView which is not supported on Wear OS — skip on watch.
+        // What's New is made for phones and tablets: skip on watch.
         try {
             if (com.fadcam.utils.RuntimeCompat.isWatchDevice(requireContext())) return;
         } catch (Exception ignored) {}
-        android.content.Intent intent = new android.content.Intent(requireContext(), com.fadcam.ui.WhatsNewActivity.class);
+        android.content.Intent intent = new android.content.Intent(requireContext(), cc.joycreator.updates.WhatsNewScreen.class);
         startActivity(intent);
     }
 
@@ -466,8 +466,8 @@ public class HomeSidebarFragment extends DialogFragment {
     private void setupUpdateCards(@NonNull View view) {
         android.widget.LinearLayout section = view.findViewById(R.id.update_available_section);
         if (section == null) return;
-        com.fadcam.services.UpdateCheckService.UpdateCheckResult r =
-                com.fadcam.services.UpdateCheckService.getLastResult();
+        cc.joycreator.updates.UpdateAnswer r =
+                cc.joycreator.updates.Updates.lastAnswer();
         if (r == null || !r.hasAnyUpdate()) { section.setVisibility(View.GONE); return; }
         section.setVisibility(View.VISIBLE);
 
@@ -475,7 +475,7 @@ public class HomeSidebarFragment extends DialogFragment {
 
         if (r.hasStable) setupCard(view, R.id.card_update_stable, R.id.tv_stable_version,
                 cur, r.stableVersion, () -> {
-                    UpdateAvailableBottomSheet.newInstance(r.stableVersion, "", r.stableUrl)
+                    cc.joycreator.updates.UpdateSheet.stable(r.stableVersion, r.stableUrl)
                             .show(getParentFragmentManager(), "UpdateSheet");
                     dismiss();
                 });
@@ -483,7 +483,7 @@ public class HomeSidebarFragment extends DialogFragment {
 
         if (r.hasBeta) setupCard(view, R.id.card_update_beta, R.id.tv_beta_version,
                 cur, r.betaVersion, () -> {
-                    BetaUpdateBottomSheet.newInstance(r.betaVersion, r.betaUrl, cur)
+                    cc.joycreator.updates.UpdateSheet.beta(r.betaVersion, r.betaUrl)
                             .show(getParentFragmentManager(), "BetaSheet");
                     dismiss();
                 });

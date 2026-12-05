@@ -3259,6 +3259,8 @@ class JoyBrushActivity : Activity() {
         // remembered and reads everything; leaving reads everything; and this one reads everything again if the file
         // cannot stand in for what was not read.
         val leaving = viewPausePending
+        // L4: what the screen shows now, in drawing pixels, so the Library picture is the view the person left (ThumbFrame).
+        val shownView = cc.joycreator.joybrush.android.library.ThumbFrame.shownRect(canvas.view, canvas.width, canvas.height)
         // JBX-36 S3: leaving reads only what changed too (switch sparseLeave), and the thumbnail is made from the file.
         val sparse = dest is SaveDest.Working && (!viewPausePending || cc.joycreator.joybrush.androidkit.io.ArchiveCarrying.sparseLeave) &&
             cc.joycreator.joybrush.androidkit.io.ArchiveCarrying.on && cc.joycreator.joybrush.androidkit.io.ArchiveCarrying.rereadChangedOnly
@@ -3291,7 +3293,7 @@ class JoyBrushActivity : Activity() {
                             recovery.rememberWorking(file)
                             val kept = android.os.SystemClock.elapsedRealtime()
                             // Thumbnail and the Joy Creator folder copy; never fails the save.
-                            if (benchLifeFile == null) cc.joycreator.joybrush.android.library.DrawingLibrary.onSaved(this, file, contents, whole = given.whole && !given.streamed, leaving = leaving)
+                            if (benchLifeFile == null) cc.joycreator.joybrush.android.library.DrawingLibrary.onSaved(this, file, contents, whole = given.whole && !given.streamed, leaving = leaving, view = shownView)
                             // Codex audit round 4, JB-SAVE-IO: each part of the save timed on its own (the folder copy runs on its
                             // own thread afterwards and logs under JoyBrushLibrary).
                             android.util.Log.i("JoyBrushSave", "save parts: working file ${saved - began} ms, kept for a restore (${recovery.lastKept}) in ${kept - saved} ms " +

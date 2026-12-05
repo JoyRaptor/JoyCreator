@@ -750,7 +750,6 @@
     <string name="up_to_date_description">You are already using the latest version.</string>
     <string name="up_to_date_loading">Checking for updates…</string>
     <string name="update_available_title">New Version Available</string>
-    <string name="update_available_message">A freshly baked update is ready! You\'re on v%1$s, latest is v%2$s. Enjoy new features and improvements.</string>
     <string name="visit_fdroid">Visit F-Droid</string>
     <string name="visit_github">Visit GitHub</string>
     <!-- Settings titles and row labels (to remove hardcoded texts) -->
@@ -1852,14 +1851,7 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
     <string name="remote_coming_soon_badge">Coming Soon</string>
 
     <!-- Update Bottom Sheet Strings -->
-    <string name="update_sarcastic_heading">📦 Oh look, another update...</string>
-    <string name="update_visit_github">Visit GitHub</string>
-    <string name="update_version_arrow">  >>  </string>
     <!-- Update variations -->
-    <string name="update_variation_1">Still on &lt;font color=\'#71717A\'>v%1$s&lt;/font>? That\'s... nostalgic.&lt;br>Meanwhile, &lt;font color=\'#35F6BF\'>v%2$s&lt;/font> is out there making waves. Time to catch up!</string>
-    <string name="update_variation_2">&lt;font color=\'#71717A\'>v%1$s&lt;/font> is so last season.&lt;br>Meanwhile, &lt;font color=\'#35F6BF\'>v%2$s&lt;/font> is ready to impress with new features and bug fixes. Upgrade for a better ride!</string>
-    <string name="update_variation_3">Your app is living in the past with &lt;font color=\'#71717A\'>v%1$s&lt;/font>.&lt;br>Meanwhile, &lt;font color=\'#35F6BF\'>v%2$s&lt;/font> is the future—faster, smarter, and shinier. Why not join in?</string>
-    <string name="update_variation_4">&lt;font color=\'#71717A\'>v%1$s&lt;/font> has served you well, but &lt;font color=\'#35F6BF\'>v%2$s&lt;/font> is calling!&lt;br>Enjoy the latest improvements and a smoother experience—just a tap away.</string>
 
 
 
@@ -3173,7 +3165,6 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="scan_value_copied">Value copied</string>
 
     <!-- UpdateAvailableBottomSheet -->
-    <string name="update_version_prefix">v</string>
 
     <!-- ClientEventLogsBottomSheet -->
     <string name="events_title">Events for %s</string>

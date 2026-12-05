@@ -377,16 +377,16 @@ public class AboutFragment extends BaseFragment implements com.fadcam.ui.size.Co
         updateExecutor.execute(() -> {
             try {
                 String currentVersion = getAppVersionForUpdates();
-                com.fadcam.services.UpdateCheckService.UpdateCheckResult result =
-                    com.fadcam.services.UpdateCheckService.checkForUpdate(currentVersion);
+                cc.joycreator.updates.UpdateAnswer result =
+                    cc.joycreator.updates.Updates.check(currentVersion);
 
                 requireActivity().runOnUiThread(() -> {
                     dismissLoadingDialog();
-                    if (result.errorOccurred) {
+                    if (result.failed) {
                         showErrorDialog(getString(R.string.about_update_failed));
                     } else if (result.hasStable) {
-                        UpdateAvailableBottomSheet.newInstance(
-                            result.stableVersion, "", result.stableUrl)
+                        cc.joycreator.updates.UpdateSheet.stable(
+                            result.stableVersion, result.stableUrl)
                             .show(getParentFragmentManager(), "UpdateAvailableBottomSheet");
                     } else {
                         if (result.hasBeta) {

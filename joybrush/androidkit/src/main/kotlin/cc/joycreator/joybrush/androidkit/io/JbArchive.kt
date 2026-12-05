@@ -289,28 +289,30 @@ object JbArchive {
             }
             if (file.exists()) {
                 if (bak.exists() && !bak.delete()) {
-                    throw JbArchiveException("the older ${bak.name} cannot be removed, so ${file.name} is left alone")
+                    throw JbArchiveException(ArchivePlain.lead(ArchivePlain.BUSY, "the older ${bak.name} cannot be removed, so ${file.name} is left alone"))
                 }
                 if (!file.renameTo(bak)) {
-                    throw JbArchiveException("${file.name} cannot be moved aside to ${bak.name}, so it is left alone")
+                    throw JbArchiveException(ArchivePlain.lead(ArchivePlain.BUSY, "${file.name} cannot be moved aside to ${bak.name}, so it is left alone"))
                 }
             }
             if (!tmp.renameTo(file)) {
                 val restored = if (bak.exists()) bak.renameTo(file) else true
                 if (!restored) {
-                    throw JbArchiveException(
+                    throw JbArchiveException(ArchivePlain.lead(ArchivePlain.BUSY,
                         "${tmp.name} cannot be moved onto ${file.name}, and ${bak.name} cannot be put back either. " +
                             "The drawing is still in ${bak.name}."
-                    )
+                    ))
                 }
-                throw JbArchiveException("${tmp.name} cannot be moved onto ${file.name}")
+                throw JbArchiveException(ArchivePlain.lead(ArchivePlain.BUSY, "${tmp.name} cannot be moved onto ${file.name}"))
             }
         } catch (e: Exception) {
             // Anything at all went wrong, so the file the person already had is still the file they
             // have. Deleting a `.tmp` that is already gone is a no-op, not an error.
             tmp.delete()
-            if (e is JbArchiveException) throw e
-            throw JbArchiveException("could not save ${file.name}: ${brief(e)}")
+            // PLAIN-ERRORS: a full phone is said in plain words in front (ArchivePlain); the report stays behind it.
+            if (e is JbArchiveNeedsBytes) throw e
+            if (e is JbArchiveException) throw if (ArchivePlain.noSpace(e)) ArchivePlain.led(ArchivePlain.NO_SPACE, e) else e
+            throw JbArchiveException(ArchivePlain.lead(ArchivePlain.forWrite(e), "could not save ${file.name}: ${brief(e)}"))
         } catch (e: Error) {
             // Out of memory while compressing is an Error, not an Exception: the same promise holds (the older file is
             // untouched, nothing was renamed yet) and the half-written `.tmp` must not be left to fill the phone (a 26 MB
@@ -1255,15 +1257,16 @@ object JbArchive {
 
     fun open(file: File, legacyBrushes: ((String) -> BrushPreset?)?,
              pngVerifier: FrozenBrushAssets.PngVerifier?): JbContents {
-        if (!file.isFile) throw JbArchiveException("there is no file at ${file.path}")
+        if (!file.isFile) throw JbArchiveException(ArchivePlain.lead(ArchivePlain.MISSING, "there is no file at ${file.path}"))
         // Wrapped for the same promise [read] makes: a caller that says "this file is damaged" in
         // one catch must not meet a FileNotFoundException from underneath it.
         return try {
             FileInputStream(file).use { read(it, legacyBrushes, pngVerifier) }
         } catch (e: JbArchiveException) {
-            throw e
+            // PLAIN-ERRORS: the plain sentence in front, the archive's report behind it (ArchivePlain).
+            throw ArchivePlain.led(ArchivePlain.DAMAGED, e)
         } catch (e: Exception) {
-            throw JbArchiveException("${file.name} cannot be opened: ${brief(e)}")
+            throw JbArchiveException(ArchivePlain.lead(ArchivePlain.DAMAGED, "${file.name} cannot be opened: ${brief(e)}"))
         }
     }
 
@@ -1280,7 +1283,7 @@ object JbArchive {
      * refused for it: the drawing is opened whole, as [open] does.
      */
     fun openDeferringMedia(file: File, legacyBrushes: ((String) -> BrushPreset?)? = null): JbContents {
-        if (!file.isFile) throw JbArchiveException("there is no file at ${file.path}")
+        if (!file.isFile) throw JbArchiveException(ArchivePlain.lead(ArchivePlain.MISSING, "there is no file at ${file.path}"))
         return try {
             // Opened before the checking pass, so the second reading is of the file that was checked even when the
             // path is given another file or deleted meanwhile (an open file stays readable).
@@ -1302,9 +1305,9 @@ object JbArchive {
                 if (!handedOver) try { zip.close() } catch (_: Exception) {}
             }
         } catch (e: JbArchiveException) {
-            throw e
+            throw ArchivePlain.led(ArchivePlain.DAMAGED, e)
         } catch (e: Exception) {
-            throw JbArchiveException("${file.name} cannot be opened: ${brief(e)}")
+            throw JbArchiveException(ArchivePlain.lead(ArchivePlain.DAMAGED, "${file.name} cannot be opened: ${brief(e)}"))
         }
     }
 

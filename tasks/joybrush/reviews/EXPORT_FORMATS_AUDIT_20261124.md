@@ -43,3 +43,12 @@ Risks 1 to 3 are fixed outside the paint engine, touching only the export lines 
 2. **The flat picture, the layered file and the whole-drawing Send to Studio now show their warnings** (a paper texture that would not load), as the board sheet always did: `exportBytes` passes a warning sink and the success toast carries them.
 3. **The layered file names the layers it left out** ("2 layers were left out of the layered file: "Sketch" (it is hidden); "Wash" (it is 0% opaque)"), through `OraExport`'s own warning receiver: `OraExportTest.leftOutLayersAreSaidToThePersonNotOnlyWrittenInTheStack` (fails on the old code).
 Proof: cloud build 45422934066 green; androidkit 1380 tests and the Android suite 612 tests pass on `eaee17345` (the Android suite's first run stopped on a Gradle configuration-cache error before any test ran; the re-run passed). Not seen on a phone: export a layered file with a hidden layer and read the message; the cut-off case needs a full phone or a pulled card.
+
+## 12-05 follow-up: PSD and SVG are in the one Export menu
+
+Since cloud job 20 (JBX-19, landed by job 99), JoyBrush's Export menu holds "Export as SVG" and "Export as Photoshop
+(PSD)" beside the flat/layered choices, JPEG and WebP: one surface, one picker each. So "PSD has no screen" above is out
+of date. Cloud emulator 12-05 (run 47568510114): the PSD row wrote "Board 1.psd" (533 KB) through the system save
+screen; the SVG row on a blank drawing wrote nothing, as `SvgDrawingExport` refuses a drawing with no writable line.
+Not yet: a person opening the PSD in Photoshop/Krita, an SVG of real lines seen on a phone. Receipt:
+[jb-leftovers-20261205](../evidence/jb-leftovers-20261205/README.md).

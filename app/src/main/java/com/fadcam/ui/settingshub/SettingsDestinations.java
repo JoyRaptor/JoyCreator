@@ -29,7 +29,6 @@ import com.fadcam.ui.TrashFragment;
 import com.fadcam.ui.VideoPlayerSettingsFragment;
 import com.fadcam.ui.VideoSettingsFragment;
 import com.fadcam.ui.WatermarkSettingsFragment;
-import com.fadcam.ui.WhatsNewActivity;
 
 /**
  * WHERE EACH ROW GOES. Every classic row opens exactly what the classic Settings tab opened (the
@@ -97,7 +96,7 @@ final class SettingsDestinations {
             case SMART_DETECTION:    over(a, new DigitalForensicsSettingsFragment()); break;
             case REMOTE:             handOver(a, TAB_REMOTE); break;
             // ── about and help ──
-            case WHATS_NEW:          a.startActivity(new Intent(a, WhatsNewActivity.class)); break;
+            case WHATS_NEW:          a.startActivity(new Intent(a, cc.joycreator.updates.WhatsNewScreen.class)); break;
             case TIPS:               com.fadcam.ui.TipsCarouselFragment.newInstance().show(host.getParentFragmentManager(), "tips_carousel"); break;
             case SHOW_INTRO:         SettingsSwitchSheets.showIntro(host); break;
             case UPDATE_CHECK:       SettingsSwitchSheets.updateCheck(host); break;

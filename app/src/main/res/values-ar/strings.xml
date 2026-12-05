@@ -144,7 +144,6 @@
     <string name="up_to_date_description">أنت تستخدم بالفعل أحدث إصدار.</string>
     <string name="up_to_date_loading">التحقق من وجود تحديثات...</string>
     <string name="update_available_title">تحديث متاح</string>
-    <string name="update_available_message">تحديث جديد طازج جاهز! أنت على الإصدار v%1$s وأحدث إصدار هو v%2$s. استمتع بالميزات والتحسينات الجديدة.</string>
     <string name="visit_fdroid">زيارة F-Droid</string>
     <string name="visit_github">زيارة GitHub</string>
     <string name="delete_all_videos_title">حذف جميع مقاطع الفيديو</string>
@@ -279,14 +278,7 @@
     <!-- Camera Messages -->
     <string name="camera_resources_cooldown">يرجى الانتظار لحظة قبل بدء تسجيل جديد</string>
     <!-- Update Bottom Sheet Strings -->
-    <string name="update_sarcastic_heading">📦 أوه انظر، تحديث جديد...</string>
-    <string name="update_visit_github">زيارة GitHub</string>
-    <string name="update_version_arrow">  ←  </string>
     <!-- Update variations -->
-    <string name="update_variation_1">ما زلت تستخدم &lt;font color=\'#71717A\'&gt;v%1$s&lt;/font&gt;؟ هذا... يبعث على الحنين.&lt;br&gt;بينما &lt;font color=\'#35F6BF\'&gt;v%2$s&lt;/font&gt; يثير ضجة. حان وقت اللحاق!</string>
-    <string name="update_variation_2">&lt;font color=\'#71717A\'&gt;v%1$s&lt;/font&gt; أصبح قديمًا.&lt;br&gt;بينما &lt;font color=\'#35F6BF\'&gt;v%2$s&lt;/font&gt; جاهز للإعجاب بميزات جديدة وإصلاحات للأخطاء. قم بالترقية للحصول على تجربة أفضل!</string>
-    <string name="update_variation_3">تطبيقك يعيش في الماضي مع &lt;font color=\'#71717A\'&gt;v%1$s&lt;/font&gt;.&lt;br&gt;بينما &lt;font color=\'#35F6BF\'&gt;v%2$s&lt;/font&gt; هو المستقبل - أسرع، أذكى، وأكثر لمعانًا. لماذا لا تنضم؟</string>
-    <string name="update_variation_4">&lt;font color=\'#71717A\'&gt;v%1$s&lt;/font&gt; قدم لك خدمة جيدة، لكن &lt;font color=\'#35F6BF\'&gt;v%2$s&lt;/font&gt; يناديك!&lt;br&gt;استمتع بأحدث التحسينات وتجربة أكثر سلاسة - بنقرة واحدة.</string>
     <!-- Onboarding Strings -->
     <string name="onboarding_swipe_instruction">اسحب لليمين للمتابعة</string>
     <string name="onboarding_select_language">اختر لغة التطبيق المفضلة لديك.</string>
@@ -4303,7 +4295,6 @@
     <string name="scan_value_copied">تم نسخ القيمة</string>
 
     <!-- UpdateAvailableBottomSheet -->
-    <string name="update_version_prefix">v</string>
 
     <!-- ClientEventLogsBottomSheet -->
     <string name="events_title">أحداث %s</string>

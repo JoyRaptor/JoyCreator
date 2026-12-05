@@ -65,6 +65,8 @@ object DrawingLibrary {
         @JvmField val modified: Long,
         /** Absolute path of its thumbnail, or null when it has none yet. */
         @JvmField val thumbPath: String?,
+        /** The last view the drawing was left at (L4 §3b), or null when none was noted yet. */
+        @JvmField val view: RectPx? = null,
     )
 
     private val lock = Any()
@@ -104,7 +106,7 @@ object DrawingLibrary {
                 // A drawing made but never saved has no file yet; it still exists for the person.
                 val modified = if (f.isFile) f.lastModified() else e.optLong("created", 0L)
                 val thumb = File(File(dir, THUMBS), "$key.png")
-                out.add(Drawing(key, e.optString("name", "Drawing"), modified, if (thumb.isFile) thumb.absolutePath else null))
+                out.add(Drawing(key, e.optString("name", "Drawing"), modified, if (thumb.isFile) thumb.absolutePath else null, viewOf(e)))
             }
             out.sortByDescending { it.modified }
             return out
@@ -248,15 +250,19 @@ object DrawingLibrary {
      */
     @JvmStatic
     @JvmOverloads
-    fun onSaved(context: Context, file: File, contents: JbContents, whole: Boolean = true, leaving: Boolean = false) {
+    fun onSaved(context: Context, file: File, contents: JbContents, whole: Boolean = true, leaving: Boolean = false,
+        view: RectPx? = null) {
         val app = context.applicationContext
         val dir = file.parentFile ?: return
+        var shown = view
         try {
             synchronized(lock) {
                 val index = readIndex(dir)
                 val e = index.optJSONObject("drawings")?.optJSONObject(file.name)
                 if (e != null) {
                     e.put("docId", contents.doc.id)
+                    // L4 §3b: the last view is kept on the list, so a picture made later (a restore, a missing one) frames the same part.
+                    if (view != null) e.put("view", viewJson(view)) else shown = viewOf(e)
                     writeIndex(dir, index)
                 }
             }
@@ -269,7 +275,7 @@ object DrawingLibrary {
             // at a time.
             val fromFile = !whole && leaving
             if ((whole || fromFile) && (leaving || !thumb.isFile || System.currentTimeMillis() - thumb.lastModified() > THUMB_EVERY_MS)) {
-                (if (fromFile) thumbnailOfFile(file) else thumbnailOf(contents))?.let { bmp ->
+                (if (fromFile) thumbnailOfFile(file, shown) else thumbnailOf(contents, shown))?.let { bmp ->
                     thumb.parentFile?.mkdirs()
                     val tmp = File(thumb.path + ".tmp")
                     FileOutputStream(tmp).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -400,7 +406,7 @@ object DrawingLibrary {
             val f = File(dir, d.file)
             if (!f.isFile) continue
             try {
-                val bmp = thumbnailOf(JbArchive.open(f)) ?: continue
+                val bmp = thumbnailOf(JbArchive.open(f), d.view) ?: continue
                 val thumb = File(File(dir, THUMBS), "${d.file}.png")
                 thumb.parentFile?.mkdirs()
                 FileOutputStream(thumb).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -624,18 +630,19 @@ object DrawingLibrary {
      * the Library kept a blank or old picture (second code review E8; the Note 9's log, 2026-10-31).
      */
     /** [thumbnailOf] the drawing as [file] holds it, its tiles read from the file as the picture needs them. */
-    internal fun thumbnailOfFile(file: File): Bitmap? {
+    internal fun thumbnailOfFile(file: File, view: RectPx? = null): Bitmap? {
         val contents = cc.joycreator.joybrush.androidkit.io.JbArchive.openDeferringMedia(file)
-        try { return thumbnailOf(contents) } finally { (contents.tiles as? java.io.Closeable)?.close(); (contents.mediaTiles as? java.io.Closeable)?.close() }
+        try { return thumbnailOf(contents, view) } finally { (contents.tiles as? java.io.Closeable)?.close(); (contents.mediaTiles as? java.io.Closeable)?.close() }
     }
 
-    internal fun thumbnailOf(saved: JbContents): Bitmap? {
+    internal fun thumbnailOf(saved: JbContents, view: RectPx? = null): Bitmap? {
         val contents = cc.joycreator.joybrush.androidkit.io.ExportPicture.asShown(saved)
         val full = contents.doc
         val doc = full.copy(layers = full.layers.filter { it.kind.hasPixels && it.animatedIn == null })
         val board = doc.boards.firstOrNull { it.id == doc.activeBoardId } ?: doc.boards.firstOrNull() ?: return null
-        val r = board.rect
-        if (r.w <= 0 || r.h <= 0) return null
+        if (board.rect.w <= 0 || board.rect.h <= 0) return null
+        // L4 §3b: the part of the board the person last looked at, unless it is mostly empty paper ([ThumbFrame]).
+        val r = ThumbFrame.pick(board.rect, view) { inkShare(doc, contents, it) }
         val scale = min(1f, THUMB_SIDE / max(r.w, r.h).toFloat())
         val tw = max(1, (r.w * scale).roundToInt())
         val th = max(1, (r.h * scale).roundToInt())
@@ -663,6 +670,40 @@ object DrawingLibrary {
             }
         }
         return Bitmap.createBitmap(out, tw, th, Bitmap.Config.ARGB_8888)
+    }
+
+    /** The last view as the drawings list keeps it: `[x, y, w, h]` in drawing pixels. */
+    internal fun viewJson(r: RectPx) = org.json.JSONArray().put(r.x).put(r.y).put(r.w).put(r.h)
+
+    /** [viewJson] read back from a list entry; null when there is none or it is not four whole numbers with a size. */
+    internal fun viewOf(entry: JSONObject?): RectPx? {
+        val a = entry?.optJSONArray("view") ?: return null
+        if (a.length() != 4) return null
+        val r = RectPx(a.optInt(0), a.optInt(1), a.optInt(2), a.optInt(3))
+        return r.takeIf { it.w > 0 && it.h > 0 }
+    }
+
+    /** Rows of [r] sampled for [inkShare]: enough to see a drawing, few enough to cost nothing beside the picture. */
+    private const val INK_ROWS = 24
+
+    /** The share of [r]'s pixels that hold paint (drawn without paper), from [INK_ROWS] rows across it, every 4th pixel. */
+    private fun inkShare(doc: cc.joycreator.joybrush.core.doc.JbDocument, contents: JbContents, r: RectPx): Float {
+        // A tile still in its file is read once here, not once a sampled row.
+        val read = HashMap<Triple<String, String, String>, ByteArray?>()
+        val source = TileSource { layer, cel, tx, ty ->
+            val key = Triple(layer, cel, DocOps.key(tx, ty))
+            if (read.containsKey(key)) read[key] else contents.tiles[key].also { if (read.size < 64) read[key] = it }
+        }
+        val rows = min(INK_ROWS, r.h)
+        var seen = 0
+        var inked = 0
+        for (k in 0 until rows) {
+            val y = r.y + ((k + 0.5f) * r.h / rows).toInt()
+            val row = try { RegionRenderer.render(doc, source, RectPx(r.x, y, r.w, 1), null, null, null) } catch (e: Exception) { return 1f }
+            var i = 3
+            while (i < row.size) { seen++; if ((row[i].toInt() and 0xFF) > 8) inked++; i += 16 }
+        }
+        return if (seen == 0) 0f else inked.toFloat() / seen
     }
 
     /**

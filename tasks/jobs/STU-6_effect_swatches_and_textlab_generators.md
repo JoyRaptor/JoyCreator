@@ -71,6 +71,25 @@ read the TextLab look's description in `looks/*.text.json` for what it is meant 
 Not portable yet (they grow from a letter's shape): fur, drips, rivets, bevels. Studio masks are shapes of the
 same kind (`MaskSdf`), so "drips off a mask edge" is a later job; note it, do not build it now.
 
+## Note 9 pass 12-05 ("Phone sweep" session, cloud build of `c5048bb75`): all twelve draw, and the exported frame matches
+A new throwaway project on a 5 s 720p colour-bar test video. Each effect on its own on an adjustment layer (the
+**Adjust** button with the clip selected), screenshot of the preview, then Export > **single frame** (PNG) of the same
+moment, then one Undo. Screens `54_` to `56_` in `tasks/screens/phone-sweep-20261205/` (preview left, export right).
+
+| Effect | Preview | Exported frame matches |
+|---|---|---|
+| Tiles, Cells, Halftone / Stripes / Checks, Brushed Metal, Chipped Wear | PASS (these Generate cards replace the picture) | PASS |
+| Caustics, Glitter, Burn Away, LED Board, Flag Wave, Steamed Glass | PASS | PASS |
+| Stained Glass | PASS | PASS on the pattern; a few single panes differ in colour |
+
+- One Undo took each effect off. The undo history was still there after the project had been closed and reopened.
+- A one-frame export came out within 10 s each (upper bound, includes the driver's own delay); Steamed Glass once took
+  up to 32 s. One run, worth a second look.
+- Seen: with an effect just added, the preview showed the test video's frame at 0.100 s while the playhead read
+  00:00.000; without an effect, and in the export, it was frame 0. Small moving parts therefore sit slightly apart.
+- Phone temperature 30 to 31 C, no throttling.
+- **Not measured:** playback frame times per card, a moving export compared over time.
+
 ## Specs, handoffs and evidence
 - The owner's words: this card, "Why it matters". The TextLab looks these come from: the TextLab look book
   (artifact "TextLab Look Book"), `tasks/jobs/TEXT-1_textlab.md`.

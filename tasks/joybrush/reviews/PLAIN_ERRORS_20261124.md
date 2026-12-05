@@ -19,3 +19,18 @@ Every place in those rooms that put an exception's own text on screen now goes t
   "Could not open board.").
 - Ratchet limit: `check_plain_errors.py` reads one line at a time, so an exception's text saved into a local
   first (as the board import did) is not counted. Reviewed by hand for VisLab and SpriteLab.
+
+## Plain sentences at the file's door (2026-12-05, code f2c35462b)
+
+The "later content job" above, done where it matters to a person. Of the ~140 messages in `JbArchive`, `ZipCarry` and
+`DeferredMedia`, almost all describe a damaged or impossible file in the app's own terms; they are the log's only clue
+and many are pinned by tests, so they are kept word for word. What a person needs is one plain sentence about what
+happened, so the two doors a person meets put one in front: opening a `.joybrush` (`open`, `openDeferringMedia`) and
+writing one (`atomicWrite`, under every save). `androidkit/io/ArchivePlain` holds the sentences: damaged file, missing
+file, phone out of space (found anywhere in the failure's causes: ENOSPC, "No space left"), file busy (a move into place
+refused), storage refused. A failure is led once (`isLed`); a "re-read everything" signal (`JbArchiveNeedsBytes`) is
+never led because it is never shown; the stream reader inside (`JbArchive.read`) is unchanged. `PlainWords` now also
+treats `.joybrush`/`.tmp`/`.bak` file names, `/data` `/storage` `/sdcard` paths and E-codes as technical, so the screen
+reads, for example, "Couldn't save the copy. Your drawing is safe. The phone is out of space. Free some room and save
+again." Open failures at start-up already showed a fixed plain dialog and are unchanged. Tests: `ArchivePlainTest` (6),
+3 new `PlainWordsTest` cases, failing first at 1a46e070c; passing at 05238ec24. Not seen on a phone.

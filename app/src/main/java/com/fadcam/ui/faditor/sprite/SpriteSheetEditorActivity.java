@@ -298,6 +298,9 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
     @Override
     protected void onPause() {
         super.onPause();
+        // No finger survives leaving the screen: a scrub that never saw its lift must not
+        // hold the panel's rebuilds back for good.
+        if (scrubHeld) scrubEnded();
         // The rest of the editor autosaves on pause; this screen only saved on Back, so
         // switching apps in the middle of naming a sheet threw the naming away — and naming
         // is the slow, valuable part.
@@ -469,8 +472,11 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
     private final java.util.List<int[]> labSeq = new java.util.ArrayList<>();
     private final java.util.List<View> filmBoxes = new java.util.ArrayList<>();
     private int labCur = 0;
-    /** "slice" | "play" | "clips" | "out" */
-    private String labSection = "play";
+    /**
+     * "slice" | "play" | "clips" | "out". Opens on Slice: until the grid is right, every frame,
+     * the alignment and the sequence are measuring the wrong cells (owner, 12-05).
+     */
+    private String labSection = "slice";
     private int benchPx;
     private boolean labDirty = false;
     /** True from opening Joybot until the next resume: it may have changed this project on disk. */
@@ -1225,6 +1231,10 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
     // ── sections ─────────────────────────────────────────────────────────
 
     private void showSection(@NonNull String id) {
+        // Rebuilding the panel throws away the number pill under a dragging finger, and the
+        // scroller behind it takes the rest of the gesture: the drag "freezes" or the page
+        // scrolls instead (owner, 12-05). Whatever asked for the rebuild gets it on lift.
+        if (scrubHeld) { pendingSection = id; return; }
         labSection = id;
         syncNav();
         // Every number pill belongs to the section that built it; keeping stale ones alive
@@ -2046,23 +2056,24 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         pill.setTypeface(Typeface.DEFAULT_BOLD); androidx.appcompat.widget.TooltipCompat.setTooltipText(pill, getString(past ? R.string.hover_sprite_onion_past : R.string.hover_sprite_onion_future));
         pill.setPadding((int) (9 * d), (int) (5 * d), (int) (9 * d), (int) (5 * d));
         pill.setOnTouchListener(new View.OnTouchListener() {
-            float downX;
-            boolean dragged;
+            // Same finger maths as every number pill: up or right for more ghosts, both axes.
+            final ValueScrub scrub = new ValueScrub(13 * d,
+                    android.view.ViewConfiguration.get(SpriteSheetEditorActivity.this).getScaledTouchSlop());
             @Override public boolean onTouch(View v, MotionEvent e) {
-                float per = 13 * d;
                 switch (e.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN:
-                        downX = e.getRawX();
-                        dragged = false;
+                        scrub.down(e.getRawX(), e.getRawY());
                         if (v.getParent() != null) {
                             v.getParent().requestDisallowInterceptTouchEvent(true);
                         }
+                        scrubStarted();
                         return true;
                     case MotionEvent.ACTION_MOVE: {
-                        int steps = (int) ((e.getRawX() - downX) / per);
+                        if (v.getParent() != null) {
+                            v.getParent().requestDisallowInterceptTouchEvent(true);
+                        }
+                        int steps = scrub.move(e.getRawX(), e.getRawY());
                         if (steps != 0) {
-                            dragged = true;
-                            downX += steps * per;
                             if (past) onionPast = Math.max(0, Math.min(6, onionPast + steps));
                             else onionFuture = Math.max(0, Math.min(6, onionFuture + steps));
                             syncOnion();
@@ -2071,11 +2082,16 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                         return true;
                     }
                     case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL: {
+                        boolean wasDrag = scrub.dragged();
+                        scrub.up();
                         if (v.getParent() != null) {
                             v.getParent().requestDisallowInterceptTouchEvent(false);
                         }
-                        if (!dragged) showGhostSwatch(past);
+                        scrubEnded();
+                        if (!wasDrag && e.getActionMasked() == MotionEvent.ACTION_UP) showGhostSwatch(past);
                         return true;
+                    }
                     default:
                         return true;
                 }
@@ -4280,6 +4296,8 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
     /** Attach the hover label. Works for a stylus hover and for a press-and-hold. */
     private static void hint(@NonNull View v, @NonNull String icon) {
         androidx.appcompat.widget.TooltipCompat.setTooltipText(v, hintFor(icon));
+        // Icon-only buttons need a name a screen reader (and the test scripts) can find.
+        if (v.getContentDescription() == null) v.setContentDescription(hintFor(icon));
     }
 
     /** Icon then label, the way every labelled button in the design is built. */
@@ -4356,8 +4374,9 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         private final boolean integral;
         private final String suffix;
         private final String key;
-        private float downX;
-        private boolean dragged;
+        /** The finger maths, shared and tested ({@link ValueScrub}): both axes, nothing lost. */
+        private final ValueScrub scrub;
+        private boolean firstChange;
         /** Widest the number has ever been, in pixels. The pill never gives this space back. */
         private int valueFloor;
 
@@ -4367,6 +4386,10 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             this.get = get; this.set = set; this.step = step;
             this.integral = integral; this.suffix = suffix; this.key = key;
             float d = density();
+            // 10 dp of finger per step: a column or a pixel at a time stays easy to hit, and a
+            // thumb's sweep across the pill still covers a useful range.
+            scrub = new ValueScrub(10 * d,
+                    android.view.ViewConfiguration.get(SpriteSheetEditorActivity.this).getScaledTouchSlop());
             setOrientation(HORIZONTAL);
             setGravity(Gravity.CENTER_VERTICAL);
             setBackground(pillBg(Studio.SURFACE, SpriteTheme.LINE, d));
@@ -4431,40 +4454,60 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
 
         @Override
         public boolean onTouchEvent(MotionEvent e) {
-            float d = density();
-            float perStep = 9 * d;
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
-                    downX = e.getRawX();
-                    dragged = false;
-                    burstMs = 4000;   // the whole gesture is one undo step
-                    burstAt = 0;      // ...and its OWN step, never the tail of the last edit
-                    // Inside two nested scrollers; without this the first millimetre of a
-                    // horizontal drag is stolen and the number never moves.
+                    scrub.down(e.getRawX(), e.getRawY());
+                    firstChange = true;
+                    // Inside the bench's scroller, the film strip's and the room's own; without
+                    // this the first millimetre of a drag is stolen and the number never moves.
                     if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+                    scrubStarted();
                     return true;
                 case MotionEvent.ACTION_MOVE: {
-                    int steps = (int) ((e.getRawX() - downX) / perStep);
+                    // Again on every move: a parent that re-arms its intercept (a rebuild, a
+                    // nested scroller) must not get a second chance at the gesture.
+                    if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+                    int steps = scrub.move(e.getRawX(), e.getRawY());
                     if (steps != 0) {
-                        dragged = true;
-                        downX += steps * perStep;
-                        set.set(get.get() + steps * step);
+                        if (firstChange) {
+                            // The whole drag is ONE undo step, however long the hand pauses,
+                            // and never the tail of the edit before it.
+                            burstMs = 0; burstAt = 0;
+                            set.set(get.get() + steps * step);
+                            burstMs = Integer.MAX_VALUE;
+                            firstChange = false;
+                        } else {
+                            set.set(get.get() + steps * step);
+                        }
                         sync();
                     }
                     return true;
                 }
-                case MotionEvent.ACTION_UP:
-                    burstMs = 600;
-                    if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(false);
-                    if (!dragged) askForValue();
+                case MotionEvent.ACTION_UP: {
+                    boolean wasDrag = scrub.dragged();
+                    endScrub();
+                    if (!wasDrag) askForValue();
                     return true;
+                }
                 case MotionEvent.ACTION_CANCEL:
-                    burstMs = 600;
-                    if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(false);
+                    endScrub();
                     return true;
                 default:
                     return super.onTouchEvent(e);
             }
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            if (scrub.isDown()) endScrub();
+            super.onDetachedFromWindow();
+        }
+
+        private void endScrub() {
+            scrub.up();
+            burstMs = 600;
+            if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(false);
+            scrubEnded();
         }
 
         /** Dragging is for feel; typing is for "exactly 12". Both reach the same setter. */
@@ -4491,6 +4534,24 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                     .setNegativeButton(R.string.btn_cancel, null)
                     .show();
         }
+    }
+
+    /** True while a finger is dragging a number pill: nothing may rebuild the panel under it. */
+    private boolean scrubHeld;
+    /** The section a rebuild asked for while {@link #scrubHeld}; built when the finger lifts. */
+    @Nullable private String pendingSection;
+
+    private void scrubStarted() {
+        scrubHeld = true;
+        pendingSection = null;
+    }
+
+    private void scrubEnded() {
+        scrubHeld = false;
+        String p = pendingSection;
+        pendingSection = null;
+        if (rekeyPending && benchBody != null) { benchBody.removeCallbacks(rekey); rekey.run(); }
+        if (p != null && benchBody != null) showSection(p);
     }
 
     /** Build a number pill and register it so {@link #syncControls} can refresh it. */
@@ -4527,6 +4588,8 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
     private final Runnable resliceCatchUp = new Runnable() {
         @Override public void run() {
             if (isFinishing()) return;
+            // A pause with the finger still on the pill is not the end of the drag.
+            if (scrubHeld) { benchBody.postDelayed(this, 350); return; }
             // Order matters: prune first, because it rebuilds the film strip and may move the
             // playhead, and the section below should be drawn from what is left.
             pruneAndReport();
@@ -4600,19 +4663,34 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
     private void setTolerance(float value) {
         sheet.setBgKey(sheet.getBgKeyColor(), Math.max(0f, Math.min(0.5f, value)));
         markDirty();
-        // Re-key the art WITHOUT rebuilding the section: the pill being dragged lives in it.
-        if (sheet.getBgKeyColor() != 0) {
+        // Re-keying decodes the whole sheet picture again. Doing that on every step of a drag
+        // froze the number under the finger (owner, 12-05), so the art catches up when the
+        // hand pauses or lifts; the number itself follows the finger at once.
+        if (sheet.getBgKeyColor() != 0 && benchBody != null) {
+            rekeyPending = true;
+            benchBody.removeCallbacks(rekey);
+            benchBody.postDelayed(rekey, 180);
+        }
+    }
+
+    private boolean rekeyPending;
+
+    /** Re-key the art WITHOUT rebuilding the section: the pill being dragged lives in it. */
+    private final Runnable rekey = new Runnable() {
+        @Override public void run() {
+            rekeyPending = false;
+            if (isFinishing() || sheet == null || sheet.getBgKeyColor() == 0) return;
             if (renderer != null) renderer.recycle();
-            renderer = SpriteSheetRenderer.load(this, sheet);
+            renderer = SpriteSheetRenderer.load(SpriteSheetEditorActivity.this, sheet);
             gridView.setSheet(sheet, renderer);
             preview.bind(sheet, renderer);
             preview.setCursor(labSeq.isEmpty() ? labSelected : labSeq.get(
                     Math.max(0, Math.min(labSeq.size() - 1, labCur)))[0]);
             invalidateFilm();
+            gridView.refresh();
+            preview.invalidate();
         }
-        gridView.refresh();
-        if (preview != null) preview.invalidate();
-    }
+    };
 
     /**
      * Drop anything that points at a cell this sheet no longer has.

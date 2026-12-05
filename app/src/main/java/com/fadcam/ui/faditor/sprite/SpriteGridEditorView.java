@@ -60,6 +60,9 @@ public class SpriteGridEditorView extends View {
     private boolean colorPickMode = false;
 
     private final Paint bmpPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
+    /** The Joy Creator wallpaper around the sheet, as Studio draws it around its canvas. */
+    private final com.fadcam.ui.faditor.RoomWallpaper wallpaper;
+    private final Paint sheetGround = new Paint();
     private final Paint gridPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint numPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint shadePaint = new Paint();
@@ -130,6 +133,8 @@ public class SpriteGridEditorView extends View {
 
     public SpriteGridEditorView(@NonNull Context ctx) {
         super(ctx);
+        wallpaper = new com.fadcam.ui.faditor.RoomWallpaper(ctx);
+        sheetGround.setColor(SpriteTheme.BG);
         gridPaint.setStyle(Paint.Style.STROKE);
         gridPaint.setStrokeWidth(1.5f * density);
         gridPaint.setColor(SpriteTheme.LINE);
@@ -229,7 +234,9 @@ public class SpriteGridEditorView extends View {
 
     @Override
     protected void onDraw(Canvas canvas) {
-        canvas.drawColor(SpriteTheme.BG);
+        // The wallpaper everywhere; the sheet's own rectangle goes on top in black, so a
+        // see-through pixel still reads as see-through (Studio's canvas does the same).
+        wallpaper.draw(canvas, getWidth(), getHeight());
         if (renderer == null || sheet == null) {
             numPaint.setTextAlign(Paint.Align.CENTER);
             canvas.drawText(getContext().getString(com.fadcam.R.string.sprite_editor_missing_image),
@@ -261,6 +268,7 @@ public class SpriteGridEditorView extends View {
         //
         // The fast path still keeps every untouched sheet exactly as cheap as it was.
         RectF srcSpace = new RectF(0, 0, renderer.sourceWidth(), renderer.sourceHeight());
+        canvas.drawRect(srcSpace, sheetGround);
         if (sheet.getCellTransforms().isEmpty() && !sheet.hasCustomOrder()) {
             canvas.drawBitmap(renderer.getBitmap(), null, srcSpace, bmpPaint);
         } else {

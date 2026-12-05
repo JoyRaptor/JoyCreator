@@ -146,7 +146,6 @@
     <string name="up_to_date_description">您已经在使用最新版本。</string>
     <string name="up_to_date_loading">正在检查更新…</string>
     <string name="update_available_title">可用更新</string>
-    <string name="update_available_message">有一个新版本 v%1$s 可用。当前版本为 v%2$s ，如需更新，请访问 F-Droid 商店或我们的 GitHub 仓库以获取更多详细信息。</string>
     <string name="visit_fdroid">访问 F-Droid</string>
     <string name="visit_github">访问 GitHub</string>
     <string name="delete_all_videos_title">删除所有视频</string>
@@ -279,14 +278,7 @@
     <!-- Camera Messages -->
     <string name="camera_resources_cooldown">请稍等片刻再开始新的录制</string>
     <!-- Update Bottom Sheet Strings -->
-    <string name="update_sarcastic_heading">📦 哦，瞧，又有更新了...</string>
-    <string name="update_visit_github">访问 GitHub</string>
-    <string name="update_version_arrow">  →  </string>
     <!-- Update variations -->
-    <string name="update_variation_1">还在使用&lt;font color=\'#71717A\'&gt;v%1$s&lt;/font&gt;？这很...怀旧。&lt;br&gt;与此同时，&lt;font color=\'#35F6BF\'&gt;v%2$s&lt;/font&gt;已经引起了轰动。是时候更新了！</string>
-    <string name="update_variation_2">&lt;font color=\'#71717A\'&gt;v%1$s&lt;/font&gt;已经过时了。&lt;br&gt;而&lt;font color=\'#35F6BF\'&gt;v%2$s&lt;/font&gt;带着新功能和错误修复等待您的体验。升级以获得更好的体验！</string>
-    <string name="update_variation_3">您的应用正在使用过去的&lt;font color=\'#71717A\'&gt;v%1$s&lt;/font&gt;版本。&lt;br&gt;而&lt;font color=\'#35F6BF\'&gt;v%2$s&lt;/font&gt;代表着未来——更快、更智能、更闪亮。何不加入呢？</string>
-    <string name="update_variation_4">&lt;font color=\'#71717A\'&gt;v%1$s&lt;/font&gt;已经很好地为您服务，但&lt;font color=\'#35F6BF\'&gt;v%2$s&lt;/font&gt;正在召唤您！&lt;br&gt;享受最新的改进和更流畅的体验——只需点击一下。</string>
     <!-- Onboarding Strings -->
     <string name="onboarding_swipe_instruction">右滑继续</string>
     <string name="onboarding_select_language">选择您偏好的应用语言。</string>
@@ -4434,7 +4426,6 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
     <string name="scan_value_copied">值已复制</string>
 
     <!-- UpdateAvailableBottomSheet -->
-    <string name="update_version_prefix">v</string>
 
     <!-- ClientEventLogsBottomSheet -->
     <string name="events_title">%s 的事件</string>

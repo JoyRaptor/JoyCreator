@@ -83,4 +83,18 @@ class PlainWordsTest {
             "a tile of layer \"Sketch\" could not be read back from the GPU",
         )) assertTrue(m, PlainWords.isTechnical(m))
     }
+
+    /** PLAIN-ERRORS 12-05: the archive's plain lead (ArchivePlain) is kept; the file names and paths behind it go. */
+    @Test
+    fun theArchivesPlainLeadIsKeptAndTheFileNamesBehindItDropped() {
+        assertEquals("Couldn't save the copy. Your drawing is safe. The phone is out of space. Free some room and save again.",
+            PlainWords.forPerson("Couldn't save the copy. Your drawing is safe. The phone is out of space. Free some room and save again. " +
+                "could not save current.joybrush: write failed: ENOSPC (No space left on device)"))
+        assertEquals("That recent drawing could not be opened: That drawing's file isn't there any more.",
+            PlainWords.forPerson("That recent drawing could not be opened: That drawing's file isn't there any more. " +
+                "there is no file at /data/user/0/com.fadcam.beta/files/joybrush/d_3.joybrush"))
+        assertEquals("The phone wouldn't let the drawing's file be replaced just now. Try again in a moment.",
+            PlainWords.forPerson("The phone wouldn't let the drawing's file be replaced just now. Try again in a moment. " +
+                "current.joybrush.tmp cannot be moved onto current.joybrush"))
+    }
 }

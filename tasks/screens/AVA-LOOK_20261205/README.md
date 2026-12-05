@@ -28,3 +28,17 @@ lines in 40 dp). `AFTER_` = `88fae011c` (tablet run 47519747785, passed, sweep "
   the room's solid cyan ON), `door-export-sheet`.
 - Sheet cutter, photographed for the first time: AFTER `door-sheet-cutter`.
 - Built PARITY rows with their own card step: `parity-NN-*` (rows 4, 5, 13, 15, 17, 27, 30, 32, 34, 37, 38).
+
+## Look part 3 (12-05)
+
+`BEFORE_p3-*` = `a8ccbc5b0` (the room unchanged, only the new checks; tablet run 47524804455, FAILED on every item below).
+`AFTER_p3-*` = `b2d1f1069` (tablet, passed, sweep "all on Studio's look"). All tablet portrait.
+
+- Face sheet over the whole width: `perform-face-sheet` (BEFORE 1280 of 1600 px with the layers rail showing beside it; AFTER 1600).
+  The pink-to-purple bar across the take bar's corner is the dialog kit's title tab on a sheet's top edge (Studio's shared part,
+  it rides above every kit sheet); it is still there and still lies over the body map's lower labels while the sheet is open.
+  "Shoulder sensitivity" now has its words whole (slider label column grows to 150 dp for a long name).
+- Layers eyes: `layers-list` (BEFORE: solid cyan squares; AFTER: a plain eye, Studio's icon font, no box).
+- One Neck dot: `setup-head` (BEFORE 6 dots named Neck; AFTER 1).
+- EYELIDS heading no longer ends the left column alone: `setup-eye`, `setup-eye-lower`.
+- Scene cards: NOT photographed (see the notes file).

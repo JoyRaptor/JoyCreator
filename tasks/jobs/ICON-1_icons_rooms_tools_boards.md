@@ -1,6 +1,6 @@
 # ICON-1: Icons for every room, every thing you can make, and JoyBrush's tools and boards
 
-**Milestone:** M1/M2 (launch polish)  ·  **State:** 🟨 options page ready, waiting on the owner's picks  ·  **Owner:** icons lane  ·  **Checked:** 2026-11-15
+**Milestone:** M1/M2 (launch polish)  ·  **State:** 🟨 owner picked 12-04; 31 drawables built in studiokit; Fable 5.2 redraws and the lanes' wiring owed  ·  **Owner:** icons lane  ·  **Checked:** 2026-12-04
 
 ## Why it matters
 The owner, 11-15: we need icons for every main room and for everything you can create or do in them. They are used twice:
@@ -53,10 +53,101 @@ radial symmetry). Use them as direction and inspiration, not as files to ship.
       drawing per row from anyone; Claude's directions are now only a starting point. Every card has **Redraw later**,
       which puts it in a **redraw bucket for Fable 5.2** (the row's note is its brief); "Copy the redraw list" and the
       pick line carry it. Filter: everyone / Claude only / Codex only.
-- [ ] The picked set built as Android vector drawables in one consistent style (white glyph; cut-out when chosen,
+- [x] The picked set built as Android vector drawables in one consistent style (white glyph; cut-out when chosen,
       on solid cyan per the ON-state rule; legible at 24 dp and 48 dp), with names the code uses.
+      **Built 12-04** from §K: 31 drawables in `studiokit/src/main/res/drawable/` (studiokit is the one module both the
+      app and JoyBrush see; use `com.fadcam.studiokit.R.drawable.<name>`). Each is ONE white path on a 24 dp grid, centred,
+      its longer side 20 dp: [icons-build/icons_to_android.py](../design/icons-build/icons_to_android.py) flattens any
+      drawing (strokes, dashes, masks, cut-outs) into real holes, so the icon reads on any background. Tint: zinc
+      (`Studio.INK_DIM`) when off; chosen = solid cyan tile, icon tinted the ground colour (punched out). Sources and
+      results side by side: [icons-build/preview.html](../design/icons-build/preview.html). Rebuild after a redraw:
+      edit [icons-build/picks.json](../design/icons-build/picks.json), run the script (needs `skia-pathops` and
+      `svgelements` in a venv).
 - [ ] JoyBrush and Joybot lanes told where they are.
+- [ ] Fable 5.2 redraws (§K's bucket and notes) land in the same names, and he picks between old and new.
+
+## The names (12-04)
+| Drawable | What it shows | Source |
+|---|---|---|
+| `ic_room_lobby` | Lobby | JoyBrush's own home icon (JbIcon.HOME), his note |
+| `ic_room_joybrush` | JoyBrush | Claude C (brush, solid tip). Redraw owed: Claude B + C combined |
+| `ic_room_studio` | Studio, Video Studio | Claude B (film frame + play). Redraw owed: top sprocket row as a clapper |
+| `ic_room_vislab` | VisLab, and Music visuals | Claude C (eye with sound bars). Redraw owed: a short quarter-note stem |
+| `ic_room_vislab_kaleido` | VisLab, second choice | Codex D "Kaleido note" (he likes it as an option) |
+| `ic_room_textlab` | TextLab, and Titles | Codex F "The monogram" |
+| `ic_room_spritelab` | SpriteLab | Codex cleaned "Joybot on a sprite platform" (his swap) |
+| `ic_room_avatar` | Avatar Studio, and Character | Codex cleaned "Vitruvian Joybot" |
+| `ic_room_capture` | Capture | Claude C (phone with lens) |
+| `ic_room_capture_audio` | Capture, audio only | Codex E "Sound capture" (his note) |
+| `ic_room_library` | Library | Codex C "Project folder" |
+| `joybot_neutral` (existing) | Joybot | his own art, the face in the lobby's top right; no new file (his note) |
+| `ic_make_paint` | Drawing or painting | Codex C "Joybot, brush in hand". Redraw owed: room round the brush head |
+| `ic_make_sprite_edit` | Sprite (load and edit) | Codex E "Select an exposure" from the sprite set (his note) |
+| `ic_make_video` | Video | Claude C (camera on three legs). Redraw owed: Claude B on three legs |
+| `ic_make_audio` | Audio project | Codex D "Cassette" |
+| `ic_make_find` | Find and tidy | Claude B (folder, magnifier punched out) |
+| `ic_tool_tools` | JoyBrush's Tools button | JoyBrush's own set square (JbIcon.GUIDES): "quite strong", keep it |
+| `ic_brush_settings` | Brush settings / editing a brush | Codex cleaned "Tools - crossed brush & wrench" (his note) |
+| `ic_board_all` | Boards | Codex cleaned "Boards - layered diamonds" |
+| `ic_board_image` | Image board | Codex cleaned "Image board - paint and pointer" |
+| `ic_board_animation` | Animation board, and Hand animation | Codex cleaned "Joybot animation filmstrip" |
+| `ic_board_sprite` | Sprite board, and Sprite (make) | Codex B "Hero + expressions" (his swap). Redraw owed |
+| `ic_board_tile` | Tile board, and Tile | Codex cleaned "Tile board - four repeating flowers" |
+| `ic_tool_grid` | Grid | Claude D (pixel grid) |
+| `ic_tool_isogrid` | Isometric grid | Codex cleaned "Cube on isometric floor" |
+| `ic_tool_persp1` | 1-point perspective (guide and make) | Claude B |
+| `ic_tool_persp2` | 2-point perspective (guide and make) | Claude B |
+| `ic_tool_persp3` | 3-point perspective (guide and make) | Codex cleaned "Three-point tower" |
+| `ic_tool_ruler` | Ruler | Claude B (set square with ticks) |
+| `ic_tool_symmetry` | Symmetry | Codex A "Butterfly" |
+| `ic_tool_radial` | Radial symmetry | Codex cleaned "Mirror and radial flower". Redraw owed (his note) |
+
+Things to make that are the same idea as a room, board or guide use that drawable (no copies).
+
+## §K The owner's picks (12-04, verbatim from the page's copy line)
+Starting point Claude Cut-out. Picks: JoyBrush = Claude C, VisLab = Claude C, TextLab = Codex F "The monogram",
+SpriteLab = Codex B "Hero + expressions", Avatar Studio = Codex cleaned "Vitruvian Joybot", Capture = Claude C, Library =
+Codex C "Project folder", Joybot = Codex B "Smile & celebrate", Drawing or painting = Codex C "Joybot, brush in hand",
+Video = Claude C, Audio project = Codex D "Cassette", Tools = Codex cleaned "Tools - crossed brush & wrench", Boards = Codex
+cleaned "Boards - layered diamonds", Image board = Codex cleaned "Image board - paint and pointer", Animation board =
+Codex cleaned "Joybot animation filmstrip", Sprite board = Codex cleaned "Joybot on a sprite platform", Tile board = Codex
+cleaned "Tile board - four repeating flowers", Grid = Claude D, Isometric grid = Codex cleaned "Cube on isometric floor",
+3-point perspective = Codex cleaned "Three-point tower", Symmetry = Codex A "Butterfly", Radial symmetry = Codex cleaned
+"Mirror and radial flower", Sprite (load and edit) = Claude E. Unpicked rows take the starting point (Studio, 1- and
+2-point perspective, Ruler, Find and tidy = Claude B).
+
+**His notes change some picks** (built as the names table says): Lobby = JoyBrush's home icon. Joybot = his own icon
+(the lobby's top right). Tools = keep JoyBrush's current Tools icon; the crossed brush & wrench becomes brush settings.
+Sprite board and SpriteLab swap. Sprite (load and edit) = Codex E from the sprite set. Capture: Codex E is the audio-only
+version. VisLab: Codex D is a fine option.
+
+**Redraw bucket for Fable 5.2** (his notes are the brief):
+- JoyBrush: Codex C "Joybot, brush in hand", Codex B "The expressive stroke", Codex A "Palette & brush". Note: "palette
+  for now, Claude B and Claude C should be combined".
+- VisLab Claude C: the eye he loves, with a quarter-note stem ("doesn't have to be super tall"). Codex D needs no redraw.
+- Studio (note only): Claude B with the top sprocket row as a clapper, film and clapper in one. Claude C is excellent and
+  may serve inside Studio, for the timeline.
+- SpriteLab Codex B "Hero + expressions" (now the Sprite board).
+- Drawing or painting Codex C: details go muddy round his hand and the brush; give the brush head room to be seen.
+- Video Claude C: really Claude B with C's three legs ("that would be enough").
+- Animation board Codex cleaned "Joybot animation-cel stack": the last frame is a little crooked; the front frame's
+  dashed peg line should sit at that same angle.
+- Radial symmetry (his selected Codex flower): remove the lines between petals except top and bottom, for negative space;
+  better still, no centre dotted line, one petal hollow and a dotted ring round it. Keep the petal shapes unchanged.
 
 ## Rules that apply
 House look: greys fade and colour guides; flat; chosen = solid cyan with the icon punched out. Icons must read at small
 sizes on the Note 9's dense screen (dp stays as drawn). Original drawings only; no copies of other apps' icons.
+
+## Fable 5.2 redraw brief (12-04)
+A Fable 5.2 specialist redraws §K's bucket so the icons look **stunning and award winning** (the owner's bar, his
+words). Read this card (§K is the brief, his notes word for word), the options page
+[UI-Icons-options.html](../design/UI-Icons-options.html) (each drawing in its row; Codex's are in the `codex` JSON,
+Claude's in `icons`), and [icons-build/preview.html](../design/icons-build/preview.html) (what ships today).
+- One colour plus holes; no greys, no gradients. It must read at 24 dp in a 40 dp button on the black ground, and
+  chosen (solid cyan, icon in the ground colour). Joybot, where he appears, is his flat face with simple clamp hands.
+- Share one style with [ART-1](ART-1_fable_joybrush_art.md) (JoyBrush's art), which a Fable session may draw too.
+- Show 2 or 3 takes per redraw on a true-size page beside today's drawing, with a copy-picks line; he picks.
+- Then add each pick to [icons-build/picks.json](../design/icons-build/picks.json) as `"svg"` (a whole `<svg viewBox=...>`
+  in `currentColor`, black = hole) under the same drawable name, run `icons_to_android.py`, check the preview, cloud
+  build, land. Keep the old drawing selectable where he says so (e.g. `ic_room_vislab_kaleido`).

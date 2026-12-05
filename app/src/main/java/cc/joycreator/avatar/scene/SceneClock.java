@@ -274,6 +274,11 @@ public final class SceneClock {
         }
     }
 
+    /** A cut is waiting: the next {@link #camNow} jumps instead of gliding (Send to Studio holds the frame before it). */
+    public boolean cutPending() {
+        return cutNow;
+    }
+
     /** The camera this frame. A cut lands at once; an ease glides; a shot that follows someone keeps up with them softly. */
     public Cam camNow(Cast c, double[] fr, double dt) {
         Cam tg = clampCam(target(c, shot, fr), fr), cur = cam;

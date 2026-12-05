@@ -126,7 +126,7 @@ public class RippleCheckTest {
         try {
             String act = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(
                     "app/src/main/java/com/fadcam/ui/faditor/FaditorEditorActivity.java")), "UTF-8");
-            check(act.contains("RippleCheck.asksAfter(where)") && act.contains("RippleCheck.finish(tl, before, choice)"),
+            check(act.contains("RippleCheck.asksAfter(where)") && act.contains("RippleAnswer.close(tl, before)") && act.contains("RippleAnswerLine.offer("),
                     "the editor's endStructuralEdit runs the check's hook");
         } catch (java.io.IOException e) { check(false, "read the editor: " + e); }
 

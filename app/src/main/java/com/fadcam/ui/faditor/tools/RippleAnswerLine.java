@@ -51,7 +51,12 @@ public final class RippleAnswerLine {
             if (a.isFinishing()) return;
             Timeline tl = h.timeline();
             // Something else moved a layer in the meantime: offer nothing rather than fold over it.
-            if (tl == null || !RippleAnswer.capture(tl).equals(o.asDone)) return;
+            if (tl == null || !RippleAnswer.capture(tl).placedAs(o.asDone, o.other)) {
+                android.util.Log.i("RippleAnswer", "not offered: a layer moved after the edit");
+                return;
+            }
+            android.util.Log.i("RippleAnswer", "offer: moved=" + o.moved + " want=" + want
+                    + " layers=" + o.layersThatDiffer() + " change=" + changeMs);
             if (want != o.moved) fold(a, h, tl, o.other, o.asDone);
             show(a, h, tl, o, want, changeMs);
         });
@@ -68,7 +73,7 @@ public final class RippleAnswerLine {
                     // Only while nothing has happened since: the same undo step on top, the layers as shown.
                     if (h.timeline() != tl || h.undo().getUndoCount() != undoCount
                             || !java.util.Objects.equals(h.undo().peekUndoDescription(), undoTop)
-                            || !RippleAnswer.capture(tl).equals(shown)) return;
+                            || !RippleAnswer.capture(tl).placedAs(shown, flip)) return;
                     fold(a, h, tl, flip, shown);
                     JoyToast.done(a, words(a, !moved, o.layersThatDiffer(), changeMs), JoyToast.LENGTH_SHORT).show();
                 })

@@ -36,7 +36,7 @@ shot ripple_before
 dump ripple_before
 python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -60
 tap_text "=Delete" || tap_text "Delete" || { echo "no Delete tool in sight"; }
-settle 1
+settle 0.5
 dump ripple_line
 shot ripple_line
 if grep -q 'Moved 1 layer' /tmp/ui.xml; then echo "RIPPLE LINE: shown"; else echo "RIPPLE LINE: not found"; fi
@@ -51,3 +51,4 @@ settle 3
 dump ripple_undone
 shot ripple_undone
 python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -i "undid\|undo" | head
+adb logcat -d -s RippleAnswer:I | tail -20

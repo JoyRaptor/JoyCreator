@@ -41,6 +41,26 @@ public final class RippleAnswer {
 
         @Override public int hashCode() { return Objects.hash(spans.keySet(), hosts); }
 
+        /**
+         * True when every layer that [a] and [b] place differently sits where [a] has it in time (start and end only:
+         * the editor's tidy-up after an edit may re-home a text's anchor without moving it).
+         */
+        public boolean placedAs(@NonNull Times a, @NonNull Times b) {
+            for (Map.Entry<String, long[]> e : a.spans.entrySet()) {
+                String k = e.getKey();
+                long[] av = e.getValue(), bv = b.spans.get(k), now = spans.get(k);
+                if (bv == null || sameTime(av, bv)) continue;
+                if (now == null || !sameTime(now, av)) return false;
+            }
+            return true;
+        }
+
+        private static boolean sameTime(long[] x, long[] y) {
+            int n = Math.min(2, Math.min(x.length, y.length));
+            for (int i = 0; i < n; i++) if (x[i] != y[i]) return false;
+            return x.length == y.length || n == 2;
+        }
+
         /** How many layers sit somewhere else in [other]. */
         public int differences(@NonNull Times other) {
             int n = 0;

@@ -7632,6 +7632,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (project == null) return null;
         Timeline tl = project.getTimeline();
         Timeline.AnchorShiftResult r;
+        android.util.Log.i("RippleAnswer", "end[" + where + "] outermost=" + tl.closesStructural(before));
         if (com.fadcam.ui.faditor.model.RippleCheck.ENABLED && tl.closesStructural(before)
                 && com.fadcam.ui.faditor.model.RippleCheck.asksAfter(where)) {
             // STU-5 ripple check: the edit closes the project's own way (today's behaviour), then the other answer
@@ -7640,6 +7641,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     rippleTrackBeforeMs, com.fadcam.ui.faditor.model.RippleCheck.pointOf(before, tl.captureClipStarts(), rippleTrackBeforeMs));
             com.fadcam.ui.faditor.model.RippleAnswer.Outcome answer = com.fadcam.ui.faditor.model.RippleAnswer.close(tl, before);
             r = answer != null ? answer.result : new Timeline.AnchorShiftResult();
+            android.util.Log.i("RippleAnswer", "close[" + where + "] change=" + check.changeMs + " after=" + check.layers
+                    + " differ=" + (answer == null ? -1 : answer.layersThatDiffer()));
             if (answer != null && !check.nothingToAsk() && answer.layersThatDiffer() > 0) {
                 com.fadcam.ui.faditor.tools.RippleAnswerLine.offer(this, rippleAnswerHost(), answer, check.changeMs);
             }

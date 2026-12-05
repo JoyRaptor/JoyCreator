@@ -75,6 +75,13 @@ public class RippleAnswerTest {
         eq(o.layersThatDiffer(), 2, "the other answer would put 2 layers elsewhere");
         check("ripple".equals(tl.getRippleMode()), "working out the other answer left the project's setting alone");
 
+        // The editor's tidy-up after an edit may re-home a text's anchor without moving it: the line still offers.
+        late.setHostAnchor(tl.getClip(1).getId(), 4_000);
+        check(RippleAnswer.capture(tl).placedAs(o.asDone, o.other), "a re-homed anchor alone still counts as placed as done");
+        late.setTimeRange(13_500, 15_500);
+        check(!RippleAnswer.capture(tl).placedAs(o.asDone, o.other), "a layer moved in the meantime: nothing is offered");
+        late.setTimeRange(13_000, 15_000);
+
         // The way back, folded into the edit: Leave them.
         RippleAnswer.restore(tl, o.other);
         eq(late.getStartMs(), 14_000, "Leave them: the text is back at its clock time");

@@ -66,6 +66,12 @@ public class AvatarSceneLifeTest {
                 if ("topps".equals(it.optString("stock"))) topps = it.optString("id");
                 if ("pip".equals(it.optString("stock"))) pip = it.optString("id");
             }
+            for (int k = 0; k < 15 && (pip == null || !pip.equals(room.hand())); k++) {      // what the room holds while it settles
+                Object docs = field(room, "docs"), sel = field(room, "sel");
+                log.append("t+").append(k).append(" s: hand ").append(room.hand()).append(", sel ").append(sel).append(", docs ")
+                        .append(((java.util.Map<?, ?>) docs).keySet()).append('\n');
+                Emu.sleep(1000);
+            }
             log.append("hand ").append(room.hand()).append(" (pip ").append(pip).append(", topps ").append(topps).append(")\n");
             assertTrue("Pip is in hand", pip != null && pip.equals(room.hand()));
             View perf = byText(root, "Perform");

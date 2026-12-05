@@ -288,7 +288,7 @@ public final class SceneUi extends FrameLayout {
             bp.rightMargin = px(4);
             bp.bottomMargin = up ? px(28) + px(96) : px(32);
             mp.gravity = Gravity.END | Gravity.BOTTOM;
-            mp.rightMargin = px(4);
+            mp.rightMargin = px(52);                          // left of the stage's own round tools (44 dp column): chips never sit over them
             mp.bottomMargin = (up ? px(28) + px(96) : px(32)) + px(44);
             strip.setOrientation(LinearLayout.HORIZONTAL);
         }

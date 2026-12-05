@@ -50,7 +50,7 @@ import cc.joycreator.avatar.studio.StudioCharacter;
  * The Codex X6 slice 2 audit's lost-work and wrong-picture findings for a character inside Video Studio
  * (tasks/audits/codex/Avatar_Studio_X6_Slice2_20261129.md), each shown failing on the code before its fix:
  * <ul>
- *   <li>C7: a character first drawn part-way through its item is posed as the export that played up to there poses it;</li>
+ *   <li>C7 (not confirmed on the old code, kept as a guard): a character first drawn part-way through its item matches the export;</li>
  *   <li>C6: a new take at the same paused moment is drawn, not the old take's kept picture;</li>
  *   <li>C8: Send to Studio's character still arrives when the screen is rebuilt while it is being made ready;</li>
  *   <li>C12 (cheap part): the dropped item carries its character's ref, uid and take, on one colour clip;</li>
@@ -122,6 +122,7 @@ public class AvatarStudioSolidTest {
             .putExtra(RoomExportSheet.EXTRA_DROP_KEY_COLOUR, 0)
             .putExtra(RoomExportSheet.EXTRA_OPEN_EXPORT, false);
         ActivityScenario<FaditorEditorActivity> sc = ActivityScenario.launch(it);
+        ActivityScenario<FaditorEditorActivity> lost = null;
         try {
             // C8: the screen is rebuilt (as unfolding or dark mode does) while the character is being made ready
             int before = characters().size();
@@ -130,19 +131,27 @@ public class AvatarStudioSolidTest {
             List<SpriteOverlayItem> chars = characters();
             log.append("C8: characters before the rebuild ").append(before).append(", after ").append(chars.size()).append('\n');
             if (chars.size() != 1) failed.add("C8 drop kept through a rebuild, once");
-            assertNotNull("Studio has the character after the rebuild " + failed + "\n" + log, item);
+            if (item == null) {
+                // the drop was lost (the old code): a fresh Studio without a rebuild, so the checks after this one still run
+                lost = sc;
+                sc = ActivityScenario.launch(new Intent(it));
+                item = AvatarX6PopupTest.waitForCharacter();
+                log.append("C8: the drop was lost; the rest runs on a fresh Studio\n");
+            }
+            assertNotNull("Studio has the character " + failed + "\n" + log, item);
+            final SpriteOverlayItem first = item;
             final FaditorEditorActivity[] ed = new FaditorEditorActivity[1];
             sc.onActivity(x -> ed[0] = x);
 
             // C12 (cheap): what the drop carries
             int clips = onMain(() -> project(ed[0]).getTimeline().getClipCount());
-            boolean carries = ref.equals(item.getCharacterRef()) && item.getCharacterUid() != null && !item.getCharacterUid().isEmpty()
-                && item.getCharacterTake() != null && item.getCharacterTakeOffsetMs() == 0;
+            boolean carries = ref.equals(first.getCharacterRef()) && first.getCharacterUid() != null && !first.getCharacterUid().isEmpty()
+                && first.getCharacterTake() != null && first.getCharacterTakeOffsetMs() == 0;
             log.append("C12: ref/uid/take carried ").append(carries).append(", colour clips ").append(clips).append('\n');
             if (!carries || clips != 1) failed.add("C12 drop carries");
 
             // C9 / M17: the same character dropped again
-            SpriteSheet sheet = onMain(() -> project(ed[0]).spriteSheetById(item.getSheetId()));
+            SpriteSheet sheet = onMain(() -> project(ed[0]).spriteSheetById(first.getSheetId()));
             String oldUri = sheet.getSheetUri();
             File oldPic = new File(Uri.parse(oldUri).getPath());
             long oldTime = oldPic.lastModified(), oldSize = oldPic.length();
@@ -169,24 +178,24 @@ public class AvatarStudioSolidTest {
             }
             List<SpriteOverlayItem> two = characters();
             SpriteOverlayItem other = null;
-            for (SpriteOverlayItem c : two) if (c != item) other = c;
+            for (SpriteOverlayItem c : two) if (c != first) other = c;
             if (other == null) throw new AssertionError("the second character is not there " + failed + "\n" + log);
 
             // C2: a pass on the first character, then Take back in the second character's pop-up
-            AvatarX6PopupTest.open(sc, item);
+            AvatarX6PopupTest.open(sc, first);
             Emu.tapText("Record a pass", 5000);
             Emu.sleep(600);
             AvatarX6PopupTest.dragAHand();
             Emu.tapText("Record a pass", 5000);
             Emu.sleep(1200);
-            String afterPass = item.getCharacterTake();
+            String afterPass = first.getCharacterTake();
             Emu.tapText("Close the pop-up", 5000);
             Emu.sleep(1500);
             AvatarX6PopupTest.open(sc, other);
             int steps = AvatarX6PopupTest.undoCount(ed[0]);
             Emu.tapText("Take back the last pass", 5000);
             Emu.sleep(1200);
-            boolean firstKept = String.valueOf(afterPass).equals(String.valueOf(item.getCharacterTake()))
+            boolean firstKept = String.valueOf(afterPass).equals(String.valueOf(first.getCharacterTake()))
                 && AvatarX6PopupTest.undoCount(ed[0]) == steps;
             log.append("C2: Take back in the other pop-up left the first character's pass ").append(firstKept)
                 .append(" (steps ").append(steps).append(" -> ").append(AvatarX6PopupTest.undoCount(ed[0])).append(")\n");
@@ -205,6 +214,7 @@ public class AvatarStudioSolidTest {
         } finally {
             Log.i(Emu.TAG, log.toString());
             try (FileOutputStream f = new FileOutputStream(new File(Emu.dir("solid"), "drop.txt"))) { f.write(log.toString().getBytes("UTF-8")); }
+            if (lost != null) Emu.closeSoon(lost, 1000);
             Emu.closeSoon(sc, 15000);
         }
         assertTrue("Studio keeps the drop and undoes only its own steps: " + failed + "\n" + log, failed.isEmpty());

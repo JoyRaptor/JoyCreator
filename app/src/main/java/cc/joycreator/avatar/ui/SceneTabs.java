@@ -80,7 +80,7 @@ final class SceneTabs extends FrameLayout {
         for (java.util.Iterator<Map.Entry<String, Tab>> i = tabs.entrySet().iterator(); i.hasNext(); ) {
             Map.Entry<String, Tab> e = i.next();
             if (!keep.contains(e.getKey())) {
-                if (e.getValue().down) owner.tabUp(e.getKey(), true);       // it came into view under the finger: the walk is over
+                if (e.getValue().down) continue;                      // a finger is still dragging it in: the tab stays under the finger until it lifts
                 removeView(e.getValue());
                 i.remove();
             }

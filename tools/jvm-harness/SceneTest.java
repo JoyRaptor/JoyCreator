@@ -513,6 +513,24 @@ public class SceneTest {
             double want16 = plant.equals("voicelen") ? vsec : 3;
             ok(p16.ok() && pc16 != null && near(pc16.seconds(), want16, 0.05), "16 a " + (int) vsec + " s voice on a 3 s take opens and is made as long as the take (" + (pc16 == null ? "no voice, " + p16.problems : pc16.seconds() + " s") + ")");
         }
+
+        // 17 a voice kept with a scene's take is written with it (made as long as the take) and read back: the scene's own takes keep their Mic voice
+        Scene s17 = Scene.blank("u17", "Kept", null);
+        JSONObject c17 = s17.addCast("A", null, "topps");
+        Take t17 = new Take();
+        t17.n = 3 * Take.FPS;
+        java.util.Map<String, Take> tk17 = new java.util.HashMap<>();
+        tk17.put(c17.optString("id"), t17);
+        float[] tone17 = new float[24000 * 2];
+        for (int i = 0; i < tone17.length; i++) tone17[i] = (float) (0.3 * Math.sin(i * 0.2));
+        java.util.Map<String, JSONObject> vo17 = new java.util.HashMap<>();
+        vo17.put(c17.optString("id"), cc.joycreator.avatar.perform.TakeVoiceFile.write(new cc.joycreator.avatar.perform.Wav.Pcm(24000, tone17)));
+        JSONObject doc17 = plant.equals("voicedrop") ? SceneFile.write(s17, tk17, null, null) : SceneFile.write(s17, tk17, vo17, null, null);
+        SceneFile.Parsed p17 = SceneFile.read(doc17.toString());
+        JSONObject v17 = p17.voices.get(c17.optString("id"));
+        cc.joycreator.avatar.perform.Wav.Pcm pc17 = v17 == null ? null : cc.joycreator.avatar.perform.TakeVoiceFile.read(v17);
+        ok(p17.ok() && pc17 != null && near(pc17.seconds(), 3, 0.05), "17 a scene take's voice is kept when the scene is written (a 2 s voice on a 3 s take comes back 3 s long)");
+        ok(p17.takes.get(c17.optString("id")) != null && p17.takes.get(c17.optString("id")).n == 3 * Take.FPS, "17 and its take is the same take");
     }
 
     static String strip(String t) {
@@ -520,7 +538,7 @@ public class SceneTest {
     }
 
     public static void main(String[] a) throws Exception {
-        String[] plants = {"depth", "clamp", "undo", "follow", "lane", "filetake", "air", "shrink", "framefold", "shotkeep", "order", "s1", "s2", "s4", "studioframe", "stagewalk", "voicelen"};
+        String[] plants = {"depth", "clamp", "undo", "follow", "lane", "filetake", "air", "shrink", "framefold", "shotkeep", "order", "s1", "s2", "s4", "studioframe", "stagewalk", "voicelen", "voicedrop"};
         plant = "";
         run();
         int cleanFail = fail, cleanPass = pass;

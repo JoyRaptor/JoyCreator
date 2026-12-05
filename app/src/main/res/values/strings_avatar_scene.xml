@@ -111,4 +111,6 @@
     <string name="avatar_sc_export_studio">Send to Studio: every thing in the scene as its own layer</string>
     <string name="avatar_sc_export_video">Video: make it in Studio, one clip as long as the longest take</string>
     <string name="avatar_sc_export_failed">That could not be made. Try again.</string>
+    <string name="avatar_sc_wait_walks">%1$s is waiting out of the picture. Drag to walk it in, or tap to bring it to the edge.</string>
+    <string name="avatar_sc_wait_stands">%1$s is waiting out of the picture. Tap to take it in hand.</string>
 </resources>

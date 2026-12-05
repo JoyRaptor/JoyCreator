@@ -9,6 +9,7 @@ import cc.joycreator.avatar.scene.SceneFile;
 import cc.joycreator.avatar.scene.SceneGeometry;
 import cc.joycreator.avatar.scene.SceneToStudio;
 import cc.joycreator.avatar.scene.StageWalk;
+import cc.joycreator.avatar.scene.StageEdge;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -582,6 +583,7 @@ public class SceneTest {
         cc.joycreator.avatar.scene.SceneWatch.apply(big20, 1);
         ok(((Number) big20.get("lookX")).doubleValue() <= 1, "20 never past a full look");
         check21();
+        check23();
     }
 
     /**
@@ -692,12 +694,56 @@ public class SceneTest {
         ok(known && SceneToStudio.studioCanvas("9:16").equals("9_16"), "22 every scene shape is a canvas Studio knows (16:9 is 16_9)");
     }
 
+    /** 23 the finger at the edge of the glass and the waiting tabs, against the pilot's numbers (al-stage-walk.js: EDGE 26, PACE 4, TAB 40 in). */
+    static void check23() {
+        double gw = 800, dt = plant.equals("edgepace") ? 2 / 30.0 : 1 / 30.0;
+        double[] none = StageEdge.side(400, gw), half = StageEdge.side(gw - 13, gw), rim = StageEdge.side(gw, gw), left = StageEdge.side(5, gw);
+        ok(none[0] == 0 && half[0] == 1 && near(half[1], 0.5, 1e-9) && near(rim[1], 1, 1e-9) && left[0] == -1 && near(left[1], (26 - 5) / 26.0, 1e-9),
+                "23 a finger within 26 of a side edge means keep going that way, deeper = nearer the rim");
+        double unit = StageEdge.unit(0, 240), unitStride = StageEdge.unit(60, 240);
+        ok(near(unit, 60, 1e-9) && near(unitStride, 60, 1e-9) && near(StageEdge.unit(3, 240), 8, 1e-9), "23 a step is its stride (at least 8), or a quarter of its width with no walk");
+        double[] lim = plant.equals("edgelim") ? new double[]{-1e9, 1e9} : new double[]{-300, 300};
+        double d1 = StageEdge.push((int) half[0], half[1], unit, dt, 0, 0, lim), d2 = StageEdge.push((int) rim[0], rim[1], unit, dt, 0, 0, lim);
+        ok(near(d1, 12, 1e-9) && near(d2, 16, 1e-9), "23 on the way out it goes 4 strides a second at the strip's inner line and twice that at the rim (12 and 16 a frame at 30 fps, stride 60): " + d1 + ", " + d2);
+        // held for three seconds at the rim it stops at the walker's room
+        double tx = 0, have = 0;
+        for (int i = 0; i < 90; i++) {
+            double d = StageEdge.push(1, 1, unit, 1 / 30.0, have, tx, lim);
+            tx += d;
+            have += d;
+        }
+        ok(near(tx, 300, 1e-9) && near(have, 300, 1e-9), "23 held at the rim it walks on to its limit and no further (" + tx + ")");
+        // the finger comes back inside: it comes back to the finger, twice as fast, by what was pushed and no more
+        double have2 = plant.equals("edgeback") ? 0 : 100;
+        double dback = StageEdge.push(0, 0, unit, 1 / 30.0, have2, 100, lim);
+        ok(near(dback, -16, 1e-9), "23 with the finger back inside it returns toward the finger at 8 strides a second (16 a frame): " + dback);
+        double dend = StageEdge.push(0, 0, unit, 1 / 30.0, 5, 105, lim);
+        ok(near(dend, -5, 1e-9) && StageEdge.push(0, 0, unit, 1 / 30.0, 0, 0, lim) == 0, "23 it returns by what it was pushed, never more, and nothing moves when nothing was pushed");
+        // the left side mirrors the right, and a character already at the limit does not move
+        ok(near(StageEdge.push(-1, 1, unit, 1 / 30.0, 0, 0, lim), -16, 1e-9) && StageEdge.push(1, 1, unit, 1 / 30.0, 0, 300, new double[]{-300, 300}) == 0, "23 the left edge walks left; at the limit nothing moves");
+        // waiting: out of sight on the glass, either side
+        double gwait = plant.equals("waitside") ? 2000 : 800;
+        ok(StageEdge.waiting(new double[]{-400, 0, -200, 100}, 0.5, 100, gwait) == 'l' && StageEdge.waiting(new double[]{2000, 0, 2200, 100}, 0.5, 100, gwait) == 'r'
+                        && StageEdge.waiting(new double[]{100, 0, 300, 100}, 0.5, 100, gwait) == 0 && StageEdge.waiting(new double[]{-400, 0, 20, 100}, 0.5, 100, gwait) == 0,
+                "23 a character whose whole box is off the glass waits at that side; one with any of it showing does not");
+        // the tab: at its floor's height, kept on the glass, and two on a side one above the other
+        double top = StageEdge.tabTop(900, 0.5, 20, 40, 600);
+        ok(near(top, 20 + 450 - 38, 1e-9) && near(StageEdge.tabTop(5, 0.5, 20, 40, 600), 42, 1e-9) && near(StageEdge.tabTop(5000, 0.5, 20, 40, 600), 560, 1e-9),
+                "23 a tab sits at the height of its floor, inside the picture area and the glass");
+        double second = StageEdge.apart(top + 10, new double[]{top}, 1);
+        ok(near(second, top - 36, 1e-9) && near(StageEdge.apart(top + 50, new double[]{top}, 1), top + 50, 1e-9), "23 two waiting on one side: the second goes above the first when they would touch");
+        // a tap brings it 40 inside the edge: stage x worked out from the view, then into its own units from its place
+        double tt = StageEdge.tapTarget('r', 800, 0.5, 100, 0.25, 1500);
+        ok(near(tt, (((800 - 40) - 100) / 0.5 - 1500) / 0.25, 1e-9) && near(StageEdge.tapTarget('l', 800, 0.5, 100, 0.25, 1500), (((40) - 100) / 0.5 - 1500) / 0.25, 1e-9), "23 a tap sends it to 40 inside its edge");
+        ok(near(StageEdge.dragTarget(130, 50), 80, 1e-9), "23 a drag from a tab puts its middle line under the finger");
+    }
+
     static String strip(String t) {
         return t.replaceAll("\"id\":\"[^\"]*\"", "\"id\":\"*\"");
     }
 
     public static void main(String[] a) throws Exception {
-        String[] plants = {"depth", "clamp", "undo", "follow", "lane", "filetake", "air", "shrink", "framefold", "shotkeep", "order", "s1", "s2", "s4", "studioframe", "stagewalk", "voicelen", "voicedrop", "s13", "s3", "watch", "camlane", "cuthold", "sway", "haze", "canvas"};
+        String[] plants = {"depth", "clamp", "undo", "follow", "lane", "filetake", "air", "shrink", "framefold", "shotkeep", "order", "s1", "s2", "s4", "studioframe", "stagewalk", "voicelen", "voicedrop", "s13", "s3", "watch", "camlane", "cuthold", "sway", "haze", "canvas", "edgepace", "edgelim", "edgeback", "waitside"};
         plant = "";
         run();
         int cleanFail = fail, cleanPass = pass;

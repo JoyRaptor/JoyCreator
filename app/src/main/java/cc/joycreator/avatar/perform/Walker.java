@@ -272,6 +272,12 @@ public final class Walker {
         return hv != null && hv.optBoolean("on", true) && legL == null ? hv : null;
     }
 
+    /** The length of one of its strides in its own drawing units (60 when its walk does not say), or 0 when it has no walk (a hover). */
+    public double stride() {
+        JSONObject c = cfg();
+        return c == null ? 0 : c.optDouble("stride", 0) != 0 ? c.optDouble("stride") : 60;
+    }
+
     /** Does dragging the body take the character somewhere? */
     public boolean travels() {
         return cfg() != null || hover() != null;

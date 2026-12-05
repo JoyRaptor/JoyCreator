@@ -23,10 +23,20 @@ MP=$(adb shell getevent -pl "$DEV" | tr -d '\r' | grep ABS_MT_PRESSURE | sed 's/
 SH=$(adb shell wm size | tr -d '\r' | tail -1 | sed 's/.*x\([0-9]*\)$/\1/')
 echo "touch screen $DEV (0..$MX x 0..$MY) for ${SW}x${SH}"
 
-finger_down() {  # x y
-    local c="d=$DEV; sendevent \$d 3 47 0; sendevent \$d 3 57 88"
+# Down and the first moves go in ONE adb call: a separate call took longer than the long-press timeout on the emulator,
+# so the press read as a hold and opened the brush's settings (run 47492243305).
+finger_down_to() {  # x0 y0 x1 y1: press at the first point and drag to the second
+    local c="d=$DEV; sendevent \$d 3 47 0; sendevent \$d 3 57 88" i
     [ -n "$MP" ] && c="$c; sendevent \$d 3 58 $(( MP / 2 + 1 ))"
-    adb shell "$c; sendevent \$d 3 53 $(( $1 * MX / SW )); sendevent \$d 3 54 $(( $2 * MY / SH )); sendevent \$d 1 330 1; sendevent \$d 0 0 0"
+    c="$c; sendevent \$d 3 53 $(( $1 * MX / SW )); sendevent \$d 3 54 $(( $2 * MY / SH )); sendevent \$d 1 330 1; sendevent \$d 0 0 0"
+    adb shell "$c$(steps "$@")"
+}
+steps() {   # x0 y0 x1 y1: ten moves as sendevent commands
+    local c="" i
+    for i in 1 2 3 4 5 6 7 8 9 10; do
+        c="$c; sendevent \$d 3 53 $(( ($1 + ($3 - $1) * i / 10) * MX / SW )); sendevent \$d 3 54 $(( ($2 + ($4 - $2) * i / 10) * MY / SH )); sendevent \$d 0 0 0"
+    done
+    echo "$c"
 }
 finger_to() {   # x0 y0 x1 y1, in 10 steps
     local c="d=$DEV" i
@@ -42,16 +52,14 @@ FARX=$((BX + SIDE * 420))
 BACKX=$((BX + SIDE * 20))
 
 # 1. The full round trip.
-finger_down "$BX" "$BY"
-finger_to "$BX" "$BY" "$BX" "$UPY"; settle 2; shot drag_1_size_up
+finger_down_to "$BX" "$BY" "$BX" "$UPY"; settle 2; shot drag_1_size_up
 finger_to "$BX" "$UPY" "$FARX" "$UPY"; settle 3; shot drag_2_sideways_colour
 finger_to "$FARX" "$UPY" "$BACKX" "$UPY"; settle 2; shot drag_3_back_to_size
 finger_to "$BACKX" "$UPY" "$BACKX" $((UPY - 120)); settle 2; shot drag_4_size_again
 finger_up; settle 2; shot drag_5_lifted
 
 # 2. A sideways pick lifted on the drawing (takes the colour there).
-finger_down "$BX" "$BY"
-finger_to "$BX" "$BY" "$FARX" "$BY"; settle 3; shot pick_1_over_drawing
+finger_down_to "$BX" "$BY" "$FARX" "$BY"; settle 3; shot pick_1_over_drawing
 finger_up; settle 2; shot pick_2_lifted
 
 # 3. Tap = the brushes; 4. hold = this brush's settings.

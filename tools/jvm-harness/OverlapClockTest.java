@@ -25,6 +25,14 @@ public class OverlapClockTest {
         return c;
     }
 
+    static String read(String path) {
+        try {
+            return new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(path)), "UTF-8");
+        } catch (java.io.IOException e) {
+            return "";
+        }
+    }
+
     /** The older editor clock, frozen: a plain sum of spans. */
     static long oldStart(Timeline tl, int idx) {
         long t = 0;
@@ -134,6 +142,36 @@ public class OverlapClockTest {
         title.setTimeRange(15_000, 18_000);
         tail.addTextOverlay(title);
         eq(SpineTail.plan(tail).neededMs, 1_000, "on: the black tail covers what the overlap uncovered");
+
+        // 7. Step 2: where a clip ends is its own end, not the next start (they part by the blend when overlapping).
+        eq(offMap.clipEditorEndMs(0), 10_000, "off: clip 1 ends where clip 2 starts");
+        eq(onMap.clipEditorEndMs(0), 10_000, "on: clip 1 still ends at 10 s");
+        eq(onMap.clipEditorStartMs(1), 9_000, "on: while clip 2 starts at 9 s");
+        eq(onMap.clipEditorEndMs(1), 17_000, "on: clip 2 ends 8 s after its start");
+
+        // 8. Step 2, source: the export takes every editor clip start from TimeMap (a sum of lengths would run late
+        //    by the blends once clips overlap), and the preview's body window uses the clip's end.
+        String exp = read("app/src/main/java/com/fadcam/ui/faditor/export/ExportManager.java");
+        check(!exp.contains("editorCursorMs += "), "export: no editor cursor adds clip lengths");
+        check(!exp.contains("masterEditorCursorMs"), "export: master sound starts come from TimeMap");
+        check(!exp.contains("editorDur += tl.getClip(ci).getVisualDurationMs()"), "export: part spans come from TimeMap");
+        check(!exp.contains("ed += timeline.getClip(i).getVisualDurationMs()"), "export: visualizer window from TimeMap");
+        String fx = read("app/src/main/java/com/fadcam/ui/faditor/compositor/FxLivePreviewController.java");
+        check(fx.contains("map.clipEditorEndMs(index) - map.seamMs(index)"), "preview body window ends at the clip's end");
+        check(!fx.contains("map.clipEditorStartMs(index + 1) - map.seamMs(index)"), "no next-start-minus-blend left");
+
+        // 9. Step 3: the preview hands over to clip 2 a blend's length into it (the export played its head under the blend),
+        //    in clip 2's own media time, never past a frame before its end.
+        eq(com.fadcam.ui.faditor.model.PreviewClock.headMediaMs(on, 1), 1_000, "on: clip 2 goes on 1 s in");
+        eq(com.fadcam.ui.faditor.model.PreviewClock.headMediaMs(on, 2), 0, "on: no blend before clip 3, from its start");
+        Timeline fast = three(true);
+        fast.getClip(1).setSpeedMultiplier(2f);
+        eq(com.fadcam.ui.faditor.model.PreviewClock.headMediaMs(fast, 1), 2_000, "on: a 2x clip goes on 2 s of its media in");
+        eq(com.fadcam.ui.faditor.model.PreviewClock.headMediaMs(clamp, 1), 1_460, "on: a blend as long as the clip stops a frame short");
+        String act = read("app/src/main/java/com/fadcam/ui/faditor/FaditorEditorActivity.java");
+        int handoffs = act.split("continueAfterBlend\\(transitionPlaybackSeam \\+ 1", -1).length - 1;
+        eq(handoffs, 3, "preview: the three polled hand-overs go through continueAfterBlend");
+        check(act.contains("continueAfterBlend(seam + 1, resume)"), "preview: the animated hand-over does too when clips overlap");
 
         System.out.println("OverlapClockTest: " + pass + " pass, " + fail + " fail");
         if (fail > 0) System.exit(1);

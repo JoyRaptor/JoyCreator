@@ -44,7 +44,7 @@ internal class UnibrushSheetChip(
         setOnClickListener { action() }
     }
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        setMeasuredDimension(resolveSize(maxOf(kit.dpi(44f), (glyph.measureText(caption) + kit.dp(24f)).roundToInt()), widthMeasureSpec),
+        setMeasuredDimension(resolveSize(maxOf(kit.dpi(44f), (glyph.measureText(caption) + kit.dp(24f) + kit.dp(ChosenMark.TAIL_DP)).roundToInt()), widthMeasureSpec),
             resolveSize(kit.dpi(44f), heightMeasureSpec))
     }
     override fun onDraw(canvas: Canvas) {
@@ -66,7 +66,9 @@ internal class UnibrushSheetChip(
         glyph.color = kit.p.drawerInk
         glyph.alpha = if (isEnabled) 255 else 90
         glyph.xfermode = if (isSelected) cutout else null
-        canvas.drawText(caption, width * .5f, height * .5f - (glyph.ascent() + glyph.descent()) * .5f, glyph)
+        // The swash's tail is its right-hand end, so chosen words sit a little left of centre, clear of it.
+        val tail = if (isSelected && kit.look.swash) kit.dp(ChosenMark.TAIL_DP) / 2f else 0f
+        canvas.drawText(caption, width * .5f - tail, height * .5f - (glyph.ascent() + glyph.descent()) * .5f, glyph)
         glyph.xfermode = null
         canvas.restoreToCount(saved)
         if (hasFocus()) {

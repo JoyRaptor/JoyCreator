@@ -71,8 +71,11 @@ class ChosenMark(
     @Deprecated("Deprecated in Java")
     override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
 
-    private companion object {
-        fun blend(a: Int, b: Int): Int {
+    companion object {
+        /** How much more room a word needs after it than before it on the swash: its tail is the right-hand end. */
+        const val TAIL_DP = 6f
+
+        private fun blend(a: Int, b: Int): Int {
             fun c(s: Int) = (((a shr s) and 0xFF) + ((b shr s) and 0xFF)) / 2
             return (0xFF shl 24) or (c(16) shl 16) or (c(8) shl 8) or c(0)
         }

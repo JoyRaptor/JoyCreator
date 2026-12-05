@@ -5,6 +5,9 @@ import android.graphics.Canvas
 import android.graphics.ColorFilter
 import android.graphics.Paint
 import android.graphics.PixelFormat
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import androidx.core.content.ContextCompat
@@ -32,8 +35,12 @@ object JbArt {
     val GROUPS = listOf("brush", "pen", "tilt", "paint", "files", "layers", "screen", "look")
 
     const val PALETTE = "ic_jb_palette"
-    const val DROP = "ic_jb_drop"
-    const val WEDGE = "ic_jb_wedge"
+    /** The water gauge's drop: the silhouette the water is drawn through, and the outline + graduations over it. */
+    const val DROP_FILL = "ic_jb_drop_fill"
+    const val DROP_LINE = "ic_jb_drop_line"
+    /** The upright size wedge (16 x 22): faint whole, full ink from the bottom up to the size. */
+    const val WEDGE = "ic_jb_wedge_up"
+    const val UNDERLINE = "jb_underline"
     const val SWASH_VARIANTS = 4
 
     fun category(id: String) = "ic_jb_cat_$id"
@@ -51,6 +58,21 @@ object JbArt {
         val id = id(c, name)
         if (id == 0) return null
         return try { ContextCompat.getDrawable(c, id)?.mutate() } catch (e: RuntimeException) { null }
+    }
+
+    private val keepInside = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
+
+    /**
+     * Draws [inside] only where the mask [art] is, keeping the mask's soft edges: the water through the drop, the
+     * gradient through the underline. [art] is stretched to [box].
+     */
+    fun through(canvas: Canvas, art: Drawable, box: RectF, inside: () -> Unit) {
+        val layer = canvas.saveLayer(box, null)
+        inside()
+        canvas.saveLayer(box, keepInside)
+        art.setBounds(Math.round(box.left), Math.round(box.top), Math.round(box.right), Math.round(box.bottom))
+        art.draw(canvas)
+        canvas.restoreToCount(layer)
     }
 
     /** An icon by name, or a lettered placeholder ([Glyph]) while the art is pending. */

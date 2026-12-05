@@ -14,4 +14,7 @@ class ClipPlaybackScheduler(boards: List<Board>) {
     /** Infinity means every clip has reached a stable final picture. Keep that preview until Stop. */
     fun nextChangeMs(elapsedMs: Double): Double = clips.minOfOrNull { it.second.nextChangeMs(elapsedMs) }
         ?: Double.POSITIVE_INFINITY
+
+    /** STUB (failing-first). */
+    fun step(elapsedMs: Double): TweenPlaybackStep = TweenPlayback.step(clips, elapsedMs)
 }

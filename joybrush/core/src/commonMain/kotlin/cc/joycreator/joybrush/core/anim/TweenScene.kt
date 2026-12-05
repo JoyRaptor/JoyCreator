@@ -1,5 +1,6 @@
 package cc.joycreator.joybrush.core.anim
 
+import cc.joycreator.joybrush.core.brush.BrushPreset
 import cc.joycreator.joybrush.core.doc.BoardKind
 import cc.joycreator.joybrush.core.doc.DocException
 import cc.joycreator.joybrush.core.doc.JbDocument
@@ -119,6 +120,15 @@ data class TweenScene(
             }
             return TweenScene(sourceFrame.id, targetFrameId, fraction, sceneLayers)
         }
+
+        /** STUB (failing-first). */
+        fun buildLive(
+            doc: JbDocument,
+            boardId: String,
+            sample: TweenFrameSample,
+            lines: (layerId: String, celId: String) -> List<StrokeRecord>?,
+            brush: (String) -> BrushPreset?,
+        ): TweenScene = build(doc, boardId, sample) { l, c -> lines(l, c) }
 
         private fun readDeclaredLines(
             layerId: String,

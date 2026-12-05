@@ -158,7 +158,15 @@ public class AvatarStudioSolidTest {
             long oldTime = oldPic.lastModified(), oldSize = oldPic.length();
             Emu.sleep(1500);
             int stepsBeforeDrop = AvatarX6PopupTest.undoCount(ed[0]);
-            sc.onActivity(x -> call(x, "dropStudioCharacter", new Class<?>[] {String.class}, ref));
+            // the same character (its uid, as a saved character keeps it) dropped again: the asset copy gets a new uid on
+            // every load, so the drop is made ready here with the first item's uid, then put in as Studio's own drop does
+            CharacterLoader.Loaded loaded = CharacterLoader.load(Emu.ins().getTargetContext(), ref);
+            final StudioCharacter.Prepared again = StudioCharacter.prepareLoaded(Emu.ins().getTargetContext(), ref, loaded,
+                AvatarStudioDrawTest.take(false), null, first.getCharacterUid(), oldPic.getParentFile());
+            assertNotNull("the second drop made ready", again);
+            log.append("second drop sheet ").append(again.sheetId()).append(" (first item's ").append(sheetId).append(")
+");
+            sc.onActivity(x -> call(x, "insertStudioCharacter", new Class<?>[] {StudioCharacter.Prepared.class, long.class}, again, 0L));
             long end = System.currentTimeMillis() + 30000;
             while (System.currentTimeMillis() < end && characters().size() < 2) Emu.sleep(500);
             String newUri = onMain(() -> project(ed[0]).spriteSheetById(sheetId).getSheetUri());

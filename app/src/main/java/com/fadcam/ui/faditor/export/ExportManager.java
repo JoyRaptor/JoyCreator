@@ -4339,6 +4339,9 @@ public class ExportManager {
     private Composition buildComposition(@NonNull FaditorProject project,
                                          @Nullable FrameExportDirective frameDirective) {
         Timeline timeline = project.getTimeline();
+        // STU-7 step 3: the blur each object takes from an effect layer above it, worked out on the
+        // very project being exported (a loaded copy already has it; a live one may have changed).
+        com.fadcam.ui.faditor.motion.MotionLayers.resolve(timeline);
         String canvasPreset = project.getCanvasPreset();
         int[] canvasDims = resolveCanvasDims(timeline, canvasPreset);
         // Export resolution cap (user setting). Composes with the canvas: the final

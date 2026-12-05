@@ -18,10 +18,10 @@ enum class JbNoteKind {
             """(?i)\b(could not|couldn't|didn't|did not|failed|was lost|were lost|interrupted|timed out|isn't a drawing|""" +
                 """cannot be opened|can't be opened|not be (opened|restored|saved|changed|applied))\b"""
         )
-        private val ABOUT_A_FILE_RE = Regex("""(?i)\b(open|opened|save|saved|file|drawing|picture|restor\w*|export\w*)\b""")
+        private val ABOUT_A_FILE_RE = Regex("""(?i)\b(open|opened|save|saved|files?|picture|restor\w*|export\w*)\b""")
         private val LIMIT_RE = Regex(
             """(?i)(\bcan't\b|\bcannot\b|\bnot yet\b|\bonly\b|\bmust\b|^enter\b|\bno longer\b|\bnowhere\b|^lock\b|""" +
-                """\btoo (big|large|small|many)\b|\bno brush\b|\bno longer exists\b|^no )"""
+                """\btoo (big|large|small|many)\b|\bno brush\b|\byet\.?$|^no )"""
         )
         private val DO_FIRST_RE = Regex("""(?i)^(choose|select|drag|tap|pick|add|draw|open) """)
         private val DONE_RE = Regex(

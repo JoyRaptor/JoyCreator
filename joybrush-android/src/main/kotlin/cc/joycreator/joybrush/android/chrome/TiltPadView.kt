@@ -75,18 +75,47 @@ class TiltPadView(private val kit: ChromeKit, hasSensor: Boolean = true, startPh
 
     /** Where the pad sits: the bottom corner on the [left] or right, [endInsetPx] in from that edge (clear of the layer column). */
     fun dock(left: Boolean, endInsetPx: Int) {
+        docked = left to endInsetPx
         val lp = (layoutParams as? FrameLayout.LayoutParams) ?: return
         val g = Gravity.BOTTOM or (if (left) Gravity.START else Gravity.END)
         val m = kit.dpi(MARGIN_DP)
-        val start = if (left) m + endInsetPx else m
-        val end = if (left) m else m + endInsetPx
-        if (lp.gravity != g || lp.marginStart != start || lp.marginEnd != end || lp.bottomMargin != m) {
+        // The pad sits clear of the navigation bar even while the bar is hidden: when it slides back in (a swipe,
+        // the Back key) it must never cover the toggle or the puck.
+        val nav = navBar()
+        val start = (if (left) m + endInsetPx else m) + nav.left
+        val end = (if (left) m else m + endInsetPx) + nav.right
+        val bottom = m + nav.bottom
+        if (lp.gravity != g || lp.marginStart != start || lp.marginEnd != end || lp.bottomMargin != bottom) {
             lp.gravity = g
             lp.marginStart = start
             lp.marginEnd = end
-            lp.bottomMargin = m
+            lp.bottomMargin = bottom
             layoutParams = lp
         }
+    }
+
+    private var docked: Pair<Boolean, Int>? = null
+
+    /** The navigation bar's room on each edge, shown or hidden (stable insets before API 30). */
+    private fun navBar(): android.graphics.Rect {
+        val w = rootWindowInsets ?: return android.graphics.Rect()
+        return if (android.os.Build.VERSION.SDK_INT >= 30) {
+            val i = w.getInsetsIgnoringVisibility(android.view.WindowInsets.Type.navigationBars())
+            android.graphics.Rect(i.left, 0, i.right, i.bottom)
+        } else {
+            @Suppress("DEPRECATION")
+            android.graphics.Rect(w.stableInsetLeft, 0, w.stableInsetRight, w.stableInsetBottom)
+        }
+    }
+
+    override fun onApplyWindowInsets(insets: android.view.WindowInsets): android.view.WindowInsets {
+        docked?.let { (l, e) -> post { dock(l, e) } }
+        return super.onApplyWindowInsets(insets)
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        docked?.let { (l, e) -> post { dock(l, e) } }
     }
 
     /** The "Tilt pad" switch. Switching it off levels the paper. */

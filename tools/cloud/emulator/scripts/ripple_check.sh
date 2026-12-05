@@ -42,7 +42,7 @@ shot ripple_line
 read -r W H <<<"$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1 | tr x ' ')"
 DEN=$(adb shell wm density | grep -o '[0-9]*' | tail -1)
 dp() { echo $(( $1 * DEN / 160 )); }
-PX=$(( W - $(dp 58) )); PY=$(( H - $(dp 48) - $(dp 24) - $(dp 26) ))
+PX=$(( W - $(dp 58) )); PY=$(( H - $(dp 60) ))   # no navigation bar on this emulator; the banner sits 24 dp up
 echo "pill guess at $PX,$PY (screen ${W}x${H}, density $DEN)"
 tap "$PX" "$PY"
 settle 1

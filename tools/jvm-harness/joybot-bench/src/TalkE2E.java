@@ -221,7 +221,7 @@ public final class TalkE2E {
         JSONObject res = rpc.optJSONObject("result");
         if (res == null) return rpc.toString();
         JSONArray c = res.optJSONArray("content");
-        return c == null || c.length() == 0 ? "" : c.getJSONObject(0).optString("text");
+        return c == null || c.length() == 0 ? "" : c.optJSONObject(0).optString("text");
     }
 
     static String body(HttpExchange x) throws java.io.IOException {

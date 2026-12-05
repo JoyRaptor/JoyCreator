@@ -1644,13 +1644,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * already used elsewhere in this file (e.g. the STILL-extension cumulative math ~6978).
      */
     private long totalEffectiveMs() {
-        long total = 0;
-        Timeline tl = project.getTimeline();
-        for (int i = 0; i < tl.getClipCount(); i++) {
-            Clip c = tl.getClip(i);
-            total += c.hasLoopExtension() ? c.getVisualDurationMs() : c.getTrimmedDurationMs();
-        }
-        return total;
+        // The timeline's own track length: the same convention, less the blends when clips overlap at a
+        // transition (STU-5 choice A), so the spine ends where its last clip ends.
+        return project.getTimeline().getVideoTrackDurationMs();
     }
 
     /**
@@ -12715,6 +12711,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
             effective += c.getEffectiveDurationMs();
             if (c.hasRemovedSpans()) edited = true;
         }
+        // clips overlapping at a transition share the blend (STU-5 choice A)
+        effective = Math.max(0L, effective - project.getTimeline().overlapBeforeClipMs(
+                project.getTimeline().getClipCount()));
         if (edited) {
             timeTotal.setText("≈" + TimeFormatter.formatAuto(effective));
         } else {
@@ -13803,13 +13802,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 long visualPosMs = clip.getLoopBeforeMs() + clip.getTrimmedDurationMs()
                         + Math.min(elapsed, afterMs);
                 Timeline tl = project.getTimeline();
-                long cumul = 0;
-                for (int i = 0; i < tl.getClipCount(); i++) {
-                    if (i == selectedClipIndex) break;
-                    Clip c = tl.getClip(i);
-                    cumul += c.hasLoopExtension() ? c.getVisualDurationMs()
-                            : c.getTrimmedDurationMs();
-                }
+                // the clip's start from the one rule (STU-5: earlier by the blends when clips overlap)
+                long cumul = selectedClipIndex > 0 && selectedClipIndex < tl.getClipCount()
+                        ? tl.getClipStartMs(selectedClipIndex) : 0L;
                 long totalTimelineMs = editorTimeline.getTimelineEndMs();
                 float fraction = totalTimelineMs > 0
                         ? (float) (cumul + Math.min(visualPosMs, visualDuration)) / totalTimelineMs
@@ -14005,12 +14000,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 // block that increments it is bypassed — see the isAtEnd branch above).
                 long visualPosMs = Math.min(position, clip.getVisualDurationMs());
                 Timeline tl = project.getTimeline();
-                long clipStartMs = 0;
-                for (int i = 0; i < tl.getClipCount() && i < selectedClipIndex; i++) {
-                    Clip c = tl.getClip(i);
-                    clipStartMs += c.hasLoopExtension() ? c.getVisualDurationMs()
-                            : c.getTrimmedDurationMs();
-                }
+                // the clip's start from the one rule (STU-5: earlier by the blends when clips overlap)
+                long clipStartMs = selectedClipIndex > 0 && selectedClipIndex < tl.getClipCount()
+                        ? tl.getClipStartMs(selectedClipIndex) : 0L;
                 long timelineMs = clipStartMs + visualPosMs;
                 FLog.d(TAG, "Loop playhead (gapless): pos=" + position + " vPos=" + visualPosMs
                         + " clipStart=" + clipStartMs + " tlMs=" + timelineMs);
@@ -14026,12 +14018,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 if (visualPosMs > visDur) visualPosMs = visDur;
                 // Find this clip's cumulative start on the timeline
                 Timeline tl = project.getTimeline();
-                long clipStartMs = 0;
-                for (int i = 0; i < tl.getClipCount() && i < selectedClipIndex; i++) {
-                    Clip c = tl.getClip(i);
-                    clipStartMs += c.hasLoopExtension() ? c.getVisualDurationMs()
-                            : c.getTrimmedDurationMs();
-                }
+                // the clip's start from the one rule (STU-5: earlier by the blends when clips overlap)
+                long clipStartMs = selectedClipIndex > 0 && selectedClipIndex < tl.getClipCount()
+                        ? tl.getClipStartMs(selectedClipIndex) : 0L;
                 long timelineMs = clipStartMs + visualPosMs;
                 FLog.d(TAG, "Loop playhead: pos=" + position + " vOff=" + loopVisualOffsetMs
                         + " vPos=" + visualPosMs + " clipStart=" + clipStartMs

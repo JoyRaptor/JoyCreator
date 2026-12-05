@@ -233,6 +233,8 @@ public class AvatarCardsTest {
         TextView[] tabs = (TextView[]) field(room, "stageTabs");
         Emu.tap(tabs[0]);
         Emu.sleep(1000);
+        ui(() -> call("setLayersShown", false));                  // (Add pictures left the Layers list up: the Parts card is the one to photograph)
+        Emu.sleep(600);
         part("torso", "setup-torso-for-long-card");               // a part must be in hand for its cards
         String word = "Breathing and blinking";
         View parts = (View) get("parts");

@@ -61,6 +61,11 @@ public final class FxLivePreviewController {
         @Nullable ExoPlayer activeVideoPlayer();
         default boolean motionBlurEnabled() { return false; }
         default boolean trueLayerOrder() { return false; }
+        /**
+         * STU-7 S6: a project in true layer order whose frame here is drawn in the legacy order,
+         * with LaneRoute's reason; null when it is drawn in true order (or the project is legacy).
+         */
+        default void onTrueOrderFallback(@Nullable String reason) {}
         /** The project's sprite sheets: the ordered route checks each sprite's atlas (LaneRoute). */
         @NonNull default List<com.fadcam.ui.faditor.sprite.SpriteSheet> spriteSheets() {
             return java.util.Collections.emptyList();
@@ -561,7 +566,8 @@ public final class FxLivePreviewController {
                 break;
             }
         }
-        LanePlan orderedLanes = anyLayerImage ? null : orderedPreviewPlan(timeline);
+        // The picture-lane refusal is LaneRoute's own (pieceFallback), so the reason is reported.
+        LanePlan orderedLanes = orderedPreviewPlan(timeline);
         if (!anyBlendedViz) host.onGlOwnedVisualizers(java.util.Collections.emptySet());
         if (!anyRenders && g == null && !objectFx && !stacked && glImages.isEmpty() && !anyBlendedViz
                 && maskedImages.isEmpty() && belowBlendImages.isEmpty() && !anyBelowTextSprite && !anyCrop
@@ -679,16 +685,37 @@ public final class FxLivePreviewController {
         route();
     }
 
+    /** The last reason the preview kept the legacy route (logged once per change), or null. */
+    @Nullable private String orderedFallbackReason;
+
+    /**
+     * STU-7 S5: the preview asks {@link com.fadcam.ui.faditor.compositor.lane.LaneRoute}, the ONE
+     * rule export asks, so a frame is drawn in true layer order in the editor exactly when it is
+     * in the file. The reason for a fallback goes to the host (S6: the "why" line).
+     */
     @Nullable
     private LanePlan orderedPreviewPlan(Timeline timeline) {
-        if ((!projectLaneOrderEnabled && debugLaneOrder == null)
-                || timeline.hasTransitions() || timeline.hasWaveformOverlays()) return null;
-        Clip clip = host.clipAtPlayhead();
-        if (clip == null || clip.hasLoopExtension() || clip.hasRemovedSpans()
-                || clip.getSpeedMultiplier() != 1f) return null;
+        if (!projectLaneOrderEnabled && debugLaneOrder == null) {
+            reportOrderedFallback(null, false);
+            return null;
+        }
         LanePlan plan = LanePlan.of(timeline);
         boolean trueOrder = debugLaneOrder != null ? "true".equals(debugLaneOrder) : host.trueLayerOrder();
-        return plan.supportsOrderedPreview(trueOrder, host.spriteSheets()) ? plan : null;
+        String why = com.fadcam.ui.faditor.compositor.lane.LaneRoute.fallback(timeline, plan,
+                com.fadcam.ui.faditor.compositor.lane.LaneRoute.Piece.preview(host.clipAtPlayhead()),
+                trueOrder, host.spriteSheets());
+        reportOrderedFallback(why, trueOrder);
+        return why == null ? plan : null;
+    }
+
+    private void reportOrderedFallback(@Nullable String why, boolean trueOrder) {
+        if (!java.util.Objects.equals(why, orderedFallbackReason)) {
+            if (why != null) FLog.i(TAG, "LANE_FALLBACK " + why);
+            orderedFallbackReason = why;
+        }
+        // Only a project set to true order is promised it: a legacy project drawn the old way
+        // is not falling back from anything.
+        host.onTrueOrderFallback(trueOrder ? why : null);
     }
 
     private void bindMotionClock(@NonNull Timeline timeline, @Nullable Clip clip, boolean shutterFootage,

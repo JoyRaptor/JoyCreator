@@ -72,4 +72,16 @@
     <string name="studio_motion_why_title">Stays sharp: linked, styled, warped and preset-animated titles can’t be blurred yet.</string>
     <string name="studio_motion_why_character">Blurs when the character moves across the picture: give it position, size or turn keys. Its own acting stays sharp.</string>
     <string name="studio_motion_why_sprite">Stays sharp: avatar rigs, preset sequences and mixed stacks can’t be blurred yet.</string>
+    <!-- STU-7 S6: the one plain line when a project in true layer order is drawn in the old order at this frame -->
+    <string name="studio_lane_old_order_here">Old layer order here, in the file too: %1$s.</string>
+    <string name="studio_lane_why_time">a transition, loop, cut or speed change</string>
+    <string name="studio_lane_why_visualizer">a music visualizer</string>
+    <string name="studio_lane_why_picture_lane">a picture lane</string>
+    <string name="studio_lane_why_two_pips">two video overlays</string>
+    <string name="studio_lane_why_pip">a video overlay with effects, a mask, a key or a blend</string>
+    <string name="studio_lane_why_title">a styled title</string>
+    <string name="studio_lane_why_picture">a picture with a blend, mask or effect</string>
+    <string name="studio_lane_why_sprite">an animated, bent or rigged sprite</string>
+    <string name="studio_lane_why_layer">an effect layer that follows the music</string>
+    <string name="studio_lane_why_other">something not drawn in true order yet</string>
 </resources>

@@ -1452,6 +1452,70 @@ public class FaditorEditorActivity extends AppCompatActivity {
         applyPreviewStackElevations();
     }
 
+    // ── STU-7 S6: "Old layer order here" ──────────────────────────────────────────────────
+    // A project set to true layer order whose frame here is drawn the old way (preview and
+    // export ask the same LaneRoute, so the file matches): one plain line says so and why,
+    // never a silently different picture.
+
+    @Nullable private TextView oldOrderLine;
+    @Nullable private String oldOrderReason;
+
+    private void showOldOrderLine(@Nullable String reason) {
+        if (java.util.Objects.equals(reason, oldOrderReason)) return;
+        oldOrderReason = reason;
+        runOnUiThread(() -> {
+            int why = oldOrderReasonText(oldOrderReason);
+            if (why == 0) {
+                if (oldOrderLine != null) oldOrderLine.setVisibility(View.GONE);
+                return;
+            }
+            if (oldOrderLine == null) {
+                if (playerContainer == null) return;
+                float d = getResources().getDisplayMetrics().density;
+                TextView line = new TextView(this);
+                line.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11);
+                line.setTextColor(0xFFE4E4E7);
+                line.setPadding(Math.round(8 * d), Math.round(3 * d), Math.round(8 * d), Math.round(3 * d));
+                android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+                bg.setColor(0x99000000);
+                bg.setCornerRadius(6.5f * d);
+                line.setBackground(bg);
+                FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                        android.view.Gravity.TOP | android.view.Gravity.START);
+                lp.setMargins(Math.round(8 * d), Math.round(8 * d), Math.round(8 * d), 0);
+                playerContainer.addView(line, lp);
+                // In the free 6..8 dp slot of PREVIEW_STACK_DP: above the picture and captions,
+                // under the handles. A note, not a control: it never takes a touch.
+                line.setElevation(7f * d);
+                line.setOutlineProvider(null);
+                line.setClickable(false);
+                line.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+                oldOrderLine = line;
+            }
+            String text = getString(R.string.studio_lane_old_order_here, getString(why));
+            oldOrderLine.setText(text);
+            oldOrderLine.setContentDescription(text);
+            oldOrderLine.setVisibility(View.VISIBLE);
+        });
+    }
+
+    /** LaneRoute's reason in the owner's words; 0 when nothing would look different. */
+    @androidx.annotation.StringRes
+    static int oldOrderReasonText(@Nullable String reason) {
+        if (reason == null || reason.equals("no spine clip") || reason.equals("no ordered lane items")) return 0;
+        if (reason.equals(com.fadcam.ui.faditor.compositor.lane.LaneRoute.TIME_MAPPED)) return R.string.studio_lane_why_time;
+        if (reason.equals("waveforms")) return R.string.studio_lane_why_visualizer;
+        if (reason.equals("picture lane")) return R.string.studio_lane_why_picture_lane;
+        if (reason.startsWith("PiP ") && reason.endsWith(" stacked")) return R.string.studio_lane_why_two_pips;
+        if (reason.startsWith("PiP ")) return R.string.studio_lane_why_pip;
+        if (reason.startsWith("title ")) return R.string.studio_lane_why_title;
+        if (reason.startsWith("picture ")) return R.string.studio_lane_why_picture;
+        if (reason.startsWith("sprite ")) return R.string.studio_lane_why_sprite;
+        if (reason.startsWith("adjustment ")) return R.string.studio_lane_why_layer;
+        return R.string.studio_lane_why_other;
+    }
+
     private void pokeRestFrame() {
         if (restFrame != null) restFrame.poke();
     }
@@ -33015,6 +33079,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         }
                         @Override public boolean trueLayerOrder() {
                             return project != null && project.isTrueLayerOrder();
+                        }
+                        @Override public void onTrueOrderFallback(@Nullable String reason) {
+                            showOldOrderLine(reason);
                         }
                         @Override public java.util.List<com.fadcam.ui.faditor.sprite.SpriteSheet> spriteSheets() {
                             return project != null ? project.getSpriteSheets()

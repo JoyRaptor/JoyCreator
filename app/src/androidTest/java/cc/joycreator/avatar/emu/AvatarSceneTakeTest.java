@@ -76,6 +76,11 @@ public class AvatarSceneTakeTest {
                 assertTrue(who, ok);
                 Emu.sleep(3000);
             }
+            // both characters' files must have come in (on a slow emulator a file takes seconds; a person sees them arrive)
+            long t0 = System.currentTimeMillis();
+            while (System.currentTimeMillis() - t0 < 120000 && docCount(a[0]) < 2) Emu.sleep(500);
+            Log.i(Emu.TAG, "TAKETEST both files in after " + (System.currentTimeMillis() - t0) + " ms: " + docCount(a[0]));
+            Emu.sleep(1500);
             shot(out, "1-two-characters");
             Emu.tap(mustText(root, "Perform"));
             Emu.sleep(2000);
@@ -157,6 +162,10 @@ public class AvatarSceneTakeTest {
 
     private static View mustText(View root, String text) {
         View v = byText(root, text);
+        for (int i = 0; i < 20 && v == null; i++) {                      // a card is rebuilt while a character's file is still coming in: give it time
+            Emu.sleep(500);
+            v = byText(root, text);
+        }
         assertNotNull("no tappable text \"" + text + "\"", v);
         return v;
     }
@@ -181,6 +190,22 @@ public class AvatarSceneTakeTest {
         Emu.ins().runOnMainSync(() -> {
             try {
                 v[0] = (String) r.getClass().getMethod("shotKey").invoke(r);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        return v[0];
+    }
+
+    /** How many characters' files the scene has in. */
+    private static int docCount(AvatarRoomActivity a) throws Exception {
+        Object r = field(a, "sceneRoom");
+        int[] v = new int[1];
+        Emu.ins().runOnMainSync(() -> {
+            try {
+                Field f = r.getClass().getDeclaredField("docs");
+                f.setAccessible(true);
+                v[0] = ((java.util.Map<?, ?>) f.get(r)).size();
             } catch (Exception e) {
                 throw new RuntimeException(e);
             }

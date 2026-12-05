@@ -84,8 +84,8 @@ public class AvatarBodyMapTest {
                 if ("ground".equals(z)) {
                     if (stageIndex != 2) problems.append("the ground bar did not open Motion (stage ").append(stageIndex).append(")\n");
                 } else if (full) {
-                    String want = "body".equals(z) ? "torso" : z;
-                    if (!want.equals(role)) problems.append("tapping ").append(z).append(" put ").append(role).append(" in hand\n");
+                    boolean right = "body".equals(z) ? "body".equals(role) || "torso".equals(role) : z.equals(role);   // (Topps' body is role "body")
+                    if (!right) problems.append("tapping ").append(z).append(" put ").append(role).append(" in hand\n");
                 } else if (picker.getHits() == hitsBefore) {
                     problems.append("tapping the empty ").append(z).append(" did not ask for pictures\n");
                 }

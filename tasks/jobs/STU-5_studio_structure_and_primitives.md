@@ -126,3 +126,8 @@ default (unsure calls become settings):
   nested brackets, and the re-homed-anchor case.
 - Not yet: transitions joining `asksAfter` (needs choice A, the overlap itself); the owner's own picks (placement,
   words, default, glow) can replace the line later.
+- Proof: cloud Studio 142/0 (687075533); emulator `ripple_check` run 47503689980: line shown, "Leave them" tapped, title
+  back at 8 s with the picture showing, one Undo restores all. Shots: `tasks/screens/stu5-ripple-line-20261205/`.
+- **Found, not built (12-05):** a picture-only project (no clips) reads 00:00 with no ruler: `syncTrailingBlankForOverhang`
+  returns early with no clips, so nothing covers the layers. Fix idea: allow the auto blank when there are no clips and
+  no audio and a bounded layer ends past 100 ms; risk is the gapless player getting its first clip, needs an emulator run.

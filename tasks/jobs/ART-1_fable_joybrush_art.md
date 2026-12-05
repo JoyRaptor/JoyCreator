@@ -1,6 +1,6 @@
 # ART-1: JoyBrush's art (brush-category icons, the chosen swash, strip shapes), drawn by a Fable 5.2 specialist
 
-**Milestone:** M1  ·  **State:** 🟨 picked 12-05; 37 drawables and their masters exported on the branch; seen working in the app on the cloud emulator; redraw picks handed to the icons lane; three pieces need wiring by the builder; phone look owed  ·  **Owner:** "JoyBrush art" (Claude Fable 5.2, `claude/zealous-kilby-c28641`)  ·  **Checked:** 2026-12-05 against `d2d5e61f6`
+**Milestone:** M1  ·  **State:** 🟨 picked 12-05; 37 drawables and their masters exported on the branch; seen working in the app on the cloud emulator; the seven redraws landed by the icons lane (`dfffca7a7`); the builder has merged the art and is wiring three pieces; phone look owed  ·  **Owner:** "JoyBrush art" (Claude Fable 5.2, `claude/zealous-kilby-c28641`)  ·  **Checked:** 2026-12-05 against `d2d5e61f6`
 
 ## Why it matters (for the user)
 The brush shelf, the brush button and the "chosen" mark are what an artist looks at all day. The owner, 12-04: because this is so visual, the assets should be built by a Fable 5.2 session that specialises in them, so they look **stunning and award winning**.
@@ -84,6 +84,10 @@ order; black cuts a hole, which is what `icons_to_android.py` reads). The check 
 page's drawing: they match. `ic_room_vislab` is not in it (he keeps today's). The icons lane swaps the seven entries in, runs
 its converter and lands the seven drawables in `studiokit`; **this session did not touch `picks.json` or `studiokit`** (the
 converter needs `skia-pathops`, which is not on this PC, and those files are the icons lane's).
+**Done 12-05:** the icons lane built and landed the seven drawables (`dfffca7a7` on `joy-creator`). Checked here by drawing each
+landed drawable beside its page drawing at 96 dp and at 24 dp off and chosen: all seven match, the radial ring's dots are round.
+The builder merged the JoyBrush art into `claude/dazzling-poitras-7c7e21` and is wiring the drop, wedge and underline; the
+art reaches `joy-creator` with that landing (this branch was not published there by itself).
 
 **12-04, round 1 (Fable 5.2): the options page is built, nothing is in the app yet.**
 [tasks/design/ART-1-art-options.html](../design/ART-1-art-options.html) (published artifact `MEzb3x5JeeLfBKujMgptai`), true size, one

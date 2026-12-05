@@ -74,7 +74,7 @@
       {"calls": [{"name": "author_sprite_animation", "args": {"sheetId": "s-face", "name": "talk", "frames": "0,1,2,3", "type": "loop"}}]},
       {"text": "I made a looping animation called talk from cells 0 to 3."}
     ],
-    "expect": {"require": [{"path": "spriteSheets[s-face].presets[*]", "count": 1},
+    "expect": {"require": [{"path": "spriteSheets[s-face].presets[*].name", "count": 1},
                            {"path": "spriteSheets[s-face].presets[*].frames[*]", "count": 4},
                            {"path": "spriteSheets[s-face].presets[*].name", "eq": "talk"}],
                "allow": ["spriteSheets[s-face].presets.**"], "allowNew": ["spriteSheets[s-face].presets"],
@@ -89,7 +89,7 @@
       {"calls": [{"name": "author_sprite_animation", "args": {"sheetId": "Faces", "name": "talking", "frames": ["smile", 1, "2-3"]}}]},
       {"text": "Done: talking plays cells 0, 1, 2 and 3 on a loop."}
     ],
-    "expect": {"require": [{"path": "spriteSheets[s-face].presets[*]", "count": 1},
+    "expect": {"require": [{"path": "spriteSheets[s-face].presets[*].name", "count": 1},
                            {"path": "spriteSheets[s-face].presets[*].frames[*]", "count": 4}],
                "allow": ["spriteSheets[s-face].presets.**"], "allowNew": ["spriteSheets[s-face].presets"],
                "undoSteps": 1, "ok": true}

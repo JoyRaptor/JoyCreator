@@ -2701,14 +2701,20 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             inputs.recorder.stop();
             Take had = inputs.recorder.take();
             passFresh = had == null || had.n == 0;
-            org.json.JSONObject dt = character == null ? null : character.json.optJSONObject("take");
-            voiceBackup = dt == null ? null : dt.optJSONObject("voice");
+            voiceBackup = currentTakeVoice();
             voiceBackupKept = true;
             inputs.record();
             voiceCap.begin(System.nanoTime());
             wasRecording = true;
         }
         performPanel.tick();
+    }
+
+    /** The voice of the take in hand: the character's own, or in a scene the scene's take of the one in hand (null: none). */
+    private org.json.JSONObject currentTakeVoice() {
+        if (sceneRoom != null && sceneRoom.isOpen()) return sceneRoom.handVoice();
+        org.json.JSONObject dt = character == null ? null : character.json.optJSONObject("take");
+        return dt == null ? null : dt.optJSONObject("voice");
     }
 
     /** The take's voice as it was when the pass began (null: none), for taking the pass back; whether this pass began a fresh take. */
@@ -2731,7 +2737,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         TakeTweak voice = null;
         try {
             if (t != null && t.n > 0 && voiceCap.heardAnything()) {                // the Mic was on in this pass: its sound over the old voice (none, for a fresh take)
-                org.json.JSONObject old = passFresh || character == null || character.json.optJSONObject("take") == null ? null : character.json.optJSONObject("take").optJSONObject("voice");
+                org.json.JSONObject old = passFresh ? null : currentTakeVoice();
                 final org.json.JSONObject nv = cc.joycreator.avatar.perform.TakeVoiceFile.compose(voiceCap, t.seconds(), old, inputs.recorder.clock());
                 if (nv != null) voice = tk -> tk.put("voice", nv);
             } else if (passFresh) voice = tk -> tk.remove("voice");                  // a fresh take with no sound has none of the old take's
@@ -2748,8 +2754,22 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     /** {@code tweak} adjusts the take's JSON after it is written (its voice); without one the voice is kept, made as long as the take. */
     private void commitTake(String stepName, TakeTweak tweak) {
-        if (sceneRoom != null && sceneRoom.isOpen() && sceneRoom.hand() != null) {      // in a scene the take belongs to the scene
-            sceneRoom.takeKept(inputs.recorder.take());
+        if (sceneRoom != null && sceneRoom.isOpen() && sceneRoom.hand() != null) {      // in a scene the take belongs to the scene, and so does its voice (kept the way a character keeps its own)
+            final Take st = inputs.recorder.take();
+            org.json.JSONObject sv = null;
+            if (st != null && st.n > 0) {
+                try {
+                    org.json.JSONObject before = new org.json.JSONObject();
+                    if (sceneRoom.handVoice() != null) before.put("voice", sceneRoom.handVoice());
+                    org.json.JSONObject tj = st.toJson(before);
+                    if (tweak != null) tweak.apply(tj);
+                    cc.joycreator.avatar.perform.TakeVoiceFile.fit(tj, st.seconds());
+                    sv = tj.optJSONObject("voice");
+                } catch (org.json.JSONException e) {
+                    Log.w(TAG, "the scene take's voice could not be kept", e);
+                }
+            }
+            sceneRoom.takeKept(st, sv);
             return;
         }
         if (edit == null) return;
@@ -2874,9 +2894,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         Object tx = sig.get("turnX"), ty = sig.get("turnY");
         if (tx instanceof Number && ty instanceof Number) performPanel.showHead(((Number) tx).doubleValue(), ((Number) ty).doubleValue());
         performPanel.tick();
-        boolean inScene = sceneRoom != null && sceneRoom.isOpen();                          // (a scene's take is the scene's: its voice is not this character's)
-        org.json.JSONObject tk0 = character == null || inScene ? null : character.json.optJSONObject("take");
-        takeVoicePlayer.frame(tk0 == null ? null : tk0.optJSONObject("voice"), inputs.recorder.playing() && !inputs.recorder.recording() && !inScene, inputs.recorder.clock());
+        takeVoicePlayer.frame(currentTakeVoice(), (inputs.recorder.playing() && !inputs.recorder.recording()) || (sceneRoom != null && sceneRoom.isOpen() && sceneRoom.handFollowed()), inputs.recorder.clock());   // (in a scene: the scene's take of the one in hand)
         if (wasRecording && inputs.recorder.recording()) voiceCap.mic(inputs.micOn(), inputs.recorder.clock(), System.nanoTime());
         if (wasRecording && !inputs.recorder.recording()) endRecord();     // the pass ended itself (the take's limit)
     }
@@ -3106,6 +3124,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         micOff();                                               // the microphone's light goes out with the room
         stopVoice();                                            // and a sound stops
         takeVoicePlayer.release();                              // the take's voice too
+        if (sceneRoom != null) sceneRoom.releaseVoices();       // and the other characters' in a scene
         faceOff();                                              // and so does the camera's
         if (inputs.recorder.recording()) endRecord();          // leaving the room ends a pass; nothing keeps listening
         main.removeCallbacks(autosave);

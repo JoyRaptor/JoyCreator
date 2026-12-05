@@ -1122,6 +1122,30 @@ class JoyBrushActivity : Activity() {
             if (done) { hud.hide(); applyTool() } else { hud.showSize(tools.current?.sizePx ?: px, canvas.view.zoom); showStripValues() }
         }
 
+        // The brush button's drag (owner, 12-04): up/down is the brush's size as the size button does it, sideways the
+        // swatch's own eyedropper. Not while lines are selected (the button re-brushes them then).
+        override fun brushDragAllowed(): Boolean = !linesSelected()
+
+        override fun brushSizeDragged(px: Float, done: Boolean) {
+            tools = tools.withSize(px)
+            if (done) { hud.hide(); applyTool() }
+            else { hud.showSize(tools.current?.sizePx ?: px, canvas.view.zoom, BRUSH_DRAG_SIZE_HINT); showStripValues() }
+        }
+
+        private val pickAt = IntArray(2)
+
+        override fun brushPickMoved(rawX: Float, rawY: Float, finger: Boolean) {
+            canvas.getLocationOnScreen(pickAt)
+            hud.showHint(BRUSH_DRAG_COLOUR_HINT)
+            canvas.dragEyedropMove(rawX - pickAt[0], rawY - pickAt[1], finger = finger)
+        }
+
+        override fun brushPickEnded(take: Boolean) {
+            hud.hide()
+            // Lifting takes the colour through canvas.onColorPicked (recents, refresh) as the swatch's drag does.
+            canvas.dragEyedropEnd(take)
+        }
+
         override fun opacityDragged(value: Float, done: Boolean) {
             tools = tools.withOpacity(value)
             if (done) { hud.hide(); applyTool() } else { hud.showOpacity(canvas.strokeColor, tools.current?.opacity ?: value); showStripValues() }
@@ -4375,3 +4399,7 @@ class JoyBrushActivity : Activity() {
         brushLab = null
     }
 }
+
+/** The brush button drag's words under the readout (owner, 12-04): what the other direction does. */
+private const val BRUSH_DRAG_SIZE_HINT = "Sideways onto the drawing: pick a colour"
+private const val BRUSH_DRAG_COLOUR_HINT = "Lift on the drawing to take its colour · back for size"

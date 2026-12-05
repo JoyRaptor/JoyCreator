@@ -131,10 +131,24 @@ public final class SceneFile {
      * (a file that can travel). Pictures are the ones the scene's things name that are not a set that comes with the room.
      */
     public static JSONObject write(Scene s, Map<String, Take> takes, Map<String, JSONObject> characters, Map<String, String> pictures) throws JSONException {
+        return write(s, takes, null, characters, pictures);
+    }
+
+    /** As above, and {@code voices} (cast item id to the {rate, n, wav} its take carries) are written with their takes, each made as long as its take. */
+    public static JSONObject write(Scene s, Map<String, Take> takes, Map<String, JSONObject> voices, Map<String, JSONObject> characters, Map<String, String> pictures) throws JSONException {
         JSONObject o = new JSONObject(s.text());
         if (takes != null) {
             JSONObject t = new JSONObject();
-            for (Map.Entry<String, Take> e : takes.entrySet()) if (e.getValue() != null && e.getValue().n > 0 && s.item(e.getKey()) != null) t.put(e.getKey(), e.getValue().toJson());
+            for (Map.Entry<String, Take> e : takes.entrySet()) {
+                if (e.getValue() == null || e.getValue().n <= 0 || s.item(e.getKey()) == null) continue;
+                JSONObject tj = e.getValue().toJson();
+                JSONObject v = voices == null ? null : voices.get(e.getKey());
+                if (v != null) {
+                    tj.put("voice", v);
+                    TakeVoiceFile.fit(tj, e.getValue().seconds());
+                }
+                t.put(e.getKey(), tj);
+            }
             o.put("takes", t);
         }
         if (characters != null) {

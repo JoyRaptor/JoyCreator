@@ -3,6 +3,7 @@ package cc.joycreator.joybrush.android
 import android.content.SharedPreferences
 import cc.joycreator.joybrush.core.brush.BrushPreset
 import cc.joycreator.joybrush.core.brush.ENGINE_WATERCOLOUR
+import cc.joycreator.joybrush.core.brush.UnibrushModes
 
 /** Tool preference, not drawing content. Existing drawings and frozen brush definitions stay portable. */
 internal class BrushLinePreferences(private val prefs: SharedPreferences) {
@@ -10,7 +11,7 @@ internal class BrushLinePreferences(private val prefs: SharedPreferences) {
         if (!canSwitch(brush)) return false
         val key = PREFIX + requireNotNull(brush).id
         if (prefs.contains(key)) return prefs.getBoolean(key, false)
-        return brush.engine == ENGINE_WATERCOLOUR || brush.id in LINE_IDS
+        return brush.engine == ENGINE_WATERCOLOUR || brush.id in LINE_IDS || isUnibrush(brush)
     }
 
     fun set(brush: BrushPreset?, enabled: Boolean) {
@@ -20,6 +21,14 @@ internal class BrushLinePreferences(private val prefs: SharedPreferences) {
 
     companion object {
         private const val PREFIX = "joybrush.brushMakesLines."
+
+        /**
+         * Owner, 12-04: every Unibrush brush (the built-in modes and his own copies) starts as editable lines. They are all
+         * stamp brushes the line engine redraws from the stroke's record (seed, pen samples, tip pictures kept), so the
+         * default changes nothing about the mark; it only keeps it editable. His switch, once touched, wins.
+         */
+        private fun isUnibrush(brush: BrushPreset): Boolean =
+            brush.extensions[UnibrushModes.FAMILY_KEY] in setOf(UnibrushModes.BUILTIN_FAMILY, "user")
         // K25: pixel-reading/stateful engines cannot become vector lines, even with a stale saved ON flag. And the switch
         // is only offered where the canvas will keep the line (11-27, Concepts parity): before, the Fill pen and Wire
         // defaulted to "lines" and were refused at every pen-down. Only the BRUSH's own reasons count here; a tiled board

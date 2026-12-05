@@ -53,6 +53,33 @@ public final class AgentTools {
             .flag("source", false, "With playhead: only the main clip's raw frame, no layers (quicker)")
             .build();
 
+    /**
+     * {@code author_sprite_animation}'s exact schema for tool-calling models (owner's Note 20, 12-03). It went with
+     * open arguments, so a model guessed the frame list's shape (a string "0,1,2,3", names, a range), was refused,
+     * retried the same and told him the tool "won't accept a short four-cell frame list". The schema says what a
+     * frame is; the tool also reads the other shapes (SpriteFrameArgs). Answered by AIToolExecutor, as before.
+     */
+    public static final String AUTHOR_SPRITE_ANIMATION = "author_sprite_animation";
+
+    @NonNull
+    static String authorSpriteAnimationJson() {
+        String desc = "Create a NAMED animation on a sprite sheet: the cells to play, in order, and how it runs."
+                + " Cells are numbered from 0, left to right, top to bottom (look at the sheet to see the numbers)."
+                + " It is saved on the sheet; place_sprite then puts it on the video.";
+        return "{\"type\":\"function\",\"function\":{\"name\":\"" + AUTHOR_SPRITE_ANIMATION + "\",\"description\":"
+                + ActionSpec.quote(desc) + ",\"parameters\":{\"type\":\"object\",\"properties\":{"
+                + "\"sheetId\":{\"type\":\"string\",\"description\":\"The sprite sheet's id (from the project summary)\"},"
+                + "\"name\":{\"type\":\"string\",\"description\":\"What to call the animation, e.g. walk\"},"
+                + "\"frames\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":0},\"minItems\":1,"
+                + "\"description\":\"Cell numbers in play order, e.g. [0,1,2,3]; repeat a number to hold it\"},"
+                + "\"type\":{\"type\":\"string\",\"enum\":[\"loop\",\"pingpong\",\"once\"],"
+                + "\"description\":\"loop (default) repeats, pingpong goes back and forth, once stops on the last\"},"
+                + "\"fps\":{\"type\":\"number\",\"minimum\":0,\"description\":\"Frames a second; 0 or absent uses the sheet's\"},"
+                + "\"weights\":{\"type\":\"array\",\"items\":{\"type\":\"integer\",\"minimum\":1},"
+                + "\"description\":\"Optional, one per frame: how many ticks each is held (2 = on twos)\"}"
+                + "},\"required\":[\"sheetId\",\"name\",\"frames\"],\"additionalProperties\":false}}}";
+    }
+
     @NonNull
     public static List<String> nativeToolsJson() {
         List<String> out = new ArrayList<>();
@@ -61,6 +88,7 @@ public final class AgentTools {
                     + ",\"description\":" + ActionSpec.quote(s.description())
                     + ",\"parameters\":" + s.schemaJson() + "}}");
         }
+        out.add(authorSpriteAnimationJson());
         return out;
     }
 

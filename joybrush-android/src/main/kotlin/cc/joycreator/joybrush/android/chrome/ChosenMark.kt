@@ -71,8 +71,20 @@ class ChosenMark(
     @Deprecated("Deprecated in Java")
     override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
 
-    private companion object {
-        fun blend(a: Int, b: Int): Int {
+    companion object {
+        /**
+         * The swash's tail is its right-hand end and tapers over its last fifth (all four variants), so words on it must
+         * end by this fraction of its width.
+         */
+        const val BODY = 0.8f
+
+        /**
+         * The room after a chip's content so the words end where the swash's body does: [before] is the room before the
+         * content, [content] its width; never less than [min].
+         */
+        fun roomAfter(before: Float, content: Float, min: Float): Float = maxOf(min, (before + content) * (1f / BODY - 1f))
+
+        private fun blend(a: Int, b: Int): Int {
             fun c(s: Int) = (((a shr s) and 0xFF) + ((b shr s) and 0xFF)) / 2
             return (0xFF shl 24) or (c(16) shl 16) or (c(8) shl 8) or c(0)
         }

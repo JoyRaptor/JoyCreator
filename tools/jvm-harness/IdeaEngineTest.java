@@ -253,6 +253,27 @@ public class IdeaEngineTest {
             IdeaEngine.Offer lab = IdeaEngine.offer(f, IdeaEngine.Room.SPRITELAB, FLOWS, NONE);
             eq("spritelab: name cells first", "Name the cells", lab.ideas.get(0).label);
             eq("spritelab opener", "“Dino” has 16 cells and none of them have names yet.", lab.opener);
+            // Owner's Note 20, 12-03: a sprite suggestion whose action then failed. Every sheet idea is words for the
+            // model, so its words must bring the sprite tools (cells, animations, place_sprite) with them, in the
+            // Studio as in Sprite Lab, for a sheet called plain "Sprite" too.
+            {
+                ProjectFacts.SheetFacts plain = new ProjectFacts.SheetFacts();
+                plain.id = "sh2"; plain.name = "Sprite"; plain.cells = 4;
+                f.sheets.add(plain);
+                int seen = 0;
+                for (IdeaEngine.Room rm : new IdeaEngine.Room[]{IdeaEngine.Room.STUDIO, IdeaEngine.Room.SPRITELAB}) {
+                    java.util.List<Idea> all = new java.util.ArrayList<>(IdeaEngine.offer(f, rm, FLOWS, NONE).ideas);
+                    for (Idea i : all) {
+                        if (!"name_cells".equals(i.key) && !"walk_cycle".equals(i.key)) continue;
+                        seen++;
+                        check("sheet idea is words for the model: " + i.label, i.kind == Idea.Kind.ASK, String.valueOf(i.kind));
+                        java.util.Set<String> fam = com.fadcam.ui.faditor.ai.joybot.ToolRouter.pick(i.say);
+                        check("sheet idea brings the sprite tools (" + rm + "): " + i.say, fam.contains("sprites"), fam.toString());
+                    }
+                }
+                check("sheet ideas were offered to check", seen >= 2, "seen " + seen);
+                f.sheets.remove(plain);
+            }
             f.online = false;
             lab = IdeaEngine.offer(f, IdeaEngine.Room.SPRITELAB, FLOWS, NONE);
             check("offline: sheet ideas need a key, hidden", !labels(lab).contains("Name the cells"), labels(lab));
@@ -825,6 +846,32 @@ public class IdeaEngineTest {
                     && f.contains("text") && f.contains("motion"), f.toString());
             f = com.fadcam.ui.faditor.ai.joybot.ToolRouter.pick("put my Starguy sprite on the video at the start, small, bottom right");
             check("router: sprite request gets sprites", f.contains("sprites"), f.toString());
+            // Owner's Note 20, 12-03: Joybot offered to put the whole sheet on the video, he said yes, and the
+            // answer to "yes" came without the sprite tools, so Joybot said it had no tool to place a sheet. A
+            // follow-up keeps the tools of the request before it; the offered place_sprite is in that family.
+            {
+                java.util.Set<String> before = com.fadcam.ui.faditor.ai.joybot.ToolRouter.pick(
+                        "Make an animation from my sprite sheet “Sprite”");
+                check("router: the sprite suggestion's words get sprites", before.contains("sprites"), before.toString());
+                eq("router: place_sprite is a sprites tool", "sprites",
+                        com.fadcam.ui.faditor.ai.joybot.ToolRouter.familyOf("place_sprite", "sprite_video"));
+                eq("router: author_sprite_animation is a sprites tool", "sprites",
+                        com.fadcam.ui.faditor.ai.joybot.ToolRouter.familyOf("author_sprite_animation", null));
+                for (String yes : new String[]{"yes", "yes please", "do that", "ok go ahead", "put it on the video"}) {
+                    java.util.Set<String> after = com.fadcam.ui.faditor.ai.joybot.ToolRouter.followUp(
+                            com.fadcam.ui.faditor.ai.joybot.ToolRouter.pick(yes), before);
+                    check("router: follow-up \"" + yes + "\" keeps the sprite tools", after.contains("sprites"),
+                            after.toString());
+                    check("router: follow-up \"" + yes + "\" keeps its own core", after.contains("core"), after.toString());
+                }
+                java.util.Set<String> fresh = com.fadcam.ui.faditor.ai.joybot.ToolRouter.followUp(
+                        com.fadcam.ui.faditor.ai.joybot.ToolRouter.pick("yes"), null);
+                check("router: a first message carries nothing", !fresh.contains("sprites"), fresh.toString());
+                java.util.Set<String> mine = com.fadcam.ui.faditor.ai.joybot.ToolRouter.pick("yes");
+                com.fadcam.ui.faditor.ai.joybot.ToolRouter.followUp(mine, before);
+                check("router: follow-up leaves the picked set as it was (no growth down a long chat)",
+                        !mine.contains("sprites"), mine.toString());
+            }
             f = com.fadcam.ui.faditor.ai.joybot.ToolRouter.pick("what screen recordings do I have");
             check("router: library question gets media + core", f.contains("media") && f.contains("core"), f.toString());
             f = com.fadcam.ui.faditor.ai.joybot.ToolRouter.pick("cut the ums");

@@ -58,7 +58,9 @@ class LineParityBench(
                 val known = canvas.lineSnapshot.planes.values.flatten().mapTo(HashSet()) { it.id }
                 val samples = StrokeReplay.case("slowC", canvas.width, canvas.height) ?: return@guarded inconclusive("no replay stroke")
                 val baseline = frame(before)
-                StrokeReplay.play(canvas, samples, null, onDown = {}, onUp = {
+                // At pen-down, as the plain cases do: the screen's start-up (applyTool, once Unibrush is ready) sets the lines flag
+                // from the brush in hand after the bench set it, so every stroke was refused (BRUSH-DRAG, Note 9 12-05).
+                StrokeReplay.play(canvas, samples, null, onDown = { spec.lines?.let { canvas.editableLines = it } }, onUp = {
                     ui.postDelayed({ guarded { committed(baseline, known) } }, TAIL_MS)
                 })
             }

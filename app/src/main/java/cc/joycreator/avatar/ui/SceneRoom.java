@@ -89,7 +89,8 @@ public final class SceneRoom {
     private final ScrollView cardScroll;
     private final LinearLayout card;
     private Scene scene;
-    private String path;
+    private cc.joycreator.avatar.scene.SceneKeep keep;                 // where this scene is kept (its path is the folder thread's: X6 S12, S13)
+    private final java.util.Set<String> carriedOnly = new java.util.HashSet<>();   // cast ids showing the carried copy that the shelf has not been asked about yet
     private SceneClock clock;
     private int stage = 3;
     private String sel;
@@ -104,6 +105,7 @@ public final class SceneRoom {
     private boolean dirtyCard;
     private boolean toldNoFolder;
     private SceneClock.Cam cam = new SceneClock.Cam();
+    private final Map<String, JSONObject> voices = new HashMap<>();         // the voice each take carries ({rate, n, wav}), by cast item id
     private final Map<String, Take> takes = new HashMap<>();             // each character's take in this scene, by cast item id
     private final Map<String, String> pictureData = new LinkedHashMap<>();      // the pictures you added, as the scene file keeps them
     private final Map<String, JSONObject> carriedRaw = new LinkedHashMap<>();   // the characters the file carried, as they were read
@@ -123,6 +125,11 @@ public final class SceneRoom {
         @Override
         public Map<String, Take> takes() {
             return takes;
+        }
+
+        @Override
+        public Map<String, JSONObject> voices() {
+            return voices;
         }
 
         @Override
@@ -195,7 +202,7 @@ public final class SceneRoom {
     /** A new scene on a set ({@code setKey}: meadow, room, night, studio, or "plain"), with a name, kept in the folder at once. */
     public void create(String setKey, String name) {
         Scene s = Scene.blank(Long.toString(System.currentTimeMillis(), 36), name, setKey);
-        show(s, null, new HashMap<>(), new HashMap<>());
+        show(s, null, new HashMap<>(), new HashMap<>(), new HashMap<>());
         scheduleSave(0);
     }
 
@@ -222,18 +229,22 @@ public final class SceneRoom {
                         pictureData.put(e.getKey(), e.getValue());
                     }
                 }
-                show(r.scene, p, carried, r.takes);
+                show(r.scene, p, carried, r.takes, r.voices);
             });
         });
     }
 
-    private void show(Scene s, String p, Map<String, CharacterDoc> carried, Map<String, Take> tk) {
+    private void show(Scene s, String p, Map<String, CharacterDoc> carried, Map<String, Take> tk, Map<String, JSONObject> vo) {
         close(false);
         takes.clear();
+        voices.clear();
+        voices.putAll(vo);
         takes.putAll(tk);
         hand = null;
         scene = s;
-        path = p;
+        keep = new cc.joycreator.avatar.scene.SceneKeep(p);
+        carriedOnly.clear();
+        carriedOnly.addAll(carried.keySet());
         clock = new SceneClock(s);
         sel = null;
         boxes.clear();
@@ -270,8 +281,9 @@ public final class SceneRoom {
         if (scene == null) return;
         main.removeCallbacks(saveLater);
         saveNow();
+        players.releaseVoices();
         scene = null;
-        path = null;
+        keep = null;
         view.setVisibility(View.GONE);
         cardScroll.setVisibility(View.GONE);
         if (tell) host.sceneShown(false);
@@ -280,23 +292,28 @@ public final class SceneRoom {
     // ── the cast: each character's file, found by its uid or as a built-in one ──
     private void loadCast() {
         final Scene s = scene;
+        final java.util.Set<String> ask = new java.util.HashSet<>(carriedOnly);     // carried copies of your own characters: is the shelf's newer? (S3)
+        final Map<String, Long> have = new HashMap<>();                              // what is shown already, and when that copy was last saved
+        for (Map.Entry<String, CharacterDoc> e : docs.entrySet()) have.put(e.getKey(), e.getValue().json.optLong("edited", 0));
+        carriedOnly.clear();
         JoyFolderHome.io().execute(() -> {
             List<CharacterStore.Entry> mine = null;
             Map<String, CharacterDoc> got = new HashMap<>();
             for (JSONObject it : s.cast()) {
                 String id = it.optString("id");
-                if (docs.containsKey(id)) continue;
+                boolean carried = have.containsKey(id);
+                if (carried && !(ask.contains(id) && it.has("uid"))) continue;
                 CharacterDoc d = null;
                 try {
                     String stock = it.optString("stock", "");
-                    if (stock.equals("pip")) d = CharacterAssets.load(c, CharacterAssets.PIP);
-                    else if (stock.equals("topps")) d = CharacterAssets.load(c, CharacterAssets.TOPPS);
+                    if (!carried && stock.equals("pip")) d = CharacterAssets.load(c, CharacterAssets.PIP);
+                    else if (!carried && stock.equals("topps")) d = CharacterAssets.load(c, CharacterAssets.TOPPS);
                     else if (it.has("uid")) {
                         if (mine == null) mine = CharacterStore.list(c);
                         for (CharacterStore.Entry e : mine) {
                             CharacterDoc x = CharacterStore.read(c, e.path);
                             if (x != null && it.optString("uid").equals(x.json.optString("uid"))) {
-                                d = x;
+                                if (cc.joycreator.avatar.scene.SceneCast.pick(carried, carried ? have.get(id) : 0, true, x.json.optLong("edited", 0)) == cc.joycreator.avatar.scene.SceneCast.Pick.SHELF) d = x;
                                 break;
                             }
                         }
@@ -308,6 +325,11 @@ public final class SceneRoom {
             main.post(() -> {
                 if (scene != s) return;
                 docs.putAll(got);
+                if (hand != null && got.containsKey(hand)) {          // the one in hand changed to the shelf's newer copy: the performer takes that one
+                    String h = hand;
+                    hand = null;
+                    setHand(h);
+                }
                 pushCast();
             });
         });
@@ -339,16 +361,17 @@ public final class SceneRoom {
     private void saveThen(final java.util.function.Consumer<String> after) {
         final Scene s = scene;
         if (s == null) return;
-        final String p = path;
+        final cc.joycreator.avatar.scene.SceneKeep k = keep;
         final Map<String, JSONObject> read = new LinkedHashMap<>();
         for (Map.Entry<String, CharacterDoc> e : docs.entrySet()) read.put(e.getKey(), e.getValue().json);
         final Map<String, JSONObject> chars = SceneFile.mergeCharacters(read, carriedRaw);
         final Map<String, Take> tk = new HashMap<>(takes);
+        final Map<String, JSONObject> vo = new HashMap<>(voices);
         final Map<String, String> pd = new LinkedHashMap<>(pictureData);
         JoyFolderHome.io().execute(() -> {
-            String np = SceneStore.save(c, s, tk, chars, pd, p);
-            boolean first = p == null && np != null;
-            if (np != null && scene == s) path = np;
+            boolean never = k.path() == null;
+            String np = k.save(at -> SceneStore.save(c, s, tk, vo, chars, pd, at));      // over the file this scene has by now, even if it was made after this save was asked for
+            boolean first = never && np != null;
             if (first) main.post(host::saved);
             if (np == null && !toldNoFolder) {
                 toldNoFolder = true;
@@ -698,16 +721,37 @@ public final class SceneRoom {
         return hand == null ? null : gl.tips(hand);
     }
 
+    /** The one in hand is being carried by the scene's clock (Play the whole scene): its voice plays with it, though its own Play is not pressed. */
+    public boolean handFollowed() {
+        return hand != null && players.followed(hand);
+    }
+
+    /** The room paused or closed: the other characters' voices stop and their sound is let go. */
+    public void releaseVoices() {
+        players.releaseVoices();
+    }
+
+    /** The voice the one in hand's take carries ({rate, n, wav}), or null: what a new pass lays its sound over, and what plays with the take. */
+    public JSONObject handVoice() {
+        return hand == null ? null : voices.get(hand);
+    }
+
     /** Called by the room each frame with what the performer reads for the one in hand. */
     public void handSignals(cc.joycreator.avatar.solve.Signals s) {
         handSig = s;
     }
 
     /** A pass ended or a take was taken back or cleared: the one in hand's take is the scene's, kept with it. */
-    public void takeKept(Take tk) {
+    public void takeKept(Take tk, JSONObject voice) {
         if (hand == null) return;
-        if (tk == null || tk.n == 0) takes.remove(hand);
-        else takes.put(hand, tk.copy());
+        if (tk == null || tk.n == 0) {
+            takes.remove(hand);
+            voices.remove(hand);
+        } else {
+            takes.put(hand, tk.copy());
+            if (voice == null) voices.remove(hand);
+            else voices.put(hand, voice);
+        }
         players.forget(hand);
         changed();
     }
@@ -838,10 +882,11 @@ public final class SceneRoom {
         for (Map.Entry<String, CharacterDoc> e : docs.entrySet()) read.put(e.getKey(), e.getValue().json);
         final Map<String, JSONObject> chars = SceneFile.mergeCharacters(read, carriedRaw);
         final Map<String, Take> tk = new HashMap<>(takes);
+        final Map<String, JSONObject> vo = new HashMap<>(voices);
         final Map<String, String> pd = new LinkedHashMap<>(pictureData);
         JoyFolderHome.io().execute(() -> {
             try {
-                String text = SceneFile.write(s, tk, chars, pd).toString();
+                String text = SceneFile.write(s, tk, vo, chars, pd).toString();
                 final java.io.File f = cc.joycreator.avatar.studio.StudioScene.stash(c, text);
                 main.post(() -> {
                     android.content.Intent it = new android.content.Intent(c, com.fadcam.ui.faditor.FaditorEditorActivity.class);
@@ -984,19 +1029,21 @@ public final class SceneRoom {
     }
 
     String pathNow() {
-        return path;
+        return keep == null ? null : keep.path();
     }
 
     void deleteScene() {
-        final String p = path;
+        final cc.joycreator.avatar.scene.SceneKeep k = keep;
         close(true);
-        if (p != null) JoyFolderHome.io().execute(() -> SceneStore.delete(c, p));
+        if (k != null) JoyFolderHome.io().execute(() -> {                        // after the save close() asked for: its file, even one made just now
+            if (k.path() != null) SceneStore.delete(c, k.path());
+        });
     }
 
     /** What the strip shows of the scene: changes when who is in it, who is in hand or its name changes. */
     public String signature() {
         if (scene == null) return "";
-        StringBuilder b = new StringBuilder(scene.name()).append('|').append(sel).append('|').append(path).append('|').append(shotKey());
+        StringBuilder b = new StringBuilder(scene.name()).append('|').append(sel).append('|').append(pathNow()).append('|').append(shotKey());
         for (JSONObject it : scene.cast()) b.append('|').append(it.optString("id")).append(it.optString("name"));
         return b.toString();
     }

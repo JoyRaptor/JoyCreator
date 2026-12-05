@@ -19,7 +19,7 @@ four house looks and stock Android, and Joybot is in none of them.
 ## Where it stands
 - **12-04 (later), "Dialog kit" session, branch `claude/wizardly-wilson-b89f80`.**
   - **Lists and menus are in the kit** (`KitList`, a real `ListView`, so `getListView()` keeps working). Rows are grey full pills (`s_zinc_60`), 4 dp apart. The picked row is solid cyan with black words, and rows that lose something are red. `setItems` guesses MENU (Joybot `checklists`, 84 dp). Single and multiple choice guess SETTING_LIST (no Joybot, bare X). Lists built from an adapter or a cursor keep the old frame.
-  - **Delete move-in: measured, not guessed.** Run 47430880662 took nine frames on phone and tablet and kept every pixel that moved. Beside the bottom row he reaches 62.5 dp right of the card edge. His head rises only 37.6 dp above the card bottom, not 75. So only the Delete row is beside him (`DialogGeometry.ENVELOPE_MENU`), and it moves **41 dp**, against the page's 34. The owner should see this before it is final.
+  - **Delete move-in: measured, not guessed.** Run 47430880662 took nine frames on phone and tablet and kept every pixel that moved. Beside the bottom row he reaches 62.5 dp right of the card edge. His head rises only 37.6 dp above the card bottom, not 75. So only the Delete row is beside him (`DialogGeometry.ENVELOPE_MENU`), and it moves **41 dp**, against the page's 34. **Owner's OK, 12-04: "41 is fine".**
   - **Toasts:** every room goes through `JoyToast` (`route_toasts.py`, one commit per room): Library, lobby, Settings, Avatar, TextLab, VisLab, Capture and the app shell. Services fall back to a stock toast when no screen is showing. JoyBrush is not routed yet: it is a separate Kotlin module, so it needs the step 7 bridge. A wording pass gave 52 plain-info toasts the right kind: 41 of Studio's 112 and 11 elsewhere. The rest are toggles, tips and progress messages, and plain info is honest for those.
   - **Pop-ups:** the raw AlertDialogs in Avatar, TextLab packs, Capture, Records/Trash, Settings and About now go through `StudioDialog` (danger for deletes, kinds where the guess was wrong). Old frame-restyling code that would read null views was removed. Three kinds stay stock: the dialogs that draw over other apps (`AnnotationService` and the three FadRec `*DialogActivity` overlay windows), and the TextLab debug screen.
   - **Proof:** cloud tests Studio 141/141 and every Joybot suite, on the lists commit and again on the routed head. Cloud emulator `dialog_kit`, every kind plus menu, list and multi: phone run 47433810760 and tablet run 47437040525, no crash, only Delete moved in (words at 70 dp, the other rows at 31). Library walk run 47437137199 (rename, trash, put back): no crash. Every run is Android 10, so only the solid card was seen. Check the glass on the tablet or the Note 20.
@@ -64,7 +64,7 @@ His line came before the gap dial. Round 5 (12-04): the "10" he meant was the ga
 |---|---|
 | Card | Graffiti (`studio_backdrop_graffiti`) at about 30% on frosted glass: blur about 22 dp and saturation 1.2 over `#0D0D10` at 50%. |
 | Older Android, no blur | Solid `#0D0D10` card. The graffiti sits at about 45% and fades out toward the edge (radial mask). The scrim behind gets darker instead of blurred. This is his ruling for **cards**. Drawers keep the older rule: see-through, blur only on API 31+, never solid. |
-| Edge | A black gap of 2 dp, then a keyline of 1 dp (`#3F3F46`). A slanted title tab (magenta to violet, 132 × 9 dp, leaning 8 dp) sits on the top edge at 18 dp from the left. **Every pop-up has the tab, toasts and menus included** (owner 12-04: the toast "lost its embellishment" without it). |
+| Edge | **No keyline** (owner, 12-04: "no keyline anywhere"; it read as a plain stroke). The card's edge is the glass itself with the **soft drop shadow** JoyBrush's panels use (UI-JBRAND §K "Lift"). The 2 dp black gap goes with the keyline, since it only separated the two. A slanted title tab (magenta to violet, 132 × 9 dp, leaning 8 dp) sits on the top edge at 18 dp from the left. **Every pop-up has the tab, toasts and menus included** (owner 12-04: the toast "lost its embellishment" without it). |
 | Behind | The app is dimmed (black at about 55%) and blurred about 5 dp. |
 | Buttons | Slanted seams, leaning forward ( / ). Corner round-over 6.5 dp; lean 14 dp; **gap 10 dp** (owner 12-04: his "10" was the gap) **measured across the seam**, so it stays the same at any lean. Neighbours overlap by the lean, then open the gap: overlap = lean − gap × √(h² + lean²) / h. Icons never shrink. |
 | One button | A pop-up with a single button ("Got it") gets a **full round-over**: a pill, radius = half its height. |
@@ -104,7 +104,7 @@ kit is definitely better.
 | Class | Does |
 |---|---|
 | `JoyDialogCard` | The card view: glass wall plus graffiti, the older-Android fallback, gap + keyline, title tab, behind-scrim. It also handles placement for each screen shape (the rules in §K). |
-| `SlantRow` | A row of buttons following the slant rule. Finished set or progression, chosen or not. It holds round-over, lean and gap measured across the seam. It extends `ui/lobby/SlantDrawable` with a round-over setting instead of the fixed 3 dp (lobby and Library chips keep 3 dp / 10 dp unless the owner says otherwise). |
+| `SlantRow` | A row of buttons following the slant rule. Finished set or progression, chosen or not. It holds round-over, lean and gap measured across the seam. It extends `ui/lobby/SlantDrawable` with a round-over setting instead of the fixed 3 dp. |
 | `DialogJoybot` | Wraps `JoybotView`, which keeps its hover, rings and sparks. It provides size, seat (corner / under / toast) and `arrive(…)`. **No JoybotView rewrite.** |
 | `DialogKind` | An enum of the kinds in the pose table below. Each kind carries its pose, its seat, its arrival and whether it has an X. |
 | `JoyBanner` | The app's own banner that replaces stock toasts, one kind at a time (see step 6). |
@@ -204,8 +204,11 @@ under the 11-14 ruling.
 ## Files and traps
 - `StudioDialog` has 171 callers. Keep its method names, so no caller breaks.
 - `JoybotView` (about 1,650 lines) is shared with the lobby and chat. Wrap it; never fork it.
-- `SlantDrawable` is used by the lobby and Library chips. Add the round-over setting so their 3 dp / 10 dp look does not
-  change.
+- `SlantDrawable` is used by the lobby and Library chips. **Owner, 12-04: move them to the kit's 6.5 dp round-over / 14 dp lean**,
+  and keep a note of the old values in case he prefers them once he sees it. **Old values (checked in code 12-04):** lobby chips
+  `LobbyFragment` round-over 3 dp, lean 10 dp (`CHIP_SLANT`); Library kind chips `LibraryChipsView` 3 dp / 10 dp (`SLANT_DP`);
+  Library source chips `LibrarySourceChips` 3 dp / 8 dp. Put each old pair beside the new constant as a comment so a revert
+  is one line.
 - Blur is API 31+ (`RenderEffect`). Below that, the solid card in §K. Never a see-through card without blur.
 - With the keyboard up, the lower-left corner is covered, so typing kinds ride on top of the text box.
 - The Note 9 driver dislikes big shaders. Split the haze into passes and measure it.

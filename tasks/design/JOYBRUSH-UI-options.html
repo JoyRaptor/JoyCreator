@@ -338,6 +338,12 @@ main{padding:22px 26px 60px}
 [data-dark=see] :is(.ts,.lc).sk>.art::before{opacity:0!important}
 [data-dark=black] :is(.ts,.lc).sk>.art{background:#000!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 [data-dark=black] :is(.ts,.lc).sk>.art::before{opacity:0!important}
+[data-dark=vdark] :is(.ts,.lc).sk>.art{background:rgba(6,6,8,.88)!important;backdrop-filter:blur(10px)!important;-webkit-backdrop-filter:blur(10px)!important}
+[data-dark=vdark] :is(.ts,.lc).sk>.art::before{opacity:0!important}
+[data-dark=none] :is(.ts,.lc){background:none!important;box-shadow:none!important;z-index:auto!important;filter:none!important;isolation:auto!important}
+[data-dark=none] :is(.ts,.lc).sk>:is(.art,.ef,.eb){display:none!important}
+[data-dark=none] :is(.ts,.lc) :is(.tool:not(.cbt),.plus,.cnt,.grip){color:#fff!important;mix-blend-mode:difference}
+[data-dark=none] :is(.ts,.lc) .grip{background:#fff!important}
 .tpad{right:14px;bottom:30px;width:124px;height:124px;border-radius:62px}
 .tpad>.tin{position:absolute;inset:0}
 .tin>*{position:absolute}
@@ -348,7 +354,7 @@ main{padding:22px 26px 60px}
 .tpad .trail{width:22px;height:22px;border-radius:11px;background:rgba(242,242,245,.14)}
 .tpad .finger{width:32px;height:32px;margin:-1px;border-radius:16px}
 .gtl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 2px;margin:0 0 6px}
-.gti{display:grid;justify-items:center;gap:2px;font-size:11px;color:var(--ddim);padding:2px 0}
+.gti{display:grid;justify-items:center;align-content:start;gap:2px;font-size:11px;line-height:1.15;text-align:center;color:var(--ddim);padding:2px 0}
 .gti .gd{width:32px;height:32px;border-radius:16px;display:grid;place-items:center;color:var(--dink);font-style:normal}
 .gti .gd svg{width:18px;height:18px}
 .gti.on{color:var(--dink);font-weight:600}
@@ -464,7 +470,7 @@ const RS=document.documentElement.style;RS.setProperty('--swash',uri(SW));RS.set
 /* ---------- every row; [value,label,badge] ; badge n = new idea ---------- */
 const ROWS={
  surf:['Panel fill','Every sheet, drawer, menu and picker',[['now','See-through black'],['glass','Graffiti glass (pop-ups)'],['frost','Frost, no art'],['tint','Indigo-tinted glass','n'],['solid','Near solid']],'now'],
- line:['Edge line','The outline itself. Separate from the title tab and the lift.',[['none','None'],['keyline','Keyline (pop-ups)'],['faint','Light-catch, super subtle','n'],['light','Light-catch: glass edge lit from above','n'],['rim','Colour rim, indigo to blue','n'],['neon','Neon tube','n'],['ink','Inked by hand','n'],['sketch','Two loose pencil lines','n']],'none'],
+ line:['Edge line','The outline itself. Separate from the title tab and the lift.',[['none','None'],['keyline','Keyline (ruled out 12-04: no keyline anywhere)'],['faint','Light-catch, super subtle','n'],['light','Light-catch: glass edge lit from above','n'],['rim','Colour rim, indigo to blue','n'],['neon','Neon tube','n'],['ink','Inked by hand','n'],['sketch','Two loose pencil lines','n']],'none'],
  lift:['Lift off the paper','What sits under the panel',[['none','None'],['soft','Soft shadow, very subtle','n'],['deep','Deep shadow','n'],['glow','Indigo glow','n'],['offset','Offset print (a coloured slab behind)','n'],['bevel','Glass thickness (inner bevel)','n']],'none'],
  corn:['Corners','',[['round','Round'],['cut1','One slant-cut corner','n'],['cut2','Two slant-cut corners','n']],'round'],
  tab:['Title','Separate from the edge',[['plain','Plain words'],['tab','Slanted tab on the edge (pop-ups)'],['pill','Title on a slanted pill','n']],'plain'],
@@ -485,7 +491,7 @@ const ROWS={
  livetool:['Brush button','The first tool on the strip. A live stroke this small would be unreadable, so it shows the brush’s category icon.',[['icon','Brush icon'],['cat','Category icon on your colour','n']],'icon'],
  peek:['Sliding a setting','Brush settings, while your finger is on a slider',[['stay','Panel stays'],['peek','Panel fades so you see the drawing','n']],'stay'],
  chrome:['Tool strip + layers','Always on screen',[['now','Dark, hairline'],['match','Same as the panels']],'now'],
- dark:['Strip + layers darkness','A setting in the app: one slider from glass with the print to pure black',[['glass','Glass with the print'],['see','Dark see-through'],['black','Pure black']],''],
+ dark:['Strip + layers backing','A setting in the app. Very dark is the default (owner, 12-04). Invisible: no backing, the icons invert black or white against the drawing, like the top icons.',[['vdark','Very dark (default)'],['glass','Glass with the print'],['none','Invisible: icons invert on the drawing','n'],['black','Pure black']],''],
  close:['Closing a panel','Live panels apply as you go; draft editors wait for you',[['x','✕ beside Cancel / Done'],['tick','✓ on live panels, Cancel / Done only on drafts, never both','n']],'x'],
  tiltmode:['Tilt pad mode','The discreet toggle on the pad. In Phone mode the puck shows your phone’s tilt; a finger on it overrides until you let go.',[['manual','Manual: the puck stays where you put it'],['phone','Phone: the puck shows the tilt','n'],['held','Phone, finger overriding','n']],''],
  selui:['Selection pills','The bar, row and note around a selection',[['paper','Paper-coloured'],['kit','Same as the panels']],'paper'],
@@ -495,7 +501,7 @@ const ROWS={
 const GROUPS=[['Panels',['surf','line','lift','corn','tab','tabc','grain']],['Chosen',['sel','selc']],['Lists and the brush drawer',['shelf','brow','rowfill','rowicon','head','reach']],['Controls',['btns','tog','colui','sizeui','livetool','peek']],['Around the drawing',['chrome','dark','selui','msg','font']],['Closing',['close']],['Tilt pad',['tiltmode']],['Joybot',['corner']]];
 const NOW=Object.fromEntries(Object.entries(ROWS).map(([k,r])=>[k,r[3]||r[2][0][0]]));
 const LOOKS=[
- ['J','Locked 12-04','Your picks line with your notes applied: JoyBrush gradient for chosen (your colour only behind the brush button), category icon on the brush button, number for size, ✓ on live panels. Choices you are unsure about become settings in the app.',{surf:'glass',line:'none',lift:'soft',corn:'round',tab:'plain',tabc:'room',grain:'off',sel:'swash',selc:'room',rowfill:'none',rowicon:'grey',head:'mono',shelf:'list',brow:'dark',reach:'off',btns:'text',tog:'tick',colui:'pal',sizeui:'num',livetool:'cat',peek:'peek',chrome:'match',dark:'glass',selui:'kit',msg:'banner',font:'house',corner:'top',close:'tick',tiltmode:'phone'}],
+ ['J','Locked 12-04','Your picks line with your notes applied: JoyBrush gradient for chosen (your colour only behind the brush button), category icon on the brush button, number for size, ✓ on live panels. Choices you are unsure about become settings in the app.',{surf:'glass',line:'none',lift:'soft',corn:'round',tab:'plain',tabc:'room',grain:'off',sel:'swash',selc:'room',rowfill:'none',rowicon:'grey',head:'mono',shelf:'list',brow:'dark',reach:'off',btns:'text',tog:'tick',colui:'pal',sizeui:'num',livetool:'cat',peek:'peek',chrome:'match',dark:'vdark',selui:'kit',msg:'banner',font:'house',corner:'top',close:'tick',tiltmode:'phone'}],
  ['L','Lead’s mix','My pick for you to react to. Graffiti glass with a light-catch edge and a soft shadow instead of the keyline, the tab, gradient chosen, icon shelf, palette colour button, size as a dot on paper, your brush on the brush button, and panels that fade while you slide.',{surf:'glass',line:'light',lift:'soft',corn:'round',tab:'tab',tabc:'room',grain:'on',sel:'grad',selc:'room',rowfill:'pill',rowicon:'grey',head:'mono',shelf:'list',brow:'dark',reach:'off',btns:'slant',tog:'tick',colui:'pal',sizeui:'disc',livetool:'cat',peek:'peek',chrome:'match',selui:'kit',msg:'banner',font:'house',corner:'top'}],
  ['K','Pop-up kit as locked','Exactly the pop-up look you locked, keyline included, on every JoyBrush panel. Everything new stays as it is today.',{...NOW,surf:'glass',line:'keyline',tab:'tab',sel:'grad',rowfill:'pill',rowicon:'grey',head:'mono',btns:'slant',tog:'tick',chrome:'match',selui:'kit',msg:'banner',font:'house',corner:'top'}],
  ['Q','Quiet glass','Frost without graffiti, so the drawing stays loudest. Light-catch edge, cyan chosen, icon grid, size as a brush cursor.',{surf:'frost',line:'light',lift:'soft',corn:'round',tab:'plain',tabc:'cyan',grain:'off',sel:'grad',selc:'cyan',rowfill:'pill',rowicon:'off',head:'mono',shelf:'grid',brow:'paper',reach:'off',btns:'slant',tog:'tick',colui:'chip',sizeui:'cursor',livetool:'icon',peek:'peek',chrome:'match',selui:'kit',msg:'banner',font:'house',corner:'switch'}],
@@ -593,7 +599,7 @@ const S_={
 };
 function cornerOpen(st){const c=st.corner;
  const menuRows=`<div class="mh">Drawing</div>${mr('Oil round settings…','brush')}${mr('Stabilizer…','steady')}${mr('Stroke smoothing','steady','','Off')}<div class="mh">Files</div>${mr('Save a copy…','save')}${mr('Open…','open')}${mr('Recent drawings…','clock')}${mr('Export…','exp')}<div class="mh">Pen</div>${mr('Tilt pad','tilt')}<div class="mh">Watercolour</div>${mr('Dry the wash now','sun')}`;
- const groups=`<div class="gtl">${[['brush','Brush'],['steady','Pen'],['tilt','Tilt'],['drop','Paint'],['open','Files'],['lay','Layers'],['grid','Screen'],['sun','Look']].map(([i,g])=>`<span class="gti${g==='Files'?' on':''}" title="${g}"><i class="gd">${ic(i)}</i>${g}</span>`).join('')}</div>`;
+ const groups=`<div class="gtl">${[['brush','Brush'],['steady','Pen'],['tilt','Tilt'],['drop','Paint physics'],['open','Files'],['lay','Layers'],['grid','Screen'],['sun','Look']].map(([i,g])=>`<span class="gti${g==='Files'?' on':''}" title="${g}"><i class="gd">${ic(i)}</i>${g}</span>`).join('')}</div>`;
  const fileRows=`${mr('Save a copy…','save')}${mr('Open…','open')}${mr('Recent drawings…','clock')}${mr('Export…','exp')}`;
  const ask=`<div class="ask"><span class="in">Ask Joybot…</span><span class="snd" title="Send">${ic('send')}</span></div>`;
  const jbBot=bot('talk',84,'left:4px;bottom:-4px');

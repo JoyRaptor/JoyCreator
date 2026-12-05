@@ -40,7 +40,7 @@ class BoardPanels(private val context: Context) {
         show(dialog)
     }
 
-    fun confirm(title: String, message: String, action: String, done: () -> Unit) {
+    fun confirm(title: String, message: String, action: String, danger: Boolean = false, done: () -> Unit) {
         val (dialog, panel, content) = panel(title)
         content.addView(label(message, 14f).apply { setPadding(0, kit.dpi(8f), 0, kit.dpi(12f)) })
         actions(panel, dialog, action) { dialog.dismiss(); done() }

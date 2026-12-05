@@ -1,6 +1,6 @@
 # OIL-KNIFE: a palette knife that handles like a real one, and oil that pulls where strokes cross
 
-**Milestone:** M1 (JoyBrush base brushes)  ·  **State:** 🔨 soft passage, Knife 3 first build, varied hairs and the hair brushes' colour pull built; the knife is parked by the owner (11-11: "the app can survive without a perfect palette knife")  ·  **Owner:** Claude Fable 5.2 "atlas solid" session  ·  **Checked:** 2026-11-13
+**Milestone:** M1 (JoyBrush base brushes)  ·  **State:** 🔨 soft passage, Knife 3 first build, varied hairs, the hair brushes' colour pull and the thick-paint heap (12-05) built; the knife is parked by the owner (11-11: "the app can survive without a perfect palette knife")  ·  **Owner:** Claude Fable 5.2 "atlas solid" session  ·  **Checked:** 2026-12-05
 
 ## Why it matters (for the user)
 The owner (2026-11-11, on a Note 9 film of four oil brushes crossing, with Bob Ross reference photos): where a stroke
@@ -115,8 +115,8 @@ Research 11-11 (read by a helper agent; mechanisms, not marketing):
   is installed; **never seen working**: the bench cannot hover a pen, so the lean's direction on screen is unchecked.
 
 ## What is left
-- [~] 1. Crossings. Blades: the soft passage (11-11). Hair brushes: the colour pull (11-13). Still open: paint squeezed up
-      at a stroke's flanks and heaped ahead of it (thickness, not colour: ledger E2), and Palette knife 1 (ledger E1).
+- [~] 1. Crossings. Blades: the soft passage (11-11). Hair brushes: the colour pull (11-13). Thick paint squeezed up at the
+      flanks and heaped ahead (ledger E2): landed 12-05 (below). Still open: Palette knife 1 (ledger E1).
 - [x] 2. (built 11-11, be4cdee6d; owner has not tried it) Palette knife 3: outline with a straight edge, a facet and a curved tip; contact from tilt; pressure as bearing;
       lay or scrape by travel against the blade's normal; a lumpy, depleting roll. Bench strokes with tilt and lean.
 - [x] 3. (built 11-11, 41926d158: uneven bunches, Hairs Varied / Even; owner look owed) Hair brushes: per-run variance in length, load and width that drifts along the stroke (clumps), instead of a
@@ -124,6 +124,21 @@ Research 11-11 (read by a helper agent; mechanisms, not marketing):
 - [~] 4. Lab port: `paste.js`, `engine.js`, golden and `MediaUniformsParityTest` carry soft, vary, pull and the knife's hand
       terms (11-13). `oils.js` (the lab's free-painting page) and `PasteFootprint` bounds not re-checked.
 - [ ] 5. Note 9 films of each against the reference photos; the owner's try; STATE row; help text.
+
+## Thick paint heaped (ledger E2), landed 12-05
+- Hair brushes long enough to pull (`PasteBrush.heapNow`) push paint standing above their underside: a share goes ahead
+  (left as a heap where the stroke stops), near the sides a share is squeezed outward into a ridge. Thin paint and bare
+  canvas untouched. Setting Thick paint: Heaped up (default) / Picked up flat (exactly as before).
+- Cost control: the heap is drawn on 1 step in `PasteHeap.EVERY` = 5 (sooner past 2 mm of slide, every step while the pen
+  lifts) by a JB_PASTE_HEAP build of `jb_paste_dab.frag`, compounding the steps it stands for; every other step is main's
+  program over main's box. The heap step's atlas reach is its own pushes, not a fixed 97 px.
+- Note 9 (agent, 12-05, work a stroke vs same-hour main `a0f50900c`): All-round +12 %, Filbert +9 %, Impasto flat +11 %,
+  Oil flat +16 %, Oil liner +7 %, Oil round +4 %, Fan blender level; knives too noisy to call. The heap's own passes are
+  about level (clean-canvas strokes -4 to +6 %; heap every step costs the same as 1 in 5): the rest is the extra, thicker
+  paint later strokes cross. The first build (heap every step) was 20-55 % slower a frame. Owner chose to land it on (12-05).
+- Lab: `oil_heap_check.js` passes Oil round, Filbert, Oil flat, All-round; **Impasto flat misses "heaped ahead"** (1.09,
+  bar 1.15; it did on the first build too). Not yet run: the 22-brush window check on the phone. Owner look owed.
+- Bench notes and logs: the orchestrator's shared notes `oil-heap-gated-20261205.md`.
 
 ## Specs, handoffs and evidence
 - The owner's words: this card. His reference photos are his media and are not in git.

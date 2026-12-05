@@ -149,9 +149,11 @@ public class AvatarSceneEdgeTest {
             move(t0, tx, ty, mid, ty, 900);
             hold(t0, mid, ty, 5000);
             double atIn = stand(room, id);
-            int tabsIn = tabCount(room);
+            int tabsDown = tabCount(room);                              // the tab stays under the finger while it drags
             shot(out, "4-walked-in");
             Emu.touch(t0, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, mid, ty);
+            Emu.sleep(800);
+            int tabsIn = tabCount(room);
             double midStage = (gw * 0.45 - v[1]) / v[0];
             log.append(String.format(Locale.ROOT, "3: finger at %.0f of the stage, he stands at %.0f, tabs %d\n", midStage, atIn, tabsIn));
             assertEquals("he walked in after the finger", midStage, atIn, 140);

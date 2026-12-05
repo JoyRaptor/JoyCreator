@@ -216,7 +216,7 @@ const sw = (v, g) => `<i class="sw" style="--m:var(--sw${v})${g ? ';--g:' + g : 
 const db = (v, g) => `<i class="db" style="--m:var(--db${v})${g ? ';--g:' + g : ''}"></i>`;
 
 /* strip shapes */
-const paletteSvg = (key, colour, size) => `<svg viewBox="-1.5 -1.5 27 27" width="${size * 27 / 24}" height="${size * 27 / 24}" aria-hidden="true"><path d="${A.palette[key].fill}" fill="${colour}" fill-rule="evenodd" stroke="#F3F1EC" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke"/></svg>`;
+const paletteSvg = (key, colour, size) => `<svg viewBox="-1.5 -1.5 27 27" width="${size * 27 / 24}" height="${size * 27 / 24}" aria-hidden="true"><path d="${A.palette[key].fill}" fill="${colour}" fill-rule="evenodd"/><path d="${A.palette[key].fill.split('Z')[0]}Z" fill="none" stroke="#F3F1EC" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
 let uid = 0;
 function dropSvg(key, level, size, live) {
   const d = A.drop[key], id = 'dp' + (++uid), y = l => 21.4 - l * 17.4, lo = Math.max(0, level - .5);

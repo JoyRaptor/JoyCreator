@@ -257,6 +257,42 @@
     },
   };
 
+  /* ---- JoyBrush's Select tool (owner, 12-05: "try your hand at the selection tool as well, see if you can do better").
+     Today's is JbIcon.SELECT: an arrow trailing four dots. The tool: a tap picks a line, a drag draws a loop. ---- */
+  const ARROW = 'M 0 0 L 0 15.1 L 4.1 11.3 L 6.8 17.5 L 9.6 16.3 L 6.9 10.2 L 12.4 10.2 Z';
+  const ARROW_PTS = [[0, 0], [0, 15.1], [4.1, 11.3], [6.8, 17.5], [9.6, 16.3], [6.9, 10.2], [12.4, 10.2]];
+  const pointer = (x, y, s) => { const f = about(0, 0, 0, s, x, y); return [F(ARROW, f), S(ARROW, 0.5, f)]; };
+  /* how far a point is from the placed arrow (0 inside it) */
+  function arrowGap(px, py, x, y, s) {
+    const P = ARROW_PTS.map(q => [x + q[0] * s, y + q[1] * s]); let inside = false, best = 1e9;
+    for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+      const a = P[i], b = P[j];
+      if ((a[1] > py) !== (b[1] > py) && px < (b[0] - a[0]) * (py - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside;
+      const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((px - a[0]) * dx + (py - a[1]) * dy) / (dx * dx + dy * dy)));
+      best = Math.min(best, Math.hypot(px - a[0] - t * dx, py - a[1] - t * dy));
+    }
+    return inside ? 0 : best;
+  }
+  /* n dots of radius r, evenly spaced along a tilted ellipse; keep(x, y) false leaves one out */
+  function ringDots(cx, cy, rx, ry, deg, n, r, keep) {
+    const a = deg * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a), N = 720, pts = [], len = [0];
+    for (let i = 0; i <= N; i++) { const t = i / N * 2 * Math.PI, x = rx * Math.cos(t), y = ry * Math.sin(t); pts.push([cx + x * c - y * sn, cy + x * sn + y * c]); if (i) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); }
+    let d = '', j = 0;
+    for (let k = 0; k < n; k++) { const want = len[N] * k / n; while (len[j] < want) j++; const q = pts[j]; if (!keep || keep(q[0], q[1])) d += circ(R(q[0]), R(q[1]), r) + ' '; }
+    return d.trim();
+  }
+  RD.ic_jb_tool_select = {
+    label: 'Select tool', note: 'JoyBrush strip. A tap picks a line, a drag draws a loop.',
+    takes: {
+      a: { name: 'Arrow in a dotted loop', parts: [F(ringDots(10, 9.2, 8.3, 6.5, -14, 15, 1.02, (x, y) => arrowGap(x, y, 11.3, 8.3, 0.82) > 1.9)), ...pointer(11.3, 8.3, 0.82)] },
+      b: { name: 'Arrow at the marquee', parts: [S(rr(2.6, 2.6, 15, 12.4, 3), 1.8, ID, { dash: '1.6 2.914' }), C(ARROW, 2.6, about(0, 0, 0, 0.82, 11.4, 8.8)), ...pointer(11.4, 8.8, 0.82)] },
+      c: { name: 'The lasso', parts: [S(ell(11.8, 8.6, 8.6, 5.5), 2.1, about(11.8, 8.6, -10, 1)), S('M 7 13 C 5.4 15.6 6.4 18.4 9.4 18.6 C 11.8 18.8 12.6 20.4 11.4 22', 2.1),
+        CF(circ(7.1, 13.1, 3)), F(circ(7.1, 13.1, 1.9))] },
+      d: { name: 'A stroke in its loop', parts: [F(ringDots(12, 12, 9.4, 8.2, -12, 18, 0.95)),
+        S('M 7.2 14.8 C 8.6 9.2 11.4 9.2 12.1 12 C 12.8 14.8 15.4 14.8 16.8 9.4', 2.7)] },
+    },
+  };
+
   /* ---- drawing ---- */
   let uid = 0;
   function shape(p, ink) {
@@ -276,7 +312,7 @@
   }
   const svg = (parts, size) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${size || 24}" height="${size || 24}" aria-hidden="true">${inner(parts)}</svg>`;
 
-  const api = { RD, svg, inner, joybot, about, ORDER: ['ic_room_joybrush', 'ic_room_studio', 'ic_room_vislab', 'ic_make_paint', 'ic_make_video', 'ic_board_sprite', 'ic_board_animation', 'ic_tool_radial'] };
+  const api = { RD, svg, inner, joybot, about, ORDER: ['ic_jb_tool_select', 'ic_room_joybrush', 'ic_room_studio', 'ic_room_vislab', 'ic_make_paint', 'ic_make_video', 'ic_board_sprite', 'ic_board_animation', 'ic_tool_radial'] };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.ART1R = api;
 })(typeof window !== 'undefined' ? window : globalThis);

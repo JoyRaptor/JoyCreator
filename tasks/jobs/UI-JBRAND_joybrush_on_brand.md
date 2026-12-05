@@ -100,6 +100,7 @@ five builder notes). In `joybrush-android/src/main/res/drawable/`, masters in `a
   wedge: fills from the bottom, the number beside it). `ic_jb_drop` and `ic_jb_wedge` are deliberately absent, so the drawn
   placeholders stay until the wiring lands.
 - **Drop-in but plain:** `jb_underline` shows white until `BrushUnderline` fills it with the gradient as a mask.
+- **Owner, 12-05 (after seeing it in the app):** the strip's **Eraser and Smudge buttons take the new art** (`ic_jb_cat_erasers`, `ic_jb_cat_smudge`) instead of the `JbIcon` paths; the **colour button's hole must read as a hole**: `ic_jb_palette` has a bigger hole, and `ic_jb_palette_line` (outer outline only) is drawn over the colour in the same bounds instead of the scaled copy. A new Select tool icon is with him to pick ([redraws page](../design/ART-1-icon-redraws.html)).
 
 ## Specs, handoffs and evidence
 - Build branch `claude/dazzling-poitras-7c7e21` (12-04); tests: `ContrastGuardTest`, `JbLookTest`, `TiltPadModelTest`, `WaterGaugeModelTest`, `JbMenuGroupsTest`, `StripMarksTest`; emulator script `tools/cloud/emulator/scripts/jbrand.sh`.

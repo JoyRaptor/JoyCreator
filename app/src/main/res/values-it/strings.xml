@@ -714,7 +714,6 @@
     <string name="up_to_date_description">Stai già utilizzando l\'ultima versione.</string>
     <string name="up_to_date_loading">Controllo aggiornamenti...</string>
     <string name="update_available_title">Nuova versione disponibile</string>
-    <string name="update_available_message">Un aggiornamento fresco è pronto! Hai la v%1$s, l\'ultima è v%2$s. Goditi nuove funzionalità e miglioramenti.</string>
     <string name="visit_fdroid">Visita F-Droid</string>
     <string name="visit_github">Visita GitHub</string>
     <string name="settings_video_title">Registrazione video</string>
@@ -1330,13 +1329,6 @@
     <string name="version_format">Versione %1$s</string>
     <string name="edit_with_faditorx">Modifica con Studio</string>
     <string name="remote_coming_soon_badge">Prossimamente</string>
-    <string name="update_sarcastic_heading">Chiunque altro salta gli aggiornamenti?</string>
-    <string name="update_visit_github">Visita GitHub per l\'ultima versione e changelog se preferisci fare le cose da solo.</string>
-    <string name="update_version_arrow">&gt;&gt;</string>
-    <string name="update_variation_1">Ancora sulla v%1$s? Com’è ... nostalgico. Nel frattempo, la v%2$s è là fuori a fare scalpore. È ora di mettersi al passo!</string>
-    <string name="update_variation_2">La v%1$s è così la scorsa stagione. Nel frattempo, la v%2$s è pronta a stupire con nuove funzionalità e correzioni di bug. Aggiorna per un’esperienza migliore!</string>
-    <string name="update_variation_3">La tua app vive nel passato con la v%1$s. Nel frattempo, la v%2$s è il futuro—più veloce, più intelligente e più brillante. Perché non unirsi?</string>
-    <string name="update_variation_4">La v%1$s ti ha servito bene, ma la v%2$s ti chiama! Goditi gli ultimi miglioramenti e un’esperienza più fluida—a un solo tocco di distanza.</string>
     <string name="setting_app_icon_title">Icona app</string>
     <string name="setting_eye_color_title">Colore occhi</string>
     <string name="setting_eye_color_desc">Scegli il colore del bagliore degli occhi dell’avatar</string>
@@ -2581,7 +2573,6 @@
     <string name="scan_value_copied">Valore copiato</string>
 
     <!-- UpdateAvailableBottomSheet -->
-    <string name="update_version_prefix">v</string>
 
     <!-- ClientEventLogsBottomSheet -->
     <string name="events_title">Eventi per %s</string>

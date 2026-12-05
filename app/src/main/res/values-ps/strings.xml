@@ -161,7 +161,6 @@
     <string name="up_to_date_description">Stasu pehla na latest version bandi de.</string>
     <string name="up_to_date_loading">Updates check kegi sabr…</string>
     <string name="update_available_title">Update Mojood de</string>
-    <string name="update_available_message">یو نوی تازه شوی نسخه چمتو ده! تاسو په v%1$s یاست، وروستی v%2$s دی. له نوو ځانګړتیاوو او ښه والیو څخه خوند واخلئ.</string>
     <string name="visit_fdroid">F-Droid kolao ka</string>
     <string name="visit_github">GitHub kolao ka</string>
     <string name="delete_all_videos_title">Tol Videos pa Daz Ola</string>
@@ -1940,13 +1939,6 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="universal_reset">Reset</string>
     <string name="universal_stop">Band</string>
     <string name="untitled_project">Untitled Project</string>
-    <string name="update_sarcastic_heading">📦 Oh look, another update...</string>
-    <string name="update_variation_1">Still on &lt;font color=\'#71717A\'>v%1$s&lt;/font&gt;? Nostalgic da.&lt;br&gt;Meanwhile, &lt;font color=\'#35F6BF\'>v%2$s&lt;/font&gt; is out there making waves. Time to catch up!</string>
-    <string name="update_variation_2">&lt;font color=\'#71717A\'>v%1$s&lt;/font&gt; is so last season.&lt;br&gt;Meanwhile, &lt;font color=\'#35F6BF\'>v%2$s&lt;/font&gt; is ready to impress with new features and bug fixes. Upgrade for a better ride!</string>
-    <string name="update_variation_3">Sta app da ter shwi wakht ke &lt;font color=\'#71717A\'>v%1$s&lt;/font&gt; sara de.&lt;br&gt;Meanwhile, &lt;font color=\'#35F6BF\'>v%2$s&lt;/font&gt; is the future — faster, smarter, and shinier. Why not join in?</string>
-    <string name="update_variation_4">&lt;font color=\'#71717A\'>v%1$s&lt;/font&gt; has served you well, but &lt;font color=\'#35F6BF\'>v%2$s&lt;/font&gt; is calling!&lt;br&gt;Enjoy the latest improvements and a smoother experience — just a tap away.</string>
-    <string name="update_version_arrow">>></string>
-    <string name="update_visit_github">GitHub Kolao Ka</string>
     <string name="version_format">v%s</string>
     <string name="video_info_bitrate">Bitrate</string>
     <string name="video_info_codec">Codec</string>
@@ -2598,7 +2590,6 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="scan_value_copied">Qimat copy shwe</string>
 
     <!-- UpdateAvailableBottomSheet -->
-    <string name="update_version_prefix">v</string>
 
     <!-- ClientEventLogsBottomSheet -->
     <string name="events_title">Peshamad %s da para</string>

@@ -661,7 +661,6 @@
     <string name="up_to_date_description">Χρησιμοποιείτε ήδη την τελευταία έκδοση.</string>
     <string name="up_to_date_loading">Έλεγχος για ενημερώσεις…</string>
     <string name="update_available_title">Διαθέσιμη Νέα Έκδοση</string>
-    <string name="update_available_message">Μια φρέσκια ενημέρωση είναι έτοιμη! Χρησιμοποιείτε την v%1$s, η τελευταία είναι v%2$s. Απολαύστε νέες λειτουργίες και βελτιώσεις.</string>
     <string name="visit_fdroid">Επισκεφθείτε το F-Droid</string>
     <string name="visit_github">Επισκεφθείτε το GitHub</string>
     <!-- Settings titles and row labels (to remove hardcoded texts) -->
@@ -1352,14 +1351,7 @@ Fun fact: 10/Ιουλ/2024 04:47 ΜΜ είναι όταν κυκλοφόρησε
     <string name="edit_with_faditorx">Επεξεργασία με Studio</string>
     <string name="remote_coming_soon_badge">Σύντομα</string>
     <!-- Update Bottom Sheet Strings -->
-    <string name="update_sarcastic_heading">📦 Ω, κοίτα, άλλη μια ενημέρωση…</string>
-    <string name="update_visit_github">Επισκεφθείτε το GitHub</string>
-    <string name="update_version_arrow">  >>  </string>
     <!-- Update variations -->
-    <string name="update_variation_1">Ακόμα στη v%1$s; Αυτό είναι… νοσταλγικό.&lt;br&gt;Εν τω μεταξύ, η v%2$s είναι εκεί έξω.</string>
-    <string name="update_variation_2">Η v%1$s είναι περασμένης εποχής.&lt;br&gt;Η v%2$s είναι έτοιμη να εντυπωσιάσει.</string>
-    <string name="update_variation_3">Η εφαρμογή ζει στο παρελθόν με v%1$s.&lt;br&gt;Η v%2$s είναι το μέλλον.</string>
-    <string name="update_variation_4">Η v%1$s σας υπηρέτησε καλά, αλλά η v%2$s σας καλεί!</string>
     <!-- App Icon Strings -->
     <string name="setting_app_icon_title">Εικονίδιο Εφαρμογής</string>
     <!-- Avatar Eye Color Strings -->
@@ -2660,7 +2652,6 @@ Fun fact: 10/Ιουλ/2024 04:47 ΜΜ είναι όταν κυκλοφόρησε
     <string name="scan_value_copied">Η τιμή αντιγράφηκε</string>
 
     <!-- UpdateAvailableBottomSheet -->
-    <string name="update_version_prefix">v</string>
 
     <!-- ClientEventLogsBottomSheet -->
     <string name="events_title">Συμβάντα για %s</string>

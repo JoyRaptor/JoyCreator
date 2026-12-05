@@ -83,6 +83,22 @@ public final class RoomMenu {
 
         /** "Update the art": bring in the repainted layered file; every pin and setting stays. */
         void updateTheArt();
+
+        /** "Create new avatar": a blank page (the one on the stage is kept first). */
+        default void newBlank() {
+        }
+
+        /** "Add pictures": drawings into the open character, to be told what they are. */
+        default void addPictures() {
+        }
+
+        /** "One long card per part": is it on? */
+        default boolean longCard() {
+            return false;
+        }
+
+        default void setLongCard(boolean on) {
+        }
     }
 
     private RoomMenu() {}
@@ -112,6 +128,8 @@ public final class RoomMenu {
         row.setPadding(0, px(dp, 12), 0, px(dp, 12));
         final String nowName = host.characterName(), nowPath = host.openPath();
         final boolean nowUnsaved = host.openUnsaved();
+        row.addView(card(c, dp, c.getString(R.string.avatar_new_blank), c.getString(R.string.avatar_hover_new_blank),
+                v -> { d.dismiss(); host.newBlank(); }, c.getString(R.string.avatar_card_blank)));
         row.addView(card(c, dp, c.getString(R.string.avatar_topps), c.getString(R.string.avatar_hover_open_one, c.getString(R.string.avatar_topps)),
                 v -> { d.dismiss(); host.openBuiltIn(cc.joycreator.avatar.file.CharacterAssets.TOPPS); },
                 caption(c, nowPath == null && c.getString(R.string.avatar_topps).equals(nowName), nowUnsaved, true)));
@@ -156,18 +174,24 @@ public final class RoomMenu {
         box.addView(scroll);
 
         box.addView(action(c, dp, c.getString(R.string.avatar_update_art), c.getString(R.string.avatar_hover_update_art), v -> { d.dismiss(); host.updateTheArt(); }));
+        box.addView(action(c, dp, c.getString(R.string.avatar_add_pictures), c.getString(R.string.avatar_hover_add_pictures), v -> { d.dismiss(); host.addPictures(); }));
         box.addView(door(c, dp, c.getString(R.string.avatar_new_from_psd), c.getString(R.string.avatar_door_psd), c.getString(R.string.avatar_hover_new_from_psd), v -> { d.dismiss(); host.newFromLayeredFile(); }));
         box.addView(door(c, dp, c.getString(R.string.avatar_new_sheet), c.getString(R.string.avatar_door_sheet), c.getString(R.string.avatar_hover_new_sheet), v -> { d.dismiss(); host.newFromSheet(); }));
         box.addView(door(c, dp, c.getString(R.string.avatar_new_whole), c.getString(R.string.avatar_door_whole), c.getString(R.string.avatar_hover_new_whole), v -> { d.dismiss(); host.newFromWholeDrawing(); }));
         box.addView(door(c, dp, c.getString(R.string.avatar_new_from_pictures), c.getString(R.string.avatar_door_pictures), c.getString(R.string.avatar_hover_new_from_pictures), v -> { d.dismiss(); host.newFromPictures(); }));
         box.addView(action(c, dp, c.getString(R.string.avatar_about_title), c.getString(R.string.avatar_hover_about), v -> about(c)));
+        box.addView(WalkSections.tick(c, c.getString(R.string.avatar_long_card), host.longCard(), c.getString(R.string.avatar_hover_long_card), dp,
+                on -> { d.dismiss(); host.setLongCard(on); }));
         box.addView(action(c, dp, c.getString(R.string.avatar_open), c.getString(R.string.avatar_hover_open), v -> { d.dismiss(); host.openFromPicker(); }));
         box.addView(action(c, dp, c.getString(R.string.avatar_save), c.getString(R.string.avatar_hover_save), v -> { d.dismiss(); host.saveNow(); }));
         box.addView(action(c, dp, c.getString(R.string.avatar_face_test), c.getString(R.string.avatar_hover_face_test), v -> { d.dismiss(); host.openFaceTest(); }));
         box.addView(action(c, dp, c.getString(R.string.avatar_classic_room), c.getString(R.string.avatar_hover_classic_room), v -> { d.dismiss(); host.openClassicRoom(); }));
         box.addView(action(c, dp, c.getString(R.string.avatar_close), c.getString(R.string.avatar_hover_close), v -> d.dismiss()));
 
-        d.setContentView(box);
+        android.widget.ScrollView sheet = new android.widget.ScrollView(c);        // (more rows than a short or sideways screen holds: the sheet scrolls)
+        sheet.setFillViewport(false);
+        sheet.addView(box);
+        d.setContentView(sheet);
         Window w = d.getWindow();
         if (w != null) {
             w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);

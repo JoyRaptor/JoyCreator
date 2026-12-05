@@ -64,6 +64,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private static final int REQ_RIDER = 50;
     private static final int REQ_LOOK = 51;
     private static final int REQ_TONE = 52;
+    private static final int REQ_ADD_PICTURES = 53;
     private static final int REQ_VOICE = 49;
     private static final int REQ_SCENEPIC = 49;               // pictures for a scene (slice 3)
     private String scenePicKind = "obj";
@@ -3101,7 +3102,10 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             return;
         }
         saveCurrent(rel -> {
-            if (!isFinishing()) JoyToast.error(this, rel == null ? R.string.avatar_cannot_save : R.string.avatar_saved, Toast.LENGTH_SHORT).show();
+            if (!isFinishing()) {
+                if (rel == null) JoyToast.error(this, R.string.avatar_cannot_save, Toast.LENGTH_SHORT).show();
+                else JoyToast.done(this, R.string.avatar_saved, Toast.LENGTH_SHORT).show();
+            }
             done.accept(rel);
         });
     }
@@ -3504,6 +3508,112 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         });
     }
 
+    // ── the Menu: Create new avatar, Add pictures, One long card per part (PARITY rows 39, 40) ──────
+
+    /** A blank page, as the pilot's {@code blank()}: the one on the stage is kept first (adopt saves it). */
+    @Override
+    public void newBlank() {
+        CharacterDoc made = null;
+        try {
+            made = CharacterOpen.read(cc.joycreator.avatar.file.NewAvatar.blank(getString(R.string.avatar_untitled)).toString());
+        } catch (Exception e) {
+            Log.w(TAG, "blank character not made", e);
+        }
+        if (made == null) {
+            JoyToast.error(this, R.string.avatar_cannot_open, Toast.LENGTH_LONG).show();
+            return;
+        }
+        adopt(made, null, true);
+        inHand = null;
+        showCharacter();
+        setLayersShown(true);
+        main.postDelayed(autosave, 1500);
+    }
+
+    @Override
+    public void addPictures() {
+        if (character == null) {
+            JoyToast.selectFirst(this, R.string.avatar_add_pictures_none, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*")
+                .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        try {
+            startActivityForResult(i, REQ_ADD_PICTURES);
+        } catch (Exception e) {
+            Log.w(TAG, "no file picker", e);
+        }
+    }
+
+    /** Reads each picked picture (at most 512 px on a side, named by its file) and brings them into the open character as one step. */
+    private void addPicturesDoor(final List<Uri> uris) {
+        final String uid = character == null ? null : character.json.optString("uid");        // (the same character, even after edits re-read it)
+        if (uid == null) return;
+        JoyFolderHome.io().execute(() -> {
+            java.util.ArrayList<cc.joycreator.avatar.file.LooseCharacter.Pic> pics = new java.util.ArrayList<>();
+            int n = 0;
+            for (Uri u : uris) {
+                try (InputStream in = getContentResolver().openInputStream(u)) {
+                    if (in == null) continue;
+                    byte[] raw = readAll(in);
+                    android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+                    o.inJustDecodeBounds = true;
+                    android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.length, o);
+                    int sample = 1;
+                    while (Math.max(o.outWidth, o.outHeight) / (sample * 2) >= 512) sample *= 2;
+                    o.inJustDecodeBounds = false;
+                    o.inSampleSize = sample;
+                    android.graphics.Bitmap b = android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.length, o);
+                    if (b == null) continue;
+                    ByteArrayOutputStream png = new ByteArrayOutputStream();
+                    b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, png);
+                    String url = "data:image/png;base64," + android.util.Base64.encodeToString(png.toByteArray(), android.util.Base64.NO_WRAP);
+                    n++;
+                    String name = cc.joycreator.avatar.intake.RoleGuess.clean(displayName(u));
+                    pics.add(new cc.joycreator.avatar.file.LooseCharacter.Pic(name.isEmpty() ? getString(R.string.avatar_picture_n, n) : name, b.getWidth(), b.getHeight(), url));
+                    b.recycle();
+                } catch (Exception | OutOfMemoryError e) {
+                    Log.w(TAG, "picture not read", e);
+                }
+            }
+            main.post(() -> {
+                if (isFinishing() || character == null || !uid.equals(character.json.optString("uid"))) return;               // another character came on the stage meanwhile
+                if (pics.isEmpty()) {
+                    JoyToast.error(this, R.string.avatar_no_pictures, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                edit.apply(getString(R.string.avatar_step_add_pictures), d -> cc.joycreator.avatar.file.NewAvatar.addPictures(d.json, pics));
+                setLayersShown(true);
+                JoyToast.done(this, getString(R.string.avatar_pictures_added, pics.size()), Toast.LENGTH_LONG).show();
+            });
+        });
+    }
+
+    /** A picked file's name without its ending ("left arm.png" gives "left arm"), or "". */
+    private String displayName(Uri u) {
+        try (android.database.Cursor q = getContentResolver().query(u, new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (q != null && q.moveToFirst() && !q.isNull(0)) {
+                String s = q.getString(0);
+                int dot = s.lastIndexOf('.');
+                return dot > 0 ? s.substring(0, dot) : s;
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "no file name", e);
+        }
+        return "";
+    }
+
+    @Override
+    public boolean longCard() {
+        return getSharedPreferences("avatar_room", MODE_PRIVATE).getBoolean("long_card", false);
+    }
+
+    @Override
+    public void setLongCard(boolean on) {
+        getSharedPreferences("avatar_room", MODE_PRIVATE).edit().putBoolean("long_card", on).apply();
+        if (character != null) parts.show(character, inHand, stageIndex);
+    }
+
     @Override
     public void updateTheArt() {
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
@@ -3721,6 +3831,14 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             layeredDoor(data.getData());
             return;
         }
+        if (req == REQ_ADD_PICTURES && res == RESULT_OK && data != null) {
+            java.util.ArrayList<Uri> uris = new java.util.ArrayList<>();
+            if (data.getClipData() != null)
+                for (int i = 0; i < data.getClipData().getItemCount(); i++) uris.add(data.getClipData().getItemAt(i).getUri());
+            else if (data.getData() != null) uris.add(data.getData());
+            if (!uris.isEmpty()) addPicturesDoor(uris);
+            return;
+        }
         if (req == REQ_PICTURES && res == RESULT_OK && data != null) {
             java.util.ArrayList<Uri> uris = new java.util.ArrayList<>();
             if (data.getClipData() != null)
@@ -3761,7 +3879,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     public void saveNow() {
         saveCurrent(rel -> {
             if (isFinishing()) return;
-            JoyToast.error(this, rel == null ? R.string.avatar_cannot_save : R.string.avatar_saved, rel == null ? Toast.LENGTH_LONG : Toast.LENGTH_SHORT).show();
+            if (rel == null) JoyToast.error(this, R.string.avatar_cannot_save, Toast.LENGTH_LONG).show();
+            else JoyToast.done(this, R.string.avatar_saved, Toast.LENGTH_SHORT).show();
         });
     }
 }

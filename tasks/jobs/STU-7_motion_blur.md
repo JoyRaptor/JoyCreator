@@ -17,6 +17,12 @@ merged plan's.
 - **Shown (owner 11-28, `3271fbb5d`):** "there is no public… I need to be able to see these things". Motion Blur is off the hide list. Item blur (pictures, titles, sprites, PiP, keyframed clips, characters) and filmed video (one frame max) are all visible.
 - **Owner 11-28: thumbs up on the item blur from the samples.** His phone test found the three gaps below. He wants them all to work.
 
+### 12-05 progress (Claude, branch `claude/stu7-layer-blur-20261205`)
+- **Done: the effect-layer Motion Blur card (plan step 3).** An effect layer's Add effect offers Motion Blur with the same card. Each moving thing beneath the layer (pictures, titles, sprites, PiP, characters, keyframed clips, filmed video) blurs with its own motion, drawn by the producer that already blurs it, so preview and export agree in both layer orders. Its own card wins, even when Off. The layer's time window, Export only and Off all apply. Filmed video takes at most one frame, and the card says so. Engine: `motion/MotionLayers` (works out who borrows, in lane order), `MotionBorrow`, `ShutterKeys.windowed`. No new compositor was needed (step 2 stays as built).
+  - Proof: PC suite `motionlayer` 34 checks, 7 planted faults rejected; Studio CI 142/142; emulator `MotionLayerBlurTest` (real export: layer blur equals each object's own blur, and differs from sharp).
+- **Done: S5 and S6.** The preview asks `LaneRoute` (the export's rule) whether a frame can draw in true order. Where it cannot, it draws the old order and a small line on the preview says why (for example "Old layer order here, in the file too: a transition"). Export does the same.
+- **Still open from the 12-05 list:** S7 (switch checks, undo refreshes and saves), S8 (preview-matches-export emulator test), the Note 9 gate and S9 (new projects default to true order), per-piece transitions and two PiPs in true order, video trails longer than one frame, and the Note 9 re-time (`MotionTimingTest`, frame at rest, hold to peek).
+
 ### Plan (owner 11-28): make everything he tried work
 1. **Video blur reaches more footage.** Today a filmed clip blurs only up to one frame. It also stays sharp whenever the project has any transition, the clip loops, has a cut inside it, or is cropped, meshed, corner-pinned or has an armed transform. Do these, in order:
    1. Lift the project-wide "no transitions anywhere" rule to per-clip: only the frames inside a transition stay sharp.

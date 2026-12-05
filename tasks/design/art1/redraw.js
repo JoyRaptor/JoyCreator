@@ -293,6 +293,18 @@
     },
   };
 
+  /* The lasso (take c, the owner's pick 12-05) with no cut: the rope simply stops 3 units short of the knot, so it can be an
+     Android vector as it is (strokes and one dot), without the flattening converter. Same drawing as takes.c. */
+  RD.ic_jb_tool_select.flat = (() => {
+    const K = [7.1, 13.1], far = q => Math.hypot(q[0] - K[0], q[1] - K[1]) >= 3, a = -10 * Math.PI / 180, c = Math.cos(a), n = Math.sin(a);
+    const runs = pts => { const out = []; let cur = []; for (const q of pts) { if (far(q)) cur.push(q); else if (cur.length) { out.push(cur); cur = []; } } if (cur.length) out.push(cur); return out; };
+    const loop = []; for (let i = 0; i <= 240; i++) { const t = (i / 240) * 2 * Math.PI + 2.2, x = 8.6 * Math.cos(t), y = 5.5 * Math.sin(t); loop.push([11.8 + x * c - y * n, 8.6 + x * n + y * c]); }
+    const cub = (p0, p1, p2, p3, N) => { const o = []; for (let i = 0; i <= N; i++) { const t = i / N, u = 1 - t; o.push([u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0], u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1]]); } return o; };
+    const tail = cub([7, 13], [5.4, 15.6], [6.4, 18.4], [9.4, 18.6], 40).concat(cub([9.4, 18.6], [11.8, 18.8], [12.6, 20.4], [11.4, 22], 40).slice(1));
+    const d = runs(loop).concat(runs(tail)).map(r => 'M ' + r.map(q => R(q[0]) + ' ' + R(q[1])).join(' L ')).join(' ');
+    return [{ d, s: 2.1 }, { d: circ(7.1, 13.1, 1.9), f: 1 }];
+  })();
+
   /* ---- drawing ---- */
   let uid = 0;
   function shape(p, ink) {

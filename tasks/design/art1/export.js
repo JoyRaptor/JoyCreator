@@ -107,6 +107,9 @@ both('ic_jb_palette_line', `the colour button, "${A.palette[PICKS.palette].name}
   both('jb_underline', `the heading underline, "${U.name}"`, MASK_USE, [U.stroke ? { d: U.d, s: U.stroke } : { d: U.d, f: 1 }], A.UL_W, A.UL_H);
 }
 
+/* 7b. JoyBrush's Select tool: the lasso (owner, 12-05), cut-free so it needs no converter */
+both('ic_jb_tool_select', 'the Select tool, "The lasso"', ICON_USE + ' Replaces JbIcon.SELECT on the strip; keep that path as the fallback and as the old choice.', RDW.RD.ic_jb_tool_select.flat, 24, 24);
+
 /* 8. the redraw picks, for the icons lane: masters with masks, and converter-ready SVG (paint order; black = hole) */
 {
   const el = p => {

@@ -1,0 +1,151 @@
+package com.fadcam.ui.faditor.motion.emu;
+
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.net.Uri;
+
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import com.fadcam.R;
+import com.fadcam.ui.faditor.FaditorEditorActivity;
+import com.fadcam.ui.faditor.model.Clip;
+import com.fadcam.ui.faditor.model.FaditorProject;
+import com.fadcam.ui.faditor.motion.MotionShutter;
+import com.fadcam.ui.faditor.project.ProjectStorage;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.io.File;
+import java.util.concurrent.atomic.AtomicReference;
+
+/**
+ * STU-7 video trails: a long trail on filmed video, from its real earlier frames, drawn the same
+ * by the playing preview and the export.
+ *
+ * <p>Films the sliding checkered block (8 px a frame), gives the clip an eight-frame trailing
+ * Smear, and renders the export's own frame ({@link ExportManager#renderFrame}) with that trail,
+ * with a one-frame blur and sharp. The trail must reach further back than the one-frame blur:
+ * the column 40 px behind the block is untouched by one frame (8 px) and streaked by eight (64 px).
+ * Then the project plays in the real editor and the debug readback keeps the first playing preview
+ * frame at or after {@link #CAPTURE_US}; it is compared with the export's frame at that same editor
+ * time, and must be nearer to it than to the one-frame export.</p>
+ *
+ * <p>Before the trails were built, filmed video took one frame at most: a clip with a longer
+ * shutter stayed sharp, so the first check fails on that code. {@code -e fault trail-preview}
+ * makes the playing preview draw the one-frame blur under the trail (the debug extra
+ * {@code studio_debug_footage_trail_off}), and the test must then fail.
+ * Pictures: files/motion-emu/footage-trail/.</p>
+ */
+@RunWith(AndroidJUnit4.class)
+public final class MotionFootageTrailTest {
+    private static final int CW = 320, CH = 180;
+    private static final long CAPTURE_US = 1_200_000;
+    /** Eight frames, trailing: the block's last 64 px of travel. */
+    private static final int TRAIL = 8 * 360;
+
+    @Test public void aFootageTrailReachesItsEarlierFramesInPreviewAndExport() throws Exception {
+        Context app = MotionEmu.ins().getTargetContext();
+        File film = new File(app.getCacheDir(), "motion-emu-trail-slide.mp4");
+        MotionFootageTransitionTest.film(film);
+        File dir = MotionEmu.dir("footage-trail");
+
+        long ms = CAPTURE_US / 1000 + 1;
+        Bitmap trail = MotionFootageTransitionTest.render(app, project(film, TRAIL, true), ms);
+        Bitmap one = MotionFootageTransitionTest.render(app, project(film, 360, true), ms);
+        Bitmap sharp = MotionFootageTransitionTest.render(app, project(film, 360, false), ms);
+        MotionEmu.save(trail, new File(dir, "export-trail.png"));
+        MotionEmu.save(one, new File(dir, "export-one-frame.png"));
+        MotionEmu.save(sharp, new File(dir, "export-sharp.png"));
+
+        // Frame 36 (1200 ms): the block's left edge is at 20 + 8 * 36 = 308 px, rows 120..240.
+        int behind = column(trail, sharp, 268), oneBehind = column(one, sharp, 268);
+        double trailVsOne = MotionFootageTransitionTest.differs(trail, one);
+        String line = "footage-trail export at " + ms + " ms: trail vs one frame differ on " + pct(trailVsOne)
+                + "%; 40 px behind the block the trail changes " + behind + " rows, one frame " + oneBehind;
+        MotionEmu.log(line);
+        assertTrue("the export's trail reaches 40 px behind the block (one frame does not): " + line,
+                behind >= 40 && oneBehind <= 4);
+        assertTrue("the export's eight-frame trail is not the one-frame blur: " + line, trailVsOne > 0.005);
+
+        // The playing preview at the same editor time.
+        FaditorProject p = project(film, TRAIL, true);
+        assertTrue("the project saves", new ProjectStorage(app).save(p));
+        for (File old : app.getCacheDir().listFiles((d, n) -> n.startsWith("motion_preview_"))) old.delete();
+        Intent it = new Intent(app, FaditorEditorActivity.class)
+                .putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, p.getId())
+                .putExtra("studio_debug_motion_readback_us", CAPTURE_US);
+        if ("trail-preview".equals(MotionEmu.fault())) it.putExtra("studio_debug_footage_trail_off", true);
+        File captured = null;
+        try (ActivityScenario<FaditorEditorActivity> sc = ActivityScenario.launch(it)) {
+            AtomicReference<FaditorEditorActivity> ed = new AtomicReference<>();
+            sc.onActivity(ed::set);
+            Thread.sleep(4000);
+            MotionEmu.ins().runOnMainSync(() -> MotionOrderParityTest.seek(ed.get(), 300));
+            Thread.sleep(3000);
+            MotionEmu.ins().runOnMainSync(() -> ed.get().findViewById(R.id.btn_play_pause).performClick());
+            for (int i = 0; i < 40 && captured == null; i++) {
+                Thread.sleep(500);
+                File[] found = app.getCacheDir().listFiles((d, n) -> n.startsWith("motion_preview_") && n.endsWith(".png"));
+                if (found != null && found.length > 0) captured = found[0];
+            }
+            Thread.sleep(500);   // the PNG is written on its own thread; let it finish
+        }
+        assertNotNull("the playing preview was read back at or after " + CAPTURE_US + " us", captured);
+        long previewUs = Long.parseLong(captured.getName().replace("motion_preview_", "").replace(".png", ""));
+        Bitmap preview = small(BitmapFactory.decodeFile(captured.getPath()));
+        long at = previewUs / 1000 + 1;
+        Bitmap trailAt = small(MotionFootageTransitionTest.render(app, project(film, TRAIL, true), at));
+        Bitmap oneAt = small(MotionFootageTransitionTest.render(app, project(film, 360, true), at));
+        MotionEmu.save(preview, new File(dir, "preview-playing.png"));
+        MotionEmu.save(trailAt, new File(dir, "export-trail-at-preview.png"));
+        MotionEmu.save(oneAt, new File(dir, "export-one-frame-at-preview.png"));
+        double mismatch = MotionFootageTransitionTest.differs(preview, trailAt);
+        double againstOne = MotionFootageTransitionTest.differs(preview, oneAt);
+        String parity = "footage-trail preview at " + previewUs + " us: vs trail export " + pct(mismatch)
+                + "%, vs one-frame export " + pct(againstOne) + "% (fault " + MotionEmu.fault() + ")";
+        MotionEmu.log(parity);
+        assertTrue("the playing preview draws the trail the export draws: " + parity,
+                mismatch < 0.03 && mismatch < againstOne);
+    }
+
+    private static FaditorProject project(File film, int angle, boolean blur) {
+        FaditorProject p = new FaditorProject("motion-emu-trail-" + angle + (blur ? "" : "-sharp"));
+        Clip c = new Clip(Uri.fromFile(film), 2000);
+        c.setOutPointMs(1900);
+        c.setAudioMuted(true);
+        c.setRigidMotionBlurEnabled(true);
+        c.setRigidMotionShutter(new MotionShutter.Controls(angle, MotionShutter.Timing.TRAILING, 0, 100));
+        p.getTimeline().addClip(c);
+        p.setMotionBlurEnabled(blur);
+        return p;
+    }
+
+    /**
+     * Rows 100..260 of the 640 x 360 film where its column {@code x} differs from sharp by more
+     * than 24 levels, read at whatever size the export wrote (counted in film rows).
+     */
+    private static int column(Bitmap a, Bitmap sharp, int x) {
+        int hit = 0;
+        int px = Math.round(x * a.getWidth() / 640f);
+        for (int y = 100; y < 260; y++) {
+            int py = Math.round(y * a.getHeight() / 360f);
+            int pa = a.getPixel(px, py), pb = sharp.getPixel(px, py), d = 0;
+            for (int s = 0; s < 24; s += 8) d = Math.max(d, Math.abs(((pa >>> s) & 255) - ((pb >>> s) & 255)));
+            if (d > 24) hit++;
+        }
+        return hit;
+    }
+
+    private static Bitmap small(Bitmap b) {
+        return Bitmap.createScaledBitmap(b.copy(Bitmap.Config.ARGB_8888, false), CW, CH, true);
+    }
+
+    private static double pct(double share) { return Math.round(share * 10000) / 100.0; }
+}

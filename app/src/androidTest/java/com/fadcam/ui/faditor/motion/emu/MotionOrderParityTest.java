@@ -135,7 +135,7 @@ public final class MotionOrderParityTest {
     }
 
     /** Pause the editor at {@code ms}, as a bookmark tap does. */
-    private static void seek(FaditorEditorActivity a, long ms) {
+    static void seek(FaditorEditorActivity a, long ms) {
         try {
             Method m = FaditorEditorActivity.class.getDeclaredMethod("seekMarkerPosition", long.class);
             m.setAccessible(true);

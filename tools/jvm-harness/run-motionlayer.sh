@@ -35,7 +35,7 @@ run_one() {
       ownonly)   f=model/FootageSpans.java;       pat='s/!clip.blurOn()/!clip.isRigidMotionBlurEnabled()/' ;;
       noload)    f=project/ProjectStorage.java;   pat='/com.fadcam.ui.faditor.motion.MotionLayers.resolve(project.getTimeline());/d' ;;
       above)     f=motion/MotionLayers.java;      pat='s/for (int j = 0; j < i; j++) {/for (int j = 0; j < entries.size(); j++) {/' ;;
-      nocap)     f=motion/MotionLayers.java;      pat='s/keys = keys.cappedAngle(FOOTAGE_MAX_ANGLE);//' ;;
+      onecap)    f=model/FootageSpans.java;       pat='s/return keys.everBlurs(shutter);/return keys.everBlurs(shutter) \&\& keys.maxAngle(shutter) <= 360;/' ;;
       cadence)   f=export/GlImageOverlayEffect.java; pat='s/TextOverlayItem::blurOn/TextOverlayItem::isRigidMotionBlurEnabled/' ;;
       *) echo "unknown fault $fault"; return 2 ;;
     esac
@@ -62,7 +62,7 @@ run_one() {
 
 OUT=tools/jvm-harness/out-motionlayer
 bad=0
-for fault in noresolve owncard nowindow ownonly noload above nocap cadence; do
+for fault in noresolve owncard nowindow ownonly noload above onecap cadence; do
   if run_one "$OUT-fault" "$fault" > "$OUT-fault.log" 2>&1; then
     echo "Negative control passed unexpectedly: $fault"; cat "$OUT-fault.log"; bad=1
   elif [ $? -ne 1 ]; then

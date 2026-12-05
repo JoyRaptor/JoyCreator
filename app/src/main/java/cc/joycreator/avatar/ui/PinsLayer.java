@@ -131,7 +131,9 @@ public final class PinsLayer implements StageView.LandmarkLayer {
                     add(out, m, n, k, "limb.foot.toe", foot.optJSONObject("toe"), GREEN, "Toe");
                 }
                 JSONObject b = limb.optJSONObject("b");
-                if (b != null && b.has("x")) {                                    // the small round arrow beside the elbow: tap to turn it over
+                // the small round arrow beside the elbow: tap to turn it over. Limbs only, as the pilot's limb card (al-cards.js
+                // flip pin): a body or tail can carry a limb record too, and it has no pin names (pn is null there).
+                if (isLimb && pn != null && b != null && b.has("x")) {
                     StageView.Dot f = new StageView.Dot();
                     double[] at = ap(m, b.optDouble("x"), b.optDouble("y"));
                     f.x = (float) at[0] - 6;

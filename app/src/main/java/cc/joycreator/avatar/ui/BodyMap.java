@@ -158,6 +158,15 @@ public final class BodyMap extends View {
         float x = px * 128f / getWidth() - 14, y = py * 136f / getHeight() - 4;
         String best = null;
         float bd = 11;
+        for (Object[] z : four ? FOUR : TWO) {                                 // an empty zone's plus adds art for it (the arms' sit past the hands)
+            if (has.contains(z[0]) || "ground".equals(z[0])) continue;
+            float d = (float) Math.hypot(x - (Float) z[3], y - (Float) z[4]);
+            if (d < 8 && d < bd) {
+                bd = d;
+                best = (String) z[0];
+            }
+        }
+        if (best != null) return best;
         for (Object[] z : four ? FOUR : TWO) {
             float[] v = (float[]) z[2];
             float d;

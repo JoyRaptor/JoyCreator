@@ -42,6 +42,10 @@ import java.util.concurrent.atomic.AtomicReference;
  * <p>Sanity: the export in the old order must differ from the export in true order, or the
  * project would not test the order at all. {@code -e fault legacy} draws the preview in the old
  * order (the debug lane-order extra) and the test must then fail.</p>
+ *
+ * <p>First run (12-05, before the fix): both exports were identical, because a single-frame
+ * export never asked for the project's layer order (only ExportService did); the preview was
+ * already right. The pictures are large so the order changes far more than the 3% limit.</p>
  */
 @RunWith(AndroidJUnit4.class)
 public final class MotionOrderParityTest {
@@ -107,8 +111,8 @@ public final class MotionOrderParityTest {
         c.setOutPointMs(1900);
         c.setAudioMuted(true);
         p.getTimeline().addClip(c);
-        p.getTimeline().addTextOverlay(picture(green, 0.3f, "below"));
-        p.getTimeline().addTextOverlay(picture(magenta, 0.7f, "above"));
+        p.getTimeline().addTextOverlay(picture(green, 0.25f, "below"));
+        p.getTimeline().addTextOverlay(picture(magenta, 0.75f, "above"));
         AdjustmentLayer layer = new AdjustmentLayer();
         layer.setLayerId("adjustment");
         layer.setStartMs(0);
@@ -123,7 +127,7 @@ public final class MotionOrderParityTest {
     }
 
     private static TextOverlayItem picture(File f, float x, String lane) {
-        TextOverlayItem pic = TextOverlayItem.createImage(Uri.fromFile(f).toString(), x, 0.5f, 0.25f);
+        TextOverlayItem pic = TextOverlayItem.createImage(Uri.fromFile(f).toString(), x, 0.5f, 0.4f);
         pic.setLayerId(lane);
         pic.setTimeRange(0, 1900);
         pic.setCenter(x, 0.5f);

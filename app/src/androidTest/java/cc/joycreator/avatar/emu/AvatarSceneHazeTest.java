@@ -77,7 +77,6 @@ public class AvatarSceneHazeTest {
         StringBuilder log = new StringBuilder("scene haze\n");
         Context app = Emu.ins().getTargetContext();
         Emu.turn();
-        AvatarSendToStudioTest.chooseFolder(app, out, log);
 
         // the scene: Meadow, haze full, a far and a near object of one colour
         Scene s = Scene.blank("emu-haze", "Emu haze", "meadow");
@@ -111,7 +110,11 @@ public class AvatarSceneHazeTest {
         double[][] boxes = {box(mf), box(mn)};
         double[][] patches = {{0.5, 0.12}, {0.5, 0.35}, {0.10, 0.2}, {0.90, 0.2}, {0.5, 0.9}};
 
-        // 1. the room's own picture of the frame
+        // 1. the same scene through Studio's exporter (first: with no Joy Creator folder chosen the export is a plain file)
+        double[][] vid = videoPart(app, s, pictures, boxes, patches, out, log);
+
+        // 2. the room's own picture of the frame
+        AvatarSendToStudioTest.chooseFolder(app, out, log);
         String path = SceneStore.save(app, s, new HashMap<>(), null, new HashMap<>(), pictures, null);
         assertNotNull("the scene is in the folder", path);
         double[][] room;
@@ -158,8 +161,30 @@ public class AvatarSceneHazeTest {
             Emu.sleep(1500);
         }
         log.append(show("room ", room));
+        try {
+            // the object colours before any haze, for the near one and as the proof the room's own picture hazes the far one
+                double roomShift = Math.abs(room[0][1] - OBJ[1]);
+                assertTrue("the room's far object really takes the air (green moved " + roomShift + ")", roomShift > 20);
+                for (int c = 0; c < 3; c++) {
+                    assertEquals("the near object keeps its own colour in the room, channel " + c, OBJ[c], room[1][c], TOL);
+                    assertEquals("the near object keeps its own colour in the video, channel " + c, OBJ[c], vid[1][c], TOL);
+                    assertEquals("the far object takes the haze in the video as the room draws it, channel " + c
+                            + " (room " + round(room[0][c]) + ", video " + round(vid[0][c]) + ")", room[0][c], vid[0][c], TOL);
+                }
+                for (int p = 0; p < patches.length; p++)
+                    for (int c = 0; c < 3; c++)
+                        assertEquals("the backdrop at patch " + p + " is the room's, channel " + c
+                                + " (room " + round(room[2 + p][c]) + ", video " + round(vid[2 + p][c]) + ")", room[2 + p][c], vid[2 + p][c], TOL);
+        } finally {
+            Log.i(Emu.TAG, log.toString());
+            try (java.io.FileOutputStream o = new java.io.FileOutputStream(new File(out, "scene-haze.txt"))) {
+                o.write(log.toString().getBytes("UTF-8"));
+            }
+        }
+    }
 
-        // 2. the same scene through Studio's exporter
+    /** The scene through Studio's own exporter, a frame read from the file: the measures of {@link #measure}. */
+    private static double[][] videoPart(Context app, Scene s, Map<String, String> pictures, double[][] boxes, double[][] patches, File out, StringBuilder log) throws Exception {
         File f = StudioScene.stash(app, cc.joycreator.avatar.scene.SceneFile.write(s, new HashMap<>(), new HashMap<>(), pictures).toString());
         Intent it = new Intent(app, FaditorEditorActivity.class).putExtra(RoomExportSheet.EXTRA_DROP_SCENE, f.getAbsolutePath());
         ActivityScenario<FaditorEditorActivity> sc = ActivityScenario.launch(it);
@@ -193,28 +218,12 @@ public class AvatarSceneHazeTest {
                 Emu.save(v, new File(out, "2-the-video.png"));
                 double[][] vid = measure(v, boxes, patches);
                 log.append(show("video", vid));
-                // the object colours before any haze, for the near one and as the proof the room's own picture hazes the far one
-                double roomShift = Math.abs(room[0][1] - OBJ[1]);
-                assertTrue("the room's far object really takes the air (green moved " + roomShift + ")", roomShift > 20);
-                for (int c = 0; c < 3; c++) {
-                    assertEquals("the near object keeps its own colour in the room, channel " + c, OBJ[c], room[1][c], TOL);
-                    assertEquals("the near object keeps its own colour in the video, channel " + c, OBJ[c], vid[1][c], TOL);
-                    assertEquals("the far object takes the haze in the video as the room draws it, channel " + c
-                            + " (room " + round(room[0][c]) + ", video " + round(vid[0][c]) + ")", room[0][c], vid[0][c], TOL);
-                }
-                for (int p = 0; p < patches.length; p++)
-                    for (int c = 0; c < 3; c++)
-                        assertEquals("the backdrop at patch " + p + " is the room's, channel " + c
-                                + " (room " + round(room[2 + p][c]) + ", video " + round(vid[2 + p][c]) + ")", room[2 + p][c], vid[2 + p][c], TOL);
+                return vid;
             } finally {
                 mr.release();
             }
         } finally {
             Emu.closeSoon(sc, 15000);
-            Log.i(Emu.TAG, log.toString());
-            try (java.io.FileOutputStream o = new java.io.FileOutputStream(new File(out, "scene-haze.txt"))) {
-                o.write(log.toString().getBytes("UTF-8"));
-            }
         }
     }
 

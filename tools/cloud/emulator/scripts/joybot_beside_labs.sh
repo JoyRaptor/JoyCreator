@@ -72,7 +72,7 @@ probe_log 1
 TLOOK=$(adb logcat -d -s JoybotProbe:I | grep "textlab_looks" | tail -1 | python3 -c "
 import re, sys
 s = sys.stdin.buffer.read().decode('utf-8', 'replace'); m = re.search(r'looks: (.*?)\.', s)
-names = [x.strip() for x in m.group(1).split(',')] if m else []
+names = [x.strip() for x in m.group(1).split(',') if chr(39) not in x] if m else []   # no quote: it goes through adb's shell
 print(names[1] if len(names) > 1 else (names[0] if names else ''))")
 echo "look to pick: $TLOOK"
 probe --es do tool --es tool textlab_pick_look --es args "'{\"look\":\"$TLOOK\"}'" --es request t1

@@ -228,6 +228,40 @@ public class MotionLayerTest {
         check(layerCopy.isRigidMotionBlurEnabled() && layerCopy.getRigidMotionShutter().equals(layer.getRigidMotionShutter()),
                 "a copied layer keeps its card");
 
+        // 12. the drawing code asks the blur an object gets (its own card or a layer's), never its
+        // own card alone. 12-05: GlImageOverlayEffect's frame cadence asked the own card, so an
+        // export left pictures under a blurring layer sharp (emulator MotionLayerBlurTest).
+        StringBuilder ownCardReads = new StringBuilder();
+        for (String dir : new String[]{"app/src/main/java/com/fadcam/ui/faditor/export",
+                "app/src/main/java/com/fadcam/ui/faditor/compositor"}) {
+            try (var files = java.nio.file.Files.walk(java.nio.file.Paths.get(dir))) {
+                for (var f : (Iterable<java.nio.file.Path>) files.filter(x -> x.toString().endsWith(".java"))::iterator) {
+                    int n = 0;
+                    // A planted fault lives in a copy of the source: read that copy where it exists.
+                    String planted = System.getProperty("motionlayer.faultsrc");
+                    var read = f;
+                    if (planted != null) {
+                        var copy = java.nio.file.Paths.get(planted).resolve(
+                                java.nio.file.Paths.get("app/src/main/java").relativize(f));
+                        if (java.nio.file.Files.exists(copy)) read = copy;
+                    }
+                    for (String line : java.nio.file.Files.readAllLines(read)) {
+                        n++;
+                        String code = line.trim();
+                        if (code.startsWith("*") || code.startsWith("//")) continue;
+                        if (code.matches(".*(isRigidMotionBlurEnabled|isMotionBlurInPreview|hasMotionBlurCard"
+                                + "|getRigidMotionShutter|getRigidMotionShutterKeys)\\b(?!\\s*\\().*")
+                                || code.matches(".*\\.(isRigidMotionBlurEnabled|isMotionBlurInPreview|hasMotionBlurCard"
+                                + "|getRigidMotionShutter|getRigidMotionShutterKeys)\\(\\).*")) {
+                            ownCardReads.append(' ').append(f.getFileName()).append(':').append(n);
+                        }
+                    }
+                }
+            }
+        }
+        check(ownCardReads.length() == 0, "export and preview drawing never read an object's own card alone"
+                + (ownCardReads.length() == 0 ? "" : " (found" + ownCardReads + ")"));
+
         System.out.println("MotionLayerTest: " + passes + " passed, " + fails + " failed");
         if (fails > 0) System.exit(1);
     }

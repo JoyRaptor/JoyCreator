@@ -24,7 +24,7 @@ SRC='tools/jvm-harness/stubs-clipwarp;tools/jvm-harness/stubs;app/src/main/java;
 
 # run_one <out dir> [fault]: compile and run the test; with a fault, against a copy of the source with it planted.
 run_one() {
-  local out=$1 fault=${2:-} src=$SRC
+  local out=$1 fault=${2:-} src=$SRC planted=
   rm -rf "$out"; mkdir -p "$out"
   if [ -n "$fault" ]; then
     local f pat
@@ -36,6 +36,7 @@ run_one() {
       noload)    f=project/ProjectStorage.java;   pat='/com.fadcam.ui.faditor.motion.MotionLayers.resolve(project.getTimeline());/d' ;;
       above)     f=motion/MotionLayers.java;      pat='s/for (int j = 0; j < i; j++) {/for (int j = 0; j < entries.size(); j++) {/' ;;
       nocap)     f=motion/MotionLayers.java;      pat='s/keys = keys.cappedAngle(FOOTAGE_MAX_ANGLE);//' ;;
+      cadence)   f=export/GlImageOverlayEffect.java; pat='s/TextOverlayItem::blurOn/TextOverlayItem::isRigidMotionBlurEnabled/' ;;
       *) echo "unknown fault $fault"; return 2 ;;
     esac
     local base="$out/fault-src"
@@ -43,6 +44,7 @@ run_one() {
     sed "$pat" "$APP/$f" > "$base/com/fadcam/ui/faditor/$f"
     if cmp -s "$APP/$f" "$base/com/fadcam/ui/faditor/$f"; then echo "fault $fault planted nothing"; return 2; fi
     src="$base;$src"
+    planted="-Dmotionlayer.faultsrc=$base"
   fi
   local args runargs
   args=$(mktemp); runargs=$(mktemp)
@@ -52,7 +54,7 @@ run_one() {
   printf -- '-cp "%s;%s"\n' "$out" "$CP" > "$runargs"
   javac @"$args" tools/jvm-harness/MotionLayerTest.java || { rm -f "$args" "$runargs"; return 3; }
   [ -f "$out/MotionLayerTest.class" ] || { echo "no MotionLayerTest class -- the compile did not run"; rm -f "$args" "$runargs"; return 3; }
-  java @"$runargs" MotionLayerTest
+  java @"$runargs" $planted MotionLayerTest
   local rc=$?
   rm -f "$args" "$runargs"
   return $rc
@@ -60,7 +62,7 @@ run_one() {
 
 OUT=tools/jvm-harness/out-motionlayer
 bad=0
-for fault in noresolve owncard nowindow ownonly noload above nocap; do
+for fault in noresolve owncard nowindow ownonly noload above nocap cadence; do
   if run_one "$OUT-fault" "$fault" > "$OUT-fault.log" 2>&1; then
     echo "Negative control passed unexpectedly: $fault"; cat "$OUT-fault.log"; bad=1
   elif [ $? -ne 1 ]; then

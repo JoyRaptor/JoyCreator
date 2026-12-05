@@ -209,7 +209,7 @@ final class GlImageOverlayEffect implements GlEffect {
             this.motionStartUs = motionStartUs;
             this.motionEndUs = motionEndUs;
             cadence = motionEndUs > motionStartUs
-                    && items.stream().anyMatch(TextOverlayItem::isRigidMotionBlurEnabled)
+                    && items.stream().anyMatch(TextOverlayItem::blurOn)
                     ? new MotionFrameCadence() : null;
         }
 

@@ -503,6 +503,22 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="avatar_step_shape_bouncy">Bouncy</string>
     <string name="avatar_step_shape_clear">Clear a shape</string>
     <string name="avatar_step_shape_handles">Pins as handles</string>
+    <!-- the body map and its path tabs (PARITY row 24) -->
+    <string name="avatar_hover_body_map">Body map: tap a part to work on it. A part with a plus has nothing in it yet: tap it to bring a picture in.</string>
+    <string name="avatar_map_head">Head</string>
+    <string name="avatar_map_body">Body</string>
+    <string name="avatar_map_arm_left">Left arm</string>
+    <string name="avatar_map_arm_right">Right arm</string>
+    <string name="avatar_map_leg_left">Left leg</string>
+    <string name="avatar_map_leg_right">Right leg</string>
+    <string name="avatar_map_front_left">Front left leg</string>
+    <string name="avatar_map_front_right">Front right leg</string>
+    <string name="avatar_map_back_left">Back left leg</string>
+    <string name="avatar_map_back_right">Back right leg</string>
+    <string name="avatar_map_tail">Tail</string>
+    <string name="avatar_map_ground">Ground and walking</string>
+    <string name="avatar_hover_path_here">%1$s: where you are</string>
+    <string name="avatar_hover_path_back">Back out to %1$s</string>
     <!-- what blends a shape in: the same order as ShapeSections.SIG_KEYS -->
     <string-array name="avatar_shape_sig_names">
         <item>nothing yet</item>

@@ -580,6 +580,21 @@ real work, not done; the itemised history follows.
       Published for the owner 11-11 as the artifact "TextLab Look Book", https://claude.ai/artifact/LwJZr7bdN3erpCreQib64S
       (private to him; republish the same page from a new session by passing that address).
 
+## 12-05 Note 9 ("Phone sweep" session): the basics pass
+Build: debug build installed 16:03 (APK sha256 starts `405a04715c8bdb4d`). Screens `60_` to `64_` in
+`tasks/screens/phone-sweep-20261205/`.
+
+| Check | Result |
+|---|---|
+| Lobby > TextLab > New opens the room | PASS |
+| Pick the Neon Bar look, type a word, Save | PASS (`60_`) |
+| Export Video, 720, 3 s | PASS: 1280x720 H.264, 90 frames (`62_`) |
+| The saved look in the Library | PASS, with a fault: it is labelled "VISLAB LOOK" and its thumbnail is the whole 5x4 sheet of frames (`61_`) |
+| Studio title > Edit in TextLab > pick Gold Crown > Save | PASS: the Studio title turns gold (`64_`) |
+| After that round trip | Fault: Studio's Look row still highlights the old look (Titan), and the saved project keeps the old look key and name beside the new look id |
+
+Not tried: look quality (owner's verdict), packs, VisLab words, transparent export. Not fixed here.
+
 ## Specs, handoffs and evidence
 - Design conversation and owner rulings: this card, `tasks/lessons.md` 2026-11-11.
 - Phone timing: `tools/textlab-web/note9-bench-20261111.json`.

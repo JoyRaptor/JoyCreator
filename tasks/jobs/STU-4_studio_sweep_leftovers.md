@@ -38,6 +38,31 @@ WAV from Downloads.
 seconds after adding). This is F3 on the Note 9. Later the same day, after that project had been closed and reopened,
 the audio row drew with its waveform (`35_`), so on a video project it is the first drawing that is missed.
 
+## 12-05 Note 9 ("Phone sweep" session), afternoon: puppet tab and Invert pass; 🔴 a frame export with black sides; F1 still there
+Build: a debug build another session installed at 16:03 (APK sha256 starts `405a04715c8bdb4d`). Screens in
+`tasks/screens/phone-sweep-20261205/`.
+
+| Check | Result |
+|---|---|
+| Puppet RECORDING tab: tool column against the drawer | PASS: it stays on the right and the slider values show (`57_`) |
+| Invert on a picture, preview and a one-frame export | PASS: the picture itself matches |
+| One-frame export of a busy project | 🔴 **FAIL**, below (`58_`) |
+| F1, tap the trim handle at a cut | 🔴 **FAIL, still there**: split the clip at about 2.6 s, tap the left piece's right handle: the clock reads 00:05, the preview jumps to the first frame, the playhead label stays at 2.584 (`65a_` before, `65_` after). A swipe recovers. Once, one try |
+| Audio added to a video project | Drawn as an empty row again; drawn properly after close and reopen (same fault as above) |
+
+**Black sides.** Project: a 6 s video, a 7:33 sound with a black clip filling the gap, a stick-figure picture with Hip,
+Head and a lone Dangle pin plus follow-voice keys, and a flipped sprite with pulled corners. Export > single frame
+(640x360): the blue video appears only in a middle column (about x 219 to 421) with black either side, while the preview
+is blue edge to edge. The same with and without Invert.
+- Narrowing, on a fresh project: video only exports full width; plus a plain picture matches the preview; plus one
+  puppet pin still matches (`59_`).
+- **Cause not isolated.** Not yet tried one at a time: more pins with the Dangle and follow voice, the flipped
+  corner-pinned sprite, the long sound. A full video export of the failing state was not checked.
+- The failing project is "Untitled 14" on the Note 9, left there for whoever fixes it (it may need Invert removed).
+
+**Not tried:** envelope Clear / Undo / Redo (the phone dropped off Wi-Fi first), two-line caption motion, the Clean tab
+line after Revert then Undo, caption-style chip undo, Lanes pills sideways (needs rotation, which agents must not change).
+
 ## HANDOFF 11-14 (Studio lane session, cleared after this): read this first
 **Landed on `joy-creator`:** every STU-4 item, the Clean tab, look sliders (TX-01), double-tap closes a drawer (S12),
 caption-style undo, D7 seek on a cut, relinked clip keeps fades, strings + TalkBack names (D2/D3), hover labels

@@ -62,6 +62,7 @@ public class AvatarSceneRoomTest {
             Emu.tap(mustText(root, "Scene"));
             Emu.sleep(1200);
             shot(out, "1-scene-part-on-the-strip");
+            assertEquals("the chair's menu (Scene / Character / Shots) sits over other buttons of the room", "", chipsOverButtons(root));
             View add = byDesc(root, "Make a new scene on a set");
             assertNotNull("the New scene add card on the Scene part", add);
             Emu.tap(add);
@@ -194,6 +195,41 @@ public class AvatarSceneRoomTest {
     private static View byText(View root, String text) {
         for (View v : all(root)) if (v instanceof TextView && text.contentEquals(((TextView) v).getText()) && v.isShown() && v.isClickable()) return v;
         return null;
+    }
+
+    /**
+     * The open chair's chips must not sit over another button (look, pick, hold ...: with the chips see-through their icons showed
+     * through "Character" and "Shots", 12-05 scene cards). Names the buttons the chips cover, "" when none.
+     */
+    private static String chipsOverButtons(View root) {
+        StringBuilder sb = new StringBuilder();
+        String[] names = {"Scene", "Character", "Shots"};
+        final List<View> all = all(root);
+        final Object[] done = new Object[1];
+        Emu.ins().runOnMainSync(() -> {
+            List<View> chips = new ArrayList<>();
+            for (String n : names) {
+                View c = byText(root, n);
+                if (c != null) chips.add(c);
+            }
+            for (View c : chips) {
+                int[] a = new int[2];
+                c.getLocationOnScreen(a);
+                android.graphics.Rect cr = new android.graphics.Rect(a[0], a[1], a[0] + c.getWidth(), a[1] + c.getHeight());
+                for (View v : all) {
+                    if (chips.contains(v) || !v.isShown() || !v.hasOnClickListeners() || v.getWidth() < 8 || v.getHeight() < 8) continue;
+                    if (v.getWidth() >= root.getWidth() * 0.9f) continue;          // a whole-screen layer is not a button
+                    int[] b = new int[2];
+                    v.getLocationOnScreen(b);
+                    android.graphics.Rect vr = new android.graphics.Rect(b[0], b[1], b[0] + v.getWidth(), b[1] + v.getHeight());
+                    if (android.graphics.Rect.intersects(cr, vr) && !(v instanceof TextView && ((TextView) v).getText().length() > 0 && chips.contains(v)))
+                        sb.append(((TextView) c).getText()).append(" over ").append(v.getClass().getSimpleName()).append(' ')
+                                .append(v.getContentDescription() == null ? "" : v.getContentDescription()).append("; ");
+                }
+            }
+            done[0] = sb.toString();
+        });
+        return sb.toString();
     }
 
     /** Like byText, but a card rebuilt while a character's file is still coming in gets time to come back. */

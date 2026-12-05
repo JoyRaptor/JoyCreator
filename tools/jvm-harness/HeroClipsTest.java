@@ -1,0 +1,178 @@
+package com.fadcam.ui.lobby.hero;
+
+import com.fadcam.joyfolder.HeroClipName;
+import com.fadcam.joyfolder.SheetName;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * HERO-1: the lobby hero's sharp clips. File naming, the fallback order (clip, then the old sheet, then a drift over
+ * the still; the old behaviour selectable) and the moment picker for a finished Studio video.
+ * Each check names what it guards; `bash tools/jvm-harness/run-heroclips.sh` runs them.
+ */
+public final class HeroClipsTest {
+
+    private static int pass, fail;
+
+    private static void check(String what, boolean ok) {
+        if (ok) pass++;
+        else { fail++; System.out.println("FAIL " + what); }
+    }
+
+    public static void main(String[] a) throws Exception {
+        names();
+        files();
+        fallbacks();
+        sizes();
+        moments();
+        System.out.println("hero clips: " + pass + " checks, " + fail + " failed");
+        if (fail > 0) System.exit(1);
+    }
+
+    // ---- naming ------------------------------------------------------------------------------------
+
+    static void names() {
+        check("a still's clip keeps its base and ends .hero.mp4",
+                HeroClipName.forStill("hero-1733400000000.jpg").equals("hero-1733400000000.hero.mp4"));
+        check("a still without an extension keeps its whole name", HeroClipName.forStill("hero").equals("hero.hero.mp4"));
+        check("only the last extension goes", HeroClipName.forStill("My look.v2.png").equals("My look.v2.hero.mp4"));
+        check("a clip's name is recognised in any case", HeroClipName.is("hero-1.HERO.MP4"));
+        check("a plain video is not a hero clip", !HeroClipName.is("Holiday.mp4"));
+        check("the suffix alone is not a clip", !HeroClipName.is(".hero.mp4"));
+        check("a clip's base is its still's base", "hero-1".equals(HeroClipName.clipBase("hero-1.hero.mp4")));
+        check("a clip is never mistaken for a sprite sheet", SheetName.parse("hero-1.hero.mp4") == null);
+        check("a sheet is never mistaken for a clip", !HeroClipName.is(SheetName.of("hero-1", 5, 4, SheetName.WEBP)));
+    }
+
+    static void files() throws Exception {
+        File dir = Files.createTempDirectory("heroclips").toFile();
+        File still = new File(dir, "hero-7.jpg");
+        write(still, 10);
+        check("no clip beside a fresh still", HeroFiles.clipBeside(still.getPath()) == null);
+        File part = HeroFiles.partFor(still);
+        write(part, 100);
+        check("a half-written clip is never played", HeroFiles.clipBeside(still.getPath()) == null);
+        check("a finished part is published", HeroFiles.publish(part, HeroFiles.clipFor(still)));
+        File clip = HeroFiles.clipBeside(still.getPath());
+        check("the published clip is found beside the still", clip != null && clip.getName().equals("hero-7.hero.mp4"));
+        check("the part is gone once published", !part.exists());
+        File empty = new File(dir, "hero-8.jpg");
+        write(empty, 10);
+        write(HeroFiles.clipFor(empty), 0);
+        check("an empty clip file is no clip", HeroFiles.clipBeside(empty.getPath()) == null);
+        check("an empty part is not published", !HeroFiles.publish(HeroFiles.partFor(empty), HeroFiles.clipFor(empty))
+                || HeroFiles.clipFor(empty).length() > 0);
+        check("a content:// still has no clip beside it", HeroFiles.clipBeside("content://x/y.jpg") == null);
+        check("no still, no clip", HeroFiles.clipBeside(null) == null && HeroFiles.clipBeside("") == null);
+        HeroFiles.deleteBeside(still);
+        check("deleting the still's clip takes it", HeroFiles.clipBeside(still.getPath()) == null);
+        for (File f : dir.listFiles()) //noinspection ResultOfMethodCallIgnored
+            f.delete();
+        //noinspection ResultOfMethodCallIgnored
+        dir.delete();
+    }
+
+    private static void write(File f, int bytes) throws Exception {
+        try (FileOutputStream o = new FileOutputStream(f)) { o.write(new byte[bytes]); }
+    }
+
+    // ---- what plays ----------------------------------------------------------------------------------
+
+    static void fallbacks() {
+        HeroPick.Mode S = HeroPick.Mode.SHARP, C = HeroPick.Mode.CLASSIC, N = HeroPick.Mode.STILL;
+        check("sharp: the clip wins over the old sheet", HeroPick.choose(S, true, true, false) == HeroPick.Shown.CLIP);
+        check("sharp, no clip yet: the old sheet", HeroPick.choose(S, false, true, false) == HeroPick.Shown.SHEET);
+        check("sharp, neither: a drift over the still", HeroPick.choose(S, false, false, false) == HeroPick.Shown.DRIFT);
+        check("classic (the old lobby): the sheet even with a clip", HeroPick.choose(C, true, true, false) == HeroPick.Shown.SHEET);
+        check("classic, no sheet: the drift", HeroPick.choose(C, true, false, false) == HeroPick.Shown.DRIFT);
+        check("still: never moves", HeroPick.choose(N, true, true, false) == HeroPick.Shown.STILL);
+        check("remove animations: never moves", HeroPick.choose(S, true, true, true) == HeroPick.Shown.STILL);
+        check("unknown stored mode is sharp", HeroPick.mode("whatever") == S && HeroPick.mode(null) == S);
+        check("stored mode read back", HeroPick.mode("classic") == C && HeroPick.mode("STILL") == N);
+    }
+
+    static void sizes() {
+        int[] s = HeroPick.clipSize(1080, 667, 1280);
+        check("a Note 9 card keeps its real size, even sides", s[0] == 1080 && s[1] == 666);
+        s = HeroPick.clipSize(2960, 900, 1280);
+        check("a tablet card is capped at 1280 wide, shape kept", s[0] == 1280 && Math.abs(s[1] - 389) <= 1 && s[1] % 2 == 0);
+        s = HeroPick.clipSize(0, 0, 1280);
+        check("an unknown card gets a sensible size", s[0] == 1080 && s[1] == 608);
+        int[] c = HeroPick.centreCrop(1920, 1080, 1080, 666);
+        check("a wide picture trims its sides for a taller card", c[1] == 0 && c[3] == 1080 && c[2] < 1920 && c[0] == (1920 - c[2]) / 2);
+        c = HeroPick.centreCrop(1080, 2220, 1080, 666);
+        check("a tall picture trims top and bottom", c[0] == 0 && c[2] == 1080 && c[3] == 666 && c[1] == (2220 - 666) / 2);
+    }
+
+    // ---- the moment picker -----------------------------------------------------------------------------
+
+    static void moments() {
+        List<HeroMoments.Sample> none = new ArrayList<>();
+        long[] m = HeroMoments.pick(60_000, 4, 1000, none);
+        check("four moments in a minute", m.length == 4);
+        check("never in the first two seconds", m[0] >= 2000);
+        check("never in the last two seconds", m[3] + 1000 <= 58_000);
+        check("spread across the length (first in the first quarter, last in the last)", m[0] < 15_000 && m[3] > 45_000);
+        check("in order and a second apart", m[1] >= m[0] + 1000 && m[2] >= m[1] + 1000 && m[3] >= m[2] + 1000);
+
+        // black, frozen and empty frames are skipped; motion wins
+        List<HeroMoments.Sample> s = new ArrayList<>();
+        for (long t = 0; t <= 60_000; t += 1000) {
+            float luma = 0.4f, detail = 0.2f, change = 0.02f;
+            if (t >= 2000 && t <= 14_000) change = 0.0f;               // a frozen first quarter...
+            if (t == 9000) change = 0.08f;                              // ...except one moving moment
+            if (t >= 16_000 && t <= 29_000) luma = 0.01f;               // a black second quarter...
+            if (t == 22_000) luma = 0.5f;                               // ...except one lit moment
+            if (t >= 31_000 && t <= 44_000) detail = 0.0f;              // an empty third quarter...
+            if (t == 40_000) detail = 0.3f;                             // ...except one full moment
+            if (t == 50_000) change = 0.3f;                             // a cut in the last quarter
+            s.add(new HeroMoments.Sample(t, luma, detail, change, false));
+        }
+        m = HeroMoments.pick(60_000, 4, 1000, s);
+        check("a frozen stretch gives its one moving moment", m[0] == 9000);
+        check("a black stretch gives its one lit moment", m[1] == 22_000);
+        check("an empty stretch gives its one full moment", m[2] == 40_000);
+        check("a cut is preferred", m[3] == 50_000);
+
+        // each rule on its own: the unusable frame would otherwise score highest in its stretch
+        List<HeroMoments.Sample> u = new ArrayList<>();
+        for (long at = 0; at <= 60_000; at += 1000) {
+            float luma = 0.4f, detail = 0.05f, change = 0.01f;
+            if (at == 1000) { detail = 0.9f; change = 0.9f; }           // the busiest frame, inside the first 2 s
+            if (at == 5000) { detail = 0.9f; change = 0.0f; }           // a frozen but busy frame
+            if (at == 20_000) { detail = 0.0f; change = 0.9f; }         // a flash of one flat colour
+            if (at == 35_000) { luma = 0.02f; detail = 0.9f; change = 0.9f; }   // busy but black
+            if (at == 59_000) { detail = 0.9f; change = 0.9f; }         // the busiest frame, inside the last 2 s
+            u.add(new HeroMoments.Sample(at, luma, detail, change, false));
+        }
+        m = HeroMoments.pick(60_000, 4, 1000, u);
+        check("the busiest frame in the first two seconds is not picked", m[0] != 1000);
+        check("a frozen frame is not picked, however busy", m[0] != 5000);
+        check("a flat flash is not picked, however much it changes", m[1] != 20_000);
+        check("a black frame is not picked, however busy", m[2] != 35_000);
+        check("the busiest frame in the last two seconds is not picked", m[3] < 57_000);
+
+        List<HeroMoments.Sample> t = new ArrayList<>();
+        for (long at = 0; at <= 60_000; at += 1000) t.add(new HeroMoments.Sample(at, 0.4f, 0.2f, 0.02f, at == 33_000));
+        m = HeroMoments.pick(60_000, 4, 1000, t);
+        check("a title is preferred", m[2] == 33_000);
+
+        List<HeroMoments.Sample> dead = new ArrayList<>();
+        for (long at = 0; at <= 60_000; at += 1000) dead.add(new HeroMoments.Sample(at, 0.0f, 0.0f, 0.0f, false));
+        m = HeroMoments.pick(60_000, 4, 1000, dead);
+        check("an all-black video still gives four moments (the stretches' middles)", m.length == 4 && m[0] >= 2000);
+
+        m = HeroMoments.pick(5000, 4, 1000, none);
+        check("a 5 s video: as many moments as fit, inside it", m.length == 4 && m[0] >= 0 && m[3] + 1000 <= 5000);
+        check("a 5 s video's moments never overlap", m[1] >= m[0] + 1000 && m[2] >= m[1] + 1000 && m[3] >= m[2] + 1000);
+        m = HeroMoments.pick(2500, 4, 1000, none);
+        check("a 2.5 s video: two moments", m.length == 2 && m[1] + 1000 <= 2500 && m[1] >= m[0] + 1000);
+        m = HeroMoments.pick(700, 4, 1000, none);
+        check("shorter than one piece: the whole video from the start", m.length == 1 && m[0] == 0);
+        check("no video, no moments", HeroMoments.pick(0, 4, 1000, none).length == 0);
+    }
+}

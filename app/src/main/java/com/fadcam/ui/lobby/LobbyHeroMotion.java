@@ -6,6 +6,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.provider.Settings;
 import android.view.animation.LinearInterpolator;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 
 import androidx.annotation.NonNull;
@@ -13,6 +14,7 @@ import androidx.annotation.Nullable;
 
 import com.fadcam.joyfolder.SheetName;
 import com.fadcam.ui.library.SheetDrawable;
+import com.fadcam.ui.lobby.hero.HeroClipPlayer;
 
 import java.io.File;
 
@@ -20,8 +22,12 @@ import java.io.File;
  * Quiet motion for the lobby hero (owner, 11-13: "for vislab could we have it play animated preview in the lobby
  * hero? ... perhaps for joybrush its just slow pan or zoom of the last image drawn?").
  *
- * <p>Two kinds, both cheap:</p>
+ * <p>Three kinds, all cheap:</p>
  * <ul>
+ *   <li><b>A clip</b> (HERO-1, 12-05: the sheets looked low-res and grainy): a short muted video at the card's real
+ *       pixel size, 30 frames a second, beside the still ({@code <still base>.hero.mp4}), or one-second moments of a
+ *       Studio export, played by the hardware decoder ({@link HeroClipPlayer}). It wins over the sheet when both are
+ *       there; the sheet and the drift stay as fallbacks and as the person's choice ("Lobby pictures").</li>
  *   <li><b>A moving preview</b>, when the room left one beside its hero still: a sprite sheet named the Library's
  *       way ({@code <still base>.<C>x<R>.sprite.webp} or {@code .png}, see {@link SheetName}) in the still's
  *       folder. It plays with the Library's own {@link SheetDrawable}. VisLab and TextLab keep the still today; the
@@ -43,13 +49,15 @@ final class LobbyHeroMotion {
     private static final float ZOOM = 0.06f;
 
     private final ImageView art;
+    private final HeroClipPlayer clip;
     @Nullable private ValueAnimator drift;
     @Nullable private SheetDrawable sheet;
     private boolean wantDrift;
     private boolean paused = true;
 
-    LobbyHeroMotion(@NonNull ImageView art) {
+    LobbyHeroMotion(@NonNull FrameLayout hero, @NonNull ImageView art) {
         this.art = art;
+        this.clip = new HeroClipPlayer(hero, art);
     }
 
     /** True when the person asked the phone for no animations. */
@@ -65,12 +73,40 @@ final class LobbyHeroMotion {
     /** The hero shows a new picture: stop whatever moved before; the drift starts when {@link #resume} allows. */
     void still() {
         stopDrift();
+        clip.stop();
         sheet = null;
         wantDrift = false;
     }
 
+    /**
+     * Play a hero clip over the still; when it cannot play, {@code fallback} runs (on the main thread) and decides what
+     * moves instead.
+     */
+    void playClip(@NonNull File file, @NonNull Runnable fallback) {
+        stopDrift();
+        sheet = null;
+        wantDrift = false;
+        clip.play(file, fallback::run);
+        if (!paused) clip.resume();
+    }
+
+    /** One-second moments of a longer video (a Studio export), crossfaded, over the still. */
+    void playMoments(@NonNull File video, @NonNull long[] startsMs, long pieceMs, @NonNull Runnable fallback) {
+        stopDrift();
+        sheet = null;
+        wantDrift = false;
+        clip.playMoments(video, startsMs, pieceMs, fallback::run);
+        if (!paused) clip.resume();
+    }
+
+    /** True while a clip is chosen for the hero. */
+    boolean hasClip() {
+        return clip.has();
+    }
+
     /** Drift over the picture now in the ImageView. */
     void drift() {
+        clip.stop();
         sheet = null;
         wantDrift = true;
         if (!paused) startDrift();
@@ -118,6 +154,7 @@ final class LobbyHeroMotion {
         SheetDrawable d = sheetBitmap == null ? null : SheetDrawable.of(sheetBitmap, fileName);
         if (d == null) { drift(); return; }
         stopDrift();
+        clip.stop();
         wantDrift = false;
         sheet = d;
         art.setImageDrawable(d);
@@ -128,7 +165,9 @@ final class LobbyHeroMotion {
     /** The lobby is in front and the hero shown. */
     void resume() {
         paused = false;
-        if (sheet != null) {
+        if (clip.has()) {
+            clip.resume();
+        } else if (sheet != null) {
             sheet.setPlaying(!animationsOff(art.getContext()));
         } else if (wantDrift) {
             startDrift();
@@ -138,6 +177,7 @@ final class LobbyHeroMotion {
     /** The lobby went behind something, or the hero was hidden: everything stops where it is. */
     void pause() {
         paused = true;
+        clip.pause();   // releases the decoder; carries on from the same moment on resume
         if (sheet != null) sheet.setPlaying(false);
         if (drift != null) drift.pause();
     }

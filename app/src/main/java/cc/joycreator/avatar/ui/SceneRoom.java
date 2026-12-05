@@ -314,7 +314,9 @@ public final class SceneRoom {
         final Map<String, Long> have = new HashMap<>();                              // what is shown already, and when that copy was last saved
         for (Map.Entry<String, CharacterDoc> e : docs.entrySet()) have.put(e.getKey(), e.getValue().json.optLong("edited", 0));
         carriedOnly.clear();
+        final long asked = android.os.SystemClock.uptimeMillis();
         JoyFolderHome.io().execute(() -> {
+            final long began = android.os.SystemClock.uptimeMillis();
             List<CharacterStore.Entry> mine = null;
             Map<String, CharacterDoc> got = new HashMap<>();
             for (JSONObject it : s.cast()) {
@@ -340,8 +342,12 @@ public final class SceneRoom {
                 }
                 if (d != null) got.put(id, d);
             }
+            android.util.Log.i("SceneHand", "cast loaded " + got.keySet() + ": waited " + (began - asked) + " ms for the worker, loaded in " + (android.os.SystemClock.uptimeMillis() - began) + " ms");
             main.post(() -> {
-                if (scene != s) return;
+                if (scene != s) {
+                    android.util.Log.i("SceneHand", "cast loaded for a scene that is gone: dropped");
+                    return;
+                }
                 docs.putAll(got);
                 if (hand != null && got.containsKey(hand)) {          // the one in hand changed to the shelf's newer copy: the performer takes that one
                     String h = hand;

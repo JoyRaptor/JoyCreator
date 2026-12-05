@@ -56,17 +56,21 @@ public class AvatarSceneTakeTest {
             Emu.sleep(1000);
             Emu.tap(must(root, "Make a new scene on a set"));
             Emu.sleep(900);
+            Log.i(Emu.TAG, "TAKETEST chair, Scene, Character, new scene done");
             assertTrue("Meadow", click("Meadow"));
             Emu.sleep(2500);
+            Log.i(Emu.TAG, "TAKETEST Meadow chosen");
             Emu.tap(mustText(root, "Arrange"));
             Emu.sleep(1000);
             for (String who : new String[]{"Topps", "Pip"}) {
+                Log.i(Emu.TAG, "TAKETEST tap + Character for " + who);
                 Emu.tap(mustText(root, "+ Character"));
                 Emu.sleep(1500);
                 boolean ok = false;
                 for (int k = 0; k < 15 && !ok; k++) {                  // the list is read off the main thread: wait for it
                     ok = click(who);
                     if (!ok) Emu.sleep(1000);
+                    Log.i(Emu.TAG, "TAKETEST click " + who + " try " + k + " -> " + ok);
                 }
                 if (!ok) shot(out, "FAIL-add-" + who);                                        // what is on the screen when the sheet has no such name
                 assertTrue(who, ok);

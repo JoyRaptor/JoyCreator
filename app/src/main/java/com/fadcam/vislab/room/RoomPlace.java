@@ -97,24 +97,28 @@ public final class RoomPlace {
             p.panelLeft = chatLeft + (room - p.panelWidth) / 2;
             return p;
         }
-        p.panelWidth = Math.min(room, Math.round(DrawerPlace.PANEL_DP * density));
+        // At the window's edge the drawer also reaches under a bar there: it grows by the bar, so its rows keep 360.
+        int bar = left ? (chatLeft == 0 ? barLeft : 0) : (chatRight == 0 ? barRight : 0);
+        p.panelWidth = Math.min(room, Math.round(DrawerPlace.PANEL_DP * density) + bar);
         p.panelLeft = left ? chatLeft : width - chatRight - p.panelWidth;
+        // The top bar and the looks already keep clear of the bar themselves: they give up only what is left.
+        int taken = Math.max(0, p.panelWidth - bar);
         boolean tall = p.place == DrawerPlace.Place.COLUMN;
         p.panelTop = tall ? 0 : topBar;
         p.panelHeight = tall ? height : Math.max(Math.round(MIN_SIDE_DP * density), height - topBar - strip);
         if (!open) return p;
         if (tall) {
             if (left) {
-                p.topLeft += p.panelWidth;
-                p.stripLeft += p.panelWidth;
+                p.topLeft += taken;
+                p.stripLeft += taken;
             } else {
-                p.topRight += p.panelWidth;
-                p.stripRight += p.panelWidth;
+                p.topRight += taken;
+                p.stripRight += taken;
             }
         } else if (left) {
-            p.sourcesLeft = p.panelWidth;
+            p.sourcesLeft = taken;
         } else {
-            p.sourcesRight = p.panelWidth;
+            p.sourcesRight = taken;
         }
         return p;
     }

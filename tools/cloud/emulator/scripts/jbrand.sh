@@ -41,8 +41,12 @@ for b in glass invisible black dark; do
     tap_text "Strip + layers backing" >/dev/null 2>&1; settle 2
     away; shot "strip_$b"; joybot; tap_text "Look…" >/dev/null 2>&1; settle 2
 done
-# Chosen style: the gradient pill (the swash falls back to it until ART-1's art arrives either way).
-away
+# ART-1 round 3: the upright size wedge beside its number, and headings on the gradient underline (both Look settings).
+tap_text "Size button" >/dev/null 2>&1; settle 2
+tap_text "Headings" >/dev/null 2>&1; settle 2
+shot "look_sheet_underline"
+away; shot "strip_wedge"
+# The rest of the run keeps the wedge and the underline, so the editor and tilt pad shots show them too.
 
 # The brush editor's top bar: a check, never an x.
 tap_text "tap again for the brushes" >/dev/null 2>&1; settle 2

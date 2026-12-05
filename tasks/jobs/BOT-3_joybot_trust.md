@@ -93,6 +93,8 @@ and JoyBrush requests are not resumable. The bench runs 53 tasks with a fake mod
   "Take me there" to Sprite Lab already works (`open_room` is a core tool, `ChatPane.route("spritelab")`).
 - **Proof:** `run-spriteframes.sh` 23 (failed 14 first), `run-ideas.sh` 1,632 (failed 5 first), bench tasks
   `sprite-animate-frames-as-text`, `sprite-animate-by-name`, `sprite-animate-off-sheet`; cloud Studio 141/141 and Joybot suites
-  (run 47491499154). Both scripts join the cloud joybot suite (the cloud reads `tools/cloud` from `joy-creator`, so they run from
+  (run 47491499154); bench 71/71 in the cloud (run 47494613031). **Found on the way:** the cloud bench had crashed on every
+  task at start (a child run's Windows class path on the Linux runner) while the suite still said PASS; fixed in
+  `JoybotBench.childCpFile`, and the suite's line now shows the grade and lists failing tasks. Both scripts join the cloud joybot suite (the cloud reads `tools/cloud` from `joy-creator`, so they run from
   the next test run after landing). Not tried with a live model or on a phone.
 

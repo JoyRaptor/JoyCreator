@@ -6,12 +6,16 @@ seed_picture_project || echo "seed_picture_project stopped early"
 settle 3
 list() { dump "$1"; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -${2:-40}; }
 echo "== 1. the Add image sheet"
-# the seeded picture is selected, and a selection swaps the Add button for its own tools: let go of it first
-for spot in "540 1500" "300 1990" "540 140"; do
-    dump add_find; python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "=Add" | grep -qv '^0$' && break
-    tap $spot; settle 2
+# the seeded picture is selected, so its tools fill the strip: Add (tool_add_asset) is further along; slide the strip to it
+for i in 1 2 3 4 5 6; do
+    dump add_find
+    python3 "$HERE_LIB/uia.py" find /tmp/ui.xml "tool_add_asset" | head -2
+    xy=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "tool_add_asset")
+    if [ -n "$xy" ] && [ "${xy%% *}" -gt 20 ] && [ "${xy%% *}" -lt 1060 ]; then tap $xy; echo "tap Add at $xy"; break; fi
+    swipe 950 2112 150 2112 400; settle 2
+    # still none after three slides: tap the picture's own timeline bar to let go of it, then look for Add again
+    [ "$i" = 3 ] && { tap 780 1893; settle 2; tap_text "=Add" >/dev/null 2>&1 && { echo "tap Add after letting go"; break; }; }
 done
-tap_text "=Add" >/dev/null 2>&1 || { shot no_add_button; list no_add_button 60; }
 settle 3
 tap_text "Add image" >/dev/null 2>&1; settle 3
 shot add_image_sheet; list add_image_sheet 25

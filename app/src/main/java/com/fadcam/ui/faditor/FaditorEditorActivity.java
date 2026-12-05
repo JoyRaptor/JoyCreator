@@ -4821,6 +4821,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void paintFrameInJoyBrush() {
         if (project == null) return;
         if (playerManager != null) playerManager.pause();
+        // Changes nothing here (the save only writes what is already on screen); the drawing that comes back is one
+        // undo step, recorded by onImageAsNewLayerPicked as every new picture layer is.
         saveProjectNow();
         StudioFramePaint.start(this, projectStorage.toJson(project), project.getId(), project.getName(),
                 Math.max(0, lastPlayheadAbsoluteMs));

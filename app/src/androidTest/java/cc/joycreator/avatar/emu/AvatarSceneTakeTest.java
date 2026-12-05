@@ -76,11 +76,14 @@ public class AvatarSceneTakeTest {
             Emu.tap(mustText(root, "Perform"));
             Emu.sleep(2000);
             shot(out, "2-perform-in-the-scene");
+            Log.i(Emu.TAG, "TAKETEST in Perform");
             // the first one in hand records a pass with the room's own Record button
             View rec = byDesc(root, "Record a pass");
             assertNotNull("the room's Record button works in a scene (Perform's panel)", rec);
+            Log.i(Emu.TAG, "TAKETEST tap Record (start)");
             Emu.tap(rec);
             Emu.sleep(3000);
+            Log.i(Emu.TAG, "TAKETEST tap Record (stop)");
             Emu.tap(must(root, "Record a pass"));
             Emu.sleep(1500);
             assertEquals("one take in the scene", 1, takes(a[0]));
@@ -89,8 +92,10 @@ public class AvatarSceneTakeTest {
             assertNotNull("Topps card on the Character part", pip);
             Emu.tap(pip);
             Emu.sleep(1500);
+            Log.i(Emu.TAG, "TAKETEST tap Record 2 (start)");
             Emu.tap(must(root, "Record a pass"));
             Emu.sleep(3000);
+            Log.i(Emu.TAG, "TAKETEST tap Record 2 (stop)");
             Emu.tap(must(root, "Record a pass"));
             Emu.sleep(1500);
             assertEquals("two takes in the scene", 2, takes(a[0]));

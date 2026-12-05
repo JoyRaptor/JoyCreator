@@ -6,7 +6,13 @@ seed_picture_project || echo "seed_picture_project stopped early"
 settle 3
 list() { dump "$1"; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -${2:-40}; }
 echo "== 1. the Add image sheet"
-tap_text "=Add" >/dev/null 2>&1; settle 3
+# the seeded picture is selected, and a selection swaps the Add button for its own tools: let go of it first
+for spot in "540 1500" "300 1990" "540 140"; do
+    dump add_find; python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "=Add" | grep -qv '^0$' && break
+    tap $spot; settle 2
+done
+tap_text "=Add" >/dev/null 2>&1 || { shot no_add_button; list no_add_button 60; }
+settle 3
 tap_text "Add image" >/dev/null 2>&1; settle 3
 shot add_image_sheet; list add_image_sheet 25
 tap_text "Paint on this frame" >/dev/null 2>&1 || { echo "no Paint on this frame row (expected on a build without DOOR-4)"; echo "script done"; exit 0; }

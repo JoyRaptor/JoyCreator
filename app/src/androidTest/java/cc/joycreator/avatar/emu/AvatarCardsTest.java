@@ -135,6 +135,7 @@ public class AvatarCardsTest {
             back();
             Emu.sleep(600);
             takeBarWordsAreOffTheLaneBars();
+            holdGoesToSetUp();
             menuDoorsWork();
 
             // the two doors that need a picture, with a made-up one
@@ -154,6 +155,27 @@ public class AvatarCardsTest {
     }
 
     // ── the menu's Add pictures, One long card per part and Create new avatar (parity rows 39, 40) ──
+
+    /**
+     * Hold this pose (parity row 28, as the pilot's {@code stages.hold}): from Perform it freezes the character and goes straight to
+     * Set up with the pose held and the Held pose chip showing; the chip lets it go.
+     */
+    private void holdGoesToSetUp() throws Exception {
+        Emu.sleep(500);
+        ui(() -> call("toggleHold"));
+        Emu.sleep(1200);
+        int stageNow = (Integer) get("stageIndex");
+        boolean held = get("heldPose") != null;
+        View chip = (View) get("heldChip");
+        boolean chipShown = chip != null && chip.getVisibility() == View.VISIBLE;
+        shot("setup-pose-held");
+        log.append("hold: stage ").append(stageNow).append(", held ").append(held).append(", chip ").append(chipShown).append('\n');
+        if (stageNow != 0) problems.append("Hold this pose from Perform did not go to Set up (stage ").append(stageNow).append(")\n");
+        if (!held || !chipShown) problems.append("Hold this pose: held ").append(held).append(", chip shown ").append(chipShown).append('\n');
+        ui(() -> call("toggleHold"));
+        Emu.sleep(600);
+        if (get("heldPose") != null) problems.append("the Held pose chip did not let the pose go\n");
+    }
 
     /** How many drawings sit in the character's Extras group now. */
     private int extrasCount() throws Exception {

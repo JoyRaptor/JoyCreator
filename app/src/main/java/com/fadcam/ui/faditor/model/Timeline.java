@@ -363,6 +363,21 @@ public class Timeline {
      * to overlay items; an audio clip always has a definite end, bounded by a real file.
      */
     public long maxBoundedOverlayEndMs() {
+        long max = maxBoundedPictureEndMs();
+        for (AdjustmentLayer a : adjustmentLayers) {
+            if (a.getDurationMs() <= 0) continue; // open-ended: "grade everything"
+            long e = a.getEndMs();
+            if (e > max) max = e;
+        }
+        return max;
+    }
+
+    /**
+     * As {@link #maxBoundedOverlayEndMs()} without the grades: the latest end of a layer that shows something of
+     * its own (a picture, title, sprite or visualizer). A grade over nothing shows nothing, so a project with no
+     * clips asks for black only for these ({@link SpineTail}).
+     */
+    public long maxBoundedPictureEndMs() {
         long max = 0;
         for (TextOverlayItem o : textOverlays) {
             long s = Math.max(0, o.getStartMs());
@@ -378,11 +393,6 @@ public class Timeline {
             long s = Math.max(0, o.getStartMs());
             long e = o.getEndMs();
             if (e != Long.MAX_VALUE && e > s && e > max) max = e;
-        }
-        for (AdjustmentLayer a : adjustmentLayers) {
-            if (a.getDurationMs() <= 0) continue; // open-ended: "grade everything"
-            long e = a.getEndMs();
-            if (e > max) max = e;
         }
         return max;
     }

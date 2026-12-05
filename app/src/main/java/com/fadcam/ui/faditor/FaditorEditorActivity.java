@@ -19547,7 +19547,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * automatically to cover objects hanging past the end of the spine. A user-inserted black
      * clip is deliberately named differently so it is never resized or deleted behind their back.
      */
-    private static final String AUTO_BLANK_NAME = "Blank (auto)";
+    private static final String AUTO_BLANK_NAME = com.fadcam.ui.faditor.model.SpineTail.AUTO_BLANK_NAME;
 
     /**
      * A black clip the USER placed deliberately. Named differently from the auto-blank so
@@ -19582,60 +19582,25 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private boolean syncTrailingBlankForOverhang() {
         if (project == null) return false;
         Timeline timeline = project.getTimeline();
-        int n = timeline.getClipCount();
-        if (n == 0) return false;
-
-        int lastIdx = n - 1;
-        boolean hasAuto = AUTO_BLANK_NAME.equals(timeline.getClip(lastIdx).getDisplayName());
-
-        // Spine length WITHOUT the auto-blank — the fixed point that makes this idempotent.
-        long realSpineMs = 0;
-        int realCount = hasAuto ? lastIdx : n;
-        for (int i = 0; i < realCount; i++) {
-            Clip c = timeline.getClip(i);
-            realSpineMs += c.hasLoopExtension()
-                    ? c.getVisualDurationMs() : c.getTrimmedDurationMs();
-        }
-
-        // AUDIO COUNTS AS SOMETHING THE SPINE MUST COVER. JoyRaptor: "shouldn't audio insert
-        // black?" - loading a song and then placing pictures along it is a music video, and
-        // without a spine under the song there is no base frame to place anything onto. The
-        // export already appended its own black filler over exactly this region, so the file
-        // was longer than the timeline claimed; this makes the two agree.
-        long audioEndMs = timeline.maxAudioEndMs();
-        long neededMs = Math.max(timeline.maxBoundedOverlayEndMs(), audioEndMs) - realSpineMs;
-        // Ignore sub-frame slivers; a 1ms blank is visual noise on the timeline, not a fix.
-        if (neededMs < 100) neededMs = 0;
-
-        // BACKSTOP. The reasoning above says this cannot run away: the target is computed from
-        // the user's real content with the auto-blank excluded, so it is a fixed point. But this
-        // runs inside syncTimelineOverlays, alongside resolveSequenceOpenEnds and the link-group
-        // resyncs, which also rewrite item times — and if any of those ever resolves an item's
-        // end against the PROJECT length, the exclusion above stops being enough and each pass
-        // would measure the padding the previous pass added. A cap cannot be reached by correct
-        // behaviour, so it costs nothing, and it converts a hypothetical infinite black tail
-        // (which would destroy a project and an export) into a bounded amount plus a loud log.
-        // The audio-driven part of the need is exempt from this backstop: an audio clip's end
-        // is its offset plus a real file's duration, so it cannot be the runaway the cap
-        // guards against, and truncating a six-minute song to sixty seconds of spine would be
-        // a bug wearing a safety belt.
-        long capMs = Math.max(Math.max(60_000L, realSpineMs), audioEndMs - realSpineMs);
-        if (neededMs > capMs) {
-            FLog.w(TAG, "Auto-blank wanted " + neededMs + "ms but capped at " + capMs
-                    + "ms — an overlay end is probably tracking the project length."
+        // The rule (and its runaway guards) lives in SpineTail, tested in tools/jvm-harness/SpineTailTest. Since
+        // 12-05 a project with no clips gets black under a picture too (it read 00:00 with no ruler).
+        com.fadcam.ui.faditor.model.SpineTail.Plan plan = com.fadcam.ui.faditor.model.SpineTail.plan(timeline);
+        if (plan.capped) {
+            FLog.w(TAG, "Auto-blank wanted " + plan.wantedMs + "ms but capped at " + plan.neededMs
+                    + "ms; an overlay end is probably tracking the project length."
                     + " Investigate rather than raising the cap.");
-            neededMs = capMs;
         }
+        long neededMs = plan.neededMs;
 
         if (neededMs <= 0) {
-            if (!hasAuto) return false;
-            timeline.removeClip(lastIdx);   // nothing overhangs any more — take the padding away
+            if (!plan.hasAuto()) return false;
+            timeline.removeClip(plan.autoIndex);   // nothing overhangs any more: take the padding away
             FLog.i(TAG, "Auto-blank removed (nothing overhangs the spine)");
             return true;
         }
 
-        if (hasAuto) {
-            Clip existing = timeline.getClip(lastIdx);
+        if (plan.hasAuto()) {
+            Clip existing = timeline.getClip(plan.autoIndex);
             if (Math.abs(existing.getTrimmedDurationMs() - neededMs) < 100) return false;
             existing.setOutPointMs(neededMs);
             existing.setSourceDurationMs(neededMs);
@@ -19645,13 +19610,13 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
         Uri blackUri = ensureBlackSpacerUri();
         if (blackUri == null) {
-            FLog.w(TAG, "Cannot extend spine for overhang — no black spacer available");
+            FLog.w(TAG, "Cannot extend spine for overhang: no black spacer available");
             return false;
         }
         Clip blank = newImageClip(blackUri, neededMs);
         blank.setAudioMuted(true);
         blank.setDisplayName(AUTO_BLANK_NAME);
-        timeline.addClip(n, blank);
+        timeline.addClip(timeline.getClipCount(), blank);
         FLog.i(TAG, "Auto-blank appended: " + neededMs + "ms to cover overhanging objects");
         return true;
     }

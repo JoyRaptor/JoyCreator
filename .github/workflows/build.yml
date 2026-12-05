@@ -237,3 +237,10 @@ jobs:
           retention-days: 3
           compression-level: 6   # mapping.txt is ~100 MB of text; this PC's line can be slow
           if-no-files-found: error
+
+      # After the upload, so a bundle that fails the check can still be fetched and looked at.
+      - name: Check the Play bundle (16 KB alignment, removed parts)
+        if: endsWith(inputs.variant, 'Release')
+        run: |
+          set -o pipefail
+          python3 -I tools/play/check_play_bundle.py cloud-out/*.aab | tee -a "$GITHUB_STEP_SUMMARY"

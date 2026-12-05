@@ -14,17 +14,17 @@ enum class JbNoteKind {
     INFO, DONE, WARN, SELECT_FIRST, ERROR, FILE_ERROR;
 
     companion object {
-        private val FAILED = Regex(
+        private val FAILED_RE = Regex(
             """(?i)\b(could not|couldn't|didn't|did not|failed|was lost|were lost|interrupted|timed out|isn't a drawing|""" +
                 """cannot be opened|can't be opened|not be (opened|restored|saved|changed|applied))\b"""
         )
-        private val ABOUT_A_FILE = Regex("""(?i)\b(open|opened|save|saved|file|drawing|picture|restor\w*|export\w*)\b""")
-        private val LIMIT = Regex(
+        private val ABOUT_A_FILE_RE = Regex("""(?i)\b(open|opened|save|saved|file|drawing|picture|restor\w*|export\w*)\b""")
+        private val LIMIT_RE = Regex(
             """(?i)(\bcan't\b|\bcannot\b|\bnot yet\b|\bonly\b|\bmust\b|^enter\b|\bno longer\b|\bnowhere\b|^lock\b|""" +
                 """\btoo (big|large|small|many)\b|\bno brush\b|\bno longer exists\b|^no )"""
         )
-        private val DO_FIRST = Regex("""(?i)^(choose|select|drag|tap|pick|add|draw|open) """)
-        private val DONE = Regex(
+        private val DO_FIRST_RE = Regex("""(?i)^(choose|select|drag|tap|pick|add|draw|open) """)
+        private val DONE_RE = Regex(
             """(?i)(\bsaved\b|\bexported\b|^recovered\b|^reloaded\b|\bcopied\b|^moved to trash\b|\bcut\.|^done\b|\bimported\b|\bbrought in\b)"""
         )
 
@@ -33,10 +33,10 @@ enum class JbNoteKind {
         fun guess(words: CharSequence?): JbNoteKind {
             val s = words?.toString()?.trim().orEmpty()
             if (s.isEmpty()) return INFO
-            if (FAILED.containsMatchIn(s)) return if (ABOUT_A_FILE.containsMatchIn(s)) FILE_ERROR else ERROR
-            if (LIMIT.containsMatchIn(s)) return WARN
-            if (DO_FIRST.containsMatchIn(s)) return SELECT_FIRST
-            if (DONE.containsMatchIn(s)) return DONE
+            if (FAILED_RE.containsMatchIn(s)) return if (ABOUT_A_FILE_RE.containsMatchIn(s)) FILE_ERROR else ERROR
+            if (LIMIT_RE.containsMatchIn(s)) return WARN
+            if (DO_FIRST_RE.containsMatchIn(s)) return SELECT_FIRST
+            if (DONE_RE.containsMatchIn(s)) return DONE
             return INFO
         }
     }

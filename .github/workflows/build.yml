@@ -27,6 +27,7 @@ on:
           - defaultDebug
           - playRelease
           - tests
+          - defaultDebugTest
       suites:
         description: "tests only: all, or any of jb-core jb-androidkit jb-android studio joybot (comma or space separated)"
         required: false
@@ -130,12 +131,13 @@ jobs:
           V="${{ inputs.variant }}"
           CAP="$(echo "${V:0:1}" | tr a-z A-Z)${V:1}"
           case "$V" in
-            *Release) TASK=":app:bundle$CAP" ;;
-            *)        TASK=":app:assemble$CAP" ;;
+            *Release)         TASK=":app:bundle$CAP" ;;
+            defaultDebugTest) TASK=":app:assembleDefaultDebug :app:assembleDefaultDebugAndroidTest" ;;
+            *)                TASK=":app:assemble$CAP" ;;
           esac
           echo "task=$TASK" >> "$GITHUB_OUTPUT"
           START=$(date +%s)
-          ./gradlew "$TASK" --stacktrace
+          ./gradlew $TASK --stacktrace
           echo "minutes=$(( ($(date +%s) - START + 59) / 60 ))" >> "$GITHUB_OUTPUT"
 
       - name: Tests (variant tests)
@@ -205,6 +207,9 @@ jobs:
             *Release)
               find app/build/outputs/bundle -name '*.aab' -exec cp {} cloud-out/ \;
               find app/build/outputs/mapping -name mapping.txt -exec cp {} cloud-out/ \; || true ;;
+            defaultDebugTest)
+              find app/build/outputs/apk -name '*arm64-v8a*.apk' -exec cp {} cloud-out/ \;
+              find app/build/outputs/apk/androidTest -name '*.apk' -exec cp {} cloud-out/ \; ;;
             *)
               find app/build/outputs/apk -name '*arm64-v8a*.apk' -exec cp {} cloud-out/ \; ;;
           esac

@@ -95,12 +95,29 @@ public final class KitSheet {
         sheet.setBackground(new KitSheetWall(sheet.getContext()));
     }
 
+    /**
+     * The sheet rises above the keyboard instead of sliding under it. A sheet's window starts on "pan", which moves
+     * it only far enough to show the cursor: on the Note 9 (12-05) the name sheet's field was cut in half and its
+     * OK sat under the keys. Resizing makes the sheet sit on top of the keyboard, buttons and all. A sheet that
+     * chose its own way (resize already, or "nothing") keeps it; the keyboard's show/hide bits are kept.
+     */
+    public static void liftAboveKeyboard(@Nullable Dialog dialog) {
+        android.view.Window w = dialog != null ? dialog.getWindow() : null;
+        if (w == null) return;
+        int mode = w.getAttributes().softInputMode;
+        int adjust = mode & android.view.WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST;
+        if (adjust == android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                || adjust == android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING) return;
+        w.setSoftInputMode((mode & ~android.view.WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST)
+                | android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+    }
+
     /** True when the sheet wears the kit's wall (for tests and the emulator bench). */
     public static boolean skinned(@Nullable View sheet) {
         return sheet != null && sheet.getBackground() instanceof KitSheetWall;
     }
 
-    /** Watch every screen's fragments and skin each slide-up sheet as it starts. Once, at start-up. */
+    /** Watch every screen's fragments and skin each slide-up sheet as it starts (and lift it above the keyboard). Once, at start-up. */
     public static synchronized void install(@NonNull Application app) {
         if (installed) return;
         installed = true;
@@ -110,6 +127,7 @@ public final class KitSheet {
                 if (!(f instanceof BottomSheetDialogFragment)) return;
                 Dialog d = ((BottomSheetDialogFragment) f).getDialog();
                 skin(d);
+                liftAboveKeyboard(d);
             }
         };
         app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {

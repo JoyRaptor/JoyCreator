@@ -36,7 +36,12 @@ public final class DialogGeometry {
     /** Words keep clear of the slanted ends: lean + 8 dp each side (§K long labels). */
     public static final float LABEL_CLEAR = 8f;
     public static final float BODY_GAP = 12f;
-    public static final float EDGE_GAP = 2f, KEYLINE = 1f;
+    /**
+     * No keyline (owner, 12-04 night): the card's edge is the glass plus a soft drop shadow, JoyBrush's panel
+     * shadow (blur = drop, 60% black) kept small. EDGE is the room around the wall that the shadow draws in;
+     * it stays 3 dp, the old 2 dp gap + 1 dp keyline, so nothing measured against the card moves.
+     */
+    public static final float SHADOW_BLUR = 2f, SHADOW_DROP = 1f, EDGE = 3f;
     public static final float TAB_W = 132f, TAB_H = 9f, TAB_LEAN = 8f, TAB_LEFT = 18f, TAB_RISE = 7f;
     public static final float X_TAP = 36f, X_SEE = 18f;
     /** His idle float, either way (JoybotView's hover plus the page's 4 px bob): the margin every clearance keeps. */

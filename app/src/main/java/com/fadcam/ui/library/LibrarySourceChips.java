@@ -34,7 +34,8 @@ final class LibrarySourceChips extends HorizontalScrollView {
         void onSource(@Nullable LibraryCapture.Source source);
     }
 
-    private static final int SLANT_DP = 8;
+    private static final float SLANT_DP = com.fadcam.ui.dialogkit.DialogGeometry.LEAN;   // was 8 (owner, 12-04 night: the kit's lean)
+    private static final float CORNER_DP = com.fadcam.ui.dialogkit.DialogGeometry.ROUND_OVER;   // was 3
     private static final int HEIGHT_DP = 30;
 
     private final Listener listener;
@@ -145,8 +146,8 @@ final class LibrarySourceChips extends HorizontalScrollView {
             boolean first = source == null;   // square on the left, like the row above
             int slant = LibraryViews.dp(c, SLANT_DP);
             view.setBackground(on
-                    ? new SlantDrawable(pair[0], pair[1], slant, LibraryViews.dp(c, 3), first, false)
-                    : new SlantDrawable(Studio.RAISED, Studio.RAISED, slant, LibraryViews.dp(c, 3), first, false));
+                    ? new SlantDrawable(pair[0], pair[1], slant, LibraryViews.dp(c, CORNER_DP), first, false)
+                    : new SlantDrawable(Studio.RAISED, Studio.RAISED, slant, LibraryViews.dp(c, CORNER_DP), first, false));
             boolean empty = n == 0 && source != null;
             icon.setTextColor(on ? Studio.GROUND : empty ? Studio.INK_OFF : source == null ? Studio.INK_DIM : pair[0]);
             label.setTextColor(on ? Studio.GROUND : empty ? Studio.INK_OFF : Studio.INK_DIM);

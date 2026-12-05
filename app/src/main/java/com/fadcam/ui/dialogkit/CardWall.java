@@ -15,6 +15,7 @@ import android.graphics.PorterDuff;
 import android.graphics.RadialGradient;
 import android.graphics.RectF;
 import android.graphics.Shader;
+import android.os.Build;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -32,10 +33,12 @@ import java.lang.ref.WeakReference;
  *       {@code #0D0D10} at 50% and the graffiti at 30%.</li>
  *   <li><b>Solid</b> (older Android, or blur switched off by the phone): {@code #0D0D10}, the graffiti at 45% fading
  *       out toward the edge (radial mask). Never a see-through card without blur.</li>
- *   <li><b>Edge</b>: a 2 dp black gap, then a 1 dp keyline. <b>Tab</b>: magenta to violet, 132 × 9 dp, leaning
+ *   <li><b>Edge</b>: no keyline (owner, 12-04 night); the glass plus a soft, very subtle drop shadow, the one
+ *       JoyBrush's panels use (blur = drop, 60% black), at 2 dp blur, 1 dp down. Android 9+ only: older phones
+ *       cannot draw a shadow on a shape with the GPU, so there the card's edge is the wall alone. <b>Tab</b>: magenta to violet, 132 × 9 dp, leaning
  *       8 dp, 18 dp from the left, rising 7 dp above the top edge. Every pop-up has it, toasts and menus included.</li>
  * </ul>
- * Geometry is passed in pixels: {@code wall} is the card's own rectangle; the edge is drawn outside it.
+ * Geometry is passed in pixels: {@code wall} is the card's own rectangle; the shadow spills outside it.
  */
 final class CardWall {
 
@@ -44,7 +47,7 @@ final class CardWall {
     private final Path tab = new Path();
     private final RectF r = new RectF();
     private final float d;
-    private final int surface, glass, dim, keyline, tabA, tabB;
+    private final int surface, glass, dim, tabA, tabB;
     @Nullable private final Bitmap graffiti;
     private boolean solid;
     private float radius;
@@ -56,7 +59,6 @@ final class CardWall {
         surface = ContextCompat.getColor(c, R.color.s_surface);
         glass = ContextCompat.getColor(c, R.color.s_glass);
         dim = ContextCompat.getColor(c, R.color.s_scrim_55);
-        keyline = ContextCompat.getColor(c, R.color.s_keyline);
         tabA = ContextCompat.getColor(c, R.color.s_room_sprite);
         tabB = ContextCompat.getColor(c, R.color.s_room_avatar);
         graffiti = graffiti(c);
@@ -86,18 +88,17 @@ final class CardWall {
 
     boolean solid() { return solid; }
 
-    /** Edge, wall and art. Call before the card's children draw (the glass picture is a child, drawn after the edge). */
+    /** Shadow and (solid) wall. Call before the card's children draw (the glass picture is a child, drawn after the edge). */
     void drawEdge(@NonNull Canvas c, @NonNull RectF wall) {
         paint.setShader(null);
         paint.setStyle(Paint.Style.FILL);
-        float k = (DialogGeometry.EDGE_GAP + DialogGeometry.KEYLINE) * d;
-        r.set(wall.left - k, wall.top - k, wall.right + k, wall.bottom + k);
-        paint.setColor(keyline);
-        c.drawRoundRect(r, radius + k, radius + k, paint);
-        float g = DialogGeometry.EDGE_GAP * d;
-        r.set(wall.left - g, wall.top - g, wall.right + g, wall.bottom + g);
-        paint.setColor(Color.BLACK);
-        c.drawRoundRect(r, radius + g, radius + g, paint);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            // The shadow's caster is the wall's own shape; the glass picture (opaque) or the solid fill covers it.
+            paint.setColor(Color.BLACK);
+            paint.setShadowLayer(DialogGeometry.SHADOW_BLUR * d, 0f, DialogGeometry.SHADOW_DROP * d, 0x99000000);
+            c.drawRoundRect(wall, radius, radius, paint);
+            paint.clearShadowLayer();
+        }
         if (solid) {
             paint.setColor(surface);
             c.drawRoundRect(wall, radius, radius, paint);

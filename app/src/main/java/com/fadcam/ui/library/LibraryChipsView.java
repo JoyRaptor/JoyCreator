@@ -108,7 +108,8 @@ final class LibraryChipsView extends HorizontalScrollView {
     }
 
     /** Horizontal run of the shear, the lobby New chips' value. */
-    private static final int SLANT_DP = 10;
+    private static final float SLANT_DP = com.fadcam.ui.dialogkit.DialogGeometry.LEAN;   // was 10 (owner, 12-04 night: the kit's lean)
+    private static final float CORNER_DP = com.fadcam.ui.dialogkit.DialogGeometry.ROUND_OVER;   // was 3
 
     /** One chip: the kind's icon, label, count, on the lobby's sheared shape. */
     private final class Chip {
@@ -168,8 +169,8 @@ final class LibraryChipsView extends HorizontalScrollView {
             boolean first = kind == null;   // the row starts square on the left, like the lobby's New row
             int slant = LibraryViews.dp(c, SLANT_DP);
             view.setBackground(on
-                    ? new SlantDrawable(pair[0], pair[1], slant, LibraryViews.dp(c, 3), first, false)
-                    : new SlantDrawable(Studio.RAISED, Studio.RAISED, slant, LibraryViews.dp(c, 3), first, false));
+                    ? new SlantDrawable(pair[0], pair[1], slant, LibraryViews.dp(c, CORNER_DP), first, false)
+                    : new SlantDrawable(Studio.RAISED, Studio.RAISED, slant, LibraryViews.dp(c, CORNER_DP), first, false));
             boolean empty = n == 0 && kind != null;
             // On: everything punched out in black. Off: the kind's own colour on the icon, light grey
             // words, medium grey number; an empty kind drops to the off grey.

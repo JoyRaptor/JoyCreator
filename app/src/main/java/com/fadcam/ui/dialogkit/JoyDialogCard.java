@@ -21,7 +21,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 /**
- * The kit's card (UI-DIALOGS §K): frosted glass with the graffiti, the 2 dp gap and keyline, the title tab.
+ * The kit's card (UI-DIALOGS §K): frosted glass with the graffiti, a soft drop shadow at the edge (no keyline), the title tab.
  *
  * <p>The view is bigger than the card by its edge (3 dp each side) and the tab's rise (7 dp on top), so nothing it
  * draws is clipped. {@link #content()} is where the words and buttons go.</p>
@@ -52,7 +52,7 @@ public final class JoyDialogCard extends FrameLayout {
         setWillNotDraw(false);
         setClipChildren(false);
         setClipToPadding(false);
-        int edge = Math.round((DialogGeometry.EDGE_GAP + DialogGeometry.KEYLINE) * d);
+        int edge = Math.round(DialogGeometry.EDGE * d);
         int rise = Math.round(DialogGeometry.TAB_RISE * d);
         setPadding(edge, Math.max(edge, rise), edge, edge);
 

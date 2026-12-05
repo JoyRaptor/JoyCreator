@@ -2022,8 +2022,10 @@ public class LobbyFragment extends BaseFragment {
 
     /** Visual height of a New chip. Half the old stacked cell, as asked. */
     private static final int CHIP_H = 34;
-    /** Horizontal run of the shear. At 34dp tall this is roughly a 16 degree lean. */
-    private static final int CHIP_SLANT = 10;
+    /** Horizontal run of the shear: the dialog kit's lean (owner, 12-04 night). */
+    private static final float CHIP_SLANT = com.fadcam.ui.dialogkit.DialogGeometry.LEAN;   // was 10
+    /** Corner round-over: the dialog kit's. */
+    private static final float CHIP_CORNER = com.fadcam.ui.dialogkit.DialogGeometry.ROUND_OVER;   // was 3
 
     /**
      * ONE NEW CHIP.
@@ -2060,7 +2062,7 @@ public class LobbyFragment extends BaseFragment {
         // Only the first chip is squared off on the left, so the row starts flush with the
         // 18dp gutter every other element on this screen starts at. Every edge after it leans.
         cell.setBackground(new SlantDrawable(gradA, gradB,
-                dp(CHIP_SLANT), dp(3), first, false));
+                dpf(CHIP_SLANT), dpf(CHIP_CORNER), first, false));
 
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(CHIP_H), 1f);
         // Gap closed by ~30% (5dp -> 3.5dp) so the four read as one banded object with
@@ -2919,6 +2921,10 @@ public class LobbyFragment extends BaseFragment {
 
     private int dp(int v) {
         return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+
+    private float dpf(float v) {
+        return v * getResources().getDisplayMetrics().density;
     }
 
     private static int withAlpha(int color, int alpha) {

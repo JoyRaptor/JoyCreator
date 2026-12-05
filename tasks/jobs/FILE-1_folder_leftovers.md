@@ -22,8 +22,11 @@ the Space screen. Live spec: [`SPEC_20261013_FILE_MANAGEMENT.md`](../SPEC_202610
 - [x] 11-10 Space → "Move unused to Trash…" PASS on the Note 9: the list pre-ticks every unused file (careful on a real phone); with only my throwaway ticked, "1 file moved to Trash", the folder went 643 → 611 MB, the file left the folder, the Trash showed it.
 - [ ] In real use only (testing would litter his real folder): recording when the folder is missing, and the
       "make a Recordings folder?" offer after 20 loose recordings.
-- [ ] The JoyBrush half: [`joybrush/briefs/JOY_FOLDER_FOR_JOYBRUSH.md`](../joybrush/briefs/JOY_FOLDER_FOR_JOYBRUSH.md) §0
-      (textured paper in thumbnails, thumbnail = last view, "Open…" adds a new drawing). Coordinate with the JoyBrush lead.
+- [x] The JoyBrush half: [`joybrush/briefs/JOY_FOLDER_FOR_JOYBRUSH.md`](../joybrush/briefs/JOY_FOLDER_FOR_JOYBRUSH.md) §0
+      (textured paper in thumbnails 11-13 c070fb5e1, "Open…" adds a new drawing 11-15 58f256930, **thumbnail = last view 12-05 f2c35462b**:
+      the view the person left, clipped to the board, whole board when that view is mostly empty paper;
+      [receipt](../joybrush/evidence/jb-leftovers-20261205/README.md)). Still open there: animation frames in the picture,
+      "use this view as the cover", doc name on rename (§0 item 4).
 - [ ] About a dozen storage roots still sit outside the shared space (avatars, fonts, voiceovers, drawing working copies).
 - [ ] Later, owner's list: presets and settings into the folder, version history.
 - [ ] Test leftovers on the Note 9, safe to delete: `/sdcard/Joy Creator (first test)`, the project
@@ -50,7 +53,7 @@ the line visible again. So the progress is written into a hidden line.
 
 ## Checked 2026-11-24 (Sonnet lane, no phone; queue row 20)
 - **Storage roots outside the shared space:** avatars and fonts are done (work-loss F6, `AvatarFolderCopy`, `FontFolderCopy`); a project's imported pictures, extracted audio and voiceover recordings (kept in the app's own `faditor_audio`) are copied into the folder beside its `.joyproject` by `StudioMirror`, so an uninstall does not lose them; the JoyBrush drawing working copies are app-private on purpose (the folder gets the finished `.joybrush`). Nothing else in this list is a PC job.
-- **What is genuinely left:** the two in-real-use checks (recording with the folder missing; the "make a Recordings folder?" offer), the JoyBrush half of the folder (thumbnail = last view is the JoyBrush save/library lane's), the owner's later list (presets and settings into the folder, version history), and the Note 9 test leftovers to delete. None can be proven on a PC.
+- **What is genuinely left:** the two in-real-use checks (recording with the folder missing; the "make a Recordings folder?" offer), the JoyBrush half of the folder (12-05: last view built; animation frames and a cover choice left), the owner's later list (presets and settings into the folder, version history), and the Note 9 test leftovers to delete. None can be proven on a PC.
 
 ## 11-24: the pack folder contract (roadmap plan row 7)
 Done: see [PACK-1, "The pack folder contract"](PACK-1_joypacks.md). In short: `Supplies/Packs/<Pack name>/` holds each installed pack unzipped and readable; the person's own copies stay in the usual `Supplies/` homes and always win; removal goes to the Trash; the original `.joypack` is not kept. Helpers `PackFolders` with tests (28 pass).

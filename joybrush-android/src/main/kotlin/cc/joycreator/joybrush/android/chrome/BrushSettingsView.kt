@@ -208,7 +208,7 @@ class BrushSettingsView(
         val head = LinearLayout(context).apply { orientation = HORIZONTAL }
         val now = tuned()
         val name = text(knob.label, 13f)
-        val value = text(knob.show(now), 12f).apply { typeface = Typeface.MONOSPACE }
+        val value = text(knob.show(now), 12f).apply { typeface = JbType.mono(context) }
         kit.label(name, knob.hint)
         head.addView(name, LayoutParams(0, WRAP, 1f))
         head.addView(value, LayoutParams(WRAP, WRAP))

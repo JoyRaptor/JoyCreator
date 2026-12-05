@@ -21,7 +21,7 @@ class ZoomReadoutView(private val kit: ChromeKit, private val onBackToHundred: (
     private var lastShown = Float.NaN
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        typeface = Typeface.MONOSPACE
+        typeface = JbType.mono(context)
         textAlign = Paint.Align.CENTER
         textSize = kit.dp(13f)
     }

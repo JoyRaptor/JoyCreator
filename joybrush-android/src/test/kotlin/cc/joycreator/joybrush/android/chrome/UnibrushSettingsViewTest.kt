@@ -52,7 +52,7 @@ class UnibrushSettingsViewTest {
         for (g in listOf("Shape", "Colour", "Paper", "Stroke ends", "Feel")) click(view, "Go to $g settings")
         // K.4: the footprint opens the tip's shape editor.
         click(view, "Footprint: the mark this brush leaves as the pen tilts. Tap to edit the tip's shape")
-        click(view, "Close. Your changes are already on the brush")
+        click(view, "Done. Your changes are already on the brush; Undo takes them back")
     }
 
     /** BRUSH-UI section K.3: with a picture maker, every slider shows a picture at both ends; Softness asks for dabs. */
@@ -80,7 +80,7 @@ class UnibrushSettingsViewTest {
         click(view, "Shape A: Square")
         val edited = last
         assertEquals(0f, edited!!.tip.quad!!.a.roundness, 0f)
-        click(view, "Close. Your changes are already on the brush")
+        click(view, "Done. Your changes are already on the brush; Undo takes them back")
         assertEquals("closing keeps the edit (§L 8: changes apply live)", edited, last)
         assertEquals(1, closed)
     }

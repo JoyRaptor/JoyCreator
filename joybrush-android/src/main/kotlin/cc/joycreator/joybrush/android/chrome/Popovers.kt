@@ -35,6 +35,11 @@ class Popovers(private val kit: ChromeKit, private val host: FrameLayout) {
 
     val isOpen: Boolean get() = card != null
 
+    init {
+        // The panels' soft shadow falls just outside them (UI-JBRAND "Lift"), so the host lets it show.
+        host.clipChildren = false
+    }
+
     /** Panels never open above this (px from the host's top): the top bar lives there, and a see-through panel over it muddles both. */
     var topInsetPx = 0
 
@@ -56,7 +61,8 @@ class Popovers(private val kit: ChromeKit, private val host: FrameLayout) {
             val pad = kit.dpi(8f)
             setPadding(pad, pad, pad, pad)
             kit.surface(this, 14f)
-            elevation = kit.dp(6f)
+            // The soft lift is the panel's own, drawn outside it (GlassPanel): an elevation shadow would show through the glass.
+            elevation = 0f
             isClickable = true
         }
         frame.addView(content)
@@ -96,7 +102,8 @@ class Popovers(private val kit: ChromeKit, private val host: FrameLayout) {
             val r = kit.dp(16f)
             // A full-width drawer is square at its sides as well; a narrower one (a tablet) keeps its top corners only.
             kit.surface(this, floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f))
-            elevation = kit.dp(6f)
+            // The soft lift is the panel's own, drawn outside it (GlassPanel): an elevation shadow would show through the glass.
+            elevation = 0f
             isClickable = true
         }
         frame.addView(content)

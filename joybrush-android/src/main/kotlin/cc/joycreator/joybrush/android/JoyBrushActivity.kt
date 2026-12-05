@@ -1322,14 +1322,16 @@ class JoyBrushActivity : Activity() {
         val dock = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             val r = dp(14).toFloat()
-            kit.chromeSurface(this, floatArrayOf(r, r, r, r, r, r, r, r))
+            kit.surface(this, floatArrayOf(r, r, r, r, r, r, r, r))
             setPadding(dp(4), dp(2), dp(4), dp(6))
         }
         val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        head.addView(drawerText("Brushes", 13f).apply { setPadding(dp(10), 0, 0, 0) }, LinearLayout.LayoutParams(0, WRAP, 1f))
-        val close = drawerText("\u00d7", 18f).apply {
+        head.addView(drawerText("Brushes", 13f).apply { setPadding(dp(10), 0, 0, 0); kit.title(this) }, LinearLayout.LayoutParams(0, WRAP, 1f))
+        // UI-JBRAND X/Cancel/Done: a live panel closes with a check, never an x.
+        val close = drawerText("\u2713", 17f).apply {
             gravity = Gravity.CENTER
-            kit.label(this, "Put the brushes away")
+            setTextColor(kit.p.roomEnd)
+            kit.label(this, "Done: put the brushes away")
             setOnClickListener { brushDock?.let { host.removeView(it) }; brushDock = null; closeSettingsDock() }
         }
         head.addView(close, LinearLayout.LayoutParams(dp(40), dp(40)))
@@ -1376,7 +1378,7 @@ class JoyBrushActivity : Activity() {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val name = drawerText(title, 13f)
-        val value = drawerText(label(start), 12f).apply { typeface = android.graphics.Typeface.MONOSPACE }
+        val value = drawerText(label(start), 12f).apply { typeface = cc.joycreator.joybrush.android.chrome.JbType.mono(context) }
         head.addView(name, LinearLayout.LayoutParams(0, WRAP, 1f))
         head.addView(value, LinearLayout.LayoutParams(WRAP, WRAP))
         val seek = SeekBar(this).apply {
@@ -1462,8 +1464,9 @@ class JoyBrushActivity : Activity() {
     }
 
     /** A small grey heading over a group of menu rows. */
-    private fun menuHeading(box: LinearLayout, title: String) = box.addView(drawerText(title.uppercase(), 10.5f).apply {
-        setTextColor(kit.p.drawerDim); letterSpacing = .08f
+    private fun menuHeading(box: LinearLayout, title: String) = box.addView(drawerText(title, 10.5f).apply {
+        // UI-JBRAND: mono caps with wide tracking, or words on a brush underline (Look sheet).
+        setTextColor(kit.p.drawerDim); cc.joycreator.joybrush.android.chrome.JbType.heading(this, title, kit.look)
     }, LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(dp(10), dp(10), dp(10), dp(2)) })
 
     /** JBX-11: whether the ⋯ menu's Advanced fold is open (kept while the menu redraws itself). */
@@ -1476,9 +1479,7 @@ class JoyBrushActivity : Activity() {
      */
     private fun moreMenu(anchor: View) {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        fun heading(title: String) = box.addView(drawerText(title.uppercase(), 10.5f).apply {
-            setTextColor(kit.p.drawerDim); letterSpacing = .08f
-        }, LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(dp(10), dp(10), dp(10), dp(2)) })
+        fun heading(title: String) = menuHeading(box, title)
         val wetSheet = prefs.getBoolean(PREF_WET_SHEET, DEFAULT_WET_SHEET)
         heading("Drawing")
         // Every brush's advanced settings (also: hold the brush in the drawer).
@@ -1514,7 +1515,7 @@ class JoyBrushActivity : Activity() {
 
         // Smoothing lives here now: set once, rarely touched.
         val smoothHead = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val smoothValue = drawerText("${Math.round(canvas.smoothing * 100)}%", 12f).apply { typeface = android.graphics.Typeface.MONOSPACE }
+        val smoothValue = drawerText("${Math.round(canvas.smoothing * 100)}%", 12f).apply { typeface = cc.joycreator.joybrush.android.chrome.JbType.mono(context) }
         smoothHead.addView(drawerText("Smoothing", 14f), LinearLayout.LayoutParams(0, WRAP, 1f))
         smoothHead.addView(smoothValue, LinearLayout.LayoutParams(WRAP, WRAP))
         box.addView(smoothHead, LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(dp(10), dp(8), dp(10), 0) })
@@ -1871,7 +1872,7 @@ class JoyBrushActivity : Activity() {
         popovers.close()
         val dock = FrameLayout(this).apply {
             val r = dp(14).toFloat()
-            kit.chromeSurface(this, floatArrayOf(r, r, r, r, r, r, r, r))
+            kit.surface(this, floatArrayOf(r, r, r, r, r, r, r, r))
             setPadding(dp(4), dp(6), dp(4), dp(6))
         }
         (view.parent as? android.view.ViewGroup)?.removeView(view)
@@ -1940,6 +1941,7 @@ class JoyBrushActivity : Activity() {
         this.text = text
         textSize = sp
         setTextColor(kit.p.drawerInk)
+        kit.words(this)
     }
 
     /** Sliders in the chrome: a drawer-ink thumb on a faint track, as the mockup drew them — never the platform's accent. */
@@ -2287,7 +2289,7 @@ class JoyBrushActivity : Activity() {
 
         // Opacity: shown live while the finger is on it, ONE undo step when it lets go.
         val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val value = drawerText("${Math.round(layer.opacity * 100)}%", 12f).apply { typeface = android.graphics.Typeface.MONOSPACE }
+        val value = drawerText("${Math.round(layer.opacity * 100)}%", 12f).apply { typeface = cc.joycreator.joybrush.android.chrome.JbType.mono(context) }
         head.addView(drawerText("Opacity", 13f), LinearLayout.LayoutParams(0, WRAP, 1f))
         head.addView(value, LinearLayout.LayoutParams(WRAP, WRAP))
         box.addView(head, LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(dp(8), dp(4), dp(8), 0) })
@@ -2496,7 +2498,7 @@ class JoyBrushActivity : Activity() {
         g.grid?.let { grid ->
             // The grid's size, on a log scale from 10 to 1000 document px.
             val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            val value = drawerText("${Math.round(grid.spacing)} px", 12f).apply { typeface = android.graphics.Typeface.MONOSPACE }
+            val value = drawerText("${Math.round(grid.spacing)} px", 12f).apply { typeface = cc.joycreator.joybrush.android.chrome.JbType.mono(context) }
             head.addView(drawerText("Grid size", 13f), LinearLayout.LayoutParams(0, WRAP, 1f))
             head.addView(value, LinearLayout.LayoutParams(WRAP, WRAP))
             box.addView(head, LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(dp(10), 0, dp(10), 0) })

@@ -43,7 +43,8 @@ class BrushEditorHeader(
         addView(TextView(context).apply {
             text = title
             textSize = 12f
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            // UI-JBRAND: a plain title in the house display face (Archivo), no title tab.
+            typeface = JbType.display(context)
             setTextColor(Studio.DRAWER_INK)
             setSingleLine(true); ellipsize = TextUtils.TruncateAt.END
             maxWidth = kit.dpi(120f)
@@ -76,16 +77,23 @@ class BrushEditorHeader(
             isHorizontalFadingEdgeEnabled = true; setFadingEdgeLength(kit.dpi(14f))
             addView(row)
         }, LayoutParams(0, kit.dpi(32f), 1f))
-        // §L 8 (owner, 11-27): one close button, never Done and ✕ both. Changes apply live, so closing keeps them.
-        addView(textButton("✕", "Close. Your changes are already on the brush", 13f) { onDone() })
+        // §L 8 (owner, 11-27): one close button, never Done and ✕ both. UI-JBRAND X/Cancel/Done rule (owner, 12-04): a
+        // live panel closes with a ✓, never an ✕, because nothing is thrown away (Undo still takes changes back).
+        addView(textButton("✓", "Done. Your changes are already on the brush; Undo takes them back", 15f) { onDone() }.apply {
+            setTextColor(kit.p.roomEnd)
+        })
         active = groups.firstOrNull()
         paint()
     }
 
     private fun paint() {
+        var nth = 0
         for ((g, pill) in pills) {
             val on = g == active
-            val ink = if (on) Studio.ON_GO else Studio.DRAWER_DIM
+            // UI-JBRAND "Chosen": the swash (or the gradient pill) behind the open group, its ink by the contrast guard.
+            val mark = if (on) ChosenMark(context, round = false, variant = nth) else null
+            nth++
+            val ink = mark?.ink() ?: Studio.DRAWER_DIM
             val icon = pill.getChildAt(0) as ImageView
             val label = pill.getChildAt(1) as TextView
             icon.setImageDrawable(iconOf(g).drawable(ink))
@@ -95,8 +103,8 @@ class BrushEditorHeader(
             (label.layoutParams as LayoutParams).leftMargin = if (on) kit.dpi(5f) else 0
             val side = kit.dpi(if (on) 11f else 9f)
             pill.setPadding(side, 0, side, 0)
-            pill.background = InsetDrawable(GradientDrawable().apply {
-                setColor(if (on) Studio.alpha(Studio.ARMED, 0xB3) else Studio.alpha(Studio.DRAWER_INK, 0x1A))
+            pill.background = InsetDrawable(mark ?: GradientDrawable().apply {
+                setColor(Studio.alpha(Studio.DRAWER_INK, 0x1A))
                 cornerRadius = kit.dp(7f)
             }, 0, kit.dpi(4f), 0, kit.dpi(4f))
             pill.isSelected = on

@@ -24,7 +24,7 @@ class ValueHud(private val kit: ChromeKit) : View(kit.context) {
     private var opacity = 1f
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        typeface = Typeface.MONOSPACE
+        typeface = JbType.mono(context)
         textAlign = Paint.Align.CENTER
         textSize = kit.dp(13f)
     }

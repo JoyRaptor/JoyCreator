@@ -28,9 +28,15 @@ class ChromeKit(val context: Context) {
     /** The drawer ink at a strength: a control's idle fill (10%), a ring (12%), a pressed wash (20%). */
     fun ink(alpha: Float): Int = ColorUtils.setAlphaComponent(p.drawerInk, Math.round(alpha * 255))
 
-    /** A see-through chrome surface: the shared drawer fill, following the Studio's see-through slider live. */
+    /** The Look sheet's settings (UI-JBRAND), read live. */
+    val look: JbLook = JbLook.of(context)
+
+    /**
+     * A panel (UI-JBRAND §K "Panels"): the shared see-through drawer fill, following the Studio's see-through slider
+     * live, with the pop-up kit's graffiti over it and a soft shadow outside it ([GlassPanel]). No edge line.
+     */
     fun surface(view: View, radius: FloatArray) {
-        view.background = GradientDrawable().apply { cornerRadii = radius }
+        view.background = GlassPanel(context, radius, look)
         DrawerFill.follow(view)
     }
 
@@ -43,14 +49,40 @@ class ChromeKit(val context: Context) {
      */
     fun chrome(): Int = ColorUtils.setAlphaComponent(p.panel, CHROME_ALPHA)
 
-    /** A chrome surface: [chrome] with a hairline of the ground ramp's line, so it also reads on dark paint. */
+    /**
+     * The tool strip's and the layer column's backing (UI-JBRAND §K "Tool strip + layer column"), by the Look sheet's
+     * "Strip + layers backing": **Very dark** (default; the panel glass at its darkest see-through, so the drawing still
+     * shows faintly), **Glass** (a panel), **Invisible** (no backing; the strip's icons wear a shadow so they read on
+     * any drawing) or **Pure black**. No hairline (owner, 12-04: no keyline anywhere). It follows the setting live.
+     */
     fun chromeSurface(view: View, radius: FloatArray) {
-        view.background = GradientDrawable().apply {
-            cornerRadii = radius
-            setColor(chrome())
-            setStroke(Math.max(1, dpi(0.75f)), p.line)
+        fun apply() {
+            when (look.stripBacking) {
+                "glass" -> surface(view, radius)
+                "invisible" -> view.background = null
+                "black" -> view.background = GradientDrawable().apply { cornerRadii = radius; setColor(p.ground) }
+                else -> view.background = GradientDrawable().apply { cornerRadii = radius; setColor(stripDark()) }
+            }
+            view.invalidate()
         }
+        apply()
+        // Held on the view: shared preferences keep listeners weakly.
+        view.setTag(cc.joycreator.joybrush.android.R.id.jb_tag_look, look.listen { if (it == JbLook.Setting.STRIP_BACKING) view.post { apply() } })
     }
+
+    /** True when the strip and column have no backing (Look: Invisible): their icons draw with a shadow instead. */
+    val stripInvisible: Boolean get() = look.stripBacking == "invisible"
+
+    /** "Very dark": the drawer surface at the see-through slider's most solid end (20 % see-through). */
+    fun stripDark(): Int = ColorUtils.setAlphaComponent(p.surface, Math.round(255 * (100 - DrawerFill.SEE_THROUGH_MIN) / 100f))
+
+    /**
+     * A panel's words in the house type (UI-JBRAND §K "Type"): Plex Sans for words, Archivo for a panel's title, and
+     * group headings in mono caps or over a brush underline ([JbType.heading], a Look setting).
+     */
+    fun words(v: android.widget.TextView) { v.typeface = JbType.body(context) }
+
+    fun title(v: android.widget.TextView) { v.typeface = JbType.display(context) }
 
     /** Every tappable thing is labelled (visual language §2): hover label = TalkBack name = tooltip. */
     fun label(v: View, text: String) {

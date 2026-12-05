@@ -231,7 +231,7 @@ class LayerColumnView(private val kit: ChromeKit, private val host: Host) : Line
         }
         private val sub = android.widget.TextView(context).apply {
             setTextColor(kit.ink(0.55f)); textSize = 10.5f; maxLines = 1
-            typeface = Typeface.MONOSPACE
+            typeface = JbType.mono(context)
         }
         private val icons = linkedMapOf<LayerAction, android.widget.ImageView>()
 
@@ -462,7 +462,7 @@ class LayerColumnView(private val kit: ChromeKit, private val host: Host) : Line
     private inner class PlusCell : View(context) {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = Typeface.MONOSPACE
+            typeface = JbType.mono(context)
             textAlign = Paint.Align.CENTER
             textSize = kit.dp(8.5f)
         }
@@ -493,7 +493,7 @@ class LayerColumnView(private val kit: ChromeKit, private val host: Host) : Line
     private inner class Cell(val id: String) : View(context) {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+            typeface = Typeface.create(JbType.mono(context), Typeface.BOLD)
             textSize = kit.dp(8f)
         }
         private val box = RectF()

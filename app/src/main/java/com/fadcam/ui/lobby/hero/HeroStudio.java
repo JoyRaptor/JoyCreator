@@ -77,7 +77,7 @@ public final class HeroStudio {
     @Nullable
     public static Uri exportOf(@NonNull Context c, @NonNull String projectId) {
         String where = readText(new File(dir(c, "exports"), safe(projectId) + ".txt"));
-        if (where == null || where.isEmpty()) return null;
+        if (where == null || where.isEmpty()) return exportInFolder(c, projectId);
         if (!where.contains("://")) {
             File f = new File(where);
             return f.isFile() && f.length() > 0 ? Uri.fromFile(f) : null;
@@ -85,6 +85,32 @@ public final class HeroStudio {
         Uri u = Uri.parse(where);
         try (InputStream in = c.getContentResolver().openInputStream(u)) {
             return in != null ? u : null;   // moved or deleted in the folder: no export
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /**
+     * An export made before the export service noted them: in the Joy Creator folder, exports are filed beside the
+     * project's own file with the origin "export"; the newest video there. Null without a folder or an export.
+     */
+    @Nullable
+    private static Uri exportInFolder(@NonNull Context c, @NonNull String projectId) {
+        try {
+            com.fadcam.joyfolder.JoyFolder jf = com.fadcam.joyfolder.android.JoyFolderHome.open(c);
+            if (jf == null || !(jf.fs instanceof com.fadcam.joyfolder.android.SafJoyFs)) return null;
+            String rel = com.fadcam.joyfolder.studio.StudioMirror.folderPathOf(c, projectId);
+            if (rel == null) return null;
+            int slash = rel.lastIndexOf('/');
+            String dir = slash >= 0 ? rel.substring(0, slash + 1) : "";
+            com.fadcam.joyfolder.FolderIndex.Item best = null;
+            for (com.fadcam.joyfolder.FolderIndex.Item it : jf.index.items()) {
+                if (!"export".equals(it.origin) || !it.path.startsWith(dir)) continue;
+                if (it.path.indexOf('/', dir.length()) >= 0) continue;   // only beside the project, not deeper
+                if (!it.path.toLowerCase(java.util.Locale.ROOT).endsWith(".mp4") || it.size <= 0) continue;
+                if (best == null || it.modified > best.modified) best = it;
+            }
+            return best == null ? null : ((com.fadcam.joyfolder.android.SafJoyFs) jf.fs).documentUri(best.path);
         } catch (Exception e) {
             return null;
         }

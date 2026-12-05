@@ -91,6 +91,16 @@ public final class PartsView extends ScrollView {
             return null;
         }
 
+        /** "One long card per part" (Menu): Set up and Arrange show everything about the part on one card, Motion included. */
+        default boolean longCard() {
+            return false;
+        }
+
+        /** The pose renderer Motion's card reads (only the long card asks for it here). */
+        default PoseRenderer renderer() {
+            return null;
+        }
+
         /** The stance row and card on Arrange. */
         StanceCard.Host stances();
 
@@ -215,6 +225,16 @@ public final class PartsView extends ScrollView {
             return;
         }
         column.addView(heading(RoleNames.of(node.role, node.name)));
+        if (stage < 2 && host.longCard()) {                     // the earlier layout: everything about the part on one card
+            setUp(doc, node);
+            column.addView(heading(getContext().getString(R.string.avatar_stage_2)));
+            arrange(doc, node);
+            if (host.motion() != null) {
+                column.addView(heading(getContext().getString(R.string.avatar_stage_3)));
+                MotionSections.add(getContext(), column, doc, node, host.renderer(), host.motion());
+            }
+            return;
+        }
         switch (stage) {
             case 0:
                 setUp(doc, node);

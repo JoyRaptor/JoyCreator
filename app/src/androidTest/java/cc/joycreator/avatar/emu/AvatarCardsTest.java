@@ -135,6 +135,7 @@ public class AvatarCardsTest {
             back();
             Emu.sleep(600);
             takeBarWordsAreOffTheLaneBars();
+            menuDoorsWork();
 
             // the two doors that need a picture, with a made-up one
             Bitmap pic = made();
@@ -143,11 +144,119 @@ public class AvatarCardsTest {
             shot("door-pin-wizard");
             ui(() -> removeLast());
             Emu.sleep(300);
+            blankDoor();                                              // (last: it puts a different character on the stage)
             assertFalse("the room closed", room.isFinishing());
             Log.i(TAG, "cards\n" + log);
             org.junit.Assert.assertEquals("the cards' checks", "", problems.toString());
         } finally {
             if (room != null) Emu.ins().runOnMainSync(() -> room.finish());
+        }
+    }
+
+    // ── the menu's Add pictures, One long card per part and Create new avatar (parity rows 39, 40) ──
+
+    /** How many drawings sit in the character's Extras group now. */
+    private int extrasCount() throws Exception {
+        int[] n = {-1};
+        ui(() -> {
+            CharacterDoc d = (CharacterDoc) get("character");
+            d.walk((q, depth, p) -> {
+                if ("Extras".equals(q.name)) n[0] = q.kids.size();
+            });
+        });
+        return n[0];
+    }
+
+    private java.util.ArrayList<android.net.Uri> madeFiles(int n) throws Exception {
+        java.util.ArrayList<android.net.Uri> l = new java.util.ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            Bitmap b = Bitmap.createBitmap(120, 160, Bitmap.Config.ARGB_8888);
+            b.eraseColor(i == 0 ? 0xFFCC3344 : 0xFF3399DD);
+            File f = new File(room.getCacheDir(), "added-" + i + ".png");
+            try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) {
+                b.compress(Bitmap.CompressFormat.PNG, 100, o);
+            }
+            l.add(android.net.Uri.fromFile(f));
+        }
+        return l;
+    }
+
+    /**
+     * Add pictures brings two made-up files into the open character as ONE undo step (planted fault {@code rest}: the pictures are never
+     * handed over, so nothing comes in); One long card per part puts Motion's card (its "Breathing and blinking") on Set up, and off puts it away.
+     */
+    private void menuDoorsWork() throws Exception {
+        int before = extrasCount();
+        if (!"rest".equals(Emu.fault())) {
+            java.util.ArrayList<android.net.Uri> files = madeFiles(2);
+            ui(() -> call("addPicturesDoor", files));
+        }
+        long end = android.os.SystemClock.uptimeMillis() + 8000;
+        while (extrasCount() < before + 2 && android.os.SystemClock.uptimeMillis() < end) Emu.sleep(300);
+        int after = extrasCount();
+        log.append("add pictures: ").append(before).append(" -> ").append(after).append('\n');
+        if (after != before + 2) problems.append("Add pictures: two pictures did not come into Extras (").append(before).append(" -> ").append(after).append(")\n");
+        ui(() -> {
+            try {
+                Object edit = field(room, "edit");
+                edit.getClass().getMethod("undo").invoke(edit);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        Emu.sleep(400);
+        int undone = extrasCount();
+        if (undone != before) problems.append("Add pictures: one undo press left ").append(undone).append(" in Extras, not ").append(before).append('\n');
+
+        TextView[] tabs = (TextView[]) field(room, "stageTabs");
+        Emu.tap(tabs[0]);
+        Emu.sleep(1000);
+        String word = "Breathing and blinking";
+        View parts = (View) get("parts");
+        boolean offBefore = withText(parts, word) == null;
+        ui(() -> room.setLongCard(true));
+        Emu.sleep(800);
+        boolean onNow = withText(parts, word) != null;
+        scrollTo(1f);
+        shot("setup-long-card-bottom");
+        ui(() -> room.setLongCard(false));
+        Emu.sleep(600);
+        boolean offAgain = withText(parts, word) == null;
+        log.append("long card: off ").append(offBefore).append(", on ").append(onNow).append(", off again ").append(offAgain).append('\n');
+        if (!offBefore || !onNow || !offAgain) problems.append("One long card: Motion's card on Set up should be off, on, off (was ").append(offBefore).append(", ").append(onNow).append(", ").append(offAgain).append(")\n");
+        ui(() -> call("openMenu"));
+        Emu.sleep(1200);
+        shot("door-menu-doors");
+        if (Emu.find("Create new avatar", 3000) == null) problems.append("the menu has no Create new avatar card\n");
+        if (Emu.find("Add pictures", 3000) == null) problems.append("the menu has no Add pictures row\n");
+        back();
+        Emu.sleep(500);
+    }
+
+    /** Create new avatar: a blank page on the stage, then pictures into it land on a grid and the page grows. */
+    private void blankDoor() throws Exception {
+        ui(() -> room.newBlank());
+        Emu.sleep(1500);
+        CharacterDoc d = (CharacterDoc) get("character");
+        boolean[] art = {false};
+        ui(() -> d.walk((q, depth, p) -> {
+            if ("art".equals(q.type)) art[0] = true;
+        }));
+        shot("door-blank-new");
+        if (art[0] || !"New character".equals(d.name)) problems.append("Create new avatar: not a blank character (art ").append(art[0]).append(", name ").append(d.name).append(")\n");
+        ui(() -> call("addPicturesDoor", madeFiles0()));
+        long end = android.os.SystemClock.uptimeMillis() + 8000;
+        while (extrasCount() < 2 && android.os.SystemClock.uptimeMillis() < end) Emu.sleep(300);
+        Emu.sleep(800);
+        shot("door-blank-pictures");
+        if (extrasCount() != 2) problems.append("Add pictures into a blank page: ").append(extrasCount()).append(" in Extras, not 2\n");
+    }
+
+    private java.util.ArrayList<android.net.Uri> madeFiles0() {
+        try {
+            return madeFiles(2);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
         }
     }
 

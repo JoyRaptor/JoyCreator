@@ -266,7 +266,12 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
                     }
                 });
         heroArt    = v.findViewById(R.id.lobby_hero_art);
-        heroMotion = new LobbyHeroMotion(heroArt);
+        heroMotion = new LobbyHeroMotion(hero, heroArt);
+        // HERO-1: the rooms make their clips at the card's real pixel size, so remember it whenever it is laid out.
+        heroArt.addOnLayoutChangeListener((hv, l, t, rr, b, ol, ot, or, ob) -> {
+            if (rr - l != or - ol || b - t != ob - ot)
+                com.fadcam.ui.lobby.hero.HeroPrefs.rememberCard(hv.getContext(), rr - l, b - t);
+        });
         heroWash   = v.findViewById(R.id.lobby_hero_wash);
         heroBar    = v.findViewById(R.id.lobby_hero_bar);
         heroTag    = v.findViewById(R.id.lobby_hero_tag);
@@ -2684,31 +2689,68 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
     }
 
     /**
-     * A VisLab or TextLab look: play its moving preview when the room left one beside the still (decoded off the
-     * main thread), else drift over the still. Checked against the tag so a room switch mid-decode changes nothing.
+     * A VisLab or TextLab look (HERO-1): play its sharp clip when the room left one beside the still, else its older
+     * moving sheet (decoded off the main thread), else drift over the still; the person's "Lobby pictures" choice and
+     * the phone's "remove animations" decide first ({@link com.fadcam.ui.lobby.hero.HeroPick}). Checked against the
+     * tag so a room switch mid-read changes nothing.
      */
     private void playHeroPreview(@Nullable String still) {
-        playHeroPreview(still, true);
+        playHeroPreview(still, 0);
     }
 
-    /**
-     * @param again a room makes its sheet as the person leaves it (TextLab: on pause), so it can land a second or
-     *              two after the lobby is back: with none yet, look once more 2.5 s later, drifting meanwhile.
-     */
-    private void playHeroPreview(@Nullable String still, boolean again) {
+    /** A room makes its clip as the person leaves it, so it can land a moment after the lobby is back: look again. */
+    private static final long[] HERO_LOOK_AGAIN_MS = {2500L, 6000L};
+
+    /** @param tries how many times this still has been looked at already */
+    private void playHeroPreview(@Nullable String still, int tries) {
         if (heroMotion == null || still == null) { driftHero(); return; }
+        android.content.Context app = requireContext().getApplicationContext();
+        THUMB_IO.execute(() -> {
+            java.io.File clip = com.fadcam.ui.lobby.hero.HeroFiles.clipBeside(still);
+            boolean hasSheet = LobbyHeroMotion.sheetBeside(still) != null;
+            com.fadcam.ui.lobby.hero.HeroPick.Shown shown = com.fadcam.ui.lobby.hero.HeroPick.choose(
+                    com.fadcam.ui.lobby.hero.HeroPrefs.mode(app), clip != null, hasSheet,
+                    LobbyHeroMotion.animationsOff(app));
+            String[] name = new String[1];
+            Bitmap sheet = shown == com.fadcam.ui.lobby.hero.HeroPick.Shown.SHEET
+                    ? LobbyHeroMotion.readSheetBeside(still, name) : null;
+            ui.post(() -> {
+                if (!isAdded() || heroMotion == null) return;
+                if (!still.equals(heroArt.getTag(R.id.lobby_thumb_tag))) return;
+                switch (shown) {
+                    case CLIP:
+                        // a clip that will not play falls back to the old sheet, then the drift
+                        heroMotion.playClip(clip, () -> {
+                            if (isAdded() && still.equals(heroArt.getTag(R.id.lobby_thumb_tag))) playSheetOrDrift(still);
+                        });
+                        return;   // the best there is: no need to look again
+                    case STILL:
+                        heroMotion.still();
+                        return;
+                    default:
+                        heroMotion.play(sheet, name[0]);   // a null sheet drifts
+                }
+                boolean wantsClip = com.fadcam.ui.lobby.hero.HeroPrefs.mode(app)
+                        == com.fadcam.ui.lobby.hero.HeroPick.Mode.SHARP;
+                if ((sheet == null || wantsClip) && tries < HERO_LOOK_AGAIN_MS.length) {
+                    ui.postDelayed(() -> {
+                        if (isAdded() && still.equals(heroArt.getTag(R.id.lobby_thumb_tag))
+                                && heroMotion != null && !heroMotion.hasClip())
+                            playHeroPreview(still, tries + 1);
+                    }, HERO_LOOK_AGAIN_MS[tries]);
+                }
+            });
+        });
+    }
+
+    /** The clip would not play: the old moving sheet, else the drift. */
+    private void playSheetOrDrift(@NonNull String still) {
         THUMB_IO.execute(() -> {
             String[] name = new String[1];
             Bitmap sheet = LobbyHeroMotion.readSheetBeside(still, name);
             ui.post(() -> {
-                if (!isAdded() || heroMotion == null) return;
-                if (!still.equals(heroArt.getTag(R.id.lobby_thumb_tag))) return;
-                heroMotion.play(sheet, name[0]);
-                if (sheet == null && again) {
-                    ui.postDelayed(() -> {
-                        if (isAdded() && still.equals(heroArt.getTag(R.id.lobby_thumb_tag))) playHeroPreview(still, false);
-                    }, 2500L);
-                }
+                if (isAdded() && heroMotion != null && still.equals(heroArt.getTag(R.id.lobby_thumb_tag)))
+                    heroMotion.play(sheet, name[0]);
             });
         });
     }

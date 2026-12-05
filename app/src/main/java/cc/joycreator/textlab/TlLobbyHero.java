@@ -24,6 +24,11 @@ import java.io.OutputStream;
  * Library's sheet name ({@code hero-1731500000000.jpg} → {@code hero-1731500000000.5x4.sprite.webp}), which the lobby
  * finds by name and plays ({@code ui/lobby/LobbyHeroMotion}). It is made on leaving, never while the person is still
  * turning sliders, so it never competes with the live room for the graphics chip. Without one the hero is the still.</p>
+ *
+ * <p>HERO-1 (12-05): the moving preview is now a sharp clip, {@code hero-1731500000000.hero.mp4}: three seconds of the
+ * look in its stride at the lobby card's real size, 30 a second, made by TextLab's own export renderer and hardware
+ * encoder ({@link LookExport#heroClip}), also only once the person has left. The older sheet is made for the person who
+ * chose the old lobby pictures, and whenever the clip could not be made.</p>
  */
 public final class TlLobbyHero {
 
@@ -77,6 +82,7 @@ public final class TlLobbyHero {
                 new File(old).delete();
                 for (File s : sheetsBeside(new File(old))) //noinspection ResultOfMethodCallIgnored
                     s.delete();
+                com.fadcam.ui.lobby.hero.HeroFiles.deleteBeside(new File(old));
             }
             if (left) makeMoving(app);
         }, "textlab-hero").start();
@@ -99,14 +105,36 @@ public final class TlLobbyHero {
         String image = p.getString(IMAGE, null), look = p.getString(LOOK, null), words = p.getString(WORDS, null);
         if (image == null || look == null || words == null) return;
         File still = new File(image);
-        File target = sheetBeside(still);
-        if (!still.exists() || target.exists()) return;
+        if (!still.exists()) return;
         JSONObject lookObj;
         try {
             lookObj = new JSONObject(look);
         } catch (Exception e) {
             return;
         }
+        if (com.fadcam.ui.lobby.hero.HeroPrefs.mode(app) == com.fadcam.ui.lobby.hero.HeroPick.Mode.SHARP) {
+            if (com.fadcam.ui.lobby.hero.HeroFiles.clipBeside(image) != null || clipping) return;
+            clipping = true;
+            int[] size = com.fadcam.ui.lobby.hero.HeroPrefs.clipSize(app);
+            LookExport.heroClip(app, lookObj, words, size[0], size[1], 3.0, still, made -> {
+                clipping = false;
+                if (made == null) makeSheet(app, image, still, lookObj, words);   // the older preview instead
+                else if (!image.equals(app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(IMAGE, null)))
+                    com.fadcam.ui.lobby.hero.HeroFiles.deleteBeside(still);   // the hero moved on meanwhile
+            });
+            return;
+        }
+        makeSheet(app, image, still, lookObj, words);
+    }
+
+    /** One hero clip at a time (main thread). */
+    private static volatile boolean clipping;
+
+    /** The older moving preview: a 5x4 sheet from the look chips' maker, copied beside the still. */
+    private static void makeSheet(@NonNull Context app, @NonNull String image, @NonNull File still,
+                                  @NonNull JSONObject lookObj, @NonNull String words) {
+        File target = sheetBeside(still);
+        if (target.exists()) return;
         TextLabPreviews.get(app).chip(lookObj, words, sheet -> {
             if (sheet == null) return;
             new Thread(() -> {

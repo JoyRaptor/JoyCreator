@@ -1042,7 +1042,12 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
         roomChat.onResume();
         if (roomRoot != null) roomRoot.post(this::layoutRoom);
         com.fadcam.ui.faditor.ai.joybot.JoybotPulse.lightButton(joy, null, com.fadcam.ui.faditor.ai.joybot.IdeaEngine.Room.VISLAB);
-        heroMotion.start(view);
+        // HERO-1: the lobby hero keeps the last seconds of the picture as a sharp clip; the older small sheet is made
+        // only for the person who chose the old lobby pictures.
+        view.recordHero(true);
+        if (com.fadcam.ui.lobby.hero.HeroPrefs.mode(this) == com.fadcam.ui.lobby.hero.HeroPick.Mode.CLASSIC) {
+            heroMotion.start(view);
+        }
         if (!paused) {
             if (source != null) source.setPaused(false);
             view.setPaused(false);

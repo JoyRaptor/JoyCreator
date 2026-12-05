@@ -89,6 +89,8 @@ public final class LookExport {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final HandlerThread thread = new HandlerThread("textlab-export");
     private volatile boolean stop;
+    /** HERO-1: a lobby hero clip, written here (beside the hero's still) instead of into the person's exports. */
+    @Nullable private File heroOut;
 
     private EGLDisplay display = EGL14.EGL_NO_DISPLAY;
     private EGLContext context = EGL14.EGL_NO_CONTEXT;
@@ -118,6 +120,24 @@ public final class LookExport {
 
     public void stop() {
         stop = true;
+    }
+
+    /**
+     * HERO-1: the lobby hero's clip for a look, made by this same renderer and encoder at the hero card's size
+     * ({@code w} x {@code h}), {@code seconds} long, from the look's moment in its stride (as its previews), and
+     * written to {@code out} (a {@code .hero.mp4} beside the hero's still). Never into the person's exports.
+     * {@code done} runs on the main thread: the path, or null when it was not made.
+     */
+    public static void heroClip(@NonNull Context c, @NonNull JSONObject look, @NonNull String words, int w, int h,
+                                double seconds, @NonNull File out, @NonNull java.util.function.Consumer<String> done) {
+        Job job = new Job(look, words, Kind.VIDEO, w, h, false, seconds);
+        LookExport e = new LookExport(c, job, new Listener() {
+            @Override public void progress(float f) { }
+            @Override public void done(@Nullable String where, @Nullable String problem) { done.accept(where); }
+        });
+        e.heroOut = out;
+        e.thread.start();
+        new Handler(e.thread.getLooper()).post(e::run);
     }
 
     /** The file's name: the words, then the look ("HELLO - Dark Steel.mp4"). */
@@ -154,8 +174,14 @@ public final class LookExport {
             switch (job.kind) {
                 case VIDEO:
                     name = base + ".mp4";
-                    tmp = File.createTempFile("export-", ".mp4", dir);
-                    video(tmp);
+                    if (heroOut != null) {
+                        // the hero's clip is made beside its still under a temporary name, then put in place whole
+                        tmp = com.fadcam.ui.lobby.hero.HeroFiles.partFor(heroOut);
+                        heroVideo(tmp);
+                    } else {
+                        tmp = File.createTempFile("export-", ".mp4", dir);
+                        video(tmp);
+                    }
                     break;
                 case SHEET:
                     name = SheetName.of(base, LookPreview.COLS, LookPreview.ROWS);
@@ -170,6 +196,12 @@ public final class LookExport {
             Log.i(TAG, "export " + job.kind + " " + job.w + "x" + job.h + " made in "
                     + (System.nanoTime() - t0) / 1_000_000 + " ms");
             checkStop();   // LAB-04: stopped while it was being made: nothing goes into the folder
+            if (heroOut != null) {
+                File clip = com.fadcam.ui.lobby.hero.HeroFiles.clipFor(heroOut);
+                String made = com.fadcam.ui.lobby.hero.HeroFiles.publish(tmp, clip) ? clip.getPath() : null;
+                main.post(() -> listener.done(made, null));
+                return;
+            }
             String where = place(tmp, name);
             main.post(() -> listener.done(where, null));
         } catch (ExportStopped s) {
@@ -254,6 +286,18 @@ public final class LookExport {
             else r.frame(1000 + i / (double) FPS);
             LookVideo.blit(r.outputFramebuffer(), r.width(), r.height(), w, h);
         }, () -> stop, this::progress);
+    }
+
+    /** HERO-1: the look in its stride, from the previews' moment, so the hero loop never shows letters arriving. */
+    private void heroVideo(@NonNull File out) throws Exception {
+        String no = LookVideo.refuses(job.w, job.h, FPS);
+        if (no != null) throw new IllegalStateException(no);
+        int count = Math.max(1, (int) Math.round(job.seconds * FPS));
+        LookVideo.encode(display, config, context, idle, job.w, job.h, FPS, count, out, (i, w, h) -> {
+            if (i == 0) r.still(PICTURE_AT);
+            else r.frame(1000 + i / (double) FPS);
+            LookVideo.blit(r.outputFramebuffer(), r.width(), r.height(), w, h);
+        }, () -> stop, f -> { });
     }
 
     /** The picture at exactly w x h (the fitted look can be a pixel off from rounding). */

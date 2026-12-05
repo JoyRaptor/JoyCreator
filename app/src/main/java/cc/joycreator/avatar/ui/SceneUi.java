@@ -448,7 +448,7 @@ public final class SceneUi extends FrameLayout {
             add(cards, getContext().getString(R.string.avatar_sc_add_hover), idx, side, room::addCharacterSheet);
             if (room.anyTake() || room.playingAll()) {
                 boolean on = room.playingAll();
-                addText(cards, on ? "\u25A0" : "\u25B6", getContext().getString(on ? R.string.avatar_sc_stop_all : R.string.avatar_sc_play_all), idx, side, () -> {
+                addText(cards, on ? "stop" : "play_arrow", getContext().getString(on ? R.string.avatar_sc_stop_all : R.string.avatar_sc_play_all), idx, side, () -> {
                     if (room.playingAll()) room.stopAll();
                     else room.playAll();
                     sync(true);
@@ -547,17 +547,18 @@ public final class SceneUi extends FrameLayout {
     }
 
     private void add(LinearLayout row, String hover, int idx, boolean side, Runnable fn) {
-        addText(row, "+", hover, idx, side, fn);
+        addText(row, "add", hover, idx, side, fn);
     }
 
     private void addText(LinearLayout row, String text, String hover, int idx, boolean side, Runnable fn) {
         TextView a = new TextView(getContext());
         a.setText(text);
+        a.setTypeface(com.fadcam.ui.faditor.SheetKit.icons(getContext()));   // Studio's icon font: a plus drawn, not typed
         a.setGravity(Gravity.CENTER);
-        a.setTextSize(18);
+        a.setTextSize(20);
         a.setTextColor(PART_COLOR[idx]);
         GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(px(9));
+        g.setCornerRadius(px(8));                                         // Studio's row/card corner
         g.setStroke(px(1) + 1, PART_COLOR[idx]);
         a.setBackground(g);
         a.setAlpha(0.85f);

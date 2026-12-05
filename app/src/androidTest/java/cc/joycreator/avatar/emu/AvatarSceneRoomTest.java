@@ -55,7 +55,7 @@ public class AvatarSceneRoomTest {
             assertNotNull("the director's chair button", chair);
             Emu.tap(chair);
             Emu.sleep(600);
-            Emu.tap(byText(root, "Scene"));
+            Emu.tap(mustText(root, "Scene"));
             Emu.sleep(1200);
             shot(out, "1-scene-part-on-the-strip");
             View add = byDesc(root, "Make a new scene on a set");
@@ -73,14 +73,14 @@ public class AvatarSceneRoomTest {
             Emu.tap(byDesc(root, "Show the frame"));
             Emu.sleep(1500);
             shot(out, "4-meadow-frame-on");
-            Emu.tap(byText(root, "Set up"));
+            Emu.tap(mustText(root, "Set up"));
             Emu.sleep(1500);
             assertNotNull("Set up shows the set row", byText(root, "Night"));
             shot(out, "5-set-up");
-            Emu.tap(byText(root, "Night"));
+            Emu.tap(mustText(root, "Night"));
             Emu.sleep(1500);
             shot(out, "6-night");
-            Emu.tap(byText(root, "Arrange"));
+            Emu.tap(mustText(root, "Arrange"));
             Emu.sleep(1200);
             View addCh = byText(root, "+ Character");
             assertNotNull("the + Character chip in Arrange", addCh);
@@ -104,15 +104,24 @@ public class AvatarSceneRoomTest {
             Emu.tap(redo);
             Emu.sleep(2500);
             assertEquals("Redo brought Topps back", 1, castCount(a[0]));
-            Emu.tap(byText(root, "Motion"));
+            Emu.tap(mustText(root, "Motion"));
             Emu.sleep(1200);
             shot(out, "9-motion");
-            Emu.tap(byText(root, "Perform"));
+            Emu.tap(mustText(root, "Perform"));
             Emu.sleep(2500);
             shot(out, "10-perform-with-topps");
-            Emu.tap(byText(root, "Set up"));
+            // hold the frame button: its sheet (a dialog, its own window) and the look of it
+            View fb = byDesc(root, "The frame is on");
+            assertNotNull("the frame button says the frame is on", fb);
+            Emu.ins().runOnMainSync(fb::performLongClick);
             Emu.sleep(1200);
-            Emu.tap(byText(root, "Leave"));
+            assertNotNull("the frame's sheet opens on a long press", node("The shape"));
+            shot(out, "10b-frame-sheet");
+            assertTrue("Done closes the sheet", click("Done"));
+            Emu.sleep(1200);
+            Emu.tap(mustText(root, "Set up"));
+            Emu.sleep(1200);
+            Emu.tap(mustText(root, "Leave"));
             Emu.sleep(2000);
             assertFalse("left the scene", open(a[0]));
             shot(out, "11-back-on-the-empty-scene");
@@ -181,6 +190,17 @@ public class AvatarSceneRoomTest {
     private static View byText(View root, String text) {
         for (View v : all(root)) if (v instanceof TextView && text.contentEquals(((TextView) v).getText()) && v.isShown() && v.isClickable()) return v;
         return null;
+    }
+
+    /** Like byText, but a card rebuilt while a character's file is still coming in gets time to come back. */
+    private static View mustText(View root, String text) {
+        View v = byText(root, text);
+        for (int i = 0; i < 30 && v == null; i++) {
+            Emu.sleep(500);
+            v = byText(root, text);
+        }
+        assertNotNull("no tappable text \"" + text + "\"", v);
+        return v;
     }
 
     private static boolean hasText(View root, String text) {

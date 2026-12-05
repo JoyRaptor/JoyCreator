@@ -24,7 +24,7 @@ import org.robolectric.annotation.GraphicsMode
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "xxhdpi")
+@Config(sdk = [28], qualifiers = "xxhdpi")
 class ArtWiringTest {
 
     private lateinit var ctx: Context

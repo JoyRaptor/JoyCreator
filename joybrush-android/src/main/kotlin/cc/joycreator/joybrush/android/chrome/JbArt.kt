@@ -60,7 +60,7 @@ object JbArt {
         return try { ContextCompat.getDrawable(c, id)?.mutate() } catch (e: RuntimeException) { null }
     }
 
-    private val keepInside = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) }
+    private val keepInside by lazy { Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN) } }
 
     /**
      * Draws [inside] only where the mask [art] is, keeping the mask's soft edges: the water through the drop, the

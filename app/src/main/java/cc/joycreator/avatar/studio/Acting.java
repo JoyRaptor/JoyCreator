@@ -159,6 +159,17 @@ public final class Acting {
     }
 
     /**
+     * The main video's {@link #fingerprint}: where the character item starts on it and every spine clip in order (one
+     * text each: its id and the stretch of its file it shows), so a reorder of two clips of the same total length, a
+     * trim, or a move of the character item is seen and read again (Codex X6 C1).
+     */
+    public static String spineFingerprint(long itemStartMs, java.util.List<String> clipsInOrder, long nudgeMs) {
+        StringBuilder b = new StringBuilder("main@").append(itemStartMs).append(':').append(nudgeMs);
+        for (String c : clipsInOrder) b.append('|').append(c);
+        return b.toString();
+    }
+
+    /**
      * Writes what was read from a video into the take, one frame each, for the ticked things only.
      *
      * @param base   the take as it is (null: a new one); it is not changed, a new take comes back

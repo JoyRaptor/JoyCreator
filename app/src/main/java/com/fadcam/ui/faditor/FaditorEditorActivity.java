@@ -2358,6 +2358,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     wireBookmarks();
                     continueLoadFromSavedProject();
                     FLog.d(TAG, "Editor opened SAVED AUDIO-ONLY project: " + projectId);
+                    // Send to Studio's new project is empty until its character is in: a rebuild before then drops it here (Codex X6 C8)
+                    dropCharacterFromIntent();
                     return;
                 }
 

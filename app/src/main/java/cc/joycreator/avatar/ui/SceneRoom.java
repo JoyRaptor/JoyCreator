@@ -905,6 +905,7 @@ public final class SceneRoom {
     /** The room's performer takes this character: Perform's controls (record, play, the joystick) work on it. */
     void setHand(String id) {
         if (id == null || id.equals(hand) || !docs.containsKey(id)) return;
+        android.util.Log.i("SceneHand", "hand -> " + id + " (was " + hand + ")");
         hand = id;
         host.handChanged(docs.get(id), takes.get(id));
         dirtyCard = true;

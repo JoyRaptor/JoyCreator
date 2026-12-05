@@ -891,6 +891,13 @@ Several helpers landed work on `joy-creator` today; details and SHAs in [CHANNEL
 | The look: `LookSweep`, two-column cards, face sheet, layer eye, one Neck dot, PARITY rows 4, 5, 13, 15, 17, 27, 30, 32, 34, 37, 38 got card steps | ✅ landed (`993a034bf` to `c5048bb75`), clean on phone, landscape and tablet emulators | owner's eye; scene cards not photographed; the Neck pin's drawing, layer-eye colour and export sheet chip colour are calls; FACE-1 Live picture not started |
 | The Note 9 run, then the owner's look | ⬜ owed | everything above |
 
+## 12-05 Note 9 ("Phone sweep" session, cloud build of `c5048bb75`): 🔴 the lobby's "Open" on a scene goes to Android's "Open with"
+Lobby > Avatar page, last item a scene ("New scene 2") > **Open**: Android's "Open with" list of other apps comes up
+instead of the Avatar room (twice). The system log shows the app sending a plain VIEW of
+`Joy Creator/New scene 2.scene.json` (application/json) to the system chooser. Screen
+`tasks/screens/phone-sweep-20261205/51_FAIL_avatar_lobby_open_shows_open_with.png`. "New" beside it does open the room.
+Not fixed here.
+
 ## Specs, handoffs and evidence
 - Pilot and its README: `tools/avatarlab/`. Earlier plan: [PLAN_AVATAR_STUDIO.md](../PLAN_AVATAR_STUDIO.md).
 - Face capture (the face camera driving a character; what exists, what the Note 9 showed, the engine the phone room plugs into): [FACE-1](FACE-1_face_capture.md).

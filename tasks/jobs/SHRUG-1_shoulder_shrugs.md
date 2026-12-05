@@ -84,6 +84,13 @@ He also found the face camera did nothing until Hold to talk: the Face chip now 
 | ✅ | `face/ShoulderFeed` (new, pure): each reading through `ShoulderStage` with Mirror and the sensitivity; the glide every frame; Shoulders off or the camera gone eases the shrug away; how long the shoulders are out of the picture. `FaceCapture` holds it, adds `shrugL`/`shrugR`/`shrug` to the face, keeps Shoulders and the sensitivity on the phone; Re-centre takes the shoulders' rest too | `AvatarFaceTest`: glide with no step and no overshoot, full shrug, Mirror both ways, easing away, the unseen timer, Re-centre, sensitivity; Try. 13 new plants, 61 of 61 caught |
 | ✅ | The room: the first time your shoulders are seen the character is set up to shrug (`face/Shrugs.rig`, one undo step, a toast); a hint after 2.5 s out of the picture; Perform's face row: **Shoulders** and **Shoulder sensitivity**; Motion, **Shrug** (`ui/ShrugSections`): Shrugs with your shoulders, Arms lift, Head sinks, sensitivity, **Try** (a shrug without the camera while the finger is on it). Shown only where a shrug moves something | emulator `AvatarShoulderTest` in the real room (run 46104628933): set up as one step, both arms up and the head down, one side per Mirror, Shoulders off eases away, the hint, Try, Arms lift as one step, No shrugs and Undo; `-e fault flip` swaps sides. The face test still passes with it in (run 46104664221) |
 
+## 12-05 Note 9 ("Phone sweep" session, cloud build of `c5048bb75`): Try works in the app
+Avatar room, a new copy of Topps. Screens `52_`, `53_` in `tasks/screens/phone-sweep-20261205/`.
+- ✅ Motion > Shrug: ticking "Shrugs with your shoulders" gives Arms lift (32.5 px), Head sinks (16 px), sensitivity, Try.
+- ✅ Dragging **Try** to about full: the arms lift and the head sinks, and it returns to rest on letting go. One Undo unticks it.
+- Not tried: a real shrug (needs a person in front of the camera), Perform's Shoulders row (shown with the face
+  camera, which was left off), the body model's speed.
+
 ## Specs, handoffs and evidence
 - [FACE-1](FACE-1_face_capture.md): the face engine this sits beside (neutral, Mirror, lost and found, passes).
 

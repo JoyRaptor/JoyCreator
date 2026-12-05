@@ -100,16 +100,22 @@ public final class KitSheet {
      * it only far enough to show the cursor: on the Note 9 (12-05) the name sheet's field was cut in half and its
      * OK sat under the keys. Resizing makes the sheet sit on top of the keyboard, buttons and all. A sheet that
      * chose its own way (resize already, or "nothing") keeps it; the keyboard's show/hide bits are kept.
+     * The sheet's window is laid out full screen with LAYOUT_STABLE, and "stable" space leaves the keyboard out, so
+     * resize alone moved nothing on the Note 9: the flag goes. Without a keyboard stable and real space are the same
+     * (status bar and navigation bar), so nothing else moves.
      */
     public static void liftAboveKeyboard(@Nullable Dialog dialog) {
         android.view.Window w = dialog != null ? dialog.getWindow() : null;
         if (w == null) return;
         int mode = w.getAttributes().softInputMode;
         int adjust = mode & android.view.WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST;
-        if (adjust == android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
-                || adjust == android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING) return;
-        w.setSoftInputMode((mode & ~android.view.WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST)
-                | android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        if (adjust == android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING) return;
+        if (adjust != android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE) {
+            w.setSoftInputMode((mode & ~android.view.WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST)
+                    | android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        }
+        View decor = w.getDecorView();
+        decor.setSystemUiVisibility(decor.getSystemUiVisibility() & ~View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
     }
 
     /** True when the sheet wears the kit's wall (for tests and the emulator bench). */

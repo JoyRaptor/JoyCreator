@@ -254,27 +254,11 @@ final class SceneCards {
     }
 
     private void label(LinearLayout out, String t) {
-        TextView v = text(t.toUpperCase(), 9, 0xFF34D399, false);
-        v.setLetterSpacing(0.1f);
-        v.setTypeface(android.graphics.Typeface.MONOSPACE);
-        v.setPadding(0, px(10), 0, px(4));
-        out.addView(v);
+        out.addView(MotionSections.label(c, t, c.getResources().getDisplayMetrics().density));   // the room's section label (Studio's greys, not a green)
     }
 
     private TextView chip(String t, boolean on, String hover, Runnable fn) {
-        TextView v = new TextView(c);
-        v.setText(t);
-        v.setTextSize(12);
-        v.setGravity(Gravity.CENTER);
-        v.setPadding(px(12), 0, px(12), 0);
-        GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(px(15));
-        g.setColor(on ? Studio.ARMED : Studio.RAISED);
-        v.setBackground(g);
-        v.setTextColor(on ? Studio.GROUND : Studio.INK);
-        TooltipCompat.setTooltipText(v, hover);
-        v.setContentDescription(hover);
-        v.setOnClickListener(x -> fn.run());
+        TextView v = RoomChip.make(c, t, on, hover, x -> fn.run());       // the room's chip (Studio's 32 dp pill, fully round)
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, px(32));
         lp.rightMargin = px(6);
         v.setLayoutParams(lp);
@@ -282,7 +266,7 @@ final class SceneCards {
     }
 
     private View scrolled(LinearLayout row) {
-        android.widget.HorizontalScrollView h = new android.widget.HorizontalScrollView(c);
+        android.widget.HorizontalScrollView h = RoomChip.fadeEdges(new android.widget.HorizontalScrollView(c));   // (fades at its edge as Studio's rows)
         h.setHorizontalScrollBarEnabled(false);
         h.addView(row);
         return h;
@@ -292,7 +276,7 @@ final class SceneCards {
         TextView v = text(t, 13, on ? Studio.GROUND : Studio.INK, false);
         v.setPadding(px(10), px(8), px(10), px(8));
         GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(px(10));
+        g.setCornerRadius(px(8));                                    // (Studio's row corner)
         g.setColor(on ? Studio.ARMED : Studio.RAISED);
         v.setBackground(g);
         TooltipCompat.setTooltipText(v, hover);

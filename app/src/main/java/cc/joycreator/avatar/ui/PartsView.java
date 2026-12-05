@@ -135,6 +135,19 @@ public final class PartsView extends ScrollView {
             return null;
         }
 
+        /** Set up's Shapes (row 16): the named shape whose pins are on the picture, or null. */
+        default String posingShape() {
+            return null;
+        }
+
+        /** Put a named shape's pins on the picture to pose it; null = Done posing. */
+        default void poseShape(String shapeId) {
+        }
+
+        /** Ask for a name (a shape's, a button's). */
+        default void askName(String title, String initial, java.util.function.Consumer<String> then) {
+        }
+
         /** Face pins for the part in hand (the face session's section), or null where they do not belong. */
         default android.view.View facePinsSection(CharacterDoc.Node node) {
             return null;
@@ -189,6 +202,33 @@ public final class PartsView extends ScrollView {
 
         public void rename(String nodeId) {
             host.renameNode(nodeId);
+        }
+
+        public void again() {
+            more.again();
+        }
+    };
+
+    /** Set up's Shapes (row 16). */
+    private final ShapeSections.Host shapeHost = new ShapeSections.Host() {
+        public void partEdit(String stepName, String nodeId, LimbSections.Edit e) {
+            host.partEdit(stepName, nodeId, e);
+        }
+
+        public double[] bounds(String id) {
+            return host.bounds(id);
+        }
+
+        public String posingShape() {
+            return host.posingShape();
+        }
+
+        public void poseShape(String shapeId) {
+            host.poseShape(shapeId);
+        }
+
+        public void askName(String title, String initial, java.util.function.Consumer<String> then) {
+            host.askName(title, initial, then);
         }
 
         public void again() {
@@ -322,6 +362,7 @@ public final class PartsView extends ScrollView {
         ArrangeSections.carriedBy(getContext(), column, doc, node, more, dp);              // row 19, any part
         ArrangeSections.bodyAngles(getContext(), column, node, more, dp);                  // row 33, the body only
         RoundSections.add(getContext(), column, doc, node, more, dp);                      // row 21, round shape per layer
+        ShapeSections.add(getContext(), column, doc, node, shapeHost, dp);                 // row 16, named shapes
         if (!"set".equals(node.type) || node.kids.isEmpty()) {
             column.addView(body(getContext().getString(R.string.avatar_ask_stage_1)));
             return;

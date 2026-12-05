@@ -94,7 +94,7 @@ Design only, 12-04. Options page round 2 (side picker, separate rows, new edges,
 
 **ART-1 delivered 12-05** (the owner's picks; [ART-1](ART-1_fable_joybrush_art.md) "round 3" has the table, the checks and the
 five builder notes). In `joybrush-android/src/main/res/drawable/`, masters in `art/joybrush-ui/`:
-- **Drop-in, no code change:** `ic_jb_cat_*` (15), `ic_jb_group_*` (8), `jb_swash_1..4`, `jb_dab_1..4`, `ic_jb_palette`.
+- **Drop-in, no code change:** `ic_jb_cat_*` (16, with `all`), `ic_jb_group_*` (8), `jb_swash_1..4`, `jb_dab_1..4`, `ic_jb_palette`.
 - **Need wiring, so they came under names today's code does not look up:** the water gauge as `ic_jb_drop_fill` (the
   water's clip) + `ic_jb_drop_line` (outline and graduations), and the size wedge as `ic_jb_wedge_up` (the owner's upright
   wedge: fills from the bottom, the number beside it). `ic_jb_drop` and `ic_jb_wedge` are deliberately absent, so the drawn

@@ -131,6 +131,8 @@ final class LibraryOpener {
         Intent i = new Intent(a, cc.joycreator.avatar.AvatarRoomActivity.class);
         if (it.fileKind == FileKind.CHARACTER && it.folderPath != null) {
             i.putExtra(cc.joycreator.avatar.RoomDoor.EXTRA_CHARACTER_PATH, it.folderPath);   // a character file in the folder
+        } else if (it.fileKind == FileKind.SCENE && it.folderPath != null) {
+            i.putExtra(cc.joycreator.avatar.RoomDoor.EXTRA_SCENE_PATH, it.folderPath);       // a scene: the room with it in hand, never "Open with"
         } else if (it.avatarDir != null) {
             i.putExtra(cc.joycreator.avatar.RoomDoor.EXTRA_LIBRARY_DIR, it.avatarDir);
         } else if (it.projectId != null) {

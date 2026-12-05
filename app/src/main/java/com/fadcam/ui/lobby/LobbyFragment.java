@@ -1147,8 +1147,16 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         heroPart = null;
         com.fadcam.vislab.room.LobbyHero.Shown vizShown = null;
         cc.joycreator.textlab.TlLobbyHero.Shown tlShown = null;
+        avatarShown = null;
 
-        if (r.id == ROOM_CAPTURE) {
+        if (r.id == ROOM_AVATAR && (avatarShown = cc.joycreator.avatar.AvatarLobbyHero.read(requireContext())) != null) {
+            // Avatar Studio keeps a still of the character you left it on, and the scene it stood in (parity audit item 2)
+            hasContent = true;
+            name = avatarShown.name;
+            sub = avatarShown.sceneName != null ? getString(R.string.lobbyv2_in_project, caps(avatarShown.sceneName))
+                    : getString(R.string.lobbyv2_avatar_library);
+            art = avatarShown.image;
+        } else if (r.id == ROOM_CAPTURE) {
             // Capture's hero is the room's READINESS, not a picture of a camera. Until the
             // live viewfinder is wired through, it states what pressing Record will do: which
             // camera (the recorder's own setting) and roughly how much room is left.
@@ -1260,7 +1268,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
             } else if (vizShown != null || tlShown != null) {
                 String still = art;
                 loadThumbInto(heroArt, still, () -> playHeroPreview(still));
-            } else if (heroPart != null) {
+            } else if (heroPart != null || avatarShown != null) {
                 loadThumbInto(heroArt, art, this::driftHero);   // the sheet's / character's own picture
             } else if (!projects.isEmpty() && r.id != ROOM_CAPTURE) {
                 loadThumbInto(heroArt, projects.get(0).videoUri, this::driftHero);
@@ -1335,9 +1343,9 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
      *   <li>Capture: the camera.</li>
      *   <li>Studio: the Library on its Projects view, with the new-project sheet already open.</li>
      *   <li>Viz Lab: the room on a new, empty look (VisLab needs no project).</li>
-     *   <li>Sprite Lab, Avatar: the Library on its Projects view, WITHOUT the sheet. A
-     *       sheet or character is made inside a project, so the list of projects is the honest
-     *       first step; neither room has a "new" of its own yet.</li>
+     *   <li>Avatar: a new character in Avatar Studio (the room menu's Create new avatar).</li>
+     *   <li>Sprite Lab: the Library on its Projects view, WITHOUT the sheet. A sheet is made
+     *       inside a project, so the list of projects is the honest first step.</li>
      * </ul>
      */
     private void startNewInRoom() {
@@ -1353,8 +1361,9 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
             startActivity(new Intent(requireContext(), cc.joycreator.textlab.TextLabActivity.class));
             return;
         }
-        if (r.id == ROOM_AVATAR) {                                   // the new character room (AVA-1): Topps, ready to play
-            startActivity(new Intent(requireContext(), cc.joycreator.avatar.AvatarRoomActivity.class));
+        if (r.id == ROOM_AVATAR) {                                   // a new character, as the room menu's Create new avatar
+            startActivity(new Intent(requireContext(), cc.joycreator.avatar.AvatarRoomActivity.class)
+                    .putExtra(cc.joycreator.avatar.RoomDoor.EXTRA_NEW, "true"));
             return;
         }
         openProjects(r.id == ROOM_STUDIO);
@@ -1394,6 +1403,11 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         if (r.tab == TAB_STUDIO) { openProjects(true); return; }   // empty Studio: "Start one" starts one
         if (r.tab >= 0) { routeTab(r.tab); return; }
 
+        // The Avatar hero shows the character the room was left on: back to it (and its scene), never an app picker.
+        if (openShownPart && r.id == ROOM_AVATAR && avatarShown != null) {
+            startActivity(avatarShown.intent(requireContext()));
+            return;
+        }
         // The hero names a sheet or character: the same thing must open, the way the Library opens it.
         if (openShownPart && heroPart != null && getActivity() != null
                 && (r.id == ROOM_SPRITE || r.id == ROOM_AVATAR)
@@ -1621,6 +1635,8 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
     private static boolean glanceRead;
     /** The sheet or character the hero is naming right now, if any (paintHero sets it). */
     @Nullable private com.fadcam.ui.library.LibraryItem heroPart;
+    /** The character Avatar Studio was left on, when the Avatar hero shows it (paintHero sets it). */
+    @Nullable private cc.joycreator.avatar.AvatarLobbyHero.Shown avatarShown;
 
     private void loadGlance() {
         if (libraryGlance == null) libraryGlance = new com.fadcam.ui.library.LibraryGlance(requireContext());

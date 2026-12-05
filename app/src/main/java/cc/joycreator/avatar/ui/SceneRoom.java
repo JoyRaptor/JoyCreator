@@ -1259,7 +1259,8 @@ public final class SceneRoom {
         loadCast();
     }
 
-    String pathNow() {
+    /** Where this scene is kept in the folder (null until its first save); the lobby's door reopens it. */
+    public String pathNow() {
         return keep == null ? null : keep.path();
     }
 

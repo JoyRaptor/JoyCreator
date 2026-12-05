@@ -210,6 +210,14 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private void openDoor(Intent i) {
         final RoomDoor door = RoomDoor.read(name -> i == null ? null : i.getStringExtra(name));
         if (door.kind == RoomDoor.Kind.TOPPS) return;
+        if (door.kind == RoomDoor.Kind.NEW) {                   // the lobby's New: a new character, as the menu's Create new avatar
+            newBlank();
+            return;
+        }
+        if (door.kind == RoomDoor.Kind.SCENE) {                 // a scene from the lobby or the Library: the room with it in hand
+            if (sceneRoom != null) sceneRoom.open(door.where);
+            return;
+        }
         JoyFolderHome.io().execute(() -> {
             String path = door.kind == RoomDoor.Kind.FOLDER ? door.where : cc.joycreator.avatar.file.ClassicImport.open(this, door);
             CharacterDoc d = path == null ? null : CharacterStore.read(this, path);
@@ -222,6 +230,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                 adopt(d, path, false);
                 showCharacter();
                 if (door.kind != RoomDoor.Kind.FOLDER) setLayersShown(true);    // a classic character's parts are its layers: show them
+                String scene = i.getStringExtra(RoomDoor.EXTRA_SCENE_PATH);     // the lobby's door: the character, back in the scene it was left in
+                if (scene != null && !scene.trim().isEmpty() && sceneRoom != null) sceneRoom.open(scene.trim());
             });
         });
     }
@@ -3194,7 +3204,19 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         faceOff();                                              // and so does the camera's
         if (inputs.recorder.recording()) endRecord();          // leaving the room ends a pass; nothing keeps listening
         main.removeCallbacks(autosave);
-        if (unsaved && character != null) saveQuietly();
+        keepLobbyHero();
+    }
+
+    /** Leaving: saves the character if it changed, then tells the lobby's Avatar door who to show and where to come back to. */
+    private void keepLobbyHero() {
+        if (character == null) return;
+        final android.graphics.Bitmap still = AvatarLobbyHero.still(stage == null ? null : stage.renderer(), character);
+        final String name = character.name;
+        final boolean inScene = sceneRoom != null && sceneRoom.isOpen();
+        final String scenePath = inScene ? sceneRoom.pathNow() : null;
+        final String sceneName = inScene && sceneRoom.scene() != null ? sceneRoom.scene().name() : null;
+        if (unsaved) saveCurrent(rel -> AvatarLobbyHero.save(this, still, name, rel, scenePath, sceneName));
+        else AvatarLobbyHero.save(this, still, name, characterPath, scenePath, sceneName);
     }
 
     /**

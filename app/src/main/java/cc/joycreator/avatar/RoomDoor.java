@@ -16,6 +16,10 @@ public final class RoomDoor {
     public static final String EXTRA_PROJECT_ID = "avatar_studio_project_id";
     /** ...and the character (rig) in it. Without one, the room opens as usual. */
     public static final String EXTRA_RIG_ID = "avatar_studio_rig_id";
+    /** A scene file in the Joy Creator folder (its folder path): the room opens with that scene in hand. */
+    public static final String EXTRA_SCENE_PATH = "avatar_room_scene_path";
+    /** "true": a new character, as the menu's Create new avatar (the lobby's New). */
+    public static final String EXTRA_NEW = "avatar_room_new";
 
     /** What the room opens. */
     public enum Kind {
@@ -26,7 +30,11 @@ public final class RoomDoor {
         /** A classic character from the app's library: copied once into the folder, then opened (the old files stay). */
         CLASSIC_LIBRARY,
         /** A classic character inside a Studio project: copied once into the folder, then opened (the project is not touched). */
-        CLASSIC_PROJECT
+        CLASSIC_PROJECT,
+        /** A scene file in the Joy Creator folder: the room opens with that scene in hand. */
+        SCENE,
+        /** A new, blank character (the menu's Create new avatar). */
+        NEW
     }
 
     /** Reads one extra of the intent (null when absent). */
@@ -46,7 +54,7 @@ public final class RoomDoor {
         this.rig = rig;
     }
 
-    /** The first that is there wins: a folder file, a library character, a project's character; else Topps. */
+    /** The first that is there wins: a folder file, a library character, a project's character, a scene, a new one; else Topps. */
     public static RoomDoor read(Extras x) {
         String path = clean(x.get(EXTRA_CHARACTER_PATH));
         if (path != null) return new RoomDoor(Kind.FOLDER, path, null);
@@ -55,6 +63,9 @@ public final class RoomDoor {
             return new RoomDoor(Kind.CLASSIC_LIBRARY, lib, null);
         String project = clean(x.get(EXTRA_PROJECT_ID)), rig = clean(x.get(EXTRA_RIG_ID));
         if (project != null && rig != null) return new RoomDoor(Kind.CLASSIC_PROJECT, project, rig);
+        String scene = clean(x.get(EXTRA_SCENE_PATH));
+        if (scene != null) return new RoomDoor(Kind.SCENE, scene, null);
+        if ("true".equals(clean(x.get(EXTRA_NEW)))) return new RoomDoor(Kind.NEW, null, null);
         return new RoomDoor(Kind.TOPPS, null, null);
     }
 

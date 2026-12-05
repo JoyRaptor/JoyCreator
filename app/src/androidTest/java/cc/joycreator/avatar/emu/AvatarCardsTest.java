@@ -47,7 +47,10 @@ public class AvatarCardsTest {
         out = Emu.dir("cards");
         Emu.watchMainThread();                                       // (a frozen screen says where it is stuck)
         Emu.turn();
-        ActivityScenario.launch(AvatarRoomActivity.class);   // (never closed: close() waits for an idle screen the room may not give)
+        // started by its intent, not ActivityScenario.launch: launch waits for an idle screen, and on the tablet the room (drawing
+        // every frame) never gives one, so the 12-05 tablet run sat 25 minutes in launch and took no picture
+        Emu.ins().getTargetContext().startActivity(new android.content.Intent(Emu.ins().getTargetContext(), AvatarRoomActivity.class)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
         try {
             Emu.sleep(4000);
             room = Emu.resumed(AvatarRoomActivity.class, 60_000);         // (not onActivity: it waits for an idle screen)
@@ -139,9 +142,24 @@ public class AvatarCardsTest {
                     log.append("(no face sheet: ").append(e).append(")\n");
                 }
             });
-            Emu.sleep(1000);
+            Emu.sleep(2500);                                             // (a bottom sheet slides up slowly on the software GPU)
+            ui(() -> {
+                try {
+                    Object dl = field(field(field(room, "performPanel"), "faceSheet"), "dialog");
+                    log.append("face sheet: ").append(dl == null ? "no dialog" : ((android.app.Dialog) dl).isShowing() ? "showing" : "not showing").append('\n');
+                } catch (Exception e) {
+                    log.append("(face sheet unread: ").append(e).append(")\n");
+                }
+            });
             shot("perform-face-sheet");
-            back();
+            ui(() -> {                                                   // (closed in code: a back key into a sheet still sliding up was refused)
+                try {
+                    Object dl = field(field(field(room, "performPanel"), "faceSheet"), "dialog");
+                    if (dl != null) ((android.app.Dialog) dl).dismiss();
+                } catch (Exception e) {
+                    log.append("(face sheet not closed: ").append(e).append(")\n");
+                }
+            });
             Emu.sleep(600);
             ui(() -> room.setStickOpen(false));
             ui(() -> call("openMenu"));
@@ -625,7 +643,16 @@ public class AvatarCardsTest {
     }
 
     private void back() {
-        Emu.ins().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
+        for (int i = 0; i < 3; i++) {
+            try {
+                Emu.ins().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
+                return;
+            } catch (SecurityException notOurs) {                     // (no window of ours had the focus yet: a sheet still opening)
+                log.append("(back key refused, again in 0.8 s)\n");
+                Emu.sleep(800);
+            }
+        }
+        Emu.shell("input keyevent 4");                                 // (the shell's back key: no window check)
     }
 
     private Bitmap made() {

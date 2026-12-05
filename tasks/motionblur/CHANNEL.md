@@ -1668,6 +1668,8 @@ was away) as "decided: …" so it can be overturned later.
 - **Built** on `claude/stu7-layer-blur-20261205`:
   - Effect layers carry the Motion Blur card. `MotionLayers.resolve` lends the layer's shutter (windowed to its time, Off and Export only honoured, footage capped at 360°) to everything beneath it in lane order; each producer blurs with its own motion. Resolve runs on load, autosave, preview refresh, Inspect Frame, the frame at rest and export.
   - S5: `orderedPreviewPlan` calls `LaneRoute.fallback` with a preview piece; S6: the reason shows as one plain line on the preview.
-- **Proof:** suite `motionlayer` 34/34 with 7 faults rejected; Studio CI 142/142; APK build green; emulator `MotionLayerBlurTest`.
+- **Proof:** suite `motionlayer` 35/35 with 8 faults rejected; Studio CI 142/142; APK build green; emulator 13/13 (47506978994).
+- **Bug found by the emulator test and fixed:** `GlImageOverlayEffect`'s frame cadence asked `isRigidMotionBlurEnabled`, so pictures under a blurring layer exported sharp. New source check plus fault `cadence`.
+- **Note 9:** unreachable over Wi-Fi and not on USB; `MotionTimingTest` re-time still owed.
 - **Design decision:** step 2 (one GL compositor) is not needed for layer blur; per-producer inheritance gives identical blur in both orders.
 - **Next:** S7, S8, Note 9 gate, S9; per-piece transitions; video trails from earlier decoded frames; Note 9 `MotionTimingTest` re-time.

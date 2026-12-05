@@ -531,6 +531,39 @@ public class SceneTest {
         cc.joycreator.avatar.perform.Wav.Pcm pc17 = v17 == null ? null : cc.joycreator.avatar.perform.TakeVoiceFile.read(v17);
         ok(p17.ok() && pc17 != null && near(pc17.seconds(), 3, 0.05), "17 a scene take's voice is kept when the scene is written (a 2 s voice on a 3 s take comes back 3 s long)");
         ok(p17.takes.get(c17.optString("id")) != null && p17.takes.get(c17.optString("id")).n == 3 * Take.FPS, "17 and its take is the same take");
+
+        // 18 X6 S13 + S12: two saves of a new scene queued before the first has made its file (the folder thread runs them in turn) make ONE file;
+        // the old room took the path when the save was asked for, so both saw none and the second made "New scene 2"
+        final int[] made = {0};
+        final java.util.List<String> written = new java.util.ArrayList<>();
+        cc.joycreator.avatar.scene.SceneKeep.Store st18 = at -> {
+            String w = at != null ? at : "Scenes/New scene" + (++made[0] == 1 ? "" : " " + made[0]) + ".scene.json";
+            written.add(w);
+            return w;
+        };
+        cc.joycreator.avatar.scene.SceneKeep k18 = new cc.joycreator.avatar.scene.SceneKeep(null);
+        java.util.List<Runnable> queued = new java.util.ArrayList<>();
+        for (int i = 0; i < 2; i++) {
+            if (plant.equals("s13")) {
+                final String asked = k18.path();                     // the old way: the path as it was when the save was asked for
+                queued.add(() -> st18.save(asked));
+            } else queued.add(() -> k18.save(st18));
+        }
+        for (Runnable r : queued) r.run();                             // then the folder thread runs them, one after the other
+        ok(made[0] == 1 && written.size() == 2 && written.get(0).equals(written.get(1)) && "Scenes/New scene.scene.json".equals(k18.path()), "18 two saves queued for a new scene write one file, not a second copy (" + written + ")");
+        cc.joycreator.avatar.scene.SceneKeep other18 = new cc.joycreator.avatar.scene.SceneKeep("Scenes/Other.scene.json");
+        k18.save(st18);
+        ok("Scenes/Other.scene.json".equals(other18.path()), "18 a save of one scene never hands its file to another open scene");
+
+        // 19 X6 S3: your own character's copy in a scene follows the shelf when the shelf's copy was saved after the carried one; otherwise
+        // the carried copy; a character gone from the shelf is still shown from the carried copy (the emulator's AvatarSceneKeepTest runs it for real)
+        cc.joycreator.avatar.scene.SceneCast.Pick n19 = cc.joycreator.avatar.scene.SceneCast.pick(true, 1000, true, plant.equals("s3") ? 1000 : 2000);
+        ok(n19 == cc.joycreator.avatar.scene.SceneCast.Pick.SHELF, "19 a shelf edit saved after the scene's copy shows in the scene");
+        ok(cc.joycreator.avatar.scene.SceneCast.pick(true, 2000, true, 1000) == cc.joycreator.avatar.scene.SceneCast.Pick.CARRIED, "19 a carried copy newer than the shelf's is kept (nothing made since is dropped)");
+        ok(cc.joycreator.avatar.scene.SceneCast.pick(true, 2000, true, 2000) == cc.joycreator.avatar.scene.SceneCast.Pick.CARRIED, "19 the same copy: the carried one");
+        ok(cc.joycreator.avatar.scene.SceneCast.pick(true, 2000, false, 0) == cc.joycreator.avatar.scene.SceneCast.Pick.CARRIED, "19 a character no longer on the shelf is shown from the copy the scene carries");
+        ok(cc.joycreator.avatar.scene.SceneCast.pick(false, 0, true, 5) == cc.joycreator.avatar.scene.SceneCast.Pick.SHELF, "19 a character the scene does not carry comes from the shelf");
+        ok(cc.joycreator.avatar.scene.SceneCast.pick(false, 0, false, 0) == cc.joycreator.avatar.scene.SceneCast.Pick.NONE, "19 neither: nothing to show");
     }
 
     static String strip(String t) {
@@ -538,7 +571,7 @@ public class SceneTest {
     }
 
     public static void main(String[] a) throws Exception {
-        String[] plants = {"depth", "clamp", "undo", "follow", "lane", "filetake", "air", "shrink", "framefold", "shotkeep", "order", "s1", "s2", "s4", "studioframe", "stagewalk", "voicelen", "voicedrop"};
+        String[] plants = {"depth", "clamp", "undo", "follow", "lane", "filetake", "air", "shrink", "framefold", "shotkeep", "order", "s1", "s2", "s4", "studioframe", "stagewalk", "voicelen", "voicedrop", "s13", "s3"};
         plant = "";
         run();
         int cleanFail = fail, cleanPass = pass;

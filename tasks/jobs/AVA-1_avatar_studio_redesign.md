@@ -876,6 +876,21 @@ they want, a centipede; arms that can become feet with one toggle").
       concurrent mode, as the face tracker already opens its camera; FadCam's dual camera service records video files and cannot hand
       a tracker its pictures, so only its idea is reused. Proven on the cloud emulator (`AvatarCameraTest`, run 46150080019); not on a phone.
 
+## 12-05 progress: the Avatar solid pass (Studio, scenes, room, look)
+Several helpers landed work on `joy-creator` today; details and SHAs in [CHANNEL.md](../avatar/CHANNEL.md) (Landings, 12-05) and the points in [PROGRESS.md](../avatar/PROGRESS.md) (about 168 of 197). Proof is cloud JVM and emulator only; **nothing of today has been tried on a phone**.
+
+| Piece | State | Not proven / owed |
+|---|---|---|
+| Studio faults from Codex's second audit (C1-C14, M15, M17) | ✅ C1-C6, C8, C9, M15, M17 fixed (`469787083`, `f03899d55`), checks failed first | C7 not confirmed; C11 and M12 left; C10, C13, C14 code-read only; C12 partly proven; process death for C8 |
+| Dialog kit list rows could not be tapped (app-wide) | ✅ `309589055`, test failed first, Send to Studio passes again | other rooms' lists share the fix by reading, only the room's list tapped; long-press label not checked |
+| Scenes: voice in scene takes, S3, S8, S12, S13, add sheet | ✅ landed, each with an emulator test that failed first | the original add-sheet miss unexplained |
+| Scenes: Send to Studio with camera lane, haze, wind; scene video file; canvas-shape bug | ✅ landed (`17228c572`, `cd12fa4f1`, `5d7544e72`), real mp4 read back | haze on a character, haze with a camera move, wind in a video; swaying is approximate |
+| Scenes: finger at the edge, waiting tabs, load race, camera flick, scene drop survives a rebuilt Studio | ✅ landed (`48e367f25`, `53f10e936`) | hands and feet not grabbed in a scene; only Perform |
+| Scenes: `AvatarSceneTakeTest` | 🟡 passes about half of its runs | the chair menu sometimes ignores a tap on an overloaded emulator (suspected stall turning the tap into a long press the hover label takes; unexplained, to be checked on the Note 9); keep-the-view shots not touched |
+| Room: PARITY rows 28, 39, 40, 6, 16, 24, pins on the held pose, tablet rail and body map | ✅ landed (`f7d7e0c7b`, `76b642c48`, `c17f6951e`) | dragging pins while posing; four-leg map on a device |
+| The look: `LookSweep`, two-column cards, face sheet, layer eye, one Neck dot, PARITY rows 4, 5, 13, 15, 17, 27, 30, 32, 34, 37, 38 got card steps | ✅ landed (`993a034bf` to `c5048bb75`), clean on phone, landscape and tablet emulators | owner's eye; scene cards not photographed; the Neck pin's drawing, layer-eye colour and export sheet chip colour are calls; FACE-1 Live picture not started |
+| The Note 9 run, then the owner's look | ⬜ owed | everything above |
+
 ## Specs, handoffs and evidence
 - Pilot and its README: `tools/avatarlab/`. Earlier plan: [PLAN_AVATAR_STUDIO.md](../PLAN_AVATAR_STUDIO.md).
 - Face capture (the face camera driving a character; what exists, what the Note 9 showed, the engine the phone room plugs into): [FACE-1](FACE-1_face_capture.md).

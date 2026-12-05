@@ -47,8 +47,13 @@ public final class NewAvatar {
         if (pics.isEmpty()) return 0;
         JSONObject root = doc.getJSONObject("root");
         JSONArray extras = extrasKids(root);
-        JSONObject pictures = doc.optJSONObject("pictures");
-        if (pictures == null) doc.put("pictures", pictures = new JSONObject());
+        // a NEW pictures object, not the old one grown: the stage keeps its textures while the object is the same one (a blank page showed nothing)
+        JSONObject pictures = new JSONObject(), old = doc.optJSONObject("pictures");
+        if (old != null) for (java.util.Iterator<String> it = old.keys(); it.hasNext(); ) {
+            String k = it.next();
+            pictures.put(k, old.get(k));
+        }
+        doc.put("pictures", pictures);
         boolean first = !hasArt(root);
         int w = doc.optInt("w", BLANK), h = doc.optInt("h", BLANK);
         Random r = new Random();

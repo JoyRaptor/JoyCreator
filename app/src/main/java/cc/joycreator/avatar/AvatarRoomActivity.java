@@ -3557,8 +3557,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                     b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, png);
                     String url = "data:image/png;base64," + android.util.Base64.encodeToString(png.toByteArray(), android.util.Base64.NO_WRAP);
                     n++;
-                    String name = cc.joycreator.avatar.intake.RoleGuess.clean(displayName(u));
-                    pics.add(new cc.joycreator.avatar.file.LooseCharacter.Pic(name.isEmpty() ? getString(R.string.avatar_picture_n, n) : name, b.getWidth(), b.getHeight(), url));
+                    String raw = displayName(u);
+                    pics.add(new cc.joycreator.avatar.file.LooseCharacter.Pic(raw.trim().isEmpty() ? getString(R.string.avatar_picture_n, n) : cc.joycreator.avatar.intake.RoleGuess.clean(raw), b.getWidth(), b.getHeight(), url));
                     b.recycle();
                 } catch (Exception | OutOfMemoryError e) {
                     Log.w(TAG, "picture not read", e);

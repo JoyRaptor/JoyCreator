@@ -764,16 +764,14 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         for (int i = 0; i < 2; i++) {
             TextView t = i == 0 ? partsTab : layersTab;
             boolean chosen = (i == 1) == on;
-            GradientDrawable g = new GradientDrawable();
-            g.setCornerRadius(px(999));                              // a pill, as Studio's chips (was 10 dp: off spec)
-            g.setColor(chosen ? Studio.ARMED : Studio.RAISED);
-            t.setBackground(g);
-            t.setTextColor(chosen ? Studio.GROUND : Studio.INK_DIM);
+            cc.joycreator.avatar.ui.RoomAnim.pill(t, px(999), chosen ? Studio.ARMED : Studio.RAISED, chosen ? Studio.GROUND : Studio.INK_DIM);   // a pill, as Studio's chips; eases .15 s
         }
         applyPanels();
         refreshPins();
         updateGl();
     }
+
+    private boolean panelsShownOnce;
 
     /** Layers when asked for; otherwise the performer's panel on Motion and Perform, the parts card on the first two. */
     private void applyPanels() {
@@ -781,11 +779,17 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         boolean matching = landmarks != null && landmarks.isOpen();
         boolean inScene = sceneRoom != null && sceneRoom.isOpen();         // a scene in hand has its own cards
         boolean perform = !showLayers && !matching && (inScene ? stageIndex == 3 && sceneRoom.hand() != null : stageIndex >= 2);
-        layers.setVisibility(showLayers && !matching && !inScene ? View.VISIBLE : View.GONE);
-        parts.setVisibility(!showLayers && !matching && !perform && !inScene ? View.VISIBLE : View.GONE);
-        performPanel.setVisibility(perform ? View.VISIBLE : View.GONE);
-        if (sceneRoom != null) sceneRoom.cardView().setVisibility(inScene && !matching && !perform ? View.VISIBLE : View.GONE);
-        if (landmarks != null) landmarks.view().setVisibility(matching ? View.VISIBLE : View.GONE);
+        View[] panels = {layers, parts, performPanel, sceneRoom != null ? sceneRoom.cardView() : null, landmarks != null ? landmarks.view() : null};
+        boolean[] shown = {showLayers && !matching && !inScene, !showLayers && !matching && !perform && !inScene, perform,
+                inScene && !matching && !perform, matching};
+        for (int i = 0; i < panels.length; i++) {
+            View v = panels[i];
+            if (v == null) continue;
+            boolean comes = shown[i] && v.getVisibility() != View.VISIBLE;
+            v.setVisibility(shown[i] ? View.VISIBLE : View.GONE);
+            if (comes && panelsShownOnce) cc.joycreator.avatar.ui.RoomAnim.fadeIn(v, cc.joycreator.avatar.ui.RoomMotion.STATE_MS);   // a new panel fades in, never a jump cut
+        }
+        panelsShownOnce = true;
         if (glStage != null) updateGl();
     }
 
@@ -2106,8 +2110,10 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             int s0 = sb.getSpanStart(b), s1 = sb.getSpanEnd(b);
             sb.setSpan(new android.text.style.ForegroundColorSpan(alive ? Studio.LIVE : Studio.ARMED), s0, s1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
+        boolean changed = hintPill.getVisibility() != View.VISIBLE || !android.text.TextUtils.equals(hintPill.getText().toString(), sb.toString());
         hintPill.setText(sb);
         hintPill.setVisibility(View.VISIBLE);
+        if (changed) cc.joycreator.avatar.ui.RoomAnim.fadeIn(hintPill, cc.joycreator.avatar.ui.RoomMotion.HINT_IN_MS);   // a new line comes in, not a jump cut
     }
 
     private TextView buildHintPill() {
@@ -2175,11 +2181,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         if (performPanel != null) performPanel.scrollTo(0, 0);
         for (int i = 0; i < 4; i++) {
             boolean on = i == idx;
-            GradientDrawable g = new GradientDrawable();
-            g.setCornerRadius(px(999));                              // fully round, as Studio's pills (was 14 dp on a 36 dp tab: off spec)
-            g.setColor(on ? Studio.ARMED : Color.TRANSPARENT);
-            stageTabs[i].setBackground(g);
-            stageTabs[i].setTextColor(on ? Studio.GROUND : Studio.INK_DIM);
+            cc.joycreator.avatar.ui.RoomAnim.pill(stageTabs[i], px(999), on ? Studio.ARMED : (Studio.ARMED & 0x00FFFFFF), on ? Studio.GROUND : Studio.INK_DIM);   // fully round; eases .15 s (clear = the cyan at 0 alpha, so it fades rather than greys)
         }
         if (character != null) {
             parts.show(character, inHand, stageIndex);

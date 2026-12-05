@@ -4,4 +4,7 @@
     <item name="avatar_section_start" type="id"/>
     <!-- Avatar room: a view that spans both columns of a wide card (the performer's pads) -->
     <item name="avatar_full_width" type="id"/>
+    <!-- Avatar room motion (RoomAnim.pill): a pill's last fill, and its colour change still running -->
+    <item name="avatar_anim_fill" type="id"/>
+    <item name="avatar_anim_run" type="id"/>
 </resources>

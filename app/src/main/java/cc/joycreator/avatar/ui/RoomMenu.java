@@ -225,6 +225,7 @@ public final class RoomMenu {
         sheet.setFillViewport(false);
         sheet.addView(box);
         d.setContentView(sheet);
+        RoomAnim.sheetUp(sheet);                                             // it rises from the bottom edge
         Window w = d.getWindow();
         if (w != null) {
             w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -255,6 +256,7 @@ public final class RoomMenu {
         android.widget.ScrollView sheet = new android.widget.ScrollView(c);
         sheet.addView(box);
         d.setContentView(sheet);
+        RoomAnim.sheetUp(sheet);                                             // it rises from the bottom edge
         Window w = d.getWindow();
         if (w != null) {
             w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);

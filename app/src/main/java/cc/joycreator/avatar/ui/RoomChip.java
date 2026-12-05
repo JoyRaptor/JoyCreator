@@ -71,10 +71,6 @@ public final class RoomChip {
 
     /** ON = solid cyan with the words cut out to the ground colour; at rest, Studio's raised grey. */
     public static void paint(TextView t, boolean on) {
-        GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(SheetKit.dp(t.getContext(), 16));
-        g.setColor(on ? Studio.ARMED : Studio.RAISED);
-        t.setBackground(g);
-        t.setTextColor(on ? Studio.GROUND : Studio.LABEL);
+        RoomAnim.pill(t, SheetKit.dp(t.getContext(), 16), on ? Studio.ARMED : Studio.RAISED, on ? Studio.GROUND : Studio.LABEL);   // a repaint eases .15 s (the pilot's chips)
     }
 }

@@ -34,6 +34,9 @@ public final class RoomLook {
     public static final float TOP_NAME_SP = 15f;
     public static final int TOP_DOT_DP = 9;
     public static final int TOP_JOYBOT_DP = 40;
+    /** #stage::before: the stage's quiet grid (StageGroundGl draws it under the character, audit item 6). */
+    public static final int GRID_DP = 32;
+    public static final float GRID_ALPHA = 0.16f;
     public static final float PANEL_FRACTION = 0.47f;
     /** .rail button text (the stage row). */
     public static final float RAIL_SP = 12.5f;

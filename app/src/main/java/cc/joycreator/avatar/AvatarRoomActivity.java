@@ -572,8 +572,10 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(px(4), px(8), px(4), 0);
         TextView fit = roundButton("center_focus_strong", getString(R.string.avatar_hover_fit));
+        fit.setBackground(veil());
         fit.setOnClickListener(v -> stage.fitToHand());
         TextView look = roundButton("highlight", getString(R.string.avatar_hover_look));
+        look.setBackground(veil());
         look.setOnClickListener(v -> {
             int i = stage.cycleLook();
             JoyToast.makeText(this, getResources().getStringArray(R.array.avatar_looks)[i], Toast.LENGTH_SHORT).show();
@@ -592,8 +594,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         onionTool.setOnClickListener(v -> toggleOnion());
         holdTool = roundButton("pause_circle", getString(R.string.avatar_hover_hold));
         holdTool.setOnClickListener(v -> toggleHold());
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(36), px(36));
-        lp.bottomMargin = px(8);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(RoomLook.TOP_BUTTON_DP), px(RoomLook.TOP_BUTTON_DP));
+        lp.bottomMargin = px(6);                                    // (#tools: 34 dp round, 6 dp apart)
         col.addView(fit, lp);
         col.addView(look, lp);
         col.addView(pickTool, lp);
@@ -603,17 +605,22 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         return col;
     }
 
+    /** The stage tools' ground, as the pilot's #tools .ib: the see-through panel grey (55%) with a faint white rim, round. */
+    private GradientDrawable veil() {
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.OVAL);
+        g.setColor((0x8C << 24) | (Studio.SURFACE & 0xFFFFFF));
+        g.setStroke(Math.max(1, px(1)), 0x0FFFFFFF);
+        return g;
+    }
+
     private void paintAid(TextView b, boolean on) {
         if (on) {                                                       // on: solid cyan, the icon cut out of it
             GradientDrawable g = new GradientDrawable();
             g.setShape(GradientDrawable.OVAL);
             g.setColor(Studio.ARMED);
             b.setBackground(g);
-        } else {
-            TypedValue tv = new TypedValue();
-            if (getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, tv, true)) b.setBackgroundResource(tv.resourceId);
-            else b.setBackground(null);
-        }
+        } else b.setBackground(veil());
         b.setTextColor(on ? Studio.GROUND : Studio.INK);
     }
 
@@ -662,11 +669,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             g.setShape(GradientDrawable.OVAL);
             g.setColor(Studio.ARMED);
             pickTool.setBackground(g);
-        } else {
-            TypedValue tv = new TypedValue();
-            if (getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, tv, true)) pickTool.setBackgroundResource(tv.resourceId);
-            else pickTool.setBackground(null);
-        }
+        } else pickTool.setBackground(veil());
         pickTool.setTextColor(on ? Studio.GROUND : Studio.INK);
     }
 
@@ -3002,8 +3005,20 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     private cc.joycreator.avatar.solve.Signals lastLive;       // the last living frame's signals: what Hold this pose keeps
 
+    /**
+     * The pilot's stage framing, every frame (audit item 6): alive and travelling, room to walk; the strip and its buttons never
+     * over the feet; in Motion and Perform the dashed ground line and the quiet rings on hands, feet and pins.
+     */
+    private void stageAidsFrame() {
+        boolean live = stageIndex >= 2 && heldPose == null;
+        stage.setWalkRoom(live && walker != null && walker.travels());
+        stage.setCover(0, sceneUi == null ? 0 : sceneUi.coveredBottom());
+        stage.setLiveAids(live && walker != null ? walker.groundLine() : null, live && glWorks ? glStage.rings() : null);
+    }
+
     private void frame(double dt) {
         if (sceneUi != null) sceneUi.tick(dt);                  // the frame, the strip and the shot's camera (slice 3)
+        stageAidsFrame();
         glStage.setOnion(onionOn && stageIndex < 2 && character != null
                 ? cc.joycreator.avatar.ui.StageAids.onionSet(character.json.optJSONObject("root"), inHand) : null);
         if (heldPose != null && !(sceneRoom != null && sceneRoom.isOpen())) {        // Hold this pose: the character stays as it was, in every stage

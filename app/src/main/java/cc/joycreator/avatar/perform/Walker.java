@@ -290,6 +290,13 @@ public final class Walker {
         return free == null ? !"plane".equals(c.optString("ground", "line")) : !free;
     }
 
+    /** Where the ground line is drawn now, stage y (its groundY where the feet came to rest), or null without one (the pilot's dashed line). */
+    public Double groundLine() {
+        JSONObject c = cfg();
+        if (c == null || !grounded()) return null;
+        return (c.optDouble("groundY", 0) != 0 ? c.optDouble("groundY") : ch.optDouble("h", 512)) + baseY;
+    }
+
     public void setGround(boolean on) {
         free = !on;
         if (on) {

@@ -328,6 +328,15 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val box = RectF()
         private val drawable = icon?.drawable(kit.p.drawerInk)
+        /**
+         * ART-1's shelf art for the Smudge and Eraser buttons (owner, 12-05: "update the eraser to handle your new eraser
+         * art and smudge icon"); the [icon] path stays as the fallback while a drawable is missing.
+         */
+        private val art = when (icon) {
+            JbIcon.SMUDGE -> JbArt.drawable(context, JbArt.category(cc.joycreator.joybrush.core.chrome.BrushShelf.Kind.SMUDGE))
+            JbIcon.ERASER -> JbArt.drawable(context, JbArt.category(cc.joycreator.joybrush.core.chrome.BrushShelf.Kind.ERASERS))
+            else -> null
+        }
 
         init { isClickable = true; isFocusable = true }
 
@@ -354,8 +363,24 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
                     val h = kit.dpi(10f)
                     if (this === tools[ToolSlot.BRUSH]) drawBrushButton(c, cx, cy, h)
                     else {
-                        drawable?.setBounds(Math.round(cx) - h, Math.round(cy) - h, Math.round(cx) + h, Math.round(cy) + h)
-                        drawable?.draw(c)
+                        val l = Math.round(cx) - h
+                        val t = Math.round(cy) - h
+                        val art = art
+                        if (art != null) {
+                            // The same soft lift the path icons wear when white marks sit straight on the picture.
+                            if (bare && ink == IconInk.LIGHT) {
+                                art.setTint(ColorUtils.setAlphaComponent(kit.p.ground, 140))
+                                val dy = kit.dpi(1f)
+                                art.setBounds(l, t + dy, l + 2 * h, t + 2 * h + dy)
+                                art.draw(c)
+                            }
+                            art.setTint(fg())
+                            art.setBounds(l, t, l + 2 * h, t + 2 * h)
+                            art.draw(c)
+                        } else {
+                            drawable?.setBounds(l, t, l + 2 * h, t + 2 * h)
+                            drawable?.draw(c)
+                        }
                     }
                     // Always know what you paint with (owner, 11-27): lines or pixels, small in the corner.
                     makesLines?.let { lines ->

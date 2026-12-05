@@ -94,12 +94,15 @@ function landWiden(st, b) {
   const rag0 = Math.abs(b.rag ?? 1.0) * (0.10 * 0.5 + 0.06 * 0.5);
   return (1 + LAND_SPLAY * st.land) * (1 - rag0) / Math.max(1 - rag0 * (1 + LAND_RAG * st.land), 0.5);
 }
-// PasteFootprint.heapReachMm: a heaping brush (PasteBrush.heapNow) pushes paint past its outline, ahead and at the sides.
+// PasteFootprint.heapAheadMm / heapSideMm: a heaping brush's heap step (PasteStep.heapSteps > 0, PasteHeap) pushes paint past
+// its outline, ahead and at the sides; every other step keeps its box. (This checker draws the build without JB_PASTE_HEAP.)
 const HEAP_SIDE_REACH = 0.15, PULL_MIN_LEN_MM = 4.0;
 function heapNow(b) { return b.blade || b.trowel || b.lenMm < PULL_MIN_LEN_MM ? 0 : (b.heap ?? 0); }
-function heapReachMm(st, b, pxMm) { return heapNow(b) > 0 ? Math.max(st.slideMm, HEAP_SIDE_REACH * st.halfW * (1 + LAND_SPLAY)) + pxMm : 0; }
+function heaps(st, b) { return heapNow(b) > 0 && (st.heapSteps ?? 0) > 0; }
+function heapAheadMm(st, b, pxMm) { return heaps(st, b) ? st.heapSlideMm + 2 * pxMm : 0; }
+function heapSideMm(st, b, pxMm) { return heaps(st, b) ? Math.max(st.slideMm, HEAP_SIDE_REACH * st.halfW) + 2 * pxMm : 0; }
 function legacyBounds(st, b) {
-  const r = (b.blade ? (st.bladeLen ?? b.bladeLenMm) + b.bladeHalfMm + 1.5 : Math.hypot(st.halfW * landWiden(st, b), st.lenMax) + 0.3 + heapReachMm(st, b, 1 / PPM)) * PPM;
+  const r = (b.blade ? (st.bladeLen ?? b.bladeLenMm) + b.bladeHalfMm + 1.5 : Math.hypot(st.halfW * landWiden(st, b), st.lenMax) + 0.3 + Math.max(heapAheadMm(st, b, 1 / PPM), heapSideMm(st, b, 1 / PPM))) * PPM;
   return [st.x - r, st.y - r, st.x + r, st.y + r];
 }
 function unitFrame(ux, uy, vx, vy) {
@@ -123,10 +126,9 @@ function supportBounds(st, b, layerScale) {
     const ragMax = b.shape > 1 ? 0.14 * 0.5 + 0.05 * 0.5 : landed * Math.abs(b.rag ?? 1.0) * (0.10 * 0.5 + 0.06 * 0.5);
     if (ragMax > 0.5) return null;
     const halfW = Math.max(st.halfW * (loadedEnds(b) && b.shape <= 1 ? 1 + LAND_SPLAY * (st.land ?? 0) : 1), 1e-3);   // PasteFootprint.LAND_SPLAY
-    const heap = heapReachMm(st, b, px);
-    const across = Math.max((halfW + px) / (1 - ragMax), halfW + heap);
+    const across = Math.max((halfW + px) / (1 - ragMax), halfW + heapSideMm(st, b, px));
     U = [st.wDirX, st.wDirY]; V = [st.lDirX, st.lDirY];
-    uMin = -across; uMax = across; vMin = -Math.max(px, heap); vMax = st.len + px;
+    uMin = -across; uMax = across; vMin = -Math.max(px, heapAheadMm(st, b, px)); vMax = st.len + px;
   }
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const u of [uMin, uMax]) for (const v of [vMin, vMax]) {

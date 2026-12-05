@@ -4,9 +4,11 @@
 
 import { loadShaderSource, makeProgram, use, makeTexture, makeFbo, makeQuad } from './gl.js';
 import { WET, wetUniforms } from './wet.js';
-import { PASTE_LANES, PASTE_DEPTH, cellCap, pasteRowShare, heapNow, heapReachMm } from './paste.js';
+import { PASTE_LANES, PASTE_DEPTH, cellCap, pasteRowShare, heapNow, heaps, heapSideMm, heapReachMm } from './paste.js';
 
 const DAB_FLOATS = 20;
+// The farthest a heap step's reads go (layer px): MediaLayerEngine.HEAP_READ_PX.
+const HEAP_READ_PX = 48;
 // ?ends=cut paints every hair brush with the old clean-cut ends (a brush's own `ends` wins), to compare.
 const PASTE_ENDS = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('ends') : null;
 
@@ -35,6 +37,8 @@ export class MediaEngine {
       update: makeProgram(gl, quadV, updF, 'wet update'),
       bead: makeProgram(gl, quadV, beadF, 'wet bead'),
       pasteDab: makeProgram(gl, quadV, pasteDabF, 'paste dab'),
+      // A heaping brush's heap steps (JB_PASTE_HEAP, as MediaLayerEngine.progPasteDabHeap): every other step keeps the plain one.
+      pasteDabHeap: makeProgram(gl, quadV, pasteDabF.replace(/^(#version[^\n]*\n)/, '$1#define JB_PASTE_HEAP\n'), 'paste dab (heap)'),
       pasteBrush: makeProgram(gl, quadV, pasteBrushF, 'paste brush'),
     };
     e.init(width, height, origin, scale, opts);
@@ -354,7 +358,6 @@ export class MediaEngine {
       u_bladePressMm: (brush.pressIn ?? 0.6) * paper.toothMm * (st.pressK ?? st.pressure * st.pressure), u_bladeFilm: brush.film ?? 0.004, u_bladeSoft: brush.blade ? (brush.soft ?? 0) : 0, u_hairVary: (brush.blade || brush.trowel) ? 0 : (brush.vary ?? 0), u_pull: (brush.blade || brush.trowel || (brush.lenMm ?? 0) < 4) ? 0 : (brush.pull ?? 0), u_bladeLay: st.lay ?? 1, u_bladeDrag: st.drag ?? 0.5, u_bladeLump: brush.blade ? (brush.rollLump ?? 0) : 0,
       u_hairDepth: brush.hairDepth, u_ridge: brush.ridge, u_rate: brush.rate, u_mix: brush.mix, u_swap: brush.swap ?? 0.6,
       u_bow: brush.bow ?? 0, u_lump: brush.lump ?? 0, u_rigid: brush.rigid ?? 0,
-      u_heap: heapNow(brush),
       u_slideMm: st.slideMm, u_cellCap: cap, u_seed: seed, u_pxPerMm: pxPerMm, u_toothMm: paper.toothMm,
       u_paperBake: this.bakeTex, u_p0: this.state[0].p0, u_p1: this.state[0].p1, u_pasteNoise: this.pasteNoise(),
     };
@@ -368,18 +371,34 @@ export class MediaEngine {
       u_layerSize: [this.w, this.h], u_rect: [0, 0, PASTE_LANES, PASTE_DEPTH], u_targetSize: [PASTE_LANES, PASTE_DEPTH] });
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     // Canvas side, from the same (old) brush cells, over the footprint's rectangle.
-    // A heaping brush pushes paint out past its outline (PasteFootprint.heapReachMm).
+    // A heap step pushes paint out past its outline (PasteFootprint.heapAheadMm / heapSideMm).
+    const heap = !brush.blade && heaps(st, brush);
     const r = (brush.blade ? (st.bladeLen ?? brush.bladeLenMm) + brush.bladeHalfMm + 1.5 : Math.hypot(st.halfW, st.lenMax) + 0.3 + heapReachMm(st, brush, 1 / pxPerMm)) * pxPerMm;
     const rect = this.layerRect([st.x - r, st.y - r, st.x + r, st.y + r], 2);
     if (rect) {
       this.touch(rect);
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.pFbo1);
       gl.viewport(0, 0, this.w, this.h);
-      this.use(this.progs.pasteDab, { ...U, u_brush0: cur.b0, u_brush1: cur.b1, u_targetSize: [this.w, this.h], u_rect: rect });
+      const H = heap ? this.heapUniforms(st, brush, pxPerMm) : {};
+      this.use(heap ? this.progs.pasteDabHeap : this.progs.pasteDab, { ...U, ...H, u_brush0: cur.b0, u_brush1: cur.b1, u_targetSize: [this.w, this.h], u_rect: rect });
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       this.copyRect({ p0: this.state[1].p0, p1: this.state[1].p1, paper: this.state[1].paper }, this.pFbo0, rect);
     }
     this.bc = 1 - this.bc;
+  }
+
+  // MediaLayerEngine.heapOffsets: a heap step's pushes in whole layer px (ahead along the trail, outward on the +w side), each
+  // no farther than HEAP_READ_PX (the shader's reach), rounded with the remainder carried to the next heap step.
+  heapUniforms(st, brush, pxPerMm) {
+    const k = pxPerMm * this.scale, c = this._heapCarry || (this._heapCarry = [0, 0, 0, 0, 0, 0]);
+    const cap = (x, y) => { const l = Math.hypot(x, y); return l > HEAP_READ_PX ? [x * HEAP_READ_PX / l, y * HEAP_READ_PX / l] : [x, y]; };
+    const a = cap(st.lDir[0] * st.heapSlideMm * k, st.lDir[1] * st.heapSlideMm * k);
+    const sd = heapSideMm(st) * k, s = cap(st.wDir[0] * sd, st.wDir[1] * sd);
+    const r = (v, i) => { const o = Math.floor(v + c[i] + 0.5); c[i] += v - o; return o; };
+    // Squeezed paint rides on with the brush over all but one of the steps this one stands for.
+    const back = Math.max(0, st.heapSlideMm - st.slideMm) * k, sb = cap(st.lDir[0] * back, st.lDir[1] * back);
+    return { u_heap: heapNow(brush), u_heapN: st.heapSteps, u_heapAhead: [r(a[0], 0), r(a[1], 1)], u_heapSide: [r(s[0], 2), r(s[1], 3)],
+      u_heapSideBack: [r(sb[0], 4), r(sb[1], 5)] };
   }
 
   // Debug: exact float values of every state texture at doc px (x, y).

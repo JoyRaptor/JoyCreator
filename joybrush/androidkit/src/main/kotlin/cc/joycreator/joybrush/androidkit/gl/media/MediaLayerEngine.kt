@@ -15,6 +15,7 @@ import cc.joycreator.joybrush.core.media.PASTE_DEPTH
 import cc.joycreator.joybrush.core.media.PASTE_LANES
 import cc.joycreator.joybrush.core.media.PasteBrush
 import cc.joycreator.joybrush.core.media.PasteFootprint
+import cc.joycreator.joybrush.core.media.PasteHeap
 import cc.joycreator.joybrush.core.media.PasteStep
 import cc.joycreator.joybrush.core.media.StickMaterial
 import cc.joycreator.joybrush.core.media.WetConstants
@@ -165,6 +166,8 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
     private lateinit var progFlux: MediaProgram
     private lateinit var progUpdate: MediaProgram
     private lateinit var progPasteDab: MediaProgram
+    /** jb_paste_dab.frag with JB_PASTE_HEAP: drawn only on a heaping brush's heap steps ([PasteFootprint.heaps]). */
+    private lateinit var progPasteDabHeap: MediaProgram
     private lateinit var progPasteBrush: MediaProgram
     private lateinit var progBead: MediaProgram
     private lateinit var progEraseDab: MediaProgram
@@ -207,6 +210,8 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
             ownReach = UPDATE_REACH),
         ProgramSpec({ progPasteDab = it }, "jb_media_quad.vert", "jb_paste_dab.frag", "media paste dab", atlasDefs = ATLAS_NBR,
             ownReach = PASTE_DAB_REACH),
+        ProgramSpec({ progPasteDabHeap = it }, "jb_media_quad.vert", "jb_paste_dab.frag", "media paste dab (heap)", atlasDefs = ATLAS_NBR,
+            ownReach = HEAP_DAB_REACH, defs = listOf("JB_PASTE_HEAP")),
         ProgramSpec({ progPasteBrush = it }, "jb_media_quad.vert", "jb_paste_brush.frag", "media paste brush", plain = true, atlasDefs = ATLAS_NBR5),
         ProgramSpec({ progBead = it }, "jb_media_quad.vert", "jb_wet_bead.frag", "media wet bead", wet = true, atlasDefs = ATLAS_NBR,
             ownReach = BEAD_REACH),
@@ -232,7 +237,8 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
                               /** >= 0: how far the pass reads (full-res layer px): its tiles' insides are drawn by its OWN build. */
                               val ownReach: Int = -1,
                               /** The twin's define: JB_ATLAS_OWN, or JB_ATLAS_NEAR (its far reads keep the quadrant address). */
-                              val ownDefine: String = "JB_ATLAS_OWN")
+                              val ownDefine: String = "JB_ATLAS_OWN",
+                              /** Defines for every build (the heap's JB_PASTE_HEAP). */ val defs: List<String> = emptyList())
 
     /** The programs compiled so far, in [programTable]'s order (what [releasePrograms] deletes). */
     private val programs = ArrayList<MediaProgram>()
@@ -245,7 +251,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
     fun compileNext(): Boolean {
         val spec = programTable.getOrNull(programs.size) ?: return false
         val defs = (if (atlasMode) listOf("JB_ATLAS") + spec.atlasDefs else emptyList()) + (if (coarseWater && spec.wet) listOf("JB_WET_COARSE") else emptyList()) +
-            (if (fibres && (spec.wet || spec.fibre) && !atlasMode && !coarseWater) listOf("JB_WET_FIBRES") else emptyList())
+            (if (fibres && (spec.wet || spec.fibre) && !atlasMode && !coarseWater) listOf("JB_WET_FIBRES") else emptyList()) + spec.defs
         val made = MediaProgram(shaders, "media/${spec.vert}", "media/${spec.frag}", spec.label, if (spec.plain && atlasMode) defs + "JB_PLAIN_TARGET" else defs,
             if (atlasMode && !atlasBroken) spec.ownReach else -1, spec.ownDefine)
         programs += made
@@ -1205,10 +1211,13 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
                 GLES30.glEnable(GLES30.GL_SCISSOR_TEST)
                 GLES30.glScissor(rect[0].toInt(), rect[1].toInt(), (rect[2] - rect[0]).toInt(), (rect[3] - rect[1]).toInt())
             }
-            val du = progPasteDab.use()
+            // A heaping brush's heap step draws the build with the heap; every other step the program from before it.
+            val heap = PasteFootprint.heaps(st, b)
+            val du = (if (heap) progPasteDabHeap else progPasteDab).use()
             common(du)
             MediaUniforms.paste(du, st, b, cap, t, pxPerMm, seed, bakeTex, src.p0, src.p1)
             MediaUniforms.pasteDab(du, cur.b0, cur.b1, w, h, square)
+            if (heap) MediaUniforms.pasteHeap(du, st, b, heapOffsets(st, pxPerMm))
             du.tex("u_pasteNoise", pasteNoise)
             // Window: the square, trimmed by the scissor to the footprint box. Free placement: the box itself, slot by slot
             // (the same pixels: no varying is interpolated across the quad any more).
@@ -1223,6 +1232,29 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
             }
         }
         bc = 1 - bc
+    }
+
+    /** What [heapOffsets] rounded off last time (layer px), carried into the next heap step so the pushes average out exact. */
+    private val heapCarry = DoubleArray(6)
+    private val heapOfs = IntArray(6)
+
+    /**
+     * A heap step's pushes (jb_paste_dab.frag u_heapAhead, u_heapSide, u_heapSideBack) in whole layer px, so each of the
+     * shader's reads is one texel and each pixel's paint lands in exactly one pixel: ahead along the trail as far as the
+     * steps it stands for slid; outward [PasteHeap.sideMm] on the +w side; and squeezed paint carried on with the brush over
+     * all but one of those steps. Each is no longer than [HEAP_READ_PX] (the program's reach). Lab twin: engine.js heapUniforms.
+     */
+    private fun heapOffsets(st: PasteStep, pxPerMm: Double): IntArray {
+        val k = pxPerMm * scale
+        val side = PasteHeap.sideMm(st) * k
+        val back = max(0.0, st.heapSlideMm - st.slideMm) * k
+        val v = doubleArrayOf(st.lDirX * st.heapSlideMm * k, st.lDirY * st.heapSlideMm * k, st.wDirX * side, st.wDirY * side, st.lDirX * back, st.lDirY * back)
+        for (i in 0 until 6 step 2) {
+            val l = hypot(v[i], v[i + 1])
+            if (l > HEAP_READ_PX) { v[i] *= HEAP_READ_PX / l; v[i + 1] *= HEAP_READ_PX / l }
+        }
+        for (i in 0 until 6) { val o = floor(v[i] + heapCarry[i] + 0.5); heapCarry[i] += v[i] - o; heapOfs[i] = o.toInt() }
+        return heapOfs
     }
 
     /**
@@ -2421,6 +2453,10 @@ private val ATLAS_OWN = listOf("JB_ATLAS_NBR", "JB_ATLAS_OWN")
 private const val LOOK_NEAR_REACH = 4   // 3, and one for coarse water's half-resolution taps
 /** How far jb_paste_dab.frag reads (full-resolution cells): its surface taps 8 px away, read bilinearly (cells c-8 .. c+9). */
 private const val PASTE_DAB_REACH = 9
+/** The farthest one of a heap step's pushes reaches (layer px, MediaLayerEngine.heapOffsets; lab engine.js HEAP_READ_PX). */
+private const val HEAP_READ_PX = 48.0
+/** How far the heap build reads: a squeezed share's two pushes together, and the plain build's reach. */
+private const val HEAP_DAB_REACH = 2 * 48 + 1
 /** The most water a frame simulates in the atlas, px x steps: what the window's 1024 px square does at 4 steps. */
 private const val WET_PX_STEPS = 4.0 * 1024 * 1024
 /** A water job's stages, in the order a step runs them (MediaLayerEngine.runJob). */

@@ -40,13 +40,27 @@ float surfaceAt(vec2 lp) {
 // under a tool moves at half its speed), so a bow wave runs in front of the brush and is left as a heap where it stops; and
 // near the brush's sides it is squeezed outward, so a ridge stands along each flank. Its thickness moves with its colour.
 // Conservative: what a pixel gives is a function of its own place under the brush and its own paint, and the pixel it goes
-// to reads exactly that from it (one bilinear read per direction). Laid on top as it is, it never follows the canvas grain.
-// 0 = as before, to the bit. The brush's cells know nothing of it (jb_paste_brush.frag unchanged).
+// to reads exactly that from it (one texel read per direction). Laid on top as it is, it never follows the canvas grain.
+// The brush's cells know nothing of it (jb_paste_brush.frag unchanged).
+// Built only with JB_PASTE_HEAP (MediaLayerEngine progPasteDabHeap), and drawn only on the steps a heaping brush marks
+// (PasteStep.heapSteps: one step in PasteHeap.every, standing for all of them). Every other step draws the build without it,
+// the program it had before the heap, so the big oil brushes pay for it on one step in several (2026-12-05: drawn every step
+// with bilinear reads it made Oil round 41 % slower a frame on the Note 9).
+#ifdef JB_PASTE_HEAP
 uniform float u_heap;
+uniform float u_heapN;      // how many of the brush's steps this one stands for (PasteStep.heapSteps)
+// Whole layer px, so each read is one texel and each giver's paint lands in exactly one pixel (MediaLayerEngine.heapOffsets).
+uniform vec2 u_heapAhead;   // from a pixel to the one behind it (along the trail, u_lDir) whose paint is pushed into it
+uniform vec2 u_heapSide;    // how far a squeezed share moves outward on the +w side (mirrored on the -w side)
+// ...and how far back along the trail from where it lands it came from: squeezed paint rides on with the brush over the
+// steps a heap step stands for (step by step it fell back one step's travel each time it was squeezed, so it stayed beside
+// the brush and worked its way out to the edge; falling back all of them at once it fell off the brush's tail first).
+uniform vec2 u_heapSideBack;
 // Each step a share of the paint above the underside goes ahead by the brush's whole step: on average it moves at half the
 // brush's speed, and what the front pushes keeps being pushed, so it gathers into a bow wave.
 const float JB_HEAP_AHEAD = 0.85;
 const float JB_HEAP_SIDE = 0.4;    // the squeeze outward (times the pressure, more toward the sides)
+const float JB_HEAP_SIDE_GROW = 0.4;
 // The brush's plain outline (no rag, no hair noise) at brush coords: 1 inside, a 1-px edge. Round: its round head.
 float jb_heapZone(float a, float b, float pxA, float pxB) {
     float half_ = 1.0;
@@ -56,49 +70,39 @@ float jb_heapZone(float a, float b, float pxA, float pxB) {
     }
     return smoothstep(-pxB, pxB, b) * smoothstep(u_len + pxB, u_len - pxB, b) * smoothstep(half_ + pxA, half_ - pxA, abs(a));
 }
-// The paint that stands above the brush's underside at layer px lp (mm), given its thickness t and openness open.
-float jb_heapExcess(vec2 lp, float t, float open) {
-    float valley = (1.0 - jb_fetch(u_paperBake, jb_cellAt(lp, u_targetSize)).b) * u_toothMm;
+// The paint that stands above the brush's underside (mm), given its thickness t, openness open and paper height paper.
+float jb_heapExcess(float t, float open, float paper) {
+    float valley = (1.0 - paper) * u_toothMm;
     float under = u_thick * (1.0 - u_scrape * pow(u_pressure, 0.6));   // about what the brush itself leaves (jb_pasteTarget)
     return max(t - valley - under, 0.0) * open;
 }
-// Of a pixel at brush coords (a, b): the share of its excess pushed ahead (x) and squeezed outward (y) this step.
+// Of a pixel at brush coords (a, b): the share of its excess pushed ahead (x) and squeezed outward (y) over u_heapN steps.
+// One step pushes x1 ahead and squeezes y1 out; what goes ahead rides with the brush (it moves as far as the brush does) and
+// is squeezed again the next step, so over n steps 1 - (1 - y1)^n is squeezed out, (1 - x1 - y1)^n never moves, and the
+// rest goes ahead. At n = 1 it is the one step's shares.
 vec2 jb_heapShare(float a, float b, float pxA, float pxB) {
     float z = u_heap * jb_heapZone(a, b, pxA, pxB);
-    vec2 s = z * vec2(JB_HEAP_AHEAD, JB_HEAP_SIDE * u_pressure * smoothstep(0.35, 0.95, abs(a)));
-    return s / max(1.0, s.x + s.y);
+    vec2 s1 = z * vec2(JB_HEAP_AHEAD, JB_HEAP_SIDE * (1.0 + JB_HEAP_SIDE_GROW * (u_heapN - 1.0)) * u_pressure * smoothstep(0.35, 0.95, abs(a)));
+    s1 /= max(1.0, s1.x + s1.y);
+    float still = pow(max(1.0 - s1.x - s1.y, 1e-6), u_heapN);
+    float unsqueezed = pow(max(1.0 - s1.y, 1e-6), u_heapN);
+    return vec2(max(unsqueezed - still, 0.0), 1.0 - unsqueezed);
 }
-// How far (mm) squeezed paint moves outward in a step: a share of the brush's half-width (PasteFootprint.heapReachMm).
-const float JB_HEAP_SIDE_REACH = 0.15;
-float jb_heapSideMm() { return max(u_slideMm, JB_HEAP_SIDE_REACH * u_halfW); }
-// What reaches the pixel at layer px lp, brush coords (a, b): from just behind it (along the hairs' trail, u_lDir) and from
-// just inside it (toward the brush's middle). Returns the volume (mm) in .w and its K and S totals in .rgb of k0 / k1.
-void jb_heapIn(vec2 lp, float a, float b, float pxA, float pxB, out vec4 k0, out vec3 k1, out float inOpen) {
-    float halfW = max(jb_pasteHalfW(), 1e-3);
-    float d = u_slideMm;                                       // mm the pushed paint moves this step (JB_HEAP_AHEAD)
-    float dPx = d * u_pxPerMm * u_layerScale;
-    k0 = vec4(0.0); k1 = vec3(0.0); inOpen = 0.0;
-    // From behind: the pixel d further along the trail.
-    vec2 qF = lp + u_lDir * dPx;
-    float shF = jb_heapShare(a, b + d, pxA, pxB).x;
-    if (shF > 0.0) {
-        vec4 q0 = jb_bilinearL(u_p0, qF), q1 = jb_bilinearL(u_p1, qF);
-        float v = shF * jb_heapExcess(qF, q0.a, q1.a);
-        if (v > 0.0 && q0.a > 1e-6) { k0 += vec4(q0.rgb / q0.a * v, v); k1 += q1.rgb / q0.a * v; inOpen = max(inOpen, q1.a); }
-    }
-    // From inside: the pixel dS nearer the middle, on this side (squeezed paint lands a share of the brush's width out).
-    float dS = jb_heapSideMm();
-    float s = a >= 0.0 ? 1.0 : -1.0;
-    float aS = a - s * dS / halfW;
-    if (aS * s > 0.0) {
-        vec2 qS = lp - s * u_wDir * (dS * u_pxPerMm * u_layerScale);
-        float shS = jb_heapShare(aS, b, pxA, pxB).y;
-        if (shS > 0.0) {
-            vec4 q0 = jb_bilinearL(u_p0, qS), q1 = jb_bilinearL(u_p1, qS);
-            float v = shS * jb_heapExcess(qS, q0.a, q1.a);
-            if (v > 0.0 && q0.a > 1e-6) { k0 += vec4(q0.rgb / q0.a * v, v); k1 += q1.rgb / q0.a * v; inOpen = max(inOpen, q1.a); }
-        }
-    }
+// Brush coords (a across, b along) of a point rel mm from the brush's centre.
+vec2 jb_heapAB(vec2 rel) { return vec2(dot(rel, u_wDir) / max(jb_pasteHalfW(), 1e-3), dot(rel, u_lDir)); }
+// What the pixel o layer px away (cell + o) pushes into this one: its ahead share (side false), or its squeezed share if it
+// lies on side s of the brush (side true). The giver's share is worked out from its own place and its own paint, exactly
+// as it works out what it gives (main: hOut), so nothing is made or lost. Adds the volume (mm) to k0.w and its K and S
+// totals to k0.rgb / k1.
+void jb_heapFrom(ivec2 cell, vec2 rel, vec2 o, bool side, float s, float pxA, float pxB, inout vec4 k0, inout vec3 k1, inout float inOpen) {
+    vec2 ab = jb_heapAB(rel + o / (u_pxPerMm * u_layerScale));
+    vec2 sh = jb_heapShare(ab.x, ab.y, pxA, pxB);
+    float share = side ? (ab.x * s > 0.0 ? sh.y : 0.0) : sh.x;
+    if (share <= 0.0) return;
+    highp ivec2 q = jb_clampCell(cell + ivec2(o), ivec2(u_targetSize));
+    vec4 q0 = jb_fetch(u_p0, q), q1 = jb_fetch(u_p1, q);
+    float v = share * jb_heapExcess(q0.a, q1.a, jb_fetch(u_paperBake, q).b);
+    if (v > 0.0 && q0.a > 1e-6) { k0 += vec4(q0.rgb / q0.a * v, v); k1 += q1.rgb / q0.a * v; inOpen = max(inOpen, q1.a); }
 }
 // Add what came in to a pixel's paint (totals), and take its openness toward the incoming wet paint's.
 void jb_heapAdd(inout vec4 p0, inout vec4 p1, vec4 k0, vec3 k1, float inOpen) {
@@ -113,6 +117,7 @@ void jb_heapApply(inout vec4 p0, inout vec4 p1, float give, vec4 k0, vec3 k1, fl
     if (give > 0.0 && t > 1e-6) { float k = 1.0 - min(give, 0.95 * t) / t; p0 *= k; p1.rgb *= k; }
     jb_heapAdd(p0, p1, k0, k1, inOpen);
 }
+#endif
 
 void main() {
     jb_atlasBegin();
@@ -171,29 +176,36 @@ void main() {
     float px = 1.0 / (u_pxPerMm * u_layerScale);   // one LAYER px, in mm
     float a = dot(rel, u_wDir) / max(jb_pasteHalfW(), 1e-3);
     float b = dot(rel, u_lDir);
-    // The heap (u_heap): what this pixel gives and gets, from the paint as it lay before this step.
+#ifdef JB_PASTE_HEAP
+    // The heap: what this pixel gives and gets, from the paint as it lay before this step. It gets from the pixel behind it
+    // and from the one nearer the brush's middle on its own side.
     float pxA = px / max(jb_pasteHalfW(), 1e-3);
-    vec4 hIn0 = vec4(0.0); vec3 hIn1 = vec3(0.0); float hOpen = 0.0, hOut = 0.0;
-    if (u_heap > 0.0) {
-        jb_heapIn(layerPx, a, b, pxA, px, hIn0, hIn1, hOpen);
-        vec2 sh = jb_heapShare(a, b, pxA, px);
-        hOut = (sh.x + sh.y) * jb_heapExcess(layerPx, p0.a, p1.a);
-    }
+    vec4 hIn0 = vec4(0.0); vec3 hIn1 = vec3(0.0); float hOpen = 0.0;
+    jb_heapFrom(cell, rel, u_heapAhead, false, 0.0, pxA, px, hIn0, hIn1, hOpen);
+    float hSide = a >= 0.0 ? 1.0 : -1.0;
+    jb_heapFrom(cell, rel, u_heapSideBack - hSide * u_heapSide, true, hSide, pxA, px, hIn0, hIn1, hOpen);
+    vec2 hSh = jb_heapShare(a, b, pxA, px);
+    float hOut = (hSh.x + hSh.y) * jb_heapExcess(p0.a, p1.a, jb_fetch(u_paperBake, cell).b);
     // Past the brush whatever its rag: leave before the noise (jb_pasteCover would answer 0 after it). Paint pushed out of
-    // the brush (the heap) still lands here.
+    // the brush still lands here.
     if (b < -px || b > u_len + px || jb_pasteBeyond(a, pxA)) {
         if (hIn0.w > 0.0) { jb_heapAdd(p0, p1, hIn0, hIn1, hOpen); o_p0 = p0; o_p1 = p1; }
         return;
     }
+#else
+    // Past the brush whatever its rag: leave before the noise (jb_pasteCover would answer 0 after it).
+    if (b < -px || b > u_len + px || jb_pasteBeyond(a, px / max(jb_pasteHalfW(), 1e-3))) return;
+#endif
     a *= 1.0 - jb_pasteRag(docPx);
     u_hairLen = jb_pNoise1((a + 1.0) * 8.0, uint(u_seed) + 41u);
     jb_press = jb_pasteForce(a);
     if (u_ends > 0.5) jb_tip = jb_pasteTip(a);
     float cover = jb_pasteCover(a, b, px / max(jb_pasteHalfW(), 1e-3), px);
-    if (cover <= 0.0) {
-        if (u_heap > 0.0) { jb_heapApply(p0, p1, hOut, hIn0, hIn1, hOpen); o_p0 = max(p0, vec4(0.0)); o_p1 = vec4(max(p1.rgb, vec3(0.0)), clamp(p1.a, 0.0, 1.0)); }
-        return;
-    }
+#ifdef JB_PASTE_HEAP
+    if (cover <= 0.0) { jb_heapApply(p0, p1, hOut, hIn0, hIn1, hOpen); o_p0 = max(p0, vec4(0.0)); o_p1 = vec4(max(p1.rgb, vec3(0.0)), clamp(p1.a, 0.0, 1.0)); return; }
+#else
+    if (cover <= 0.0) return;
+#endif
 
     vec4 b0, b1;
     jb_pasteRead(a, b, b0, b1);
@@ -276,7 +288,9 @@ void main() {
     }
     p0.a = max(t, 0.0);
     p1.a = open;
-    if (u_heap > 0.0) jb_heapApply(p0, p1, hOut, hIn0, hIn1, hOpen);
+#ifdef JB_PASTE_HEAP
+    jb_heapApply(p0, p1, hOut, hIn0, hIn1, hOpen);
+#endif
     if (any(isnan(p0)) || any(isnan(p1))) return;   // keep the old values (o_p0/o_p1 already set)
     o_p0 = max(p0, vec4(0.0));
     o_p1 = vec4(max(p1.rgb, vec3(0.0)), clamp(p1.a, 0.0, 1.0));

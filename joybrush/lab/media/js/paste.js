@@ -50,10 +50,25 @@ export function opaquePaint(rgb) {
 // hairs are long enough to pull (PasteBrush.heapNow), never a blade, the trowel or the Fan blender.
 export const PULL_MIN_LEN_MM = 4;
 export function heapNow(brush) { return brush.blade || brush.trowel || (brush.lenMm ?? 0) < PULL_MIN_LEN_MM ? 0 : (brush.heap ?? 0); }
-// How far past its outline (mm) a heaping brush pushes paint in one step (PasteFootprint.heapReachMm): ahead, its whole
-// step; at the sides, a share of its half-width (jb_paste_dab.frag jb_heapSideMm); plus one layer pixel. The splay of a
-// planted landing widens the half-width by at most LAND_SPLAY.
-export function heapReachMm(st, brush, pxMm) { return heapNow(brush) > 0 ? Math.max(st.slideMm, 0.15 * st.halfW * 1.14) + pxMm : 0; }
+// Which steps draw the heap (PasteHeap.kt): one in PASTE_HEAP.every, standing for the steps since the last
+// (step.heapSteps, step.heapSlideMm), sooner once those slid PASTE_HEAP.maxAheadMm, and every step while the pen eases off
+// (lift >= liftEveryStep). Every other step draws the dab without it.
+export const PASTE_HEAP = { every: 5, maxAheadMm: 2.0, sideReach: 0.15, liftEveryStep: 0.2 };
+export function heapCadence() {
+  let steps = 0, slide = 0;
+  return (slideMm, lift = 0) => {
+    steps++; slide += slideMm;
+    if (steps < Math.max(1, PASTE_HEAP.every) && slide < PASTE_HEAP.maxAheadMm && lift < PASTE_HEAP.liftEveryStep) return null;
+    const out = { heapSteps: steps, heapSlideMm: slide };
+    steps = 0; slide = 0;
+    return out;
+  };
+}
+// PasteFootprint.heaps / heapAheadMm / heapSideMm: how far past its outline (mm) a heap step pushes paint, ahead (as far as
+// its steps slid) and at the sides (PasteHeap.sideMm), plus two layer pixels (the pushes are whole pixels). 0 on other steps.
+export function heaps(st, brush) { return heapNow(brush) > 0 && (st.heapSteps ?? 0) > 0; }
+export function heapSideMm(st) { return Math.max(st.slideMm, PASTE_HEAP.sideReach * st.halfW); }
+export function heapReachMm(st, brush, pxMm) { return heaps(st, brush) ? Math.max(st.heapSlideMm, heapSideMm(st)) + 2 * pxMm : 0; }
 
 export function cellCap(brush) {
   if (brush.blade) return brush.bladeCap;
@@ -106,6 +121,7 @@ export class PasteStroke {
     this.travelled = 0;       // mm since touchdown: the hairs can only trail over the path already drawn
     this.lastStepT = null;
     this.peak = 0;            // the pressure the brush was last pressed to (relaxing over ~12 mm): lifting off is easing below it
+    this.heap = heapNow(brush) > 0 ? heapCadence() : null;   // which steps draw the heap (PASTE_HEAP)
   }
 
   add(s) {
@@ -253,7 +269,8 @@ export class PasteStroke {
     const lenMax = Math.max(minLen, b.lenMm * 1.4);
     const len = Math.min(lenMax, Math.max(minLen, Math.min(lenFull, minLen + 0.8 * tr)));
     const th = (thick ?? b.thickMm) * this.body;
-    this.steps.push({ x: s.x, y: s.y, wDir, lDir, halfW, len, lenMax, pressure: P, slideMm, fingers, lift, land, ...(thick !== undefined || this.body !== 1 ? { thick: th } : {}) });
+    const heap = this.heap ? this.heap(slideMm, lift) : null;
+    this.steps.push({ x: s.x, y: s.y, wDir, lDir, halfW, len, lenMax, pressure: P, slideMm, fingers, lift, land, ...(thick !== undefined || this.body !== 1 ? { thick: th } : {}), ...(heap || {}) });
   }
 
   take() { const out = this.steps; this.steps = []; return out; }

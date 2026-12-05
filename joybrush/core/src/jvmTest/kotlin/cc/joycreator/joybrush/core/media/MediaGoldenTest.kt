@@ -8,6 +8,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.double
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -231,6 +232,8 @@ class MediaGoldenTest {
             o["loadMode"]?.let { assertEquals(it.jsonPrimitive.boolean, a.loadMode, "$w loadMode") }
             // A hair brush's or the trowel's stroke ends (blades carry none: 0 here).
             near(o["lift"]?.d() ?: 0.0, a.lift, "$w lift"); near(o["land"]?.d() ?: 0.0, a.land, "$w land")
+            // A heaping brush's heap steps (PasteHeap): the same steps as the lab's, standing for as many steps and as far.
+            assertEquals(o["heapSteps"]?.jsonPrimitive?.int ?: 0, a.heapSteps, "$w heapSteps"); near(o["heapSlideMm"]?.d() ?: 0.0, a.heapSlideMm, "$w heapSlideMm")
         }
     }
 

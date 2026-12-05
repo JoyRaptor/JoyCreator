@@ -83,18 +83,22 @@ object PasteFootprint {
     /** The half-size, in doc px, of the square every paste step used before this existed (still available as the A/B reference). */
     fun legacyHalfSizePx(st: PasteStep, b: PasteBrush, pxPerMm: Double): Double =
         (if (b.blade) (st.bladeLen ?: b.bladeLenMm) + b.bladeHalfMm + 1.5
-         else hypot(st.halfW * landWiden(st, b), st.lenMax) + 0.3 + heapReachMm(st, b, 1.0 / pxPerMm)) * pxPerMm
+         else hypot(st.halfW * landWiden(st, b), st.lenMax) + 0.3 + max(heapAheadMm(st, b, 1.0 / pxPerMm), heapSideMm(st, b, 1.0 / pxPerMm))) * pxPerMm
 
-    /** jb_paste_dab.frag `jb_heapSideMm`: how far squeezed paint moves outward in a step, of the brush's half-width. */
-    const val HEAP_SIDE_REACH = 0.15
+    /** Whether this step draws the heap ([PasteHeap]): a heaping brush's marked step. Every other step keeps its old box. */
+    fun heaps(st: PasteStep, b: PasteBrush): Boolean = b.heapNow > 0.0 && st.heapSteps > 0
 
     /**
-     * How far past its outline (mm) a heaping brush ([PasteBrush.heapNow]) pushes paint in one step: ahead, its whole step
-     * (`jb_heapIn`'s `d`); at the sides, [HEAP_SIDE_REACH] of its half-width (splayed by a planted landing at most
-     * [LAND_SPLAY]); plus [pxMm], one pixel. 0 for every other brush, so their squares are the ones before, to the bit.
+     * How far ahead of its front (mm) a heap step ([heaps]) pushes paint: as far as the steps it stands for slid
+     * ([PasteStep.heapSlideMm]), plus [pxMm] twice (the push is rounded to whole layer pixels, MediaLayerEngine.heapOffsets).
+     * 0 on every other step, so its box is the one before the heap, to the bit.
      */
-    fun heapReachMm(st: PasteStep, b: PasteBrush, pxMm: Double): Double =
-        if (b.heapNow > 0.0) max(st.slideMm, HEAP_SIDE_REACH * st.halfW * (1 + LAND_SPLAY)) + pxMm else 0.0
+    fun heapAheadMm(st: PasteStep, b: PasteBrush, pxMm: Double): Double =
+        if (heaps(st, b)) st.heapSlideMm + 2 * pxMm else 0.0
+
+    /** How far past its sides (mm) a heap step squeezes paint ([PasteHeap.sideMm]), plus two pixels; 0 on every other step. */
+    fun heapSideMm(st: PasteStep, b: PasteBrush, pxMm: Double): Double =
+        if (heaps(st, b)) PasteHeap.sideMm(st) + 2 * pxMm else 0.0
 
     /**
      * A loaded hair brush's landing reaches wider than the square was drawn for (its splay and its more ragged edge), so the
@@ -138,13 +142,12 @@ object PasteFootprint {
         val ragMax = if (b.shape > 1) 0.14 * 0.5 + 0.05 * 0.5 else landed * abs(b.rag ?: 1.0) * (0.10 * 0.5 + 0.06 * 0.5)
         if (ragMax > MAX_RAG) return null
         val halfW = max(st.halfW * (if (b.loadedEnds && b.shape <= 1) 1.0 + LAND_SPLAY * st.land else 1.0), 1e-3)
-        // A heaping brush's pushed paint lands up to heapReachMm past its plain outline, ahead and at the sides.
-        val heap = heapReachMm(st, b, px)
-        val across = max((halfW + px) / (1.0 - ragMax), halfW + heap)
+        // A heap step's pushed paint lands past its plain outline: ahead, and squeezed out at the sides.
+        val across = max((halfW + px) / (1.0 - ragMax), halfW + heapSideMm(st, b, px))
         return OrientedBox(
             st.wDirX, st.wDirY, st.lDirX, st.lDirY,
             uMin = -across, uMax = across,
-            vMin = -max(px, heap), vMax = st.len + px,
+            vMin = -max(px, heapAheadMm(st, b, px)), vMax = st.len + px,
         )
     }
 

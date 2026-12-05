@@ -263,6 +263,9 @@ data class PasteStep(
     // Hair brushes with [PasteBrush.force]: which side of the brush presses harder, along +w (-1..1). [lean]: the side the
     // pen leans toward, by how far it is tilted. [curve]: the outside of the curve the stroke is bending round.
     val lean: Double = 0.0, val curve: Double = 0.0,
+    // Heaping hair brushes ([PasteHeap]): > 0 on the step that draws the heap, for this many steps (this one and those since
+    // the last), which slid [heapSlideMm] together. 0 = no heap on this step (jb_paste_dab.frag drawn without JB_PASTE_HEAP).
+    val heapSteps: Int = 0, val heapSlideMm: Double = 0.0,
 )
 
 /**
@@ -294,6 +297,7 @@ class PasteStroke(
     private var lastStepT = 0.0
     private var peak = 0.0        // the pressure the brush was last pressed to (relaxing over ~12 mm): lifting off is easing below it
     private var bend = 0.0        // signed turn of the hairs' line, radians per mm, smoothed over a few mm (+ = toward +w)
+    private val heap = if (brush.heapNow > 0.0) PasteHeapCadence() else null   // which steps draw the heap ([PasteHeap])
 
     /**
      * The hops times this (1 = the shipped 0.3 mm). A phone that falls behind the pen widens them, up to 2x ([PasteSpacing]) but only where the stroke runs straight, each
@@ -529,8 +533,10 @@ class PasteStroke(
             lean = (cos(s.az) * wX + sin(s.az) * wY) * tiltFrac
             curve = -max(-1.0, min(1.0, bend * 2 * halfW))
         }
+        val h = heap?.next(slideMm, lift)
         steps.add(PasteStep(s.x, s.y, wX, wY, lX, lY, halfW, len, lenMax, p, slideMm, fingers = fingers,
-            thick = if (thick != null || body != 1.0) th else null, lift = lift, land = land, lean = lean, curve = curve))
+            thick = if (thick != null || body != 1.0) th else null, lift = lift, land = land, lean = lean, curve = curve,
+            heapSteps = h?.first ?: 0, heapSlideMm = h?.second ?: 0.0))
     }
 
     fun take(): List<PasteStep> = ArrayList(steps).also { steps.clear() }

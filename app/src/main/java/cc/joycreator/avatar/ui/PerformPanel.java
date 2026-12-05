@@ -393,8 +393,9 @@ public final class PerformPanel extends ScrollView {
                 @Override
                 public void onProgressChanged(SeekBar s, int p, boolean user) {
                     if (user) in.breeze((p - 100) / 100.0, System.currentTimeMillis());
-                    int w = Math.round((p - 100) * 0.4f);                              // the readout: still, ← n or n →
-                    weather.setText(c.getString(R.string.avatar_breeze) + "  " + (w == 0 ? c.getString(R.string.avatar_weather_still) : w < 0 ? "← " + (-w) : w + " →"));
+                    int w = Math.round((p - 100) * 0.4f);                              // the readout in words: still, n to the left or right
+                    weather.setText(c.getString(R.string.avatar_breeze) + "  " + (w == 0 ? c.getString(R.string.avatar_weather_still)
+                            : c.getString(w < 0 ? R.string.avatar_weather_left : R.string.avatar_weather_right, Math.abs(w))));
                 }
 
                 @Override
@@ -802,7 +803,7 @@ public final class PerformPanel extends ScrollView {
 
     private void paintHold(TextView t, boolean on) {
         GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(px(14));
+        g.setCornerRadius(px(999));                                      // fully round, Studio's pill (was 14 dp: off spec)
         g.setColor(on ? Studio.ARMED : Studio.RAISED);
         t.setBackground(g);
         t.setTextColor(on ? Studio.GROUND : Studio.INK);

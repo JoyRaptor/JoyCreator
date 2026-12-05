@@ -321,18 +321,9 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         }, sceneGl);
         stageBox.addView(sceneRoom.stageView(), new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         stageBox.addView(buildStageTools(), new android.widget.FrameLayout.LayoutParams(px(44), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.END | Gravity.TOP));
-        heldChip = new TextView(this);                               // "Held pose ×": tap to let the character go back to standing
-        heldChip.setText(R.string.avatar_held_chip);
-        heldChip.setTextColor(Studio.GROUND);
-        heldChip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        heldChip.setPadding(px(12), px(6), px(12), px(6));
-        GradientDrawable chipBg = new GradientDrawable();
-        chipBg.setCornerRadius(px(16));
-        chipBg.setColor(Studio.ARMED);
-        heldChip.setBackground(chipBg);
-        heldChip.setOnClickListener(v -> toggleHold());
-        hover(heldChip, getString(R.string.avatar_hover_held));
-        android.widget.FrameLayout.LayoutParams chipLp = new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP);
+        // "Held pose": the room's chip, on (solid cyan, words cut out); a tap lets the character go back to standing
+        heldChip = cc.joycreator.avatar.ui.RoomChip.make(this, getString(R.string.avatar_held_chip), true, getString(R.string.avatar_hover_held), v -> toggleHold());
+        android.widget.FrameLayout.LayoutParams chipLp = new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(RoomLook.CHIP_H_DP), Gravity.CENTER_HORIZONTAL | Gravity.TOP);
         chipLp.topMargin = px(8);
         stageBox.addView(heldChip, chipLp);
         paintStageAids();
@@ -609,7 +600,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             TextView t = i == 0 ? partsTab : layersTab;
             boolean chosen = (i == 1) == on;
             GradientDrawable g = new GradientDrawable();
-            g.setCornerRadius(px(10));
+            g.setCornerRadius(px(999));                              // a pill, as Studio's chips (was 10 dp: off spec)
             g.setColor(chosen ? Studio.ARMED : Studio.RAISED);
             t.setBackground(g);
             t.setTextColor(chosen ? Studio.GROUND : Studio.INK_DIM);
@@ -1916,7 +1907,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         for (int i = 0; i < 4; i++) {
             boolean on = i == idx;
             GradientDrawable g = new GradientDrawable();
-            g.setCornerRadius(px(14));
+            g.setCornerRadius(px(999));                              // fully round, as Studio's pills (was 14 dp on a 36 dp tab: off spec)
             g.setColor(on ? Studio.ARMED : Color.TRANSPARENT);
             stageTabs[i].setBackground(g);
             stageTabs[i].setTextColor(on ? Studio.GROUND : Studio.INK_DIM);

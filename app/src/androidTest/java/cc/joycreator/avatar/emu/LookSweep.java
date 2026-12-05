@@ -75,6 +75,13 @@ final class LookSweep {
             CharSequence t = ((TextView) v).getText();
             String g = glyph(t);
             if (g != null) add("a typed glyph (" + g + ") as text: " + who, card);
+            android.text.Layout lay = ((TextView) v).getLayout();
+            int room = v.getWidth() - v.getPaddingLeft() - v.getPaddingRight()
+                    - (((TextView) v).getCompoundDrawablesRelative()[0] != null ? ((TextView) v).getCompoundDrawablePadding()
+                    + ((TextView) v).getCompoundDrawablesRelative()[0].getBounds().width() : 0);
+            if (lay != null && t.length() > 0 && lay.getLineCount() == 1 && lay.getEllipsisCount(0) == 0
+                    && lay.getLineWidth(0) > room + 2 * dp)
+                add("words cut off (" + Math.round(lay.getLineWidth(0) / dp) + " dp of words in " + Math.round(room / dp) + " dp): " + who, card);
         }
         GradientDrawable gd = rounded(v.getBackground());
         if (gd != null && gd.getShape() == GradientDrawable.RECTANGLE) {
@@ -82,7 +89,8 @@ final class LookSweep {
             float minSide = Math.min(v.getWidth(), v.getHeight());
             boolean pill = r >= minSide / 2f - dp;
             float rdp = r / dp;
-            if (r > 0.5f && !pill && Math.abs(rdp - 8) > 0.6f && Math.abs(rdp - 20) > 0.6f)
+            boolean mark = v.getWidth() <= 24 * dp && v.getHeight() <= 24 * dp;      // a tick box or a dot: a mark, not a box
+            if (r > 0.5f && !pill && !mark && Math.abs(rdp - 8) > 0.6f && Math.abs(rdp - 20) > 0.6f)
                 add("an off-spec round over (" + Math.round(rdp * 10) / 10f + " dp corners on " + Math.round(v.getWidth() / dp) + " x "
                         + Math.round(v.getHeight() / dp) + " dp; Studio's are 8, 20 or fully round): " + who, card);
             float hdp = v.getHeight() / dp;

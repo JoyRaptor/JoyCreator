@@ -325,7 +325,12 @@ public final class MotionSections {
         sbp.leftMargin = Math.round(4 * dp);
         sbp.rightMargin = Math.round(4 * dp);
         box.addView(sb, sbp);
-        box.addView(val, new LinearLayout.LayoutParams(Math.round(RoomLook.SLIDER_VALUE_DP * dp), ViewGroup.LayoutParams.WRAP_CONTENT));
+        // the value column is as wide as the widest value this slider can say (words like "crouched 82%" were cut at 44 dp), fixed so
+        // the track never jumps while the finger moves
+        float widest = 0;
+        for (int i = 0; i <= 8; i++) widest = Math.max(widest, val.getPaint().measureText(fmt.of(min + (max - min) * i / 8.0)));
+        int valW = Math.max(Math.round(RoomLook.SLIDER_VALUE_DP * dp), (int) Math.ceil(widest) + Math.round(2 * dp));
+        box.addView(val, new LinearLayout.LayoutParams(valW, ViewGroup.LayoutParams.WRAP_CONTENT));
         if (c.getResources().getConfiguration().smallestScreenWidthDp >= 600)        // a tablet: sliders stop at 320 dp (more columns, never wider controls)
             box.setLayoutParams(new LinearLayout.LayoutParams(Math.round(320 * dp), ViewGroup.LayoutParams.WRAP_CONTENT));      // (the 320 dp cap holds)
         TooltipCompat.setTooltipText(box, hover);

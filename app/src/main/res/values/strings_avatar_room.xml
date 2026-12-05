@@ -93,6 +93,12 @@
     <string name="avatar_hover_button">%1$s: on and off</string>
     <string name="avatar_breeze">Weather</string>
     <string name="avatar_weather_still">still</string>
+    <string name="avatar_menu_sec_characters">Characters</string>
+    <string name="avatar_menu_sec_this">This character</string>
+    <string name="avatar_menu_sec_new">Make a new one</string>
+    <string name="avatar_menu_sec_more">More</string>
+    <string name="avatar_weather_left">%1$d to the left</string>
+    <string name="avatar_weather_right">%1$d to the right</string>
     <string name="avatar_more_to_turn">More to turn</string>
     <string name="avatar_hover_extra_pad">Drag to turn %1$s on its own. Each dot is one drawing of it.</string>
     <string name="avatar_turn_round">Turn right round</string>
@@ -210,7 +216,7 @@
     <string name="avatar_hover_onion_off">Stop showing the neighbouring drawing</string>
     <string name="avatar_hover_hold">Freeze this pose so you can mend it</string>
     <string name="avatar_hover_held">The character is frozen in the pose you held. Tap to let it go back to standing.</string>
-    <string name="avatar_held_chip">Held pose \u00d7</string>
+    <string name="avatar_held_chip">Held pose</string>
     <string name="avatar_onion_nothing">Nothing next to this one: pick a part that has more than one drawing</string>
     <string name="avatar_hover_fit">Frame the part in hand</string>
     <string name="avatar_hover_look">How the part in hand is shown: Spotlight, dashes, glow, corners, wash</string>

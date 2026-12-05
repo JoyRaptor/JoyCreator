@@ -2083,7 +2083,7 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
     <string name="forensics_timeline_label">Timeline position</string>
     <string name="forensics_copy_done">Snapshot details copied</string>
     <string name="digital_forensics_preview_title">Live Detection Preview</string>
-    <string name="digital_forensics_preview_subtitle">Simulated overlay preview so users understand labels, confidence, and snapshot framing.</string>
+    <string name="digital_forensics_preview_subtitle">An example of the labels and how sure Detect is.</string>
     <string name="digital_forensics_preview_default">PERSON 92%</string>
     <string name="settings_watermark_subtitle">Overlay branding mode</string>
     <string name="prefs_import_export_title">Import / Export</string>

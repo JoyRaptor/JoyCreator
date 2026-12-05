@@ -28,4 +28,9 @@
 
     <string name="smart_detection_pinboard_title">Pinboard look</string>
     <string name="smart_detection_pinboard_note">Torn cards, clips, tape and string</string>
+
+    <!-- One line under each tick box on the Smart Detection settings screen. -->
+    <string name="smart_detection_note_enable">Keeps a list of moments you can jump to later</string>
+    <string name="smart_detection_note_overlay">Draws labels on the camera picture</string>
+    <string name="smart_detection_note_snapshots">Saves a picture of each detection (uses space)</string>
 </resources>

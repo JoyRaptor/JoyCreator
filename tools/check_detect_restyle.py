@@ -59,6 +59,15 @@ for box in ('switch_motion_enabled', 'switch_motion_auto_torch'):
     if not re.search(r'DetectTickBox\b[^>]*@\+id/' + box + '"', motion):
         bad.append('motion settings: tick box missing: ' + box)
 
+smart = read(os.path.join(RES, 'fragment_settings_digital_forensics.xml'))
+for box in ('row_df_enabled_tick', 'row_df_overlay_tick', 'row_df_evidence_tick'):
+    if not re.search(r'DetectTickBox\b[^>]*@\+id/' + box + '"', smart):
+        bad.append('smart detection settings: tick box missing: ' + box)
+if 'newInstanceWithSwitch' in read(os.path.join(JAVA, 'ui', 'DigitalForensicsSettingsFragment.java')):
+    bad.append('smart detection settings: on/off still hides behind a pop-up switch')
+if re.search(r'android:textColor="@color/s_go(?:_end)?"', motion):
+    bad.append('motion settings: the monitor is still green terminal text')
+
 adapter = read(os.path.join(JAVA, 'forensics', 'ui', 'ForensicsGalleryAdapter.java'))
 if not re.search(r'getBoolean\(\s*PREF_PINBOARD\s*,\s*false\s*\)', adapter):
     bad.append('gallery: the paper pinboard decor is not off by default')

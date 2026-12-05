@@ -26,10 +26,7 @@ public class DigitalForensicsSettingsFragment extends Fragment implements com.fa
 
     private SharedPreferencesManager prefs;
 
-    private TextView valueStatus;
-    private TextView valueEvidence;
     private TextView valueCaptureScope;
-    private TextView valueOverlay;
     private View motionLabBanner;
     private View rowCaptureScope;
     private View previewBox;
@@ -62,10 +59,7 @@ public class DigitalForensicsSettingsFragment extends Fragment implements com.fa
             back.setOnClickListener(v -> OverlayNavUtil.popLevel(requireActivity()));
         }
 
-        valueStatus = view.findViewById(R.id.value_df_status);
-        valueEvidence = view.findViewById(R.id.value_df_evidence);
         valueCaptureScope = view.findViewById(R.id.value_df_capture_scope);
-        valueOverlay = view.findViewById(R.id.value_df_overlay);
         motionLabBanner = view.findViewById(R.id.motion_lab_dependency_banner);
         rowCaptureScope = view.findViewById(R.id.row_df_capture_scope);
         previewBox = view.findViewById(R.id.forensics_preview_bbox);
@@ -99,20 +93,14 @@ public class DigitalForensicsSettingsFragment extends Fragment implements com.fa
         // Null out view references to prevent handler callbacks from accessing stale views
         previewBox = null;
         previewLabel = null;
-        valueStatus = null;
-        valueEvidence = null;
         valueCaptureScope = null;
-        valueOverlay = null;
         motionLabBanner = null;
         rowCaptureScope = null;
     }
 
     private void bindCurrentValues() {
-        valueStatus.setText(enabledLabel(prefs.isDigitalForensicsEnabled()));
         boolean evidenceEnabled = prefs.isDfEvidenceCollectionEnabled();
-        valueEvidence.setText(enabledLabel(evidenceEnabled));
         valueCaptureScope.setText(scopeLabel(prefs.getDfCaptureScope()));
-        valueOverlay.setText(enabledLabel(prefs.isDfOverlayEnabled()));
         if (rowCaptureScope != null) {
             rowCaptureScope.setEnabled(evidenceEnabled);
             rowCaptureScope.setAlpha(evidenceEnabled ? 1f : 0.45f);
@@ -121,12 +109,6 @@ public class DigitalForensicsSettingsFragment extends Fragment implements com.fa
         if (motionLabBanner != null) {
             motionLabBanner.setVisibility(motionLabEnabled ? View.GONE : View.VISIBLE);
         }
-    }
-
-    private String enabledLabel(boolean enabled) {
-        return enabled
-                ? getString(R.string.digital_forensics_status_enabled_short)
-                : getString(R.string.digital_forensics_status_disabled);
     }
 
     private String scopeLabel(@NonNull String scope) {
@@ -141,40 +123,26 @@ public class DigitalForensicsSettingsFragment extends Fragment implements com.fa
     }
 
     private void wireListeners(@NonNull View view) {
-        view.findViewById(R.id.row_df_enabled).setOnClickListener(v -> showTogglePicker(
-                "rk_df_enabled",
-                getString(R.string.digital_forensics_enable),
-                getString(R.string.digital_forensics_enable_helper),
-                prefs.isDigitalForensicsEnabled(),
-                value -> {
-                    prefs.setDigitalForensicsEnabled(value);
-                    bindCurrentValues();
-                }
-        ));
-
-        view.findViewById(R.id.row_df_evidence_enabled).setOnClickListener(v -> showTogglePicker(
-                "rk_df_evidence_enabled",
-                getString(R.string.digital_forensics_evidence_enable),
-                getString(R.string.digital_forensics_evidence_helper),
-                prefs.isDfEvidenceCollectionEnabled(),
-                value -> {
-                    prefs.setDfEvidenceCollectionEnabled(value);
-                    bindCurrentValues();
-                }
-        ));
-
+        bindTickRow(view, R.id.row_df_enabled, R.id.row_df_enabled_tick,
+                prefs.isDigitalForensicsEnabled(), prefs::setDigitalForensicsEnabled);
+        bindTickRow(view, R.id.row_df_overlay, R.id.row_df_overlay_tick,
+                prefs.isDfOverlayEnabled(), prefs::setDfOverlayEnabled);
+        bindTickRow(view, R.id.row_df_evidence_enabled, R.id.row_df_evidence_tick,
+                prefs.isDfEvidenceCollectionEnabled(), prefs::setDfEvidenceCollectionEnabled);
         view.findViewById(R.id.row_df_capture_scope).setOnClickListener(v -> showScopePicker());
+    }
 
-        view.findViewById(R.id.row_df_overlay).setOnClickListener(v -> showTogglePicker(
-                "rk_df_overlay",
-                getString(R.string.digital_forensics_overlay),
-                getString(R.string.digital_forensics_overlay_helper),
-                prefs.isDfOverlayEnabled(),
-                value -> {
-                    prefs.setDfOverlayEnabled(value);
-                    bindCurrentValues();
-                }
-        ));
+    /** An on/off setting: its row and its tick box are one control. */
+    private void bindTickRow(@NonNull View view, int rowId, int tickId, boolean on,
+                             @NonNull java.util.function.Consumer<Boolean> save) {
+        android.widget.CompoundButton tick = view.findViewById(tickId);
+        tick.setOnCheckedChangeListener(null);
+        tick.setChecked(on);
+        tick.setOnCheckedChangeListener((button, checked) -> {
+            save.accept(checked);
+            bindCurrentValues();
+        });
+        view.findViewById(rowId).setOnClickListener(v -> tick.toggle());
     }
 
     private void showScopePicker() {
@@ -195,25 +163,6 @@ public class DigitalForensicsSettingsFragment extends Fragment implements com.fa
             String selectedId = bundle.getString(PickerBottomSheetFragment.BUNDLE_SELECTED_ID, prefs.getDfCaptureScope());
             prefs.setDfCaptureScope(selectedId);
             bindCurrentValues();
-        });
-        sheet.show(getParentFragmentManager(), resultKey + "_sheet");
-    }
-
-    private void showTogglePicker(String resultKey, String title, String helper,
-                                  boolean currentValue, ToggleConsumer consumer) {
-        ArrayList<OptionItem> items = new ArrayList<>();
-        PickerBottomSheetFragment sheet = PickerBottomSheetFragment.newInstanceWithSwitch(
-                title,
-                items,
-                "",
-                resultKey,
-                helper,
-                getString(R.string.digital_forensics_picker_switch_label),
-                currentValue
-        );
-        getParentFragmentManager().setFragmentResultListener(resultKey, this, (key, bundle) -> {
-            boolean enabled = bundle.getBoolean(PickerBottomSheetFragment.BUNDLE_SWITCH_STATE, currentValue);
-            consumer.accept(enabled);
         });
         sheet.show(getParentFragmentManager(), resultKey + "_sheet");
     }
@@ -289,7 +238,4 @@ public class DigitalForensicsSettingsFragment extends Fragment implements com.fa
         return value * requireContext().getResources().getDisplayMetrics().density;
     }
 
-    private interface ToggleConsumer {
-        void accept(boolean value);
-    }
 }

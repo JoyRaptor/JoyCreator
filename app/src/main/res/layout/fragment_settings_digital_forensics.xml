@@ -166,7 +166,8 @@
 
                 <LinearLayout
                     android:id="@+id/row_df_enabled"
-                    style="@style/SettingsGroupRow">
+                    style="@style/SettingsGroupRow"
+                    android:tooltipText="@string/smart_detection_note_enable">
 
                     <ImageView
                         android:layout_width="24dp"
@@ -191,25 +192,26 @@
 
                         <TextView
                             android:id="@+id/value_df_status"
+                            android:text="@string/smart_detection_note_enable"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="@string/digital_forensics_status_disabled"
                             android:textColor="@color/s_ink_dim"
                             android:textSize="12sp" />
                     </LinearLayout>
 
-                    <ImageView
-                        android:layout_width="14dp"
-                        android:layout_height="14dp"
-                        android:src="@drawable/ic_arrow_right"
-                        android:tint="@color/s_ink_faint" />
+                    <com.fadcam.forensics.ui.view.DetectTickBox
+                        android:id="@+id/row_df_enabled_tick"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:contentDescription="@string/digital_forensics_enable" />
                 </LinearLayout>
 
                 <View style="@style/SettingsDivider" />
 
                 <LinearLayout
                     android:id="@+id/row_df_overlay"
-                    style="@style/SettingsGroupRow">
+                    style="@style/SettingsGroupRow"
+                    android:tooltipText="@string/smart_detection_note_overlay">
 
                     <ImageView
                         android:layout_width="24dp"
@@ -234,24 +236,26 @@
 
                         <TextView
                             android:id="@+id/value_df_overlay"
+                            android:text="@string/smart_detection_note_overlay"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:textColor="@color/s_ink_dim"
                             android:textSize="12sp" />
                     </LinearLayout>
 
-                    <ImageView
-                        android:layout_width="14dp"
-                        android:layout_height="14dp"
-                        android:src="@drawable/ic_arrow_right"
-                        android:tint="@color/s_ink_faint" />
+                    <com.fadcam.forensics.ui.view.DetectTickBox
+                        android:id="@+id/row_df_overlay_tick"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:contentDescription="@string/digital_forensics_overlay" />
                 </LinearLayout>
 
                 <View style="@style/SettingsDivider" />
 
                 <LinearLayout
                     android:id="@+id/row_df_evidence_enabled"
-                    style="@style/SettingsGroupRow">
+                    style="@style/SettingsGroupRow"
+                    android:tooltipText="@string/smart_detection_note_snapshots">
 
                     <ImageView
                         android:layout_width="24dp"
@@ -276,17 +280,18 @@
 
                         <TextView
                             android:id="@+id/value_df_evidence"
+                            android:text="@string/smart_detection_note_snapshots"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:textColor="@color/s_ink_dim"
                             android:textSize="12sp" />
                     </LinearLayout>
 
-                    <ImageView
-                        android:layout_width="14dp"
-                        android:layout_height="14dp"
-                        android:src="@drawable/ic_arrow_right"
-                        android:tint="@color/s_ink_faint" />
+                    <com.fadcam.forensics.ui.view.DetectTickBox
+                        android:id="@+id/row_df_evidence_tick"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:contentDescription="@string/digital_forensics_evidence_enable" />
                 </LinearLayout>
 
                 <View style="@style/SettingsDivider" />

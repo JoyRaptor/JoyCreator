@@ -95,7 +95,7 @@
                         android:layout_height="wrap_content"
                         android:fontFamily="monospace"
                         android:text="@string/motion_lab_debug_title"
-                        android:textColor="@color/s_go_end"
+                        android:textColor="@color/s_ink"
                         android:textSize="13sp"
                         android:textStyle="bold" />
 
@@ -106,7 +106,7 @@
                         android:layout_marginTop="6dp"
                         android:fontFamily="monospace"
                         android:text="@string/motion_lab_debug_state_placeholder"
-                        android:textColor="@color/s_go"
+                        android:textColor="@color/s_ink_dim"
                         android:textSize="11sp" />
 
                     <TextView
@@ -116,7 +116,7 @@
                         android:layout_marginTop="2dp"
                         android:fontFamily="monospace"
                         android:text="@string/motion_lab_debug_score_placeholder"
-                        android:textColor="@color/s_go"
+                        android:textColor="@color/s_ink_dim"
                         android:textSize="11sp" />
 
                     <TextView
@@ -126,7 +126,7 @@
                         android:layout_marginTop="2dp"
                         android:fontFamily="monospace"
                         android:text="@string/motion_lab_debug_threshold_placeholder"
-                        android:textColor="@color/s_go"
+                        android:textColor="@color/s_ink_dim"
                         android:textSize="11sp" />
 
                     <TextView
@@ -136,7 +136,7 @@
                         android:layout_marginTop="2dp"
                         android:fontFamily="monospace"
                         android:text="@string/motion_lab_debug_action_placeholder"
-                        android:textColor="@color/s_go"
+                        android:textColor="@color/s_ink_dim"
                         android:textSize="11sp" />
 
                     <TextView
@@ -146,7 +146,7 @@
                         android:layout_marginTop="2dp"
                         android:fontFamily="monospace"
                         android:text="@string/motion_lab_debug_person_placeholder"
-                        android:textColor="@color/s_go"
+                        android:textColor="@color/s_ink_dim"
                         android:textSize="11sp" />
 
                     <TextView
@@ -156,7 +156,7 @@
                         android:layout_marginTop="2dp"
                         android:fontFamily="monospace"
                         android:text="@string/motion_lab_debug_metrics_placeholder"
-                        android:textColor="@color/s_go"
+                        android:textColor="@color/s_ink_dim"
                         android:textSize="11sp" />
 
                     <ImageView

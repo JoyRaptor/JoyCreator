@@ -53,19 +53,21 @@ public final class MotionLayerBlurTest {
         for (long ms : new long[]{700, 1300}) {
             Bitmap layer = MotionFootageTransitionTest.render(app, project(film, picture, "layer"), ms);
             Bitmap own = MotionFootageTransitionTest.render(app, project(film, picture, "own"), ms);
+            Bitmap ownAgain = MotionFootageTransitionTest.render(app, project(film, picture, "own"), ms);
             Bitmap sharp = MotionFootageTransitionTest.render(app, project(film, picture, "sharp"), ms);
             MotionEmu.save(layer, new File(dir, ms + "-layer.png"));
             MotionEmu.save(own, new File(dir, ms + "-own.png"));
             MotionEmu.save(sharp, new File(dir, ms + "-sharp.png"));
             double blurred = MotionFootageTransitionTest.differs(layer, sharp);
             double same = MotionFootageTransitionTest.differs(layer, own);
-            MotionEmu.log("layer-blur at " + ms + " ms: layer differs from sharp on "
-                    + Math.round(blurred * 10000) / 100.0 + "%, from own cards on "
-                    + Math.round(same * 10000) / 100.0 + "% of pixels");
-            assertTrue("the effect layer's Motion Blur changes the picture at " + ms + " ms (" + blurred + ")",
-                    blurred > 0.002);
-            assertTrue("the effect layer's blur is each object's own blur at " + ms + " ms (" + same + ")",
-                    same < 0.0005);
+            double repeat = MotionFootageTransitionTest.differs(own, ownAgain);
+            String line = "layer-blur at " + ms + " ms: layer differs from sharp on "
+                    + pct(blurred) + "%, from own cards on " + pct(same) + "% of pixels (own twice: "
+                    + pct(repeat) + "%); by band, layer vs own " + bands(layer, own)
+                    + ", own vs sharp " + bands(own, sharp) + ", layer vs sharp " + bands(layer, sharp);
+            MotionEmu.log(line);
+            assertTrue("the effect layer's Motion Blur changes the picture: " + line, blurred > 0.002);
+            assertTrue("the effect layer's blur is each object's own blur: " + line, same < 0.0005);
         }
     }
 
@@ -101,6 +103,21 @@ public final class MotionLayerBlurTest {
         }
         p.setMotionBlurEnabled(true);
         return p;
+    }
+
+    private static double pct(double share) { return Math.round(share * 10000) / 100.0; }
+
+    /** Differing share in four horizontal bands (the picture moves in the second). */
+    private static String bands(Bitmap a, Bitmap b) {
+        int w = a.getWidth(), h = a.getHeight();
+        StringBuilder s = new StringBuilder("[");
+        for (int band = 0; band < 4; band++) {
+            int y0 = h * band / 4, rows = h * (band + 1) / 4 - y0;
+            double d = MotionFootageTransitionTest.differs(Bitmap.createBitmap(a, 0, y0, w, rows),
+                    Bitmap.createBitmap(b, 0, y0, w, rows));
+            s.append(band == 0 ? "" : " ").append(pct(d));
+        }
+        return s.append("]").toString();
     }
 
     /** A 256 px checkerboard with a frame: plenty of edges for a blur to smear. */

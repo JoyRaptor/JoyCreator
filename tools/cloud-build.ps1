@@ -1,7 +1,8 @@
 # cloud-build.ps1 - build the app on GitHub's free runners instead of this PC (.github/workflows/build.yml).
 #
 # Usage (from your own worktree):
-#   .\tools\cloud-build.ps1 start <ref> [variant]   ref = a PUSHED branch or commit; variant defaultDebug (default) or playRelease
+#   .\tools\cloud-build.ps1 start <ref> [variant]   ref = a PUSHED branch or commit; variant defaultDebug (default), playRelease,
+#                                                   or defaultDebugTest (the debug APK plus its instrumented-test APK, for a real phone)
 #   .\tools\cloud-build.ps1 wait  [runId]           polls every 30 s until the run ends (run it in the background)
 #   .\tools\cloud-build.ps1 fetch [runId]           downloads the APK/AAB into build\cloud\<artifact>\ of this worktree
 #   .\tools\cloud-build.ps1 sign  [aab]             release only: signs the bundle with the Play upload key, on this PC
@@ -257,7 +258,8 @@ function Get-Build([string] $id, $art = $null, [string] $root = "") {
     Write-Host "fetched $($a.name) into build\cloud\$($a.name):"
     Get-ChildItem $dest | ForEach-Object { Write-Host ("  {0}  {1:N1} MB" -f $_.Name, ($_.Length / 1MB)) }
     $apk = Get-ChildItem $dest -Filter *.apk | Select-Object -First 1
-    if ($apk -and $apk.Name -like "*debug*") { Resign-Debug $apk.FullName }
+    # Every debug APK (a defaultDebugTest build also has the test APK, which must carry the app's key).
+    Get-ChildItem $dest -Filter *debug*.apk | ForEach-Object { Resign-Debug $_.FullName }
     if ($apk) { Write-Host "install: .\tools\phone.ps1 install build\cloud\$($a.name)\$($apk.Name)" }
     $aab = Get-ChildItem $dest -Filter *.aab | Select-Object -First 1
     if ($aab) { Write-Host "unsigned bundle; sign it here: .\tools\cloud-build.ps1 sign build\cloud\$($a.name)\$($aab.Name)" }

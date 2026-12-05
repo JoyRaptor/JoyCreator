@@ -155,7 +155,7 @@ public class ShortcutIconGridBottomSheet extends BottomSheetDialogFragment {
         dialog.setOnShowListener(d -> {
             View bottomSheet = ((BottomSheetDialog) dialog).findViewById(com.google.android.material.R.id.design_bottom_sheet);
             if (bottomSheet != null) {
-                bottomSheet.setBackgroundResource(R.drawable.gradient_background);
+                com.fadcam.ui.dialogkit.KitSheet.skin(bottomSheet);
             }
         });
         return dialog;

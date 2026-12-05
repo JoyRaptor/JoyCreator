@@ -77,7 +77,7 @@ public class ForensicsEvidenceInfoBottomSheet extends BottomSheetDialogFragment 
         super.onViewCreated(view, savedInstanceState);
         View root = view.findViewById(R.id.picker_root);
         if (root != null) {
-            root.setBackgroundResource(R.drawable.picker_bottom_sheet_gradient_bg_dynamic);
+            root.setBackground(null) /* the sheet wears the kit card (KitSheet) */;
         }
         TextView title = view.findViewById(R.id.picker_title);
         if (title != null) {

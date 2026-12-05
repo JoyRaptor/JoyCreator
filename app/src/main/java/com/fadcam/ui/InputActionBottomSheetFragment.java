@@ -505,7 +505,13 @@ public class InputActionBottomSheetFragment extends BottomSheetDialogFragment {
             View bottomSheet = ((com.google.android.material.bottomsheet.BottomSheetDialog) dialog)
                     .findViewById(com.google.android.material.R.id.design_bottom_sheet);
             if (bottomSheet != null) {
-                bottomSheet.setBackgroundResource(R.drawable.picker_bottom_sheet_gradient_bg_dynamic);
+                com.fadcam.ui.dialogkit.KitSheet.skin(bottomSheet);
+                String mode = getArguments() != null ? getArguments().getString(ARG_MODE) : null;
+                com.fadcam.ui.dialogkit.DialogKind kind = MODE_INPUT.equals(mode) ? com.fadcam.ui.dialogkit.DialogKind.NAME
+                        : MODE_RESET.equals(mode) ? com.fadcam.ui.dialogkit.DialogKind.RESET
+                        : MODE_CONFIRM.equals(mode) ? com.fadcam.ui.dialogkit.DialogKind.YES_NO
+                        : com.fadcam.ui.dialogkit.DialogKind.NOTICE;
+                com.fadcam.ui.dialogkit.KitSheet.perch(bottomSheet, kind);
             }
         });
         return dialog;

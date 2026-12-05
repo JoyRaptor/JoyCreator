@@ -103,6 +103,30 @@ public final class HeroMoments {
         return s.change >= 3 * Math.max(before, after);
     }
 
+    /**
+     * Measure one small decoded frame ({@code argb} pixels): its mean brightness, its detail (the spread of brightness,
+     * scaled so a busy picture is near 1) and how much it differs from the frame before ({@code prevLuma}, null for the
+     * first). Its brightness per pixel goes into {@code lumaOut} (same length as {@code argb}) for the next call.
+     * Returns {@code {luma, detail, change}}, each 0..1.
+     */
+    public static float[] measure(int[] argb, float[] prevLuma, float[] lumaOut) {
+        int n = argb.length;
+        if (n == 0) return new float[]{0, 0, 0};
+        double sum = 0, sq = 0, diff = 0;
+        boolean compare = prevLuma != null && prevLuma.length == n;
+        for (int i = 0; i < n; i++) {
+            int c = argb[i];
+            float y = (0.2126f * ((c >> 16) & 0xFF) + 0.7152f * ((c >> 8) & 0xFF) + 0.0722f * (c & 0xFF)) / 255f;
+            lumaOut[i] = y;
+            sum += y;
+            sq += y * y;
+            if (compare) diff += Math.abs(y - prevLuma[i]);
+        }
+        double mean = sum / n;
+        double sd = Math.sqrt(Math.max(0, sq / n - mean * mean));
+        return new float[]{(float) mean, (float) Math.min(1, sd * 3.5), compare ? (float) (diff / n) : 1f};
+    }
+
     /** Keep the moments in order and at least a piece apart, inside [from, to]. */
     static long[] spaced(long[] at, long pieceMs, long from, long to) {
         long[] out = at.clone();

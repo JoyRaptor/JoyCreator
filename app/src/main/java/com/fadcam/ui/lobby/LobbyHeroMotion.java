@@ -15,6 +15,7 @@ import androidx.annotation.Nullable;
 import com.fadcam.joyfolder.SheetName;
 import com.fadcam.ui.library.SheetDrawable;
 import com.fadcam.ui.lobby.hero.HeroClipPlayer;
+import com.fadcam.ui.lobby.hero.HeroSheetDrawable;
 
 import java.io.File;
 
@@ -52,6 +53,8 @@ final class LobbyHeroMotion {
     private final HeroClipPlayer clip;
     @Nullable private ValueAnimator drift;
     @Nullable private SheetDrawable sheet;
+    /** SpriteLab's sheet played live at its own resolution and timing (HERO-1). */
+    @Nullable private HeroSheetDrawable live;
     private boolean wantDrift;
     private boolean paused = true;
 
@@ -75,6 +78,7 @@ final class LobbyHeroMotion {
         stopDrift();
         clip.stop();
         sheet = null;
+        live = null;
         wantDrift = false;
     }
 
@@ -91,13 +95,30 @@ final class LobbyHeroMotion {
     }
 
     /** One-second moments of a longer video (a Studio export), crossfaded, over the still. */
-    void playMoments(@NonNull File video, @NonNull long[] startsMs, long pieceMs, @NonNull Runnable fallback) {
+    void playMoments(@NonNull android.net.Uri video, @NonNull long[] startsMs, long pieceMs, @NonNull Runnable fallback) {
         stopDrift();
         sheet = null;
         wantDrift = false;
         clip.playMoments(video, startsMs, pieceMs, fallback::run);
         if (!paused) clip.resume();
     }
+
+    /**
+     * SpriteLab (HERO-1): the real sheet, live, at its own resolution and frame timing, whole in the card. With
+     * {@code moving} false (animations off, or the person chose still pictures) it holds its first frame.
+     */
+    void playLive(@NonNull HeroSheetDrawable d, boolean moving) {
+        stopDrift();
+        clip.stop();
+        sheet = null;
+        wantDrift = false;
+        live = d;
+        d.setPlaying(moving && !paused);
+        art.setImageDrawable(d);
+        liveMoving = moving;
+    }
+
+    private boolean liveMoving;
 
     /** True while a clip is chosen for the hero. */
     boolean hasClip() {
@@ -108,6 +129,7 @@ final class LobbyHeroMotion {
     void drift() {
         clip.stop();
         sheet = null;
+        live = null;
         wantDrift = true;
         if (!paused) startDrift();
     }
@@ -167,6 +189,8 @@ final class LobbyHeroMotion {
         paused = false;
         if (clip.has()) {
             clip.resume();
+        } else if (live != null) {
+            live.setPlaying(liveMoving && !animationsOff(art.getContext()));
         } else if (sheet != null) {
             sheet.setPlaying(!animationsOff(art.getContext()));
         } else if (wantDrift) {
@@ -178,6 +202,7 @@ final class LobbyHeroMotion {
     void pause() {
         paused = true;
         clip.pause();   // releases the decoder; carries on from the same moment on resume
+        if (live != null) live.setPlaying(false);
         if (sheet != null) sheet.setPlaying(false);
         if (drift != null) drift.pause();
     }

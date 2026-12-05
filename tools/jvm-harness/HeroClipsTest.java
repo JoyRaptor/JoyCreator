@@ -106,6 +106,15 @@ public final class HeroClipsTest {
         check("a wide picture trims its sides for a taller card", c[1] == 0 && c[3] == 1080 && c[2] < 1920 && c[0] == (1920 - c[2]) / 2);
         c = HeroPick.centreCrop(1080, 2220, 1080, 666);
         check("a tall picture trims top and bottom", c[0] == 0 && c[2] == 1080 && c[3] == 666 && c[1] == (2220 - 666) / 2);
+        // SpriteLab: the whole frame, centred; pixel art at a whole-number scale
+        int[] f = HeroPick.fitWhole(32, 32, 1080, 666, true);
+        check("a 32 px pixel-art frame grows by a whole number", f[2] % 32 == 0 && f[2] == f[3] && f[2] <= 666 * 0.9f);
+        check("it is centred", f[0] == (1080 - f[2]) / 2 && f[1] == (666 - f[3]) / 2);
+        f = HeroPick.fitWhole(500, 300, 1080, 666, false);
+        check("a painted frame fits whole without cropping", f[2] <= 1080 && f[3] <= 666 && Math.abs(f[2] / (float) f[3] - 500 / 300f) < 0.02f);
+        f = HeroPick.fitWhole(2000, 2000, 1080, 666, true);
+        check("a frame bigger than the card shrinks to fit (no whole-number rule below 1)", f[3] <= 600 && f[3] > 500);
+        check("small frames are pixel art, big ones are not", HeroPick.looksLikePixelArt(64, 48) && !HeroPick.looksLikePixelArt(512, 512));
     }
 
     // ---- the moment picker -----------------------------------------------------------------------------
@@ -174,5 +183,23 @@ public final class HeroClipsTest {
         m = HeroMoments.pick(700, 4, 1000, none);
         check("shorter than one piece: the whole video from the start", m.length == 1 && m[0] == 0);
         check("no video, no moments", HeroMoments.pick(0, 4, 1000, none).length == 0);
+
+        // measuring a tiny frame
+        int n = 48 * 27;
+        int[] black = new int[n], grey = new int[n], busy = new int[n];
+        java.util.Arrays.fill(black, 0xFF000000);
+        java.util.Arrays.fill(grey, 0xFF808080);
+        for (int i = 0; i < n; i++) busy[i] = (i % 2 == 0) ? 0xFFFFFFFF : 0xFF000000;
+        float[] l1 = new float[n], l2 = new float[n], l3 = new float[n];
+        float[] mb = HeroMoments.measure(black, null, l1);
+        check("a black frame measures black", mb[0] < HeroMoments.BLACK);
+        float[] mg = HeroMoments.measure(grey, l1, l2);
+        check("a flat grey frame is lit but empty", mg[0] > 0.4f && mg[1] < HeroMoments.EMPTY);
+        check("black to grey is a change", mg[2] > 0.4f);
+        float[] mg2 = HeroMoments.measure(grey, l2, l3);
+        check("the same frame again is frozen", mg2[2] < HeroMoments.FROZEN);
+        float[] mz = HeroMoments.measure(busy, l3, new float[n]);
+        check("a busy frame has detail", mz[1] > 0.9f);
+        check("the first frame counts as moving (nothing to compare)", mb[2] == 1f);
     }
 }

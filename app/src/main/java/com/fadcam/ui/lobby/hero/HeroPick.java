@@ -67,4 +67,22 @@ public final class HeroPick {
         int h = Math.round(sw * (float) dh / dw);        // taller: trim top and bottom
         return new int[]{0, (sh - h) / 2, sw, h};
     }
+
+    /**
+     * Where a {@code fw} x {@code fh} sprite frame sits in a {@code bw} x {@code bh} card (SpriteLab's hero): whole,
+     * centred, as big as fits within 90% of the card's height (it breathes under the hero's words); a whole-number scale
+     * for pixel art, so every pixel stays square. Returns {@code {left, top, width, height}}.
+     */
+    public static int[] fitWhole(int fw, int fh, int bw, int bh, boolean pixelArt) {
+        if (fw <= 0 || fh <= 0 || bw <= 0 || bh <= 0) return new int[]{0, 0, Math.max(0, bw), Math.max(0, bh)};
+        float s = Math.min(bw / (float) fw, bh * 0.9f / fh);
+        if (pixelArt && s >= 1f) s = (float) Math.floor(s);
+        int w = Math.max(1, Math.round(fw * s)), h = Math.max(1, Math.round(fh * s));
+        return new int[]{(bw - w) / 2, (bh - h) / 2, w, h};
+    }
+
+    /** Small frames are pixel art: at most 128 pixels on the long side. */
+    public static boolean looksLikePixelArt(int frameW, int frameH) {
+        return frameW > 0 && frameH > 0 && Math.max(frameW, frameH) <= 128;
+    }
 }

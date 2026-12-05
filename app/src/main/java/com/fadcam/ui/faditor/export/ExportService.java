@@ -605,6 +605,8 @@ public class ExportService extends Service {
                 final boolean copyFailed = exportManager != null
                         && exportManager.copyToFolderFailed();
                 recordTerminalResult("completed", outputPath, null, null);
+                // HERO-1: the lobby hero plays a few moments of this project's newest export (zero rendering)
+                com.fadcam.ui.lobby.hero.HeroStudio.rememberExport(ExportService.this, runningProjectId, outputPath);
                 try {
                     getSharedPreferences("faditor_export", MODE_PRIVATE).edit()
                             .putBoolean("last_export_copy_failed", copyFailed).apply();

@@ -1261,12 +1261,20 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
             // otherwise a slow drift over whatever picture lands. Capture's hero states readiness
             // and has no picture, so it never moves.
             if (lastDrawing != null) {
-                loadThumbInto(heroArt, lastDrawing.thumbPath, this::driftHero);
+                String thumb = lastDrawing.thumbPath;
+                loadThumbInto(heroArt, thumb, () -> sharpDrawingHero(thumb));
             } else if (vizShown != null || tlShown != null) {
                 String still = art;
                 loadThumbInto(heroArt, still, () -> playHeroPreview(still));
+            } else if (heroPart != null && r.id == ROOM_SPRITE) {
+                com.fadcam.ui.library.LibraryItem part = heroPart;
+                String still = art;
+                loadThumbInto(heroArt, still, () -> playSpriteHero(part, still));   // the real sheet, live
             } else if (heroPart != null) {
                 loadThumbInto(heroArt, art, this::driftHero);   // the sheet's / character's own picture
+            } else if (!projects.isEmpty() && r.id == ROOM_STUDIO) {
+                ProjectStorage.ProjectSummary p0 = projects.get(0);
+                loadThumbInto(heroArt, p0.videoUri, () -> playStudioHero(p0, p0.videoUri));
             } else if (!projects.isEmpty() && r.id != ROOM_CAPTURE) {
                 loadThumbInto(heroArt, projects.get(0).videoUri, this::driftHero);
             }
@@ -2723,6 +2731,97 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
                             playHeroPreview(still, tries + 1);
                     }, HERO_LOOK_AGAIN_MS[tries]);
                 }
+            });
+        });
+    }
+
+    /**
+     * Studio's hero (HERO-1), cheapest first: (a) the project's newest export, muted, jumping between a few one-second
+     * moments with short crossfades (zero rendering; {@link com.fadcam.ui.lobby.hero.HeroStudio}); else (d) the slow
+     * drift over the project's frame. The person's "Lobby pictures" choice and the phone's "remove animations" decide
+     * first. Checked against the tag so a room switch mid-read changes nothing.
+     */
+    private void playStudioHero(@NonNull ProjectStorage.ProjectSummary p, @Nullable String tag) {
+        if (heroMotion == null || tag == null) { driftHero(); return; }
+        android.content.Context app = requireContext().getApplicationContext();
+        THUMB_IO.execute(() -> {
+            com.fadcam.ui.lobby.hero.HeroPick.Mode mode = com.fadcam.ui.lobby.hero.HeroPrefs.mode(app);
+            Uri export = mode == com.fadcam.ui.lobby.hero.HeroPick.Mode.SHARP
+                    ? com.fadcam.ui.lobby.hero.HeroStudio.exportOf(app, p.id) : null;
+            long[] at = export == null ? null
+                    : com.fadcam.ui.lobby.hero.HeroStudio.momentsOf(app, p.id, export, p.lastModified);
+            com.fadcam.ui.lobby.hero.HeroPick.Shown shown = com.fadcam.ui.lobby.hero.HeroPick.choose(
+                    mode, at != null && at.length > 0, false, LobbyHeroMotion.animationsOff(app));
+            ui.post(() -> {
+                if (!isAdded() || heroMotion == null || !tag.equals(heroArt.getTag(R.id.lobby_thumb_tag))) return;
+                if (shown == com.fadcam.ui.lobby.hero.HeroPick.Shown.CLIP) {
+                    heroMotion.playMoments(export, at, com.fadcam.ui.lobby.hero.HeroStudio.PIECE_MS, () -> {
+                        if (isAdded() && tag.equals(heroArt.getTag(R.id.lobby_thumb_tag))) driftHero();
+                    });
+                } else if (shown == com.fadcam.ui.lobby.hero.HeroPick.Shown.STILL) {
+                    heroMotion.still();
+                } else {
+                    driftHero();
+                }
+            });
+        });
+    }
+
+    /**
+     * SpriteLab's hero (HERO-1): the newest sheet itself, live, at its own resolution and frame timing (nearest-neighbour
+     * for pixel art), whole in the card; the old lobby's drift over its picture for the person who chose it, or when
+     * the sheet cannot be read.
+     */
+    private void playSpriteHero(@NonNull com.fadcam.ui.library.LibraryItem part, @Nullable String tag) {
+        if (heroMotion == null || tag == null) { driftHero(); return; }
+        android.content.Context app = requireContext().getApplicationContext();
+        THUMB_IO.execute(() -> {
+            com.fadcam.ui.lobby.hero.HeroPick.Mode mode = com.fadcam.ui.lobby.hero.HeroPrefs.mode(app);
+            com.fadcam.ui.lobby.hero.HeroSheetDrawable d = mode == com.fadcam.ui.lobby.hero.HeroPick.Mode.CLASSIC
+                    ? null : com.fadcam.ui.lobby.hero.HeroSprite.read(app, part);
+            boolean moving = mode == com.fadcam.ui.lobby.hero.HeroPick.Mode.SHARP && !LobbyHeroMotion.animationsOff(app);
+            ui.post(() -> {
+                if (!isAdded() || heroMotion == null || !tag.equals(heroArt.getTag(R.id.lobby_thumb_tag))) return;
+                if (d != null) heroMotion.playLive(d, moving);
+                else if (mode == com.fadcam.ui.lobby.hero.HeroPick.Mode.STILL) heroMotion.still();
+                else driftHero();
+            });
+        });
+    }
+
+    /**
+     * JoyBrush's hero (HERO-1): the small thumbnail shows at once; the sharp still JoyBrush made at the card's real size
+     * when the person left the drawing ({@code <drawing>.hero.jpg} beside the thumbnail) replaces it as soon as it is
+     * read, then the slow drift (the owner's 11-13 wish for drawings) moves over it. A still older than the thumbnail
+     * belongs to an earlier version of the drawing and is not used. The person who chose the old lobby keeps the
+     * thumbnail.
+     */
+    private void sharpDrawingHero(@Nullable String thumb) {
+        driftHero();
+        if (thumb == null || heroMotion == null) return;
+        android.content.Context app = requireContext().getApplicationContext();
+        THUMB_IO.execute(() -> {
+            if (com.fadcam.ui.lobby.hero.HeroPrefs.mode(app) == com.fadcam.ui.lobby.hero.HeroPick.Mode.CLASSIC) return;
+            java.io.File t = new java.io.File(thumb);
+            java.io.File hero = t.getName().endsWith(".png") ? new java.io.File(t.getParentFile(),
+                    cc.joycreator.joybrush.android.library.DrawingLibrary.heroStillName(
+                            t.getName().substring(0, t.getName().length() - 4))) : null;
+            if (hero == null || !hero.isFile() || hero.lastModified() + 60_000L < t.lastModified()) return;
+            String key = hero.getPath() + "@" + hero.lastModified();
+            Bitmap b = THUMBS.get(key);
+            if (b == null) {
+                try {
+                    b = android.graphics.BitmapFactory.decodeFile(hero.getPath());
+                } catch (OutOfMemoryError e) {
+                    b = null;
+                }
+                if (b == null) return;
+                THUMBS.put(key, b);
+            }
+            Bitmap shown = b;
+            ui.post(() -> {
+                if (!isAdded() || heroMotion == null || !thumb.equals(heroArt.getTag(R.id.lobby_thumb_tag))) return;
+                heroArt.setImageBitmap(shown);
             });
         });
     }

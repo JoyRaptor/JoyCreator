@@ -47,6 +47,11 @@ public class AvatarCardsTest {
         out = Emu.dir("cards");
         Emu.watchMainThread();                                       // (a frozen screen says where it is stuck)
         Emu.turn();
+        try {                                                        // a Joy folder, as AvatarSaveTest: the export sheet needs a saved character
+            AvatarSendToStudioTest.chooseFolder(Emu.ins().getTargetContext(), out, log);
+        } catch (Throwable t) {
+            log.append("(no Joy folder: ").append(t).append(")\n");
+        }
         // started by its intent, not ActivityScenario.launch: launch waits for an idle screen, and on the tablet the room (drawing
         // every frame) never gives one, so the 12-05 tablet run sat 25 minutes in launch and took no picture
         Emu.ins().getTargetContext().startActivity(new android.content.Intent(Emu.ins().getTargetContext(), AvatarRoomActivity.class)
@@ -126,6 +131,7 @@ public class AvatarCardsTest {
             shot("perform-joystick");
             takeBarWordsShowWhole();
             performChipsHaveRoom();
+            holdButtonsOnOneLine();
             performShowsOnlyTheCharacter();
             ui(() -> room.inHand((String) get("inHand")));              // put the part in hand away: its outline hides the picture
             Emu.sleep(800);
@@ -135,25 +141,18 @@ public class AvatarCardsTest {
             shot("perform-gestures-sheet");
             back();
             Emu.sleep(600);
-            ui(() -> {                                                   // the face's settings sheet (12-05: photographed for the look)
-                try {
-                    Object fs = field(field(room, "performPanel"), "faceSheet");
-                    Method open = fs.getClass().getDeclaredMethod("open");
-                    open.setAccessible(true);
-                    open.invoke(fs);
-                } catch (Exception e) {
-                    log.append("(no face sheet: ").append(e).append(")\n");
-                }
-            });
-            Emu.sleep(2500);                                             // (a bottom sheet slides up slowly on the software GPU)
-            ui(() -> {
-                try {
-                    Object dl = field(field(field(room, "performPanel"), "faceSheet"), "dialog");
-                    log.append("face sheet: ").append(dl == null ? "no dialog" : ((android.app.Dialog) dl).isShowing() ? "showing" : "not showing").append('\n');
-                } catch (Exception e) {
-                    log.append("(face sheet unread: ").append(e).append(")\n");
-                }
-            });
+            // the face's settings sheet. It lives behind the Face settings chip, which shows only while the face is on, and it
+            // closes itself at the next paint when the face is off (PerformPanel: "the camera let go"); the 12-05 run opened it in
+            // code with the face off, so it shut at once. Now: the face on as the Face chip does (minus the camera, as
+            // AvatarCameraTest), then a real tap on the chip.
+            ui(() -> ((cc.joycreator.avatar.perform.Inputs) get("inputs")).face(true));
+            Emu.sleep(1200);
+            View faceChip = shownText(room.getWindow().getDecorView(), room.getString(com.fadcam.R.string.avatar_face_settings));
+            if (faceChip != null) Emu.tap(faceChip);
+            boolean faceShows = waitForWindowText(room.getString(com.fadcam.R.string.avatar_face_sheet), 6000);
+            log.append("face sheet: ").append(faceChip == null ? "no Face settings chip with the face on" : faceShows ? "showing" : "not showing").append('\n');
+            if (!faceShows) problems.append("the face settings sheet did not open from its chip with the face on\n");
+            Emu.sleep(800);                                              // (a bottom sheet slides up slowly on the software GPU)
             shot("perform-face-sheet");
             ui(() -> {                                                   // (closed in code: a back key into a sheet still sliding up was refused)
                 try {
@@ -164,6 +163,8 @@ public class AvatarCardsTest {
                 }
             });
             Emu.sleep(600);
+            ui(() -> ((cc.joycreator.avatar.perform.Inputs) get("inputs")).face(false));
+            Emu.sleep(400);
             ui(() -> room.setStickOpen(false));
             ui(() -> call("openMenu"));
             Emu.sleep(1000);
@@ -181,8 +182,11 @@ public class AvatarCardsTest {
             shot("door-pin-wizard");
             ui(() -> removeLast());
             Emu.sleep(300);
-            ui(() -> call("openExport"));                                // the export sheet (12-05: photographed for the look)
-            Emu.sleep(2500);
+            ui(() -> call("openExport"));                                // the export sheet: it saves the character first (the Joy folder above)
+            boolean exportShows = waitForWindowText(room.getString(com.fadcam.R.string.ava_export_title), 10_000);
+            log.append("export sheet: ").append(exportShows ? "showing" : "not showing").append('\n');
+            if (!exportShows) problems.append("the export sheet did not open (the character could not be saved?)\n");
+            Emu.sleep(800);
             shot("door-export-sheet");
             back();
             Emu.sleep(600);
@@ -887,6 +891,64 @@ public class AvatarCardsTest {
         return null;
     }
 
+    /** A shown view saying {@code text} under {@code root} (read on the main thread), or null. */
+    private static View shownText(View root, String text) {
+        View[] hit = {null};
+        Emu.ins().runOnMainSync(() -> hit[0] = shownIn(root, text));
+        return hit[0];
+    }
+
+    private static View shownIn(View v, String text) {
+        if (v.getVisibility() != View.VISIBLE) return null;
+        if (v instanceof TextView && text.contentEquals(((TextView) v).getText()) && v.isShown()) return v;
+        if (v instanceof ViewGroup)
+            for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) {
+                View t = shownIn(((ViewGroup) v).getChildAt(i), text);
+                if (t != null) return t;
+            }
+        return null;
+    }
+
+    /** Waits until some window of the app (a sheet, a dialog) shows {@code text}; false after {@code ms}. */
+    private static boolean waitForWindowText(String text, long ms) {
+        long until = System.currentTimeMillis() + ms;
+        do {
+            boolean[] seen = {false};
+            Emu.ins().runOnMainSync(() -> {
+                for (View r : android.view.inspector.WindowInspector.getGlobalWindowViews())
+                    if (r.isAttachedToWindow() && shownIn(r, text) != null) seen[0] = true;
+            });
+            if (seen[0]) return true;
+            Emu.sleep(300);
+        } while (System.currentTimeMillis() < until);
+        return false;
+    }
+
+    /**
+     * Hold to talk on one line (look part 2: with the joystick open the middle column narrows, and on a sideways phone the words
+     * wrapped to two lines). Blink and Puff too.
+     */
+    private void holdButtonsOnOneLine() {
+        StringBuilder wrong = new StringBuilder();
+        Emu.ins().runOnMainSync(() -> {
+            try {
+                View panel = (View) field(room, "performPanel");
+                for (int s : new int[]{com.fadcam.R.string.avatar_hold_to_talk, com.fadcam.R.string.avatar_blink}) {
+                    TextView t = withText(panel, room.getString(s));
+                    if (t == null || t.getLayout() == null) continue;
+                    android.text.Layout l = t.getLayout();
+                    if (l.getLineCount() > 1 || l.getEllipsisCount(0) > 0)
+                        wrong.append(" \"").append(t.getText()).append("\" takes ").append(l.getLineCount()).append(" lines in ")
+                                .append(Math.round(t.getWidth() / room.getResources().getDisplayMetrics().density)).append(" dp;");
+                }
+            } catch (Exception e) {
+                wrong.append("(could not read Perform: ").append(e).append(')');
+            }
+        });
+        log.append("hold buttons: ").append(wrong.length() == 0 ? "one line" : wrong).append('\n');
+        if (wrong.length() > 0) problems.append("a hold button's words wrap:").append(wrong).append('\n');
+    }
+
     /** The picture of the first tile in the row under the label {@code label}, or null. */
     private static android.widget.ImageView firstTilePicture(View v, String label) {
         if (v instanceof ViewGroup) {
@@ -1061,6 +1123,11 @@ public class AvatarCardsTest {
                 int c = s.getPixel(x, y);
                 if (((c >> 16) & 255) + ((c >> 8) & 255) + (c & 255) > 90) drawn++;
             }
+        if (mostDrawn == 0 && drawn < 1000) {                       // (look part 2: the tablet's first picture was all black)
+            String b = "the first picture (" + name + ") was taken before the stage drew the character: " + drawn + " pixels";
+            Log.w(TAG, b);
+            problems.append(b).append('\n');
+        }
         mostDrawn = Math.max(mostDrawn, drawn);
         log.append("      stage shows ").append(drawn).append(" (most so far ").append(mostDrawn).append(")\n");
         if (mostDrawn > 1000 && drawn < mostDrawn / 2) {

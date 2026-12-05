@@ -128,14 +128,13 @@ final class LookSweep {
         if (rows > 0 && used * 10 < rows) {
             String what = "the card's right half is blank (" + used + " of " + rows + " rows show anything, panel " + Math.round(r.width() / dp)
                     + " dp wide)";
-            if (!open.containsKey(what)) open.put(what, card);
+            add(what, card);
         }
     }
 
     /**
-     * Found and NOT yet failing the test (12-05): the tablet's blank right half needs the card's sections in two columns on a
-     * wide panel (PARITY "Tablet: two-column card sections"), which is not built. Logged loudly every run; when the two columns
-     * land, move this into {@link #found} so the check fails on a blank half again.
+     * Found and not failing the test. Empty since the card's sections stand in two columns on a wide panel (look part 2, 12-05):
+     * the blank right half now fails like every other rule. Kept for a rule still being built.
      */
     final Map<String, String> open = new LinkedHashMap<>();
 

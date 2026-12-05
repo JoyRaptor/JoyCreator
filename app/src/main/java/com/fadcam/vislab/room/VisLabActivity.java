@@ -431,7 +431,7 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
         if (root == null || root.getWidth() == 0) return;
         RoomPlace.Plan p = RoomPlace.plan(drawerOpen, DrawerPlace.mode(this), DrawerPlace.column(this),
                 DrawerPlace.left(this), root.getWidth(), root.getHeight(), getResources().getDisplayMetrics().density,
-                top.getBottom(), strip.getHeight(), chatLeft, chatRight);
+                top.getBottom(), strip.getHeight(), chatLeft, chatRight, bars.left, bars.right);
         boolean moved = plan == null || plan.edge != p.edge;
         plan = p;
 

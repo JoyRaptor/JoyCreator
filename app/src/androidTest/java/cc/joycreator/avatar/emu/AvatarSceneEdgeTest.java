@@ -143,6 +143,17 @@ public class AvatarSceneEdgeTest {
             CharSequence say = tab.getContentDescription();
             log.append("tab says: ").append(say).append('\n');
             assertTrue("the tab has a label", say != null && say.toString().contains("waiting"));
+            // the tab shows the character's tiny picture (part previews everywhere), not only his first letter
+            double filled = 0;
+            for (int i = 0; i < 20 && filled < 0.04; i++) {
+                filled = tabPictureFill(tab);
+                if (filled < 0.04) Emu.sleep(500);
+            }
+            log.append(String.format(Locale.ROOT, "tab picture: %.3f of its pixels drawn\n", filled));
+            Emu.sleep(300);
+            shot(out, "3b-tab-picture");
+            tabCrop(out, "3c-tab-closeup", tl[0], tl[1], tab.getWidth(), tab.getHeight());
+            assertTrue("the tab shows his picture (" + filled + " of its pixels are drawn)", filled >= 0.04);
             float mid = loc[0] + gw * 0.45f;
             t0 = SystemClock.uptimeMillis();
             Emu.touch(t0, t0, MotionEvent.ACTION_DOWN, tx, ty);
@@ -304,6 +315,39 @@ public class AvatarSceneEdgeTest {
             }
         });
         return r[0];
+    }
+
+    /** The share of the tab's picture (its bitmap) that is not see-through; 0 when it has none yet. */
+    private static double tabPictureFill(View tab) throws Exception {
+        double[] r = new double[1];
+        Emu.ins().runOnMainSync(() -> {
+            try {
+                Field f = tab.getClass().getDeclaredField("pic");
+                f.setAccessible(true);
+                Bitmap b = (Bitmap) f.get(tab);
+                if (b == null) return;
+                int n = 0;
+                int[] px = new int[b.getWidth() * b.getHeight()];
+                b.getPixels(px, 0, b.getWidth(), 0, 0, b.getWidth(), b.getHeight());
+                for (int p : px) if ((p >>> 24) > 128) n++;
+                r[0] = n / (double) px.length;
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        return r[0];
+    }
+
+    /** The tab and its surroundings from the screen, enlarged, to look at. */
+    private static void tabCrop(File out, String name, int x, int y, int w, int h) throws Exception {
+        Bitmap s = Emu.screen();
+        if (s == null) return;
+        int pad = 12;
+        int x0 = Math.max(0, x - pad), y0 = Math.max(0, y - pad);
+        int cw = Math.min(s.getWidth() - x0, w + 2 * pad), ch = Math.min(s.getHeight() - y0, h + 2 * pad);
+        if (cw < 1 || ch < 1) return;
+        Bitmap c = Bitmap.createBitmap(s, x0, y0, cw, ch);
+        Emu.save(Bitmap.createScaledBitmap(c, cw * 4, ch * 4, true), new File(out, name + ".png"));
     }
 
     private static void shot(File out, String name) throws Exception {

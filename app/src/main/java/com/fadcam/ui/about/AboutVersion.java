@@ -15,8 +15,8 @@ import androidx.core.content.pm.PackageInfoCompat;
 import androidx.fragment.app.Fragment;
 
 import com.fadcam.R;
-import com.fadcam.services.UpdateCheckService;
-import com.fadcam.ui.UpdateAvailableBottomSheet;
+import cc.joycreator.updates.UpdateAnswer;
+import cc.joycreator.updates.UpdateSheet;
 import com.fadcam.ui.faditor.SheetKit;
 import com.fadcam.ui.faditor.Studio;
 import com.fadcam.ui.type.Type;
@@ -167,7 +167,7 @@ final class AboutVersion {
         status.setVisibility(View.GONE);
         beta.setVisibility(View.GONE);
         check.run(info.name, new AboutUpdateCheck.Listener() {
-            @Override public void onAnswer(@NonNull UpdateCheckService.UpdateCheckResult r) { answer(r); }
+            @Override public void onAnswer(@NonNull UpdateAnswer r) { answer(r); }
             @Override public void onFailed() { failed(); }
         });
     }
@@ -179,7 +179,7 @@ final class AboutVersion {
         buttonText.setText(on ? R.string.aboutjoy_checking : R.string.aboutjoy_check);
     }
 
-    private void answer(@NonNull UpdateCheckService.UpdateCheckResult r) {
+    private void answer(@NonNull UpdateAnswer r) {
         if (!host.isAdded()) return;
         busy(false);
         Context c = view.getContext();
@@ -187,7 +187,7 @@ final class AboutVersion {
             say("new_releases", Studio.ARMED, c.getString(R.string.aboutjoy_update_ready, r.stableVersion));
             // The very sheet the classic About screen shows, with the same arguments.
             if (!host.getParentFragmentManager().isStateSaved()) {
-                UpdateAvailableBottomSheet.newInstance(r.stableVersion, "", r.stableUrl)
+                UpdateSheet.stable(r.stableVersion, r.stableUrl)
                         .show(host.getParentFragmentManager(), "UpdateAvailableBottomSheet");
             }
         } else if (r.hasBeta) {

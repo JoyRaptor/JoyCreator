@@ -444,9 +444,9 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
                 startActivity(intent);
             } else {
                 // User HAS completed onboarding - show What's New screen instead
-                // Skip WhatsNewActivity on Wear OS: WebView is not supported
+                // Skip What's New on Wear OS: the screen is made for phones and tablets
                 if (!RuntimeCompat.isWatchDevice(this)) {
-                    Intent intent = new Intent(this, com.fadcam.ui.WhatsNewActivity.class);
+                    Intent intent = new Intent(this, cc.joycreator.updates.WhatsNewScreen.class);
                     startActivity(intent);
                     finish();
                     return;

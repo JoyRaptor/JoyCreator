@@ -50,6 +50,14 @@ public class AvatarSceneTakeTest {
             assertNotNull("the director's chair button", chair);
             Emu.tap(chair);
             Emu.sleep(600);
+            for (int i = 0; i < 4 && byText(root, "Scene") == null; i++) {     // the chair button is a toggle: if the menu did not open (the room was still warming up), press it again as a person would
+                Emu.sleep(3000);
+                if (byText(root, "Scene") == null) {
+                    Log.i(Emu.TAG, "TAKETEST the chair menu is not open: pressing the chair again");
+                    Emu.tap(chair);
+                    Emu.sleep(600);
+                }
+            }
             Emu.tap(mustText(root, "Scene"));
             Emu.sleep(600);
             Emu.tap(mustText(root, "Character"));
@@ -132,7 +140,12 @@ public class AvatarSceneTakeTest {
             shot(out, "7-wide-again");
             // the camera by hand: drag the empty stage, then keep the view as a shot of the scene
             int shotsBefore = shotCount(a[0]);
-            Emu.shell("input touchscreen swipe 140 480 340 560 400");         // starts ON a character: a drag still pans the camera
+            // one quick flick: the finger goes down, ONE move event past the slop arrives, the finger comes up (what a slow device hands over
+            // for a fast flick; the adb swipe delivers however many moves the emulator manages, which made this check come and go)
+            long f0 = android.os.SystemClock.uptimeMillis();
+            Emu.touch(f0, f0, android.view.MotionEvent.ACTION_DOWN, 140, 480);
+            Emu.touch(f0, f0 + 40, android.view.MotionEvent.ACTION_MOVE, 340, 560);
+            Emu.touch(f0, f0 + 80, android.view.MotionEvent.ACTION_UP, 340, 560);
             Emu.sleep(1500);
             shot(out, "8-camera-by-hand");
             assertEquals("the camera is by hand", "free", shotKeyNow(a[0]));

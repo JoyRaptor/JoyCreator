@@ -130,3 +130,67 @@ textlab_title	how do i put a look on a title
 vislab_key_knobs	where are this look's own sliders
 vislab_key_knobs	are there visualizer sliders in studio
 vislab_key_knobs	how do i tweak the look in studio
+# Avatar Studio
+avatar	How do I use Avatar Studio?
+avatar	How does Avatar Studio work?
+avatar	What is a vtuber puppet here?
+avatar_new_character	How do I make a character from my drawing?
+avatar_new_character	How do I create an avatar?
+avatar_new_character	How do I bring my art into Avatar Studio?
+avatar_photoshop	Can I import a PSD as a character?
+avatar_photoshop	How do I update the art after repainting?
+avatar_photoshop	Why did my clipping layer or blend mode change?
+avatar_perform	How do I make my character talk?
+avatar_perform	How do I perform with my character?
+avatar_perform	What is the head pad for?
+avatar_record_take	How do I record my avatar?
+avatar_record_take	How do I record with my face?
+avatar_record_take	How do I redo part of a take?
+avatar_export	How do I export my character?
+avatar_export	How do I make a video of my avatar?
+avatar_export	How do I send my avatar to studio?
+face_tracking	How do I make the camera track my face?
+face_tracking	How do I use my face to drive the character?
+face_tracking	My face camera turns the wrong way, where is Check directions?
+avatar_face_pins	How do face pins work?
+avatar_face_pins	How can a point of my face move part of the character?
+avatar_face_pins	How do I make my smile pull the mouth corner?
+avatar_shrug	How do I make my character shrug?
+avatar_shrug	Can it follow my shoulders?
+avatar_shrug	Where is shoulder sensitivity?
+avatar_face_walk	How do I walk with my face?
+avatar_face_walk	Can my character walk toward the camera?
+avatar_face_walk	What does Up close do?
+avatar_walk_joystick	How do I use the joystick?
+avatar_walk_joystick	How do I make my character walk?
+avatar_walk_joystick	How do I make my character jump?
+avatar_puff	Why don't my puffed cheeks show?
+avatar_puff	Where is the Puff button?
+avatar_puff	How do I puff my cheeks?
+avatar_in_studio	How do I add my avatar to my video?
+avatar_in_studio	How do I put a character in studio?
+avatar_in_studio	How do I add a character?
+avatar_studio_perform	How do I perform in studio?
+avatar_studio_perform	How do I perform over the timeline?
+avatar_studio_perform	Can I record my character on the timeline?
+avatar_act_from_video	How do I use Act from a video?
+avatar_act_from_video	Can my character follow a video?
+avatar_act_from_video	How do I lip sync from a video?
+avatar_scenes	How do I make a new scene?
+avatar_scenes	Where is the director's chair?
+avatar_scenes	Can I have two characters together?
+avatar_scene_shots	How do I add a camera shot?
+avatar_scene_shots	How do I record a scene?
+avatar_scene_shots	How do I move the scene camera?
+avatar_scene_export	How do I export my scene?
+avatar_scene_export	How do I send my scene to studio?
+avatar_scene_export	How do I make a video of my scene?
+avatar_head_angles	How do I set up head angles?
+avatar_head_angles	How do I mirror the other side of the head?
+avatar_head_angles	What are landmarks for?
+avatar_shapes	How do I add a shape to a part?
+avatar_shapes	What does Add pins around it do?
+avatar_shapes	How do I make a squeeze an eye shape?
+avatar_classic	Where is the classic avatar studio?
+avatar_classic	Where did my characters go?
+avatar_classic	How do I open my old avatar?

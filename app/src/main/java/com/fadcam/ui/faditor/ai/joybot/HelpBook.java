@@ -233,9 +233,12 @@ public final class HelpBook {
             new Topic("joybrush", "joybrush|joy brush|draw|paint|sketch|illustrat|brush",
                     "JoyBrush is the painting and animation wing. Open it from the lobby's Joy Brush room, "
                             + "and your drawings open from its library.", "joybrush", null),
-            new Topic("avatar", "avatar|puppet|vtuber|face track|lip sync",
-                    "Avatar Studio turns a drawn character into a puppet that follows your face and voice. "
-                            + "Open it from the lobby's Avatar door; it opens on its own, no project needed.", "avatar", null),
+            new Topic("avatar", "avatar|puppet|vtuber|face track|lip sync"
+                    + "|how does avatar studio work|how do i use avatar studio|avatar studio walkthrough",
+                    "Open Avatar from the lobby; Topps is ready to play. The stages: Set up (parts and pins), Arrange"
+                            + " (how it looks), Motion (how it moves), Perform (play and record). Menu, top left, has your "
+                            + "characters and Make a new one. The export button, top right, saves, makes a video or sends to "
+                            + "Studio.", "avatar", null),
             new Topic("record", "record|screen record|camera|film|capture",
                     "Capture records your screen or your camera. Recordings land in the Library.",
                     "record", null),
@@ -462,10 +465,13 @@ public final class HelpBook {
                             + " buttons.",
                     "studio", null),
             new Topic("face_tracking", "how does face tracking work|face tracking work|does the camera track my face|track my face"
-                            + "|camera track my face|follow my face|my face move the avatar|face move my character|blinks and brows",
-                    "Avatar Studio's Track button opens the front camera and follows your face on the phone itself (nothing is"
-                            + " sent anywhere): head turn and nod, mouth, blinks and brows reach the character. It uses about half a"
-                            + " core with no face in view, and the camera is let go when you leave.",
+                            + "|camera track my face|follow my face|my face move the avatar|face move my character|blinks and brows"
+                    + "|use my face|drive it with my face|face camera|re-centre|recentre|check directions"
+                    + "|face moves the wrong way",
+                    "In Avatar Studio's Perform tap Face: your face drives the head, eyes, brows and mouth, on the "
+                            + "phone itself. Tap again for Face: while talking (only during Hold to talk), again for off. Face "
+                            + "settings has Re-centre (your neutral face), Mirror, Check directions if a move goes the wrong "
+                            + "way, and camera choices.",
                     "avatar", null),
             new Topic("avatar_stream", "stream of copies|send a part out as copies|copies of a part|bubbles from my avatar|make bubbles come from|bubbles come from my avatar|sparks from my avatar|steam from my avatar|stream from my avatar|how many copies",
                     "In the Avatar room's Motion card, pick a part and use Stream to send it out as a stream of copies: hover"
@@ -1218,7 +1224,133 @@ public final class HelpBook {
                     + "|visualiser sliders|tweak the look in studio|keyframe the look's",
                     "In Studio, hold the visualiser and open its Style tab: This look's own has the few sliders that "
                             + "matter most in that look. 100% is the look as made, and each one can be keyframed.",
-                    "studio", null, "visualizer")));
+                    "studio", null, "visualizer"),
+            // HYG-5 / BOT-2 (12-05), Avatar Studio: rows STATE marked help pending. Words read from the code.
+            new Topic("avatar_new_character", "make a character|new character|create a character|new avatar|create an avatar|make an avatar"
+                    + "|make my own avatar|bring in my art|bring my art|bring art into|character from my drawing"
+                    + "|parts sheet|sheet of parts|whole drawing|add pictures to my character",
+                    "In Avatar Studio, open Menu (top left). Under Make a new one: Create new avatar with a layered "
+                            + "file (.psd), a sheet of parts (tap each part), one whole drawing (tap head, hands, feet) or "
+                            + "separate pictures. The first card in Characters starts a blank page; Add pictures puts more "
+                            + "drawings into the open one.",
+                    "avatar", null),
+            new Topic("avatar_photoshop", "psd|import a psd|photoshop file|layered file|update the art|repainted|clipping layer"
+                    + "|clipped layer|blend mode on my avatar|photoshop layers",
+                    "In Avatar Studio, Menu, Create new avatar: layered file, and pick your .psd. Folders named like "
+                            + "Head, Left Arm or Mouth rig themselves. Clipped layers stay cut to the layer under them; blend "
+                            + "modes show as plain layers. Repainted it? Menu, Update the art keeps your pins and settings.",
+                    "avatar", null),
+            new Topic("avatar_perform", "perform my avatar|perform my character|perform with my character|make my character talk"
+                    + "|make my avatar talk|hold to talk|head pad|avatar mood|voice file|talk to my voice"
+                    + "|move my characters hands|move my avatar",
+                    "In Avatar Studio tap Perform. Drag the pad to turn the head, drag a hand to move it, and drag "
+                            + "the body to walk. Hold to talk and Blink work while held; tap moods and buttons. Mic makes the "
+                            + "mouth follow your voice, Voice file talks to a recording, Face uses your camera.",
+                    "avatar", null),
+            new Topic("avatar_record_take", "record my avatar|record my character|record a take|record a pass|record a performance"
+                    + "|record with my face|record my face|redo part of a take|take back a pass|throw away the take",
+                    "In Avatar Studio's Perform, turn on Face or Mic if you want them, then tap the red dot to record"
+                            + " a pass, and tap it again to stop. Record again to add more: only what you move is replaced. "
+                            + "Beside it: play, take back the last pass, and throw the take away. Drag the strip to move "
+                            + "through it.",
+                    "avatar", null),
+            new Topic("avatar_export", "export my avatar|export my character|export the character|save my character|save my avatar"
+                    + "|video of my character|video of my avatar|avatar to studio|character to studio"
+                    + "|picture of my character|see through picture of my",
+                    "In Avatar Studio tap the export button, top right. Pick Joy Creator file, One frame (tick "
+                            + "See-through for no background), Video (a new Studio project with your character on green, blue, "
+                            + "black or any colour) or Send to Studio, then Make it. Menu, Save keeps the character in your Joy"
+                            + " Creator folder.",
+                    "avatar", null),
+            new Topic("avatar_face_pins", "face pin|face pins|point of my face|pin my face|my smile pull|my face pull",
+                    "In Avatar Studio's Set up, pick a part (not an arm or leg) and tap Face pins. Pick a point on "
+                            + "the map of your face, then tap the character where it should pull. Drag a pin to move it; tap it"
+                            + " for Strength or Remove. All pins turns every one up or down. Turn on Face in Perform to try "
+                            + "them.",
+                    "avatar", null),
+            new Topic("avatar_shrug", "shrug|my shoulders|shoulder sensitivity|arms lift|head sinks",
+                    "In Avatar Studio's Perform turn on Face, open Face settings and tick Shoulders; keep your "
+                            + "shoulders in the picture and shrug. Shoulder sensitivity sets how big a shrug you need. In "
+                            + "Motion, Shrug sets Arms lift and Head sinks, and Try shows it without the camera.",
+                    "avatar", null),
+            new Topic("avatar_face_walk", "walk with my face|walk with your face|walk using my face|lean to walk|come closer to walk"
+                    + "|up close|walk toward the camera",
+                    "In Avatar Studio's Perform turn on Face, open Face settings and find Walking, Walk with your "
+                            + "face. Left and right with your face: lean to one side to walk. Closer and further: lean in and "
+                            + "it walks toward you. Up close walks it to the camera, even with no face.",
+                    "avatar", null),
+            new Topic("avatar_walk_joystick", "joystick|make my character walk|make my avatar walk|walk settings|float settings"
+                    + "|joystick gestures|make my character jump|walk into the picture",
+                    "In Avatar Studio's Perform, drag the body to walk, or tap Joystick for a second pad. A quick tap"
+                            + " or flick on it is a gesture such as a jump; the small button in its corner chooses them and has"
+                            + " Up and down walk into the picture. Walk settings (or Float settings) sets stride and bob.",
+                    "avatar", null),
+            new Topic("avatar_puff", "puff|puff my cheeks|cheek puff|puffed cheeks",
+                    "The face camera can't see puffed cheeks. In Avatar Studio's Perform, hold the Puff button "
+                            + "instead; a take records it. It shows only for a character that has a part set to follow puffed "
+                            + "cheeks.",
+                    "avatar", null),
+            new Topic("avatar_in_studio", "character to my video|avatar to my video|avatar in my video|character in my video"
+                    + "|avatar in studio|character in studio|add my avatar|add a character"
+                    + "|character (avatar studio)",
+                    "In Studio tap Add, then Character (Avatar Studio), and pick Topps, Pip or one of yours. It lands"
+                            + " at the playhead on its own lane with its recorded performance and voice. Move, size and turn it"
+                            + " like a sprite.",
+                    "studio", null),
+            new Topic("avatar_studio_perform", "perform in studio|perform over the timeline|perform my character on the timeline"
+                    + "|record my character on the timeline|puppet my character in studio",
+                    "In Studio tap your character's layer. In its sprite panel tap the record button (Perform this "
+                            + "character): a small stage opens over the timeline. Tap its red dot to record a pass from the "
+                            + "playhead while Studio plays; Mic adds your voice as a sound clip. Studio's Undo takes a pass "
+                            + "back. Done closes it.",
+                    "studio", null),
+            new Topic("avatar_act_from_video", "act from a video|act from video|copy a video onto my character|character follow a video"
+                    + "|avatar follow a video|lip sync from a video|keep as driver|bake the acting",
+                    "In Studio tap your character's layer, then the film button, Act from a video. For each video or "
+                            + "sound tick Lips, Head, Eyes and blinks, Brows or Leaning, nudge Earlier or Later, then tap Read."
+                            + " Keep as driver leaves the video hidden and re-reads it if you move or trim it; Bake keeps the "
+                            + "keyframes.",
+                    "studio", null),
+            new Topic("avatar_scenes", "avatar scene|new scene|make a scene|director's chair|directors chair|director chair"
+                    + "|several characters|two characters|more than one character|add a backdrop to my scene",
+                    "In Avatar Studio's Perform tap the director's chair, then Scene, and the plus card: pick Meadow,"
+                            + " Room, Night, Studio or Plain. Under Character, plus brings someone in. Set up adds your own "
+                            + "Backdrop, Object or Foreground pictures; in Arrange drag things (higher up is further back). "
+                            + "Motion has Wind and Haze.",
+                    "avatar", null),
+            new Topic("avatar_scene_shots", "camera shot|scene shot|shots in my scene|move the scene camera|two-shot"
+                    + "|close up on my character|record a scene|record my scene|walk a character in"
+                    + "|waiting out of the picture|frame shape in avatar",
+                    "In an Avatar scene's Perform, tap the frame button to show the frame (hold it for shapes), then "
+                            + "the director's chair, Shots. Drag the empty stage or pinch to move the camera; the plus keeps "
+                            + "that view. Pick Cut or Glide. The red dot records the character in hand while others replay; "
+                            + "shot changes are recorded too.",
+                    "avatar", null),
+            new Topic("avatar_scene_export", "export a scene|export my scene|export this scene|send my scene|scene to studio"
+                    + "|video of my scene|scene video",
+                    "With a scene open in Avatar Studio, tap the export button, top right: Joy Creator file, One "
+                            + "frame, Send to Studio (each thing as its own layer, with camera moves, takes and voices) or "
+                            + "Video (made in Studio at the scene's shape, as long as the longest take).",
+                    "avatar", null),
+            new Topic("avatar_head_angles", "head angle|head turn angles|mirror the other side|copy this angle|tip the whole angle"
+                    + "|landmarks|match the angles|angle dot",
+                    "In Avatar Studio's Set up, pick a head with several drawings. Its angles: each dot is a drawing;"
+                            + " turn on Move the dots to change when it shows. Mirror the other side fills in a missing side, "
+                            + "Copy this angle makes a new dot you can tip or resize, and Landmarks matches the same points "
+                            + "across drawings.",
+                    "avatar", null),
+            new Topic("avatar_shapes", "named shape|add a shape|add pins around it|puff out a cheek|squeeze an eye|squash the body"
+                    + "|what blends this shape|reshape with pins",
+                    "In Avatar Studio's Set up, pick a part and find Shapes: tap Add pins around it, then Add a shape"
+                            + " and drag the purple pins to pose it. Choose what blends it in (the mouth, a blink, your smile, "
+                            + "a button) and How far, then Done posing.",
+                    "avatar", null),
+            new Topic("avatar_classic", "classic avatar|old avatar studio|older avatar studio|my old avatar|my old character"
+                    + "|where did my characters go|face test",
+                    "Every Avatar door now opens the new Avatar Studio. Old characters show in Menu marked classic: "
+                            + "tap one and a copy opens here, laid out as resting pictures (redo poses and pins in Set up); the"
+                            + " old files stay. Menu also has Classic Avatar Studio and Face test.",
+                    "avatar", null)));
 
     /**
      * L37: no answer about a place on the launch list, nor a topic listed by itself as {@code help_<id>}

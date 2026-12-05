@@ -3,10 +3,7 @@ package cc.joycreator.joybrush.android.library
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.os.Handler
-import android.os.Looper
 import android.util.Log
-import android.widget.Toast
 import cc.joycreator.joybrush.androidkit.io.JbArchive
 import cc.joycreator.joybrush.androidkit.io.JbContents
 import cc.joycreator.joybrush.core.doc.DocOps
@@ -326,7 +323,7 @@ object DrawingLibrary {
     /** Tells the person, once per drawing per session, that the copy in their Joy Creator folder was not made. Any thread. */
     private fun tellFolderCopyFailed(app: Context, file: String) {
         if (!folderCopyNotice.firstFailure(file)) return
-        Handler(Looper.getMainLooper()).post { Toast.makeText(app, FolderCopyNotice.SENTENCE, Toast.LENGTH_LONG).show() }
+        cc.joycreator.joybrush.android.chrome.JbPopups.note(app, FolderCopyNotice.SENTENCE, cc.joycreator.joybrush.android.chrome.JbNoteKind.WARN)
     }
 
     /**

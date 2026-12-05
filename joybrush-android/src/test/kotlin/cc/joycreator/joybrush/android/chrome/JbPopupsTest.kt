@@ -33,6 +33,7 @@ class JbPopupsTest {
         override fun note(context: Context, words: CharSequence, kind: JbNoteKind, long: Boolean, action: CharSequence?, onAction: Runnable?, liftDp: Float) {
             notes += words.toString() to kind; lastAction = onAction; lastLift = liftDp
         }
+        override fun cancelNote() = Unit
         override fun show(context: Context, ask: JbAsk): JbShown? {
             asks += ask
             val d = Dialog(context)

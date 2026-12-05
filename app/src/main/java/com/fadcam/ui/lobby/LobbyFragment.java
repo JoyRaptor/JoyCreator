@@ -164,14 +164,15 @@ public class LobbyFragment extends BaseFragment {
         final String emptyCopy;
         /** Tab to route to, or -1 when the room opens an activity / has nowhere to go yet. */
         final int tab;
-        final String glyph;
+        /** The owner's picked room icon (ICON-1, studiokit {@code ic_room_*}): white art, tinted where shown. */
+        @androidx.annotation.DrawableRes final int icon;
 
         Room(int id, String title, int gradA, int gradB, int onGrad, String tag,
-             String action, String emptyCopy, int tab, String glyph) {
+             String action, String emptyCopy, int tab, @androidx.annotation.DrawableRes int icon) {
             this.id = id;
             this.title = title; this.gradA = gradA; this.gradB = gradB; this.onGrad = onGrad;
             this.tag = tag; this.action = action; this.emptyCopy = emptyCopy;
-            this.tab = tab; this.glyph = glyph;
+            this.tab = tab; this.icon = icon;
         }
     }
 
@@ -526,32 +527,32 @@ public class LobbyFragment extends BaseFragment {
         rooms.add(new Room(ROOM_STUDIO, getString(R.string.lobby_room_studio),
                 Studio.ROOM_STUDIO, Studio.GO_END, ON_LIGHT, getString(R.string.lobbyv2_tag_last_project),
                 getString(R.string.lobby_act_carry_on),
-                getString(R.string.lobby_empty_studio), TAB_STUDIO, "movie_edit"));
+                getString(R.string.lobby_empty_studio), TAB_STUDIO, com.fadcam.studiokit.R.drawable.ic_room_studio));
 
         rooms.add(new Room(ROOM_CAPTURE, getString(R.string.lobby_room_capture),
                 Studio.ROOM_CAPTURE, Studio.ROOM_SPRITE, onRoom, getString(R.string.lobbyv2_tag_ready),
-                getString(R.string.lobby_act_record), null, TAB_CAPTURE, "videocam"));
+                getString(R.string.lobby_act_record), null, TAB_CAPTURE, com.fadcam.studiokit.R.drawable.ic_room_capture));
 
         rooms.add(new Room(ROOM_SPRITE, getString(R.string.lobby_room_sprites),
                 Studio.ROOM_SPRITE, Studio.ROOM_AVATAR, onRoom, getString(R.string.lobbyv2_tag_last_sheet),
                 getString(R.string.lobby_act_open),
-                getString(R.string.lobby_empty_sprites), -1, "directions_run"));
+                getString(R.string.lobby_empty_sprites), -1, com.fadcam.studiokit.R.drawable.ic_room_spritelab));
 
         rooms.add(new Room(ROOM_AVATAR, getString(R.string.lobby_room_avatar),
                 Studio.ROOM_AVATAR, Studio.ROOM_AVATAR_DEEP, onRoom, getString(R.string.lobbyv2_tag_last_character),
                 getString(R.string.lobby_act_open),
-                getString(R.string.lobby_empty_avatar), -1, "accessibility_new"));
+                getString(R.string.lobby_empty_avatar), -1, com.fadcam.studiokit.R.drawable.ic_room_avatar));
 
         rooms.add(new Room(ROOM_VIZ, getString(R.string.lobby_room_viz),
                 Studio.ROOM_VIZ, Studio.ROOM_VIZ_DEEP, ON_LIGHT, getString(R.string.lobbyv2_tag_last_visualiser),
                 getString(R.string.lobby_act_start),
-                getString(R.string.lobby_empty_viz), -1, "graphic_eq"));
+                getString(R.string.lobby_empty_viz), -1, com.fadcam.studiokit.R.drawable.ic_room_vislab));
 
         // TEXT-1: TextLab, film-poster words. Its own room (no project needed), like VisLab.
         rooms.add(new Room(ROOM_TEXTLAB, getString(R.string.lobby_room_textlab),
                 Studio.ROOM_TEXTLAB, Studio.ROOM_TEXTLAB_DEEP, onRoom, getString(R.string.lobbyv2_tag_last_look),
                 getString(R.string.lobby_act_open),
-                getString(R.string.lobby_empty_textlab), -1, "title"));
+                getString(R.string.lobby_empty_textlab), -1, com.fadcam.studiokit.R.drawable.ic_room_textlab));
 
         // JB-0.09 — Joy Brush, the painting room. Rooms are addressed by id (ROOM_*), not by position, so
         // where it sits on the dial is a design choice only. Its colours are Joy Brush's own (jb_tokens.xml,
@@ -561,7 +562,7 @@ public class LobbyFragment extends BaseFragment {
         rooms.add(new Room(ROOM_JOYBRUSH, getString(R.string.lobby_room_joybrush),
                 jb.getRoomStart(), jb.getRoomEnd(), onRoom, getString(R.string.lobbyv2_tag_new_drawing),
                 getString(R.string.lobby_act_new_drawing),
-                getString(R.string.lobby_empty_joybrush), -1, "brush"));
+                getString(R.string.lobby_empty_joybrush), -1, com.fadcam.studiokit.R.drawable.ic_room_joybrush));
 
         // L37: a room on the launch list has no place on the dial (its code is untouched). Studio stays as the
         // fallback so the dial is never empty.
@@ -1247,10 +1248,10 @@ public class LobbyFragment extends BaseFragment {
         if (hasContent) {
             heroArt.setBackgroundColor(Studio.SURFACE);
             // The designed stand-in: opaque old black, a faint wash in the room's colours and the
-            // room's line glyph. A real frame replaces it the moment one decodes (setImageBitmap);
+            // room's own icon. A real frame replaces it the moment one decodes (setImageBitmap);
             // when there is none, or the decode fails, this is what stays. Never see-through.
-            heroArt.setImageDrawable(new LobbyHeroPlaceholder(r.gradA, r.gradB, r.glyph, iconFont,
-                    getResources().getDisplayMetrics().density));
+            heroArt.setImageDrawable(new LobbyHeroPlaceholder(r.gradA, r.gradB,
+                    androidx.core.content.ContextCompat.getDrawable(requireContext(), r.icon)));
             // Motion (owner, 11-13): a look's moving preview when its room left one beside the still,
             // otherwise a slow drift over whatever picture lands. Capture's hero states readiness
             // and has no picture, so it never moves.
@@ -1986,12 +1987,12 @@ public class LobbyFragment extends BaseFragment {
         // L37: a chip on the launch list is not added; the first one shown takes the "first" spacing.
         boolean first = true;
         if (!com.fadcam.launch.LaunchGate.hidden(requireContext(), "new_recording") && indexOfRoom(ROOM_CAPTURE) >= 0) {
-            addNewChip("videocam",       G_CAPTURE_A, G_CAPTURE_B, getString(R.string.lobby_new_recording), R.string.lobby_a11y_new_recording,
+            addNewChip(com.fadcam.studiokit.R.drawable.ic_room_capture, G_CAPTURE_A, G_CAPTURE_B, getString(R.string.lobby_new_recording), R.string.lobby_a11y_new_recording,
                     first, () -> routeTab(TAB_CAPTURE));
             first = false;
         }
         if (!com.fadcam.launch.LaunchGate.hidden(requireContext(), "new_project")) {
-            addNewChip("movie_edit",     G_STUDIO_A, G_STUDIO_B, getString(R.string.lobby_new_project), R.string.lobby_a11y_new_project,
+            addNewChip(com.fadcam.studiokit.R.drawable.ic_room_studio, G_STUDIO_A, G_STUDIO_B, getString(R.string.lobby_new_project), R.string.lobby_a11y_new_project,
                     first, () -> openProjects(true));
             first = false;
         }
@@ -2006,7 +2007,7 @@ public class LobbyFragment extends BaseFragment {
         // visibly moved to Sprite Lab, so the project list is obviously a step on the way
         // rather than the wrong door.
         if (!com.fadcam.launch.LaunchGate.hidden(requireContext(), "new_character") && indexOfRoom(ROOM_SPRITE) >= 0) {
-            addNewChip("directions_run", Studio.ROOM_AVATAR, Studio.ROOM_AVATAR_DEEP, getString(R.string.lobby_new_character), R.string.lobby_a11y_new_character,
+            addNewChip(com.fadcam.studiokit.R.drawable.ic_room_spritelab, Studio.ROOM_AVATAR, Studio.ROOM_AVATAR_DEEP, getString(R.string.lobby_new_character), R.string.lobby_a11y_new_character,
                     first, () -> {
                         int sprite = indexOfRoom(ROOM_SPRITE);
                         if (sprite < 0) return;
@@ -2015,7 +2016,7 @@ public class LobbyFragment extends BaseFragment {
             first = false;
         }
         if (!com.fadcam.launch.LaunchGate.hidden(requireContext(), "new_import")) {
-            addNewChip("folder",         Studio.ARMED_LIGHT, Studio.ARMED, getString(R.string.lobby_new_import), R.string.lobby_a11y_new_import,
+            addNewChip(com.fadcam.studiokit.R.drawable.ic_room_library, Studio.ARMED_LIGHT, Studio.ARMED, getString(R.string.lobby_new_import), R.string.lobby_a11y_new_import,
                     first, this::openImport);
         }
     }
@@ -2047,7 +2048,7 @@ public class LobbyFragment extends BaseFragment {
      * each chip's hit rectangle into the padding above and below. That padding was already
      * there as breathing room, so the target costs no height.
      */
-    private void addNewChip(String glyph, int gradA, int gradB, String label, int spokenRes,
+    private void addNewChip(@androidx.annotation.DrawableRes int icon, int gradA, int gradB, String label, int spokenRes,
                             boolean first, Runnable onTap) {
         LinearLayout cell = new LinearLayout(requireContext());
         cell.setOrientation(LinearLayout.HORIZONTAL);
@@ -2072,19 +2073,14 @@ public class LobbyFragment extends BaseFragment {
         // Symmetric padding, just enough to keep the content off the slanted ends.
         cell.setPadding(dp(6), 0, dp(6), 0);
 
-        TextView ic = new TextView(requireContext());
-        ic.setTypeface(iconFont);
-        ic.setText(glyph);
-        // An icon-font glyph IS a piece of text, and its text is the glyph's NAME. Left
-        // alone, a screen reader reads this chip as "videocam Recording" — the icon out
-        // loud, then the label. The label beside it already carries the meaning, so the
-        // glyph steps out of the way rather than being given a second name for the same
-        // thing.
+        // The room's own icon (ICON-1, the owner's picks), punched out in the ground colour as the
+        // letter-font glyph was. 14dp: the 13sp glyph's drawn size. The label beside it carries
+        // the meaning, so the picture says nothing to a screen reader.
+        android.widget.ImageView ic = new android.widget.ImageView(requireContext());
+        ic.setImageResource(icon);
+        ic.setImageTintList(android.content.res.ColorStateList.valueOf(Studio.GROUND));
         ic.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        ic.setTextColor(Studio.GROUND);
-        ic.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-        ic.setIncludeFontPadding(false);
-        ic.setGravity(Gravity.CENTER);
+        ic.setLayoutParams(new LinearLayout.LayoutParams(dp(14), dp(14)));
         cell.addView(ic);
 
         TextView tv = new TextView(requireContext());

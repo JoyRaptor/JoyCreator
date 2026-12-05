@@ -7,7 +7,6 @@ import android.graphics.PixelFormat;
 import android.graphics.RadialGradient;
 import android.graphics.Rect;
 import android.graphics.Shader;
-import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 
 import androidx.annotation.NonNull;
@@ -29,10 +28,9 @@ import com.fadcam.ui.faditor.Studio;
  *       ever show through the hero (this drawable reports {@link PixelFormat#OPAQUE}).</li>
  *   <li><b>A soft radial wash in the room's own colours.</b> The room's gradient start at 10%
  *       fading through its end stop at 5% to nothing. Colour guides; it does not shout.</li>
- *   <li><b>A large line glyph for the room</b>, centred and faint, in zinc grey. It is the icon
- *       font's glyph drawn as an outline (stroke, not fill), so it is a quiet drawing rather
- *       than a button. The glyph name is the room's own chip glyph, so the hero and the chip
- *       agree.</li>
+ *   <li><b>A large room icon</b>, centred and faint, in zinc grey: the owner's picked room icon
+ *       (ICON-1, {@code studiokit} {@code ic_room_*}), the same one its New chip wears, so the
+ *       hero and the chip agree. Faint enough to be a quiet drawing rather than a button.</li>
  * </ol>
  *
  * <p>No JoyBot face and no recorder art on purpose: this is the Lobby's ground, not a preview.</p>
@@ -45,43 +43,29 @@ public final class LobbyHeroPlaceholder extends Drawable {
     /** Wash strength at the centre, from the owner's 8-12% band. */
     private static final int WASH_A = 0x38;   // ~22%
     private static final int WASH_B = 0x1C;   // ~11%
-    /** Glyph outline strength: zinc ink, faint. */
-    private static final int GLYPH_ALPHA = 0x80;
+    /** Icon strength: zinc ink, faint (a filled shape, so fainter than the old 1.5dp outline's 0x80). */
+    private static final int ICON_ALPHA = 0x55;
 
     private final int gradA, gradB;
-    private final String glyph;
-    private final float strokePx;
+    @Nullable private final Drawable icon;
 
     private final Paint ground = new Paint();
     private final Paint wash = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Rect textBox = new Rect();
-
-    private float glyphX, glyphY;
 
     /**
      * @param gradA    the room's gradient start (the lobby's {@code Room.gradA})
      * @param gradB    the room's gradient end
-     * @param glyph    icon-font ligature name for the room ({@code Room.glyph}); null draws no glyph
-     * @param iconFont the Material icon font the lobby chips use
-     * @param density  display density, so the outline is 1.5dp
+     * @param icon     the room's icon ({@code Room.icon}, white art); null draws none. It is mutated
+     *                 and tinted here, so pass a fresh one.
      */
-    public LobbyHeroPlaceholder(int gradA, int gradB, @Nullable String glyph,
-                                @Nullable Typeface iconFont, float density) {
+    public LobbyHeroPlaceholder(int gradA, int gradB, @Nullable Drawable icon) {
         this.gradA = gradA;
         this.gradB = gradB;
-        this.glyph = glyph;
-        this.strokePx = 1.5f * density;
+        this.icon = icon == null ? null : icon.mutate();
+        if (this.icon != null) this.icon.setTint(Studio.alpha(Studio.INK_FAINT, ICON_ALPHA));
 
         ground.setColor(Studio.GROUND);
         ground.setStyle(Paint.Style.FILL);
-
-        line.setStyle(Paint.Style.STROKE);
-        line.setStrokeWidth(strokePx);
-        line.setStrokeJoin(Paint.Join.ROUND);
-        line.setColor(Studio.alpha(Studio.INK_FAINT, GLYPH_ALPHA));
-        line.setTextAlign(Paint.Align.LEFT);
-        if (iconFont != null) line.setTypeface(iconFont);
     }
 
     @Override
@@ -97,13 +81,10 @@ public final class LobbyHeroPlaceholder extends Drawable {
                 new int[]{ Studio.alpha(gradA, WASH_A), Studio.alpha(gradB, WASH_B), Studio.alpha(gradB, 0) },
                 new float[]{ 0f, 0.5f, 1f }, Shader.TileMode.CLAMP));
 
-        if (glyph != null) {
-            // "Large": about 60% of the hero's height, never wider than a third of it.
-            float size = Math.min(h * 0.6f, w * 0.34f);
-            line.setTextSize(size);
-            line.getTextBounds(glyph, 0, glyph.length(), textBox);
-            glyphX = cx - textBox.exactCenterX();
-            glyphY = cy - textBox.exactCenterY();
+        if (icon != null) {
+            // "Large": about 60% of the hero's height, never wider than a third of it (square art).
+            int half = Math.round(Math.min(h * 0.6f, w * 0.34f) / 2f);
+            icon.setBounds(Math.round(cx) - half, Math.round(cy) - half, Math.round(cx) + half, Math.round(cy) + half);
         }
     }
 
@@ -113,7 +94,7 @@ public final class LobbyHeroPlaceholder extends Drawable {
         if (b.isEmpty()) return;
         canvas.drawRect(b, ground);
         if (wash.getShader() != null) canvas.drawRect(b, wash);
-        if (glyph != null) canvas.drawText(glyph, glyphX, glyphY, line);
+        if (icon != null) icon.draw(canvas);
     }
 
     @Override public void setAlpha(int alpha) { /* fixed look */ }

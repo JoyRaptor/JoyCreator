@@ -498,7 +498,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         // The running water's outflow is read as .xy only (jb_wet_update.frag), so two half-float channels.
         run = MediaTex.make(ww, wh, GLES30.GL_RG16F, GLES30.GL_RG, GLES30.GL_HALF_FLOAT)
         beadW = (w + 1) / 2; beadH = (h + 1) / 2
-        bead = IntArray(2) { MediaTex.make(beadW, beadH) }
+        bead = IntArray(2) { MediaTex.make(beadW, beadH, BEAD_FORMAT, BEAD_LAYOUT) }
         beadFbo = IntArray(2) { MediaTex.fbo(bead[it]) }
         for (f in beadFbo) clearFbo(f)
         fluxFbo = IntArray(2) { MediaTex.fbo(ws[it].flux, run) }
@@ -2447,6 +2447,9 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         @Volatile @JvmStatic var coarseWaterDefault = false
         /** The bench's `jb_paste_detail`. */
         @Volatile @JvmStatic var pasteDetail = false
+        /** The running bead's field (jb_wet_bead.frag): only its .r is written and read. */
+        internal const val BEAD_FORMAT = GLES30.GL_RGBA16F
+        internal const val BEAD_LAYOUT = GLES30.GL_RGBA
         /** The bench's `jb_atlas_rows` A/B: MediaAtlasGl.rowPasses (2 shipped, 0 = one pass). */
         @JvmStatic var atlasRowPasses: Int
             get() = MediaAtlasGl.rowPasses

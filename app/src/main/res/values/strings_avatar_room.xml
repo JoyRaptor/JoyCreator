@@ -433,5 +433,33 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="avatar_add_pictures_none">There is no character to add pictures to yet.</string>
     <string name="avatar_long_card">One long card per part</string>
     <string name="avatar_hover_long_card">On: Set up and Arrange show everything about a part on one card, Motion included. Off: one stage at a time.</string>
+    <!-- Set up, head angles (PARITY row 6) -->
+    <string name="avatar_angles_label">Its angles</string>
+    <string name="avatar_hover_angles_pad">Each dot is a drawing, where it shows as the head turns. Tap near a dot to work on that drawing.</string>
+    <string name="avatar_angles_move_dots">Move the dots</string>
+    <string name="avatar_hover_angles_move_dots">On: dragging a dot in the pad changes when its drawing shows</string>
+    <string name="avatar_angles_mirror">Mirror the other side</string>
+    <string name="avatar_hover_angles_mirror">Make the missing side by flipping the drawings you have</string>
+    <string name="avatar_angles_unmirror">Remove the %1$d mirrored</string>
+    <string name="avatar_hover_angles_unmirror">Take away the angles that were made by mirroring</string>
+    <string name="avatar_angles_this">This angle: %1$s</string>
+    <string name="avatar_angles_copy">Copy this angle</string>
+    <string name="avatar_hover_angles_copy">Make a copy of this drawing as a new dot: for the same head tipped up or down. Drag the new dot where it should show, then tip the copy.</string>
+    <string name="avatar_hover_angles_rename">Give this angle another name</string>
+    <string name="avatar_hover_angles_remove">Take this angle away. Undo brings it back.</string>
+    <string name="avatar_angles_mirror_note">This angle is a mirror of %1$s. Change that drawing and this one follows.</string>
+    <string name="avatar_angles_go_to">Go to %1$s</string>
+    <string name="avatar_hover_angles_go_to">Work on the drawing this angle mirrors</string>
+    <string name="avatar_angles_tip">Tip the whole angle</string>
+    <string name="avatar_hover_angles_tip">Turns every layer of this angle together, from the neck. Between two dots the tip blends.</string>
+    <string name="avatar_angles_size">Size of the whole angle</string>
+    <string name="avatar_hover_angles_size">Makes every layer of this angle bigger or smaller together</string>
+    <string name="avatar_step_angle_dot">Move an angle dot</string>
+    <string name="avatar_step_angle_copy">Copy an angle</string>
+    <string name="avatar_step_angle_remove">Remove an angle</string>
+    <string name="avatar_step_angle_tip">Tip an angle</string>
+    <string name="avatar_step_angle_size">Size an angle</string>
+    <string name="avatar_step_angle_mirror">Mirror the other side</string>
+    <string name="avatar_step_angle_unmirror">Remove the mirrored angles</string>
 </resources>
 

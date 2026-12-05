@@ -173,6 +173,29 @@ public final class PartsView extends ScrollView {
         }
     };
 
+    /** Set up's head angles (row 6) work through the same doors, plus Rename. */
+    private final AngleSections.Host angleHost = new AngleSections.Host() {
+        public void partEdit(String stepName, String nodeId, LimbSections.Edit e) {
+            more.partEdit(stepName, nodeId, e);
+        }
+
+        public void tryDrawing(String setId, String kidId) {
+            more.tryDrawing(setId, kidId);
+        }
+
+        public double[] bounds(String id) {
+            return host.bounds(id);
+        }
+
+        public void rename(String nodeId) {
+            host.renameNode(nodeId);
+        }
+
+        public void again() {
+            more.again();
+        }
+    };
+
     public PartsView(Context c, Host host) {
         super(c);
         this.host = host;
@@ -322,6 +345,7 @@ public final class PartsView extends ScrollView {
         scroll.addView(row);
         column.addView(scroll);
         column.addView(body(getContext().getString(R.string.avatar_try_note)));
+        AngleSections.add(getContext(), column, node, trying, angleHost, dp);      // row 6: the angles pad and this angle's tools
         if (limbSet && host.motion() instanceof LimbSections.Host)
             LimbSections.setUp(getContext(), column, doc, node, trying, (LimbSections.Host) host.motion(), more, dp);
         ArrangeSections.looks(getContext(), column, doc, node, trying, more, dp);

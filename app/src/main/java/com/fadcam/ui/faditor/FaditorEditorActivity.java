@@ -47044,7 +47044,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     /**
      * Avatar Studio sent a whole scene (slice 3): the project takes the scene's frame, a black clip as long as the longest take is the
      * spine, and each backdrop, object, character and foreground becomes its own layer, back to front, at the room's sizes. All of it is
-     * one undo step. The camera lane, haze and wind are not carried (a still view of the scene).
+     * one undo step. The camera lane and the wind come as keys on each layer and the haze as a Solid Color effect (StudioSceneMotion).
      */
     private void dropSceneFromIntent() {
         final String path = getIntent().getStringExtra(cc.joycreator.avatar.studio.RoomExportSheet.EXTRA_DROP_SCENE);
@@ -47072,9 +47072,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 // everything joins the step before it: the black clip, then each layer after the first
                 if (!first || empty) undoManager.mergeNextIntoTop();
                 first = false;
-                insertStudioLayer(l.sheetId(), l.name, l.picture, l.character, at, sc.lengthMs,
+                com.fadcam.ui.faditor.sprite.SpriteOverlayItem it = insertStudioLayer(l.sheetId(), l.name, l.picture, l.character, at, sc.lengthMs,
                         (float) l.plan.cx, (float) l.plan.cy, (float) l.plan.height, l.plan.flip, false);
+                cc.joycreator.avatar.studio.StudioSceneMotion.dress(it, l.motion);   // the camera lane, the wind and the haze (item 4)
             }
+            refreshAfterCharacterEdit();
             if (export) showExportConfirmation();
         });
     }
@@ -47106,7 +47108,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * One picture on its own lane, a character's when {@code p} is given: centre and height as fractions of the frame, {@code lengthMs}
      * long from {@code atMs}. {@code toast} selects it and says what was added (a scene sends many and says nothing for each).
      */
-    private void insertStudioLayer(@NonNull String sheetId, @NonNull String name, @NonNull java.io.File picture,
+    @NonNull
+    private com.fadcam.ui.faditor.sprite.SpriteOverlayItem insertStudioLayer(@NonNull String sheetId, @NonNull String name, @NonNull java.io.File picture,
                                    @Nullable cc.joycreator.avatar.studio.StudioCharacter.Prepared p, long atMs, long lengthMs,
                                    float cx, float cy, float height, boolean flip, boolean toast) {
         final Timeline tl = project.getTimeline();
@@ -47162,6 +47165,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             selectAndRevealNewObject(item.getId());
             JoyToast.done(this, getString(R.string.ava_studio_character_added, name), Toast.LENGTH_SHORT).show();
         }
+        return item;
     }
 
     // ── Slice 2b: acting from a video, and the performing pop-up ──

@@ -82,14 +82,20 @@ public final class SceneDraw {
         return s == 0 || Double.isNaN(s) ? 1 : s;
     }
 
+    /** How far an object's top leans sideways in the wind at time {@code t} (stage units; {@code h} = its height on the stage). 0 when it does not sway. */
+    public static double sway(Scene sc, JSONObject it, double h, double t) {
+        double sway = it.optDouble("sway", 0), wind = sc.doc.has("wind") ? sc.doc.optDouble("wind") : 0.5, x = it.optDouble("x");
+        return sway > 0 ? (Math.sin(t * 1.6 + x * 0.013) * 0.6 + Math.sin(t * 2.9 + x * 0.021) * 0.3) * sway * wind * 0.14 * h : 0;
+    }
+
     /** An object stands on its bottom edge at (x, y); in the wind its top leans and its foot stays put. */
     public static Quad object(Scene sc, JSONObject it, int imgW, int imgH, double t) {
         double k = sizeOf(it) * sc.depth(it.optDouble("y")), w = imgW * k, h = imgH * k, x = it.optDouble("x"), y = it.optDouble("y");
-        double sway = it.optDouble("sway", 0), wind = sc.doc.has("wind") ? sc.doc.optDouble("wind") : 0.5;
+        double sway = it.optDouble("sway", 0);
         int n = sway > 0 ? 6 : 1;
         float[] v = new float[(n + 1) * 4], uv = new float[(n + 1) * 4];
         int[] idx = new int[n * 6];
-        double sw = sway > 0 ? (Math.sin(t * 1.6 + x * 0.013) * 0.6 + Math.sin(t * 2.9 + x * 0.021) * 0.3) * sway * wind * 0.14 * h : 0;
+        double sw = sway(sc, it, h, t);
         boolean flip = it.optBoolean("flip");
         for (int r = 0; r <= n; r++) {
             double f = (double) r / n, up = 1 - f, dx = sw * up * up, yy = y - h * up;

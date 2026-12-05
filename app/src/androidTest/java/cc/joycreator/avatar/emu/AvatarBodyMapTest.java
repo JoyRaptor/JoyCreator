@@ -5,7 +5,6 @@ import static org.junit.Assert.assertEquals;
 import android.app.Activity;
 import android.app.Instrumentation;
 import android.content.Intent;
-import android.content.IntentFilter;
 import android.graphics.Bitmap;
 import android.util.Log;
 import android.view.MotionEvent;
@@ -45,8 +44,16 @@ public class AvatarBodyMapTest {
     public void everyZoneOfTheBodyMapTaps() throws Exception {
         out = Emu.dir("bodymap");
         Emu.watchMainThread();
-        Instrumentation.ActivityMonitor picker = Emu.ins().addMonitor(new IntentFilter(Intent.ACTION_OPEN_DOCUMENT),
-                new Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null), true);   // (blocking: no picker opens)
+        // the file picker is caught and answered "cancelled" (no picker opens); everything else starts as usual. (An IntentFilter
+        // monitor also matched the room's own start, which has no action: the first run never saw the room.)
+        Instrumentation.ActivityMonitor picker = new Instrumentation.ActivityMonitor() {
+            @Override
+            public Instrumentation.ActivityResult onStartActivity(Intent intent) {
+                return Intent.ACTION_OPEN_DOCUMENT.equals(intent.getAction())
+                        ? new Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null) : null;
+            }
+        };
+        Emu.ins().addMonitor(picker);
         Emu.ins().getTargetContext().startActivity(new Intent(Emu.ins().getTargetContext(), AvatarRoomActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         try {

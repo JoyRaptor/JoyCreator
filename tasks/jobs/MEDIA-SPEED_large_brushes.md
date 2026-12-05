@@ -117,3 +117,16 @@ T1 is a possible cause of the four black tiles of 10-31, not a shown one. A dele
 
 - Status 11-28: E1 fixed on `joy-creator` (the reopen waits for the outgoing save, WorkingSaveBarrier; closed in [the live-save handoff](../joybrush/reviews/LIVE_SAVE_HANDOFF_20261104.md)).
 - Status 11-12: E1 is Codex's (JB-LIVE-SAVE), E2 fixed (export catches running out of memory), E3 on [ATLAS-SOLID](ATLAS-SOLID_never_refuse.md), E4 belongs to the save lane, E6 and E7 fixed, E5 handed to Codex on the board.
+
+## 2026-12-05: water at 256 px, tilted, measured on the Note 9 (JoyBrush solid session)
+- Today's main (b712ed389), four wet brushes at 256 px, phone tilted (0.2, 0.35), scribble + fast curve, 3 runs, from CPU 36 C:
+  a frame takes 53-66 ms (Wash 65, Mop 63, Granulating wash 59, Round 53); the wet sheet is 55-65 ms of it on a scribble,
+  water runs at 0.2-0.7 x real time. 0 refused, no errors.
+- Tried: the tilted flow pass reading the bead and its slope from 12 shared texels instead of 20 (`jb_wet_flux.frag`
+  `beadHere`, branch `claude/jb-water-bead-share` 2a6ba4bc2). Bit-exact in the PC lab (`media_atlas_parity_check.js --base HEAD`:
+  0 differing values in 10 scenarios; a broken copy shows 519k-729k on the tilted ones); cloud core 3075, androidkit 1469,
+  android 690 pass. **Same speed on the Note 9** (each brush within +-5 %, both runs from cool). Those reads are not the limit,
+  so it is NOT landed (no speed bought). Next lever to measure, per pass with `JoyBrushWaterProf` (unset it after): the
+  sheet's update pass and look, then WATER_SPEED road steps 2-3.
+- Big knives (Knife 2/3, Scraper, 440-480 px): 150-1000 ms a frame on main (12-04 22:48 log), nearly all paste steps: blade
+  steps never grow with size (`Paste.kt` line 339, `baseMm` for blades). Paste code belongs to the oil heap session until it lands.

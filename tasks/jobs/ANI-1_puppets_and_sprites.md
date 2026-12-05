@@ -42,6 +42,25 @@ the app. Puppet code has barely changed since 9-17, so this card is still accura
   `tasks/screens/phone-sweep-20261205/`).
 - ✅ Holding the cell named "surprised": the name shows on the sprite's tape and "cell 3 surprised" under it (`38_`).
 
+## 12-05 Note 9 ("Phone sweep" session, cloud build of `c5048bb75`): follow voice and flipped sprite pass; 🔴 a lone Dangle with one pin turns the whole figure
+Throwaway video project, a drawn stick figure with a sideways tail added as a picture, a voice-with-rain sound layer
+under it, a Starguy sprite. Screens in `tasks/screens/phone-sweep-20261205/`.
+
+| Check | Result |
+|---|---|
+| Lone Dangle pin on the tail tip, with ONE ordinary pin (middle of the figure) | **FAIL**: the whole figure turns about 90 degrees onto its side at 0:00 (`43_`). One Undo puts it upright |
+| Same with TWO ordinary pins (middle and head) | The tail hangs; the unpinned legs are dragged round with it and the body leans (`44_`) |
+| Follow voice (Head, Down, Medium) | PASS: 87 keys on the pin's tape, the head moves with the sound in playback, one Undo removes them all, Redo brings them back (`42_`, `45_`, `46_`) |
+| Follow voice (middle pin, Right, A lot) with the Dangle on the tail | The body moves; the tail end moves further than the body. Whether it swings of its own could not be judged: its tip hung below the frame (`50_`) |
+| Flipped sprite: Bend on, drag the left dot | PASS: the left side follows the finger (`47_`) |
+| Flipped sprite: hold a left corner > Free, drag (bottom-left and top-left) | PASS: that corner bends and stays under the finger (`48_`, `49_`) |
+
+**Lone Dangle repro:** video project > add a picture of a figure > hold it > person icon (Puppet) > Pin, tap the middle
+of the figure > Dangle, tap the tip of a tail that has no bone. Not fixed here.
+- Follow voice: after the first press nothing on screen changed for more than 6 seconds before the keys appeared (not
+  timed closely).
+- Not tried: export of any of this, replay of a Dangle after reopening the project, flipped titles.
+
 ## Specs, handoffs and evidence
 - [SPEC_20260915_PUPPET_UI.md](../SPEC_20260915_PUPPET_UI.md), [SPEC_20260904_PUPPET_ARCHITECTURE.md](../SPEC_20260904_PUPPET_ARCHITECTURE.md), [PUPPET_FINISH_LEDGER.md](../PUPPET_FINISH_LEDGER.md)
 - JoyBrush's puppet and character boards are separate: JoyBrush roadmap, specs JB-7.01 and JB-7.04.

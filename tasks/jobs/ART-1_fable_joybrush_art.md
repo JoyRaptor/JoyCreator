@@ -1,6 +1,6 @@
 # ART-1: JoyBrush's art (brush-category icons, the chosen swash, strip shapes), drawn by a Fable 5.2 specialist
 
-**Milestone:** M1  ·  **State:** 🟨 picked 12-05; 37 drawables and their masters exported on the branch; seen working in the app on the cloud emulator; redraw picks handed to the icons lane; three pieces need wiring by the builder; phone look owed  ·  **Owner:** "JoyBrush art" (Claude Fable 5.2, `claude/zealous-kilby-c28641`)  ·  **Checked:** 2026-12-05 against `d2d5e61f6`
+**Milestone:** M1  ·  **State:** 🟨 picked 12-05; 37 drawables and their masters exported on the branch; seen working in the app on the cloud emulator; the seven redraws landed by the icons lane (`dfffca7a7`); the builder has merged the art and is wiring; the Select tool takes await his pick; phone look owed  ·  **Owner:** "JoyBrush art" (Claude Fable 5.2, `claude/zealous-kilby-c28641`)  ·  **Checked:** 2026-12-05 against `d2d5e61f6`
 
 ## Why it matters (for the user)
 The brush shelf, the brush button and the "chosen" mark are what an artist looks at all day. The owner, 12-04: because this is so visual, the assets should be built by a Fable 5.2 session that specialises in them, so they look **stunning and award winning**.
@@ -45,15 +45,35 @@ stays the default and this is the wedge when the wedge is on", the drawing is th
 VisLab's room icon stays as it is today. More icons for other rooms may follow from him; none asked yet.
 
 ## Where it stands
+**12-05, round 4 (Fable 5.2): three things from the owner after seeing the art in the app.** His words:
+> All icon is Fantastic! Good job!
+> Let the ui worker know that it needs to update the eraser to handle your new eraser art and smudge icon.
+> Why don't you try your hand at the selection tool as well see if you can do better then what we have.
+> an issue I have with the color pallet icon is that the circle inside of it is a circle and not a hole. It should be a hole so it reads clearly
+
+- **Strip Eraser and Smudge buttons:** told the builder (12-05): `ToolSlot.ERASER` and `ToolSlot.SMUDGE` (and `brushIcon` for
+  erase-blend brushes) take `ic_jb_cat_erasers` and `ic_jb_cat_smudge` instead of `JbIcon.ERASER` / `JbIcon.SMUDGE`. Builder's code.
+- **Colour button, the hole:** the thumb hole is now a big tilted oval (6 x 4.6 dp, was a 3.5 dp circle), a real hole in
+  `ic_jb_palette`. New `ic_jb_palette_line`: the paper outline as a 1.6 dp stroke of the **outer edge only**, drawn over the
+  colour in the same bounds (builder note 3 becomes: fill, then this line; drop the scaled copy). No rim round the hole on
+  purpose: a rim made it read as a ring drawn on the palette, which was his complaint. Checked at 24 dp on the strip in seven
+  colours, on paper, and big; compiles with `aapt2`. With today's code (scaled copy) the bigger hole already reads as a hole.
+- **Select tool:** four takes beside today's `JbIcon.SELECT` (an arrow trailing four dots), first on the redraws page
+  ([tasks/design/ART-1-icon-redraws.html](../design/ART-1-icon-redraws.html), which now opens on his 12-05 picks for the other
+  eight): A Arrow in a dotted loop (my pick) · B Arrow at the marquee · C The lasso · D A stroke in its loop. Source
+  `RD.ic_jb_tool_select` in `redraw.js`. **His pick owed.** After it: flatten to one 24-unit path (the icons lane's converter
+  does this) for `JbIcon.SELECT`, old one kept selectable.
+- `ic_jb_cat_all`: he has seen it and likes it.
+
 **12-05, round 3 (Fable 5.2): his picks exported.** One script, [tasks/design/art1/export.js](../design/art1/export.js), reads
 the same drawings the pages show and writes everything; nothing is edited by hand (`node tasks/design/art1/export.js`).
 
 | What | Files | In the app today (`JbArt` looks them up by name) |
 |---|---|---|
-| Shelf icons, 16, Cut-out | `ic_jb_cat_<kind>.xml` | ✅ drop-in: replace the letter placeholders; the brush button too. **`ic_jb_cat_all` was added after his picks** (the emulator showed the shelf's All row still lettered): the kit standing in its pot, same tips, same style; he has not seen it |
+| Shelf icons, 16, Cut-out | `ic_jb_cat_<kind>.xml` | ✅ drop-in: replace the letter placeholders; the brush button too. **`ic_jb_cat_all` was added after his picks** (the emulator showed the shelf's All row still lettered): the kit standing in its pot, same tips, same style; he saw it 12-05: "All icon is Fantastic!" |
 | Menu icons, 8, Cut-out | `ic_jb_group_<id>.xml` | ✅ drop-in |
 | Chosen swash and dab, Loaded brush, 4 each | `jb_swash_1..4.xml` (160 x 32), `jb_dab_1..4.xml` (36 x 36) | ✅ drop-in masks (when the Look sheet's chosen style is the swash) |
-| Colour button, "A dab of paint" | `ic_jb_palette.xml` | ✅ drop-in; the outline is still the scaled copy (builder note 3) |
+| Colour button, "A dab of paint" | `ic_jb_palette.xml`, `ic_jb_palette_line.xml` (round 4) | ✅ drop-in; the outline is still the scaled copy until the builder draws the line drawable over the colour (builder note 3, round 4) |
 | Water gauge, "Stepped, five levels" | `ic_jb_drop_fill.xml` (silhouette), `ic_jb_drop_line.xml` (outline + graduations at 20/40/60/80 %) | ⬜ needs wiring (builder note 1). **No `ic_jb_drop` on purpose**: today's code would fill the whole box with water behind an outline |
 | Size wedge, upright | `ic_jb_wedge_up.xml` (16 x 22) | ⬜ needs wiring (builder note 2). **No `ic_jb_wedge` on purpose**: today's code would squash it into 22 x 14 and fill a triangle over it |
 | Heading underline, "Tapered flick" | `jb_underline.xml` (96 x 6) | 🟡 drop-in but plain: today's code draws it untinted (white), not in the gradient (builder note 5) |
@@ -84,6 +104,10 @@ order; black cuts a hole, which is what `icons_to_android.py` reads). The check 
 page's drawing: they match. `ic_room_vislab` is not in it (he keeps today's). The icons lane swaps the seven entries in, runs
 its converter and lands the seven drawables in `studiokit`; **this session did not touch `picks.json` or `studiokit`** (the
 converter needs `skia-pathops`, which is not on this PC, and those files are the icons lane's).
+**Done 12-05:** the icons lane built and landed the seven drawables (`dfffca7a7` on `joy-creator`). Checked here by drawing each
+landed drawable beside its page drawing at 96 dp and at 24 dp off and chosen: all seven match, the radial ring's dots are round.
+The builder merged the JoyBrush art into `claude/dazzling-poitras-7c7e21` and is wiring the drop, wedge and underline; the
+art reaches `joy-creator` with that landing (this branch was not published there by itself).
 
 **12-04, round 1 (Fable 5.2): the options page is built, nothing is in the app yet.**
 [tasks/design/ART-1-art-options.html](../design/ART-1-art-options.html) (published artifact `MEzb3x5JeeLfBKujMgptai`), true size, one

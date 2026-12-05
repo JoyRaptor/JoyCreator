@@ -61,6 +61,7 @@ main{padding:22px 26px 60px}
 .rowl{display:flex;align-items:center;gap:10px;height:44px;padding:0 12px 0 6px;border-radius:12px;background:#16161B;color:var(--ink);font:500 14px var(--body);width:210px}
 .rowl i{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:var(--dim)}
 .chips{display:flex;gap:8px}
+.strips{display:flex;gap:12px}.strip{display:flex;flex-direction:column;gap:6px;padding:8px 6px;border-radius:16px;background:#1C1C1F;color:#F2F2F5}.strip b{width:36px;height:36px;display:grid;place-items:center;border-radius:50%}.strip b.on{background:#F2F2F5;color:#0B0B0E}.strip.pp{background:#F3F1EC;color:#050507}
 .chip{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--dim);background:#16161B}
 .chip.on{background:var(--armed);color:#0B0B0E}
 
@@ -88,7 +89,7 @@ main{padding:22px 26px 60px}
 <aside class="side">
   <div class="scroll">
     <h1>Icon redraws</h1>
-    <p class="hint">Eight icons from your redraw list. Tap a drawing to try it; "Today" keeps the one in the app now. Then copy the line at the bottom and send it to me.</p>
+    <p class="hint"><b>New, 12-05: the Select tool</b>, four takes beside today's. The other eight open on what you picked on 12-05 and are already in the app. Tap a drawing to try it; "Today" keeps the one in the app now. Then copy the line at the bottom and send it to me.</p>
     <div id="rows"></div>
   </div>
   <div class="foot">
@@ -97,11 +98,11 @@ main{padding:22px 26px 60px}
   </div>
 </aside>
 <main>
-  <p class="lead"><b>Each icon is drawn at the size it ships (1 px here = 1 dp).</b> The grey one is how it looks when it is off, the cyan tile is how it looks when it is chosen, and the big one is only there so you can see the drawing. Nothing here is in the app yet.</p>
+  <p class="lead"><b>Each icon is drawn at the size it ships (1 px here = 1 dp).</b> The grey one is how it looks when it is off, the cyan tile is how it looks when it is chosen, and the big one is only there so you can see the drawing. The eight redraws you picked on 12-05 are in the app; the Select tool takes are not.</p>
 
   <section class="it" id="tg">
     <h2 class="cap">Your picks together</h2>
-    <p class="sub">The eight icons as you have them picked right now, where they would sit.</p>
+    <p class="sub">The icons as you have them picked right now, where they sit. The strip shows the Select tool between the new eraser and the fill bucket.</p>
     <div class="stage"><div class="together" id="together"></div></div>
   </section>
 
@@ -117,6 +118,7 @@ main{padding:22px 26px 60px}
   const A = window.ART1R, TODAY = window.ART1_TODAY, KEY = 'art1-redraw-picks';
   /* the brief for each icon, from the ICON-1 card's redraw bucket */
   const BRIEF = {
+    ic_jb_tool_select: 'Your words, 12-05: "try your hand at the selection tool as well, see if you can do better than what we have." The tool: a tap picks a line, a drag draws a loop round things. Today it is an arrow trailing four dots.',
     ic_room_joybrush: 'The palette and the brush should be combined into one icon.',
     ic_room_studio: 'The film frame, with its top row of sprocket holes turned into a clapper: film and clapper in one.',
     ic_room_vislab: 'The eye you love, with a quarter-note stem. It does not have to be super tall.',
@@ -126,8 +128,10 @@ main{padding:22px 26px 60px}
     ic_board_animation: 'The cel stack: the last frame was a little crooked, and the dashed peg line should sit at the same angle as the frames. Today the app shows the filmstrip instead.',
     ic_tool_radial: 'Remove the lines between the petals except top and bottom, for negative space. Better still: no centre dotted line, one petal hollow and a dotted ring round it. Petal shapes unchanged.',
   };
-  const MINE = { ic_room_joybrush: 'a', ic_room_studio: 'a', ic_room_vislab: 'a', ic_make_paint: 'b', ic_make_video: 'a', ic_board_sprite: 'a', ic_board_animation: 'a', ic_tool_radial: 'b' };
-  let state = Object.assign({}, MINE, { note: '' });
+  const MINE = { ic_jb_tool_select: 'a', ic_room_joybrush: 'a', ic_room_studio: 'a', ic_room_vislab: 'a', ic_make_paint: 'b', ic_make_video: 'a', ic_board_sprite: 'a', ic_board_animation: 'a', ic_tool_radial: 'b' };
+  /* the page opens on the owner's picks of 12-05 (his line is in the ART-1 card); the Select tool is new and opens on my pick */
+  const PICKED = { ic_room_joybrush: 'c', ic_room_studio: 'a', ic_room_vislab: 'today', ic_make_paint: 'b', ic_make_video: 'c', ic_board_sprite: 'a', ic_board_animation: 'a', ic_tool_radial: 'b' };
+  let state = Object.assign({}, MINE, PICKED, { note: '' });
   try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) state = Object.assign(state, s); } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
 
@@ -153,6 +157,7 @@ main{padding:22px 26px 60px}
   }
   function together() {
     const ic = (id, s) => draw(id, state[id], s);
+    const art = k => '<b>' + window.ART1.svg(window.ART1.cat.solid[k], 24) + '</b>';
     $('#together').innerHTML = `
       <div class="grp"><span>Rooms</span><div class="rooms">
         <div class="room">${ic('ic_room_joybrush', 32)}JoyBrush</div><div class="room">${ic('ic_room_studio', 32)}Studio</div><div class="room">${ic('ic_room_vislab', 32)}VisLab</div></div></div>
@@ -160,7 +165,11 @@ main{padding:22px 26px 60px}
         <div class="rowl"><i>${ic('ic_make_paint', 24)}</i>Drawing or painting</div><div class="rowl"><i>${ic('ic_make_video', 24)}</i>Video</div></div>
       <div class="grp"><span>JoyBrush tools, off and chosen</span><div class="chips">
         <div class="chip">${ic('ic_board_sprite', 24)}</div><div class="chip">${ic('ic_board_animation', 24)}</div><div class="chip">${ic('ic_tool_radial', 24)}</div></div>
-        <div class="chips"><div class="chip on">${ic('ic_board_sprite', 24)}</div><div class="chip on">${ic('ic_board_animation', 24)}</div><div class="chip on">${ic('ic_tool_radial', 24)}</div></div></div>`;
+        <div class="chips"><div class="chip on">${ic('ic_board_sprite', 24)}</div><div class="chip on">${ic('ic_board_animation', 24)}</div><div class="chip on">${ic('ic_tool_radial', 24)}</div></div></div>
+      <div class="grp"><span>JoyBrush tool strip: Select beside its neighbours; off, inverted, and on paper</span><div class="strips">
+        <div class="strip">${art('smudge')}${art('erasers')}<b>${ic('ic_jb_tool_select', 24)}</b>${art('fill')}</div>
+        <div class="strip">${art('smudge')}${art('erasers')}<b class="on">${ic('ic_jb_tool_select', 24)}</b>${art('fill')}</div>
+        <div class="strip pp">${art('smudge')}${art('erasers')}<b>${ic('ic_jb_tool_select', 24)}</b>${art('fill')}</div></div></div>`;
   }
   function line() {
     const s = 'ART-1 redraws: ' + A.ORDER.map(id => `${A.RD[id].label}=${state[id] === 'today' ? 'keep today' : state[id].toUpperCase() + ' "' + nameOf(id, state[id]) + '"'}`).join('; ') + (state.note ? '; note=' + state.note : '');

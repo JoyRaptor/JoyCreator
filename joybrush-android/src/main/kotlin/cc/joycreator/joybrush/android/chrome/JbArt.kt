@@ -35,6 +35,8 @@ object JbArt {
     val GROUPS = listOf("brush", "pen", "tilt", "paint", "files", "layers", "screen", "look")
 
     const val PALETTE = "ic_jb_palette"
+    /** The colour button's paper outline, outer edge only, drawn over the colour in the same bounds. */
+    const val PALETTE_LINE = "ic_jb_palette_line"
     /** The water gauge's drop: the silhouette the water is drawn through, and the outline + graduations over it. */
     const val DROP_FILL = "ic_jb_drop_fill"
     const val DROP_LINE = "ic_jb_drop_line"

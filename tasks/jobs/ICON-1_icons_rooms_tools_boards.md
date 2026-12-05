@@ -1,6 +1,6 @@
 # ICON-1: Icons for every room, every thing you can make, and JoyBrush's tools and boards
 
-**Milestone:** M1/M2 (launch polish)  ·  **State:** 🟨 owner picked 12-04; 31 drawables built in studiokit; Fable 5.2 redraws and the lanes' wiring owed  ·  **Owner:** icons lane  ·  **Checked:** 2026-12-04
+**Milestone:** M1/M2 (launch polish)  ·  **State:** 🟨 owner picked 12-04, Fable 5.2 redraws picked 12-05; 31 drawables in studiokit; the lobby wears them, the other lanes' wiring owed  ·  **Owner:** icons lane  ·  **Checked:** 2026-12-05
 
 ## Why it matters
 The owner, 11-15: we need icons for every main room and for everything you can create or do in them. They are used twice:
@@ -63,16 +63,21 @@ radial symmetry). Use them as direction and inspiration, not as files to ship.
       results side by side: [icons-build/preview.html](../design/icons-build/preview.html). Rebuild after a redraw:
       edit [icons-build/picks.json](../design/icons-build/picks.json), run the script (needs `skia-pathops` and
       `svgelements` in a venv).
-- [ ] JoyBrush and Joybot lanes told where they are.
-- [ ] Fable 5.2 redraws (§K's bucket and notes) land in the same names, and he picks between old and new.
+- [x] JoyBrush and Joybot lanes told where they are (12-04: JoyBrush screens, Joybot brain, shell-lobby).
+- [x] Fable 5.2 redraws (§K's bucket and notes) land in the same names, and he picks between old and new. 12-05: ART-1
+      drew takes on `tasks/design/ART-1-icon-redraws.html` (on ART-1's branch until it lands); his line: JoyBrush=C "Brush first,
+      small palette"; Studio=A "Clapper open"; VisLab=keep today; Drawing or painting=B "Peeking, big brush"; Video=C
+      "Tilted up"; Sprite board=A "Hero beside his tiles"; Animation board=A "Cel stack, squared up"; Radial symmetry=B
+      "Hollow petal, dotted ring". The seven are `"svg"` entries in picks.json; the script keeps a drawing made for the 24
+      grid where it was drawn, cut at the edge (Joybot peeks in on `ic_make_paint`).
 
 ## The names (12-04)
 | Drawable | What it shows | Source |
 |---|---|---|
 | `ic_room_lobby` | Lobby | JoyBrush's own home icon (JbIcon.HOME), his note |
-| `ic_room_joybrush` | JoyBrush | Claude C (brush, solid tip). Redraw owed: Claude B + C combined |
-| `ic_room_studio` | Studio, Video Studio | Claude B (film frame + play). Redraw owed: top sprocket row as a clapper |
-| `ic_room_vislab` | VisLab, and Music visuals | Claude C (eye with sound bars). Redraw owed: a short quarter-note stem |
+| `ic_room_joybrush` | JoyBrush | ART-1 redraw C "Brush first, small palette" (12-05) |
+| `ic_room_studio` | Studio, Video Studio | ART-1 redraw A "Clapper open" (12-05) |
+| `ic_room_vislab` | VisLab, and Music visuals | Claude C (eye with sound bars); he kept it over the redraws 12-05 |
 | `ic_room_vislab_kaleido` | VisLab, second choice | Codex D "Kaleido note" (he likes it as an option) |
 | `ic_room_textlab` | TextLab, and Titles | Codex F "The monogram" |
 | `ic_room_spritelab` | SpriteLab | Codex cleaned "Joybot on a sprite platform" (his swap) |
@@ -81,17 +86,17 @@ radial symmetry). Use them as direction and inspiration, not as files to ship.
 | `ic_room_capture_audio` | Capture, audio only | Codex E "Sound capture" (his note) |
 | `ic_room_library` | Library | Codex C "Project folder" |
 | `joybot_neutral` (existing) | Joybot | his own art, the face in the lobby's top right; no new file (his note) |
-| `ic_make_paint` | Drawing or painting | Codex C "Joybot, brush in hand". Redraw owed: room round the brush head |
+| `ic_make_paint` | Drawing or painting | ART-1 redraw B "Peeking, big brush" (12-05) |
 | `ic_make_sprite_edit` | Sprite (load and edit) | Codex E "Select an exposure" from the sprite set (his note) |
-| `ic_make_video` | Video | Claude C (camera on three legs). Redraw owed: Claude B on three legs |
+| `ic_make_video` | Video | ART-1 redraw C "Tilted up" (12-05) |
 | `ic_make_audio` | Audio project | Codex D "Cassette" |
 | `ic_make_find` | Find and tidy | Claude B (folder, magnifier punched out) |
 | `ic_tool_tools` | JoyBrush's Tools button | JoyBrush's own set square (JbIcon.GUIDES): "quite strong", keep it |
 | `ic_brush_settings` | Brush settings / editing a brush | Codex cleaned "Tools - crossed brush & wrench" (his note) |
 | `ic_board_all` | Boards | Codex cleaned "Boards - layered diamonds" |
 | `ic_board_image` | Image board | Codex cleaned "Image board - paint and pointer" |
-| `ic_board_animation` | Animation board, and Hand animation | Codex cleaned "Joybot animation filmstrip" |
-| `ic_board_sprite` | Sprite board, and Sprite (make) | Codex B "Hero + expressions" (his swap). Redraw owed |
+| `ic_board_animation` | Animation board, and Hand animation | ART-1 redraw A "Cel stack, squared up" (12-05; was Codex's filmstrip) |
+| `ic_board_sprite` | Sprite board, and Sprite (make) | ART-1 redraw A "Hero beside his tiles" (12-05) |
 | `ic_board_tile` | Tile board, and Tile | Codex cleaned "Tile board - four repeating flowers" |
 | `ic_tool_grid` | Grid | Claude D (pixel grid) |
 | `ic_tool_isogrid` | Isometric grid | Codex cleaned "Cube on isometric floor" |
@@ -100,7 +105,7 @@ radial symmetry). Use them as direction and inspiration, not as files to ship.
 | `ic_tool_persp3` | 3-point perspective (guide and make) | Codex cleaned "Three-point tower" |
 | `ic_tool_ruler` | Ruler | Claude B (set square with ticks) |
 | `ic_tool_symmetry` | Symmetry | Codex A "Butterfly" |
-| `ic_tool_radial` | Radial symmetry | Codex cleaned "Mirror and radial flower". Redraw owed (his note) |
+| `ic_tool_radial` | Radial symmetry | ART-1 redraw B "Hollow petal, dotted ring" (12-05) |
 
 Things to make that are the same idea as a room, board or guide use that drawable (no copies).
 

@@ -76,6 +76,7 @@ for (let v = 1; v <= 4; v++) {
 
 /* 4. colour button */
 both('ic_jb_palette', `the colour button, "${A.palette[PICKS.palette].name}"`, 'Takes the colour by tint; the thumb hole is a real hole.', [{ d: A.palette[PICKS.palette].fill, f: 1, eo: 1 }], 24, 24);
+both('ic_jb_palette_line', `the colour button, "${A.palette[PICKS.palette].name}", its outline`, 'Tinted the paper colour and drawn over ic_jb_palette in the same bounds: the outer outline only. The thumb hole gets no rim, so it stays a plain see-through hole (a rim made it read as a ring drawn on the palette).', [{ d: A.palette[PICKS.palette].fill.split('Z')[0] + 'Z', s: 1.6 }], 24, 24);
 
 /* 5. water gauge: the drop fills the box top to bottom, so the water level reads straight off the view's height.
       Two files: the silhouette (the water's clip) and the outline with its four graduations (20, 40, 60, 80 %). */

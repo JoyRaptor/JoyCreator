@@ -341,7 +341,15 @@ def main():
         if svg is None:
             print('%-24s reuses %s' % (it['name'], it['reuse']))
             continue
-        p = fit(flatten(svg))
+        if 'svg' in it:
+            # a drawing made for the 24 grid (the Fable redraws): keep it where it was drawn, cut at the edge
+            # (ic_make_paint's Joybot peeks in past the left and bottom on purpose)
+            assert re.search(r'viewBox="0 0 24 24"', svg), it['name']
+            frame = pathops.Path()
+            frame.moveTo(0, 0); frame.lineTo(24, 0); frame.lineTo(24, 24); frame.lineTo(0, 24); frame.close()
+            p = pathops.op(flatten(svg), frame, pathops.PathOp.INTERSECTION)
+        else:
+            p = fit(flatten(svg))
         d = path_data(p)
         what = it.get('from') or (('Claude %s %s' % tuple(it['claude'][::-1])) if 'claude' in it else
                                   ('Codex "%s"' % opts[it['codex']]['name']) if 'codex' in it else it['name'])

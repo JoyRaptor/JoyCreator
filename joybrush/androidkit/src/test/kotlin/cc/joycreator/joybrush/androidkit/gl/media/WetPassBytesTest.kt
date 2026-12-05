@@ -1,6 +1,5 @@
 package cc.joycreator.joybrush.androidkit.gl.media
 
-import android.opengl.GLES30
 import cc.joycreator.joybrush.androidkit.gl.ShaderLibrary
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -17,6 +16,9 @@ import kotlin.test.assertTrue
  * How fast it is stays the Note 9's to say (tasks/jobs/MEDIA-SPEED_large_brushes.md).
  */
 class WetPassBytesTest {
+    /** GLES 3.0's GL_R16F (the unit tests' GLES30 stand-in does not carry it). */
+    private val GL_R16F = 0x822D
+
     /** [text] as the shipped build compiles it: the paper-fibre blocks out, their `#else` halves kept, comments gone. */
     private fun plain(text: String): String {
         val out = StringBuilder()
@@ -49,6 +51,6 @@ class WetPassBytesTest {
         assertTrue(bead.contains("o_bead = vec4("), "the bead pass writes its field as one value in .r")
         val flux = plain(ShaderLibrary().source("media/jb_wet_flux.frag"))
         assertTrue(Regex("""jb_bilinearLS(Far)?\(u_bead,[^;]*\)\.r""").findAll(flux).count() == 2, "the flow pass reads the bead field's .r only")
-        assertEquals(GLES30.GL_R16F, MediaLayerEngine.BEAD_FORMAT, "the bead field should be one half-float channel")
+        assertEquals(GL_R16F, MediaLayerEngine.BEAD_FORMAT, "the bead field should be one half-float channel")
     }
 }

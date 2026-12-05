@@ -713,7 +713,6 @@
     <string name="up_to_date_description">Kasutad juba uusimat versiooni.</string>
     <string name="up_to_date_loading">Uuenduste kontrollimine…</string>
     <string name="update_available_title">Uus versioon saadaval</string>
-    <string name="update_available_message">Värske uuendus on valmis! Sul on v%1$s, uusim on v%2$s. Naudi uusi funktsioone ja parendusi.</string>
     <string name="visit_fdroid">Külasta F-Droidi</string>
     <string name="visit_github">Külasta GitHubi</string>
     <string name="settings_video_title">Video salvestamine</string>
@@ -1350,13 +1349,6 @@ Soovitatav: 192000 bps, 48000 Hz enamikele kasutajatele.</string>
     <string name="version_format">v%s</string>
     <string name="edit_with_faditorx">Muuda Studios</string>
     <string name="remote_coming_soon_badge">Tulekul</string>
-    <string name="update_sarcastic_heading">📦 Oh vaata, järjekordne uuendus...</string>
-    <string name="update_visit_github">Külasta GitHubi</string>
-    <string name="update_version_arrow">  >>  </string>
-    <string name="update_variation_1">Ikka veel &lt;font color=\'#71717A\'>v%1$s&lt;/font> peal? See on... nostalgiline.&lt;br>Vahepeal on &lt;font color=\'#35F6BF\'>v%2$s&lt;/font> väljas ja laineid löömas. Aeg järele jõuda!</string>
-    <string name="update_variation_2">&lt;font color=\'#71717A\'>v%1$s&lt;/font> on nii eelmisel hooajal.&lt;br>Vahepeal on &lt;font color=\'#35F6BF\'>v%2$s&lt;/font> valmis muljet avaldama uute funktsioonide ja veaparandustega. Uuenda parema kogemuse jaoks!</string>
-    <string name="update_variation_3">Sinu rakendus elab minevikus &lt;font color=\'#71717A\'>v%1$s&lt;/font>-ga.&lt;br>Vahepeal on &lt;font color=\'#35F6BF\'>v%2$s&lt;/font> tulevik — kiirem, targem ja läikivam. Miks mitte liituda?</string>
-    <string name="update_variation_4">&lt;font color=\'#71717A\'>v%1$s&lt;/font> on sind hästi teeninud, kuid &lt;font color=\'#35F6BF\'>v%2$s&lt;/font> kutsub!&lt;br>Naudi viimaseid parendusi ja sujuvamat kogemust — vaid puudutuse kaugusel.</string>
     <string name="setting_app_icon_title">Rakenduse ikoon</string>
     <string name="setting_eye_color_title">Silmavärv</string>
     <string name="setting_eye_color_desc">Vali avatar silmade helenduse värv</string>
@@ -2601,7 +2593,6 @@ Sujuvama esitamise kogemuse jaoks saad kasutada välist esitajat nagu VLC. Siisk
     <string name="scan_value_copied">Väärtus kopeeritud</string>
 
     <!-- UpdateAvailableBottomSheet -->
-    <string name="update_version_prefix">v</string>
 
     <!-- ClientEventLogsBottomSheet -->
     <string name="events_title">Sündmused: %s</string>

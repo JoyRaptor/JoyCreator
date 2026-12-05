@@ -224,7 +224,6 @@
     <string name="up_to_date_description">Du verwendest bereits die neueste Version.</string>
     <string name="up_to_date_loading">Suche nach Updates …</string>
     <string name="update_available_title">Neue Version verfügbar</string>
-    <string name="update_available_message">Ein brandneues Update ist fertig! Du hast v%1$s, die neueste ist v%2$s. Genieße neue Funktionen und Verbesserungen.</string>
     <string name="visit_fdroid">F-Droid besuchen</string>
     <string name="visit_github">GitHub besuchen</string>
     <string name="delete_all_videos_title">Alle Videos löschen</string>
@@ -488,14 +487,7 @@ Empfohlen: 192000 bps, 48000 Hz für die meisten Benutzer.</string>
     <string name="version_format">v%s</string>
     <string name="edit_with_faditorx">Im Studio bearbeiten</string>
     <!-- Update Bottom Sheet Strings -->
-    <string name="update_sarcastic_heading">📦 Oh schau, noch ein Update...</string>
-    <string name="update_visit_github">GitHub besuchen</string>
-    <string name="update_version_arrow"> → </string>
     <!-- Update variations -->
-    <string name="update_variation_1">Immer noch auf &lt;font color=\'#71717A\'&gt;v%1$s&lt;/font&gt;? Das ist... nostalgisch.&lt;br&gt;In der Zwischenzeit schlägt &lt;font color=\'#35F6BF\'&gt;v%2$s&lt;/font&gt; Wellen. Zeit, aufzuholen!</string>
-    <string name="update_variation_2">&lt;font color=\'#71717A\'&gt;v%1$s&lt;/font&gt; ist so was von letzter Saison.&lt;br&gt;In der Zwischenzeit ist &lt;font color=\'#35F6BF\'&gt;v%2$s&lt;/font&gt; bereit, mit neuen Funktionen und Fehlerbehebungen zu beeindrucken. Aktualisiere für eine bessere Fahrt!</string>
-    <string name="update_variation_3">Deine App lebt mit &lt;font color=\'#71717A\'&gt;v%1$s&lt;/font&gt; in der Vergangenheit.&lt;br&gt;In der Zwischenzeit ist &lt;font color=\'#35F6BF\'&gt;v%2$s&lt;/font&gt; die Zukunft – schneller, intelligenter und glänzender. Warum nicht mitmachen?</string>
-    <string name="update_variation_4">&lt;font color=\'#71717A\'&gt;v%1$s&lt;/font&gt; hat dir gute Dienste geleistet, aber &lt;font color=\'#35F6BF\'&gt;v%2$s&lt;/font&gt; ruft!&lt;br&gt;Genieße die neuesten Verbesserungen und ein reibungsloseres Erlebnis – nur einen Fingertipp entfernt.</string>
     <!-- App Icon Strings -->
     <string name="setting_app_icon_title">App-Symbol</string>
     <string name="setting_app_icon_desc">Ändere das Start-Symbol und den Namen der App</string>
@@ -2536,7 +2528,6 @@ Für die flüssigste Wiedergabe kannst du einen externen Player wie VLC verwende
     <string name="scan_value_copied">Wert kopiert</string>
 
     <!-- UpdateAvailableBottomSheet -->
-    <string name="update_version_prefix">v</string>
 
     <!-- ClientEventLogsBottomSheet -->
     <string name="events_title">Ereignisse für %s</string>

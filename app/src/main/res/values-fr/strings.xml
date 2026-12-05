@@ -159,7 +159,6 @@ Joy Creator est une application d\'enregistrement vidéo open-source sans public
     <string name="up_to_date_description">Vous utilisez déjà la dernière version.</string>
     <string name="up_to_date_loading">Vérification des mises à jour…</string>
     <string name="update_available_title">Mise à jour disponible</string>
-    <string name="update_available_message">Une mise à jour toute fraîche est prête ! Tu as la v%1$s, la dernière est la v%2$s. Profite des nouveautés et des améliorations.</string>
     <string name="visit_fdroid">Visiter F-Droid</string>
     <string name="visit_github">Visiter GitHub</string>
     <string name="delete_all_videos_title">Supprimer toutes les vidéos</string>
@@ -2361,19 +2360,12 @@ Recommandé : 192000 bps, 48000 Hz pour la plupart des utilisateurs.</string>
 
 <string name="remote_coming_soon_badge">Coming Soon</string>
 
-<string name="update_sarcastic_heading">📦 Oh look, another update...</string>
 
-<string name="update_visit_github">Visit GitHub</string>
 
-<string name="update_version_arrow">  >>  </string>
 
-<string name="update_variation_1">Still on &lt;font color=\'#71717A\'>v%1$s&lt;/font>? That\'s... nostalgic.&lt;br>Meanwhile, &lt;font color=\'#35F6BF\'>v%2$s&lt;/font> is out there making waves. Time to catch up!</string>
 
-<string name="update_variation_2">&lt;font color=\'#71717A\'>v%1$s&lt;/font> is so last season.&lt;br>Meanwhile, &lt;font color=\'#35F6BF\'>v%2$s&lt;/font> is ready to impress with new features and bug fixes. Upgrade for a better ride!</string>
 
-<string name="update_variation_3">Your app is living in the past with &lt;font color=\'#71717A\'>v%1$s&lt;/font>.&lt;br>Meanwhile, &lt;font color=\'#35F6BF\'>v%2$s&lt;/font> is the future—faster, smarter, and shinier. Why not join in?</string>
 
-<string name="update_variation_4">&lt;font color=\'#71717A\'>v%1$s&lt;/font> has served you well, but &lt;font color=\'#35F6BF\'>v%2$s&lt;/font> is calling!&lt;br>Enjoy the latest improvements and a smoother experience—just a tap away.</string>
 
 <string name="setting_eye_color_title">Eye Color</string>
 
@@ -4233,7 +4225,6 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="scan_value_copied">Valeur copiée</string>
 
     <!-- UpdateAvailableBottomSheet -->
-    <string name="update_version_prefix">v</string>
 
     <!-- ClientEventLogsBottomSheet -->
     <string name="events_title">Événements pour %s</string>

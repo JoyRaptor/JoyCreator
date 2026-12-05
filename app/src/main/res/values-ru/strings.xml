@@ -367,7 +367,6 @@
     <string name="up_to_date_description">У вас уже установлена последняя версия.</string>
     <string name="up_to_date_loading">Проверка обновлений…</string>
     <string name="update_available_title">Доступна новая версия</string>
-    <string name="update_available_message">Свежайшее обновление готово! У вас v%1$s, последняя v%2$s. Наслаждайтесь новыми функциями и улучшениями.</string>
     <string name="visit_fdroid">Посетить F-Droid</string>
     <string name="visit_github">Посетить GitHub</string>
     <!-- Settings titles and row labels (to remove hardcoded texts) -->
@@ -916,14 +915,7 @@
     <string name="remote_coming_soon_badge">NEW</string>
 
     <!-- Update Bottom Sheet Strings -->
-    <string name="update_sarcastic_heading">📦 О, смотрите, ещё одно обновление...</string>
-    <string name="update_visit_github">Посетить GitHub</string>
-    <string name="update_version_arrow">  →  </string>
     <!-- Update variations -->
-    <string name="update_variation_1">Всё ещё на &lt;font color=\'#71717A\'>v%1$s&lt;/font>? Это... ностальгично.&lt;br>Тем временем, &lt;font color=\'#35F6BF\'>v%2$s&lt;/font> создаёт волны. Пора догонять!</string>
-    <string name="update_variation_2">&lt;font color=\'#71717A\'>v%1$s&lt;/font> вышел из моды.&lt;br>Тем временем, &lt;font color=\'#35F6BF\'>v%2$s&lt;/font> готов впечатлить новыми функциями и исправлениями ошибок. Обновитесь для лучшей поездки!</string>
-    <string name="update_variation_3">Ваше приложение живёт в прошлом с &lt;font color=\'#71717A\'>v%1$s&lt;/font>.&lt;br>Тем временем, &lt;font color=\'#35F6BF\'>v%2$s&lt;/font> - это будущее — быстрее, умнее и ярче. Почему бы не присоединиться?</string>
-    <string name="update_variation_4">&lt;font color=\'#71717A\'>v%1$s&lt;/font> послужил вам хорошо, но &lt;font color=\'#35F6BF\'>v%2$s&lt;/font> зовёт!&lt;br>Наслаждайтесь последними улучшениями и более плавным опытом — всего в одном касании.</string>
 
 
 
@@ -3282,7 +3274,6 @@ Joy Creator использует фрагментированный формат
     <string name="scan_value_copied">Значение скопировано</string>
 
     <!-- UpdateAvailableBottomSheet -->
-    <string name="update_version_prefix">v</string>
 
     <!-- ClientEventLogsBottomSheet -->
     <string name="events_title">События для %s</string>

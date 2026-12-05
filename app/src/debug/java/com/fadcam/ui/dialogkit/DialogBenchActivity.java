@@ -31,6 +31,9 @@ public final class DialogBenchActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(@Nullable Bundle b) {
+        // The app's sheets read the app theme's colours (colorHeading...): give them the theme every real screen has.
+        String k0 = getIntent().getStringExtra("kind");
+        if (k0 != null && k0.startsWith("sheet_")) setTheme(com.fadcam.R.style.Base_Theme_FadCam);
         super.onCreate(b);
         setRequestedOrientation("1".equals(getIntent().getStringExtra("side"))
                 ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE

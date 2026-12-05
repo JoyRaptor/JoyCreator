@@ -102,12 +102,16 @@ public final class HeroClipRing {
         try {
             if (codec == null) begin(display, cfg);
             if (!EGL14.eglMakeCurrent(display, enc, window, ctx)) throw new IllegalStateException("eglMakeCurrent");
+            while (GLES30.glGetError() != GLES30.GL_NO_ERROR) { /* the room's own, not ours */ }
             int[] c = HeroPick.centreCrop(srcW, srcH, w, h);
             GLES30.glBindFramebuffer(GLES30.GL_READ_FRAMEBUFFER, 0);
             GLES30.glBindFramebuffer(GLES30.GL_DRAW_FRAMEBUFFER, 0);
             GLES30.glViewport(0, 0, w, h);
             GLES30.glBlitFramebuffer(c[0], c[1], c[0] + c[2], c[1] + c[3], 0, 0, w, h,
                     GLES30.GL_COLOR_BUFFER_BIT, GLES30.GL_LINEAR);
+            // e.g. a multisampled window cannot be copied with scaling: record nothing rather than a black clip
+            int err = GLES30.glGetError();
+            if (err != GLES30.GL_NO_ERROR) throw new IllegalStateException("the copy into the encoder failed: " + err);
             ptsNs += lastNs < 0 ? frameNs : Math.min(nowNs - lastNs, 4 * frameNs);
             lastNs = nowNs;
             EGLExt.eglPresentationTimeANDROID(display, enc, ptsNs);

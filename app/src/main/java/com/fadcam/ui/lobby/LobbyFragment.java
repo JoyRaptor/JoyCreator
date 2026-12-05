@@ -1278,6 +1278,10 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
                 com.fadcam.ui.library.LibraryItem part = heroPart;
                 String still = art;
                 loadThumbInto(heroArt, still, () -> playSpriteHero(part, still));   // the real sheet, live
+            } else if (heroPart != null && r.id == ROOM_AVATAR) {
+                com.fadcam.ui.library.LibraryItem part = heroPart;
+                String still = art;
+                loadThumbInto(heroArt, still, () -> playAvatarHero(part, still));   // the character's last take
             } else if (heroPart != null || avatarShown != null) {
                 loadThumbInto(heroArt, art, this::driftHero);   // the sheet's / character's own picture
             } else if (!projects.isEmpty() && r.id == ROOM_STUDIO) {
@@ -2838,6 +2842,34 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
             ui.post(() -> {
                 if (!isAdded() || heroMotion == null || !thumb.equals(heroArt.getTag(R.id.lobby_thumb_tag))) return;
                 heroArt.setImageBitmap(shown);
+            });
+        });
+    }
+
+    /**
+     * Avatar Studio's hero (HERO-1): a muted clip of the character's last take, kept by the Avatar room as the person
+     * left it ({@link com.fadcam.ui.lobby.hero.HeroGlRecorder#avatarClip}); without one, the drift over its picture.
+     */
+    private void playAvatarHero(@NonNull com.fadcam.ui.library.LibraryItem part, @Nullable String tag) {
+        if (heroMotion == null || tag == null) { driftHero(); return; }
+        android.content.Context app = requireContext().getApplicationContext();
+        THUMB_IO.execute(() -> {
+            java.io.File clip = com.fadcam.ui.lobby.hero.HeroGlRecorder.avatarClip(app, part.name);
+            boolean has = clip.isFile() && clip.length() > 0
+                    && clip.length() <= com.fadcam.ui.lobby.hero.HeroFiles.MAX_BYTES;
+            com.fadcam.ui.lobby.hero.HeroPick.Shown shown = com.fadcam.ui.lobby.hero.HeroPick.choose(
+                    com.fadcam.ui.lobby.hero.HeroPrefs.mode(app), has, false, LobbyHeroMotion.animationsOff(app));
+            ui.post(() -> {
+                if (!isAdded() || heroMotion == null || !tag.equals(heroArt.getTag(R.id.lobby_thumb_tag))) return;
+                if (shown == com.fadcam.ui.lobby.hero.HeroPick.Shown.CLIP) {
+                    heroMotion.playClip(clip, () -> {
+                        if (isAdded() && tag.equals(heroArt.getTag(R.id.lobby_thumb_tag))) driftHero();
+                    });
+                } else if (shown == com.fadcam.ui.lobby.hero.HeroPick.Shown.STILL) {
+                    heroMotion.still();
+                } else {
+                    driftHero();
+                }
             });
         });
     }

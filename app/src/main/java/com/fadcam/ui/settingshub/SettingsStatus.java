@@ -157,6 +157,8 @@ final class SettingsStatus {
         // The classic row's key and default, exactly (SettingsHomeFragment.refreshAppInlineValues).
         out.put(SettingsKey.UPDATE_CHECK, onOff(c, p.sharedPreferences.getBoolean(SettingsSwitchSheets.KEY_AUTO_UPDATE, true)));
         out.put(SettingsKey.HANDOFF, onOff(c, cc.joycreator.handoff.Handoff.enabled(c)));
+        out.put(SettingsKey.LOBBY_PICTURES, line(c.getString(SettingsSwitchSheets.lobbyPicturesName(
+                com.fadcam.ui.lobby.hero.HeroPrefs.mode(c)))));
         out.put(SettingsKey.DEBUG_LOG, onOff(c, p.isDebugLoggingEnabled()));
     }
 

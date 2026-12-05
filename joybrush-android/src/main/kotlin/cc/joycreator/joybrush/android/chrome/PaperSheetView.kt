@@ -56,12 +56,15 @@ class PaperSheetView(
     init {
         orientation = VERTICAL
         val head = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        head.addView(text("Paper", 14f), LayoutParams(0, WRAP, 1f))
-        head.addView(text("Done", 13f).apply {
+        head.addView(text("Paper", 14f).apply { kit.title(this) }, LayoutParams(0, WRAP, 1f))
+        // UI-JBRAND X/Cancel/Done: a live panel (the paper changes as you pick) closes with a check at top right.
+        head.addView(text("✓", 16f).apply {
             gravity = Gravity.CENTER
+            setTextColor(kit.p.roomEnd)
             minHeight = kit.dpi(ChromeKit.TOUCH_DP)
+            minWidth = kit.dpi(ChromeKit.TOUCH_DP)
             setPadding(kit.dpi(12f), 0, kit.dpi(12f), 0)
-            kit.label(this, "Close the Paper sheet")
+            kit.label(this, "Done: close the Paper sheet. The paper is already changed; Undo takes it back")
             setOnClickListener { host.close() }
         }, LayoutParams(WRAP, WRAP))
         addView(head, LayoutParams(MATCH, WRAP))

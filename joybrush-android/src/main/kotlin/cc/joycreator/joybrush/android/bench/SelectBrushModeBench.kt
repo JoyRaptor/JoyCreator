@@ -190,7 +190,7 @@ internal class SelectBrushModeBench(private val canvas: JbCanvasView, private va
     }
 
     private fun closeSettings(sheet: BrushSettingsView, next: () -> Unit) {
-        val done = gestures.all(sheet).singleOrNull { it.contentDescription == "Close the brush settings" }
+        val done = gestures.all(sheet).singleOrNull { it.contentDescription?.toString()?.startsWith("Done. Your changes") == true }
         if (done == null) { stop("a10Precondition", "settings Done is not unique"); return }
         gestures.tapView(done) { if (active) next() }
     }

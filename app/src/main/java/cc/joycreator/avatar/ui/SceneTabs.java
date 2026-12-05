@@ -102,27 +102,22 @@ final class SceneTabs extends FrameLayout {
 
     /** A small square picture of the character standing, for its tab (off the main thread); null when it has none. */
     static Bitmap thumb(cc.joycreator.avatar.file.CharacterDoc d, int side) {
-        if (d == null) return null;
-        // The room's own small-picture drawer (the one Thumbs uses for the lists): its pieces decoded at a quarter, drawn standing still.
-        // (The Studio poser drew nothing on a plain canvas: it needs the GL path.)
-        RestPose rest = new RestPose(d, 4);
-        Bitmap bmp = null;
+        if (d == null || d.w <= 0 || d.h <= 0) return null;
+        Bitmap bmp = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888);
+        cc.joycreator.avatar.studio.CharacterPoser poser = cc.joycreator.avatar.studio.CharacterPosers.get()
+                .forDoc(d, new cc.joycreator.avatar.studio.CharacterPictures(d, null));
         try {
-            android.graphics.RectF r = rest.bounds(d.root);                  // what the standing character shows, not the empty page around it
-            if (r == null || r.width() < 1 || r.height() < 1) return null;
-            float k = Math.min(side / r.width(), side / r.height());
-            bmp = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888);
+            float k = Math.min(side / (float) d.w, side / (float) d.h);
             Canvas cv = new Canvas(bmp);
-            cv.translate((side - r.width() * k) / 2f, (side - r.height() * k) / 2f);
+            cv.translate((side - d.w * k) / 2f, (side - d.h * k) / 2f);
             cv.scale(k, k);
-            cv.translate(-r.left, -r.top);
-            rest.draw(cv);
+            poser.draw(cv, java.util.Collections.emptyMap(), 0);
             return bmp;
         } catch (RuntimeException | OutOfMemoryError e) {
-            if (bmp != null) bmp.recycle();
+            bmp.recycle();
             return null;
         } finally {
-            rest.release();
+            poser.release();
         }
     }
 

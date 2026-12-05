@@ -107,11 +107,13 @@ class BrushEditorHeader(
                 val content = kit.dp(14f) + kit.dp(5f) + label.paint.measureText(label.text.toString())
                 Math.round(ChosenMark.roomAfter(side.toFloat(), content, side.toFloat()))
             } else side
-            pill.setPadding(side, 0, after, 0)
             pill.background = InsetDrawable(mark ?: GradientDrawable().apply {
                 setColor(Studio.alpha(Studio.DRAWER_INK, 0x1A))
                 cornerRadius = kit.dp(7f)
             }, 0, kit.dpi(4f), 0, kit.dpi(4f))
+            // After the background: setting a background replaces the padding with the drawable's own (the inset's
+            // 0 / 4 dp), which is how the pills lost their side room before (emulator, 12-05).
+            pill.setPadding(side, 0, after, 0)
             pill.isSelected = on
         }
     }

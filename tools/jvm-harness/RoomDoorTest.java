@@ -52,6 +52,21 @@ public class RoomDoorTest {
         ok(d.kind == RoomDoor.Kind.TOPPS, "a project without a character: the room as usual (Joybot, the Studio's 'new')", d.kind + "");
         d = door(RoomDoor.EXTRA_CHARACTER_PATH, "  ", RoomDoor.EXTRA_PROJECT_ID, "", RoomDoor.EXTRA_RIG_ID, "r");
         ok(d.kind == RoomDoor.Kind.TOPPS, "blank extras count as absent", d.kind + "");
+        // parity audit item 2 (12-05): the lobby's Avatar door opened a scene with Android's "Open with" picker and New opened Topps
+        d = door(RoomDoor.EXTRA_SCENE_PATH, "Scenes/New scene 1.scene.json");
+        ok(d.kind == RoomDoor.Kind.SCENE && d.where.equals("Scenes/New scene 1.scene.json"), "a scene door opens the scene in the room", d.kind + "");
+        d = door(RoomDoor.EXTRA_NEW, "true");
+        ok(d.kind == RoomDoor.Kind.NEW, "the lobby's New starts a new character", d.kind + "");
+        d = door(RoomDoor.EXTRA_CHARACTER_PATH, "Characters/Rex.character.json", RoomDoor.EXTRA_SCENE_PATH, "Scenes/A.scene.json");
+        ok(d.kind == RoomDoor.Kind.FOLDER, "the character and its scene: the character opens first (the room then opens the scene)", d.kind + "");
+        String opener = src("app/src/main/java/com/fadcam/ui/library/LibraryOpener.java");
+        ok(opener.contains("FileKind.SCENE") && opener.contains("EXTRA_SCENE_PATH"), "the Library and the lobby open a scene file in the room, not with another app", null);
+        String lobby = src("app/src/main/java/com/fadcam/ui/lobby/LobbyFragment.java");
+        ok(lobby.contains("RoomDoor.EXTRA_NEW"), "the lobby's New asks for a new character", null);
+        ok(lobby.contains("AvatarLobbyHero.read(") && lobby.contains("avatarShown.intent("), "the Avatar door shows and opens the character the room was left on", null);
+        String roomSrc = src("app/src/main/java/cc/joycreator/avatar/AvatarRoomActivity.java");
+        ok(roomSrc.contains("AvatarLobbyHero.save(") && roomSrc.contains("Kind.NEW") && roomSrc.contains("Kind.SCENE"),
+                "the room keeps the door's picture on leaving, and answers the New and scene doors", null);
         ok("avatar_studio_library_dir".equals(RoomDoor.EXTRA_LIBRARY_DIR) && "avatar_studio_project_id".equals(RoomDoor.EXTRA_PROJECT_ID)
                 && "avatar_studio_rig_id".equals(RoomDoor.EXTRA_RIG_ID), "the classic room's extra names still work (old links)", null);
 

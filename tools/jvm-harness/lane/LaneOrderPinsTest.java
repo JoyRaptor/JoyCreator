@@ -19,10 +19,12 @@ import java.util.Objects;
 /**
  * STU-7 step 2, S3: pins two behaviours True layer order relies on before it ships.
  * <ol>
- *   <li><b>Recorded characters stay legacy-only.</b> The recorded-avatar blur route draws a
- *       character on the legacy surfaces, so both hosts take it only in legacy-order projects
- *       (ExportManager.recordedAvatarExportEnabled, FxLivePreviewController's shutterSprites), and
- *       LaneRoute refuses a character in true order with one reason for both hosts.</li>
+ *   <li><b>Recorded characters are drawn on the legacy surfaces, in either order.</b> LaneRoute
+ *       refuses a character with a recorded take in true order, with one reason for both hosts, so
+ *       its frames are drawn the old way anyway. S9 (true order the default): its blur route
+ *       (ExportManager.recordedAvatarExportEnabled, FxLivePreviewController's shutterSprites) must
+ *       not ask for a legacy-order project, or a new project's character loses its blur. Fail
+ *       first: both gates carried that guard.</li>
  *   <li><b>The effect-layer lane's order survives save and load.</b> C4b found the load-time orphan
  *       scan dropping the built-in {@code adjustment} lane's flags, so an effect layer moved above a
  *       picture silently fell back under it.</li>
@@ -33,23 +35,36 @@ public final class LaneOrderPinsTest {
     private static int assertions;
 
     public static void main(String[] args) throws Exception {
-        avatarRunIsLegacyOnlyInBothHosts();
+        avatarBlurRouteWorksInEitherOrder();
         laneRouteRefusesACharacterInBothHosts();
         adjustmentLaneOrderSurvivesSaveAndLoad();
         System.out.println("LaneOrderPinsTest: " + assertions + " assertions");
     }
 
-    static void avatarRunIsLegacyOnlyInBothHosts() {
+    static void avatarBlurRouteWorksInEitherOrder() {
         String export = LaneRouteTest.read("app/src/main/java/com/fadcam/ui/faditor/export/ExportManager.java");
         String gate = body(export, "private boolean recordedAvatarExportEnabled(");
-        check(gate.contains("!project.isTrueLayerOrder()") && gate.contains("RecordedAvatarMotion.ordinaryAvatarRun("),
-                "export: the recorded-avatar route needs a legacy-order project");
+        check(gate.contains("RecordedAvatarMotion.ordinaryAvatarRun(") && !gate.contains("TrueLayerOrder"),
+                "export: the recorded-avatar blur route works in true order too");
         String preview = LaneRouteTest.read(
                 "app/src/main/java/com/fadcam/ui/faditor/compositor/FxLivePreviewController.java");
         int run = preview.indexOf("RecordedAvatarMotion.ordinaryAvatarRun(timeline)");
         int start = preview.lastIndexOf("boolean shutterSprites", run);
-        check(run > 0 && start > 0 && preview.substring(start, run).contains("!host.trueLayerOrder()"),
-                "preview: the recorded-avatar route needs a legacy-order project");
+        check(run > 0 && start > 0 && !preview.substring(start, run).contains("trueLayerOrder()"),
+                "preview: the recorded-avatar blur route works in true order too");
+        // Why that is safe: whatever the blur route accepts, the true-order route refuses.
+        SpriteOverlayItem character = new SpriteOverlayItem("c2", "sheet1");
+        character.setAvatarRigId("rig1");
+        AvatarParamTrack take = new AvatarParamTrack();
+        take.add(0, Map.of("mouth", 0.5f));
+        take.add(500, Map.of("mouth", 0.1f));
+        character.setAvatarTrack(take);
+        check(character.hasAvatarPerformance() && !LanePlan.supportsOrderedSprite(character),
+                "a character with a recorded take is never drawn by the true-order route");
+        String recorded = LaneRouteTest.read(
+                "app/src/main/java/com/fadcam/ui/faditor/compositor/RecordedAvatarMotion.java");
+        check(body(recorded, "public static boolean supports(SpriteOverlayItem item)").contains("item.hasAvatarPerformance()"),
+                "the recorded-avatar blur route takes only characters with a recorded take");
     }
 
     static void laneRouteRefusesACharacterInBothHosts() {

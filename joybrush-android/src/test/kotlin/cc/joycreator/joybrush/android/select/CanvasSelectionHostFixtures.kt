@@ -81,6 +81,64 @@ internal class FakeCanvas : HostCanvas {
 
     /** The engine answers the [n]th edit sent. */
     fun answer(n: Int, result: LineEditResult) = submitted[n].second(result)
+
+    /** G9: one in-memory paint layer, worked at once (no GL thread). */
+    val paint = FakePaintGl()
+    override fun liftPaint(mask: cc.joycreator.joybrush.core.select.SelectionMask, keepSource: Boolean, refused: (String) -> Unit) =
+        cc.joycreator.joybrush.androidkit.select.PaintLift.lift(paint, "L", mask, keepSource, refused)
+    override fun pastePaint(clip: cc.joycreator.joybrush.androidkit.select.PaintClip, h: cc.joycreator.joybrush.core.select.Homography,
+                            refused: (String) -> Unit) = cc.joycreator.joybrush.androidkit.select.PaintLift.paste(paint, "L", clip, h, refused)
+}
+
+/** A paint layer of premultiplied tiles for the paint-lift tests; each write is one undo step. */
+internal class FakePaintGl : cc.joycreator.joybrush.androidkit.select.PaintLiftGl {
+    val tiles = HashMap<Long, ByteArray>()
+    var steps = 0
+    var lifted = false
+    var transform: DoubleArray? = null
+    var refuseWith: String? = null
+    private var top: Any? = null
+    /** Something else (a stroke, an undo) changed the drawing. */
+    fun somethingElseChanged() { top = Any() }
+    override fun onGl(block: () -> Unit) = block()
+    override fun post(block: () -> Unit) = block()
+    override fun readTile(layerId: String, key: Long): ByteArray? = tiles[key]?.copyOf()
+    override fun refusal(layerId: String, keys: Collection<Long>): String? = refuseWith
+    override fun beginLift(layerId: String, shownInstead: Map<Long, ByteArray?>, floating: Map<Long, ByteArray>) { lifted = true; transform = null }
+    override fun setLiftTransform(rowMajor: DoubleArray?) { transform = rowMajor }
+    override fun endLift() { lifted = false }
+    override fun writeMove(layerId: String, changes: Map<Long, ByteArray?>): Int {
+        for ((k, v) in changes) if (v == null) tiles.remove(k) else tiles[k] = v.copyOf()
+        steps++; top = Any()
+        return changes.size
+    }
+    override fun writeFill(layerId: String, mask: cc.joycreator.joybrush.core.select.SelectionMask, argb: Int,
+                           mode: cc.joycreator.joybrush.core.fill.MaskPaintMode): Boolean {
+        val units = cc.joycreator.joybrush.core.fill.MaskPaint.units(mask, argb, 1f)
+        if (units.isEmpty()) return false
+        for ((k, v) in units) tiles[k] = v.copyOf()
+        steps++; top = Any()
+        return true
+    }
+    override fun historyTop(): Any? = top
+    override fun historyChanged() {}
+
+    /** Paints an opaque [argb] rectangle (no undo step: the drawing as it was). */
+    fun rect(x0: Int, y0: Int, w: Int, h: Int, argb: Int) {
+        val s = cc.joycreator.joybrush.core.paint.Tiles.SIZE
+        for (y in y0 until y0 + h) for (x in x0 until x0 + w) {
+            val t = tiles.getOrPut(cc.joycreator.joybrush.core.paint.Tiles.key(Math.floorDiv(x, s), Math.floorDiv(y, s))) { ByteArray(s * s * 4) }
+            val i = ((Math.floorMod(y, s)) * s + Math.floorMod(x, s)) * 4
+            t[i] = (argb shr 16 and 255).toByte(); t[i + 1] = (argb shr 8 and 255).toByte(); t[i + 2] = (argb and 255).toByte(); t[i + 3] = (argb ushr 24).toByte()
+        }
+    }
+
+    /** Alpha at a document pixel. */
+    fun alphaAt(x: Int, y: Int): Int {
+        val s = cc.joycreator.joybrush.core.paint.Tiles.SIZE
+        val t = tiles[cc.joycreator.joybrush.core.paint.Tiles.key(Math.floorDiv(x, s), Math.floorDiv(y, s))] ?: return 0
+        return t[(Math.floorMod(y, s) * s + Math.floorMod(x, s)) * 4 + 3].toInt() and 255
+    }
 }
 
 internal class FakeUi : HostUi {

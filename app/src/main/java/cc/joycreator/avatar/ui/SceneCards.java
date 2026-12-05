@@ -161,29 +161,45 @@ final class SceneCards {
         return scrolled(row);
     }
 
+    /**
+     * Who comes in: the sheet opens at once with the characters that come with the room, and your own characters join it when the
+     * folder has listed them. (Before, the sheet waited for the folder thread, which may be busy for seconds writing the scene that
+     * carries a character: a second Add character seemed to do nothing.)
+     */
     void addCharacter(Scene sc) {
         final Context cx = c;
+        final LinearLayout list = new LinearLayout(cx);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setPadding(px(16), px(4), px(16), px(4));
+        final android.widget.ScrollView scroll = new android.widget.ScrollView(cx);
+        scroll.addView(list);
+        final android.app.Dialog[] shown = new android.app.Dialog[1];
+        final java.util.function.Consumer<String[]> add = p -> list.addView(rowOf(p[0], false, s(R.string.avatar_sc_add_one_hover, p[0]), () -> {      // p = {label, uid, stock}
+            if (shown[0] != null) shown[0].dismiss();
+            JSONObject it = sc.addCast(p[0], p[1], p[2]);
+            if (it != null) {
+                room.select(it.optString("id"));
+                room.castChanged();
+                room.edited();
+            }
+        }));
+        add.accept(new String[]{"Topps", null, "topps"});
+        add.accept(new String[]{"Pip", null, "pip"});
+        final TextView looking = text(s(R.string.avatar_sc_add_looking), 12, Studio.INK_DIM, false);
+        looking.setPadding(px(10), px(6), px(10), px(6));
+        list.addView(looking);
+        shown[0] = com.fadcam.ui.faditor.StudioDialog.builder(cx).setTitle(s(R.string.avatar_sc_add_title)).setView(scroll)
+                .setNegativeButton(android.R.string.cancel, null).show();
         JoyFolderHome.io().execute(() -> {
-            final List<String[]> pick = new java.util.ArrayList<>();                          // {label, uid, stock}
-            pick.add(new String[]{"Topps", null, "topps"});
-            pick.add(new String[]{"Pip", null, "pip"});
+            final List<String[]> mine = new java.util.ArrayList<>();
             for (CharacterStore.Entry e : CharacterStore.list(cx)) {                            // read here, not on the main thread
                 cc.joycreator.avatar.file.CharacterDoc d = CharacterStore.read(cx, e.path);
                 String u = d == null ? "" : d.json.optString("uid", "");
-                if (!u.isEmpty()) pick.add(new String[]{e.name, u, null});
+                if (!u.isEmpty()) mine.add(new String[]{e.name, u, null});
             }
             new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
-                String[] names = new String[pick.size()];
-                for (int i = 0; i < names.length; i++) names[i] = pick.get(i)[0];
-                com.fadcam.ui.faditor.StudioDialog.builder(cx).setTitle(s(R.string.avatar_sc_add_title)).setItems(names, (dlg, i) -> {
-                    String[] p = pick.get(i);
-                    JSONObject it = sc.addCast(p[0], p[1], p[2]);
-                    if (it != null) {
-                        room.select(it.optString("id"));
-                        room.castChanged();
-                        room.edited();
-                    }
-                }).setNegativeButton(android.R.string.cancel, null).show();
+                list.removeView(looking);
+                for (String[] p : mine) add.accept(p);
             });
         });
     }
@@ -238,27 +254,11 @@ final class SceneCards {
     }
 
     private void label(LinearLayout out, String t) {
-        TextView v = text(t.toUpperCase(), 9, 0xFF34D399, false);
-        v.setLetterSpacing(0.1f);
-        v.setTypeface(android.graphics.Typeface.MONOSPACE);
-        v.setPadding(0, px(10), 0, px(4));
-        out.addView(v);
+        out.addView(MotionSections.label(c, t, c.getResources().getDisplayMetrics().density));   // the room's section label (Studio's greys, not a green)
     }
 
     private TextView chip(String t, boolean on, String hover, Runnable fn) {
-        TextView v = new TextView(c);
-        v.setText(t);
-        v.setTextSize(12);
-        v.setGravity(Gravity.CENTER);
-        v.setPadding(px(12), 0, px(12), 0);
-        GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(px(15));
-        g.setColor(on ? Studio.ARMED : Studio.RAISED);
-        v.setBackground(g);
-        v.setTextColor(on ? Studio.GROUND : Studio.INK);
-        TooltipCompat.setTooltipText(v, hover);
-        v.setContentDescription(hover);
-        v.setOnClickListener(x -> fn.run());
+        TextView v = RoomChip.make(c, t, on, hover, x -> fn.run());       // the room's chip (Studio's 32 dp pill, fully round)
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, px(32));
         lp.rightMargin = px(6);
         v.setLayoutParams(lp);
@@ -266,7 +266,7 @@ final class SceneCards {
     }
 
     private View scrolled(LinearLayout row) {
-        android.widget.HorizontalScrollView h = new android.widget.HorizontalScrollView(c);
+        android.widget.HorizontalScrollView h = RoomChip.fadeEdges(new android.widget.HorizontalScrollView(c));   // (fades at its edge as Studio's rows)
         h.setHorizontalScrollBarEnabled(false);
         h.addView(row);
         return h;
@@ -276,7 +276,7 @@ final class SceneCards {
         TextView v = text(t, 13, on ? Studio.GROUND : Studio.INK, false);
         v.setPadding(px(10), px(8), px(10), px(8));
         GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(px(10));
+        g.setCornerRadius(px(8));                                    // (Studio's row corner)
         g.setColor(on ? Studio.ARMED : Studio.RAISED);
         v.setBackground(g);
         TooltipCompat.setTooltipText(v, hover);

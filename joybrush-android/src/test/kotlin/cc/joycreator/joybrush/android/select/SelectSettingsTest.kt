@@ -85,6 +85,23 @@ class SelectSettingsTest {
         assertFalse(SelectPreferences(context).fingerSelects)
     }
 
+    @Test fun boxOrLassoIsChosenInSettingsAndRemembered() {
+        // Concepts parity 12-05: a drag selects with a lasso (the default) or a box.
+        val context = RuntimeEnvironment.getApplication()
+        context.getSharedPreferences("joybrush_select", Context.MODE_PRIVATE).edit().clear().commit()
+        val preferences = SelectPreferences(context)
+        assertFalse(preferences.boxSelect)
+        val menu = SelectSettingsView(ChromeKit(context), false, false, {}, {},
+            boxSelect = preferences.boxSelect, onBoxSelect = { preferences.boxSelect = it })
+        val box = descendants(menu).single { it.contentDescription == "Select with a box: on" }
+        val lasso = descendants(menu).single { it.contentDescription == "Select with a box: off" }
+        assertTrue(lasso.isSelected)
+        box.performClick()
+        assertTrue(SelectPreferences(context).boxSelect)
+        lasso.performClick()
+        assertFalse(SelectPreferences(context).boxSelect)
+    }
+
     @Test fun dimTheRestIsHiddenUntilTheCanvasCanDimButItsSavedChoiceIsKept() {
         // JBX-02: CanvasSelectionHost.dimRest paints nothing yet, so the switch is not shown; the preference stays.
         val context = RuntimeEnvironment.getApplication()

@@ -1,7 +1,7 @@
 package cc.joycreator.joybrush.android.chrome
 
 import android.app.Activity
-import android.app.AlertDialog
+import android.content.DialogInterface
 import android.content.Intent
 import android.content.SharedPreferences
 import android.graphics.Bitmap
@@ -55,7 +55,7 @@ class UnibrushHostController(
     private var pickerWork:Future<*>?=null
     @Volatile private var pickerGeneration=0L
     private var sheetPreparing=false
-    private var saveDialog:AlertDialog?=null
+    private var saveDialog:JbShown?=null
     private var savingMode=false
     private class ResourcePreview(val preset:BrushPreset,val width:Int,val height:Int,val style:BrushPreviewStyle,
         val actual:StabilizerSpec?,val pen:PreviewPenOverride?)
@@ -299,9 +299,10 @@ class UnibrushHostController(
     private fun chooseImages(request:UnibrushAssetRequest,done:(List<String>?)->Unit,epoch:Long) {
         if(request.slot==UnibrushAssetSlot.tipTexture){
             val choices=PackagedBrushGrains.choices()
-            AlertDialog.Builder(activity).setTitle(cc.joycreator.joybrush.android.R.string.jb_tip_texture_title)
-                .setItems(choices.map{it.label}.toTypedArray()){_,index->if(epoch==sheetRevision)done(listOf(choices[index].fileName))}
-                .setNegativeButton(android.R.string.cancel){_,_->done(null)}.show()
+            // A short list of packaged grains: a settings list in the pop-up kit, no Joybot (UI-DIALOGS pose table).
+            JbPopups.ask(activity,JbAsk.Kind.SETTING_LIST).title(cc.joycreator.joybrush.android.R.string.jb_tip_texture_title)
+                .items(choices.map{it.label}){index->if(epoch==sheetRevision)done(listOf(choices[index].fileName))}
+                .negative(android.R.string.cancel){done(null)}.show()
             return
         }
         check(!sheetPreparing){"Finish the previous image preparation first"}
@@ -361,15 +362,15 @@ class UnibrushHostController(
         val pair=session?.current()?:return
         require(pair.recipe.id==recipe.id){"The brush selection changed"}
         val name=EditText(activity).apply{setSingleLine();hint="Mode name";setText(recipe.name);selectAll()}
-        val dialog=AlertDialog.Builder(activity).setTitle(cc.joycreator.joybrush.android.R.string.jb_new_brush_title).setView(name)
-            .setNegativeButton(android.R.string.cancel,null).setPositiveButton(cc.joycreator.joybrush.android.R.string.jb_save,null).create()
-        saveDialog=dialog
-        dialog.setOnShowListener{dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener{
-            if(savingMode){name.error="Wait for the current save";return@setOnClickListener}
+        // Typing a name: the pop-up kit's name kind (Joybot taking notes). Save keeps it open until the save lands.
+        lateinit var dialog:JbShown
+        dialog=JbPopups.ask(activity,JbAsk.Kind.NAME).title(cc.joycreator.joybrush.android.R.string.jb_new_brush_title).view(name)
+            .negative(android.R.string.cancel).positiveChecked(activity.getText(cc.joycreator.joybrush.android.R.string.jb_save)) save@{
+            if(savingMode){name.error="Wait for the current save";return@save false}
             val words=name.text.toString().trim()
-            if(words.isBlank()){name.error="Choose a mode name";return@setOnClickListener}
+            if(words.isBlank()){name.error="Choose a mode name";return@save false}
             savingMode=true
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled=false
+            dialog.button(DialogInterface.BUTTON_POSITIVE)?.isEnabled=false
             worker.execute {
                 try {
                     val saved=store.saveAs(words,recipe,pair.resources)
@@ -388,12 +389,13 @@ class UnibrushHostController(
                         dialog.dismiss();saveDialog=null
                         // Refresh an already-published mode, but never replace a later owner selection.
                         start{loaded->if(loaded&&epoch==sheetRevision)library().firstOrNull{it.id==error.publishedId}?.let{select(it)}}
-                    }else dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled=true
+                    }else dialog.button(DialogInterface.BUTTON_POSITIVE)?.isEnabled=true
                     say(error)
                 }}
             }
-        }}
-        dialog.setOnDismissListener{if(saveDialog===dialog)saveDialog=null};dialog.show()
+            false
+        }.onDismiss{if(saveDialog===dialog)saveDialog=null}.show()
+        saveDialog=dialog
     }
 
     fun openStabilizer() {
@@ -427,7 +429,8 @@ class UnibrushHostController(
         slider("String radius · screen px",512,value.mine.radiusPx.toInt()){update(value.copy(mine=value.mine.copy(radiusPx=it.toFloat())))}
         slider("Average samples",255,value.mine.windowSize-1,displayOffset=1){update(value.copy(mine=value.mine.copy(windowSize=it+1)))}
         val scroll=ScrollView(activity).apply{addView(body)}
-        AlertDialog.Builder(activity).setTitle(cc.joycreator.joybrush.android.R.string.jb_stabilizer_title).setView(scroll).setPositiveButton(cc.joycreator.joybrush.android.R.string.jb_done,null).show()
+        // Live settings (changes apply as they are made): one Done, drawn by the pop-up kit without Joybot.
+        JbPopups.ask(activity,JbAsk.Kind.NOTICE).title(cc.joycreator.joybrush.android.R.string.jb_stabilizer_title).view(scroll).positive(cc.joycreator.joybrush.android.R.string.jb_done).show()
     }
     fun close() {
         secondaryInk.cancel()

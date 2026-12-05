@@ -47,7 +47,10 @@ class LaunchMaterialsTest {
         assertTrue(c.looks.map { it.id }.toSet().containsAll(looks))
         assertEquals(emptyList(), PaperCatalogues.problems(c))
         for (look in c.looks.filter { it.id != "amoled_black" }) assertNotNull(look.defaultSurface, look.id)
-        assertTrue(dir.listFiles()!!.filter { it.extension == "png" }.sumOf { it.length() } <= 25L*1024*1024)
+        // 2026-11-28, the owner: every paper ships full size until he has painted on them and chosen which stay in the
+        // app and which become packs (measured sizes and the smaller recipes: tasks/audits/paper_wrapup_20261117.md).
+        // The budget was 25 MiB of PNG; it counts every picture now and goes back down when the papers are shrunk.
+        assertTrue(dir.listFiles()!!.filter { it.extension == "png" || it.extension == "jpg" }.sumOf { it.length() } <= 256L*1024*1024)
     }
     @Test fun everyPhysicalTextureMatchesTheKotlinPackingTwinExactly() {
         for (s in c.surfaces) {

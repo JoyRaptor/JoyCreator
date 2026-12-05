@@ -110,7 +110,7 @@ public class NotificationSettingsFragment extends Fragment implements com.fadcam
         dialog.setOnShowListener(d -> {
             View bottomSheet = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
             if (bottomSheet != null) {
-                bottomSheet.setBackgroundResource(R.drawable.picker_bottom_sheet_gradient_bg_dynamic);
+                com.fadcam.ui.dialogkit.KitSheet.skin(bottomSheet);
             }
             if (dialog.getWindow() != null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
                 dialog.getWindow().setNavigationBarColor(android.graphics.Color.BLACK);

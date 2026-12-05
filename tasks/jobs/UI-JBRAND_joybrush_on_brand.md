@@ -63,7 +63,7 @@ Keep the old behaviour selectable where a rework replaces something he knew (hou
 - [x] Contrast guard proven with black, white, mid grey, yellow and two hues on the brush button (and on "your colour everywhere"). (`ContrastGuardTest`, 12-04; phone look owed.)
 - [ ] X / Cancel / Done rule applied in every JoyBrush panel; no panel has ✕ and Cancel together.
 - [x] Look sheet with the six settings, all live without restart. (12-04; owner pass owed.)
-- [ ] Stock toasts and stock dialogs gone from the JoyBrush module (UI-DIALOGS bridge).
+- [x] Stock toasts and stock dialogs gone from the JoyBrush module (UI-DIALOGS bridge, 12-05; `JbPopupsRoutingTest` guards it; the stock stand-in remains only for tests without the app).
 - [ ] STATE.md row added (proof level + help mapping).
 
 ## Where it stands
@@ -78,7 +78,7 @@ Design only, 12-04. Options page round 2 (side picker, separate rows, new edges,
 - [x] 6. Tilt pad: soft rest circle (20 % ink, puck size), Phone ⇄ Manual toggle at its lower edge (starts Phone; Manual and hatched "This phone can't feel tilt" without a sensor; Phone shows the phone's tilt; a finger overrides; release glides back in 200 ms; screen does not turn while Phone listens); water gauge in its top-right corner while a watercolour brush is in hand (sits at the Water step, falls live during the stroke from a read-only `MediaCanvas.liveWater`, refills on pen up with a 300 ms rise and a 2 s tick at the lowest point, scrub down drier / up wetter through the five steps with the step's name shown). **Owed:** Note 9 feel check (pen, tilt, live water fall): the phone was offline 12-04.
 - [~] 7. X / Cancel / Done: live panels close with ✓ (brush editor and Unibrush header, brush dock on wide windows, Paper sheet); the falloff point editor is a draft with Cancel / Done and no ✕. A tap outside the point editor cancels it and the room's message bar offers Undo, which reopens it with the thrown-away edits (12-04; the bar moves to the dialog kit's banner with its bridge). **Owed:** layer options checked.
 - [x] 8. Joybot's corner: Joybot is the top-right button; a tap opens his panel with eight icon tiles (Brush, Pen, Tilt, Paint physics, Files, Layers, Screen, Look; four a row; the chosen one inverts; the last one is remembered), the chosen group's rows under them, and an ask box at the foot that opens his chat with the words ready. The ⋯ button is gone; hold Joybot for the pen diagnostics. **Owed:** his real chat inside the panel is the Joybot panel lanes' (BOT-4/BOT-6); today the ask box hands over to the chat screen.
-- [ ] 9. Messages and stock dialogs through the UI-DIALOGS kit: the dialog kit lane's next step ("JoyBrush bridge", its handover of 12-04). Not started here.
+- [x] 9. (12-05, dialog kit round 3) Messages and stock dialogs through the UI-DIALOGS kit via `chrome/JbPopups` (app side `ui/dialogkit/JoyBrushPopups`). JoyBrush's popovers and the export sheet stay tool panels in this card's glass. New JoyBrush code: `JbPopups.note(...)` / `JbPopups.ask(...)`, never `Toast` or `AlertDialog`.
 - [~] 10. Look sheet (Joybot → Look → Look…): all six settings, one tap each to the next choice, live with no restart. **Owed:** owner phone pass; trim any setting he rules out. **Peek** built (12-04, `Peek`, `PeekTest`): holding a slider in brush settings or Unibrush fades the sheet to that row, which borrows the sheet's glass. On the Invisible strip backing the strip's marks now read the picture, black or white, as the top icons do (the layer column's cards keep their own backing).
 
 ### Art placeholders (ART-1 drops in by these names; looked up by name at run time in `JbArt`)
@@ -88,9 +88,27 @@ Design only, 12-04. Options page round 2 (side picker, separate rows, new edges,
 | Menu-group icons (Joybot's tiles) | `ic_jb_group_brush`, `_pen`, `_tilt`, `_paint`, `_files`, `_layers`, `_screen`, `_look` | one or two letters in Plex Mono |
 | Chosen swash / dab (masks) | `jb_swash_1`..`jb_swash_4`, `jb_dab_1`..`jb_dab_4` | the gradient pill / gradient disc (also the Look sheet's fallback) |
 | Palette colour button | `ic_jb_palette` | a drawn oval palette with a bite and a thumb hole |
-| Water drop | `ic_jb_drop` | a drawn drop (the art is drawn as the outline over the water) |
-| Size wedge | `ic_jb_wedge` | a drawn wedge |
-| Heading underline (trial) | `jb_underline` | a tapered gradient stroke |
+| Water drop | `ic_jb_drop_fill` (the water is drawn through it) + `ic_jb_drop_line` (outline and graduations over it) | a drawn drop |
+| Size wedge | `ic_jb_wedge_up` (upright, beside the number; Look: Size button → Wedge) | the same upright wedge drawn |
+| Heading underline (trial) | `jb_underline` (a mask filled with the gradient) | a tapered gradient stroke |
+
+**ART-1 delivered 12-05** (the owner's picks; [ART-1](ART-1_fable_joybrush_art.md) "round 3" has the table, the checks and the
+five builder notes). In `joybrush-android/src/main/res/drawable/`, masters in `art/joybrush-ui/`:
+- **Drop-in, no code change:** `ic_jb_cat_*` (16, with `all`), `ic_jb_group_*` (8), `jb_swash_1..4`, `jb_dab_1..4`, `ic_jb_palette`.
+- **Need wiring, so they came under names today's code does not look up:** the water gauge as `ic_jb_drop_fill` (the
+  water's clip) + `ic_jb_drop_line` (outline and graduations), and the size wedge as `ic_jb_wedge_up` (the owner's upright
+  wedge: fills from the bottom, the number beside it). `ic_jb_drop` and `ic_jb_wedge` are deliberately absent, so the drawn
+  placeholders stay until the wiring lands.
+- **Drop-in but plain:** `jb_underline` shows white until `BrushUnderline` fills it with the gradient as a mask.
+- **Owner, 12-05 (after seeing it in the app):** the strip's **Eraser and Smudge buttons take the new art** (`ic_jb_cat_erasers`, `ic_jb_cat_smudge`) instead of the `JbIcon` paths; the **colour button's hole must read as a hole**: `ic_jb_palette` has a bigger hole, and `ic_jb_palette_line` (outer outline only) is drawn over the colour in the same bounds instead of the scaled copy. **Select tool: he picked C, the rope lasso (12-05)**: `ic_jb_tool_select` on the strip in place of `JbIcon.SELECT`, old path kept as fallback and old choice. He then set the colour button's hole aside ("wasn't quite what I had in mind, so we'll just forget about that for now"): no more palette work until he says.
+- **Wired 12-05** (`ArtWiringTest`, failing first on the old drawing): the water drawn through `ic_jb_drop_fill` under
+  `ic_jb_drop_line`; the Look's Wedge is `ic_jb_wedge_up` at 30 % ink, full ink from the bottom up to the size, the number
+  beside it (Number stays the default, so both readings of his words are one tap apart); `jb_underline` filled with the
+  gradient through `JbArt.through`; the colour button is `ic_jb_palette` with a 1.5 dp paper ring round the shape; `ic_jb_palette_line`
+  is not used (owner 12-05: the hole question is set aside until he says what he wants); chosen chips end their words at 80 % of the swash's width (`ChosenMark.BODY`; 6 dp let the last letter
+  sit on the tail); the strip's Smudge, Eraser and Select wear `ic_jb_cat_smudge` / `ic_jb_cat_erasers` /
+  `ic_jb_tool_select` (the rope lasso, his pick C), the path icons kept as the fallback. Left for the Select lane:
+  the selection row's brush icon (`brushIcon`) is still a path icon.
 
 ## Specs, handoffs and evidence
 - Build branch `claude/dazzling-poitras-7c7e21` (12-04); tests: `ContrastGuardTest`, `JbLookTest`, `TiltPadModelTest`, `WaterGaugeModelTest`, `JbMenuGroupsTest`, `StripMarksTest`; emulator script `tools/cloud/emulator/scripts/jbrand.sh`.

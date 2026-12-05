@@ -37,22 +37,39 @@ public class AvatarSceneRoomTest {
     public void sceneOnTheFourStages() throws Exception {
         File out = Emu.dir("sceneroom");
         Emu.turn();
-        try (ActivityScenario<AvatarRoomActivity> sc = ActivityScenario.launch(AvatarRoomActivity.class)) {
+        // started by its intent, not ActivityScenario.launch: on the tablet the room never gives the idle screen launch waits for
+        // (the 12-05 cards run sat 25 minutes in it; this one sat 34 with no picture)
+        Emu.ins().getTargetContext().startActivity(new android.content.Intent(Emu.ins().getTargetContext(), AvatarRoomActivity.class)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+        AvatarRoomActivity[] a = new AvatarRoomActivity[1];
+        try {
             Emu.sleep(4000);
-            AvatarRoomActivity[] a = new AvatarRoomActivity[1];
-            sc.onActivity(x -> a[0] = x);
+            a[0] = Emu.resumed(AvatarRoomActivity.class, 60_000);
             View root = a[0].getWindow().getDecorView();
+            look = new LookSweep(a[0].getResources().getDisplayMetrics().density, root.getWidth());
             View chair = null;
             for (int i = 0; i < 60 && chair == null; i++) {                     // a slow emulator takes its time to lay the room out
                 chair = byDesc(root, "The director");
                 if (chair == null) Emu.sleep(1000);
             }
             assertNotNull("the director's chair button", chair);
-            Emu.tap(chair);
-            Emu.sleep(600);
-            Emu.tap(byText(root, "Scene"));
+            // a tap that lands in a stall of the main thread (dozens of skipped frames while the room loads) turns into a long press and the
+            // chair's hover label eats it (12-05 take test, same fault): give each tap 3 s to open the chair, then tap again
+            // (12-05 run on 8feb0e826: three real taps in a row were lost on a loaded emulator, frames of 700-900 ms; the last try is the
+            // button's own click, which is what a tap ends in, so the look checks below are not held up by it)
+            for (int tries = 0; tries < 4 && byText(root, "Scene") == null; tries++) {
+                if (tries < 3) Emu.tap(chair);
+                else {
+                    final View cb = chair;
+                    Emu.ins().runOnMainSync(cb::performClick);
+                    Log.w(Emu.TAG, "SCENEROOM the chair needed performClick: three real taps did not open it");
+                }
+                for (int i = 0; i < 12 && byText(root, "Scene") == null; i++) Emu.sleep(250);
+            }
+            Emu.tap(mustText(root, "Scene"));
             Emu.sleep(1200);
             shot(out, "1-scene-part-on-the-strip");
+            assertEquals("the chair's menu (Scene / Character / Shots) sits over other buttons of the room", "", chipsOverButtons(root));
             View add = byDesc(root, "Make a new scene on a set");
             assertNotNull("the New scene add card on the Scene part", add);
             Emu.tap(add);
@@ -68,14 +85,14 @@ public class AvatarSceneRoomTest {
             Emu.tap(byDesc(root, "Show the frame"));
             Emu.sleep(1500);
             shot(out, "4-meadow-frame-on");
-            Emu.tap(byText(root, "Set up"));
+            Emu.tap(mustText(root, "Set up"));
             Emu.sleep(1500);
             assertNotNull("Set up shows the set row", byText(root, "Night"));
             shot(out, "5-set-up");
-            Emu.tap(byText(root, "Night"));
+            Emu.tap(mustText(root, "Night"));
             Emu.sleep(1500);
             shot(out, "6-night");
-            Emu.tap(byText(root, "Arrange"));
+            Emu.tap(mustText(root, "Arrange"));
             Emu.sleep(1200);
             View addCh = byText(root, "+ Character");
             assertNotNull("the + Character chip in Arrange", addCh);
@@ -99,19 +116,32 @@ public class AvatarSceneRoomTest {
             Emu.tap(redo);
             Emu.sleep(2500);
             assertEquals("Redo brought Topps back", 1, castCount(a[0]));
-            Emu.tap(byText(root, "Motion"));
+            Emu.tap(mustText(root, "Motion"));
             Emu.sleep(1200);
             shot(out, "9-motion");
-            Emu.tap(byText(root, "Perform"));
+            Emu.tap(mustText(root, "Perform"));
             Emu.sleep(2500);
             shot(out, "10-perform-with-topps");
-            Emu.tap(byText(root, "Set up"));
+            // hold the frame button: its sheet (a dialog, its own window) and the look of it
+            View fb = byDesc(root, "The frame is on");
+            assertNotNull("the frame button says the frame is on", fb);
+            Emu.ins().runOnMainSync(fb::performLongClick);
             Emu.sleep(1200);
-            Emu.tap(byText(root, "Leave"));
+            assertNotNull("the frame's sheet opens on a long press", node("The shape"));
+            shot(out, "10b-frame-sheet");
+            assertTrue("Done closes the sheet", click("Done"));
+            Emu.sleep(1200);
+            Emu.tap(mustText(root, "Set up"));
+            Emu.sleep(1200);
+            Emu.tap(mustText(root, "Leave"));
             Emu.sleep(2000);
             assertFalse("left the scene", open(a[0]));
             shot(out, "11-back-on-the-empty-scene");
             assertFalse("the room closed", a[0].isFinishing());
+            Log.i(Emu.TAG, "scene look sweep\n" + (look.report().isEmpty() ? "  all on Studio's look\n" : look.report()));
+            assertEquals("the scene's cards are not on Studio's look:\n" + look.report(), 0, look.found.size());
+        } finally {
+            if (a[0] != null) Emu.ins().runOnMainSync(() -> a[0].finish());
         }
     }
 
@@ -142,9 +172,13 @@ public class AvatarSceneRoomTest {
         return v[0];
     }
 
+    /** Studio's look measured on every picture (look part 3: the scene's cards were never held to it). */
+    private LookSweep look;
+
     private void shot(File out, String name) throws Exception {
         Bitmap s = Emu.screen();
         assertNotNull("no screenshot", s);
+        if (look != null) Emu.ins().runOnMainSync(() -> look.views(name));
         Emu.save(s, new File(out, name + ".png"));
         s.recycle();
     }
@@ -168,6 +202,52 @@ public class AvatarSceneRoomTest {
     private static View byText(View root, String text) {
         for (View v : all(root)) if (v instanceof TextView && text.contentEquals(((TextView) v).getText()) && v.isShown() && v.isClickable()) return v;
         return null;
+    }
+
+    /**
+     * The open chair's chips must not sit over another button (look, pick, hold ...: with the chips see-through their icons showed
+     * through "Character" and "Shots", 12-05 scene cards). Names the buttons the chips cover, "" when none.
+     */
+    private static String chipsOverButtons(View root) {
+        StringBuilder sb = new StringBuilder();
+        String[] names = {"Scene", "Character", "Shots"};
+        final List<View> all = all(root);
+        final Object[] done = new Object[1];
+        Emu.ins().runOnMainSync(() -> {
+            List<View> chips = new ArrayList<>();
+            for (String n : names) {
+                View c = byText(root, n);
+                if (c != null) chips.add(c);
+            }
+            for (View c : chips) {
+                int[] a = new int[2];
+                c.getLocationOnScreen(a);
+                android.graphics.Rect cr = new android.graphics.Rect(a[0], a[1], a[0] + c.getWidth(), a[1] + c.getHeight());
+                for (View v : all) {
+                    if (chips.contains(v) || !v.isShown() || !v.hasOnClickListeners() || v.getWidth() < 8 || v.getHeight() < 8) continue;
+                    if (v.getWidth() >= root.getWidth() * 0.9f) continue;          // a whole-screen layer is not a button
+                    int[] b = new int[2];
+                    v.getLocationOnScreen(b);
+                    android.graphics.Rect vr = new android.graphics.Rect(b[0], b[1], b[0] + v.getWidth(), b[1] + v.getHeight());
+                    if (android.graphics.Rect.intersects(cr, vr) && !(v instanceof TextView && ((TextView) v).getText().length() > 0 && chips.contains(v)))
+                        sb.append(((TextView) c).getText()).append(" over ").append(v.getClass().getSimpleName()).append(' ')
+                                .append(v.getContentDescription() == null ? "" : v.getContentDescription()).append("; ");
+                }
+            }
+            done[0] = sb.toString();
+        });
+        return sb.toString();
+    }
+
+    /** Like byText, but a card rebuilt while a character's file is still coming in gets time to come back. */
+    private static View mustText(View root, String text) {
+        View v = byText(root, text);
+        for (int i = 0; i < 30 && v == null; i++) {
+            Emu.sleep(500);
+            v = byText(root, text);
+        }
+        assertNotNull("no tappable text \"" + text + "\"", v);
+        return v;
     }
 
     private static boolean hasText(View root, String text) {

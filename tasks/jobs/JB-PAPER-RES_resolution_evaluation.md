@@ -157,3 +157,30 @@ pushed at the stated commits; evaluation app 379,901,966 bytes with the stated f
 - **Landed 11-18:** the catalogue rule (a `packed: false` surface may be a grey JPEG) and
   `joybrush/tools/paper/shrink_papers.py`. Inert: no shipped paper uses them. Cloud tests on the branch:
   JoyBrush core 3020 and androidkit 1368, none failed (run on the 11-17 base).
+
+### 12-05: every paper in the app, and a flag on each (PAPER-PICKS)
+
+Owner asks of 12-05: land every paper full size so he can test them all on his phone, and let him flag each one so
+we know what ships, what is cut and what may become a paid pack.
+
+- **Landed:** branch `claude/paper-all-20261128` (592484521, built 11-28) merged onto `joy-creator` without
+  conflicts: the 40 kept papers (24 new materials, 7 re-makes, 9 variants; the 5 doubles stay out per his 11-17
+  ruling) in the Background and Surface rows, plain names, newest and most practical first. 72 looks, 69
+  surfaces. `LaunchMaterialsTest` counts every picture (png and jpg) against 256 MiB until the papers are shrunk.
+- **Flags:** in the Paper sheet, a one-tap flag under every paper (none, Keep, Maybe a pack, Don't like), a badge
+  on flagged papers, Keep / Pack? / Don't like buttons for the paper on the canvas, an Only flagged tick box and
+  Share my picks (the list as text).
+- **The file:** `Supplies/Papers/Paper picks.json` in the Joy Creator folder (Supplies follows the folder's own
+  Supplies role if he renamed it). One entry per paper, grouped keep, maybe pack, don't like:
+
+  ```json
+  { "about": "...", "papers": [ { "id": "eval_linen_1", "name": "Linen canvas 1", "flag": "keep", "date": "2026-12-05" } ] }
+  ```
+
+  Flag words read by hand: keep, maybe pack (or pack), don't like (or dont like, cut). A word the app does not
+  know is kept. To read it: `.\tools\phone.ps1 adb shell find /sdcard -name "Paper picks.json"`, then
+  `.\tools\phone.ps1 adb pull "<that path>"`; or ask him to tap Share my picks. A private copy sits in the
+  app's files (`paper-picks.json`) while no folder is reachable.
+- **Next:** he paints on the papers and flags them; then remove the Don't like ones (catalogue rows and files;
+  keep ids that old drawings store hidden, not deleted), move Maybe a pack to a pack (PACK-1), and shrink the
+  keepers (`joybrush/tools/paper/shrink_papers.py`, his eye first).

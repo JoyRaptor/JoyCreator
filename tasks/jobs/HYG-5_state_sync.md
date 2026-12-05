@@ -63,3 +63,10 @@ VisLab 10-27, Joybot 10-24). Spot checks found:
 - `python -B tools/check_joybrush_docs.py`: run below.
 
 **11-23 night, job 14 (help):** seven topics added to `HelpBook` (`joybrush_import`, `joybrush_guides`, `joybrush_fibres`, `send_to_studio`, `studio_title_sliders`, `joybot_tricks`, `joybot_report`), STATE rows now name them, ten natural-question cases added to `IdeaEngineTest` (1311 pass, 0 fail, run locally; the cloud `joybot` suite also passes: flights 88, bench, bridge 26). Still no help, on purpose: the new Avatar room, face pins and shoulder shrugs (PC pilot only), motion blur (hidden), hover labels, tick boxes and part previews (not features to ask about). Not done: sprite pin links, audio fade sliders.
+
+## 12-05: roadmap reconcile (Claude Sonnet 5.5, docs only)
+Every ROADMAP job row re-checked against `joy-creator`, the cards and the BOARD; rows added for cards that had none.
+STATE.md: Avatar phone room and scenes rows replace the false "skeleton" row; STU-6, Studio Voice, PiP sound, section 9
+row 15 and other stale lines corrected; rows added for true layer order, sprite effects, preview timing and snapping,
+"What can I do here?" and large-drawing opening. The gap check read commit subjects since 11-25, not every diff.
+Still open: the whole-product pass, inherited "~" rows, and the many "Help: pending" rows.

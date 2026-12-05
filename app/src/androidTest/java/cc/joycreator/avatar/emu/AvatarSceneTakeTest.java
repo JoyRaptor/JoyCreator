@@ -48,39 +48,59 @@ public class AvatarSceneTakeTest {
                 if (chair == null) Emu.sleep(1000);
             }
             assertNotNull("the director's chair button", chair);
+            Log.i(Emu.TAG, "TAKETEST chair found " + chairState(chair) + " menuOpen=" + menuOpen(a[0]));
             Emu.tap(chair);
+            Log.i(Emu.TAG, "TAKETEST chair tapped " + chairState(chair));
             Emu.sleep(600);
+            Log.i(Emu.TAG, "TAKETEST 600 ms after the tap: Scene chip " + (byText(root, "Scene") != null) + ", menuOpen=" + menuOpen(a[0]));
+            if (byText(root, "Scene") == null) {                               // no retry: what happened to the tap is the finding
+                Emu.sleep(5000);
+                Log.i(Emu.TAG, "TAKETEST 5.6 s after the tap: Scene chip " + (byText(root, "Scene") != null) + ", menuOpen=" + menuOpen(a[0]) + " " + chairState(chair));
+                shot(out, "FAIL-chair-menu");
+            }
             Emu.tap(mustText(root, "Scene"));
             Emu.sleep(600);
             Emu.tap(mustText(root, "Character"));
             Emu.sleep(1000);
             Emu.tap(must(root, "Make a new scene on a set"));
             Emu.sleep(900);
+            Log.i(Emu.TAG, "TAKETEST chair, Scene, Character, new scene done");
             assertTrue("Meadow", click("Meadow"));
             Emu.sleep(2500);
+            Log.i(Emu.TAG, "TAKETEST Meadow chosen");
             Emu.tap(mustText(root, "Arrange"));
             Emu.sleep(1000);
             for (String who : new String[]{"Topps", "Pip"}) {
+                Log.i(Emu.TAG, "TAKETEST tap + Character for " + who);
                 Emu.tap(mustText(root, "+ Character"));
                 Emu.sleep(1500);
                 boolean ok = false;
                 for (int k = 0; k < 15 && !ok; k++) {                  // the list is read off the main thread: wait for it
                     ok = click(who);
                     if (!ok) Emu.sleep(1000);
+                    Log.i(Emu.TAG, "TAKETEST click " + who + " try " + k + " -> " + ok);
                 }
                 if (!ok) shot(out, "FAIL-add-" + who);                                        // what is on the screen when the sheet has no such name
                 assertTrue(who, ok);
                 Emu.sleep(3000);
             }
+            // both characters' files must have come in (on a slow emulator a file takes seconds; a person sees them arrive)
+            long t0 = System.currentTimeMillis();
+            while (System.currentTimeMillis() - t0 < 120000 && docCount(a[0]) < 2) Emu.sleep(500);
+            Log.i(Emu.TAG, "TAKETEST both files in after " + (System.currentTimeMillis() - t0) + " ms: " + docCount(a[0]));
+            Emu.sleep(1500);
             shot(out, "1-two-characters");
             Emu.tap(mustText(root, "Perform"));
             Emu.sleep(2000);
             shot(out, "2-perform-in-the-scene");
+            Log.i(Emu.TAG, "TAKETEST in Perform");
             // the first one in hand records a pass with the room's own Record button
             View rec = byDesc(root, "Record a pass");
             assertNotNull("the room's Record button works in a scene (Perform's panel)", rec);
+            Log.i(Emu.TAG, "TAKETEST tap Record (start)");
             Emu.tap(rec);
             Emu.sleep(3000);
+            Log.i(Emu.TAG, "TAKETEST tap Record (stop)");
             Emu.tap(must(root, "Record a pass"));
             Emu.sleep(1500);
             assertEquals("one take in the scene", 1, takes(a[0]));
@@ -89,8 +109,10 @@ public class AvatarSceneTakeTest {
             assertNotNull("Topps card on the Character part", pip);
             Emu.tap(pip);
             Emu.sleep(1500);
+            Log.i(Emu.TAG, "TAKETEST tap Record 2 (start)");
             Emu.tap(must(root, "Record a pass"));
             Emu.sleep(3000);
+            Log.i(Emu.TAG, "TAKETEST tap Record 2 (stop)");
             Emu.tap(must(root, "Record a pass"));
             Emu.sleep(1500);
             assertEquals("two takes in the scene", 2, takes(a[0]));
@@ -118,7 +140,12 @@ public class AvatarSceneTakeTest {
             shot(out, "7-wide-again");
             // the camera by hand: drag the empty stage, then keep the view as a shot of the scene
             int shotsBefore = shotCount(a[0]);
-            Emu.shell("input touchscreen swipe 140 480 340 560 400");         // starts ON a character: a drag still pans the camera
+            // one quick flick: the finger goes down, ONE move event past the slop arrives, the finger comes up (what a slow device hands over
+            // for a fast flick; the adb swipe delivers however many moves the emulator manages, which made this check come and go)
+            long f0 = android.os.SystemClock.uptimeMillis();
+            Emu.touch(f0, f0, android.view.MotionEvent.ACTION_DOWN, 140, 480);
+            Emu.touch(f0, f0 + 40, android.view.MotionEvent.ACTION_MOVE, 340, 560);
+            Emu.touch(f0, f0 + 80, android.view.MotionEvent.ACTION_UP, 340, 560);
             Emu.sleep(1500);
             shot(out, "8-camera-by-hand");
             assertEquals("the camera is by hand", "free", shotKeyNow(a[0]));
@@ -148,6 +175,10 @@ public class AvatarSceneTakeTest {
 
     private static View mustText(View root, String text) {
         View v = byText(root, text);
+        for (int i = 0; i < 20 && v == null; i++) {                      // a card is rebuilt while a character's file is still coming in: give it time
+            Emu.sleep(500);
+            v = byText(root, text);
+        }
         assertNotNull("no tappable text \"" + text + "\"", v);
         return v;
     }
@@ -172,6 +203,45 @@ public class AvatarSceneTakeTest {
         Emu.ins().runOnMainSync(() -> {
             try {
                 v[0] = (String) r.getClass().getMethod("shotKey").invoke(r);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        return v[0];
+    }
+
+    /** Where a view is and how big, for the log: a tap at the middle of a view that has not been laid out yet lands in a corner. */
+    private static String chairState(View v) {
+        int[] at = new int[2];
+        Emu.ins().runOnMainSync(() -> v.getLocationOnScreen(at));
+        return "at " + at[0] + "," + at[1] + " size " + v.getWidth() + "x" + v.getHeight() + " shown=" + v.isShown() + " alpha=" + v.getAlpha();
+    }
+
+    private static boolean menuOpen(AvatarRoomActivity a) throws Exception {
+        Object ui = field(a, "sceneUi");
+        if (ui == null) return false;
+        Field f = ui.getClass().getDeclaredField("menuOpen");
+        f.setAccessible(true);
+        boolean[] r = new boolean[1];
+        Emu.ins().runOnMainSync(() -> {
+            try {
+                r[0] = f.getBoolean(ui);
+            } catch (IllegalAccessException e) {
+                throw new RuntimeException(e);
+            }
+        });
+        return r[0];
+    }
+
+    /** How many characters' files the scene has in. */
+    private static int docCount(AvatarRoomActivity a) throws Exception {
+        Object r = field(a, "sceneRoom");
+        int[] v = new int[1];
+        Emu.ins().runOnMainSync(() -> {
+            try {
+                Field f = r.getClass().getDeclaredField("docs");
+                f.setAccessible(true);
+                v[0] = ((java.util.Map<?, ?>) f.get(r)).size();
             } catch (Exception e) {
                 throw new RuntimeException(e);
             }

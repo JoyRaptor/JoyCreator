@@ -210,6 +210,23 @@ public class InputsTest {
             ok(rx != null && rx.size() >= 20 && rx.get(12) instanceof Number && ((Number) rx.get(12)).doubleValue() > 90 && ((Number) rx.get(18)).doubleValue() > 90, "a second pass records where the body walks (rootX)");
             ok(rx != null && rx.get(5) instanceof Number && ((Number) rx.get(5)).doubleValue() < 1, "and leaves the body alone where nobody drove it");
         }
+        // a hand first taken in the middle of a pass: the frames before it keep the hand at rest (null), not where the
+        // finger put it later (Codex X6 C4: the lane appeared at frame i and frames 0..i-1 were filled with that value)
+        {
+            Inputs h = new Inputs();
+            now = 0;
+            h.record();
+            for (int i = 0; i < 10; i++) tick(h);
+            h.holdHand("L", 40, 50);
+            for (int i = 0; i < 10; i++) tick(h);
+            h.letGoHand("L");
+            h.recorder.stop();
+            java.util.List<Object> hx = h.recorder.take() == null ? null : h.recorder.take().ch.get("hLx");
+            ok(hx != null && hx.size() >= 20 && hx.get(15) instanceof Number, "a hand taken mid-pass is recorded");
+            boolean restBefore = hx != null;
+            if (hx != null) for (int i = 0; i < 9; i++) restBefore &= hx.get(i) == null;
+            ok(restBefore, "the frames before the hand was taken keep it at rest: " + (hx == null ? null : hx.subList(0, Math.min(10, hx.size()))));
+        }
         // the Weather slider is drawn at the wind that is blowing, and Let go calms it
         {
             Inputs w = new Inputs();

@@ -111,4 +111,34 @@ class BrushLinePreferencesTest {
         assertFalse(mode.enabled(paint.copy(id = "custom.ink", name = "Ink painting")))
         assertTrue(mode.enabled(ink.copy(name = "Renamed")))
     }
+
+    // Owner, 12-04: "fill brush and all unibrush brushes vector by default". Every Unibrush brush can be a line
+    // (stamp engine, built-in tips), so each starts as lines; his own switch, once touched, still wins.
+    @Test fun everyUnibrushBrushStartsAsLinesAndHisOwnSwitchStillWins() {
+        val prefs = preferences()
+        val mode = BrushLinePreferences(prefs)
+        val modes = cc.joycreator.joybrush.core.brush.UnibrushModes.presets()
+        assertEquals(22, modes.size)
+        for (b in modes) {
+            assertTrue(b.id, BrushLinePreferences.canSwitch(b))
+            assertTrue(b.id + " starts as editable lines", mode.enabled(b))
+        }
+        // His own Unibrush brushes (copies saved from a sheet) start as lines too.
+        val own = modes.first().copy(id = "user.my-soft", extensions = mapOf(
+            cc.joycreator.joybrush.core.brush.UnibrushModes.FAMILY_KEY to "user"))
+        assertTrue(mode.enabled(own))
+        // A switch he turned off stays off, across a reopen.
+        val soft = modes.first { it.id == "unibrush.soft" }
+        mode.set(soft, false)
+        assertFalse(BrushLinePreferences(prefs).enabled(soft))
+        // A plain painting brush outside Unibrush still starts as pixels.
+        assertFalse(mode.enabled(paint))
+    }
+
+    // The Fill pen cannot be redrawn as a line by the engine yet (LineAdmission): no switch, no default, until it can.
+    @Test fun theFillPenWaitsForTheEngine() {
+        val fillPen = paint.copy(id = "joybrush.lines.fill_pen", engine = "fill")
+        assertFalse(BrushLinePreferences.canSwitch(fillPen))
+        assertFalse(BrushLinePreferences(preferences()).enabled(fillPen))
+    }
 }

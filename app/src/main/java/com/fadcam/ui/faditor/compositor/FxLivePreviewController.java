@@ -61,6 +61,11 @@ public final class FxLivePreviewController {
         @Nullable ExoPlayer activeVideoPlayer();
         default boolean motionBlurEnabled() { return false; }
         default boolean trueLayerOrder() { return false; }
+        /**
+         * STU-7 S6: a project in true layer order whose frame here is drawn in the legacy order,
+         * with LaneRoute's reason; null when it is drawn in true order (or the project is legacy).
+         */
+        default void onTrueOrderFallback(@Nullable String reason) {}
         /** The project's sprite sheets: the ordered route checks each sprite's atlas (LaneRoute). */
         @NonNull default List<com.fadcam.ui.faditor.sprite.SpriteSheet> spriteSheets() {
             return java.util.Collections.emptyList();
@@ -463,9 +468,10 @@ public final class FxLivePreviewController {
         List<TextOverlayItem> glImages = glImageOverlays(timeline);
         List<TextOverlayItem> shutterOverlays = host.motionBlurEnabled()
                 ? ordinaryStillRun(timeline) : java.util.Collections.emptyList();
+        // A recorded character is drawn the old way in either order (LaneRoute refuses it), so its
+        // blur route needs no legacy-order project (S9: true order is the default for new ones).
         boolean shutterSprites = host.motionBlurEnabled() && (ordinarySpriteRun(timeline)
-                || (!host.trueLayerOrder()
-                && !LaunchGate.hidden(view.getContext(), "studio_motion_blur")
+                || (!LaunchGate.hidden(view.getContext(), "studio_motion_blur")
                 && RecordedAvatarMotion.ordinaryAvatarRun(timeline)));
         boolean shutterPiP = host.motionBlurEnabled()
                 && LayerPreviewController.visibleOverlayVideoClips(timeline).stream()
@@ -561,7 +567,8 @@ public final class FxLivePreviewController {
                 break;
             }
         }
-        LanePlan orderedLanes = anyLayerImage ? null : orderedPreviewPlan(timeline);
+        // The picture-lane refusal is LaneRoute's own (pieceFallback), so the reason is reported.
+        LanePlan orderedLanes = orderedPreviewPlan(timeline);
         if (!anyBlendedViz) host.onGlOwnedVisualizers(java.util.Collections.emptySet());
         if (!anyRenders && g == null && !objectFx && !stacked && glImages.isEmpty() && !anyBlendedViz
                 && maskedImages.isEmpty() && belowBlendImages.isEmpty() && !anyBelowTextSprite && !anyCrop
@@ -679,16 +686,39 @@ public final class FxLivePreviewController {
         route();
     }
 
+    /** The last reason the preview kept the legacy route (logged once per change), or null. */
+    @Nullable private String orderedFallbackReason;
+
+    /**
+     * STU-7 S5: the preview asks {@link com.fadcam.ui.faditor.compositor.lane.LaneRoute}, the ONE
+     * rule export asks, so a frame is drawn in true layer order in the editor exactly when it is
+     * in the file. The reason for a fallback goes to the host (S6: the "why" line).
+     */
     @Nullable
     private LanePlan orderedPreviewPlan(Timeline timeline) {
-        if ((!projectLaneOrderEnabled && debugLaneOrder == null)
-                || timeline.hasTransitions() || timeline.hasWaveformOverlays()) return null;
-        Clip clip = host.clipAtPlayhead();
-        if (clip == null || clip.hasLoopExtension() || clip.hasRemovedSpans()
-                || clip.getSpeedMultiplier() != 1f) return null;
+        if (!projectLaneOrderEnabled && debugLaneOrder == null) {
+            reportOrderedFallback(null, false);
+            return null;
+        }
         LanePlan plan = LanePlan.of(timeline);
         boolean trueOrder = debugLaneOrder != null ? "true".equals(debugLaneOrder) : host.trueLayerOrder();
-        return plan.supportsOrderedPreview(trueOrder, host.spriteSheets()) ? plan : null;
+        String why = com.fadcam.ui.faditor.compositor.lane.LaneRoute.fallback(timeline, plan,
+                com.fadcam.ui.faditor.compositor.lane.LaneRoute.Piece.preview(host.clipAtPlayhead()),
+                trueOrder, host.spriteSheets());
+        // S9: new projects start in true order, so most frames that fall back (a transition, a
+        // visualizer) hold nothing whose order matters. Say so only where it would look different.
+        reportOrderedFallback(why, trueOrder && !plan.legacyLooksTheSame());
+        return why == null ? plan : null;
+    }
+
+    private void reportOrderedFallback(@Nullable String why, boolean trueOrder) {
+        if (!java.util.Objects.equals(why, orderedFallbackReason)) {
+            if (why != null) FLog.i(TAG, "LANE_FALLBACK " + why);
+            orderedFallbackReason = why;
+        }
+        // Only a project set to true order is promised it: a legacy project drawn the old way
+        // is not falling back from anything.
+        host.onTrueOrderFallback(trueOrder ? why : null);
     }
 
     private void bindMotionClock(@NonNull Timeline timeline, @Nullable Clip clip, boolean shutterFootage,
@@ -780,7 +810,7 @@ public final class FxLivePreviewController {
                 looped && !gapless));
         view.setFastFootageInput(footageSourceKey == null ? null
                 : new FxPreviewTextureView.FastFootageInput(footageSourceKey, span.editorStartUs(),
-                        span.editorEndUs(), speed, clip.getRigidMotionShutter(), clip.getRigidMotionShutterKeys(),
+                        span.editorEndUs(), speed, clip.blurShutter(), clip.blurKeys(),
                         clip.getSourceUri(), span.sourceStartUs(), span.sourceEndUs()));
         view.setMotionClockActive(motionClock.anchor() != null);
     }
@@ -814,16 +844,16 @@ public final class FxLivePreviewController {
     private static boolean eligibleFastFootage(Clip clip) {
         // The clip rules are the export's (FootageSpans). The preview's clock does not yet
         // follow a jump over struck words, so a clip with cut spans stays sharp here.
-        return clip.isMotionBlurInPreview() && !clip.hasRemovedSpans() && FootageSpans.eligible(clip);
+        return clip.blurInPreview() && !clip.hasRemovedSpans() && FootageSpans.eligible(clip);
     }
 
     @Nullable
     private FxPreviewTextureView.ShutterExposure spineShutter(@Nullable Clip clip, int[] size,
                                                                int rotation) {
         var clock = motionClock.anchor();
-        if (!host.motionBlurEnabled() || clock == null || clip == null || rotation != 0 || !clip.isMotionBlurInPreview()
+        if (!host.motionBlurEnabled() || clock == null || clip == null || rotation != 0 || !clip.blurInPreview()
                 || !clip.isSpineTransformArmed() || !clip.hasSpineTransform()) return null;
-        if (!clip.getRigidMotionShutterKeys().everBlurs(clip.getRigidMotionShutter())) return null;
+        if (!clip.blurKeys().everBlurs(clip.blurShutter())) return null;
         var snapshot = new Clip(clip);
         // The pose is clip-local from the clip's own start; the window may begin later, past a
         // transition's overlap (bindMotionClock).
@@ -836,7 +866,7 @@ public final class FxLivePreviewController {
         var sampler = MotionItemAdapters.spine(snapshot, clipStartUs, width, height);
         return (timeUs, periodUs, w, h) -> {
             if (timeUs < startUs || timeUs >= endUs || w != width || h != height) return null;
-            var shutter = RigidTextureShutterPass.planPreview(snapshot.rigidMotionShutterAt(timeUs / 1000L),
+            var shutter = RigidTextureShutterPass.planPreview(snapshot.blurShutterAt(timeUs / 1000L),
                     sampler, timeUs, periodUs, fences, w, h);
             return shutter == null ? null : new RigidTextureShutterPass.Exposure(shutter, 1f);
         };
@@ -1162,7 +1192,7 @@ public final class FxLivePreviewController {
             com.fadcam.ui.faditor.sprite.SpriteOverlayItem sp = v.item.getSprite();
             if (sp == null || !sp.isVisibleAt(playheadMs)) continue;
             PreviewDecoderClock.Anchor clock = motionClock.anchor();
-            if (shutterSprites && clock != null && sp.isMotionBlurInPreview()
+            if (shutterSprites && clock != null && sp.blurInPreview()
                     && (RigidSpriteMotion.supports(sp) ? addSpriteMotion(rungs, sp, size, playheadMs, clock)
                     : addAvatarMotion(rungs, sp, size, playheadMs, clock))) {
                 glSprites.add(sp.getId());
@@ -1271,7 +1301,7 @@ public final class FxLivePreviewController {
             rungs.add(FxPreviewTextureView.Rung.pip(mesh));
             return true;
         }
-        if (clock != null && sprite.isMotionBlurInPreview() && RigidSpriteMotion.supports(sprite)
+        if (clock != null && sprite.blurInPreview() && RigidSpriteMotion.supports(sprite)
                 && addSpriteMotion(rungs, sprite, size, playheadMs, clock)) return true;
         var cell = host.spriteMotionCell(sprite, playheadMs);
         if (cell == null || cell.window() == null) return false;
@@ -1361,7 +1391,7 @@ public final class FxLivePreviewController {
     private FxPreviewTextureView.AuthoredMeshSource authoredMeshSource(SpriteOverlayItem sprite, long playheadMs) {
         var clock = motionClock.anchor();
         // The sprite's own Motion Blur must be on: the project switch alone is not an opt-in.
-        if (clock == null || !sprite.isMotionBlurInPreview()
+        if (clock == null || !sprite.blurInPreview()
                 || !AuthoredSpriteMeshExposure.supportsDirectMesh(sprite) || !authoredMeshVisible()) {
             return null;
         }
@@ -1388,7 +1418,7 @@ public final class FxLivePreviewController {
 
     private static boolean eligibleLivePiP(Clip clip) {
         var comp = clip.getCompositing();
-        return clip.isMotionBlurInPreview() && RigidPipMotion.supports(clip)
+        return clip.blurInPreview() && RigidPipMotion.supports(clip)
                 && !clip.isImageClip() && clip.getSpeedMultiplier() == 1f
                 && com.fadcam.ui.faditor.model.BlendModes.modeCode(clip.getOverlayBlendMode()) == 0f
                 && (comp == null || comp.mattePeerId == null);
@@ -1414,7 +1444,7 @@ public final class FxLivePreviewController {
                             || w != width || h != height) return null;
                     float opacity = RigidPipMotion.opacity(snapshot, timeUs / 1000L);
                     if (opacity <= 0.001f) return null;
-                    var plan = RigidTextureShutterPass.planPreview(snapshot.rigidMotionShutterAt(timeUs / 1000L),
+                    var plan = RigidTextureShutterPass.planPreview(snapshot.blurShutterAt(timeUs / 1000L),
                             sampler, timeUs, periodUs, breaks, w, h);
                     return plan == null ? null : new RigidTextureShutterPass.Exposure(plan, opacity);
                 });
@@ -1427,8 +1457,9 @@ public final class FxLivePreviewController {
         int sprites = 0;
         for (var visual : LayerPreviewController.orderedVisualItems(timeline)) {
             if (visual.item.getCaptionSpan() != null) continue;
+            if (com.fadcam.ui.faditor.motion.MotionLayers.drawsNothing(visual.item)) continue;   // an effect layer holding only Motion Blur
             var item = visual.item.getSprite();
-            if (item == null || !item.isMotionBlurInPreview()
+            if (item == null || !item.blurInPreview()
                     || !RigidSpriteMotion.supports(item)) return false;
             sprites++;
         }
@@ -1515,7 +1546,7 @@ public final class FxLivePreviewController {
         var shutter = new FxPreviewTextureView.StillShutter(
                 RigidTextureShutterPass.Source.PREMULTIPLIED_OVERLAY, (timeUs, periodUs, w, h) -> {
                     if (timeUs < begin || timeUs >= end || w != width || h != height) return null;
-                    var plan = RigidTextureShutterPass.planPreview(snapshot.rigidMotionShutterAt(timeUs / 1000L),
+                    var plan = RigidTextureShutterPass.planPreview(snapshot.blurShutterAt(timeUs / 1000L),
                             sampler, timeUs, periodUs, breaks, w, h);
                     return plan == null ? null : new RigidTextureShutterPass.Exposure(
                             plan, RigidSpriteMotion.opacity(snapshot, timeUs / 1000L));
@@ -1551,13 +1582,14 @@ public final class FxLivePreviewController {
         boolean optedIn = false;
         for (var visual : LayerPreviewController.orderedVisualItems(timeline)) {
             if (visual.item.getCaptionSpan() != null) continue;
+            if (com.fadcam.ui.faditor.motion.MotionLayers.drawsNothing(visual.item)) continue;   // an effect layer holding only Motion Blur
             var picture = visual.item.getTextOverlay();
             if (picture == null || picture.wantsGlExport()
                     || (!picture.isImage() && !RigidTitleRaster.supports(picture))) {
                 return java.util.Collections.emptyList();
             }
             pictures.add(picture);
-            optedIn |= picture.isMotionBlurInPreview() && (picture.isImage()
+            optedIn |= picture.blurInPreview() && (picture.isImage()
                     ? RigidPictureMotion.supports(picture) : RigidTitleRaster.supports(picture));
         }
         return optedIn ? pictures : java.util.Collections.emptyList();
@@ -1593,7 +1625,7 @@ public final class FxLivePreviewController {
                 raster.getWidth() / (2f * width), raster.getHeight() / (2f * height),
                 -position[3], 1f, null, playheadMs, null, 0f, width, height,
                 "title-motion#" + item.getId(), raster, 1f);
-        if (clock == null || !item.isMotionBlurInPreview()) {
+        if (clock == null || !item.blurInPreview()) {
             rungs.add(FxPreviewTextureView.Rung.pip(p));
             return true;
         }
@@ -1605,7 +1637,7 @@ public final class FxLivePreviewController {
         var shutter = new FxPreviewTextureView.StillShutter(
                 RigidTextureShutterPass.Source.PICTURE, (timeUs, periodUs, w, h) -> {
                     if (timeUs < start || timeUs >= end || w != width || h != height) return null;
-                    var plan = RigidTextureShutterPass.planPreview(snapshot.rigidMotionShutterAt(timeUs / 1000L),
+                    var plan = RigidTextureShutterPass.planPreview(snapshot.blurShutterAt(timeUs / 1000L),
                             sampler, timeUs, periodUs, breaks, w, h);
                     return plan == null ? null : new RigidTextureShutterPass.Exposure(plan, 1f);
                 });
@@ -1616,7 +1648,7 @@ public final class FxLivePreviewController {
     @Nullable
     private RigidPictureMotion pictureMotion(TextOverlayItem item, FxPreviewTextureView.Pip p,
                                               int[] size, PreviewDecoderClock.Anchor time) {
-        if (!item.isMotionBlurInPreview() || !RigidPictureMotion.supports(item)
+        if (!item.blurInPreview() || !RigidPictureMotion.supports(item)
                 || host.isManipulatingOverlay(item) || p.still == null) return null;
         return new RigidPictureMotion(item.copyWithNewId(item.getId()),
                 p.still.getWidth() / (float) p.still.getHeight(), size[0], size[1],

@@ -9,6 +9,7 @@ import cc.joycreator.avatar.scene.SceneFile;
 import cc.joycreator.avatar.scene.SceneGeometry;
 import cc.joycreator.avatar.scene.SceneToStudio;
 import cc.joycreator.avatar.scene.StageWalk;
+import cc.joycreator.avatar.scene.StageEdge;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -513,6 +514,228 @@ public class SceneTest {
             double want16 = plant.equals("voicelen") ? vsec : 3;
             ok(p16.ok() && pc16 != null && near(pc16.seconds(), want16, 0.05), "16 a " + (int) vsec + " s voice on a 3 s take opens and is made as long as the take (" + (pc16 == null ? "no voice, " + p16.problems : pc16.seconds() + " s") + ")");
         }
+
+        // 17 a voice kept with a scene's take is written with it (made as long as the take) and read back: the scene's own takes keep their Mic voice
+        Scene s17 = Scene.blank("u17", "Kept", null);
+        JSONObject c17 = s17.addCast("A", null, "topps");
+        Take t17 = new Take();
+        t17.n = 3 * Take.FPS;
+        java.util.Map<String, Take> tk17 = new java.util.HashMap<>();
+        tk17.put(c17.optString("id"), t17);
+        float[] tone17 = new float[24000 * 2];
+        for (int i = 0; i < tone17.length; i++) tone17[i] = (float) (0.3 * Math.sin(i * 0.2));
+        java.util.Map<String, JSONObject> vo17 = new java.util.HashMap<>();
+        vo17.put(c17.optString("id"), cc.joycreator.avatar.perform.TakeVoiceFile.write(new cc.joycreator.avatar.perform.Wav.Pcm(24000, tone17)));
+        JSONObject doc17 = plant.equals("voicedrop") ? SceneFile.write(s17, tk17, null, null) : SceneFile.write(s17, tk17, vo17, null, null);
+        SceneFile.Parsed p17 = SceneFile.read(doc17.toString());
+        JSONObject v17 = p17.voices.get(c17.optString("id"));
+        cc.joycreator.avatar.perform.Wav.Pcm pc17 = v17 == null ? null : cc.joycreator.avatar.perform.TakeVoiceFile.read(v17);
+        ok(p17.ok() && pc17 != null && near(pc17.seconds(), 3, 0.05), "17 a scene take's voice is kept when the scene is written (a 2 s voice on a 3 s take comes back 3 s long)");
+        ok(p17.takes.get(c17.optString("id")) != null && p17.takes.get(c17.optString("id")).n == 3 * Take.FPS, "17 and its take is the same take");
+
+        // 18 X6 S13 + S12: two saves of a new scene queued before the first has made its file (the folder thread runs them in turn) make ONE file;
+        // the old room took the path when the save was asked for, so both saw none and the second made "New scene 2"
+        final int[] made = {0};
+        final java.util.List<String> written = new java.util.ArrayList<>();
+        cc.joycreator.avatar.scene.SceneKeep.Store st18 = at -> {
+            String w = at != null ? at : "Scenes/New scene" + (++made[0] == 1 ? "" : " " + made[0]) + ".scene.json";
+            written.add(w);
+            return w;
+        };
+        cc.joycreator.avatar.scene.SceneKeep k18 = new cc.joycreator.avatar.scene.SceneKeep(null);
+        java.util.List<Runnable> queued = new java.util.ArrayList<>();
+        for (int i = 0; i < 2; i++) {
+            if (plant.equals("s13")) {
+                final String asked = k18.path();                     // the old way: the path as it was when the save was asked for
+                queued.add(() -> st18.save(asked));
+            } else queued.add(() -> k18.save(st18));
+        }
+        for (Runnable r : queued) r.run();                             // then the folder thread runs them, one after the other
+        ok(made[0] == 1 && written.size() == 2 && written.get(0).equals(written.get(1)) && "Scenes/New scene.scene.json".equals(k18.path()), "18 two saves queued for a new scene write one file, not a second copy (" + written + ")");
+        cc.joycreator.avatar.scene.SceneKeep other18 = new cc.joycreator.avatar.scene.SceneKeep("Scenes/Other.scene.json");
+        k18.save(st18);
+        ok("Scenes/Other.scene.json".equals(other18.path()), "18 a save of one scene never hands its file to another open scene");
+
+        // 19 X6 S3: your own character's copy in a scene follows the shelf when the shelf's copy was saved after the carried one; otherwise
+        // the carried copy; a character gone from the shelf is still shown from the carried copy (the emulator's AvatarSceneKeepTest runs it for real)
+        cc.joycreator.avatar.scene.SceneCast.Pick n19 = cc.joycreator.avatar.scene.SceneCast.pick(true, 1000, true, plant.equals("s3") ? 1000 : 2000);
+        ok(n19 == cc.joycreator.avatar.scene.SceneCast.Pick.SHELF, "19 a shelf edit saved after the scene's copy shows in the scene");
+        ok(cc.joycreator.avatar.scene.SceneCast.pick(true, 2000, true, 1000) == cc.joycreator.avatar.scene.SceneCast.Pick.CARRIED, "19 a carried copy newer than the shelf's is kept (nothing made since is dropped)");
+        ok(cc.joycreator.avatar.scene.SceneCast.pick(true, 2000, true, 2000) == cc.joycreator.avatar.scene.SceneCast.Pick.CARRIED, "19 the same copy: the carried one");
+        ok(cc.joycreator.avatar.scene.SceneCast.pick(true, 2000, false, 0) == cc.joycreator.avatar.scene.SceneCast.Pick.CARRIED, "19 a character no longer on the shelf is shown from the copy the scene carries");
+        ok(cc.joycreator.avatar.scene.SceneCast.pick(false, 0, true, 5) == cc.joycreator.avatar.scene.SceneCast.Pick.SHELF, "19 a character the scene does not carry comes from the shelf");
+        ok(cc.joycreator.avatar.scene.SceneCast.pick(false, 0, false, 0) == cc.joycreator.avatar.scene.SceneCast.Pick.NONE, "19 neither: nothing to show");
+
+        // 20 the others watch the one in hand (pilot al-scene-draw.js): one standing 600 units left of it leans right, eyes more than
+        // head, eased in (about 95% after a second), the other way round when drawn mirrored, and never past a full look
+        double lk20 = 0;
+        for (int i = 0; i < 60; i++) lk20 = cc.joycreator.avatar.scene.SceneWatch.lean(lk20, 1000, plant.equals("watch") ? 1000 : 400, false, 1 / 60.0);
+        java.util.Map<String, Object> sg20 = new java.util.HashMap<>();
+        sg20.put("turnX", 0.1);
+        cc.joycreator.avatar.scene.SceneWatch.apply(sg20, lk20);
+        ok(near(lk20, 1 - Math.exp(-3), 0.02), "20 one left of the one in hand leans toward it, eased in (" + lk20 + ")");
+        ok(near(((Number) sg20.get("lookX")).doubleValue(), lk20 * 0.85, 1e-9) && near(((Number) sg20.get("turnX")).doubleValue(), 0.1 + lk20 * 0.4, 1e-9), "20 the eyes turn most, the head a little, on top of its own life");
+        double m20 = 0;
+        for (int i = 0; i < 60; i++) m20 = cc.joycreator.avatar.scene.SceneWatch.lean(m20, 1000, 400, true, 1 / 60.0);
+        ok(m20 < -0.9, "20 drawn mirrored, the same look is the other way (" + m20 + ")");
+        java.util.Map<String, Object> big20 = new java.util.HashMap<>();
+        big20.put("lookX", 0.9);
+        cc.joycreator.avatar.scene.SceneWatch.apply(big20, 1);
+        ok(((Number) big20.get("lookX")).doubleValue() <= 1, "20 never past a full look");
+        check21();
+        check23();
+    }
+
+    /**
+     * 21 Send to Studio carries the scene's movement (item 4): the camera lane (a cut, a glide, a close-up) as keys on every layer, the
+     * wind as a lean on a swaying object, the haze as each layer's air colour. The reference is the ROOM's own way (a second clock run
+     * like SceneRoom.tick, drawn through SceneDraw.view as SceneRoom.actor does), so what Studio shows at each frame is what the room did.
+     */
+    static void check21() throws Exception {
+        Scene s = Scene.blank("u21", "Moving", "meadow");
+        s.made().put("img", "set:meadow");
+        JSONObject a = s.addCast("A", null, "topps"), b = s.addCast("B", null, "pip");
+        String ida = a.optString("id"), idb = b.optString("id");
+        s.set(ida, java.util.Map.of("x", (Object) 700, "y", (Object) 900), "place");
+        s.set(idb, java.util.Map.of("x", (Object) 1300, "y", (Object) 800), "place");
+        JSONObject tree = s.addPictures("obj", java.util.List.of("tree"), 400, "Tree", 0);
+        s.set(tree.optString("id"), java.util.Map.of("x", (Object) 1000, "y", (Object) 850, "sway", (Object) 1.0), "place");
+        s.doc.put("wind", plant.equals("sway") ? 0 : 0.8);
+        s.doc.put("haze", 0.8);
+        JSONArray lane = new JSONArray();
+        lane.put(new JSONObject().put("t", 0).put("shot", "wide").put("ease", 0));
+        lane.put(new JSONObject().put("t", 1.0).put("shot", "close:" + ida).put("ease", 0));
+        lane.put(new JSONObject().put("t", 2.0).put("shot", "two").put("ease", 1.0));
+        lane.put(new JSONObject().put("t", 3.2).put("shot", "wide").put("ease", 0));
+        s.doc.put("cam", plant.equals("camlane") ? new JSONArray() : lane);
+        Map<String, int[]> pics = new HashMap<>();
+        pics.put("set:meadow", new int[]{1280, 720});
+        pics.put("tree", new int[]{200, 400});
+        Map<String, SceneToStudio.Cast> cast = new HashMap<>();
+        cast.put(ida, new SceneToStudio.Cast(1000, 2000, null, null));
+        cast.put(idb, new SceneToStudio.Cast(800, 1600, new double[]{100, 200, 700, 1600}, null));
+        Map<String, Double> takes = new HashMap<>();
+        takes.put(ida, 4.0);
+        cc.joycreator.avatar.scene.SceneMotion.Result r = cc.joycreator.avatar.scene.SceneMotion.bake(s, pics, cast, takes);
+        if (plant.equals("cuthold")) for (cc.joycreator.avatar.scene.SceneMotion.Moving m : r.layers.values()) java.util.Collections.fill(m.size.hold, false);
+        if (plant.equals("haze")) for (cc.joycreator.avatar.scene.SceneMotion.Moving m : r.layers.values()) m.haze = null;
+        s.doc.put("cam", lane);                                                      // the room always has the lane
+        s.doc.put("wind", 0.8);
+
+        // the room's way: its clock, its boxes, its view
+        Fake who = new Fake();
+        Map<String, double[]> rest = new HashMap<>();
+        for (String id : new String[]{ida, idb}) {
+            SceneToStudio.Cast c = cast.get(id);
+            double[] bx = c.box != null ? c.box : new double[]{0, 0, c.w, c.h};
+            SceneGeometry.Place p = SceneDraw.place(s, s.item(id), bx, null);
+            rest.put(id, new double[]{bx[0] * p.k + p.tx, bx[1] * p.k + p.ty, bx[2] * p.k + p.tx, bx[3] * p.k + p.ty});
+        }
+        for (JSONObject it : s.cast()) {
+            who.ids.add(it.optString("id"));
+            who.box.put(it.optString("id"), rest.get(it.optString("id")));
+        }
+        who.dur.put(ida, 4.0);
+        SceneClock clk = new SceneClock(s);
+        double[] fr = s.frame();
+        double PW = 1600, PH = 900, f = PW / fr[2];                                // the frame on the glass, px
+        clk.playAll(who);
+        int n = (int) Math.ceil(r.length * 30 - 1e-9), bad = 0, badTop = 0;
+        double worst = 0;
+        cc.joycreator.avatar.scene.SceneMotion.Moving ma = r.layers.get(ida), mt = r.layers.get(tree.optString("id"));
+        for (int i = 0; i < n; i++) {
+            double dt = i == 0 ? 0 : 1 / 30.0;
+            clk.tick(who, null, dt);
+            SceneClock.Cam cam = clk.camNow(who, fr, dt);
+            double[] V = SceneDraw.view(f, PW / 2, PH / 2, cam);
+            SceneGeometry.Place p = SceneDraw.place(s, s.item(ida), new double[]{0, 0, 1000, 2000}, null);
+            double k = V[0] * p.k, x0 = V[1] + V[0] * p.tx, y0 = V[2] + V[0] * p.ty;
+            double wantCx = (x0 + 1000 * k / 2) / PW, wantCy = (y0 + 2000 * k / 2) / PH, wantH = 2000 * k / PH;
+            long ms = Math.round(i * 1000 / 30.0);
+            double gx = ma.x.at(ms, ma.cx), gy = ma.y.at(ms, ma.cy), gh = ma.size.at(ms, ma.height);
+            double e = Math.max(Math.abs(gx - wantCx), Math.max(Math.abs(gy - wantCy), Math.abs(gh - wantH)));
+            worst = Math.max(worst, e);
+            if (e > 0.002) bad++;
+            // the tree: the room bends it; Studio turns it about its foot. The top's middle lands where the room's does, the foot stays
+            SceneDraw.Quad q = SceneDraw.object(s, s.item(tree.optString("id")), 200, 400, i / 30.0);
+            double topX = ((q.v[0] + q.v[2]) / 2 * V[0] + V[1]) / PW, footX = ((q.v[q.v.length - 4] + q.v[q.v.length - 2]) / 2 * V[0] + V[1]) / PW;
+            double th = Math.toRadians(mt.turn.at(ms, mt.rot)), cx = mt.x.at(ms, mt.cx) * PW, cy = mt.y.at(ms, mt.cy) * PH, hh = mt.size.at(ms, mt.height) * PH / 2;
+            double gTop = (cx + hh * Math.sin(th)) / PW, gFoot = (cx - hh * Math.sin(th)) / PW;
+            if (Math.abs(gTop - topX) > 0.003 || Math.abs(gFoot - footX) > 0.003) badTop++;
+        }
+        ok(near(r.length, 4.7, 1e-9), "21 the scene runs as long as the room plays it: the longest take, or the last camera change and a breath (" + r.length + ")");
+        ok(n > 100 && bad == 0, "21 at every frame Studio's keys put a character where the room's camera shows it (cut, glide, close-up): " + bad + " frames off, worst " + worst);
+        ok(r.cuts >= 2, "21 the cuts on the lane are found (" + r.cuts + ")");
+        // between two frames across the cut (Studio's preview can land there) the frame before the cut holds, it does not slide
+        long before = Math.round(29 * 1000 / 30.0), mid = before + 10;
+        ok(near(ma.size.at(mid, ma.height), ma.size.at(before, ma.height), 1e-9) && ma.size.at(Math.round(30 * 1000 / 30.0), ma.height) > ma.size.at(before, ma.height) * 1.1,
+                "21 a cut is a cut in Studio too: the size holds until the cut, then jumps");
+        ok(ma.size.ms.size() < n / 3, "21 only the keys a straight line cannot make are kept (" + ma.size.ms.size() + " of " + n + " frames)");
+        ok(!mt.turn.isEmpty() && badTop == 0, "21 the swaying tree leans in the wind: its top's middle where the room's is and its foot stays (" + badTop + " frames off)");
+        cc.joycreator.avatar.scene.SceneMotion.Moving mb = r.layers.get(idb);
+        float[] hz = SceneDraw.haze(s, 800);
+        ok(hz != null && mb.haze != null && near(mb.haze[3], hz[3], 1e-6) && near(mb.haze[0], hz[0], 1e-6), "21 a character further back takes the set's air colour, as much as the room gives it");
+        boolean still = true;
+        for (cc.joycreator.avatar.scene.SceneMotion.Moving m : r.layers.values()) if (m.id.equals(tree.optString("id")) || m.id.equals(ida)) still &= m.x.isEmpty() && m.size.isEmpty();
+        ok(!still, "21 the layers move at all");
+        // a scene with no lane and no wind sends no keys at all (Studio's still values only)
+        Scene s0 = new Scene(new JSONObject(s.text()));
+        s0.doc.put("cam", new JSONArray());
+        s0.doc.put("wind", 0);
+        int keys0 = 0;
+        for (cc.joycreator.avatar.scene.SceneMotion.Moving m : cc.joycreator.avatar.scene.SceneMotion.bake(s0, pics, cast, takes).layers.values())
+            keys0 += m.x.ms.size() + m.y.ms.size() + m.size.ms.size() + m.turn.ms.size();
+        ok(keys0 == 0, "21 a still scene sends no keys (" + keys0 + ")");
+
+        // 22 Studio's canvas takes the scene's shape by Studio's own key (its canvas picker knows "16_9", not "16:9")
+        java.util.Set<String> studioKeys = java.util.Set.of("16_9", "9_16", "1_1", "4_3", "3_4", "4_5", "21_9");
+        boolean known = true;
+        for (String sh : SceneGeometry.SHAPES) known &= studioKeys.contains(plant.equals("canvas") ? sh : SceneToStudio.studioCanvas(sh));
+        ok(known && SceneToStudio.studioCanvas("9:16").equals("9_16"), "22 every scene shape is a canvas Studio knows (16:9 is 16_9)");
+    }
+
+    /** 23 the finger at the edge of the glass and the waiting tabs, against the pilot's numbers (al-stage-walk.js: EDGE 26, PACE 4, TAB 40 in). */
+    static void check23() {
+        double gw = 800, dt = plant.equals("edgepace") ? 2 / 30.0 : 1 / 30.0;
+        double[] none = StageEdge.side(400, gw), half = StageEdge.side(gw - 13, gw), rim = StageEdge.side(gw, gw), left = StageEdge.side(5, gw);
+        ok(none[0] == 0 && half[0] == 1 && near(half[1], 0.5, 1e-9) && near(rim[1], 1, 1e-9) && left[0] == -1 && near(left[1], (26 - 5) / 26.0, 1e-9),
+                "23 a finger within 26 of a side edge means keep going that way, deeper = nearer the rim");
+        double unit = StageEdge.unit(0, 240), unitStride = StageEdge.unit(60, 240);
+        ok(near(unit, 60, 1e-9) && near(unitStride, 60, 1e-9) && near(StageEdge.unit(3, 240), 8, 1e-9), "23 a step is its stride (at least 8), or a quarter of its width with no walk");
+        double[] lim = plant.equals("edgelim") ? new double[]{-1e9, 1e9} : new double[]{-300, 300};
+        double d1 = StageEdge.push((int) half[0], half[1], unit, dt, 0, 0, lim), d2 = StageEdge.push((int) rim[0], rim[1], unit, dt, 0, 0, lim);
+        ok(near(d1, 12, 1e-9) && near(d2, 16, 1e-9), "23 on the way out it goes 4 strides a second at the strip's inner line and twice that at the rim (12 and 16 a frame at 30 fps, stride 60): " + d1 + ", " + d2);
+        // held for three seconds at the rim it stops at the walker's room
+        double tx = 0, have = 0;
+        for (int i = 0; i < 90; i++) {
+            double d = StageEdge.push(1, 1, unit, 1 / 30.0, have, tx, lim);
+            tx += d;
+            have += d;
+        }
+        ok(near(tx, 300, 1e-9) && near(have, 300, 1e-9), "23 held at the rim it walks on to its limit and no further (" + tx + ")");
+        // the finger comes back inside: it comes back to the finger, twice as fast, by what was pushed and no more
+        double have2 = plant.equals("edgeback") ? 0 : 100;
+        double dback = StageEdge.push(0, 0, unit, 1 / 30.0, have2, 100, lim);
+        ok(near(dback, -16, 1e-9), "23 with the finger back inside it returns toward the finger at 8 strides a second (16 a frame): " + dback);
+        double dend = StageEdge.push(0, 0, unit, 1 / 30.0, 5, 105, lim);
+        ok(near(dend, -5, 1e-9) && StageEdge.push(0, 0, unit, 1 / 30.0, 0, 0, lim) == 0, "23 it returns by what it was pushed, never more, and nothing moves when nothing was pushed");
+        // the left side mirrors the right, and a character already at the limit does not move
+        ok(near(StageEdge.push(-1, 1, unit, 1 / 30.0, 0, 0, lim), -16, 1e-9) && StageEdge.push(1, 1, unit, 1 / 30.0, 0, 300, new double[]{-300, 300}) == 0, "23 the left edge walks left; at the limit nothing moves");
+        // waiting: out of sight on the glass, either side
+        double gwait = plant.equals("waitside") ? 2000 : 800;
+        ok(StageEdge.waiting(new double[]{-400, 0, -200, 100}, 0.5, 100, gwait) == 'l' && StageEdge.waiting(new double[]{2000, 0, 2200, 100}, 0.5, 100, gwait) == 'r'
+                        && StageEdge.waiting(new double[]{100, 0, 300, 100}, 0.5, 100, gwait) == 0 && StageEdge.waiting(new double[]{-400, 0, 20, 100}, 0.5, 100, gwait) == 0,
+                "23 a character whose whole box is off the glass waits at that side; one with any of it showing does not");
+        // the tab: at its floor's height, kept on the glass, and two on a side one above the other
+        double top = StageEdge.tabTop(900, 0.5, 20, 40, 600);
+        ok(near(top, 20 + 450 - 38, 1e-9) && near(StageEdge.tabTop(5, 0.5, 20, 40, 600), 42, 1e-9) && near(StageEdge.tabTop(5000, 0.5, 20, 40, 600), 560, 1e-9),
+                "23 a tab sits at the height of its floor, inside the picture area and the glass");
+        double second = StageEdge.apart(top + 10, new double[]{top}, 1);
+        ok(near(second, top - 36, 1e-9) && near(StageEdge.apart(top + 50, new double[]{top}, 1), top + 50, 1e-9), "23 two waiting on one side: the second goes above the first when they would touch");
+        // a tap brings it 40 inside the edge: stage x worked out from the view, then into its own units from its place
+        double tt = StageEdge.tapTarget('r', 800, 0.5, 100, 0.25, 1500);
+        ok(near(tt, (((800 - 40) - 100) / 0.5 - 1500) / 0.25, 1e-9) && near(StageEdge.tapTarget('l', 800, 0.5, 100, 0.25, 1500), (((40) - 100) / 0.5 - 1500) / 0.25, 1e-9), "23 a tap sends it to 40 inside its edge");
+        ok(near(StageEdge.dragTarget(130, 50), 80, 1e-9), "23 a drag from a tab puts its middle line under the finger");
     }
 
     static String strip(String t) {
@@ -520,7 +743,7 @@ public class SceneTest {
     }
 
     public static void main(String[] a) throws Exception {
-        String[] plants = {"depth", "clamp", "undo", "follow", "lane", "filetake", "air", "shrink", "framefold", "shotkeep", "order", "s1", "s2", "s4", "studioframe", "stagewalk", "voicelen"};
+        String[] plants = {"depth", "clamp", "undo", "follow", "lane", "filetake", "air", "shrink", "framefold", "shotkeep", "order", "s1", "s2", "s4", "studioframe", "stagewalk", "voicelen", "voicedrop", "s13", "s3", "watch", "camlane", "cuthold", "sway", "haze", "canvas", "edgepace", "edgelim", "edgeback", "waitside"};
         plant = "";
         run();
         int cleanFail = fail, cleanPass = pass;

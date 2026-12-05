@@ -18,6 +18,8 @@ import android.widget.SeekBar
 import android.widget.TextView
 import cc.joycreator.joybrush.core.doc.Paper
 import cc.joycreator.joybrush.core.paper.PaperCatalogue
+import cc.joycreator.joybrush.core.paper.PaperFlag
+import cc.joycreator.joybrush.core.paper.PaperFlags
 import cc.joycreator.joybrush.core.paper.PaperPreviews
 import cc.joycreator.joybrush.core.paper.PaperState
 import cc.joycreator.joybrush.core.paper.ResolvedPaper
@@ -30,12 +32,22 @@ class PaperSheetView(
     start: Paper,
     private val catalogue: PaperCatalogue,
     private val host: Host,
+    /** Paper picks (owner, 12-05): null hides the flags (tests and hosts without a Joy Creator folder store). */
+    private val picks: Picks? = null,
 ) : LinearLayout(kit.context) {
     interface Host {
         fun apply(paper: Paper)
         /** Null cancels the shared picker; clearing Tint is the well's long press. */
         fun pickColour(tint: Boolean, current: Int, onPicked: (Int?) -> Unit)
         fun close()
+    }
+
+    /** The owner's flag per paper; the host saves them to `Supplies/Papers/Paper picks.json`. */
+    interface Picks {
+        fun flags(): PaperFlags
+        fun set(id: String, name: String, flag: PaperFlag?)
+        /** "Share my paper picks": the list as text, through Android's share sheet. */
+        fun share()
     }
 
     /** Immutable worker input. Equality includes every visible setting and the crop size. */
@@ -52,6 +64,14 @@ class PaperSheetView(
     private val export = toggle("Include in export", "Include the visible paper in exported images") {
         change(current.copy(includeInExport = it))
     }
+    // Paper picks: the flag under each paper (key as in [circles]), each choice's whole cell (hidden by "Only flagged").
+    private val marks = linkedMapOf<String, PaperFlagMark>()
+    private val names = hashMapOf<String, String>()
+    private val cells = linkedMapOf<String, View>()
+    private var onlyFlagged = false
+    private val thisPaper = text("", 12f).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
+    private val thisChips = linkedMapOf<PaperFlag, UnibrushSheetChip>()
+    private val noneFlagged = text("Nothing flagged yet: tap ⚑ flag under a paper, or flag the paper you are on above.", 11f)
 
     init {
         orientation = VERTICAL
@@ -68,9 +88,10 @@ class PaperSheetView(
             setOnClickListener { host.close() }
         }, LayoutParams(WRAP, WRAP))
         addView(head, LayoutParams(MATCH, WRAP))
+        if (picks != null) addPickRows()
 
         val backgrounds = choices("Background")
-        for (look in catalogue.looks) addChoice(backgrounds, "look:${look.id}", look.name, "Use ${look.name} paper and its default surface") {
+        for (look in catalogue.looks) addChoice(backgrounds, "look:${look.id}", look.name, "Use ${look.name} paper and its default surface", look.id) {
             change(current.copy(lookId = look.id, textureId = look.defaultSurface, tint = null,
                 light = null, screenTransparent = false))
         }
@@ -80,7 +101,7 @@ class PaperSheetView(
         }
 
         val surfaces = choices("Surface")
-        for (surface in catalogue.surfaces) addChoice(surfaces, "surface:${surface.id}", surface.name, "Feel ${surface.name} under the brush") {
+        for (surface in catalogue.surfaces) addChoice(surfaces, "surface:${surface.id}", surface.name, "Feel ${surface.name} under the brush", surface.id) {
             change(current.copy(textureId = surface.id))
         }
         addChoice(surfaces, "smooth", "Smooth", "Smooth paper; no surface tooth") { change(current.copy(textureId = null)) }
@@ -148,6 +169,73 @@ class PaperSheetView(
             }
             circle.invalidate()
         }
+        picksChanged()
+    }
+
+    /** The paper on the canvas, as a flag sees it: its background, else its surface; null for a colour or none. */
+    private fun paperHere(): Pair<String, String>? {
+        if (!current.screenTransparent) catalogue.looks.firstOrNull { it.id == current.lookId }?.let { return it.id to it.name }
+        return catalogue.surfaces.firstOrNull { it.id == current.textureId }?.let { it.id to it.name }
+    }
+
+    /** Rebind every flag, the paper-here chips and the "Only flagged" filter. Call after the host loaded the picks. */
+    fun picksChanged() {
+        val flags = picks?.flags() ?: return
+        var shown = 0
+        for ((key, mark) in marks) {
+            val id = key.substringAfter(':'); val name = names[key] ?: id
+            val flag = flags.flagOf(id)
+            mark.flag = flag
+            kit.label(mark, "Flag $name" + (flag?.let { " (now: ${it.plain})" } ?: "") + ". Tap for " +
+                (PaperFlag.after(flag)?.plain ?: "no flag"))
+            circles[key]?.let { it.flag = flag; it.invalidate() }
+        }
+        for ((key, cell) in cells) {
+            val keep = !onlyFlagged || (marks[key]?.flag != null)
+            cell.visibility = if (keep) VISIBLE else GONE
+            if (keep && key in marks) shown++
+        }
+        noneFlagged.visibility = if (onlyFlagged && shown == 0) VISIBLE else GONE
+        val here = paperHere()
+        val flag = here?.let { flags.flagOf(it.first) }
+        thisPaper.text = here?.second ?: "This paper: a colour"
+        for ((f, chip) in thisChips) {
+            chip.isSelected = f == flag
+            chip.isEnabled = here != null
+        }
+    }
+
+    private fun flagHere(flag: PaperFlag) {
+        val (id, name) = paperHere() ?: return
+        val picks = picks ?: return
+        picks.set(id, name, if (picks.flags().flagOf(id) == flag) null else flag)
+        picksChanged()
+    }
+
+    private fun addPickRows() {
+        val picks = picks ?: return
+        val here = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        here.addView(thisPaper.apply { kit.label(this, "The paper you are painting on; flag it with the buttons beside it") },
+            LayoutParams(0, WRAP, 1f))
+        for (flag in PaperFlag.values()) {
+            val chip = UnibrushSheetChip(kit, flagSign(flag) + " " + when (flag) {
+                PaperFlag.KEEP -> "Keep"; PaperFlag.PACK -> "Pack?"; PaperFlag.CUT -> "Don't like" },
+                "Flag this paper: ${flag.plain}. Tap again to clear the flag. Saved in your Joy Creator folder, " +
+                    "Supplies/Papers/Paper picks.json") { flagHere(flag) }
+            thisChips[flag] = chip
+            here.addView(chip, LayoutParams(WRAP, WRAP))
+        }
+        addView(here, LayoutParams(MATCH, WRAP))
+        val tools = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        tools.addView(JbTickBox(kit, "Only flagged", "Only flagged: show just the papers you flagged") {
+            onlyFlagged = it; picksChanged()
+        }, LayoutParams(WRAP, WRAP))
+        tools.addView(View(context), LayoutParams(0, 1, 1f))
+        tools.addView(UnibrushSheetChip(kit, "Share my picks",
+            "Share my paper picks: send the list of flagged papers as text") { picks.share() }, LayoutParams(WRAP, WRAP))
+        list.addView(tools, LayoutParams(MATCH, WRAP))
+        noneFlagged.visibility = GONE
+        list.addView(noneFlagged, LayoutParams(MATCH, WRAP))
     }
 
     /** Request only missing crops; unchanged catalogue circles retain their accepted bitmaps. */
@@ -199,10 +287,12 @@ class PaperSheetView(
         return row
     }
 
-    private fun addChoice(row: LinearLayout, key: String, name: String, label: String, action: () -> Unit) {
+    private fun addChoice(row: LinearLayout, key: String, name: String, label: String, paperId: String? = null,
+                          action: () -> Unit) {
         val item = LinearLayout(context).apply { orientation = VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
         val circle = Circle(name, label).apply { setOnClickListener { action() } }
         circles[key] = circle
+        cells[key] = item
         item.addView(circle, LayoutParams(kit.dpi(52f), kit.dpi(48f)))
         item.addView(text(name, 10f).apply {
             gravity = Gravity.CENTER
@@ -210,6 +300,18 @@ class PaperSheetView(
             kit.label(this, label)
             setOnClickListener { action() }
         }, LayoutParams(MATCH, kit.dpi(28f)))
+        val picks = picks
+        if (picks != null && paperId != null) {
+            // One tap flags this paper without choosing it: none, Keep, Maybe a pack, Don't like, none.
+            val mark = PaperFlagMark(kit).apply {
+                setOnClickListener {
+                    picks.set(paperId, name, PaperFlag.after(picks.flags().flagOf(paperId)))
+                    picksChanged()
+                }
+            }
+            marks[key] = mark; names[key] = name
+            item.addView(mark, LayoutParams(MATCH, kit.dpi(24f)))
+        }
         row.addView(item, LayoutParams(kit.dpi(66f), WRAP))
     }
 
@@ -257,7 +359,10 @@ class PaperSheetView(
         var fill: Int = kit.p.drawerDim
         var checker = false
         var chosen = false
+        /** The owner's flag on this paper: a small badge in its colour at the upper right. */
+        var flag: PaperFlag? = null
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        private val sign = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; textSize = kit.dp(8f) }
         private val clip = Path()
         private val box = RectF()
 
@@ -288,6 +393,15 @@ class PaperSheetView(
             if (chosen) {
                 paint.style = Paint.Style.STROKE; paint.strokeWidth = kit.dp(1.5f); paint.color = kit.p.stateSelected
                 canvas.drawCircle(cx, cy, radius + kit.dp(2f), paint)
+            }
+            flag?.let { f ->
+                val r = kit.dp(6f); val bx = cx + radius * .72f; val by = cy - radius * .72f
+                paint.style = Paint.Style.FILL; paint.color = kit.p.ground
+                canvas.drawCircle(bx, by, r + kit.dp(1.5f), paint)
+                paint.color = kit.flagColour(f)
+                canvas.drawCircle(bx, by, r, paint)
+                sign.color = kit.p.ground
+                canvas.drawText(flagSign(f), bx, by - (sign.ascent() + sign.descent()) / 2f, sign)
             }
         }
     }

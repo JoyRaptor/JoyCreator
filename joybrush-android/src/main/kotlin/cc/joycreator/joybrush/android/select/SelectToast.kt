@@ -30,6 +30,8 @@ class SelectToast(
 
     /** Show a note. The optional action is labelled, remains readable beside wrapped text, and runs once. */
     fun show(text: String, action: String? = null, onAction: (() -> Unit)? = null) {
+        // UI-DIALOGS bridge: in the app, Select's notes are the app's banner (glass card, tab, black-pill action), raised clear of the selection bar.
+        if (cc.joycreator.joybrush.android.chrome.JbPopups.installed()) { cc.joycreator.joybrush.android.chrome.JbPopups.note(kit.context, text, action = action, onAction = onAction?.let { Runnable(it) }, liftDp = BOTTOM_OFFSET_DP - 24f); return }
         dismissCurrent(incrementGeneration = false)
         val token = ++generation
         val surface = Surface(kit).also {

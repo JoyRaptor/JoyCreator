@@ -73,7 +73,7 @@ public final class SheetCutterView extends FrameLayout {
         TextView title = new TextView(c);
         title.setText(R.string.avatar_cutter_title);
         title.setTextColor(Studio.INK);
-        title.setTextSize(15);
+        RoomType.heading(title);                                       // Studio's sheet title (display face, extra bold), as the room's headings
         title.setPadding(px(16), px(12), px(16), px(8));
         col.addView(title);
         canvas = new View(c) {
@@ -97,14 +97,14 @@ public final class SheetCutterView extends FrameLayout {
         tools = new LinearLayout(c);
         tools.setGravity(Gravity.CENTER_VERTICAL);
         tools.setPadding(px(12), px(2), px(12), px(2));
-        android.widget.HorizontalScrollView toolScroll = new android.widget.HorizontalScrollView(c);     // the grid's tools are wider than a phone: they scroll
+        android.widget.HorizontalScrollView toolScroll = RoomChip.fadeEdges(new android.widget.HorizontalScrollView(c));     // the grid's tools are wider than a phone: they scroll
         toolScroll.setHorizontalScrollBarEnabled(false);
         toolScroll.addView(tools);
         col.addView(toolScroll);
         groupRow = new LinearLayout(c);
         groupRow.setPadding(px(12), px(2), px(12), px(2));
         zoneRow = new LinearLayout(c);
-        android.widget.HorizontalScrollView zs = new android.widget.HorizontalScrollView(c), gs = new android.widget.HorizontalScrollView(c);
+        android.widget.HorizontalScrollView zs = RoomChip.fadeEdges(new android.widget.HorizontalScrollView(c)), gs = RoomChip.fadeEdges(new android.widget.HorizontalScrollView(c));   // (rows fade at their edge, as Studio's)
         zs.setHorizontalScrollBarEnabled(false);
         gs.setHorizontalScrollBarEnabled(false);
         zs.setPadding(px(12), px(2), px(12), px(2));
@@ -175,20 +175,20 @@ public final class SheetCutterView extends FrameLayout {
         tools.addView(chip(c.getString(R.string.avatar_cutter_grid), grid, true, c.getString(R.string.avatar_hover_cutter_grid), v -> setMode(true)));
         if (grid) {
             tools.addView(label(c.getString(R.string.avatar_cutter_across, across)));
-            tools.addView(chip("−", false, across > 1, c.getString(R.string.avatar_hover_cutter_fewer), v -> {
+            tools.addView(iconChip("remove", across > 1, c.getString(R.string.avatar_hover_cutter_fewer), v -> {
                 across = Math.max(1, across - 1);
                 setMode(true);
             }));
-            tools.addView(chip("+", false, across < 24, c.getString(R.string.avatar_hover_cutter_more), v -> {
+            tools.addView(iconChip("add", across < 24, c.getString(R.string.avatar_hover_cutter_more), v -> {
                 across = Math.min(24, across + 1);
                 setMode(true);
             }));
             tools.addView(label(c.getString(R.string.avatar_cutter_down, down)));
-            tools.addView(chip("−", false, down > 1, c.getString(R.string.avatar_hover_cutter_fewer), v -> {
+            tools.addView(iconChip("remove", down > 1, c.getString(R.string.avatar_hover_cutter_fewer), v -> {
                 down = Math.max(1, down - 1);
                 setMode(true);
             }));
-            tools.addView(chip("+", false, down < 24, c.getString(R.string.avatar_hover_cutter_more), v -> {
+            tools.addView(iconChip("add", down < 24, c.getString(R.string.avatar_hover_cutter_more), v -> {
                 down = Math.min(24, down + 1);
                 setMode(true);
             }));
@@ -243,23 +243,18 @@ public final class SheetCutterView extends FrameLayout {
         return t;
     }
 
+    /** The room's chip (Studio's 32 dp pill, ON = solid cyan); one that cannot be used now is drawn in the off ink and does nothing. */
     private TextView chip(String label, boolean on, boolean enabled, String hover, View.OnClickListener tap) {
-        TextView t = new TextView(getContext());
-        t.setText(label);
-        t.setTextSize(12);
-        t.setGravity(Gravity.CENTER);
-        t.setPadding(px(14), 0, px(14), 0);
-        t.setTextColor(on ? Studio.GROUND : enabled ? Studio.LABEL : Studio.INK_OFF);
-        GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(px(18));
-        g.setColor(on ? Studio.ARMED : Studio.RAISED);
-        t.setBackground(g);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(36));
-        lp.rightMargin = px(6);
-        t.setLayoutParams(lp);
-        if (enabled) t.setOnClickListener(tap);
-        TooltipCompat.setTooltipText(t, hover);
-        t.setContentDescription(hover);
+        TextView t = RoomChip.make(getContext(), label, on, hover, enabled ? tap : null);
+        if (!enabled) t.setTextColor(Studio.INK_OFF);
+        return t;
+    }
+
+    /** Fewer or more: Studio's own icon ({@code remove}, {@code add}) on the chip, not a typed minus or plus. */
+    private TextView iconChip(String ligature, boolean enabled, String hover, View.OnClickListener tap) {
+        TextView t = chip(ligature, false, enabled, hover, tap);
+        t.setTypeface(com.fadcam.ui.faditor.SheetKit.icons(getContext()));
+        t.setTextSize(18);
         return t;
     }
 }

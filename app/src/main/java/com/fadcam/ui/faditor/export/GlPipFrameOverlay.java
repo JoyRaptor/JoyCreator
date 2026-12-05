@@ -74,7 +74,7 @@ final class GlPipFrameOverlay {
         this.surfaceReader = new SurfaceFrameReader(this.context, clip.getSourceUri());
         motionStartUs = (pieceStartMs + editorTimeOffsetMs) * 1000L;
         motionEndUs = motionStartUs + motionPieceDurationMs * 1000L;
-        shutterBreaks = motionPieceDurationMs > 0 && clip.isRigidMotionBlurEnabled()
+        shutterBreaks = motionPieceDurationMs > 0 && clip.blurOn()
                 && RigidPipMotion.supports(clip) ? RigidPipMotion.fences(clip, motionStartUs, motionEndUs) : null;
     }
 
@@ -253,7 +253,7 @@ final class GlPipFrameOverlay {
             sampledSourceW = sourceW;
             sampledSourceH = sourceH;
         }
-        var plan = RigidTextureShutterPass.plan(clip.rigidMotionShutterAt(editorUs / 1000L),
+        var plan = RigidTextureShutterPass.plan(clip.blurShutterAt(editorUs / 1000L),
                 motionSampler, editorUs, periodUs, shutterBreaks, frameW, frameH);
         if (plan == null) return false;
 

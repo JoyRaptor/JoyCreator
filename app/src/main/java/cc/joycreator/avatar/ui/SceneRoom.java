@@ -77,6 +77,9 @@ public final class SceneRoom {
 
         /** Ask for pictures from a file (the system picker); the answer comes to {@link SceneRoom#picturesChosen}. */
         void pickPictures(String kind);
+
+        /** The walker of the character in hand (the room's own performer), or null when none is. The finger walks it across the stage. */
+        cc.joycreator.avatar.perform.Walker walker();
     }
 
     private final Host host;
@@ -89,7 +92,8 @@ public final class SceneRoom {
     private final ScrollView cardScroll;
     private final LinearLayout card;
     private Scene scene;
-    private String path;
+    private cc.joycreator.avatar.scene.SceneKeep keep;                 // where this scene is kept (its path is the folder thread's: X6 S12, S13)
+    private final java.util.Set<String> carriedOnly = new java.util.HashSet<>();   // cast ids showing the carried copy that the shelf has not been asked about yet
     private SceneClock clock;
     private int stage = 3;
     private String sel;
@@ -98,16 +102,31 @@ public final class SceneRoom {
     private final Map<String, Bitmap> pictures = new HashMap<>();
     private final Runnable saveLater = this::saveNow;
     private double t;
+    private double frameDt;                                            // this frame's step, for the others' own engines
+    private Double leadX;                                              // where the one in hand stands across the stage (last frame), for the others to watch
     private double f = 0.2, cx, cy;                                    // glass pixels per stage unit and the stage's centre on the glass
     private float[] areaRect;                                          // px: the room the picture has, for a frame that is off
     private float[] frameRect;                                         // px, or null when the frame is off
     private boolean dirtyCard;
     private boolean toldNoFolder;
     private SceneClock.Cam cam = new SceneClock.Cam();
+    private final Map<String, JSONObject> voices = new HashMap<>();         // the voice each take carries ({rate, n, wav}), by cast item id
     private final Map<String, Take> takes = new HashMap<>();             // each character's take in this scene, by cast item id
     private final Map<String, String> pictureData = new LinkedHashMap<>();      // the pictures you added, as the scene file keeps them
     private final Map<String, JSONObject> carriedRaw = new LinkedHashMap<>();   // the characters the file carried, as they were read
     private String hand;                                                 // the cast item the room's performer is working on
+    private int handChanges;                                             // how many times the performer was handed a character (for tests)
+    private final java.util.Set<String> loading = new java.util.HashSet<>();   // cast items whose files are being read right now
+    private final SceneTabs tabs;                                        // the tabs of those waiting out of sight (the finger walks them in)
+    private final Map<String, Bitmap> thumbs = new HashMap<>();          // a small picture of each waiting character, for its tab
+    private final java.util.Set<String> thumbing = new java.util.HashSet<>();
+    private final Map<String, Double> standX = new HashMap<>();          // where each cast member stands across the stage as drawn (its place and its walk)
+    private final Map<String, Character> tabSide = new HashMap<>();     // which side each waiting character's tab is on
+    private boolean bodyOn;                                              // a finger (on the body or on a tab) is walking the one in hand
+    private int bodyPid = -1;                                            // the finger that has the body (-1: a tab's finger, or none)
+    private float bodyX;                                                 // that finger across the glass, px
+    private double bodyHave;                                             // how far the edge of the glass has pushed it
+    private boolean bodyTab;                                             // that finger came down on a tab: it starts at the edge and must leave it first
     private cc.joycreator.avatar.solve.Signals handSig;
     private final ScenePlayers players = new ScenePlayers(new ScenePlayers.Env() {
         @Override
@@ -123,6 +142,11 @@ public final class SceneRoom {
         @Override
         public Map<String, Take> takes() {
             return takes;
+        }
+
+        @Override
+        public Map<String, JSONObject> voices() {
+            return voices;
         }
 
         @Override
@@ -150,6 +174,8 @@ public final class SceneRoom {
         touch = new Touch(c);
         view.addView(gl, new FrameLayout.LayoutParams(-1, -1));
         view.addView(touch, new FrameLayout.LayoutParams(-1, -1));
+        tabs = new SceneTabs(c, tabOwner());
+        view.addView(tabs, new FrameLayout.LayoutParams(-1, -1));
         view.setVisibility(View.GONE);
         cardScroll = new ScrollView(c);
         card = new LinearLayout(c);
@@ -195,7 +221,7 @@ public final class SceneRoom {
     /** A new scene on a set ({@code setKey}: meadow, room, night, studio, or "plain"), with a name, kept in the folder at once. */
     public void create(String setKey, String name) {
         Scene s = Scene.blank(Long.toString(System.currentTimeMillis(), 36), name, setKey);
-        show(s, null, new HashMap<>(), new HashMap<>());
+        show(s, null, new HashMap<>(), new HashMap<>(), new HashMap<>());
         scheduleSave(0);
     }
 
@@ -222,18 +248,23 @@ public final class SceneRoom {
                         pictureData.put(e.getKey(), e.getValue());
                     }
                 }
-                show(r.scene, p, carried, r.takes);
+                show(r.scene, p, carried, r.takes, r.voices);
             });
         });
     }
 
-    private void show(Scene s, String p, Map<String, CharacterDoc> carried, Map<String, Take> tk) {
+    private void show(Scene s, String p, Map<String, CharacterDoc> carried, Map<String, Take> tk, Map<String, JSONObject> vo) {
         close(false);
         takes.clear();
+        loading.clear();
+        voices.clear();
+        voices.putAll(vo);
         takes.putAll(tk);
         hand = null;
         scene = s;
-        path = p;
+        keep = new cc.joycreator.avatar.scene.SceneKeep(p);
+        carriedOnly.clear();
+        carriedOnly.addAll(carried.keySet());
         clock = new SceneClock(s);
         sel = null;
         boxes.clear();
@@ -268,10 +299,12 @@ public final class SceneRoom {
     /** Leave the scene (it is kept) and be back on the empty scene. */
     public void close(boolean tell) {
         if (scene == null) return;
+        endBody();
         main.removeCallbacks(saveLater);
         saveNow();
+        players.releaseVoices();
         scene = null;
-        path = null;
+        keep = null;
         view.setVisibility(View.GONE);
         cardScroll.setVisibility(View.GONE);
         if (tell) host.sceneShown(false);
@@ -280,23 +313,39 @@ public final class SceneRoom {
     // ── the cast: each character's file, found by its uid or as a built-in one ──
     private void loadCast() {
         final Scene s = scene;
+        final java.util.Set<String> ask = new java.util.HashSet<>(carriedOnly);     // carried copies of your own characters: is the shelf's newer? (S3)
+        final Map<String, Long> have = new HashMap<>();                              // what is shown already, and when that copy was last saved
+        for (Map.Entry<String, CharacterDoc> e : docs.entrySet()) have.put(e.getKey(), e.getValue().json.optLong("edited", 0));
+        carriedOnly.clear();
+        // A file already on its way is not fetched again: a second load that started before the first came back used to fetch the same
+        // character a second time, swap its picture under the performer and take the hand back, which ended a pass that was recording.
+        final java.util.Set<String> skip = new java.util.HashSet<>(), mineIds = new java.util.HashSet<>();
+        for (JSONObject it : s.cast()) {
+            String id = it.optString("id");
+            if (loading.contains(id)) skip.add(id);
+            else if (loading.add(id)) mineIds.add(id);
+        }
+        final long asked = android.os.SystemClock.uptimeMillis();
         JoyFolderHome.io().execute(() -> {
+            final long began = android.os.SystemClock.uptimeMillis();
             List<CharacterStore.Entry> mine = null;
             Map<String, CharacterDoc> got = new HashMap<>();
             for (JSONObject it : s.cast()) {
                 String id = it.optString("id");
-                if (docs.containsKey(id)) continue;
+                if (skip.contains(id)) continue;                           // an earlier load has it in hand
+                boolean carried = have.containsKey(id);
+                if (carried && !(ask.contains(id) && it.has("uid"))) continue;
                 CharacterDoc d = null;
                 try {
                     String stock = it.optString("stock", "");
-                    if (stock.equals("pip")) d = CharacterAssets.load(c, CharacterAssets.PIP);
-                    else if (stock.equals("topps")) d = CharacterAssets.load(c, CharacterAssets.TOPPS);
+                    if (!carried && stock.equals("pip")) d = CharacterAssets.load(c, CharacterAssets.PIP);
+                    else if (!carried && stock.equals("topps")) d = CharacterAssets.load(c, CharacterAssets.TOPPS);
                     else if (it.has("uid")) {
                         if (mine == null) mine = CharacterStore.list(c);
                         for (CharacterStore.Entry e : mine) {
                             CharacterDoc x = CharacterStore.read(c, e.path);
                             if (x != null && it.optString("uid").equals(x.json.optString("uid"))) {
-                                d = x;
+                                if (cc.joycreator.avatar.scene.SceneCast.pick(carried, carried ? have.get(id) : 0, true, x.json.optLong("edited", 0)) == cc.joycreator.avatar.scene.SceneCast.Pick.SHELF) d = x;
                                 break;
                             }
                         }
@@ -305,9 +354,19 @@ public final class SceneRoom {
                 }
                 if (d != null) got.put(id, d);
             }
+            android.util.Log.i("SceneHand", "cast loaded " + got.keySet() + ": waited " + (began - asked) + " ms for the worker, loaded in " + (android.os.SystemClock.uptimeMillis() - began) + " ms");
             main.post(() -> {
-                if (scene != s) return;
+                if (scene != s) {
+                    android.util.Log.i("SceneHand", "cast loaded for a scene that is gone: dropped");
+                    return;
+                }
+                loading.removeAll(mineIds);
                 docs.putAll(got);
+                if (hand != null && got.containsKey(hand)) {          // the one in hand changed to the shelf's newer copy: the performer takes that one
+                    String h = hand;
+                    hand = null;
+                    setHand(h);
+                }
                 pushCast();
             });
         });
@@ -339,16 +398,17 @@ public final class SceneRoom {
     private void saveThen(final java.util.function.Consumer<String> after) {
         final Scene s = scene;
         if (s == null) return;
-        final String p = path;
+        final cc.joycreator.avatar.scene.SceneKeep k = keep;
         final Map<String, JSONObject> read = new LinkedHashMap<>();
         for (Map.Entry<String, CharacterDoc> e : docs.entrySet()) read.put(e.getKey(), e.getValue().json);
         final Map<String, JSONObject> chars = SceneFile.mergeCharacters(read, carriedRaw);
         final Map<String, Take> tk = new HashMap<>(takes);
+        final Map<String, JSONObject> vo = new HashMap<>(voices);
         final Map<String, String> pd = new LinkedHashMap<>(pictureData);
         JoyFolderHome.io().execute(() -> {
-            String np = SceneStore.save(c, s, tk, chars, pd, p);
-            boolean first = p == null && np != null;
-            if (np != null && scene == s) path = np;
+            boolean never = k.path() == null;
+            String np = k.save(at -> SceneStore.save(c, s, tk, vo, chars, pd, at));      // over the file this scene has by now, even if it was made after this save was asked for
+            boolean first = never && np != null;
             if (first) main.post(host::saved);
             if (np == null && !toldNoFolder) {
                 toldNoFolder = true;
@@ -374,6 +434,7 @@ public final class SceneRoom {
     public void tick(double dt, int glassW, int glassH, float[] frame, float[] area, float[] picture) {
         if (scene == null) return;
         t += dt;
+        frameDt = dt;
         if (alive()) clock.tick(players, hand, dt);
         double[] fr = scene.frame();
         boolean live = alive();
@@ -400,6 +461,8 @@ public final class SceneRoom {
         }
         for (JSONObject it : L.fronts) pane(out, it, -0.15, V, false);
         gl.frame(out, picture, (float) V[0], (float) V[1], (float) V[2], dt);
+        pushAtEdge(dt, glassW);
+        waitingTabs(glassW, glassH, V);
         if (dirtyCard && stage != 3) {
             dirtyCard = false;
             rebuild();
@@ -452,15 +515,21 @@ public final class SceneRoom {
         SceneStage.Layer l = new SceneStage.Layer();
         l.actor = id;
         l.live = alive();
-        java.util.Map<String, Object> m = id.equals(hand) ? null : players.signalsFor(id);
-        l.signals = id.equals(hand) && handSig != null ? handSig : m != null ? SignalMap.toSignals(m, t, 0) : new Signals();
+        boolean mine = id.equals(hand);
+        java.util.Map<String, Object> m = mine || !alive() ? null : players.signalsFor(id, frameDt, it.optDouble("x"), it.optBoolean("flip"), hand == null ? null : leadX);   // alive by itself, watching the one in hand (S8)
+        cc.joycreator.avatar.perform.Inputs own = m == null ? null : players.lifeOf(id);
+        l.signals = mine && handSig != null ? handSig : m != null ? SignalMap.toSignals(m, own.time(), own.breath()) : new Signals();
         double[] box = rest.get(id);
         if (box != null) {
             SceneGeometry.Place p = SceneDraw.place(scene, it, box, d.json.optJSONObject("settings"));
-            if (id.equals(hand)) handReach = cc.joycreator.avatar.scene.StageWalk.reach(it.optDouble("x"), p.k);
+            if (mine) {
+                handReach = cc.joycreator.avatar.scene.StageWalk.reach(it.optDouble("x"), p.k);
+                leadX = it.optDouble("x") + (handSig != null ? handSig.rootX * p.k : 0);          // where the one in hand is now: its place and its walk
+            }
             l.view = new float[]{(float) (V[0] * p.k), (float) (V[1] + V[0] * p.tx), (float) (V[2] + V[0] * p.ty)};
             l.tint = SceneDraw.haze(scene, it.optDouble("y"));
             boxes.put(id, new double[]{box[0] * p.k + p.tx, box[1] * p.k + p.ty, box[2] * p.k + p.tx, box[3] * p.k + p.ty});
+            standX.put(id, it.optDouble("x") + (l.signals == null ? 0 : l.signals.rootX * p.k));
         }
         out.add(l);
     }
@@ -468,6 +537,7 @@ public final class SceneRoom {
     // ── the stages ──
     public void setStage(int i) {
         stage = i;
+        endBody();
         if (stage != 1) touch.drag = null;
         rebuild();
     }
@@ -518,7 +588,10 @@ public final class SceneRoom {
                 String k = it.optString("kind");
                 if (!(k.equals("cast") || k.equals("obj"))) continue;
                 double[] b = boxes.get(it.optString("id"));
-                if (b == null || wx < b[0] || wx > b[2] || wy < b[1] || wy > b[3]) continue;
+                if (b == null) continue;
+                Double sx = k.equals("cast") ? standX.get(it.optString("id")) : null;       // a character that has walked is where it is drawn
+                double sh = sx == null ? 0 : sx - it.optDouble("x");
+                if (wx < b[0] + sh || wx > b[2] + sh || wy < b[1] || wy > b[3]) continue;
                 if (it.optDouble("y") > by) {
                     by = it.optDouble("y");
                     best = it.optString("id");
@@ -532,6 +605,7 @@ public final class SceneRoom {
             if (scene == null || v == null) return false;
             pinch.onTouchEvent(e);
             if (pinch.isInProgress()) {
+                endBody();
                 scaling = true;
                 return true;
             }
@@ -542,6 +616,11 @@ public final class SceneRoom {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN: {
                     String id = pick(e.getX(), e.getY());
+                    if (stage == 3 && id != null && id.equals(hand) && startBody(e)) {      // a finger on the body of the one in hand walks it (Perform), camera or not
+                        camDrag = false;
+                        drag = null;
+                        return true;
+                    }
                     if (cameraByHand()) {                           // Perform with the frame: a drag pans the camera wherever it starts; a tap on someone picks them
                         camDrag = true;
                         panning = false;
@@ -578,14 +657,15 @@ public final class SceneRoom {
                     return true;
                 }
                 case MotionEvent.ACTION_MOVE:
+                    if (bodyOn && bodyPid >= 0) {
+                        moveBody(e);
+                        return true;
+                    }
                     if (camDrag) {                                   // drag: the camera follows the finger once it has moved past a tap
                         moves++;
                         if (!panning) {
                             if (Math.hypot(e.getX() - x0, e.getY() - y0) < 8 * dp) return true;
-                            panning = true;
-                            lx = e.getX();
-                            ly = e.getY();
-                            return true;
+                            panning = true;                          // (and this move pans too: lx, ly are still where the finger went down, so the picture stays under the finger; a flick that hands over one move used to move nothing)
                         }
                         clock.freeCam(scene.frame(), -(e.getX() - lx) / v[0], -(e.getY() - ly) / v[0], 1);
                         lx = e.getX();
@@ -611,6 +691,10 @@ public final class SceneRoom {
                     return true;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
+                    if (bodyOn && bodyPid >= 0) {
+                        endBody();
+                        return true;
+                    }
                     android.util.Log.i("SceneTouch", "up camera=" + camDrag + " moves=" + moves + " panned=" + panning + " shot=" + shotKey());
                     if (camDrag && !panning && e.getActionMasked() == MotionEvent.ACTION_UP) {      // a tap: pick whoever is under the finger (or nobody)
                         if (tapPick != null) select(tapPick);
@@ -648,6 +732,170 @@ public final class SceneRoom {
         }
     }
 
+
+    // ── the finger at the edge of the glass and the tabs of those waiting out of sight (the pilot's al-stage-walk.js) ──
+
+    /** The one in hand's drawing space on the glass: {pixels per drawing unit, x, y of its origin, its middle line}; null until it can be placed. */
+    private double[] bodyView(String id) {
+        double[] V = touch.v;
+        JSONObject it = scene == null || id == null ? null : scene.item(id);
+        CharacterDoc d = id == null ? null : docs.get(id);
+        double[] box = id == null ? null : gl.boxes().get(id);
+        if (V == null || it == null || d == null || box == null) return null;
+        SceneGeometry.Place p = SceneDraw.place(scene, it, box, d.json.optJSONObject("settings"));
+        return new double[]{V[0] * p.k, V[1] + V[0] * p.tx, V[2] + V[0] * p.ty, p.ax};
+    }
+
+    /** A finger came down on the body of the one in hand: it takes the body, and the walker follows it. False when it cannot walk. */
+    private boolean startBody(MotionEvent e) {
+        cc.joycreator.avatar.perform.Walker w = host.walker();
+        double[] bv = bodyView(hand);
+        if (w == null || !w.travels() || bv == null) return false;
+        w.grab((e.getX() - bv[1]) / bv[0], (e.getY() - bv[2]) / bv[0]);
+        bodyOn = true;
+        bodyPid = e.getPointerId(0);
+        bodyX = e.getX();
+        bodyHave = 0;
+        bodyTab = false;
+        return true;
+    }
+
+    private void moveBody(MotionEvent e) {
+        int i = e.findPointerIndex(bodyPid);
+        cc.joycreator.avatar.perform.Walker w = host.walker();
+        double[] bv = bodyView(hand);
+        if (i < 0 || w == null || bv == null || w.grabbed() == null) return;
+        bodyX = e.getX(i);
+        w.drag((e.getX(i) - bv[1]) / bv[0], (e.getY(i) - bv[2]) / bv[0]);
+    }
+
+    /** Let go of the body (a finger came up, a pinch began, the stage or the scene changed). */
+    private void endBody() {
+        if (!bodyOn) return;
+        cc.joycreator.avatar.perform.Walker w = host.walker();
+        if (w != null && w.grabbed() != null) w.release();
+        bodyOn = false;
+        bodyPid = -1;
+        bodyHave = 0;
+        bodyTab = false;
+    }
+
+    /**
+     * Once a frame: a finger that holds the body at the side edge of the glass means "keep going", so the character walks on, out of the
+     * picture, up to the walker's limit; with the finger back inside it comes back to the finger.
+     */
+    private void pushAtEdge(double dt, int glassW) {
+        if (!bodyOn || glassW <= 0) return;
+        cc.joycreator.avatar.perform.Walker w = host.walker();
+        double[] g = w == null ? null : w.grabbed();
+        if (g == null || w.lim == null || !w.travels()) return;
+        double[] sd = cc.joycreator.avatar.scene.StageEdge.side(bodyX / dp, glassW / dp);
+        int side = (int) sd[0];
+        if (bodyTab) {                                       // a finger that came down on a tab starts at the edge: it must leave it before the edge means "keep going"
+            if (side == 0) bodyTab = false;
+            side = 0;
+        }
+        double[] rest = gl.boxes().get(hand);
+        double unit = cc.joycreator.avatar.scene.StageEdge.unit(w.stride(), rest == null ? 80 : rest[2] - rest[0]);
+        double d = cc.joycreator.avatar.scene.StageEdge.push(side, sd[1], unit, dt, bodyHave, w.tx, w.lim);
+        if (d != 0) {
+            g[2] += d;
+            w.tx += d;
+            bodyHave += d;
+        }
+    }
+
+    /** Once a frame: a tab for every cast member that cannot be seen on the glass, at its side and the height of its floor. */
+    private void waitingTabs(int glassW, int glassH, double[] V) {
+        List<SceneTabs.Want> want = new ArrayList<>();
+        tabSide.clear();
+        if (scene != null && alive() && glassW > 0) {
+            double s = V[0] / dp, ox = V[1] / dp, oy = V[2] / dp, gw = glassW / dp, gh = glassH / dp, top = areaRect == null ? 0 : areaRect[1] / dp;
+            double[][] used = {new double[8], new double[8]};
+            int[] n = {0, 0};
+            for (JSONObject it : scene.cast()) {
+                String id = it.optString("id");
+                double[] b = boxes.get(id);
+                CharacterDoc d = docs.get(id);
+                if (b == null || d == null) continue;
+                Double sx = standX.get(id);
+                double sh = sx == null ? 0 : sx - it.optDouble("x");
+                char side = cc.joycreator.avatar.scene.StageEdge.waiting(new double[]{b[0] + sh, b[1], b[2] + sh, b[3]}, s, ox, gw);
+                if (side == 0) continue;
+                int si = side == 'l' ? 0 : 1;
+                double y = cc.joycreator.avatar.scene.StageEdge.tabTop(it.optDouble("y"), s, oy, top, gh);
+                y = cc.joycreator.avatar.scene.StageEdge.apart(y, used[si], n[si]);
+                if (n[si] < used[si].length) used[si][n[si]++] = y;
+                tabSide.put(id, side);
+                Bitmap pic = thumbs.get(id);
+                if (pic == null && thumbing.add(id)) {
+                    final String tid = id;
+                    final CharacterDoc td = d;
+                    JoyFolderHome.io().execute(() -> {
+                        final Bitmap bm = SceneTabs.thumb(td, 96);
+                        main.post(() -> {
+                            if (bm != null) thumbs.put(tid, bm);
+                        });
+                    });
+                }
+                JSONObject st = d.json.optJSONObject("settings");
+                JSONObject wk = st == null ? null : st.optJSONObject("walk"), hv = st == null ? null : st.optJSONObject("hover");
+                boolean walks = (wk != null && wk.optBoolean("on", true)) || (hv != null && hv.optBoolean("on", true));
+                String name = it.optString("name", "");
+                want.add(new SceneTabs.Want(id, side, (float) (y * dp), c.getString(walks ? com.fadcam.R.string.avatar_sc_wait_walks : com.fadcam.R.string.avatar_sc_wait_stands, name), pic,
+                        name.isEmpty() ? "" : name.substring(0, 1).toUpperCase(java.util.Locale.ROOT)));
+            }
+        }
+        tabs.update(want);
+    }
+
+    /** What a finger on a tab does: that character comes into hand; a drag walks it in after the finger, a tap brings it to the edge. */
+    private SceneTabs.Owner tabOwner() {
+        return new SceneTabs.Owner() {
+            @Override
+            public void tabDown(String id, float x, float y) {
+                if (scene == null || stage < 2 || id == null) return;
+                if (!id.equals(hand)) select(id);                     // in hand at once: the room builds its walker before this returns
+                cc.joycreator.avatar.perform.Walker w = host.walker();
+                double[] bv = bodyView(id);
+                if (w == null || !w.travels() || bv == null) return;   // a character that cannot walk is only taken in hand
+                double cxc = (x - bv[1]) / bv[0];
+                w.grab(cxc, (y - bv[2]) / bv[0]);
+                w.tx = cc.joycreator.avatar.scene.StageEdge.dragTarget(cxc, bv[3]);
+                w.grabbed()[2] = w.tx;
+                bodyOn = true;
+                bodyPid = -1;
+                bodyX = x;
+                bodyHave = 0;
+                bodyTab = true;
+            }
+
+            @Override
+            public void tabMove(float x) {
+                cc.joycreator.avatar.perform.Walker w = host.walker();
+                double[] bv = bodyView(hand);
+                double[] g = w == null ? null : w.grabbed();
+                if (!bodyOn || bodyPid >= 0 || g == null || bv == null) return;
+                bodyX = x;
+                w.drag((x - bv[1]) / bv[0], g[1]);                    // a tab only walks: up and down are the body's own to ask for
+            }
+
+            @Override
+            public void tabUp(String id, boolean moved) {
+                cc.joycreator.avatar.perform.Walker w = host.walker();
+                Character side = tabSide.get(id);
+                boolean mine = bodyOn && bodyPid < 0 && id != null && id.equals(hand);
+                if (mine) endBody();
+                double[] bv = bodyView(id);
+                JSONObject it = scene == null ? null : scene.item(id);
+                if (!moved && mine && side != null && w != null && bv != null && it != null && touch.v != null) {
+                    double k = bv[0] / touch.v[0];
+                    w.tx = cc.joycreator.avatar.scene.StageEdge.tapTarget(side, touch.getWidth() / dp, touch.v[0] / dp, touch.v[1] / dp, k, it.optDouble("x"));
+                }
+            }
+        };
+    }
+
     // ── the scene's cards ──
     private void rebuild() {
         card.removeAllViews();
@@ -673,9 +921,15 @@ public final class SceneRoom {
     /** The room's performer takes this character: Perform's controls (record, play, the joystick) work on it. */
     void setHand(String id) {
         if (id == null || id.equals(hand) || !docs.containsKey(id)) return;
+        android.util.Log.i("SceneHand", "hand -> " + id + " (was " + hand + ")");
         hand = id;
+        handChanges++;
         host.handChanged(docs.get(id), takes.get(id));
         dirtyCard = true;
+    }
+
+    public int handChanges() {
+        return handChanges;
     }
 
     public String hand() {
@@ -698,16 +952,37 @@ public final class SceneRoom {
         return hand == null ? null : gl.tips(hand);
     }
 
+    /** The one in hand is being carried by the scene's clock (Play the whole scene): its voice plays with it, though its own Play is not pressed. */
+    public boolean handFollowed() {
+        return hand != null && players.followed(hand);
+    }
+
+    /** The room paused or closed: the other characters' voices stop and their sound is let go. */
+    public void releaseVoices() {
+        players.releaseVoices();
+    }
+
+    /** The voice the one in hand's take carries ({rate, n, wav}), or null: what a new pass lays its sound over, and what plays with the take. */
+    public JSONObject handVoice() {
+        return hand == null ? null : voices.get(hand);
+    }
+
     /** Called by the room each frame with what the performer reads for the one in hand. */
     public void handSignals(cc.joycreator.avatar.solve.Signals s) {
         handSig = s;
     }
 
     /** A pass ended or a take was taken back or cleared: the one in hand's take is the scene's, kept with it. */
-    public void takeKept(Take tk) {
+    public void takeKept(Take tk, JSONObject voice) {
         if (hand == null) return;
-        if (tk == null || tk.n == 0) takes.remove(hand);
-        else takes.put(hand, tk.copy());
+        if (tk == null || tk.n == 0) {
+            takes.remove(hand);
+            voices.remove(hand);
+        } else {
+            takes.put(hand, tk.copy());
+            if (voice == null) voices.remove(hand);
+            else voices.put(hand, voice);
+        }
         players.forget(hand);
         changed();
     }
@@ -838,10 +1113,11 @@ public final class SceneRoom {
         for (Map.Entry<String, CharacterDoc> e : docs.entrySet()) read.put(e.getKey(), e.getValue().json);
         final Map<String, JSONObject> chars = SceneFile.mergeCharacters(read, carriedRaw);
         final Map<String, Take> tk = new HashMap<>(takes);
+        final Map<String, JSONObject> vo = new HashMap<>(voices);
         final Map<String, String> pd = new LinkedHashMap<>(pictureData);
         JoyFolderHome.io().execute(() -> {
             try {
-                String text = SceneFile.write(s, tk, chars, pd).toString();
+                String text = SceneFile.write(s, tk, vo, chars, pd).toString();
                 final java.io.File f = cc.joycreator.avatar.studio.StudioScene.stash(c, text);
                 main.post(() -> {
                     android.content.Intent it = new android.content.Intent(c, com.fadcam.ui.faditor.FaditorEditorActivity.class);
@@ -979,24 +1255,26 @@ public final class SceneRoom {
         gl.addPictures(pictures);
     }
 
-    void castChanged() {
+    public void castChanged() {
         loadCast();
     }
 
     String pathNow() {
-        return path;
+        return keep == null ? null : keep.path();
     }
 
     void deleteScene() {
-        final String p = path;
+        final cc.joycreator.avatar.scene.SceneKeep k = keep;
         close(true);
-        if (p != null) JoyFolderHome.io().execute(() -> SceneStore.delete(c, p));
+        if (k != null) JoyFolderHome.io().execute(() -> {                        // after the save close() asked for: its file, even one made just now
+            if (k.path() != null) SceneStore.delete(c, k.path());
+        });
     }
 
     /** What the strip shows of the scene: changes when who is in it, who is in hand or its name changes. */
     public String signature() {
         if (scene == null) return "";
-        StringBuilder b = new StringBuilder(scene.name()).append('|').append(sel).append('|').append(path).append('|').append(shotKey());
+        StringBuilder b = new StringBuilder(scene.name()).append('|').append(sel).append('|').append(pathNow()).append('|').append(shotKey());
         for (JSONObject it : scene.cast()) b.append('|').append(it.optString("id")).append(it.optString("name"));
         return b.toString();
     }

@@ -40,13 +40,14 @@ final class SceneSheets {
         row.setPadding(0, px(c, 6), 0, px(c, 6));
         TextView box = new TextView(c);
         box.setGravity(Gravity.CENTER);
-        box.setTextSize(15);
-        box.setText(on ? "✓" : "");
+        box.setTextSize(16);
+        box.setText(on ? "check" : "");                                // Studio's tick from its icon font (the room's tick box), not a typed mark
+        box.setTypeface(com.fadcam.ui.faditor.SheetKit.icons(c));
         box.setTextColor(Studio.GROUND);
         GradientDrawable g = new GradientDrawable();
         g.setCornerRadius(px(c, 5));
-        g.setColor(on ? Studio.ARMED : 0xFF27272A);
-        if (!on) g.setStroke(Math.max(1, px(c, 1)), 0xFF52525B);
+        g.setColor(on ? Studio.ARMED : Studio.RAISED);
+        if (!on) g.setStroke(Math.max(1, px(c, 1)), Studio.INK_OFF);
         box.setBackground(g);
         row.addView(box, new LinearLayout.LayoutParams(px(c, 24), px(c, 24)));
         LinearLayout words = new LinearLayout(c);
@@ -54,7 +55,7 @@ final class SceneSheets {
         words.setPadding(px(c, 10), 0, 0, 0);
         TextView l = new TextView(c);
         l.setText(label);
-        l.setTextColor(0xFFE4E4E7);
+        l.setTextColor(Studio.INK);
         l.setTextSize(13);
         words.addView(l);
         if (sub != 0) {
@@ -131,7 +132,7 @@ final class SceneSheets {
                 prefs.setFrame(true);
                 again.run();
             });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, px(c, 40), 1f);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, px(c, 32), 1f);
             lp.rightMargin = px(c, 4);
             shapes.addView(t, lp);
         }
@@ -148,7 +149,7 @@ final class SceneSheets {
                 prefs.setFrame(true);
                 again.run();
             });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, px(c, 34), 1f);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, px(c, 32), 1f);
             lp.rightMargin = px(c, 4);
             m.addView(t, lp);
         }
@@ -184,7 +185,7 @@ final class SceneSheets {
             name.setText(s[1]);
             name.setSingleLine(true);
             name.setInputType(InputType.TYPE_CLASS_TEXT);
-            name.setTextColor(0xFFE4E4E7);
+            name.setTextColor(Studio.INK);
             name.setContentDescription(c.getString(R.string.avatar_sc_shot_name));
             body.addView(name);
         }

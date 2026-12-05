@@ -110,3 +110,63 @@ stored "don't ask again" answer (`SharedPreferencesManager.getStudioRippleCheckC
 person's own length edits (`asksAfter`: trim, speed, loop, delete, silence cuts), never after Undo, Redo or the app's
 own corrections. Left for the picks: the screen for ASK at that spot, and the transition overlap (choice A) joining
 `asksAfter`. Tests: RippleCheckTest 37/37; cloud Studio 107/0.
+
+**12-05, the check is ON ("Studio solid" session, branch `claude/angry-fermi-378d67`).** The owner's picks are still
+owed, so it ships as his A5 row ("do it, keep the way back") placed over the timeline, with today's behaviour as the
+default (unsure calls become settings):
+- The edit closes the project's own way (the ripple button), exactly as before. `model/RippleAnswer` then works out
+  where every layer would be under the other answer, without leaving it applied.
+- `tools/RippleAnswerLine` shows one line: "Moved 3 layers with the clips · 1.0 s shorter" with **Leave them** (or
+  "Left ... at their time" with **Move them**). The tap is folded into the edit's own undo step: one Undo takes all back.
+- Studio settings, row "Layers after a length change": follow the ripple button and offer the other (default),
+  always move them, always leave them. A standing answer is applied the same way (a fold) and the line still offers back.
+- **Found on the way:** the hidden route (`RippleCheck.finish`, closing the edit the other way) would have moved the
+  layers a second time on Undo, because the editor's Undo of a trim re-runs the structural step in the project's mode.
+  `RippleAnswerTest` (run-rippleanswer.sh, in run-studio-all) pins that and the fold, Undo and Redo, gap projects,
+  nested brackets, and the re-homed-anchor case.
+- Not yet: transitions joining `asksAfter` (needs choice A, the overlap itself); the owner's own picks (placement,
+  words, default, glow) can replace the line later.
+- Proof: cloud Studio 142/0 (687075533); emulator `ripple_check` run 47503689980: line shown, "Leave them" tapped, title
+  back at 8 s with the picture showing, one Undo restores all. Shots: `tasks/screens/stu5-ripple-line-20261205/`.
+- **Picture-only project, built 12-05:** a blank audio project holding one picture read 00:00 with no ruler (no clip, so
+  no automatic black). The tail rule moved out of the editor into `model/SpineTail`: with no real clip, a layer that shows
+  something of its own (picture, title, sprite, visualizer) with an end gets black under it; sound alone, a grade alone or
+  an open-ended layer do not. `SpineTailTest` 16 (failed 7 first), cloud Studio 145/0, emulator `picture_only` run
+  47527477527: 00:05 and the ruler, Undo empty, Redo back. Owed: Play over it and an export, on a phone.
+
+
+## Choice A (transitions overlap): build plan, 12-05 ("Studio solid" session; not started)
+**Why not one change:** a read-only scout found clip starts summed in about 30 places, not one (inventory with names:
+the 12-04 orchestrator's notes folder, `stu5-overlap-inventory-20261205.md`; summary here). Today the editor lays clips
+end to end and the export overlaps them by `TimeMap.effectiveTransitionMs`. Moving only `Timeline.segmentStartMs` would
+move part of the editor and shift overlays twice in the export. Build it behind a per-project flag, in this order:
+1. **One overlap rule.** A small pure class gives every clip start and the track length from the export's own number
+   (`TimeMap.effectiveTransitionMs`). `Timeline.segmentStartMs`, `getTotalDurationMs`, `getVideoTrackDurationMs`,
+   `clipSpanMs` and `SpineTail` read it; with the flag on, `TimeMap.editorToFileMs` is the identity. Test: flag off is
+   identical to today on random timelines (frozen copies, as PreviewClockTest did); flag on, editor time = file time.
+2. **Export in the same change.** `ExportManager.editorTimeOffsetFor` and its editor cursors (master audio,
+   frame-directive cursor, chunk planning, waveform window, sound lanes, PiP sound, black tail) take the new starts;
+   users of `TimeMap.clipEditorStartMs/headMs/seamMs` (FxLivePreviewController, FootageSpans, MotionTimelineBreaks,
+   RecordedAvatarMotion) too. Keep the head-trim. Parity test: an overlay at t shows at t in the file.
+3. **Preview.** `advanceToSegment` starts the next clip at in + `PreviewClock.blendMediaMs` (today at its in-point,
+   which is why B's head plays twice); FxLivePreviewController and MasterPlaybackEngine sums; CutJumps' own starts.
+4. **Timeline drawing.** `EditorTimelineView` lays clips side by side in about ten places (`computeRects`,
+   `timeToX`/`xToTime`, seams, minimaps, ruler, playhead cap): B's block starts T earlier and the overlap is the
+   transition chip; a tap in the overlap picks the transition. Fix the drag clamp (off by one seam, and its own limit
+   instead of the export's). Owner look needed for the overlap (one screenshot pick).
+5. **Transition edits become length edits.** Add, delete, duration and type pickers, the timeline drag (no undo step
+   today) and the AI add/remove close through `beginStructuralEdit`/`endStructuralEdit`; add "transition" to
+   `RippleCheck.asksAfter` so the ripple line offers Leave/Move (already built). Trims, speed and loops that change the
+   clamped overlap are already structural edits.
+6. **Old projects keep their picture.** No usable version field (schemaVersion is rewritten on load): a written-once
+   per-project flag (the `fxMigrated` pattern). On open, a project with transitions and no flag shifts its layers,
+   sounds and markers once by the old `TimeMap` offset, then writes the flag; persisted undo snapshots get the same
+   idempotent shift. Projects without transitions need nothing. New projects start with the flag on.
+7. **Old behaviour selectable** (house rule): a project setting "Clips overlap at transitions" (default on) that runs
+   step 6 backwards when switched off.
+**Open decision for the owner:** captions of the outgoing clip end where its clip ends (overlapping the blend) or where
+the blend starts. Tests that change on purpose: TimeMapTest, PreviewClockTest, CutJumpsTest, FootageSpansTest,
+MotionTimelineBreaksTest, RippleCheckTest, RippleAnswerTest, AnchorShiftTest.
+**Who:** one Opus session from a fresh context, steps 1-3 as one landing (flag off for users until step 6), then 4-7;
+emulator script per step (two clips, a 1 s transition, a title after the seam: length 1 s shorter, title on its frame in
+preview and export).

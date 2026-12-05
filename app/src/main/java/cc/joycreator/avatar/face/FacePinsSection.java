@@ -75,8 +75,7 @@ public final class FacePinsSection extends LinearLayout {
         addView(body(c.getString(host.pendingPoint() >= 0 ? R.string.avatar_facepins_now_tap : R.string.avatar_facepins_hint)));
 
         // the points of your face, named in your own words (the pilot's map's named points)
-        HorizontalScrollView hs = new HorizontalScrollView(c);
-        hs.setHorizontalScrollBarEnabled(false);
+        HorizontalScrollView hs = cc.joycreator.avatar.ui.RoomChip.fadeEdges(new HorizontalScrollView(c));   // (fades at its edge, never a cut chip)
         LinearLayout pts = new LinearLayout(c);
         for (Object[] r : FacePoints.NAMED) {
             int pt = (Integer) r[0];

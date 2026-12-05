@@ -196,6 +196,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
     private val jobs = ArrayDeque<Triple<BrushPreset, String, Int>>()
     private var selectBench: SelectBench? = null
     private var selectBrushModeBench: SelectBrushModeBench? = null
+    private var selectPaintBench: SelectPaintBench? = null
     /** Null for ordinary/non-Select work; a request captures the exact Select session's read-only guard. */
     internal val selectCopyGuard: (() -> Boolean)? get() =
         selectBench?.acceptsCopyResult ?: selectBrushModeBench?.acceptsCopyResult
@@ -204,7 +205,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
     fun abortSelect() {
         val selectStopped = selectBench?.abort() == true
         val a10Stopped = selectBrushModeBench?.abort() == true
-        if (selectStopped || a10Stopped) onDone()
+        val paintStopped = selectPaintBench?.abort() == true
+        if (selectStopped || a10Stopped || paintStopped) onDone()
     }
 
     fun start() {
@@ -287,6 +289,10 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         if ("matrix" in spec.cases) { MatrixBench(canvas, spec, onDone).start(); return }
         if ("select" in spec.cases) {
             selectBench = SelectBench(canvas, spec.selectRunId, onDone).also { it.start() }
+            return
+        }
+        if ("selectPaint" in spec.cases) {
+            selectPaintBench = SelectPaintBench(canvas, spec.selectRunId, onDone).also { it.start() }
             return
         }
         if ("selectA10" in spec.cases) {

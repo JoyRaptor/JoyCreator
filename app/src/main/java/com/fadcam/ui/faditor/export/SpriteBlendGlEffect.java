@@ -85,12 +85,12 @@ final class SpriteBlendGlEffect implements GlEffect {
     static boolean routesToGl(SpriteOverlayItem item, boolean motionBlurEnabled,
                               boolean allowRecordedAvatar) {
         return item.wantsGl() || (motionBlurEnabled && (hasRigidMotion(item)
-                || (allowRecordedAvatar && item.isRigidMotionBlurEnabled()
+                || (allowRecordedAvatar && item.blurOn()
                         && RecordedAvatarMotion.supports(item))));
     }
 
     private static boolean hasRigidMotion(SpriteOverlayItem item) {
-        return item.isRigidMotionBlurEnabled() && RigidSpriteMotion.supports(item);
+        return item.blurOn() && RigidSpriteMotion.supports(item);
     }
 
     @NonNull private final Context context;
@@ -875,6 +875,7 @@ final class SpriteBlendGlEffect implements GlEffect {
             Bitmap b = com.fadcam.ui.faditor.compositor.CharacterMotionRaster.draw(
                     puppet, item, timeMs, aspect, side, characterPicture);
             if (b == null) return false;
+            if (characterPicture != null && characterPicture != b) characterPicture.recycle();   // its size changed: a new one
             characterPicture = b;
             if (cellTexture == 0) cellTexture = PipGl.newStillTexture();
             GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, cellTexture);
@@ -1017,6 +1018,10 @@ final class SpriteBlendGlEffect implements GlEffect {
                 if (meshExposureCell != null) {
                     meshExposureCell.recycle();
                     meshExposureCell = null;
+                }
+                if (characterPicture != null) {   // the character's picture, reused frame to frame (Codex X6 C13)
+                    characterPicture.recycle();
+                    characterPicture = null;
                 }
                 try {
                     if (meshStamp != null) meshStamp.release();

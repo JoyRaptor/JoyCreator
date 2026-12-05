@@ -234,6 +234,56 @@ Shots in `tasks/screens/tablet/`.
   the room is the plain see-through panel (a still picture would go stale under live work); no real device. The
   chat's own reads of the project (`new ProjectStorage(..).load`, and `JoybotAgent.snapshot` for Review's put-back)
   read the file, which can be behind edits not yet autosaved.
-- [ ] **Other rooms** still use the chat's own screen (modal over their work): SpriteLab, VisLab, TextLab, lobby,
+- [x] **Other rooms**: built 12-05, see "12-05: K7b in every room" below. (Was: still use the chat's own screen (modal over their work): SpriteLab, VisLab, TextLab, lobby,
       Library. Each needs the same steps as Studio: a host, its onResume pick-ups called after a step, and an audit of
-      what it loses or reloads while the chat is open (SpriteLab first: it can lose unsaved work).
+      what it loses or reloads while the chat is open (SpriteLab first: it can lose unsaved work).)
+
+## 12-05: K7b in every room (SpriteLab, VisLab, TextLab, lobby, Library)
+**Asked (orchestrator, 12-04):** the work beside the chat stays usable in every room, SpriteLab first. Branch
+`claude/elastic-shamir-f1d86c`.
+- [x] **One host for every room:** `ui/faditor/ai/RoomChat` holds the same `ChatPane` as Studio inside any room's window
+      when `ChatPlace.holdInRoom` (a panel: sideways, or an upright tablet). A phone held upright and the floating card
+      keep the chat's own screen. Back and his button again close it; the room's Back runs after. The room's keyboard
+      rule is "adjust nothing" while it is open (the panel rides above the keyboard, `KeyboardLift`), put back after.
+- [x] **Making room (owner rule: shift, never squeeze, overlap where there is no room):** a panel beside pads the room's
+      tool column clear of it where at least 360 dp is left (`ChatPlace.roomInsets`), so no button sits under the panel;
+      a panel below overlaps, as in Studio. SpriteLab and TextLab reflow their column; VisLab keeps the look whole under
+      the see-through panel and moves only its top bar, look strip and knob drawer; the main screen (lobby, Library) moves
+      its screens by margins (their padding belongs to the system bars).
+- [x] **SpriteLab, never lose unsaved work:** while it is on screen it is Joybot's live editor (`AIChatState.liveEditor`,
+      as Studio is): he reads the sheet as held here, unsaved edits and the typed name included, and his change lands in
+      it at once, is saved, and is one undo step per request (`ai/LiveSteps`: a second write of the same request joins
+      the step unless the person changed something between). Before, the chat paused the room and a reload threw away
+      the undo history; on its own screen (phone upright) that old path still runs.
+- [x] **VisLab and TextLab** already took his changes live into the open look (`VisLabSession`, `TextLabRoom`, one undo
+      group per request); they now stay resumed beside the chat, so the look keeps playing and the knobs stay live.
+- [x] **Lobby and Library:** the main screen holds one chat (`RoomChat.Holder`); the lobby reads its projects and recents
+      again after each of his steps (`RoomChat.StepListener`). The Library's Joybot button is on its classic view
+      (`RecordsFragment`); the new Library has none.
+- Tests (each new rule failed first): `run-chatplace.sh` 57 (8 new, 3 failed on a stub), `run-livesteps.sh` 11 (9 failed
+  on a stub). Emulator script `joybot_beside_rooms` with the debug build's `JoybotWriteProbe` (a broadcast makes his
+  writes through `JoybotStorage` and the app tools, no model, nothing covers the room).
+- RESULTS (12-05):
+  - Cloud tests on 3c12c5c0a all pass (run 47492442549): jb-core 3075, androidkit 1469, jb-android 690, Studio 142/142,
+    every Joybot suite. The emulator APKs came from 0c3dd1500 and a28818261.
+  - SpriteLab (run 47495269710, phone sideways 2125x1080 + tablet 2560x1688): the chat opens inside the room (it stays the
+    resumed screen) and the name box ends before the panel (phone 85..1566 -> 85..857). Two writes of one request land
+    live; ONE press of the room's Undo brings back the name from before the request; a second request is its own step.
+    Back closes the chat first. Upright: a panel below inside the room on the tablet, the chat's own screen on the phone.
+  - Lobby (same run): the lobby moves aside (phone 2125 -> 1416 wide, tablet 2560 -> 1840); "Open the library" tapped
+    beside the chat works with the chat still open; Back closes the chat.
+  - Library, classic view (same run): Joybot's button moves clear of the panel (1983 -> 1179), the chat opens, Back
+    closes it.
+  - VisLab (run 47498564117, phone sideways): the chat opens inside the room (panel 1416..2125) and the top bar moves
+    clear (his button 2018 -> 1214). Back closes it (the close is logged), but only after about two minutes: the
+    emulator's software GPU leaves the room's main thread thousands of frames behind. Its tool calls timed out the same
+    way, so the live pick of a look was not seen here (that path is older, from VisLabSession). On the tablet the
+    emulator's own system died under the load (DeadSystemException; Google's services crashed too, the app did not).
+    Tablet VisLab needs the Note 9.
+  - TextLab (same run, tablet upright): the chat opens inside the room as a panel below (0,1296..1800,2448); Back closes
+    it (logged). The live pick was not sent (the look name had an apostrophe that adb's shell broke; the script now skips
+    such names). Phone: TextLab stays upright, so it keeps the chat's own screen, as designed; that run ran out of time
+    first.
+  - Not seen: a real model request, a real device, VisLab on a tablet.
+  - The emulator proofs read the screen through the debug build's `JoybotWriteProbe` (`do=watch/joybot/state`):
+    rooms that draw all the time never give uiautomator a still screen to read.

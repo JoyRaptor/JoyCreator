@@ -23,6 +23,11 @@ class SelectPreferences(context: Context) {
             preferences.edit().putBoolean("locked_option_revealed", true).apply()
     }
 
+    /** Concepts parity (12-05): a Select drag draws a box instead of a lasso. */
+    var boxSelect: Boolean
+        get() = preferences.getBoolean("box_select", false)
+        set(value) { preferences.edit().putBoolean("box_select", value).apply() }
+
     var dimRest: Boolean
         get() = preferences.getBoolean("dim_rest", true)
         set(value) { preferences.edit().putBoolean("dim_rest", value).apply() }

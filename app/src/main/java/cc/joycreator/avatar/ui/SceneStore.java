@@ -72,11 +72,11 @@ public final class SceneStore {
     }
 
     /** Writes the scene into the folder: over {@code path}, else a new file named for it. Returns the path, or null. */
-    public static String save(Context c, Scene s, Map<String, Take> takes, Map<String, JSONObject> characters, Map<String, String> pictures, String path) {
+    public static String save(Context c, Scene s, Map<String, Take> takes, Map<String, JSONObject> voices, Map<String, JSONObject> characters, Map<String, String> pictures, String path) {
         try {
             JoyFolder jf = JoyFolderHome.open(c);
             if (jf == null) return null;
-            JSONObject out = SceneFile.write(s, takes, characters, pictures);
+            JSONObject out = SceneFile.write(s, takes, voices, characters, pictures);
             String rel = path;
             if (rel == null || jf.fs.stat(rel) == null) {
                 String dir = jf.prepareDir(Placement.What.NEW_WORK, null, null, FileKind.SCENE);

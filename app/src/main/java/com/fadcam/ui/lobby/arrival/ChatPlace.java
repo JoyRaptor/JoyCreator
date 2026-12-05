@@ -136,6 +136,27 @@ public final class ChatPlace {
         return new int[]{x[0], y[0], x[1], y[1]};
     }
 
+    /**
+     * How a room holding the chat inside itself (TAB-1 K7b) makes room for a panel beside it: {left, top, right, bottom}
+     * px to keep its tools clear of {@code panel}, so everything in it stays seen and touchable. Only beside, and only
+     * where at least {@code minWorkPx} of the room is left; a panel below, or a window too narrow, overlaps as it did
+     * (the owner's rule: never squeeze the picture, overlap where there is no room). {@code panel} is in the room's
+     * pixels, null for no panel.
+     */
+    public static int[] roomInsets(Kind kind, int[] panel, int roomW, int roomH, int minWorkPx) {
+        int[] none = {0, 0, 0, 0};
+        if (panel == null || kind == null) return none;
+        if (kind == Kind.RIGHT) {
+            int cover = roomW - panel[0];
+            return cover > 0 && panel[0] >= minWorkPx ? new int[]{0, 0, cover, 0} : none;
+        }
+        if (kind == Kind.LEFT) {
+            int cover = panel[2];
+            return cover > 0 && roomW - cover >= minWorkPx ? new int[]{cover, 0, 0, 0} : none;
+        }
+        return none;
+    }
+
     private static int[] edges(int a, int b, int size, int startStrip, int endStrip) {
         boolean atStart = a <= 0, atEnd = b >= size;
         if (atStart && atEnd) return new int[]{a + startStrip, b - endStrip};

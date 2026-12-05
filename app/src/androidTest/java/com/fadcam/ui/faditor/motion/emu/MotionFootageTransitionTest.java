@@ -101,7 +101,7 @@ public final class MotionFootageTransitionTest {
     }
 
     /** One composed frame through the export's own single-frame route. */
-    private static Bitmap render(Context app, FaditorProject p, long ms) throws Exception {
+    static Bitmap render(Context app, FaditorProject p, long ms) throws Exception {
         HandlerThread thread = new HandlerThread("motion-emu-export");
         thread.start();
         CountDownLatch done = new CountDownLatch(1);
@@ -123,7 +123,7 @@ public final class MotionFootageTransitionTest {
     }
 
     /** Share of pixels that differ by more than 24 levels in any channel. */
-    private static double differs(Bitmap a, Bitmap b) {
+    static double differs(Bitmap a, Bitmap b) {
         assertTrue("same size", a.getWidth() == b.getWidth() && a.getHeight() == b.getHeight());
         int w = a.getWidth(), h = a.getHeight(), hit = 0;
         int[] pa = new int[w * h], pb = new int[w * h];
@@ -138,7 +138,7 @@ public final class MotionFootageTransitionTest {
     }
 
     /** Two seconds of H.264: still grey stripes, a checkered block sliding 8 px a frame. */
-    private static void film(File out) throws Exception {
+    static void film(File out) throws Exception {
         MediaFormat format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, W, H);
         format.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
         format.setInteger(MediaFormat.KEY_BIT_RATE, 6_000_000);

@@ -298,7 +298,9 @@ public final class MotionSections {
         com.fadcam.ui.type.Type.mono(val, com.fadcam.ui.type.Type.MEDIUM);
         val.setGravity(android.view.Gravity.END);
         val.setSingleLine(true);
-        box.addView(l, new LinearLayout.LayoutParams(Math.round(RoomLook.SLIDER_LABEL_DP * dp), ViewGroup.LayoutParams.WRAP_CONTENT));
+        // the label column is the pilot's 104 dp, and grows (to 150 dp) for a name that needs it: "Shoulder sensitivity" ended in dots (look part 3)
+        int labelW = Math.max(Math.round(RoomLook.SLIDER_LABEL_DP * dp), Math.min(Math.round(150 * dp), (int) Math.ceil(l.getPaint().measureText(label)) + Math.round(4 * dp)));
+        box.addView(l, new LinearLayout.LayoutParams(labelW, ViewGroup.LayoutParams.WRAP_CONTENT));
         final int steps = (int) Math.round((max - min) / step);
         SeekBar sb = new SeekBar(c);
         sb.setMax(steps);
@@ -325,7 +327,12 @@ public final class MotionSections {
         sbp.leftMargin = Math.round(4 * dp);
         sbp.rightMargin = Math.round(4 * dp);
         box.addView(sb, sbp);
-        box.addView(val, new LinearLayout.LayoutParams(Math.round(RoomLook.SLIDER_VALUE_DP * dp), ViewGroup.LayoutParams.WRAP_CONTENT));
+        // the value column is as wide as the widest value this slider can say (words like "crouched 82%" were cut at 44 dp), fixed so
+        // the track never jumps while the finger moves
+        float widest = 0;
+        for (int i = 0; i <= 8; i++) widest = Math.max(widest, val.getPaint().measureText(fmt.of(min + (max - min) * i / 8.0)));
+        int valW = Math.max(Math.round(RoomLook.SLIDER_VALUE_DP * dp), (int) Math.ceil(widest) + Math.round(2 * dp));
+        box.addView(val, new LinearLayout.LayoutParams(valW, ViewGroup.LayoutParams.WRAP_CONTENT));
         if (c.getResources().getConfiguration().smallestScreenWidthDp >= 600)        // a tablet: sliders stop at 320 dp (more columns, never wider controls)
             box.setLayoutParams(new LinearLayout.LayoutParams(Math.round(320 * dp), ViewGroup.LayoutParams.WRAP_CONTENT));      // (the 320 dp cap holds)
         TooltipCompat.setTooltipText(box, hover);

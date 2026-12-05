@@ -248,6 +248,12 @@ function Get-Build([string] $id, $art = $null, [string] $root = "") {
     try { [IO.Compression.ZipFile]::ExtractToDirectory($zip, $dest) }
     catch { Remove-Item $zip -ErrorAction SilentlyContinue; throw "the download was damaged and is deleted; run fetch again" }
     Remove-Item $zip
+    # Each app download is ~180 MB and they piled up to 50 GB across worktrees (12-05: disk full). Keep only the
+    # newest download's app files; older ones are rebuildable from their commit. Screenshots and logs stay.
+    Get-ChildItem $root -Directory | Where-Object { $_.FullName -ne $dest } | ForEach-Object {
+        Get-ChildItem $_.FullName -Recurse -File -Include *.apk, *.aab, *.idsig -ErrorAction SilentlyContinue |
+            Remove-Item -Force -ErrorAction SilentlyContinue
+    }
     Write-Host "fetched $($a.name) into build\cloud\$($a.name):"
     Get-ChildItem $dest | ForEach-Object { Write-Host ("  {0}  {1:N1} MB" -f $_.Name, ($_.Length / 1MB)) }
     $apk = Get-ChildItem $dest -Filter *.apk | Select-Object -First 1

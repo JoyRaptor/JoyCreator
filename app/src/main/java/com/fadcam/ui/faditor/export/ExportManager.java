@@ -709,6 +709,10 @@ public class ExportManager {
                           @NonNull SharedPreferencesManager prefsManager) {
         this.context = context.getApplicationContext();
         this.prefsManager = prefsManager;
+        // STU-7 S8: every export honours the project's own layer order, not only the export
+        // service's. A single frame (Save frame, Joybot's eyes) drew the old order in a true-order
+        // project because nothing called setLaneRoute; ExportService still overrides this.
+        setLaneRoute(false, com.fadcam.ui.faditor.compositor.lane.StudioLayerOrder.enabled(this.context), null);
     }
 
     /**
@@ -856,7 +860,7 @@ public class ExportManager {
                     // authored.
                     && !project.getTimeline().getClip(0).hasSpineTransform()
                     && (!project.isMotionBlurEnabled()
-                            || !project.getTimeline().getClip(0).isRigidMotionBlurEnabled())
+                            || !project.getTimeline().getClip(0).blurOn())
                     && !project.getTimeline().hasTextOverlays()
                     && !hasAnyVisibleCaptionBinding(project.getTimeline().getClip(0))
                     && !project.getTimeline().hasWaveformOverlays()
@@ -1026,8 +1030,12 @@ public class ExportManager {
                 && !com.fadcam.launch.LaunchGate.hidden(context, "studio_motion_blur");
     }
 
+    /**
+     * A recorded character's blur route. Any order: LaneRoute refuses a character with a recorded
+     * take in true order too, so its frames are drawn on the legacy surfaces either way (S9).
+     */
     private boolean recordedAvatarExportEnabled(FaditorProject project) {
-        return GL_IMAGE_PASS && !project.isTrueLayerOrder() && highFootageExportEnabled(project)
+        return GL_IMAGE_PASS && highFootageExportEnabled(project)
                 && RecordedAvatarMotion.ordinaryAvatarRun(project.getTimeline());
     }
 
@@ -4339,6 +4347,9 @@ public class ExportManager {
     private Composition buildComposition(@NonNull FaditorProject project,
                                          @Nullable FrameExportDirective frameDirective) {
         Timeline timeline = project.getTimeline();
+        // STU-7 step 3: the blur each object takes from an effect layer above it, worked out on the
+        // very project being exported (a loaded copy already has it; a live one may have changed).
+        com.fadcam.ui.faditor.motion.MotionLayers.resolve(timeline);
         String canvasPreset = project.getCanvasPreset();
         int[] canvasDims = resolveCanvasDims(timeline, canvasPreset);
         // Export resolution cap (user setting). Composes with the canvas: the final
@@ -5542,8 +5553,8 @@ public class ExportManager {
             var span = footageSpanFor(project.getTimeline(), clip, pieceStartUs, pieceEndUs);
             if (config != null && span != null) {
                 videoEffects.add(0, new HighFootageExportEffect(config.uri, pieceStartUs,
-                        pieceEndUs, span, clip.getRigidMotionShutter(),
-                        clip.getRigidMotionShutterKeys()));
+                        pieceEndUs, span, clip.blurShutter(),
+                        clip.blurKeys()));
             }
         }
 
@@ -5763,8 +5774,8 @@ public class ExportManager {
                     project.getTimeline(), index, isBefore, repIndex);
             if (span != null && span.covers(startMs * 1000L, endMs * 1000L)) {
                 videoEffects.add(0, new HighFootageExportEffect(itemUri, startMs * 1000L,
-                        endMs * 1000L, span, clip.getRigidMotionShutter(),
-                        clip.getRigidMotionShutterKeys()));
+                        endMs * 1000L, span, clip.blurShutter(),
+                        clip.blurKeys()));
             }
         }
 

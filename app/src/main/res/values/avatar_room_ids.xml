@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Avatar room: a view that starts a card section (CardColumns may start its second column there) -->
+    <item name="avatar_section_start" type="id"/>
+    <!-- Avatar room: a view that spans both columns of a wide card (the performer's pads) -->
+    <item name="avatar_full_width" type="id"/>
+</resources>

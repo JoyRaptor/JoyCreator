@@ -90,6 +90,24 @@ public class ChatPlaceTest {
         rect("panel below, bar on the right: narrows", ChatPlace.inside(new int[]{0, 600, 2220, 1080}, 2220, 1080, 0, 0, 95, 0),
                 0, 600, 2125, 1080);
         eq("no panel: null stays null", true, ChatPlace.inside(null, 100, 100, 1, 1, 1, 1) == null);
+
+        // K7b, every room: a room holding the chat makes room beside it (its tools reflow into the rest, all touchable)
+        // where at least minWork is left; a panel below, or a window too narrow, overlaps as before (px, Note 9 sideways)
+        rect("sideways phone, right: the room ends at the panel", ChatPlace.roomInsets(Kind.RIGHT, new int[]{1511, 0, 2220, 1080}, 2220, 1080, 720),
+                0, 0, 709, 0);
+        rect("right, slid in from the bar's strip: the strip too", ChatPlace.roomInsets(Kind.RIGHT, new int[]{1416, 0, 2125, 1080}, 2220, 1080, 720),
+                0, 0, 804, 0);
+        rect("left hand: the room starts after the panel", ChatPlace.roomInsets(Kind.LEFT, new int[]{0, 0, 709, 1080}, 2220, 1080, 720),
+                709, 0, 0, 0);
+        rect("too narrow to keep minWork: overlaps", ChatPlace.roomInsets(Kind.RIGHT, new int[]{291, 0, 1000, 1080}, 1000, 1080, 720),
+                0, 0, 0, 0);
+        rect("left, too narrow: overlaps", ChatPlace.roomInsets(Kind.LEFT, new int[]{0, 0, 709, 1080}, 1300, 1080, 720),
+                0, 0, 0, 0);
+        rect("panel below: overlaps (the picture is never squeezed)", ChatPlace.roomInsets(Kind.BOTTOM, new int[]{0, 1540, 1848, 2800}, 1848, 2800, 720),
+                0, 0, 0, 0);
+        rect("no panel: nothing", ChatPlace.roomInsets(Kind.CARD, null, 1848, 2800, 720), 0, 0, 0, 0);
+        rect("panel past the room's edge: never negative", ChatPlace.roomInsets(Kind.RIGHT, new int[]{2300, 0, 2400, 1080}, 2220, 1080, 720),
+                0, 0, 0, 0);
         System.out.println(passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }

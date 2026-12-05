@@ -17,7 +17,8 @@ import java.io.File;
  *   <li>The Canvas control and the project's order are live in release.</li>
  *   <li>A True layer order project gets the ordered export; forcing the route and frame readback
  *       stay debug-only.</li>
- *   <li>New projects still start in legacy order (until S9).</li>
+ *   <li>S9: new projects start in true layer order, and every path that makes one goes through
+ *       {@code StudioLayerOrder.newProject} (the lobby's New project and the demo used to skip it).</li>
  *   <li>An old project loads and saves byte-identical, still legacy.</li>
  * </ul>
  */
@@ -28,13 +29,35 @@ public final class LaneShipTest {
         check(!com.fadcam.BuildConfig.DEBUG, "compiled against the release flag stub");
         android.content.Context context = new android.content.Context();
         check(StudioLayerOrder.enabled(context), "True layer order is reachable in release");
-        check(!StudioLayerOrder.newProject(context, "New").isTrueLayerOrder(),
-                "new projects default to legacy order until S9");
+        check(StudioLayerOrder.newProject(context, "New").isTrueLayerOrder(),
+                "S9: new projects start in true layer order");
+        everyNewProjectGoesThroughNewProject();
         releaseExportHonoursProjectOrder();
         exportManagerUsesTheSwitch();
         debugInstrumentsStayDebug();
         oldProjectLoadsByteIdentical();
         System.out.println("LaneShipTest: " + assertions + " assertions");
+    }
+
+    /**
+     * S9: a project is made only by StudioLayerOrder.newProject, or loaded by ProjectStorage (which
+     * keeps a saved project's own order). Fail first: NewProjectFlow and DemoProject called
+     * {@code new FaditorProject(name)} and so stayed legacy.
+     */
+    static void everyNewProjectGoesThroughNewProject() {
+        java.util.List<String> offenders = new java.util.ArrayList<>();
+        try (var files = java.nio.file.Files.walk(java.nio.file.Paths.get("app/src/main/java"))) {
+            files.filter(f -> f.toString().endsWith(".java") || f.toString().endsWith(".kt")).forEach(f -> {
+                String name = f.toString().replace('\\', '/');
+                if (name.endsWith("/lane/StudioLayerOrder.java") || name.endsWith("/project/ProjectStorage.java")
+                        || name.endsWith("/model/FaditorProject.java")) return;
+                String src = LaneRouteTest.read(f.toString());
+                if (src.contains("new FaditorProject(") || src.contains("= FaditorProject(")) offenders.add(name);
+            });
+        } catch (java.io.IOException e) {
+            throw new AssertionError("cannot walk app/src/main/java", e);
+        }
+        check(offenders.isEmpty(), "every new project goes through StudioLayerOrder.newProject; not: " + offenders);
     }
 
     /** What the editor sends on every export: honour the project's order. */

@@ -50,7 +50,7 @@ public final class AuthoredSpriteMeshExposure {
     @Nullable
     public static AuthoredSpriteMeshExposure prepare(boolean launchEnabled, boolean projectEnabled,
                                                      SpriteOverlayItem item) {
-        if (!launchEnabled || !projectEnabled || !item.isRigidMotionBlurEnabled()
+        if (!launchEnabled || !projectEnabled || !item.blurOn()
                 || !supportsDirectMesh(item)) return null;
         return prepareSnapshot(true, item.copyWithNewId(item.getId()));
     }
@@ -58,7 +58,7 @@ public final class AuthoredSpriteMeshExposure {
     /** The caller owns a detached sprite snapshot and publishes it to the GL thread. */
     @Nullable static AuthoredSpriteMeshExposure prepareSnapshot(boolean projectEnabled,
                                                                 SpriteOverlayItem snapshot) {
-        return projectEnabled && snapshot.isRigidMotionBlurEnabled()
+        return projectEnabled && snapshot.blurOn()
                 ? new AuthoredSpriteMeshExposure(snapshot, snapshot.getMesh()) : null;
     }
 
@@ -122,7 +122,7 @@ public final class AuthoredSpriteMeshExposure {
         if (cell == null || centerUs < pieceStartUs || centerUs >= pieceEndUs
                 || centerUs < cell.startUs() || centerUs >= cell.endUs() || periodUs <= 0 || periodUs > Integer.MAX_VALUE
                 || maxTaps < 2 || maxTaps > MeshExposureGlPolicy.MAX_TAPS) return null;
-        MotionShutter.Controls controls = sprite.rigidMotionShutterAt(Math.floorDiv(centerUs, 1000L));
+        MotionShutter.Controls controls = sprite.blurShutterAt(Math.floorDiv(centerUs, 1000L));
         if (controls.angle() == 0 || controls.mixPercent() == 0) return null;
         if (!sprite.isVisibleAt(Math.floorDiv(centerUs, 1000L))) return null;
         MotionBreaks frameFences = new MotionBreaks.Builder().add(pieceStartUs).add(pieceEndUs)

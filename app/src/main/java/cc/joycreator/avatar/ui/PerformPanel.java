@@ -174,7 +174,7 @@ public final class PerformPanel extends ScrollView {
         super(c);
         this.host = host;
         dp = c.getResources().getDisplayMetrics().density;
-        column = new LinearLayout(c);
+        column = new CardColumns(c);                                  // (two columns of sections on a wide card)
         column.setOrientation(LinearLayout.VERTICAL);
         column.setPadding(px(12), px(6), px(12), px(16));
         addView(column, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -210,7 +210,7 @@ public final class PerformPanel extends ScrollView {
         else MotionSections.add(c, column, doc, host.inHandNode(), host.renderer(), host.motion());
 
         // the head pad, and Hold to talk and Blink beside it
-        LinearLayout row = new LinearLayout(c);
+        LinearLayout row = CardColumns.fullWidth(new LinearLayout(c));   // (two 132 dp pads and the buttons between need the whole width: on a wide card they span both columns)
         row.setPadding(0, px(8), 0, px(8));
         pad = new HeadPad(c);
         pad.setAngles(headAngles(doc));
@@ -233,6 +233,7 @@ public final class PerformPanel extends ScrollView {
         side.setOrientation(LinearLayout.VERTICAL);
         compact = host.stick() != null && host.stickOpen();                 // two pads share the width: the middle column steps in, as the pilot's
         side.setPadding(px(compact ? 6 : 12), 0, px(compact ? 6 : 0), 0);
+        // (with the joystick open the middle column is about 40 dp on a sideways phone: "Talk" there, the hover still says Hold to talk)
         side.addView(holdButton(c, c.getString(R.string.avatar_hold_to_talk), c.getString(R.string.avatar_hover_hold_to_talk), new Hold() {
             @Override
             public void down() {
@@ -244,6 +245,7 @@ public final class PerformPanel extends ScrollView {
                 in.talk(false);
             }
         }), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(44)));
+        shortWhenNarrow((TextView) side.getChildAt(side.getChildCount() - 1), c.getString(R.string.avatar_hold_to_talk), c.getString(R.string.avatar_hold_to_talk_short));
         voiceMeter = new View(c) {
             @Override
             protected void onDraw(android.graphics.Canvas cv) {
@@ -393,8 +395,9 @@ public final class PerformPanel extends ScrollView {
                 @Override
                 public void onProgressChanged(SeekBar s, int p, boolean user) {
                     if (user) in.breeze((p - 100) / 100.0, System.currentTimeMillis());
-                    int w = Math.round((p - 100) * 0.4f);                              // the readout: still, ← n or n →
-                    weather.setText(c.getString(R.string.avatar_breeze) + "  " + (w == 0 ? c.getString(R.string.avatar_weather_still) : w < 0 ? "← " + (-w) : w + " →"));
+                    int w = Math.round((p - 100) * 0.4f);                              // the readout in words: still, n to the left or right
+                    weather.setText(c.getString(R.string.avatar_breeze) + "  " + (w == 0 ? c.getString(R.string.avatar_weather_still)
+                            : c.getString(w < 0 ? R.string.avatar_weather_left : R.string.avatar_weather_right, Math.abs(w))));
                 }
 
                 @Override
@@ -771,12 +774,32 @@ public final class PerformPanel extends ScrollView {
         void up();
     }
 
+    /**
+     * The button's full words where they fit on one line at the smallest size, else its short words (look part 2: with the joystick
+     * open on a sideways phone the middle column is about 40 dp and "Hold to talk" took two lines; a tablet has room for the whole).
+     */
+    private static void shortWhenNarrow(TextView t, String full, String brief) {
+        t.addOnLayoutChangeListener((v, l, top, r, b, ol, ot, or, ob) -> {
+            int room = (r - l) - t.getPaddingLeft() - t.getPaddingRight();
+            if (room <= 0) return;
+            android.text.TextPaint p = new android.text.TextPaint(t.getPaint());
+            p.setTextSize(android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 10, t.getResources().getDisplayMetrics()));
+            String want = p.measureText(full) <= room ? full : brief;
+            if (!want.contentEquals(t.getText())) t.post(() -> t.setText(want));
+        });
+    }
+
     private TextView holdButton(Context c, String text, String hover, Hold h) {
         TextView t = new TextView(c);
         t.setText(text);
         t.setGravity(Gravity.CENTER);
         t.setTextSize(compact ? 12 : 14);
         RoomType.control(t);
+        // one line always: with the joystick open on a sideways phone the middle column is narrow and "Hold to talk" wrapped to two
+        // lines (look part 2); the words step down to 10 sp before they would wrap, never up
+        t.setMaxLines(1);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);         // (never silently cut: the look check reads an ellipsis)
+        androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(t, 10, compact ? 12 : 14, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
         paintHold(t, false);
         t.setOnTouchListener((v, e) -> {
             switch (e.getActionMasked()) {
@@ -802,7 +825,7 @@ public final class PerformPanel extends ScrollView {
 
     private void paintHold(TextView t, boolean on) {
         GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(px(14));
+        g.setCornerRadius(px(999));                                      // fully round, Studio's pill (was 14 dp: off spec)
         g.setColor(on ? Studio.ARMED : Studio.RAISED);
         t.setBackground(g);
         t.setTextColor(on ? Studio.GROUND : Studio.INK);

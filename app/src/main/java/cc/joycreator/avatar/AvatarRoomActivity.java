@@ -64,6 +64,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private static final int REQ_RIDER = 50;
     private static final int REQ_LOOK = 51;
     private static final int REQ_TONE = 52;
+    private static final int REQ_ADD_PICTURES = 53;
     private static final int REQ_VOICE = 49;
     private static final int REQ_SCENEPIC = 49;               // pictures for a scene (slice 3)
     private String scenePicKind = "obj";
@@ -91,6 +92,31 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private LinearLayout panel;
     private LinearLayout bottomRow;                      // holds the panel (and, on a tablet held upright, the rail beside it)
     private cc.joycreator.avatar.ui.LayersView rail;     // the tablet's rail: the layers, always there (spec A14)
+    private cc.joycreator.avatar.ui.MapHeader railMap;   // over the rail's layers: the body map and path tabs (PARITY row 24)
+    private LinearLayout railBox;                        // the rail: railMap above rail
+    private boolean tabletRail;
+
+    /** The rail's layers and its body map follow the part in hand. */
+    private void showRail(CharacterDoc d) {
+        if (rail == null || d == null) return;
+        rail.show(d, inHand);
+        if (railMap != null && parts != null && tabletRail) railMap.show(d, inHand, poseEditing(), parts.mapHost);
+    }
+
+    @Override
+    public int mapMode() {
+        return tabletRail ? cc.joycreator.avatar.ui.MapHeader.CHIPS_ONLY : cc.joycreator.avatar.ui.MapHeader.FULL;
+    }
+
+    @Override
+    public void addArtFor(String zone) {
+        addPictures();                                          // (they land in Extras; What is this? says what each is)
+    }
+
+    @Override
+    public void openGround() {
+        selectStage(2);                                         // Ground and walking lives on Motion's card
+    }
     private TextView pathName;
     private PartsView parts;
     private PerformPanel performPanel;
@@ -307,6 +333,11 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             }
 
             @Override
+            public cc.joycreator.avatar.perform.Walker walker() {
+                return walker;
+            }
+
+            @Override
             public void pickPictures(String kind) {
                 scenePicKind = kind;
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*")
@@ -320,18 +351,9 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         }, sceneGl);
         stageBox.addView(sceneRoom.stageView(), new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         stageBox.addView(buildStageTools(), new android.widget.FrameLayout.LayoutParams(px(44), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.END | Gravity.TOP));
-        heldChip = new TextView(this);                               // "Held pose ×": tap to let the character go back to standing
-        heldChip.setText(R.string.avatar_held_chip);
-        heldChip.setTextColor(Studio.GROUND);
-        heldChip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        heldChip.setPadding(px(12), px(6), px(12), px(6));
-        GradientDrawable chipBg = new GradientDrawable();
-        chipBg.setCornerRadius(px(16));
-        chipBg.setColor(Studio.ARMED);
-        heldChip.setBackground(chipBg);
-        heldChip.setOnClickListener(v -> toggleHold());
-        hover(heldChip, getString(R.string.avatar_hover_held));
-        android.widget.FrameLayout.LayoutParams chipLp = new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP);
+        // "Held pose": the room's chip, on (solid cyan, words cut out); a tap lets the character go back to standing
+        heldChip = cc.joycreator.avatar.ui.RoomChip.make(this, getString(R.string.avatar_held_chip), true, getString(R.string.avatar_hover_held), v -> toggleHold());
+        android.widget.FrameLayout.LayoutParams chipLp = new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(RoomLook.CHIP_H_DP), Gravity.CENTER_HORIZONTAL | Gravity.TOP);
         chipLp.topMargin = px(8);
         stageBox.addView(heldChip, chipLp);
         paintStageAids();
@@ -358,7 +380,13 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         body.addView(sceneRoom.cardView(), new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         panel.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         rail = new cc.joycreator.avatar.ui.LayersView(this, this);
-        rail.setBackgroundColor(Studio.SURFACE);
+        railMap = new cc.joycreator.avatar.ui.MapHeader(this, cc.joycreator.avatar.ui.MapHeader.MAP_AND_PATH);     // row 24: the body map and path tabs over the layers
+        railMap.setPadding(px(8), px(4), px(8), px(4));
+        railBox = new LinearLayout(this);
+        railBox.setOrientation(LinearLayout.VERTICAL);
+        railBox.setBackgroundColor(Studio.SURFACE);
+        railBox.addView(railMap);
+        railBox.addView(rail, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         bottomRow = new LinearLayout(this);
         bottomRow.addView(panel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
         root.addView(bottomRow);
@@ -373,12 +401,14 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         boolean tablet = cfg.smallestScreenWidthDp >= 600;
         root.setOrientation(land ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
         View left = null;
-        for (int i = 0; i < root.getChildCount() && left == null; i++) if (root.getChildAt(i) != bottomRow && root.getChildAt(i) != rail) left = root.getChildAt(i);
-        if (rail.getParent() instanceof ViewGroup) ((ViewGroup) rail.getParent()).removeView(rail);
-        rail.setVisibility(tablet ? View.VISIBLE : View.GONE);
-        // the rail (layers, always there, 200 dp held upright and 220 dp sideways): beside the card below the stage, or at the far left; dp stay as drawn
-        if (tablet && land) root.addView(rail, 0, new LinearLayout.LayoutParams(px(220), ViewGroup.LayoutParams.MATCH_PARENT));
-        else if (tablet) bottomRow.addView(rail, 0, new LinearLayout.LayoutParams(px(200), ViewGroup.LayoutParams.MATCH_PARENT));
+        for (int i = 0; i < root.getChildCount() && left == null; i++) if (root.getChildAt(i) != bottomRow && root.getChildAt(i) != railBox) left = root.getChildAt(i);
+        if (railBox.getParent() instanceof ViewGroup) ((ViewGroup) railBox.getParent()).removeView(railBox);
+        railBox.setVisibility(tablet ? View.VISIBLE : View.GONE);
+        tabletRail = tablet;
+        // the rail (body map, path, layers, always there, 200 dp held upright and 220 dp sideways): beside the card below the stage, or at the far left; dp stay as drawn
+        if (tablet && land) root.addView(railBox, 0, new LinearLayout.LayoutParams(px(220), ViewGroup.LayoutParams.MATCH_PARENT));
+        else if (tablet) bottomRow.addView(railBox, 0, new LinearLayout.LayoutParams(px(200), ViewGroup.LayoutParams.MATCH_PARENT));
+        if (parts != null && character != null) parts.show(character, inHand, stageIndex);     // (the card's map moves to the rail and back)
         if (land) {
             left.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
             // a tablet gets a wider card (more columns, never bigger buttons: dp stay as drawn)
@@ -387,7 +417,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             left.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, tablet ? 0.6f : 0.52f));
             bottomRow.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, tablet ? 0.4f : RoomLook.PANEL_FRACTION));
         }
-        if (character != null) rail.show(character, inHand);
+        if (character != null) showRail(character);
     }
 
     @Override
@@ -514,9 +544,16 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     }
 
     private void toggleHold() {
-        if (heldPose != null) heldPose = null;
-        else if (lastLive != null) heldPose = cc.joycreator.avatar.ui.StageAids.hold(lastLive);
+        if (heldPose != null) {
+            heldPose = null;
+            paintStageAids();
+            return;
+        }
+        if (lastLive == null) return;
+        heldPose = cc.joycreator.avatar.ui.StageAids.hold(lastLive);
+        if (stageIndex >= 2) selectStage(0);                   // as the pilot does: frozen, then straight to Set up to mend a pin or a joint
         paintStageAids();
+        JoyToast.done(this, R.string.avatar_held_now, Toast.LENGTH_LONG).show();
     }
 
     private void paintPickTool() {
@@ -601,7 +638,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             TextView t = i == 0 ? partsTab : layersTab;
             boolean chosen = (i == 1) == on;
             GradientDrawable g = new GradientDrawable();
-            g.setCornerRadius(px(10));
+            g.setCornerRadius(px(999));                              // a pill, as Studio's chips (was 10 dp: off spec)
             g.setColor(chosen ? Studio.ARMED : Studio.RAISED);
             t.setBackground(g);
             t.setTextColor(chosen ? Studio.GROUND : Studio.INK_DIM);
@@ -687,7 +724,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private void refreshPins() {
         if (stage == null || (landmarks != null && landmarks.isOpen())) return;
         boolean on = inHand != null && !showLayers;
-        stage.setLandmarks(on && stageIndex == 0 ? (facePinsOpen ? facePinsLayer : pins) : on && stageIndex == 1 ? (reshaping ? reshapeLayer : box) : null);
+        stage.setLandmarks(on && stageIndex == 0 ? (facePinsOpen ? facePinsLayer : posingShape() != null ? reshapeLayer : pins) : on && stageIndex == 1 ? (reshaping ? reshapeLayer : box) : null);
     }
 
     // ── The limb card (PARITY rows 7, 8, 10, 11, 12, 26) ─────────────────────────────────────────
@@ -708,7 +745,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private void afterLimbEdit() {
         if (stage != null) stage.setSelected(inHand);
         if (layers != null) layers.show(character, inHand);
-        if (rail != null) rail.show(character, inHand);
+        showRail(character);
         parts.show(character, inHand, stageIndex);
         refreshPins();
         if (stageIndex == 2) performPanel.bind(character, false);
@@ -1071,9 +1108,29 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     /** The picture shows the shape being made (this stance's, or the standing one) at full while reshaping. */
     private void pushShapes() {
         java.util.Map<String, java.util.Map<String, Double>> m = new java.util.HashMap<>();
-        CharacterDoc.Node n = reshaping && inHand != null && character != null ? character.find(inHand) : null;
-        if (n != null) m.put(n.id, cc.joycreator.avatar.file.Reshape.weights(n.json, poseJson() == null ? null : poseEdit));
+        CharacterDoc.Node n = (reshaping || posingShape() != null) && inHand != null && character != null ? character.find(inHand) : null;
+        if (n != null) m.put(n.id, cc.joycreator.avatar.file.Reshape.weights(n.json, poseId()));
         glStage.setShapes(m);
+    }
+
+    /** Set up's Shapes (PARITY row 16): the named shape of the part in hand whose pins are on the picture, or null. */
+    private String posingShape;
+
+    @Override
+    public String posingShape() {
+        return posingShape != null && inHand != null && stageIndex == 0 ? posingShape : null;
+    }
+
+    @Override
+    public void poseShape(String shapeId) {
+        posingShape = shapeId;
+        pushShapes();
+        refreshPins();
+    }
+
+    @Override
+    public void askName(String title, String initial, java.util.function.Consumer<String> then) {
+        promptText(title, initial, then);
     }
 
     @Override
@@ -1095,8 +1152,9 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     /** Leave reshaping (the part in hand, the stance or the stage changed). */
     private void stopReshape() {
-        if (!reshaping) return;
+        if (!reshaping && posingShape == null) return;
         reshaping = false;
+        posingShape = null;
         pushShapes();
     }
 
@@ -1111,6 +1169,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     @Override
     public String poseId() {
+        if (posingShape() != null) return cc.joycreator.avatar.file.Reshape.SHAPE + posingShape;      // posing a named shape: the reshape works in it
         return poseJson() == null ? null : poseEdit;
     }
 
@@ -1901,6 +1960,10 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         stage.setSelectionShown(idx != 3);                           // Perform shows only the character
         paintHint();
         if (idx != 1) stopReshape();
+        else if (posingShape != null) {                              // a shape posed on Set up stays on Set up
+            posingShape = null;
+            pushShapes();
+        }
         testMouth = 0;
         clearTried();
         if (parts != null) parts.scrollTo(0, 0);                    // a new stage opens at the top of its card
@@ -1908,7 +1971,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         for (int i = 0; i < 4; i++) {
             boolean on = i == idx;
             GradientDrawable g = new GradientDrawable();
-            g.setCornerRadius(px(14));
+            g.setCornerRadius(px(999));                              // fully round, as Studio's pills (was 14 dp on a 36 dp tab: off spec)
             g.setColor(on ? Studio.ARMED : Color.TRANSPARENT);
             stageTabs[i].setBackground(g);
             stageTabs[i].setTextColor(on ? Studio.GROUND : Studio.INK_DIM);
@@ -2001,7 +2064,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         if (inputs.faceOn()) watchFacePins();
         stage.setSelected(inHand);
         layers.show(d, inHand);
-        rail.show(d, inHand);
+        showRail(d);
         parts.show(d, inHand, stageIndex);
         paintUndo();
         if (landmarks != null) landmarks.refresh(d);
@@ -2701,14 +2764,20 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             inputs.recorder.stop();
             Take had = inputs.recorder.take();
             passFresh = had == null || had.n == 0;
-            org.json.JSONObject dt = character == null ? null : character.json.optJSONObject("take");
-            voiceBackup = dt == null ? null : dt.optJSONObject("voice");
+            voiceBackup = currentTakeVoice();
             voiceBackupKept = true;
             inputs.record();
             voiceCap.begin(System.nanoTime());
             wasRecording = true;
         }
         performPanel.tick();
+    }
+
+    /** The voice of the take in hand: the character's own, or in a scene the scene's take of the one in hand (null: none). */
+    private org.json.JSONObject currentTakeVoice() {
+        if (sceneRoom != null && sceneRoom.isOpen()) return sceneRoom.handVoice();
+        org.json.JSONObject dt = character == null ? null : character.json.optJSONObject("take");
+        return dt == null ? null : dt.optJSONObject("voice");
     }
 
     /** The take's voice as it was when the pass began (null: none), for taking the pass back; whether this pass began a fresh take. */
@@ -2731,7 +2800,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         TakeTweak voice = null;
         try {
             if (t != null && t.n > 0 && voiceCap.heardAnything()) {                // the Mic was on in this pass: its sound over the old voice (none, for a fresh take)
-                org.json.JSONObject old = passFresh || character == null || character.json.optJSONObject("take") == null ? null : character.json.optJSONObject("take").optJSONObject("voice");
+                org.json.JSONObject old = passFresh ? null : currentTakeVoice();
                 final org.json.JSONObject nv = cc.joycreator.avatar.perform.TakeVoiceFile.compose(voiceCap, t.seconds(), old, inputs.recorder.clock());
                 if (nv != null) voice = tk -> tk.put("voice", nv);
             } else if (passFresh) voice = tk -> tk.remove("voice");                  // a fresh take with no sound has none of the old take's
@@ -2748,8 +2817,22 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     /** {@code tweak} adjusts the take's JSON after it is written (its voice); without one the voice is kept, made as long as the take. */
     private void commitTake(String stepName, TakeTweak tweak) {
-        if (sceneRoom != null && sceneRoom.isOpen() && sceneRoom.hand() != null) {      // in a scene the take belongs to the scene
-            sceneRoom.takeKept(inputs.recorder.take());
+        if (sceneRoom != null && sceneRoom.isOpen() && sceneRoom.hand() != null) {      // in a scene the take belongs to the scene, and so does its voice (kept the way a character keeps its own)
+            final Take st = inputs.recorder.take();
+            org.json.JSONObject sv = null;
+            if (st != null && st.n > 0) {
+                try {
+                    org.json.JSONObject before = new org.json.JSONObject();
+                    if (sceneRoom.handVoice() != null) before.put("voice", sceneRoom.handVoice());
+                    org.json.JSONObject tj = st.toJson(before);
+                    if (tweak != null) tweak.apply(tj);
+                    cc.joycreator.avatar.perform.TakeVoiceFile.fit(tj, st.seconds());
+                    sv = tj.optJSONObject("voice");
+                } catch (org.json.JSONException e) {
+                    Log.w(TAG, "the scene take's voice could not be kept", e);
+                }
+            }
+            sceneRoom.takeKept(st, sv);
             return;
         }
         if (edit == null) return;
@@ -2874,9 +2957,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         Object tx = sig.get("turnX"), ty = sig.get("turnY");
         if (tx instanceof Number && ty instanceof Number) performPanel.showHead(((Number) tx).doubleValue(), ((Number) ty).doubleValue());
         performPanel.tick();
-        boolean inScene = sceneRoom != null && sceneRoom.isOpen();                          // (a scene's take is the scene's: its voice is not this character's)
-        org.json.JSONObject tk0 = character == null || inScene ? null : character.json.optJSONObject("take");
-        takeVoicePlayer.frame(tk0 == null ? null : tk0.optJSONObject("voice"), inputs.recorder.playing() && !inputs.recorder.recording() && !inScene, inputs.recorder.clock());
+        takeVoicePlayer.frame(currentTakeVoice(), (inputs.recorder.playing() && !inputs.recorder.recording()) || (sceneRoom != null && sceneRoom.isOpen() && sceneRoom.handFollowed()), inputs.recorder.clock());   // (in a scene: the scene's take of the one in hand)
         if (wasRecording && inputs.recorder.recording()) voiceCap.mic(inputs.micOn(), inputs.recorder.clock(), System.nanoTime());
         if (wasRecording && !inputs.recorder.recording()) endRecord();     // the pass ended itself (the take's limit)
     }
@@ -2909,7 +2990,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         inHand = id.equals(inHand) ? null : id;
         stage.setSelected(inHand);
         layers.show(character, inHand);
-        rail.show(character, inHand);
+        showRail(character);
         parts.show(character, inHand, stageIndex);
         refreshPins();
         if (stageIndex == 2) performPanel.bind(character, false);
@@ -3030,7 +3111,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         inHand = n.id;
         stage.setSelected(inHand);
         layers.show(character, inHand);
-        rail.show(character, inHand);
+        showRail(character);
         parts.show(character, inHand, stageIndex);
         refreshPins();
         if (stageIndex == 2) performPanel.bind(character, false);
@@ -3083,7 +3164,10 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             return;
         }
         saveCurrent(rel -> {
-            if (!isFinishing()) JoyToast.error(this, rel == null ? R.string.avatar_cannot_save : R.string.avatar_saved, Toast.LENGTH_SHORT).show();
+            if (!isFinishing()) {
+                if (rel == null) JoyToast.error(this, R.string.avatar_cannot_save, Toast.LENGTH_SHORT).show();
+                else JoyToast.done(this, R.string.avatar_saved, Toast.LENGTH_SHORT).show();
+            }
             done.accept(rel);
         });
     }
@@ -3106,6 +3190,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         micOff();                                               // the microphone's light goes out with the room
         stopVoice();                                            // and a sound stops
         takeVoicePlayer.release();                              // the take's voice too
+        if (sceneRoom != null) sceneRoom.releaseVoices();       // and the other characters' in a scene
         faceOff();                                              // and so does the camera's
         if (inputs.recorder.recording()) endRecord();          // leaving the room ends a pass; nothing keeps listening
         main.removeCallbacks(autosave);
@@ -3485,6 +3570,112 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         });
     }
 
+    // ── the Menu: Create new avatar, Add pictures, One long card per part (PARITY rows 39, 40) ──────
+
+    /** A blank page, as the pilot's {@code blank()}: the one on the stage is kept first (adopt saves it). */
+    @Override
+    public void newBlank() {
+        CharacterDoc made = null;
+        try {
+            made = CharacterOpen.read(cc.joycreator.avatar.file.NewAvatar.blank(getString(R.string.avatar_untitled)).toString());
+        } catch (Exception e) {
+            Log.w(TAG, "blank character not made", e);
+        }
+        if (made == null) {
+            JoyToast.error(this, R.string.avatar_cannot_open, Toast.LENGTH_LONG).show();
+            return;
+        }
+        adopt(made, null, true);
+        inHand = null;
+        showCharacter();
+        setLayersShown(true);
+        main.postDelayed(autosave, 1500);
+    }
+
+    @Override
+    public void addPictures() {
+        if (character == null) {
+            JoyToast.selectFirst(this, R.string.avatar_add_pictures_none, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*")
+                .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        try {
+            startActivityForResult(i, REQ_ADD_PICTURES);
+        } catch (Exception e) {
+            Log.w(TAG, "no file picker", e);
+        }
+    }
+
+    /** Reads each picked picture (at most 512 px on a side, named by its file) and brings them into the open character as one step. */
+    private void addPicturesDoor(final List<Uri> uris) {
+        final String uid = character == null ? null : character.json.optString("uid");        // (the same character, even after edits re-read it)
+        if (uid == null) return;
+        JoyFolderHome.io().execute(() -> {
+            java.util.ArrayList<cc.joycreator.avatar.file.LooseCharacter.Pic> pics = new java.util.ArrayList<>();
+            int n = 0;
+            for (Uri u : uris) {
+                try (InputStream in = getContentResolver().openInputStream(u)) {
+                    if (in == null) continue;
+                    byte[] raw = readAll(in);
+                    android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+                    o.inJustDecodeBounds = true;
+                    android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.length, o);
+                    int sample = 1;
+                    while (Math.max(o.outWidth, o.outHeight) / (sample * 2) >= 512) sample *= 2;
+                    o.inJustDecodeBounds = false;
+                    o.inSampleSize = sample;
+                    android.graphics.Bitmap b = android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.length, o);
+                    if (b == null) continue;
+                    ByteArrayOutputStream png = new ByteArrayOutputStream();
+                    b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, png);
+                    String url = "data:image/png;base64," + android.util.Base64.encodeToString(png.toByteArray(), android.util.Base64.NO_WRAP);
+                    n++;
+                    String fileName = displayName(u);
+                    pics.add(new cc.joycreator.avatar.file.LooseCharacter.Pic(fileName.trim().isEmpty() ? getString(R.string.avatar_picture_n, n) : cc.joycreator.avatar.intake.RoleGuess.clean(fileName), b.getWidth(), b.getHeight(), url));
+                    b.recycle();
+                } catch (Exception | OutOfMemoryError e) {
+                    Log.w(TAG, "picture not read", e);
+                }
+            }
+            main.post(() -> {
+                if (isFinishing() || character == null || !uid.equals(character.json.optString("uid"))) return;               // another character came on the stage meanwhile
+                if (pics.isEmpty()) {
+                    JoyToast.error(this, R.string.avatar_no_pictures, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                edit.apply(getString(R.string.avatar_step_add_pictures), d -> cc.joycreator.avatar.file.NewAvatar.addPictures(d.json, pics));
+                setLayersShown(true);
+                JoyToast.done(this, getString(R.string.avatar_pictures_added, pics.size()), Toast.LENGTH_LONG).show();
+            });
+        });
+    }
+
+    /** A picked file's name without its ending ("left arm.png" gives "left arm"), or "". */
+    private String displayName(Uri u) {
+        try (android.database.Cursor q = getContentResolver().query(u, new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (q != null && q.moveToFirst() && !q.isNull(0)) {
+                String s = q.getString(0);
+                int dot = s.lastIndexOf('.');
+                return dot > 0 ? s.substring(0, dot) : s;
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "no file name", e);
+        }
+        return "";
+    }
+
+    @Override
+    public boolean longCard() {
+        return getSharedPreferences("avatar_room", MODE_PRIVATE).getBoolean("long_card", false);
+    }
+
+    @Override
+    public void setLongCard(boolean on) {
+        getSharedPreferences("avatar_room", MODE_PRIVATE).edit().putBoolean("long_card", on).apply();
+        if (character != null) parts.show(character, inHand, stageIndex);
+    }
+
     @Override
     public void updateTheArt() {
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
@@ -3702,6 +3893,14 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             layeredDoor(data.getData());
             return;
         }
+        if (req == REQ_ADD_PICTURES && res == RESULT_OK && data != null) {
+            java.util.ArrayList<Uri> uris = new java.util.ArrayList<>();
+            if (data.getClipData() != null)
+                for (int i = 0; i < data.getClipData().getItemCount(); i++) uris.add(data.getClipData().getItemAt(i).getUri());
+            else if (data.getData() != null) uris.add(data.getData());
+            if (!uris.isEmpty()) addPicturesDoor(uris);
+            return;
+        }
         if (req == REQ_PICTURES && res == RESULT_OK && data != null) {
             java.util.ArrayList<Uri> uris = new java.util.ArrayList<>();
             if (data.getClipData() != null)
@@ -3742,7 +3941,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     public void saveNow() {
         saveCurrent(rel -> {
             if (isFinishing()) return;
-            JoyToast.error(this, rel == null ? R.string.avatar_cannot_save : R.string.avatar_saved, rel == null ? Toast.LENGTH_LONG : Toast.LENGTH_SHORT).show();
+            if (rel == null) JoyToast.error(this, R.string.avatar_cannot_save, Toast.LENGTH_LONG).show();
+            else JoyToast.done(this, R.string.avatar_saved, Toast.LENGTH_SHORT).show();
         });
     }
 }

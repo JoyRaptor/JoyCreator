@@ -1,6 +1,6 @@
 # UI-DIALOGS: one look for every pop-up, with Joybot built in
 
-**Milestone:** M1  ·  **State:** 🟡 kit built and landed 12-04 (Studio pop-ups and Studio toasts draw through it); emulator-checked, not phone-checked, not owner-seen  ·  **Owner:** "Dialog kit" side session of the 12-04 orchestrator (until handed off)  ·  **Checked:** 2026-12-04 against `origin/joy-creator`
+**Milestone:** M1  ·  **State:** 🟡 kit landed 12-04; every room, JoyBrush (bridge) and the app-shell sheets draw through it (12-05); emulator-checked, not phone-checked, not owner-seen  ·  **Owner:** "Dialog kit" side session of the 12-04 orchestrator (until handed off)  ·  **Checked:** 2026-12-05 against `origin/joy-creator`
 
 ## Why it matters (for the user)
 Every question, warning and progress box in Joy Creator looks like one studio and has Joybot in it, doing something that
@@ -17,6 +17,11 @@ four house looks and stock Android, and Joybot is in none of them.
 - [ ] STATE.md row (§7.5 visual system) with proof level and help mapping; roadmap row updated.
 
 ## Where it stands
+- **12-05, "Dialog kit" round 3, branch `claude/adoring-varahamihira-751009`: JoyBrush bridge (step 7) and app-shell sheets (step 3).**
+  - **JoyBrush bridge.** JoyBrush cannot reach Joybot, so it has `chrome/JbPopups` (`note`, `ask` → `JbAsk`, `JbShown`) and the app installs `ui/dialogkit/JoyBrushPopups` at start-up. Messages become `JoyBanner`s (black action pill kept: Undo, Paste); questions become kit pop-ups with a kind (`JbAsk.Kind` names a `DialogKind`). A message's kind is read from its sentence (`JbNoteKind.guess`: failed + file → file error, "not … yet" → limit, "first" → select first, saved/copied → done), so the engine files held by other lanes were not touched. Routed: the room's `toast()`, canvas notices and refusals, board refusals, the select bar's notes (one guarded line in `SelectToast.show`, agreed with Select parity; notes with an action keep it), the hover label, the folder-copy notice, the "drawing didn't open" pop-up, Library (rename, delete, menu), board menus, confirms and forms (Remove is a danger pop-up), Unibrush tip texture, save-as and stabilizer. Words pass `PlainWords` first: no technical error reaches the person.
+  - **Sheets.** Every slide-up sheet wears the kit's card (`KitSheet` + `KitSheetWall`: the solid wall, graffiti fading out, tab, soft shadow, 20 dp top corners). A start-up hook skins every `BottomSheetDialogFragment`; the 25 sheets that painted their own gradient now call `KitSheet.skin`; Studio's `SheetKit.sheetBackground` returns the wall (old flat look kept as `flatSheetBackground`). Always the solid card: a sheet moves under the finger and the glass is a still picture. The typing and asking sheets (name, number, reset, confirm) get Joybot perched above their top edge at the right (`KitSheet.perch`), never over words; he hides when the sheet is too tall to leave room. TextLab's `TlSheet` menus, asks and name box are kit pop-ups.
+  - **Left out, on purpose:** JoyBrush's popovers and the board export sheet are tool panels in UI-JBRAND's glass (its spec: no title tab in JoyBrush; tools are not messages). The overlay dialogs over other apps and the TextLab debug screen stay stock (round 2).
+  - **Proof:** failing first: jb-android run 47493465139 (the 5 new tests failed, 703 passed); host `DialogKitRoutingTest` fails 27/34 on e62d6d88c, passes 34/34 (in `run-dialogkit.sh`, studio suite). Cloud tests on f3fdd2a99 (run 47499934924): jb-android 708/708, studio 141/141 (incl. dialogkit + plain-errors), jb-core, jb-androidkit, Joybot suites pass (joybot-spriteframes and joybot-bench fail there only because this branch was 50 commits behind: the spriteframes script is newer than the branch; re-run after landing). Cloud emulator `dialog_kit_round3` (run 47500721373) on phone and tablet, upright and sideways: JoyBrush note with its Paste pill, refusal, menu (grey rows, Delete red, Cancel, no X), the didn't-open pop-up (Joybot clear, unchosen buttons black), name sheet (card + tab, Joybot perched above), picker sheet; no crash on either (the tablet job reported failure after its script ended cleanly, in the runner's teardown). Android 10, solid card only. **Limits:** inside a sheet, its own rows and buttons keep their look (only the card changed; the name sheet's Cancel/OK are still the theme's buttons). Note 9 and owner look owed.
 - **12-04 (later), "Dialog kit" session, branch `claude/wizardly-wilson-b89f80`.**
   - **Lists and menus are in the kit** (`KitList`, a real `ListView`, so `getListView()` keeps working). Rows are grey full pills (`s_zinc_60`), 4 dp apart. The picked row is solid cyan with black words, and rows that lose something are red. `setItems` guesses MENU (Joybot `checklists`, 84 dp). Single and multiple choice guess SETTING_LIST (no Joybot, bare X). Lists built from an adapter or a cursor keep the old frame.
   - **Delete move-in: measured, not guessed.** Run 47430880662 took nine frames on phone and tablet and kept every pixel that moved. Beside the bottom row he reaches 62.5 dp right of the card edge. His head rises only 37.6 dp above the card bottom, not 75. So only the Delete row is beside him (`DialogGeometry.ENVELOPE_MENU`), and it moves **41 dp**, against the page's 34. **Owner's OK, 12-04: "41 is fine".**
@@ -184,7 +189,7 @@ under the 11-14 ruling.
       shapes (`claude-job.yml`), then the Note 9.
 - [~] 2. (12-04: `StudioDialog` routed, kinds guessed; explicit `.kind()` per call and before/after shots still owed) **Studio first.** Route `StudioDialog` through the kit. Give a kind to every yes/no and delete call first. Take
       before and after shots per screen (`tasks/screens/`).
-- [~] 3. (12-04 later: AlertDialogs routed in every room; app-shell bottom sheets, `TlSheet`, SheetKit still owed) **The rest of the app.** App-shell sheets, `TlSheet`, the 35 files with plain AlertDialogs, and Avatar.
+- [x] 3. (12-04 later: AlertDialogs routed in every room; 12-05: app-shell sheets, `TlSheet`, SheetKit; emulator only) **The rest of the app.** App-shell sheets, `TlSheet`, the 35 files with plain AlertDialogs, and Avatar.
 - [ ] 4. **Size: decided (owner, 12-04).** Build at 104 dp with the 240 px cells as they are; **no 480 px repack for
       now**. It is only a little past the sharp size (about 92 dp) and his motion should cover it. Revisit only if he
       looks off on the phone.
@@ -192,7 +197,7 @@ under the 11-14 ruling.
       costs nothing visible.
 - [~] 6. (12-04: `JoyBanner`/`JoyToast` built; Studio room routed; other rooms owed: `python tools/dialogkit/route_toasts.py <dir>`) **`JoyBanner`** replaces toasts, room by room, errors first. Rewrite any wording that breaks the "no technical
       errors shown" rule along the way. The inventory lists a stack trace, "nuke", "REORDER op" and "Error stop svc".
-- [ ] 7. **JoyBrush bridge.** Popovers, BoardPanels and SelectToast.
+- [x] 7. (12-05: `JbPopups` bridge; popovers stay JoyBrush tool panels, see Where it stands) **JoyBrush bridge.** Popovers, BoardPanels and SelectToast.
 - [x] 8. (landed 12-04 by BOT-5: `ui/lobby/arrival/DialogFlight` fills `DialogJoybot.setFlight`; rooms mark his button with `JoybotOpen.markButton`; cloud emulator 4 of 4 big pop-ups flew, run 47424581708; owner look rides on step 9; see [BOT-5](BOT-5_joybot_character.md) "12-04 (later)") **(BOT-5, Joybot sprites session)** The flight from his button behind `DialogJoybot.arrive(FLY, …)`.
 - [ ] 9. Owner look on the Note 9, then the STATE row.
 

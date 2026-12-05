@@ -1,0 +1,13 @@
+12-05 10:16:31.202 19683 19683 I JoyBrushPerf: {"brushId":"joybrush.ink","makesLines":false,"selectPaintBench":"setup","pass":true,"runId":"1faaad73afa74b6c808699d2031439ec","event":0}
+12-05 10:16:37.064 19683 19683 I JoyBrushPerf: {"alphaAtBlob":255,"selectPaintBench":"drawPaint","pass":true,"runId":"1faaad73afa74b6c808699d2031439ec","event":1}
+12-05 10:16:37.613 19683 19683 I JoyBrushPerf: {"selectPaintBench":"chooseSelect","pass":true,"runId":"1faaad73afa74b6c808699d2031439ec","event":2}
+12-05 10:16:39.609 19683 19683 I JoyBrushPerf: {"selection":"Pixels","canMove":true,"selectPaintBench":"lassoPaint","pass":true,"runId":"1faaad73afa74b6c808699d2031439ec","event":3}
+12-05 10:16:46.259 19683 19683 I JoyBrushPerf: {"steps":1,"alphaWhereItWas":0,"alphaWhereItWent":255,"boxMovedPx":328,"penMovedPx":333,"selectPaintBench":"dragPaint","pass":true,"runId":"1faaad73afa74b6c808699d2031439ec","event":4}
+12-05 10:16:51.356 19683 19683 I JoyBrushPerf: {"steps":1,"originalStays":255,"copyAlpha":211,"selectionIsPaint":true,"selectPaintBench":"duplicatePaint","pass":true,"runId":"1faaad73afa74b6c808699d2031439ec","event":5}
+12-05 10:16:56.403 19683 19683 I JoyBrushPerf: {"steps":1,"selectPaintBench":"flipPaint","pass":true,"runId":"1faaad73afa74b6c808699d2031439ec","event":6}
+12-05 10:17:04.227 19683 19683 I JoyBrushPerf: {"clipboard":true,"copySteps":0,"pasteSteps":1,"selectPaintBench":"copyPastePaint","pass":true,"runId":"1faaad73afa74b6c808699d2031439ec","event":7}
+12-05 10:17:09.371 19683 19683 I JoyBrushPerf: {"steps":1,"alphaAfter":0,"ended":true,"selectPaintBench":"deletePaint","pass":true,"runId":"1faaad73afa74b6c808699d2031439ec","event":8}
+12-05 10:17:13.517 19683 19683 I JoyBrushPerf: {"alpha":233,"selectPaintBench":"undoBringsPaintBack","pass":true,"runId":"1faaad73afa74b6c808699d2031439ec","event":9}
+12-05 10:17:29.157 19683 19683 I JoyBrushPerf: {"pencil":"media:dry:Proto Pencil","steps":1,"alphaWhereItWas":0,"alphaWhereItWent":215,"boxMovedPx":328,"penMovedPx":333,"selectPaintBench":"pencilDrag","pass":true,"runId":"1faaad73afa74b6c808699d2031439ec","event":10}
+12-05 10:17:29.173 19683 19683 I JoyBrushPerf: {"selectPaintBench":"summary","passed":11,"failed":0,"runId":"1faaad73afa74b6c808699d2031439ec","event":11}
+12-05 10:17:29.187 19683 19683 I JoyBrushPerf: {"selectPaintBenchDone":true,"runId":"1faaad73afa74b6c808699d2031439ec","event":12}

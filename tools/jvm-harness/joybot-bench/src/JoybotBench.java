@@ -143,6 +143,30 @@ public final class JoybotBench {
         System.out.println("results: " + json + "\nreport:  " + out);
     }
 
+    private static String childCp;
+
+    /**
+     * The class-path argfile for a child run. The scripts write it with Windows ';' separators; on the cloud's Linux
+     * runner a stand-in java swaps them for the parent, but a child is started from java.home directly and missed
+     * it, so every task crashed at start and the cloud bench graded 0 of 71 (found 12-05, the suite still said PASS).
+     */
+    static synchronized String childCpFile() throws Exception {
+        if (childCp != null) return childCp;
+        String path = System.getProperty("bench.cpfile");
+        if (File.pathSeparatorChar != ';' && path != null) {
+            File in = new File(path);
+            String text = new String(java.nio.file.Files.readAllBytes(in.toPath()), java.nio.charset.StandardCharsets.UTF_8);
+            if (text.contains(";")) {
+                File fixed = new File(in.getParentFile(), "cp-child.txt");
+                java.nio.file.Files.write(fixed.toPath(), text.replace(';', File.pathSeparatorChar)
+                        .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                path = fixed.getPath();
+            }
+        }
+        childCp = path;
+        return path;
+    }
+
     static JsonObject runChild(File runs, JsonObject t, String model, boolean live, int rep) throws Exception {
         String id = t.get("id").getAsString();
         File dir = new File(runs, safe(model) + "/" + id + (rep > 1 ? "-" + rep : ""));
@@ -153,7 +177,7 @@ public final class JoybotBench {
                 "-Djdk.net.unixdomain.tmpdir=" + System.getProperty("jdk.net.unixdomain.tmpdir", "C:/Temp"),
                 "-Dbench.assets=" + System.getProperty("bench.assets"),
                 "-Dbench.home=" + HOME.getPath(),
-                "@" + System.getProperty("bench.cpfile"),
+                "@" + childCpFile(),
                 "JoybotBench", "--one", id, "--model", model, "--mode", live ? "live" : "fake",
                 "--dir", dir.getPath(), "--result", result.getPath()));
         ProcessBuilder pb = new ProcessBuilder(cmd).redirectErrorStream(true).redirectOutput(new File(dir, "log.txt"));

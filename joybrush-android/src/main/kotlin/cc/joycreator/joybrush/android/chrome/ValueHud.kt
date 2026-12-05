@@ -17,7 +17,9 @@ import kotlin.math.roundToInt
 @SuppressLint("ViewConstructor")
 class ValueHud(private val kit: ChromeKit) : View(kit.context) {
 
-    private var mode = 0 // 0 idle, 1 size, 2 opacity
+    private var mode = 0 // 0 idle, 1 size, 2 opacity, 3 a hint line only
+    /** A line of words under the number (the brush button's drag says what sideways does); null draws none. */
+    private var hint: String? = null
     private var sizeScreenPx = 0f
     private var sizeDocPx = 0f
     private var argb = 0
@@ -35,14 +37,19 @@ class ValueHud(private val kit: ChromeKit) : View(kit.context) {
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
     }
 
-    fun showSize(docPx: Float, zoom: Float) { mode = 1; sizeDocPx = docPx; sizeScreenPx = docPx * zoom; invalidate() }
-    fun showOpacity(colour: Int, value: Float) { mode = 2; argb = colour; opacity = value; invalidate() }
-    fun hide() { mode = 0; invalidate() }
+    fun showSize(docPx: Float, zoom: Float, hint: String? = null) {
+        mode = 1; sizeDocPx = docPx; sizeScreenPx = docPx * zoom; this.hint = hint; invalidate()
+    }
+    fun showOpacity(colour: Int, value: Float) { mode = 2; argb = colour; opacity = value; hint = null; invalidate() }
+    /** Only words, in the middle (the brush button's colour pick: the eyedropper ring under the finger is the readout). */
+    fun showHint(words: String) { mode = 3; hint = words; invalidate() }
+    fun hide() { mode = 0; hint = null; invalidate() }
 
     override fun onDraw(c: Canvas) {
         if (mode == 0) return
         val cx = width / 2f
         val cy = height / 2f
+        if (mode == 3) { hint?.let { drawPill(c, it, cx, cy) }; return }
         val label: String
         var below = kit.dp(40f)
         if (mode == 1) {
@@ -80,14 +87,19 @@ class ValueHud(private val kit: ChromeKit) : View(kit.context) {
             c.restore()
             label = "${(opacity * 100).roundToInt()}%"
         }
-        // The number, on a small see-through pill.
-        val tw = text.measureText(label)
-        val y = (cy + below).coerceAtMost(height - kit.dp(24f))
+        // The number, on a small see-through pill, and the hint under it.
+        val y = (cy + below).coerceAtMost(height - kit.dp(52f))
+        drawPill(c, label, cx, y)
+        hint?.let { drawPill(c, it, cx, y + kit.dp(28f)) }
+    }
+
+    private fun drawPill(c: Canvas, words: String, cx: Float, y: Float) {
+        val tw = text.measureText(words)
         pill.set(cx - tw / 2f - kit.dp(10f), y - kit.dp(16f), cx + tw / 2f + kit.dp(10f), y + kit.dp(8f))
         paint.style = Paint.Style.FILL
         paint.color = ColorUtils.setAlphaComponent(kit.p.ground, 153)
         c.drawRoundRect(pill, pill.height() / 2f, pill.height() / 2f, paint)
         text.color = kit.p.drawerInk
-        c.drawText(label, cx, y, text)
+        c.drawText(words, cx, y, text)
     }
 }

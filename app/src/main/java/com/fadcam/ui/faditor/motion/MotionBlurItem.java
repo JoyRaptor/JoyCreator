@@ -47,4 +47,53 @@ public interface MotionBlurItem {
     default boolean isMotionBlurInPreview() {
         return isRigidMotionBlurEnabled() && !isMotionBlurExportOnly();
     }
+
+    // ── STU-7 plan step 3: what the renderers draw (own card, or an effect layer's) ──
+    //
+    // The accessors above are the object's OWN card: the card, saving and undo use them. The
+    // ones below are what gets drawn: the own card when the object has one (on, export only or
+    // off), otherwise the Motion Blur of the effect layer above it (MotionLayers.resolve). Every
+    // preview and export producer asks these, so a layer's blur reaches each kind of object
+    // through the drawing that object already has.
+
+    /** The effect layer's blur this object takes, as last resolved. Transient: never saved. */
+    @androidx.annotation.Nullable MotionBorrow getMotionBorrow();
+
+    void setMotionBorrow(@androidx.annotation.Nullable MotionBorrow borrow);
+
+    /** The layer's blur, when it applies: an object's own card always wins. */
+    @androidx.annotation.Nullable
+    default MotionBorrow borrowedMotion() {
+        return hasMotionBlurCard() ? null : getMotionBorrow();
+    }
+
+    /** Export: this object is drawn with Motion Blur (its own, or its layer's). */
+    default boolean blurOn() {
+        return isRigidMotionBlurEnabled() || borrowedMotion() != null;
+    }
+
+    /** Editor: this object's blur is drawn in the preview (not export only). */
+    default boolean blurInPreview() {
+        if (hasMotionBlurCard()) return isMotionBlurInPreview();
+        MotionBorrow b = getMotionBorrow();
+        return b != null && !b.exportOnly();
+    }
+
+    @NonNull
+    default MotionShutter.Controls blurShutter() {
+        MotionBorrow b = borrowedMotion();
+        return b == null ? getRigidMotionShutter() : b.shutter();
+    }
+
+    @NonNull
+    default ShutterKeys blurKeys() {
+        MotionBorrow b = borrowedMotion();
+        return b == null ? getRigidMotionShutterKeys() : b.keys();
+    }
+
+    /** The drawn shutter at {@code timelineMs}, keys (and a layer's time on the timeline) applied. */
+    @NonNull
+    default MotionShutter.Controls blurShutterAt(long timelineMs) {
+        return blurKeys().at(timelineMs, blurShutter());
+    }
 }

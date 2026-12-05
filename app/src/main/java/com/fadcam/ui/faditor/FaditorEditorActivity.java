@@ -1253,6 +1253,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 // A save already queued could land mid-hold with the blur off, so the release
                 // queues one more save of the restored state.
                 item.setRigidMotionBlurEnabled(!sharp);
+                // Off while held: the object keeps a card, so it shows sharp rather than
+                // borrowing the blur of an effect layer above it.
+                if (!(item instanceof com.fadcam.ui.faditor.model.AdjustmentLayer)) item.setMotionBlurOff(sharp);
                 refreshMotionPreview();
                 if (!sharp) scheduleAutoSave();
             }
@@ -1300,6 +1303,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
             @Override public int cannotTrailReason(@NonNull MotionShutter.Controls c) {
                 MotionBlurItem item = findMotionBlurItem(id);
+                if (item instanceof com.fadcam.ui.faditor.model.AdjustmentLayer && c.angle() > 360) {
+                    return R.string.studio_motion_trail_layer_footage;   // footage takes one frame
+                }
                 if (item instanceof Clip clip && !clip.isOverlayClip() && !clip.hasSpineTransform()
                         && c.angle() > 360) {
                     return R.string.studio_motion_trail_footage;   // filmed motion: one frame at most
@@ -1325,6 +1331,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
     /** Re-render the paused frame: the rigid shutter is read when a frame is drawn. */
     private void refreshMotionPreview() {
+        if (project != null) {
+            com.fadcam.ui.faditor.motion.MotionLayers.resolve(project.getTimeline());
+        }
         pokeRestFrame();   // a preview draft takes the frame at rest away
         syncAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs));
         refreshOverlayPreview();
@@ -1374,6 +1383,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (clip != null) return clip;
         for (var item : timeline.getTextOverlays()) if (id.equals(item.getId())) return item;
         for (var item : timeline.getSpriteOverlays()) if (id.equals(item.getId())) return item;
+        for (var layer : timeline.getAdjustmentLayers()) if (id.equals(layer.getId())) return layer;
         return null;
     }
 
@@ -1400,6 +1410,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
             item.setRigidMotionBlurEnabled(true);
             item.setRigidMotionShutter(draft.base());
             item.setRigidMotionShutterKeys(draft.keys());
+            // An effect layer's draft reaches the objects beneath it.
+            com.fadcam.ui.faditor.motion.MotionLayers.resolve(copy.getTimeline());
             return ComposedFrame.render(app, copy, frameMs);
         });
     }
@@ -1440,6 +1452,70 @@ public class FaditorEditorActivity extends AppCompatActivity {
         applyPreviewStackElevations();
     }
 
+    // ── STU-7 S6: "Old layer order here" ──────────────────────────────────────────────────
+    // A project set to true layer order whose frame here is drawn the old way (preview and
+    // export ask the same LaneRoute, so the file matches): one plain line says so and why,
+    // never a silently different picture.
+
+    @Nullable private TextView oldOrderLine;
+    @Nullable private String oldOrderReason;
+
+    private void showOldOrderLine(@Nullable String reason) {
+        if (java.util.Objects.equals(reason, oldOrderReason)) return;
+        oldOrderReason = reason;
+        runOnUiThread(() -> {
+            int why = oldOrderReasonText(oldOrderReason);
+            if (why == 0) {
+                if (oldOrderLine != null) oldOrderLine.setVisibility(View.GONE);
+                return;
+            }
+            if (oldOrderLine == null) {
+                if (playerContainer == null) return;
+                float d = getResources().getDisplayMetrics().density;
+                TextView line = new TextView(this);
+                line.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11);
+                line.setTextColor(0xFFE4E4E7);
+                line.setPadding(Math.round(8 * d), Math.round(3 * d), Math.round(8 * d), Math.round(3 * d));
+                android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+                bg.setColor(0x99000000);
+                bg.setCornerRadius(6.5f * d);
+                line.setBackground(bg);
+                FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                        android.view.Gravity.TOP | android.view.Gravity.START);
+                lp.setMargins(Math.round(8 * d), Math.round(8 * d), Math.round(8 * d), 0);
+                playerContainer.addView(line, lp);
+                // In the free 6..8 dp slot of PREVIEW_STACK_DP: above the picture and captions,
+                // under the handles. A note, not a control: it never takes a touch.
+                line.setElevation(7f * d);
+                line.setOutlineProvider(null);
+                line.setClickable(false);
+                line.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+                oldOrderLine = line;
+            }
+            String text = getString(R.string.studio_lane_old_order_here, getString(why));
+            oldOrderLine.setText(text);
+            oldOrderLine.setContentDescription(text);
+            oldOrderLine.setVisibility(View.VISIBLE);
+        });
+    }
+
+    /** LaneRoute's reason in the owner's words; 0 when nothing would look different. */
+    @androidx.annotation.StringRes
+    static int oldOrderReasonText(@Nullable String reason) {
+        if (reason == null || reason.equals("no spine clip") || reason.equals("no ordered lane items")) return 0;
+        if (reason.equals(com.fadcam.ui.faditor.compositor.lane.LaneRoute.TIME_MAPPED)) return R.string.studio_lane_why_time;
+        if (reason.equals("waveforms")) return R.string.studio_lane_why_visualizer;
+        if (reason.equals("picture lane")) return R.string.studio_lane_why_picture_lane;
+        if (reason.startsWith("PiP ") && reason.endsWith(" stacked")) return R.string.studio_lane_why_two_pips;
+        if (reason.startsWith("PiP ")) return R.string.studio_lane_why_pip;
+        if (reason.startsWith("title ")) return R.string.studio_lane_why_title;
+        if (reason.startsWith("picture ")) return R.string.studio_lane_why_picture;
+        if (reason.startsWith("sprite ")) return R.string.studio_lane_why_sprite;
+        if (reason.startsWith("adjustment ")) return R.string.studio_lane_why_layer;
+        return R.string.studio_lane_why_other;
+    }
+
     private void pokeRestFrame() {
         if (restFrame != null) restFrame.poke();
     }
@@ -1470,7 +1546,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * the exact frame is drawn.
      */
     private static boolean liveDrawsAtRest(@NonNull Timeline tl, @NonNull MotionBlurItem item, long ms) {
-        if (item.rigidMotionShutterAt(ms).isLongTrail()) return false;
+        if (item.blurShutterAt(ms).isLongTrail()) return false;
         if (item instanceof SpriteOverlayItem sprite) {
             return !sprite.isCharacter() && !sprite.hasAvatarPerformance()
                     && com.fadcam.ui.faditor.compositor.RigidSpriteMotion.supports(sprite)
@@ -2206,6 +2282,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
         });
 
+        if (savedInstanceState != null) {
+            characterDropDone = savedInstanceState.getBoolean(STATE_CHARACTER_DROPPED, false);
+            sceneDropDone = savedInstanceState.getBoolean(STATE_SCENE_DROPPED, false);
+        }
         // Check if opening a saved project by ID
         String projectId = getIntent().getStringExtra(EXTRA_PROJECT_ID);
         // Brought back by Android after it closed the app: the project this screen was holding
@@ -2357,6 +2437,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     wireBookmarks();
                     continueLoadFromSavedProject();
                     FLog.d(TAG, "Editor opened SAVED AUDIO-ONLY project: " + projectId);
+                    // Send to Studio's new project is empty until its character is in: a rebuild before then drops it here (Codex X6 C8)
+                    dropCharacterFromIntent();
+                    dropSceneFromIntent();
                     return;
                 }
 
@@ -2392,6 +2475,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 continueLoadFromSavedProject();
                 FLog.d(TAG, "Editor opened saved project: " + projectId);
                 dropCharacterFromIntent();
+                dropSceneFromIntent();
                 return;
             }
             FLog.w(TAG, "Could not load saved project: " + projectId + ", falling back");
@@ -3012,6 +3096,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
     /** The project this editor holds, so a restart by Android reopens IT (see onCreate). */
     private static final String STATE_PROJECT_ID = "faditor_open_project_id";
+    /** Avatar Studio's character from the Intent is in (a rebuilt screen never drops it again: Codex X6 C8). */
+    private static final String STATE_CHARACTER_DROPPED = "faditor_character_dropped";
+    private static final String STATE_SCENE_DROPPED = "faditor_scene_dropped";
+    private boolean characterDropDone, characterDropping, sceneDropDone, sceneDropping;
 
     @Override
     protected void onSaveInstanceState(@NonNull Bundle outState) {
@@ -3024,6 +3112,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (project != null && projectStorage != null && projectStorage.exists(project.getId())) {
             outState.putString(STATE_PROJECT_ID, project.getId());
         }
+        outState.putBoolean(STATE_CHARACTER_DROPPED, characterDropDone);
+        outState.putBoolean(STATE_SCENE_DROPPED, sceneDropDone);
     }
 
     @Override
@@ -7605,6 +7695,29 @@ public class FaditorEditorActivity extends AppCompatActivity {
         return endStructuralEdit(before, where);
     }
 
+    /** What the ripple check's line needs from the editor (STU-5): the timeline, the history, a full refresh. */
+    @NonNull
+    private com.fadcam.ui.faditor.tools.RippleAnswerLine.Host rippleAnswerHost() {
+        return new com.fadcam.ui.faditor.tools.RippleAnswerLine.Host() {
+            @Nullable @Override public Timeline timeline() { return project == null ? null : project.getTimeline(); }
+            @NonNull @Override public UndoManager undo() { return undoManager; }
+            @Override public void applyLayerTimes(@NonNull Runnable change) {
+                if (project == null) return;
+                // The same refresh a history step gets: layers moved in time, sound lanes included.
+                captureAudioStateForUndoRefresh();
+                java.util.List<String> idsBefore = masterClipIds();
+                change.run();
+                project.getTimeline().resyncAttachedVisualizers();
+                // A layer moved past the clips (or back) adds or removes the automatic black clip under it: settle
+                // that first, then tell the refresh the clip list changed so the player is rebuilt (else it showed black).
+                syncTimelineOverlays();
+                clipMembershipChanged = !idsBefore.equals(masterClipIds());
+                refreshEditorAfterUndoRedo();
+                saveProjectNow();
+            }
+        };
+    }
+
     @Nullable
     private Timeline.AnchorShiftResult endStructuralEdit(
             @NonNull java.util.Map<String, Long> before, @NonNull String where) {
@@ -7614,18 +7727,20 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (project == null) return null;
         Timeline tl = project.getTimeline();
         Timeline.AnchorShiftResult r;
+        android.util.Log.i("RippleAnswer", "end[" + where + "] outermost=" + tl.closesStructural(before));
         if (com.fadcam.ui.faditor.model.RippleCheck.ENABLED && tl.closesStructural(before)
                 && com.fadcam.ui.faditor.model.RippleCheck.asksAfter(where)) {
-            // STU-5 ripple check, hidden (ENABLED off): what the edit did, then the person's stored answer. The
-            // screen for ASK (the owner's picks on STU-5-ripple-check-options.html) goes here; until it is built,
-            // ASK keeps the project's own ripple setting, which is today's behaviour.
+            // STU-5 ripple check: the edit closes the project's own way (today's behaviour), then the other answer
+            // is offered in one tap, folded into the same undo step (tools/RippleAnswerLine).
             com.fadcam.ui.faditor.model.RippleCheck.Summary check = com.fadcam.ui.faditor.model.RippleCheck.summarize(tl,
                     rippleTrackBeforeMs, com.fadcam.ui.faditor.model.RippleCheck.pointOf(before, tl.captureClipStarts(), rippleTrackBeforeMs));
-            com.fadcam.ui.faditor.model.RippleCheck.Choice choice = check.nothingToAsk()
-                    ? com.fadcam.ui.faditor.model.RippleCheck.Choice.ASK
-                    : com.fadcam.ui.faditor.model.RippleCheck.Choice.of(
-                            com.fadcam.SharedPreferencesManager.getInstance(this).getStudioRippleCheckChoice());
-            r = com.fadcam.ui.faditor.model.RippleCheck.finish(tl, before, choice);
+            com.fadcam.ui.faditor.model.RippleAnswer.Outcome answer = com.fadcam.ui.faditor.model.RippleAnswer.close(tl, before);
+            r = answer != null ? answer.result : new Timeline.AnchorShiftResult();
+            android.util.Log.i("RippleAnswer", "close[" + where + "] change=" + check.changeMs + " after=" + check.layers
+                    + " differ=" + (answer == null ? -1 : answer.layersThatDiffer()));
+            if (answer != null && !check.nothingToAsk() && answer.layersThatDiffer() > 0) {
+                com.fadcam.ui.faditor.tools.RippleAnswerLine.offer(this, rippleAnswerHost(), answer, check.changeMs);
+            }
         } else {
             r = tl.endStructural(before);
         }
@@ -19432,7 +19547,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * automatically to cover objects hanging past the end of the spine. A user-inserted black
      * clip is deliberately named differently so it is never resized or deleted behind their back.
      */
-    private static final String AUTO_BLANK_NAME = "Blank (auto)";
+    private static final String AUTO_BLANK_NAME = com.fadcam.ui.faditor.model.SpineTail.AUTO_BLANK_NAME;
 
     /**
      * A black clip the USER placed deliberately. Named differently from the auto-blank so
@@ -19467,60 +19582,25 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private boolean syncTrailingBlankForOverhang() {
         if (project == null) return false;
         Timeline timeline = project.getTimeline();
-        int n = timeline.getClipCount();
-        if (n == 0) return false;
-
-        int lastIdx = n - 1;
-        boolean hasAuto = AUTO_BLANK_NAME.equals(timeline.getClip(lastIdx).getDisplayName());
-
-        // Spine length WITHOUT the auto-blank — the fixed point that makes this idempotent.
-        long realSpineMs = 0;
-        int realCount = hasAuto ? lastIdx : n;
-        for (int i = 0; i < realCount; i++) {
-            Clip c = timeline.getClip(i);
-            realSpineMs += c.hasLoopExtension()
-                    ? c.getVisualDurationMs() : c.getTrimmedDurationMs();
-        }
-
-        // AUDIO COUNTS AS SOMETHING THE SPINE MUST COVER. JoyRaptor: "shouldn't audio insert
-        // black?" - loading a song and then placing pictures along it is a music video, and
-        // without a spine under the song there is no base frame to place anything onto. The
-        // export already appended its own black filler over exactly this region, so the file
-        // was longer than the timeline claimed; this makes the two agree.
-        long audioEndMs = timeline.maxAudioEndMs();
-        long neededMs = Math.max(timeline.maxBoundedOverlayEndMs(), audioEndMs) - realSpineMs;
-        // Ignore sub-frame slivers; a 1ms blank is visual noise on the timeline, not a fix.
-        if (neededMs < 100) neededMs = 0;
-
-        // BACKSTOP. The reasoning above says this cannot run away: the target is computed from
-        // the user's real content with the auto-blank excluded, so it is a fixed point. But this
-        // runs inside syncTimelineOverlays, alongside resolveSequenceOpenEnds and the link-group
-        // resyncs, which also rewrite item times — and if any of those ever resolves an item's
-        // end against the PROJECT length, the exclusion above stops being enough and each pass
-        // would measure the padding the previous pass added. A cap cannot be reached by correct
-        // behaviour, so it costs nothing, and it converts a hypothetical infinite black tail
-        // (which would destroy a project and an export) into a bounded amount plus a loud log.
-        // The audio-driven part of the need is exempt from this backstop: an audio clip's end
-        // is its offset plus a real file's duration, so it cannot be the runaway the cap
-        // guards against, and truncating a six-minute song to sixty seconds of spine would be
-        // a bug wearing a safety belt.
-        long capMs = Math.max(Math.max(60_000L, realSpineMs), audioEndMs - realSpineMs);
-        if (neededMs > capMs) {
-            FLog.w(TAG, "Auto-blank wanted " + neededMs + "ms but capped at " + capMs
-                    + "ms — an overlay end is probably tracking the project length."
+        // The rule (and its runaway guards) lives in SpineTail, tested in tools/jvm-harness/SpineTailTest. Since
+        // 12-05 a project with no clips gets black under a picture too (it read 00:00 with no ruler).
+        com.fadcam.ui.faditor.model.SpineTail.Plan plan = com.fadcam.ui.faditor.model.SpineTail.plan(timeline);
+        if (plan.capped) {
+            FLog.w(TAG, "Auto-blank wanted " + plan.wantedMs + "ms but capped at " + plan.neededMs
+                    + "ms; an overlay end is probably tracking the project length."
                     + " Investigate rather than raising the cap.");
-            neededMs = capMs;
         }
+        long neededMs = plan.neededMs;
 
         if (neededMs <= 0) {
-            if (!hasAuto) return false;
-            timeline.removeClip(lastIdx);   // nothing overhangs any more — take the padding away
+            if (!plan.hasAuto()) return false;
+            timeline.removeClip(plan.autoIndex);   // nothing overhangs any more: take the padding away
             FLog.i(TAG, "Auto-blank removed (nothing overhangs the spine)");
             return true;
         }
 
-        if (hasAuto) {
-            Clip existing = timeline.getClip(lastIdx);
+        if (plan.hasAuto()) {
+            Clip existing = timeline.getClip(plan.autoIndex);
             if (Math.abs(existing.getTrimmedDurationMs() - neededMs) < 100) return false;
             existing.setOutPointMs(neededMs);
             existing.setSourceDurationMs(neededMs);
@@ -19530,13 +19610,13 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
         Uri blackUri = ensureBlackSpacerUri();
         if (blackUri == null) {
-            FLog.w(TAG, "Cannot extend spine for overhang — no black spacer available");
+            FLog.w(TAG, "Cannot extend spine for overhang: no black spacer available");
             return false;
         }
         Clip blank = newImageClip(blackUri, neededMs);
         blank.setAudioMuted(true);
         blank.setDisplayName(AUTO_BLANK_NAME);
-        timeline.addClip(n, blank);
+        timeline.addClip(timeline.getClipCount(), blank);
         FLog.i(TAG, "Auto-blank appended: " + neededMs + "ms to cover overhanging objects");
         return true;
     }
@@ -33004,6 +33084,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         @Override public boolean trueLayerOrder() {
                             return project != null && project.isTrueLayerOrder();
                         }
+                        @Override public void onTrueOrderFallback(@Nullable String reason) {
+                            showOldOrderLine(reason);
+                        }
                         @Override public java.util.List<com.fadcam.ui.faditor.sprite.SpriteSheet> spriteSheets() {
                             return project != null ? project.getSpriteSheets()
                                     : java.util.Collections.emptyList();
@@ -33454,6 +33537,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
             @Override public void seekTo(long ms) {
                 if (editorTimeline != null) editorTimeline.seekToTimelineMs(ms);
             }
+            @Override public View objectEffectTile(@NonNull android.content.Context tc, @NonNull Runnable close) { return motionBlurTile(tc, layer.getId(), close); }
+            @Override public boolean hasObjectEffect() { return motionBlurOn(layer.getId()); }
             @Override public String previewCaveat() {
                 // A PiP IS composited into the graded chain now — except a CHROMA-KEYED one,
                 // which keeps its own live tier because that produces per-pixel alpha this
@@ -33549,8 +33634,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
                                             < MARKER_CHIP_EPSILON_MS));
 
                     col.addView(trimRow);
-                    col.addView(com.fadcam.ui.faditor.tools.FxPanel.build(
-                            ctx, layer.getFx(), fxHost));
+                    // STU-7 step 3: the same Motion Blur card as an object's, lent to every
+                    // moving thing beneath the layer (MotionLayers).
+                    col.addView(withMotionBlurCard(ctx, layer.getId(),
+                            com.fadcam.ui.faditor.tools.FxPanel.build(ctx, layer.getFx(), fxHost)));
                     return col;
                 }));
         // Masks, chroma key and blend mode — the same three tabs a PiP's drawer offers,
@@ -46992,15 +47079,20 @@ public class FaditorEditorActivity extends AppCompatActivity {
      */
     private void dropCharacterFromIntent() {
         final String ref = getIntent().getStringExtra(cc.joycreator.avatar.studio.RoomExportSheet.EXTRA_DROP_CHARACTER);
-        if (ref == null || project == null) return;
+        if (ref == null || project == null || characterDropDone || characterDropping) return;
         final int key = getIntent().getIntExtra(cc.joycreator.avatar.studio.RoomExportSheet.EXTRA_DROP_KEY_COLOUR, 0);
         final boolean export = getIntent().getBooleanExtra(cc.joycreator.avatar.studio.RoomExportSheet.EXTRA_OPEN_EXPORT, false);
-        getIntent().removeExtra(cc.joycreator.avatar.studio.RoomExportSheet.EXTRA_DROP_CHARACTER);   // once, not on every rebuild
+        // the request stays in the Intent until the character is in: a screen rebuilt while it was being made ready
+        // (unfold, dark mode, Android closing the app) drops it itself; once in, it is never dropped twice (Codex X6 C8)
+        characterDropping = true;
         java.io.File assetsDir = new java.io.File(projectStorage.projectDir(project.getId()), "assets");
         final boolean empty = project.getTimeline().getClipCount() == 0;
         final long at = empty ? 0 : Math.max(0, lastPlayheadAbsoluteMs);
         cc.joycreator.avatar.studio.StudioCharacter.prepare(this, ref, assetsDir, p -> {
-            if (isFinishing() || project == null) return;
+            characterDropping = false;
+            if (isFinishing() || isDestroyed() || project == null) return;
+            characterDropDone = true;
+            getIntent().removeExtra(cc.joycreator.avatar.studio.RoomExportSheet.EXTRA_DROP_CHARACTER);   // once, not on every rebuild
             if (p == null) {
                 JoyToast.error(this, R.string.ava_studio_character_failed, Toast.LENGTH_SHORT).show();
                 return;
@@ -47009,6 +47101,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 int steps = undoManager.getUndoCount();
                 if (key != 0) insertSolidColourClipAfterSelected(key, p.lengthMs);
                 else insertBlankClipAfterSelected(p.lengthMs);
+                // the colour clip could not be made (it said so): no character on a project with no picture (Codex X6 C10)
+                if (project.getTimeline().getClipCount() == 0) return;
                 if (undoManager.getUndoCount() > steps) undoManager.mergeNextIntoTop();
             }
             insertStudioCharacter(p, at);
@@ -47019,23 +47113,28 @@ public class FaditorEditorActivity extends AppCompatActivity {
     /**
      * Avatar Studio sent a whole scene (slice 3): the project takes the scene's frame, a black clip as long as the longest take is the
      * spine, and each backdrop, object, character and foreground becomes its own layer, back to front, at the room's sizes. All of it is
-     * one undo step. The camera lane, haze and wind are not carried (a still view of the scene).
+     * one undo step. The camera lane and the wind come as keys on each layer and the haze as a Solid Color effect (StudioSceneMotion).
      */
     private void dropSceneFromIntent() {
         final String path = getIntent().getStringExtra(cc.joycreator.avatar.studio.RoomExportSheet.EXTRA_DROP_SCENE);
-        if (path == null || project == null) return;
+        if (path == null || project == null || sceneDropDone || sceneDropping) return;
         final boolean export = getIntent().getBooleanExtra(cc.joycreator.avatar.studio.RoomExportSheet.EXTRA_OPEN_EXPORT, false);
-        getIntent().removeExtra(cc.joycreator.avatar.studio.RoomExportSheet.EXTRA_DROP_SCENE);   // once, not on every rebuild
+        // the request stays in the Intent until the scene is in: a screen rebuilt while it was being made ready drops it itself;
+        // once in, it is never dropped twice (the scene's twin of Codex X6 C8)
+        sceneDropping = true;
         java.io.File assetsDir = new java.io.File(projectStorage.projectDir(project.getId()), "assets");
         cc.joycreator.avatar.studio.StudioScene.prepare(this, new java.io.File(path), assetsDir, sc -> {
-            if (isFinishing() || project == null) return;
+            sceneDropping = false;
+            if (isFinishing() || isDestroyed() || project == null) return;
+            sceneDropDone = true;
+            getIntent().removeExtra(cc.joycreator.avatar.studio.RoomExportSheet.EXTRA_DROP_SCENE);   // once, not on every rebuild
             if (sc == null) {
                 JoyToast.error(this, R.string.ava_studio_scene_failed, Toast.LENGTH_SHORT).show();
                 return;
             }
             final boolean empty = project.getTimeline().getClipCount() == 0;
             if (empty) {
-                project.setCanvasPreset(sc.shape);
+                project.setCanvasPreset(cc.joycreator.avatar.scene.SceneToStudio.studioCanvas(sc.shape));   // Studio's key ("16_9"), not the scene's "16:9"
                 insertBlankClipAfterSelected(sc.lengthMs);
             }
             final long at = empty ? 0 : Math.max(0, lastPlayheadAbsoluteMs);
@@ -47047,9 +47146,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 // everything joins the step before it: the black clip, then each layer after the first
                 if (!first || empty) undoManager.mergeNextIntoTop();
                 first = false;
-                insertStudioLayer(l.sheetId(), l.name, l.picture, l.character, at, sc.lengthMs,
+                com.fadcam.ui.faditor.sprite.SpriteOverlayItem it = insertStudioLayer(l.sheetId(), l.name, l.picture, l.character, at, sc.lengthMs,
                         (float) l.plan.cx, (float) l.plan.cy, (float) l.plan.height, l.plan.flip, false);
+                cc.joycreator.avatar.studio.StudioSceneMotion.dress(it, l.motion);   // the camera lane, the wind and the haze (item 4)
             }
+            refreshAfterCharacterEdit();
             if (export) showExportConfirmation();
         });
     }
@@ -47081,18 +47182,20 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * One picture on its own lane, a character's when {@code p} is given: centre and height as fractions of the frame, {@code lengthMs}
      * long from {@code atMs}. {@code toast} selects it and says what was added (a scene sends many and says nothing for each).
      */
-    private void insertStudioLayer(@NonNull String sheetId, @NonNull String name, @NonNull java.io.File picture,
+    @NonNull
+    private com.fadcam.ui.faditor.sprite.SpriteOverlayItem insertStudioLayer(@NonNull String sheetId, @NonNull String name, @NonNull java.io.File picture,
                                    @Nullable cc.joycreator.avatar.studio.StudioCharacter.Prepared p, long atMs, long lengthMs,
                                    float cx, float cy, float height, boolean flip, boolean toast) {
         final Timeline tl = project.getTimeline();
         com.fadcam.ui.faditor.sprite.SpriteSheet sheet = project.spriteSheetById(sheetId);
         final boolean newSheet = sheet == null;
+        final String newUri = android.net.Uri.fromFile(picture).toString();
+        // a sheet the character already has: the new picture is part of this step, and Undo gives the other items
+        // their old picture back (Claude X6 M17, Codex X6 C9)
+        final String oldUri = newSheet ? null : sheet.getSheetUri();
         if (newSheet) {
-            sheet = new com.fadcam.ui.faditor.sprite.SpriteSheet(sheetId, name,
-                    android.net.Uri.fromFile(picture).toString());
+            sheet = new com.fadcam.ui.faditor.sprite.SpriteSheet(sheetId, name, newUri);
             sheet.setGrid(1, 1);   // the whole picture is the one cell
-        } else {
-            sheet.setSheetUri(android.net.Uri.fromFile(picture).toString());
         }
         final com.fadcam.ui.faditor.sprite.SpriteSheet fSheet = sheet;
         final com.fadcam.ui.faditor.sprite.SpriteOverlayItem item =
@@ -47119,6 +47222,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         final Runnable add = () -> {
             if (newSheet && project.spriteSheetById(fSheet.getId()) == null) project.getSpriteSheets().add(fSheet);
+            if (oldUri != null) fSheet.setSheetUri(newUri);
             tl.addSpriteOverlay(item);
             if (voice != null) tl.addAudioClip(voice);
             refreshAfterCharacterEdit();
@@ -47127,6 +47231,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             tl.removeSpriteOverlay(item);
             if (voice != null) tl.removeAudioClip(voice);
             if (newSheet) project.getSpriteSheets().remove(fSheet);
+            if (oldUri != null) fSheet.setSheetUri(oldUri);
             refreshAfterCharacterEdit();
         };
         add.run();
@@ -47137,6 +47242,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             selectAndRevealNewObject(item.getId());
             JoyToast.done(this, getString(R.string.ava_studio_character_added, name), Toast.LENGTH_SHORT).show();
         }
+        return item;
     }
 
     // ── Slice 2b: acting from a video, and the performing pop-up ──
@@ -47277,7 +47383,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             cc.joycreator.avatar.studio.Acting.Plan plan = cc.joycreator.avatar.studio.ActFromVideoSheet.planOf(it);
             boolean unread = false;   // Joybot's character_act_from sets a plan and leaves the reading to the editor
             for (cc.joycreator.avatar.studio.Acting.Source src : plan.sources) if (src.readAt.isEmpty()) unread = true;
-            if ((plan.keepAsDriver || unread) && cc.joycreator.avatar.studio.ActingRun.stale(project.getTimeline(), plan)) {
+            if ((plan.keepAsDriver || unread) && cc.joycreator.avatar.studio.ActingRun.stale(project.getTimeline(), it, plan)) {
                 readCharacterActing(it, plan, false);
                 return;   // one at a time; the next edit picks up the rest
             }
@@ -47312,8 +47418,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
 
             @Override public boolean takeBackPass(@NonNull com.fadcam.ui.faditor.sprite.SpriteOverlayItem it) {
-                // only when the last step is a pass (each pass is one step); anything else is left to Studio's Undo
-                if (!undoManager.canUndo() || !getString(R.string.ava_perform_pass_undo).equals(undoManager.peekUndoDescription())) return false;
+                // only when the last step is this character's own last pass (each pass is one step) and nothing changed the
+                // history since; anything else, another character's pass included, is left to Studio's Undo (Codex X6 C2)
+                if (!undoManager.canUndo() || !getString(R.string.ava_perform_pass_undo).equals(undoManager.peekUndoDescription())
+                        || !it.getId().equals(lastPassItemId) || undoManager.getHistoryVersion() != lastPassVersion) return false;
+                lastPassItemId = null;
                 undoManager.undo();
                 scheduleAutoSave();
                 return true;
@@ -47359,9 +47468,15 @@ public class FaditorEditorActivity extends AppCompatActivity {
         };
         redo.run();
         undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.ava_perform_pass_undo), redo, undo));
+        lastPassItemId = item.getId();
+        lastPassVersion = undoManager.getHistoryVersion();
         scheduleAutoSave();
         JoyToast.done(this, R.string.ava_perform_pass_done, Toast.LENGTH_SHORT).show();
     }
+
+    /** Whose pass is the last step, and the history's version just after it (Take back takes back only that: Codex X6 C2). */
+    @Nullable private String lastPassItemId;
+    private int lastPassVersion = -1;
 
     private long voiceLengthMs(@NonNull java.io.File f) {
         // 16-bit mono at the recorder's rate after a 44-byte header (VoiceoverRecorder's own WAV)
@@ -50237,6 +50352,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
     // ── Auto-save ────────────────────────────────────────────────────
 
     private void scheduleAutoSave() {
+        // STU-7 step 3: any edit can move an object under or out from under a Motion Blur
+        // effect layer; cheap (nothing to do without effect layers).
+        if (project != null) com.fadcam.ui.faditor.motion.MotionLayers.resolve(project.getTimeline());
         pokeRestFrame();   // STU-7 §K.3: every edit takes the frame at rest away
         autoSaveHandler.removeCallbacks(autoSaveRunnable);
         autoSaveHandler.postDelayed(autoSaveRunnable, AUTO_SAVE_DELAY_MS);

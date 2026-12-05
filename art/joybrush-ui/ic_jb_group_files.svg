@@ -1,0 +1,2 @@
+<!-- ART-1: Files, Joybot menu tile icon, "Cut-out". Master; the app's drawable of the same name is generated from the same parts. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="192" height="192" color="#000"><path d="M3 6.4C3 5.5 3.7 4.8 4.6 4.8L9.2 4.8C9.7 4.8 10.1 5 10.4 5.4L11.6 7L19.4 7C20.3 7 21 7.7 21 8.6L21 17.6C21 18.5 20.3 19.2 19.4 19.2L4.6 19.2C3.7 19.2 3 18.5 3 17.6ZM3 9.9L21 9.9L21 11.1L3 11.1Z" fill="currentColor" fill-rule="evenodd" stroke="currentColor" stroke-width="0.5" stroke-linejoin="round"/></svg>

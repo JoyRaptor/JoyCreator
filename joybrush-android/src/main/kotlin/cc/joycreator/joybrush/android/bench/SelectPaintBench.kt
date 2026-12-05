@@ -1,0 +1,322 @@
+package cc.joycreator.joybrush.android.bench
+
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import cc.joycreator.joybrush.androidkit.BrushLibrary
+import cc.joycreator.joybrush.androidkit.JbCanvasView
+import cc.joycreator.joybrush.androidkit.select.SelectTool
+import cc.joycreator.joybrush.core.paint.Tiles
+import cc.joycreator.joybrush.core.select.SelectionState
+import org.json.JSONObject
+
+/**
+ * Select G9 on the phone (owner report 12-04: "I drew, selected, and could not move or copy"). Paint, not lines: a fresh
+ * drawing, a blob drawn with Ink set to make PIXELS (editable lines off), then the Select tool on the strip, a pen lasso
+ * round it, and every paint action a person reaches: drag (ONE step, the paint leaves its place and arrives), the row's
+ * Duplicate, Flip, More > Copy then Paste paint, Delete, and Undo (the paint comes back, the selection ends). Then the
+ * same drag with a realistic pencil when the library has one. Each step reads the layer's pixels and the undo depth, and
+ * logs one `{"selectPaintBench":…,"pass":…}` line under [TAG]; the summary line closes the run. Never saves.
+ *
+ * Synthetic stylus events through [SelectGestures], so no real pressure or tilt (the real pen stays the owner's check).
+ */
+class SelectPaintBench(private val canvas: JbCanvasView, private val runId: String, private val finished: () -> Unit) {
+    private val ui = Handler(Looper.getMainLooper())
+    private val g = SelectGestures(canvas)
+    private val tool get() = cc.joycreator.joybrush.androidkit.tools.TapFillTool.selectBehind(canvas.tool) as? SelectTool
+    private val editableBefore = canvas.editableLines
+    private val presetBefore = canvas.preset
+    private val steps = ArrayDeque<Pair<String, (() -> Unit) -> Unit>>()
+    private var passed = 0
+    private var failed = 0
+    private var event = 0
+    private var active = true
+    private val w get() = canvas.width.toFloat()
+    private val h get() = canvas.height.toFloat()
+
+    fun abort(): Boolean { if (!active) return false; cleanup(); return true }
+
+    private fun cleanup() {
+        if (!active) return
+        active = false
+        ui.removeCallbacksAndMessages(null)
+        try { g.cancel() } finally { canvas.editableLines = editableBefore; presetBefore?.let { canvas.preset = it } }
+    }
+
+    // Where the blob is drawn and where the drag takes it (fractions of the canvas).
+    private val blob = 0.35f to 0.40f
+    private val dragDy = 0.15f
+
+    fun start() {
+        if (!active) return
+        step("setup") { next ->
+            canvas.benchFreshDrawing {
+                if (!active) return@benchFreshDrawing
+                val ink = BrushLibrary.builtIn().firstOrNull { it.id == "joybrush.ink" }
+                if (ink != null) canvas.preset = ink
+                canvas.editableLines = false
+                canvas.colorArgb = 0xFF2050C0.toInt()
+                report("setup", ink != null && !canvas.editableLines, JSONObject().put("brushId", ink?.id).put("makesLines", canvas.editableLines))
+                next()
+            }
+        }
+        step("drawPaint") { next -> drawBlob(blob.first, blob.second) { alpha -> report("drawPaint", alpha > 0, JSONObject().put("alphaAtBlob", alpha)); next() } }
+        step("chooseSelect") { next ->
+            val b = g.labelled("Select —")
+            if (b == null) { report("chooseSelect", false, JSONObject().put("why", "no strip button labelled Select")); next(); return@step }
+            g.tapView(b) { report("chooseSelect", tool?.selectToolInHand == true, JSONObject()); next() }
+        }
+        step("lassoPaint") { next -> lassoBlob(blob.first, blob.second) { ok, d -> report("lassoPaint", ok, d); next() } }
+        step("dragPaint") { next -> dragAndCheck("dragPaint", blob.first, blob.second, next) }
+        step("duplicatePaint") { next ->
+            // The paint is where the drag's box took it (paintAt); the copy goes where the box goes now.
+            val at = paintAt ?: (blob.first * w to (blob.second + dragDy) * h)
+            val c0 = screenCentreOfSelection()
+            undoDepth { d0 ->
+                val dup = g.labelled("Duplicate")
+                if (dup == null) { report("duplicatePaint", false, JSONObject().put("why", "no Duplicate on the row")); next(); return@undoDepth }
+                g.tapView(dup, settleMs = 900) {
+                    waitFor(400, 4000, { false }) {
+                        undoDepth { d1 ->
+                            alphaPx(at.first, at.second) { original ->
+                                val c1 = screenCentreOfSelection()
+                                val o = 16f * canvas.resources.displayMetrics.density
+                                val (ox, oy) = if (c0 != null && c1 != null) (c1.first - c0.first) to (c1.second - c0.second) else o to o
+                                alphaPx(at.first + ox, at.second + oy) { copy ->
+                                    val ok = d1 == d0 + 1 && original > 0 && copy > 0 && tool?.selection is SelectionState.Pixels
+                                    report("duplicatePaint", ok, JSONObject().put("steps", d1 - d0).put("originalStays", original).put("copyAlpha", copy)
+                                        .put("selectionIsPaint", tool?.selection is SelectionState.Pixels))
+                                    next()
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        step("flipPaint") { next ->
+            undoDepth { d0 ->
+                val flip = g.labelled("Flip horizontal")
+                if (flip == null) { report("flipPaint", false, JSONObject().put("why", "no Flip on the row")); next(); return@undoDepth }
+                g.tapView(flip, settleMs = 900) {
+                    waitFor(400, 4000, { false }) { undoDepth { d1 -> report("flipPaint", d1 == d0 + 1, JSONObject().put("steps", d1 - d0)); next() } }
+                }
+            }
+        }
+        step("copyPastePaint") { next ->
+            undoDepth { d0 ->
+                more("Copy") { copied ->
+                    if (!copied) { report("copyPastePaint", false, JSONObject().put("why", "no Copy under More")); next(); return@more }
+                    waitFor(500, 3000, { cc.joycreator.joybrush.android.select.PaintClipboard.hasPaint }) {
+                        undoDepth { dCopy ->
+                            more("Paste paint") { pasted ->
+                                waitFor(600, 4000, { false }) {
+                                    undoDepth { d1 ->
+                                        val ok = pasted && dCopy == d0 && d1 == d0 + 1 && tool?.selection is SelectionState.Pixels
+                                        report("copyPastePaint", ok, JSONObject().put("clipboard", cc.joycreator.joybrush.android.select.PaintClipboard.hasPaint)
+                                            .put("copySteps", dCopy - d0).put("pasteSteps", d1 - dCopy))
+                                        next()
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        step("deletePaint") { next ->
+            val centre = selectionCentreFraction()
+            undoDepth { d0 ->
+                val del = g.labelled("Delete")
+                if (del == null || centre == null) { report("deletePaint", false, JSONObject().put("why", "no Delete or no selection")); next(); return@undoDepth }
+                g.tapView(del, settleMs = 900) {
+                    waitFor(400, 4000, { false }) {
+                        undoDepth { d1 ->
+                            alpha(centre.first, centre.second) { a ->
+                                report("deletePaint", d1 == d0 + 1 && a == 0 && tool?.selection == null,
+                                    JSONObject().put("steps", d1 - d0).put("alphaAfter", a).put("ended", tool?.selection == null))
+                                deleted = centre
+                                next()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        step("undoBringsPaintBack") { next ->
+            val at = deleted
+            canvas.undo()
+            waitFor(700, 4000, { false }) {
+                if (at == null) { report("undoBringsPaintBack", false, JSONObject().put("why", "delete did not run")); next(); return@waitFor }
+                alpha(at.first, at.second) { a -> report("undoBringsPaintBack", a > 0 && tool?.selection == null, JSONObject().put("alpha", a)); next() }
+            }
+        }
+        // Realistic pencil (media engine): moved paint keeps its look and is dry from then on.
+        step("pencilDrag") { next ->
+            val pencil = BrushLibrary.builtIn().firstOrNull { it.engine == "media" && it.blend != "erase" && it.name.contains("pencil", true) }
+                ?: BrushLibrary.builtIn().firstOrNull { it.engine == "media" && it.blend != "erase" }
+            if (pencil == null) { report("pencilDrag", true, JSONObject().put("skipped", "no realistic brush in this library")); next(); return@step }
+            // A brush stroke with the brush in hand: take a brush slot first by the strip's Brush button, then the pencil.
+            tool?.end()
+            val strip = g.find<cc.joycreator.joybrush.android.chrome.ToolStripView>().singleOrNull()
+            val brushButton = strip?.let { g.labelled("Brush —", it) }
+            val afterBrush = {
+                canvas.preset = pencil
+                drawBlob(0.70f, 0.40f) { a0 ->
+                    val sel = g.labelled("Select —")
+                    if (sel == null) { report("pencilDrag", false, JSONObject().put("why", "no Select button")); next() }
+                    else g.tapView(sel) {
+                        lassoBlob(0.70f, 0.40f) { ok, d ->
+                            if (!ok) { report("pencilDrag", false, d.put("pencil", pencil.id).put("alphaDrawn", a0)); next() }
+                            else dragAndCheck("pencilDrag", 0.70f, 0.40f, next, JSONObject().put("pencil", pencil.id))
+                        }
+                    }
+                }
+            }
+            if (brushButton != null) g.tapView(brushButton) { afterBrush() } else afterBrush()
+        }
+        step("end") { next ->
+            emit(JSONObject().put("selectPaintBench", "summary").put("passed", passed).put("failed", failed))
+            next()
+        }
+        ui.postDelayed({ run() }, 1500)
+    }
+
+    private var deleted: Pair<Float, Float>? = null
+    /** Screen px of the blob's middle after the last drag (the box can move a little less than the pen: touch slop). */
+    private var paintAt: Pair<Float, Float>? = null
+
+    // ── gestures ──
+
+    /** A filled blob: five short strokes side by side round ([fx], [fy]); [then] gets the alpha at its middle. */
+    private fun drawBlob(fx: Float, fy: Float, then: (Int) -> Unit) {
+        val strokes = (-2..2).map { i ->
+            val y = (fy + i * 0.008f) * h
+            listOf(SelectGestures.P((fx - 0.06f) * w, y), SelectGestures.P(fx * w, y + 1f), SelectGestures.P((fx + 0.06f) * w, y))
+        }
+        fun draw(i: Int) {
+            if (!active) return
+            if (i == strokes.size) { waitFor(800, 3000, { false }) { alpha(fx, fy, then) }; return }
+            g.stroke(strokes[i], 300, pen = true, settleMs = 200) { draw(i + 1) }
+        }
+        draw(0)
+    }
+
+    /** A pen lasso round the blob at ([fx], [fy]): the selection must be paint, with a box that can move. */
+    private fun lassoBlob(fx: Float, fy: Float, then: (Boolean, JSONObject) -> Unit) {
+        val loop = List(41) { i ->
+            val t = 2 * Math.PI * i / 40
+            SelectGestures.P(fx * w + 0.12f * w * kotlin.math.cos(t).toFloat(), fy * h + 0.06f * h * kotlin.math.sin(t).toFloat())
+        }
+        g.stroke(loop, 700, pen = true, settleMs = 900) {
+            waitFor(300, 4000, { tool?.canTransform == true }) {
+                val s = tool?.selection
+                then(s is SelectionState.Pixels && tool?.canTransform == true,
+                    JSONObject().put("selection", s?.javaClass?.simpleName ?: "none").put("canMove", tool?.canTransform == true))
+            }
+        }
+    }
+
+    /** Drag the selection down by [dragDy] with the pen: ONE step, the paint leaves ([fx], [fy]) and arrives below. */
+    private fun dragAndCheck(name: String, fx: Float, fy: Float, next: () -> Unit, extra: JSONObject = JSONObject()) {
+        val c = screenCentreOfSelection() ?: run { report(name, false, extra.put("why", "no selection box")); next(); return }
+        undoDepth { d0 ->
+            g.stroke(listOf(SelectGestures.P(c.first, c.second), SelectGestures.P(c.first, c.second + dragDy * h)), 600, pen = true, settleMs = 900) {
+                waitFor(500, 5000, { false }) {
+                    undoDepth { d1 ->
+                        // Where the paint went = where the box went (measured, not the pen's travel).
+                        val c1 = screenCentreOfSelection() ?: (c.first to c.second + dragDy * h)
+                        val to = (fx * w + c1.first - c.first) to (fy * h + c1.second - c.second)
+                        paintAt = to
+                        alpha(fx, fy) { left ->
+                            alphaPx(to.first, to.second) { arrived ->
+                                val ok = d1 == d0 + 1 && left == 0 && arrived > 0
+                                report(name, ok, extra.put("steps", d1 - d0).put("alphaWhereItWas", left).put("alphaWhereItWent", arrived)
+                                    .put("boxMovedPx", Math.round(c1.second - c.second)).put("penMovedPx", Math.round(dragDy * h)))
+                                next()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun more(label: String, done: (Boolean) -> Unit) {
+        val more = g.labelled("More actions for the selected paint") ?: run { done(false); return }
+        g.tapView(more) {
+            val item = g.labelled(when (label) {
+                "Copy" -> "Copy the selected paint for pasting on any layer or drawing"
+                "Paste paint" -> "Paste the copied paint onto this layer"
+                else -> label
+            })
+            if (item == null) { done(false); return@tapView }
+            g.tapView(item, settleMs = 900) { done(true) }
+        }
+    }
+
+    // ── reading ──
+
+    private fun alpha(fx: Float, fy: Float, then: (Int) -> Unit) = alphaPx(fx * w, fy * h, then)
+
+    /** The active layer's alpha (0..255) under canvas px ([x], [y]). */
+    private fun alphaPx(x: Float, y: Float, then: (Int) -> Unit) {
+        val v = canvas.view
+        val (dx, dy) = v.screenToDoc(x, y)
+        val ix = kotlin.math.floor(dx).toInt(); val iy = kotlin.math.floor(dy).toInt()
+        canvas.benchState(readPixels = true) { s, _ ->
+            if (!active) return@benchState
+            val size = Tiles.SIZE
+            val tile = s?.planes?.get("visible")?.get(Tiles.key(Math.floorDiv(ix, size), Math.floorDiv(iy, size)))
+            then(tile?.let { it[(Math.floorMod(iy, size) * size + Math.floorMod(ix, size)) * 4 + 3].toInt() and 0xFF } ?: 0)
+        }
+    }
+
+    private fun screenCentreOfSelection(): Pair<Float, Float>? {
+        val q = tool?.boxDoc ?: return null
+        return tool!!.viewTransform.docToScreen((q[0] + q[2] + q[4] + q[6]) / 4f, (q[1] + q[3] + q[5] + q[7]) / 4f)
+    }
+
+    private fun selectionCentreFraction(): Pair<Float, Float>? = screenCentreOfSelection()?.let { (x, y) -> x / w to y / h }
+
+    private fun undoDepth(then: (Int) -> Unit) = canvas.benchState(readPixels = false) { s, _ -> if (active) then(s?.undoDepth ?: -1) }
+
+    private fun waitFor(minMs: Long, maxMs: Long, cond: () -> Boolean, then: () -> Unit) {
+        val started = android.os.SystemClock.uptimeMillis()
+        fun poll() {
+            if (!active) return
+            if (cond() || android.os.SystemClock.uptimeMillis() - started >= maxMs) { then(); return }
+            ui.postDelayed({ poll() }, 150L)
+        }
+        ui.postDelayed({ poll() }, minMs)
+    }
+
+    private fun step(name: String, body: (() -> Unit) -> Unit) { steps.addLast(name to body) }
+
+    private fun run() {
+        if (!active) return
+        val (name, body) = steps.removeFirstOrNull() ?: run { done(); return }
+        try { body { ui.post { run() } } } catch (e: Exception) {
+            report(name, false, JSONObject().put("threw", "${e.javaClass.simpleName}: ${e.message}")); ui.post { run() }
+        }
+    }
+
+    private fun report(step: String, pass: Boolean, detail: JSONObject) {
+        if (pass) passed++ else failed++
+        emit(detail.put("selectPaintBench", step).put("pass", pass))
+    }
+
+    private fun emit(row: JSONObject) { if (active) Log.i(TAG, row.put("runId", runId).put("event", event++).toString()) }
+
+    private fun done() {
+        if (!active) return
+        val terminal = JSONObject().put("selectPaintBenchDone", true).put("runId", runId).put("event", event++)
+        cleanup()
+        Log.i(TAG, terminal.toString())
+        finished()
+    }
+
+    companion object {
+        const val TAG = BenchRunner.TAG
+    }
+}

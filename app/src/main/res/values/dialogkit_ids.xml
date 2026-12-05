@@ -5,4 +5,5 @@
     <item name="dialogkit_mask" type="id" />
     <item name="dialogkit_card" type="id" />
     <item name="dialogkit_banner" type="id" />
+    <item name="dialogkit_sheet" type="id" />
 </resources>

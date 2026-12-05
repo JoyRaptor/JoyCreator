@@ -2,6 +2,11 @@
 <!-- DEBUG BUILDS ONLY (merged into debug variants, never into a release). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
+        <!-- TAB-1 K7b: Joybot's writes without a model, a room staying in front (emulator scripts joybot_beside_*);
+             adb shell am broadcast -n com.fadcam.beta/com.fadcam.ui.faditor.ai.joybot.JoybotWriteProbe -e do seed|sheetname|tool -->
+        <receiver
+            android:name="com.fadcam.ui.faditor.ai.joybot.JoybotWriteProbe"
+            android:exported="true" />
         <!-- Agents start an export over adb without tapping through the editor:
              adb shell am start -n com.fadcam.beta/com.fadcam.ui.faditor.export.ExportDebugActivity
                  -e project_id <uuid> [-\-el range_start_ms N -\-el range_end_ms M] [-\-ez audio_only true]

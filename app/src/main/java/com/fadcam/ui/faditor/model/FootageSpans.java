@@ -82,15 +82,15 @@ public final class FootageSpans {
      * one frame, so those stay sharp.</p>
      */
     public static boolean eligible(@Nullable Clip clip) {
-        if (clip == null || clip.isImageClip() || !clip.isRigidMotionBlurEnabled()
+        if (clip == null || clip.isImageClip() || !clip.blurOn()
                 || (clip.hasLoopExtension() && clip.getLoopMode() != Clip.LOOP_MODE_NORMAL)
                 || clip.hasMesh() || clip.hasCornerPin() || placementMoves(clip)) {
             return false;
         }
         float speed = clip.getSpeedMultiplier();
         if (!Float.isFinite(speed) || speed <= 0f) return false;
-        var shutter = clip.getRigidMotionShutter();
-        var keys = clip.getRigidMotionShutterKeys();
+        var shutter = clip.blurShutter();
+        var keys = clip.blurKeys();
         return keys.everBlurs(shutter) && keys.maxAngle(shutter) <= 360;
     }
 

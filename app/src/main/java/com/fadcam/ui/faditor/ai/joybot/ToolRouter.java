@@ -147,6 +147,21 @@ public final class ToolRouter {
         return out;
     }
 
+    /**
+     * The families for a message later in a conversation: its own ({@code picked}) plus those the request before
+     * it was sent with ({@code previous}, its own words' families and any it loaded with more_tools; null for a
+     * first message). Owner's Note 20, 12-03: Joybot offered to put the whole sheet on the video, he said yes,
+     * and "yes" names no family, so the answer went without the sprite tools and Joybot said it had no tool to
+     * place a sheet: an offer it could not keep. Pass the previous request's OWN families, never what it carried
+     * in itself, so a long chat does not keep growing. Neither set is changed.
+     */
+    @NonNull
+    public static Set<String> followUp(@NonNull Set<String> picked, @androidx.annotation.Nullable Set<String> previous) {
+        Set<String> out = new LinkedHashSet<>(picked);
+        if (previous != null) out.addAll(previous);
+        return out;
+    }
+
     /** Typed actions: their registry family → the router's. */
     private static final Map<String, String> SPEC_FAMILY = new HashMap<>();
     /** The older hand-written tools, by name. Anything not listed is CORE (sent always: safe). */

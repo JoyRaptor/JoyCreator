@@ -62,7 +62,7 @@ public final class SpineTransformExportEffect implements GlEffect {
     public GlShaderProgram toGlShaderProgram(@NonNull android.content.Context context, boolean hdr)
             throws VideoFrameProcessingException {
         MotionBreaks breaks = null;
-        if (!hdr && clip.isRigidMotionBlurEnabled() && clip.isSpineTransformArmed()
+        if (!hdr && clip.blurOn() && clip.isSpineTransformArmed()
                 && pieceEndUs > pieceStartUs) {
             breaks = MotionTimelineBreaks.spine(clip, clipTimelineOffsetMs * 1000L,
                     pieceStartUs, pieceEndUs);
@@ -150,7 +150,7 @@ public final class SpineTransformExportEffect implements GlEffect {
             try {
                 if (sampler != null && presentationTimeUs >= pieceStartUs
                         && presentationTimeUs < pieceEndUs) {
-                    var plan = RigidTextureShutterPass.plan(clip.rigidMotionShutterAt(presentationTimeUs / 1000L), sampler, presentationTimeUs,
+                    var plan = RigidTextureShutterPass.plan(clip.blurShutterAt(presentationTimeUs / 1000L), sampler, presentationTimeUs,
                             cadence.observe(presentationTimeUs), breaks, width, height);
                     if (plan != null) {
                         if (shutterPass == null) shutterPass = new RigidTextureShutterPass(RigidTextureShutterPass.Source.SPINE);

@@ -155,23 +155,10 @@ public final class PinWizard extends FrameLayout {
         canvas.invalidate();
     }
 
+    /** The room's chip (Studio's 32 dp pill, ON = solid cyan); one not ready yet in the off ink (its tap still says why). */
     private TextView chip(String label, boolean on, boolean enabled, String hover, View.OnClickListener tap) {
-        TextView t = new TextView(getContext());
-        t.setText(label);
-        t.setTextSize(12);
-        t.setGravity(Gravity.CENTER);
-        t.setPadding(px(14), 0, px(14), 0);
-        t.setTextColor(on ? Studio.GROUND : enabled ? Studio.LABEL : Studio.INK_OFF);
-        GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(px(18));
-        g.setColor(on ? Studio.ARMED : Studio.RAISED);
-        t.setBackground(g);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(36));
-        lp.rightMargin = px(6);
-        t.setLayoutParams(lp);
-        t.setOnClickListener(tap);
-        TooltipCompat.setTooltipText(t, hover);
-        t.setContentDescription(hover);
+        TextView t = RoomChip.make(getContext(), label, on, hover, tap);
+        if (!enabled && !on) t.setTextColor(Studio.INK_OFF);
         return t;
     }
 }

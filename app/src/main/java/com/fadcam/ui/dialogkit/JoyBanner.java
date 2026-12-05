@@ -55,6 +55,15 @@ public final class JoyBanner {
     /** Show a banner on {@code a}. Main thread. */
     public static void show(@NonNull Activity a, @NonNull CharSequence words, @NonNull Kind kind, long ms,
                             @Nullable CharSequence action, @Nullable Runnable onAction) {
+        show(a, words, kind, ms, action, onAction, 0f);
+    }
+
+    /**
+     * As above, raised {@code liftDp} above its usual place: a room that keeps a bar along the bottom (JoyBrush's
+     * selection bar) keeps its banner clear of it.
+     */
+    public static void show(@NonNull Activity a, @NonNull CharSequence words, @NonNull Kind kind, long ms,
+                            @Nullable CharSequence action, @Nullable Runnable onAction, float liftDp) {
         ViewGroup host = a.findViewById(android.R.id.content);
         if (host == null || a.isFinishing()) return;
         FrameLayout old = showing.get();
@@ -97,7 +106,7 @@ public final class JoyBanner {
         FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(Math.min(maxW, screenW - Math.round(28 * d)),
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.END);
         clp.rightMargin = Math.round(14 * d);
-        clp.bottomMargin = Math.round(24 * d);
+        clp.bottomMargin = Math.round((24 + Math.max(0f, liftDp)) * d);
         layer.addView(card, clp);
         ViewCompat.setOnApplyWindowInsetsListener(layer, (v, w) -> {
             Insets i = w.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime());

@@ -1,0 +1,12 @@
+﻿12-05 13:25:57.628 18087 18087 E AndroidRuntime: FATAL EXCEPTION: main
+12-05 13:25:57.628 18087 18087 E AndroidRuntime: Process: com.fadcam.beta, PID: 18087
+12-05 13:25:57.628 18087 18087 E AndroidRuntime: java.lang.NullPointerException: Attempt to read from null array
+12-05 13:25:57.628 18087 18087 E AndroidRuntime: 	at cc.joycreator.avatar.ui.PinsLayer.dots(PinsLayer.java:141)
+12-05 13:25:57.628 18087 18087 E AndroidRuntime: 	at cc.joycreator.avatar.ui.StageView.drawDots(StageView.java:191)
+12-05 13:25:57.628 18087 18087 E AndroidRuntime: 	at cc.joycreator.avatar.ui.StageView.drawMarks(StageView.java:186)
+12-05 13:25:57.628 18087 18087 E AndroidRuntime: 	at cc.joycreator.avatar.ui.StageView.onDraw(StageView.java:607)
+12-05 13:25:57.628 18087 18087 E AndroidRuntime: 	at android.view.View.draw(View.java:23187)
+12-05 13:25:57.628 18087 18087 E AndroidRuntime: 	at android.view.View.updateDisplayListIfDirty(View.java:22062)
+12-05 13:25:57.628 18087 18087 E AndroidRuntime: 	at android.view.ViewGroup.recreateChildDisplayList(ViewGroup.java:5214)
+12-05 13:25:57.628 18087 18087 E AndroidRuntime: 	at android.view.ViewGroup.dispatchGetDisplayList(ViewGroup.java:5186)
+12-05 13:25:57.628 18087 18087 E AndroidRuntime: 	at android.view.View.updateDisplayListIfDirty(View.java:22017)

@@ -25,13 +25,20 @@ import java.util.function.LongUnaryOperator;
 public final class SoundLips {
     private SoundLips() {}
 
+    /** {@link #read(Context, Uri, LongUnaryOperator, int, int, Consumer)} at {@link Take#FPS} frames a second (the room's own voice lane). */
+    public static void read(@NonNull Context c, @NonNull Uri uri, @NonNull LongUnaryOperator itemToSourceMs, int n,
+                            @NonNull Consumer<Object[]> done) {
+        read(c, uri, itemToSourceMs, n, Take.FPS, done);
+    }
+
     /**
      * @param itemToSourceMs where in the sound file each moment of the item is (-1 where the sound does not play)
+     * @param fps            the take's own frames a second (frame f is read at f / fps seconds)
      * @param done           on the main thread: {open[], vis[]} for {@code n} frames, or null when the sound has none
      *                       to give (no sound in the file, or it could not be read)
      */
     public static void read(@NonNull Context c, @NonNull Uri uri, @NonNull LongUnaryOperator itemToSourceMs, int n,
-                            @NonNull Consumer<Object[]> done) {
+                            int fps, @NonNull Consumer<Object[]> done) {
         final Context app = c.getApplicationContext();
         final Handler main = new Handler(Looper.getMainLooper());
         PcmSidecar.bakeAsync(app, uri, new PcmSidecar.BakeCallback() {
@@ -40,7 +47,7 @@ public final class SoundLips {
                 Object[] out = null;
                 try {
                     PcmSidecar.Handle h = PcmSidecar.open(app, uri);
-                    if (h != null && h.frames > 0) out = frames(h, itemToSourceMs, n);
+                    if (h != null && h.frames > 0) out = frames(h, itemToSourceMs, n, fps);
                 } catch (RuntimeException e) {
                     out = null;
                 }
@@ -55,7 +62,7 @@ public final class SoundLips {
         });
     }
 
-    static Object[] frames(PcmSidecar.Handle h, LongUnaryOperator map, int n) {
+    static Object[] frames(PcmSidecar.Handle h, LongUnaryOperator map, int n, int fps) {
         VoiceMouth vm = new VoiceMouth(PcmSidecar.RATE);
         VoiceMouth.Samples s = new VoiceMouth.Samples() {
             @Override public int count() { return h.frames; }
@@ -65,7 +72,7 @@ public final class SoundLips {
         String[] vis = new String[n];
         boolean any = false;
         for (int f = 0; f < n; f++) {
-            long src = map.applyAsLong(Math.round(f * 1000.0 / Take.FPS));
+            long src = map.applyAsLong(TakeClock.msOfFrame(f, fps));
             if (src < 0) {
                 open[f] = 0f;
                 vis[f] = "Neutral";

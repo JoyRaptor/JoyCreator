@@ -28,6 +28,14 @@ public interface CharacterPoser {
      */
     void draw(Canvas c, Map<String, Object> signals, double seconds);
 
+    /**
+     * Steps the movement to item time {@code seconds} as {@link #draw} would, without drawing: the frames before a first
+     * drawn one are replayed this way, so a character first drawn part-way through its item is posed as an export that
+     * played up to there poses it (Codex X6 C7). A poser with no movement of its own does nothing.
+     */
+    default void settle(Map<String, Object> signals, double seconds) {
+    }
+
     /** Time went back (a scrub, a new export pass): forget everything that depends on the path taken. */
     void rewind();
 

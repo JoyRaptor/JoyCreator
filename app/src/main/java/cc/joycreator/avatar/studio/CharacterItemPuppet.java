@@ -29,6 +29,8 @@ public final class CharacterItemPuppet implements ItemPuppet {
     private long lastMs = Long.MIN_VALUE;
     /** How far back the time may wobble before it counts as a jump back (a scrub). */
     static final long JITTER_MS = 100;
+    /** How much of the item before a first drawn frame is replayed (springs and fades come to where an export has them). */
+    static final long REPLAY_MS = 2000;
 
     private CharacterItemPuppet(Context app, CharacterLoader.Loaded loaded) {
         this.app = app;
@@ -68,13 +70,27 @@ public final class CharacterItemPuppet implements ItemPuppet {
             poser = CharacterPosers.get().forDoc(n.doc, new CharacterPictures(n.doc, n.beside));
             lastMs = Long.MIN_VALUE;
         }
-        long ms = Math.max(0, itemLocalMs) + item.getCharacterTakeOffsetMs();
-        // back in time: a real jump (a scrub, a new export pass) starts the springs again; a few ms back (the player's
-        // position wobbling, a frame drawn twice) keeps the picture it has, it never resets mid-play (X6 M8)
-        if (ms < lastMs - JITTER_MS) poser.rewind();
-        else if (ms < lastMs) ms = lastMs;
+        long offset = item.getCharacterTakeOffsetMs();
+        long ms = Math.max(0, itemLocalMs) + offset;
+        String hadText = takeText;
+        Take tk = takeOf(item);
+        boolean fresh = lastMs == Long.MIN_VALUE;
+        if (!fresh && !java.util.Objects.equals(hadText, takeText)) {
+            // a new take at the same moment (a pass ended, acting read or baked while paused): drawn afresh, never the
+            // old take's picture kept for that time (Codex X6 C6)
+            poser.rewind();
+            fresh = true;
+        } else if (!fresh && ms < lastMs - JITTER_MS) {
+            // back in time: a real jump (a scrub, a new export pass) starts the springs again; a few ms back (the player's
+            // position wobbling, a frame drawn twice) keeps the picture it has, it never resets mid-play (X6 M8)
+            poser.rewind();
+            fresh = true;
+        } else if (ms < lastMs) {
+            ms = lastMs;
+        }
+        if (fresh) replayUpTo(tk, offset, ms);
         lastMs = ms;
-        Map<String, Object> signals = TakeClock.sample(takeOf(item), ms);
+        Map<String, Object> signals = TakeClock.sample(tk, ms);
         float[] box = fit(loaded.doc.w, loaded.doc.h, dest.width(), dest.height());
         int save = alpha >= 0.999f ? canvas.save()
                 : canvas.saveLayerAlpha(dest.left, dest.top, dest.right, dest.bottom, Math.round(Math.max(0f, alpha) * 255));
@@ -85,6 +101,19 @@ public final class CharacterItemPuppet implements ItemPuppet {
             poser.draw(canvas, signals, ms / 1000.0);
         } finally {
             canvas.restoreToCount(save);
+        }
+    }
+
+    /**
+     * A first frame part-way through the item: the frames before it (at most {@link #REPLAY_MS}, at 30 a second from the
+     * item's start, as an export steps them) are stepped without drawing, so the springs and fades are where an export
+     * that played up to here has them, not at rest (Codex X6 C7).
+     */
+    private void replayUpTo(Take tk, long startMs, long ms) {
+        long from = Math.max(startMs, ms - REPLAY_MS);
+        long k = (long) Math.ceil((from - startMs) * Take.FPS / 1000.0);
+        for (long t = startMs + Math.round(k * 1000.0 / Take.FPS); t < ms; t = startMs + Math.round(++k * 1000.0 / Take.FPS)) {
+            poser.settle(TakeClock.sample(tk, t), t / 1000.0);
         }
     }
 

@@ -191,7 +191,10 @@ public final class TakeRecorder {
                     arr = new ArrayList<>();
                     tk.ch.put(n, arr);
                 }
-                while (arr.size() < i) arr.add(arr.isEmpty() ? val : arr.get(arr.size() - 1));
+                // a lane new to the take is filled back to its start; a hand's lanes join only when a finger first takes
+                // it, so before that the hand was at rest (null), never where the finger put it later (Codex X6 C4)
+                Object back = arr.isEmpty() && ("handL".equals(g) || "handR".equals(g)) ? null : val;
+                while (arr.size() < i) arr.add(arr.isEmpty() ? back : arr.get(arr.size() - 1));
                 if (arr.size() == i) arr.add(val);
                 else arr.set(i, val);
                 wrote.add(g);

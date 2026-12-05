@@ -1,6 +1,6 @@
 # ART-1: JoyBrush's art (brush-category icons, the chosen swash, strip shapes), drawn by a Fable 5.2 specialist
 
-**Milestone:** M1  ·  **State:** 🟨 picked 12-05; 36 drawables and their masters exported on the branch; redraw picks handed to the icons lane; three pieces need wiring by the builder; phone look owed  ·  **Owner:** "JoyBrush art" (Claude Fable 5.2, `claude/zealous-kilby-c28641`)  ·  **Checked:** 2026-12-05 against `d2d5e61f6`
+**Milestone:** M1  ·  **State:** 🟨 picked 12-05; 37 drawables and their masters exported on the branch; seen working in the app on the cloud emulator; redraw picks handed to the icons lane; three pieces need wiring by the builder; phone look owed  ·  **Owner:** "JoyBrush art" (Claude Fable 5.2, `claude/zealous-kilby-c28641`)  ·  **Checked:** 2026-12-05 against `d2d5e61f6`
 
 ## Why it matters (for the user)
 The brush shelf, the brush button and the "chosen" mark are what an artist looks at all day. The owner, 12-04: because this is so visual, the assets should be built by a Fable 5.2 session that specialises in them, so they look **stunning and award winning**.
@@ -25,7 +25,7 @@ The brush shelf, the brush button and the "chosen" mark are what an artist looks
 
 ## Done when
 - [x] Owner picks a direction for each family on the options page (his picks line in this card). **Picked 12-05, both lines below.**
-- [x] Vector drawables committed, named as above, each checked at 24 dp (icons) and at 32 dp tall (swash) in both normal and inverted states. **12-05: 36 files; they compile with `aapt2`; checked by drawing the XML back at true size on the PC. Not on a phone.**
+- [x] Vector drawables committed, named as above, each checked at 24 dp (icons) and at 32 dp tall (swash) in both normal and inverted states. **12-05: 37 files; they compile with `aapt2`; checked by drawing the XML back at true size on the PC, and seen in the app on the cloud emulator. Not on a phone.**
 - [~] UI-JBRAND card links them (12-05); STATE.md row when they ship in the app.
 
 ## The owner's picks (12-05, his words)
@@ -50,7 +50,7 @@ the same drawings the pages show and writes everything; nothing is edited by han
 
 | What | Files | In the app today (`JbArt` looks them up by name) |
 |---|---|---|
-| Shelf icons, 15, Cut-out | `ic_jb_cat_<kind>.xml` | ✅ drop-in: replace the letter placeholders; the brush button too |
+| Shelf icons, 16, Cut-out | `ic_jb_cat_<kind>.xml` | ✅ drop-in: replace the letter placeholders; the brush button too. **`ic_jb_cat_all` was added after his picks** (the emulator showed the shelf's All row still lettered): the kit standing in its pot, same tips, same style; he has not seen it |
 | Menu icons, 8, Cut-out | `ic_jb_group_<id>.xml` | ✅ drop-in |
 | Chosen swash and dab, Loaded brush, 4 each | `jb_swash_1..4.xml` (160 x 32), `jb_dab_1..4.xml` (36 x 36) | ✅ drop-in masks (when the Look sheet's chosen style is the swash) |
 | Colour button, "A dab of paint" | `ic_jb_palette.xml` | ✅ drop-in; the outline is still the scaled copy (builder note 3) |
@@ -60,10 +60,10 @@ the same drawings the pages show and writes everything; nothing is edited by han
 
 All in `joybrush-android/src/main/res/drawable/`; SVG masters of the same names in `art/joybrush-ui/` (redraw picks in
 `art/joybrush-ui/redraws/`). The drawables are white, one colour, strokes kept as strokes (round ends), holes as even-odd fills.
-**Checked:** all 36 compile with `aapt2` (build-tools 36.1.0); a check sheet drew every XML back at true size: icons 24 dp in a
+**Checked:** all 37 compile with `aapt2` (build-tools 36.1.0); a check sheet drew every XML back at true size: icons 24 dp in a
 36 dp disc off, zinc, chosen on the dab, inverted, and as the brush button on black, white, grey, yellow, red, green; menu icons
 at 22 dp; swashes at 32 dp tall stretched to short and long words; the drop at 24, 20 and 18 dp at six levels; the wedge from
-nearly empty to full. **Not on a phone.**
+nearly empty to full. **In the app, cloud emulator run 47490735776** (12-05, `ff226871b`, `jbrand.sh`, phone, no crashes): the shelf shows the icons with the chosen one on its dab, the brush button shows its shelf's icon, the colour button is the dab of paint with its paper outline, Joybot's eight tiles show the menu icons, the brush editor's chosen chip sits on the swash; the gauge and the size button still show their placeholders, as intended until the wiring. That run was before `ic_jb_cat_all`. **Not on a phone.**
 
 **For the builder (UI-JBRAND), replacing the four notes above:**
 1. **Water gauge** (`WaterGaugeView.onDraw`): look for `ic_jb_drop_fill` and `ic_jb_drop_line` (not `ic_jb_drop`). Clip the water

@@ -231,8 +231,8 @@
     return TOOLS[kind].duo(f, -11.4).concat(MARKS[kind](SPINE_D, 'duo', 0.8));
   }
 
-  const CATS = ['mine', 'pencils', 'inks', 'markers', 'paint', 'watercolour', 'oils', 'airbrush', 'smudge', 'fill', 'erasers', 'imported', 'unibrush', 'import', 'new'];
-  const CAT_NAMES = { mine: 'Mine', pencils: 'Pencils', inks: 'Inks', markers: 'Markers', paint: 'Paint', watercolour: 'Watercolour', oils: 'Oils', airbrush: 'Airbrush', smudge: 'Smudge', fill: 'Fill', erasers: 'Erasers', imported: 'Imported', unibrush: 'Unibrush', import: 'Import', new: 'New' };
+  const CATS = ['mine', 'all', 'pencils', 'inks', 'markers', 'paint', 'watercolour', 'oils', 'airbrush', 'smudge', 'fill', 'erasers', 'imported', 'unibrush', 'import', 'new'];
+  const CAT_NAMES = { mine: 'Mine', all: 'All', pencils: 'Pencils', inks: 'Inks', markers: 'Markers', paint: 'Paint', watercolour: 'Watercolour', oils: 'Oils', airbrush: 'Airbrush', smudge: 'Smudge', fill: 'Fill', erasers: 'Erasers', imported: 'Imported', unibrush: 'Unibrush', import: 'Import', new: 'New' };
   const TOOL_OF = { pencils: 'pencil', inks: 'inks', markers: 'markers', paint: 'paint', watercolour: 'watercolour', oils: 'oils', airbrush: 'airbrush', smudge: 'smudge', erasers: 'erasers', unibrush: 'unibrush' };
 
   const cat = { line: {}, solid: {}, duo: {}, close: {} };
@@ -255,6 +255,16 @@
   cat.solid.mine = [E(HEART + ' M 6 9 C 6 7.4 7 6.3 8.3 6.2 L 8.3 7.4 C 7.7 7.5 7.2 8.1 7.2 9 Z')];
   cat.duo.mine = paintedHeart();
   cat.close.mine = TOOLS.watercolour.duo(xf(5.4, 15.2, 40, 1.4), -11.4).concat([F(heartAt(16.4, 18.9, 0.34))]);
+
+  /* all: the whole kit standing tip-up in its pot (pencil, brush, marker), the shelf's first row */
+  function allKit(st) {
+    const s = 0.66, foot = 15.3, up = (k, x, tip) => TOOLS[k][st](xf(x, tip, 180, s), -R((foot - tip) / s));
+    const POT = 'M 4.6 16.5 L 19.4 16.5 L 18.3 20.4 C 18.1 21.1 17.5 21.5 16.8 21.5 L 7.2 21.5 C 6.5 21.5 5.9 21.1 5.7 20.4 Z';
+    const tools = up('pencil', 6.15, 4.4).concat(up('watercolour', 12, 2.2), up('markers', 17.85, 5.4));
+    return tools.concat(st === 'line' ? [S(POT, W)] : [F(POT)]);
+  }
+  ['line', 'solid', 'duo'].forEach(st => { cat[st].all = allKit(st); });
+  cat.close.all = allKit('duo');
 
   /* fill: a tipped pot, and the paint pooling along the same gesture */
   function fill(style) {

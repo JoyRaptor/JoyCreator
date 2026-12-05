@@ -45,31 +45,37 @@ shot detect_gallery
 dump detect_gallery
 
 # The side menu and the two screens behind it.
-tap_text "Smart Detection menu"; settle 2
+tap_text "button_lab_menu"; settle 2
 shot detect_menu
 dump detect_menu
 if tap_text "Pinboard look"; then
     settle 2; shot detect_menu_pinboard_on
     key 4; settle 2; shot detect_gallery_pinboard
-    tap_text "Smart Detection menu"; settle 2
+    tap_text "button_lab_menu"; settle 2
     tap_text "Pinboard look"; settle 1
 fi
 tap_text "Activity Summary"; settle 4
 shot detect_activity
 key 4; settle 2
-tap_text "Smart Detection menu"; settle 2
+tap_text "button_lab_menu"; settle 2
 tap_text "Export Center"; settle 3
 shot detect_export
 key 4; settle 2
 
-# Smart Detection's settings (motion and sound).
-open_overlay settings
-shot settings_top
-if ! tap_text "Smart Detection"; then
-    swipe 540 1700 540 600; settle 1; tap_text "Smart Detection"
-fi
+# Smart Detection's settings (motion and sound), found through Settings' own search.
+find_setting() {
+    adb shell am force-stop "$PKG"; launch_app; settle 8
+    open_overlay settings
+    tap_text "Search settings"; settle 1
+    adb shell input text "$1"; settle 2
+    key 4; settle 1
+    shot "search_$1"
+}
+find_setting motion
+tap_text "Motion" 1 || tap_text "Motion"
 settle 3
-shot detect_settings
-dump detect_settings
-python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -40
-if tap_text "Motion"; then settle 3; shot motion_settings; dump motion_settings; fi
+shot motion_settings; dump motion_settings
+find_setting smart
+tap_text "Smart Detection" 1 || tap_text "Smart Detection"
+settle 3
+shot detect_settings; dump detect_settings

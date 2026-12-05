@@ -99,6 +99,8 @@ public final class SceneRoom {
     private final Map<String, Bitmap> pictures = new HashMap<>();
     private final Runnable saveLater = this::saveNow;
     private double t;
+    private double frameDt;                                            // this frame's step, for the others' own engines
+    private Double leadX;                                              // where the one in hand stands across the stage (last frame), for the others to watch
     private double f = 0.2, cx, cy;                                    // glass pixels per stage unit and the stage's centre on the glass
     private float[] areaRect;                                          // px: the room the picture has, for a frame that is off
     private float[] frameRect;                                         // px, or null when the frame is off
@@ -397,6 +399,7 @@ public final class SceneRoom {
     public void tick(double dt, int glassW, int glassH, float[] frame, float[] area, float[] picture) {
         if (scene == null) return;
         t += dt;
+        frameDt = dt;
         if (alive()) clock.tick(players, hand, dt);
         double[] fr = scene.frame();
         boolean live = alive();
@@ -475,12 +478,17 @@ public final class SceneRoom {
         SceneStage.Layer l = new SceneStage.Layer();
         l.actor = id;
         l.live = alive();
-        java.util.Map<String, Object> m = id.equals(hand) ? null : players.signalsFor(id);
-        l.signals = id.equals(hand) && handSig != null ? handSig : m != null ? SignalMap.toSignals(m, t, 0) : new Signals();
+        boolean mine = id.equals(hand);
+        java.util.Map<String, Object> m = mine || !alive() ? null : players.signalsFor(id, frameDt, it.optDouble("x"), it.optBoolean("flip"), hand == null ? null : leadX);   // alive by itself, watching the one in hand (S8)
+        cc.joycreator.avatar.perform.Inputs own = m == null ? null : players.lifeOf(id);
+        l.signals = mine && handSig != null ? handSig : m != null ? SignalMap.toSignals(m, own.time(), own.breath()) : new Signals();
         double[] box = rest.get(id);
         if (box != null) {
             SceneGeometry.Place p = SceneDraw.place(scene, it, box, d.json.optJSONObject("settings"));
-            if (id.equals(hand)) handReach = cc.joycreator.avatar.scene.StageWalk.reach(it.optDouble("x"), p.k);
+            if (mine) {
+                handReach = cc.joycreator.avatar.scene.StageWalk.reach(it.optDouble("x"), p.k);
+                leadX = it.optDouble("x") + (handSig != null ? handSig.rootX * p.k : 0);          // where the one in hand is now: its place and its walk
+            }
             l.view = new float[]{(float) (V[0] * p.k), (float) (V[1] + V[0] * p.tx), (float) (V[2] + V[0] * p.ty)};
             l.tint = SceneDraw.haze(scene, it.optDouble("y"));
             boxes.put(id, new double[]{box[0] * p.k + p.tx, box[1] * p.k + p.ty, box[2] * p.k + p.tx, box[3] * p.k + p.ty});

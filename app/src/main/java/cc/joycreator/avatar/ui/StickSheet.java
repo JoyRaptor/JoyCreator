@@ -128,7 +128,7 @@ public final class StickSheet {
             name.setText(s[1]);
             name.setTextColor(Studio.INK);
             name.setTextSize(13);
-            name.setTypeface(null, android.graphics.Typeface.BOLD);
+            com.fadcam.ui.type.Type.body(name, com.fadcam.ui.type.Type.BOLD);   // (Studio's body face, not the system bold)
             head.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             TextView now = new TextView(c);
             now.setText(cur);
@@ -139,33 +139,19 @@ public final class StickSheet {
             hp.topMargin = (int) (12 * dp);
             hp.bottomMargin = (int) (6 * dp);
             body.addView(head, hp);
-            HorizontalScrollView hs = new HorizontalScrollView(c);
-            hs.setHorizontalScrollBarEnabled(false);
+            // the room's chip (Studio's 32 dp pill; ON = solid cyan, the words cut out) in a row that fades at its edge, never a cut chip
+            HorizontalScrollView hs = RoomChip.fadeEdges(new HorizontalScrollView(c));
             LinearLayout row = new LinearLayout(c);
             final TextView[] chosen = {null};
             for (Stick.Act a : acts) {
                 final String slot = s[0], slotName = s[1];
                 boolean on = a.key.equals(m.get(slot));
-                TextView chip = new TextView(c);
-                chip.setText(a.name);
-                chip.setTextSize(12);
-                chip.setGravity(Gravity.CENTER);
-                chip.setPadding((int) (12 * dp), 0, (int) (12 * dp), 0);
-                GradientDrawable g = new GradientDrawable();
-                g.setCornerRadius(16 * dp);
-                g.setColor(on ? Studio.ARMED : Studio.RAISED);          // ON = solid cyan, the label punched out
-                chip.setBackground(g);
-                if (on) chosen[0] = chip;
-                chip.setTextColor(on ? Studio.GROUND : Studio.LABEL);
-                TooltipCompat.setTooltipText(chip, slotName + ": " + a.title);
-                chip.setContentDescription(slotName + ": " + a.title);
-                chip.setOnClickListener(v -> {
+                TextView chip = RoomChip.make(c, a.name, on, slotName + ": " + a.title, v -> {
                     host.setSlot(slot, a.key, c.getString(R.string.avatar_stick_step, slotName, a.name));
                     fill(c, body, stick, characterName, host, dp);
                 });
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, (int) (32 * dp));
-                lp.rightMargin = (int) (6 * dp);
-                row.addView(chip, lp);
+                if (on) chosen[0] = chip;
+                row.addView(chip);
             }
             hs.addView(row);
             body.addView(hs);
@@ -176,7 +162,8 @@ public final class StickSheet {
         TextView note = new TextView(c);
         note.setText(c.getString(R.string.avatar_stick_note, characterName));
         note.setTextColor(Studio.INK_FAINT);
-        note.setTextSize(11);
+        note.setTextSize(com.fadcam.ui.faditor.SheetKit.DESC_SP);            // Studio's description size
+        RoomType.body(note);
         note.setPadding(0, (int) (14 * dp), 0, 0);
         body.addView(note);
     }

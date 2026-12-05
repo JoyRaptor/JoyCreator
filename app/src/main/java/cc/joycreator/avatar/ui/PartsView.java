@@ -210,12 +210,11 @@ public final class PartsView extends ScrollView {
         doc.walk((n, depth, parent) -> {
             if (!n.role.isEmpty() && seen.add(n.role)) parts.add(n);
         });
-        HorizontalScrollView scroll = new HorizontalScrollView(getContext());
-        scroll.setHorizontalScrollBarEnabled(false);
+        HorizontalScrollView scroll = RoomChip.fadeEdges(new HorizontalScrollView(getContext()));
         LinearLayout chips = new LinearLayout(getContext());
         chips.setPadding(0, px(6), 0, px(10));
-        for (CharacterDoc.Node n : parts) chips.addView(chip(RoleNames.of(n.role, n.name), n.id.equals(inHandId), view -> host.inHand(n.id),
-                getContext().getString(R.string.avatar_hover_part, RoleNames.of(n.role, n.name))));
+        for (CharacterDoc.Node n : parts) chips.addView(RoomChip.picture((TextView) chip(RoleNames.of(n.role, n.name), n.id.equals(inHandId), view -> host.inHand(n.id),
+                getContext().getString(R.string.avatar_hover_part, RoleNames.of(n.role, n.name))), thumbs.ofDrawing(n, 64)));   // (each part with its picture)
         scroll.addView(chips);
         column.addView(scroll);
 

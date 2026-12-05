@@ -21,8 +21,81 @@ public final class TextLabAuditTest {
         badDraftsAreRefused();
         stopEndsTheCopy();
         aChangeOfNothingCostsNoPress();
+        aRoomTakesAwayOnlyItsOwnDraft();
+        aDraftThatWentAwayIsWrittenAgain();
+        joybotKeepsUnsavedWork();
+        joybotsChangeAfterAPickHasItsUndo();
+        everyScreenWithPopUpsHasAThemeThatCanDrawThem();
         System.out.println(pass + " passed, " + fail + " failed");
         if (fail > 0) System.exit(1);
+    }
+
+    // ---- T19 follow-up: a room and its own draft --------------------------------------------------
+
+    static void aRoomTakesAwayOnlyItsOwnDraft() throws Exception {
+        File f = new File(Files.createTempDirectory("tldraft2").toFile(), "textlab/draft.json");
+        String older = TlDraft.keep(f, "{\"mine\":1}", null);
+        TlDraft.keep(f, "{\"other\":2}", null);          // a second room, opened over the first, keeps its own
+        TlDraft.drop(f, older);                            // the first room has nothing unsaved any more
+        check("a room does not take away another room's unsaved work", f.isFile());
+        TlDraft.drop(f, null);                             // a clean room that never wrote a draft
+        check("a room that wrote nothing takes nothing away", f.isFile());
+        TlDraft.drop(f, "{\"other\":2}");
+        check("a room takes its own draft away", !f.isFile());
+    }
+
+    static void aDraftThatWentAwayIsWrittenAgain() throws Exception {
+        File f = new File(Files.createTempDirectory("tldraft3").toFile(), "textlab/draft.json");
+        String mine = TlDraft.keep(f, "{\"a\":1}", null);
+        TlDraft.delete(f);                                  // another room let it go
+        TlDraft.keep(f, "{\"a\":1}", mine);               // this one goes out of sight again, unchanged
+        check("unchanged unsaved work is written again when its file is gone", f.isFile());
+    }
+
+    // ---- T9: Joybot ------------------------------------------------------------------------------
+
+    static void joybotKeepsUnsavedWork() {
+        check("Joybot may not swap a look with unsaved changes", TlJoybotStep.pickWouldLose(true, false, false));
+        check("unless the person said to drop them", !TlJoybotStep.pickWouldLose(true, false, true));
+        check("a saved look is free to swap", !TlJoybotStep.pickWouldLose(false, false, false));
+        check("a title's look swaps as tapping a chip does", !TlJoybotStep.pickWouldLose(true, true, false));
+    }
+
+    static void joybotsChangeAfterAPickHasItsUndo() {
+        TlJoybotStep s = new TlJoybotStep();
+        check("the first change of a request makes its step", s.first("a"));
+        check("the next joins it", !s.first("a"));
+        s.lookReplaced();                                   // the same request picks another look: undo starts empty
+        check("a change after a pick makes a step again", s.first("a"));
+        check("a change with no request makes none here", !s.first(null));
+    }
+
+    // ---- T11: opening a .joypack -----------------------------------------------------------------
+
+    /** The pop-up kit is a Material dialog: a screen with a plain Android theme crashes as it builds one. */
+    static void everyScreenWithPopUpsHasAThemeThatCanDrawThem() throws Exception {
+        String manifest = new String(Files.readAllBytes(new File("app/src/main/AndroidManifest.xml").toPath()),
+                java.nio.charset.StandardCharsets.UTF_8);
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("<activity\\s[^>]*>").matcher(manifest);
+        java.util.List<String> bad = new java.util.ArrayList<>();
+        int seen = 0;
+        while (m.find()) {
+            String tag = m.group();
+            java.util.regex.Matcher name = java.util.regex.Pattern.compile("android:name=\"([^\"]+)\"").matcher(tag);
+            if (!name.find()) continue;
+            String n = name.group(1);
+            String path = "app/src/main/java/" + (n.startsWith(".") ? "com/fadcam" + n.replace('.', '/') : n.replace('.', '/'));
+            File src = new File(path + ".java");
+            if (!src.isFile()) src = new File(path + ".kt");
+            if (!src.isFile()) continue;
+            seen++;
+            String code = new String(Files.readAllBytes(src.toPath()), java.nio.charset.StandardCharsets.UTF_8);
+            boolean popUps = code.contains("StudioDialog.") || code.contains("JoyDialogBuilder")
+                    || code.contains("MaterialAlertDialogBuilder(this") || code.contains("TlSheet.");
+            if (popUps && tag.contains("android:theme=\"@android:style/")) bad.add(n);
+        }
+        check("the manifest's screens were read (" + seen + ")", seen > 20);
+        check("no screen with pop-ups has a plain Android theme " + bad, bad.isEmpty());
     }
 
     // ---- LAB-06 -----------------------------------------------------------------------------------

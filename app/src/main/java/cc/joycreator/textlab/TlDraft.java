@@ -111,6 +111,21 @@ final class TlDraft {
         }
     }
 
+    /**
+     * Keep {@code json} as the draft; {@code mine} is what this room last wrote (null for nothing). Returns what it
+     * has written now.
+     */
+    @NonNull
+    static String keep(@NonNull File f, @NonNull String json, @Nullable String mine) throws IOException {
+        if (!json.equals(mine)) write(f, json);
+        return json;
+    }
+
+    /** This room has nothing unsaved any more: take its draft away ({@code mine} as for {@link #keep}). */
+    static void drop(@NonNull File f, @Nullable String mine) {
+        delete(f);
+    }
+
     static void delete(@NonNull File f) {
         //noinspection ResultOfMethodCallIgnored
         f.delete();

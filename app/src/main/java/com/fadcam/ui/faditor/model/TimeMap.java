@@ -38,12 +38,19 @@ public final class TimeMap {
     private final long[] clipStartMs;
     /** Effective transition at seam s (after clip s), 0 where there is none. */
     private final long[] seamMs;
+    /**
+     * What each seam takes off the editor clock on the way to the file: the transition's length while clips sit end
+     * to end on the editor (the older clock), 0 when they already overlap there (STU-5 choice A).
+     */
+    private final long[] swallowMs;
     /** Where the file jumps over struck words and cut silences (editor clock). */
     @NonNull private final CutJumps cuts;
 
-    private TimeMap(@NonNull long[] clipStartMs, @NonNull long[] seamMs, @NonNull CutJumps cuts) {
+    private TimeMap(@NonNull long[] clipStartMs, @NonNull long[] seamMs, @NonNull long[] swallowMs,
+                    @NonNull CutJumps cuts) {
         this.clipStartMs = clipStartMs;
         this.seamMs = seamMs;
+        this.swallowMs = swallowMs;
         this.cuts = cuts;
     }
 
@@ -62,7 +69,17 @@ public final class TimeMap {
             Transition t = transitionAtSeam(timeline, s);
             seams[s] = t == null ? 0L : effectiveTransitionMs(timeline, t, s);
         }
-        return new TimeMap(starts, seams, CutJumps.of(timeline));
+        // Choice A: the editor already overlaps the clips, so its starts ARE the file's and nothing is taken away.
+        boolean overlap = timeline.isClipsOverlapAtTransitions();
+        if (overlap) {
+            long off = 0L;
+            for (int i = 1; i <= n; i++) {
+                if (i - 1 < seams.length) off += seams[i - 1];
+                starts[i] -= off;
+            }
+        }
+        long[] swallow = overlap ? new long[seams.length] : seams;
+        return new TimeMap(starts, seams, swallow, CutJumps.of(timeline));
     }
 
     /** The jumps this map takes away (never null; empty when nothing is struck or cut). */
@@ -87,7 +104,7 @@ public final class TimeMap {
     /** Every transition's effective length added up: how much shorter the file is. */
     public long totalSwallowedMs() {
         long all = 0L;
-        for (long t : seamMs) all += t;
+        for (long t : swallowMs) all += t;
         return all;
     }
 
@@ -96,9 +113,9 @@ public final class TimeMap {
      * at every seam before it. A clip off the master track (the black tail) lies past every seam.
      */
     public long offsetBeforeClip(int i) {
-        if (i < 0 || i > seamMs.length) return totalSwallowedMs();
+        if (i < 0 || i > swallowMs.length) return totalSwallowedMs();
         long off = 0L;
-        for (int s = 0; s < i && s < seamMs.length; s++) off += seamMs[s];
+        for (int s = 0; s < i && s < swallowMs.length; s++) off += swallowMs[s];
         return off;
     }
 
@@ -132,8 +149,8 @@ public final class TimeMap {
     /** Where editor time {@code editorMs} lands in the exported file. */
     public long editorToFileMs(long editorMs) {
         long out = editorMs - cuts.cutBeforeMs(editorMs);
-        for (int s = 0; s < seamMs.length; s++) {
-            long t = seamMs[s];
+        for (int s = 0; s < swallowMs.length; s++) {
+            long t = swallowMs[s];
             if (t <= 0L) continue;
             long into = editorMs - clipStartMs[s + 1];
             if (into <= 0L) continue;

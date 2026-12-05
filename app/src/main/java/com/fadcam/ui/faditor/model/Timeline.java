@@ -78,6 +78,12 @@ public class Timeline {
      */
     @NonNull
     private String rippleMode = "ripple";
+    /**
+     * STU-5 choice A (owner, 11-27): clips overlap at a transition, so the project is shorter by the transition, as
+     * the export has always been. Off = the older editor clock (clips end to end, the export overlaps them). Every clip
+     * start and the track length read {@link #overlapBeforeClipMs}, so the two clocks cannot part.
+     */
+    private boolean clipsOverlapAtTransitions = false;
 
     /**
      * The "before" map of the OUTERMOST open structural bracket — see {@link #beginStructural()}.
@@ -333,6 +339,7 @@ public class Timeline {
         for (Clip clip : clips) {
             videoTotal += clip.hasLoopExtension() ? clip.getVisualDurationMs() : clip.getTrimmedDurationMs();
         }
+        videoTotal -= overlapBeforeClipMs(clips.size());
         long audioEnd = 0;
         for (AudioClip ac : audioClips) {
             long end = ac.getEndOnTimelineMs();
@@ -433,7 +440,7 @@ public class Timeline {
         for (Clip clip : clips) {
             total += clip.hasLoopExtension() ? clip.getVisualDurationMs() : clip.getTrimmedDurationMs();
         }
-        return total;
+        return total - overlapBeforeClipMs(clips.size());
     }
 
     /**
@@ -1825,6 +1832,27 @@ public class Timeline {
         this.rippleMode = "gap".equals(mode) ? "gap" : "ripple";
     }
 
+    /** True when clips overlap at a transition on the editor clock (choice A); see the field. */
+    public boolean isClipsOverlapAtTransitions() { return clipsOverlapAtTransitions; }
+
+    public void setClipsOverlapAtTransitions(boolean on) { this.clipsOverlapAtTransitions = on; }
+
+    /**
+     * How much earlier master clip {@code index} starts because of the transitions before it: the export's own
+     * effective length of each ({@link TimeMap#effectiveTransitionMs}), added up over the seams before the clip.
+     * 0 when clips do not overlap. {@code index} = the clip count gives the whole track's overlap.
+     */
+    public long overlapBeforeClipMs(int index) {
+        if (!clipsOverlapAtTransitions || transitions.isEmpty()) return 0L;
+        long off = 0L;
+        int upto = Math.min(index, clips.size() - 1);
+        for (int s = 0; s < upto; s++) {
+            Transition t = TimeMap.transitionAtSeam(this, s);
+            if (t != null) off += TimeMap.effectiveTransitionMs(this, t, s);
+        }
+        return off;
+    }
+
     // ── Track flags side-table (M6; PLAN Part 7 M6 scope 3 / M5 status note) ──
 
     /**
@@ -2727,7 +2755,7 @@ public class Timeline {
             Clip c = clips.get(i);
             t += c.hasLoopExtension() ? c.getVisualDurationMs() : c.getTrimmedDurationMs();
         }
-        return t;
+        return t - overlapBeforeClipMs(upto);
     }
 
     // ── G5 attach/detach (gesture contract §4): visualizer ↔ master-clip tether ──────

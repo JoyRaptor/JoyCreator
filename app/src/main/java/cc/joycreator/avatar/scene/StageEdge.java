@@ -13,7 +13,7 @@ public final class StageEdge {
     /** How near the side edge of the glass a finger must be to mean "keep going" (the pilot's 26). */
     public static final double EDGE = 26;
     /** Strides a second it walks on at with the finger just inside that edge (twice that with the finger right on it). */
-    public static final double PACE = 4;
+    public static final double PACE = 0;
     /** Tabs: how tall one is, the gap between two on one side, and how far inside the edge a tapped one brings its character. */
     public static final double TAB_H = 32, TAB_GAP = 36, TAB_IN = 40;
 

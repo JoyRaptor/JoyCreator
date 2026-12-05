@@ -1,0 +1,129 @@
+package com.fadcam.ui.dialogkit;
+
+import android.app.Activity;
+import android.app.Application;
+import android.app.Dialog;
+import android.os.Bundle;
+import android.view.View;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentActivity;
+import androidx.fragment.app.FragmentManager;
+
+import com.google.android.material.bottomsheet.BottomSheetDialog;
+import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
+
+/**
+ * Every slide-up sheet in the app wears the pop-up kit's card (UI-DIALOGS step 3, "app-shell sheets"):
+ * {@link KitSheetWall} as the sheet's background, so a sheet is the same studio as the pop-ups.
+ *
+ * <p>{@link #install} reaches every {@link BottomSheetDialogFragment} in every screen without touching each one;
+ * a sheet that sets its own background calls {@link #skin} instead of its old gradient. Sheets stay sheets (they
+ * slide up and drag down as before): only their look changes. Tool sheets get no Joybot (tools are not messages).</p>
+ */
+public final class KitSheet {
+
+    private KitSheet() { }
+
+    private static boolean installed;
+
+    /** The kit's wall for a sheet (Studio's SheetKit uses this for its own sheets). */
+    @NonNull
+    public static KitSheetWall wall(@NonNull android.content.Context c) { return new KitSheetWall(c); }
+
+    /** Put the kit's wall on a sheet's container ({@code design_bottom_sheet}). Safe to call twice. */
+    public static void skin(@Nullable View sheet) {
+        if (sheet == null) return;
+        apply(sheet);
+        if (sheet.getTag(com.fadcam.R.id.dialogkit_sheet) == null) {
+            sheet.setTag(com.fadcam.R.id.dialogkit_sheet, Boolean.TRUE);
+            // Material puts its own shape back on the sheet's first layout; ours goes back on after it.
+            sheet.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+                if (!(v.getBackground() instanceof KitSheetWall)) apply(v);
+            });
+        }
+    }
+
+    /** The same, given the sheet's dialog. */
+    public static void skin(@Nullable Dialog dialog) {
+        if (dialog instanceof BottomSheetDialog) {
+            skin((View) dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet));
+        }
+    }
+
+    /**
+     * Joybot for a sheet that asks something (type a name or a number, reset, confirm): perched on the sheet's top
+     * edge at the right, over the dimmed app, so he never covers the sheet's words, its field or its buttons (the
+     * tab is at the left). He rides the sheet as it moves and keeps clear when the sheet is too tall to leave room
+     * above it (he hides rather than sit on the words). The kind picks his pose; he hops in, as typing kinds do.
+     */
+    public static void perch(@Nullable View sheet, @NonNull DialogKind kind) {
+        if (sheet == null || !kind.hasJoybot() || !(sheet.getParent() instanceof android.view.ViewGroup)) return;
+        if (sheet.getTag(com.fadcam.R.id.dialogkit_card) != null) return;      // already perched
+        android.view.ViewGroup parent = (android.view.ViewGroup) sheet.getParent();
+        float d = sheet.getResources().getDisplayMetrics().density;
+        int size = Math.round(DialogGeometry.JOYBOT_MENU * d);
+        DialogJoybot bot = new DialogJoybot(sheet.getContext());
+        bot.play(kind.act);
+        bot.setClickable(false);
+        bot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        parent.addView(bot, new android.view.ViewGroup.LayoutParams(size, size));
+        sheet.setTag(com.fadcam.R.id.dialogkit_card, bot);
+        Runnable follow = () -> {
+            int above = Math.round(size * PERCH_ABOVE);
+            bot.setX(sheet.getX() + sheet.getWidth() - size - Math.round(16 * d));
+            bot.setY(sheet.getY() - above);
+            bot.setVisibility(sheet.getY() - above < 0 ? View.INVISIBLE : View.VISIBLE);
+        };
+        sheet.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> follow.run());
+        sheet.getViewTreeObserver().addOnPreDrawListener(() -> { follow.run(); return true; });
+        follow.run();
+        sheet.post(() -> {
+            android.graphics.Rect seat = new android.graphics.Rect();
+            bot.getGlobalVisibleRect(seat);
+            bot.arrive(DialogKind.Arrival.HOP, null, seat, null);
+        });
+    }
+
+    /** How much of him rises above the sheet's top edge (the rest overlaps the tab's strip, clear of words). */
+    static final float PERCH_ABOVE = 0.86f;
+
+    private static void apply(@NonNull View sheet) {
+        sheet.setBackgroundTintList(null);
+        sheet.setBackground(new KitSheetWall(sheet.getContext()));
+    }
+
+    /** True when the sheet wears the kit's wall (for tests and the emulator bench). */
+    public static boolean skinned(@Nullable View sheet) {
+        return sheet != null && sheet.getBackground() instanceof KitSheetWall;
+    }
+
+    /** Watch every screen's fragments and skin each slide-up sheet as it starts. Once, at start-up. */
+    public static synchronized void install(@NonNull Application app) {
+        if (installed) return;
+        installed = true;
+        final FragmentManager.FragmentLifecycleCallbacks sheets = new FragmentManager.FragmentLifecycleCallbacks() {
+            @Override
+            public void onFragmentStarted(@NonNull FragmentManager fm, @NonNull Fragment f) {
+                if (!(f instanceof BottomSheetDialogFragment)) return;
+                Dialog d = ((BottomSheetDialogFragment) f).getDialog();
+                skin(d);
+            }
+        };
+        app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
+            @Override public void onActivityCreated(@NonNull Activity a, @Nullable Bundle b) {
+                if (a instanceof FragmentActivity) {
+                    ((FragmentActivity) a).getSupportFragmentManager().registerFragmentLifecycleCallbacks(sheets, true);
+                }
+            }
+            @Override public void onActivityStarted(@NonNull Activity a) { }
+            @Override public void onActivityResumed(@NonNull Activity a) { }
+            @Override public void onActivityPaused(@NonNull Activity a) { }
+            @Override public void onActivityStopped(@NonNull Activity a) { }
+            @Override public void onActivitySaveInstanceState(@NonNull Activity a, @NonNull Bundle b) { }
+            @Override public void onActivityDestroyed(@NonNull Activity a) { }
+        });
+    }
+}

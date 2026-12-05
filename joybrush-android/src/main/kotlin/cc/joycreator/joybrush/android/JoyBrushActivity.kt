@@ -28,7 +28,6 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
-import android.widget.Toast
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -521,7 +520,7 @@ class JoyBrushActivity : Activity() {
      * and "Open…" from it loaded another drawing whose autosave then replaced the one that had not opened.
      */
     private var drawingUnopened = false
-    private var unopenedDialog: android.app.AlertDialog? = null
+    private var unopenedDialog: cc.joycreator.joybrush.android.chrome.JbShown? = null
     /** The debug stroke replay owns this screen: it never saves the working file, and says nothing about not saving. */
     private var benchMode = false
     /**
@@ -705,7 +704,7 @@ class JoyBrushActivity : Activity() {
             override fun refreshBackdrop(changed: () -> Unit) { boardBackdrop?.refresh(changed) }
             override fun frost(canvas: android.graphics.Canvas,view: View) { boardBackdrop?.draw(canvas,view) }
             override fun refusal(message: String) {
-                Toast.makeText(this@JoyBrushActivity, cc.joycreator.joybrush.android.chrome.PlainWords.forPerson(message), Toast.LENGTH_SHORT).show()
+                cc.joycreator.joybrush.android.chrome.JbPopups.note(this@JoyBrushActivity, message, long = false)
             }
             override fun export(boardId: String) { pngOptions(layersBtn, boardId) }
             override fun exportScene() { canvas.ensureBoardDocument { boardExports.showScene(it) } }
@@ -3454,16 +3453,17 @@ class JoyBrushActivity : Activity() {
         drawingUnopened = true
         if (isFinishing) return
         unopenedDialog?.dismiss()
-        val dialog = android.app.AlertDialog.Builder(this)
-            .setTitle(if (lastSaveFailed) "The last save didn't finish" else "This drawing didn't open")
-            .setMessage(
+        // A file that would not open: the pop-up kit's file-error kind (Joybot checking the errors).
+        val dialog = cc.joycreator.joybrush.android.chrome.JbPopups.ask(this, cc.joycreator.joybrush.android.chrome.JbAsk.Kind.ERROR_FILE)
+            .title(if (lastSaveFailed) "The last save didn't finish" else "This drawing didn't open")
+            .message(
                 if (lastSaveFailed) "Your drawing is safe as it was last saved, but the newest marks may be missing."
                 else "Your saved drawing is safe and hasn't been changed. Nothing can be drawn here until it opens, " +
                     "because it couldn't be saved.")
-            .setCancelable(false)
-            .setNegativeButton(cc.joycreator.joybrush.android.R.string.jb_btn_close) { _, _ -> finish() }
+            .cancelable(false)
+            .negative(cc.joycreator.joybrush.android.R.string.jb_btn_close) { finish() }
         if (file != null) {
-            dialog.setPositiveButton(if (lastSaveFailed) "Open saved drawing" else "Try again") { _, _ ->
+            dialog.positive(if (lastSaveFailed) "Open saved drawing" else "Try again") {
                 unopenedDialog = null
                 drawingUnopened = false
                 loadingDrawing = true
@@ -3471,7 +3471,7 @@ class JoyBrushActivity : Activity() {
                 readWorkingFile(file)
             }
         }
-        dialog.setNeutralButton(cc.joycreator.joybrush.android.R.string.jb_btn_new_drawing) { _, _ ->
+        dialog.neutral(getText(cc.joycreator.joybrush.android.R.string.jb_btn_new_drawing)) {
             // A fresh file of its own, so what is drawn next is saved and the one that didn't open is untouched.
             val fresh = cc.joycreator.joybrush.android.library.DrawingLibrary.create(this)
             if (fresh != null) startActivity(cc.joycreator.joybrush.android.library.DrawingLibrary.openIntent(this, fresh))
@@ -4032,18 +4032,16 @@ class JoyBrushActivity : Activity() {
     }
 
     private fun toast(message: String) {
-        // No technical errors ever shown (JoyBrush's three bars): an exception's own text on the end
-        // of a message is dropped for the person and kept in the log.
-        val shown = cc.joycreator.joybrush.android.chrome.PlainWords.forPerson(message)
-        if (shown != message) android.util.Log.w("JoyBrush", "shown as plain words: $message")
-        Toast.makeText(this, shown, Toast.LENGTH_LONG).show()
+        // The app's banner (UI-DIALOGS bridge), its kind read from the sentence. No technical errors ever shown
+        // (JoyBrush's three bars): JbPopups drops an exception's own text for the person and keeps it in the log.
+        cc.joycreator.joybrush.android.chrome.JbPopups.note(this, message)
     }
 
     // ── Select (JB-5.20e): the tool on the canvas, backed by the editable lines (NATIVE_LINES_V1) ──
     //
     // The canvas's own tool slot belongs to the SelectController for good; whether Select is the tool IN THE HAND is
-    // [selectInHand]. With a brush in the hand only the S Pen button selects and the pen paints. v1 limits (spec): no live
-    // lift preview, no Rasterize Down, no paint lift, no colour adjustment.
+    // [selectInHand]. With a brush in the hand only the S Pen button selects and the pen paints. Lines lift live, paint lifts
+    // through the canvas (G9, 12-05); still owed: a brush painting only inside a paint selection (H4) and Dim the rest (G7).
 
     /** The strip's Select is the tool in the hand (the brush buttons then show unchosen). */
     private var selectInHand = false
@@ -4099,7 +4097,9 @@ class JoyBrushActivity : Activity() {
     private val selectUi = object : HostUi {
         override fun say(text: String, action: String?, onAction: (() -> Unit)?) {
             val s = selection
-            if (s != null) s.showToast(text, action, onAction) else toast(text)
+            // Without a selection the note still keeps its action (the point editor's Undo): the app's banner pill.
+            if (s != null) s.showToast(text, action, onAction)
+            else cc.joycreator.joybrush.android.chrome.JbPopups.note(this@JoyBrushActivity, text, action = action, onAction = onAction?.let { Runnable(it) })
         }
 
         override fun penButtonTap(x: Float, y: Float) {

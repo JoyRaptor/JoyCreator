@@ -17,6 +17,8 @@ object SelectionSync {
      * they really are, and a stale loop is dropped. A line that is gone drops out of the selection.
      */
     fun afterRefusedEdit(tool: SelectTool) {
+        // G9: a paint lift or move the canvas refused: the box would show paint that is not floating. Let it go.
+        if (tool.selection is SelectionState.Pixels) { tool.end(); return }
         val selected = tool.selection as? SelectionState.Lines ?: run { tool.restoreDeletedSelectionIfPresent(); return }
         val ids = selected.ids.toList()
         tool.end()

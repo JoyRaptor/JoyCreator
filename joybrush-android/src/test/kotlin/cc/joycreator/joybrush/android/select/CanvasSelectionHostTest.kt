@@ -314,11 +314,10 @@ class CanvasSelectionHostTest {
 
     // ── v1: nothing live ──
 
+    // Paint lifts (G9, 12-05) are covered by SelectPaintMoveTest.
     @Test fun theLiveLiftsAndTheRestAreNotBackedYet() {
         val rig = Rig()
         assertNull(rig.host.liftLines(setOf(planeP.address("a"))))
-        assertNull(rig.host.liftPixels(SelectionMask.polygon(listOf(
-            cc.joycreator.joybrush.core.shape.Pt(0.0, 0.0), cc.joycreator.joybrush.core.shape.Pt(9.0, 0.0), cc.joycreator.joybrush.core.shape.Pt(9.0, 9.0))), false))
         assertFalse(rig.host.canAdjustColour)
         rig.host.dimRest(0.5f)
         rig.host.adjustColour(10f, 1f, 1f, true)

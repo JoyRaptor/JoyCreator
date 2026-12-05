@@ -4720,9 +4720,17 @@ public class RecordsFragment extends BaseFragment implements
                     i.putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_PROJECT_ID, pid);
                 }
                 i.putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_ROOM, "LIBRARY");
-                com.fadcam.ui.lobby.arrival.JoybotOpen.start(requireActivity(), null, i);
+                // On a wide window the chat stands inside the app's screen (TAB-1 K7b): the Library beside it stays live.
+                com.fadcam.ui.faditor.ai.RoomChat.open(requireActivity(), joybotButton(), i);
             });
         }).start();
+    }
+
+    /** Joybot's button on the Library's bar, where his chat opens from; null when it is not on screen. */
+    @Nullable
+    private View joybotButton() {
+        View root = getView();
+        return root != null ? root.findViewById(R.id.action_joybot) : null;
     }
 
     private void showRecordsSidebar() {

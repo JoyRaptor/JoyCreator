@@ -81,6 +81,7 @@ class SelectController(
         val fadeRest: Float = 0.66f,          // P2 A
         val fingerSelects: Boolean = false,   // K18 (P10 B default)
         val pickLocked: Boolean = false,
+        val boxSelect: Boolean = false,       // Concepts parity 12-05: Lasso | Box
     )
 
     private val preferences = SelectPreferences(kit.context)
@@ -88,6 +89,7 @@ class SelectController(
         fingerSelects = preferences.fingerSelects,
         pickLocked = preferences.pickLocked,
         fadeRest = if (preferences.dimRest) 0.66f else 0f,
+        boxSelect = preferences.boxSelect,
     )
         set(value) { field = value; applyPicks(); refresh() }
 
@@ -188,7 +190,11 @@ class SelectController(
     fun showWeightSlider(anchor: View) = RowActions().weightSlider(anchor)
 
     /** Cancel an unfinished preview before Undo/Redo, retaining the selected line identities. */
-    fun beforeHistoryChange() { tool.cancel(); tool.cancelBox() }
+    fun beforeHistoryChange() {
+        tool.cancel(); tool.cancelBox()
+        // G9: Undo or Redo puts paint back where it was; a floating paint selection would then show the wrong place (D19).
+        if (tool.selection is SelectionState.Pixels) { tool.end(); refresh() }
+    }
 
     /** K18: the strip calls this when Select is tapped while it is already in the hand. */
     fun showSettings(anchor: View) {
@@ -205,7 +211,11 @@ class SelectController(
             onPickLocked = { on -> preferences.pickLocked = on; picks = picks.copy(pickLocked = on) },
             onDimRest = { on -> preferences.dimRest = on; picks = picks.copy(fadeRest = if (on) 0.66f else 0f) },
             showLockedOption = preferences.lockedOptionRevealed,
-            perBrushLinesOverrideShelf = app.perBrushLinesOverrideShelf())
+            perBrushLinesOverrideShelf = app.perBrushLinesOverrideShelf(),
+            canPastePaint = PaintClipboard.hasPaint && host is CanvasSelectionHost,
+            boxSelect = picks.boxSelect,
+            onBoxSelect = { on -> preferences.boxSelect = on; picks = picks.copy(boxSelect = on) },
+            onPastePaint = { popovers.close(); pastePaint() })
         showScrollableMenu(settings, anchor, Popovers.Side.BESIDE, widthDp = 260f)
     }
 
@@ -238,6 +248,7 @@ class SelectController(
     private fun applyPicks() {
         tool.crosshair = picks.crosshair
         tool.fingerSelects = picks.fingerSelects
+        tool.shape = if (picks.boxSelect) cc.joycreator.joybrush.core.select.SelectShape.BOX else cc.joycreator.joybrush.core.select.SelectShape.LASSO
         tool.state.pickLocked = picks.pickLocked
     }
 
@@ -456,6 +467,11 @@ class SelectController(
         if (s is SelectionState.Lines) item(JbIcon.CUT, "Cut", "Cut: copy the selected lines and take them away, ready to paste") { app.cutSelection(s) }
         if (s is SelectionState.Lines) item(JbIcon.PAPERCLIP, "Copy", "Copy the selected lines for pasting in this drawing or another") { app.copySelection(s) }
         if (LineSelectionClipboard.hasLines) item(JbIcon.PAPERCLIP, "Paste", "Paste the copied editable lines onto this layer") { pasteLines() }
+        if (s is SelectionState.Pixels && tool.canTransform && host is CanvasSelectionHost) {
+            item(JbIcon.CUT, "Cut", "Cut: copy the selected paint and take it away, ready to paste") { copyPaint(cut = true) }
+            item(JbIcon.PAPERCLIP, "Copy", "Copy the selected paint for pasting on any layer or drawing") { copyPaint(cut = false) }
+        }
+        if (PaintClipboard.hasPaint && host is CanvasSelectionHost) item(JbIcon.PAPERCLIP, "Paste paint", "Paste the copied paint onto this layer") { pastePaint() }
         if (host.canAdjustColour) item(JbIcon.ADJUST, "Adjust colour", "Adjust colour: hue, saturation and brightness") { showAdjust(anchor) }
         if (s is SelectionState.Pixels) item(JbIcon.BRUSH, "Make editable lines",
             "Trace the selected paint into editable lines on this layer (they replace the paint; one Undo brings it back)") { makeEditableLines(s) }
@@ -484,6 +500,30 @@ class SelectController(
         }
         if (list.childCount == 0) return
         showScrollableMenu(list, anchor, Popovers.Side.BELOW, widthDp = 220f)
+    }
+
+    /** G9: the selected paint onto [PaintClipboard]; with [cut], then taken away (ONE step) if it is still the selection. */
+    private fun copyPaint(cut: Boolean) {
+        val h = host as? CanvasSelectionHost ?: return
+        val copied = tool.selection
+        h.copyPaint { ok ->
+            if (!ok) { host.toast("That paint could not be copied."); return@copyPaint }
+            if (cut && tool.selection === copied) tool.deleteSelection()
+            refresh()
+            host.toast(if (cut) "Paint cut" else "Paint copied", "Paste") { pastePaint() }
+        }
+    }
+
+    /** G9: the copied paint onto the active layer, 16 dp right and down of where it was copied, ONE step; it is then the selection. */
+    fun pastePaint() {
+        val h = host as? CanvasSelectionHost ?: return
+        val loop = PaintClipboard.loop() ?: return
+        tool.updateView(canvas.view)
+        val o = (kit.dp(16f) / canvas.view.zoom).toDouble()
+        val move = cc.joycreator.joybrush.core.select.Homography.translate(o, o)
+        val lift = h.pastePaint(move) ?: return
+        tool.adoptPastedPaint(loop.map(move::apply), lift)
+        refresh()
     }
 
     /** Paste records into the current editable plane, assigning fresh identities and importing their frozen brushes. */

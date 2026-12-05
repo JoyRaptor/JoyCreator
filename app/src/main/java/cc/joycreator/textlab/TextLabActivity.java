@@ -237,6 +237,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
 
     private void buildScreen() {
         LinearLayout root = new LinearLayout(this);
+        labRoot = root;
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(BLACK);
 
@@ -275,8 +276,10 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         label(joy, getString(R.string.textlab_hover_joybot));
         com.fadcam.ui.lobby.arrival.JoybotOpen.markButton(joy);                   // big pop-ups: he flies out of here
         joy.setOnClickListener(v -> {
-            com.fadcam.ui.lobby.arrival.JoybotOpen.start(this, v, new Intent(this, com.fadcam.ui.faditor.ai.ChatAssistantActivity.class)
-                    .putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_ROOM, "TEXTLAB"));
+            // On a tablet the chat stands inside the room (TAB-1 K7b): the letters keep moving and the knobs stay live;
+            // Joybot's changes already land in the open look (TextLabRoom).
+            roomChat.open(v, new Intent(this, com.fadcam.ui.faditor.ai.ChatAssistantActivity.class)
+                    .putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_ROOM, "TEXTLAB"), 0f);
             com.fadcam.ui.faditor.ai.joybot.JoybotPulse.breathe(v, false);
         });
         LinearLayout.LayoutParams jlp = new LinearLayout.LayoutParams(dp(40), dp(40));
@@ -1089,6 +1092,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
     @Override
     protected void onActivityResult(int request, int result, @Nullable Intent data) {
         super.onActivityResult(request, result, data);
+        roomChat.onActivityResult(request, result, data);
         Uri uri = data != null ? data.getData() : null;
         if (result != RESULT_OK || uri == null) return;
         if (request == PICK_PICTURE) {
@@ -1217,6 +1221,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
 
     @Override
     public void onBackPressed() {
+        if (roomChat.back()) return;   // Joybot's chat beside the look closes first
         if (!dirty) {
             super.onBackPressed();
             return;
@@ -1239,6 +1244,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
     @Override
     protected void onResume() {
         super.onResume();
+        roomChat.onResume();
         open = new WeakReference<>(this);
         stage.onResume();
         TlLobbyHero.entered();
@@ -1251,6 +1257,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
     @Override
     protected void onPause() {
         super.onPause();
+        roomChat.onPause();
         main.removeCallbacks(ticker);   // LAB-08: no light updates thirty times a second while out of sight
         keepDraft();                    // KNOWN-LAB-01
         stage.onPause();
@@ -1260,10 +1267,39 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
 
     @Override
     protected void onDestroy() {
+        roomChat.onDestroy();
         super.onDestroy();
         if (titleMode && isFinishing()) TlTitleEdit.cancel();
         main.removeCallbacksAndMessages(null);
         if (open.get() == this) open = new WeakReference<>(null);
+    }
+
+    // ---- TAB-1 K7b: Joybot's chat inside the room (a tablet; this room stays upright) ------------------------
+
+    private LinearLayout labRoot;
+
+    /** Beside the chat the room's column makes room for it; a panel below overlaps, as in every room. */
+    private final com.fadcam.ui.faditor.ai.RoomChat roomChat = new com.fadcam.ui.faditor.ai.RoomChat(this,
+            new com.fadcam.ui.faditor.ai.RoomChat.Room() {
+                @Nullable @Override public View workArea() { return labRoot; }
+            });
+
+    @Override
+    public boolean dispatchTouchEvent(android.view.MotionEvent ev) {
+        roomChat.onTouch(ev);   // any tap ends Joybot's hands-free listening
+        return super.dispatchTouchEvent(ev);
+    }
+
+    @Override
+    public void onConfigurationChanged(@NonNull android.content.res.Configuration c) {
+        super.onConfigurationChanged(c);
+        roomChat.onConfigurationChanged(c);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        roomChat.onRequestPermissionsResult(requestCode, permissions, grantResults);
     }
 
     // ---- for Joybot (TextLabRoom) -------------------------------------------------------------------

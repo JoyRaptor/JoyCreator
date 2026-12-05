@@ -77,6 +77,9 @@ class SelectionState(
 
     fun clear() { current = null }
 
+    /** G9: a pasted paint selection, [loop] where it landed (nothing is read from the lines under it). */
+    fun adoptPixels(loop: List<Pt>, reading: Reading = Reading(take = Take.PIXELS)) { current = Pixels(loop, reading, 0) }
+
     /** Select known addresses; callers restoring identities or a layer scope can keep that exact set. */
     fun selectLines(ids: Collection<LineAddress>, scope: List<SelectionLine>, expandGroups: Boolean = true) {
         current = ids.takeIf { it.isNotEmpty() }?.let {

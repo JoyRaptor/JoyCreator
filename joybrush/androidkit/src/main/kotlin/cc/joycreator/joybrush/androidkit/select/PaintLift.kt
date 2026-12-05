@@ -1,0 +1,203 @@
+package cc.joycreator.joybrush.androidkit.select
+
+import cc.joycreator.joybrush.core.fill.MaskPaintMode
+import cc.joycreator.joybrush.core.select.Homography
+import cc.joycreator.joybrush.core.select.PaintFloat
+import cc.joycreator.joybrush.core.select.SelectionMask
+
+/**
+ * What a [PaintLift] needs of the canvas. Every call except [onGl] and [post] runs ON the GL thread (inside [onGl]).
+ * `JbCanvasView` is the real one; a test can stand in for it.
+ */
+interface PaintLiftGl {
+    fun onGl(block: () -> Unit)
+    fun post(block: () -> Unit)
+    fun readTile(layerId: String, key: Long): ByteArray?
+    /** Why [keys] of [layerId] can't be moved, in words; null = they can. */
+    fun refusal(layerId: String, keys: Collection<Long>): String?
+    fun beginLift(layerId: String, shownInstead: Map<Long, ByteArray?>, floating: Map<Long, ByteArray>)
+    fun setLiftTransform(rowMajor: DoubleArray?)
+    fun endLift()
+    /** ONE undo step; throws with words when refused. */
+    fun writeMove(layerId: String, changes: Map<Long, ByteArray?>): Int
+    /** The fill pen's write for [mask] filled with [argb] (ONE undo step); false = nothing changed. */
+    fun writeFill(layerId: String, mask: SelectionMask, argb: Int, mode: MaskPaintMode): Boolean
+    /** The newest undo step, by identity: anything else that changes the drawing changes it. */
+    fun historyTop(): Any?
+    fun historyChanged()
+}
+
+/** A copy of paint, held by Joy Brush's own clipboard: premultiplied tiles and their coverage, in document space. */
+class PaintClip(val tiles: Map<Long, ByteArray>, val cover: SelectionMask)
+
+/**
+ * G9 (owner report 12-04): a paint selection, lifted off one layer, that the Select box moves, flips, scales, rotates,
+ * duplicates, deletes and fills, each as ONE undo step ([cc.joycreator.joybrush.core.select.PaintFloat] does the
+ * pixels). Made on the UI thread, which it answers at once; the work runs on the GL thread in order. When the GL side
+ * refuses (nothing to lift, lines on the same tiles, the drawing changed underneath), [refused] hears why in words on
+ * the UI thread and the lift is dead: every later call is a no.
+ */
+class PaintLift private constructor(
+    private val gl: PaintLiftGl,
+    val layerId: String,
+    private val refused: (String) -> Unit,
+) : LiftedPixels {
+    @Volatile private var dead = false
+    // UI thread
+    private var placed: Homography = Homography.IDENTITY
+    private var gesture: Homography = Homography.IDENTITY
+    // GL thread
+    private var float: PaintFloat? = null
+    private var mark: Any? = null
+    private var showing = false
+
+    private fun fail(reason: String) {
+        float = null
+        if (showing) { gl.endLift(); showing = false }
+        gl.post { if (!dead) { dead = true; refused(reason) } }
+    }
+
+    private fun show(f: PaintFloat) {
+        gl.beginLift(layerId, f.shownInstead(), f.floatingTiles)
+        gl.setLiftTransform(f.placed.m)
+        showing = true
+    }
+
+    private fun stale(): Boolean {
+        if (gl.historyTop() === mark) return false
+        fail("The drawing changed. Select the paint again.")
+        return true
+    }
+
+    private fun startGl(make: () -> PaintFloat.Lifted, writeAtOnce: Boolean) {
+        val lifted = try { make() } catch (e: Exception) { PaintFloat.Lifted.Refused(e.message ?: "That paint can't be picked up.") }
+        val f = when (lifted) {
+            is PaintFloat.Lifted.Refused -> { fail(lifted.reason); return }
+            is PaintFloat.Lifted.Ok -> lifted.float
+        }
+        val keys = f.floatingTiles.keys + f.written
+        gl.refusal(layerId, keys)?.let { fail(it); return }
+        try {
+            if (writeAtOnce) {
+                when (val p = f.plan(Homography.IDENTITY) { gl.readTile(layerId, it) }) {
+                    is PaintFloat.Plan.Refused -> { fail(p.reason); return }
+                    is PaintFloat.Plan.Changes -> { gl.writeMove(layerId, p.changes); f.accept(p); gl.historyChanged() }
+                }
+            }
+            float = f
+            mark = gl.historyTop()
+            show(f)
+        } catch (e: Exception) {
+            fail(e.message ?: "That paint can't be moved.")
+        }
+    }
+
+    override fun setTransform(h: Homography) {
+        if (dead) return
+        gesture = h
+        val total = placed.then(h)
+        gl.onGl { if (float != null && showing) gl.setLiftTransform(total.m) }
+    }
+
+    override fun commit(): Boolean {
+        if (dead) return false
+        val total = placed.then(gesture)
+        placed = total
+        gesture = Homography.IDENTITY
+        gl.onGl {
+            val f = float ?: return@onGl
+            if (stale()) return@onGl
+            if (showing) { gl.endLift(); showing = false }
+            try {
+                when (val p = f.plan(total) { gl.readTile(layerId, it) }) {
+                    is PaintFloat.Plan.Refused -> { fail(p.reason); return@onGl }
+                    is PaintFloat.Plan.Changes -> {
+                        if (p.changes.isNotEmpty()) { gl.writeMove(layerId, p.changes); gl.historyChanged() }
+                        f.accept(p)
+                    }
+                }
+                mark = gl.historyTop()
+                show(f)
+            } catch (e: Exception) {
+                fail(e.message ?: "That paint can't be moved.")
+            }
+        }
+        return true
+    }
+
+    override fun clear(): Boolean {
+        if (dead) return false
+        dead = true
+        gl.onGl {
+            val f = float ?: return@onGl
+            if (gl.historyTop() !== mark) { float = null; if (showing) { gl.endLift(); showing = false }; return@onGl }
+            if (showing) { gl.endLift(); showing = false }
+            try {
+                val changes = f.clear { gl.readTile(layerId, it) }
+                if (changes.isNotEmpty()) { gl.writeMove(layerId, changes); gl.historyChanged() }
+                f.cleared()
+            } catch (e: Exception) {
+                val why = e.message ?: "That paint can't be deleted."
+                gl.post { refused(why) }
+            }
+            float = null
+        }
+        return true
+    }
+
+    override fun fill(argb: Int): Boolean {
+        if (dead) return false
+        placed = Homography.IDENTITY   // the fresh lift after the fill is made where the selection is now
+        gesture = Homography.IDENTITY
+        gl.onGl {
+            val f = float ?: return@onGl
+            if (stale()) return@onGl
+            if (showing) { gl.endLift(); showing = false }
+            val cover = f.coverNow()
+            try {
+                val changed = gl.writeFill(layerId, cover, argb, MaskPaintMode.FILL)
+                if (changed) gl.historyChanged()
+                float = null
+                startGl({ PaintFloat.lift(cover, keepSource = false) { gl.readTile(layerId, it) } }, writeAtOnce = false)
+            } catch (e: Exception) {
+                fail(e.message ?: "That fill could not be painted.")
+            }
+        }
+        return true
+    }
+
+    /** The paint as it is now, for the clipboard ([done] on the UI thread; null = nothing could be read). */
+    fun copy(done: (PaintClip?) -> Unit) {
+        if (dead) { done(null); return }
+        gl.onGl {
+            val f = float
+            val clip = try { f?.let { PaintClip(it.paintNow(), it.coverNow()) } } catch (_: Exception) { null }
+            gl.post { done(clip?.takeIf { it.tiles.isNotEmpty() }) }
+        }
+    }
+
+    override fun release() {
+        if (dead) return
+        dead = true
+        gl.onGl {
+            float = null
+            if (showing) { gl.endLift(); showing = false }
+        }
+    }
+
+    companion object {
+        /** [mask]'s paint on [layerId], lifted (kept in place when [keepSource]: Duplicate). */
+        fun lift(gl: PaintLiftGl, layerId: String, mask: SelectionMask, keepSource: Boolean, refused: (String) -> Unit): PaintLift =
+            PaintLift(gl, layerId, refused).also { l ->
+                gl.onGl { l.startGl({ PaintFloat.lift(mask, keepSource) { gl.readTile(layerId, it) } }, writeAtOnce = false) }
+            }
+
+        /** [clip] put down on [layerId] moved by [h] (Paste), written at once as ONE step and floating there. */
+        fun paste(gl: PaintLiftGl, layerId: String, clip: PaintClip, h: Homography, refused: (String) -> Unit): PaintLift =
+            PaintLift(gl, layerId, refused).also { l ->
+                gl.onGl {
+                    l.startGl({ PaintFloat.pasted(clip.tiles, clip.cover, h) }, writeAtOnce = true)
+                }
+            }
+    }
+}

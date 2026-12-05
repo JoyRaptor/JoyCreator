@@ -61,9 +61,10 @@ class SelectRowCapabilityTest {
         val (row, actions) = row(canFill = true, canEdit = true, canMore = true)
         val controls = descendants(row)
         controls.single { it.contentDescription == "Fill the selection with the current colour" }.performClick()
+        controls.single { it.contentDescription == "Duplicate" }.performClick()
         controls.single { it.contentDescription == "Delete" }.performClick()
         controls.single { it.contentDescription == "Flip horizontal" }.performClick()
         controls.single { it.contentDescription == "Flip vertical" }.performClick()
-        assertEquals(listOf("fill", "delete", "flip-h", "flip-v"), actions.calls)
+        assertEquals(listOf("fill", "duplicate", "delete", "flip-h", "flip-v"), actions.calls)
     }
 }

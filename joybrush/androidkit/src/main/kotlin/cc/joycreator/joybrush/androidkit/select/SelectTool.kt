@@ -65,6 +65,8 @@ class SelectTool(
     var fingerSelects = false
     /** P4 B: a still finger lifts the crosshair. */
     var crosshair = true
+    /** Concepts parity: a Select drag makes a rectangle instead of a lasso (Select settings, "Lasso | Box"). */
+    var shape: cc.joycreator.joybrush.core.select.SelectShape = cc.joycreator.joybrush.core.select.SelectShape.LASSO
     /** P6 A: the ＋ chip. */
     var addArmed = false
     /** D13: nudging instead of moving the box. */
@@ -435,6 +437,7 @@ class SelectTool(
 
     /** Duplicate: copies 16 dp right and down, on top, and the copy becomes the selection. */
     fun duplicate(newId: () -> String): Boolean {
+        if (state.current is SelectionState.Pixels) return duplicatePaint()
         val s = state.current as? SelectionState.Lines ?: return false
         val o = 16f * density / view.zoom
         val copies = selectedRecords().map { entry ->
@@ -450,6 +453,47 @@ class SelectTool(
         if (state.current == null && copies.isNotEmpty()) state.choose(copies[0].address, adding = false, at = null, lines = geometries(lines))
         onSelectionChanged()
         return s.ids.isNotEmpty()
+    }
+
+    /**
+     * G9: the selected paint copied 16 dp right and down on the same layer (the original stays), ONE step; the copy is
+     * the selection from then on, as for lines.
+     */
+    private fun duplicatePaint(): Boolean {
+        val s = state.current as? SelectionState.Pixels ?: return false
+        if (liftedPixels == null) return false
+        val o = (16f * density / view.zoom).toDouble()
+        val h = Homography.translate(o, o)
+        releaseLift()
+        val m = SelectionMask.polygon(s.loop)
+        val copy = host.liftPixels(m, keepSource = true) ?: run { onSelectionChanged(); return false }
+        copy.setTransform(h)
+        if (!copy.commit()) { copy.release(); onSelectionChanged(); return false }
+        state.moved(h)
+        val moved = state.current as SelectionState.Pixels
+        mask = SelectionMask.polygon(moved.loop)
+        liftedPixels = copy
+        host.paintClip = mask
+        clearCount()
+        lines = visibleLines()
+        selectionStart = selectedRecords()
+        refitBox()
+        listener?.selectionChanged()
+        return true
+    }
+
+    /** G9: put a pasted paint selection in hand: [loop] is where it landed, [lift] floats it there. */
+    fun adoptPastedPaint(loop: List<Pt>, lift: LiftedPixels) {
+        end()
+        state.adoptPixels(loop)
+        releaseLift()
+        mask = SelectionMask.polygon(loop)
+        liftedPixels = lift
+        host.paintClip = mask
+        lines = visibleLines()
+        selectionStart = selectedRecords()
+        refitBox()
+        listener?.selectionChanged()
     }
 
     fun flip(horizontal: Boolean): Boolean {
@@ -658,7 +702,8 @@ class SelectTool(
             }
         }
 
-        override fun lassoMoved(points: FloatArray) {
+        override fun lassoMoved(drag: FloatArray) {
+            val points = shape.loop(drag)
             lassoScreen = points
             val now = SystemClock.uptimeMillis()
             if (now - lastPreviewAt >= PREVIEW_MS && points.size >= 6) {
@@ -670,7 +715,8 @@ class SelectTool(
             listener?.overlayChanged()
         }
 
-        override fun lassoEnded(points: FloatArray, adding: Boolean) {
+        override fun lassoEnded(drag: FloatArray, adding: Boolean) {
+            val points = shape.loop(drag)
             lassoScreen = null
             glowIds = emptyList()
             if (state.loop(toDoc(points), geometries(activeLines()), geometries(lines), SelectionState.Reading(), adding)) onSelectionChanged()
@@ -784,7 +830,7 @@ class SelectTool(
                     mask = m
                     liftedPixels = host.liftPixels(m, keepSource = false)
                     host.paintClip = m
-                    if (liftedPixels == null) host.toast("Paint can’t be moved or edited yet. Only lines can.") // honest until paintClip/liftPixels land (G9, G10)
+                    // A refused lift (nothing there, lines on the same tiles, a locked layer) is said by the host in words (G9).
                 }
             }
             null -> {}

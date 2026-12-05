@@ -416,5 +416,16 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="avatar_hover_face_test">Try every expression the camera reads, and check which way is which, on a test face</string>
     <string name="avatar_card_classic">classic</string>
     <string name="avatar_hover_open_classic">%1$s: open here (a copy goes in your Joy Creator folder; the classic one stays)</string>
+    <string name="avatar_held_now">Held. Mend it here, then tap Held pose to let go.</string>
+    <string name="avatar_new_blank">Create new avatar</string>
+    <string name="avatar_card_blank">blank page</string>
+    <string name="avatar_hover_new_blank">Start a new character on a blank page. The one you are on is kept.</string>
+    <string name="avatar_add_pictures">Add pictures</string>
+    <string name="avatar_hover_add_pictures">Bring more drawings into the open character, to be told what they are</string>
+    <string name="avatar_step_add_pictures">Add pictures</string>
+    <string name="avatar_pictures_added">Added %1$d. They are in Extras: pick one and say what it is.</string>
+    <string name="avatar_add_pictures_none">There is no character to add pictures to yet.</string>
+    <string name="avatar_long_card">One long card per part</string>
+    <string name="avatar_hover_long_card">On: Set up and Arrange show everything about a part on one card, Motion included. Off: one stage at a time.</string>
 </resources>
 

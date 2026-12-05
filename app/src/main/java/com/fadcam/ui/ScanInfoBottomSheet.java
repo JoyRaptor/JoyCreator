@@ -94,7 +94,7 @@ public class ScanInfoBottomSheet extends BottomSheetDialogFragment {
 
         // Gradient background
         View root = view.findViewById(R.id.picker_root);
-        if (root != null) root.setBackgroundResource(R.drawable.picker_bottom_sheet_gradient_bg_dynamic);
+        if (root != null) root.setBackground(null) /* the sheet wears the kit card (KitSheet) */;
 
         // Title
         TextView title = view.findViewById(R.id.picker_title);

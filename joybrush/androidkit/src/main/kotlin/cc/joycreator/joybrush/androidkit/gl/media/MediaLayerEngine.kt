@@ -1217,7 +1217,11 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
             common(du)
             MediaUniforms.paste(du, st, b, cap, t, pxPerMm, seed, bakeTex, src.p0, src.p1)
             MediaUniforms.pasteDab(du, cur.b0, cur.b1, w, h, square)
-            if (heap) MediaUniforms.pasteHeap(du, st, b, heapOffsets(st, pxPerMm))
+            if (heap) {
+                val ofs = heapOffsets(st, pxPerMm)
+                MediaUniforms.pasteHeap(du, st, b, ofs)
+                du.ownReach = heapReach(ofs)
+            }
             du.tex("u_pasteNoise", pasteNoise)
             // Window: the square, trimmed by the scissor to the footprint box. Free placement: the box itself, slot by slot
             // (the same pixels: no varying is interpolated across the quad any more).
@@ -1237,6 +1241,18 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
     /** What [heapOffsets] rounded off last time (layer px), carried into the next heap step so the pushes average out exact. */
     private val heapCarry = DoubleArray(6)
     private val heapOfs = IntArray(6)
+
+    /**
+     * How far this heap step's build reads (full-resolution px at layer scale 1, [UniformBank.ownReach]): its farthest push
+     * (the squeezed share's two together), and never less than the plain build. Set per step, not [HEAP_DAB_REACH] fixed:
+     * a reach near a tile's size drew nearly every tile with the slow edge build, slot by slot (Note 9 12-05: every heaping
+     * brush 5-18 % more work a stroke). [ofs] are layer px, which [MediaAtlasGl.readScale] already stretches.
+     */
+    private fun heapReach(ofs: IntArray): Int {
+        var m = max(abs(ofs[0]), abs(ofs[1]))
+        m = max(m, max(abs(ofs[4]) + abs(ofs[2]), abs(ofs[5]) + abs(ofs[3])))
+        return max(PASTE_DAB_REACH, ceil(m / max(1f, scale)).toInt() + 1)
+    }
 
     /**
      * A heap step's pushes (jb_paste_dab.frag u_heapAhead, u_heapSide, u_heapSideBack) in whole layer px, so each of the

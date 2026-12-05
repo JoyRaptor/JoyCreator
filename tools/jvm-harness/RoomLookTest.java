@@ -60,6 +60,11 @@ public class RoomLookTest {
         // audit item 6: the stage's quiet grid (#stage::before) under the character
         eq("stage grid", RoomLook.GRID_DP, num("#stage::before", "background-size:(\\d+)px"));
         eq("stage grid alpha", RoomLook.GRID_ALPHA, num("#stage::before", "opacity:(\\.?\\d+(?:\\.\\d+)?)"));
+        // audit item 4: the Menu is the pilot's sheet with its picture cards
+        eq("menu sheet alpha", RoomLook.SHEET_ALPHA, num("#sheet", "background:rgba\\(17,17,20,(\\.\\d+)\\)"));
+        eq("menu card w", RoomLook.CARD_W_DP, num(".shelf", "--scw:(\\d+)px"));
+        eq("menu card h", RoomLook.CARD_H_DP, num(".sc", "height:(\\d+)px"));
+        eq("menu card corner", RoomLook.CARD_RADIUS_DP, num(".sc", "border-radius:(\\d+)px"));
         eq("panel fraction", RoomLook.PANEL_FRACTION * 100, num("#panel", "height:(\\d+)%"));
         eq("rail sp", RoomLook.RAIL_SP, num(".rail button", "font:\\d+ (\\d+(?:\\.\\d+)?)px"));
         String d = "app/src/main/java/cc/joycreator/avatar/";
@@ -75,6 +80,9 @@ public class RoomLookTest {
         wired(d + "ui/SolverStage.java", "ground.draw(width, height, density)");
         wired(d + "draw/StageGroundGl.java", "RoomLook.GRID_DP", "RoomLook.GRID_ALPHA");
         wired(d + "ui/StageView.java", "StageFit.box(", "StageFit.fit(", "drawLiveAids(");
+        wired(d + "ui/MenuShelf.java", "RoomLook.CARD_W_DP", "RoomLook.CARD_H_DP", "RoomLook.CARD_RADIUS_DP", "t.ofDrawing(d.root");
+        wired(d + "ui/RoomMenu.java", "RoomLook.SHEET_ALPHA", "MenuShelf.create(", "MenuShelf.character(", "avatar_new_scene_card", "host.newScene()", "createSheet(c, host)",
+                "mineNames.contains(");
         wired(d + "AvatarRoomActivity.java", "stageAidsFrame();", "sceneUi.coveredBottom()", "walker.groundLine()", "glStage.rings()");
         System.out.println(fails == 0 ? "RoomLookTest: all passed" : "RoomLookTest: " + fails + " FAILED");
         System.exit(fails == 0 ? 0 : 1);

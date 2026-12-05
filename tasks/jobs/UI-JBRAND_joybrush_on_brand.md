@@ -92,6 +92,15 @@ Design only, 12-04. Options page round 2 (side picker, separate rows, new edges,
 | Size wedge | `ic_jb_wedge` | a drawn wedge |
 | Heading underline (trial) | `jb_underline` | a tapered gradient stroke |
 
+**ART-1 delivered 12-05** (the owner's picks; [ART-1](ART-1_fable_joybrush_art.md) "round 3" has the table, the checks and the
+five builder notes). In `joybrush-android/src/main/res/drawable/`, masters in `art/joybrush-ui/`:
+- **Drop-in, no code change:** `ic_jb_cat_*` (15), `ic_jb_group_*` (8), `jb_swash_1..4`, `jb_dab_1..4`, `ic_jb_palette`.
+- **Need wiring, so they came under names today's code does not look up:** the water gauge as `ic_jb_drop_fill` (the
+  water's clip) + `ic_jb_drop_line` (outline and graduations), and the size wedge as `ic_jb_wedge_up` (the owner's upright
+  wedge: fills from the bottom, the number beside it). `ic_jb_drop` and `ic_jb_wedge` are deliberately absent, so the drawn
+  placeholders stay until the wiring lands.
+- **Drop-in but plain:** `jb_underline` shows white until `BrushUnderline` fills it with the gradient as a mask.
+
 ## Specs, handoffs and evidence
 - Build branch `claude/dazzling-poitras-7c7e21` (12-04); tests: `ContrastGuardTest`, `JbLookTest`, `TiltPadModelTest`, `WaterGaugeModelTest`, `JbMenuGroupsTest`, `StripMarksTest`; emulator script `tools/cloud/emulator/scripts/jbrand.sh`.
 - Emulator run 47465696202 (12-04, 919ceccc4, phone + tablet): no crashes; phone upright and sideways: Joybot's panel (tiles + ask box), every group, Look sheet, strip backings, shelf, editor ✓, tilt pad Phone → Manual, gauge scrub. The chrome layer now keeps clear of the navigation bar even while it is hidden (before, sideways Joybot and the pad's toggle sat under it and took no taps). Tablet: panels and shelf fine; the script's tilt-pad steps go astray because the brush drawer stays docked there (script, not app).

@@ -1,0 +1,2 @@
+<!-- ART-1: the colour button, "A dab of paint". Master; the app's drawable of the same name is generated from the same parts. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="192" height="192" color="#000"><path d="M 11.6 2.8 C 15.8 2.2 20.6 4.6 21.2 9 C 21.6 11.6 20.2 13.2 18.2 13.6 C 16.4 14 15.4 15 15.6 16.8 C 15.9 19.4 14 21.2 11.2 21.3 C 6.6 21.4 2.8 17.8 2.7 12.8 C 2.6 7.6 6.4 3.5 11.6 2.8 Z M 6.25 14.2 A 1.75 1.75 0 1 0 9.75 14.2 A 1.75 1.75 0 1 0 6.25 14.2 Z" fill="currentColor" fill-rule="evenodd"/></svg>

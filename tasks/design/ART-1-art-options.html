@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JoyBrush Art Options</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE   the owner's studio: the art that an artist looks at all day, shown at the size it ships
+   IDEA    one scrolling picker beside live, true-size JoyBrush pieces; the art itself is the label on every choice
+   PICTURE 1 px = 1 dp, Note 9 width (360 dp), on the locked dark glass and on the paper
+   COLOUR  old black, zinc greys; JoyBrush indigo to blue = chosen; cyan only for this page's own picker
+   TYPE    Archivo + IBM Plex Sans + Plex Mono (the app)
+   LAYOUT  sticky side picker (rows, copy line) + gallery of cards; one dark world on purpose (it mirrors the app) */
+:root{color-scheme:dark;--ground:#000;--panel:#0B0B0E;--raised:#1C1C22;--line:#2C2C35;--ink:#E4E4E7;--dim:#A1A1AA;--faint:#71717A;
+--dink:#F2F2F5;--ddim:#C9C9D3;--armed:#22D3EE;--armedL:#55E0F9;--roomA:#5C43FD;--roomB:#4397FD;--paper:#F3F1EC;--strip:#0B0B0E;
+--selg:linear-gradient(100deg,var(--roomA),var(--roomB));
+--display:Archivo,system-ui,sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--ground);color:var(--ink)}
+body{font:15px/1.5 var(--body);display:grid;grid-template-columns:356px minmax(0,1fr);min-height:100vh}
+h1,h2,h3{font-family:var(--display);font-weight:800;letter-spacing:-.01em;margin:0;text-wrap:balance}
+button{font:inherit;color:inherit}
+svg{display:block}
+
+/* ---------- side picker ---------- */
+.side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;background:var(--panel);border-right:1px solid var(--line);z-index:20}
+.side .scroll{flex:1;overflow-y:auto;padding:16px 16px 10px;scrollbar-width:thin;scrollbar-color:#3A3A44 transparent}
+.side h1{font-size:23px;line-height:1.1}
+.hint{color:var(--faint);font-size:13px;line-height:1.4;margin:6px 0 4px}
+.o{padding:11px 0 10px;border-top:1px solid #1A1A20}
+.o b{font:700 14px/1.2 var(--display);display:block}
+.o small{display:block;color:var(--faint);font-size:12px;line-height:1.35;margin:2px 0 7px}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opt{display:flex;flex-direction:column;align-items:flex-start;gap:5px;font:500 12px/1.2 var(--body);color:var(--dim);background:var(--raised);border:1.5px solid transparent;border-radius:10px;min-height:40px;padding:7px 9px 6px;cursor:pointer;text-align:left}
+.opt:hover{color:var(--ink);background:#26262E}
+.opt.on{border-color:var(--armed);color:#fff;background:#12262B}
+.opt:focus-visible,.pick:focus-visible,.cell:focus-visible,.hit:focus-visible{outline:2px solid var(--armed);outline-offset:2px}
+.opt .th{display:flex;gap:4px;align-items:center;color:var(--dink);min-height:24px}
+.opt em{font:500 9px/1 var(--mono);font-style:normal;padding:2px 4px;border-radius:4px;background:var(--armed);color:#000;margin-left:5px;vertical-align:1px}
+.opt.mini{flex-direction:row;align-items:center;min-height:36px;padding:4px 7px;gap:0}
+.mk{background:var(--selg);-webkit-mask:var(--m) center/100% 100% no-repeat;mask:var(--m) center/100% 100% no-repeat}
+.side .foot{border-top:1px solid var(--line);padding:10px 14px 12px;background:#0D0D10}
+.foot code{display:block;max-height:60px;overflow:auto;font:500 11px/1.4 var(--mono);color:var(--armedL);overflow-wrap:anywhere;margin-bottom:8px}
+.foot .fr{display:flex;gap:8px}
+.foot input{flex:1;font:14px var(--body);color:var(--ink);background:#16161B;border:1px solid var(--line);border-radius:12px;min-height:40px;padding:0 10px}
+.pick{font:600 14px var(--body);color:#000;background:var(--armed);border:0;border-radius:20px;min-height:40px;padding:0 16px;cursor:pointer;white-space:nowrap}
+
+/* ---------- gallery ---------- */
+main{padding:22px 26px 60px}
+.lead{margin:0 0 20px;color:var(--dim);font-size:14px;max-width:70ch}
+.lead b{color:var(--ink)}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,360px);gap:30px 24px;align-items:start}
+.it.wide{grid-column:1/-1;max-width:760px}
+.cap{font:700 15px var(--display);margin:0 0 2px;color:var(--ink)}
+.sub{color:var(--faint);font-size:13px;line-height:1.35;margin:0 0 9px;max-width:66ch}
+.it.chg .stage{animation:flash 1s ease-out}
+@keyframes flash{0%{box-shadow:0 0 0 3px #0b0b0e,0 0 0 6px var(--armed)}100%{box-shadow:0 0 0 3px #0b0b0e,0 0 0 6px rgba(34,211,238,0)}}
+@media(max-width:900px){.grid{grid-template-columns:74px repeat(4,minmax(0,1fr))!important;padding:10px 6px!important}.grid .zoom,.grid .hd.z{display:none}.wide .pad{padding:8px}body{grid-template-columns:1fr}.side{position:fixed;left:0;right:0;bottom:0;top:auto;height:44vh;border-right:0;border-top:1px solid var(--line)}main{padding:16px 12px 48vh}.gal{justify-content:center}}
+
+/* ---------- the stage: paper with paint on it, 1 px = 1 dp ---------- */
+.stage{position:relative;width:360px;max-width:100%;border-radius:22px;overflow:hidden;background:var(--paperart),var(--paper);background-size:360px auto,auto;color:var(--dink);font-family:var(--body)}
+.wide .stage{width:100%}
+.pad{padding:12px}
+.glass{position:relative;border-radius:16px;background:rgba(13,13,16,.55);-webkit-backdrop-filter:blur(22px) saturate(1.2);backdrop-filter:blur(22px) saturate(1.2);box-shadow:0 3px 6px rgba(0,0,0,.3)}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;background:url(dialog-kit/wallpaper.jpg) center/420px;opacity:.3;pointer-events:none}
+.glass>*{position:relative}
+.h{font:500 10.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ddim);margin:0 0 8px}
+.lab{font:500 10px/1.2 var(--mono);color:var(--faint);text-align:center}
+.stage .lab{color:#55555e}
+.glass .lab,.dark .lab{color:var(--ddim)}
+
+/* chosen mark: the swash (long) and the dab (round) as masks the JoyBrush gradient fills */
+.sw,.db{position:absolute;inset:0;background:var(--g,var(--selg));-webkit-mask:var(--m) center/100% 100% no-repeat;mask:var(--m) center/100% 100% no-repeat}
+.pill .sw{-webkit-mask:none;mask:none;border-radius:999px}
+.disc .db{-webkit-mask:none;mask:none;border-radius:50%}
+
+/* icon grid: every brush icon in the four directions */
+.grid{display:grid;grid-template-columns:86px repeat(4,minmax(54px,1fr)) 62px;align-items:center;gap:2px 4px;padding:12px}
+.grid .hd{font:600 11.5px/1.15 var(--display);color:var(--dink);text-align:center;padding:2px 0 6px}
+.grid .hd button{display:block;margin:5px auto 0;font:500 10px var(--mono);color:var(--armedL);background:none;border:1px solid #2f4f56;border-radius:10px;padding:3px 7px;cursor:pointer}
+.grid .hd button.on{background:var(--armed);color:#000;border-color:var(--armed)}
+.grid .nm{font:500 12.5px var(--body);color:var(--dink)}
+.cell{position:relative;width:44px;height:44px;margin:0 auto;border:0;background:none;border-radius:22px;display:grid;place-items:center;cursor:pointer;color:var(--ddim);padding:0}
+.cell .d{position:relative;width:36px;height:36px;display:grid;place-items:center}
+.cell .d svg{position:relative}
+.cell.on{color:#fff}
+.cell:hover:not(.on){color:#fff;background:rgba(255,255,255,.07)}
+.zoom{width:48px;height:48px;margin:0 auto;color:var(--dink)}
+
+/* drawer: shelf column + brush rows */
+.drawer{display:grid;grid-template-columns:62px 1fr;gap:6px;padding:10px 8px 10px 4px;margin:120px 0 0;border-radius:16px 16px 0 0}
+.shelf{display:flex;flex-direction:column;gap:5px;align-items:center}
+.hit{border:0;background:none;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;width:58px;color:var(--ddim)}
+.hit .d{position:relative;width:36px;height:36px;display:grid;place-items:center}
+.hit .d svg{position:relative}
+.hit.on .d{color:#fff}
+.hit span{font:500 10px/1.2 var(--body);color:var(--ddim)}
+.rows{display:flex;flex-direction:column;gap:6px;padding-top:2px}
+.brow{height:54px;border-radius:12px;padding:6px 10px;display:flex;flex-direction:column;justify-content:space-between;color:var(--dink)}
+.brow b{font:600 12px var(--body)}
+.brow svg{width:100%;height:24px}
+.brow.on{background:var(--dink);color:#141416}
+
+/* strips: the brush button in six colours */
+.strips{display:flex;gap:10px;justify-content:center;padding:16px 8px 12px}
+.ts{width:46px;padding:8px 0 10px;border-radius:23px;background:rgba(8,8,10,.88);display:flex;flex-direction:column;align-items:center;gap:9px}
+.grip{width:14px;height:3px;border-radius:2px;background:rgba(242,242,245,.3)}
+.bb{position:relative;width:36px;height:36px;border-radius:18px;display:grid;place-items:center}
+.bb.ring{box-shadow:0 0 0 1px var(--dink)}
+.num{font:500 12px/1 var(--mono);color:var(--dink)}
+.swatchrow{display:flex;gap:10px;justify-content:center;padding:0 8px 14px}
+.swatchrow .lab{width:46px}
+.dark{background:rgba(8,8,10,.88);border-radius:16px}
+
+/* chips, round buttons, tiles */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{position:relative;display:inline-grid;place-items:center;height:32px;padding:0 13px;font:500 13px var(--body);color:var(--ddim);border-radius:16px}
+.chip.off{background:rgba(242,242,245,.08)}
+.chip span{position:relative}
+.chip.on{color:#fff;font-weight:600}
+.rb{position:relative;width:40px;height:40px;display:grid;place-items:center;color:var(--ddim)}
+.rb svg{position:relative}
+.rb.on{color:#fff}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px 2px}
+.tile{border:0;background:none;padding:2px 0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--ddim)}
+.tile .d{position:relative;width:40px;height:40px;display:grid;place-items:center}
+.tile .d svg{position:relative}
+.tile.on .d{color:#fff}
+.tile span{font:500 11px/1.2 var(--body);color:var(--dink)}
+.mrow{display:flex;align-items:center;gap:10px;height:40px;font:400 13.5px var(--body);color:var(--dink)}
+.tick{width:18px;height:18px;border-radius:5px;background:var(--armed);display:grid;place-items:center;margin-left:auto}
+.tick.off{background:none;box-shadow:inset 0 0 0 1.5px #71717A}
+.hw{font:700 14px var(--display);color:var(--dink);display:inline-block;position:relative;padding-bottom:7px;margin:0 0 6px}
+.hw .ul{position:absolute;left:0;bottom:0;width:min(96px,100%);height:6px}
+
+/* tilt pad + gauge */
+.tpad{position:relative;width:132px;height:132px;border-radius:66px;margin:6px auto}
+.tpad .rest{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;border-radius:17px;box-shadow:inset 0 0 0 1px rgba(242,242,245,.2)}
+.tpad .half{position:absolute;inset:33px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(242,242,245,.1)}
+.tpad .puck{position:absolute;left:74px;top:44px;width:34px;height:34px;border-radius:17px;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.4)}
+.tpad .gauge{position:absolute;right:-4px;top:-6px}
+.tpad .tog{position:absolute;left:50%;bottom:-6px;width:26px;height:26px;margin-left:-13px;border-radius:13px;box-shadow:inset 0 0 0 1.5px rgba(242,242,245,.5);background:rgba(13,13,16,.6)}
+.ladder{display:flex;gap:14px;justify-content:center;align-items:flex-end;padding:6px 0 2px}
+.ladder>div{display:flex;flex-direction:column;align-items:center;gap:5px}
+@keyframes water{0%,14%{transform:translateY(var(--y0))}58%{transform:translateY(var(--y1))}63%,100%{transform:translateY(var(--y0))}}
+@keyframes mark{0%,57%{opacity:0}60%,82%{opacity:.8}96%,100%{opacity:0}}
+.wat{animation:water 5.2s cubic-bezier(.4,0,.6,1) infinite}
+.mrk{animation:mark 5.2s linear infinite}
+@media(prefers-reduced-motion:reduce){.wat,.mrk{animation:none}.it.chg .stage{animation:none}}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sizes{display:flex;gap:8px;justify-content:center;padding:6px 0}
+.sizes>div{display:flex;flex-direction:column;align-items:center;gap:6px;width:46px}
+.sz{width:36px;height:36px;display:grid;place-items:center;border-radius:18px;background:rgba(8,8,10,.88);color:var(--dink)}
+.onpaper{display:flex;flex-wrap:wrap;gap:4px 2px;padding:12px;color:#141416;justify-content:center}
+.onpaper .c{width:40px;height:40px;display:grid;place-items:center}
+</style>
+</head>
+<body>
+
+<aside class="side" aria-label="Your picks">
+ <div class="scroll">
+  <h1>JoyBrush’s art</h1>
+  <p class="hint">Pick here; everything on the right redraws at true size. The drawing on each button is the choice. <span style="color:var(--armedL)">my pick</span> marks what I would ship. Nothing goes into the app until you send the line at the bottom.</p>
+  <div id="rows"></div>
+ </div>
+ <div class="foot"><code id="line"></code><div class="fr"><input id="note" placeholder="Anything to change? (goes in the line)" aria-label="Your note"><button class="pick" id="cp" type="button" title="Copy your picks as one line">Copy picks</button></div></div>
+</aside>
+
+<main>
+ <p class="lead"><b>One idea runs through all of it:</b> every brush icon is the tool’s tip, tilted as you hold it, over the mark it leaves, and every mark follows the same stroke, dipping under the tip and rising to the right. So the set reads as one hand. Sizes are real: an icon is 24 dp in a 36 dp disc, a chip is 32 dp tall, the gauge is 24 dp.</p>
+ <div class="gal" id="gal"></div>
+</main>
+
+<script src="art1/art.js"></script>
+<script>
+{
+const A = ART1;
+const uri = s => `url('data:image/svg+xml,${encodeURIComponent(s)}')`;
+const RS = document.documentElement.style;
+
+/* paper with a few strokes on it, so the glass has something to blur */
+RS.setProperty('--paperart', uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 300" width="360" height="300"><g fill="none" stroke-linecap="round"><path d="M-10 60C60 10 120 110 200 50S330 30 380 80" stroke="#E8A35A" stroke-width="26" opacity=".8"/><path d="M-10 170C70 120 150 230 240 160S320 150 380 200" stroke="#4397FD" stroke-width="20" opacity=".55"/><path d="M20 250C90 220 160 290 250 240S330 250 370 270" stroke="#E5383B" stroke-width="12" opacity=".6"/><path d="M40 110C100 100 150 140 210 120" stroke="#1b1b1f" stroke-width="3"/></g></svg>`));
+
+/* ---------- the choices ---------- */
+const DIRS = { line: ['Line', 'All outline, the lightest'], solid: ['Cut-out', 'Solid pieces with gaps, the boldest'], duo: ['Two-weight', 'Outlined holder, solid tip'], close: ['Close-up', 'A bigger tip, a shorter mark'] };
+const HANDS = ['pencils', 'inks', 'markers', 'paint', 'watercolour', 'oils', 'airbrush', 'smudge', 'fill', 'erasers', 'unibrush'];
+/* the page opens on the owner's picks of 12-05 (his line is in the ART-1 card); "my pick" badges stay as they were */
+const DEF = { icons: 'solid', swaps: {}, groups: 'follow', swash: 'loaded', dab: 'loaded', palette: 'c', drop: 'd', wedge: 'e', underline: 'a', hand: 'watercolour', tile: 'paint', note: '' };
+const MINE = { icons: 'solid', groups: 'follow', swash: 'dry', dab: 'dry', palette: 'a', drop: 'b', wedge: 'c', underline: 'a' };
+let S = JSON.parse(JSON.stringify(DEF));
+try { const t = JSON.parse(localStorage.getItem('art1-picks') || 'null'); if (t) S = Object.assign(S, t); } catch (e) {}
+
+const dirOf = k => S.swaps[k] || S.icons;
+const icon = (k, size, dir) => A.svg(A.cat[dir || dirOf(k)][k], size || 24);
+const gdir = () => S.groups === 'follow' ? (S.icons === 'close' ? 'duo' : S.icons) : S.groups;
+const gicon = (k, size) => A.svg(A.group[gdir()][k], size || 22);
+const pathSvg = (d, vb, w, h, extra) => `<svg viewBox="${vb}" width="${w}" height="${h}" aria-hidden="true"><path d="${d}" fill="currentColor" fill-rule="evenodd" ${extra || ''}/></svg>`;
+
+/* contrast guard, as the app's: white or black ink by contrast; a 1 dp ring when the colour melts into the strip */
+const lum = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4)); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
+const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+const inkOn = h => ratio(h, '#FFFFFF') >= ratio(h, '#050507') ? '#FFFFFF' : '#050507';
+const tooGrey = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); return Math.max(...c) - Math.min(...c) < 40; };
+const COLOURS = [['#050507', 'black'], ['#FFFFFF', 'white'], ['#808088', 'grey'], ['#FFD60A', 'yellow'], ['#E5383B', 'red'], ['#2BB673', 'green']];
+
+/* masks: swash 1..4 and dab 1..4 live on :root, so every chosen thing shares them */
+function setMasks() {
+  for (let v = 1; v <= 4; v++) {
+    RS.setProperty('--sw' + v, S.swash === 'pill' ? 'none' : uri(A.maskSvg(A.swash(S.swash, v), A.SW_W, A.SW_H)));
+    RS.setProperty('--db' + v, S.dab === 'disc' ? 'none' : uri(A.maskSvg(A.dab(S.dab, v), A.DAB, A.DAB)));
+  }
+}
+const sw = (v, g) => `<i class="sw" style="--m:var(--sw${v})${g ? ';--g:' + g : ''}"></i>`;
+const db = (v, g) => `<i class="db" style="--m:var(--db${v})${g ? ';--g:' + g : ''}"></i>`;
+
+/* strip shapes */
+const paletteSvg = (key, colour, size) => `<svg viewBox="-1.5 -1.5 27 27" width="${size * 27 / 24}" height="${size * 27 / 24}" aria-hidden="true"><path d="${A.palette[key].fill}" fill="${colour}" fill-rule="evenodd" stroke="#F3F1EC" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke"/></svg>`;
+let uid = 0;
+function dropSvg(key, level, size, live) {
+  const d = A.drop[key], id = 'dp' + (++uid), y = l => 21.4 - l * 17.4, lo = Math.max(0, level - .5);
+  const ticks = (d.ticks || []).map(t => `<path d="M 4.5 ${t} h 3.4" stroke="#F2F2F5" stroke-width="1" opacity=".75"/>`).join('');
+  const water = live
+    ? `<rect class="wat" style="--y0:${y(level)}px;--y1:${y(lo)}px" x="0" y="0" width="24" height="24" fill="#4397FD"/><rect class="mrk" x="0" y="${y(lo) - .5}" width="24" height="1" fill="#F2F2F5"/>`
+    : `<rect x="0" y="${y(level)}" width="24" height="24" fill="#4397FD"/>`;
+  return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><clipPath id="${id}"><path d="${d.fill}"/></clipPath><path d="${d.fill}" fill="#0B0B0E"/><g clip-path="url(#${id})">${water}${ticks}</g><path d="${d.fill}" fill="none" stroke="#F2F2F5" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+}
+function wedgeSvg(key, frac, ink) {
+  const w = A.wedge[key], id = 'wg' + (++uid), h = w.up ? 24 : 15;
+  const clip = w.up ? `<rect x="0" y="${20.8 - 17.6 * frac}" width="24" height="24"/>` : `<rect x="0" y="0" width="${1.5 + 21 * frac}" height="15"/>`;
+  return `<svg viewBox="0 0 24 ${h}" width="24" height="${h}" aria-hidden="true" style="color:${ink || 'currentColor'}"><clipPath id="${id}">${clip}</clipPath><path d="${w.fill}" fill="currentColor" opacity=".3"/><path d="${w.fill}" fill="currentColor" clip-path="url(#${id})"/></svg>`;
+}
+const ulSvg = (key, w) => { const u = A.underline[key]; return `<svg class="ul" viewBox="0 0 96 6" preserveAspectRatio="none" ${w ? `width="${w}" height="6"` : ''} aria-hidden="true"><defs><linearGradient id="ug${++uid}" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#5C43FD"/><stop offset="1" stop-color="#4397FD"/></linearGradient></defs><path d="${u.d}" ${u.stroke ? `fill="none" stroke="url(#ug${uid})" stroke-width="${u.stroke}" stroke-linecap="round"` : `fill="url(#ug${uid})"`}/></svg>`; };
+
+/* ---------- side picker rows: [key, title, help, options [value, label, thumbnail html]] ---------- */
+function rowsSpec() {
+  const three = d => ['pencils', 'inks', 'watercolour'].map(k => icon(k, 22, d)).join('');
+  const mk = (d, w, h) => `<i class="mk" style="--m:${uri(A.maskSvg(d, w === 24 ? A.DAB : A.SW_W, w === 24 ? A.DAB : A.SW_H))};display:block;width:${w}px;height:${h}px"></i>`;
+  const gd = d => A.svg(A.group[d].pen, 22) + A.svg(A.group[d].layers, 22);
+  return [
+    ['icons', 'Brush icons', 'The shelf and the brush button. To swap one icon only, tap it in the big grid.', Object.keys(DIRS).map(d => [d, DIRS[d][0], three(d)])],
+    ['groups', 'Menu icons', 'Joybot’s eight tiles.', [['follow', 'Same as the brush icons', gd(gdirFor('follow'))], ['line', 'Line', gd('line')], ['solid', 'Cut-out', gd('solid')], ['duo', 'Two-weight', gd('duo')]]],
+    ['swash', 'Chosen swash', 'Behind chosen chips and rows. Four variants each, so a column never repeats.', Object.keys(A.SWASH_KINDS).map(k => [k, A.SWASH_KINDS[k], mk(A.swash(k, 1), 84, 17)]).concat([['pill', 'Gradient pill (the fallback)', '<i style="display:block;width:84px;height:17px;border-radius:9px;background:var(--selg)"></i>']])],
+    ['dab', 'Chosen dab', 'Behind chosen shelf icons, round buttons and menu tiles.', Object.keys(A.SWASH_KINDS).map(k => [k, A.SWASH_KINDS[k], mk(A.dab(k, 1), 24, 24)]).concat([['disc', 'Plain disc', '<i style="display:block;width:24px;height:24px;border-radius:12px;background:var(--selg)"></i>']])],
+    ['palette', 'Colour button', 'Takes your colour; the paper-coloured outline keeps black and greys readable.', Object.keys(A.palette).map(k => [k, A.palette[k].name, paletteSvg(k, '#E8A35A', 22)])],
+    ['drop', 'Water gauge', 'The drop on the tilt pad. The water in it is the brush’s water.', Object.keys(A.drop).map(k => [k, A.drop[k].name, dropSvg(k, .55, 24)])],
+    ['wedge', 'Size wedge', 'The Look setting beside the number: it fills as the size grows.', Object.keys(A.wedge).map(k => [k, A.wedge[k].name, wedgeSvg(k, .6, '#F2F2F5')])],
+    ['underline', 'Heading underline', 'The trial heading style. Mono caps stay the default.', Object.keys(A.underline).map(k => [k, A.underline[k].name, `<span style="display:block;position:relative;width:84px;height:8px">${ulSvg(k, 84)}</span>`])],
+  ];
+}
+const gdirFor = v => v === 'follow' ? (S.icons === 'close' ? 'duo' : S.icons) : v;
+
+function drawRows() {
+  let h = '';
+  for (const [key, title, help, opts] of rowsSpec()) {
+    h += `<div class="o"><b>${title}</b><small>${help}</small><div class="opts">` + opts.map(([v, label, th]) =>
+      `<button type="button" class="opt${S[key] === v ? ' on' : ''}" data-k="${key}" data-v="${v}" title="${label}"><span class="th">${th}</span><span>${label}${MINE[key] === v ? '<em>my pick</em>' : ''}</span></button>`).join('') + `</div></div>`;
+  }
+  h += `<div class="o"><b>Brush in your hand</b><small>Only a test: which icon the brush button and the chosen shelf show.</small><div class="opts">` +
+    HANDS.map(k => `<button type="button" class="opt mini${S.hand === k ? ' on' : ''}" data-k="hand" data-v="${k}" title="${A.CAT_NAMES[k]}">${icon(k, 24)}</button>`).join('') + `</div></div>`;
+  document.getElementById('rows').innerHTML = h;
+}
+
+/* ---------- gallery cards ---------- */
+const strokeRow = (kind) => {
+  const sp = A.bez(6, 17, 60, -2, 130, 30, 214, 9);
+  const d = kind === 'ink' ? A.ribbon(sp, t => .6 + 5 * Math.pow(Math.sin(Math.PI * t), 1.4), 0, 1, { n: 18 })
+    : kind === 'wash' ? A.ribbon(sp, t => 11 + 3 * Math.sin(t * 9), .02, .98, { n: 18, cap0: 'round', cap1: 'round' })
+      : kind === 'flat' ? A.ribbon(sp, 9, .02, .98, { n: 18, slant: .03 }) : A.ribbon(sp, t => 2.2 + 1.2 * Math.sin(t * 40), .02, .98, { n: 30 });
+  return `<svg viewBox="0 0 220 24" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="currentColor" ${kind === 'wash' ? 'opacity=".45"' : ''}/></svg>`;
+};
+
+const CARDS = {
+  grid: () => {
+    let h = `<div class="it wide" id="c-grid"><h2 class="cap">Every brush icon, four directions</h2><p class="sub">Each column is one direction; the lit one in a row is your pick for that icon. “All” takes a whole column. Tap any single icon to swap just that one. The last column is your pick at double size.</p><div class="stage"><div class="pad"><div class="glass"><div class="grid"><div></div>`;
+    for (const d of Object.keys(DIRS)) h += `<div class="hd">${DIRS[d][0]}<button type="button" data-k="icons" data-v="${d}" class="${S.icons === d ? 'on' : ''}" title="Use ${DIRS[d][0]} for every icon">All</button></div>`;
+    h += `<div class="hd z">2×</div>`;
+    A.CATS.forEach((k, i) => {
+      h += `<div class="nm">${A.CAT_NAMES[k]}</div>`;
+      for (const d of Object.keys(DIRS)) { const on = dirOf(k) === d; h += `<button type="button" class="cell${on ? ' on' : ''}" data-swap="${k}" data-v="${d}" title="${A.CAT_NAMES[k]}, ${DIRS[d][0]}"><span class="d${S.dab === 'disc' ? ' disc' : ''}">${on ? db(1 + i % 4) : ''}${icon(k, 24, d)}</span></button>`; }
+      h += `<div class="zoom">${icon(k, 48)}</div>`;
+    });
+    return h + `</div></div></div></div></div>`;
+  },
+  drawer: () => {
+    const shelf = ['mine', 'pencils', 'inks', 'markers', 'paint', 'watercolour', 'oils', 'airbrush'];
+    if (!shelf.includes(S.hand)) shelf[shelf.length - 1] = S.hand;
+    const rows = [['Round sable no. 6', 'ink'], ['Wet wash', 'wash'], ['Flat one-stroke', 'flat'], ['Dry rigger', 'dry']];
+    return `<div class="it" id="c-drawer"><h2 class="cap">Brush drawer</h2><p class="sub">The shelf: icons with names in a column. Only the chosen icon inverts, on its dab; the chosen brush row turns to a light card. Tap a shelf to choose it.</p><div class="stage"><div class="glass drawer"><div class="shelf">` +
+      shelf.map((k, i) => `<button type="button" class="hit${S.hand === k ? ' on' : ''}" data-k="hand" data-v="${k}" title="${A.CAT_NAMES[k]}"><span class="d${S.dab === 'disc' ? ' disc' : ''}">${S.hand === k ? db(1 + i % 4) : ''}${icon(k, 24)}</span><span>${A.CAT_NAMES[k]}</span></button>`).join('') +
+      `</div><div class="rows"><p class="h" style="margin:6px 2px 2px">${A.CAT_NAMES[S.hand]}</p>` + rows.map((r, i) => `<div class="brow${i === 1 ? ' on' : ''}"><b>${r[0]}</b>${strokeRow(r[1])}</div>`).join('') + `</div></div></div></div>`;
+  },
+  strips: () => {
+    let h = `<div class="it" id="c-strips"><h2 class="cap">Brush button, in your colour</h2><p class="sub">The same icon on a disc of your colour: black, white, grey, yellow and two hues. The guard picks white or black ink, and rings the disc when the colour melts into the strip.</p><div class="stage"><div class="strips">`;
+    for (const [c, n] of COLOURS) {
+      const ink = inkOn(c), ring = ratio(c, '#0B0B0E') < 1.5;
+      h += `<div><div class="ts"><i class="grip"></i><div class="bb${ring ? ' ring' : ''}" style="background:${c};color:${ink}" title="Brush button on ${n}">${icon(S.hand, 24)}</div>${wedgeSvg(S.wedge, .55, '#F2F2F5')}<div title="Colour button">${paletteSvg(S.palette, c, 24)}</div></div><p class="lab" style="margin:6px 0 0">${n}</p></div>`;
+    }
+    h += `</div><div class="glass" style="margin:0 12px 12px;padding:10px 0 4px"><p class="lab" style="margin:0 8px 8px">“Your colour everywhere” (trial): greys fall back to the gradient</p><div class="swatchrow" style="gap:6px">`;
+    COLOURS.forEach(([c, n], i) => { const g = tooGrey(c) ? null : c, ink = g ? inkOn(c) : '#FFFFFF'; h += `<div class="lab"><div class="bb${S.dab === 'disc' ? ' disc' : ''}" style="margin:0 auto;color:${ink}">${db(1 + i % 4, g)}${`<span style="position:relative">${icon(S.hand, 24)}</span>`}</div></div>`; });
+    return h + `</div></div></div></div>`;
+  },
+  chosen: () => {
+    const pill = S.swash === 'pill' ? ' pill' : '', disc = S.dab === 'disc' ? ' disc' : '';
+    const steps = ['Dry', 'Damp', 'Wet', 'Loaded', 'Runny'], names = ['Ink', 'Watercolour', 'Round sable no. 6', 'Soft pastel, broad side'];
+    return `<div class="it" id="c-chosen"><h2 class="cap">Chosen: the swash and the dab</h2><p class="sub">The mark behind whatever is chosen, filled with the JoyBrush gradient. Chips are 32 dp tall. The four below are the four variants at four widths: the same mark stretches to fit and still reads as paint.</p><div class="stage"><div class="pad"><div class="glass" style="padding:14px 12px"><p class="h">Water</p><div class="chips">` +
+      steps.map((s, i) => i === 2 ? `<span class="chip on${pill}">${sw(1)}<span>${s}</span></span>` : `<span class="chip off">${s}</span>`).join('') +
+      `</div><p class="h" style="margin-top:16px">Four variants</p><div class="chips" style="flex-direction:column;align-items:flex-start;gap:8px">` +
+      names.map((s, i) => `<span class="chip on${pill}">${sw(i + 1)}<span>${s}</span></span>`).join('') +
+      `</div><p class="h" style="margin-top:16px">Round buttons</p><div class="chips" style="gap:4px">` +
+      ['brush', 'pen', 'tilt', 'paint', 'layers', 'look'].map((g, i) => `<span class="rb${i === 1 ? ' on' + disc : ''}">${i === 1 ? db(2) : ''}${gicon(g, 22)}</span>`).join('') +
+      `</div><div class="chips" style="gap:4px;margin-top:4px">` + [1, 2, 3, 4].map(v => `<span class="rb on${disc}">${db(v)}${icon(HANDS[v + 1], 24)}</span>`).join('') + `<span class="lab" style="align-self:center;margin-left:6px">dab 1 to 4</span></div></div></div></div></div>`;
+  },
+  menu: () => {
+    const disc = S.dab === 'disc' ? ' disc' : '';
+    const rows = { brush: ['This brush’s settings…', 'Brush makes lines'], pen: ['Stabilizer…', 'Smoothing'], tilt: ['Tilt pad', 'Tilt with phone'], paint: ['Dry the wash now', 'Wash lifts', 'Paper grain in washes'], files: ['Save a copy…', 'Open…', 'Export…'], layers: ['Hidden layers on Flatten'], screen: ['Paper beside panels'], look: ['Look…'] }[S.tile];
+    return `<div class="it" id="c-menu"><h2 class="cap">Joybot’s menu</h2><p class="sub">Eight tiles, four to a row, the icon 22 dp. The chosen tile inverts on its dab. Tap a tile. The heading shows your underline pick beside the locked mono caps.</p><div class="stage"><div class="pad"><div class="glass" style="padding:12px 10px 8px"><div class="tiles">` +
+      A.GROUPS.map((g, i) => `<button type="button" class="tile${S.tile === g ? ' on' : ''}" data-k="tile" data-v="${g}" title="${A.GROUP_NAMES[g]}"><span class="d${disc}">${S.tile === g ? db(1 + i % 4) : ''}${gicon(g, 22)}</span><span>${A.GROUP_NAMES[g]}</span></button>`).join('') +
+      `</div><div style="padding:12px 6px 0;display:flex;align-items:baseline;gap:18px"><span class="hw">${A.GROUP_NAMES[S.tile]}${ulSvg(S.underline)}</span><span class="h" style="margin:0">${A.GROUP_NAMES[S.tile]}</span></div><div style="padding:0 6px">` +
+      rows.map((r, i) => `<div class="mrow">${r}<i class="tick${i ? ' off' : ''}">${i ? '' : '<svg viewBox="0 0 24 24" width="14" height="14"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'}</i></div>`).join('') + `</div></div></div></div></div>`;
+  },
+  gauge: () => {
+    const names = ['dry', 'damp', 'wet', 'loaded', 'runny'], lv = [.06, .3, .54, .78, 1];
+    return `<div class="it" id="c-gauge"><h2 class="cap">Water gauge</h2><p class="sub">On the tilt pad’s corner, 24 dp. The live one falls as the stroke uses water, leaves a tick at the lowest point, and refills on pen up. Below: the five steps at 24 dp and at 18 dp.</p><div class="stage"><div class="pad"><div class="glass" style="padding:14px 10px 12px"><div class="tpad dark"><i class="half"></i><i class="rest"></i><i class="puck"></i><i class="tog"></i><span class="gauge">${dropSvg(S.drop, .78, 24, true)}</span></div><div class="ladder" style="margin-top:14px">` +
+      lv.map((l, i) => `<div>${dropSvg(S.drop, l, 24)}${dropSvg(S.drop, l, 18)}<span class="lab">${names[i]}</span></div>`).join('') + `</div></div></div></div></div>`;
+  },
+  small: () => {
+    const sizes = [2, 6, 16, 40, 100];
+    return `<div class="it" id="c-small"><h2 class="cap">Size wedge, colour button, headings</h2><p class="sub">The wedge at five brush sizes. The colour button at double size in six colours. The three underlines under real headings.</p><div class="stage"><div class="pad"><div class="glass" style="padding:14px 10px"><p class="h">Size</p><div class="sizes">` +
+      sizes.map(s => `<div><span class="sz">${wedgeSvg(S.wedge, Math.log(s) / Math.log(120))}</span><span class="lab">${s}</span></div>`).join('') +
+      `</div><p class="h" style="margin-top:14px">Colour</p><div class="sizes" style="gap:2px">` + COLOURS.map(([c]) => `<div style="width:54px"><span class="sz" style="width:52px;height:52px;border-radius:26px">${paletteSvg(S.palette, c, 40)}</span></div>`).join('') +
+      `</div><p class="h" style="margin-top:14px">Headings</p><div style="display:flex;flex-wrap:wrap;gap:6px 22px;padding:0 4px">` + ['Shape', 'Paint physics', 'Pressure and tilt'].map(t => `<span class="hw">${t}${ulSvg(S.underline)}</span>`).join('') + `</div></div></div></div></div>`;
+  },
+  paper: () => `<div class="it" id="c-paper"><h2 class="cap">On the paper</h2><p class="sub">With the strip set to Invisible, the icons sit straight on the drawing and turn black or white against it. Every one of your picks, in black, 24 dp.</p><div class="stage"><div class="onpaper">` +
+    A.CATS.map(k => `<span class="c" title="${A.CAT_NAMES[k]}">${icon(k, 24)}</span>`).join('') + A.GROUPS.map(k => `<span class="c" title="${A.GROUP_NAMES[k]}">${gicon(k, 22)}</span>`).join('') + `</div></div></div>`,
+};
+
+/* ---------- draw, pick, copy ---------- */
+function line() {
+  const sw_ = Object.keys(S.swaps).filter(k => S.swaps[k] !== S.icons).map(k => `${k}:${S.swaps[k]}`).join(',');
+  return `ART-1 picks: icons=${S.icons}; swaps=${sw_ || 'none'}; menu-icons=${S.groups}; swash=${S.swash}; dab=${S.dab}; colour-button=${S.palette}; water-gauge=${S.drop}; size-wedge=${S.wedge}; underline=${S.underline}` + (S.note ? `; note=${S.note}` : '');
+}
+let prev = {};
+function draw() {
+  uid = 0; setMasks(); drawRows();
+  const gal = document.getElementById('gal'), y = window.scrollY;
+  gal.innerHTML = Object.keys(CARDS).map(k => CARDS[k]()).join('');
+  for (const it of gal.children) { const h = it.innerHTML; if (prev[it.id] !== undefined && prev[it.id] !== h) it.classList.add('chg'); prev[it.id] = h; }
+  window.scrollTo(0, y);
+  document.getElementById('line').textContent = line();
+  try { localStorage.setItem('art1-picks', JSON.stringify(S)); } catch (e) {}
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-k],[data-swap]'); if (!b) return;
+  if (b.dataset.swap) { if (S.icons === b.dataset.v) delete S.swaps[b.dataset.swap]; else S.swaps[b.dataset.swap] = b.dataset.v; }
+  else { S[b.dataset.k] = b.dataset.v; if (b.dataset.k === 'icons') S.swaps = {}; }
+  draw();
+});
+const note = document.getElementById('note'); note.value = S.note || '';
+note.addEventListener('input', () => { S.note = note.value.trim(); document.getElementById('line').textContent = line(); try { localStorage.setItem('art1-picks', JSON.stringify(S)); } catch (e) {} });
+document.getElementById('cp').addEventListener('click', async e => {
+  const b = e.currentTarget, t = line();
+  try { await navigator.clipboard.writeText(t); b.textContent = 'Copied'; }
+  catch (err) { const r = document.createRange(); r.selectNodeContents(document.getElementById('line')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent = 'Selected: copy it'; }
+  setTimeout(() => { b.textContent = 'Copy picks'; }, 1600);
+});
+draw();
+}
+</script>
+</body>
+</html>

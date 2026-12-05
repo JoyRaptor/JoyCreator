@@ -2206,7 +2206,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
         });
 
-        if (savedInstanceState != null) characterDropDone = savedInstanceState.getBoolean(STATE_CHARACTER_DROPPED, false);
+        if (savedInstanceState != null) {
+            characterDropDone = savedInstanceState.getBoolean(STATE_CHARACTER_DROPPED, false);
+            sceneDropDone = savedInstanceState.getBoolean(STATE_SCENE_DROPPED, false);
+        }
         // Check if opening a saved project by ID
         String projectId = getIntent().getStringExtra(EXTRA_PROJECT_ID);
         // Brought back by Android after it closed the app: the project this screen was holding
@@ -2360,6 +2363,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     FLog.d(TAG, "Editor opened SAVED AUDIO-ONLY project: " + projectId);
                     // Send to Studio's new project is empty until its character is in: a rebuild before then drops it here (Codex X6 C8)
                     dropCharacterFromIntent();
+                    dropSceneFromIntent();
                     return;
                 }
 
@@ -2395,6 +2399,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 continueLoadFromSavedProject();
                 FLog.d(TAG, "Editor opened saved project: " + projectId);
                 dropCharacterFromIntent();
+                dropSceneFromIntent();
                 return;
             }
             FLog.w(TAG, "Could not load saved project: " + projectId + ", falling back");
@@ -3017,7 +3022,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private static final String STATE_PROJECT_ID = "faditor_open_project_id";
     /** Avatar Studio's character from the Intent is in (a rebuilt screen never drops it again: Codex X6 C8). */
     private static final String STATE_CHARACTER_DROPPED = "faditor_character_dropped";
-    private boolean characterDropDone, characterDropping;
+    private static final String STATE_SCENE_DROPPED = "faditor_scene_dropped";
+    private boolean characterDropDone, characterDropping, sceneDropDone, sceneDropping;
 
     @Override
     protected void onSaveInstanceState(@NonNull Bundle outState) {
@@ -3031,6 +3037,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             outState.putString(STATE_PROJECT_ID, project.getId());
         }
         outState.putBoolean(STATE_CHARACTER_DROPPED, characterDropDone);
+        outState.putBoolean(STATE_SCENE_DROPPED, sceneDropDone);
     }
 
     @Override
@@ -47062,12 +47069,17 @@ public class FaditorEditorActivity extends AppCompatActivity {
      */
     private void dropSceneFromIntent() {
         final String path = getIntent().getStringExtra(cc.joycreator.avatar.studio.RoomExportSheet.EXTRA_DROP_SCENE);
-        if (path == null || project == null) return;
+        if (path == null || project == null || sceneDropDone || sceneDropping) return;
         final boolean export = getIntent().getBooleanExtra(cc.joycreator.avatar.studio.RoomExportSheet.EXTRA_OPEN_EXPORT, false);
-        getIntent().removeExtra(cc.joycreator.avatar.studio.RoomExportSheet.EXTRA_DROP_SCENE);   // once, not on every rebuild
+        // the request stays in the Intent until the scene is in: a screen rebuilt while it was being made ready drops it itself;
+        // once in, it is never dropped twice (the scene's twin of Codex X6 C8)
+        sceneDropping = true;
         java.io.File assetsDir = new java.io.File(projectStorage.projectDir(project.getId()), "assets");
         cc.joycreator.avatar.studio.StudioScene.prepare(this, new java.io.File(path), assetsDir, sc -> {
-            if (isFinishing() || project == null) return;
+            sceneDropping = false;
+            if (isFinishing() || isDestroyed() || project == null) return;
+            sceneDropDone = true;
+            getIntent().removeExtra(cc.joycreator.avatar.studio.RoomExportSheet.EXTRA_DROP_SCENE);   // once, not on every rebuild
             if (sc == null) {
                 JoyToast.error(this, R.string.ava_studio_scene_failed, Toast.LENGTH_SHORT).show();
                 return;

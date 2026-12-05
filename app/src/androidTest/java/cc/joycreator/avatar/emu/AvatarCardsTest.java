@@ -344,8 +344,18 @@ public class AvatarCardsTest {
         Emu.sleep(600);
     }
 
+    private static View clickableText(View v, String text) {
+        if (v instanceof TextView && v.isClickable() && v.isShown() && text.contentEquals(((TextView) v).getText())) return v;
+        if (v instanceof ViewGroup)
+            for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) {
+                View f = clickableText(((ViewGroup) v).getChildAt(i), text);
+                if (f != null) return f;
+            }
+        return null;
+    }
+
     private static View firstOf(View v, Class<?> type) {
-        if (type.isInstance(v) && v.getVisibility() == View.VISIBLE) return v;
+        if (type.isInstance(v) && v.isShown()) return v;
         if (v instanceof ViewGroup)
             for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) {
                 View f = firstOf(((ViewGroup) v).getChildAt(i), type);
@@ -372,7 +382,7 @@ public class AvatarCardsTest {
      */
     private void bodyMapWorks() throws Exception {
         View parts = (View) get("parts");
-        View map = firstOf(parts, cc.joycreator.avatar.ui.BodyMap.class);
+        View map = firstOf(room.findViewById(android.R.id.content), cc.joycreator.avatar.ui.BodyMap.class);     // (on the card, or in a tablet's rail)
         if (map == null) {
             problems.append("Set up has no body map\n");
             return;
@@ -393,7 +403,7 @@ public class AvatarCardsTest {
         shot("setup-body-map");
         CharacterDoc doc = (CharacterDoc) get("character");
         String cname = doc.name;
-        click(cname);                                                   // the character's own tab: back out to the whole character
+        ui(() -> { View all = room.findViewById(android.R.id.content); View t = clickableText(all, cname); if (t != null) t.performClick(); });                                                 // the character's own tab: back out to the whole character
         Emu.sleep(1000);
         String after = roleInHand();
         shot("setup-body-map-character");

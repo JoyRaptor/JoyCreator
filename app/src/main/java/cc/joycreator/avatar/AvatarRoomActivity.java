@@ -333,6 +333,11 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             }
 
             @Override
+            public cc.joycreator.avatar.perform.Walker walker() {
+                return walker;
+            }
+
+            @Override
             public void pickPictures(String kind) {
                 scenePicKind = kind;
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*")

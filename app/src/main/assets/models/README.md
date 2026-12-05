@@ -21,5 +21,7 @@ Direct TFLite download:
 ## Notes
 
 - Keep filename exactly `efficientdet_lite1.tflite`.
+- Runs through MediaPipe Tasks' `ObjectDetector` (the model must keep its metadata). Check:
+  `.\tools\cloud-build.ps1 avatar-emu <branch> com.fadcam.motion.emu.DetectorEmuTest`.
 - This is the only supported runtime detector in the current architecture.
 - COCO class mapping is used for event typing (`PERSON`, `VEHICLE`, `PET`, `OBJECT`).

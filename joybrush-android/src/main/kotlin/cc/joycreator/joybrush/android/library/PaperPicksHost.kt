@@ -46,7 +46,7 @@ class PaperPicksHost(private val activity: Activity) : PaperSheetView.Picks {
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_SUBJECT, "My paper picks")
-            putExtra(Intent.EXTRA_TEXT, flags.shareText(today()))
+            putExtra(Intent.EXTRA_TEXT, this@PaperPicksHost.flags.shareText(today()))
         }
         activity.startActivity(Intent.createChooser(send, "Share my paper picks"))
     }

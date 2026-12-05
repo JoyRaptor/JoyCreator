@@ -40,6 +40,8 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
         fun toolTapped(slot: ToolSlot, anchor: View)
         /** A tool button was held: the settings of that tool's brush, without the drawer on the way. */
         fun toolHeld(slot: ToolSlot, anchor: View) {}
+        /** The brush in hand's shelf kind, for the brush button's category icon (UI-JBRAND); null keeps the plain brush icon. */
+        fun brushKind(): cc.joycreator.joybrush.core.chrome.BrushShelf.Kind? = null
         fun sizeNow(): Float
         fun opacityNow(): Float
         fun zoom(): Float
@@ -77,6 +79,10 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
     private val swatchItem = Item(Kind.SWATCH)
     val swatch: View get() = swatchItem
     private val opacity = Item(Kind.OPACITY)
+    /** The brush button's stand-in icon until ART-1's category icons arrive; its colour follows the contrast guard. */
+    private val brushIcon = JbIcon.BRUSH.drawable(kit.p.drawerInk)
+    /** The Look sheet's listener (Number / Wedge), held here: shared preferences keep listeners weakly. */
+    private var lookHeld: android.content.SharedPreferences.OnSharedPreferenceChangeListener? = null
     private var selectionRestyle = false
     private var selectionPulse: ValueAnimator? = null
     private val selectionTargets get() = listOf(size, swatchItem, tools.getValue(ToolSlot.BRUSH))
@@ -112,6 +118,7 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
         kit.label(opacity, "Opacity — drag up or down, or tap for a slider")
         grip.setOnTouchListener(GripTouch())
         size.setOnTouchListener(ValueTouch(sizeAxis = true))
+        lookHeld = kit.look.listen { size.postInvalidate(); tools.getValue(ToolSlot.BRUSH).postInvalidate() }
         opacity.setOnTouchListener(ValueTouch(sizeAxis = false))
         arrange()
     }
@@ -277,7 +284,7 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
         swatchItem.argb = argb
         opacity.argb = argb
         opacity.opacity = opacityValue
-        size.invalidate(); swatch.invalidate(); opacity.invalidate()
+        size.invalidate(); swatch.invalidate(); opacity.invalidate(); tools.getValue(ToolSlot.BRUSH).invalidate()
         recentBar.setCurrent(argb)
     }
 
@@ -312,8 +319,11 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
                 }
                 Kind.TOOL -> {
                     val h = kit.dpi(10f)
-                    drawable?.setBounds(Math.round(cx) - h, Math.round(cy) - h, Math.round(cx) + h, Math.round(cy) + h)
-                    drawable?.draw(c)
+                    if (this === tools[ToolSlot.BRUSH]) drawBrushButton(c, cx, cy, h)
+                    else {
+                        drawable?.setBounds(Math.round(cx) - h, Math.round(cy) - h, Math.round(cx) + h, Math.round(cy) + h)
+                        drawable?.draw(c)
+                    }
                     // Always know what you paint with (owner, 11-27): lines or pixels, small in the corner.
                     makesLines?.let { lines ->
                         val s = kit.dp(9f)
@@ -321,23 +331,8 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
                             cx + kit.dp(8f), cy + kit.dp(6f), s)
                     }
                 }
-                Kind.SIZE -> {
-                    paint.style = Paint.Style.STROKE
-                    paint.strokeWidth = kit.dp(2f)
-                    paint.color = kit.p.drawerInk
-                    c.drawCircle(cx, cy, kit.dp(11f), paint)
-                    paint.style = Paint.Style.FILL
-                    c.drawCircle(cx, cy, dotRadius(sizePx), paint)
-                }
-                Kind.SWATCH -> {
-                    paint.style = Paint.Style.FILL
-                    paint.color = ColorUtils.setAlphaComponent(argb, 255)
-                    c.drawCircle(cx, cy, kit.dp(12f), paint)
-                    paint.style = Paint.Style.STROKE
-                    paint.strokeWidth = kit.dp(2f)
-                    paint.color = kit.ink(0.7f)
-                    c.drawCircle(cx, cy, kit.dp(12f), paint)
-                }
+                Kind.SIZE -> StripMarks.size(c, kit, paint, cx, cy, sizePx, wedge = !kit.look.numberSize)
+                Kind.SWATCH -> StripMarks.palette(c, kit, paint, cx, cy, ColorUtils.setAlphaComponent(argb, 255))
                 Kind.OPACITY -> {
                     // A gauge, so it can never be mistaken for the colour button: a faint track, an arc of drawer ink for
                     // how opaque, and inside it the colour at that opacity over a checkerboard.
@@ -365,6 +360,32 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
                 }
             }
             if (chosen || isActivated) drawAccentRing(c, cx, cy)
+        }
+
+        /**
+         * UI-JBRAND "Brush button": the brush's category icon (ART-1) on a disc of the colour in hand. The contrast guard
+         * picks white or black for the icon, and rings the disc when the colour vanishes into the strip (black on dark).
+         * Until the category art arrives, the plain brush icon stands in.
+         */
+        private fun drawBrushButton(c: Canvas, cx: Float, cy: Float, h: Int) {
+            val colour = ColorUtils.setAlphaComponent(swatchItem.argb, 255)
+            val r = kit.dp(13f)
+            paint.style = Paint.Style.FILL
+            paint.color = colour
+            c.drawCircle(cx, cy, r, paint)
+            if (ContrastGuard.needsRing(colour, kit.stripDark() or 0xFF000000.toInt())) {
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = Math.max(1f, kit.dp(1f))
+                paint.color = kit.p.drawerInk
+                c.drawCircle(cx, cy, r, paint)
+            }
+            val ink = ContrastGuard.inkOn(colour)
+            val art = host.brushKind()?.let { JbArt.drawable(context, JbArt.category(it)) }
+            val d = art ?: brushIcon
+            if (art == null) brushIcon.color = ink else art.setTint(ink)
+            val k = if (art != null) kit.dpi(9f) else h - kit.dpi(1f)
+            d.setBounds(Math.round(cx) - k, Math.round(cy) - k, Math.round(cx) + k, Math.round(cy) + k)
+            d.draw(c)
         }
 
         private fun drawAccentRing(c: Canvas, cx: Float, cy: Float) {

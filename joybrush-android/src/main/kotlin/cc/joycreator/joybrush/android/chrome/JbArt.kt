@@ -19,9 +19,14 @@ import androidx.core.content.ContextCompat
  */
 object JbArt {
 
-    /** Brush-category icons, `ic_jb_cat_<id>`. */
-    val CATEGORIES = listOf("mine", "pencils", "inks", "markers", "calligraphy", "paints", "watercolour", "oils",
-        "charcoal", "chalk", "airbrush", "frills", "import", "new")
+    /**
+     * Brush-category icons, `ic_jb_cat_<id>`: one per shelf kind the app really has (`BrushShelf.Kind`, lower case),
+     * plus the shelf's Import and New rows.
+     */
+    val CATEGORIES = cc.joycreator.joybrush.core.chrome.BrushShelf.Kind.values().filter { it != cc.joycreator.joybrush.core.chrome.BrushShelf.Kind.ALL }
+        .map { it.name.lowercase() } + listOf("import", "new")
+
+    fun category(kind: cc.joycreator.joybrush.core.chrome.BrushShelf.Kind) = category(kind.name.lowercase())
 
     /** Menu-group icons for Joybot's tiles, `ic_jb_group_<id>`. */
     val GROUPS = listOf("brush", "pen", "tilt", "paint", "files", "layers", "screen", "look")

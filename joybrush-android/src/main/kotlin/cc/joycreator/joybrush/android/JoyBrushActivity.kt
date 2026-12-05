@@ -1100,6 +1100,7 @@ class JoyBrushActivity : Activity() {
             toast("Paint bucket: tap inside a closed shape to fill it. Drag to move the page.")
         }
 
+        override fun brushKind() = canvas.preset?.let { cc.joycreator.joybrush.core.chrome.BrushShelf.kindOf(it) }
         override fun sizeNow(): Float = tools.current?.sizePx ?: 12f
         override fun opacityNow(): Float = tools.current?.opacity ?: 1f
         override fun zoom(): Float = canvas.view.zoom
@@ -1515,14 +1516,13 @@ class JoyBrushActivity : Activity() {
 
     /**
      * The Look sheet (UI-JBRAND "Look settings"): the calls the owner makes on the phone, one row each, default first,
-     * every one live with no restart. Only the settings something on screen already follows are listed: a row that
-     * changes nothing is worse than no row. The size button's Number / Wedge joins when the strip's new buttons land.
+     * every one live with no restart.
      */
     private fun lookSheet(anchor: View) {
         val look = kit.look
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         menuHeading(box, "Look")
-        val shown = cc.joycreator.joybrush.android.chrome.JbLook.Setting.values().filter { it != cc.joycreator.joybrush.android.chrome.JbLook.Setting.SIZE_BUTTON }
+        val shown = cc.joycreator.joybrush.android.chrome.JbLook.Setting.values().toList()
         for (setting in shown) {
             val now = look.get(setting)
             box.addView(menuRow("${setting.title}: ${now.label}",

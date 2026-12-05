@@ -37,10 +37,14 @@ public class AvatarSceneRoomTest {
     public void sceneOnTheFourStages() throws Exception {
         File out = Emu.dir("sceneroom");
         Emu.turn();
-        try (ActivityScenario<AvatarRoomActivity> sc = ActivityScenario.launch(AvatarRoomActivity.class)) {
+        // started by its intent, not ActivityScenario.launch: on the tablet the room never gives the idle screen launch waits for
+        // (the 12-05 cards run sat 25 minutes in it; this one sat 34 with no picture)
+        Emu.ins().getTargetContext().startActivity(new android.content.Intent(Emu.ins().getTargetContext(), AvatarRoomActivity.class)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+        AvatarRoomActivity[] a = new AvatarRoomActivity[1];
+        try {
             Emu.sleep(4000);
-            AvatarRoomActivity[] a = new AvatarRoomActivity[1];
-            sc.onActivity(x -> a[0] = x);
+            a[0] = Emu.resumed(AvatarRoomActivity.class, 60_000);
             View root = a[0].getWindow().getDecorView();
             look = new LookSweep(a[0].getResources().getDisplayMetrics().density, root.getWidth());
             View chair = null;
@@ -115,6 +119,8 @@ public class AvatarSceneRoomTest {
             assertFalse("the room closed", a[0].isFinishing());
             Log.i(Emu.TAG, "scene look sweep\n" + (look.report().isEmpty() ? "  all on Studio's look\n" : look.report()));
             assertEquals("the scene's cards are not on Studio's look:\n" + look.report(), 0, look.found.size());
+        } finally {
+            if (a[0] != null) Emu.ins().runOnMainSync(() -> a[0].finish());
         }
     }
 

@@ -1,6 +1,6 @@
 # ART-1: JoyBrush's art (brush-category icons, the chosen swash, strip shapes), drawn by a Fable 5.2 specialist
 
-**Milestone:** M1  ·  **State:** ⬜ brief ready  ·  **Owner:** open (a **Fable 5.2** session; the owner, 12-04)  ·  **Checked:** 2026-12-04 against `5c40ca93a`
+**Milestone:** M1  ·  **State:** 🟨 options page built 12-04; the owner's picks owed  ·  **Owner:** "JoyBrush art" (Claude Fable 5.2, `claude/zealous-kilby-c28641`)  ·  **Checked:** 2026-12-04 against `b6b3f5a72`
 
 ## Why it matters (for the user)
 The brush shelf, the brush button and the "chosen" mark are what an artist looks at all day. The owner, 12-04: because this is so visual, the assets should be built by a Fable 5.2 session that specialises in them, so they look **stunning and award winning**.
@@ -24,11 +24,37 @@ The brush shelf, the brush button and the "chosen" mark are what an artist looks
 - No identifiers in files (the owner is "JoyRaptor"). Don't touch the phones.
 
 ## Done when
-- [ ] Owner picks a direction for each family on the options page (his picks line in this card).
+- [ ] Owner picks a direction for each family on the options page (his picks line in this card). **Page built 12-04; picks owed.**
 - [ ] Vector drawables committed, named as above, each checked at 24 dp (icons) and at 32 dp tall (swash) in both normal and inverted states.
 - [ ] UI-JBRAND card links them; STATE.md row when they ship in the app.
 
 ## Where it stands
+**12-04, round 1 (Fable 5.2): the options page is built, nothing is in the app yet.**
+[tasks/design/ART-1-art-options.html](../design/ART-1-art-options.html) (published artifact `MEzb3x5JeeLfBKujMgptai`), true size, one
+scrolling picker beside live pieces, a copy-picks line. The drawings come from one source,
+[tasks/design/art1/art.js](../design/art1/art.js), which the export to SVG masters and Android drawables will read too.
+
+- **Brush icons, 15** (the app's real shelf kinds from `BrushShelf.Kind`: Mine, Pencils, Inks, Markers, Paint, Watercolour, Oils,
+  Airbrush, Smudge, Fill, Erasers, Imported, Unibrush, plus Import and New), each in **four directions**: Line, Cut-out, Two-weight,
+  Close-up. One idea ties them: the tip, tilted as held, over its mark, and every mark follows the same stroke (it dips under the
+  tip and rises to the right). The big grid swaps single icons.
+- **Menu icons, 8** (Brush, Pen, Tilt, Paint physics, Files, Layers, Screen, Look) in Line, Cut-out and Two-weight.
+- **Chosen swash and dab**: four kinds (Dry brush, Loaded brush, Slanted pass, Knife scrape), four seeded variants each, as masks.
+  Built from bristle bands, so the tail breaks up like paint; the middle stays solid under the words.
+- **Colour button** (4 palettes), **water gauge** (4 drops, shown at the five steps at 24 and 18 dp and live), **size wedge** (4),
+  **heading underline** (3).
+- Shown: inverted on the dab, the brush button in black, white, grey, yellow, red and green with the contrast guard, on glass
+  and on the paper.
+- Checked by rendering (desktop width and 384 px wide). **Not checked on a phone**, and nothing is exported yet.
+
+**For the builder (UI-JBRAND), when the drawables land:** three pieces need the art as a *mask*, not only as a tinted icon.
+(1) Water gauge: today's code clips the water to the whole box once `ic_jb_drop` exists; it needs the drop's silhouette as the
+clip (I will deliver `ic_jb_drop` as the outline and `ic_jb_drop_fill` as the silhouette). (2) Size wedge: the filled part should
+be the art clipped from the left, not the built-in triangle. (3) Colour button: the paper-coloured outline reads best as a 1.5 dp
+stroke round the same path; a scaled copy shifts the thumb hole. (4) Swash: leave about 6 dp more room after the words than
+before them, because the tail is the ragged end.
+
+Earlier:
 First-pass drawings exist only on the options page (12-04, `64b170440`): 12 tip-and-mark icons, one long swash, one round dab, palette, drop, wedge. The owner: "Your icons are not bad", and wants a Fable 5.2 specialist for the real ones.
 
 ## Files and traps

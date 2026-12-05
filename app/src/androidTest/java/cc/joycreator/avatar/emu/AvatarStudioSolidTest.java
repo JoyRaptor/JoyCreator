@@ -151,8 +151,9 @@ public class AvatarStudioSolidTest {
             if (!carries || clips != 1) failed.add("C12 drop carries");
 
             // C9 / M17: the same character dropped again
-            SpriteSheet sheet = onMain(() -> project(ed[0]).spriteSheetById(first.getSheetId()));
-            String oldUri = sheet.getSheetUri();
+            // the sheet is read from Studio's project each time (the project object can be replaced while it loads)
+            final String sheetId = first.getSheetId();
+            String oldUri = onMain(() -> project(ed[0]).spriteSheetById(sheetId).getSheetUri());
             File oldPic = new File(Uri.parse(oldUri).getPath());
             long oldTime = oldPic.lastModified(), oldSize = oldPic.length();
             Emu.sleep(1500);
@@ -160,15 +161,17 @@ public class AvatarStudioSolidTest {
             sc.onActivity(x -> call(x, "dropStudioCharacter", new Class<?>[] {String.class}, ref));
             long end = System.currentTimeMillis() + 30000;
             while (System.currentTimeMillis() < end && characters().size() < 2) Emu.sleep(500);
-            String newUri = sheet.getSheetUri();
+            String newUri = onMain(() -> project(ed[0]).spriteSheetById(sheetId).getSheetUri());
             boolean oldKept = oldPic.exists() && oldPic.lastModified() == oldTime && oldPic.length() == oldSize;
             log.append("M17/C9: second drop ").append(characters().size() == 2).append(", first picture file untouched ").append(oldKept)
                 .append(" (").append(oldUri).append(" -> ").append(newUri).append(")\n");
             if (!oldKept) failed.add("M17 picture rewritten outside undo");
+            if (newUri.equals(oldUri)) failed.add("M17 the second drop's picture is not a step of its own");
             if (AvatarX6PopupTest.undoCount(ed[0]) == stepsBeforeDrop + 1) {
                 Emu.ins().runOnMainSync(() -> undo(ed[0]));
                 Emu.sleep(800);
-                boolean back = oldUri.equals(sheet.getSheetUri()) && characters().size() == 1;
+                String undone = onMain(() -> project(ed[0]).spriteSheetById(sheetId).getSheetUri());
+                boolean back = oldUri.equals(undone) && characters().size() == 1;
                 log.append("C9: Undo of the second drop gives the sheet its old picture ").append(back).append('\n');
                 if (!back) failed.add("C9 undo of a reused sheet");
                 Emu.ins().runOnMainSync(() -> redo(ed[0]));

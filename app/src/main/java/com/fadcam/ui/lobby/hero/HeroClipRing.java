@@ -126,6 +126,39 @@ public final class HeroClipRing {
         }
     }
 
+    /** True when a frame is due at {@code nowNs} (at most {@link #fps} a second). */
+    public boolean due(long nowNs) {
+        return !broken && (lastNs < 0 || nowNs - lastNs >= frameNs - frameNs / 4);
+    }
+
+    /**
+     * Draw one frame of the clip with {@code draw} (it paints framebuffer 0, which is the encoder's surface, at the
+     * clip's size), if a frame is due. For a room that cannot be copied from its window (a multisampled one): it draws
+     * its picture once more for the clip. The encoder's surface is made current with {@code ctx} (a context of
+     * {@code cfg}, which must be recordable); the caller makes its own surface current again afterwards.
+     */
+    public void frameDrawn(@NonNull EGLDisplay display, @NonNull EGLConfig cfg, @NonNull EGLContext ctx,
+                           @NonNull Runnable draw, long nowNs) {
+        if (!due(nowNs)) return;
+        try {
+            if (codec == null) begin(display, cfg);
+            if (!EGL14.eglMakeCurrent(display, enc, enc, ctx)) throw new IllegalStateException("eglMakeCurrent");
+            while (GLES30.glGetError() != GLES30.GL_NO_ERROR) { /* not ours */ }
+            draw.run();
+            int err = GLES30.glGetError();
+            if (err != GLES30.GL_NO_ERROR) throw new IllegalStateException("the clip's drawing failed: " + err);
+            ptsNs += lastNs < 0 ? frameNs : Math.min(nowNs - lastNs, 4 * frameNs);
+            lastNs = nowNs;
+            EGLExt.eglPresentationTimeANDROID(display, enc, ptsNs);
+            EGL14.eglSwapBuffers(display, enc);
+            drain();
+        } catch (Exception e) {
+            Log.w(TAG, "hero recording stopped", e);
+            broken = true;
+            release(display);
+        }
+    }
+
     /** The room's picture stopped for a while (paused): the next frame follows straight on, as a cut. */
     public void gap() {
         lastNs = -1;

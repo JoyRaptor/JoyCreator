@@ -2832,13 +2832,13 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
 
     /**
      * Avatar Studio's hero (HERO-1): a muted clip of the character's last take, kept by the Avatar room as the person
-     * left it ({@link com.fadcam.ui.lobby.hero.HeroGlRecorder#avatarClip}); without one, the drift over its picture.
+     * left it ({@link com.fadcam.ui.lobby.hero.HeroStageRecorder#avatarClip}); without one, the drift over its picture.
      */
     private void playAvatarHero(@NonNull com.fadcam.ui.library.LibraryItem part, @Nullable String tag) {
         if (heroMotion == null || tag == null) { driftHero(); return; }
         android.content.Context app = requireContext().getApplicationContext();
         THUMB_IO.execute(() -> {
-            java.io.File clip = com.fadcam.ui.lobby.hero.HeroGlRecorder.avatarClip(app, part.name);
+            java.io.File clip = com.fadcam.ui.lobby.hero.HeroStageRecorder.avatarClip(app, part.name);
             boolean has = clip.isFile() && clip.length() > 0
                     && clip.length() <= com.fadcam.ui.lobby.hero.HeroFiles.MAX_BYTES;
             com.fadcam.ui.lobby.hero.HeroPick.Shown shown = com.fadcam.ui.lobby.hero.HeroPick.choose(

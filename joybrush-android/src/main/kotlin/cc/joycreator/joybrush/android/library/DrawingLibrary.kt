@@ -629,7 +629,7 @@ object DrawingLibrary {
         try { return thumbnailOf(contents) } finally { (contents.tiles as? java.io.Closeable)?.close(); (contents.mediaTiles as? java.io.Closeable)?.close() }
     }
 
-    internal fun thumbnailOf(saved: JbContents): Bitmap? {
+    internal fun thumbnailOf(saved: JbContents, view: RectPx? = null): Bitmap? {
         val contents = cc.joycreator.joybrush.androidkit.io.ExportPicture.asShown(saved)
         val full = contents.doc
         val doc = full.copy(layers = full.layers.filter { it.kind.hasPixels && it.animatedIn == null })

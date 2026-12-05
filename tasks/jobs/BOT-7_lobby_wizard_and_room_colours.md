@@ -107,6 +107,14 @@ colours); joybot bench 65/65 incl. `host-lobby-transition` (asks, changes nothin
   Not seen on a device yet.
 
 
+## 12-05 Note 9 ("Phone sweep" session, cloud build of `c5048bb75`): tricks and icons pass
+- ✅ Typed in the lobby (an AI connected; answered at once by the app): "do a backflip", "go to sleep", "beg",
+  "roll over", "shake", "hop": each got its line and he performed (`31_`, `32_` in `tasks/screens/phone-sweep-20261205/`;
+  the motion was checked by frames only for the backflip, and it is small, in his corner).
+- ✅ "Create something": the bubbles wear ICON-1 pictures and room colours (`33_`); "Take me there" wears the Studio picture (`30_`).
+- ✅ Tile > 256 px lands in JoyBrush on a new tile board (`34_`). Closes the "landing not yet seen" row for Tile.
+- Not tried: "show me a trick" through the model, Video/Titles/Sprite (edit one) landings.
+
 ## 11-27 create-tree landings on the cloud emulator (website lane; no AI key, Android 1080x2220 at the Note 9's density)
 Script `tools/cloud/emulator/scripts/bot7_create_tree.sh`; runs 46051722601 and 46052578268 on `ec8c6e153`; shots in `tasks/screens/emulator-20261127/`. Each bubble answered by tapping the offered button, then the room reached was looked at.
 | Bubble | Result | Evidence |

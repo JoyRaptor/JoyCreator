@@ -53,6 +53,14 @@ and JoyBrush requests are not resumable. The bench runs 53 tasks with a fake mod
       Bench gains `"director": true` and `"reviewRows"`: `vislab-director-review` (FAILS on the old code: 0 rows) and
       `studio-director-review` (Studio unchanged); bench 60/60. Not seen on a phone (needs an AI connection).
 
+## 12-05 Note 9 ("Phone sweep" session, cloud build of `c5048bb75`): the sprite-animation fix works with a live free model
+`openrouter/free`, throwaway project, a Starguy sheet brought into it. Screens in `tasks/screens/phone-sweep-20261205/`.
+- ✅ "make an animation from frames 0 1 2 3 of the Starguy sheet": "Author sprite animation" ran, `Starguy_anim` made, an Undo card shown (`39_`).
+- ✅ "yes" to his offer: "Put a sprite on the video" ran and the animation is on the timeline as claimed (`40_`, `41_`).
+- ✅ One press of the timeline Undo removed the placed sprite and nothing else.
+- Not tried: the idea button itself (the open project offered other buttons: Transcribe, captions, title card), the
+  "project changed" guard, resume in VisLab/JoyBrush, the request-size log, one run only.
+
 ## Specs, handoffs and evidence
 - [Audit](../audits/2026-10-18/joybot.md) (recommendations 1–6), [fixes](../audits/2026-10-18/joybot_fixes.md),
   [benchmark](../joybot/BENCHMARK_2026-10-24.md), `tools/jvm-harness/joybot-bench/README.md`.

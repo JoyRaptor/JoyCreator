@@ -36,6 +36,12 @@ the app. Puppet code has barely changed since 9-17, so this card is still accura
       cannot (phone-first rule) and the per-cell transforms the sprite format must hold.
 - [x] Avatar Studio: an owner decision for launch. Made 11-22: it ships, as the AVA-1 redesign.
 
+## 12-05 Note 9 ("Phone sweep" session, cloud build of `c5048bb75`): sheets from other projects pass
+- ✅ Studio > Add > Sprite > "+ Load sprite sheet" > "From another project...": a list with thumbnails and
+  "sheet · project"; picking Starguy brought its picture, animation and named cells (`36_`, `37_` in
+  `tasks/screens/phone-sweep-20261205/`).
+- ✅ Holding the cell named "surprised": the name shows on the sprite's tape and "cell 3 surprised" under it (`38_`).
+
 ## Specs, handoffs and evidence
 - [SPEC_20260915_PUPPET_UI.md](../SPEC_20260915_PUPPET_UI.md), [SPEC_20260904_PUPPET_ARCHITECTURE.md](../SPEC_20260904_PUPPET_ARCHITECTURE.md), [PUPPET_FINISH_LEDGER.md](../PUPPET_FINISH_LEDGER.md)
 - JoyBrush's puppet and character boards are separate: JoyBrush roadmap, specs JB-7.01 and JB-7.04.

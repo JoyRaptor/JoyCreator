@@ -461,5 +461,80 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="avatar_step_angle_size">Size an angle</string>
     <string name="avatar_step_angle_mirror">Mirror the other side</string>
     <string name="avatar_step_angle_unmirror">Remove the mirrored angles</string>
+    <!-- Set up, named shapes (PARITY row 16) -->
+    <string name="avatar_shapes_label">Shapes</string>
+    <string name="avatar_shapes_none_note">Give this part a few pins and it can be pushed into other shapes: an eye squeezed shut, a cheek puffed out, a body squashed. Each shape is blended in smoothly by a button, the mouth, a blink or the head turning.</string>
+    <string name="avatar_shapes_ring">Add pins around it</string>
+    <string name="avatar_hover_shapes_ring">Eight pins round its edge and one in the middle. Drag them to where the shape should bend from.</string>
+    <string name="avatar_hover_shape_pose">Pose this shape: the pins jump to it, and dragging them changes it</string>
+    <string name="avatar_hover_shape_stop">Stop posing this shape</string>
+    <string name="avatar_shape_with">with: %1$s</string>
+    <string name="avatar_hover_shape_with">What blends this shape in</string>
+    <string name="avatar_shape_with_title">What blends this shape in</string>
+    <string name="avatar_hover_shape_remove">Remove this shape</string>
+    <string name="avatar_shape_how_far">How far</string>
+    <string name="avatar_hover_shape_how_far">How far this shape goes when what drives it is fully on. Below zero it goes the other way.</string>
+    <string name="avatar_shape_bouncy">Bouncy</string>
+    <string name="avatar_hover_shape_bouncy">It overshoots and settles, like something soft</string>
+    <string name="avatar_hover_shape_rename">Give this shape another name</string>
+    <string name="avatar_shape_start_again">Start again</string>
+    <string name="avatar_hover_shape_start_again">Put every pin back where it rests, for this shape only</string>
+    <string name="avatar_shape_done">Done posing</string>
+    <string name="avatar_hover_shape_done">Back to the resting shape</string>
+    <string name="avatar_shape_posing_note">The purple pins show this shape: drag them to pose it. Done posing goes back to the resting shape. In Perform the part melts from one shape into another.</string>
+    <string name="avatar_shape_add">Add a shape</string>
+    <string name="avatar_hover_shape_add">A new pose of this part, made by dragging its pins</string>
+    <string name="avatar_shape_add_pin">Add a pin</string>
+    <string name="avatar_hover_shape_add_pin">One more pin, in the middle: drag it where you need it</string>
+    <string name="avatar_shape_handles">Handles in Perform</string>
+    <string name="avatar_hover_shape_handles">On: each pin can be dragged while performing. Off: the pins only shape the part.</string>
+    <string name="avatar_shape_name_title">Name this shape</string>
+    <string name="avatar_shape_button_title">Name the button (it shows in Perform)</string>
+    <string name="avatar_shape_sig_button">the %1$s button</string>
+    <string name="avatar_shape_sig_new">a new button</string>
+    <string name="avatar_step_shape_ring">Add shape pins</string>
+    <string name="avatar_step_shape_pin">Add a pin</string>
+    <string name="avatar_step_shape_add">Add a shape</string>
+    <string name="avatar_step_shape_remove">Remove a shape</string>
+    <string name="avatar_step_shape_rename">Rename a shape</string>
+    <string name="avatar_step_shape_sig">What a shape follows</string>
+    <string name="avatar_step_shape_button">A button for a shape</string>
+    <string name="avatar_step_shape_how_far">How far a shape goes</string>
+    <string name="avatar_step_shape_bouncy">Bouncy</string>
+    <string name="avatar_step_shape_clear">Clear a shape</string>
+    <string name="avatar_step_shape_handles">Pins as handles</string>
+    <!-- what blends a shape in: the same order as ShapeSections.SIG_KEYS -->
+    <string-array name="avatar_shape_sig_names">
+        <item>nothing yet</item>
+        <item>the mouth opening</item>
+        <item>the head turning left and right</item>
+        <item>the head turning up and down</item>
+        <item>the head tilting</item>
+        <item>the eyes looking sideways</item>
+        <item>the eyes looking up and down</item>
+        <item>a blink</item>
+        <item>the brows</item>
+        <item>breathing</item>
+        <item>the body leaning</item>
+        <item>the body bouncing</item>
+        <item>the shoulders shrugging</item>
+        <item>the left shoulder shrugging</item>
+        <item>the right shoulder shrugging</item>
+        <item>your cheeks puffed out</item>
+        <item>your smile</item>
+        <item>your jaw dropping</item>
+        <item>your mouth stretched wide</item>
+        <item>your lips puckered</item>
+        <item>your eyes wide</item>
+        <item>your eyes squinting</item>
+        <item>your brows raised</item>
+        <item>your frown</item>
+        <item>your sneer</item>
+        <item>a blink on its own side</item>
+        <item>the mood: relaxed</item>
+        <item>the mood: cheery</item>
+        <item>the whole character turning round</item>
+        <item>all the time</item>
+    </string-array>
 </resources>
 

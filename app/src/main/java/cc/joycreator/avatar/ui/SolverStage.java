@@ -62,7 +62,9 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
     private final float density;
     /** The quiet rings on what a finger can take (the pilot's live rings): {x, y, radius dp} in stage coordinates, last frame. */
     private volatile java.util.List<float[]> lastRings = new java.util.ArrayList<>();
-    private java.util.Map<String, Boolean> ringKinds = new HashMap<>();   // GL thread: part id -> true = a limb (its wrist), false = pins
+    private java.util.Map<String, Boolean> ringKinds = new HashMap<>();
+    /** Spotlight (audit item 7): the drawings of the part in hand stay lit, the rest of the stage steps back; null = off. */
+    private volatile java.util.Set<String> spot;   // GL thread: part id -> true = a limb (its wrist), false = pins
 
     // owned by the GL thread
     private BitmapPics pics;
@@ -127,6 +129,41 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
     /** Where each limb grows from and where each hand is, from the last frame solved (what the walker needs). */
     public Map<String, double[]> anchors() {
         return lastAnchor;
+    }
+
+    /** Spotlight on the drawings of {@code nodeId} (every drawing under it; a mirror lights what it mirrors), or off with null. */
+    public void setSpot(JSONObject root, String nodeId) {
+        java.util.Set<String> ids = null;
+        if (root != null && nodeId != null) {
+            JSONObject n = findNode(root, nodeId);
+            if (n != null) {
+                ids = new java.util.HashSet<>();
+                artUnder(root, n, ids, 0);
+            }
+        }
+        java.util.Set<String> was = spot;
+        if (ids == null ? was == null : ids.equals(was)) return;
+        spot = ids;
+        requestRender();
+    }
+
+    private static JSONObject findNode(JSONObject n, String id) {
+        if (n == null) return null;
+        if (id.equals(n.optString("id"))) return n;
+        org.json.JSONArray kids = n.optJSONArray("kids");
+        if (kids != null) for (int i = 0; i < kids.length(); i++) {
+            JSONObject f = findNode(kids.optJSONObject(i), id);
+            if (f != null) return f;
+        }
+        return null;
+    }
+
+    private static void artUnder(JSONObject root, JSONObject n, java.util.Set<String> out, int depth) {
+        if (n == null || depth > 40) return;
+        if ("mirror".equals(n.optString("type"))) artUnder(root, findNode(root, n.optString("of")), out, depth + 1);
+        if ("art".equals(n.optString("type"))) out.add(n.optString("id"));
+        org.json.JSONArray kids = n.optJSONArray("kids");
+        if (kids != null) for (int i = 0; i < kids.length(); i++) artUnder(root, kids.optJSONObject(i), out, depth + 1);
     }
 
     /** The rings on what a finger can take (the wrists of limbs, the pins of a pinned part): {x, y, radius dp}, stage coordinates. */
@@ -289,7 +326,18 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
             if (bp != null) backdrop.draw(width, height, bp);
             else ground.draw(width, height, density);
             gl.keep = true;
-            gl.draw(out, pics, new CharacterGl.View(viewS, viewX, viewY), null, 0, width, height);
+            CharacterGl.View view = new CharacterGl.View(viewS, viewX, viewY);
+            gl.draw(out, pics, view, null, 0, width, height);
+            java.util.Set<String> lit = spot;
+            if (lit != null && !lit.isEmpty()) {                 // the pilot's 'spot' look: black at 58% over all, the part drawn again on top
+                SolveOut only = new SolveOut();
+                for (cc.joycreator.avatar.solve.Item it : out.items) if (!it.ghost && lit.contains(it.id)) only.items.add(it);
+                only.toneStops = out.toneStops;
+                only.toneBox = out.toneBox;
+                only.toneDir = out.toneDir;
+                ground.veil(width, height, 0.58f);
+                if (!only.items.isEmpty()) gl.draw(only, pics, view, null, 0, width, height);
+            }
         } catch (RuntimeException e) {
             Log.w(TAG, "the GPU drawing stopped", e);
             broken = true;

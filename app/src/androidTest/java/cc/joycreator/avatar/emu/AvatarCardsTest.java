@@ -186,7 +186,7 @@ public class AvatarCardsTest {
                 if ("Extras".equals(q.name)) n[0] = q.kids.size();
             });
         });
-        return n[0];
+        return Math.max(0, n[0]);                                 // (a character with no Extras group yet has none)
     }
 
     private java.util.ArrayList<android.net.Uri> madeFiles(int n) throws Exception {
@@ -233,6 +233,7 @@ public class AvatarCardsTest {
         TextView[] tabs = (TextView[]) field(room, "stageTabs");
         Emu.tap(tabs[0]);
         Emu.sleep(1000);
+        part("torso", "setup-torso-for-long-card");               // a part must be in hand for its cards
         String word = "Breathing and blinking";
         View parts = (View) get("parts");
         boolean offBefore = withText(parts, word) == null;

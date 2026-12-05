@@ -146,6 +146,11 @@ public final class SceneUi extends FrameLayout {
         return Math.round(v * dp);
     }
 
+    /** A colour of the shared palette ({@link Studio}) at an alpha (look part 2: no raw hex in the scene's look). */
+    private static int a(int alpha, int color) {
+        return (alpha << 24) | (color & 0xFFFFFF);
+    }
+
     // ── settings kept ──
     private void save() {
         sp.edit().putString("scene_prefs", prefs.toJson().toString()).apply();
@@ -311,7 +316,7 @@ public final class SceneUi extends FrameLayout {
                 prefs.setPart(k, !now);
                 changed();
             });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, px(30));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, px(RoomLook.CHIP_H_DP));   // (Studio's 32 dp chip)
             lp.topMargin = px(5);
             menu.addView(chip, lp);
         }
@@ -324,16 +329,16 @@ public final class SceneUi extends FrameLayout {
         t.setTextSize(12);
         t.setPadding(px(12), 0, px(12), 0);
         GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(px(15));
-        g.setColor(on ? Studio.ARMED : 0x8C0D0D10);
-        if (!on) g.setStroke(Math.max(1, px(1) / 2), 0x14FFFFFF);
+        g.setCornerRadius(px(16));                                   // (fully round on Studio's 32 dp chip)
+        g.setColor(on ? Studio.ARMED : a(0x8C, Studio.SURFACE));
+        if (!on) g.setStroke(Math.max(1, px(1) / 2), a(0x14, Studio.INK));
         t.setBackground(g);
         t.setTextColor(on ? Studio.GROUND : Studio.INK);
         return t;
     }
 
     // ── the strip ──
-    private static final int[] PART_COLOR = {0xFF34D399, 0xFFC084FC, 0xFFFBBF24};
+    private static final int[] PART_COLOR = {Studio.GO, Studio.GUIDE, Studio.CAREFUL};   // (the shared palette: green, violet, amber)
 
     private void buildStrip(java.util.List<String> parts, boolean side) {
         strip.removeAllViews();
@@ -343,9 +348,9 @@ public final class SceneUi extends FrameLayout {
             part.setOrientation(LinearLayout.VERTICAL);
             part.setPadding(px(5), px(3), px(5), px(5));
             GradientDrawable bg = new GradientDrawable();
-            bg.setCornerRadius(px(14));
-            bg.setColor(0x8C0D0D10);
-            bg.setStroke(Math.max(1, px(1) / 2), 0x12FFFFFF);
+            bg.setCornerRadius(px(8));                                  // (Studio's card corner)
+            bg.setColor(a(0x8C, Studio.SURFACE));
+            bg.setStroke(Math.max(1, px(1) / 2), a(0x12, Studio.INK));
             part.setBackground(bg);
             LinearLayout head = new LinearLayout(getContext());
             head.setGravity(Gravity.CENTER_VERTICAL);
@@ -390,7 +395,7 @@ public final class SceneUi extends FrameLayout {
         LinearLayout seg = new LinearLayout(getContext());
         GradientDrawable g = new GradientDrawable();
         g.setCornerRadius(px(10));
-        g.setColor(0x59000000);
+        g.setColor(a(0x59, Studio.GROUND));
         seg.setBackground(g);
         seg.setPadding(px(1), px(1), px(1), px(1));
         String name = getContext().getString(R.string.avatar_sc_cutglide);
@@ -501,8 +506,8 @@ public final class SceneUi extends FrameLayout {
     private void card(LinearLayout row, Bitmap pic, String label, String hover, boolean on, int idx, boolean side, Runnable choose, Runnable setUp, boolean plain) {
         FrameLayout c = new FrameLayout(getContext());
         GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(px(10));
-        bg.setColor(plain ? 0xFF0D0D10 : Studio.RAISED);
+        bg.setCornerRadius(px(8));
+        bg.setColor(plain ? Studio.SURFACE : Studio.RAISED);
         if (on) bg.setStroke(px(2), Studio.ARMED);
         c.setBackground(bg);
         c.setClipToOutline(true);
@@ -521,7 +526,7 @@ public final class SceneUi extends FrameLayout {
         t.setGravity(Gravity.CENTER);
         t.setTypeface(null, android.graphics.Typeface.BOLD);
         t.setTextColor(on ? Studio.GROUND : Studio.INK);
-        t.setBackgroundColor(on ? Studio.ARMED : 0xB809090B);
+        t.setBackgroundColor(on ? Studio.ARMED : a(0xB8, Studio.SURFACE));
         FrameLayout.LayoutParams tp = new LayoutParams(-1, px(14), Gravity.BOTTOM);
         c.addView(t, tp);
         TooltipCompat.setTooltipText(c, hover);
@@ -811,31 +816,31 @@ public final class SceneUi extends FrameLayout {
             RectF f = rect;
             int w = getWidth(), h = getHeight();
             p.setStyle(Paint.Style.FILL);
-            p.setColor(0x3D09090B);                                   // a little darker outside: out of the shot
+            p.setColor(a(0x3D, Studio.SURFACE));                                   // a little darker outside: out of the shot
             c.drawRect(0, 0, w, f.top, p);
             c.drawRect(0, f.bottom, w, h, p);
             c.drawRect(0, f.top, f.left, f.bottom, p);
             c.drawRect(f.right, f.top, w, f.bottom, p);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(Math.max(1f, dp * 0.5f));
-            p.setColor(0x99A1A1AA);                                   // a zinc hairline
+            p.setColor(a(0x99, Studio.INK_DIM));                                   // a zinc hairline
             c.drawRect(f.left + 0.5f, f.top + 0.5f, f.right - 0.5f, f.bottom - 0.5f, p);
             if ("title".equals(safe)) {
                 p.setPathEffect(new android.graphics.DashPathEffect(new float[]{5 * dp, 4 * dp}, 0));
-                p.setColor(0xB322D3EE);
+                p.setColor(a(0xB3, Studio.ARMED));
                 c.drawRect(f.left + f.width() * 0.05f, f.top + f.height() * 0.05f, f.right - f.width() * 0.05f, f.bottom - f.height() * 0.05f, p);
-                p.setColor(0xBFE879F9);
+                p.setColor(a(0xBF, Studio.LIVE));
                 c.drawRect(f.left + f.width() * 0.1f, f.top + f.height() * 0.1f, f.right - f.width() * 0.1f, f.bottom - f.height() * 0.1f, p);
                 p.setPathEffect(null);
             } else if ("social".equals(safe)) {
                 p.setStyle(Paint.Style.FILL);
-                p.setColor(0x24E879F9);
+                p.setColor(a(0x24, Studio.LIVE));
                 c.drawRect(f.left, f.top, f.right, f.top + f.height() * 0.12f, p);
                 c.drawRect(f.left, f.top + f.height() * 0.78f, f.right, f.bottom, p);
                 c.drawRect(f.left + f.width() * 0.86f, f.top + f.height() * 0.12f, f.right, f.top + f.height() * 0.78f, p);
                 p.setStyle(Paint.Style.STROKE);
                 p.setPathEffect(new android.graphics.DashPathEffect(new float[]{5 * dp, 4 * dp}, 0));
-                p.setColor(0xBFE879F9);
+                p.setColor(a(0xBF, Studio.LIVE));
                 c.drawRect(f.left, f.top + f.height() * 0.12f, f.left + f.width() * 0.86f, f.top + f.height() * 0.78f, p);
                 p.setPathEffect(null);
             }
@@ -846,10 +851,10 @@ public final class SceneUi extends FrameLayout {
                 boolean above = f.top > 18 * dp;
                 float y = above ? f.top - 3 * dp : f.top + 13 * dp;
                 if (!above) {
-                    p.setColor(0x7309090B);
+                    p.setColor(a(0x73, Studio.SURFACE));
                     c.drawRect(f.left + 1, f.top + 1, f.left + 10 * dp + p.measureText(label), f.top + 16 * dp, p);
-                    p.setColor(0xD9D4D4D8);
-                } else p.setColor(0xC7A1A1AA);
+                    p.setColor(a(0xD9, Studio.INK));
+                } else p.setColor(a(0xC7, Studio.INK_DIM));
                 c.drawText(label, f.left + 5 * dp, y, p);
             }
         }
@@ -878,11 +883,11 @@ public final class SceneUi extends FrameLayout {
             float w = getWidth(), h = getHeight(), r = Math.min(w, h) / 2;
             boolean lit = isFrame && on;
             p.setStyle(Paint.Style.FILL);
-            p.setColor(lit ? Studio.ARMED : open ? Studio.PRESSED : 0x8C0D0D10);
+            p.setColor(lit ? Studio.ARMED : open ? Studio.PRESSED : a(0x8C, Studio.SURFACE));
             c.drawCircle(w / 2, h / 2, r, p);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(Math.max(1f, dp * 0.5f));
-            p.setColor(lit ? 0 : 0x14FFFFFF);
+            p.setColor(lit ? 0 : a(0x14, Studio.INK));
             c.drawCircle(w / 2, h / 2, r - 0.5f, p);
             int ink = lit ? Studio.GROUND : open ? Studio.INK : Studio.INK_DIM;
             p.setColor(ink);

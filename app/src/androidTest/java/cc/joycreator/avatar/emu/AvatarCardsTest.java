@@ -176,12 +176,22 @@ public class AvatarCardsTest {
             takeBarWordsAreOffTheLaneBars();
             holdGoesToSetUp();
             menuDoorsWork();
+            parityCards(tabs);
 
             // the two doors that need a picture, with a made-up one
             Bitmap pic = made();
             ui(() -> call("openPinWizard", pic));
             Emu.sleep(800);
             shot("door-pin-wizard");
+            ui(() -> removeLast());
+            Emu.sleep(300);
+            Bitmap sheetPic = madeSheet();                               // the sheet cutter (look part 2: never photographed before)
+            int[] px = new int[sheetPic.getWidth() * sheetPic.getHeight()];
+            sheetPic.getPixels(px, 0, sheetPic.getWidth(), 0, 0, sheetPic.getWidth(), sheetPic.getHeight());
+            cc.joycreator.avatar.intake.SheetCutter.Sheet sheet = cc.joycreator.avatar.intake.SheetCutter.read(px, sheetPic.getWidth(), sheetPic.getHeight());
+            ui(() -> call("openCutter", sheet, sheetPic));
+            Emu.sleep(1200);
+            shot("door-sheet-cutter");
             ui(() -> removeLast());
             Emu.sleep(300);
             ui(() -> call("openExport"));                                // the export sheet: it saves the character first (the Joy folder above)
@@ -486,6 +496,153 @@ public class AvatarCardsTest {
             else if (t != null && t.getParent() instanceof View) ((View) t.getParent()).performClick();     // (a tick box: the row takes the tap)
             else log.append("(no ").append(text).append(" to tap)\n");
         });
+    }
+
+    // ── built PARITY rows with no card of their own (look part 2): each photographed under its row's number ──
+
+    /** What each parity step found on screen (read by a person with the pictures; the status column follows it). */
+    private final StringBuilder parity = new StringBuilder();
+
+    /**
+     * Rows 4, 5, 13, 15, 17, 27, 30, 32, 34, 37, 38 of tasks/avatar/PARITY.md: built, but no card step had photographed them. Each
+     * is scrolled into sight and saved as parity-NN-*.png, and the pilot's words for it are looked for on the card (logged, not
+     * failing: Topps may not have the part a row needs). The look sweep runs on every one of these pictures.
+     */
+    private void parityCards(TextView[] tabs) throws Exception {
+        stage(tabs, 0);
+        Emu.sleep(1000);
+        part("mouth", "parity-04-mouth");                           // row 4: the mouth's shapes, This is the sound, Try a sound
+        toText("This is the sound");
+        shot("parity-04-mouth-sound");
+        has(4, "This is the sound", "Try a sound", "How it talks");
+        part("browL", "parity-05-brow");                             // row 5: Lift, Drops, the face stretches, Depth
+        toText("Lift");
+        shot("parity-05-brow-lift");
+        has(5, "Lift");
+        part("jaw", "parity-05-jaw");
+        toText("Drops");
+        shot("parity-05-jaw-drops");
+        has(5, "Drops");
+        part("nose", "parity-05-nose");
+        toText("Depth");
+        shot("parity-05-nose-depth");
+        has(5, "Depth");
+
+        stage(tabs, 2);                                              // Motion
+        Emu.sleep(1200);
+        part("torso", "parity-13-motion-body");                      // row 13: ground and walking
+        toText("Stride");
+        shot("parity-13-walking");
+        has(13, "Stride", "Jumps", "Drops to all fours");
+        toText("Which way it faces");                                // row 32: which way it faces
+        shot("parity-32-facing");
+        has(32, "Drawn facing left", "Drawn facing right", "Turn around by itself");
+        toText("Add a follow");                                      // row 17: follows
+        shot("parity-17-follows");
+        has(17, "Add a follow");
+        View add = shownText((View) get("panelBody"), "Add a follow");
+        if (add != null) {
+            Emu.tap(add);
+            boolean pick = waitForWindowText(room.getString(com.fadcam.R.string.avatar_follow_how), 4000);
+            parity.append("row 17: the follow picker ").append(pick ? "opened" : "did NOT open").append('\n');
+            Emu.sleep(500);
+            shot("parity-17-follow-pick");
+            back();
+            Emu.sleep(600);
+        }
+        String swinger = idOfRole("tail") != null ? "tail" : "armL";  // row 30: make it move by itself
+        part(swinger, "parity-30-" + swinger);
+        toText("Make it move by itself");
+        shot("parity-30-swing-offer");
+        View bendy = shownText((View) get("panelBody"), "Bendy");
+        if (bendy != null && shownText((View) get("panelBody"), "Make it move by itself") != null) {
+            Emu.tap(bendy);
+            Emu.sleep(1200);
+            toText("Springiness");
+            shot("parity-30-swing-made");
+            has(30, "Springiness", "Settle", "Rattle room");
+            undoOnce();                                              // (the test's swing taken back: one step)
+            Emu.sleep(600);
+        }
+
+        String[] hints = new String[4];                              // row 27: a coach line per stage
+        for (int i = 0; i < 4; i++) {
+            stage(tabs, i);
+            Emu.sleep(600);
+            int k = i;
+            ui(() -> {
+                try {
+                    hints[k] = String.valueOf(field(get("stage"), "hintText"));
+                } catch (Exception e) {
+                    hints[k] = "(unread: " + e + ")";
+                }
+            });
+        }
+        shot("parity-27-hint-perform");
+        java.util.Set<String> distinct = new java.util.HashSet<>(java.util.Arrays.asList(hints));
+        parity.append("row 27: hints ").append(java.util.Arrays.toString(hints)).append(distinct.size() == 4 ? " (four lines)" : " (NOT four different lines)").append('\n');
+        if (distinct.size() != 4) problems.append("the stage's coach line is not one per stage: ").append(java.util.Arrays.toString(hints)).append('\n');
+
+        // Perform (the last stage chosen above)
+        toText(room.getString(com.fadcam.R.string.avatar_voice_file));      // row 34: Voice file
+        shot("parity-34-voice-file");
+        has(34, room.getString(com.fadcam.R.string.avatar_voice_file));
+        toText(room.getString(com.fadcam.R.string.avatar_moods));          // row 37: Mood and Weather with its readout
+        shot("parity-37-mood");
+        has(37, room.getString(com.fadcam.R.string.avatar_moods), room.getString(com.fadcam.R.string.avatar_breeze));
+        View walk = shownText((View) get("panelBody"), room.getString(com.fadcam.R.string.avatar_walk_settings));
+        if (walk != null) {                                                 // row 15: the walk settings under the pads
+            Emu.tap(walk);
+            Emu.sleep(1000);
+            toText("Stride");
+            shot("parity-15-walk-settings");
+            has(15, "Stride");
+            walk = shownText((View) get("panelBody"), room.getString(com.fadcam.R.string.avatar_walk_settings));
+            if (walk != null) Emu.tap(walk);
+            Emu.sleep(600);
+        } else parity.append("row 15: no Walk settings chip\n");
+        Log.i(TAG, "parity cards\n" + parity);
+    }
+
+    /** Logs which of the pilot's words for a row the card shows now. */
+    private void has(int row, String... words) {
+        StringBuilder b = new StringBuilder("row " + row + ":");
+        for (String w : words) b.append(' ').append(shownText((View) get("panelBody"), w) != null || startsWithShown(w) ? "has" : "MISSING").append(" \"").append(w).append('"');
+        parity.append(b).append('\n');
+    }
+
+    private boolean startsWithShown(String w) {
+        boolean[] hit = {false};
+        Emu.ins().runOnMainSync(() -> hit[0] = startsIn((View) get("panelBody"), w) != null);
+        return hit[0];
+    }
+
+    private static View startsIn(View v, String w) {
+        if (v.getVisibility() != View.VISIBLE) return null;
+        if (v instanceof TextView && ((TextView) v).getText().toString().startsWith(w)) return v;
+        if (v instanceof ViewGroup)
+            for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) {
+                View t = startsIn(((ViewGroup) v).getChildAt(i), w);
+                if (t != null) return t;
+            }
+        return null;
+    }
+
+    /** Scrolls the card so the first view whose words start with {@code w} sits near its top (logged when there is none). */
+    private void toText(String w) {
+        ui(() -> {
+            View panelBody = (View) get("panelBody");
+            ScrollView sv = findScroll(panelBody);
+            View t = sv == null ? null : startsIn(sv, w);
+            if (t == null) {
+                log.append("(nothing on the card says \"").append(w).append("\")\n");
+                return;
+            }
+            int top = 0;
+            for (View v = t; v != null && v != sv; v = v.getParent() instanceof View ? (View) v.getParent() : null) top += v.getTop();
+            sv.scrollTo(0, Math.max(0, top - Math.round(24 * room.getResources().getDisplayMetrics().density)));
+        });
+        Emu.sleep(500);
     }
 
     private org.json.JSONObject inHandJson() throws Exception {
@@ -836,6 +993,7 @@ public class AvatarCardsTest {
         Bitmap shotNow = Emu.screen();
         assertNotNull("no screenshot", shotNow);
         Emu.save(shotNow, new File(out, "perform-recording.png"));
+        Emu.save(shotNow, new File(out, "parity-38-take-strip.png"));       // (row 38: lane bars and "writing: ...")
         int[] r = new int[4];
         float[] dp = new float[1];
         ui(() -> {
@@ -1092,6 +1250,22 @@ public class AvatarCardsTest {
         p.setColor(0xFFCC6633);
         c.drawRect(60, 340, 140, 410, p);                                    // feet
         c.drawRect(160, 340, 240, 410, p);
+        return b;
+    }
+
+    /** A made-up sheet of six drawings on white, two rows of three, for the sheet cutter. */
+    private static Bitmap madeSheet() {
+        Bitmap b = Bitmap.createBitmap(600, 420, Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas c = new android.graphics.Canvas(b);
+        c.drawColor(0xFFFFFFFF);
+        android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        int[] cols = {0xFF3366CC, 0xFF33AA66, 0xFFCC6633, 0xFF9933CC, 0xFFCC3366, 0xFF339999};
+        for (int i = 0; i < 6; i++) {
+            p.setColor(cols[i]);
+            float x = 40 + (i % 3) * 190, y = 40 + (i / 3) * 200;
+            if (i % 2 == 0) c.drawOval(new android.graphics.RectF(x, y, x + 130, y + 140), p);
+            else c.drawRoundRect(new android.graphics.RectF(x, y + 10, x + 120, y + 130), 20, 20, p);
+        }
         return b;
     }
 

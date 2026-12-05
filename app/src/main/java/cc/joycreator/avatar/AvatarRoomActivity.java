@@ -92,6 +92,31 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private LinearLayout panel;
     private LinearLayout bottomRow;                      // holds the panel (and, on a tablet held upright, the rail beside it)
     private cc.joycreator.avatar.ui.LayersView rail;     // the tablet's rail: the layers, always there (spec A14)
+    private cc.joycreator.avatar.ui.MapHeader railMap;   // over the rail's layers: the body map and path tabs (PARITY row 24)
+    private LinearLayout railBox;                        // the rail: railMap above rail
+    private boolean tabletRail;
+
+    /** The rail's layers and its body map follow the part in hand. */
+    private void showRail(CharacterDoc d) {
+        if (rail == null || d == null) return;
+        rail.show(d, inHand);
+        if (railMap != null && parts != null && tabletRail) railMap.show(d, inHand, poseEditing(), parts.mapHost);
+    }
+
+    @Override
+    public int mapMode() {
+        return tabletRail ? cc.joycreator.avatar.ui.MapHeader.CHIPS_ONLY : cc.joycreator.avatar.ui.MapHeader.FULL;
+    }
+
+    @Override
+    public void addArtFor(String zone) {
+        addPictures();                                          // (they land in Extras; What is this? says what each is)
+    }
+
+    @Override
+    public void openGround() {
+        selectStage(2);                                         // Ground and walking lives on Motion's card
+    }
     private TextView pathName;
     private PartsView parts;
     private PerformPanel performPanel;
@@ -359,7 +384,13 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         body.addView(sceneRoom.cardView(), new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         panel.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         rail = new cc.joycreator.avatar.ui.LayersView(this, this);
-        rail.setBackgroundColor(Studio.SURFACE);
+        railMap = new cc.joycreator.avatar.ui.MapHeader(this, cc.joycreator.avatar.ui.MapHeader.MAP_AND_PATH);     // row 24: the body map and path tabs over the layers
+        railMap.setPadding(px(8), px(4), px(8), px(4));
+        railBox = new LinearLayout(this);
+        railBox.setOrientation(LinearLayout.VERTICAL);
+        railBox.setBackgroundColor(Studio.SURFACE);
+        railBox.addView(railMap);
+        railBox.addView(rail, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         bottomRow = new LinearLayout(this);
         bottomRow.addView(panel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
         root.addView(bottomRow);
@@ -374,12 +405,14 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         boolean tablet = cfg.smallestScreenWidthDp >= 600;
         root.setOrientation(land ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
         View left = null;
-        for (int i = 0; i < root.getChildCount() && left == null; i++) if (root.getChildAt(i) != bottomRow && root.getChildAt(i) != rail) left = root.getChildAt(i);
-        if (rail.getParent() instanceof ViewGroup) ((ViewGroup) rail.getParent()).removeView(rail);
-        rail.setVisibility(tablet ? View.VISIBLE : View.GONE);
-        // the rail (layers, always there, 200 dp held upright and 220 dp sideways): beside the card below the stage, or at the far left; dp stay as drawn
-        if (tablet && land) root.addView(rail, 0, new LinearLayout.LayoutParams(px(220), ViewGroup.LayoutParams.MATCH_PARENT));
-        else if (tablet) bottomRow.addView(rail, 0, new LinearLayout.LayoutParams(px(200), ViewGroup.LayoutParams.MATCH_PARENT));
+        for (int i = 0; i < root.getChildCount() && left == null; i++) if (root.getChildAt(i) != bottomRow && root.getChildAt(i) != railBox) left = root.getChildAt(i);
+        if (railBox.getParent() instanceof ViewGroup) ((ViewGroup) railBox.getParent()).removeView(railBox);
+        railBox.setVisibility(tablet ? View.VISIBLE : View.GONE);
+        tabletRail = tablet;
+        // the rail (body map, path, layers, always there, 200 dp held upright and 220 dp sideways): beside the card below the stage, or at the far left; dp stay as drawn
+        if (tablet && land) root.addView(railBox, 0, new LinearLayout.LayoutParams(px(220), ViewGroup.LayoutParams.MATCH_PARENT));
+        else if (tablet) bottomRow.addView(railBox, 0, new LinearLayout.LayoutParams(px(200), ViewGroup.LayoutParams.MATCH_PARENT));
+        if (parts != null && character != null) parts.show(character, inHand, stageIndex);     // (the card's map moves to the rail and back)
         if (land) {
             left.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
             // a tablet gets a wider card (more columns, never bigger buttons: dp stay as drawn)
@@ -388,7 +421,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             left.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, tablet ? 0.6f : 0.52f));
             bottomRow.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, tablet ? 0.4f : RoomLook.PANEL_FRACTION));
         }
-        if (character != null) rail.show(character, inHand);
+        if (character != null) showRail(character);
     }
 
     @Override
@@ -716,7 +749,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private void afterLimbEdit() {
         if (stage != null) stage.setSelected(inHand);
         if (layers != null) layers.show(character, inHand);
-        if (rail != null) rail.show(character, inHand);
+        showRail(character);
         parts.show(character, inHand, stageIndex);
         refreshPins();
         if (stageIndex == 2) performPanel.bind(character, false);
@@ -2035,7 +2068,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         if (inputs.faceOn()) watchFacePins();
         stage.setSelected(inHand);
         layers.show(d, inHand);
-        rail.show(d, inHand);
+        showRail(d);
         parts.show(d, inHand, stageIndex);
         paintUndo();
         if (landmarks != null) landmarks.refresh(d);
@@ -2961,7 +2994,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         inHand = id.equals(inHand) ? null : id;
         stage.setSelected(inHand);
         layers.show(character, inHand);
-        rail.show(character, inHand);
+        showRail(character);
         parts.show(character, inHand, stageIndex);
         refreshPins();
         if (stageIndex == 2) performPanel.bind(character, false);
@@ -3082,7 +3115,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         inHand = n.id;
         stage.setSelected(inHand);
         layers.show(character, inHand);
-        rail.show(character, inHand);
+        showRail(character);
         parts.show(character, inHand, stageIndex);
         refreshPins();
         if (stageIndex == 2) performPanel.bind(character, false);

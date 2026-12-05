@@ -29,15 +29,15 @@ public final class BodyMap extends View {
         void zone(String zone);
     }
 
-    /** {zone, kind (L line / R round rect / C circle), numbers, label x, label y} in the pilot's 104 x 124 units. */
+    /** {zone, kind (L line / Q curve / R round rect / C circle), numbers, label x, label y} in the pilot's units; the ground bar sits under the labels (the pilot's big map has none). */
     private static final Object[][] TWO = {
-            {"ground", "L", new float[]{24, 120, 78, 120}, 50f, 120f},
+            {"ground", "L", new float[]{24, 130, 78, 130}, 50f, 130f},
             {"tail", "Q", new float[]{64, 84, 82, 96, 92, 110}, 95f, 114f},
             {"legR", "L", new float[]{43, 84, 41, 112}, 38f, 116f}, {"legL", "L", new float[]{57, 84, 59, 112}, 62f, 116f},
             {"armR", "L", new float[]{34, 50, 17, 76}, 12f, 80f}, {"armL", "L", new float[]{66, 50, 83, 76}, 88f, 80f},
             {"body", "R", new float[]{33, 43, 34, 42, 13}, 50f, 64f}, {"head", "C", new float[]{50, 23, 17}, 50f, 23f}};
     private static final Object[][] FOUR = {
-            {"ground", "L", new float[]{22, 117, 94, 117}, 58f, 117f},
+            {"ground", "L", new float[]{22, 130, 94, 130}, 58f, 130f},
             {"tail", "Q", new float[]{84, 58, 95, 54, 99, 42}, 99f, 37f},
             {"legR", "L", new float[]{71, 74, 69, 106}, 68f, 111f}, {"legL", "L", new float[]{80, 74, 84, 106}, 86f, 111f},
             {"armR", "L", new float[]{37, 74, 33, 106}, 31f, 111f}, {"armL", "L", new float[]{46, 74, 50, 106}, 52f, 111f},

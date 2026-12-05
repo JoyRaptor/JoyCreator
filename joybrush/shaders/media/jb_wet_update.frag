@@ -124,6 +124,16 @@ void main() {
     vec4 p1 = jb_fetch(u_p1, c);
 #endif
     float w = a.r, s = a.g, age = a.b;
+    // The four neighbours' water, read once (clamped to the texture, as the mingling and wicking read them; the move below
+    // still skips a neighbour outside, where the clamped read is never used): the same texels, the same result.
+    ivec2 nb[4] = ivec2[4](ivec2(-1, 0), ivec2(1, 0), ivec2(0, -1), ivec2(0, 1));
+    vec4 nw0[4];
+    vec4 nw1[4];
+    for (int i = 0; i < 4; i++) {
+        ivec2 q = jb_clampCell(c + nb[i], size);
+        nw0[i] = wf(u_w0, q);
+        nw1[i] = wf(u_w1, q);
+    }
 
     // --- move: out through own fluxes, in through neighbours' fluxes pointing here
     vec4 fo = wf(u_flux, c);
@@ -141,7 +151,6 @@ void main() {
 #endif
     float inW = 0.0;
     vec4 inP = vec4(0.0);
-    ivec2 nb[4] = ivec2[4](ivec2(-1, 0), ivec2(1, 0), ivec2(0, -1), ivec2(0, 1));
     int toMe[4] = int[4](1, 0, 3, 2);     // the neighbour's flux component that points at this cell
     for (int i = 0; i < 4; i++) {
         ivec2 q = c + nb[i];
@@ -157,10 +166,10 @@ void main() {
         inRun += rq * u_dt;
         fq -= (1.0 - mix(1.0, u_bleedSieve, jb_film(aq))) * rq * u_dt;
 #else
-        float wq = wf(u_w0, q).r;
+        float wq = nw0[i].r;
         inW += fq;
 #endif
-        inP += wf(u_w1, q) * min(1.0, fq / max(wq, 1.0e-6));
+        inP += nw1[i] * min(1.0, fq / max(wq, 1.0e-6));
     }
     // --- mingle: pigment drifts from rich water to lean water wherever the water connects (never into dry
     // paper). Pairwise and symmetric, so pigment is conserved. This is what turns two touching washes into
@@ -182,8 +191,8 @@ void main() {
             if (wq > u_minMm) mingle += (wf(u_w1, q) / wq - c0) * min(a.r, wq)
                 * mix(1.0, along * jb_fetch(u_waterBake, q).g, max(filmHere, jb_film(aq)));
 #else
-            float wq = wf(u_w0, q).r;
-            if (wq > u_minMm) mingle += (wf(u_w1, q) / wq - c0) * min(a.r, wq);
+            float wq = nw0[i].r;
+            if (wq > u_minMm) mingle += (nw1[i] / wq - c0) * min(a.r, wq);
 #endif
         }
     }
@@ -325,10 +334,10 @@ void main() {
     float stainFrac = min(1.0, soak / max(before, 1.0e-6)) * u_stainCarry;   // its pixels put this share of it down (jb_wetChild)
 #endif
     pig -= stain;
-    float sL = wf(u_w0, jb_clampCell(c + ivec2(-1, 0), size)).g;
-    float sR = wf(u_w0, jb_clampCell(c + ivec2(1, 0), size)).g;
-    float sD = wf(u_w0, jb_clampCell(c + ivec2(0, -1), size)).g;
-    float sU = wf(u_w0, jb_clampCell(c + ivec2(0, 1), size)).g;
+    float sL = nw0[0].g;
+    float sR = nw0[1].g;
+    float sD = nw0[2].g;
+    float sU = nw0[3].g;
 #ifdef JB_WET_FIBRES
     s = s + soak / capMm + u_wick * u_dt * (sL + sR + sD + sU - 4.0 * s);
 #else

@@ -2447,9 +2447,12 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         @Volatile @JvmStatic var coarseWaterDefault = false
         /** The bench's `jb_paste_detail`. */
         @Volatile @JvmStatic var pasteDetail = false
-        /** The running bead's field (jb_wet_bead.frag): only its .r is written and read. */
-        internal const val BEAD_FORMAT = GLES30.GL_RGBA16F
-        internal const val BEAD_LAYOUT = GLES30.GL_RGBA
+        /**
+         * The running bead's field (jb_wet_bead.frag): only its .r is written and read, so one half-float channel (the same
+         * half of each value as the four-channel field held; a quarter of the bytes on every tap of the flow pass).
+         */
+        internal const val BEAD_FORMAT = GLES30.GL_R16F
+        internal const val BEAD_LAYOUT = GLES30.GL_RED
         /** The bench's `jb_atlas_rows` A/B: MediaAtlasGl.rowPasses (2 shipped, 0 = one pass). */
         @JvmStatic var atlasRowPasses: Int
             get() = MediaAtlasGl.rowPasses

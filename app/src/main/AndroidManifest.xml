@@ -491,7 +491,7 @@
         </activity>
 
         <activity android:name=".ui.OnboardingActivity" android:theme="@style/Theme.FadCam.JoyCreator" />
-        <activity android:name=".ui.WhatsNewActivity" android:theme="@style/Theme.FadCam.JoyCreator" />
+        <activity android:name="cc.joycreator.updates.WhatsNewScreen" android:theme="@style/Theme.FadCam.JoyCreator" />
 
         <!-- Services and receivers remain unchanged -->
         <service android:name=".services.RecordingService" android:enabled="true" android:exported="false" android:foregroundServiceType="camera|microphone" />

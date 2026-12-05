@@ -1380,10 +1380,10 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
                 updateExecutor.execute(() -> {
                     try {
                         String currentVersion = getAppVersionForUpdates();
-                        com.fadcam.services.UpdateCheckService.UpdateCheckResult result =
-                            com.fadcam.services.UpdateCheckService.checkForUpdate(currentVersion);
+                        cc.joycreator.updates.UpdateAnswer result =
+                            cc.joycreator.updates.Updates.check(currentVersion);
 
-                        if (result.errorOccurred) {
+                        if (result.failed) {
                             FLog.w(TAG, "Update check returned error, skipping UI");
                             return;
                         }
@@ -1397,8 +1397,8 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
                                         && getActivity() != null
                                         && !getActivity().isFinishing()) {
                                     try {
-                                        UpdateAvailableBottomSheet.newInstance(
-                                            finalVersion, "", finalUrl
+                                        cc.joycreator.updates.UpdateSheet.stable(
+                                            finalVersion, finalUrl
                                         ).show(getParentFragmentManager(),
                                                "UpdateAvailableBottomSheet");
                                     } catch (IllegalStateException e) {

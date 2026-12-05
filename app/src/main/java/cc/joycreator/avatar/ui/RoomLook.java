@@ -37,6 +37,9 @@ public final class RoomLook {
     /** #stage::before: the stage's quiet grid (StageGroundGl draws it under the character, audit item 6). */
     public static final int GRID_DP = 32;
     public static final float GRID_ALPHA = 0.16f;
+    /** The Menu (audit item 4): #sheet's fill (panel grey at this alpha), the .sc picture card's size and corner. */
+    public static final float SHEET_ALPHA = 0.72f;
+    public static final int CARD_W_DP = 96, CARD_H_DP = 124, CARD_RADIUS_DP = 14;
     public static final float PANEL_FRACTION = 0.47f;
     /** .rail button text (the stage row). */
     public static final float RAIL_SP = 12.5f;

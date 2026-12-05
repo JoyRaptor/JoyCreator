@@ -4177,6 +4177,16 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     }
 
     @Override
+    public void exportNow() {                                   // the Menu's Export icon (audit item 4)
+        openExport();
+    }
+
+    @Override
+    public void newScene() {                                    // the Menu's "Create new scene" card (audit item 4)
+        if (sceneUi != null) sceneUi.newScene();
+    }
+
+    @Override
     public void saveNow() {
         saveCurrent(rel -> {
             if (isFinishing()) return;

@@ -299,14 +299,55 @@ public abstract class TalkClient {
 
     // ------------------------------------------------------------------ the real wire
 
-    /** HttpURLConnection; {@link #cancel()} disconnects the request waiting now. */
+    /**
+     * HttpURLConnection. {@link #cancel()} frees the caller at once: the request runs on its own thread and
+     * the caller only waits for it, because on some systems disconnect() doesn't wake a blocked read (the
+     * bench on Linux, 12-05). The line is still disconnected, best effort.
+     */
     public static final class UrlHttp implements Http {
         @Nullable private volatile HttpURLConnection current;
         private volatile boolean cancelled;
+        private final Object lock = new Object();
 
         @NonNull @Override
         public Response send(@NonNull String method, @NonNull String url, @NonNull Map<String, String> headers,
                              @Nullable String body, int readTimeoutMs) throws IOException {
+            if (cancelled) throw new IOException("stopped");
+            final Object[] result = new Object[1];   // a Response or an IOException, once the request ends
+            Thread t = new Thread(() -> {
+                Object r;
+                try {
+                    r = fetch(method, url, headers, body, readTimeoutMs);
+                } catch (IOException e) {
+                    r = e;
+                } catch (RuntimeException e) {
+                    r = new IOException(e);
+                }
+                synchronized (lock) {
+                    result[0] = r;
+                    lock.notifyAll();
+                }
+            }, "joybot-talk-request");
+            t.setDaemon(true);
+            t.start();
+            synchronized (lock) {
+                while (result[0] == null && !cancelled) {
+                    try {
+                        lock.wait();
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        throw new IOException("interrupted");
+                    }
+                }
+                if (result[0] == null) throw new IOException("stopped");
+            }
+            if (result[0] instanceof IOException) throw (IOException) result[0];
+            return (Response) result[0];
+        }
+
+        @NonNull
+        private Response fetch(@NonNull String method, @NonNull String url, @NonNull Map<String, String> headers,
+                               @Nullable String body, int readTimeoutMs) throws IOException {
             HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
             current = c;
             if (cancelled) { c.disconnect(); throw new IOException("stopped"); }
@@ -340,7 +381,10 @@ public abstract class TalkClient {
         }
 
         @Override public void cancel() {
-            cancelled = true;
+            synchronized (lock) {
+                cancelled = true;
+                lock.notifyAll();
+            }
             HttpURLConnection c = current;
             if (c != null) {
                 // disconnect() closes the socket under a blocked read, which then throws: off the caller's thread

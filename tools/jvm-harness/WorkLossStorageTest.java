@@ -54,6 +54,26 @@ public class WorkLossStorageTest {
         return new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
     }
 
+    /** STU-5 choice A: the overlap clock is saved, protected by the v16 stamp, and absent on older projects. */
+    static void overlapClockRoundTrips() {
+        ProjectStorage storage = storage();
+        FaditorProject project = video("Overlap");
+        project.getTimeline().setClipsOverlapAtTransitions(false);
+        String legacy = storage.toJson(project);
+        check(!legacy.contains("clipsOverlapAtTransitions"), "older-clock projects write no overlap flag");
+        check(!storage.fromJson(legacy).getTimeline().isClipsOverlapAtTransitions()
+                        || com.fadcam.ui.faditor.model.OverlapMigration.ENABLED,
+                "an older project opens on the older clock (until the migration is on)");
+        project.getTimeline().setClipsOverlapAtTransitions(true);
+        String on = storage.toJson(project);
+        check(storage.fromJson(on).getTimeline().isClipsOverlapAtTransitions(), "the overlap clock survives reopening");
+        check(JsonParser.parseString(on).getAsJsonObject().get("schemaVersion").getAsInt()
+                        == FaditorProject.OVERLAP_SCHEMA_VERSION,
+                "the overlap clock is protected by the v16 downgrade stamp");
+        project.getTimeline().setClipsOverlapAtTransitions(false);
+        check(legacy.equals(storage.toJson(project)), "turning it off restores the original JSON");
+    }
+
     static void trueLayerOrderRoundTrips() {
         ProjectStorage storage = storage();
         FaditorProject project = video("Ordered");
@@ -76,6 +96,7 @@ public class WorkLossStorageTest {
     public static void main(String[] args) throws Exception {
         root = Files.createTempDirectory("workloss-storage").toFile();
         trueLayerOrderRoundTrips();
+        overlapClockRoundTrips();
 
         {
             ProjectStorage first = storage();

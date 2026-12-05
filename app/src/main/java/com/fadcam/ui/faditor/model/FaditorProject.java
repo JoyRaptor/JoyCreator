@@ -60,7 +60,13 @@ public class FaditorProject {
      * required only for projects that explicitly request the new order.</p>
      */
     public static final int TRUE_LAYER_ORDER_SCHEMA_VERSION = 15;
-    public static final int SCHEMA_VERSION = TRUE_LAYER_ORDER_SCHEMA_VERSION;
+    /**
+     * v16: clips overlap at a transition on the editor clock (STU-5 choice A, {@code clipsOverlapAtTransitions}). A
+     * migrated project's layers sit on the new clock, so an older build that ignored the flag would show every layer
+     * after a transition late by the blends before it, and autosave it that way. Stamped only when the flag is on.
+     */
+    public static final int OVERLAP_SCHEMA_VERSION = 16;
+    public static final int SCHEMA_VERSION = OVERLAP_SCHEMA_VERSION;
 
     /**
      * URI scheme used in saved project JSON for assets that live inside the project
@@ -189,6 +195,8 @@ public class FaditorProject {
         this.createdAt = System.currentTimeMillis();
         this.lastModified = this.createdAt;
         this.timeline = new Timeline();
+        // STU-5 choice A: a new project starts on the clock where clips overlap at a transition (once enabled).
+        this.timeline.setClipsOverlapAtTransitions(OverlapMigration.ENABLED);
         this.exportSettings = new ExportSettings();
     }
 
@@ -208,6 +216,8 @@ public class FaditorProject {
         this.createdAt = createdAt;
         this.lastModified = lastModified;
         this.timeline = new Timeline();
+        // STU-5 choice A: a new project starts on the clock where clips overlap at a transition (once enabled).
+        this.timeline.setClipsOverlapAtTransitions(OverlapMigration.ENABLED);
         this.exportSettings = new ExportSettings();
     }
 

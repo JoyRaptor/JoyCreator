@@ -2729,6 +2729,9 @@ public class ProjectStorage {
             if (src.isTrueLayerOrder()) {
                 stampedVersion = Math.max(stampedVersion, FaditorProject.TRUE_LAYER_ORDER_SCHEMA_VERSION);
             }
+            if (src.getTimeline().isClipsOverlapAtTransitions()) {
+                stampedVersion = Math.max(stampedVersion, FaditorProject.OVERLAP_SCHEMA_VERSION);
+            }
             json.addProperty("schemaVersion", stampedVersion);
             json.addProperty("id", src.getId());
             json.addProperty("name", src.getName());
@@ -3468,6 +3471,10 @@ public class ProjectStorage {
             // duplicated here — each layer item references its payload in the flat
             // lists by discriminator + id (§4.2). Old builds ignore this key.
             timelineJson.addProperty("rippleMode", src.getTimeline().getRippleMode());
+            // STU-5 choice A: written only when on, so every other project keeps byte-identical JSON.
+            if (src.getTimeline().isClipsOverlapAtTransitions()) {
+                timelineJson.addProperty("clipsOverlapAtTransitions", true);
+            }
             JsonObject layersBlock = new JsonObject();
             layersBlock.add("masterTrack", serializeTrack(src.getTimeline().getMasterTrack()));
             JsonArray layersArr = new JsonArray();
@@ -4666,6 +4673,9 @@ public class ProjectStorage {
                 if (hasValue(tl, "rippleMode")) {
                     project.getTimeline().setRippleMode(tl.get("rippleMode").getAsString());
                 }
+                // Absent = the older clock (clips end to end), whatever a new project would start on.
+                project.getTimeline().setClipsOverlapAtTransitions(hasValue(tl, "clipsOverlapAtTransitions")
+                        && tl.get("clipsOverlapAtTransitions").getAsBoolean());
                 if (hasValue(tl, "layers")) {
                     JsonObject layersBlock = tl.getAsJsonObject("layers");
                     // M10: restore user-created track DEFINITIONS first — Timeline.getLayers()/
@@ -4781,6 +4791,12 @@ public class ProjectStorage {
 
             // STU-7 step 3: the blur each object takes from an effect layer above it.
             com.fadcam.ui.faditor.motion.MotionLayers.resolve(project.getTimeline());
+
+            // STU-5 choice A: an older project moves onto the clock where clips overlap at a transition, its layers
+            // keeping their place over the footage (once: the flag is saved). Undo snapshots come through here too.
+            if (com.fadcam.ui.faditor.model.OverlapMigration.ENABLED) {
+                com.fadcam.ui.faditor.model.OverlapMigration.on(project.getTimeline());
+            }
 
             return project;
         }

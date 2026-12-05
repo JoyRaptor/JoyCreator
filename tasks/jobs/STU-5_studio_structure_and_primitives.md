@@ -135,7 +135,7 @@ default (unsure calls become settings):
   47527477527: 00:05 and the ruler, Undo empty, Redo back. Owed: Play over it and an export, on a phone.
 
 
-## Choice A (transitions overlap): build plan, 12-05 ("Studio solid" session; not started)
+## Choice A (transitions overlap): build plan, 12-05 ("Studio solid" session; steps 1-7 built behind the flag, see below)
 **Why not one change:** a read-only scout found clip starts summed in about 30 places, not one (inventory with names:
 the 12-04 orchestrator's notes folder, `stu5-overlap-inventory-20261205.md`; summary here). Today the editor lays clips
 end to end and the export overlaps them by `TimeMap.effectiveTransitionMs`. Moving only `Timeline.segmentStartMs` would
@@ -170,3 +170,31 @@ MotionTimelineBreaksTest, RippleCheckTest, RippleAnswerTest, AnchorShiftTest.
 **Who:** one Opus session from a fresh context, steps 1-3 as one landing (flag off for users until step 6), then 4-7;
 emulator script per step (two clips, a 1 s transition, a title after the seam: length 1 s shorter, title on its frame in
 preview and export).
+
+### Choice A: built so far (12-05, on `joy-creator`, flag OFF: nobody sees a change yet)
+The switch is `OverlapMigration.ENABLED` (false). With it off every project keeps the older clock exactly; the
+tests below pin that too (4000 random timelines, flag off = unchanged).
+- [x] 1. One rule: `Timeline.overlapBeforeClipMs` (the export's own clamped blend), read by `segmentStartMs`, track
+  and total length, `TimeMap` (identity when on) and `SpineTail`. bf4d285b6.
+- [x] 2. Export takes every editor clip start from `TimeMap` (master sound, frame cursor, part spans, visualizer
+  window); `TimeMap.clipEditorEndMs`. 3008429dd.
+- [x] 3. Preview hands over after a blend a blend's length into the next clip (`continueAfterBlend`,
+  `PreviewClock.headMediaMs`). 3008429dd.
+- [x] 4. Timeline drawing: each block at its own start (`SegmentData.startMs`), linear time axis, transition chip at
+  the middle of its blend, drag clamp fixed; the editor's total length and loop playheads read the timeline. 9e334ef65.
+- [x] 5. Transition add, delete, pickers, timeline drag (now with an undo step) and Joybot's add/remove are length
+  edits (`transitionLengthEdit`, "transition" in `RippleCheck.asksAfter`). 2a1ae7c16.
+- [x] 6. Saved per project (`clipsOverlapAtTransitions`, v16); `OverlapMigration` moves an older project once with
+  the ripple rule so every layer keeps its footage. 29fc7e60c.
+- [x] 7. Settings tick box "Clips overlap at transitions" (project-only, one snapshot undo step); off is saved as
+  false once the new clock is the default, so it stays off. Shown once `ENABLED`. 097f262e3, 301dc956f.
+- **Proof:** `OverlapClockTest` 78/0 (fails before each step's change: source checks per step), `WorkLossStorageTest`
+  59, `RippleCheck` 38, `TimeMapTest` 826, `PreviewClockTest` 25, `CutJumpsTest` 1233, `FootageSpansTest` 52,
+  `MotionLayerTest` 35, anchor 24; cloud Studio 149/0 and APK build on steps 1-4.
+- **Left before `ENABLED = true`** (the flip, one session): the remaining independent clip-start sums from the
+  inventory: `FxLivePreviewController.clipAt`/`clipStartMs` (~2091), `MasterPlaybackEngine.getCurrentTimelineMs`,
+  `CutJumps`' own starts, and the AI readers (SourcesActions, AIToolExecutor, JoybotAgent, ProjectFactsReader);
+  then flip, update the tests that change on purpose (TimeMapTest, PreviewClockTest, CutJumpsTest, FootageSpansTest,
+  MotionTimelineBreaksTest, AnchorShiftTest), and an emulator script: two clips, a 1 s transition, a title after the
+  seam: length 1 s shorter, title on its frame in preview and export. Owner look: one screenshot of the overlap
+  on the timeline. Owner decision still open: captions of the outgoing clip (end with the clip or at the blend).

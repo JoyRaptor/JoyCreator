@@ -93,7 +93,7 @@ public class RippleCheckTest {
 
         check(RippleCheck.Choice.of("LEAVE") == RippleCheck.Choice.LEAVE, "a stored LEAVE (don't ask again) reads back");
         check(RippleCheck.Choice.of(null) == RippleCheck.Choice.ASK, "nothing stored: ask");
-        check(!RippleCheck.ENABLED, "hidden: off until the owner's screen is built");
+        check(RippleCheck.ENABLED, "on since 12-05: the one-line way back is its screen");
 
         // The hook (one place: the editor's endStructuralEdit): it asks after the person's own length edits, never
         // after Undo, Redo or a correction the app makes itself.

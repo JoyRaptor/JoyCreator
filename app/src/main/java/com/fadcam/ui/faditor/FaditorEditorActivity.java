@@ -7605,6 +7605,24 @@ public class FaditorEditorActivity extends AppCompatActivity {
         return endStructuralEdit(before, where);
     }
 
+    /** What the ripple check's line needs from the editor (STU-5): the timeline, the history, a full refresh. */
+    @NonNull
+    private com.fadcam.ui.faditor.tools.RippleAnswerLine.Host rippleAnswerHost() {
+        return new com.fadcam.ui.faditor.tools.RippleAnswerLine.Host() {
+            @Nullable @Override public Timeline timeline() { return project == null ? null : project.getTimeline(); }
+            @NonNull @Override public UndoManager undo() { return undoManager; }
+            @Override public void applyLayerTimes(@NonNull Runnable change) {
+                if (project == null) return;
+                // The same refresh a history step gets: layers moved in time, sound lanes included.
+                captureAudioStateForUndoRefresh();
+                change.run();
+                project.getTimeline().resyncAttachedVisualizers();
+                refreshEditorAfterUndoRedo();
+                saveProjectNow();
+            }
+        };
+    }
+
     @Nullable
     private Timeline.AnchorShiftResult endStructuralEdit(
             @NonNull java.util.Map<String, Long> before, @NonNull String where) {
@@ -7616,16 +7634,15 @@ public class FaditorEditorActivity extends AppCompatActivity {
         Timeline.AnchorShiftResult r;
         if (com.fadcam.ui.faditor.model.RippleCheck.ENABLED && tl.closesStructural(before)
                 && com.fadcam.ui.faditor.model.RippleCheck.asksAfter(where)) {
-            // STU-5 ripple check, hidden (ENABLED off): what the edit did, then the person's stored answer. The
-            // screen for ASK (the owner's picks on STU-5-ripple-check-options.html) goes here; until it is built,
-            // ASK keeps the project's own ripple setting, which is today's behaviour.
+            // STU-5 ripple check: the edit closes the project's own way (today's behaviour), then the other answer
+            // is offered in one tap, folded into the same undo step (tools/RippleAnswerLine).
             com.fadcam.ui.faditor.model.RippleCheck.Summary check = com.fadcam.ui.faditor.model.RippleCheck.summarize(tl,
                     rippleTrackBeforeMs, com.fadcam.ui.faditor.model.RippleCheck.pointOf(before, tl.captureClipStarts(), rippleTrackBeforeMs));
-            com.fadcam.ui.faditor.model.RippleCheck.Choice choice = check.nothingToAsk()
-                    ? com.fadcam.ui.faditor.model.RippleCheck.Choice.ASK
-                    : com.fadcam.ui.faditor.model.RippleCheck.Choice.of(
-                            com.fadcam.SharedPreferencesManager.getInstance(this).getStudioRippleCheckChoice());
-            r = com.fadcam.ui.faditor.model.RippleCheck.finish(tl, before, choice);
+            com.fadcam.ui.faditor.model.RippleAnswer.Outcome answer = com.fadcam.ui.faditor.model.RippleAnswer.close(tl, before);
+            r = answer != null ? answer.result : new Timeline.AnchorShiftResult();
+            if (answer != null && !check.nothingToAsk() && answer.layersThatDiffer() > 0) {
+                com.fadcam.ui.faditor.tools.RippleAnswerLine.offer(this, rippleAnswerHost(), answer, check.changeMs);
+            }
         } else {
             r = tl.endStructural(before);
         }

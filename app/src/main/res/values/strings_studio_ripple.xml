@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- STU-5 ripple check (owner ruling 11-27): what happened to the layers after an edit that changes the length. -->
+<resources>
+    <plurals name="studio_ripple_moved">
+        <item quantity="one">Moved %1$d layer with the clips</item>
+        <item quantity="other">Moved %1$d layers with the clips</item>
+    </plurals>
+    <plurals name="studio_ripple_left">
+        <item quantity="one">Left %1$d layer at its time</item>
+        <item quantity="other">Left %1$d layers at their time</item>
+    </plurals>
+    <string name="studio_ripple_shorter">%1$s s shorter</string>
+    <string name="studio_ripple_longer">%1$s s longer</string>
+    <!-- "Moved 3 layers with the clips · 1.0 s shorter" -->
+    <string name="studio_ripple_line">%1$s · %2$s</string>
+    <string name="studio_ripple_leave">Leave them</string>
+    <string name="studio_ripple_move">Move them</string>
+    <string name="studio_ripple_undo_label">Layers after a length change</string>
+
+    <string name="studio_settings_ripple_title">Layers after a length change</string>
+    <string name="studio_settings_ripple_desc">When a trim, speed, loop or delete changes the length: %1$s</string>
+    <string name="studio_settings_ripple_ask">follow the ripple button, offer the other</string>
+    <string name="studio_settings_ripple_move">always move them with the clips</string>
+    <string name="studio_settings_ripple_leave">always leave them at their time</string>
+</resources>

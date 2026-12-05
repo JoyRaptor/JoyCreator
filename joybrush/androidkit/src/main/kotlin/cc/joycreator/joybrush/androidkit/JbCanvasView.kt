@@ -5022,6 +5022,9 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     private val paintLiftGl = object : cc.joycreator.joybrush.androidkit.select.PaintLiftGl {
         override fun onGl(block: () -> Unit) = this@JbCanvasView.onGl {
             mediaCanvas.settleOwed()
+            // Realistic paint (pencil, oil) the media tool still holds on this layer: written back and let go first, as a
+            // layer switch does, so Select reads it as it looks and the tool never writes its older copy over the move.
+            if (engine.mediaRoomKeep?.invoke(activeLayer, null)?.isNotEmpty() == true) mediaCanvas.releaseWindow(printSheet = false)
             block()
         }
         override fun post(block: () -> Unit) { this@JbCanvasView.post { block() } }

@@ -136,6 +136,34 @@ vec2 beadSlope(vec2 cell) {
     return vec2(beadAt(cell + vec2(2.0, 0.0)) - beadAt(cell - vec2(2.0, 0.0)),
                 beadAt(cell + vec2(0.0, 2.0)) - beadAt(cell - vec2(0.0, 2.0))) / (4.0 * u_cellMm);
 }
+#ifndef JB_WET_COARSE
+// beadAt(cell) and beadSlope(cell) together from 12 texel reads instead of 20 (MEDIA-SPEED, 2026-12-05). On full-resolution
+// cells the bead field is at half resolution, so the slope's taps two cells away are exactly one bead texel away: the five
+// bilinear reads share their blend weights and overlap in their texels (rows j, j+1 over columns i-1..i+2, and columns
+// i, i+1 over rows j-1..j+2). Each read below is jb_bilinearLS's own arithmetic on the same texels, so the result is the
+// same to the bit (joybrush/tools/media_wet_exact_parity_check.js, tilted scenarios, --base the commit before).
+float beadTap(highp ivec2 q) {
+#ifdef JB_ATLAS
+    return jb_fetchS(u_bead, q, 7).r;
+#else
+    // jb_bilinear clamps each index to the texture on its own, so the shared reads clamp the same way.
+    return texelFetch(u_bead, clamp(q, ivec2(0), textureSize(u_bead, 0) - 1), 0).r;
+#endif
+}
+void beadHere(vec2 cell, out float wb, out vec2 gb) {
+    vec2 p = (cell + 0.5) * JB_BEAD_SCALE - 0.5;
+    highp ivec2 i = ivec2(floor(p));
+    vec2 f = p - vec2(i);
+    float a0 = beadTap(i + ivec2(-1, 0)), a1 = beadTap(i), a2 = beadTap(i + ivec2(1, 0)), a3 = beadTap(i + ivec2(2, 0));
+    float b0 = beadTap(i + ivec2(-1, 1)), b1 = beadTap(i + ivec2(0, 1)), b2 = beadTap(i + ivec2(1, 1)), b3 = beadTap(i + ivec2(2, 1));
+    float d0 = beadTap(i + ivec2(0, -1)), d1 = beadTap(i + ivec2(1, -1));
+    float u0 = beadTap(i + ivec2(0, 2)), u1 = beadTap(i + ivec2(1, 2));
+    wb = mix(mix(a1, a2, f.x), mix(b1, b2, f.x), f.y);
+    float xp = mix(mix(a2, a3, f.x), mix(b2, b3, f.x), f.y), xm = mix(mix(a0, a1, f.x), mix(b0, b1, f.x), f.y);
+    float yp = mix(mix(b1, b2, f.x), mix(u0, u1, f.x), f.y), ym = mix(mix(d0, d1, f.x), mix(a1, a2, f.x), f.y);
+    gb = vec2(xp - xm, yp - ym) / (4.0 * u_cellMm);
+}
+#endif
 
 // The paper's own slope at fibre scale (mm per mm): running water is steered into the valleys. Static, so it
 // cannot feed back on the water.
@@ -179,8 +207,12 @@ void main() {
     float wb = w, holdK = 1.0, breakable = 1.0, edge = 0.0;
     vec2 gb = vec2(0.0), nOut = vec2(0.0);
     if (sl > 1.0e-4) {
+#ifdef JB_WET_COARSE
         wb = beadAt(vec2(c));
         gb = beadSlope(vec2(c));
+#else
+        beadHere(vec2(c), wb, gb);
+#endif
         float sz = runSizingAt(docPx);
         holdK = u_runHoldK * sz;
         float gl = length(gb);

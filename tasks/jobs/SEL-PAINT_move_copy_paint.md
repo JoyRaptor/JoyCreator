@@ -1,6 +1,6 @@
 # SEL-PAINT: select paint, then move, copy and paste it (Concepts parity)
 
-**Milestone:** JoyBrush Select  ·  **State:** 🟡  ·  **Owner:** Select parity session (12-05)  ·  **Checked:** 2026-12-05 against `a12a27836`
+**Milestone:** JoyBrush Select  ·  **State:** 🟡  ·  **Owner:** Select parity session (12-05)  ·  **Checked:** 2026-12-05 against `4a72e34bb` (Note 9)
 
 ## Why it matters (for the user)
 Owner report 12-04 (Note 20): "I drew, selected, and could not move or copy the selection." Most brushes (pencil, paint,
@@ -14,7 +14,7 @@ one undo step.
 - [x] Rectangle (Box) select beside the lasso, Select settings "A drag selects with: Lasso | Box", remembered (20b5e377a).
 - [x] Cloud tests: jb-core 3089/0, jb-androidkit 1469/0, jb-android 698/0.
 - [x] Emulator SelectPaintBench 11/11 (run 47495060213 on `a12a27836`: drag, Duplicate, Flip, Copy + Paste paint, Delete, Undo, realistic pencil drag); SelectBench (lines) 26/26 (run 47493489111).
-- [ ] Note 9 SelectPaintBench + SelectBench with screenshots. **Blocked 12-05 03:55**: the Note 9 dropped off adb mid-claim and came back on USB as "unauthorized" (it wants "Allow USB debugging" tapped on its screen; Wi-Fi reconnect could not reach it). Rerun with `note9_selectpaint` steps: Home, install the `a12a27836` APK, `am start -n com.fadcam.beta/com.fadcam.joybrush.JoyBrushBenchActivity --es jb_bench selectPaint --es jb_select_run_id <32 hex>`.
+- [x] Note 9 (real GPU, synthetic pen) on a fresh build of `joy-creator` `4a72e34bb`, 12-05 10:16: SelectPaintBench 11/11 (drag, Duplicate, Flip, Copy + Paste paint, Delete, Undo, dry pencil drag, alpha 215 kept), SelectBench 26/26 (incl. `wholeLinesEraser`); battery 28.4-28.8 C, no heat. Shots, rows, temperatures: [evidence](../joybrush/evidence/select-paint-note9-20261205/). Box select is covered by host tests only (no bench step).
 - [ ] Owner tries it on the Note 20 with his own strokes.
 - [x] STATE.md row `joybrush.select-paint`.
 
@@ -34,7 +34,7 @@ one undo step.
   paint-engine session's §R review was never answered, so this was built to the owner's 12-04 report instead.
 
 ## What is left
-- [ ] Phone proof (Note 9 bench + screenshots, blocked on the USB debugging tap); owner's own try on the Note 20 (real pen, real pressure: the benches use a synthetic pen).
+- [ ] Owner's own try on the Note 20 (real pen, real pressure: the benches use a synthetic pen).
 - [ ] Paint on a layer that also holds editable lines crossing the same tiles: refused in words ("Move the lines on their own, or Rasterize them first").
 - [ ] Mask layers: refused in words. Animation-frame and board layers: the move works, but the preview draws the float over the unmoved paint until release.
 - [ ] Paint clip (a brush paints only inside a paint selection, H4), dim the rest (G7), Bend on the ring (G12), resting thumb count (G15).

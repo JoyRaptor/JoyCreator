@@ -2,6 +2,7 @@ package com.fadcam.ui.lobby.hero;
 
 import android.media.MediaCodec;
 import android.media.MediaCodecInfo;
+import android.media.MediaCodecList;
 import android.media.MediaFormat;
 import android.media.MediaMuxer;
 import android.opengl.EGL14;
@@ -171,13 +172,41 @@ public final class HeroClipRing {
         f.setInteger(MediaFormat.KEY_BIT_RATE, (int) Math.min(12_000_000L, (long) w * h * fps / 5));
         f.setInteger(MediaFormat.KEY_FRAME_RATE, fps);
         f.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1);
-        MediaCodec mc = MediaCodec.createEncoderByType(MIME);
+        String name = hardwareEncoder(f);
+        if (name == null) throw new IllegalStateException("no hardware H.264 encoder: a software one would slow the room");
+        MediaCodec mc = MediaCodec.createByCodecName(name);
         codec = mc;
         mc.configure(f, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
         input = mc.createInputSurface();
         mc.start();
         enc = EGL14.eglCreateWindowSurface(display, cfg, input, new int[]{EGL14.EGL_NONE}, 0);
         if (enc == EGL14.EGL_NO_SURFACE) throw new IllegalStateException("the encoder's surface could not be drawn on");
+    }
+
+    /**
+     * The phone's hardware H.264 encoder for this format, or null. A software encoder takes the CPU the room needs (on
+     * an emulator it starved the whole app), so without a hardware one nothing is recorded and the hero keeps its still.
+     */
+    @Nullable
+    static String hardwareEncoder(@NonNull MediaFormat f) {
+        for (MediaCodecInfo info : new MediaCodecList(MediaCodecList.REGULAR_CODECS).getCodecInfos()) {
+            if (!info.isEncoder() || !isHardware(info)) continue;
+            for (String type : info.getSupportedTypes()) {
+                if (!type.equalsIgnoreCase(MIME)) continue;
+                try {
+                    MediaCodecInfo.VideoCapabilities v = info.getCapabilitiesForType(MIME).getVideoCapabilities();
+                    if (v == null || v.isSizeSupported(f.getInteger(MediaFormat.KEY_WIDTH),
+                            f.getInteger(MediaFormat.KEY_HEIGHT))) return info.getName();
+                } catch (RuntimeException ignored) { }
+            }
+        }
+        return null;
+    }
+
+    private static boolean isHardware(@NonNull MediaCodecInfo info) {
+        if (android.os.Build.VERSION.SDK_INT >= 29) return info.isHardwareAccelerated();
+        String n = info.getName().toLowerCase(java.util.Locale.ROOT);
+        return !(n.startsWith("omx.google.") || n.startsWith("c2.android.") || n.contains(".sw."));
     }
 
     /** Whatever the encoder has finished, into memory; frames older than the kept span go (from a keyframe on). */

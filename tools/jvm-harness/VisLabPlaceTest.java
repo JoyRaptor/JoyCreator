@@ -88,7 +88,7 @@ public class VisLabPlaceTest {
         eq("half a tablet: centred", 30, p.panelLeft);
         p = plan(true, A, false, false, 700, 500, 0, 0);
         eq("a small wide window, automatic: along the bottom", Place.DROP, p.place);
-        eq("short window: the drawer is not squeezed under 360", 360, p.panelHeight);
+        eq("short window: a usable drawer, and the look still seen over it", 310, p.panelHeight);
         eq("Note 9 sideways: beside", Place.DESK, plan(true, A, false, false, 1127, 548, 0, 0).place);
 
         // ── Joybot's chat beside: the second panel ──

@@ -100,7 +100,9 @@ for s in $SUITES; do
             harness joybot-cues "checks, .* failed" bash tools/jvm-harness/run-joybot-cues.sh
             harness joybot-ideas "passed, .* failed" bash tools/jvm-harness/run-ideas.sh
             harness joybot-spriteframes "passed, .* failed" bash tools/jvm-harness/run-spriteframes.sh
-            harness joybot-bench "FAKE run|tasks" bash tools/jvm-harness/run-joybot-bench.sh
+            # The bench exits 0 whatever its tasks did: its last line is the grade ("fake 74/74 passed (100%)").
+            harness joybot-bench "FAKE run|passed \(" bash tools/jvm-harness/run-joybot-bench.sh
+            grep -E "^FAIL " "$LOGS/joybot-bench.log" | sed 's/^/- `joybot-bench` /' >> "$LIST" || true
             harness joybot-bridge "passed, .* failed" bash tools/jvm-harness/run-joybot-bench.sh --bridge
             harness joybot-landings "passed, .* failed" bash tools/jvm-harness/run-joybot-bench.sh --landings ;;
         *) record "$s" 0 0 "unknown suite (known: jb-core jb-androidkit jb-android studio joybot)" ;;

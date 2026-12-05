@@ -37,11 +37,16 @@ class SelectSettingsView(
     /** G9: copied paint can be pasted onto this layer. */
     canPastePaint: Boolean = false,
     private val onPastePaint: () -> Unit = {},
+    /** Concepts parity (12-05): a Select drag draws a box instead of a lasso. */
+    boxSelect: Boolean = false,
+    private val onBoxSelect: (Boolean) -> Unit = {},
 ) : LinearLayout(kit.context) {
     init {
         orientation = VERTICAL
         heading("One finger, after using the pen")
         choices("Pans", "Selects", fingerSelects, onFingerSelects)
+        heading("A drag selects with")
+        choices("Lasso", "Box", boxSelect, onBoxSelect, label = "Select with a box")
         action("Select all lines", "Select every editable line on this layer", onSelectAllLines)
         if (canPasteLines) action("Paste", "Paste the copied editable lines onto this layer", onPasteLines)
         if (canPastePaint) action("Paste paint", "Paste the copied paint onto this layer", onPastePaint)

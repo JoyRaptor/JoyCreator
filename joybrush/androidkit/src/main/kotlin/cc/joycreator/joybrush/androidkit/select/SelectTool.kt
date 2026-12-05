@@ -65,6 +65,8 @@ class SelectTool(
     var fingerSelects = false
     /** P4 B: a still finger lifts the crosshair. */
     var crosshair = true
+    /** Concepts parity: a Select drag makes a rectangle instead of a lasso (Select settings, "Lasso | Box"). */
+    var shape: cc.joycreator.joybrush.core.select.SelectShape = cc.joycreator.joybrush.core.select.SelectShape.LASSO
     /** P6 A: the ＋ chip. */
     var addArmed = false
     /** D13: nudging instead of moving the box. */
@@ -700,7 +702,8 @@ class SelectTool(
             }
         }
 
-        override fun lassoMoved(points: FloatArray) {
+        override fun lassoMoved(drag: FloatArray) {
+            val points = shape.loop(drag)
             lassoScreen = points
             val now = SystemClock.uptimeMillis()
             if (now - lastPreviewAt >= PREVIEW_MS && points.size >= 6) {
@@ -712,7 +715,8 @@ class SelectTool(
             listener?.overlayChanged()
         }
 
-        override fun lassoEnded(points: FloatArray, adding: Boolean) {
+        override fun lassoEnded(drag: FloatArray, adding: Boolean) {
+            val points = shape.loop(drag)
             lassoScreen = null
             glowIds = emptyList()
             if (state.loop(toDoc(points), geometries(activeLines()), geometries(lines), SelectionState.Reading(), adding)) onSelectionChanged()

@@ -81,6 +81,7 @@ class SelectController(
         val fadeRest: Float = 0.66f,          // P2 A
         val fingerSelects: Boolean = false,   // K18 (P10 B default)
         val pickLocked: Boolean = false,
+        val boxSelect: Boolean = false,       // Concepts parity 12-05: Lasso | Box
     )
 
     private val preferences = SelectPreferences(kit.context)
@@ -88,6 +89,7 @@ class SelectController(
         fingerSelects = preferences.fingerSelects,
         pickLocked = preferences.pickLocked,
         fadeRest = if (preferences.dimRest) 0.66f else 0f,
+        boxSelect = preferences.boxSelect,
     )
         set(value) { field = value; applyPicks(); refresh() }
 
@@ -211,6 +213,8 @@ class SelectController(
             showLockedOption = preferences.lockedOptionRevealed,
             perBrushLinesOverrideShelf = app.perBrushLinesOverrideShelf(),
             canPastePaint = PaintClipboard.hasPaint && host is CanvasSelectionHost,
+            boxSelect = picks.boxSelect,
+            onBoxSelect = { on -> preferences.boxSelect = on; picks = picks.copy(boxSelect = on) },
             onPastePaint = { popovers.close(); pastePaint() })
         showScrollableMenu(settings, anchor, Popovers.Side.BESIDE, widthDp = 260f)
     }
@@ -244,6 +248,7 @@ class SelectController(
     private fun applyPicks() {
         tool.crosshair = picks.crosshair
         tool.fingerSelects = picks.fingerSelects
+        tool.shape = if (picks.boxSelect) cc.joycreator.joybrush.core.select.SelectShape.BOX else cc.joycreator.joybrush.core.select.SelectShape.LASSO
         tool.state.pickLocked = picks.pickLocked
     }
 

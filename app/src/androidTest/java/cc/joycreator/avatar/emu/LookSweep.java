@@ -52,6 +52,8 @@ final class LookSweep {
 
     private void walk(View v, String card, boolean inSideways) {
         if (v.getVisibility() != View.VISIBLE || v.getAlpha() == 0f) return;
+        // (the dialog kit's Joybot flies in from past the screen's edge on purpose, 12-04 picks: not a control, not the room's look)
+        if (v.getClass().getSimpleName().equals("DialogJoybot")) return;
         if (v.getWidth() > 0 && v.getHeight() > 0 && v.isShown()) check(v, card, inSideways);
         if (v instanceof ViewGroup) {
             boolean side = inSideways || v instanceof HorizontalScrollView || v.canScrollHorizontally(1) || v.canScrollHorizontally(-1);

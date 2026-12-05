@@ -947,6 +947,7 @@ class JoyBrushActivity : Activity() {
         val overlays = FrameLayout(this)
         popovers = Popovers(kit, overlays).apply {
             topInsetPx = kit.dpi(TOP_RESERVE_DP) - kit.dpi(6f)
+            endInsetPx = { if (columnOpen && this@JoyBrushActivity::column.isInitialized && column.isShown) column.widthPx else 0 }
             onSheetMoved = { overlays.post { placeStrip() } }
         }
         ring = EyedropperRingView(this)

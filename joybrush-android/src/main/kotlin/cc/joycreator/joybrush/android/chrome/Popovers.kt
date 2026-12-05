@@ -44,6 +44,12 @@ class Popovers(private val kit: ChromeKit, private val host: FrameLayout) {
     var topInsetPx = 0
 
     /**
+     * Room kept clear at the right (px): the open layer column. Panels open beside it rather than over it, since the
+     * glass is see-through and the column's thumbnails would show through a panel's words (UI-JBRAND, Note 9 12-04).
+     */
+    var endInsetPx: () -> Int = { 0 }
+
+    /**
      * Opens [content] beside [anchor] (on the side of it with more room when [side] is BESIDE). [widthDp] 0 means the
      * content's own width. Anything already open is closed first.
      */
@@ -145,7 +151,7 @@ class Popovers(private val kit: ChromeKit, private val host: FrameLayout) {
         }
         val gap = kit.dpi(6f)
         val minX = host.paddingLeft + gap
-        val maxX = host.width - host.paddingRight - gap - frame.width
+        val maxX = host.width - host.paddingRight - endInsetPx() - gap - frame.width
         val minY = host.paddingTop + gap + topInsetPx
         val maxY = host.height - host.paddingBottom - gap - frame.height
         var x: Int

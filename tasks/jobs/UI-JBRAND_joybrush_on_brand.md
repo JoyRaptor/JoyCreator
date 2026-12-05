@@ -88,9 +88,9 @@ Design only, 12-04. Options page round 2 (side picker, separate rows, new edges,
 | Menu-group icons (Joybot's tiles) | `ic_jb_group_brush`, `_pen`, `_tilt`, `_paint`, `_files`, `_layers`, `_screen`, `_look` | one or two letters in Plex Mono |
 | Chosen swash / dab (masks) | `jb_swash_1`..`jb_swash_4`, `jb_dab_1`..`jb_dab_4` | the gradient pill / gradient disc (also the Look sheet's fallback) |
 | Palette colour button | `ic_jb_palette` | a drawn oval palette with a bite and a thumb hole |
-| Water drop | `ic_jb_drop` | a drawn drop (the art is drawn as the outline over the water) |
-| Size wedge | `ic_jb_wedge` | a drawn wedge |
-| Heading underline (trial) | `jb_underline` | a tapered gradient stroke |
+| Water drop | `ic_jb_drop_fill` (the water is drawn through it) + `ic_jb_drop_line` (outline and graduations over it) | a drawn drop |
+| Size wedge | `ic_jb_wedge_up` (upright, beside the number; Look: Size button → Wedge) | the same upright wedge drawn |
+| Heading underline (trial) | `jb_underline` (a mask filled with the gradient) | a tapered gradient stroke |
 
 **ART-1 delivered 12-05** (the owner's picks; [ART-1](ART-1_fable_joybrush_art.md) "round 3" has the table, the checks and the
 five builder notes). In `joybrush-android/src/main/res/drawable/`, masters in `art/joybrush-ui/`:
@@ -100,6 +100,11 @@ five builder notes). In `joybrush-android/src/main/res/drawable/`, masters in `a
   wedge: fills from the bottom, the number beside it). `ic_jb_drop` and `ic_jb_wedge` are deliberately absent, so the drawn
   placeholders stay until the wiring lands.
 - **Drop-in but plain:** `jb_underline` shows white until `BrushUnderline` fills it with the gradient as a mask.
+- **Wired 12-05** (`ArtWiringTest`, failing first on the old drawing): the water drawn through `ic_jb_drop_fill` under
+  `ic_jb_drop_line`; the Look's Wedge is `ic_jb_wedge_up` at 30 % ink, full ink from the bottom up to the size, the number
+  beside it (Number stays the default, so both readings of his words are one tap apart); `jb_underline` filled with the
+  gradient through `JbArt.through`; the palette's outline is now a 1.5 dp ring round the shape itself (no sliver in the
+  thumb hole); chosen chips leave 6 dp more room after the words than before (the swash's tail).
 
 ## Specs, handoffs and evidence
 - Build branch `claude/dazzling-poitras-7c7e21` (12-04); tests: `ContrastGuardTest`, `JbLookTest`, `TiltPadModelTest`, `WaterGaugeModelTest`, `JbMenuGroupsTest`, `StripMarksTest`; emulator script `tools/cloud/emulator/scripts/jbrand.sh`.

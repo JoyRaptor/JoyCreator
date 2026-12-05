@@ -188,7 +188,8 @@ public final class StageView extends View {
 
     /** The dots; {@code zoomed} in the loupe, where they are drawn at the same size as on the stage. */
     private void drawDots(Canvas c, float dp, boolean zoomed) {
-        for (Dot d : marks.dots()) {
+        java.util.List<Dot> all = marks.dots();
+        for (Dot d : all) {
             float x = d == dragging ? dragX : d.x, y = d == dragging ? dragY : d.y;
             float r = (d.small ? 4.5f : 7f) * dp / fitS;
             dotPaint.setColor(d.color);
@@ -208,11 +209,46 @@ public final class StageView extends View {
                 dotPaint.setStyle(Paint.Style.FILL);
                 c.drawCircle(x, y, r, dotPaint);
             }
-            if (d.label != null) {
-                dotText.setColor(Studio.INK);
-                dotText.setTextSize(11 * dp / fitS);
-                c.drawText(d.label, x + r * 1.1f, y - r * 1.1f, dotText);
-            }
+        }
+        drawDotNames(c, dp, all, zoomed);
+    }
+
+    /** A pin name's pill: Studio's surface at 78%, the pilot's rgba(13,13,16,.78). */
+    private static final int PIN_NAME_FILL = (0xC7 << 24) | (Studio.SURFACE & 0xFFFFFF);
+
+    /** The pills of the names drawn on the last frame, in stage pixels {l, t, r, b} (read by the emulator's look check). */
+    public final java.util.List<float[]> namePills = new java.util.ArrayList<>();
+
+    /**
+     * The pins' names, each on a dark pill as the pilot's, placed so none runs into another or covers a dot, and a name written
+     * once where several pins of that name sit close together (PARITY row 26, {@link DotLabels}).
+     */
+    private void drawDotNames(Canvas c, float dp, java.util.List<Dot> all, boolean zoomed) {
+        int n = all.size();
+        float[] xs = new float[n], ys = new float[n], ws = new float[n];
+        String[] names = new String[n];
+        dotText.setColor(Studio.INK);
+        dotText.setTextSize(11 * dp / fitS);
+        for (int i = 0; i < n; i++) {
+            Dot d = all.get(i);
+            xs[i] = d == dragging ? dragX : d.x;
+            ys[i] = d == dragging ? dragY : d.y;
+            names[i] = d.label;
+            ws[i] = d.label == null ? 0 : dotText.measureText(d.label);
+        }
+        float s = dp / fitS;
+        float[][] pills = DotLabels.place(xs, ys, names, ws, 20 * s, 7 * s, 6 * s, 64 * s);
+        if (!zoomed) namePills.clear();
+        Paint.FontMetrics fm = dotText.getFontMetrics();
+        for (int i = 0; i < n; i++) {
+            float[] p = pills[i];
+            if (p == null) continue;
+            if (!zoomed) namePills.add(p);
+            dotPaint.setStyle(Paint.Style.FILL);
+            dotPaint.setColor(PIN_NAME_FILL);
+            float rr = (p[3] - p[1]) / 2;
+            c.drawRoundRect(p[0], p[1], p[2], p[3], rr, rr, dotPaint);
+            c.drawText(names[i], p[0] + 6 * s, (p[1] + p[3]) / 2 - (fm.ascent + fm.descent) / 2, dotText);
         }
     }
 

@@ -174,7 +174,7 @@ public final class PerformPanel extends ScrollView {
         super(c);
         this.host = host;
         dp = c.getResources().getDisplayMetrics().density;
-        column = new LinearLayout(c);
+        column = new CardColumns(c);                                  // (two columns of sections on a wide card)
         column.setOrientation(LinearLayout.VERTICAL);
         column.setPadding(px(12), px(6), px(12), px(16));
         addView(column, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -778,6 +778,11 @@ public final class PerformPanel extends ScrollView {
         t.setGravity(Gravity.CENTER);
         t.setTextSize(compact ? 12 : 14);
         RoomType.control(t);
+        // one line always: with the joystick open on a sideways phone the middle column is narrow and "Hold to talk" wrapped to two
+        // lines (look part 2); the words step down to 10 sp before they would wrap, never up
+        t.setMaxLines(1);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);         // (never silently cut: the look check reads an ellipsis)
+        androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(t, 10, compact ? 12 : 14, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
         paintHold(t, false);
         t.setOnTouchListener((v, e) -> {
             switch (e.getActionMasked()) {

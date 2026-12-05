@@ -61,6 +61,7 @@ public class AvatarCardsTest {
             room = Emu.resumed(AvatarRoomActivity.class, 60_000);         // (not onActivity: it waits for an idle screen)
             TextView[] tabs = (TextView[]) field(room, "stageTabs");
             look = new LookSweep(room.getResources().getDisplayMetrics().density, room.getWindow().getDecorView().getWidth());
+            waitForTheStage();
 
             // Set up: the parts
             stage(tabs, 0);
@@ -77,6 +78,7 @@ public class AvatarCardsTest {
             shot("setup-mouth-lower");
             scrollTo(0f);
             part("head", "setup-head");
+            pinNamesApart("setup-head");
             descriptionsAreStudiosSize("setup-head");
             firstDrawingTileShowsTheDrawing();
             headAnglesWork();
@@ -1100,6 +1102,71 @@ public class AvatarCardsTest {
 
     /** The most the stage showed in any picture so far (pixels that are not its near-black ground, every fourth on a side). */
     private int mostDrawn;
+
+    /**
+     * Before the first picture: the screen is read until the stage shows the character (look part 2: the tablet's first picture was
+     * all black, the room not drawn yet, 4 s after the start on the software GPU). Up to 60 s; how long it took is logged.
+     */
+    private void waitForTheStage() throws Exception {
+        long t0 = System.currentTimeMillis();
+        int drawn = 0;
+        while (System.currentTimeMillis() - t0 < 60_000) {
+            Bitmap s = Emu.screen();
+            if (s != null) {
+                drawn = stagePixels(s);
+                s.recycle();
+                if (drawn >= 1000) break;
+            }
+            Emu.sleep(500);
+        }
+        log.append("the stage drew the character after ").append(System.currentTimeMillis() - t0).append(" ms (").append(drawn).append(" pixels)\n");
+    }
+
+    /** What the stage shows in a screenshot: pixels inside the stage that are not its near-black ground (every fourth on a side). */
+    private int stagePixels(Bitmap s) {
+        int[] r = new int[4];
+        ui(() -> {
+            View gl = (View) get("glStage");
+            int[] at = new int[2];
+            gl.getLocationOnScreen(at);
+            r[0] = at[0];
+            r[1] = at[1];
+            r[2] = at[0] + gl.getWidth();
+            r[3] = at[1] + gl.getHeight();
+        });
+        int drawn = 0;
+        for (int y = Math.max(0, r[1]); y < Math.min(s.getHeight(), r[3]); y += 4)
+            for (int x = Math.max(0, r[0]); x < Math.min(s.getWidth(), r[2]); x += 4) {
+                int c = s.getPixel(x, y);
+                if (((c >> 16) & 255) + ((c >> 8) & 255) + (c & 255) > 90) drawn++;
+            }
+        return drawn;
+    }
+
+    /**
+     * The pins' names on the picture never run together (PARITY row 26: the head in hand showed four "Neck" pins, their words printed
+     * over each other): the pills the stage drew on the last frame do not overlap.
+     */
+    private void pinNamesApart(String card) {
+        StringBuilder wrong = new StringBuilder();
+        int[] count = {0};
+        Emu.ins().runOnMainSync(() -> {
+            try {
+                @SuppressWarnings("unchecked")
+                List<float[]> pills = new ArrayList<>((List<float[]>) field(get("stage"), "namePills"));
+                count[0] = pills.size();
+                for (int i = 0; i < pills.size(); i++)
+                    for (int j = i + 1; j < pills.size(); j++) {
+                        float[] a = pills.get(i), b = pills.get(j);
+                        if (a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]) wrong.append(" names ").append(i).append(" and ").append(j).append(" overlap;");
+                    }
+            } catch (Exception e) {
+                wrong.append("(could not read the stage's pin names: ").append(e).append(')');
+            }
+        });
+        log.append("pin names at ").append(card).append(": ").append(count[0]).append(wrong.length() == 0 ? ", apart" : wrong).append('\n');
+        if (wrong.length() > 0) problems.append("pin names run together at ").append(card).append(':').append(wrong).append('\n');
+    }
 
     /**
      * Topps went missing from the stage in one cards run in six (11-28: from Motion on, the selection box still drawn) and not in

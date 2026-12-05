@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Avatar room: a view that starts a card section (CardColumns may start its second column there) -->
+    <item name="avatar_section_start" type="id"/>
+</resources>

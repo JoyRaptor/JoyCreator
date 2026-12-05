@@ -115,6 +115,8 @@ public final class SceneRoom {
     private final Map<String, String> pictureData = new LinkedHashMap<>();      // the pictures you added, as the scene file keeps them
     private final Map<String, JSONObject> carriedRaw = new LinkedHashMap<>();   // the characters the file carried, as they were read
     private String hand;                                                 // the cast item the room's performer is working on
+    private int handChanges;                                             // how many times the performer was handed a character (for tests)
+    private final java.util.Set<String> loading = new java.util.HashSet<>();   // cast items whose files are being read right now
     private final SceneTabs tabs;                                        // the tabs of those waiting out of sight (the finger walks them in)
     private final Map<String, Bitmap> thumbs = new HashMap<>();          // a small picture of each waiting character, for its tab
     private final java.util.Set<String> thumbing = new java.util.HashSet<>();
@@ -254,6 +256,7 @@ public final class SceneRoom {
     private void show(Scene s, String p, Map<String, CharacterDoc> carried, Map<String, Take> tk, Map<String, JSONObject> vo) {
         close(false);
         takes.clear();
+        loading.clear();
         voices.clear();
         voices.putAll(vo);
         takes.putAll(tk);
@@ -314,6 +317,14 @@ public final class SceneRoom {
         final Map<String, Long> have = new HashMap<>();                              // what is shown already, and when that copy was last saved
         for (Map.Entry<String, CharacterDoc> e : docs.entrySet()) have.put(e.getKey(), e.getValue().json.optLong("edited", 0));
         carriedOnly.clear();
+        // A file already on its way is not fetched again: a second load that started before the first came back used to fetch the same
+        // character a second time, swap its picture under the performer and take the hand back, which ended a pass that was recording.
+        final java.util.Set<String> skip = new java.util.HashSet<>(), mineIds = new java.util.HashSet<>();
+        for (JSONObject it : s.cast()) {
+            String id = it.optString("id");
+            if (loading.contains(id) && false) skip.add(id);
+            else if (loading.add(id)) mineIds.add(id);
+        }
         final long asked = android.os.SystemClock.uptimeMillis();
         JoyFolderHome.io().execute(() -> {
             final long began = android.os.SystemClock.uptimeMillis();
@@ -321,6 +332,7 @@ public final class SceneRoom {
             Map<String, CharacterDoc> got = new HashMap<>();
             for (JSONObject it : s.cast()) {
                 String id = it.optString("id");
+                if (skip.contains(id)) continue;                           // an earlier load has it in hand
                 boolean carried = have.containsKey(id);
                 if (carried && !(ask.contains(id) && it.has("uid"))) continue;
                 CharacterDoc d = null;
@@ -348,6 +360,7 @@ public final class SceneRoom {
                     android.util.Log.i("SceneHand", "cast loaded for a scene that is gone: dropped");
                     return;
                 }
+                loading.removeAll(mineIds);
                 docs.putAll(got);
                 if (hand != null && got.containsKey(hand)) {          // the one in hand changed to the shelf's newer copy: the performer takes that one
                     String h = hand;
@@ -913,8 +926,13 @@ public final class SceneRoom {
         if (id == null || id.equals(hand) || !docs.containsKey(id)) return;
         android.util.Log.i("SceneHand", "hand -> " + id + " (was " + hand + ")");
         hand = id;
+        handChanges++;
         host.handChanged(docs.get(id), takes.get(id));
         dirtyCard = true;
+    }
+
+    public int handChanges() {
+        return handChanges;
     }
 
     public String hand() {

@@ -35,7 +35,7 @@ public class AvatarRoomFramesTest {
     public void roomFrameTime() throws Exception {
         ActivityScenario<AvatarRoomActivity> s = ActivityScenario.launch(AvatarRoomActivity.class);
         try {
-            AvatarRoomActivity a = Emu.resumed(AvatarRoomActivity.class, 120000);
+            AvatarRoomActivity a = room();
             Emu.sleep(5000);   // the character loaded and settled
             String pkg = a.getPackageName();
             Emu.shell("dumpsys gfxinfo " + pkg + " reset");
@@ -52,7 +52,7 @@ public class AvatarRoomFramesTest {
     public void aListRowTapPicksIt() throws Exception {
         ActivityScenario<AvatarRoomActivity> s = ActivityScenario.launch(AvatarRoomActivity.class);
         try {
-            AvatarRoomActivity a = Emu.resumed(AvatarRoomActivity.class, 120000);
+            AvatarRoomActivity a = room();
             Emu.sleep(3000);
             final int[] picked = {-1};
             Emu.ins().runOnMainSync(() -> StudioDialog.builder(a)
@@ -67,6 +67,17 @@ public class AvatarRoomFramesTest {
         } finally {
             Emu.closeSoon(s, 15000);
         }
+    }
+
+    /** The room once it is on screen (found without waiting for an idle screen, which a room drawing every frame never gives). */
+    private static AvatarRoomActivity room() {
+        long end = System.currentTimeMillis() + 120000;
+        while (System.currentTimeMillis() < end) {
+            android.app.Activity a = Emu.resumed();
+            if (a instanceof AvatarRoomActivity) return (AvatarRoomActivity) a;
+            Emu.sleep(200);
+        }
+        throw new AssertionError("the room did not come up");
     }
 
     /** The gaps between the main thread's frames for {@code ms}, sorted, in ms. */

@@ -4485,12 +4485,12 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                 }
                 case MotionEvent.ACTION_UP: {
                     boolean wasDrag = scrub.dragged();
-                    finish();
+                    endScrub();
                     if (!wasDrag) askForValue();
                     return true;
                 }
                 case MotionEvent.ACTION_CANCEL:
-                    finish();
+                    endScrub();
                     return true;
                 default:
                     return super.onTouchEvent(e);
@@ -4499,11 +4499,11 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
 
         @Override
         protected void onDetachedFromWindow() {
-            if (scrub.isDown()) finish();
+            if (scrub.isDown()) endScrub();
             super.onDetachedFromWindow();
         }
 
-        private void finish() {
+        private void endScrub() {
             scrub.up();
             burstMs = 600;
             if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(false);

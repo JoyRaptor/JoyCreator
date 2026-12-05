@@ -476,6 +476,7 @@ public final class StageView extends View {
         line.setStyle(Paint.Style.STROKE);
         switch (lookIndex) {
             case 0: {   // Spotlight: everything else steps back
+                if (glBacked) break;                            // (the GPU dims round the part's own outline, as the pilot's: no box)
                 int save = c.save();
                 c.clipRect(r, android.graphics.Region.Op.DIFFERENCE);
                 dotPaint.setStyle(Paint.Style.FILL);
@@ -533,6 +534,27 @@ public final class StageView extends View {
     private float roomBelow, roomSide;
     // the pilot's framing (audit item 6): room to walk while alive, what the hint pill and the strip take, the ground line, the rings
     private boolean walkRoom;
+    private float[] focusBox;
+    private boolean haveView;
+    private float curS, curX, curY;
+    private long lastNs;
+    private java.util.function.Consumer<String> hintSink;
+
+    /** The box to close in on (character pixels, already grown round the part), or null for the whole character (audit item 7). */
+    public void setFocus(float[] box) {
+        if (java.util.Arrays.equals(box, focusBox)) return;
+        focusBox = box == null ? null : box.clone();
+        zoom = 1f;                                              // a new pick takes the view back from the fingers, as the pilot's
+        panX = panY = 0;
+        invalidate();
+    }
+
+    /** The hint goes to the room's pill instead of being drawn at the stage's foot (audit item 7). */
+    public void setHintSink(java.util.function.Consumer<String> sink) {
+        hintSink = sink;
+        if (sink != null) sink.accept(hintText);
+        invalidate();
+    }
     private float topRoom, bottomRoom;
     private Double groundY;
     private java.util.List<float[]> rings;
@@ -633,19 +655,33 @@ public final class StageView extends View {
 
     public void setHint(String s) {
         hintText = s == null ? "" : s;
+        if (hintSink != null) hintSink.accept(hintText);
         invalidate();
     }
 
     @Override
     protected void onDraw(Canvas c) {
         float dp = getResources().getDisplayMetrics().density;
-        float hintRoom = hintText.isEmpty() ? 0 : 28 * dp;   // the hint line's room at the foot
+        float hintRoom = hintText.isEmpty() || hintSink != null ? 0 : 28 * dp;   // the hint line's room at the foot (none: the pill has it)
         if (doc != null && pose != null && doc.w > 0 && doc.h > 0) {
             // the pilot's fit (al-app.js fit / fitTo): the drawing's own box, with room to walk while it is alive, fitted into what the
             // hint pill (top) and the buttons and strip (bottom) leave of the whole stage, 14 dp clear of the sides
-            float[] b = StageFit.box(restBox(), doc.w, doc.h, walkRoom, roomBelow, roomSide);
-            float[] v = StageFit.fit(b, getWidth(), getHeight(), topRoom, Math.max(bottomRoom, hintRoom), dp, doc.w, doc.h);
-            float s = v[0], ox = v[1], oy = v[2];
+            float[] b = focusBox != null ? focusBox : StageFit.box(restBox(), doc.w, doc.h, walkRoom, roomBelow, roomSide);
+            float[] v = StageFit.fit(b, getWidth(), getHeight(), topRoom, Math.max(bottomRoom, hintRoom), dp, doc.w, doc.h, focusBox != null ? 8 : StageFit.PAD_DP);
+            // audit item 7: the view glides to a new framing (the pilot's 1 - e^(-14 dt) a frame), never jumps
+            long now = System.nanoTime();
+            if (!haveView || fitRect != null) {
+                curS = v[0]; curX = v[1]; curY = v[2];
+                haveView = true;
+            } else {
+                float dt = Math.min(0.05f, Math.max(0.001f, (now - lastNs) / 1e9f)), k = 1f - (float) Math.exp(-14 * dt);
+                curS += (v[0] - curS) * k; curX += (v[1] - curX) * k; curY += (v[2] - curY) * k;
+                if (Math.abs(v[0] - curS) < 0.001f * v[0] && Math.abs(v[1] - curX) < 0.3f && Math.abs(v[2] - curY) < 0.3f) {
+                    curS = v[0]; curX = v[1]; curY = v[2];
+                } else postInvalidateOnAnimation();
+            }
+            lastNs = now;
+            float s = curS, ox = curX, oy = curY;
             if (fitRect != null && fitBox != null && fitBox.width() > 1 && fitBox.height() > 1) {     // the frame is on: the character is fitted INTO it (scene slice)
                 s = Math.min((fitRect.width() - 8 * dp) / fitBox.width(), (fitRect.height() - 5.6f * dp) / fitBox.height());
                 ox = fitRect.centerX() - fitBox.centerX() * s;
@@ -675,7 +711,7 @@ public final class StageView extends View {
             c.restoreToCount(save);
         }
         if (marks != null && dragging != null && doc != null && pose != null && marks.loupe()) drawLoupe(c, dp);
-        if (!hintText.isEmpty()) c.drawText(hintText, 12 * dp, getHeight() - 10 * dp, hint);
+        if (!hintText.isEmpty() && hintSink == null) c.drawText(hintText, 12 * dp, getHeight() - 10 * dp, hint);
     }
 
     @Override

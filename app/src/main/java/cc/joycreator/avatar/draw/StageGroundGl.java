@@ -33,6 +33,10 @@ public final class StageGroundGl {
             + " gl_FragColor = vec4(mix(col, ln, on), 1.0); }";
 
     private int prog, aP, uSz, uCell, uHair;
+    // the Spotlight veil (audit item 7): black at the pilot's 58% over everything, before the part in hand is drawn again on top
+    private static final String VS_VEIL = "attribute vec2 p; uniform vec2 sz; void main(){ gl_Position = vec4(p.x/sz.x*2.0-1.0, 1.0-p.y/sz.y*2.0, 0.0, 1.0); }";
+    private static final String FS_VEIL = "precision mediump float; uniform float a; void main(){ gl_FragColor = vec4(0.0, 0.0, 0.0, a); }";
+    private int veil, vP, vSz, vA;
     private final FloatBuffer quad = ByteBuffer.allocateDirect(4 * 2 * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
 
     private static int shader(int type, String src) {
@@ -77,7 +81,36 @@ public final class StageGroundGl {
         GLES20.glDisableVertexAttribArray(aP);                         // (as BackdropGl: never leave a client array enabled)
     }
 
+    /** Darkens what is drawn so far by {@code alpha} (premultiplied black over it). Leaves the blend on, as the character sets it. */
+    public void veil(int width, int height, float alpha) {
+        if (veil == 0) {
+            veil = GLES20.glCreateProgram();
+            GLES20.glAttachShader(veil, shader(GLES20.GL_VERTEX_SHADER, VS_VEIL));
+            GLES20.glAttachShader(veil, shader(GLES20.GL_FRAGMENT_SHADER, FS_VEIL));
+            GLES20.glLinkProgram(veil);
+            vP = GLES20.glGetAttribLocation(veil, "p");
+            vSz = GLES20.glGetUniformLocation(veil, "sz");
+            vA = GLES20.glGetUniformLocation(veil, "a");
+        }
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
+        GLES20.glViewport(0, 0, width, height);
+        GLES20.glEnable(GLES20.GL_BLEND);
+        GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA);
+        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, 0);
+        GLES20.glBindBuffer(GLES20.GL_ELEMENT_ARRAY_BUFFER, 0);
+        GLES20.glUseProgram(veil);
+        GLES20.glUniform2f(vSz, width, height);
+        GLES20.glUniform1f(vA, alpha);
+        quad.clear();
+        quad.put(new float[]{0, 0, width, 0, 0, height, width, height}).position(0);
+        GLES20.glVertexAttribPointer(vP, 2, GLES20.GL_FLOAT, false, 0, quad);
+        GLES20.glEnableVertexAttribArray(vP);
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
+        GLES20.glDisableVertexAttribArray(vP);
+    }
+
     public void release() {
+        veil = 0;
         prog = 0;
     }
 }

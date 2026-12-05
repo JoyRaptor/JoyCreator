@@ -374,6 +374,12 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         chipLp.topMargin = px(8);
         stageBox.addView(heldChip, chipLp);
         paintStageAids();
+        // the hint pill, top left of the stage (the pilot's #coach: 10 dp in, clear of the tools' column, 8 dp down)
+        android.widget.FrameLayout.LayoutParams hl = new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.START | Gravity.TOP);
+        hl.leftMargin = px(10);
+        hl.rightMargin = px(54);
+        hl.topMargin = px(8);
+        stageBox.addView(buildHintPill(), hl);
         sceneUi = new cc.joycreator.avatar.ui.SceneUi(this, new cc.joycreator.avatar.ui.SceneHost(this, () -> stageIndex == 3, () -> character, this::characterName,
                 () -> characterPath, () -> stage, () -> glStage, () -> selectStage(1)));      // the frame, the director's chair and the strip (slice 3)
         stageBox.addView(sceneUi, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -2065,11 +2071,88 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     }
 
     /** The line under the picture: what this stage is for, and who is on it (the pilot's coach line for the stage). */
+    /** The hint pill's line (audit item 7): the pilot's coach line for the stage and, on Set up, for the kind of part in hand. */
     private void paintHint() {
-        if (stage == null || character == null) return;
-        int[] words = {R.string.avatar_coach_setup, R.string.avatar_coach_arrange, R.string.avatar_coach_motion, R.string.avatar_coach_perform};
-        String name = character.name.isEmpty() ? getString(R.string.avatar_untitled) : character.name;
-        stage.setHint(getString(words[Math.max(0, Math.min(3, stageIndex))], name));
+        if (stage == null || character == null || hintPill == null) return;
+        if (landmarks != null && landmarks.isOpen()) return;          // (matching two angles says its own line)
+        CharacterDoc.Node n = inHand == null ? null : character.find(inHand);
+        boolean whole = n == null || n == character.root;
+        String role = whole ? null : n.role == null ? "" : n.role;
+        boolean walks = walker != null && walker.travels();
+        String key = cc.joycreator.avatar.ui.StageHint.key(stageIndex, role, !whole && "set".equals(n.type), !whole && n.json.optJSONObject("limb") != null,
+                walks, inputs.recorder.recording());
+        String name = whole ? characterName() : cc.joycreator.avatar.ui.RoleNames.of(n.role, n.name);
+        String sig = key + "|" + name + "|" + (stageIndex >= 2);
+        if (sig.equals(hintSig)) return;
+        hintSig = sig;
+        int id = getResources().getIdentifier("avatar_hint_" + key, "string", getPackageName());
+        showHint(id == 0 ? "" : getString(id, android.text.TextUtils.htmlEncode(name)), stageIndex >= 2);
+    }
+
+    private String hintSig;
+    private TextView hintPill;
+
+    /** The pill: the pilot's #coach (veil grey 55%, a faint rim, 12 dp round, 12 sp), its bold words cyan while building, pink while alive. */
+    private void showHint(String html, boolean alive) {
+        if (hintPill == null) return;
+        if (html == null || html.isEmpty()) {
+            hintPill.setVisibility(View.GONE);
+            return;
+        }
+        android.text.Spanned src = android.text.Html.fromHtml(html, android.text.Html.FROM_HTML_MODE_LEGACY);
+        android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder(src);
+        for (android.text.style.StyleSpan b : sb.getSpans(0, sb.length(), android.text.style.StyleSpan.class)) {
+            if (b.getStyle() != android.graphics.Typeface.BOLD) continue;
+            int s0 = sb.getSpanStart(b), s1 = sb.getSpanEnd(b);
+            sb.setSpan(new android.text.style.ForegroundColorSpan(alive ? Studio.LIVE : Studio.ARMED), s0, s1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        hintPill.setText(sb);
+        hintPill.setVisibility(View.VISIBLE);
+    }
+
+    private TextView buildHintPill() {
+        TextView t = new TextView(this);
+        t.setTextColor(Studio.INK);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        t.setLineSpacing(0, 1.12f);                                  // (line-height 1.35 against the face's own ~1.2)
+        com.fadcam.ui.type.Type.body(t, com.fadcam.ui.type.Type.MEDIUM);
+        t.setPadding(px(10), px(6), px(10), px(6));
+        GradientDrawable g = new GradientDrawable();
+        g.setCornerRadius(px(12));
+        g.setColor((0x8C << 24) | (Studio.SURFACE & 0xFFFFFF));      // var(--veil): the panel grey at 55%
+        g.setStroke(Math.max(1, px(1)), 0x0FFFFFFF);
+        t.setBackground(g);
+        t.setVisibility(View.GONE);
+        hintPill = t;
+        stage.setHintSink(s -> {                                    // a plain line from the stage (matching two angles): the pill says it
+            hintSig = null;
+            if (landmarks != null && landmarks.isOpen()) showHint(android.text.TextUtils.htmlEncode(s), false);
+            else paintHint();
+        });
+        return t;
+    }
+
+    private String focusSig;
+
+    /**
+     * The stage follows the pick (audit item 7): on Set up and Arrange it closes in on the part in hand (the pilot's focusSel) and,
+     * in the Spotlight look, everything else steps back; the whole character otherwise. Worked out again only when the pick changes.
+     */
+    private void followPick() {
+        if (character == null) return;
+        boolean building = stageIndex < 2 && heldPose == null && (landmarks == null || !landmarks.isOpen());
+        CharacterDoc.Node n = building && inHand != null ? character.find(inHand) : null;
+        if (n == character.root || (n != null && ("body".equals(n.role) || "torso".equals(n.role)))) n = null;   // (the body: the whole figure, as the pilot's)
+        String sig = (n == null ? "-" : n.id) + "|" + stageIndex + "|" + System.identityHashCode(character) + "|" + stage.look() + "|" + showLayers;
+        if (sig.equals(focusSig)) return;
+        focusSig = sig;
+        float[] box = null;
+        cc.joycreator.avatar.ui.PoseRenderer r = stage.renderer();
+        double[] b = n == null || r == null ? null : r.restBounds(n);
+        if (b != null && b.length >= 4 && b[2] - b[0] > 1 && b[3] - b[1] > 1)
+            box = cc.joycreator.avatar.ui.StageHint.focus(new float[]{(float) b[0], (float) b[1], (float) b[2], (float) b[3]}, n.role, stageIndex);
+        stage.setFocus(box);
+        glStage.setSpot(character.json.optJSONObject("root"), n != null && stage.look() == 0 && !showLayers ? n.id : null);
     }
 
     private void selectStage(int idx) {
@@ -3027,8 +3110,11 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private void stageAidsFrame() {
         boolean live = stageIndex >= 2 && heldPose == null;
         stage.setWalkRoom(live && walker != null && walker.travels());
-        stage.setCover(0, sceneUi == null ? 0 : sceneUi.coveredBottom());
         stage.setLiveAids(live && walker != null ? walker.groundLine() : null, live && glWorks ? glStage.rings() : null);
+        followPick();
+        paintHint();
+        stage.setCover(hintPill != null && hintPill.getVisibility() == View.VISIBLE && hintPill.getHeight() > 0 ? hintPill.getBottom() + px(4) : 0,
+                sceneUi == null ? 0 : sceneUi.coveredBottom());
     }
 
     private void frame(double dt) {

@@ -242,5 +242,11 @@ jobs:
       - name: Check the Play bundle (16 KB alignment, removed parts)
         if: endsWith(inputs.variant, 'Release')
         run: |
-          set -o pipefail
-          python3 -I tools/play/check_play_bundle.py cloud-out/*.aab | tee -a "$GITHUB_STEP_SUMMARY"
+          code=0
+          python3 -I tools/play/check_play_bundle.py cloud-out/*.aab > check.txt || code=$?
+          cat check.txt
+          cat check.txt >> "$GITHUB_STEP_SUMMARY"
+          # As annotations too: they can be read without downloading a log.
+          grep -E 'NOT ALIGNED|PRESENT \(bad\)' check.txt | sed 's/^ */::error::/' || true
+          grep -E '^(Native libraries|RESULT)' check.txt | sed 's/^/::notice::/' || true
+          exit $code

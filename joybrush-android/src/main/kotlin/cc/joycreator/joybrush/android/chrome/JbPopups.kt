@@ -163,10 +163,22 @@ internal object StockAsk {
         val b = android.app.AlertDialog.Builder(a.context)
         a.title?.let { b.setTitle(it) }
         a.message?.let { b.setMessage(it) }
-        a.view?.let { b.setView(it) }
-        a.items?.let { labels ->
-            if (a.singleChoice) b.setSingleChoiceItems(labels, a.checked) { _, i -> a.onItem?.invoke(i) }
-            else b.setItems(labels) { _, i -> a.onItem?.invoke(i) }
+        var holder: android.app.AlertDialog? = null
+        val labels = a.items
+        if (labels != null && !a.singleChoice) {
+            // A menu as a column of buttons (what JoyBrush's own panels were), so a bench can press a row by its words.
+            val column = android.widget.LinearLayout(a.context).apply { orientation = android.widget.LinearLayout.VERTICAL }
+            labels.forEachIndexed { i, label ->
+                column.addView(android.widget.Button(a.context).apply {
+                    text = label; isAllCaps = false
+                    setOnClickListener { holder?.dismiss(); a.onItem?.invoke(i) }
+                })
+            }
+            a.view?.let { column.addView(it) }
+            b.setView(column)
+        } else {
+            a.view?.let { b.setView(it) }
+            if (labels != null) b.setSingleChoiceItems(labels, a.checked) { _, i -> a.onItem?.invoke(i) }
         }
         a.positive?.let { b.setPositiveButton(it, null) }
         a.negative?.let { b.setNegativeButton(it) { _, _ -> a.onNegative?.invoke() } }
@@ -175,12 +187,12 @@ internal object StockAsk {
         a.onCancel?.let { run -> b.setOnCancelListener { run() } }
         a.onDismiss?.let { run -> b.setOnDismissListener { run() } }
         val d = b.create()
-        d.setOnShowListener {
-            d.getButton(android.content.DialogInterface.BUTTON_POSITIVE)?.setOnClickListener {
-                if (a.onPositive?.invoke() != false) d.dismiss()
-            }
-        }
+        holder = d
         d.show()
+        // Set after show (the buttons exist from then on): the positive button decides whether the pop-up closes.
+        d.getButton(android.content.DialogInterface.BUTTON_POSITIVE)?.setOnClickListener {
+            if (a.onPositive?.invoke() != false) d.dismiss()
+        }
         return JbShown(d) { d.getButton(it) }
     }
 }

@@ -444,9 +444,7 @@ public class PickerBottomSheetFragment extends BottomSheetDialogFragment {
         if (useGradientBg) {
             View root = view.findViewById(R.id.picker_root);
             if (root != null) {
-                root.setBackgroundResource(
-                    R.drawable.picker_bottom_sheet_gradient_bg_dynamic
-                );
+                root.setBackground(null) /* the sheet wears the kit card (KitSheet) */;
             }
         }
         View divider = view.findViewById(R.id.picker_title_divider);
@@ -1746,7 +1744,7 @@ public class PickerBottomSheetFragment extends BottomSheetDialogFragment {
             View bottomSheet = ((com.google.android.material.bottomsheet.BottomSheetDialog) dialog)
                 .findViewById(com.google.android.material.R.id.design_bottom_sheet);
             if (bottomSheet != null && useGradientBg) {
-                bottomSheet.setBackgroundResource(R.drawable.picker_bottom_sheet_gradient_bg_dynamic);
+                com.fadcam.ui.dialogkit.KitSheet.skin(bottomSheet);
             }
         });
         if (dialog.getWindow() != null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {

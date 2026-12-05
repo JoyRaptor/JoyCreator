@@ -147,7 +147,7 @@ public class VideoInfoBottomSheet extends BottomSheetDialogFragment {
     private void setupDynamicGradientBackground(View view) {
         View root = view.findViewById(R.id.picker_root);
         if (root != null) {
-            root.setBackgroundResource(R.drawable.picker_bottom_sheet_gradient_bg_dynamic);
+            root.setBackground(null) /* the sheet wears the kit card (KitSheet) */;
             FLog.d(TAG, "Applied dynamic gradient background");
         } else {
             FLog.w(TAG, "Could not find picker_root to apply gradient background");

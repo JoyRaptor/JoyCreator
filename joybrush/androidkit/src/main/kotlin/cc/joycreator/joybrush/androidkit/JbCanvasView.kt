@@ -2009,6 +2009,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     val penHasBeenSeen: Boolean get() = penSeen
 
     override fun onTouchEvent(ev: MotionEvent): Boolean {
+        lastTouchAt = android.os.SystemClock.uptimeMillis()
         notePenHold(ev)
         onRawEvent?.invoke(ev)
         reportPen(ev)
@@ -5115,10 +5116,15 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         }
     }
 
+    /** The last touch on the canvas (uptime ms): the Watercolour warm-up for a brush not in hand waits for a quiet pen. */
+    private var lastTouchAt = 0L
+
     /**
      * WC-COMPLETE: the Watercolour line is warmed in every drawing that opens, whatever brush is in hand (the shipped one
      * when another is chosen), one piece per idle moment, so picking it and drawing at once no longer waits for the phone
-     * to compile it (1.37 s for the first frame after an install, Note 9 11-16).
+     * to compile it (1.37 s for the first frame after an install, Note 9 11-16). A piece cannot be interrupted (after an
+     * install one program takes up to about 1.2 s to compile on the Note 9), so while another brush is in hand a piece
+     * starts only when the pen has been still for [QUIET_BEFORE_WARM_MS]: drawing with that brush is never held up by it.
      */
     private fun pumpWatercolourPrewarm() {
         val selected = preset
@@ -5128,6 +5134,10 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             return
         }
         if (drawing) { postDelayed({ pumpWatercolourPrewarm() }, 60); return }
+        val quietFor = android.os.SystemClock.uptimeMillis() - lastTouchAt
+        if (selected?.engine != ENGINE_WATERCOLOUR && lastTouchAt != 0L && quietFor < QUIET_BEFORE_WARM_MS) {
+            postDelayed({ pumpWatercolourPrewarm() }, QUIET_BEFORE_WARM_MS - quietFor); return
+        }
         val epoch = graphicsEpoch
         onGl(allowLost = true) {
             var again = false
@@ -5307,6 +5317,9 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     }
 
     companion object {
+        /** WC-COMPLETE: how long the pen must be still before a warm-up piece for a Watercolour line not in hand starts. */
+        private const val QUIET_BEFORE_WARM_MS = 1500L
+
         /**
          * A settings preview's pencil and oil atlas: 4 x 3 slots of 256 px (the engine's ask, 11-15: small by construction;
          * 6 x 4 was about 600 MB on the Fold). 3 x 2 held 4 areas and one pencil dab with its look's ring needs 9 (Note 9,

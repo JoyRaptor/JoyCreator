@@ -76,17 +76,21 @@ internal class WatercolourPass(private val shaders: ShaderLibrary, private val d
 
     /**
      * WC-COMPLETE cold first stroke: ONE piece of the line's preparation per idle moment (GL thread, never mid-stroke), so a
-     * drawing that opens never stalls for all of it at once and the first stroke finds everything compiled: the three
-     * programs, the images, the moved-wash finish, then one pixel drawn by each program into a scratch target (a driver may
-     * finish compiling a program only at its first draw with a given target and blend). Returns true while pieces remain.
-     * Like [prepare] it never touches the active stroke, its bands or its finish inputs.
+     * drawing that opens never stalls for all of it at once and the first stroke finds everything compiled: the buffers,
+     * then each of the three programs on its own (after an install one takes up to about 1.2 s on the Note 9, and a piece
+     * cannot be interrupted), the images, then one pixel drawn by each program into a scratch target (a driver may finish
+     * compiling a program only at its first draw with a given target and blend). The moved-wash finish is left to the
+     * first moved line, as before: warming it cost a second 1.2 s piece after an install that a stroke could run into.
+     * Returns true while pieces remain. Like [prepare] it never touches the active stroke, its bands or its finish inputs.
      */
     fun prewarmStep(options: WatercolourSpec): Boolean = keepingState {
         when (warmStage) {
-            0 -> ensureObjects()
-            1 -> textures.forSpec(options)
-            2 -> framedFinish()
-            3 -> warmDraws()
+            0 -> ensureBuffers()
+            1 -> dabProgram()
+            2 -> finishProgram()
+            3 -> mixProgram()
+            4 -> textures.forSpec(options)
+            5 -> warmDraws()
             else -> textures.forSpec(options) // another watercolour brush chosen since: its images (cached when not new)
         }
         if (warmStage < WARM_STAGES) warmStage++
@@ -99,13 +103,13 @@ internal class WatercolourPass(private val shaders: ShaderLibrary, private val d
             GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, fbo); attach(scratch); GLES30.glViewport(0, 0, size, size)
             GLES30.glEnable(GLES30.GL_SCISSOR_TEST); GLES30.glScissor(0, 0, 1, 1)
             GLES30.glEnable(GLES30.GL_BLEND); GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_COLOR)
-            requireNotNull(dab).use(); GLES30.glBindVertexArray(vao)
+            dabProgram().use(); GLES30.glBindVertexArray(vao)
             data.clear(); repeat(8) { data.put(0f) }; data.flip()
             GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, instance)
             GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, 32, data, GLES30.GL_STREAM_DRAW)
             GLES30.glDrawArraysInstanced(GLES30.GL_TRIANGLE_STRIP, 0, 4, 1)
             GLES30.glDisable(GLES30.GL_BLEND); GLES30.glBindVertexArray(finishVao)
-            for (p in listOf(requireNotNull(finish), framedFinish(), requireNotNull(mix))) { p.use(); GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4) }
+            for (p in listOf(finishProgram(), mixProgram())) { p.use(); GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4) }
         } finally {
             GLES30.glDisable(GLES30.GL_SCISSOR_TEST); GLES30.glDisable(GLES30.GL_BLEND); GLES30.glBindVertexArray(0)
             attach(0); GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
@@ -181,16 +185,23 @@ internal class WatercolourPass(private val shaders: ShaderLibrary, private val d
         // Canvas translated the repeating mask forward; sampling uses the inverse transform.
         offset = floatArrayOf((-d.backdropOffsetX * world).toFloat(), (-d.backdropOffsetY * world).toFloat())
     }
-    private fun ensureObjects() {
-        if (dab != null) return
+    private fun dabProgram(): GlProgram = dab ?: GlProgram(shaders.source("lines/jb_wc_dab.vert"),
+        shaders.source("lines/jb_wc_dab.frag"), "watercolor dabs").also { dab = it }
+    private fun finishProgram(): GlProgram = finish ?: GlProgram(shaders.source("lines/jb_wc_finish.vert"),
+        shaders.source("lines/jb_wc_finish.frag"), "watercolor finish").also { finish = it }
+    private fun mixProgram(): GlProgram = mix ?: GlProgram(shaders.source("lines/jb_wc_finish.vert"),
+        shaders.source("lines/jb_wc_mix.frag"), "watercolor fade").also { mix = it }
+
+    /** Buffers, vertex arrays, the framebuffer and the empty tile, then the three programs (each compiled once). */
+    private fun ensureObjects() { ensureBuffers(); dabProgram(); finishProgram(); mixProgram() }
+
+    private fun ensureBuffers() {
+        if (fbo != 0) return
         val ext = GLES30.glGetString(GLES30.GL_EXTENSIONS).orEmpty()
         val version = GLES30.glGetString(GLES30.GL_VERSION).orEmpty()
         require(version.contains("OpenGL ES 3.2") || ext.contains("GL_EXT_color_buffer_half_float") || ext.contains("GL_EXT_color_buffer_float")) {
             "Watercolor needs half-float render targets on this phone"
         }
-        dab = GlProgram(shaders.source("lines/jb_wc_dab.vert"), shaders.source("lines/jb_wc_dab.frag"), "watercolor dabs")
-        finish = GlProgram(shaders.source("lines/jb_wc_finish.vert"), shaders.source("lines/jb_wc_finish.frag"), "watercolor finish")
-        mix = GlProgram(shaders.source("lines/jb_wc_finish.vert"), shaders.source("lines/jb_wc_mix.frag"), "watercolor fade")
         val ids = IntArray(1); GLES30.glGenFramebuffers(1, ids, 0); fbo = ids[0]
         val buffers = IntArray(2); GLES30.glGenBuffers(2, buffers, 0); quad = buffers[0]; instance = buffers[1]
         val vertices = IntArray(2); GLES30.glGenVertexArrays(2, vertices, 0); vao = vertices[0]; finishVao = vertices[1]
@@ -215,7 +226,7 @@ internal class WatercolourPass(private val shaders: ShaderLibrary, private val d
     private var unitVbo = 0
     /** Caller freezes ownership and supplies a per-tile clip; this pass knows no layer/media stores. */
     fun add(buckets: Map<Long,List<Dab>>, clip: (Long) -> RegionTileRect?) {
-        val p = requireNotNull(dab); val array = requireNotNull(images)
+        val p = dabProgram(); val array = requireNotNull(images)
         for (key in buckets.keys) bands.getOrPut(key) { tile() }
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER,fbo); GLES30.glViewport(0,0,size,size)
         GLES30.glEnable(GLES30.GL_BLEND); GLES30.glBlendFunc(GLES30.GL_ONE,GLES30.GL_ONE_MINUS_SRC_COLOR)
@@ -260,7 +271,7 @@ internal class WatercolourPass(private val shaders: ShaderLibrary, private val d
 
     private fun finishInto(outputs: Map<Long,Int>, pooling: Float, keys: Collection<Long>, only: FloatArray?, within: Map<Long, FloatArray>?) {
         // The original finish unless this line's wash was moved with it (see JB_WASH_FRAME in jb_wc_finish.frag).
-        val p = if (docToWash == null) requireNotNull(finish) else framedFinish(); val asset = requireNotNull(images)
+        val p = if (docToWash == null) finishProgram() else framedFinish(); val asset = requireNotNull(images)
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER,fbo); GLES30.glViewport(0,0,size,size)
         GLES30.glDisable(GLES30.GL_SCISSOR_TEST); GLES30.glDisable(GLES30.GL_BLEND); p.use()
         paper?.invoke(p)
@@ -339,7 +350,7 @@ internal class WatercolourPass(private val shaders: ShaderLibrary, private val d
     internal fun fadeTextures(): IntArray = (plain.values + pooled.values).toIntArray()
     /** Cached-image interpolation only; no repeated edge/paper readback or optical finish. */
     fun fadeInto(outputs: Map<Long,Int>, amount: Float) {
-        val p = requireNotNull(mix)
+        val p = mixProgram()
         p.use(); GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER,fbo); GLES30.glViewport(0,0,size,size)
         GLES30.glDisable(GLES30.GL_BLEND); GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
         GLES30.glUniform1f(p.loc("u_outputDocSize"),docTileSize.toFloat()); GLES30.glUniform1i(p.loc("u_plain"),0)
@@ -404,7 +415,7 @@ internal class WatercolourPass(private val shaders: ShaderLibrary, private val d
     private fun bind(unit:Int,texture:Int) { GLES30.glActiveTexture(GLES30.GL_TEXTURE0+unit); GLES30.glBindTexture(GLES30.GL_TEXTURE_2D,texture) }
     companion object {
         /** [prewarmStep]'s pieces: programs, images, moved-wash finish, first draws. */
-        private const val WARM_STAGES = 4
+        private const val WARM_STAGES = 6
         private fun floats(n:Int):FloatBuffer=ByteBuffer.allocateDirect(n*4).order(ByteOrder.nativeOrder()).asFloatBuffer()
         private fun decode(value:Float):Float=if(value<=.04045f)value/12.92f else ((value+.055f)/1.055f).pow(2.4f)
     }

@@ -70,7 +70,51 @@ internal class WatercolourPass(private val shaders: ShaderLibrary, private val d
     }
 
     /** Idle GL-thread preparation. Does not replace the active stroke, its bands, or its finish inputs. */
-    fun prepare(options: WatercolourSpec) {
+    fun prepare(options: WatercolourSpec) = keepingState { ensureObjects(); textures.forSpec(options) }
+
+    private var warmStage = 0
+
+    /**
+     * WC-COMPLETE cold first stroke: ONE piece of the line's preparation per idle moment (GL thread, never mid-stroke), so a
+     * drawing that opens never stalls for all of it at once and the first stroke finds everything compiled: the three
+     * programs, the images, the moved-wash finish, then one pixel drawn by each program into a scratch target (a driver may
+     * finish compiling a program only at its first draw with a given target and blend). Returns true while pieces remain.
+     * Like [prepare] it never touches the active stroke, its bands or its finish inputs.
+     */
+    fun prewarmStep(options: WatercolourSpec): Boolean = keepingState {
+        when (warmStage) {
+            0 -> ensureObjects()
+            1 -> textures.forSpec(options)
+            2 -> framedFinish()
+            3 -> warmDraws()
+            else -> textures.forSpec(options) // another watercolour brush chosen since: its images (cached when not new)
+        }
+        if (warmStage < WARM_STAGES) warmStage++
+        warmStage < WARM_STAGES
+    }
+
+    private fun warmDraws() {
+        val scratch = createTile()
+        try {
+            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, fbo); attach(scratch); GLES30.glViewport(0, 0, size, size)
+            GLES30.glEnable(GLES30.GL_SCISSOR_TEST); GLES30.glScissor(0, 0, 1, 1)
+            GLES30.glEnable(GLES30.GL_BLEND); GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_COLOR)
+            requireNotNull(dab).use(); GLES30.glBindVertexArray(vao)
+            data.clear(); repeat(8) { data.put(0f) }; data.flip()
+            GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, instance)
+            GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, 32, data, GLES30.GL_STREAM_DRAW)
+            GLES30.glDrawArraysInstanced(GLES30.GL_TRIANGLE_STRIP, 0, 4, 1)
+            GLES30.glDisable(GLES30.GL_BLEND); GLES30.glBindVertexArray(finishVao)
+            for (p in listOf(requireNotNull(finish), framedFinish(), requireNotNull(mix))) { p.use(); GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4) }
+        } finally {
+            GLES30.glDisable(GLES30.GL_SCISSOR_TEST); GLES30.glDisable(GLES30.GL_BLEND); GLES30.glBindVertexArray(0)
+            attach(0); GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
+            GLES30.glDeleteTextures(1, intArrayOf(scratch), 0)
+        }
+    }
+
+    /** Runs [block] keeping the GL state an idle caller expects: bindings, pixel store, scissor, blend, viewport, program. */
+    private fun <T> keepingState(block: () -> T): T {
         fun get(name: Int) = IntArray(1).also { GLES30.glGetIntegerv(name, it, 0) }[0]
         val active = get(GLES30.GL_ACTIVE_TEXTURE)
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
@@ -88,13 +132,23 @@ internal class WatercolourPass(private val shaders: ShaderLibrary, private val d
         val scissor = GLES30.glIsEnabled(GLES30.GL_SCISSOR_TEST)
         val clear = FloatArray(4).also { GLES30.glGetFloatv(GLES30.GL_COLOR_CLEAR_VALUE, it, 0) }
         val colourMask = BooleanArray(4).also { GLES30.glGetBooleanv(GLES30.GL_COLOR_WRITEMASK, it, 0) }
+        val blend = GLES30.glIsEnabled(GLES30.GL_BLEND)
+        val blendSrc = get(GLES30.GL_BLEND_SRC_RGB); val blendDst = get(GLES30.GL_BLEND_DST_RGB)
+        val blendSrcA = get(GLES30.GL_BLEND_SRC_ALPHA); val blendDstA = get(GLES30.GL_BLEND_DST_ALPHA)
+        val viewport = IntArray(4).also { GLES30.glGetIntegerv(GLES30.GL_VIEWPORT, it, 0) }
+        val scissorBox = IntArray(4).also { GLES30.glGetIntegerv(GLES30.GL_SCISSOR_BOX, it, 0) }
+        val program = get(GLES30.GL_CURRENT_PROGRAM)
         try {
             GLES30.glColorMask(true, true, true, true)
             GLES30.glBindBuffer(GLES30.GL_PIXEL_UNPACK_BUFFER, 0)
             pixelNames.forEach { GLES30.glPixelStorei(it, if (it == GLES30.GL_UNPACK_ALIGNMENT) 1 else 0) }
-            ensureObjects()
-            textures.forSpec(options)
+            return block()
         } finally {
+            if (blend) GLES30.glEnable(GLES30.GL_BLEND) else GLES30.glDisable(GLES30.GL_BLEND)
+            GLES30.glBlendFuncSeparate(blendSrc, blendDst, blendSrcA, blendDstA)
+            GLES30.glViewport(viewport[0], viewport[1], viewport[2], viewport[3])
+            GLES30.glScissor(scissorBox[0], scissorBox[1], scissorBox[2], scissorBox[3])
+            GLES30.glUseProgram(program)
             pixelNames.forEachIndexed { i, name -> GLES30.glPixelStorei(name, pixels[i]) }
             GLES30.glBindBuffer(GLES30.GL_PIXEL_UNPACK_BUFFER, unpackBuffer)
             GLES30.glBindVertexArray(vertex)
@@ -319,7 +373,7 @@ internal class WatercolourPass(private val shaders: ShaderLibrary, private val d
         return Collections.unmodifiableMap(result)
     }
 
-    fun forget() { readFbo=0; bands.clear(); plain.clear(); pooled.clear(); free.clear(); textures.forget(); empty=0; fbo=0; quad=0; instance=0; vao=0; finishVao=0; unitVbo=0; dab=null; finish=null; finishFramed=null; mix=null; images=null; paper=null; paperTextures=emptySet() }
+    fun forget() { warmStage=0; readFbo=0; bands.clear(); plain.clear(); pooled.clear(); free.clear(); textures.forget(); empty=0; fbo=0; quad=0; instance=0; vao=0; finishVao=0; unitVbo=0; dab=null; finish=null; finishFramed=null; mix=null; images=null; paper=null; paperTextures=emptySet() }
     fun release() {
         val names=(bands.values+plain.values+pooled.values+free+listOf(empty)).filter { it!=0 }.distinct().toIntArray()
         if(names.isNotEmpty())GLES30.glDeleteTextures(names.size,names,0)
@@ -349,6 +403,8 @@ internal class WatercolourPass(private val shaders: ShaderLibrary, private val d
     private fun attach(texture:Int)=GLES30.glFramebufferTexture2D(GLES30.GL_FRAMEBUFFER,GLES30.GL_COLOR_ATTACHMENT0,GLES30.GL_TEXTURE_2D,texture,0)
     private fun bind(unit:Int,texture:Int) { GLES30.glActiveTexture(GLES30.GL_TEXTURE0+unit); GLES30.glBindTexture(GLES30.GL_TEXTURE_2D,texture) }
     companion object {
+        /** [prewarmStep]'s pieces: programs, images, moved-wash finish, first draws. */
+        private const val WARM_STAGES = 4
         private fun floats(n:Int):FloatBuffer=ByteBuffer.allocateDirect(n*4).order(ByteOrder.nativeOrder()).asFloatBuffer()
         private fun decode(value:Float):Float=if(value<=.04045f)value/12.92f else ((value+.055f)/1.055f).pow(2.4f)
     }

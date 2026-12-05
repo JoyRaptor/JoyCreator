@@ -5115,19 +5115,29 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         }
     }
 
+    /**
+     * WC-COMPLETE: the Watercolour line is warmed in every drawing that opens, whatever brush is in hand (the shipped one
+     * when another is chosen), one piece per idle moment, so picking it and drawing at once no longer waits for the phone
+     * to compile it (1.37 s for the first frame after an install, Note 9 11-16).
+     */
     private fun pumpWatercolourPrewarm() {
         val selected = preset
-        if (!surfaceReady || contentLost || selected?.engine != ENGINE_WATERCOLOUR) {
+        val spec = cc.joycreator.joybrush.core.brush.WatercolourWarmup.specFor(selected, BrushLibrary.builtIn())
+        if (!surfaceReady || contentLost || spec == null) {
             watercolourPrewarmQueued = false
             return
         }
         if (drawing) { postDelayed({ pumpWatercolourPrewarm() }, 60); return }
         val epoch = graphicsEpoch
         onGl(allowLost = true) {
-            var retry = false
+            var again = false
             try {
-                if (!contentLost && epoch == graphicsEpoch && preset === selected && engine.ready) {
-                    retry = !engine.prepareWatercolour(selected.watercolourRuntime())
+                if (!contentLost && epoch == graphicsEpoch && engine.ready) {
+                    val started = android.os.SystemClock.uptimeMillis()
+                    val step = engine.warmWatercolourStep(spec)
+                    again = step != false // null: busy with a stroke; true: more pieces
+                    if (step != null) android.util.Log.i("JoyBrushWatercolour",
+                        "warm piece ${android.os.SystemClock.uptimeMillis() - started} ms${if (step) "" else ", ready"}")
                 }
             } catch (e: Exception) {
                 // Warmup is optional; an actual stroke still uses the ordinary refusal/recovery path.
@@ -5135,7 +5145,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             } finally {
                 post {
                     watercolourPrewarmQueued = false
-                    if (!contentLost && (retry || epoch != graphicsEpoch || preset !== selected))
+                    if (!contentLost && (again || epoch != graphicsEpoch || preset !== selected))
                         postDelayed({ requestWatercolourPrewarm() }, 60)
                 }
             }

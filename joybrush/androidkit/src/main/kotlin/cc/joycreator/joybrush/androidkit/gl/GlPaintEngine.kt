@@ -6499,17 +6499,19 @@ class GlPaintEngine(
         }
     }
 
-    /** Selected-brush warmup on this GL context; never clears or settles an active stroke. */
-    fun prepareWatercolour(options: WatercolourSpec): Boolean {
-        if (!ready || strokeInProgress || wcFading) return false
+    /**
+     * WC-COMPLETE: one piece of the Watercolour line's warm-up (see [WatercolourPass.prewarmStep]); null = busy now (a
+     * stroke or its fade), true = more pieces to come, false = all done. Never clears or settles an active stroke.
+     */
+    fun warmWatercolourStep(options: WatercolourSpec): Boolean? {
+        if (!ready || strokeInProgress || wcFading) return null
         val existing = wcPass
         val pass = existing ?: WatercolourPass(shaders, size).also { wcPass = it }
-        try { pass.prepare(options) }
+        try { return pass.prewarmStep(options) }
         catch (e: Throwable) {
             if (existing == null) { pass.release(); wcPass = null }
             throw e
         }
-        return true
     }
 
     /** Cosmetic cached-image fade. Return true only when its final commit changes undo/history. */

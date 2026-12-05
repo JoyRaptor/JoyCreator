@@ -128,6 +128,8 @@ default (unsure calls become settings):
   words, default, glow) can replace the line later.
 - Proof: cloud Studio 142/0 (687075533); emulator `ripple_check` run 47503689980: line shown, "Leave them" tapped, title
   back at 8 s with the picture showing, one Undo restores all. Shots: `tasks/screens/stu5-ripple-line-20261205/`.
-- **Found, not built (12-05):** a picture-only project (no clips) reads 00:00 with no ruler: `syncTrailingBlankForOverhang`
-  returns early with no clips, so nothing covers the layers. Fix idea: allow the auto blank when there are no clips and
-  no audio and a bounded layer ends past 100 ms; risk is the gapless player getting its first clip, needs an emulator run.
+- **Picture-only project, built 12-05:** a blank audio project holding one picture read 00:00 with no ruler (no clip, so
+  no automatic black). The tail rule moved out of the editor into `model/SpineTail`: with no real clip, a layer that shows
+  something of its own (picture, title, sprite, visualizer) with an end gets black under it; sound alone, a grade alone or
+  an open-ended layer do not. `SpineTailTest` 16 (failed 7 first), cloud Studio 145/0, emulator `picture_only` run
+  47527477527: 00:05 and the ruler, Undo empty, Redo back. Owed: Play over it and an export, on a phone.

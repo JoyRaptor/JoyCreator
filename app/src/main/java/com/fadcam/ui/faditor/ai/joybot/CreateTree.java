@@ -45,7 +45,7 @@ public final class CreateTree {
         @NonNull public final String id, label, hint;
         /** The room it lands in, which is also the bubble's colour ({@link RoomColours}). */
         @NonNull public final String room;
-        /** Its icon: a placeholder Material Symbols name until ICON-1's pictures land. */
+        /** Its ICON-1 picture (a studiokit drawable name, drawn by {@link IconViews}). */
         @NonNull public final String icon;
         @NonNull public final List<Ask> asks;
 
@@ -65,29 +65,29 @@ public final class CreateTree {
     /** The owner's table, in his order: the order for someone who hasn't made anything yet. */
     public static final List<Kind> KINDS = Collections.unmodifiableList(Arrays.asList(
             new Kind("paint", "Drawing or painting", "A new drawing in JoyBrush, on a board the shape you pick",
-                    "joybrush", "palette", Ask.SHAPE),
+                    "joybrush", "ic_make_paint", Ask.SHAPE),
             new Kind("perspective", "Drawing in perspective", "A new JoyBrush drawing with a 1, 2 or 3-point perspective guide on",
-                    "joybrush", "view_in_ar", Ask.PERSPECTIVE, Ask.SHAPE),
+                    "joybrush", "ic_tool_persp2", Ask.PERSPECTIVE, Ask.SHAPE),
             new Kind("animation", "Hand animation", "Frame-by-frame animation in JoyBrush, at the speed you pick",
-                    "joybrush", "animation", Ask.SHAPE, Ask.FPS),
+                    "joybrush", "ic_board_animation", Ask.SHAPE, Ask.FPS),
             new Kind("tile", "Tile", "A tile that repeats seamlessly, drawn in JoyBrush with tiling on",
-                    "joybrush", "grid_view", Ask.TILE),
+                    "joybrush", "ic_board_tile", Ask.TILE),
             new Kind("sprite_new", "Sprite (make one)", "A sprite sheet drawn in JoyBrush on a grid of cells",
-                    "joybrush", "apps", Ask.GRID),
+                    "joybrush", "ic_board_sprite", Ask.GRID),
             new Kind("sprite_edit", "Sprite (edit one)", "Open one of your sprite sheets in Sprite Lab",
-                    "spritelab", "directions_run", Ask.SHEET),
+                    "spritelab", "ic_make_sprite_edit", Ask.SHEET),
             new Kind("video", "Video", "A new Studio project, the shape you pick (3:1 banners too)",
-                    "studio", "movie", Ask.VIDEO_SHAPE),
+                    "studio", "ic_make_video", Ask.VIDEO_SHAPE),
             new Kind("audio", "Audio project", "A new Studio project for sound only: a podcast, music, a voice-over",
-                    "studio", "music_note"),
+                    "studio", "ic_make_audio"),
             new Kind("music_visuals", "Music visuals", "VisLab: pictures that move with a song",
-                    "vislab", "graphic_eq"),
+                    "vislab", "ic_room_vislab"),
             new Kind("titles", "Titles", "TextLab: film-poster words, chrome, gold, neon, fire",
-                    "textlab", "title"),
+                    "textlab", "ic_room_textlab"),
             new Kind("character", "Character or avatar", "Avatar Studio: a puppet character that moves and talks",
-                    "avatar", "accessibility_new"),
+                    "avatar", "ic_room_avatar"),
             new Kind("find", "Find and tidy", "The Library: find projects, exports and recent work; tidy up and free space",
-                    "library", "folder_open", Ask.FIND)));
+                    "library", "ic_make_find", Ask.FIND)));
 
     @Nullable
     public static Kind kind(@Nullable String id) {

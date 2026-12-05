@@ -1022,8 +1022,9 @@ public class IdeaEngineTest {
             // SHELL-04 (11-13): every route a tip, a help topic or open_room names is a real case of the chat's
             // route() (read as text), so "Take me there" never silently does nothing.
             try {
+                // The chat's body moved into ChatPane (TAB-1 K7b); the activity is a thin host now.
                 String chat = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(
-                        "app/src/main/java/com/fadcam/ui/faditor/ai/ChatAssistantActivity.java")), "UTF-8");
+                        "app/src/main/java/com/fadcam/ui/faditor/ai/ChatPane.java")), "UTF-8");
                 String nav = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(
                         "app/src/main/java/com/fadcam/ui/faditor/ai/actions/NavigateActions.java")), "UTF-8");
                 Set<String> named = new java.util.TreeSet<>();
@@ -1675,6 +1676,28 @@ public class IdeaEngineTest {
         java.util.List<com.fadcam.ui.faditor.ai.joybot.LobbyGuide.Stop> some =
                 com.fadcam.ui.faditor.ai.joybot.LobbyGuide.tour(r -> r.equals("avatar"));
         eq("tour: one fewer stop without Avatar", all.size() - 1, some.size());
+        // ICON-1 pictures (BOT-7): every create bubble and every tour stop has one; each is a real studiokit drawable
+        // and IconViews names it (it is named in code, not looked up, so the build keeps it).
+        try {
+            String views = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(
+                    "app/src/main/java/com/fadcam/ui/faditor/ai/joybot/IconViews.java")), java.nio.charset.StandardCharsets.UTF_8);
+            java.util.List<String[]> icons = new java.util.ArrayList<>();
+            for (com.fadcam.ui.faditor.ai.joybot.CreateTree.Kind k : com.fadcam.ui.faditor.ai.joybot.CreateTree.KINDS) {
+                icons.add(new String[]{"bubble " + k.id, k.icon});
+            }
+            for (com.fadcam.ui.faditor.ai.joybot.LobbyGuide.Stop s : all) {
+                icons.add(new String[]{"tour " + s.name, com.fadcam.ui.faditor.ai.joybot.RoomIcons.forRoute(s.route)});
+            }
+            icons.add(new String[]{"a project", com.fadcam.ui.faditor.ai.joybot.RoomIcons.forRoute("project:abc")});
+            for (String[] i : icons) {
+                boolean file = i[1] != null && new java.io.File("studiokit/src/main/res/drawable/" + i[1] + ".xml").isFile();
+                check("icons: " + i[0] + " has its ICON-1 picture (" + i[1] + ")",
+                        file && views.contains("case \"" + i[1] + "\": return com.fadcam.studiokit.R.drawable." + i[1] + ";"), "");
+            }
+            check("icons: Setup has no room icon yet (none drawn)", com.fadcam.ui.faditor.ai.joybot.RoomIcons.forRoute("setup") == null, "");
+        } catch (java.io.IOException e) {
+            check("icons: IconViews readable", false, e.toString());
+        }
         // Jokes: plenty, clean wording, never twice running.
         check("jokes: at least 60", com.fadcam.ui.faditor.ai.joybot.JokeBook.JOKES.size() >= 60,
                 "" + com.fadcam.ui.faditor.ai.joybot.JokeBook.JOKES.size());

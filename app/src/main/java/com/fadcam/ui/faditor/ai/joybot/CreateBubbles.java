@@ -13,7 +13,6 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.TooltipCompat;
-import androidx.core.content.res.ResourcesCompat;
 
 import com.fadcam.ui.faditor.Studio;
 
@@ -92,16 +91,14 @@ public final class CreateBubbles {
         GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{p.start, p.end});
         bg.setCornerRadius(h / 2f);
         b.setBackground(bg);
-        TextView ic = new TextView(c);
-        // ICON-1's pictures replace these placeholders (Material Icons ligatures, the lobby's own font).
-        Typeface font = null;
-        try { font = ResourcesCompat.getFont(c, com.fadcam.R.font.materialicons); } catch (Throwable ignored) { }
-        if (font != null) {
-            ic.setTypeface(font);
-            ic.setText(icon);
-            ic.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
-            ic.setTextColor(p.ink);
-            ic.setPadding(0, 0, dp(c, 6), 0);
+        // ICON-1's picture for the kind, in the bubble's ink (white 24 dp drawables, drawn at 20 dp).
+        android.graphics.drawable.Drawable pic = IconViews.tinted(c, icon, p.ink, 20);
+        if (pic != null) {
+            android.widget.ImageView ic = new android.widget.ImageView(c);
+            ic.setImageDrawable(pic);
+            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(c, 20), dp(c, 20));
+            ilp.setMarginEnd(dp(c, 6));
+            ic.setLayoutParams(ilp);
             ic.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             b.addView(ic);
         }

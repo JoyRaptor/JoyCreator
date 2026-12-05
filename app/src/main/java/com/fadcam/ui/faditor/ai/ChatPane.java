@@ -1121,6 +1121,7 @@ public final class ChatPane extends android.content.ContextWrapper {
                     "Open the part of the app this tip is about", v -> route(where));
             // "Take me there" wears the destination room's colours (BOT-7).
             com.fadcam.ui.faditor.ai.joybot.RoomTint.pill(there, com.fadcam.ui.faditor.ai.joybot.RoomTint.forRoom(this, where));
+            com.fadcam.ui.faditor.ai.joybot.IconViews.lead(there, com.fadcam.ui.faditor.ai.joybot.RoomIcons.forRoute(where), 16);
             row.addView(there);
         }
         messagesContainer.addView(row);
@@ -1402,8 +1403,10 @@ public final class ChatPane extends android.content.ContextWrapper {
                     "Describe it and I'll get it made", v -> { addUserMessage("Help me make a picture"); startPictureFlow(null); }));
         }
         if (t.route != null && !(room == IdeaEngine.Room.STUDIO && "studio".equals(t.route))) {
-            card.buttons.addView(JoybotChatViews.cardButton(this, "Take me there",
-                    "Open the part of the app this is in", v -> route(t.route)));
+            TextView there = JoybotChatViews.cardButton(this, "Take me there",
+                    "Open the part of the app this is in", v -> route(t.route));
+            com.fadcam.ui.faditor.ai.joybot.IconViews.lead(there, com.fadcam.ui.faditor.ai.joybot.RoomIcons.forRoute(t.route), 16);
+            card.buttons.addView(there);
         }
         // "Show me how": Joybot points at the real button in the Studio's tool strip and the person
         // taps it. Needs the Studio here, or a project to open the editor on.
@@ -3883,8 +3886,9 @@ public final class ChatPane extends android.content.ContextWrapper {
         });
         // "Take me there" wears the destination room's colours (owner 11-15).
         if (chipsRow.getChildCount() > 1 && chipsRow.getChildAt(1) instanceof TextView) {
-            com.fadcam.ui.faditor.ai.joybot.RoomTint.pill((TextView) chipsRow.getChildAt(1),
-                    com.fadcam.ui.faditor.ai.joybot.RoomTint.forRoom(this, s.room));
+            TextView there = (TextView) chipsRow.getChildAt(1);
+            com.fadcam.ui.faditor.ai.joybot.RoomTint.pill(there, com.fadcam.ui.faditor.ai.joybot.RoomTint.forRoom(this, s.room));
+            com.fadcam.ui.faditor.ai.joybot.IconViews.lead(there, com.fadcam.ui.faditor.ai.joybot.RoomIcons.forRoute(s.route), 18);
         }
         showRow();
     }

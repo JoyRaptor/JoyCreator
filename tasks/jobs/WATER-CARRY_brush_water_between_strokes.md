@@ -1,6 +1,6 @@
-# WATER-CARRY: brush water that carries between strokes, with a napkin to blot and a jar to dip
+# WATER-CARRY: brush water that carries between strokes (parked)
 
-**Milestone:** after launch (candidate)  ·  **State:** ⬜ idea, owner to judge  ·  **Owner:** open (JoyBrush engine: check BOARD; the JoyBrush Lead and Codex hold the media engine)  ·  **Checked:** 2026-12-04 against `7cb8a6781`
+**Milestone:** after launch (candidate)  ·  **State:** ⛔ parked 12-04 (lead's evaluation below; the owner's refill-on-lift way is the default)  ·  **Owner:** open (JoyBrush engine: check BOARD; the JoyBrush Lead and Codex hold the media engine)  ·  **Checked:** 2026-12-04 against `7cb8a6781`
 
 ## Why it matters (for the user)
 A real watercolour brush runs out as you paint, and you blot it on a towel or dip it in the jar. The owner got the idea from Expresii, which has a water drop and a paper-towel ("napkin") icon side by side. He asked whether the napkin is worth bringing in, as its own job if so.
@@ -30,3 +30,18 @@ A real watercolour brush runs out as you paint, and you blot it on a towel or di
 ## Files and traps
 - Media engine (`joybrush/core/.../media/Wet.kt`, `WetBrush`, `chrome/BrushKnobs.kt` WET knobs). Water changes must not drop media tiles mid-stroke.
 - UI-JBRAND's water gauge must exist first.
+
+## Evaluation (12-04, after the owner's question)
+**The two ways:**
+- **A, refill on lift (the owner's, now the UI-JBRAND default):** the gauge drains live while you paint; pen up refills it to the level you set. Every stroke starts the same, so a stroke you like can be repeated. You read how low a good stroke went (a faint tick stays for a moment) and scrub the start level to match.
+- **B, carry-over (this card):** pen up keeps what is left; the next stroke starts drier, and you refill by scrubbing up (or a jar tap).
+
+**Why A wins as the way JoyBrush works:**
+- **It's repeatable.** In A, the same stroke gives the same result every time. B makes each stroke depend on the ones before, which is the opposite of "I liked that rate, start there".
+- **It fits the three bars.** His wife (impatient), the toddlers and he himself (a pro) all want predictable. In B, an unexpected dry stroke looks broken to two of the three.
+- **One control does everything.** In A the gauge alone covers it. B needs a refill action, or the brush quietly dies.
+- **What B adds (a brush running dry over several strokes, scumbling) is reachable in A**: scrub low, or raise "Water out" so a single stroke runs dry.
+
+**Verdict:** parked. Reopen only if, after living with A on the phone, he misses the run-down-over-strokes feel. If so, ship it as a per-brush "Keeps its water" switch, never as the default.
+
+**The napkin:** in Expresii it only takes water off the brush, which the gauge's scrub already does, so it's dropped. Blotting the **paper** (lifting wet paint from an area, a tissue lift) is a different thing, and JoyBrush already has it: the **Thirsty** watercolour brush lifts water and pigment where you paint with it (`Wet.kt`). If he wants a dab-shaped "tissue" version, that's a brush preset, not this job.

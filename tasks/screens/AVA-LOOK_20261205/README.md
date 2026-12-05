@@ -41,4 +41,22 @@ lines in 40 dp). `AFTER_` = `88fae011c` (tablet run 47519747785, passed, sweep "
 - Layers eyes: `layers-list` (BEFORE: solid cyan squares; AFTER: a plain eye, Studio's icon font, no box).
 - One Neck dot: `setup-head` (BEFORE 6 dots named Neck; AFTER 1).
 - EYELIDS heading no longer ends the left column alone: `setup-eye`, `setup-eye-lower`.
-- Scene cards: NOT photographed (see the notes file).
+- Scene cards: see "Scene cards" below.
+
+## Scene cards (12-05)
+
+Files `BEFORE_sc-*` / `AFTER_sc-*` (`-phone` Pixel 4 portrait, `-tablet` Pixel tablet portrait), steps of `AvatarSceneRoomTest`
+(1 chair open, 2 new scene sheet, 3-4 Meadow in Perform with the frame, 5 Set up, 6 Night, 7 Who comes in, 8-8b Topps in / undone,
+9 Motion, 10 Perform, 10b frame sheet, 11 left). `AFTER_sc-edge-*`: the waiting tab (AvatarSceneEdgeTest), AFTER only (nothing to fix).
+`BEFORE_` = the unchanged room (phone: c5048bb75 for steps 1-11, baff5e9a1 for 10b; tablet: 9c36721f1, which already had the add
+card fixed). `AFTER_` = fcb409745 (phone and tablet room runs and edge runs all passed, LookSweep "all on Studio's look").
+
+- Add card (`1`, `10`): the "+" was a typed character on a 9 dp corner; now Studio's icon-font plus on an 8 dp corner. The play-all /
+  stop-all card in the Scene part used typed shape glyphs; now icon-font play and stop (not photographed: needs two scenes).
+- The chair's chips (`1`): Scene / Character / Shots sat over the stage's round tools, whose icons showed through the see-through
+  chips (a hand over "Character", a pause over "Shots"). They now sit left of the tool column.
+- Frame sheet (`10b`): shape and margin chips were 40 and 34 dp tall; now Studio's 32 dp chip.
+- Set picker, Who comes in, Set up, Arrange, Motion, the waiting tab, the strip: measured clean and looked at; nothing else read wrong.
+- Tablet `AFTER_sc-1`: taken before the strip and the Scene chip's ON colour had drawn; the phone picture shows them.
+- Left as they are (shared parts): the pink title tab of the dialog kit on every sheet's top edge; Joybot over a sheet's lower left.
+- The header says "Topps" while a scene is open in Set up / Arrange: a behaviour question, not touched.

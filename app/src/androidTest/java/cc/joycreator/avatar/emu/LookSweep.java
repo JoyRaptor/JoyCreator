@@ -180,6 +180,15 @@ final class LookSweep {
     }
 
     private static boolean inList(View v) {
+        // a part tile's caption is the part's own name from the file, 9 sp under a 46 dp picture: dots are right there when the
+        // tile's hover label (its description) carries the whole name
+        if (v.getParent() instanceof ViewGroup && v instanceof TextView) {
+            ViewGroup p = (ViewGroup) v.getParent();
+            boolean pic = false;
+            for (int i = 0; i < p.getChildCount(); i++) pic |= p.getChildAt(i) instanceof android.widget.ImageView;
+            CharSequence d = p.getContentDescription();
+            if (pic && d != null && d.toString().contains(((TextView) v).getText())) return true;
+        }
         for (android.view.ViewParent p = v.getParent(); p != null; p = p.getParent())
             if (p instanceof androidx.recyclerview.widget.RecyclerView) return true;
         return false;

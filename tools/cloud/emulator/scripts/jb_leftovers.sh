@@ -13,13 +13,16 @@ python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -60
 listing() { dump "$1"; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -${2:-50}; }
 undo() { tap_text "=Undo" || tap_text "Undo"; settle 2; }
 redo() { tap_text "=Redo" || tap_text "Redo"; settle 2; }
+# Back leaves JoyBrush; the panel closes by tapping its own button again (only when it is still open).
+close_tools() { dump; if python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "Radial symmetry" | grep -qv '^0$'; then tap_text "Tools"; settle 2; fi; }
 
 # ---- Symmetry on, from the Tools panel
 tap_text "=Tools" || tap_text "Tools" || tap_text "Guides"; settle 3
 shot 01_tools
 listing 01_tools
 tap_text "=Symmetry" || tap_text "Symmetry"; settle 2
-key 4; settle 2
+shot 02a_tools_after_symmetry
+close_tools
 shot 02_symmetry_on
 listing 02_symmetry_on
 
@@ -47,14 +50,16 @@ shot 08_after_pen_undo
 # Symmetry off again so the exports below are a plain drawing.
 tap_text "=Tools" || tap_text "Tools"; settle 3
 tap_text "=Symmetry" || tap_text "Symmetry"; settle 2
-key 4; settle 2
+close_tools
 
 # ---- Export menu: the rows, then PSD and SVG through the system's save screen
 open_export() {
-    tap_text "More" || tap_text "⋯"; settle 3
-    listing more_menu 40
-    tap_text "=Files" || tap_text "Files"; settle 2
-    tap_text "Export…" || tap_text "Export"; settle 3
+    # The ⋯ menu lives in Joybot's panel since UI-JBRAND: Joybot, the Files group, Export…
+    tap_text "Joybot"; settle 3
+    listing joybot_panel 40
+    tap_text "Files:" || tap_text "Files"; settle 2
+    listing files_group 40
+    tap_text "Export…"; settle 3
 }
 open_export
 shot 10_export_menu

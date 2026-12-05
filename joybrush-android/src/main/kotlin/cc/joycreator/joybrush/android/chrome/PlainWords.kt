@@ -38,6 +38,10 @@ object PlainWords {
         Regex("""\b(board|layer) "(?=[^"]*[0-9_])[a-z0-9_-]{8,}""""),   // an internal id (it has digits), not a person's name
         Regex("""(?i)\bcanonical\b|\bpaint owner\b|\bnative owner\b|\bprojection\b"""),
         Regex("""(?i)\bCPU (ink )?rendering\b|\bimage/pooling pass\b"""),
+        // PLAIN-ERRORS 12-05: the app's own file names and paths, and the storage's error codes, behind ArchivePlain's lead.
+        Regex("""(?i)\b[\w-]+\.(joybrush|tmp|bak)\b"""),
+        Regex("""(^|\s)/(data|storage|sdcard)/"""),
+        Regex("""\bE(NOSPC|IO|ACCES|ROFS)\b"""),
     )
 
     /** True when [sentence] names the app's insides. */

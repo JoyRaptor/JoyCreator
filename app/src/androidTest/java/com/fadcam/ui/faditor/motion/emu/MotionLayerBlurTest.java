@@ -51,7 +51,14 @@ public final class MotionLayerBlurTest {
         File dir = MotionEmu.dir("layer-blur");
 
         for (long ms : new long[]{700, 1300}) {
-            Bitmap layer = MotionFootageTransitionTest.render(app, project(film, picture, "layer"), ms);
+            FaditorProject layered = project(film, picture, "layer");
+            TextOverlayItem pic = layered.getTimeline().getTextOverlays().get(0);
+            com.fadcam.ui.faditor.motion.MotionLayers.resolve(layered.getTimeline());
+            String plan = com.fadcam.ui.faditor.compositor.lane.LanePlan.of(layered.getTimeline()).entries().toString();
+            assertTrue("the picture beneath the layer borrows its blur before export (plan " + plan + ")",
+                    pic.blurOn());
+            Bitmap layer = MotionFootageTransitionTest.render(app, layered, ms);
+            assertTrue("the picture still borrows after export (plan " + plan + ")", pic.blurOn());
             Bitmap own = MotionFootageTransitionTest.render(app, project(film, picture, "own"), ms);
             Bitmap ownAgain = MotionFootageTransitionTest.render(app, project(film, picture, "own"), ms);
             Bitmap sharp = MotionFootageTransitionTest.render(app, project(film, picture, "sharp"), ms);
@@ -64,7 +71,8 @@ public final class MotionLayerBlurTest {
             String line = "layer-blur at " + ms + " ms: layer differs from sharp on "
                     + pct(blurred) + "%, from own cards on " + pct(same) + "% of pixels (own twice: "
                     + pct(repeat) + "%); by band, layer vs own " + bands(layer, own)
-                    + ", own vs sharp " + bands(own, sharp) + ", layer vs sharp " + bands(layer, sharp);
+                    + ", own vs sharp " + bands(own, sharp) + ", layer vs sharp " + bands(layer, sharp)
+                    + "; plan " + plan;
             MotionEmu.log(line);
             assertTrue("the effect layer's Motion Blur changes the picture: " + line, blurred > 0.002);
             assertTrue("the effect layer's blur is each object's own blur: " + line, same < 0.0005);

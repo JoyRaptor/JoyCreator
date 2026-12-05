@@ -92,9 +92,9 @@ public final class TipBook {
             t("joybrush_joybot", Wing.JOYBRUSH, "I can help inside JoyBrush too: add or rename layers, make animation frames, or draw simple shapes.", "joybrush"),
             // 11-13 (BOT-A38): STATE 5.6 rows on joy-creator and agent-checked on the Note 9.
             t("joybrush_layer_menu", Wing.JOYBRUSH, "tapping the ringed layer in JoyBrush opens its options: Lock, Merge down, Freeze layer and Flatten, each one Undo.", "joybrush"),
-            t("joybrush_symmetry", Wing.JOYBRUSH, "JoyBrush's Helpers have Symmetry: mirror your brush across a line, eight ways round, or as a 16-copy kaleidoscope.", "joybrush"),
+            t("joybrush_symmetry", Wing.JOYBRUSH, "JoyBrush's Tools button has Symmetry: mirror your brush across a line, eight ways round, or as a 16-copy kaleidoscope.", "joybrush"),
             t("joybrush_to_project", Wing.JOYBRUSH, "JoyBrush's Send to Studio can drop your drawing straight into a project you already have.", "joybrush"),
-            t("joybrush_water_fast", Wing.JOYBRUSH, "if watercolour feels slow, the ⋯ menu's Water detail: Fast runs the water about twice as fast and keeps the paint sharp.", "joybrush"),
+            t("joybrush_water_fast", Wing.JOYBRUSH, "if watercolour feels slow, Joybot, Paint physics, Water detail: Fast runs the water about twice as fast and keeps the paint sharp.", "joybrush"),
             // 11-24 (BOT-A38): tips for features STATE lists since 11-13, each with a help topic.
             t("joybrush_import_brushes", Wing.JOYBRUSH, "you can bring brushes in from Photoshop, Procreate, Krita and MyPaint: open the brush drawer and tap Import.", "joybrush"),
             t("joybrush_guides", Wing.JOYBRUSH, "JoyBrush's Tools button has rulers and guides: grid, isometric, one to three-point perspective, and radial symmetry.", "joybrush"),

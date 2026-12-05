@@ -193,16 +193,19 @@ public final class HelpBook {
                             + "Airbrush, Ribbon, Rainbow, Foliage, Stipple, Dashes, Hatch). Hold one to see its settings.",
                     "joybrush", null),
             new Topic("joybrush_menu_open", "open a file in joybrush|bring a file into joybrush|open a picture in joybrush"
-                    + "|import a picture into joybrush|more menu|three dots menu|rename a drawing",
-                    "In JoyBrush the ⋯ menu is grouped: Drawing, Files, Pen, Watercolour and Layers. Open… brings a "
-                            + "file in as a new drawing and leaves the current one as it is. Renaming a drawing renames its "
-                            + "file too.", "joybrush", null),
+                    + "|import a picture into joybrush|more menu|three dots menu|rename a drawing"
+                    + "|joybrush menu|menu in joybrush|where did the menu go|three dots gone"
+                    + "|joybot menu in joybrush|joybot panel|where is smoothing|stabilizer|clear drawing"
+                    + "|save a copy of my drawing|recent drawings",
+                    "In JoyBrush the menu is under Joybot, top right (there is no ⋯ button now). Tiles: Brush, Pen, "
+                            + "Tilt, Paint physics, Files, Layers, Screen and Look, with Ask Joybot… below. Files has Save a "
+                            + "copy…, Open… (comes in as a new drawing), Recent drawings… and Export…. Smoothing is under Pen.", "joybrush", null),
             new Topic("joybrush_tablet", "joybrush on a tablet|pull out the layer column|layer column on a tablet"
                     + "|star a brush|starred brushes|brush panel|paper beside panels",
-                    "On a screen 600 dp or wider, pull JoyBrush's layer column out by the grip on its left edge to see "
-                            + "each layer's name, opacity and buttons. On 840 dp or wider the brush button on the rail opens "
-                            + "a panel that stays open while you work: tap the star on a brush to keep it, and ★ Mine lists "
-                            + "them. ⋯ → Paper beside panels slides the drawing aside.", "joybrush", null),
+                    "On a screen 600 dp or wider, pull JoyBrush's layer column out by the grip on its left edge to "
+                            + "see each layer's name, opacity and buttons. On 840 dp or wider the brush button opens a panel "
+                            + "that stays open: star a brush and Mine lists it. Joybot → Screen → Paper beside panels slides "
+                            + "the drawing aside.", "joybrush", null),
             new Topic("detect_marks", "detect moments|moments detect found|marks from detect|detect marks|smart detection marks"
                     + "|mark where something moved|mark the moments",
                     "If you recorded with Detect switched on, open the timeline marks (tap the time, or hold it) and tap "
@@ -613,23 +616,30 @@ public final class HelpBook {
                     "joybrush", null),
             new Topic("joybrush_select", "select lines|select a line|select my lines|move a line|move my lines|resize a line"
                     + "|nudge|copy and paste lines|copy lines|paste lines|select tool|joybrush select|edit a line"
-                    + "|same colour|same brush|select by colour|select by color|select all lines of one colour",
-                    "In JoyBrush, use Select to pick editable lines, then move or resize them, Nudge them a step at a "
-                            + "time, Copy and Paste them, and pan with a finger. With a line selected, open Select's menu "
-                            + "and tap Same colour or Same brush to also pick every matching line on the layer. Select works "
-                            + "on editable lines; selecting plain pixels isn't finished.",
+                    + "|same colour|same brush|select by colour|select by color|select all lines of one colour"
+                    + "|select paint|select my paint|move paint|move my paint|move my drawing|copy paint"
+                    + "|paste paint|cut paint|lasso|box select|select with a box|resize paint|rotate paint"
+                    + "|flip paint",
+                    "In JoyBrush, tap Select and draw a loop round lines or paint (tap Paint to take the paint). "
+                            + "Move, resize or turn it; the row has Fill, Duplicate, Delete and Flip, and More has Cut, Copy "
+                            + "and Paste paint. Tap Select again for “A drag selects with” Lasso or Box. Lines also have Nudge,"
+                            + " Same colour and Same brush.",
                     "joybrush", null),
             new Topic("joybrush_paper", "paper surface|paper background|drawing paper|paper texture|change the paper"
-                    + "|choose paper|paper circle|paper sheet|paper grain|checkerboard",
-                    "In JoyBrush, tap the Paper circle in the layer column to open the Paper sheet. You choose the "
-                            + "background and a custom colour separately from the surface, the physical tooth the brush "
-                            + "bites into (29 surfaces). Background None keeps the surface, shows a checkerboard on screen "
-                            + "and leaves paper out of exports.",
+                    + "|choose paper|paper circle|paper sheet|paper grain|checkerboard"
+                    + "|paper colour|paper color|tint the paper|paper tint|colour vs tint|color vs tint"
+                    + "|show vs bite|bite slider|paper bite|show slider|paper scale|smooth paper"
+                    + "|transparent background|paper in export",
+                    "In JoyBrush, tap the Paper circle in the layer column. Background picks a paper, your own "
+                            + "Colour, or None (see-through). Tint colours that paper (hold it to undo). Surface is the tooth "
+                            + "your brush feels. Show is how visible the paper is; Bite is how strongly the brush feels it. "
+                            + "Also Scale, Light and Include in export.",
                     "joybrush", null),
             new Topic("joybrush_boards", "boards menu|make a board|new board|create a board|animation board|image board"
                     + "|sprite board|lock a board|resize a board|size a board|joybrush regions",
-                    "In JoyBrush, open the menu and tap Boards to create an Image, Animation or Sprite region. "
-                            + "Then size it, move it and lock it.",
+                    "In JoyBrush, tap Tools at the top. Under Boards, pick Image board, Animation board, Sprite board"
+                            + " or Tile board and drag out where it goes, then size, move and lock it. Boards… lists every "
+                            + "board.",
                     "joybrush", null),
             new Topic("joybrush_onion", "onion skin in joy|onion in joy|joybrush onion|onion peg|held layer|hold a layer"
                     + "|layer held|onion on my drawing|onion skin on my drawing|onion on a drawing",
@@ -663,11 +673,11 @@ public final class HelpBook {
                             + "a scene export stops at 600 frames and says so.",
                     "joybrush", null),
             new Topic("joybrush_symmetry", "symmetry|mirror my brush|mirror the brush|kaleidoscope|radial brush"
-                    + "|mirror drawing",
-                    "In JoyBrush, open Helpers and tap Symmetry: a line the brush is mirrored across. Drag its ends or "
-                            + "body, or turn it with two fingers. It gives a mirror ×2, a radial ×8 or a 16-copy "
-                            + "kaleidoscope. Tap one copy to select the whole set; one Undo takes back a stroke. Pencil, "
-                            + "watercolour and oil don't support it on this build.",
+                    + "|mirror drawing"
+                    + "|move the symmetry line|undo the symmetry|symmetry line moved",
+                    "In JoyBrush, tap Tools at the top, then Symmetry (a mirror line) or Radial symmetry (six copies "
+                            + "to start; the line's plus and minus set how many). Drag the line's ends or body, or turn it with"
+                            + " two fingers; Undo puts a moved line back. Tap one copy to select the whole set.",
                     "joybrush", null),
             new Topic("joybrush_layers", "lock a layer|lock the layer|lock my layer|lock layer|unlock a layer"
                     + "|unlock the layer|merge down|merge layers|merge a layer|merge two layers|flatten|flatten lower"
@@ -817,10 +827,9 @@ public final class HelpBook {
             new Topic("joybrush_watercolour", "wet sheet|watercolour mode|watercolor mode|old watercolour|old watercolor"
                     + "|water detail|watercolour slow|watercolor slow|watercolour is slow|watercolor is slow|water is slow"
                     + "|faster water|watercolour fast",
-                    "In JoyBrush, watercolour paints on a wet sheet over the layer and sets into it when dry. The ⋯ "
-                            + "menu has Watercolour: Wet sheet (new) or In the layer (old), and Water detail: "
-                            + "Detailed or Fast. Fast runs the water about twice as fast; the paint, paper and look "
-                            + "stay sharp, and the finest paper grain beads a little less.",
+                    "In JoyBrush, watercolour paints on a wet sheet and sets in as it dries. Joybot → Paint physics "
+                            + "has Dry the wash now (while wet), Wash, Wash lifts, Paper grain in washes, Paper fibres and "
+                            + "Water detail: Detailed or Fast. The old watercolour is under Joybot → Look → Advanced.",
                     "joybrush", null),
             new Topic("joybrush_knife", "palette knife 3|knife 3|real knife|hold the knife|knife tilt|scrape paint"
                     + "|scrape the paint|carve the paint",
@@ -971,16 +980,15 @@ public final class HelpBook {
                             + "centre to start; the line's plus and minus set how many).", "joybrush", null),
             new Topic("joybrush_fibres", "paper fibres|paper fibers|thirsty paper|watercolour fibres|watercolor fibers"
                     + "|feather along the paper",
-                    "In JoyBrush, the ⋯ menu → Watercolour has Paper fibres: Off, On or Strong. With it on, a wet "
-                            + "stroke feathers out along the paper's fibres and keeps creeping for a few seconds; rice "
-                            + "paper shows it most. It starts Off, and a page of wet washes can run a little slower with "
-                            + "it on.", "joybrush", null),
+                    "In JoyBrush, tap Joybot → Paint physics → Paper fibres: Off, On or Strong. With it on, a wet "
+                            + "wash feathers out along the paper's fibres; rice paper shows it most. It starts Off, and the "
+                            + "next wash on dry paper takes the change.", "joybrush", null),
             new Topic("send_to_studio", "send to studio|send my drawing to studio|send a board|open in spritelab"
                     + "|send this to studio|export to another place|use my drawing in a video",
-                    "In JoyBrush, a board's Export sheet has Send to Studio (an animation or picture board) or Open in "
-                            + "SpriteLab (a sprite board). The ⋯ menu's Export → Whole drawing → Flat picture has Send to "
-                            + "Studio too. A picture arrives as a picture: a new project made of it, or, in a project you "
-                            + "pick, a new layer.", "joybrush", null),
+                    "In JoyBrush, a board's Export sheet has Send to Studio (animation or picture board) or Open in "
+                            + "SpriteLab (sprite board). For the whole drawing: Joybot → Files → Export…, pick Whole drawing "
+                            + "and Flat picture, then Send to Studio. It arrives as a new project, or a new layer in one you "
+                            + "pick.", "joybrush", null),
             new Topic("joybrush_line_erasers", "line eraser|erase a whole line|erase whole lines|whole lines eraser|whole lines"
                     + "|trim to crossing|trim a line|part of a line|erase part of a line|rub out part of a line|stroke eraser",
                     "In JoyBrush, the Erasers shelf has three that work on editable lines. Whole lines takes away every "
@@ -1036,7 +1044,89 @@ public final class HelpBook {
                     + "|bad answer from joybot|report an answer",
                     "Tap the small flag beside Copy under any of my answers. It asks first, then saves the answer and "
                             + "your question as a readable file in your Joy Creator folder (Joybot/Reports) and opens an "
-                            + "email with both filled in. Nothing is sent unless you send that email.", null, null)));
+                            + "email with both filled in. Nothing is sent unless you send that email.", null, null),
+            // HYG-5 / BOT-2 (12-05), JoyBrush and Joybot: rows STATE marked help pending. Words read from the code.
+            new Topic("joybrush_wash_texture", "wash texture|watercolour texture|watercolor texture|paper breakup|watercolour line texture"
+                    + "|watercolor line texture",
+                    "Paper (the Paper circle in the layer column) is the sheet under the whole drawing. Wash texture "
+                            + "belongs to the Watercolour line brush: hold it and use Wash texture, Wash texture scale and Wash"
+                            + " texture contrast. Paper breakup there sets how much dry paint catches on the paper.",
+                    "joybrush", null),
+            new Topic("joybrush_paper_picks", "flag a paper|flag paper|paper flag|paper picks|favourite paper|favorite paper|only flagged"
+                    + "|share my picks|keep a paper|paper i like",
+                    "In JoyBrush's Paper sheet (the Paper circle in the layer column), tap ⚑ flag under a paper to "
+                            + "cycle Keep, Maybe a pack, Don't like or none; the paper you're on has buttons at the top. Tick "
+                            + "Only flagged to see just those, or tap Share my picks. Picks are saved in your Joy Creator "
+                            + "folder.",
+                    "joybrush", null),
+            new Topic("joybrush_tilt_pad", "tilt pad|tip the paper|make paint run|paint run downhill|tilt with phone|water gauge"
+                    + "|drier brush|wetter brush",
+                    "In JoyBrush, tap Joybot, Tilt, then Tilt pad. Its toggle picks Phone (the puck follows how you "
+                            + "tip the phone; hold it to override) or Manual (it stays where you put it; double-tap levels). "
+                            + "With a watercolour brush a water drop sits on the pad: drag it down for drier, up for wetter.",
+                    "joybrush", null),
+            new Topic("joybrush_look_settings", "joybrush look|look sheet|change how joybrush looks|strip backing|invisible strip"
+                    + "|chosen style|brush swash|size button|mono caps",
+                    "In JoyBrush, tap Joybot, Look, then Look…. Tap a row to change it: Headings, Chosen style, "
+                            + "Chosen colour, Size button (Number or Wedge), Strip + layers backing (Very dark, Glass, "
+                            + "Invisible or Pure black) and Edge. Each changes at once.",
+                    "joybrush", null),
+            new Topic("joybrush_brush_drag", "brush size|drag the brush button|resize the brush|bigger brush|smaller brush|eyedropper"
+                    + "|pick a colour from the drawing|pick a color from the drawing|unibrush lines",
+                    "In JoyBrush, drag the brush button on the tool strip up or down to change size. Slide sideways "
+                            + "onto the drawing and it becomes an eyedropper: lift to take that colour. (Off while lines are "
+                            + "selected.) Unibrush brushes start as editable lines; hold one to switch Editable lines off.",
+                    "joybrush", null),
+            new Topic("joybrush_zoom", "reset zoom|reset the zoom|zoom back|back to 100|zoom to 100|zoom percent|zoom level"
+                    + "|how far am i zoomed",
+                    "In JoyBrush, a small pill at the bottom shows the zoom percent while you pinch. If it isn't "
+                            + "100%, tap it before it fades to go back to 100%; the page stays turned the way it was.",
+                    "joybrush", null),
+            new Topic("joybrush_autosave", "autosave in joybrush|autosave|auto save|do i need to save|how do i save my drawing"
+                    + "|is my drawing saved|does joybrush save|save my work in joybrush",
+                    "JoyBrush saves your drawing by itself as you work; there's nothing to press. For an extra copy "
+                            + "where you choose, tap Joybot → Files → Save a copy….",
+                    "joybrush", null),
+            new Topic("joybrush_psd_export", "psd|export a psd|as a psd|export to photoshop|export as photoshop|photoshop file"
+                    + "|open my drawing in photoshop|layers into photoshop",
+                    "In JoyBrush, tap Joybot → Files → Export…, choose This board or Whole drawing, then Export as "
+                            + "Photoshop (PSD). Every layer stays separate, with its blend mode and opacity.",
+                    "joybrush", null),
+            new Topic("joybot_beside", "chat beside|beside my work|joybot side panel|side panel|floating card|chat on a wide screen"
+                    + "|chat covers|keep working while joybot|keep editing while|move the chat",
+                    "On a tablet or sideways phone my chat can stand beside your work as a see-through panel, and in "
+                            + "the lobby, Studio, Library, SpriteLab, VisLab and TextLab you can keep working. In ⚙, “The chat "
+                            + "on a wide screen” picks Side panel or Floating card. Back or my button closes it.",
+                    null, null),
+            new Topic("joybot_record", "ask joybot to record|joybot record|can you record my screen|can you start recording"
+                    + "|start a recording for me|show my webcam|hide my webcam|move the camera bubble"
+                    + "|shrink the camera bubble",
+                    "With an AI connected, say “record my screen”: Android asks and you tap Start. I can pause or "
+                            + "stop it, and show, hide, shrink, grow or move your camera bubble to a corner. I only turn the "
+                            + "camera on when you ask in your own words, and permissions are yours to allow.",
+                    "record", null),
+            new Topic("joybot_before_after", "before and after|before/after|before after picture|what did you change|nothing here",
+                    "When I change your video in Studio, my result card can show two small pictures, Before and "
+                            + "After, of the first spot that looks different. “Nothing here” means a clip was added or removed."
+                            + " Sound, text and layer changes get no pictures.",
+                    "studio", null),
+            new Topic("joybot_popups", "joybot flies|joybot fly out|joybot flying|joybot jump out|joybot in the pop|pop-up|popup"
+                    + "|red-hot rings|red hot rings|faint rings|joybot's rings",
+                    "On big questions and warnings I may fly out of my button and land on the card; answer with its "
+                            + "buttons as usual. Short notices show as a banner, sometimes with Undo. For my rings, tap ⚙ in "
+                            + "this chat and, under How Joybot arrives, set Rings to Faint or Red-hot.",
+                    null, null),
+            new Topic("joybot_project_changed", "joybot stopped|project changed while|why did joybot stop|edit while joybot"
+                    + "|while joybot is working|while you are working|while you're working",
+                    "If you add, remove, reorder or retime something in your project while I'm working on it, I hold "
+                            + "my next change and read the project again first, so I don't act on an old picture of it.",
+                    "studio", null),
+            new Topic("joybot_step_models", "models for each step|model for each step|different model|cheaper model|cheap model"
+                    + "|model for planning|model for looking|quick steps",
+                    "In this chat, tap the model name at the top, then Models for each step. Choose a model for "
+                            + "Planning (the first step), Quick steps (later ones) and Looking (a picture step). Leave one on "
+                            + "“Same as mine” to use the model you picked.",
+                    null, null)));
 
     /**
      * L37: no answer about a place on the launch list, nor a topic listed by itself as {@code help_<id>}

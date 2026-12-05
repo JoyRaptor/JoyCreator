@@ -758,6 +758,23 @@ public class IdeaEngineTest {
                 t = com.fadcam.ui.faditor.ai.joybot.HelpBook.find(c[0]);
                 eq("help gap: " + c[0], c[1], t == null ? null : t.id);
             }
+            // HYG-5 / BOT-2 (12-05): the rows STATE marked help pending, one question per line in a file.
+            try {
+                for (String line : java.nio.file.Files.readAllLines(java.nio.file.Paths.get(
+                        "tools/jvm-harness/help_sweep_cases.txt"), java.nio.charset.StandardCharsets.UTF_8)) {
+                    if (line.isEmpty() || line.startsWith("#")) continue;
+                    String[] c = line.split("\t");
+                    helpIs(c[1], c[0]);
+                }
+            } catch (java.io.IOException ex) {
+                check("help sweep: cases readable", false, ex.toString());
+            }
+            // JoyBrush's ⋯ button is gone (its menu is under Joybot): no answer or tip may send anyone to it.
+            for (com.fadcam.ui.faditor.ai.joybot.HelpBook.Topic x : com.fadcam.ui.faditor.ai.joybot.HelpBook.TOPICS) {
+                if (!"joybrush".equals(x.route)) continue;
+                check("help: no old menu: " + x.id, !x.answer.contains("⋯ menu")
+                        && !x.answer.contains("⋯ →"), x.answer);
+            }
             check("howto: how do I", com.fadcam.ui.faditor.ai.joybot.HelpBook.isHowTo("How do I export?"), "");
             check("howto: not a command", !com.fadcam.ui.faditor.ai.joybot.HelpBook.isHowTo("cut the ums"), "");
             check("help: every topic has an answer", com.fadcam.ui.faditor.ai.joybot.HelpBook.TOPICS.size() > 30, "");

@@ -1,0 +1,56 @@
+# Joybot help sweep (HYG-5 / BOT-2, 12-05): topic id, a tab, a question a person would type.
+# JoyBrush and Joybot
+joybrush_select	how do I select paint and move it
+joybrush_select	can I use a lasso on my pencil drawing
+joybrush_select	how to copy paint to another layer, where is paste paint
+joybrush_paper	what is the difference, show vs bite
+joybrush_paper	how do I tint the paper
+joybrush_paper	how to change the paper colour
+joybrush_wash_texture	what is wash texture
+joybrush_wash_texture	how do I change the watercolour texture
+joybrush_wash_texture	what does paper breakup do
+joybrush_paper_picks	how do I flag a paper
+joybrush_paper_picks	where is only flagged
+joybrush_paper_picks	how can I share my picks of papers
+joybrush_menu_open	where did the menu go
+joybrush_menu_open	what happened to the three dots menu
+joybrush_menu_open	where is smoothing in joybrush
+joybrush_tilt_pad	where is the tilt pad
+joybrush_tilt_pad	how do I tip the paper
+joybrush_tilt_pad	what is the water gauge
+joybrush_look_settings	how do I change how joybrush looks
+joybrush_look_settings	can I make an invisible strip
+joybrush_look_settings	where is the look sheet
+joybrush_brush_drag	how do I change the brush size
+joybrush_brush_drag	where is the eyedropper
+joybrush_brush_drag	why do I get unibrush lines
+joybrush_zoom	how do I reset zoom
+joybrush_zoom	how to get back to 100
+joybrush_zoom	where is the zoom percent
+joybrush_autosave	is there autosave in joybrush
+joybrush_autosave	do I need to save
+joybrush_autosave	how do I save my drawing
+joybrush_psd_export	how do I export a PSD
+joybrush_psd_export	can I export to photoshop
+joybrush_psd_export	how to get my layers into photoshop
+joybrush_symmetry	how do I move the symmetry line back
+joybrush_symmetry	can I undo the symmetry move
+joybrush_symmetry	the symmetry line moved by accident
+joybot_beside	can the chat beside my work stay open
+joybot_beside	how do I get a floating card for the chat
+joybot_beside	can I keep editing while the side panel is open
+joybot_record	can you record my screen
+joybot_record	show my webcam please
+joybot_record	can you move the camera bubble to the corner
+joybot_before_after	what are the before and after pictures
+joybot_before_after	what did you change in my video
+joybot_before_after	why does the card say nothing here
+joybot_popups	why does joybot fly out of the button
+joybot_popups	what is this popup with you in it
+joybot_popups	how do I get red-hot rings
+joybot_project_changed	why did joybot stop
+joybot_project_changed	can I edit while joybot is working
+joybot_project_changed	it says the project changed while you were busy
+joybot_step_models	where is models for each step
+joybot_step_models	can I use a different model for planning
+joybot_step_models	how do I use a cheaper model for quick steps

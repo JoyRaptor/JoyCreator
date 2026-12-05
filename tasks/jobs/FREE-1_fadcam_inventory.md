@@ -1,6 +1,6 @@
 # FREE-1: Every FadCam-derived part: rebuild, replace or cut
 
-**Milestone:** M3  ·  **State:** 🟡 inventory done 10-28 → [`audits/fadcam_inventory_20261028.md`](../audits/fadcam_inventory_20261028.md); waiting on S19/S20  ·  **Owner:** lead  ·  **Checked:** 2026-10-28
+**Milestone:** M3  ·  **State:** 🟡 inventory done 10-28 → [`audits/fadcam_inventory_20261028.md`](../audits/fadcam_inventory_20261028.md); first clean rebuild landed 12-05; S19/S20 answered  ·  **Owner:** lead  ·  **Checked:** 2026-12-05
 
 ## Why it matters
 The owner wants Joy Creator completely and legally free of FadCam: take the ideas, not the code, and
@@ -67,3 +67,25 @@ Build of `753751c96` + naming `14fdbf502` compiles (Gradle) and installs in plac
 
 ## 2026-11-23: inventory refreshed (build queue job 15)
 Addendum at the end of [fadcam_inventory_20261028.md](../audits/fadcam_inventory_20261028.md): app module 483k lines, 31.6% still the fork's (was 36.8%); every recorder, Records, player, Remote, forensics and motion area still 90-100% FadCam's own lines; Studio 3%. The developer's cloud URLs are gone; FadCam Pro and Ko-fi leftovers mostly gone. Verdicts unchanged. Owner has not seen the plan.
+
+## 2026-12-05: first clean rebuild (What's New and the update prompt), and cuts
+
+- **Rebuilt clean:** the What's New page, the update prompt (release and beta), the update check and the release-notes reader are now `cc/joycreator/updates/` (26 small classes). Method: a [behaviour-only spec](../specs/FREE1_updates_cleanroom_spec.md) written from the old screens, built by a session that never opened the old files. The old Java, three layouts, the rocket animation, eight drawables and twelve strings (13 languages) are deleted. Entry points unchanged: after an update, Settings hub "What's new", Capture side menu, About "Check for updates", the automatic check on the Capture screen.
+- **Changed on purpose:** no five-second wait before "Got it"; plain native text, no web view; a plain heading instead of the four joke paragraphs, no rain or rocket; a check that cannot reach GitHub now says it failed (it used to say "up to date"); the second "Pro" feed (the same address) is gone. Kept: the Play build never checks or fetches; the "Show intro" and automatic-check settings are read as before; no stored data changes.
+- **Cut:** eight FadCam pictures and animations nothing loaded (store badges, a FadCam Remote demo picture, six animation files).
+- **Proof:** `run-updates.sh` failed first (13 of 43) then passed 73/73; all Studio suites 150/150 in the cloud; `updates_screens` on the phone and tablet emulators: page, scroll, both prompts, close buttons, "Got it" as only screen and over the running app, no crash. Not seen: a real newer release (none is published), "Visit GitHub" opening a browser.
+- **Share:** same method as 10-28 (it reproduces 436,804 / 160,576 at `d28d73ba3`): before 152,236 of 549,989 app lines (27.7%), after 150,815 (27.4%). The fall from 31.6% (11-23) is mostly new Joy Creator code.
+
+### Still FadCam's, and why this pass did not take it (lines still the fork's, 12-05, rounded)
+
+| Block | Lines | What it needs first |
+|---|---|---|
+| Camera recorder (Home screen, recording service, GL pipeline) | 26,000 | Its own jobs and a recording-safety test on phones; the screen first, the engine last |
+| Screen-recording annotation and its screens | 19,000 | Owner: replace with a small JoyBrush drawing layer, or cut |
+| Classic Records and players | 15,000 | Library parity proof, then a rebuilt index and player |
+| Smart Detection and motion | 9,500 | Owner: keep or cut |
+| Remote | 6,500 | Rebuild smaller (kept for launch by the 10-28 ruling) |
+| Classic Trash | 3,500 | Parity check of Recently deleted, then re-point the hidden doors; `TrashManager` holds the user's deleted recordings, so its rewrite needs its own careful job |
+| Dual camera | 3,000 | Owner: keep or cut |
+| Wear watch | 2,400 | Owner: cut for launch? |
+| Classes nothing calls | about 4,500 | S10 (owner's yes) |

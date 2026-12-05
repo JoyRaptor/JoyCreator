@@ -3102,7 +3102,12 @@ class GlPaintEngine(
         requireLocalPaint()
         checkStrokeEnded("Playback cannot change during a stroke")
         val doc = boardDocument
-        if (samples.isEmpty() || doc == null || recordedScene != null) { clearTweenPreviews(); return emptyList() }
+        if (samples.isEmpty() || doc == null || recordedScene != null) {
+            // A plain frame between tweening holds hides the in-between but keeps the rendered ones for the next loop;
+            // Stop ([setFramePreviews] with nothing) frees them.
+            for (id in tweenPreviews.hide()) layers[id]?.let(::invalidateProjection)
+            return emptyList()
+        }
         require(samples.all { (board, s) -> framePreviews[board] == s.frameId }) { "Show the tween's frame before its in-between" }
         val (changed, said) = tweenPreviews.show(doc, samples)
         for (id in changed) layers[id]?.let(::invalidateProjection)
@@ -3126,6 +3131,14 @@ class GlPaintEngine(
             for ((at, keys) in tiles) for ((key, tex) in keys) out[Triple(at.first, at.second, key)] = readTextureTile(tex)
             out
         }
+    }
+    /** Probe only: in-between textures kept now (the shown one and the cache). */
+    internal val tweenHeldTextures: Int get() = tweenPreviews.heldTextures
+    /** Probe only: the tile the screen shows for this cel now, in-between included (what [buildProjection] reads). */
+    internal fun readShownTile(layerId: String, celId: String, key: Long): ByteArray? {
+        val layer = layers[layerId] ?: return null
+        val cel = planeOf(layer, celId)
+        return readTextureTile(tweenPreviews.display(layer.id, cel, physicalDisplayTiles(layer, cel))[key])
     }
     private fun clearTweenPreviews() {
         for (id in tweenPreviews.clear()) layers[id]?.let(::invalidateProjection)

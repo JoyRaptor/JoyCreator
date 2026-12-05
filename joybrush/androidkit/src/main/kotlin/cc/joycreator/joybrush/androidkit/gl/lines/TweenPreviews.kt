@@ -113,6 +113,17 @@ internal class TweenPreviews<U : Any>(
         try { return read(overlay.tiles) } finally { overlay.textures.forEach(gpu::release) }
     }
 
+    /**
+     * A plain frame between two tweening holds: nothing shown, but the kept in-betweens stay for the next loop.
+     * Returns the layers that showed one.
+     */
+    fun hide(): Set<String> {
+        val had = shown.keys.mapTo(HashSet()) { it.first }
+        shown = emptyMap()
+        cache.pin(emptyList())
+        return had
+    }
+
     /** Stop: nothing shown, every in-between freed. Returns the layers that showed one. */
     fun clear(): Set<String> {
         val had = shown.keys.mapTo(HashSet()) { it.first }

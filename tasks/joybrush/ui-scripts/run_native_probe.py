@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exact-artifact native probe on the Note 9 sandbox: frame duplicate or ordinary watercolor.
+"""Exact-artifact native probe on the Note 9 sandbox (frame duplicate, ordinary watercolor, tween in-betweens and more).
 
 One run = one claim, one fresh log fence, one bench launch, saved-data manifests before and after, and a receipt.
 Installs only with --install (adb install -r; never uninstall or clear data). Does not unlock the phone.
@@ -25,6 +25,7 @@ CASES = {
     "mediaSeamProbe": "media:paste:All-round,media:paste:Oil round,media:paste:Oil flat",
     "mediaUndoProbe": "media:paste:Oil round,media:paste:All-round,media:wet:Wash,media:dry:HB",
     "liveSourceLeaseProbe": "joybrush.ink",
+    "tweenProbe": "joybrush.ink",
     "workingSaveHandoffProbe": "joybrush.ink",
     "mediaAtlasLedgerProbe": "media:wet:Wash,media:paste:Oil round,media:dry:HB",
 }

@@ -4746,6 +4746,40 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         }
     }
 
+    /** TWEEN-LIVE phone proof (debug only): an in-between on screen and in export vs a real edit, on a fresh engine. */
+    fun runTweenProbe(ready: (String) -> Unit) {
+        if (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE == 0) {
+            ready("{\"passed\":false,\"failure\":\"Tween probe is debug only\"}")
+            return
+        }
+        val paper = documentPaperState
+        onGl {
+            val probe = GlPaintEngine()
+            var value: org.json.JSONObject? = null
+            try {
+                value = try {
+                    probe.init()
+                    probe.setDocumentPaper(paper)
+                    probe.addLayer("tween-probe")
+                    cc.joycreator.joybrush.androidkit.gl.TweenProbe.run(context, probe, "tween-probe")
+                } catch (error: Exception) {
+                    org.json.JSONObject().put("passed", false).put("failure", error.message ?: error.javaClass.simpleName)
+                }
+            } finally {
+                try {
+                    probe.release()
+                    val error = android.opengl.GLES30.glGetError()
+                    value?.put("engineReleaseGlError", error)
+                    if (error != android.opengl.GLES30.GL_NO_ERROR) value?.put("passed", false)
+                } catch (error: Exception) {
+                    value?.put("passed", false)?.put("releaseFailure", error.message ?: error.javaClass.simpleName)
+                }
+            }
+            val report = checkNotNull(value).toString()
+            post { ready(report) }
+        }
+    }
+
     /** Debug-only ordinary frame oracle; it owns a fresh engine, never this View's artwork. */
     fun runNativeFrameDuplicateProbe(ready: (String) -> Unit) {
         if (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE == 0) {

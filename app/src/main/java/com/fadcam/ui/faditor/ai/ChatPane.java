@@ -206,6 +206,14 @@ public final class ChatPane extends android.content.ContextWrapper {
     private IdeaEngine.Room room = IdeaEngine.Room.STUDIO;
     /** Connecting an AI by talking (BOT-6): holds a pasted key only until it is checked. */
     private com.fadcam.ui.faditor.ai.joybot.SetupFlow setupFlow;
+    /** BOT-6 talk half: setting up, and talking to, the AI on the person's computer. */
+    private com.fadcam.ui.faditor.ai.joybot.TalkFlow talkFlow;
+    @Nullable private com.fadcam.ui.faditor.ai.bridge.TalkClient talkClient;
+    /** The computer's AI has been told where the person is (once per client). */
+    private boolean talkNoted;
+    /** A message is with the computer's AI now (Stop cuts it). */
+    private boolean talkWaiting;
+    @Nullable private LinearLayout talkBar;
     /** The typing box's own input type, put back after it took a key (password-style, no suggestions). */
     private int chatInputType = -1;
     private IdeaMemory ideaMemory;
@@ -344,6 +352,8 @@ public final class ChatPane extends android.content.ContextWrapper {
         initViews();
         initSystemPrompt();
         setupFlow = new com.fadcam.ui.faditor.ai.joybot.SetupFlow(setupHost());
+        talkFlow = new com.fadcam.ui.faditor.ai.joybot.TalkFlow(talkHost());
+        refreshTalkBar();
         if (savedInstanceState == null && getIntent().getBooleanExtra(EXTRA_OPEN_SETTINGS, false)) {
             inputField.post(this::showSettingsDialog);
         }
@@ -1201,6 +1211,14 @@ public final class ChatPane extends android.content.ContextWrapper {
         if (text.isEmpty() && stagedImage == null) return;
         // An AI key typed or pasted here is caught on the phone first: it never reaches the AI, the
         // conversation or the message log; the bubble keeps only its last four letters (BOT-6, 10-28).
+        // The computer AI's password (BOT-6 talk half): never shown, never in the conversation or the log.
+        if (talkFlow.expectingSecret() && !text.isEmpty()) {
+            inputField.setText("");
+            dictatedText = null;
+            addUserMessage(com.fadcam.ui.faditor.ai.bridge.TalkWords.maskedSecret());
+            talkFlow.gotSecret(text);
+            return;
+        }
         com.fadcam.ui.faditor.ai.joybot.KeyCatcher.Found typedKey = com.fadcam.ui.faditor.ai.joybot.KeyCatcher.find(text, setupFlow.expectingKey());
         if (typedKey != null) {
             inputField.setText("");
@@ -1247,6 +1265,10 @@ public final class ChatPane extends android.content.ContextWrapper {
         }
         addUserMessage(text);
         inputField.setText("");
+
+        // BOT-6 talk half: the computer's address, "talk to OpenCode" / "back to Joybot", and every message
+        // while the chat is talking to the computer's AI.
+        if (talkTurn(text)) return;
 
         // Mid-slide: typing answers the question on screen.
         if (slideFlow != null) {
@@ -3503,6 +3525,10 @@ public final class ChatPane extends android.content.ContextWrapper {
 
     /** Stop button: end the reply being written; tool runs stop between steps. */
     private void stopWorking() {
+        if (talkWaiting) {
+            stopTalk();
+            return;
+        }
         cancelled = true;
         JoybotJobs.cancel();
         voice.hush();
@@ -5146,6 +5172,10 @@ public final class ChatPane extends android.content.ContextWrapper {
         JoybotJobs.detach(jobListener);
         JoybotAgent.detach(agentListener);
         handsFreeClock.removeCallbacksAndMessages(null);
+        if (talkWaiting && talkClient != null) {
+            final com.fadcam.ui.faditor.ai.bridge.TalkClient c = talkClient;
+            new Thread(c::stop, "joybot-talk-stop").start();   // closing the chat stops the computer's AI too
+        }
         if (voice != null) voice.release();
         aiExecutor.shutdownNow();
     }
@@ -5273,6 +5303,205 @@ public final class ChatPane extends android.content.ContextWrapper {
         return out;
     }
 
+    // ── BOT-6 talk half: Joybot's chat talking to the AI on the person's computer ──────────
+
+    /**
+     * Setup answers, "talk to OpenCode" / "back to Joybot", and every message while the chat talks to the
+     * computer's AI. True when this took the message.
+     */
+    private boolean talkTurn(@NonNull String text) {
+        if (talkFlow.expectingAddress()) {
+            if (talkFlow.takeAddress(text)) return true;
+            talkFlow.drop();   // something else: Joybot answers it as usual
+        }
+        boolean on = TalkLink.on(this);
+        if (on && com.fadcam.ui.faditor.ai.bridge.TalkWords.asksToStop(text)) {
+            talkOff();
+            return true;
+        }
+        com.fadcam.ui.faditor.ai.bridge.ComputerAi.Kind named = com.fadcam.ui.faditor.ai.bridge.TalkWords.asksToTalk(text);
+        if (named != null || com.fadcam.ui.faditor.ai.bridge.TalkWords.asksToTalkAny(text)) {
+            TalkLink link = TalkLink.get(this);
+            if (link != null && (named == null || named == link.kind)) {
+                talkOn(link);
+            } else {
+                talkFlow.start(named);
+            }
+            return true;
+        }
+        if (on) {
+            talkTo(text);
+            return true;
+        }
+        return false;
+    }
+
+    private void talkOn(@NonNull TalkLink link) {
+        TalkLink.setOn(this, true);
+        talkClient = null;
+        refreshTalkBar();
+        addBotMessage(com.fadcam.ui.faditor.ai.bridge.TalkWords.talkingNow(link.kind));
+    }
+
+    /** Back to Joybot (the bar's button, or "back to Joybot"). The link stays saved. */
+    private void talkOff() {
+        TalkLink link = TalkLink.get(this);
+        if (talkWaiting) stopTalk();
+        TalkLink.setOn(this, false);
+        talkClient = null;
+        refreshTalkBar();
+        if (link != null) addBotMessage(com.fadcam.ui.faditor.ai.bridge.TalkWords.backToJoybot(link.kind));
+        if (actor != null) com.fadcam.ui.lobby.JoybotDirector.moment(actor, "thanks");
+    }
+
+    /** Hands the words to the computer's AI and brings its answer back as a bubble. */
+    private void talkTo(@NonNull String text) {
+        final TalkLink link = TalkLink.get(this);
+        if (link == null) {
+            TalkLink.setOn(this, false);
+            refreshTalkBar();
+            return;
+        }
+        if (talkClient == null) {
+            talkClient = com.fadcam.ui.faditor.ai.bridge.TalkClient.of(link.kind, link.base, link.secret,
+                    new com.fadcam.ui.faditor.ai.bridge.TalkClient.UrlHttp());
+            talkNoted = false;
+        }
+        final com.fadcam.ui.faditor.ai.bridge.TalkClient client = talkClient;
+        final boolean note = !talkNoted;
+        talkNoted = true;
+        final String where = roomWords();
+        final String pid = projectId;
+        final boolean door = com.fadcam.ui.faditor.ai.bridge.BridgeService.state().on;
+        addBotMessage(com.fadcam.ui.faditor.ai.bridge.TalkWords.carrying(link.kind));
+        talkWaiting = true;
+        setBusy(true);
+        com.fadcam.ui.lobby.JoybotDirector.thinking(actor, text);
+        new Thread(() -> {
+            String said = text;
+            if (note) {
+                String name = null;
+                if (pid != null) {
+                    try {
+                        com.fadcam.ui.faditor.model.FaditorProject p =
+                                new com.fadcam.ui.faditor.project.ProjectStorage(getApplicationContext()).load(pid);
+                        if (p != null) name = p.getName();
+                    } catch (Throwable ignored) { }
+                }
+                said = com.fadcam.ui.faditor.ai.bridge.TalkWords.firstNote(where, name, door) + text;
+            }
+            final com.fadcam.ui.faditor.ai.bridge.TalkClient.Reply r = client.send(said);
+            runOnUiThread(() -> {
+                if (gone() || client != talkClient || !talkWaiting) return;   // closed, or stopped meanwhile
+                talkWaiting = false;
+                setBusy(false);
+                if (r.ok()) {
+                    updateLastBotMessage(link.kind.shown + ":\n" + r.text);
+                    actor.setMood(JoybotView.Mood.TALK);
+                    actor.postDelayed(() -> {
+                        if (!busy && actor.getMood() == JoybotView.Mood.TALK) actor.setMood(JoybotView.Mood.IDLE);
+                    }, 1800L);
+                    try {
+                        conversationHistory.add(new JSONObject().put("role", "user").put("content",
+                                "[The person asked " + link.kind.shown + " on their computer: " + text
+                                        + "\n" + link.kind.shown + " answered: " + r.text + "]"));
+                    } catch (Exception ignored) { }
+                } else {
+                    updateLastBotMessage(com.fadcam.ui.faditor.ai.bridge.TalkWords.problem(r.problem, link.kind));
+                    nervous();
+                    talkClient = null;   // the next message starts afresh
+                }
+                // What it changed with my tools: now, and once its burst is over.
+                showBridgeTrails();
+                messagesContainer.postDelayed(() -> { if (!gone()) showBridgeTrails(); },
+                        JoybotAgent.Bridged.BURST_MS + 1500L);
+            });
+        }, "joybot-talk").start();
+    }
+
+    /** Stop while the computer's AI works: it is told to stop and the line is cut. */
+    private void stopTalk() {
+        talkWaiting = false;
+        final com.fadcam.ui.faditor.ai.bridge.TalkClient c = talkClient;
+        talkClient = null;
+        if (c != null) new Thread(c::stop, "joybot-talk-stop").start();
+        TalkLink link = TalkLink.get(this);
+        if (link != null) updateLastBotMessage(com.fadcam.ui.faditor.ai.bridge.TalkWords.stoppedIt(link.kind));
+        actor.setMood(JoybotView.Mood.IDLE);
+        setBusy(false);
+        showBridgeTrails();
+    }
+
+    /** "Talking to OpenCode on your computer" above the typing box while it's on, with a way back to Joybot. */
+    private void refreshTalkBar() {
+        View input = findViewById(R.id.chat_input_bar);
+        if (input == null) return;
+        TalkLink link = TalkLink.on(this) ? TalkLink.get(this) : null;
+        if (link == null) {
+            if (talkBar != null) talkBar.setVisibility(View.GONE);
+            androidx.appcompat.widget.TooltipCompat.setTooltipText(sendButton, "Send your message to Joybot");
+            return;
+        }
+        if (talkBar == null) {
+            talkBar = new LinearLayout(this);
+            talkBar.setOrientation(LinearLayout.HORIZONTAL);
+            talkBar.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            int p = Math.round(8 * getResources().getDisplayMetrics().density);
+            talkBar.setPadding(p, p / 2, p, 0);
+            talkBar.setBackgroundColor(0xDB111114);   // the input bar's own ground
+            android.view.ViewGroup parent = (android.view.ViewGroup) input.getParent();
+            parent.addView(talkBar, parent.indexOfChild(input));
+        }
+        talkBar.removeAllViews();
+        int gap = Math.round(6 * getResources().getDisplayMetrics().density);
+        TextView chip = JoybotChatViews.pill(this, com.fadcam.ui.faditor.ai.bridge.TalkWords.barLabel(link.kind), true);
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(chip, com.fadcam.ui.faditor.ai.bridge.TalkWords.barTip(link.kind));
+        chip.setOnClickListener(v -> addBotMessage(com.fadcam.ui.faditor.ai.bridge.TalkWords.barTip(link.kind)));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        lp.setMarginEnd(gap);
+        chip.setLayoutParams(lp);
+        talkBar.addView(chip);
+        TextView back = JoybotChatViews.pill(this, com.fadcam.ui.faditor.ai.bridge.TalkWords.BACK_LABEL, false);
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(back, com.fadcam.ui.faditor.ai.bridge.TalkWords.BACK_TIP);
+        back.setContentDescription(com.fadcam.ui.faditor.ai.bridge.TalkWords.BACK_TIP);
+        back.setOnClickListener(v -> talkOff());
+        talkBar.addView(back);
+        talkBar.setVisibility(View.VISIBLE);
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(sendButton,
+                com.fadcam.ui.faditor.ai.bridge.TalkWords.sendTip(link.kind));
+    }
+
+    /** What the talk setup needs from this screen. */
+    @NonNull
+    private com.fadcam.ui.faditor.ai.joybot.TalkFlow.Host talkHost() {
+        return new com.fadcam.ui.faditor.ai.joybot.TalkFlow.Host() {
+            @NonNull @Override public android.content.Context context() { return ChatPane.this; }
+            @Override public void say(@NonNull String text) { addBotMessage(text); }
+            @Override public void show(@NonNull View card) {
+                messagesContainer.addView(card);
+                messageViews.add(card);
+                scrollToBottom();
+            }
+            @Override public void readyForSecret(boolean on) { keyMode(on); }
+            @Override public boolean doorOpen() { return com.fadcam.ui.faditor.ai.bridge.BridgeService.state().on; }
+            @Nullable @Override public String pairedComputer() {
+                return com.fadcam.ui.faditor.ai.bridge.BridgeService.state().pairedFrom;
+            }
+            @Override public void openBridge() {
+                startActivity(com.fadcam.ui.faditor.ai.bridge.BridgeActivity.intent(ChatPane.this, projectId, room));
+            }
+            @Override public void connected(@NonNull com.fadcam.ui.faditor.ai.bridge.ComputerAi.Kind kind,
+                                            @NonNull String base, @NonNull String secret) {
+                if (!TalkLink.save(ChatPane.this, kind, base, secret)) {
+                    addBotMessage(com.fadcam.ui.faditor.ai.bridge.TalkWords.couldNotLock());
+                    return;
+                }
+                talkClient = null;
+                refreshTalkBar();
+            }
+        };
+    }
+
     /** What the connect-an-AI conversation needs from this screen. */
     @NonNull
     private com.fadcam.ui.faditor.ai.joybot.SetupFlow.Host setupHost() {
@@ -5299,6 +5528,9 @@ public final class ChatPane extends android.content.ContextWrapper {
                 return AiService.ready(ChatPane.this, apiKey) ? AiAccounts.active(ChatPane.this).name : null;
             }
             @Override public boolean bridgeReady() { return true; }
+            @Override public void talkSetup(@Nullable com.fadcam.ui.faditor.ai.bridge.ComputerAi.Kind which) {
+                talkFlow.start(which);
+            }
             @Override public void openBridge() {
                 startActivity(com.fadcam.ui.faditor.ai.bridge.BridgeActivity.intent(ChatPane.this, projectId, room));
             }

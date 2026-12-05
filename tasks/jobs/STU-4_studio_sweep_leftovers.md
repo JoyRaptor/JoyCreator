@@ -35,7 +35,8 @@ WAV from Downloads.
 
 **Also 12-05, a video project:** Add > Audio (a 43 MB WAV) on a project with one video clip: the length grows to
 07:33 and an audio row appears, but it is drawn empty (`18_FAIL_video_project_added_audio_lane_empty.png`, a few
-seconds after adding). This is F3 on the Note 9.
+seconds after adding). This is F3 on the Note 9. Later the same day, after that project had been closed and reopened,
+the audio row drew with its waveform (`35_`), so on a video project it is the first drawing that is missed.
 
 ## HANDOFF 11-14 (Studio lane session, cleared after this): read this first
 **Landed on `joy-creator`:** every STU-4 item, the Clean tab, look sliders (TX-01), double-tap closes a drawer (S12),

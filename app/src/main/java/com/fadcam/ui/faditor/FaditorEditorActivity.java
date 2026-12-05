@@ -4534,7 +4534,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
             sheet.setCallback(this::setSafeZoneOverlayEnabled);
             sheet.setOnOpenWaveformVisualizer(this::openWaveformVisualizerSheet);
             sheet.setOnConsolidateProject(this::consolidateProjectMedia);
-            if (project != null) sheet.setOverlapClock(project.getTimeline().isClipsOverlapAtTransitions(),
+            // shown once the new clock is live (every preview path follows it); until then nothing turns it on
+            if (project != null && com.fadcam.ui.faditor.model.OverlapMigration.ENABLED) sheet.setOverlapClock(project.getTimeline().isClipsOverlapAtTransitions(),
                     this::setClipsOverlapAtTransitions);
             sheet.show(getSupportFragmentManager(), "faditorSettings");
         });

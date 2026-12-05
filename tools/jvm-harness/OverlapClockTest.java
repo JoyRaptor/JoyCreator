@@ -268,7 +268,7 @@ public class OverlapClockTest {
         String store = read("app/src/main/java/com/fadcam/ui/faditor/project/ProjectStorage.java");
         check(sheet.contains("R.string.studio_settings_overlap_title") && sheet.contains("if (onOverlapSwitch != null) addSwitchRow("),
                 "step 7: a project-only tick box in Settings");
-        check(act.contains("sheet.setOverlapClock(project.getTimeline().isClipsOverlapAtTransitions(),"), "step 7: the editor wires it");
+        check(act.contains("OverlapMigration.ENABLED) sheet.setOverlapClock(project.getTimeline().isClipsOverlapAtTransitions(),"), "step 7: the editor wires it, shown once the new clock is live");
         check(act.contains("else com.fadcam.ui.faditor.model.OverlapMigration.off(tl);")
                 && act.contains("undoManager.recordSnapshotStep(getString(R.string.studio_settings_overlap_title), before);"),
                 "step 7: switching runs the migration either way, one snapshot undo step");

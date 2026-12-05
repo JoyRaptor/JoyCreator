@@ -59,7 +59,10 @@ class TiltPadView(private val kit: ChromeKit, hasSensor: Boolean = true, startPh
         clipChildren = false
         val s = kit.dpi(SIZE_DP)
         addView(disc, LayoutParams(s, s, Gravity.TOP or Gravity.START))
-        addView(toggle, LayoutParams(kit.dpi(TOGGLE_DP), kit.dpi(TOGGLE_DP), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL))
+        // Just inside the disc's lower rim: the pad stays one 72 dp disc, so nothing hangs past its own bounds.
+        addView(toggle, LayoutParams(kit.dpi(TOGGLE_DP), kit.dpi(TOGGLE_DP), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
+            bottomMargin = kit.dpi(2f)
+        })
         addView(water, LayoutParams(kit.dpi(WaterGaugeView.SIZE_DP), kit.dpi(WaterGaugeView.SIZE_DP), Gravity.TOP or Gravity.END))
         addView(stepName, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START).apply {
             topMargin = kit.dpi(1f); marginStart = kit.dpi(4f)
@@ -262,9 +265,8 @@ class TiltPadView(private val kit: ChromeKit, hasSensor: Boolean = true, startPh
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val w = kit.dpi(SIZE_DP)
-        val h = kit.dpi(SIZE_DP + TOGGLE_DP / 2f)
-        super.onMeasure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY))
+        val s = kit.dpi(SIZE_DP)
+        super.onMeasure(MeasureSpec.makeMeasureSpec(s, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(s, MeasureSpec.EXACTLY))
     }
 
     companion object {

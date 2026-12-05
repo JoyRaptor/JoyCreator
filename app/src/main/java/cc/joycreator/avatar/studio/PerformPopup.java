@@ -272,7 +272,8 @@ public final class PerformPopup implements PerformPanel.Host {
     @Override
     public void takeBack() {
         if (inputs.recorder.recording()) return;
-        if (host.takeBackPass(item)) {
+        // only a pass made in this pop-up, on this character: an older step (another character's pass) is Studio's Undo's (Codex X6 C2)
+        if (inputs.recorder.hasPassToTakeBack() && host.takeBackPass(item)) {
             inputs.recorder.setTake(StudioCharacter.takeOf(item));   // the take as Studio now has it
             panel.tick();
         } else {
@@ -285,9 +286,10 @@ public final class PerformPopup implements PerformPanel.Host {
     public void clearTake() {
         if (inputs.recorder.recording()) return;
         Take old = StudioCharacter.takeOf(item);
+        if (old == null || old.ch.isEmpty()) return;   // nothing to clear: no take and no step (Codex X6 C3)
         Take still = new Take();
-        still.n = old != null && old.n > 0 ? old.n : StudioCharacter.EMPTY_TAKE_FRAMES;
-        if (old != null) still.fps = old.fps;
+        still.n = old.n > 0 ? old.n : StudioCharacter.EMPTY_TAKE_FRAMES;
+        still.fps = old.fps;
         host.passDone(item, StudioCharacter.json(still), null, 0);
         inputs.recorder.setTake(StudioCharacter.takeOf(item));
         panel.tick();

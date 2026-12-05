@@ -47,6 +47,8 @@ public final class SolverPoser implements CharacterPoser {
     private CharacterSolver solver;
     private OffscreenCharacterGl gl;
     private boolean broken;
+    private int failures;                   // GPU drawings that failed; a rewind tries again until the last one (Codex X6 C14)
+    private static final int MAX_FAILURES = 3;
     private double lastT = Double.NaN;
     private Bitmap last;                    // the picture of lastT (OffscreenCharacterGl's own, reused on the next draw)
     private volatile java.util.Map<String, double[]> tips = java.util.Collections.emptyMap();
@@ -96,10 +98,7 @@ public final class SolverPoser implements CharacterPoser {
             return;
         }
         try {
-            if (solver == null) {
-                pics = BitmapPics.read(doc.json, (id, src) -> pictures.get(id));
-                solver = new CharacterSolver(doc.json, pics);
-            }
+            ensureSolver();
             if (gl == null) {
                 gl = new OffscreenCharacterGl(Math.max(1, Math.round(doc.w * scale)), Math.max(1, Math.round(doc.h * scale)));
             }
@@ -109,25 +108,51 @@ public final class SolverPoser implements CharacterPoser {
                 c.drawBitmap(last, new Rect(0, 0, gl.width(), gl.height()), new RectF(0, 0, doc.w, doc.h), paint);
                 return;
             }
-            double dt = Double.isNaN(lastT) ? 1 / 30.0 : Math.min(MAX_DT, seconds - lastT);
-            lastT = seconds;
-            Signals s = SignalMap.toSignals(signals == null ? java.util.Collections.emptyMap() : signals, seconds,
-                breathes ? Math.sin(seconds * 2 * Math.PI * breathRate) : 0);
-            CharacterSolver.Opt opt = new CharacterSolver.Opt();
-            opt.live = true;
-            opt.dt = dt;
-            SolveOut out = solver.eval(s, opt);
-            tips = new java.util.HashMap<>(s.tips);
-            rootM = out.rootM;
+            SolveOut out = solve(signals, seconds);
             Bitmap b = gl.draw(out, pics, scale);
             last = b;
             c.drawBitmap(b, new Rect(0, 0, gl.width(), gl.height()), new RectF(0, 0, doc.w, doc.h), paint);
         } catch (RuntimeException | OutOfMemoryError e) {
             Log.w(TAG, "the GPU drawing could not run here; the standing picture draws instead", e);
             broken = true;
+            failures++;
             releaseGl();
             stand.draw(c, signals, seconds);
         }
+    }
+
+    @Override
+    public synchronized void settle(Map<String, Object> signals, double seconds) {
+        if (broken || (!Double.isNaN(lastT) && seconds <= lastT)) return;
+        try {
+            ensureSolver();
+            solve(signals, seconds);
+            last = null;   // the kept picture is no longer of lastT
+        } catch (RuntimeException | OutOfMemoryError e) {
+            Log.w(TAG, "the character could not be stepped here", e);
+        }
+    }
+
+    private void ensureSolver() {
+        if (solver == null) {
+            pics = BitmapPics.read(doc.json, (id, src) -> pictures.get(id));
+            solver = new CharacterSolver(doc.json, pics);
+        }
+    }
+
+    /** One step of the springs to {@code seconds} (the time since the last step, capped). */
+    private SolveOut solve(Map<String, Object> signals, double seconds) {
+        double dt = Double.isNaN(lastT) ? 1 / 30.0 : Math.min(MAX_DT, seconds - lastT);
+        lastT = seconds;
+        Signals s = SignalMap.toSignals(signals == null ? java.util.Collections.emptyMap() : signals, seconds,
+            breathes ? Math.sin(seconds * 2 * Math.PI * breathRate) : 0);
+        CharacterSolver.Opt opt = new CharacterSolver.Opt();
+        opt.live = true;
+        opt.dt = dt;
+        SolveOut out = solver.eval(s, opt);
+        tips = new java.util.HashMap<>(s.tips);
+        rootM = out.rootM;
+        return out;
     }
 
     /** Where each hand ("L", "R") was drawn on the last frame, character pixels (a finger on a hand takes it there). */
@@ -147,6 +172,7 @@ public final class SolverPoser implements CharacterPoser {
         if (solver != null) solver.restart();
         lastT = Double.NaN;
         last = null;
+        if (broken && failures < MAX_FAILURES) broken = false;   // a passing GPU fault does not leave it standing for good (Codex X6 C14)
     }
 
     @Override

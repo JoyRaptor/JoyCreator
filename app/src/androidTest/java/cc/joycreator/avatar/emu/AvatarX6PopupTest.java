@@ -122,7 +122,7 @@ public class AvatarX6PopupTest {
         assertTrue("the performing pop-up: " + failed + "\n" + log, failed.isEmpty());
     }
 
-    private static SpriteOverlayItem waitForCharacter() throws Exception {
+    static SpriteOverlayItem waitForCharacter() throws Exception {
         long end = System.currentTimeMillis() + 40000;
         while (System.currentTimeMillis() < end) {
             Emu.sleep(1000);
@@ -135,7 +135,7 @@ public class AvatarX6PopupTest {
         return null;
     }
 
-    private static void open(ActivityScenario<FaditorEditorActivity> sc, SpriteOverlayItem item) {
+    static void open(ActivityScenario<FaditorEditorActivity> sc, SpriteOverlayItem item) {
         sc.onActivity(a -> {
             try {
                 Method m = FaditorEditorActivity.class.getDeclaredMethod("openCharacterPerform", SpriteOverlayItem.class);
@@ -149,7 +149,7 @@ public class AvatarX6PopupTest {
     }
 
     /** A finger lifts the left hand on the pop-up's stage (so the pass writes something). */
-    private static void dragAHand() {
+    static void dragAHand() {
         StageView st = popupStage();
         if (st == null) return;
         Object[] r = new Object[1];
@@ -199,7 +199,7 @@ public class AvatarX6PopupTest {
         return n[0];
     }
 
-    private static int undoCount(FaditorEditorActivity a) {
+    static int undoCount(FaditorEditorActivity a) {
         int[] n = new int[1];
         Emu.ins().runOnMainSync(() -> {
             try {
@@ -233,7 +233,7 @@ public class AvatarX6PopupTest {
     }
 
     @SuppressWarnings("unchecked")
-    private static List<SpriteOverlayItem> items(SpriteOverlayView v) throws Exception {
+    static List<SpriteOverlayItem> items(SpriteOverlayView v) throws Exception {
         Field f = SpriteOverlayView.class.getDeclaredField("items");
         f.setAccessible(true);
         Object[] o = new Object[1];
@@ -243,7 +243,7 @@ public class AvatarX6PopupTest {
         return (List<SpriteOverlayItem>) o[0];
     }
 
-    private static <T extends View> List<T> find(View root, Class<T> type) {
+    static <T extends View> List<T> find(View root, Class<T> type) {
         List<T> hits = new ArrayList<>();
         Emu.ins().runOnMainSync(() -> walk(root, type, hits));
         return hits;

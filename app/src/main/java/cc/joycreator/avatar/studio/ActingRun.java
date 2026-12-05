@@ -146,8 +146,8 @@ public final class ActingRun {
                 long t = start + local - a.getOffsetMs();
                 return t < 0 || t >= a.getTrimmedDurationMs() ? -1 : a.getInPointMs() + t;
             };
-            s.readAt = Acting.fingerprint(a.getOffsetMs(), a.getInPointMs(), a.getOutPointMs(), 1f, s.nudgeMs);
-            SoundLips.read(c, a.getSourceUri(), map, TakeClock.framesFor(take, ms), lips -> {
+            s.readAt = Acting.fingerprint(a.getOffsetMs() - item.getStartMs(), a.getInPointMs(), a.getOutPointMs(), 1f, s.nudgeMs);
+            SoundLips.read(c, a.getSourceUri(), map, TakeClock.framesFor(take, ms), take != null ? take.fps : Take.FPS, lips -> {
                 if (lips != null) take = Acting.writeLips(take, n, offsetFrames(), (float[]) lips[0], (String[]) lips[1]);
                 step();
             });
@@ -162,7 +162,7 @@ public final class ActingRun {
             uriAt = local -> spineClipAt(item.getStartMs() + local + s.nudgeMs) == null ? null
                     : spineClipAt(item.getStartMs() + local + s.nudgeMs).getSourceUri();
             only = null;
-            s.readAt = Acting.fingerprint(0, tl.getClips().size(), tl.getTotalDurationMs(), 1f, s.nudgeMs);
+            s.readAt = mainPrint(tl, item.getStartMs(), s.nudgeMs);
         } else {
             only = overlay(s.clipId);
             if (only == null) {
@@ -171,7 +171,7 @@ public final class ActingRun {
             }
             map = VideoActingReader.overlay(only, item.getStartMs(), s.nudgeMs);
             uriAt = local -> only.getSourceUri();
-            s.readAt = Acting.fingerprint(only.getOverlayStartMs(), only.getInPointMs(), only.getOutPointMs(),
+            s.readAt = Acting.fingerprint(only.getOverlayStartMs() - item.getStartMs(), only.getInPointMs(), only.getOutPointMs(),
                     only.getSpeedMultiplier(), s.nudgeMs);
         }
         final Set<Acting.Listen> face = EnumSet.copyOf(s.listen);
@@ -211,7 +211,7 @@ public final class ActingRun {
             });
         };
         if (lipsFromSound) {
-            SoundLips.read(c, soundOf.getSourceUri(), local -> map.sourceMsAt(local), TakeClock.framesFor(take, ms), lips -> {
+            SoundLips.read(c, soundOf.getSourceUri(), local -> map.sourceMsAt(local), TakeClock.framesFor(take, ms), take != null ? take.fps : Take.FPS, lips -> {
                 if (lips != null) {
                     take = Acting.writeLips(take, n, offsetFrames(), (float[]) lips[0], (String[]) lips[1]);
                     face.remove(Acting.Listen.LIPS);
@@ -246,26 +246,41 @@ public final class ActingRun {
         return null;
     }
 
-    /** True when a video in a Keep as driver plan moved or was trimmed since it was read (read it again). */
-    public static boolean stale(@NonNull Timeline tl, @NonNull Acting.Plan plan) {
+    /**
+     * True when a video in a Keep as driver plan moved or was trimmed since it was read, or the character item moved
+     * against it, or the main video's clips were reordered (read it again). Every place is counted from the item's
+     * start, as the reading maps it (Codex X6 C1).
+     */
+    public static boolean stale(@NonNull Timeline tl, @NonNull SpriteOverlayItem item, @NonNull Acting.Plan plan) {
+        long at = item.getStartMs();
         for (Acting.Source s : plan.sources) {
             if (s.listen.isEmpty()) continue;
             String now;
             if (MAIN.equals(s.clipId)) {
-                now = Acting.fingerprint(0, tl.getClips().size(), tl.getTotalDurationMs(), 1f, s.nudgeMs);
+                now = mainPrint(tl, at, s.nudgeMs);
             } else if (s.clipId.startsWith(SOUND)) {
                 AudioClip a = null;
                 for (AudioClip x : tl.getAudioClips()) if (s.clipId.substring(SOUND.length()).equals(x.getId())) a = x;
                 if (a == null) continue;
-                now = Acting.fingerprint(a.getOffsetMs(), a.getInPointMs(), a.getOutPointMs(), 1f, s.nudgeMs);
+                now = Acting.fingerprint(a.getOffsetMs() - at, a.getInPointMs(), a.getOutPointMs(), 1f, s.nudgeMs);
             } else {
                 Clip k = null;
                 for (Clip x : tl.getOverlayClips()) if (s.clipId.equals(x.getId())) k = x;
                 if (k == null) continue;
-                now = Acting.fingerprint(k.getOverlayStartMs(), k.getInPointMs(), k.getOutPointMs(), k.getSpeedMultiplier(), s.nudgeMs);
+                now = Acting.fingerprint(k.getOverlayStartMs() - at, k.getInPointMs(), k.getOutPointMs(), k.getSpeedMultiplier(), s.nudgeMs);
             }
             if (!now.equals(s.readAt)) return true;
         }
         return false;
+    }
+
+    /** The main video's fingerprint: the item's start and each spine clip in order, as {@link VideoActingReader#spine} maps them. */
+    static String mainPrint(@NonNull Timeline tl, long itemStartMs, long nudgeMs) {
+        List<String> parts = new ArrayList<>();
+        for (Clip c : tl.getClips()) {
+            parts.add(c.getId() + ":" + c.getInPointMs() + "-" + c.getOutPointMs() + "x" + c.getSpeedMultiplier()
+                    + (c.hasLoopExtension() ? "~" + c.getVisualDurationMs() : ""));
+        }
+        return Acting.spineFingerprint(itemStartMs, parts, nudgeMs);
     }
 }

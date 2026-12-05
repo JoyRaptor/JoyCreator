@@ -48,6 +48,9 @@ public final class SignalMap {
         // a hand a finger put somewhere (hLx, hLy / hRx, hRy, character pixels; the pilot's unflat): no value = at rest
         if (m.get("hLx") instanceof Number && m.get("hLy") instanceof Number) s.hand.put("L", new Signals.Hand(num(m, "hLx"), num(m, "hLy")));
         if (m.get("hRx") instanceof Number && m.get("hRy") instanceof Number) s.hand.put("R", new Signals.Hand(num(m, "hRx"), num(m, "hRy")));
+        // hLw / hRw: that hand is walking, planted on the stage like a foot (the pilot's applySig; Codex X6 C5)
+        if (s.hand.get("L") != null) s.hand.get("L").w = num(m, "hLw") > 0.5;
+        if (s.hand.get("R") != null) s.hand.get("R").w = num(m, "hRw") > 0.5;
         if (m.get("rootX") instanceof Number) {                           // where the body is (a walk, a drag): from the take, or what the walker last said
             s.rootX = num(m, "rootX");
             s.rootY = num(m, "rootY");

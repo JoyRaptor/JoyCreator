@@ -169,6 +169,15 @@ public class AvatarStudioTest {
         check(!Acting.fingerprint(1000, 0, 5000, 1f, 0).equals(Acting.fingerprint(1200, 0, 5000, 1f, 0)), "moving the video is not seen");
         check(!Acting.fingerprint(1000, 0, 5000, 1f, 0).equals(Acting.fingerprint(1000, 0, 4000, 1f, 0)), "trimming the video is not seen");
         check(!Acting.fingerprint(1000, 0, 5000, 1f, 0).equals(Acting.fingerprint(1000, 0, 5000, 1f, 100)), "a nudge is not seen");
+        // a sound read onto a take of its own rate (Claude X6 M15): frame 30 of a 60-a-second take is half a second in
+        check(TakeClock.msOfFrame(30, 60) == 500 && TakeClock.msOfFrame(30, 30) == 1000 && TakeClock.msOfFrame(12, 24) == 500,
+                "a sound's frames are timed at 30 a second whatever the take's rate: " + TakeClock.msOfFrame(30, 60));
+        // the main video (Codex X6 C1): two clips swapped (same count, same total) and the character item moved must be seen
+        List<String> ab = java.util.Arrays.asList("a:0-3000x1.0", "b:0-2000x1.0"), ba = java.util.Arrays.asList("b:0-2000x1.0", "a:0-3000x1.0");
+        check(!Acting.spineFingerprint(0, ab, 0).equals(Acting.spineFingerprint(0, ba, 0)), "reordering the main video is not seen");
+        check(!Acting.spineFingerprint(0, ab, 0).equals(Acting.spineFingerprint(500, ab, 0)), "moving the character over the main video is not seen");
+        check(!Acting.spineFingerprint(0, ab, 0).equals(Acting.spineFingerprint(0, ab, 40)), "a nudge of the main video is not seen");
+        check(Acting.spineFingerprint(0, ab, 0).equals(Acting.spineFingerprint(0, new java.util.ArrayList<>(ab), 0)), "the same main video reads as changed");
     }
 
     static void resample() {

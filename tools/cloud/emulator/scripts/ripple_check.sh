@@ -35,17 +35,17 @@ settle 12
 shot ripple_before
 dump ripple_before
 python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -60
-tap_text "=Delete" || tap_text "Delete" || { echo "no Delete tool in sight"; }
-# The line stays 5 s and a uiautomator dump takes about that long here: photograph at once, tap the pill by place.
-settle 1
-shot ripple_line
+# The line stays 5 s and each adb step here costs about a second: work out the pill's place first, tap it first,
+# photograph after (an earlier run's shot of the line itself: tasks/screens/stu5-ripple-line-20261205/).
 read -r W H <<<"$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1 | tr x ' ')"
 DEN=$(adb shell wm density | grep -o '[0-9]*' | tail -1)
 dp() { echo $(( $1 * DEN / 160 )); }
 PX=$(( W - $(dp 58) )); PY=$(( H - $(dp 60) ))   # no navigation bar on this emulator; the banner sits 24 dp up
 echo "pill guess at $PX,$PY (screen ${W}x${H}, density $DEN)"
+tap_text "=Delete" || tap_text "Delete" || { echo "no Delete tool in sight"; }
+settle 1.5
 tap "$PX" "$PY"
-settle 1
+settle 0.5
 shot ripple_left
 adb logcat -d -s RippleAnswer:I | tail -20
 tap_text "=Undo" || tap_text "Undo"

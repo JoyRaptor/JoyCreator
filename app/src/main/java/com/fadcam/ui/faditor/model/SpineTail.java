@@ -64,6 +64,7 @@ public final class SpineTail {
             Clip c = tl.getClip(i);
             realSpineMs += c.hasLoopExtension() ? c.getVisualDurationMs() : c.getTrimmedDurationMs();
         }
+        realSpineMs -= tl.overlapBeforeClipMs(realCount);   // clips that overlap at a transition end sooner
 
         // Audio counts as something the spine must cover: a song with pictures placed along it is a music video,
         // and the export already appended black over that region, so file and timeline now agree.

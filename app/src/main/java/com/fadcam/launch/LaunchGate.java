@@ -50,9 +50,9 @@ public final class LaunchGate {
      * object, not because they are unproven (launch bug hunt 11-15): the "look for a new version" switch,
      * since a Play install updates through Play and the GitHub download is a different app (B4). Remote
      * Studio was here too until its pairing-code lock landed (B3, lifted 11-15). Joybot's Screenshot help
-     * (BOT-A6): the Play build has no Screenshot shortcut, so he must not point at one.
+     * (BOT-A6): the Play build has no Screenshot shortcut, so he must not point at one; nor an App Icon row.
      */
-    static final String[] PLAY_HIDDEN = {"setting_update_check", "help_capture_screenshot"};
+    static final String[] PLAY_HIDDEN = {"setting_update_check", "help_capture_screenshot", "help_app_icon"};
 
     private LaunchGate() {}
 

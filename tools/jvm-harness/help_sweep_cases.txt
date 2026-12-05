@@ -194,3 +194,46 @@ avatar_shapes	How do I make a squeeze an eye shape?
 avatar_classic	Where is the classic avatar studio?
 avatar_classic	Where did my characters go?
 avatar_classic	How do I open my old avatar?
+# Capture, Sprite Lab and Library
+capture_modes	where are the capture profiles
+capture_modes	how do I switch to screen recording
+capture_modes	how do I pause recording
+record_webcam_file	how do I record the webcam as a separate file
+record_webcam_file	can I get a separate webcam video with my screen
+record_webcam_file	what is linked recording detected
+capture_when	how do I record only on motion
+capture_when	can the camera record on sound
+capture_when	where do I choose when to record
+dual_camera	how do I record front and back at once
+dual_camera	can I get two separate videos from both cameras
+dual_camera	how do I use dual camera
+sprite_split_keeps	what happens when splitting a sprite
+sprite_split_keeps	does it keep its animation if I duplicate a sprite
+sprite_split_keeps	will it restart the animation after a split
+sprite_frames_folder	how do I write frames
+sprite_frames_folder	how do I export the frames as numbered pictures
+sprite_frames_folder	why did my sprite bake come out smaller
+sprite_merge	how do I merge sprite sheets
+sprite_merge	can I combine my sheets
+sprite_merge	how do I put several sheets into one
+sprite_rig	how do I build a rig from my sprite sheet
+sprite_rig	can I make an avatar from a sheet
+sprite_rig	what is a viseme
+sprite_keyboard	are there sprite shortcuts
+sprite_keyboard	can I use arrow keys to move a frame
+sprite_keyboard	does a keyboard in Sprite Lab work
+sprite_other_project	how do I use a sprite sheet from another project
+sprite_other_project	can I reuse a sprite
+sprite_other_project	where are the sprite key names
+pack_manage	how do I remove a joy pack
+pack_manage	where are my installed packs
+pack_manage	how do I update a pack
+app_icon	how do I change the app icon
+app_icon	can I disguise the app
+app_icon	where did the FadCam icons go
+live_pill	what is the little pill at the top
+live_pill	is my video still exporting
+live_pill	how do I get rid of the recording pill
+sprite_bg_key	how do I remove the background from my sprite
+sprite_bg_key	what does bg key do
+sprite_bg_key	how do I set the key colour on a sheet

@@ -372,11 +372,11 @@ public final class HelpBook {
                     "studio", null, "sprites"),
             new Topic("sprite_frames_folder", "sprite frames to a folder|write frames|write the frames|numbered frames|frames folder"
                             + "|bake come out smaller|sprite bake come out smaller|bake came out smaller|bake smaller|bake is smaller|sprite bake smaller|bake at full size|bake detail"
-                            + "|reorder an image sequence|sprite export order",
-                    "In Sprite Lab, Export, Bake and Write frames keep your pictures' detail and order. Write frames puts"
-                            + " the numbered pictures in a new folder each time, one at a time, so a failure leaves nothing"
-                            + " half-done. A bake uses the sheet at full size when the phone has the memory; if it had to"
-                            + " be smaller, the message says so.",
+                            + "|reorder an image sequence|sprite export order"
+                    + "|sprite frames as files|export the frames",
+                    "In Sprite Lab's Export section, open Bake a new sheet: Bake sheet + JSON makes a new sheet, and "
+                            + "Frames saves numbered PNGs into a new folder in the project each time. Pictures keep their order"
+                            + " and detail; if memory forced a smaller size, the message says so.",
                     "spritelab", null),
 
             // ── Second batch of STATE rows that said Help: pending (cloud job 20, 12-03) ──
@@ -780,11 +780,12 @@ public final class HelpBook {
             // ── Capture and Settings (BOT-A6, 11-15; labels checked in the strings and layouts) ──
             new Topic("capture_modes", "camera or screen|switch to screen recording|switch to camera recording|switch to screen|switch to camera|camera mode"
                     + "|home recorder|recording mode|the recorder|start recording|pause recording|switch camera"
-                    + "|front camera|back camera|torch|flashlight|wake the camera|preview is black",
+                    + "|front camera|back camera|torch|flashlight|wake the camera|preview is black"
+                    + "|profiles",
                     "Capture is the recorder. The switch at the top picks Camera or Screen (Mic is coming). Start "
-                            + "records and turns into Stop, Pause pauses, Switch camera flips front and back, and Torch "
-                            + "lights the scene. Hold the preview to wake the camera. The ☰ Home Menu has Profiles and "
-                            + "Display options. Recordings land in the Library.",
+                            + "turns into Stop; there's also Pause, Switch camera and Torch. Hold the preview to wake the "
+                            + "camera. The ☰ Home Menu has display options; its Profiles row isn't ready yet. Recordings land "
+                            + "in the Library.",
                     "record", null),
             new Topic("capture_photo", "take a photo|take a picture|snap a photo|snap a picture|photo button|selfie"
                     + "|take photos|take pictures|still photo|photo with the camera|photo while recording",
@@ -798,11 +799,12 @@ public final class HelpBook {
                             + "switched on in Android's Accessibility settings; the first time, it takes you there.",
                     "setup", null),
             new Topic("dual_camera", "dual camera|dual cam|both cameras|front and back|back and front|front and rear"
-                    + "|two cameras|picture in picture camera|pip camera|camera pip",
-                    "To record with the front and back cameras at once: Settings › Recording › Camera video › Camera, "
-                            + "then choose Dual (PiP). It's only listed if your phone can run both cameras together. "
-                            + "Dual Camera Settings on the same screen sets the small picture's layout and look; in "
-                            + "Capture, Switch camera swaps the two.",
+                    + "|two cameras|picture in picture camera|pip camera|camera pip"
+                    + "|two camera files|cameras in separate files|front and back as two files|two separate videos",
+                    "Settings › Recording › Camera video › Camera, choose Dual (PiP) (listed only if your phone can)."
+                            + " In Dual Camera Settings pick One picture, or Two files: the second camera gets its own silent "
+                            + "video, and Studio's Add offers them as a pair. Switch camera swaps them, but not during a "
+                            + "two-file take.",
                     "setup", null),
             new Topic("watermark", "watermark|stamp on my video|stamp the time|time stamp on|timestamp on"
                     + "|burn the time|captured by|recorded by joy",
@@ -1350,7 +1352,72 @@ public final class HelpBook {
                     "Every Avatar door now opens the new Avatar Studio. Old characters show in Menu marked classic: "
                             + "tap one and a copy opens here, laid out as resting pictures (redo poses and pins in Set up); the"
                             + " old files stay. Menu also has Classic Avatar Studio and Face test.",
-                    "avatar", null)));
+                    "avatar", null),
+            // HYG-5 / BOT-2 (12-05), Capture, Sprite Lab and Library: rows STATE marked help pending. Words read from the code.
+            new Topic("record_webcam_file", "webcam as separate file|webcam as a separate file|webcam separate file|separate webcam"
+                    + "|webcam in its own file|webcam as its own file|screen and webcam as two"
+                    + "|screen and webcam separately|linked recording|linked screen",
+                    "Turn on Settings › Recording › Screen recording › Record webcam as separate file (only shown if "
+                            + "your phone can). Have the camera bubble open when you start. Then add either file in Studio and "
+                            + "tap Add as linked pair; trimming and splitting follow both.",
+                    "setup", null),
+            new Topic("capture_when", "record on motion|record only on motion|record on sound|record only on sound|record only when"
+                    + "|when to record|on motion or on sound|sound activated|voice activated|motion activated"
+                    + "|record when something moves|record when there is sound",
+                    "On Capture's camera screen, under the quick tiles, pick Always, On motion or On sound. On sound "
+                            + "waits paused, records when it hears something and pauses after it goes quiet. Its Sensitivity "
+                            + "and Post-roll are in Settings › Labs › Motion Lab.",
+                    "record", null),
+            new Topic("sprite_merge", "merge sprite sheets|merge sheets|merge my sheets|combine sprite sheets|combine my sheets"
+                    + "|bake several sheets|bake all my sheets|sheets into one",
+                    "In Sprite Lab's Export section, open Bake a new sheet and tap the sheets under merge in. All and"
+                            + " None set them all (shown with two or more other sheets); hold a sheet to switch the whole run "
+                            + "from the last one you tapped. Then tap Bake sheet + JSON.",
+                    "spritelab", null),
+            new Topic("sprite_rig", "build a rig|build a rig from my sprite sheet|build a rig from a sprite sheet"
+                    + "|rig from a sprite sheet|rig from my sheet|avatar from a sprite sheet|avatar from my sheet"
+                    + "|avatar from a sheet|viseme|mouth shapes for an avatar",
+                    "In Sprite Lab, pick a cell and tag its mouth sound under Viseme. Then in the Export section open"
+                            + " JSON and tap Build a rig: it makes an avatar in this project with those mouth shapes already "
+                            + "matched, and opens Avatar Studio.",
+                    "spritelab", null),
+            new Topic("sprite_keyboard", "sprite keyboard|keyboard in sprite|keyboard in the sprite|keyboard shortcuts in sprite"
+                    + "|sprite shortcuts|arrow keys|nudge with the arrows",
+                    "With a keyboard plugged in, the Sprite Lab sheet editor takes arrows to nudge the frame (Shift "
+                            + "for 10), Space to play, Delete to take the frame out of the sequence, and Ctrl+Z / Ctrl+Shift+Z "
+                            + "to undo and redo.",
+                    "spritelab", null),
+            new Topic("sprite_other_project", "sprite from another project|sheet from another project|sprite sheet from another"
+                    + "|from another project|sprite in another project|reuse a sprite|reuse my sprite sheet"
+                    + "|names on the sprite tape|sprite key names",
+                    "In Studio tap Sprites, then From another project… and pick a sheet. Its pictures are copied into"
+                            + " this project and it's placed on your video; one Undo removes it. Sprite keys on the timeline "
+                            + "show the cell or animation name, if it has one.",
+                    "studio", null, "sprites"),
+            new Topic("pack_manage", "remove a pack|remove a joy pack|delete a pack|delete a joy pack|uninstall a pack"
+                    + "|uninstall a joy pack|update a pack|update a joy pack|installed packs|packs have i installed"
+                    + "|manage packs|manage my packs|pack manager",
+                    "In the Library tap Sort, view and more (the sliders button), then Joy packs: your packs with "
+                            + "version, contents and size. Remove moves one to Recently deleted, with Put back right there. To "
+                            + "update, open the newer .joypack file and tap Update.",
+                    "library", null),
+            new Topic("app_icon", "app icon|launcher icon|home screen icon|change the icon|shortcut icon|disguise the app"
+                    + "|disguise icon|fadcam icons",
+                    "Settings › Appearance › Theme, language and icon, then App Icon: pick one, including disguises "
+                            + "like Notes, Calculator or Clock. Home-screen shortcut icons are changed in Settings › Tools › "
+                            + "Shortcuts and widgets. The old novelty icons are no longer offered.",
+                    "setup", null),
+            new Topic("live_pill", "recording pill|export pill|exporting pill|live pill|little pill|pill at the top|pill at top"
+                    + "|still exporting|export still running",
+                    "While a recording or export runs, a small pill at the top of the lobby, Capture, Library and "
+                            + "Settings shows its time or progress. It's only a status; once it says finished or failed, tap it"
+                            + " to dismiss it.",
+                    null, null),
+            new Topic("sprite_bg_key", "bg key|background key|sprite background|sheet background|background of my sheet"
+                    + "|background from my sprite|key colour on a sheet|key color on a sheet|sprite eyedropper",
+                    "In Sprite Lab, open Grid & slicing, tap Bg key, then tap the background colour on the sheet. "
+                            + "Drag tol to catch more or less of it. Clear bg key brings the background back.",
+                    "spritelab", null)));
 
     /**
      * L37: no answer about a place on the launch list, nor a topic listed by itself as {@code help_<id>}

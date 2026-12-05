@@ -110,7 +110,8 @@ public final class DemoProject {
     /** Builds the whole project; its id, or an exception (a half-made demo is deleted). */
     @NonNull
     private static String make(@NonNull Context app, @NonNull ProjectStorage storage) throws Exception {
-        FaditorProject p = new FaditorProject(storage.uniqueName(app.getString(R.string.demo_project_name)));
+        FaditorProject p = com.fadcam.ui.faditor.compositor.lane.StudioLayerOrder.newProject(app,
+                storage.uniqueName(app.getString(R.string.demo_project_name)));
         p.setCanvasPreset(Shape.of(16, 9).studioCanvas());
         if (!storage.save(p)) throw new IllegalStateException("project not saved");
         String id = p.getId();

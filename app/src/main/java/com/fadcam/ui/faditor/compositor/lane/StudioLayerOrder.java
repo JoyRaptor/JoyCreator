@@ -13,8 +13,9 @@ import com.fadcam.ui.faditor.model.FaditorProject;
  * <p>STU-7 S4 (owner 11-28: built work is never hidden behind a launch key): True layer order is on
  * in every build. The Canvas sheet's tick reaches release, and a project that has it ticked exports
  * through the ordered route there. The debug-only switch that used to gate this is gone (no test
- * tool set it). New projects still start in legacy order until the preview fallbacks (S5 to S8) and
- * the Note 9 gate run land; S9 flips {@link #newProject}.
+ * tool set it). S9 (12-05): new projects start in true layer order. Old projects keep the order they
+ * were saved with (a file with no {@code layerOrder} loads legacy), and the Canvas tick switches
+ * either way with one undo. Every path that makes a project calls {@link #newProject}.
  */
 public final class StudioLayerOrder {
     private StudioLayerOrder() {}
@@ -24,11 +25,11 @@ public final class StudioLayerOrder {
         return true;
     }
 
-    /** A new project, in legacy order until S9 makes true order the default. */
+    /** A new project, in true layer order (S9). */
     @NonNull
     public static FaditorProject newProject(@NonNull Context context, @NonNull String name) {
         var project = new FaditorProject(name);
-        project.setTrueLayerOrder(false);
+        project.setTrueLayerOrder(true);
         return project;
     }
 }

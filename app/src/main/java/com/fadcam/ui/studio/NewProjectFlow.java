@@ -222,7 +222,7 @@ public final class NewProjectFlow {
         final Context app = host.requireContext().getApplicationContext();
         JoyToast.makeText(app, R.string.faditor_creating_project, Toast.LENGTH_SHORT).show();
         WORK.execute(() -> {
-            FaditorProject project = new FaditorProject(name);
+            FaditorProject project = com.fadcam.ui.faditor.compositor.lane.StudioLayerOrder.newProject(app, name);
             Timeline timeline = project.getTimeline();
             int added = 0;
             for (Uri uri : uris) {

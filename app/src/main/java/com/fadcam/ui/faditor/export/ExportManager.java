@@ -1030,8 +1030,12 @@ public class ExportManager {
                 && !com.fadcam.launch.LaunchGate.hidden(context, "studio_motion_blur");
     }
 
+    /**
+     * A recorded character's blur route. Any order: LaneRoute refuses a character with a recorded
+     * take in true order too, so its frames are drawn on the legacy surfaces either way (S9).
+     */
     private boolean recordedAvatarExportEnabled(FaditorProject project) {
-        return GL_IMAGE_PASS && !project.isTrueLayerOrder() && highFootageExportEnabled(project)
+        return GL_IMAGE_PASS && highFootageExportEnabled(project)
                 && RecordedAvatarMotion.ordinaryAvatarRun(project.getTimeline());
     }
 

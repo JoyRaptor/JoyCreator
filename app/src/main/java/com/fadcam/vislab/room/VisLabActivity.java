@@ -65,6 +65,8 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
     public static final String EXTRA_NEW_LOOK = "vislab_new_look";
     /** Open on the look kept in this file (its path inside the Joy Creator folder): the Library's tap. */
     public static final String EXTRA_LOOK_FILE = "vislab_look_file";
+    /** Open with the look held still, as paused: for screen checks, whose emulator cannot carry a moving look. */
+    static final String EXTRA_STILL = "vislab_still";
     private static final String DEMO = "vislab/demo/vislab_demo.m4a";
     private static final int SRC_DEMO = 0, SRC_MIC = 1, SRC_SONG = 2;
     /** Loudness (Features.level, 0..1) above which a frame counts as sound; silence reads 0. */
@@ -171,6 +173,7 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
         session.whenLoaded(this::ownOldSheets);
         useSource(SRC_DEMO, null);
         if (state == null && getIntent().getBooleanExtra(EXTRA_NEW_LOOK, false)) view.post(this::startNewLook);
+        if (getIntent().getBooleanExtra(EXTRA_STILL, false)) setPaused(true);
     }
 
     /** The look the room was opened for (by id, or by its file name from Library), or -1. */

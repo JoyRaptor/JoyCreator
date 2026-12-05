@@ -519,7 +519,7 @@ class SelectController(
         val h = host as? CanvasSelectionHost ?: return
         val loop = PaintClipboard.loop() ?: return
         tool.updateView(canvas.view)
-        val o = (16f * kit.density / canvas.view.zoom).toDouble()
+        val o = (kit.dp(16f) / canvas.view.zoom).toDouble()
         val move = cc.joycreator.joybrush.core.select.Homography.translate(o, o)
         val lift = h.pastePaint(move) ?: return
         tool.adoptPastedPaint(loop.map(move::apply), lift)

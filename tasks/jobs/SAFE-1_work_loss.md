@@ -34,6 +34,22 @@ The tests that carry the proof (all run 2026-11-10):
 - [x] Second pass: VisLab, SpriteLab, TextLab and export (11-23); third pass 11-28 (below).
 - [ ] J6, JoyBrush engine saves (wet paint owed at save time, lost-tile cause): the engine lane's.
 
+## 12-05 Note 9 sitting ("Phone sweep" session, cloud build of `c5048bb75`)
+Screens in `tasks/screens/phone-sweep-20261205/`. All on throwaway projects the session made.
+
+| Check | Result |
+|---|---|
+| Edits survive Close & Save and reopen | PASS |
+| S17 Library > hold a project > "Bring back an earlier copy" > pick by date > "Bring it back" | PASS (`07_` to `11_`): toast "Brought back the earlier copy.", the version in hand is kept too and listed as "Kept before an earlier restore", bringing that one back works as well. The first kept copy was planted by the session (`run-as`) in its own project |
+| S17 with an empty / cut-off copy | PASS: "Could not bring that copy back. The project was not changed." |
+| S15 export again under the same name | PASS (`12_`, `13_`): "Untitled audio 7 2.m4a" beside the untouched first file |
+| Start a project from a video, Home, `am kill`, return from Recents | PASS (`14_` to `16_`): the same project comes back; the project count stays the same |
+| SpriteLab (SP1, SP2, SP4), damaged drawing choice, folder copy of marks and drawings | not tried this sitting |
+| TextLab / VisLab saves with the folder out of reach; a full phone | not tried: would need the folder grant revoked or the phone filled |
+
+Seen on the way: on the Start New Project sheet the rows move up when "Scanning recordings..." ends (it can take
+over 8 s here), so a tap on "Browse Device" can land on "Blank audio project".
+
 ## Specs, handoffs and evidence
 - **Handoff (read this first to continue): [`tasks/HANDOFF_20261111_work_loss_and_review.md`](../HANDOFF_20261111_work_loss_and_review.md)**
 - Code review of export, the timeline clock and the editor: [`tasks/audits/code_review_20261111.md`](../audits/code_review_20261111.md)

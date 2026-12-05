@@ -141,6 +141,24 @@ the audio branch records one).
 - [ ] JoyBrush's shelf (spec above) when its lead takes it; `vis-element` (new shader pieces) with VisLab.
 - [ ] Signing, the shop (owner).
 
+## 12-05 Note 9 ("Phone sweep" session, cloud build of `c5048bb75`): 🔴 opening any `.joypack` CRASHES the app
+Screens in `tasks/screens/phone-sweep-20261205/`.
+
+| Check | Result |
+|---|---|
+| Open a `.joypack` file | **FAIL, crash every time** (twice, `23_FAIL_open_joypack_crash.txt`): nothing installs |
+| Library > options > Joy packs lists the installed pack (author, version, what it holds, "waits for a newer Joy Creator") | PASS (`21_`, `22_`) |
+| Remove, then "Put back" | PASS (`24_`, `25_`): the pack folder is back with its files |
+| Pack brushes on JoyBrush's Imported shelf; pack looks from a new file; Update / Install again / older | **blocked by the crash** |
+
+**Repro:** open any `.joypack` (from a file manager, or `am start -n com.fadcam.beta/cc.joycreator.textlab.PackOpenActivity
+-a android.intent.action.VIEW -d file:///sdcard/Download/<file>.joypack -t application/octet-stream`).
+**Cause from the stack trace:** `PackOpenActivity.ask` (line 111) > `StudioDialog.builder` > `JoyDialogBuilder`, a
+`MaterialAlertDialogBuilder`, which throws "requires your app theme to be Theme.MaterialComponents"; the activity's
+manifest theme is `@android:style/Theme.Translucent.NoTitleBar`. `StudioDialog` began drawing through `JoyDialogBuilder`
+on 12-04 (`2f3bce4f9`, UI-DIALOGS kit), so every build since then should do this. Its error messages (`say`) likely go
+the same way (not tried). It was the only activity with a plain Android theme found using these dialogs. Not fixed here.
+
 ## Specs, handoffs and evidence
 - VisLab's earlier element-pack design: `tasks/VISLAB_TODO.md` section F. Roadmap "After launch": pack manager.
 - TextLab: `tasks/jobs/TEXT-1_textlab.md` (Studio step, previews).

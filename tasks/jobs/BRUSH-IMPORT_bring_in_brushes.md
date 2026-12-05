@@ -97,6 +97,11 @@ the choice between embedding and a side picture file goes back to the lead, not 
 - Entry point moved 11-13: "Import…" sits under the shelf names (always in view); at the end of the All list it was
   out of reach on the tablet.
 
+## 12-05 Note 9 ("Phone sweep" session, cloud build of `c5048bb75`)
+- ✅ Brush drawer > "Import..." > a plain PNG: "'ani1_figure_tail' isn't a brush file JoyBrush can read. It takes
+  Photoshop, Procreate, Krita and MyPaint brushes." (`tasks/screens/phone-sweep-20261205/26_brush_import_plain_picture_message.png`)
+- Pack brushes on the Imported shelf: could not be tried, opening a pack crashes the app (see [PACK-1](PACK-1_joypacks.md) 12-05).
+
 ## What is left
 1. [x] Self-contained brush file (`androidkit/brush/BrushFile`), round-trip tests. 11-13.
 2. [x] `library/SuppliesBrushes`: read and write `Supplies/Brushes/*.brush.json` through the folder; reading creates

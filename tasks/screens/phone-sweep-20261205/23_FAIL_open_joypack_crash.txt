@@ -1,0 +1,23 @@
+12-05 14:18:13.334 FATAL EXCEPTION: main
+12-05 14:18:13.334 Process: com.fadcam.beta, PID: 10053
+12-05 14:18:13.334 java.lang.IllegalArgumentException: The style on this component requires your app theme to be Theme.MaterialComponents (or a descendant).
+12-05 14:18:13.334 	at com.google.android.material.internal.ThemeEnforcement.checkTheme(ThemeEnforcement.java:249)
+12-05 14:18:13.334 	at com.google.android.material.internal.ThemeEnforcement.checkMaterialTheme(ThemeEnforcement.java:218)
+12-05 14:18:13.334 	at com.google.android.material.internal.ThemeEnforcement.checkCompatibleTheme(ThemeEnforcement.java:146)
+12-05 14:18:13.334 	at com.google.android.material.internal.ThemeEnforcement.obtainStyledAttributes(ThemeEnforcement.java:78)
+12-05 14:18:13.334 	at com.google.android.material.dialog.MaterialDialogs.getDialogBackgroundInsets(MaterialDialogs.java:58)
+12-05 14:18:13.334 	at com.google.android.material.dialog.MaterialAlertDialogBuilder.<init>(MaterialAlertDialogBuilder.java:124)
+12-05 14:18:13.334 	at com.fadcam.ui.dialogkit.JoyDialogBuilder.<init>(JoyDialogBuilder.java:34)
+12-05 14:18:13.334 	at com.fadcam.ui.faditor.StudioDialog.framed(StudioDialog.java:61)
+12-05 14:18:13.334 	at com.fadcam.ui.faditor.StudioDialog.builder(StudioDialog.java:46)
+12-05 14:18:13.334 	at cc.joycreator.textlab.PackOpenActivity.ask(PackOpenActivity.java:111)
+12-05 14:18:13.334 	at cc.joycreator.textlab.PackOpenActivity.lambda$onCreate$0(PackOpenActivity.java:74)
+12-05 14:18:13.334 	at cc.joycreator.textlab.PackOpenActivity.$r8$lambda$ajjbKafjfosv1gXpgL3s1klsRgk(Unknown Source:0)
+12-05 14:18:13.334 	at cc.joycreator.textlab.PackOpenActivity$$ExternalSyntheticLambda5.run(D8$$SyntheticClass:0)
+12-05 14:18:13.334 	at android.os.Handler.handleCallback(Handler.java:883)
+12-05 14:18:13.334 	at android.os.Handler.dispatchMessage(Handler.java:100)
+12-05 14:18:13.334 	at android.os.Looper.loop(Looper.java:237)
+12-05 14:18:13.334 	at android.app.ActivityThread.main(ActivityThread.java:8167)
+12-05 14:18:13.334 	at java.lang.reflect.Method.invoke(Native Method)
+12-05 14:18:13.334 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:496)
+12-05 14:18:13.334 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:1100)

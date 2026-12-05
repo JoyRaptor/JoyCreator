@@ -41,6 +41,15 @@ All45 masters are in the sandbox evaluation APK; they are not approved shipping
 materials. Master baking is complete. Remaining work is device/creative acceptance,
 compression benchmarking, then base-app/optional-pack decisions.
 
+## 12-05 Note 9 ("Phone sweep" session, cloud build of `c5048bb75`): paper flags work
+On a new test drawing. Screens in `tasks/screens/phone-sweep-20261205/` (`27_` to `29_`).
+- ✅ Paper sheet shows a flag chip under every paper; one tap sets "keep" with a badge on the swatch (both rows).
+- ✅ "Only flagged" leaves just the flagged paper; the flag is still there after closing and reopening the sheet.
+- ✅ `Supplies/Papers/Paper picks.json` is written with the paper, flag and date; cycling the chip back to "flag" empties it.
+- ✅ "Share my picks" opens Android's share sheet with the list (nothing was sent).
+- The phone had no picks file before; the session removed the one it made.
+- Not tried: painting on the 40 full-size papers, "Pack?" / "Don't like" for the paper on the canvas, phone decode of grey heights.
+
 ## Specs, handoffs and evidence
 - [Current wing roadmap](../joybrush/ROADMAP.md), PAPER-PORTFOLIO.
 - [Build/install and remaining gates](../joybrush/reviews/CRUMPLE_PHONE_BUILD_20261029.md).

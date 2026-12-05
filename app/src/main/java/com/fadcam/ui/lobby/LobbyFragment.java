@@ -1278,18 +1278,21 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
                 com.fadcam.ui.library.LibraryItem part = heroPart;
                 String still = art;
                 loadThumbInto(heroArt, still, () -> playSpriteHero(part, still));   // the real sheet, live
-            } else if (heroPart != null && r.id == ROOM_AVATAR) {
-                com.fadcam.ui.library.LibraryItem part = heroPart;
+            } else if (r.id == ROOM_AVATAR && (avatarShown != null || heroPart != null)) {
+                // the character the room was left on (its door), else the Library's newest: its last take as a clip,
+                // found by the same file the door opens, so the picture and the clip are one character
+                String file = avatarShown != null ? avatarShown.characterPath : heroPart.folderPath;
+                String who = avatarShown != null ? avatarShown.name : heroPart.name;
                 String still = art;
                 if (still != null && !still.isEmpty()) {
-                    loadThumbInto(heroArt, still, () -> playAvatarHero(part, still));   // the character's last take
+                    loadThumbInto(heroArt, still, () -> playAvatarHero(file, who, still, 1));
                 } else {
                     // no picture of its own (the stand-in stays under the clip): the take plays straight away
-                    String tag = "avatar:" + part.key;
-                    heroArt.setTag(R.id.lobby_thumb_tag, tag);
-                    playAvatarHero(part, tag);
+                    String avatarTag = "avatar:" + (file != null ? file : who);
+                    heroArt.setTag(R.id.lobby_thumb_tag, avatarTag);
+                    playAvatarHero(file, who, avatarTag, 1);
                 }
-            } else if (heroPart != null || avatarShown != null) {
+            } else if (heroPart != null) {
                 loadThumbInto(heroArt, art, this::driftHero);   // the sheet's / character's own picture
             } else if (!projects.isEmpty() && r.id == ROOM_STUDIO) {
                 ProjectStorage.ProjectSummary p0 = projects.get(0);
@@ -2861,17 +2864,17 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
      * left it ({@link com.fadcam.ui.lobby.hero.HeroStageRecorder#avatarClip}); without one, the drift over its picture
      * (a character with no picture keeps its still stand-in: nothing to drift over).
      */
-    private void playAvatarHero(@NonNull com.fadcam.ui.library.LibraryItem part, @Nullable String tag) {
+    private void playAvatarHero(@Nullable String file, @Nullable String who, @Nullable String tag, int tries) {
         boolean noPicture = tag != null && tag.startsWith("avatar:");
         Runnable otherwise = () -> { if (noPicture) { if (heroMotion != null) heroMotion.still(); } else driftHero(); };
         if (heroMotion == null || tag == null) { otherwise.run(); return; }
         android.content.Context app = requireContext().getApplicationContext();
         THUMB_IO.execute(() -> {
             // by the character's file (the room names its clip so), else by its name
-            java.io.File byFile = part.folderPath != null
-                    ? com.fadcam.ui.lobby.hero.HeroStageRecorder.avatarClip(app, part.folderPath) : null;
+            java.io.File byFile = file != null && !file.isEmpty()
+                    ? com.fadcam.ui.lobby.hero.HeroStageRecorder.avatarClip(app, file) : null;
             java.io.File clip = byFile != null && byFile.isFile() ? byFile
-                    : com.fadcam.ui.lobby.hero.HeroStageRecorder.avatarClip(app, part.name);
+                    : com.fadcam.ui.lobby.hero.HeroStageRecorder.avatarClip(app, who == null ? "" : who);
             boolean has = clip.isFile() && clip.length() > 0
                     && clip.length() <= com.fadcam.ui.lobby.hero.HeroFiles.MAX_BYTES;
             com.fadcam.ui.lobby.hero.HeroPick.Shown shown = com.fadcam.ui.lobby.hero.HeroPick.choose(
@@ -2886,6 +2889,11 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
                     heroMotion.still();
                 } else {
                     otherwise.run();
+                    // the room may still be writing the clip it kept as the person left: one more look shortly
+                    if (!has && tries > 0) ui.postDelayed(() -> {
+                        if (isAdded() && tag.equals(heroArt.getTag(R.id.lobby_thumb_tag)))
+                            playAvatarHero(file, who, tag, tries - 1);
+                    }, 2500);
                 }
             });
         });

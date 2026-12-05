@@ -129,6 +129,20 @@ public class AvatarCardsTest {
             shot("perform-gestures-sheet");
             back();
             Emu.sleep(600);
+            ui(() -> {                                                   // the face's settings sheet (12-05: photographed for the look)
+                try {
+                    Object fs = field(field(room, "performPanel"), "faceSheet");
+                    Method open = fs.getClass().getDeclaredMethod("open");
+                    open.setAccessible(true);
+                    open.invoke(fs);
+                } catch (Exception e) {
+                    log.append("(no face sheet: ").append(e).append(")\n");
+                }
+            });
+            Emu.sleep(1000);
+            shot("perform-face-sheet");
+            back();
+            Emu.sleep(600);
             ui(() -> room.setStickOpen(false));
             ui(() -> call("openMenu"));
             Emu.sleep(1000);
@@ -146,7 +160,12 @@ public class AvatarCardsTest {
             shot("door-pin-wizard");
             ui(() -> removeLast());
             Emu.sleep(300);
-            blankDoor();                                              // (last: it puts a different character on the stage)
+            ui(() -> call("openExport"));                                // the export sheet (12-05: photographed for the look)
+            Emu.sleep(2500);
+            shot("door-export-sheet");
+            back();
+            Emu.sleep(600);
+            blankDoor();                                             // (last: it puts a different character on the stage)
             assertFalse("the room closed", room.isFinishing());
             Log.i(TAG, "cards\n" + log);
             String lookSaid = look.report();

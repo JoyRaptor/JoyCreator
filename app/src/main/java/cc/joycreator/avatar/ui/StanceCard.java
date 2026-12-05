@@ -139,7 +139,7 @@ public final class StanceCard {
         t.setGravity(Gravity.CENTER_HORIZONTAL);
         t.setPadding(Math.round(8 * dp), Math.round(4 * dp), Math.round(8 * dp), Math.round(4 * dp));
         GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(12 * dp);
+        g.setCornerRadius(com.fadcam.ui.faditor.SheetKit.ROW_RADIUS_DP * dp);   // Studio's card corner, 8 dp (was 12: off spec)
         g.setColor(on ? Studio.ARMED : Studio.RAISED);
         t.setBackground(g);
         int fg = on ? Studio.GROUND : Studio.LABEL;
@@ -238,7 +238,7 @@ public final class StanceCard {
     }
 
     private static View scroll(Context c, LinearLayout row) {
-        HorizontalScrollView hs = new HorizontalScrollView(c);
+        HorizontalScrollView hs = RoomChip.fadeEdges(new HorizontalScrollView(c));
         hs.setHorizontalScrollBarEnabled(false);
         hs.addView(row);
         return hs;

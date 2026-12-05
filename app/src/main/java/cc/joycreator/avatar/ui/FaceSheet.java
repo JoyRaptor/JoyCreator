@@ -183,7 +183,7 @@ final class FaceSheet {
     }
 
     private View cameraRow(boolean body, List<String> cams) {
-        HorizontalScrollView hs = new HorizontalScrollView(a);
+        HorizontalScrollView hs = RoomChip.fadeEdges(new HorizontalScrollView(a));
         hs.setHorizontalScrollBarEnabled(false);
         LinearLayout row = inset();
         row.setOrientation(LinearLayout.HORIZONTAL);

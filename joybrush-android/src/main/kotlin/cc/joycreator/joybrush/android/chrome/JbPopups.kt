@@ -1,0 +1,177 @@
+package cc.joycreator.joybrush.android.chrome
+
+import android.app.Dialog
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import android.widget.Toast
+
+/**
+ * JoyBrush's door to the app's pop-up kit (UI-DIALOGS step 7, "the JoyBrush bridge").
+ *
+ * The kit lives in the app (`com.fadcam.ui.dialogkit`): the glass card with its tab, the slanted buttons and Joybot in
+ * his seat. JoyBrush is its own module and cannot reach `JoybotView`, so the app hands it a [Host] at start-up
+ * (`FadCamApplication`). Every JoyBrush message ([note]) and every JoyBrush question ([ask]) goes through here; the
+ * module never builds a stock toast or a stock dialog of its own (`JbPopupsRoutingTest` holds that).
+ *
+ * Without a host (JoyBrush's own unit tests, a bench) the stock Android toast and dialog stand in, so nothing breaks.
+ * Every message is first made plain ([PlainWords]): no technical errors are ever shown (JoyBrush's three bars).
+ */
+object JbPopups {
+
+    /** What the app provides: its banner and its pop-up card. Main thread. */
+    interface Host {
+        /** Show [words] as the app's banner. [liftDp] raises it above a bar the room keeps along the bottom. */
+        fun note(context: Context, words: CharSequence, kind: JbNoteKind, long: Boolean, action: CharSequence?, onAction: Runnable?, liftDp: Float)
+
+        /** Draw [ask] through the kit and show it; null when it cannot (no screen showing), and the stock dialog is used. */
+        fun show(context: Context, ask: JbAsk): JbShown?
+    }
+
+    @Volatile private var host: Host? = null
+    private val main = Handler(Looper.getMainLooper())
+
+    @JvmStatic fun install(h: Host?) { host = h }
+    @JvmStatic fun installed(): Boolean = host != null
+
+    /**
+     * Tell the person something. Any thread. [kind] defaults to what the sentence reads as ([JbNoteKind.guess]).
+     * An action (Undo, Paste) is the banner's black pill and runs once.
+     */
+    @JvmStatic @JvmOverloads
+    fun note(
+        context: Context,
+        message: CharSequence,
+        kind: JbNoteKind? = null,
+        long: Boolean = true,
+        action: CharSequence? = null,
+        onAction: Runnable? = null,
+        liftDp: Float = 0f,
+    ) {
+        val raw = message.toString()
+        val shown = PlainWords.forPerson(raw)
+        if (shown != raw) Log.w("JoyBrush", "shown as plain words: $raw")
+        val k = kind ?: JbNoteKind.guess(shown)
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            main.post { deliver(context, shown, k, long, action, onAction, liftDp) }
+        } else {
+            deliver(context, shown, k, long, action, onAction, liftDp)
+        }
+    }
+
+    private fun deliver(context: Context, words: String, kind: JbNoteKind, long: Boolean, action: CharSequence?, onAction: Runnable?, liftDp: Float) {
+        val h = host
+        if (h != null) {
+            try {
+                h.note(context, words, kind, long, action, onAction, liftDp)
+                return
+            } catch (e: RuntimeException) {
+                Log.w("JoyBrush", "banner failed; stock toast instead", e)
+            }
+        }
+        Toast.makeText(context.applicationContext ?: context, words, if (long) Toast.LENGTH_LONG else Toast.LENGTH_SHORT).show()
+    }
+
+    /** Start a question. Fill it in, then [JbAsk.show]. */
+    @JvmStatic @JvmOverloads
+    fun ask(context: Context, kind: JbAsk.Kind, danger: Boolean = false): JbAsk = JbAsk(context, kind, danger)
+
+    internal fun show(ask: JbAsk): JbShown {
+        val h = host
+        if (h != null) {
+            try {
+                h.show(ask.context, ask)?.let { return it }
+            } catch (e: RuntimeException) {
+                Log.w("JoyBrush", "kit pop-up failed; stock dialog instead", e)
+            }
+        }
+        return StockAsk.show(ask)
+    }
+}
+
+/**
+ * A question for the person, as JoyBrush asks it: the words, the buttons and what each does. The app's kit draws it
+ * (the kind picks Joybot's pose, seat and arrival); a stock dialog stands in where there is no kit.
+ */
+class JbAsk internal constructor(val context: Context, val kind: Kind, val danger: Boolean) {
+
+    /** The kit's kinds JoyBrush uses (names match `com.fadcam.ui.dialogkit.DialogKind`). */
+    enum class Kind { YES_NO, DELETE, OVERWRITE, RESET, FORK, PICK, SETTING_LIST, NAME, NUMBER, WORDS, MENU, NOTICE, WARN, ERROR_FILE, ERROR, HELP, WORKING }
+
+    var title: CharSequence? = null; private set
+    var message: CharSequence? = null; private set
+    var view: android.view.View? = null; private set
+    var items: Array<CharSequence>? = null; private set
+    /** -1: a menu (a tap picks and closes). 0 or more: a single choice with that row picked. */
+    var checked: Int = -1; private set
+    var singleChoice: Boolean = false; private set
+    var onItem: ((Int) -> Unit)? = null; private set
+    var positive: CharSequence? = null; private set
+    var negative: CharSequence? = null; private set
+    var neutral: CharSequence? = null; private set
+    /** Runs on the positive button; returns false to keep the pop-up open (a form with a wrong value). */
+    var onPositive: (() -> Boolean)? = null; private set
+    var onNegative: (() -> Unit)? = null; private set
+    var onNeutral: (() -> Unit)? = null; private set
+    var cancelable: Boolean = true; private set
+    var onCancel: (() -> Unit)? = null; private set
+    var onDismiss: (() -> Unit)? = null; private set
+
+    fun title(t: CharSequence?) = apply { title = t }
+    fun title(res: Int) = apply { title = context.getText(res) }
+    fun message(m: CharSequence?) = apply { message = m }
+    fun view(v: android.view.View?) = apply { view = v }
+    fun items(labels: List<CharSequence>, pick: (Int) -> Unit) = apply { items = labels.toTypedArray(); singleChoice = false; checked = -1; onItem = pick }
+    fun singleChoice(labels: List<CharSequence>, chosen: Int, pick: (Int) -> Unit) = apply { items = labels.toTypedArray(); singleChoice = true; checked = chosen; onItem = pick }
+    fun positive(label: CharSequence, run: (() -> Unit)? = null) = apply { positive = label; onPositive = { run?.invoke(); true } }
+    fun positive(res: Int, run: (() -> Unit)? = null) = positive(context.getText(res), run)
+    /** A positive button that closes only when [check] says so (it shows its own error on a field otherwise). */
+    fun positiveChecked(label: CharSequence, check: () -> Boolean) = apply { positive = label; onPositive = check }
+    fun negative(label: CharSequence, run: (() -> Unit)? = null) = apply { negative = label; onNegative = run }
+    fun negative(res: Int, run: (() -> Unit)? = null) = negative(context.getText(res), run)
+    fun neutral(label: CharSequence, run: (() -> Unit)? = null) = apply { neutral = label; onNeutral = run }
+    fun cancelable(c: Boolean) = apply { cancelable = c }
+    fun onCancel(run: () -> Unit) = apply { onCancel = run }
+    fun onDismiss(run: () -> Unit) = apply { onDismiss = run }
+
+    /** Show it: through the app's kit when there is one. */
+    fun show(): JbShown = JbPopups.show(this)
+}
+
+/** A pop-up on screen. */
+class JbShown(val dialog: Dialog, private val button: (Int) -> android.widget.Button?) {
+    /** `DialogInterface.BUTTON_POSITIVE` / `_NEGATIVE` / `_NEUTRAL`, or null when the pop-up has no such button. */
+    fun button(which: Int): android.widget.Button? = button.invoke(which)
+    val isShowing: Boolean get() = dialog.isShowing
+    fun dismiss() = dialog.dismiss()
+    fun cancel() = dialog.cancel()
+}
+
+/** The stock dialog, for a JoyBrush with no app around it (unit tests, benches). Never what a person sees in the app. */
+internal object StockAsk {
+    fun show(a: JbAsk): JbShown {
+        val b = android.app.AlertDialog.Builder(a.context)
+        a.title?.let { b.setTitle(it) }
+        a.message?.let { b.setMessage(it) }
+        a.view?.let { b.setView(it) }
+        a.items?.let { labels ->
+            if (a.singleChoice) b.setSingleChoiceItems(labels, a.checked) { _, i -> a.onItem?.invoke(i) }
+            else b.setItems(labels) { _, i -> a.onItem?.invoke(i) }
+        }
+        a.positive?.let { b.setPositiveButton(it, null) }
+        a.negative?.let { b.setNegativeButton(it) { _, _ -> a.onNegative?.invoke() } }
+        a.neutral?.let { b.setNeutralButton(it) { _, _ -> a.onNeutral?.invoke() } }
+        b.setCancelable(a.cancelable)
+        a.onCancel?.let { run -> b.setOnCancelListener { run() } }
+        a.onDismiss?.let { run -> b.setOnDismissListener { run() } }
+        val d = b.create()
+        d.setOnShowListener {
+            d.getButton(android.content.DialogInterface.BUTTON_POSITIVE)?.setOnClickListener {
+                if (a.onPositive?.invoke() != false) d.dismiss()
+            }
+        }
+        d.show()
+        return JbShown(d) { d.getButton(it) }
+    }
+}

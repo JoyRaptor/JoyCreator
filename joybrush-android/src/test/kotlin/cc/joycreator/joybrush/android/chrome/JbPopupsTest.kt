@@ -87,6 +87,13 @@ class JbPopupsTest {
         assertEquals("Remove", a.positive)
     }
 
+    @Test fun aQuestionsTechnicalTailIsNeverShown() {
+        val host = FakeHost().also { JbPopups.install(it) }
+        JbPopups.ask(activity, JbAsk.Kind.ERROR_FILE)
+            .message("This drawing didn't open. Your saved copy is safe. entry \"document.json\" is missing").show()
+        assertEquals("This drawing didn't open. Your saved copy is safe.", host.asks.single().message.toString())
+    }
+
     @Test fun withoutTheAppTheStockDialogKeepsAFormOpenUntilItsValueIsRight() {
         var ok = false
         val shown = JbPopups.ask(activity, JbAsk.Kind.NAME).title("Name").positiveChecked("Save") { ok }.negative("Cancel").show()

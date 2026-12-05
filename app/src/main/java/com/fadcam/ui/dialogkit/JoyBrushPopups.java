@@ -61,7 +61,8 @@ public final class JoyBrushPopups implements JbPopups.Host {
         JoyDialogBuilder b = ask.getDanger() ? StudioDialog.danger(context) : StudioDialog.builder(context);
         b.kind(dialogKind(ask.getKind()));
         if (ask.getTitle() != null) b.setTitle(ask.getTitle());
-        if (ask.getMessage() != null) b.setMessage(ask.getMessage());
+        CharSequence words = ask.getMessage();          // already made plain by JbAsk.message (PlainWords)
+        if (words != null) b.setMessage(words);
         if (ask.getView() != null) b.setView(ask.getView());
         CharSequence[] items = ask.getItems();
         if (items != null) {

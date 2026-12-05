@@ -564,6 +564,23 @@ public class SceneTest {
         ok(cc.joycreator.avatar.scene.SceneCast.pick(true, 2000, false, 0) == cc.joycreator.avatar.scene.SceneCast.Pick.CARRIED, "19 a character no longer on the shelf is shown from the copy the scene carries");
         ok(cc.joycreator.avatar.scene.SceneCast.pick(false, 0, true, 5) == cc.joycreator.avatar.scene.SceneCast.Pick.SHELF, "19 a character the scene does not carry comes from the shelf");
         ok(cc.joycreator.avatar.scene.SceneCast.pick(false, 0, false, 0) == cc.joycreator.avatar.scene.SceneCast.Pick.NONE, "19 neither: nothing to show");
+
+        // 20 the others watch the one in hand (pilot al-scene-draw.js): one standing 600 units left of it leans right, eyes more than
+        // head, eased in (about 95% after a second), the other way round when drawn mirrored, and never past a full look
+        double lk20 = 0;
+        for (int i = 0; i < 60; i++) lk20 = cc.joycreator.avatar.scene.SceneWatch.lean(lk20, 1000, plant.equals("watch") ? 1000 : 400, false, 1 / 60.0);
+        java.util.Map<String, Object> sg20 = new java.util.HashMap<>();
+        sg20.put("turnX", 0.1);
+        cc.joycreator.avatar.scene.SceneWatch.apply(sg20, lk20);
+        ok(near(lk20, 1 - Math.exp(-3), 0.02), "20 one left of the one in hand leans toward it, eased in (" + lk20 + ")");
+        ok(near(((Number) sg20.get("lookX")).doubleValue(), lk20 * 0.85, 1e-9) && near(((Number) sg20.get("turnX")).doubleValue(), 0.1 + lk20 * 0.4, 1e-9), "20 the eyes turn most, the head a little, on top of its own life");
+        double m20 = 0;
+        for (int i = 0; i < 60; i++) m20 = cc.joycreator.avatar.scene.SceneWatch.lean(m20, 1000, 400, true, 1 / 60.0);
+        ok(m20 < -0.9, "20 drawn mirrored, the same look is the other way (" + m20 + ")");
+        java.util.Map<String, Object> big20 = new java.util.HashMap<>();
+        big20.put("lookX", 0.9);
+        cc.joycreator.avatar.scene.SceneWatch.apply(big20, 1);
+        ok(((Number) big20.get("lookX")).doubleValue() <= 1, "20 never past a full look");
     }
 
     static String strip(String t) {
@@ -571,7 +588,7 @@ public class SceneTest {
     }
 
     public static void main(String[] a) throws Exception {
-        String[] plants = {"depth", "clamp", "undo", "follow", "lane", "filetake", "air", "shrink", "framefold", "shotkeep", "order", "s1", "s2", "s4", "studioframe", "stagewalk", "voicelen", "voicedrop", "s13", "s3"};
+        String[] plants = {"depth", "clamp", "undo", "follow", "lane", "filetake", "air", "shrink", "framefold", "shotkeep", "order", "s1", "s2", "s4", "studioframe", "stagewalk", "voicelen", "voicedrop", "s13", "s3", "watch"};
         plant = "";
         run();
         int cleanFail = fail, cleanPass = pass;

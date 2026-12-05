@@ -6,5 +6,14 @@
     <string name="studio_addimage_generate">Generate</string>
     <string name="studio_addimage_generate_hover">Ask Joybot to make a picture. It shows any price before it spends anything.</string>
     <string name="studio_addimage_files">Files</string>
+    <!-- DOOR-4: Studio to JoyBrush and back -->
+    <string name="studio_addimage_paint">Paint on this frame in JoyBrush</string>
+    <string name="studio_addimage_paint_hover">Open the frame at the playhead in JoyBrush to paint on. Back to Studio puts it here as a new layer.</string>
+    <string name="studio_addimage_paint_working">Getting the frame for JoyBrush…</string>
+    <string name="studio_addimage_paint_failed">I could not get that frame to JoyBrush: %1$s</string>
+    <string name="studio_addimage_paint_name">Frame from %1$s</string>
+    <string name="studio_addimage_paint_untitled">Studio</string>
+    <string name="studio_addimage_paint_no_drawing">JoyBrush could not make the drawing</string>
+    <string name="studio_addimage_paint_no_frame">the frame could not be drawn</string>
     <string name="studio_addimage_generate_prompt">"Make a picture of "</string>
 </resources>

@@ -70,6 +70,9 @@ public class AddAssetBottomSheet extends BottomSheetDialogFragment {
         /** "Add image", then Generate: ask Joybot for a picture. Default no-op. */
         default void onGeneratePictureSelected() { }
 
+        /** "Add image", then Paint on this frame in JoyBrush (DOOR-4): it comes back as a new layer. Default no-op. */
+        default void onPaintFrameSelected() { }
+
         /**
          * Called when the user picks "Video overlay (PiP)" — a floating video
          * layer over the master track (M-COMP-2). Default no-op so existing

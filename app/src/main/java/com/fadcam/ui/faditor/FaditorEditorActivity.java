@@ -4814,6 +4814,29 @@ public class FaditorEditorActivity extends AppCompatActivity {
         openJoybot(findViewById(R.id.btn_ai_assistant), getString(R.string.studio_addimage_generate_prompt));
     }
 
+    /**
+     * DOOR-4, "Add image", Paint on this frame in JoyBrush: the frame the playhead shows (the export's own composed
+     * frame) opens in JoyBrush as a new drawing; its Back to Studio puts the drawing here as a new layer.
+     */
+    private void paintFrameInJoyBrush() {
+        if (project == null) return;
+        if (playerManager != null) playerManager.pause();
+        saveProjectNow();
+        StudioFramePaint.start(this, projectStorage.toJson(project), project.getId(), project.getName(),
+                Math.max(0, lastPlayheadAbsoluteMs));
+    }
+
+    /**
+     * DOOR-4: a drawing coming back from JoyBrush brings this editor forward (the one that opened JoyBrush) rather than
+     * open a second one over it; its picture is queued for takeJoybotRequests and Joybot's show arrives here.
+     */
+    @Override
+    protected void onNewIntent(@NonNull Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (handoffArrival == null) handoffArrival = cc.joycreator.handoff.HandoffArrival.attach(this, null);
+    }
+
     /** UI-TOPBAR: a turn of the screen moves the controls live: no restart, nothing lost. */
     @Override
     public void onConfigurationChanged(@NonNull android.content.res.Configuration newConfig) {
@@ -51772,6 +51795,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
             @Override
             public void onGeneratePictureSelected() {
                 askJoybotForPicture();
+            }
+
+            @Override
+            public void onPaintFrameSelected() {
+                paintFrameInJoyBrush();
             }
 
             @Override

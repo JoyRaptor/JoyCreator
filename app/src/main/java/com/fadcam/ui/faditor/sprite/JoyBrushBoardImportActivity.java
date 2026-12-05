@@ -39,11 +39,14 @@ public final class JoyBrushBoardImportActivity extends Activity {
     private boolean image;
     /** As Studio's own still pictures (FaditorEditorActivity.IMAGE_CLIP_DURATION_MS). */
     private static final long STILL_MS=5000L;
+    /** DOOR-4: the project a drawing started from in Studio ("Paint on this frame in JoyBrush"), or null. */
+    private String returnTo;
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         final String bundle=getIntent().getStringExtra("joybrush_board_bundle");
         final boolean studio=getIntent().getBooleanExtra("joybrush_board_studio",false);
         image=studio && getIntent().getBooleanExtra("joybrush_board_image",false);
+        returnTo=image ? getIntent().getStringExtra("joybrush_board_return_project") : null;
         handoff=state == null ? cc.joycreator.handoff.HandoffHost.open(this,studio) : null;
         if(handoff == null) Toast.makeText(this,com.fadcam.R.string.board_opening,Toast.LENGTH_SHORT).show();
         new Thread(() -> choose(bundle,studio),"joybrush-board-import").start();
@@ -57,6 +60,17 @@ public final class JoyBrushBoardImportActivity extends Activity {
         if(projects == null || projects.isEmpty()) {
             runOnUiThread(() -> { if(handoff != null) handoff.go(); });
             receive(path,studio,null); return;
+        }
+        // DOOR-4: back into the project the frame came from, no question (it is gone: ask as before).
+        if(returnTo != null) {
+            List<String> ids=new java.util.ArrayList<>();
+            for(ProjectStorage.ProjectSummary p: projects) ids.add(p.id);
+            final String back=BoardReturn.target(returnTo,ids);
+            if(back == null) returnTo=null;
+            else {
+                runOnUiThread(() -> { if(handoff != null) handoff.go(); });
+                receive(path,true,back); return;
+            }
         }
         final List<ProjectStorage.ProjectSummary> list=projects;
         runOnUiThread(() -> {
@@ -142,6 +156,10 @@ public final class JoyBrushBoardImportActivity extends Activity {
                 ownProject=null;
             }
             final Intent intent=new Intent(this,FaditorEditorActivity.class).putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID,projectId);
+            // DOOR-4: going back, the editor that opened JoyBrush is still underneath: bring it forward (JoyBrush closes)
+            // rather than open a second editor on the same project over it.
+            if(returnTo != null && returnTo.equals(projectId))
+                intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
             runOnUiThread(() -> {
                 if(!isFinishing() && !isDestroyed()) {
                     // No item id: the room says where the picture landed (its new layer, or the picture that is the project).

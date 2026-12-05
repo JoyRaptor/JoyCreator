@@ -14,7 +14,7 @@ import androidx.core.widget.NestedScrollView;
 import com.fadcam.R;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 
-/** "Add image": make one with Joybot, paste a copied one, or pick files. Each lands as a new layer. */
+/** "Add image": make one with Joybot, paint on this frame in JoyBrush, paste a copied one, or pick files. Each lands as a new layer. */
 public class AddImageSheet extends BottomSheetDialogFragment {
 
     @Nullable private AddAssetBottomSheet.Callback callback;
@@ -56,6 +56,12 @@ public class AddImageSheet extends BottomSheetDialogFragment {
                     root.addView(row("auto_awesome", R.string.studio_addimage_generate,
                             R.string.studio_addimage_generate_hover, () -> {
                                 if (callback != null) callback.onGeneratePictureSelected();
+                            }));
+                    break;
+                case PAINT:
+                    root.addView(row("brush", R.string.studio_addimage_paint,
+                            R.string.studio_addimage_paint_hover, () -> {
+                                if (callback != null) callback.onPaintFrameSelected();
                             }));
                     break;
                 case PASTE:

@@ -112,6 +112,10 @@ final class TransitionActions {
         Set<String> touched = new LinkedHashSet<>();
         List<Long> lengths = new ArrayList<>();
         boolean shortened = false;
+        // A blend's length is how far the clips overlap once they overlap at a transition (STU-5 choice A): the layers
+        // above move with the clips, as when a person adds one.
+        java.util.Map<String, Long> anchorsBefore = tl.beginStructural();
+        try {
         for (int seam : seams) {
             Clip left = clips.get(seam), right = clips.get(seam + 1);
             // EditorTimelineView.transitionDurationFromDragX: span = shorter neighbouring clip, floor 50 ms.
@@ -126,6 +130,9 @@ final class TransitionActions {
             touched.add(left.getId());
             touched.add(right.getId());
             lengths.add(dur);
+        }
+        } finally {
+            tl.endStructural(anchorsBefore);
         }
 
         String what = seams.size() == 1

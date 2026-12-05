@@ -2852,12 +2852,18 @@ public class AIToolExecutor {
         }
         List<com.fadcam.ui.faditor.model.Transition> ts = proj.getTimeline().getTransitions();
         int removed = 0;
-        for (int i = ts.size() - 1; i >= 0; i--) {
-            com.fadcam.ui.faditor.model.Transition t = ts.get(i);
-            if ("fades".equals(kind) && !t.isFade()) continue;
-            if (only != null && !only.contains(t.clipIndex)) continue;
-            proj.getTimeline().removeTransition(i);
-            removed++;
+        // STU-5 choice A: taking a blend away moves the later clips (and the layers above with them).
+        java.util.Map<String, Long> anchorsBefore = proj.getTimeline().beginStructural();
+        try {
+            for (int i = ts.size() - 1; i >= 0; i--) {
+                com.fadcam.ui.faditor.model.Transition t = ts.get(i);
+                if ("fades".equals(kind) && !t.isFade()) continue;
+                if (only != null && !only.contains(t.clipIndex)) continue;
+                proj.getTimeline().removeTransition(i);
+                removed++;
+            }
+        } finally {
+            proj.getTimeline().endStructural(anchorsBefore);
         }
         if (removed == 0) return "No matching transitions to remove.";
         storage.save(proj);
@@ -3318,7 +3324,13 @@ public class AIToolExecutor {
                     com.fadcam.ui.faditor.model.Transition.Type.valueOf(typeStr);
             com.fadcam.ui.faditor.model.Transition t =
                     new com.fadcam.ui.faditor.model.Transition(type, durationMs, clipIndex, fuzziness);
-            proj.getTimeline().addTransition(t);
+            // STU-5 choice A: a new blend moves the later clips (and the layers above with them).
+            java.util.Map<String, Long> anchorsBefore = proj.getTimeline().beginStructural();
+            try {
+                proj.getTimeline().addTransition(t);
+            } finally {
+                proj.getTimeline().endStructural(anchorsBefore);
+            }
             storage.save(proj);
             AIChatState.signalModified(projectId);
             return "Transition added: " + typeStr + " duration=" + durationMs

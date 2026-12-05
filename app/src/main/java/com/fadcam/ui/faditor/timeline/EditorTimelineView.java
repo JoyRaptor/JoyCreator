@@ -2364,6 +2364,13 @@ public class EditorTimelineView extends View {
         transitions.addAll(t);
         int max = Math.max(-1, transitions.size() - 1);
         if (selectedTransitionIndex > max) selectedTransitionIndex = -1;
+        // A blend's length is where the next clip starts once clips overlap at a transition (STU-5 choice A).
+        if (liveTimeline != null && liveTimeline.isClipsOverlapAtTransitions() && !segments.isEmpty()) {
+            restampSegmentStarts();
+            computeRects();
+            clampScroll();
+            requestLayout();
+        }
         invalidate();
     }
 

@@ -97,7 +97,7 @@ public class RippleCheckTest {
 
         // The hook (one place: the editor's endStructuralEdit): it asks after the person's own length edits, never
         // after Undo, Redo or a correction the app makes itself.
-        for (String w : new String[]{"trim", "speed", "loopExtend", "loopResize", "loopMode", "delete", "deleteLinkedPair", "silenceCuts"})
+        for (String w : new String[]{"trim", "speed", "loopExtend", "loopResize", "loopMode", "delete", "deleteLinkedPair", "silenceCuts", "transition"})
             check(RippleCheck.asksAfter(w), "asks after " + w);
         for (String w : new String[]{"undo", "redo", "jumpUndo", "jumpRedo", "durationCorrection", "deleteLinkedPair:revert", "demoteToLayer:declined", "reorder", null})
             check(!RippleCheck.asksAfter(w), "never asks after " + w);

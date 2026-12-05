@@ -57,6 +57,12 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
     // the frame's texture behind the character (scene slice): a null picture rectangle means the plain surface as always
     private final cc.joycreator.avatar.draw.BackdropGl backdrop = new cc.joycreator.avatar.draw.BackdropGl();
     private volatile float[] backdropPic;
+    // the plain stage (audit item 6): the pilot's radial dark and quiet grid, under the character whenever no frame texture is
+    private final cc.joycreator.avatar.draw.StageGroundGl ground = new cc.joycreator.avatar.draw.StageGroundGl();
+    private final float density;
+    /** The quiet rings on what a finger can take (the pilot's live rings): {x, y, radius dp} in stage coordinates, last frame. */
+    private volatile java.util.List<float[]> lastRings = new java.util.ArrayList<>();
+    private java.util.Map<String, Boolean> ringKinds = new HashMap<>();   // GL thread: part id -> true = a limb (its wrist), false = pins
 
     // owned by the GL thread
     private BitmapPics pics;
@@ -67,6 +73,7 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
 
     public SolverStage(Context c) {
         super(c);
+        density = c.getResources().getDisplayMetrics().density;
         setEGLContextClientVersion(2);
         setEGLConfigChooser(new Chooser());
         setRenderer(this);
@@ -120,6 +127,24 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
     /** Where each limb grows from and where each hand is, from the last frame solved (what the walker needs). */
     public Map<String, double[]> anchors() {
         return lastAnchor;
+    }
+
+    /** The rings on what a finger can take (the wrists of limbs, the pins of a pinned part): {x, y, radius dp}, stage coordinates. */
+    public java.util.List<float[]> rings() {
+        return lastRings;
+    }
+
+    /** Which parts get rings: a limb at its wrist (the pilot's {@code pins.c}), a part with live pins at each pin ({@code pins.mesh}). */
+    private static void ringParts(JSONObject n, java.util.Map<String, Boolean> out) {
+        if (n == null) return;
+        String id = n.optString("id", null);
+        if (id != null && n.optJSONObject("limb") != null) out.put(id, true);
+        else if (id != null) {
+            JSONObject mesh = n.optJSONObject("mesh");
+            if (mesh != null && !mesh.optBoolean("quiet") && mesh.optJSONArray("pins") != null && mesh.optJSONArray("pins").length() > 0) out.put(id, false);
+        }
+        org.json.JSONArray kids = n.optJSONArray("kids");
+        if (kids != null) for (int i = 0; i < kids.length(); i++) ringParts(kids.optJSONObject(i), out);
     }
 
     public Map<String, double[]> tips() {
@@ -196,6 +221,7 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
         if (gl != null) gl.release();
         gl = new CharacterGl();
         backdrop.release();
+        ground.release();
         if (pics != null) gl.forget();
         broken = false;
     }
@@ -220,6 +246,9 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
                 synchronized (solverLock) {
                     solver = new CharacterSolver(next, pics);
                 }
+                java.util.Map<String, Boolean> kinds = new HashMap<>();
+                ringParts(next.optJSONObject("root"), kinds);
+                ringKinds = kinds;
             }
             if (solver == null) return;
             Signals s = signals;
@@ -247,9 +276,19 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
             lastAnchor = new HashMap<>(s.anchor);
             lastTips = new HashMap<>(s.tips);
             lastRootM = out.rootM;
+            java.util.List<float[]> rings = new java.util.ArrayList<>();
+            for (Map.Entry<String, double[][]> e : out.pins.entrySet()) {
+                Boolean limb = ringKinds.get(e.getKey());
+                double[][] q = e.getValue();
+                if (limb == null || q == null) continue;
+                if (limb) { if (q.length >= 3 && q[2] != null) rings.add(new float[]{(float) q[2][0], (float) q[2][1], 13f}); }
+                else for (double[] k : q) if (k != null) rings.add(new float[]{(float) k[0], (float) k[1], 9f});
+            }
+            lastRings = rings;
             float[] bp = backdropPic;
             if (bp != null) backdrop.draw(width, height, bp);
-            gl.keep = bp != null;
+            else ground.draw(width, height, density);
+            gl.keep = true;
             gl.draw(out, pics, new CharacterGl.View(viewS, viewX, viewY), null, 0, width, height);
         } catch (RuntimeException e) {
             Log.w(TAG, "the GPU drawing stopped", e);

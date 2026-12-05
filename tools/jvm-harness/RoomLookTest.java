@@ -57,6 +57,9 @@ public class RoomLookTest {
         eq("top name sp", RoomLook.TOP_NAME_SP, num("#top .name span", "font:\\d+ (\\d+(?:\\.\\d+)?)px"));
         eq("top dot", RoomLook.TOP_DOT_DP, num("#top .name i", "width:(\\d+)px"));
         eq("top joybot", RoomLook.TOP_JOYBOT_DP, num("#bjoy", "width:(\\d+)px"));
+        // audit item 6: the stage's quiet grid (#stage::before) under the character
+        eq("stage grid", RoomLook.GRID_DP, num("#stage::before", "background-size:(\\d+)px"));
+        eq("stage grid alpha", RoomLook.GRID_ALPHA, num("#stage::before", "opacity:(\\.?\\d+(?:\\.\\d+)?)"));
         eq("panel fraction", RoomLook.PANEL_FRACTION * 100, num("#panel", "height:(\\d+)%"));
         eq("rail sp", RoomLook.RAIL_SP, num(".rail button", "font:\\d+ (\\d+(?:\\.\\d+)?)px"));
         String d = "app/src/main/java/cc/joycreator/avatar/";
@@ -68,6 +71,11 @@ public class RoomLookTest {
         // audit item 5: the top bar carries the character's name (tap renames) and Joybot's orb, as the pilot's #top
         wired(d + "AvatarRoomActivity.java", "RoomLook.TOP_BUTTON_DP", "RoomLook.TOP_NAME_SP", "RoomLook.TOP_DOT_DP", "RoomLook.TOP_JOYBOT_DP",
                 "R.drawable.joybot_orb", "EXTRA_ROOM, \"AVATAR\"", "JoybotOpen.markButton(joy)", "askRenameCharacter");
+        // audit item 6: the grid is drawn under the character, the pilot's fit frames it, the live aids are fed every frame
+        wired(d + "ui/SolverStage.java", "ground.draw(width, height, density)");
+        wired(d + "draw/StageGroundGl.java", "RoomLook.GRID_DP", "RoomLook.GRID_ALPHA");
+        wired(d + "ui/StageView.java", "StageFit.box(", "StageFit.fit(", "drawLiveAids(");
+        wired(d + "AvatarRoomActivity.java", "stageAidsFrame();", "sceneUi.coveredBottom()", "walker.groundLine()", "glStage.rings()");
         System.out.println(fails == 0 ? "RoomLookTest: all passed" : "RoomLookTest: " + fails + " FAILED");
         System.exit(fails == 0 ? 0 : 1);
     }

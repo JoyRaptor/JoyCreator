@@ -69,16 +69,20 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
         step("lassoPaint") { next -> lassoBlob(blob.first, blob.second) { ok, d -> report("lassoPaint", ok, d); next() } }
         step("dragPaint") { next -> dragAndCheck("dragPaint", blob.first, blob.second, next) }
         step("duplicatePaint") { next ->
-            val at = blob.first to blob.second + dragDy
+            // The paint is where the drag's box took it (paintAt); the copy goes where the box goes now.
+            val at = paintAt ?: (blob.first * w to (blob.second + dragDy) * h)
+            val c0 = screenCentreOfSelection()
             undoDepth { d0 ->
                 val dup = g.labelled("Duplicate")
                 if (dup == null) { report("duplicatePaint", false, JSONObject().put("why", "no Duplicate on the row")); next(); return@undoDepth }
                 g.tapView(dup, settleMs = 900) {
                     waitFor(400, 4000, { false }) {
                         undoDepth { d1 ->
-                            alpha(at.first, at.second) { original ->
+                            alphaPx(at.first, at.second) { original ->
+                                val c1 = screenCentreOfSelection()
                                 val o = 16f * canvas.resources.displayMetrics.density
-                                alphaPx(at.first * w + o, at.second * h + o) { copy ->
+                                val (ox, oy) = if (c0 != null && c1 != null) (c1.first - c0.first) to (c1.second - c0.second) else o to o
+                                alphaPx(at.first + ox, at.second + oy) { copy ->
                                     val ok = d1 == d0 + 1 && original > 0 && copy > 0 && tool?.selection is SelectionState.Pixels
                                     report("duplicatePaint", ok, JSONObject().put("steps", d1 - d0).put("originalStays", original).put("copyAlpha", copy)
                                         .put("selectionIsPaint", tool?.selection is SelectionState.Pixels))
@@ -179,6 +183,8 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
     }
 
     private var deleted: Pair<Float, Float>? = null
+    /** Screen px of the blob's middle after the last drag (the box can move a little less than the pen: touch slop). */
+    private var paintAt: Pair<Float, Float>? = null
 
     // ── gestures ──
 
@@ -218,10 +224,15 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
             g.stroke(listOf(SelectGestures.P(c.first, c.second), SelectGestures.P(c.first, c.second + dragDy * h)), 600, pen = true, settleMs = 900) {
                 waitFor(500, 5000, { false }) {
                     undoDepth { d1 ->
+                        // Where the paint went = where the box went (measured, not the pen's travel).
+                        val c1 = screenCentreOfSelection() ?: (c.first to c.second + dragDy * h)
+                        val to = (fx * w + c1.first - c.first) to (fy * h + c1.second - c.second)
+                        paintAt = to
                         alpha(fx, fy) { left ->
-                            alpha(fx, fy + dragDy) { arrived ->
+                            alphaPx(to.first, to.second) { arrived ->
                                 val ok = d1 == d0 + 1 && left == 0 && arrived > 0
-                                report(name, ok, extra.put("steps", d1 - d0).put("alphaWhereItWas", left).put("alphaWhereItWent", arrived))
+                                report(name, ok, extra.put("steps", d1 - d0).put("alphaWhereItWas", left).put("alphaWhereItWent", arrived)
+                                    .put("boxMovedPx", Math.round(c1.second - c.second)).put("penMovedPx", Math.round(dragDy * h)))
                                 next()
                             }
                         }

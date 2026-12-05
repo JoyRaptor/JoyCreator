@@ -531,6 +531,8 @@ class CanvasSelectionHost(
      */
     private fun paintRefused(why: String) {
         activePaint = null
+        // For the phone benches (SelectPaintBench): the words a person saw, in the log. Plain JVM tests have no Log.
+        try { android.util.Log.i("JoyBrushSelect", "paint refused: $why") } catch (_: RuntimeException) {}
         ui.say(why)
         if (!lifting) ui.editRefused(why)
     }

@@ -68,9 +68,10 @@ object StripMarks {
 
     /**
      * Where the upright wedge sits for [words] (16 x 22, [WEDGE_H_DP] tall), the wedge and the number beside it centred
-     * on the button together. Sets [paint]'s text size for the number.
+     * on the button together. Sets [paint]'s typeface and text size for the number.
      */
     fun wedgeBox(kit: ChromeKit, paint: Paint, cx: Float, cy: Float, words: String): RectF {
+        paint.typeface = JbType.mono(kit.context)
         paint.textSize = kit.dp(if (words.length <= 2) 12f else if (words.length == 3) 10.5f else 9f)
         val h = kit.dp(WEDGE_H_DP)
         val w = h * 16f / 22f

@@ -709,6 +709,10 @@ public class ExportManager {
                           @NonNull SharedPreferencesManager prefsManager) {
         this.context = context.getApplicationContext();
         this.prefsManager = prefsManager;
+        // STU-7 S8: every export honours the project's own layer order, not only the export
+        // service's. A single frame (Save frame, Joybot's eyes) drew the old order in a true-order
+        // project because nothing called setLaneRoute; ExportService still overrides this.
+        setLaneRoute(false, com.fadcam.ui.faditor.compositor.lane.StudioLayerOrder.enabled(this.context), null);
     }
 
     /**

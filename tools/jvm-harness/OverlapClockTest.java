@@ -211,6 +211,18 @@ public class OverlapClockTest {
         eq(song.getOffsetMs(), 19_000, "back: sounds too");
         check(!com.fadcam.ui.faditor.model.OverlapMigration.ENABLED, "the migration stays off until the timeline draws overlaps");
 
+        // 11. Step 4, source: the timeline draws and seeks from each clip's own start (overlapping blocks overlap),
+        //     and the editor's own lengths and loop playheads come from the timeline, not a running sum.
+        String view = read("app/src/main/java/com/fadcam/ui/faditor/timeline/EditorTimelineView.java");
+        check(view.contains("liveTimeline.overlapBeforeClipMs(i)"), "view: segment starts come from the one rule");
+        check(!view.contains("cumulMs += segments.get(i).effectiveMs") && !view.contains("time += segments.get(i).effectiveMs")
+                && !view.contains("totalEffectiveMs += sd.effectiveMs"), "view: no running sum of lengths places a clip");
+        check(view.contains("edgePaddingPx + (sd.startMs / 1000f) * dpPerSecondPx"), "view: each block is drawn at its own start");
+        check(view.contains("clamped - sd.startMs"), "view: a tap seeks inside the clip from its own start");
+        check(act.contains("return project.getTimeline().getVideoTrackDurationMs();"), "editor: total length is the timeline's");
+        eq(act.split("tl\\.getClipStartMs\\(selectedClipIndex\\)", -1).length - 1, 3, "editor: the loop playheads use the clip's start");
+        check(!act.contains("clipStartMs += c.hasLoopExtension()"), "editor: no loop playhead sums lengths");
+
         System.out.println("OverlapClockTest: " + pass + " pass, " + fail + " fail");
         if (fail > 0) System.exit(1);
     }

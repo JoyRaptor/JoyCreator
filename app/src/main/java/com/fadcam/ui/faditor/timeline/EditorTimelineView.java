@@ -1736,6 +1736,11 @@ public class EditorTimelineView extends View {
         long trimmedMs;
         float speed;
         long effectiveMs;
+        /**
+         * Where the clip starts on the timeline: the end of the one before it, or earlier by the blend when clips overlap
+         * at a transition (STU-5 choice A). Set by {@link #restampSegmentStarts}; every position on the spine reads it.
+         */
+        long startMs;
         /** Reference to the clip's live removed-span list (drawn as dark regions). */
         final java.util.List<long[]> removedSpans;
         /** Reference to the clip's detected-silence candidates (drawn yellow). */
@@ -2253,9 +2258,9 @@ public class EditorTimelineView extends View {
         for (int i = 0; i < timeline.getClipCount(); i++) {
             SegmentData sd = new SegmentData(i, timeline.getClip(i));
             segments.add(sd);
-            totalEffectiveMs += sd.effectiveMs;
             activeKeys.add(sd.thumbKey);
         }
+        restampSegmentStarts();
         // Evict cache entries no longer referenced. SPEC_V §3: entries are keyed
         // source@sizeXcount now (see thumbVariantKey), so "still referenced" is decided on
         // the SOURCE prefix — otherwise every re-feed would evict every size variant.
@@ -2570,10 +2575,7 @@ public class EditorTimelineView extends View {
      */
     public void scrollToSegment(int index) {
         if (index < 0 || index >= segments.size()) return;
-        long cumulMs = 0;
-        for (int i = 0; i < index; i++) {
-            cumulMs += segments.get(i).effectiveMs;
-        }
+        long cumulMs = segments.get(index).startMs;
         // Land slightly inside the segment so it is unambiguously selected
         playheadPositionMs = cumulMs + Math.min(100, segments.get(index).effectiveMs / 2);
         centerPlayhead();
@@ -2638,7 +2640,6 @@ public class EditorTimelineView extends View {
         invalidate();
 
         // Resolve which segment + source fraction this position maps to.
-        long cumul = 0;
         int seg = segments.size() - 1;
         long local = 0;
         for (int i = 0; i < segments.size(); i++) {
@@ -2646,13 +2647,13 @@ public class EditorTimelineView extends View {
             // Half-open, as getSegmentAtPlayhead and the exported file: a time exactly on a cut is
             // the LATER clip's first frame (only the project's very end belongs to the last clip).
             // This used `<=`, so a tap on a cut showed the earlier clip's last frame while the
-            // selection and the file showed the later one (code review 11-11, D7).
-            if (clamped < cumul + sd.effectiveMs || i == segments.size() - 1) {
+            // selection and the file showed the later one (code review 11-11, D7). Inside a blend
+            // (clips overlapping) it is the outgoing clip, whose tail the blend plays from.
+            if (clamped < sd.startMs + sd.effectiveMs || i == segments.size() - 1) {
                 seg = i;
-                local = clamped - cumul;
+                local = Math.max(0L, clamped - sd.startMs);
                 break;
             }
-            cumul += sd.effectiveMs;
         }
         SegmentData sd = segments.get(seg);
         long sourceMs = sd.inPointMs + (long) (local * sd.speed);
@@ -2670,17 +2671,16 @@ public class EditorTimelineView extends View {
      * Returns -1 if no segment contains the playhead (e.g., playhead is past all segments).
      */
     public int getSegmentAtPlayhead() {
-        long cumulMs = 0;
         for (int i = 0; i < segments.size(); i++) {
             SegmentData sd = segments.get(i);
-            long endMs = cumulMs + sd.effectiveMs;
-            if (playheadPositionMs >= cumulMs && playheadPositionMs < endMs) {
+            long endMs = sd.startMs + sd.effectiveMs;
+            // inside a blend (clips overlapping) the outgoing clip owns the moment, as in seeking
+            if (playheadPositionMs >= sd.startMs && playheadPositionMs < endMs) {
                 return i;
             }
             if (i == segments.size() - 1 && playheadPositionMs == endMs) {
                 return i;
             }
-            cumulMs = endMs;
         }
         return segments.isEmpty() ? -1 : segments.size() - 1;
     }
@@ -2750,11 +2750,27 @@ public class EditorTimelineView extends View {
     }
     
     private long getSegmentStartTime(int index) {
-        long time = 0;
-        for (int i = 0; i < Math.min(index, segments.size()); i++) {
-            time += segments.get(i).effectiveMs;
+        if (index <= 0 || segments.isEmpty()) return 0L;
+        if (index >= segments.size()) return totalEffectiveMs;
+        return segments.get(index).startMs;
+    }
+
+    /**
+     * Every segment's start, from the one rule (STU-5): the sum of the lengths before it, less the blends before it when
+     * clips overlap at a transition ({@link com.fadcam.ui.faditor.model.Timeline#overlapBeforeClipMs}). The spine's
+     * length is where the last clip ends.
+     */
+    private void restampSegmentStarts() {
+        long cum = 0L, end = 0L;
+        int clipCount = liveTimeline != null ? liveTimeline.getClipCount() : 0;
+        for (int i = 0; i < segments.size(); i++) {
+            SegmentData sd = segments.get(i);
+            long overlap = liveTimeline != null && i < clipCount ? liveTimeline.overlapBeforeClipMs(i) : 0L;
+            sd.startMs = Math.max(0L, cum - overlap);
+            cum += sd.effectiveMs;
+            end = Math.max(end, sd.startMs + sd.effectiveMs);
         }
-        return time;
+        totalEffectiveMs = end;
     }
     
     /**
@@ -2828,8 +2844,7 @@ public class EditorTimelineView extends View {
     public void setTrimFromClip(@NonNull Clip clip) {
         if (selectedIndex >= 0 && selectedIndex < segments.size()) {
             segments.set(selectedIndex, new SegmentData(selectedIndex, clip));
-            totalEffectiveMs = 0;
-            for (SegmentData sd : segments) totalEffectiveMs += sd.effectiveMs;
+            restampSegmentStarts();
             computeRects();
             clampScroll();
             requestLayout();
@@ -2938,9 +2953,12 @@ public class EditorTimelineView extends View {
         segRectsSpineTopPx = tTop;
         segRectsSpineHeightPx = spineTrackHeightPx();
         float x = edgePaddingPx;
+        float right = edgePaddingPx;
 
         for (int i = 0; i < segments.size(); i++) {
             SegmentData sd = segments.get(i);
+            // STU-5: each block starts at its own start, so clips that overlap at a transition overlap here too.
+            x = edgePaddingPx + (sd.startMs / 1000f) * dpPerSecondPx;
             // UNIFORM TIME AXIS (user 2026-07-27): width is strictly proportional to duration and
             // clips abut with NO positioning gap, so 1s = the same pixels everywhere and timeToX/
             // xToTime are linear. This removes the old min-width clamp + inter-clip gap that made
@@ -2949,9 +2967,9 @@ public class EditorTimelineView extends View {
             // visually separated by a DISPLAY-ONLY inset in drawSegment (never in the time mapping).
             float segW = (sd.effectiveMs / 1000f) * dpPerSecondPx;
             segRects.add(new RectF(x, tTop, x + segW, tTop + spineTrackHeightPx()));
-            x += segW;
+            right = Math.max(right, x + segW);
         }
-        contentWidthPx = x + edgePaddingPx;
+        contentWidthPx = right + edgePaddingPx;
 
         // Thumbnails are loaded lazily for ON-SCREEN segments only (see onDraw).
         // Eagerly extracting frames for every clip here caused heavy background
@@ -3695,12 +3713,12 @@ public class EditorTimelineView extends View {
     }
 
     private long getSeamTimeMs(int seam) {
-        if (seam <= 0) return 0;
-        long cumul = 0;
-        for (int i = 0; i < Math.min(seam, segments.size()); i++) {
-            cumul += segments.get(i).effectiveMs;
-        }
-        return cumul;
+        if (seam <= 0 || segments.isEmpty()) return 0;
+        if (seam >= segments.size()) return totalEffectiveMs;
+        // The middle of the blend: the cut itself while clips sit end to end, the middle of the overlap once they
+        // overlap at a transition (STU-5 choice A), so the transition's chip sits over its blend.
+        SegmentData before = segments.get(seam - 1), after = segments.get(seam);
+        return (after.startMs + before.startMs + before.effectiveMs) / 2L;
     }
 
     // ══════════════════════════════════════════════════════════════════
@@ -4302,12 +4320,11 @@ public class EditorTimelineView extends View {
         drawMinimapLayerLines(canvas, margin, stripW);
 
         // Clip blocks
-        long cumul = 0;
         float gap = Math.min(1.5f * density, stripW / (segments.size() * 8f));
         for (int i = 0; i < segments.size(); i++) {
             SegmentData sd = segments.get(i);
-            float x0 = margin + (cumul / (float) totalEffectiveMs) * stripW;
-            cumul += sd.effectiveMs;
+            float x0 = margin + (sd.startMs / (float) totalEffectiveMs) * stripW;
+            long cumul = sd.startMs + sd.effectiveMs;   // this block's end (STU-5: its own start, not a running sum)
             float x1 = margin + (cumul / (float) totalEffectiveMs) * stripW;
             // LOADING METERS (JoyRaptor spec, 2026-07-16): a block whose thumbnails aren't in
             // yet draws in a DARKER shade of its own color (dark green selected / dark
@@ -4621,24 +4638,11 @@ public class EditorTimelineView extends View {
 
     /** Maps absolute timeline time (ms) to x coordinate in timeline space (NOT screen space). */
     private float timeToX(long timeMs) {
-        long cumulative = 0;
-        for (int i = 0; i < segments.size(); i++) {
-            SegmentData sd = segments.get(i);
-            if (timeMs <= cumulative + sd.effectiveMs) {
-                RectF rect = segRects.get(i);
-                long localMs = timeMs - cumulative;
-                float frac = sd.effectiveMs > 0 ? (float) localMs / sd.effectiveMs : 0f;
-                return rect.left + frac * rect.width();
-            }
-            cumulative += sd.effectiveMs;
-        }
-        // Time is past all video segments — extend linearly from last segment edge
-        if (!segRects.isEmpty()) {
-            float lastRight = segRects.get(segRects.size() - 1).right;
-            long msPastVideo = timeMs - totalEffectiveMs;
-            return lastRight + (msPastVideo / 1000f) * dpPerSecondPx;
-        }
-        return 0;
+        // UNIFORM TIME AXIS: one second is the same width everywhere and the spine starts at the edge padding, so this
+        // is a straight line (what the old segment walk worked out too, when clips abutted). Clips that overlap at a
+        // transition (STU-5 choice A) need no special case.
+        if (segRects.isEmpty()) return 0;
+        return edgePaddingPx + (timeMs / 1000f) * dpPerSecondPx;
     }
 
     /**
@@ -4649,44 +4653,9 @@ public class EditorTimelineView extends View {
      * @return the corresponding timeline position in milliseconds
      */
     private long xToTime(float x) {
+        // The inverse of timeToX: a straight line, never before 0.
         if (segments.isEmpty() || segRects.isEmpty()) return 0;
-        
-        // Try to find which segment rect contains this X
-        long cumulative = 0;
-        for (int i = 0; i < segments.size(); i++) {
-            RectF rect = segRects.get(i);
-            SegmentData sd = segments.get(i);
-            
-            // If x is within this segment's rect
-            if (x >= rect.left && x <= rect.right) {
-                float frac = rect.width() > 0 ? (x - rect.left) / rect.width() : 0f;
-                long localMs = (long)(frac * sd.effectiveMs);
-                return cumulative + localMs;
-            }
-            
-            // If x is between this segment and the next, interpolate
-            if (i < segments.size() - 1) {
-                RectF nextRect = segRects.get(i + 1);
-                if (x > rect.right && x < nextRect.left) {
-                    // x is in a gap between segments
-                    // Assign it to the next segment at position 0 (start of next segment)
-                    return cumulative + sd.effectiveMs;
-                }
-            }
-            
-            cumulative += sd.effectiveMs;
-        }
-        
-        // x is past the last segment's rect
-        RectF lastRect = segRects.get(segRects.size() - 1);
-        if (x > lastRect.right) {
-            float distPastVideo = x - lastRect.right;
-            long msPastVideo = (long)((distPastVideo / dpPerSecondPx) * 1000f);
-            return totalEffectiveMs + msPastVideo;
-        }
-        
-        // x is before first segment — return 0
-        return 0;
+        return Math.max(0L, (long) (((x - edgePaddingPx) / dpPerSecondPx) * 1000f));
     }
 
     private long getMajorTickInterval(long totalMs) {
@@ -7674,14 +7643,19 @@ if (sd.clip.hasVolumeKeyframes()) {
         reorderMinimapRect.set(margin, top, margin + stripW, bot);
 
         long cumul = 0;
+        // While reordering, the blocks are laid end to end (the blends are re-worked after the drop), so the strip is
+        // their plain sum, which can be longer than the spine once clips overlap at a transition (STU-5).
+        long reorderTotal = 0;
+        for (SegmentData each : segments) reorderTotal += each.effectiveMs;
+        reorderTotal = Math.max(1L, reorderTotal);
         float gap = Math.min(1.5f * density, stripW / (reorderOrder.size() * 8f));
         for (int i = 0; i < reorderOrder.size(); i++) {
             int segIdx = reorderOrder.get(i);
             if (segIdx < 0 || segIdx >= segments.size()) continue;
             SegmentData sd = segments.get(segIdx);
-            float x0 = margin + (cumul / (float) totalEffectiveMs) * stripW;
+            float x0 = margin + (cumul / (float) reorderTotal) * stripW;
             cumul += sd.effectiveMs;
-            float x1 = margin + (cumul / (float) totalEffectiveMs) * stripW;
+            float x1 = margin + (cumul / (float) reorderTotal) * stripW;
             boolean dragged = (i == reorderDragIdx);
             minimapBlockPaint.setColor(dragged ? Studio.GO : Studio.INK_OFF);
             float barTop = dragged ? top - 2f * density : top;
@@ -10944,9 +10918,12 @@ if (sd.clip.hasVolumeKeyframes()) {
                 : (x - transitionDragStartX);
         long halfDuration = (long) (signedDelta / pxPerMs);
         long newDuration = transitionDragStartDurationMs + halfDuration * 2L;
-        int seam = Math.max(1, Math.min(t.clipIndex, segments.size() - 1));
-        long leftDur = seam > 0 ? segments.get(seam - 1).effectiveMs : 0;
-        long rightDur = seam < segments.size() ? segments.get(seam).effectiveMs : segments.get(seam - 1).effectiveMs;
+        // The transition after clip i joins clips i and i+1. This read clips i-1 and i for every seam but the first, so
+        // a later transition was limited by the wrong pair. Trimmed lengths, as the export limits it (loops excluded).
+        int left = Math.max(0, Math.min(t.clipIndex, segments.size() - 1));
+        int right = Math.min(left + 1, segments.size() - 1);
+        long leftDur = segments.get(left).clip.getTrimmedDurationMs();
+        long rightDur = segments.get(right).clip.getTrimmedDurationMs();
         long maxSpan = Math.max(50, Math.min(leftDur, rightDur));
         long modelClamped = Math.max(50, Math.min(10_000, newDuration));
         lastTransitionDragMaxSpanMs = maxSpan;
@@ -11151,10 +11128,7 @@ if (sd.clip.hasVolumeKeyframes()) {
             
             // NOW compute position within the target segment using ABSOLUTE time
             SegmentData sd = segments.get(targetSegment);
-            long cumulMs = 0;
-            for (int i = 0; i < targetSegment; i++) {
-                cumulMs += segments.get(i).effectiveMs;
-            }
+            long cumulMs = sd.startMs;
             
             long posInSegmentMs = newPlayheadMs - cumulMs;
             posInSegmentMs = Math.max(0, Math.min(posInSegmentMs, sd.effectiveMs));

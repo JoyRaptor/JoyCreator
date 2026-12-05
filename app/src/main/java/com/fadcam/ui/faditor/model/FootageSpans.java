@@ -91,7 +91,8 @@ public final class FootageSpans {
         if (!Float.isFinite(speed) || speed <= 0f) return false;
         var shutter = clip.blurShutter();
         var keys = clip.blurKeys();
-        return keys.everBlurs(shutter) && keys.maxAngle(shutter) <= 360;
+        // Any length: a trail past one frame sums the real earlier frames (FootageTrailPlan).
+        return keys.everBlurs(shutter);
     }
 
     /**

@@ -665,10 +665,7 @@ public final class SceneRoom {
                         moves++;
                         if (!panning) {
                             if (Math.hypot(e.getX() - x0, e.getY() - y0) < 8 * dp) return true;
-                            panning = true;
-                            lx = e.getX();
-                            ly = e.getY();
-                            return true;
+                            panning = true;                          // (and this move pans too: lx, ly are still where the finger went down, so the picture stays under the finger; a flick that hands over one move used to move nothing)
                         }
                         clock.freeCam(scene.frame(), -(e.getX() - lx) / v[0], -(e.getY() - ly) / v[0], 1);
                         lx = e.getX();

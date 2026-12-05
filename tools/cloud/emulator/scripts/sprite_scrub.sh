@@ -6,26 +6,20 @@
 PASSN=0; FAILN=0
 result() { if [ "$2" = 1 ]; then PASSN=$((PASSN+1)); echo "RESULT PASS  $1"; else FAILN=$((FAILN+1)); echo "RESULT FAIL  $1"; fi; }
 
-# ── into SpriteLab with a 4x4 sheet (the sprite_edit route: folder, then Joybot's "Sprite (edit one)") ──
+# ── into SpriteLab with a 4x4 sheet: a Studio project (the proven seed), then SpriteLab opened on it directly ──
+seed_picture_project || echo "seed_picture_project stopped early"
 make_test_png /tmp/TestSheet.4x4.sprite.png
-adb shell mkdir -p /sdcard/Documents/JoyCreatorTest
-adb push /tmp/TestSheet.4x4.sprite.png /sdcard/Documents/JoyCreatorTest/TestSheet.4x4.sprite.png >/dev/null
-adb shell pm enable com.android.documentsui >/dev/null 2>&1; settle 15
-launch_app; settle 10
-for label in "Start creating" "Continue" "Skip" "Not now"; do tap_text "$label" >/dev/null 2>&1 && settle 3; done
-settle 3
-choose_folder || echo "choose_folder stopped early"
-adb shell am force-stop "$PKG"; settle 3; launch_app; settle 10
-wait_for "Got it" 40 >/dev/null; tap_text "Got it" >/dev/null 2>&1; settle 3
-tap_text "Home" >/dev/null 2>&1; settle 3
-tap_text "Joybot" >/dev/null 2>&1 || tap 1020 105; settle 4
-wait_for "Create something" 25 >/dev/null; tap_text "Create something" >/dev/null 2>&1; settle 3
-for k in 0 1 2 3 4 5 6 7 8 9 10 11; do
-    tap_text "Sprite (edit one)" >/dev/null 2>&1 && break
-    swipe 900 1960 200 1960 300; settle 1
-done
-settle 4
-tap_text "TestSheet" >/dev/null 2>&1; settle 14
+adb push /tmp/TestSheet.4x4.sprite.png /sdcard/Download/TestSheet.4x4.sprite.png >/dev/null
+adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/TestSheet.4x4.sprite.png >/dev/null 2>&1
+PID=$(adb shell ls -t /data/data/$PKG/files/faditor/projects 2>/dev/null | tr -d '\r' | head -1)
+echo "project: ${PID:-none}"
+adb shell am start -n "$PKG/com.fadcam.ui.faditor.sprite.SpriteSheetEditorActivity" --es sprite_editor_project_id "$PID" >/dev/null
+settle 6; dump sheet_picker
+if ! python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "TestSheet" | grep -qv '^0$'; then
+    tap_text "Show roots" >/dev/null 2>&1; settle 2
+    tap_text "=Downloads" >/dev/null 2>&1 || tap_text "Downloads" >/dev/null 2>&1; settle 3
+fi
+tap_text "TestSheet" >/dev/null 2>&1; settle 10
 shot spritelab_opens
 dump opens
 adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity"

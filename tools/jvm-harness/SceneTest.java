@@ -684,6 +684,12 @@ public class SceneTest {
         for (cc.joycreator.avatar.scene.SceneMotion.Moving m : cc.joycreator.avatar.scene.SceneMotion.bake(s0, pics, cast, takes).layers.values())
             keys0 += m.x.ms.size() + m.y.ms.size() + m.size.ms.size() + m.turn.ms.size();
         ok(keys0 == 0, "21 a still scene sends no keys (" + keys0 + ")");
+
+        // 22 Studio's canvas takes the scene's shape by Studio's own key (its canvas picker knows "16_9", not "16:9")
+        java.util.Set<String> studioKeys = java.util.Set.of("16_9", "9_16", "1_1", "4_3", "3_4", "4_5", "21_9");
+        boolean known = true;
+        for (String sh : SceneGeometry.SHAPES) known &= studioKeys.contains(plant.equals("canvas") ? sh : SceneToStudio.studioCanvas(sh));
+        ok(known && SceneToStudio.studioCanvas("9:16").equals("9_16"), "22 every scene shape is a canvas Studio knows (16:9 is 16_9)");
     }
 
     static String strip(String t) {
@@ -691,7 +697,7 @@ public class SceneTest {
     }
 
     public static void main(String[] a) throws Exception {
-        String[] plants = {"depth", "clamp", "undo", "follow", "lane", "filetake", "air", "shrink", "framefold", "shotkeep", "order", "s1", "s2", "s4", "studioframe", "stagewalk", "voicelen", "voicedrop", "s13", "s3", "watch", "camlane", "cuthold", "sway", "haze"};
+        String[] plants = {"depth", "clamp", "undo", "follow", "lane", "filetake", "air", "shrink", "framefold", "shotkeep", "order", "s1", "s2", "s4", "studioframe", "stagewalk", "voicelen", "voicedrop", "s13", "s3", "watch", "camlane", "cuthold", "sway", "haze", "canvas"};
         plant = "";
         run();
         int cleanFail = fail, cleanPass = pass;

@@ -38,6 +38,15 @@ class ArtWiringTest {
         Math.abs(Color.red(a) - Color.red(b)) <= tol && Math.abs(Color.green(a) - Color.green(b)) <= tol &&
             Math.abs(Color.blue(a) - Color.blue(b)) <= tol
 
+    @Test fun chipWordsEndWhereTheSwashBodyDoesNotOnItsTail() {
+        // The editor's chosen "Shape" chip, emulator 12-05: its last letter sat out on the tapering tail.
+        val before = 11f
+        val content = 79f
+        val after = ChosenMark.roomAfter(before, content, before)
+        assertEquals(ChosenMark.BODY, (before + content) / (before + content + after), 1e-4f)
+        assertEquals(30f, ChosenMark.roomAfter(10f, 10f, 30f), 0f)
+    }
+
     @Test fun theArtIsLookedUpByTheNamesArt1Delivered() {
         for (name in listOf(JbArt.DROP_FILL, JbArt.DROP_LINE, JbArt.WEDGE, JbArt.UNDERLINE, JbArt.PALETTE)) {
             assertTrue(name, JbArt.has(ctx, name))

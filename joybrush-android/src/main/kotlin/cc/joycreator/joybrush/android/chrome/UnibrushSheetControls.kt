@@ -43,8 +43,13 @@ internal class UnibrushSheetChip(
         kit.label(this, description)
         setOnClickListener { action() }
     }
+    /** Room for the words centred with 12 dp each side, and on the swash for the words to end before its tail. */
+    private fun chipWidth(words: Float): Float {
+        val inset = kit.dp(3f)
+        return maxOf(words + kit.dp(24f), (kit.dp(12f) + words + kit.dp(4f)) / ChosenMark.BODY + 2 * inset)
+    }
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        setMeasuredDimension(resolveSize(maxOf(kit.dpi(44f), (glyph.measureText(caption) + kit.dp(24f) + kit.dp(ChosenMark.TAIL_DP)).roundToInt()), widthMeasureSpec),
+        setMeasuredDimension(resolveSize(maxOf(kit.dpi(44f), chipWidth(glyph.measureText(caption)).roundToInt()), widthMeasureSpec),
             resolveSize(kit.dpi(44f), heightMeasureSpec))
     }
     override fun onDraw(canvas: Canvas) {
@@ -66,9 +71,11 @@ internal class UnibrushSheetChip(
         glyph.color = kit.p.drawerInk
         glyph.alpha = if (isEnabled) 255 else 90
         glyph.xfermode = if (isSelected) cutout else null
-        // The swash's tail is its right-hand end, so chosen words sit a little left of centre, clear of it.
-        val tail = if (isSelected && kit.look.swash) kit.dp(ChosenMark.TAIL_DP) / 2f else 0f
-        canvas.drawText(caption, width * .5f - tail, height * .5f - (glyph.ascent() + glyph.descent()) * .5f, glyph)
+        // The swash's tail is its right-hand end, so chosen words end where its body does, not out on the taper.
+        val words = glyph.measureText(caption)
+        val bodyEnd = inset + (width - 2 * inset) * ChosenMark.BODY
+        val x = if (isSelected && kit.look.swash) minOf(width * .5f, bodyEnd - kit.dp(4f) - words / 2f) else width * .5f
+        canvas.drawText(caption, x, height * .5f - (glyph.ascent() + glyph.descent()) * .5f, glyph)
         glyph.xfermode = null
         canvas.restoreToCount(saved)
         if (hasFocus()) {

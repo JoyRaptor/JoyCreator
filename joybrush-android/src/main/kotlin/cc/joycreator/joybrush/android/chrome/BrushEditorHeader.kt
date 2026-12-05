@@ -102,8 +102,12 @@ class BrushEditorHeader(
             label.setTypeface(null, if (on) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
             (label.layoutParams as LayoutParams).leftMargin = if (on) kit.dpi(5f) else 0
             val side = kit.dpi(if (on) 11f else 9f)
-            // The swash's tail is its right-hand end: give the words that much more room after them than before.
-            pill.setPadding(side, 0, side + if (on && kit.look.swash) kit.dpi(ChosenMark.TAIL_DP) else 0, 0)
+            // The swash's tail is its right-hand end: the words end where its body does, not out on the taper.
+            val after = if (on && kit.look.swash) {
+                val content = kit.dp(14f) + kit.dp(5f) + label.paint.measureText(label.text.toString())
+                Math.round(ChosenMark.roomAfter(side.toFloat(), content, side.toFloat()))
+            } else side
+            pill.setPadding(side, 0, after, 0)
             pill.background = InsetDrawable(mark ?: GradientDrawable().apply {
                 setColor(Studio.alpha(Studio.DRAWER_INK, 0x1A))
                 cornerRadius = kit.dp(7f)

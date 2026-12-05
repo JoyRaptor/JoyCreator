@@ -72,8 +72,17 @@ class ChosenMark(
     override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
 
     companion object {
-        /** How much more room a word needs after it than before it on the swash: its tail is the right-hand end. */
-        const val TAIL_DP = 6f
+        /**
+         * The swash's tail is its right-hand end and tapers over its last fifth (all four variants), so words on it must
+         * end by this fraction of its width.
+         */
+        const val BODY = 0.8f
+
+        /**
+         * The room after a chip's content so the words end where the swash's body does: [before] is the room before the
+         * content, [content] its width; never less than [min].
+         */
+        fun roomAfter(before: Float, content: Float, min: Float): Float = maxOf(min, (before + content) * (1f / BODY - 1f))
 
         private fun blend(a: Int, b: Int): Int {
             fun c(s: Int) = (((a shr s) and 0xFF) + ((b shr s) and 0xFF)) / 2

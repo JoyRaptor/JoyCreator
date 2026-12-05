@@ -1,6 +1,6 @@
 # SEL-PAINT: select paint, then move, copy and paste it (Concepts parity)
 
-**Milestone:** JoyBrush Select  ·  **State:** 🟡  ·  **Owner:** Select parity session (12-05)  ·  **Checked:** 2026-12-05 against `d776f7bee`
+**Milestone:** JoyBrush Select  ·  **State:** 🟡  ·  **Owner:** Select parity session (12-05)  ·  **Checked:** 2026-12-05 against `a12a27836`
 
 ## Why it matters (for the user)
 Owner report 12-04 (Note 20): "I drew, selected, and could not move or copy the selection." Most brushes (pencil, paint,
@@ -9,12 +9,12 @@ round paint picks it up, and it moves, flips, scales, turns, duplicates, copies,
 one undo step.
 
 ## Done when
-- [x] Failing-first test for the report (2ec606eac: 2 failures, 690 pass), then green (`SelectPaintMoveTest`, `PaintFloatTest`).
-- [x] Paint move / Duplicate / Flip / Copy / Cut / Paste paint / Delete / Fill, each ONE undo step (5bc551e4c).
-- [x] Rectangle (Box) select beside the lasso, Select settings "A drag selects with: Lasso | Box", remembered (7f2f20775).
+- [x] Failing-first test for the report (546ab4f2c: 2 failures, 690 pass), then green (`SelectPaintMoveTest`, `PaintFloatTest`).
+- [x] Paint move / Duplicate / Flip / Copy / Cut / Paste paint / Delete / Fill, each ONE undo step (72992280a).
+- [x] Rectangle (Box) select beside the lasso, Select settings "A drag selects with: Lasso | Box", remembered (20b5e377a).
 - [x] Cloud tests: jb-core 3089/0, jb-androidkit 1469/0, jb-android 698/0.
-- [x] Emulator SelectPaintBench 11/11 (run 47495060213 on `d776f7bee`: drag, Duplicate, Flip, Copy + Paste paint, Delete, Undo, realistic pencil drag); SelectBench (lines) 26/26 (run 47493489111).
-- [ ] Note 9 SelectPaintBench + SelectBench with screenshots. **Blocked 12-05 03:55**: the Note 9 dropped off adb mid-claim and came back on USB as "unauthorized" (it wants "Allow USB debugging" tapped on its screen; Wi-Fi reconnect could not reach it). Rerun with `note9_selectpaint` steps: Home, install the `d776f7bee` APK, `am start -n com.fadcam.beta/com.fadcam.joybrush.JoyBrushBenchActivity --es jb_bench selectPaint --es jb_select_run_id <32 hex>`.
+- [x] Emulator SelectPaintBench 11/11 (run 47495060213 on `a12a27836`: drag, Duplicate, Flip, Copy + Paste paint, Delete, Undo, realistic pencil drag); SelectBench (lines) 26/26 (run 47493489111).
+- [ ] Note 9 SelectPaintBench + SelectBench with screenshots. **Blocked 12-05 03:55**: the Note 9 dropped off adb mid-claim and came back on USB as "unauthorized" (it wants "Allow USB debugging" tapped on its screen; Wi-Fi reconnect could not reach it). Rerun with `note9_selectpaint` steps: Home, install the `a12a27836` APK, `am start -n com.fadcam.beta/com.fadcam.joybrush.JoyBrushBenchActivity --es jb_bench selectPaint --es jb_select_run_id <32 hex>`.
 - [ ] Owner tries it on the Note 20 with his own strokes.
 - [x] STATE.md row `joybrush.select-paint`.
 

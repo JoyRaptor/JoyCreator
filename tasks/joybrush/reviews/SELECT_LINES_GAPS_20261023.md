@@ -124,21 +124,21 @@ suites green (+ SelectToolEditTest 2, SelectPlacementTest 4). Evidence: C:/Temp/
 
 Owner report 12-04 (Note 20): could not move or copy a selection. Cause: his strokes were paint and G9 was still open.
 Built on `claude/funny-euler-e13b4b` (card [SEL-PAINT](../../jobs/SEL-PAINT_move_copy_paint.md)): G9 paint selections
-(5bc551e4c, d776f7bee), G2/G4 for paint (Duplicate, Flip, Fill, Delete on the paint row; Cut/Copy/Paste paint under
-More), G19 stale comment (5bc551e4c), rectangle select (7f2f20775). Proof: cloud host suites green; emulator
+(72992280a, a12a27836), G2/G4 for paint (Duplicate, Flip, Fill, Delete on the paint row; Cut/Copy/Paste paint under
+More), G19 stale comment (72992280a), rectangle select (20b5e377a). Proof: cloud host suites green; emulator
 SelectPaintBench 11/11, SelectBench 26/26. Note 9 run blocked (USB debugging prompt on the phone).
 
 | Gap | 12-05 | Evidence |
 |---|---|---|
 | G1 per-brush lines default | PARTLY | 0f39decaa per-brush defaults; Fill pen/Unibrush defaults are the BRUSH-DRAG lane's |
-| G2 pixel ops | DONE lines (d9751d7d4, 2b2a645b4); paint built 12-05 | 5bc551e4c |
+| G2 pixel ops | DONE lines (d9751d7d4, 2b2a645b4); paint built 12-05 | 72992280a |
 | G3 | DONE | d9751d7d4 |
-| G4 | DONE lines; paint built 12-05 | 5bc551e4c |
+| G4 | DONE lines; paint built 12-05 | 72992280a |
 | G5 | DONE | fcd19333c, 04c086430 |
 | G6 | DONE except Dim (hidden) | |
 | G7 dim the rest | OPEN | `dimRest` empty (SEL-C3 compositor hook) |
 | G8 | DONE | 7f779fd54 |
-| G9 paint lift | BUILT 12-05 | 5bc551e4c, d776f7bee |
+| G9 paint lift | BUILT 12-05 | 72992280a, a12a27836 |
 | G10 | DONE | 74f7bf335 |
 | G11 | DONE | 61d3e852f |
 | G12 Bend on the ring | OPEN | no `supportsBend`; pill hidden (SelectController) |
@@ -148,4 +148,4 @@ SelectPaintBench 11/11, SelectBench 26/26. Note 9 run blocked (USB debugging pro
 | G16 | DONE | 066f632de, e8bfb7977, e2765c14a |
 | G17 | DONE | FrameDuplicatePlan |
 | G18 refused tips | PARTLY | media, smudge, fill, picture tips refused in LineAdmission |
-| G19 stale comments | DONE | 5bc551e4c |
+| G19 stale comments | DONE | 72992280a |

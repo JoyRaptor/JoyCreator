@@ -4174,14 +4174,18 @@ public class FaditorEditorActivity extends AppCompatActivity {
             @Override
             public void onTransitionDurationChanged(int index, long durationMs) {
                 if (project == null || index < 0 || index >= project.getTimeline().getTransitions().size()) return;
+                if (transitionDragFromMs < 0L) transitionDragFromMs = project.getTimeline().getTransitions().get(index).durationMs;
                 project.getTimeline().setTransitionDuration(index, durationMs);
                 updateTransitionInspector(index);
             }
 
             @Override
             public void onTransitionDurationFinished(int index, long durationMs) {
-                if (project == null || index < 0 || index >= project.getTimeline().getTransitions().size()) return;
-                project.getTimeline().setTransitionDuration(index, durationMs);
+                if (project == null || index < 0 || index >= project.getTimeline().getTransitions().size()) {
+                    transitionDragFromMs = -1L;
+                    return;
+                }
+                finishTransitionDrag(index, durationMs);
                 saveProjectNow();
                 updateTransitionInspector(index);
                 // Surface the neighbor-clip seam limit: the drag view silently clamps durationMs to
@@ -7983,7 +7987,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void addTransitionUndoable(@NonNull Transition transition,
                                        @Nullable Transition replaced) {
         final Timeline timeline = project.getTimeline();
-        timeline.addTransition(transition);
+        // The seam's old transition goes and the new one comes as one length edit (STU-5 choice A: a blend's length is
+        // how far the clips overlap, so the layers above move with it).
+        transitionLengthEdit(() -> {
+            timeline.removeTransitionAtSeam(transition.clipIndex);
+            timeline.addTransition(transition);
+        });
         undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_add_transition),
                 () -> { // redo
                     if (replaced != null) removeTransitionObject(timeline, replaced);
@@ -45386,7 +45395,6 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         seam = Math.max(0, Math.min(seam, timeline.getClipCount() - 2));
         Transition replaced = transitionAtSeam(seam);
-        timeline.removeTransitionAtSeam(seam);
         Transition transition = new Transition(type, 600, seam);
         if (type == Transition.Type.GL_SHADER) {
             transition.glTransitionId = glId != null ? glId : "CrossZoom";
@@ -45465,7 +45473,6 @@ public class FaditorEditorActivity extends AppCompatActivity {
             return;
         }
         Transition replaced = transitionAtSeam(seam);
-        timeline.removeTransitionAtSeam(seam);
         Transition transition = new Transition(type, 600, seam);
         if (type == Transition.Type.GL_SHADER) {
             transition.glTransitionId = glId != null ? glId : "CrossZoom";
@@ -45775,10 +45782,61 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * ONE undo step for a transition picker (owner rule: one press, one step). Before 11-24 the
      * duration, type, direction and GL pickers changed the transition with no undo step at all.
      */
+    /** The blend's length when the current timeline drag started (-1 when none is under way). */
+    private long transitionDragFromMs = -1L;
+
+    /**
+     * A change to a transition's length as a length edit (STU-5 choice A): once clips overlap at a transition the blend
+     * is how far they overlap, so every later clip moves; the layers above move with them (the project's ripple mode)
+     * and the ripple line offers the other answer, folded into the edit's undo step. With the older clock the clips do
+     * not move and this changes nothing but the refresh.
+     */
+    private void transitionLengthEdit(@NonNull Runnable change) {
+        if (project == null) { change.run(); return; }
+        java.util.Map<String, Long> before = beginStructuralEdit();
+        try {
+            change.run();
+        } finally {
+            endStructuralEdit(before, "transition");
+        }
+        syncTimelineOverlays();
+        if (editorTimeline != null) editorTimeline.setTransitions(project.getTimeline().getTransitions());
+    }
+
+    /** The timeline drag let go: one length edit from where it started, and one undo step (none before). */
+    private void finishTransitionDrag(int index, long durationMs) {
+        final Timeline timeline = project.getTimeline();
+        final Transition t = timeline.getTransitions().get(index);
+        final long from = transitionDragFromMs >= 0L ? transitionDragFromMs : t.durationMs;
+        transitionDragFromMs = -1L;
+        timeline.setTransitionDuration(index, from);
+        transitionLengthEdit(() -> timeline.setTransitionDuration(index, durationMs));
+        final long to = t.durationMs;
+        if (to == from) return;
+        undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.faditor_transition_duration_title),
+                () -> setTransitionLength(t, to),
+                () -> setTransitionLength(t, from)));
+    }
+
+    /** Undo and Redo of a transition drag (the history moves the layers itself). */
+    private void setTransitionLength(@NonNull Transition t, long durationMs) {
+        int i = project != null ? project.getTimeline().getTransitions().indexOf(t) : -1;
+        if (i < 0) return;
+        project.getTimeline().setTransitionDuration(i, durationMs);
+        if (editorTimeline != null) editorTimeline.setTransitions(project.getTimeline().getTransitions());
+        resyncPlayerForTransitionChange();
+        scheduleAutoSave();
+    }
+
     private void recordTransitionChange(@NonNull Transition t, int index,
                                         @NonNull TransitionLook before, @NonNull String label) {
         final TransitionLook after = new TransitionLook(t);
         if (after.same(before)) return;
+        if (after.durationMs != before.durationMs) {
+            // The picker changed the blend live; close it as one length edit from where it opened (STU-5 choice A).
+            before.applyTo(t);
+            transitionLengthEdit(() -> after.applyTo(t));
+        }
         undoManager.recordAction(new EditActions.LambdaAction(label,
                 () -> applyTransitionLook(t, index, after),
                 () -> applyTransitionLook(t, index, before)));
@@ -45804,7 +45862,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (project == null || index < 0 || index >= project.getTimeline().getTransitions().size()) return;
         final Timeline timeline = project.getTimeline();
         final Transition removed = timeline.getTransitions().get(index);
-        timeline.removeTransition(index);
+        transitionLengthEdit(() -> timeline.removeTransition(index));
         // Undoable (was not until 2026-07-18), and the resync RE-PROMOTES the session to the
         // gapless engine if removing this transition made the project eligible again — without
         // it the session stayed stranded on the legacy single-clip player.

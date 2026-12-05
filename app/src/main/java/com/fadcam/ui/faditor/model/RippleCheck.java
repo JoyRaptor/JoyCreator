@@ -74,14 +74,14 @@ public final class RippleCheck {
     /**
      * Whether the check follows the edit that closed a bracket, by the editor's name for it ("trim", "speed", ...):
      * the person's own edits that can change the length. Never Undo or Redo (they put a state back, answer included),
-     * a correction the app makes itself, or a declined or reverted edit. A transition joins this list when choice A
-     * makes it overlap the clips (today it does not change the editor's length).
+     * a correction the app makes itself, or a declined or reverted edit. A transition's length is one once clips overlap
+     * at a transition (STU-5 choice A); with the older clock it changes no clip start, so there is nothing to ask.
      */
     public static boolean asksAfter(String where) {
         if (where == null) return false;
         switch (where) {
             case "trim": case "speed": case "loopExtend": case "loopResize": case "loopMode":
-            case "delete": case "deleteLinkedPair": case "silenceCuts":
+            case "delete": case "deleteLinkedPair": case "silenceCuts": case "transition":
                 return true;
             default:
                 return false;

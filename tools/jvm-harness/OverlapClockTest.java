@@ -223,6 +223,45 @@ public class OverlapClockTest {
         eq(act.split("tl\\.getClipStartMs\\(selectedClipIndex\\)", -1).length - 1, 3, "editor: the loop playheads use the clip's start");
         check(!act.contains("clipStartMs += c.hasLoopExtension()"), "editor: no loop playhead sums lengths");
 
+        // 12. Step 5: a transition's length is a length edit. Adding a 1 s blend inside a structural bracket moves a
+        //     title over clip 2 1 s earlier with its footage (ripple mode); taking it away moves it back.
+        Timeline five = new Timeline();
+        five.addClip(clip(10_000));
+        five.addClip(clip(8_000));
+        five.setClipsOverlapAtTransitions(true);
+        five.setRippleMode("ripple");
+        TextOverlayItem after = text(12_000, 14_000);
+        five.addTextOverlay(after);
+        Transition blend = new Transition(Transition.Type.values()[0], 1_000, 0);
+        Map<String, Long> b5 = five.beginStructural();
+        five.addTransition(blend);
+        five.endStructural(b5);
+        eq(five.getClipStartMs(1), 9_000, "step 5: the blend pulls clip 2 in by 1 s");
+        eq(after.getStartMs(), 11_000, "step 5: the title over clip 2 moves with its footage");
+        b5 = five.beginStructural();
+        five.setTransitionDuration(0, 2_000);
+        five.endStructural(b5);
+        eq(after.getStartMs(), 10_000, "step 5: a longer blend moves it again");
+        b5 = five.beginStructural();
+        five.removeTransition(0);
+        five.endStructural(b5);
+        eq(after.getStartMs(), 12_000, "step 5: taking the blend away puts it back");
+        Timeline fiveOff = three(false);
+        TextOverlayItem offTitle = text(12_000, 14_000);
+        fiveOff.addTextOverlay(offTitle);
+        b5 = fiveOff.beginStructural();
+        fiveOff.removeTransition(0);
+        fiveOff.endStructural(b5);
+        eq(offTitle.getStartMs(), 12_000, "step 5: with the older clock a transition moves nothing");
+        check(com.fadcam.ui.faditor.model.RippleCheck.asksAfter("transition"), "step 5: the ripple line follows a transition edit");
+        eq(act.split("transitionLengthEdit\\(", -1).length - 1, 5, "step 5: add, delete, pickers and drag close as length edits (+ the helper)");
+        check(act.contains("timeline.removeTransitionAtSeam(transition.clipIndex);"), "step 5: the old transition on the seam goes inside the same edit");
+        check(act.contains("getString(R.string.faditor_transition_duration_title),"), "step 5: the timeline drag records an undo step");
+        String aiAdd = read("app/src/main/java/com/fadcam/ui/faditor/ai/actions/TransitionActions.java");
+        String aiExec = read("app/src/main/java/com/fadcam/ui/faditor/ai/AIToolExecutor.java");
+        check(aiAdd.contains("tl.endStructural(anchorsBefore)"), "step 5: Joybot's transitions move the layers too");
+        eq(aiExec.split("STU-5 choice A: (taking a blend away|a new blend)", -1).length - 1, 2, "step 5: the AI add and remove tools bracket");
+
         System.out.println("OverlapClockTest: " + pass + " pass, " + fail + " fail");
         if (fail > 0) System.exit(1);
     }

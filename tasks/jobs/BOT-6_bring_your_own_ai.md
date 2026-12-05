@@ -1,6 +1,6 @@
 # BOT-6: Bring your own AI: send Joybot into Claude Code or Codex
 
-**Milestone:** M1 (the owner wants Joy Creator to lead here, not follow)  ·  **State:** 🔨 built, phone check next  ·  **Owner:** "JoyBot UX vision and capabilities" (Claude, account C)  ·  **Checked:** 2026-10-28
+**Milestone:** M1 (the owner wants Joy Creator to lead here, not follow)  ·  **State:** 🔨 tools half and talk half built (talk: OpenCode and Hermes; Claude Code and Codex wait on their makers), real-harness runs next  ·  **Owner:** "JoyBot UX vision and capabilities" (Claude, account C)  ·  **Checked:** 2026-12-05
 
 ## Why it matters (for the user)
 People already pay $20 a month for Claude or ChatGPT. With this, they plug that subscription into Joy
@@ -25,7 +25,9 @@ similar doors in 2026; Joy Creator's harness is already built for it.
 - [ ] Claude Code (Pro/Max login, no API key) and Codex (ChatGPT login) each run a real request through the
       bridge: one undo per request, locked items stay locked, deletes ask the person on the phone.
 - [ ] A message typed in Joybot reaches the paired Claude Code and its answer comes back into Joybot's chat
-      (or the card says plainly why that half isn't possible yet).
+      (or the card says plainly why that half isn't possible yet). **12-05:** built for OpenCode and Hermes (proved
+      with pretend ones, see below); for Claude Code and Codex Joybot says plainly why not yet (S17, OpenAI's
+      written terms) and what works today. Open: a run with a real OpenCode or Hermes.
 - [ ] STATE row + help topic; nothing of ours running anywhere.
 
 ## Design (draft, facts being checked 10-28)
@@ -140,8 +142,29 @@ the phone's code); the PC path stays code + one copyable line until the desktop 
       ending …cdef", the check said "couldn't reach OpenRouter… Nothing was saved", the account stayed as it
       was and the fake key appears nowhere in logcat ([evidence](../joybot/evidence/key_caught_offline_20261028.png)).
       Not tried: a real key end to end (an agent never types one).
-- [ ] The talk half: Joybot's chat sending to the computer's AI (OpenCode's `opencode serve` first; Claude
-      Code waits for S17; meanwhile Claude Code's own Remote Control lets the person talk from the Claude app).
+- [x] **The talk half, inside Joybot's chat (12-05, branch `claude/bot6-talk-3230a6`).** Say "talk to OpenCode"
+      (or Connect an AI › On my computer, or "talk to the AI on my computer" for a choice of four). Joybot makes up the
+      server's password and puts it in the command to copy (Mac/Linux and Windows), so the person types nothing but,
+      at most, the computer's address: the computer that already has his tools (the door remembers it) is a one-tap
+      button, and "USB cable" covers `adb reverse`. Only home addresses are accepted; the password is sealed like AI
+      keys. He knocks (a check), then a cyan "Talking to OpenCode on your computer" bar sits above the typing box with
+      "✕ Joybot" to come back (or say "back to Joybot"). Messages go to the computer's AI with a short note the first
+      time (where the person is, that the tools are "joycreator"); its answer comes back as a bubble ("OpenCode: …"),
+      Joybot thinks while it works, Stop tells it to stop and frees the chat at once, and what it changed shows as the
+      usual trail and Review card (one Undo per burst; locks and delete taps hold, as in the tools half). Problems are
+      said in plain words (can't reach it, password not accepted, something else at that address, its own trouble).
+      Claude Code and Codex: Joybot explains why he can't start them yet and offers the door and Claude's Remote
+      Control. Code: `ai/bridge/ComputerAi`, `TalkClient` (OpenCode: older `/session` routes and newer `/api/...`
+      ones, found by asking; Hermes: `/v1/chat/completions` with one `X-Hermes-Session-Id` per chat), `TalkWords`,
+      `ai/TalkLink`, `joybot/TalkFlow`, hooks in `ChatPane` and `SetupFlow`; help topic "bridge" updated.
+      **Proof:** `run-talk.sh` 67/67 (four deliberate breaks each caught), bench `run-joybot-bench.sh --talk` 18/18 in
+      the cloud: a pretend OpenCode and a pretend Hermes over real HTTP that use the REAL door and tools (the title
+      really turned red, one Undo, the trail labelled OpenCode, wrong password, switched off, Stop); all 13 Joybot
+      suites green. Found on the way: Stop didn't free a waiting request on Linux (fixed); the pairing screen's USB
+      line said `adb reverse` where the computer reaching the phone needs `adb forward` (fixed, test first).
+      `tools/jvm-harness/joybot-bench/fake_computer_ai.py` is a pretend OpenCode for phone checks with no AI login.
+      **Not proved:** a real OpenCode or Hermes (their API pages were read 12-05; OpenCode's newer routes are from its
+      API reference only). Phone: see the Note 9 line below.
 - [x] **A bridged burst always leaves a trail** (11-13, audit BOT-A20): each burst (calls closer than 30 s) keeps who
       sent it, a line per change or failure (reads left out) and its changes; the next time the chat opens on that
       project or room it shows "Claude Code on your computer worked here:" with the lines, adds a note to Joybot's own

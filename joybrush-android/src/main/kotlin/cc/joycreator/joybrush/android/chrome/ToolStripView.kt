@@ -18,6 +18,7 @@ import cc.joycreator.joybrush.core.chrome.IconInk
 import androidx.core.graphics.ColorUtils
 import cc.joycreator.joybrush.core.chrome.StripPlacement
 import cc.joycreator.joybrush.core.chrome.ToolSlot
+import cc.joycreator.joybrush.core.tool.BrushButtonDrag
 import cc.joycreator.joybrush.core.tool.SizeOpacityDrag
 import cc.joycreator.joybrush.android.select.SelectAccent
 import com.fadcam.ui.faditor.tools.RecentColorsBar
@@ -57,6 +58,17 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
         fun selectTapped(anchor: View) {}
         /** JB-2.06b: the paint bucket was tapped (it fills the closed shape you tap next). Shown only via [showFill]. */
         fun fillTapped(anchor: View) {}
+        /**
+         * The brush button's drag (owner, 12-04) is offered now. False while lines are selected: the button then
+         * re-brushes them, and the size button beside it already changes their weight.
+         */
+        fun brushDragAllowed(): Boolean = false
+        /** The brush button's up/down drag moved ([done] = false) or ended ([done] = true). Document px. */
+        fun brushSizeDragged(px: Float, done: Boolean) = sizeDragged(px, done)
+        /** The brush button's drag went sideways: the eyedropper under the finger, at screen ([rawX], [rawY]). */
+        fun brushPickMoved(rawX: Float, rawY: Float, finger: Boolean) {}
+        /** The sideways pick ended: [take] = lift on the drawing (take that colour), false = came back or cancelled. */
+        fun brushPickEnded(take: Boolean) {}
     }
 
     private val column = LinearLayout(context).apply {
@@ -118,12 +130,13 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
         for ((slot, item) in tools) {
             column.addView(item, LayoutParams(touch, touch))
             kit.label(item, when (slot) {
-                ToolSlot.BRUSH -> "Brush — tap again for the brushes, hold for this brush's settings"
+                ToolSlot.BRUSH -> BRUSH_LABEL
                 ToolSlot.SMUDGE -> "Smudge — tap again for the smudge brushes, hold for this one's settings"
                 ToolSlot.ERASER -> "Eraser — tap again for the erasers, hold for this one's settings"
             })
             item.setOnClickListener { host.toolTapped(slot, item) }
             item.setOnLongClickListener { host.toolHeld(slot, item); true }
+            if (slot == ToolSlot.BRUSH) item.setOnTouchListener(BrushTouch())
         }
         column.addView(select, LayoutParams(touch, touch))
         kit.label(select, "Select — tap a line to pick it, tap again for the one under it, draw a loop, or tap again for Settings")
@@ -222,7 +235,7 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
         else "Colour — tap to pick, or drag onto the drawing to take a colour from it")
         kit.label(tools.getValue(ToolSlot.BRUSH), if (selectionRestyle)
             "Brush — change the selected lines’ brush"
-        else "Brush — tap again for the brushes, hold for this brush's settings" + modeWords(ToolSlot.BRUSH))
+        else BRUSH_LABEL + modeWords(ToolSlot.BRUSH))
         kit.label(tools.getValue(ToolSlot.SMUDGE), "Smudge — tap again for the smudge brushes, hold for this one's settings" + modeWords(ToolSlot.SMUDGE))
         kit.label(tools.getValue(ToolSlot.ERASER), "Eraser — tap again for the erasers, hold for this one's settings" + modeWords(ToolSlot.ERASER))
     }
@@ -504,7 +517,84 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
         }
     }
 
+    /**
+     * The current-brush button (owner, 12-04): tap and hold as before; drag up or down = size, live, with the size HUD;
+     * sideways past [BrushButtonDrag.COLOUR_ENTER_DP] = the size snaps back and the drag is the eyedropper (lift on the
+     * drawing takes the colour); back inside = the pick is dropped and it is the size scrubber again. The decisions are
+     * [BrushButtonDrag]'s; this only feeds it and passes its answers on. Finger and S Pen alike.
+     */
+    private inner class BrushTouch : OnTouchListener {
+        private var downX = 0f
+        private var downY = 0f
+        private var drag: BrushButtonDrag? = null
+        private var held = false
+        private var strayed = false
+        private var view: View? = null
+        private val slop = ViewConfiguration.get(context).scaledTouchSlop
+        // A handler of its own, not View.postDelayed: that one waits for the view to be attached.
+        private val clock = android.os.Handler(android.os.Looper.getMainLooper())
+        private val hold = Runnable { held = true; view?.performLongClick() }
+
+        override fun onTouch(v: View, e: MotionEvent): Boolean {
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    downX = e.rawX; downY = e.rawY; held = false; strayed = false; view = v
+                    drag = if (host.brushDragAllowed())
+                        BrushButtonDrag(host.sizeNow(), host.zoom(), resources.displayMetrics.density) else null
+                    v.isPressed = true
+                    parent?.requestDisallowInterceptTouchEvent(true)
+                    clock.postDelayed(hold, ViewConfiguration.getLongPressTimeout().toLong())
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    if (held) return true
+                    val dx = e.rawX - downX
+                    val dy = e.rawY - downY
+                    val d = drag
+                    if (d == null) {
+                        if (hypot(dx, dy) > slop) { strayed = true; clock.removeCallbacks(hold); v.isPressed = false }
+                        return true
+                    }
+                    val step = d.move(dx, dy)
+                    if (d.moved) { clock.removeCallbacks(hold); v.isPressed = false }
+                    if (step.sizeCancelled) host.brushSizeDragged(d.startSize, done = true)
+                    if (step.colourCancelled) host.brushPickEnded(take = false)
+                    when (step.mode) {
+                        BrushButtonDrag.Mode.SIZE -> host.brushSizeDragged(step.sizePx, done = false)
+                        BrushButtonDrag.Mode.COLOUR -> host.brushPickMoved(e.rawX, e.rawY,
+                            finger = e.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER)
+                        BrushButtonDrag.Mode.PENDING -> {}
+                    }
+                }
+                MotionEvent.ACTION_UP -> {
+                    clock.removeCallbacks(hold); v.isPressed = false
+                    val d = drag
+                    drag = null
+                    if (held) return true
+                    when (d?.lift() ?: if (strayed) null else BrushButtonDrag.Lift.TAP) {
+                        BrushButtonDrag.Lift.TAP -> v.performClick()
+                        BrushButtonDrag.Lift.KEEP_SIZE -> host.brushSizeDragged(d!!.sizePx, done = true)
+                        BrushButtonDrag.Lift.TAKE_COLOUR -> host.brushPickEnded(take = true)
+                        null -> {}
+                    }
+                }
+                MotionEvent.ACTION_CANCEL -> {
+                    clock.removeCallbacks(hold); v.isPressed = false
+                    // Taken away mid-drag (a system gesture): nothing changes, as if the finger had never moved.
+                    when (drag?.mode) {
+                        BrushButtonDrag.Mode.SIZE -> host.brushSizeDragged(drag!!.startSize, done = true)
+                        BrushButtonDrag.Mode.COLOUR -> host.brushPickEnded(take = false)
+                        else -> {}
+                    }
+                    drag = null
+                }
+            }
+            return true
+        }
+    }
+
     private companion object {
+        const val BRUSH_LABEL = "Brush — tap again for the brushes, hold for this brush's settings, " +
+            "drag up or down for its size, drag sideways onto the drawing to pick a colour"
         const val PULSE_CYCLE_MS = 600L
         const val PULSE_COUNT = 2
     }

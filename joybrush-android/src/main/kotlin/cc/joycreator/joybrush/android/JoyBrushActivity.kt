@@ -1901,10 +1901,23 @@ class JoyBrushActivity : Activity() {
         return android.graphics.Color.HSVToColor(hsv)
     }
 
-    private fun menuRow(text: String, label: String, dot: Int? = null, action: () -> Unit): View =
+    private fun menuRow(text: String, label: String, dot: Int? = null, icon: Int? = null, on: Boolean = false,
+                        action: () -> Unit): View =
         drawerText(text, 14f).apply {
             gravity = Gravity.CENTER_VERTICAL
-            if (dot != null) {
+            if (icon != null) {
+                // ICON-1: zinc when off; on = a solid cyan tile with the icon punched out in the ground colour.
+                val glyph = androidx.core.content.ContextCompat.getDrawable(context, icon)!!.mutate()
+                glyph.setTint(if (on) kit.p.ground else kit.p.drawerDim)
+                val size = dp(28); val inset = dp(4)
+                val d = if (on) android.graphics.drawable.LayerDrawable(arrayOf(GradientDrawable().apply {
+                    setColor(kit.p.stateSelected); cornerRadius = dp(6).toFloat()
+                }, glyph)).apply { setLayerInset(1, inset, inset, inset, inset) } else
+                    android.graphics.drawable.InsetDrawable(glyph, inset)
+                d.setBounds(0, 0, size, size)
+                setCompoundDrawablesRelative(d, null, null, null)
+                compoundDrawablePadding = dp(10)
+            } else if (dot != null) {
                 val d = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
                     setColor(dot)
@@ -1915,7 +1928,7 @@ class JoyBrushActivity : Activity() {
             }
             setPadding(dp(10), 0, dp(10), 0)
             minHeight = dp(40)
-            kit.label(this, label)
+            kit.label(this, if (icon != null && on) "$label (on)" else label)
             background = pressWash()
             setOnClickListener {
                 popovers.close()
@@ -2455,23 +2468,28 @@ class JoyBrushActivity : Activity() {
     /**
      * Tools (owner 11-15): two sections of its own. Boards (moved out of the ⋯ menu): the Boards list, and a new Image,
      * Animation, Sprite or Tile board, dragged out as before. Rulers and guides: grid, isometric, perspective, ruler,
-     * symmetry and radial symmetry. Icons come later from ICON-1.
+     * symmetry and radial symmetry. Icons from ICON-1 (studiokit drawables, wired by name).
      */
     private fun toolsPanel(anchor: View) {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         menuHeading(box, "Boards")
-        box.addView(menuRow("Boards…", "Every board in this drawing: select one, play the clips, export") { popovers.close(); boardController?.showMenu() })
+        box.addView(menuRow("Boards…", "Every board in this drawing: select one, play the clips, export", icon = com.fadcam.studiokit.R.drawable.ic_board_all) { popovers.close(); boardController?.showMenu() })
         for ((name, kind, tile) in listOf(
             Triple("Image board", cc.joycreator.joybrush.core.doc.BoardKind.CANVAS, false),
             Triple("Animation board", cc.joycreator.joybrush.core.doc.BoardKind.ANIMATION, false),
             Triple("Sprite board", cc.joycreator.joybrush.core.doc.BoardKind.SPRITE, false),
             Triple("Tile board", cc.joycreator.joybrush.core.doc.BoardKind.CANVAS, true),
-        )) box.addView(menuRow(name, "New ${name.lowercase()}: drag out where it goes") {
+        )) box.addView(menuRow(name, "New ${name.lowercase()}: drag out where it goes", icon = when {
+            tile -> com.fadcam.studiokit.R.drawable.ic_board_tile
+            kind == cc.joycreator.joybrush.core.doc.BoardKind.ANIMATION -> com.fadcam.studiokit.R.drawable.ic_board_animation
+            kind == cc.joycreator.joybrush.core.doc.BoardKind.SPRITE -> com.fadcam.studiokit.R.drawable.ic_board_sprite
+            else -> com.fadcam.studiokit.R.drawable.ic_board_image
+        }) {
             popovers.close(); boardController?.startPlacing(kind, tile)
         })
         menuHeading(box, "Rulers and guides")
         val g = guides
-        box.addView(menuRow(if (g.grid != null) "Grid  ✓" else "Grid", "A square grid over the drawing") {
+        box.addView(menuRow("Grid", "A square grid over the drawing", icon = com.fadcam.studiokit.R.drawable.ic_tool_grid, on = g.grid != null) {
             guides = guides.copy(grid = if (guides.grid != null) null else GuideSettings.DEFAULT_GRID)
             guidesChanged()
         })
@@ -2505,7 +2523,7 @@ class JoyBrushActivity : Activity() {
                 })
             }, LinearLayout.LayoutParams(MATCH, dp(40)))
         }
-        box.addView(menuRow(if (g.isometric != null) "Isometric  ✓" else "Isometric", "An isometric grid: lines at 30° either way and upright") {
+        box.addView(menuRow("Isometric", "An isometric grid: lines at 30° either way and upright", icon = com.fadcam.studiokit.R.drawable.ic_tool_isogrid, on = g.isometric != null) {
             guides = guides.copy(isometric = if (guides.isometric != null) null else Guide.Isometric(60.0))
             guidesChanged()
         })
@@ -2513,14 +2531,15 @@ class JoyBrushActivity : Activity() {
         val now = g.perspective?.vanishingPoints?.size ?: 0
         for (n in 1..3) {
             val name = "Perspective, $n point" + (if (n > 1) "s" else "")
-            box.addView(menuRow(if (now == n) "$name  ✓" else name, "$name — drag the points where you want them") {
+            box.addView(menuRow(name, "$name — drag the points where you want them",
+                icon = when (n) { 1 -> com.fadcam.studiokit.R.drawable.ic_tool_persp1; 2 -> com.fadcam.studiokit.R.drawable.ic_tool_persp2; else -> com.fadcam.studiokit.R.drawable.ic_tool_persp3 }, on = now == n) {
                 guides = guides.copy(perspective = if (now == n) null else perspectiveOf(n))
                 guidesChanged()
                 if (now != n) setAdjustingGuides(true)
             })
         }
         val hasRuler = g.tracers.any { it is Guide.Ruler }
-        box.addView(menuRow(if (hasRuler) "Ruler  ✓" else "Ruler", "A straight edge to draw along — drag its ends") {
+        box.addView(menuRow("Ruler", "A straight edge to draw along — drag its ends", icon = com.fadcam.studiokit.R.drawable.ic_tool_ruler, on = hasRuler) {
             guides = if (hasRuler) guides.copy(tracers = guides.tracers.filterNot { it is Guide.Ruler })
             else guides.copy(tracers = guides.tracers + Guide.Ruler(screenOnPage(0.2f, 0.5f), screenOnPage(0.8f, 0.5f)))
             guidesChanged()
@@ -2528,16 +2547,18 @@ class JoyBrushActivity : Activity() {
         })
         // Symmetry: a line the brush is copied across. It is live at once — no hoops, pick it and paint.
         val hasSymmetry = g.symmetry != null && (g.symmetry?.count ?: 0) < 3
-        box.addView(menuRow(if (hasSymmetry) "Symmetry  ✓" else "Symmetry",
-            "A line the brush is mirrored across — drag its ends, drag its body, or turn it with two fingers") {
+        box.addView(menuRow("Symmetry",
+            "A line the brush is mirrored across — drag its ends, drag its body, or turn it with two fingers",
+            icon = com.fadcam.studiokit.R.drawable.ic_tool_symmetry, on = hasSymmetry) {
             guides = if (hasSymmetry) guides.copy(symmetry = null) else guides.copy(symmetry = guideOf("symmetry").symmetry)
             guidesChanged()
         })
         // Radial symmetry (owner 11-15): copies turned around the line's middle, six to start; the +/- on the line's
         // widget sets how many, as for any symmetry.
         val hasRadial = (g.symmetry?.count ?: 0) >= 3
-        box.addView(menuRow(if (hasRadial) "Radial symmetry  ✓" else "Radial symmetry",
-            "The brush copied around a centre, like a flower or a mandala — drag the line to move the centre") {
+        box.addView(menuRow("Radial symmetry",
+            "The brush copied around a centre, like a flower or a mandala — drag the line to move the centre",
+            icon = com.fadcam.studiokit.R.drawable.ic_tool_radial, on = hasRadial) {
             guides = if (hasRadial) guides.copy(symmetry = null) else guides.copy(symmetry = guideOf("radial").symmetry)
             guidesChanged()
         })

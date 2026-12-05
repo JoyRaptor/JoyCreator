@@ -533,7 +533,7 @@ class PasteStroke(
             lean = (cos(s.az) * wX + sin(s.az) * wY) * tiltFrac
             curve = -max(-1.0, min(1.0, bend * 2 * halfW))
         }
-        val h = heap?.next(slideMm, lift)
+        val h: Pair<Int, Double>? = null // FAIL-FIRST probe
         steps.add(PasteStep(s.x, s.y, wX, wY, lX, lY, halfW, len, lenMax, p, slideMm, fingers = fingers,
             thick = if (thick != null || body != 1.0) th else null, lift = lift, land = land, lean = lean, curve = curve,
             heapSteps = h?.first ?: 0, heapSlideMm = h?.second ?: 0.0))

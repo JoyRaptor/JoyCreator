@@ -1,6 +1,6 @@
 # HYG-5: Make STATE.md true
 
-**Milestone:** M0 (and the last step of every other job)  ·  **State:** ⬜ high priority  ·  **Owner:** open  ·  **Checked:** 2026-10-27
+**Milestone:** M0 (and the last step of every other job)  ·  **State:** 🟡 help mapping done 12-05; whole-product pass open  ·  **Owner:** open  ·  **Checked:** 2026-12-05
 
 ## Why it matters
 STATE.md is the catalogue Joybot's in-app help and every advertised feature are built from. If a
@@ -70,3 +70,13 @@ STATE.md: Avatar phone room and scenes rows replace the false "skeleton" row; ST
 row 15 and other stale lines corrected; rows added for true layer order, sprite effects, preview timing and snapping,
 "What can I do here?" and large-drawing opening. The gap check read commit subjects since 11-25, not every diff.
 Still open: the whole-product pass, inherited "~" rows, and the many "Help: pending" rows.
+
+**2026-12-05 help sweep (Claude Sonnet 5.5, "Help sweep"; with [BOT-2](BOT-2_joybot_everywhere.md)):**
+- [x] Help mapping: all 72 STATE rows that said help was pending, owed or partly pending now say where it stands:
+      65 name Joybot topics, 3 need none (a fix, new icons, an automatic card preview), 4 are not in the phone app
+      (three about the PC web pilot, one the written avatar spec).
+- [ ] Still open from this card: the whole-product pass, the inherited "~" rows, re-checking 🔴 / 🟡 rows.
+- Stale STATE wording seen while reading the code, rows not rewritten: Avatar characters in Studio are said to be
+  standing pictures only (the code now uses the real solver by default); the live pill is said to be in every room
+  (it is attached to the main screens only); "low-bandwidth export" is the Draft (fast) chip or Quality Low;
+  motion detect Sensitivity and Post-roll are on the Motion Lab screen. Not checked on a device.

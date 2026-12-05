@@ -2,6 +2,13 @@
 
 **Milestone:** M1 (feeds M2)  ·  **State:** 🔨  ·  **Owner:** Joybot lane (Claude Opus 5.5, 11-13; was "JoyBot UX vision and capabilities")  ·  **Checked:** 2026-11-15 on `joy-creator` (BOT-A39: ideas 1,239, bench 65/65, flights 88, bridge 33, actions 43, prompt budget 50, item names 28; all pass)
 
+**12-05 help sweep (Claude Sonnet 5.5):** 56 new topics and 23 corrected ones for the STATE rows that said help was
+pending (176 to 232 topics). Corrected answers include the ones that still sent people to JoyBrush's removed ⋯ menu
+(it is under Joybot now), two tips, and the Play build now drops the App Icon answer (it has no such row). The
+questions are in `tools/jvm-harness/help_sweep_cases.txt`. On the old help the cloud run failed 196 checks (run
+47551829543); with the new help the Joybot and Studio suites passed (run 47552579752: ideas 2,021/0, bench 71/71,
+Studio 149/0). Labels were read from the code; **none of the new answers has been asked on a phone.**
+
 ## Why it matters (for the user)
 Wherever you are, tapping Joybot should offer the right next things and answer "how do I…" for that room.
 Today he is strong in Studio and VisLab, thin in JoyBrush, absent in Avatar, and his help barely covers
@@ -9,7 +16,8 @@ the newer wings. For a newcomer, a feature Joybot can't explain is a feature tha
 
 ## Done when
 - [ ] Every room that has a Joybot button opens him with ideas that fit that room (phone-checked per room).
-- [ ] His help answers a question about every feature in STATE (with "Take me there" or "Show me how").
+- [ ] His help answers a question about every feature in STATE (with "Take me there" or "Show me how"). Written for
+      every row that said pending (12-05, cloud-tested); not asked on a phone.
 - [x] Every Joybot control has a hover label. Checked from the code 11-24 (hover-1 lane, not on a phone): the chat activity and its model picker tabs name every control (`tab(a, text, tooltip)`, layout descriptions; `tools/check_hover_labels.py` reports 0 unnamed icons), and the Joybot button of every room is named (lobby `lobbyv2_joybot`, Studio `btn_ai_assistant` "AI Assistant", TextLab `textlab_hover_joybot`, VisLab `vl_room_joybot`, SpriteLab "Joybot"); every activity and bottom sheet gets the app-wide `HoverLabels` watch. Not covered: Avatar room (claimed), plain dialogs and pop-up windows. A hover look on a phone with a mouse is owed.
 
 ## Where it stands (verified 10-28)
@@ -21,7 +29,11 @@ Select, symmetry, Send to Studio. Hover labels: ~220 controls done 10-15; the ch
 (account switcher, bring-in card, plan and review cards) were not re-swept.
 
 ## What is left
-- [ ] **Help for every STATE feature.** Pure Java, harness-tested (`IdeaEngineTest`).
+- [x] **Help for every STATE feature that said pending** (12-05). Pure Java, harness-tested (`IdeaEngineTest`). A
+      phone ask of the new answers is owed.
+  - [ ] Left: Joybot's AI instructions carry every help answer, about 56,000 characters now (42,000 before): send only
+        the ones that fit the question.
+  - [ ] Seen in the app, not changed: the Flatten "Remember my choice" hint in JoyBrush still says "the ⋯ menu".
   - [x] VisLab (8 topics: the room, building a look and parts, music links, Words, MIDI/.mod, the floating
         visualiser, looks in Studio, the Studio effects) and Director mode: 10-28, from STATE 5.5/6; 422/422.
   - [x] JoyBrush, 11 topics (11-04, from STATE 5.6/5.6b; sources checked to be in this tree): `joybrush_brushes`,

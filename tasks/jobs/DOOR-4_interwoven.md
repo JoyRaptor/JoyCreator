@@ -77,7 +77,7 @@ a bigger picture with paper round it. Back to Studio now always sends the drawin
 | Failing first | `PictureDrawingTest` failed in the cloud before the code (run on `4296b0321`); `run-paintroundtrip.sh` and `AddImageTest` failed locally first; the page check fails on `02be7c78e` |
 | Cloud tests | jb-androidkit 1474/0, jb-android 738/0, Studio harness 150/0 (incl. `paintroundtrip`, `addimage`, `english-lint`, `undo-lint`) |
 | Cloud emulator | run 47556893006 (script `paint_roundtrip.sh`): Add image row, JoyBrush opens on the frame, robot strokes, Back to Studio, a second picture layer in the same project (undo 1 → 2), Joybot's carry, activity list = lobby + one editor. Before: run 47553540659 on `joy-creator` (no row). Pictures: `tasks/screens/door4-20261205/` |
-| Note 9 | see below |
+| Note 9 | **Owed.** The phone was held by other lanes (phone-sweep, then wc-complete) all afternoon of 12-05. APK with this code: cloud run 47556934141 (`476811f43`, same feature as the landed commit). To do under the lock: a project with a video, Add image › Paint on this frame, catch the one-time tip, draw (pen or the owner; adb swipes did not paint on the Note 9 on 11-24), Joybot › Files › Export… › Back to Studio; check it lines up and only one editor is left |
 
 **Not done / limits**
 - A project with no video (a blank audio project with a picture) previews square but exports 9:16, so the frame is 9:16 and

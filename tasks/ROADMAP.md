@@ -215,6 +215,7 @@ check owed** for every row. Two further branches were duplicates and were droppe
 
 Carried from the 10-15 roadmap ([archive](archive/ROADMAP_20261015.md)); not jobs yet.
 
+- [WATER-CARRY](jobs/WATER-CARRY_brush_water_between_strokes.md): brush water that carries between strokes, with a napkin to blot and a jar to dip (owner 12-04, after Expresii); test on the phone once UI-JBRAND's water gauge exists
 - Video generation (prompt, background job, cost confirm, lands on the timeline)
 - Sprite read-back: saved animations as chips, cell names on chips, a sheet library across projects (STATE §9 #11–13)
 - Semantic cells in the AI toolkit

@@ -26,8 +26,19 @@ projects slow.
 - [ ] STATE.md row, ROADMAP row, BOARD claim released.
 
 ## Where it stands
-2026-12-05: started. Today's code: `vislab/room/HeroMotion`, `textlab/TlLobbyHero` write
-`<still base>.5x4.sprite.webp`; `ui/lobby/LobbyHeroMotion` plays it with `SheetDrawable` or drifts over the still.
+2026-12-05, branch `claude/hero-clips-ebebb5`:
+- Built: the shared clip piece (`ui/lobby/hero/`: `HeroClipPlayer`, `HeroClipRing`, `HeroGlRecorder`, `HeroFiles`,
+  `HeroPick`, `HeroPrefs`), VisLab rolling clip, TextLab clip on leaving, Studio tier (a) (`HeroStudio`,
+  `HeroMoments`; export noted by `ExportService`, older exports found in the Joy folder index) and (d) (the drift),
+  SpriteLab live sheet (`HeroSprite`, `HeroSheetDrawable`), JoyBrush sharp still (`DrawingLibrary.heroStillOf`),
+  Settings > Appearance > Lobby pictures (Sharp / Classic / Still).
+- Proof so far: cloud builds green (runs 47538407556, 47539818717, 47540547073); cloud tests: Studio harness
+  150/150 incl. `heroclips`, jb-android 738/738 (run 47539827111). `run-heroclips.sh` 65 checks; each rule was broken
+  on purpose and its check failed (no skipping of black/frozen/empty frames, no margins, old fallback order, playing
+  half-written files).
+- Note 9 BEFORE (12-05 11:14, the installed oil-heap build = joy-creator's lobby): warm open 138/196/211 ms; PSS 308 MB
+  after visiting the rooms; TextLab hero: 1215 frames in 20 s, 2.6% janky; battery 30.4 C, thermal status 0.
+  Hero shots per wing: `tasks/screens/hero-1-20261205/before_*.png` (hero card only).
 
 ## Plan (engineering calls, 12-05)
 - **File name**: the clip sits beside the still, `<still base>.hero.mp4` (`joyfolder/HeroClipName`, pure Java,

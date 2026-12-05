@@ -12,3 +12,19 @@ half (a 600 dp card holding one column) is logged as OPEN and does not fail yet:
 
 Not photographed: the face settings sheet (opened in code, no dialog showing 2.5 s later; `perform-face-sheet` shows Perform)
 and the export sheet (`door-export-sheet`: the emulator could not save the character first, so the sheet never opened).
+
+## Look part 2 (12-05)
+
+`BEFORE_` here = commit `7557f3a5d` (the room unchanged, only the new checks): tablet run 47515919485 (failed on 7 blank right
+halves and the face sheet's undescribed tap-beside area), Pixel 4 landscape on the same commit (failed: "Hold to talk" took 2
+lines in 40 dp). `AFTER_` = `88fae011c` (tablet run 47519747785, passed, sweep "all on Studio's look") unless said otherwise.
+
+- Two-column cards on a wide panel: BEFORE/AFTER `setup-eye-lower`, `motion-top`; AFTER `perform-joystick` (tablet): the
+  performer's pads span both columns.
+- The first picture: AFTER `setup-eye-tablet` is no longer black (the test waits for the stage; it drew after about 1.4 s).
+- Pin names: BEFORE/AFTER `setup-head` (tablet): names on dark pills, apart, one per spot.
+- Body map: BEFORE/AFTER `setup-body-map`: Left arm off the tail line, Head centred in its circle.
+- Face settings sheet and export sheet, photographed for the first time: `perform-face-sheet` (BEFORE: Studio-teal chips; AFTER:
+  the room's solid cyan ON), `door-export-sheet`.
+- Sheet cutter, photographed for the first time: AFTER `door-sheet-cutter`.
+- Built PARITY rows with their own card step: `parity-NN-*` (rows 4, 5, 13, 15, 17, 27, 30, 32, 34, 37, 38).

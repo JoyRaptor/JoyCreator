@@ -73,6 +73,7 @@ public class AvatarCardsTest {
             part("browL", "setup-brow");
             part("jaw", "setup-jaw");
             part("nose", "setup-nose");
+            shapesWork();
             part("armL", "setup-arm");
 
             // Arrange: a part, a stance, in front or behind, reshape
@@ -219,6 +220,11 @@ public class AvatarCardsTest {
                     }
                     if (best != Float.MAX_VALUE) { most[0] = Math.max(most[0], best); most[2] = drawnOff; break; }
                 }
+                Object s = get("heldPose");                                // (what the stage was given, for the log)
+                log.append("      held rootX ").append(s == null ? "none" : String.valueOf(s.getClass().getField("rootX").getDouble(s)));
+                double[] m = room.matrix(head.id);
+                log.append(", matrix of ").append(head.id).append(' ').append(m == null ? "none" : java.util.Arrays.toString(m)).append('\n');
+                for (cc.joycreator.avatar.ui.StageView.Dot d : dots) log.append("      dot ").append(d.label).append(' ').append(d.x).append(',').append(d.y).append('\n');
             } catch (Exception e) {
                 throw new RuntimeException(e);
             }
@@ -335,6 +341,105 @@ public class AvatarCardsTest {
         if (!(Math.abs(rot[0] - 30) < 1.5)) problems.append("Tip the whole angle: no angle tipped 30 degrees (").append(rot[0]).append(")\n");
         undoOnce();
         Emu.sleep(600);
+    }
+
+    /** Scrolls the card so the line {@code text} is near its top; false when the card has no such line. */
+    private boolean scrollToText(String text) throws Exception {
+        boolean[] found = {false};
+        ui(() -> {
+            TextView l = withText((View) get("parts"), text);
+            ScrollView sv = findScroll((View) get("panelBody"));
+            if (l == null || sv == null) return;
+            found[0] = true;
+            int[] a = new int[2], b = new int[2];
+            l.getLocationOnScreen(a);
+            sv.getLocationOnScreen(b);
+            sv.scrollBy(0, a[1] - b[1] - 20);
+        });
+        Emu.sleep(600);
+        return found[0];
+    }
+
+    private void click(String text) {
+        ui(() -> {
+            TextView t = withText((View) get("parts"), text);
+            if (t != null && t.isClickable()) t.performClick();
+            else if (t != null && t.getParent() instanceof View) ((View) t.getParent()).performClick();     // (a tick box: the row takes the tap)
+            else log.append("(no ").append(text).append(" to tap)\n");
+        });
+    }
+
+    private org.json.JSONObject inHandJson() throws Exception {
+        org.json.JSONObject[] j = {null};
+        ui(() -> {
+            CharacterDoc d = (CharacterDoc) get("character");
+            CharacterDoc.Node h = d.find((String) get("inHand"));
+            j[0] = h == null ? null : h.json;
+        });
+        return j[0];
+    }
+
+    /**
+     * Set up's Shapes (parity row 16, the pilot's shapesSection): the body (no pins) offers Add pins around it, which gives nine pins as ONE
+     * undo step; the face's "Talking" shape is posed (its pins on the picture, How far and Bouncy shown); Bouncy is one undo step; Done posing
+     * puts the Set up pins back. On the old code there is no Shapes section.
+     */
+    private void shapesWork() throws Exception {
+        part("torso", "setup-body-for-shapes");
+        if (!scrollToText("Shapes")) {
+            problems.append("the body's Set up card has no Shapes section\n");
+            return;
+        }
+        shot("setup-shapes-none");
+        click("Add pins around it");
+        Emu.sleep(900);
+        org.json.JSONObject j = inHandJson();
+        int pins = j == null || j.optJSONObject("mesh") == null ? 0 : j.optJSONObject("mesh").optJSONArray("pins").length();
+        scrollToText("Shapes");
+        shot("setup-shapes-pins-added");
+        undoOnce();
+        Emu.sleep(700);
+        j = inHandJson();
+        boolean gone = j == null || j.optJSONObject("mesh") == null || j.optJSONObject("mesh").optJSONArray("pins") == null || j.optJSONObject("mesh").optJSONArray("pins").length() == 0;
+        log.append("shapes: pins around it ").append(pins).append(", undone ").append(gone).append('\n');
+        if (pins != 9 || !gone) problems.append("Add pins around it: ").append(pins).append(" pins (9 wanted), one undo took them away: ").append(gone).append('\n');
+
+        part("face", "setup-face-for-shapes");
+        if (!scrollToText("Shapes")) {
+            problems.append("the face's Set up card has no Shapes section\n");
+            return;
+        }
+        click("Talking");
+        Emu.sleep(1000);
+        Object posing = null;
+        try {
+            posing = room.getClass().getMethod("posingShape").invoke(room);
+        } catch (Exception e) {
+            log.append("(posingShape: ").append(e).append(")\n");
+        }
+        boolean howFar = withText((View) get("parts"), "How far") != null;
+        scrollToText("Shapes");
+        shot("setup-shape-posing");
+        click("Bouncy");
+        Emu.sleep(800);
+        j = inHandJson();
+        boolean bouncy = false;
+        for (int i = 0; j != null && j.optJSONArray("shapes") != null && i < j.optJSONArray("shapes").length(); i++)
+            if ("Talking".equals(j.optJSONArray("shapes").optJSONObject(i).optString("name"))) bouncy = j.optJSONArray("shapes").optJSONObject(i).optBoolean("bounce");
+        undoOnce();
+        Emu.sleep(600);
+        click("Done posing");
+        Emu.sleep(600);
+        Object after = null;
+        try {
+            after = room.getClass().getMethod("posingShape").invoke(room);
+        } catch (Exception e) {
+            log.append("(posingShape: ").append(e).append(")\n");
+        }
+        log.append("shapes: posing ").append(posing).append(", How far shown ").append(howFar).append(", bouncy ").append(bouncy).append(", after Done ").append(after).append('\n');
+        if (posing == null || !howFar) problems.append("Talking: tapping it did not pose it (posing ").append(posing).append(", How far shown ").append(howFar).append(")\n");
+        if (!bouncy) problems.append("Bouncy did not make the Talking shape bouncy\n");
+        if (after != null) problems.append("Done posing left the shape posed\n");
     }
 
     private static android.widget.SeekBar findSeek(ViewGroup g) {

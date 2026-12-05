@@ -276,9 +276,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
      *         still in memory and the caller must not close the screen over them.
      */
     private boolean save(boolean quiet) {
-        sheet.setName(nameField.getText().toString().trim().isEmpty()
-                ? getString(R.string.sprite_editor_default_name)
-                : nameField.getText().toString().trim());
+        takeName();
         if (isNewSheet && sheet.getSheetUri().isEmpty()) {
             if (!quiet) finish();   // picker cancelled
             return true;
@@ -305,11 +303,17 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         // is the slow, valuable part.
         if (benchBody != null) benchBody.removeCallbacks(autoSave);
         if (labDirty) save(true);
+        com.fadcam.ui.faditor.ai.AIChatState.clearLiveEditor(joybotLive);
+        roomChat.onPause();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        // While this room is on screen it owns the project: Joybot reads and writes the copy held here, never the file
+        // under it (one undo step per request), so nothing unsaved is lost and nothing he does is undone by our save.
+        if (project != null) com.fadcam.ui.faditor.ai.AIChatState.setLiveEditor(project.getId(), joybotLive);
+        roomChat.onResume();
         // FX-1: the sheet that just arrived lands on the sheet view itself; there is nothing to select here.
         if (handoffArrival != null && gridView != null) {
             handoffArrival.roomReady(new cc.joycreator.handoff.HandoffArrival.Room() {
@@ -366,6 +370,8 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         }
         undoStack.clear();
         redoStack.clear();
+        undoMoves++;
+        joybotSteps.forget();
         settled = snapshot();
         burstAt = 0;
         labDirty = false;
@@ -375,8 +381,72 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         JoyToast.done(this, R.string.studio_toast_ai_edits_applied, Toast.LENGTH_SHORT).show();
     }
 
+    /** The name box into the sheet: what is typed there is the sheet's name, saved or not. */
+    private void takeName() {
+        if (nameField == null || sheet == null) return;
+        String typed = nameField.getText().toString().trim();
+        sheet.setName(typed.isEmpty() ? getString(R.string.sprite_editor_default_name) : typed);
+    }
+
+    /**
+     * Joybot's change to this project, landing while the room is on screen (joybotLive): taken in at once, the sheet on
+     * screen rebuilt from it, and saved. The first write of a request is an undo step of its own (back to just before
+     * it); the rest of that request join it, unless the person changed something meanwhile (LiveSteps).
+     */
+    private boolean adoptFromJoybot(@NonNull String json, @NonNull String label, @NonNull String request) {
+        if (project == null || sheet == null || isFinishing() || isDestroyed()) return false;
+        FaditorProject next;
+        try {
+            next = storage.fromJson(json);
+        } catch (Exception e) {
+            return false;
+        }
+        if (next == null) return false;
+        takeName();
+        SpriteSheet fresh = next.spriteSheetById(sheet.getId());
+        if (fresh == null && !isNewSheet) {
+            // Joybot removed this sheet: his change is the project now, and there is nothing here left to edit.
+            if (!storage.save(next)) return false;
+            project = next;
+            labDirty = false;
+            JoyToast.error(this, R.string.sprite_editor_no_project, Toast.LENGTH_LONG).show();
+            finish();
+            return true;
+        }
+        if (benchBody != null) { benchBody.removeCallbacks(settle); benchBody.removeCallbacks(autoSave); }
+        if (joybotSteps.opens(request, undoMoves)) {
+            undoStack.push(snapshot());                // undo goes back to just before his request
+            while (undoStack.size() > 100) undoStack.removeLast();
+            redoStack.clear();
+            undoMoves++;
+            JoyToast.done(this, label, Toast.LENGTH_SHORT).show();
+        }
+        project = next;
+        if (fresh != null) sheet = fresh;   // a new sheet is not in the project until its first save: it stays as held
+        boolean pruned = false;
+        restoring = true;   // rebuilding the screen must not look like a fresh edit
+        try {
+            reloadRenderer();
+            nameField.setText(sheet.getName());
+            pruned = pruneDeadFrames() > 0;
+            showSection(labSection);
+        } finally {
+            restoring = false;
+        }
+        settled = snapshot();
+        burstAt = 0;
+        boolean ok = storage.save(project);
+        labDirty = !ok || pruned;
+        if (labDirty) scheduleSave();
+        syncSaveBtn();
+        syncUndo();
+        joybotSteps.landed(request, undoMoves);
+        return true;
+    }
+
     @Override
     public void onBackPressed() {
+        if (roomChat.back()) return;   // Joybot's chat beside the sheet closes first
         // Autosave semantics, matching the rest of the app (editor autosaves on pause).
         // A save that FAILED must not close the screen over the edits: they are only in memory.
         if (!save()) {
@@ -407,6 +477,35 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
     private boolean joybotOpen = false;
     /** Joybot's write count when its chat opened from here: more on return = reload. */
     private long joybotWritesAtOpen;
+    /** The Lab's whole view, the room's work area beside Joybot's chat. */
+    private LinearLayout labRoot;
+    /** Every change to the undo history (a step, an undo, a redo, a reload), so a Joybot write knows if the person moved. */
+    private int undoMoves;
+    /** One undo press per Joybot request (LiveSteps). */
+    private final com.fadcam.ui.faditor.ai.LiveSteps joybotSteps = new com.fadcam.ui.faditor.ai.LiveSteps();
+
+    /** Joybot's chat inside this room on a wide window (TAB-1 K7b): the sheet beside it stays editable. */
+    private final com.fadcam.ui.faditor.ai.RoomChat roomChat = new com.fadcam.ui.faditor.ai.RoomChat(this,
+            new com.fadcam.ui.faditor.ai.RoomChat.Room() {
+                @Nullable @Override public View workArea() { return labRoot; }
+            });
+
+    /**
+     * Where Joybot reads and writes while this room is on screen (AIChatState.liveEditor, JoybotStorage): the project as
+     * held here, with the edits not saved yet, and his change taken in as it lands, one undo step per request.
+     */
+    private final com.fadcam.ui.faditor.ai.AIChatState.LiveEditor joybotLive =
+            new com.fadcam.ui.faditor.ai.AIChatState.LiveEditor() {
+        @Nullable @Override public String snapshotJson() {
+            if (project == null || sheet == null || isFinishing() || isDestroyed()) return null;
+            takeName();
+            return storage.toJson(project);
+        }
+
+        @Override public boolean adopt(@NonNull String json, @NonNull String label, @NonNull String request) {
+            return adoptFromJoybot(json, label, request);
+        }
+    };
     private int labSelected = 0;
     private ScrollView benchScroll;
     private LinearLayout benchBody;
@@ -437,6 +536,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(SpriteTheme.BG);
+        labRoot = root;
 
         root.addView(buildTopBar(d));
 
@@ -593,14 +693,20 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                 "Joybot — ideas for this sprite sheet");
         com.fadcam.ui.lobby.arrival.JoybotOpen.markButton(joy);                   // big pop-ups: he flies out of here
         joy.setOnClickListener(v -> {
-            // Joybot reads this project from DISK, not from the copy held here. Write an unsaved
+            if (roomChat.isOpen()) {                 // his button again with his chat beside the sheet: put it away
+                roomChat.back();
+                return;
+            }
+            // On its own screen Joybot reads this project from DISK, not from the copy held here. Write an unsaved
             // edit first, or Joybot works on a stale sheet and this screen's next save undoes its work.
             if (labDirty) save(true);
             joybotOpen = true;
             joybotWritesAtOpen = com.fadcam.ui.faditor.ai.joybot.JoybotStorage.writes();
-            com.fadcam.ui.lobby.arrival.JoybotOpen.start(this, v, new Intent(this, com.fadcam.ui.faditor.ai.ChatAssistantActivity.class)
+            roomChat.open(v, new Intent(this, com.fadcam.ui.faditor.ai.ChatAssistantActivity.class)
                     .putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_PROJECT_ID, project.getId())
-                    .putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_ROOM, "SPRITELAB"));
+                    .putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_ROOM, "SPRITELAB"), 0f);
+            // Beside the sheet (TAB-1 K7b) this room never pauses: his writes land in it live (joybotLive).
+            if (roomChat.isOpen()) joybotOpen = false;
         });
         top.addView(joy, new LinearLayout.LayoutParams((int) (28 * d), (int) (28 * d)));
 
@@ -784,6 +890,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             if (benchBody != null) benchBody.removeCallbacks(settle);
             if (settled.equals(snapshot())) { burstAt = now; return; }
             undoStack.push(settled);
+            undoMoves++;
             // SPEC_20260910_SPRITELAB_UI §10 asks for 100. A snapshot is one serialised
             // sheet, so the whole stack weighs less than a single decoded frame of the art.
             while (undoStack.size() > 100) undoStack.removeLast();
@@ -842,6 +949,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         if (undoStack.isEmpty()) { JoyToast.warn(this, getString(R.string.spritelab_nothing_to_undo), Toast.LENGTH_SHORT).show(); return; }
         redoStack.push(snapshot());
         restore(undoStack.pop());
+        undoMoves++;
         settled = snapshot();
         burstAt = 0;
         labDirty = true;
@@ -853,6 +961,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         if (redoStack.isEmpty()) return;
         undoStack.push(snapshot());
         restore(redoStack.pop());
+        undoMoves++;
         settled = snapshot();
         burstAt = 0;
         labDirty = true;
@@ -4830,10 +4939,35 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        roomChat.onDestroy();
         super.onDestroy();
         if (handoffArrival != null) { handoffArrival.drop(); handoffArrival = null; }
         preview.setPlaying(false);
         if (renderer != null) renderer.recycle();
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        roomChat.onTouch(ev);   // any tap ends Joybot's hands-free listening
+        return super.dispatchTouchEvent(ev);
+    }
+
+    @Override
+    public void onConfigurationChanged(@NonNull android.content.res.Configuration c) {
+        super.onConfigurationChanged(c);
+        roomChat.onConfigurationChanged(c);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        roomChat.onActivityResult(requestCode, resultCode, data);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        roomChat.onRequestPermissionsResult(requestCode, permissions, grantResults);
     }
 
     /** Tiny live preview cycling ENABLED cells at the sheet's fps ("does it play?"). */

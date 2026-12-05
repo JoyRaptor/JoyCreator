@@ -34,6 +34,9 @@ class SelectSettingsView(
      * choice ([SelectPreferences.dimRest]) is kept, so turning this on later brings the person's choice back.
      */
     showDimRest: Boolean = false,
+    /** G9: copied paint can be pasted onto this layer. */
+    canPastePaint: Boolean = false,
+    private val onPastePaint: () -> Unit = {},
 ) : LinearLayout(kit.context) {
     init {
         orientation = VERTICAL
@@ -41,6 +44,7 @@ class SelectSettingsView(
         choices("Pans", "Selects", fingerSelects, onFingerSelects)
         action("Select all lines", "Select every editable line on this layer", onSelectAllLines)
         if (canPasteLines) action("Paste", "Paste the copied editable lines onto this layer", onPasteLines)
+        if (canPastePaint) action("Paste paint", "Paste the copied paint onto this layer", onPastePaint)
         if (showLockedOption || pickLocked) toggle("Pick locked lines too", pickLocked, onPickLocked)
         if (showDimRest) toggle("Dim the rest while selecting", dimRest, onDimRest)
     }

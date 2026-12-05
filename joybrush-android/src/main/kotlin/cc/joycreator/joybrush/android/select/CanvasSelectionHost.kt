@@ -53,6 +53,14 @@ interface HostCanvas {
     fun lineTips(record: StrokeRecord, brush: BrushPreset): StampTipResources? = null
     /** The pictures a library brush draws from (re-brushing a line to it freezes them into the drawing). */
     fun brushPngs(preset: BrushPreset): FrozenBrushPngs? = null
+    /**
+     * G9: the active layer's paint under [mask] lifted for the box (kept in place when [keepSource]); [refused] hears why
+     * in words when it can't be (then or later). Null = this canvas can't lift paint at all, or said why already.
+     */
+    fun liftPaint(mask: SelectionMask, keepSource: Boolean, refused: (String) -> Unit): cc.joycreator.joybrush.androidkit.select.PaintLift? = null
+    /** G9: [clip] pasted onto the active layer through [h], ONE step, floating there. */
+    fun pastePaint(clip: cc.joycreator.joybrush.androidkit.select.PaintClip, h: Homography,
+                   refused: (String) -> Unit): cc.joycreator.joybrush.androidkit.select.PaintLift? = null
 }
 
 class JbHostCanvas(private val canvas: JbCanvasView) : HostCanvas {
@@ -84,6 +92,9 @@ class JbHostCanvas(private val canvas: JbCanvasView) : HostCanvas {
         tipResolvers.getOrPut(brush.id) { cc.joycreator.joybrush.androidkit.gl.StampTipResolver() }
             .resolve(brush, canvas.lineSnapshot.brushAssets[record.brushId], record.seed)
     override fun brushPngs(preset: BrushPreset): FrozenBrushPngs? = canvas.brushPngs?.invoke(preset)
+    override fun liftPaint(mask: SelectionMask, keepSource: Boolean, refused: (String) -> Unit) = canvas.liftPaint(mask, keepSource, refused)
+    override fun pastePaint(clip: cc.joycreator.joybrush.androidkit.select.PaintClip, h: Homography, refused: (String) -> Unit) =
+        canvas.pastePaint(clip, h, refused)
 }
 
 /** Resolve against the canvas's allowed planes as well as the region plan, so a stale/locked cel is never a target. */
@@ -128,8 +139,10 @@ interface HostUi {
  * LIVE DRAG (v1.1): [liftLines] lifts the lines out of their plane's tiles and the engine draws them through the box's
  * homography until [LiftedLines.commit] (one undo step, then lifted again at identity) or [LiftedLines.release].
  *
- * Paint lift and dimming are not backed here; [paintClip] is kept but nothing paints through it. Line colour adjustment
- * previews through the active lift and commits one replacement edit on release.
+ * PAINT (G9, 12-05): [liftPixels] lifts the active layer's paint through the canvas ([HostCanvas.liftPaint]); the box
+ * moves it, Duplicate copies it, Delete and Fill change it, each ONE undo step. Copy and Paste go through [PaintClipboard].
+ * Dimming is not backed here; [paintClip] is kept but nothing paints through it yet. Line colour adjustment previews
+ * through the active lift and commits one replacement edit on release.
  */
 class CanvasSelectionHost(
     private val canvas: HostCanvas,
@@ -498,7 +511,49 @@ class CanvasSelectionHost(
         return submit(LineEdit.Bake(ids.toSet()))
     }
 
-    override fun liftPixels(mask: SelectionMask, keepSource: Boolean): LiftedPixels? = null
+    /** The paint lifted now (Copy reads it). */
+    var activePaint: cc.joycreator.joybrush.androidkit.select.PaintLift? = null
+        private set
+
+    override fun liftPixels(mask: SelectionMask, keepSource: Boolean): LiftedPixels? {
+        var said = false
+        lifting = true
+        val lift = try { canvas.liftPaint(mask, keepSource) { why -> paintRefused(why); said = true } } finally { lifting = false }
+        if (lift == null || said) { if (!said) ui.say(PAINT_CANT); activePaint = null; return null }
+        activePaint = lift
+        return lift
+    }
+    private var lifting = false
+
+    /**
+     * The paint could not be lifted or changed after all: say why and, when it comes later (the GL thread's answer), let the
+     * screen drop the selection. An answer inside [liftPixels] itself is that call's null instead (no re-entry into the tool).
+     */
+    private fun paintRefused(why: String) {
+        activePaint = null
+        ui.say(why)
+        if (!lifting) ui.editRefused(why)
+    }
+
+    /** G9 Copy: the lifted paint, as it is now, onto [PaintClipboard]; [done] = it was copied. */
+    fun copyPaint(done: (Boolean) -> Unit) {
+        val lift = activePaint ?: run { done(false); return }
+        lift.copy { clip ->
+            if (clip == null) { done(false); return@copy }
+            PaintClipboard.put(clip)
+            done(true)
+        }
+    }
+
+    /** G9 Paste: the copied paint onto the active layer, at its own place moved by [h] (ONE step); null = refused. */
+    fun pastePaint(h: Homography): cc.joycreator.joybrush.androidkit.select.PaintLift? {
+        val clip = PaintClipboard.clip ?: return null
+        var said = false
+        val lift = canvas.pastePaint(clip, h) { why -> paintRefused(why); said = true }
+        if (lift == null || said) { if (!said) ui.say(PAINT_CANT); return null }
+        activePaint = lift
+        return lift
+    }
 
     /** Kept for the tool's sake; no brush stroke paints through it in v1. */
     override var paintClip: SelectionMask? = null
@@ -537,6 +592,7 @@ class CanvasSelectionHost(
     companion object {
         const val GONE = "Those lines changed. Tap again to choose."
         const val DID_NOT_HAPPEN = "Those lines could not be changed."
+        const val PAINT_CANT = "That paint can't be moved here."
 
         fun randomId(prefix: String): String =
             prefix + "-" + java.lang.Long.toHexString(java.util.UUID.randomUUID().mostSignificantBits and 0xFFFFFFFFFFFFL)

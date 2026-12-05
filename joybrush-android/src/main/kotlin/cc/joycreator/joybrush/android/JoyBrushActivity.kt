@@ -4042,8 +4042,8 @@ class JoyBrushActivity : Activity() {
     // ── Select (JB-5.20e): the tool on the canvas, backed by the editable lines (NATIVE_LINES_V1) ──
     //
     // The canvas's own tool slot belongs to the SelectController for good; whether Select is the tool IN THE HAND is
-    // [selectInHand]. With a brush in the hand only the S Pen button selects and the pen paints. v1 limits (spec): no live
-    // lift preview, no Rasterize Down, no paint lift, no colour adjustment.
+    // [selectInHand]. With a brush in the hand only the S Pen button selects and the pen paints. Lines lift live, paint lifts
+    // through the canvas (G9, 12-05); still owed: a brush painting only inside a paint selection (H4) and Dim the rest (G7).
 
     /** The strip's Select is the tool in the hand (the brush buttons then show unchosen). */
     private var selectInHand = false

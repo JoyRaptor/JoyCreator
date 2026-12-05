@@ -4992,6 +4992,58 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         }
     }
 
+    /**
+     * Select G9 (owner report 12-04): the ACTIVE layer's paint under [mask], lifted so the Select box can move, flip,
+     * scale, rotate, duplicate, delete and fill it, each as ONE undo step ([cc.joycreator.joybrush.androidkit.select.PaintLift]).
+     * Kept in place when [keepSource] (Duplicate). Answers at once; when the paint can't be lifted, [refused] hears why in
+     * words on the main thread. Null (and [refused] told) when it can't even start: a locked layer, a mask being edited,
+     * a stroke under way. Main thread.
+     */
+    fun liftPaint(mask: cc.joycreator.joybrush.core.select.SelectionMask, keepSource: Boolean,
+                  refused: (String) -> Unit): cc.joycreator.joybrush.androidkit.select.PaintLift? {
+        paintLiftRefusal()?.let { refused(it); return null }
+        return cc.joycreator.joybrush.androidkit.select.PaintLift.lift(paintLiftGl, activeLayer, mask, keepSource, refused)
+    }
+
+    /** Paste a [clip] of paint onto the ACTIVE layer through [h], as ONE undo step, floating there for the box. Main thread. */
+    fun pastePaint(clip: cc.joycreator.joybrush.androidkit.select.PaintClip, h: cc.joycreator.joybrush.core.select.Homography,
+                   refused: (String) -> Unit): cc.joycreator.joybrush.androidkit.select.PaintLift? {
+        paintLiftRefusal()?.let { refused(it); return null }
+        return cc.joycreator.joybrush.androidkit.select.PaintLift.paste(paintLiftGl, activeLayer, clip, h, refused)
+    }
+
+    private fun paintLiftRefusal(): String? = when {
+        drawing -> "Lift the pen first."
+        editingMask -> "Select can't move a mask's paint yet. Leave the mask first."
+        layerLocked(activeLayer) -> lockedSentence(activeLayer)
+        else -> null
+    }
+
+    private val paintLiftGl = object : cc.joycreator.joybrush.androidkit.select.PaintLiftGl {
+        override fun onGl(block: () -> Unit) = this@JbCanvasView.onGl {
+            mediaCanvas.settleOwed()
+            block()
+        }
+        override fun post(block: () -> Unit) { this@JbCanvasView.post { block() } }
+        override fun readTile(layerId: String, key: Long): ByteArray? = engine.readTile(layerId, key)
+        override fun refusal(layerId: String, keys: Collection<Long>): String? = engine.paintMoveRefusal(layerId, keys)
+        override fun beginLift(layerId: String, shownInstead: Map<Long, ByteArray?>, floating: Map<Long, ByteArray>) =
+            engine.beginPaintLift(layerId, shownInstead, floating)
+        override fun setLiftTransform(rowMajor: DoubleArray?) = engine.setLiftTransform(rowMajor)
+        override fun endLift() = engine.endLift()
+        override fun writeMove(layerId: String, changes: Map<Long, ByteArray?>): Int = engine.writePaintMove(layerId, changes)
+        override fun writeFill(layerId: String, mask: cc.joycreator.joybrush.core.select.SelectionMask, argb: Int,
+                               mode: MaskPaintMode): Boolean {
+            val ownership = engine.boardDocument?.let { RegionDocumentOps.paintPlans(it, emptyMap())[layerId] }
+            val changes = FillPenRaster.plan(mask, argb, 1f, mode, ownership) { engine.readTile(layerId, it) }
+            if (changes.isEmpty()) return false
+            engine.replaceTiles(layerId, changes, fill = FillRequest(mask, argb, 1f, mode))
+            return true
+        }
+        override fun historyTop(): Any? = engine.undo.peekUndo()
+        override fun historyChanged() = reportHistory()
+    }
+
     private fun onGl(allowLost: Boolean = false, block: () -> Unit) {
         val epoch = graphicsEpoch
         queueEvent {

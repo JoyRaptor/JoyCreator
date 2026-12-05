@@ -100,8 +100,8 @@ class SelectRowView(private val kit: ChromeKit, private val actions: Actions) : 
     fun showPixels(fillArgb: Int, canFill: Boolean = true, canEdit: Boolean = true, canMore: Boolean) {
         removeAllViews(); items.clear()
         if (canFill) add(Item(Kind.FILL).also { it.colours = listOf(fillArgb) }, "Fill the selection with the current colour") { actions.fill() }
-        // Pixel duplication needs an engine-backed copy/lift transaction; the tool currently duplicates lines only.
         if (canEdit) {
+            add(Item(Kind.ICON, JbIcon.DUPLICATE), "Duplicate") { actions.duplicate() }
             add(Item(Kind.ICON, JbIcon.DELETE).also { it.danger = true }, "Delete") { actions.delete() }
             sep()
             add(Item(Kind.ICON, JbIcon.FLIP_H), "Flip horizontal") { actions.flip(true) }

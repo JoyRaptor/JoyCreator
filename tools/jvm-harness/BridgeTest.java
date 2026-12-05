@@ -108,7 +108,7 @@ public class BridgeTest {
                 + url + " --header \"Authorization: Bearer 482913\""), cmds.get(0)[1]);
         check("words: Codex's config", cmds.get(1)[1].contains("[mcp_servers.joycreator]") && cmds.get(1)[1].contains(url)
                 && cmds.get(1)[0].contains("JOYCREATOR_CODE=482913"), cmds.get(1)[1]);
-        check("words: the USB way", cmds.get(3)[1].startsWith("adb reverse tcp:7314 tcp:7314"), cmds.get(3)[1]);
+        check("words: the USB way (the computer reaches the phone: forward)", cmds.get(3)[1].startsWith("adb forward tcp:7314 tcp:7314"), cmds.get(3)[1]);
 
         System.out.println();
         System.out.println(pass + " passed, " + fail + " failed");

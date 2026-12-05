@@ -29,6 +29,8 @@ public final class SetupFlow {
         /** Whether the computer door (BOT-6 bridge) is built into this app. */
         boolean bridgeReady();
         void openBridge();
+        /** BOT-6 talk half: set up talking to the AI on the computer; {@code which} null = ask which. */
+        void talkSetup(@Nullable com.fadcam.ui.faditor.ai.bridge.ComputerAi.Kind which);
     }
 
     private final Host host;
@@ -54,6 +56,8 @@ public final class SetupFlow {
         card.buttons.addView(button(c, "ChatGPT", "I pay for ChatGPT", v -> choose(SetupTalk.Path.CHATGPT)));
         card.buttons.addView(button(c, "Another", "Another AI service", v -> choose(SetupTalk.Path.OTHER)));
         card.buttons.addView(button(c, "No, free", "No: set up the free one", v -> choose(SetupTalk.Path.FREE)));
+        card.buttons.addView(button(c, "On my computer", "Talk to OpenCode or Hermes on your computer from here",
+                v -> host.talkSetup(null)));
         wrap(card);
         host.show(card.root);
     }
@@ -74,6 +78,10 @@ public final class SetupFlow {
                     card.buttons.addView(button(c, "Connect my computer",
                             p == SetupTalk.Path.CLAUDE ? "Claude Code on your computer gets my tools"
                                     : "Codex on your computer gets my tools", v -> host.openBridge()));
+                    card.buttons.addView(button(c, "Talk to it here", "Can I talk to it from this chat?",
+                            v -> host.talkSetup(p == SetupTalk.Path.CLAUDE
+                                    ? com.fadcam.ui.faditor.ai.bridge.ComputerAi.Kind.CLAUDE_CODE
+                                    : com.fadcam.ui.faditor.ai.bridge.ComputerAi.Kind.CODEX)));
                 }
                 card.buttons.addView(button(c, "Free one", "Set up the free AI", v -> choose(SetupTalk.Path.FREE)));
                 card.buttons.addView(button(c, "API key", "I have an API key",

@@ -9,6 +9,7 @@
 #        with the key saved in the app (claim the phone first: tools/phone.ps1 claim joybot-bench "…")
 # Other flags: --out <file.md> (results table), --repeat <n> (live: runs per task), --probe (list tools),
 # --bridge (BOT-6: the computer bridge end to end over HTTP, BridgeE2E).
+# --talk (BOT-6 talk half: Joybot's chat to a pretend OpenCode / Hermes that use the real door, TalkE2E).
 # --resume (BOT-A16: a killed VisLab / JoyBrush / TextLab / Studio job carries on, JobResumeE2E).
 # --landings (BOT-7: every create-tree bubble that opens JoyBrush builds the right launch preset, CreateLandingE2E).
 # --recipes (BOT-A33: the recipe file's "offer for new recordings" switch and the trigger, RecipeE2E).
@@ -35,7 +36,7 @@ printf -- '-cp "%s"\n' "$CP" > "$OUT/cp.txt"
 javac -nowarn -encoding UTF-8 -d "$OUT/bench" @"$OUT/cp.txt" $(find tools/jvm-harness/joybot-bench/src -name '*.java') || exit 1
 
 MAIN=JoybotBench
-for arg in "$@"; do [ "$arg" = "--probe" ] && MAIN=Probe; [ "$arg" = "--bridge" ] && MAIN=BridgeE2E; [ "$arg" = "--resume" ] && MAIN=com.fadcam.ui.faditor.ai.joybot.JobResumeE2E; [ "$arg" = "--recipes" ] && MAIN=com.fadcam.ui.faditor.ai.joybot.RecipeE2E; [ "$arg" = "--landings" ] && MAIN=com.fadcam.ui.faditor.ai.joybot.CreateLandingE2E; done
+for arg in "$@"; do [ "$arg" = "--probe" ] && MAIN=Probe; [ "$arg" = "--bridge" ] && MAIN=BridgeE2E; [ "$arg" = "--talk" ] && MAIN=TalkE2E; [ "$arg" = "--resume" ] && MAIN=com.fadcam.ui.faditor.ai.joybot.JobResumeE2E; [ "$arg" = "--recipes" ] && MAIN=com.fadcam.ui.faditor.ai.joybot.RecipeE2E; [ "$arg" = "--landings" ] && MAIN=com.fadcam.ui.faditor.ai.joybot.CreateLandingE2E; done
 [ "$MAIN" != JoybotBench ] && set --
 # jdk.net.unixdomain.tmpdir: on this PC no AF_UNIX socket works under %LOCALAPPDATA%, so any JVM that
 # opens a selector (the fake service, OkHttp) dies with "Unable to establish loopback connection".

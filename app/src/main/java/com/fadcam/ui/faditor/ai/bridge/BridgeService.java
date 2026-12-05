@@ -47,6 +47,8 @@ public class BridgeService extends Service {
         @NonNull public String code = "";
         public int port;
         @Nullable public String connectedTo;
+        /** The address of the computer that came in through the door (its AI may be talked to: the talk half). */
+        @Nullable public String pairedFrom;
         @NonNull public final List<String> lines = new ArrayList<>();
         @Nullable public String problem;
     }
@@ -59,6 +61,7 @@ public class BridgeService extends Service {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     @Nullable private static Watcher watcher;
     @Nullable private BridgeServer server;
+    @Nullable private BridgeAuth auth;
 
     @NonNull
     public static State state() {
@@ -124,6 +127,7 @@ public class BridgeService extends Service {
         } catch (IllegalArgumentException ignored) { }
         String code = code(this);
         BridgeAuth auth = new BridgeAuth(code);
+        this.auth = auth;
         String version = "1";
         try {
             version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
@@ -163,6 +167,8 @@ public class BridgeService extends Service {
         BridgeServer s = server;
         if (connected && s != null) {
             STATE.connectedTo = s.who();
+            BridgeAuth a = auth;
+            if (a != null && a.pairedAddress() != null) STATE.pairedFrom = a.pairedAddress();
             foreground("Connected to " + s.who() + " · Stop ends it");
         }
         tell();

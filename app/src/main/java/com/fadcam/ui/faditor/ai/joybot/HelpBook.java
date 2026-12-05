@@ -270,7 +270,10 @@ public final class HelpBook {
                             + "your video, VisLab, JoyBrush. Open “Connect your computer”, then say the words it "
                             + "shows to Claude Code or Codex. Your phone and computer talk over your own Wi-Fi "
                             + "(or a USB cable); nothing goes through us. Locked things stay locked, deletes wait for "
-                            + "your tap here, and each burst of changes is one Undo.", "bridge", null),
+                            + "your tap here, and each burst of changes is one Undo. To talk to OpenCode or Hermes on your "
+                            + "computer from this chat, say “talk to OpenCode”: I pass your words on and bring its "
+                            + "answers back. Claude Code and Codex can't be talked to from here yet (their makers "
+                            + "haven't said yes); Claude Code's own Remote Control works from the Claude app.", "bridge", null),
             new Topic("joybot", "what can you do|who are you|help me|what do you do",
                     "Right here on the phone I can transcribe, add captions, cut ums and silences, add "
                             + "transitions and visualizers, make slides, and answer “how do I”. With an AI "

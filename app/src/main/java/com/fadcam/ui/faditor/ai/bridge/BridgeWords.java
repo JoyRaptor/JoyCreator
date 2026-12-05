@@ -31,7 +31,7 @@ public final class BridgeWords {
         out.add(new String[]{"Any other MCP app (OpenCode, Hermes…)",
                 "HTTP (streamable) server: " + url + "\nHeader: Authorization: Bearer " + code});
         out.add(new String[]{"No shared Wi-Fi? A USB cable (needs adb on the computer)",
-                "adb reverse tcp:" + port + " tcp:" + port + "\nthen use http://localhost:" + port + "/mcp"});
+                "adb forward tcp:" + port + " tcp:" + port + "\nthen use http://localhost:" + port + "/mcp"});
         return out;
     }
 }

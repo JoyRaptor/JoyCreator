@@ -33,6 +33,10 @@ WAV from Downloads.
 - So on this phone a sound-only project cannot be edited without adding a picture first. Related: F3 (Fold and
   tablet, 11-15) and the 12-04 note below about a blank audio project with only a picture layer reading 00:00.
 
+**Also 12-05, a video project:** Add > Audio (a 43 MB WAV) on a project with one video clip: the length grows to
+07:33 and an audio row appears, but it is drawn empty (`18_FAIL_video_project_added_audio_lane_empty.png`, a few
+seconds after adding). This is F3 on the Note 9.
+
 ## HANDOFF 11-14 (Studio lane session, cleared after this): read this first
 **Landed on `joy-creator`:** every STU-4 item, the Clean tab, look sliders (TX-01), double-tap closes a drawer (S12),
 caption-style undo, D7 seek on a cut, relinked clip keeps fades, strings + TalkBack names (D2/D3), hover labels

@@ -29,6 +29,21 @@ the Space screen. Live spec: [`SPEC_20261013_FILE_MANAGEMENT.md`](../SPEC_202610
 - [ ] Test leftovers on the Note 9, safe to delete: `/sdcard/Joy Creator (first test)`, the project
       "Restore video test" (a copy), `Camera 2026-10-13 23.51.mp4`, `z1.png`.
 
+## 12-05 Note 9 ("Phone sweep" session, cloud build of `c5048bb75`)
+Screens in `tasks/screens/phone-sweep-20261205/`.
+
+| Check | Result |
+|---|---|
+| Large share-in (419 MB throwaway, "Copy into my folder") saves the file | PASS: "Saved in your Joy Creator folder", offers "Add to <open project>" |
+| Big-copy progress "name: X of Y" | **FAIL** (`17_`): only "Saving…" for the whole copy (about 5 s) |
+| Live pill while an export runs, seen in other rooms (SHELL-20) | PASS (`19_`, `20_`): "Exporting" in the lobby, on the Sprite Lab page and in the Library; gone once the export had finished. Opening the job from the pill and the recording pill were not seen. In the lobby it sits over the Joy Creator logo |
+| 11-27 Space batch fixes (a move that fails part way) | not tried: no safe way to make a move fail on the phone |
+
+**Repro of the fail:** share any video over 25 MB into Joy Creator > "Copy into my folder".
+**Cause read in the code (not fixed here):** `ShareInActivity.startSaving` calls `show("Saving…", "", null)`;
+`show` hides the body line when its text is empty, and `progressFor` only calls `body.setText(...)`, never making
+the line visible again. So the progress is written into a hidden line.
+
 ## Files and traps
 - Read the spec's §5 before building: it lists the existing parts this extends. Do not duplicate them.
 - Any "is this file used?" logic must read the folder's `.joyproject` copies as well as the app projects.

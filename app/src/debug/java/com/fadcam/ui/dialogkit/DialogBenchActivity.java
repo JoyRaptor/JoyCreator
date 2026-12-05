@@ -182,6 +182,39 @@ public final class DialogBenchActivity extends AppCompatActivity {
             case "undo":
                 JoyToast.done(a, "Saved to Library", JoyToast.LENGTH_LONG).action("Undo", () -> Log.i("DialogBench", "undo")).show();
                 break;
+            // Round 3 (steps 3 and 7): JoyBrush's messages and questions through the bridge, and the app's sheets.
+            case "jb_note":
+                cc.joycreator.joybrush.android.chrome.JbPopups.note(a, "Paint copied", null, true, "Paste",
+                        () -> Log.i("DialogBench", "paste"), 0f);
+                break;
+            case "jb_refuse":
+                cc.joycreator.joybrush.android.chrome.JbPopups.note(a, "Select some paint first.", null, true, null, null, 0f);
+                break;
+            case "jb_menu":
+                cc.joycreator.joybrush.android.chrome.JbPopups
+                        .ask(a, cc.joycreator.joybrush.android.chrome.JbAsk.Kind.MENU, false).title("Walk cycle")
+                        .items(java.util.Arrays.<CharSequence>asList("Rename", "Delete"), i -> kotlin.Unit.INSTANCE)
+                        .negative("Cancel", null).show();
+                break;
+            case "jb_unopened":
+                cc.joycreator.joybrush.android.chrome.JbPopups
+                        .ask(a, cc.joycreator.joybrush.android.chrome.JbAsk.Kind.ERROR_FILE, false)
+                        .title("This drawing didn't open").message("Your saved copy is safe. Try again, or open the saved drawing.")
+                        .negative("Close", null).neutral("New drawing", null).positive("Try again", null).show();
+                break;
+            case "sheet_name":
+                com.fadcam.ui.picker.TextInputBottomSheetFragment.newInstance("Name this recording", "Beach walk",
+                        "Name", "Letters and numbers.", "bench_name").show(getSupportFragmentManager(), "bench_name");
+                break;
+            case "sheet_picker": {
+                java.util.ArrayList<com.fadcam.ui.picker.OptionItem> rows = new java.util.ArrayList<>();
+                rows.add(new com.fadcam.ui.picker.OptionItem("720", "720p", "Smaller files"));
+                rows.add(new com.fadcam.ui.picker.OptionItem("1080", "1080p", "The usual"));
+                rows.add(new com.fadcam.ui.picker.OptionItem("2160", "4K", "Big files"));
+                com.fadcam.ui.picker.PickerBottomSheetFragment.newInstance("Quality", rows, "1080", "bench_pick")
+                        .show(getSupportFragmentManager(), "bench_pick");
+                break;
+            }
             case "yes_no":
             default:
                 StudioDialog.builder(a).eyebrow("Studio").setTitle("Split the clip here?")

@@ -79,7 +79,7 @@ class BoardPanels(private val context: Context) {
                 when {
                     firstInvalid != null -> { firstInvalid!!.requestFocus(); false }
                     customError != null -> { inputs.firstOrNull()?.let { it.error = customError; it.requestFocus() }; false }
-                    else -> { current = null; done(values); true }
+                    else -> { current?.dismiss(); current = null; done(values); true }   // closed before the answer is used
                 }
             }
             .negative("Cancel")

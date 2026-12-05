@@ -4312,7 +4312,11 @@ class JoyBrushActivity : Activity() {
             val safe = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
-            view.setPadding(safe.left, safe.top, safe.right, safe.bottom)
+            // The navigation bar counts even while hidden: it slides back over the edge on a swipe or the Back
+            // key, and until it fades taps there go to it. Without this the bottom-corner tilt pad's toggle and,
+            // sideways, Joybot (the menu's only door) sat under it (UI-JBRAND emulator).
+            val nav = insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.navigationBars())
+            view.setPadding(maxOf(safe.left, nav.left), safe.top, maxOf(safe.right, nav.right), maxOf(safe.bottom, nav.bottom))
             insets
         }
     }

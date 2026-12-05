@@ -93,6 +93,24 @@ public final class PreviewClock {
         return Math.max(1L, Math.min(mediaLen, media));
     }
 
+    /**
+     * How far into clip {@code idx}'s own media the blend before it reaches: where the preview hands over to the clip
+     * once clips overlap at a transition (STU-5 choice A). The export plays that head under the blend, so the clip goes
+     * on from there; starting it at its in-point plays its head twice. 0 without a transition before it. Kept a frame
+     * short of the clip's end so a blend longer than the clip never parks it at its out point.
+     */
+    public static long headMediaMs(@NonNull Timeline tl, int idx) {
+        int seam = idx - 1;
+        if (seam < 0 || idx >= tl.getClipCount()) return 0L;
+        Transition t = transitionAt(tl, seam);
+        if (t == null) return 0L;
+        Clip b = tl.getClip(idx);
+        long eff = TimeMap.effectiveTransitionMs(tl, t, seam);
+        long media = Math.round(eff * (double) Math.max(0.1f, b.getSpeedMultiplier()));
+        long mediaLen = Math.max(0L, b.getOutPointMs() - b.getInPointMs());
+        return Math.max(0L, Math.min(media, mediaLen - 40L));
+    }
+
     /** Where in the outgoing clip's media time the blend at {@code seam} opens. */
     public static long blendStartMediaMs(@NonNull Timeline tl, int seam) {
         if (seam < 0 || seam >= tl.getClipCount()) return 0L;

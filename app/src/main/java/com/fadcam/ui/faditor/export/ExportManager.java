@@ -1724,10 +1724,10 @@ public class ExportManager {
                 // Measured from zero, the LAST part's black tail (the timeline's length less what
                 // has been laid down) came out too long by everything before the part.
                 long compDur = builtRangeDurationMs(project, r[0], r[1], compBase);
-                long editorDur = 0L;
-                for (int ci = r[0]; ci < r[1] && ci < tl.getClipCount(); ci++) {
-                    editorDur += tl.getClip(ci).getVisualDurationMs();
-                }
+                // Editor span of the part: from its first clip's start to the next part's (STU-5: clips may overlap
+                // at a transition on the editor clock, so the starts come from the one rule, not a sum of lengths).
+                long editorDur = chunkTimeMap.clipEditorStartMs(Math.min(r[1], tl.getClipCount()))
+                        - chunkTimeMap.clipEditorStartMs(r[0]);
                 chunkBases[i] = compBase;
                 chunkCompDurs[i] = compDur;
                 chunkEditorBases[i] = editorBase;
@@ -3412,13 +3412,13 @@ public class ExportManager {
         // STU-B3: the master sound jumps where the picture does (struck words, cut silences).
         final com.fadcam.ui.faditor.model.CutJumps cuts =
                 com.fadcam.ui.faditor.model.CutJumps.of(timeline);
-        long masterEditorCursorMs = 0L;
+        final com.fadcam.ui.faditor.model.TimeMap masterStarts = com.fadcam.ui.faditor.model.TimeMap.of(timeline);
         for (int ci = 0; ci < timeline.getClipCount(); ci++) {
             Clip clip = timeline.getClip(ci);
             long clipInMs = clip.getInPointMs();
             long clipOutMs = clip.getOutPointMs();
-            final long clipEditorStartMs = masterEditorCursorMs;
-            masterEditorCursorMs += clip.getVisualDurationMs();
+            // Where the clip starts on the editor clock (STU-5: the one rule; clips may overlap at a transition).
+            final long clipEditorStartMs = masterStarts.clipEditorStartMs(ci);
 
             // Mirror buildComposition's HEAD-overlap trim: a clip that is the SECOND in a
             // transition has its head covered by the previous clip's transition tail, so its
@@ -4418,14 +4418,15 @@ public class ExportManager {
         // begins (sum of visual durations, transitions overlay the seam rather than removing
         // time). Recorded beside the composition cursor so a requested editor time can be
         // mapped onto the item that covers it (see FrameExportDirective).
+        // STU-5: every clip start comes from the one rule (TimeMap); with clips overlapping at a transition on the
+        // editor clock, a plain sum of lengths would run late by the blends before the clip.
+        final com.fadcam.ui.faditor.model.TimeMap editorStarts = com.fadcam.ui.faditor.model.TimeMap.of(timeline);
         long editorCursorMs = 0;
         // Chunked export: clips before chunkClipStart are not emitted, but the editor
         // cursor (frameDirective spans; write-only without a directive) starts at their
         // true editor time for hygiene.
         if (frameDirective == null && chunkClipStart > 0) {
-            for (int ci = 0; ci < chunkClipStart && ci < timeline.getClipCount(); ci++) {
-                editorCursorMs += timeline.getClip(ci).getVisualDurationMs();
-            }
+            editorCursorMs = editorStarts.clipEditorStartMs(Math.min(chunkClipStart, timeline.getClipCount()));
         }
         // Lead filler for a clamp pass: emitted once, immediately before the covering item,
         // so the covering item starts at the same composition time it has in a full export.
@@ -4740,10 +4741,9 @@ public class ExportManager {
                 }
             }
 
-            // SPEC_C_SINGLE_FRAME: the editor cursor advances by the clip's full visual
-            // span — the editor model (EditorTimelineView) plays clips back-to-back and
-            // overlays the transition on the seam instead of removing time.
-            editorCursorMs += clip.getVisualDurationMs();
+            // SPEC_C_SINGLE_FRAME: the editor cursor moves to where the next clip starts on the editor clock: the end of
+            // this clip's visual span, less the blend when clips overlap at a transition (STU-5 choice A).
+            editorCursorMs = editorStarts.clipEditorStartMs(ci + 1);
         }
 
         // ── TAIL FILLER: a project can be LONGER than its master track ────────────────────────
@@ -5919,14 +5919,10 @@ public class ExportManager {
         // time, padded): the analysis decodes a whole source, minutes for a long lecture.
         long partFrom = from, partTo = to;
         if (chunkClipEnd >= 0 && from == Long.MIN_VALUE && to == Long.MAX_VALUE) {
-            long ed = 0L;
-            for (int i = 0; i < chunkClipStart && i < timeline.getClipCount(); i++) {
-                ed += timeline.getClip(i).getVisualDurationMs();
-            }
-            long len = 0L;
-            for (int i = chunkClipStart; i < chunkClipEnd && i < timeline.getClipCount(); i++) {
-                len += timeline.getClip(i).getVisualDurationMs();
-            }
+            com.fadcam.ui.faditor.model.TimeMap starts = com.fadcam.ui.faditor.model.TimeMap.of(timeline);
+            int n = timeline.getClipCount();
+            long ed = starts.clipEditorStartMs(Math.min(chunkClipStart, n));
+            long len = starts.clipEditorStartMs(Math.min(chunkClipEnd, n)) - ed;
             partFrom = ed - 10_000L;
             partTo = ed + len + 10_000L;
         }

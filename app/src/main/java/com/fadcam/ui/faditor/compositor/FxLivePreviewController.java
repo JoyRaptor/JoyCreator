@@ -749,7 +749,7 @@ public final class FxLivePreviewController {
         // nothing latched there, nothing in this clip blurs there, and no shutter reaches over
         // a seam. Before 11-28 any transition on either side dropped the whole clip.
         long windowStartMs = map.clipEditorStartMs(index) + map.headMs(index);
-        long windowEndMs = map.clipEditorStartMs(index + 1) - map.seamMs(index);
+        long windowEndMs = map.clipEditorEndMs(index) - map.seamMs(index);   // clip end, not next start (STU-5)
         if (windowEndMs <= windowStartMs) {
             clearMotionClock();
             return;

@@ -36,6 +36,8 @@ public final class TimeMap {
 
     /** Editor start of every master clip; one extra entry at the end = where the track ends. */
     private final long[] clipStartMs;
+    /** Editor end of every master clip's visual span (= the next start unless clips overlap at a transition). */
+    private final long[] clipEndMs;
     /** Effective transition at seam s (after clip s), 0 where there is none. */
     private final long[] seamMs;
     /**
@@ -46,9 +48,10 @@ public final class TimeMap {
     /** Where the file jumps over struck words and cut silences (editor clock). */
     @NonNull private final CutJumps cuts;
 
-    private TimeMap(@NonNull long[] clipStartMs, @NonNull long[] seamMs, @NonNull long[] swallowMs,
-                    @NonNull CutJumps cuts) {
+    private TimeMap(@NonNull long[] clipStartMs, @NonNull long[] clipEndMs, @NonNull long[] seamMs,
+                    @NonNull long[] swallowMs, @NonNull CutJumps cuts) {
         this.clipStartMs = clipStartMs;
+        this.clipEndMs = clipEndMs;
         this.seamMs = seamMs;
         this.swallowMs = swallowMs;
         this.cuts = cuts;
@@ -78,8 +81,10 @@ public final class TimeMap {
                 starts[i] -= off;
             }
         }
+        long[] ends = new long[n];
+        for (int i = 0; i < n; i++) ends[i] = starts[i] + timeline.getClip(i).getVisualDurationMs();
         long[] swallow = overlap ? new long[seams.length] : seams;
-        return new TimeMap(starts, seams, swallow, CutJumps.of(timeline));
+        return new TimeMap(starts, ends, seams, swallow, CutJumps.of(timeline));
     }
 
     /** The jumps this map takes away (never null; empty when nothing is struck or cut). */
@@ -91,6 +96,15 @@ public final class TimeMap {
     /** Editor start of master clip {@code i} (the sum of the visual spans before it). */
     public long clipEditorStartMs(int i) {
         return clipStartMs[Math.max(0, Math.min(i, clipStartMs.length - 1))];
+    }
+
+    /**
+     * Editor end of master clip {@code i}'s visual span. Use this, not the next clip's start, for "where clip i ends":
+     * the two are the same while clips sit end to end, and part by the blend once they overlap (STU-5 choice A).
+     */
+    public long clipEditorEndMs(int i) {
+        if (clipEndMs.length == 0) return 0L;
+        return clipEndMs[Math.max(0, Math.min(i, clipEndMs.length - 1))];
     }
 
     /** Effective length of the transition after clip {@code seam}; 0 if none. */

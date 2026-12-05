@@ -13840,7 +13840,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (transitionPlaybackActive && !isPlaying && playerManager.isAtTrimEnd()
                 && glTransitionAnimator == null) {
             hideTransitionPreview();
-            advanceToSegment(transitionPlaybackSeam + 1, true);
+            continueAfterBlend(transitionPlaybackSeam + 1, true);
             return;
         }
 
@@ -13904,14 +13904,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     // within the window (A's live tail stayed on screen the whole time).
                     if (glTransitionAnimator == null && progress >= 1f) {
                         hideTransitionPreview();
-                        advanceToSegment(transitionPlaybackSeam + 1, true);
+                        continueAfterBlend(transitionPlaybackSeam + 1, true);
                     }
                     return;
                 }
                 renderTransitionPreview(progress, currentPos);
                 if (progress >= 1f) {
                     hideTransitionPreview();
-                    advanceToSegment(transitionPlaybackSeam + 1, true);
+                    continueAfterBlend(transitionPlaybackSeam + 1, true);
                 }
                 return;
             }
@@ -14787,8 +14787,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             // while B prepares; released by onRenderedFirstFrame or the timeout.
                             glTransitionHold = true;
                             hideTransitionPreview();
-                            advanceToSegment(seam + 1, resume);
-                            if (liveRan && playerManager != null) {
+                            if (project.getTimeline().isClipsOverlapAtTransitions()) {
+                                // Clips overlap: B goes on from where the blend left it, live or not (one rule).
+                                continueAfterBlend(seam + 1, resume);
+                            } else {
+                                advanceToSegment(seam + 1, resume);
+                            }
+                            if (liveRan && playerManager != null
+                                    && !project.getTimeline().isClipsOverlapAtTransitions()) {
                                 long bOffsetMs = (long) (transition.durationMs
                                         * Math.max(0.01f, next.getSpeedMultiplier()));
                                 // A transition can be LONGER than the clip it hands off to, in
@@ -15093,6 +15099,22 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * @param nextIndex     the segment index to advance to
      * @param autoPlay      whether to start playback immediately
      */
+    /**
+     * The hand-over at the end of a blend. With clips overlapping at a transition (STU-5 choice A) the incoming clip
+     * already played its head under the blend, as the export does, so it goes on from there; on the older clock it
+     * starts at its in-point as before (a LIVE blend still moves it on, at its own call site).
+     */
+    private void continueAfterBlend(int nextIndex, boolean autoPlay) {
+        advanceToSegment(nextIndex, autoPlay);
+        if (project == null || playerManager == null) return;
+        Timeline tl = project.getTimeline();
+        if (!tl.isClipsOverlapAtTransitions() || nextIndex < 0 || nextIndex >= tl.getClipCount()) return;
+        Clip next = tl.getClip(nextIndex);
+        if (next == null || next.isImageClip()) return;
+        long head = com.fadcam.ui.faditor.model.PreviewClock.headMediaMs(tl, nextIndex);
+        if (head > 0L) playerManager.seekInClip(next, head);   // queued as a pending seek if B is not ready yet
+    }
+
     private void advanceToSegment(int nextIndex, boolean autoPlay) {
         loopVisualOffsetMs = 0;
         loopStillExtensionStartMs = -1;

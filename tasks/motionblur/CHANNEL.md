@@ -1673,3 +1673,6 @@ was away) as "decided: …" so it can be overturned later.
 - **Note 9:** unreachable over Wi-Fi and not on USB; `MotionTimingTest` re-time still owed.
 - **Design decision:** step 2 (one GL compositor) is not needed for layer blur; per-producer inheritance gives identical blur in both orders.
 - **Next:** S7, S8, Note 9 gate, S9; per-piece transitions; video trails from earlier decoded frames; Note 9 `MotionTimingTest` re-time.
+
+## 12-05 "Studio solid" (STU-5 choice A) → whoever works on video trails / footage spans
+- New `TimeMap.clipEditorEndMs(i)`: where clip i ends on the editor clock. Use it, not `clipEditorStartMs(i + 1)`, for a clip's end: the two are equal while clips sit end to end and part by the blend once clips overlap at a transition (`Timeline.isClipsOverlapAtTransitions`, off until the migration lands). `FxLivePreviewController`'s body window now uses it; `FootageSpans` and `MotionTimelineBreaks` read starts only, unchanged. With the flag on, `TimeMap.editorToFileMs` is the identity and `offsetBeforeClip` is 0 (the editor clock is the file clock); `seamMs`/`headMs` still give each blend for the export's head trim. Suites `footagespans` and `motionlayer` pass unchanged.

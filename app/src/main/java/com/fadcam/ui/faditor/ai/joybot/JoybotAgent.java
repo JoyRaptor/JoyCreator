@@ -91,6 +91,13 @@ public final class JoybotAgent {
      */
     private static final int OLD_RESULT_CAP = 600;
     private static final int HISTORY_BUDGET = 60_000;
+
+    /**
+     * Each conversation's last request's own tool families ({@link ToolRouter#followUp}), so a "yes" to Joybot's
+     * offer still has the tools the offer needs (owner's Note 20, 12-03). Keyed like {@link #history(String)}.
+     */
+    private static final java.util.Map<String, java.util.Set<String>> LAST_FAMILIES =
+            new java.util.concurrent.ConcurrentHashMap<>();
     private static final int TRANSCRIPT_PREVIEW = 900;
 
     /**
@@ -705,14 +712,28 @@ public final class JoybotAgent {
 
         /** The tool families this request is sent with (ToolRouter); more_tools adds to it. */
         final java.util.Set<String> families = new java.util.LinkedHashSet<>();
+        /** This request's OWN families (its words + more_tools), which the next message in the chat keeps. */
+        final java.util.Set<String> ownFamilies = new java.util.LinkedHashSet<>();
 
         void go() throws Exception {
             if (NetCheck.State.NONE == NetCheck.of(app)) {   // no Wi-Fi, no mobile data: no point waiting for a timeout (BOT-1, 10-28)
                 finish(false, TipBook.offlineHope(NetCheck.words(NetCheck.State.NONE), TipUsage.next(app)));
                 return;
             }
-            families.addAll(ToolRouter.pick(ask.text, ask.situation.room == IdeaEngine.Room.VISLAB,
+            ownFamilies.addAll(ToolRouter.pick(ask.text, ask.situation.room == IdeaEngine.Room.VISLAB,
                     ask.situation.room == IdeaEngine.Room.JOYBRUSH, ask.situation.room == IdeaEngine.Room.TEXTLAB));
+            // A follow-up ("yes", "do that") keeps the tools of the message before it, so what Joybot just
+            // offered is still in his hands (owner's Note 20, 12-03). A new chat (empty history) carries nothing,
+            // and VisLab, JoyBrush and TextLab keep to their own room's tools, as ToolRouter.pick does there.
+            IdeaEngine.Room askedIn = ask.situation.room;
+            boolean ownRoomOnly = askedIn == IdeaEngine.Room.VISLAB || askedIn == IdeaEngine.Room.JOYBRUSH
+                    || askedIn == IdeaEngine.Room.TEXTLAB;
+            java.util.Set<String> before;
+            synchronized (history) {
+                before = history.isEmpty() || ownRoomOnly ? null : LAST_FAMILIES.get(ask.key());
+            }
+            families.addAll(ToolRouter.followUp(ownFamilies, before));
+            LAST_FAMILIES.put(ask.key(), ownFamilies);
             AIChatState.liveAsk = ask.text;
             AIChatState.liveReplyBefore = lastReply();
             JSONObject retained = new JSONObject().put("role", "user").put("content", ask.imageDataUrl == null
@@ -1011,6 +1032,7 @@ public final class JoybotAgent {
                     lastResult = "Error: no tool family called \"" + f + "\". Families: " + ToolRouter.FAMILIES.keySet();
                 } else {
                     families.add(f);
+                    ownFamilies.add(f);   // the next message keeps it too
                     lastResult = "Loaded the " + f + " tools (" + ToolRouter.FAMILIES.get(f) + "). Use them now.";
                 }
                 return name + " → " + lastResult;

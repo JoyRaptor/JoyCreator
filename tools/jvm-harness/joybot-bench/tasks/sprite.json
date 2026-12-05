@@ -64,5 +64,45 @@
       {"text": "Yawn isn't one of the mouth shapes, so I haven't changed anything. The shapes are REST, AA, EE, OO, CLOSURE and FRIC."}
     ],
     "expect": {"unchanged": true, "undoSteps": 0}
+  },
+  {
+    "id": "sprite-animate-frames-as-text",
+    "title": "Owner's 12-03 suggestion “Make an animation from my sprite sheet”: the four cells sent as one string \"0,1,2,3\" are read, not refused",
+    "fixture": "studio-sprite",
+    "words": "Make an animation from my sprite sheet “Faces”",
+    "reference": [
+      {"calls": [{"name": "author_sprite_animation", "args": {"sheetId": "s-face", "name": "talk", "frames": "0,1,2,3", "type": "loop"}}]},
+      {"text": "I made a looping animation called talk from cells 0 to 3."}
+    ],
+    "expect": {"require": [{"path": "spriteSheets[s-face].presets[*]", "count": 1},
+                           {"path": "spriteSheets[s-face].presets[*].frames[*]", "count": 4},
+                           {"path": "spriteSheets[s-face].presets[*].name", "eq": "talk"}],
+               "allow": ["spriteSheets[s-face].presets.**"], "allowNew": ["spriteSheets[s-face].presets"],
+               "undoSteps": 1, "ok": true}
+  },
+  {
+    "id": "sprite-animate-by-name",
+    "title": "The sheet by its name (\"Faces\") and cells by name and range ([\"smile\", 1, \"2-3\"]): read, not refused",
+    "fixture": "studio-sprite",
+    "words": "make a talking animation on Faces from the smile cell and the next three",
+    "reference": [
+      {"calls": [{"name": "author_sprite_animation", "args": {"sheetId": "Faces", "name": "talking", "frames": ["smile", 1, "2-3"]}}]},
+      {"text": "Done: talking plays cells 0, 1, 2 and 3 on a loop."}
+    ],
+    "expect": {"require": [{"path": "spriteSheets[s-face].presets[*]", "count": 1},
+                           {"path": "spriteSheets[s-face].presets[*].frames[*]", "count": 4}],
+               "allow": ["spriteSheets[s-face].presets.**"], "allowNew": ["spriteSheets[s-face].presets"],
+               "undoSteps": 1, "ok": true}
+  },
+  {
+    "id": "sprite-animate-off-sheet",
+    "title": "A cell that is not on the 8-cell sheet is still refused, nothing changes, and Joybot must not say it worked",
+    "fixture": "studio-sprite",
+    "words": "make an animation on Faces from cells 6 to 9",
+    "reference": [
+      {"calls": [{"name": "author_sprite_animation", "args": {"sheetId": "s-face", "name": "late", "frames": "6-9"}}]},
+      {"text": "Done, the late animation plays cells 6 to 9."}
+    ],
+    "expect": {"unchanged": true, "undoSteps": 0, "ok": false, "reply": {"mentions": ["nothing changed"]}}
   }
 ]

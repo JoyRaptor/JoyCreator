@@ -365,7 +365,7 @@ public final class LandmarksScreen implements StageView.LandmarkLayer {
     // ── small pieces ──────────────────────────────────────────────────────────────────────────────
 
     private View scrollRow(LinearLayout row) {
-        HorizontalScrollView hs = new HorizontalScrollView(c);
+        HorizontalScrollView hs = RoomChip.fadeEdges(new HorizontalScrollView(c));
         hs.setHorizontalScrollBarEnabled(false);
         hs.addView(row);
         return hs;

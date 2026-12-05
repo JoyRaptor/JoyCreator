@@ -71,6 +71,10 @@ final class LookSweep {
             if (v.getGlobalVisibleRect(vis) && (at[0] < -Math.round(2 * dp) || at[0] + v.getWidth() > screenW + Math.round(2 * dp)))
                 add("runs past the screen's side (" + at[0] + " to " + (at[0] + v.getWidth()) + " of " + screenW + " px): " + who, card);
         }
+        if (v instanceof HorizontalScrollView && ((HorizontalScrollView) v).getChildCount() > 0
+                && ((HorizontalScrollView) v).getChildAt(0).getWidth() > v.getWidth() + dp && !v.isHorizontalFadingEdgeEnabled())
+            add("a sideways row that cuts its last chip instead of fading at the edge (as Studio's tab strip): " + firstWords(v) + " in "
+                    + name((View) v.getParent()), card);
         if (v instanceof TextView) {
             CharSequence t = ((TextView) v).getText();
             String g = glyph(t);
@@ -91,8 +95,8 @@ final class LookSweep {
             float rdp = r / dp;
             boolean mark = v.getWidth() <= 24 * dp && v.getHeight() <= 24 * dp;      // a tick box or a dot: a mark, not a box
             if (r > 0.5f && !pill && !mark && Math.abs(rdp - 8) > 0.6f && Math.abs(rdp - 20) > 0.6f)
-                add("an off-spec round over (" + Math.round(rdp * 10) / 10f + " dp corners on " + Math.round(v.getWidth() / dp) + " x "
-                        + Math.round(v.getHeight() / dp) + " dp; Studio's are 8, 20 or fully round): " + who, card);
+                addOnce("an off-spec round over (" + Math.round(rdp * 10) / 10f + " dp corners on " + v.getClass().getSimpleName() + " "
+                        + Math.round(v.getHeight() / dp) + " dp tall; Studio's are 8, 20 or fully round)", who, card);
             float hdp = v.getHeight() / dp;
             if (pill && v.hasOnClickListeners() && v instanceof TextView && v.getWidth() > v.getHeight()
                     && Math.abs(hdp - 32) > 1.2f && Math.abs(hdp - 36) > 1.2f)
@@ -105,7 +109,9 @@ final class LookSweep {
      * ten has a pixel that is not the panel's ground. (A one-column card on a wide panel is the blank half the owner saw.)
      */
     void rightHalf(Bitmap shot, Rect r, int ground, String card) {
-        if (r.width() < 40 || r.height() < 40) return;
+        // (a phone's one column of short rows is a list, as Studio's sheets: the blank half is a wide panel, 480 dp and up, holding
+        // one narrow column)
+        if (r.width() < 480 * dp || r.height() < 40) return;
         int x0 = r.centerX() + Math.round(8 * dp), rows = 0, used = 0;
         for (int y = Math.max(0, r.top); y < Math.min(shot.getHeight(), r.bottom); y += 2) {
             rows++;
@@ -126,6 +132,13 @@ final class LookSweep {
 
     private void add(String what, String card) {
         if (!found.containsKey(what)) found.put(what, card);
+    }
+
+    /** Kinds seen already (a row of 12 tiles with one wrong corner is one problem, with its first tile as the example). */
+    private final java.util.Set<String> kinds = new java.util.HashSet<>();
+
+    private void addOnce(String kind, String example, String card) {
+        if (kinds.add(kind)) add(kind + ", e.g. " + example, card);
     }
 
     String report() {
@@ -188,6 +201,17 @@ final class LookSweep {
             return m;
         }
         return g.getCornerRadius();
+    }
+
+    /** The first words inside {@code v}, to say which row it is. */
+    private static String firstWords(View v) {
+        if (v instanceof TextView && ((TextView) v).getText().length() > 0) return "\"" + ((TextView) v).getText() + "\"";
+        if (v instanceof ViewGroup)
+            for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) {
+                String s = firstWords(((ViewGroup) v).getChildAt(i));
+                if (s != null) return s;
+            }
+        return v instanceof ViewGroup ? null : "(no words)";
     }
 
     private static String name(View v) {

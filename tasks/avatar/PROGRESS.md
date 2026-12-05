@@ -7,6 +7,9 @@ the phone until the final phone run. Every session ticks its own rows here when 
 
 ## Totals
 
+> **12-05, the owner on his Note 20:** "Avatar looks in no way, shape, or form done. It looks half-baked at best... Not even close to parity with the web app." The points below were counted from our own tests and emulator checks; they do NOT mean done. Until the independent side-by-side audit (`PARITY_AUDIT_20261205.md`) lands and its items are judged against the pilot's screenshots, no row is ticked from our own checks.
+
+
 | | Points |
 |---|---|
 | Earned | **about 170 of 197 (86%)** (12-05, re-added row by row from the table below: 148 points in ✅ rows + half of the 44 points in 🟡 rows (22) = 170 (lead: the scene file row ticked after the docs pass); 5 points in ⬜ rows (the phone run). The 11-28 line said "about 168 of 188": the table's rows add to 197, so the old total was short. **Everything is emulator, cloud or JVM proof; nothing of the 12-05 work has been tried on a phone**, the Note 9 run is still owed) |

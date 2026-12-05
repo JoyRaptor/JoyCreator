@@ -515,9 +515,16 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     }
 
     private void toggleHold() {
-        if (heldPose != null) heldPose = null;
-        else if (lastLive != null) heldPose = cc.joycreator.avatar.ui.StageAids.hold(lastLive);
+        if (heldPose != null) {
+            heldPose = null;
+            paintStageAids();
+            return;
+        }
+        if (lastLive == null) return;
+        heldPose = cc.joycreator.avatar.ui.StageAids.hold(lastLive);
+        if (stageIndex >= 2) selectStage(0);                   // as the pilot does: frozen, then straight to Set up to mend a pin or a joint
         paintStageAids();
+        JoyToast.done(this, R.string.avatar_held_now, Toast.LENGTH_LONG).show();
     }
 
     private void paintPickTool() {

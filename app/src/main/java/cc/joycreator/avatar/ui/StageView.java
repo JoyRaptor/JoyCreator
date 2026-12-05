@@ -531,6 +531,67 @@ public final class StageView extends View {
     }
 
     private float roomBelow, roomSide;
+    // the pilot's framing (audit item 6): room to walk while alive, what the hint pill and the strip take, the ground line, the rings
+    private boolean walkRoom;
+    private float topRoom, bottomRoom;
+    private Double groundY;
+    private java.util.List<float[]> rings;
+    private CharacterDoc restOf;
+    private PoseRenderer restBy;
+    private double[] restCache;
+    private final Paint aid = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+    /** Alive and it travels: the fit leaves room to walk either side (the pilot's Perform and Motion). */
+    public void setWalkRoom(boolean on) {
+        if (on == walkRoom) return;
+        walkRoom = on;
+        invalidate();
+    }
+
+    /** Pixels the hint pill takes at the top and the buttons and strip at the bottom: the character is fitted between. */
+    public void setCover(float top, float bottom) {
+        if (Math.abs(top - topRoom) < 0.5f && Math.abs(bottom - bottomRoom) < 0.5f) return;
+        topRoom = top;
+        bottomRoom = bottom;
+        invalidate();
+    }
+
+    /** The dashed ground line (stage y), or null; and the quiet rings on hands, feet and pins ({x, y, radius dp}), or null. */
+    public void setLiveAids(Double ground, java.util.List<float[]> ringsNow) {
+        boolean same = (ground == null ? groundY == null : groundY != null && Math.abs(ground - groundY) < 0.01) && ringsNow == rings;
+        groundY = ground;
+        rings = ringsNow;
+        if (!same) invalidate();
+    }
+
+    /** The drawing's box at rest, worked out once per character (an edit brings a new document). */
+    private double[] restBox() {
+        if (doc != restOf || pose != restBy) {
+            restOf = doc;
+            restBy = pose;
+            restCache = doc == null || pose == null || doc.root == null ? null : pose.restBounds(doc.root);
+        }
+        return restCache;
+    }
+
+    /** The pilot's live aids, over the character: the ground line (1 dp, dashes 2 / 6, ink at 16%) and the rings (1.5 dp, white at 34%). */
+    private void drawLiveAids(Canvas c, float dp, float s) {
+        aid.setStyle(Paint.Style.STROKE);
+        if (groundY != null) {
+            aid.setColor(0x29E4E4E7);
+            aid.setStrokeWidth(dp / s);
+            aid.setPathEffect(new android.graphics.DashPathEffect(new float[]{2 * dp / s, 6 * dp / s}, 0));
+            float y = groundY.floatValue();
+            c.drawLine((-fitX) / s, y, (getWidth() - fitX) / s, y, aid);
+            aid.setPathEffect(null);
+        }
+        java.util.List<float[]> r = rings;
+        if (r != null) {
+            aid.setColor(0x57FFFFFF);
+            aid.setStrokeWidth(1.5f * dp / s);
+            for (float[] q : r) c.drawCircle(q[0], q[1], q[2] * dp / s, aid);
+        }
+    }
     private android.graphics.RectF fitRect, fitBox;
 
     /**
@@ -578,14 +639,13 @@ public final class StageView extends View {
     @Override
     protected void onDraw(Canvas c) {
         float dp = getResources().getDisplayMetrics().density;
-        float bottom = getHeight() - 28 * dp;     // the hint line's room
-        float right = getWidth() - 52 * dp;       // the stage buttons' column
+        float hintRoom = hintText.isEmpty() ? 0 : 28 * dp;   // the hint line's room at the foot
         if (doc != null && pose != null && doc.w > 0 && doc.h > 0) {
-            float pad = 8 * dp;
-            float fw = doc.w + 2 * roomSide, fh = doc.h + roomBelow;
-            float s = Math.min((right - 2 * pad) / fw, (bottom - 2 * pad) / fh);
-            float ox = pad + ((right - 2 * pad) - fw * s) / 2f + roomSide * s;
-            float oy = pad + ((bottom - 2 * pad) - fh * s) / 2f;
+            // the pilot's fit (al-app.js fit / fitTo): the drawing's own box, with room to walk while it is alive, fitted into what the
+            // hint pill (top) and the buttons and strip (bottom) leave of the whole stage, 14 dp clear of the sides
+            float[] b = StageFit.box(restBox(), doc.w, doc.h, walkRoom, roomBelow, roomSide);
+            float[] v = StageFit.fit(b, getWidth(), getHeight(), topRoom, Math.max(bottomRoom, hintRoom), dp, doc.w, doc.h);
+            float s = v[0], ox = v[1], oy = v[2];
             if (fitRect != null && fitBox != null && fitBox.width() > 1 && fitBox.height() > 1) {     // the frame is on: the character is fitted INTO it (scene slice)
                 s = Math.min((fitRect.width() - 8 * dp) / fitBox.width(), (fitRect.height() - 5.6f * dp) / fitBox.height());
                 ox = fitRect.centerX() - fitBox.centerX() * s;
@@ -606,6 +666,7 @@ public final class StageView extends View {
             c.scale(s, s);
             if (marks != null) drawMarks(c, dp);
             else if (!glBacked) pose.draw(c);
+            if (marks == null) drawLiveAids(c, dp, s);
             if (selected != null && marks == null && selectionShown) {
                 CharacterDoc.Node n = doc.find(selected);
                 android.graphics.RectF r = n == null ? null : pose.bounds(n);

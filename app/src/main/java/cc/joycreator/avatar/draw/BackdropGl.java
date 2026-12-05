@@ -24,12 +24,14 @@ public final class BackdropGl {
 
     private int prog, aP, aT, aC, uSz, uTex, uUse, texId;
     private boolean logged;
-    private Bitmap pending;
+    private volatile Bitmap pending, source;
     private int texW, texH;
     private final FloatBuffer buf = ByteBuffer.allocateDirect(4 * 8 * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
 
     /** The texture to use: handed over once, uploaded on the GL thread when next drawn. */
     public void setTexture(Bitmap b) {
+        if (b == source && (texId != 0 || pending == b)) return;      // (handed over every frame: upload it once, not every frame)
+        source = b;
         pending = b;
     }
 
@@ -146,5 +148,8 @@ public final class BackdropGl {
             texId = 0;
         }
         prog = 0;
+        pending = source;               // audit item 6: a new surface (the room paused, the scene shown again) uploads the texture again,
+                                        // or the doodle backdrop was lost for good and the frame floated on black
+
     }
 }

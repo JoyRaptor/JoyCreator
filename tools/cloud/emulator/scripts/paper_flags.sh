@@ -13,6 +13,7 @@ adb shell am force-stop "$PKG"; settle 2
 open_paper() {
     adb shell am start -n "$PKG/cc.joycreator.joybrush.android.JoyBrushActivity" >/dev/null
     settle 12
+    tap_text "=Layers" >/dev/null 2>&1; settle 3     # the Paper circle sits in the layer column
     tap_text "Paper — tap to change" >/dev/null 2>&1 || tap_text "Paper" >/dev/null 2>&1
     settle 5
 }

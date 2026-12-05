@@ -87,7 +87,7 @@
     <string name="avatar_sc_sway">Sway</string>
     <string name="avatar_sc_sway_hover">How much it leans in the wind</string>
     <string name="avatar_sc_motion_hint">Take a tree or a flag in hand to make it sway.</string>
-    <string name="avatar_sc_perform_hint">Everyone stands as set up. Playing and recording inside a scene comes next.</string>
+    <string name="avatar_sc_perform_hint">Nobody is in this scene yet. Bring someone in to perform them here.</string>
     <string name="avatar_sc_not_opened">That scene could not be opened.</string>
     <string name="avatar_sc_new">New scene</string>
     <string name="avatar_sc_new_hover">Make a new scene on a set</string>

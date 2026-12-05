@@ -80,6 +80,11 @@ public final class SceneRoom {
 
         /** The walker of the character in hand (the room's own performer), or null when none is. The finger walks it across the stage. */
         cc.joycreator.avatar.perform.Walker walker();
+
+        /** The character on the room's stage, who walks into a new scene made from the empty scene (the pilot's scene.create); or null. */
+        default CharacterDoc walkIn() {
+            return null;
+        }
     }
 
     private final Host host;
@@ -221,8 +226,41 @@ public final class SceneRoom {
     /** A new scene on a set ({@code setKey}: meadow, room, night, studio, or "plain"), with a name, kept in the folder at once. */
     public void create(String setKey, String name) {
         Scene s = Scene.blank(Long.toString(System.currentTimeMillis(), 36), name, setKey);
-        show(s, null, new HashMap<>(), new HashMap<>(), new HashMap<>());
+        Map<String, CharacterDoc> carried = new HashMap<>();
+        CharacterDoc on = scene == null ? host.walkIn() : null;     // from the empty scene the character you are on walks in with you
+        CharacterDoc ch = on == null ? null : cc.joycreator.avatar.file.CharacterOpen.read(on.json.toString());   // its own copy, as a scene opened from the folder
+        JSONObject it = ch == null ? null : walkIn(s, ch);
+        if (it != null) carried.put(it.optString("id"), ch);         // as it is this minute: the scene carries it (and finds the kept one by uid)
+        show(s, null, carried, new HashMap<>(), new HashMap<>());
+        if (it != null) {
+            sel = it.optString("id");                               // show() forgets the selection: take the one who walked in in hand
+            pushCast();
+        }
         scheduleSave(0);
+    }
+
+    /**
+     * The pilot's scene.create: a character with at least one drawing stands in the middle of the new scene's floor, by its uid
+     * (or as the built-in it is). Put straight into the new document, not as an undo step: the scene is born with it. Null when it
+     * has nothing to show.
+     */
+    static JSONObject walkIn(Scene s, CharacterDoc ch) {
+        final boolean[] art = {false};
+        ch.walk((n, depth, p) -> {
+            if ("art".equals(n.type)) art[0] = true;
+        });
+        if (!art[0]) return null;
+        try {
+            String uid = ch.json.optString("uid", "");
+            JSONObject it = new JSONObject().put("id", s.newId("k")).put("kind", "cast").put("name", ch.name.isEmpty() ? "Character" : ch.name)
+                    .put("x", Math.round(SceneGeometry.W * 0.5)).put("y", Math.round(SceneGeometry.H * 0.9)).put("s", 1);
+            if (!uid.isEmpty()) it.put("uid", uid);
+            else it.put("stock", ch.json.optString("demo", "topps"));
+            s.doc.getJSONArray("items").put(it);
+            return it;
+        } catch (org.json.JSONException e) {
+            return null;
+        }
     }
 
     /** Opens one scene of the folder by its path (read off the main thread). */

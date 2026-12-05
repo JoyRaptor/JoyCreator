@@ -29,6 +29,11 @@ public final class RoomLook {
     public static final float TICK_SP = 12.5f;
     /** #top and #panel. */
     public static final int TOP_BAR_DP = 46;
+    /** #top's parts (audit item 5): .ib round button, the name (.name span) and its dot (.name i), Joybot (#bjoy). */
+    public static final int TOP_BUTTON_DP = 34;
+    public static final float TOP_NAME_SP = 15f;
+    public static final int TOP_DOT_DP = 9;
+    public static final int TOP_JOYBOT_DP = 40;
     public static final float PANEL_FRACTION = 0.47f;
     /** .rail button text (the stage row). */
     public static final float RAIL_SP = 12.5f;

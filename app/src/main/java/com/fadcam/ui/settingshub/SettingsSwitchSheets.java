@@ -70,4 +70,42 @@ final class SettingsSwitchSheets {
                 host.getString(R.string.settingshub_handoff_desc), title, cc.joycreator.handoff.Handoff.enabled(app))
                 .show(host.getParentFragmentManager(), "handoff_switch_sheet");
     }
+
+    /**
+     * HERO-1: what the lobby's big card plays. Sharp (the default): each room's own clip at the card's real size; Classic:
+     * the lobby as it was before 12-05 (the small moving sheets and the slow drift); Still: never moves.
+     */
+    static void lobbyPictures(@NonNull Fragment host) {
+        final String resultKey = "picker_result_lobby_pictures";
+        android.content.Context app = host.requireContext().getApplicationContext();
+        host.getParentFragmentManager().setFragmentResultListener(resultKey, host, (k, b) -> {
+            String id = b.getString(PickerBottomSheetFragment.BUNDLE_SELECTED_ID);
+            if (id != null) com.fadcam.ui.lobby.hero.HeroPrefs.setMode(app, com.fadcam.ui.lobby.hero.HeroPick.mode(id));
+        });
+        ArrayList<com.fadcam.ui.picker.OptionItem> items = new ArrayList<>();
+        for (com.fadcam.ui.lobby.hero.HeroPick.Mode m : com.fadcam.ui.lobby.hero.HeroPick.Mode.values()) {
+            items.add(new com.fadcam.ui.picker.OptionItem(m.name(), host.getString(lobbyPicturesName(m)),
+                    host.getString(lobbyPicturesHint(m))));
+        }
+        PickerBottomSheetFragment.newInstance(host.getString(R.string.settingshub_lobby_pictures), items,
+                com.fadcam.ui.lobby.hero.HeroPrefs.mode(app).name(), resultKey,
+                host.getString(R.string.settingshub_lobby_pictures_desc))
+                .show(host.getParentFragmentManager(), "lobby_pictures_sheet");
+    }
+
+    static int lobbyPicturesName(@NonNull com.fadcam.ui.lobby.hero.HeroPick.Mode m) {
+        switch (m) {
+            case CLASSIC: return R.string.settingshub_lobby_pictures_classic;
+            case STILL: return R.string.settingshub_lobby_pictures_still;
+            default: return R.string.settingshub_lobby_pictures_sharp;
+        }
+    }
+
+    private static int lobbyPicturesHint(@NonNull com.fadcam.ui.lobby.hero.HeroPick.Mode m) {
+        switch (m) {
+            case CLASSIC: return R.string.settingshub_lobby_pictures_classic_hint;
+            case STILL: return R.string.settingshub_lobby_pictures_still_hint;
+            default: return R.string.settingshub_lobby_pictures_sharp_hint;
+        }
+    }
 }

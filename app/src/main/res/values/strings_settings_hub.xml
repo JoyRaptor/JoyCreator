@@ -90,6 +90,15 @@
 
     <string name="settingshub_handoff">Hand-off animation</string>
     <string name="settingshub_handoff_desc">Joybot carries your work from one room to the next. Off: rooms open straight away.</string>
+    <string name="settingshub_lobby_pictures">Lobby pictures</string>
+    <string name="settingshub_lobby_pictures_desc">What the big card in the lobby plays from each room.</string>
+    <string name="settingshub_lobby_pictures_names">lobby, hero, card, preview, moving picture, clip, video, animation, motion, still, sharp, classic</string>
+    <string name="settingshub_lobby_pictures_sharp">Sharp</string>
+    <string name="settingshub_lobby_pictures_sharp_hint">A short, smooth clip of your latest work at full sharpness</string>
+    <string name="settingshub_lobby_pictures_classic">Classic</string>
+    <string name="settingshub_lobby_pictures_classic_hint">The earlier small moving pictures and slow drift</string>
+    <string name="settingshub_lobby_pictures_still">Still</string>
+    <string name="settingshub_lobby_pictures_still_hint">A picture of your latest work that never moves</string>
     <string name="settingshub_handoff_names">hand-off, handoff, animation, carry, send, move between rooms, transition, joybot, motion</string>
 
     <!-- Recording -->

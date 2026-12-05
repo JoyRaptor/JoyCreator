@@ -9,12 +9,16 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /**
  * The editor's group pills keep their side room, and the chosen one on the swash leaves the words clear of its tail
  * (emulator 12-05: setting the background after the padding wiped it, so the "e" of "Shape" sat on the tail).
  */
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [28], qualifiers = "xxhdpi")
 class BrushEditorHeaderPillTest {
 
     private lateinit var ctx: Context

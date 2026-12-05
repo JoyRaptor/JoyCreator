@@ -52,6 +52,7 @@ public class AvatarCardsTest {
             Emu.sleep(4000);
             room = Emu.resumed(AvatarRoomActivity.class, 60_000);         // (not onActivity: it waits for an idle screen)
             TextView[] tabs = (TextView[]) field(room, "stageTabs");
+            look = new LookSweep(room.getResources().getDisplayMetrics().density, room.getWindow().getDecorView().getWidth());
 
             // Set up: the parts
             Emu.tap(tabs[0]);
@@ -148,6 +149,9 @@ public class AvatarCardsTest {
             blankDoor();                                              // (last: it puts a different character on the stage)
             assertFalse("the room closed", room.isFinishing());
             Log.i(TAG, "cards\n" + log);
+            String lookSaid = look.report();
+            Log.i(TAG, "look sweep\n" + (lookSaid.isEmpty() ? "  all on Studio's look\n" : lookSaid));
+            if (!lookSaid.isEmpty()) problems.append("Not on Studio's look (").append(look.found.size()).append("):\n").append(lookSaid);
             org.junit.Assert.assertEquals("the cards' checks", "", problems.toString());
         } finally {
             if (room != null) Emu.ins().runOnMainSync(() -> room.finish());
@@ -670,9 +674,21 @@ public class AvatarCardsTest {
         }
     }
 
+    /** Studio's look, measured at every picture (12-05). */
+    private LookSweep look;
+
     private void shot(String name) throws Exception {
         Bitmap s = Emu.screen();
         assertNotNull("no screenshot", s);
+        ui(() -> look.views(name));
+        if (!name.startsWith("door-") && !name.equals("menu") && !name.contains("sheet")) {
+            android.graphics.Rect[] pr = {null};
+            ui(() -> {
+                View b = (View) get("panelBody");
+                if (b.isShown()) pr[0] = onScreen(b);
+            });
+            if (pr[0] != null) look.rightHalf(s, pr[0], com.fadcam.ui.faditor.Studio.SURFACE, name);
+        }
         if (!name.startsWith("door-") && !name.equals("menu") && !name.contains("sheet")) watchCharacter(s, name);   // (those cover the stage)
         Emu.save(s, new File(out, name + ".png"));
         s.recycle();

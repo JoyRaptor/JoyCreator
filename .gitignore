@@ -63,6 +63,7 @@ tasks/a6/lufs/
 
 # Python bytecode from the probe library
 tasks/__pycache__/
+tasks/design/icons-build/__pycache__/
 tools/jvm-harness/out-frameparity/
 
 # Agent/debug debris at the repo root (screenshots, traces, probe captures, backups).

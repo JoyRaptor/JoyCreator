@@ -132,7 +132,7 @@ final class SceneSheets {
                 prefs.setFrame(true);
                 again.run();
             });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, px(c, 40), 1f);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, px(c, 32), 1f);
             lp.rightMargin = px(c, 4);
             shapes.addView(t, lp);
         }
@@ -149,7 +149,7 @@ final class SceneSheets {
                 prefs.setFrame(true);
                 again.run();
             });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, px(c, 34), 1f);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, px(c, 32), 1f);
             lp.rightMargin = px(c, 4);
             m.addView(t, lp);
         }

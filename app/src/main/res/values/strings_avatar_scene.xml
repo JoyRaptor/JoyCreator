@@ -78,6 +78,8 @@
     <string name="avatar_sc_character">Character</string>
     <string name="avatar_sc_add_hover">Bring a character into the scene</string>
     <string name="avatar_sc_add_title">Who comes in?</string>
+    <string name="avatar_sc_add_one_hover">Bring %1$s into the scene</string>
+    <string name="avatar_sc_add_looking">Finding your own characters</string>
     <string name="avatar_sc_wind">Wind</string>
     <string name="avatar_sc_wind_hover">How hard the wind blows on things that sway</string>
     <string name="avatar_sc_haze">Haze</string>

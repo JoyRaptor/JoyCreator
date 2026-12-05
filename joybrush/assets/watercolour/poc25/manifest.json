@@ -44,6 +44,15 @@
     "sourceChannel": "R",
     "repeat": true
   },
+  "backdrop512": {
+    "file": "backdrop512.png",
+    "width": 512,
+    "height": 512,
+    "channel": "red",
+    "repeat": true,
+    "worldPixels": 1254,
+    "derivation": "The POC's own textureMask base: the backdrop drawn into a 512x512 Canvas 2D in Edge (baseTexture red), the wash the owner approved. The shipped presets use it since WC-COMPLETE (2026-12-05); backdrop.png stays for lines saved before."
+  },
   "extraction": {
     "implementation": "authoritative POC extractDabs via Canvas 2D",
     "rowBounds": [
@@ -206,6 +215,11 @@
       "file": "backdrop.png",
       "pngSha256": "556512feed75d25593864cbadb0ec0f5054fa9bc357a4d325d2a88c5dc1bab28",
       "pixelsSha256": "25994ade4caa9e4c955aab6a70b1b8e8d585547fea59cdfd981aa56319e52b20"
+    },
+    {
+      "file": "backdrop512.png",
+      "pngSha256": "ca32879db5be39d47204f491935a3da614780e24139036143847104cbd86ebdf",
+      "pixelsSha256": "40f2b253f8165df4401b62f8025e260491a82f17912d3bc4641bffaeac6bcd62"
     }
   ]
 }

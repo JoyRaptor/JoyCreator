@@ -53,6 +53,9 @@ class PaperTiltController(private val activity: Activity, private val canvas: Jb
             sync()
         }
 
+    /** The phone's tilt in SCREEN axes, for the tilt pad's Phone mode to show on its puck (UI-JBRAND). */
+    var onPhoneScreen: ((PaperSlope) -> Unit)? = null
+
     /** The pad's puck, in screen axes. */
     fun padMoved(slope: PaperSlope) {
         padScreen = slope
@@ -80,6 +83,7 @@ class PaperTiltController(private val activity: Activity, private val canvas: Jb
             sensors.unregisterListener(this)
             tilt.reset()
             phoneSlope = PaperSlope.FLAT
+            onPhoneScreen?.invoke(PaperSlope.FLAT)
             apply()
         }
     }
@@ -101,6 +105,11 @@ class PaperTiltController(private val activity: Activity, private val canvas: Jb
             gx = accel[0]; gy = accel[1]; gz = accel[2]
         }
         phoneSlope = tilt.feed(gx, gy, gz, displayRotation(), canvas.view.rotation)
+        onPhoneScreen?.let { tell ->
+            // The page's slope back on the screen: the inverse turn of screenToDoc.
+            val (sx, sy) = PaperTilt.screenToDoc(phoneSlope.x, phoneSlope.y, -canvas.view.rotation)
+            tell(PaperSlope(sx, sy))
+        }
         apply()
     }
 

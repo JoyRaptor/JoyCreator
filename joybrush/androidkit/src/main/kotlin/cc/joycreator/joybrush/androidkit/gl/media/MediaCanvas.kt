@@ -235,6 +235,13 @@ class MediaCanvas(
 
     private var stroke: Stroke? = null
 
+    /**
+     * The water the brush holds now, in the engine's units (a share of its capacity), while a watercolour stroke is
+     * going on; null otherwise. Read-only, for the water gauge on the tilt pad (UI-JBRAND): a plain read from the UI
+     * thread of what the GL thread writes, so at worst the gauge is a frame behind.
+     */
+    val liveWater: Double? get() = stroke?.lanes?.firstOrNull()?.wet?.water
+
     val inStroke: Boolean get() = stroke != null
 
     /**

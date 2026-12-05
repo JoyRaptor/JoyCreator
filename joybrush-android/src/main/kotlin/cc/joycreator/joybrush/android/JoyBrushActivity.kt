@@ -197,6 +197,8 @@ private const val PREF_LAYERS_OPEN = "layers_open"
 /** M5.6 (owner 2026-10-11): the tilt pad on screen, and tipping the paper with the phone. Both off until chosen. */
 private const val PREF_TILT_PAD = "tilt_pad"
 private const val PREF_TILT_PHONE = "tilt_phone"
+/** UI-JBRAND: the tilt pad's mode, "phone" (the start) or "manual". */
+private const val PREF_TILT_PAD_MODE = "tilt_pad_mode"
 /** What "Tilt with phone" takes as level: "flat" (lying on a table; the default since 2026-11-11) or "hold" (how it was held). */
 private const val PREF_TILT_LEVEL = "tilt_level"
 
@@ -1251,6 +1253,7 @@ class JoyBrushActivity : Activity() {
         // A brush from the person's folder brings its own tip pictures; any other lookup stays behind it.
         if (brushImports.owns(wanted)) canvas.brushPngs = brushImports.pngs(canvas.brushPngs)
         canvas.preset = wanted
+        showWaterGauge()
         canvas.editableLines = BrushLinePreferences(prefs).enabled(canvas.preset)
         strip.showTools(tools.slots.keys, if (selectInHand || fillInHand) null else tools.active)
         showStripModeMarks(tuned)
@@ -1964,12 +1967,55 @@ class JoyBrushActivity : Activity() {
 
     private fun buildTilt(overlays: FrameLayout) {
         paperTilt = PaperTiltController(this, canvas)
-        tiltPad = TiltPadView(kit).apply { onPad = { paperTilt.padMoved(it) } }
+        // UI-JBRAND (owner, 12-04): the pad starts in Phone mode, or Manual on a phone that cannot feel tilt.
+        tiltPad = TiltPadView(kit, hasSensor = paperTilt.phoneTiltAvailable,
+            startPhone = prefs.getString(PREF_TILT_PAD_MODE, "phone") == "phone").apply {
+            onPad = { paperTilt.padMoved(it) }
+            onModeChanged = { phone ->
+                prefs.edit().putString(PREF_TILT_PAD_MODE, if (phone) "phone" else "manual").apply()
+                applyTiltMode()
+            }
+            water.liveSource = { canvas.mediaLiveWater }
+            water.onStep = { step -> setWaterStep(step) }
+        }
+        paperTilt.onPhoneScreen = { tiltPad.phoneMoved(it) }
         overlays.addView(tiltPad, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.BOTTOM or Gravity.END))
         tiltPad.setWanted(prefs.getBoolean(PREF_TILT_PAD, false))
         paperTilt.flatIsLevel = prefs.getString(PREF_TILT_LEVEL, "flat") != "hold"
-        paperTilt.phoneTilt = prefs.getBoolean(PREF_TILT_PHONE, false) && paperTilt.phoneTiltAvailable
-        lockRotationForTilt(paperTilt.phoneTilt)
+        applyTiltMode()
+        showWaterGauge()
+    }
+
+    /**
+     * Whether the phone's tilt is listened to. With the pad shown, its mode decides (Phone listens, Manual does not);
+     * with the pad hidden, the ⋯ menu's "Tilt with phone" does, as before. While it listens the screen does not turn.
+     */
+    private fun applyTiltMode() {
+        val padShown = prefs.getBoolean(PREF_TILT_PAD, false)
+        val phone = paperTilt.phoneTiltAvailable && (if (padShown) prefs.getString(PREF_TILT_PAD_MODE, "phone") == "phone"
+            else prefs.getBoolean(PREF_TILT_PHONE, false))
+        paperTilt.phoneTilt = phone
+        if (padShown) tiltPad.showPhoneMode(phone)
+        lockRotationForTilt(phone)
+    }
+
+    /** The water gauge shows on the tilt pad while a watercolour brush is in hand, at its Water step. */
+    private fun showWaterGauge() {
+        if (!::tiltPad.isInitialized) return
+        val media = canvas.preset?.media?.takeIf { it.medium == cc.joycreator.joybrush.core.brush.MEDIUM_WET }
+        tiltPad.water.setBrush(media?.wetness)
+        // A brush the tuning cannot reach (a Unibrush family member keeps its own settings) shows its water but is not scrubbed.
+        tiltPad.water.isEnabled = media != null && brushes.any { it.id == canvas.preset?.id }
+    }
+
+    /** The gauge was scrubbed: the brush in hand takes the Water step, as if moved in its settings (kept with the tuning). */
+    private fun setWaterStep(step: Int) {
+        val id = canvas.preset?.id ?: return
+        if (brushes.none { it.id == id }) return
+        val last = cc.joycreator.joybrush.core.media.WETNESS.lastIndex
+        tuning = tuning + (id to ((tuning[id] ?: emptyMap()) + ("media.wetness" to step / last.toFloat())))
+        applyTool()
+        prefs.edit().putString(PREF_TUNING, BrushTuning.encode(tuning)).apply()
     }
 
     /** The two switches, in the ⋯ menu beside the other things set once and rarely touched. */
@@ -1979,6 +2025,7 @@ class JoyBrushActivity : Activity() {
             "A small pad in the corner: drag its puck to tip the paper so wet paint runs downhill, double-tap to level it") {
             prefs.edit().putBoolean(PREF_TILT_PAD, !padOn).apply()
             tiltPad.setWanted(!padOn)
+            applyTiltMode()
         })
         if (paperTilt.phoneTiltAvailable) {
             val phoneOn = paperTilt.phoneTilt
@@ -1990,11 +2037,11 @@ class JoyBrushActivity : Activity() {
                 else "The way you held the phone when this was switched on counts as level. Tap to turn off") {
                 val on = !phoneOn || flat          // Off -> flat -> hold -> Off
                 val nextFlat = !phoneOn
-                prefs.edit().putBoolean(PREF_TILT_PHONE, on).putString(PREF_TILT_LEVEL, if (nextFlat) "flat" else "hold").apply()
+                prefs.edit().putBoolean(PREF_TILT_PHONE, on).putString(PREF_TILT_LEVEL, if (nextFlat) "flat" else "hold")
+                    .putString(PREF_TILT_PAD_MODE, if (on) "phone" else "manual").apply()
                 paperTilt.phoneTilt = false        // so switching on again takes the pose anew
                 paperTilt.flatIsLevel = nextFlat
-                paperTilt.phoneTilt = on
-                lockRotationForTilt(on)
+                applyTiltMode()
                 popovers.close()
             })
         }

@@ -32,7 +32,9 @@ class BrushEditorStageTest {
         assertTrue(labels.toString(), labels.contains("Go to Spacing & scatter settings"))
         // §L 8: one close button. Changes are live, so closing keeps them (no second "put it back" step).
         assertTrue(labels.toString(), labels.none { it.startsWith("Cancel") || it == "Keep these settings and close" })
-        val close = all.first { it.contentDescription?.toString()?.startsWith("Close") == true }
+        // UI-JBRAND X/Cancel/Done: a live panel closes with a check labelled Done, never an x.
+        val close = all.first { it.contentDescription?.toString()?.startsWith("Done") == true }
+        assertEquals("✓", (close as android.widget.TextView).text.toString())
         close.performClick()
         assertTrue("closing sends no change", changes.isEmpty())
         assertEquals(1, closed)

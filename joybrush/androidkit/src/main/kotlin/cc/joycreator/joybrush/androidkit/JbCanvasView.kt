@@ -607,6 +607,9 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     /** The brush drawer's previews, drawn on a throwaway engine of this GL context ([renderBrushPreview]). GL thread only. */
     private val brushPreviews = cc.joycreator.joybrush.androidkit.preview.BrushPreviewRenderer.forContext(context)
 
+    /** The watercolour brush's water now while a stroke is going on, else null (the tilt pad's water gauge, UI-JBRAND). */
+    val mediaLiveWater: Double? get() = mediaCanvas.liveWater
+
     /** Debug A/B only: the media window's pre-2026-10-10 placement and write-back (see MediaCanvas.legacyWindow). */
     var mediaLegacyWindow: Boolean
         get() = mediaCanvas.legacyWindow

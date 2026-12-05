@@ -1,6 +1,7 @@
 package cc.joycreator.avatar.ui;
 
 import android.content.Context;
+import android.opengl.GLES20;
 import android.opengl.GLSurfaceView;
 import android.util.Log;
 
@@ -57,6 +58,9 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
     // the frame's texture behind the character (scene slice): a null picture rectangle means the plain surface as always
     private final cc.joycreator.avatar.draw.BackdropGl backdrop = new cc.joycreator.avatar.draw.BackdropGl();
     private volatile float[] backdropPic;
+    // the lobby's hero clip (HERO-1): the stage's last seconds, drawn once more only when a clip frame is due
+    private final com.fadcam.ui.lobby.hero.HeroStageRecorder hero;
+    private volatile String heroName;
 
     // owned by the GL thread
     private BitmapPics pics;
@@ -67,6 +71,7 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
 
     public SolverStage(Context c) {
         super(c);
+        hero = new com.fadcam.ui.lobby.hero.HeroStageRecorder(c, 3.0);
         setEGLContextClientVersion(2);
         setEGLConfigChooser(new Chooser());
         setRenderer(this);
@@ -84,6 +89,7 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
     public void setCharacter(CharacterDoc d, boolean samePictures) {
         pendingNewPictures = !samePictures;
         pendingCharacter = snapshot(d.json);
+        heroName = d.name;
         requestRender();
     }
 
@@ -194,6 +200,7 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
     @Override
     public void onSurfaceCreated(GL10 g, EGLConfig c) {
         if (gl != null) gl.release();
+        hero.lost();                       // a new context: the clip's texture went with the old one
         gl = new CharacterGl();
         backdrop.release();
         if (pics != null) gl.forget();
@@ -250,7 +257,20 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
             float[] bp = backdropPic;
             if (bp != null) backdrop.draw(width, height, bp);
             gl.keep = bp != null;
-            gl.draw(out, pics, new CharacterGl.View(viewS, viewX, viewY), null, 0, width, height);
+            CharacterGl.View view = new CharacterGl.View(viewS, viewX, viewY);
+            gl.draw(out, pics, view, null, 0, width, height);
+            if (heroName != null && !heroName.isEmpty()) {
+                // the window is multisampled and keeps its look: the clip gets the character drawn once more, plain
+                hero.frame(width, height, (fb, w, h) -> {
+                    GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, fb);
+                    GLES20.glViewport(0, 0, w, h);
+                    GLES20.glClearColor(0.051f, 0.051f, 0.063f, 1f);
+                    GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
+                    gl.keep = true;
+                    gl.draw(out, pics, view, null, fb, w, h);
+                });
+                gl.keep = bp != null;
+            }
         } catch (RuntimeException e) {
             Log.w(TAG, "the GPU drawing stopped", e);
             broken = true;
@@ -261,6 +281,14 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
 
     @Override
     public void onPause() {
+        String name = heroName;
+        java.io.File clip = name == null || name.isEmpty() ? null
+                : com.fadcam.ui.lobby.hero.HeroStageRecorder.avatarClip(getContext(), name);
+        // queued before the pause, so it runs while the stage's context is still there
+        queueEvent(() -> {
+            if (clip != null) hero.takeTo(clip);
+            else hero.release();
+        });
         super.onPause();
         queueEvent(() -> {
             if (gl != null) gl.release();

@@ -27,7 +27,7 @@ projects slow.
 
 ## Where it stands
 2026-12-05, branch `claude/hero-clips-ebebb5`:
-- Built: the shared clip piece (`ui/lobby/hero/`: `HeroClipPlayer`, `HeroClipRing`, `HeroGlRecorder`, `HeroFiles`,
+- Built: the shared clip piece (`ui/lobby/hero/`: `HeroClipPlayer`, `HeroClipRing`, `HeroStageRecorder`, `HeroFiles`,
   `HeroPick`, `HeroPrefs`), VisLab rolling clip, TextLab clip on leaving, Studio tier (a) (`HeroStudio`,
   `HeroMoments`; export noted by `ExportService`, older exports found in the Joy folder index) and (d) (the drift),
   SpriteLab live sheet (`HeroSprite`, `HeroSheetDrawable`), JoyBrush sharp still (`DrawingLibrary.heroStillOf`),

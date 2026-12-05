@@ -79,6 +79,7 @@ object StripMarks {
         return RectF(left, cy - h / 2f, left + w, cy + h / 2f)
     }
 
+    private const val OUTLINE_STEPS = 12
     const val WEDGE_H_DP = 17f
     const val WEDGE_GAP_DP = 2.5f
     /** The empty wedge: about 30 % of the ink. */
@@ -89,16 +90,20 @@ object StripMarks {
         val r = kit.dp(12f)
         val art = JbArt.drawable(kit.context, JbArt.PALETTE)
         if (art != null) {
+            // The outline: a 1.5 dp ring round the shape itself (the art drawn in the paper colour shifted 1.5 dp round the
+            // compass, under the colour). ART-1's `ic_jb_palette_line` waits: the owner set the hole question aside (12-05).
+            val o = kit.dp(1.5f)
+            art.setTint(ink)
+            for (i in 0 until OUTLINE_STEPS) {
+                val a = Math.PI * 2 * i / OUTLINE_STEPS
+                val dx = (o * Math.cos(a)).toFloat()
+                val dy = (o * Math.sin(a)).toFloat()
+                art.setBounds(Math.round(cx - r + dx), Math.round(cy - r + dy), Math.round(cx + r + dx), Math.round(cy + r + dy))
+                art.draw(c)
+            }
             art.setTint(colour)
             art.setBounds(Math.round(cx - r), Math.round(cy - r), Math.round(cx + r), Math.round(cy + r))
             art.draw(c)
-            // The paper outline round the outer edge only, over the colour in the same bounds, so the thumb hole reads
-            // as a hole (owner, 12-05), never a ring drawn on the palette.
-            JbArt.drawable(kit.context, JbArt.PALETTE_LINE)?.let { line ->
-                line.setTint(ink)
-                line.bounds = art.bounds
-                line.draw(c)
-            }
             return
         }
         val shape = Path().apply {

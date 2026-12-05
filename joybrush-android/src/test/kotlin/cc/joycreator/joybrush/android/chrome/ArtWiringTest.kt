@@ -48,7 +48,7 @@ class ArtWiringTest {
     }
 
     @Test fun theArtIsLookedUpByTheNamesArt1Delivered() {
-        for (name in listOf(JbArt.DROP_FILL, JbArt.DROP_LINE, JbArt.WEDGE, JbArt.UNDERLINE, JbArt.PALETTE)) {
+        for (name in listOf(JbArt.DROP_FILL, JbArt.DROP_LINE, JbArt.WEDGE, JbArt.UNDERLINE, JbArt.PALETTE, JbArt.TOOL_SELECT)) {
             assertTrue(name, JbArt.has(ctx, name))
         }
     }

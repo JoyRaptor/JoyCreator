@@ -1,6 +1,6 @@
 # ART-1: JoyBrush's art (brush-category icons, the chosen swash, strip shapes), drawn by a Fable 5.2 specialist
 
-**Milestone:** M1  ·  **State:** 🟨 picked 12-05; 37 drawables and their masters exported on the branch; seen working in the app on the cloud emulator; the seven redraws landed by the icons lane (`dfffca7a7`); the builder has merged the art and is wiring; the Select tool takes await his pick; phone look owed  ·  **Owner:** "JoyBrush art" (Claude Fable 5.2, `claude/zealous-kilby-c28641`)  ·  **Checked:** 2026-12-05 against `d2d5e61f6`
+**Milestone:** M1  ·  **State:** 🟨 picked 12-05; 37 drawables and their masters exported on the branch; seen working in the app on the cloud emulator; the seven redraws landed by the icons lane (`dfffca7a7`); the builder has merged the art and is wiring; Select tool picked (C, the lasso) and exported as `ic_jb_tool_select`; the colour button's hole set aside by him; phone look owed  ·  **Owner:** "JoyBrush art" (Claude Fable 5.2, `claude/zealous-kilby-c28641`)  ·  **Checked:** 2026-12-05 against `d2d5e61f6`
 
 ## Why it matters (for the user)
 The brush shelf, the brush button and the "chosen" mark are what an artist looks at all day. The owner, 12-04: because this is so visual, the assets should be built by a Fable 5.2 session that specialises in them, so they look **stunning and award winning**.
@@ -64,6 +64,17 @@ VisLab's room icon stays as it is today. More icons for other rooms may follow f
   `RD.ic_jb_tool_select` in `redraw.js`. **His pick owed.** After it: flatten to one 24-unit path (the icons lane's converter
   does this) for `JbIcon.SELECT`, old one kept selectable.
 - `ic_jb_cat_all`: he has seen it and likes it.
+
+**12-05, his answer on round 4:**
+> C, a rope lasso with a knot. The whole wasn't quite what I had in mind, so we'll just forget about that for now.
+
+- **Select tool = C "The lasso".** Delivered as `ic_jb_tool_select.xml` (+ master `art/joybrush-ui/ic_jb_tool_select.svg`): the
+  same drawing with no cut, the rope simply stops short of the knot (`RD.ic_jb_tool_select.flat`, export section 7b), so it is
+  two strokes and a dot and needs no converter. Checked beside take C big and at 24 dp on the strip and on paper; compiles with
+  `aapt2`. Builder told: the strip's Select button takes it by name, `JbIcon.SELECT` stays as the fallback and the old choice.
+  Not seen in the app or on a phone.
+- **Colour button's hole: set aside by him.** The round-4 hole (bigger tilted oval, `ic_jb_palette_line`) is not what he had
+  in mind. Nothing more is drawn until he says what he wants; the round-4 drawing stays on the branch as it is.
 
 **12-05, round 3 (Fable 5.2): his picks exported.** One script, [tasks/design/art1/export.js](../design/art1/export.js), reads
 the same drawings the pages show and writes everything; nothing is edited by hand (`node tasks/design/art1/export.js`).

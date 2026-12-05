@@ -37,6 +37,8 @@ object JbArt {
     const val PALETTE = "ic_jb_palette"
     /** The colour button's paper outline, outer edge only, drawn over the colour in the same bounds. */
     const val PALETTE_LINE = "ic_jb_palette_line"
+    /** The strip's Select tool: the rope lasso with a knot (owner's pick C, 12-05). */
+    const val TOOL_SELECT = "ic_jb_tool_select"
     /** The water gauge's drop: the silhouette the water is drawn through, and the outline + graduations over it. */
     const val DROP_FILL = "ic_jb_drop_fill"
     const val DROP_LINE = "ic_jb_drop_line"

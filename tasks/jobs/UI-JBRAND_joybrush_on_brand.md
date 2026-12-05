@@ -100,13 +100,14 @@ five builder notes). In `joybrush-android/src/main/res/drawable/`, masters in `a
   wedge: fills from the bottom, the number beside it). `ic_jb_drop` and `ic_jb_wedge` are deliberately absent, so the drawn
   placeholders stay until the wiring lands.
 - **Drop-in but plain:** `jb_underline` shows white until `BrushUnderline` fills it with the gradient as a mask.
-- **Owner, 12-05 (after seeing it in the app):** the strip's **Eraser and Smudge buttons take the new art** (`ic_jb_cat_erasers`, `ic_jb_cat_smudge`) instead of the `JbIcon` paths; the **colour button's hole must read as a hole**: `ic_jb_palette` has a bigger hole, and `ic_jb_palette_line` (outer outline only) is drawn over the colour in the same bounds instead of the scaled copy. A new Select tool icon is with him to pick ([redraws page](../design/ART-1-icon-redraws.html)).
+- **Owner, 12-05 (after seeing it in the app):** the strip's **Eraser and Smudge buttons take the new art** (`ic_jb_cat_erasers`, `ic_jb_cat_smudge`) instead of the `JbIcon` paths; the **colour button's hole must read as a hole**: `ic_jb_palette` has a bigger hole, and `ic_jb_palette_line` (outer outline only) is drawn over the colour in the same bounds instead of the scaled copy. **Select tool: he picked C, the rope lasso (12-05)**: `ic_jb_tool_select` on the strip in place of `JbIcon.SELECT`, old path kept as fallback and old choice. He then set the colour button's hole aside ("wasn't quite what I had in mind, so we'll just forget about that for now"): no more palette work until he says.
 - **Wired 12-05** (`ArtWiringTest`, failing first on the old drawing): the water drawn through `ic_jb_drop_fill` under
   `ic_jb_drop_line`; the Look's Wedge is `ic_jb_wedge_up` at 30 % ink, full ink from the bottom up to the size, the number
   beside it (Number stays the default, so both readings of his words are one tap apart); `jb_underline` filled with the
-  gradient through `JbArt.through`; the colour is `ic_jb_palette` with `ic_jb_palette_line` over it in the same bounds (the hole reads as
-  a hole, no rim); chosen chips end their words at 80 % of the swash's width (`ChosenMark.BODY`; 6 dp let the last letter
-  sit on the tail); the strip's Smudge and Eraser wear `ic_jb_cat_smudge` / `ic_jb_cat_erasers`. Left for the Select lane:
+  gradient through `JbArt.through`; the colour button is `ic_jb_palette` with a 1.5 dp paper ring round the shape; `ic_jb_palette_line`
+  is not used (owner 12-05: the hole question is set aside until he says what he wants); chosen chips end their words at 80 % of the swash's width (`ChosenMark.BODY`; 6 dp let the last letter
+  sit on the tail); the strip's Smudge, Eraser and Select wear `ic_jb_cat_smudge` / `ic_jb_cat_erasers` /
+  `ic_jb_tool_select` (the rope lasso, his pick C), the path icons kept as the fallback. Left for the Select lane:
   the selection row's brush icon (`brushIcon`) is still a path icon.
 
 ## Specs, handoffs and evidence

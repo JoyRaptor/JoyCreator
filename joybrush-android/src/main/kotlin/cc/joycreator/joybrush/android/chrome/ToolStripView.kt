@@ -342,12 +342,13 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
         private val box = RectF()
         private val drawable = icon?.drawable(kit.p.drawerInk)
         /**
-         * ART-1's shelf art for the Smudge and Eraser buttons (owner, 12-05: "update the eraser to handle your new eraser
-         * art and smudge icon"); the [icon] path stays as the fallback while a drawable is missing.
+         * ART-1's art for the Smudge, Eraser and Select buttons (owner, 12-05: "update the eraser to handle your new eraser
+         * art and smudge icon"; Select is his rope lasso, pick C); the [icon] path stays as the fallback.
          */
         private val art = when (icon) {
             JbIcon.SMUDGE -> JbArt.drawable(context, JbArt.category(cc.joycreator.joybrush.core.chrome.BrushShelf.Kind.SMUDGE))
             JbIcon.ERASER -> JbArt.drawable(context, JbArt.category(cc.joycreator.joybrush.core.chrome.BrushShelf.Kind.ERASERS))
+            JbIcon.SELECT -> JbArt.drawable(context, JbArt.TOOL_SELECT)
             else -> null
         }
 

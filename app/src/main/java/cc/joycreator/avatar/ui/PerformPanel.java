@@ -233,7 +233,8 @@ public final class PerformPanel extends ScrollView {
         side.setOrientation(LinearLayout.VERTICAL);
         compact = host.stick() != null && host.stickOpen();                 // two pads share the width: the middle column steps in, as the pilot's
         side.setPadding(px(compact ? 6 : 12), 0, px(compact ? 6 : 0), 0);
-        side.addView(holdButton(c, c.getString(R.string.avatar_hold_to_talk), c.getString(R.string.avatar_hover_hold_to_talk), new Hold() {
+        // (with the joystick open the middle column is about 40 dp on a sideways phone: "Talk" there, the hover still says Hold to talk)
+        side.addView(holdButton(c, c.getString(compact ? R.string.avatar_hold_to_talk_short : R.string.avatar_hold_to_talk), c.getString(R.string.avatar_hover_hold_to_talk), new Hold() {
             @Override
             public void down() {
                 in.talk(true);

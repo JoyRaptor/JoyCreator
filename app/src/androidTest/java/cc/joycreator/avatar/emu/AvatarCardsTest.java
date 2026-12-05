@@ -46,12 +46,12 @@ public class AvatarCardsTest {
     public void everyCardOpensAndIsPhotographed() throws Exception {
         out = Emu.dir("cards");
         Emu.watchMainThread();                                       // (a frozen screen says where it is stuck)
-        Emu.turn();
         try {                                                        // a Joy folder, as AvatarSaveTest: the export sheet needs a saved character
-            AvatarSendToStudioTest.chooseFolder(Emu.ins().getTargetContext(), out, log);
+            AvatarSendToStudioTest.chooseFolder(Emu.ins().getTargetContext(), out, log);   // (before the turn: sideways, its button is off screen)
         } catch (Throwable t) {
             log.append("(no Joy folder: ").append(t).append(")\n");
         }
+        Emu.turn();
         // started by its intent, not ActivityScenario.launch: launch waits for an idle screen, and on the tablet the room (drawing
         // every frame) never gives one, so the 12-05 tablet run sat 25 minutes in launch and took no picture
         Emu.ins().getTargetContext().startActivity(new android.content.Intent(Emu.ins().getTargetContext(), AvatarRoomActivity.class)
@@ -1093,7 +1093,7 @@ public class AvatarCardsTest {
         Emu.ins().runOnMainSync(() -> {
             try {
                 View panel = (View) field(room, "performPanel");
-                for (int s : new int[]{com.fadcam.R.string.avatar_hold_to_talk, com.fadcam.R.string.avatar_blink}) {
+                for (int s : new int[]{com.fadcam.R.string.avatar_hold_to_talk, com.fadcam.R.string.avatar_hold_to_talk_short, com.fadcam.R.string.avatar_blink}) {
                     TextView t = withText(panel, room.getString(s));
                     if (t == null || t.getLayout() == null) continue;
                     android.text.Layout l = t.getLayout();

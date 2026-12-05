@@ -1,6 +1,6 @@
 # UI-JBRAND: JoyBrush on brand (every drawer, sheet, menu and picker in the house look)
 
-**Milestone:** M1  ·  **State:** ⬜ spec locked, nothing built  ·  **Owner:** open (JoyBrush lanes build; art from [ART-1](ART-1_fable_joybrush_art.md))  ·  **Checked:** 2026-12-04 against `5c40ca93a`
+**Milestone:** M1  ·  **State:** 🟡 most surfaces built with art placeholders (12-04); owner's phone look, ART-1's art and the toast/dialog bridge owed  ·  **Owner:** "JoyBrush on brand" lane (Claude Opus 5.5, `claude/dazzling-poitras-7c7e21`); art from [ART-1](ART-1_fable_joybrush_art.md)  ·  **Checked:** 2026-12-04
 
 ## Why it matters (for the user)
 JoyBrush is the part of Joy Creator people draw in for hours. Today it looks like a different app from the rest: see-through black boxes, system font, stock Android dialogs and toasts. This job makes it look like the same studio as the pop-ups he locked, without making the drawing any less loud.
@@ -60,9 +60,9 @@ Keep the old behaviour selectable where a rework replaces something he knew (hou
 - [ ] Every JoyBrush panel listed in the 12-04 inventory (34 surfaces) wears the glass, soft shadow, house type and chosen rules above, checked on the cloud emulator and seen by the owner on the Note 20.
 - [ ] Joybot is in the top-right corner, and his panel opens with the menu on top and the chat under it; no ⋯ button left.
 - [ ] Brush shelf, brush button and watercolour drop use ART-1's icons; the swash falls back to the gradient pill from the Look sheet.
-- [ ] Contrast guard proven with black, white, mid grey, yellow and two hues on the brush button (and on "your colour everywhere").
+- [x] Contrast guard proven with black, white, mid grey, yellow and two hues on the brush button (and on "your colour everywhere"). (`ContrastGuardTest`, 12-04; phone look owed.)
 - [ ] X / Cancel / Done rule applied in every JoyBrush panel; no panel has ✕ and Cancel together.
-- [ ] Look sheet with the six settings, all live without restart.
+- [x] Look sheet with the six settings, all live without restart. (12-04; owner pass owed.)
 - [ ] Stock toasts and stock dialogs gone from the JoyBrush module (UI-DIALOGS bridge).
 - [ ] STATE.md row added (proof level + help mapping).
 
@@ -70,18 +70,30 @@ Keep the old behaviour selectable where a rework replaces something he knew (hou
 Design only, 12-04. Options page round 2 (side picker, separate rows, new edges, icon shelf, colour/size buttons, new ideas) at `64b170440`; owner's picks above. The JoyBrush code today: `JbColors`/`jb_tokens`, `ChromeKit`, `Popovers` (card 14, sheet 16), `DrawerFill` (50 % see-through), `ToolStripView` (size dot, colour swatch, opacity gauge), `TiltPadView`, `BrushEditorHeader` (✕ = close, changes kept), 7 stock AlertDialogs and about 48 stock toasts.
 
 ## What is left
-- [ ] 1. ART-1 delivers the brush-category icons, the menu-group icons, the swash (and round dab), the palette and drop shapes (Fable 5.2 session).
-- [ ] 2. Panel skin in `ChromeKit`/`Popovers`: glass + wallpaper + soft outside shadow, house type, mono headings; strip/column darkness setting.
-- [ ] 3. Chosen rules: swash with the gradient fallback, the contrast guard, and the brush button on your colour.
-- [ ] 4. Brush drawer: icon column shelf, inverted dark brush rows.
-- [ ] 5. Tool strip: palette colour button, number size button (wedge setting), category-icon brush button.
-- [ ] 6. Tilt pad: soft rest circle, Phone ⇄ Manual toggle (starts in Phone; Manual when the phone has no tilt sensor; phone mode shows the tilt; a finger overrides; release glides back), and the water gauge (live level, scrub to set).
-- [ ] 7. X / Cancel / Done rule across the panels.
-- [ ] 8. Joybot's corner: his panel with the menu on top, regrouped as icon tiles (Brush, Pen, Tilt, Paint physics, Files, Layers, Screen, Look), with the Joybot panel lanes (BOT-4/BOT-6 own his chat).
-- [ ] 9. Messages and stock dialogs through the UI-DIALOGS kit (its JoyBrush bridge).
-- [ ] 10. Look sheet; owner phone pass; trim any setting he rules out.
+- [ ] 1. ART-1 delivers the brush-category icons, the menu-group icons, the swash (and round dab), the palette and drop shapes (Fable 5.2 session). **Drop them in by the names below: no code change needed.**
+- [x] 2. Panel skin (12-04): `GlassPanel` (the shared see-through fill, the pop-up kit's graffiti at 30 %, a soft shadow 3 dp down / 6 dp blur / 30 % black drawn outside only, no keyline) on every `kit.surface` panel and the two wide-window docks; Popovers drop the elevation shadow; house type (`JbType`: Archivo titles, Plex Sans words, Plex Mono numbers); mono-caps headings or the brush underline; strip + layer column backing from the Look sheet (Very dark default, Glass, Invisible, Pure black). **Owed:** Invisible draws no backing but the strip's icons do not yet invert against the drawing (they keep drawer ink); Frost blur behind panels is unchanged.
+- [~] 3. Chosen rules: `ChosenMark` (swash mask from ART-1, gradient pill / disc fallback, JoyBrush gradient or the guarded brush colour), `ContrastGuard` (white/black ink, 1 dp ring under 1.5:1, greys fall back to the gradient), used on the editor's group buttons, the shelf discs, Joybot's tiles and the brush button. **Owed:** sliders and chips elsewhere still use the old cyan.
+- [x] 4. Brush drawer: the shelf is an icon column (icon over its name; only the icon inverts, in a disc); the chosen brush row inverts to a light card with a dark stroke (paper pictures keep their paper).
+- [x] 5. Tool strip: the brush button is the category icon on a disc of your colour (guarded, ringed on the dark strip); size is a number (wedge in the Look sheet); the colour button is a palette with a paper-coloured outline and a thumb hole.
+- [x] 6. Tilt pad: soft rest circle (20 % ink, puck size), Phone ⇄ Manual toggle at its lower edge (starts Phone; Manual and hatched "This phone can't feel tilt" without a sensor; Phone shows the phone's tilt; a finger overrides; release glides back in 200 ms; screen does not turn while Phone listens); water gauge in its top-right corner while a watercolour brush is in hand (sits at the Water step, falls live during the stroke from a read-only `MediaCanvas.liveWater`, refills on pen up with a 300 ms rise and a 2 s tick at the lowest point, scrub down drier / up wetter through the five steps with the step's name shown). **Owed:** Note 9 feel check (pen, tilt, live water fall): the phone was offline 12-04.
+- [~] 7. X / Cancel / Done: live panels close with ✓ (brush editor and Unibrush header, brush dock on wide windows, Paper sheet); the falloff point editor is a draft with Cancel / Done and no ✕. **Owed:** tap outside a draft = Cancel with an Undo toast (needs the toast bridge); layer options checked.
+- [x] 8. Joybot's corner: Joybot is the top-right button; a tap opens his panel with eight icon tiles (Brush, Pen, Tilt, Paint physics, Files, Layers, Screen, Look; four a row; the chosen one inverts; the last one is remembered), the chosen group's rows under them, and an ask box at the foot that opens his chat with the words ready. The ⋯ button is gone; hold Joybot for the pen diagnostics. **Owed:** his real chat inside the panel is the Joybot panel lanes' (BOT-4/BOT-6); today the ask box hands over to the chat screen.
+- [ ] 9. Messages and stock dialogs through the UI-DIALOGS kit: the dialog kit lane's next step ("JoyBrush bridge", its handover of 12-04). Not started here.
+- [~] 10. Look sheet (Joybot → Look → Look…): all six settings, one tap each to the next choice, live with no restart. **Owed:** owner phone pass; trim any setting he rules out. **Peek** (fade the brush sheet to the slider under the finger) not built yet.
+
+### Art placeholders (ART-1 drops in by these names; looked up by name at run time in `JbArt`)
+| Asset | Name(s) | Placeholder until then |
+|---|---|---|
+| Brush-category icons (shelf, brush button) | `ic_jb_cat_<kind>`: pencils, inks, markers, paint, watercolour, oils, airbrush, smudge, fill, erasers, imported, unibrush, plus `mine`, `import`, `new` (the app's real shelf kinds, `BrushShelf.Kind`) | the kind's first letter in Plex Mono (shelf); the plain brush icon (brush button) |
+| Menu-group icons (Joybot's tiles) | `ic_jb_group_brush`, `_pen`, `_tilt`, `_paint`, `_files`, `_layers`, `_screen`, `_look` | one or two letters in Plex Mono |
+| Chosen swash / dab (masks) | `jb_swash_1`..`jb_swash_4`, `jb_dab_1`..`jb_dab_4` | the gradient pill / gradient disc (also the Look sheet's fallback) |
+| Palette colour button | `ic_jb_palette` | a drawn oval palette with a bite and a thumb hole |
+| Water drop | `ic_jb_drop` | a drawn drop (the art is drawn as the outline over the water) |
+| Size wedge | `ic_jb_wedge` | a drawn wedge |
+| Heading underline (trial) | `jb_underline` | a tapered gradient stroke |
 
 ## Specs, handoffs and evidence
+- Build branch `claude/dazzling-poitras-7c7e21` (12-04); tests: `ContrastGuardTest`, `JbLookTest`, `TiltPadModelTest`, `WaterGaugeModelTest`, `JbMenuGroupsTest`, `StripMarksTest`; emulator script `tools/cloud/emulator/scripts/jbrand.sh`.
 - Options page: [tasks/design/JOYBRUSH-UI-options.html](../design/JOYBRUSH-UI-options.html).
 - The pop-up kit it follows: [UI-DIALOGS](UI-DIALOGS_joybot_dialogs.md) §K.
 - Art: [ART-1](ART-1_fable_joybrush_art.md).

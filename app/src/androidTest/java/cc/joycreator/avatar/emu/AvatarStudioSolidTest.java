@@ -164,8 +164,7 @@ public class AvatarStudioSolidTest {
             final StudioCharacter.Prepared again = StudioCharacter.prepareLoaded(Emu.ins().getTargetContext(), ref, loaded,
                 AvatarStudioDrawTest.take(false), null, first.getCharacterUid(), oldPic.getParentFile());
             assertNotNull("the second drop made ready", again);
-            log.append("second drop sheet ").append(again.sheetId()).append(" (first item's ").append(sheetId).append(")
-");
+            log.append("second drop sheet ").append(again.sheetId()).append(" (first item's ").append(sheetId).append(")\n");
             sc.onActivity(x -> call(x, "insertStudioCharacter", new Class<?>[] {StudioCharacter.Prepared.class, long.class}, again, 0L));
             long end = System.currentTimeMillis() + 30000;
             while (System.currentTimeMillis() < end && characters().size() < 2) Emu.sleep(500);

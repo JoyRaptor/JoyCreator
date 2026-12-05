@@ -60,7 +60,7 @@ public final class HeroClipPlayer {
     @Nullable private Failed failed;
 
     /** What plays: one file, and the moments in it (empty = the whole file on a loop). */
-    @Nullable private File file;
+    @Nullable private Uri file;
     private long[] moments = new long[0];
     private long pieceMs;
     /** Where it was when paused, so resume carries on. */
@@ -89,15 +89,15 @@ public final class HeroClipPlayer {
 
     /** Play {@code clip} on a loop once {@link #resume()} allows. */
     public void play(@NonNull File clip, @Nullable Failed onFail) {
-        set(clip, new long[0], 0, onFail);
+        set(Uri.fromFile(clip), new long[0], 0, onFail);
     }
 
     /** Play one-second (or {@code pieceMs}) moments of {@code video}, starting at each of {@code startsMs}, as a loop. */
-    public void playMoments(@NonNull File video, @NonNull long[] startsMs, long pieceMs, @Nullable Failed onFail) {
+    public void playMoments(@NonNull Uri video, @NonNull long[] startsMs, long pieceMs, @Nullable Failed onFail) {
         set(video, startsMs.clone(), pieceMs, onFail);
     }
 
-    private void set(@NonNull File f, @NonNull long[] at, long piece, @Nullable Failed onFail) {
+    private void set(@NonNull Uri f, @NonNull long[] at, long piece, @Nullable Failed onFail) {
         stop();
         file = f;
         moments = at;
@@ -169,7 +169,7 @@ public final class HeroClipPlayer {
 
     @NonNull
     private List<MediaItem> items() {
-        Uri u = Uri.fromFile(file);
+        Uri u = file;
         List<MediaItem> out = new ArrayList<>();
         if (moments.length == 0) {
             out.add(MediaItem.fromUri(u));

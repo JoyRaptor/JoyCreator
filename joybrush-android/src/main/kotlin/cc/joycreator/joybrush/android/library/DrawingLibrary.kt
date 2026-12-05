@@ -286,6 +286,24 @@ object DrawingLibrary {
         } catch (t: Throwable) {
             Log.w(TAG, "thumbnail not refreshed for ${file.name}", t)
         }
+        // HERO-1: leaving the drawing, the person is about to see the lobby, whose hero shows this drawing: a sharp still
+        // at the hero card's real size beside the thumbnail (the thumbnail is small and point-sampled; stretched over
+        // the card it looked grainy). A save that read only what changed is drawn from the file just written.
+        if (leaving) {
+            try {
+                val hero = File(File(dir, THUMBS), heroStillName(file.name))
+                val card = heroCard(app)
+                (if (whole) heroStillOf(contents, card[0], card[1], shown) else heroStillOfFile(file, card[0], card[1], shown))?.let { bmp ->
+                    hero.parentFile?.mkdirs()
+                    val tmp = File(hero.path + ".tmp")
+                    FileOutputStream(tmp).use { bmp.compress(Bitmap.CompressFormat.JPEG, 92, it) }
+                    bmp.recycle()
+                    if (!tmp.renameTo(hero)) { hero.delete(); tmp.renameTo(hero) }
+                }
+            } catch (t: Throwable) {
+                Log.w(TAG, "lobby picture not refreshed for ${file.name}", t)
+            }
+        }
         onChange?.run()
         if (!JoyFolderHome.isChosen(app)) return
         // The folder copy is the whole file written again through the folder's own door (tens of megabytes for a full
@@ -635,7 +653,42 @@ object DrawingLibrary {
         try { return thumbnailOf(contents, view) } finally { (contents.tiles as? java.io.Closeable)?.close(); (contents.mediaTiles as? java.io.Closeable)?.close() }
     }
 
-    internal fun thumbnailOf(saved: JbContents, view: RectPx? = null): Bitmap? {
+    internal fun thumbnailOf(saved: JbContents, view: RectPx? = null): Bitmap? =
+        pictureOf(saved, 1, view) { w, h -> min(1f, THUMB_SIDE / max(w, h).toFloat()) }
+
+    /** HERO-1: the lobby hero's still's name beside a drawing's thumbnail ("a.joybrush" -> "a.joybrush.hero.jpg"). */
+    @JvmStatic
+    fun heroStillName(drawingFile: String): String = "$drawingFile.hero.jpg"
+
+    /**
+     * The lobby hero card's size in pixels, as the lobby last laid it out (`ui/lobby/hero/HeroPrefs`, preferences
+     * "lobby_hero", keys "card_w" / "card_h"); a phone card's size before the lobby has been seen.
+     */
+    private fun heroCard(context: Context): IntArray {
+        val p = context.getSharedPreferences("lobby_hero", Context.MODE_PRIVATE)
+        val w = p.getInt("card_w", 0)
+        val h = p.getInt("card_h", 0)
+        return if (w > 0 && h > 0) intArrayOf(min(w, 1600), min(h, 1600)) else intArrayOf(1080, 608)
+    }
+
+    /**
+     * HERO-1: the drawing as big as it needs to be to cover a [cardW] x [cardH] card (never bigger than the drawing),
+     * each pixel the average of four samples when it is shrunk to under half, so fine strokes and paper grain come out
+     * smooth instead of sparkling.
+     */
+    internal fun heroStillOf(saved: JbContents, cardW: Int, cardH: Int, view: RectPx? = null): Bitmap? =
+        pictureOf(saved, 0, view) { w, h -> min(1f, max(cardW / w.toFloat(), cardH / h.toFloat())) }
+
+    internal fun heroStillOfFile(file: File, cardW: Int, cardH: Int, view: RectPx? = null): Bitmap? {
+        val contents = cc.joycreator.joybrush.androidkit.io.JbArchive.openDeferringMedia(file)
+        try { return heroStillOf(contents, cardW, cardH, view) } finally { (contents.tiles as? java.io.Closeable)?.close(); (contents.mediaTiles as? java.io.Closeable)?.close() }
+    }
+
+    /**
+     * The board (the part of it [ThumbFrame] picks from [view]) as a picture over its paper at the scale [scaleOf] gives
+     * for that part's size, with [samples] x [samples] samples a pixel (0: two when it is shrunk to under half, else one).
+     */
+    private fun pictureOf(saved: JbContents, samples: Int, view: RectPx?, scaleOf: (Int, Int) -> Float): Bitmap? {
         val contents = cc.joycreator.joybrush.androidkit.io.ExportPicture.asShown(saved)
         val full = contents.doc
         val doc = full.copy(layers = full.layers.filter { it.kind.hasPixels && it.animatedIn == null })
@@ -643,7 +696,8 @@ object DrawingLibrary {
         if (board.rect.w <= 0 || board.rect.h <= 0) return null
         // L4 §3b: the part of the board the person last looked at, unless it is mostly empty paper ([ThumbFrame]).
         val r = ThumbFrame.pick(board.rect, view) { inkShare(doc, contents, it) }
-        val scale = min(1f, THUMB_SIDE / max(r.w, r.h).toFloat())
+        val scale = scaleOf(r.w, r.h)
+        val ss = if (samples > 0) samples else if (scale < 0.5f) 2 else 1
         val tw = max(1, (r.w * scale).roundToInt())
         val th = max(1, (r.h * scale).roundToInt())
         val paper = full.paper.color.takeIf { Regex("^#[0-9a-fA-F]{6}$").matches(it) } ?: "#FFFFFF"
@@ -658,15 +712,45 @@ object DrawingLibrary {
             if (recent.containsKey(key)) recent[key] else contents.tiles[key].also { recent[key] = it }
         }
         val out = IntArray(tw * th)
-        for (oy in 0 until th) {
-            val sy = min(r.h - 1, ((oy + 0.5f) / scale).toInt())
-            val row = RegionRenderer.render(doc, source, RectPx(r.x, r.y + sy, r.w, 1), null,
-                if (look != null) null else paper, look)
-            for (ox in 0 until tw) {
-                val sx = min(r.w - 1, ((ox + 0.5f) / scale).toInt())
-                val i = sx * 4
-                out[oy * tw + ox] = ((row[i + 3].toInt() and 0xFF) shl 24) or ((row[i].toInt() and 0xFF) shl 16) or
-                    ((row[i + 1].toInt() and 0xFF) shl 8) or (row[i + 2].toInt() and 0xFF)
+        if (ss == 1) {
+            for (oy in 0 until th) {
+                val sy = min(r.h - 1, ((oy + 0.5f) / scale).toInt())
+                val row = RegionRenderer.render(doc, source, RectPx(r.x, r.y + sy, r.w, 1), null,
+                    if (look != null) null else paper, look)
+                for (ox in 0 until tw) {
+                    val sx = min(r.w - 1, ((ox + 0.5f) / scale).toInt())
+                    val i = sx * 4
+                    out[oy * tw + ox] = ((row[i + 3].toInt() and 0xFF) shl 24) or ((row[i].toInt() and 0xFF) shl 16) or
+                        ((row[i + 1].toInt() and 0xFF) shl 8) or (row[i + 2].toInt() and 0xFF)
+                }
+            }
+        } else {
+            // HERO-1: ss x ss samples a pixel, averaged (the lobby hero's still; the thumbnail keeps one)
+            val acc = IntArray(tw * 4)
+            val n = ss * ss
+            for (oy in 0 until th) {
+                java.util.Arrays.fill(acc, 0)
+                for (j in 0 until ss) {
+                    val sy = min(r.h - 1, ((oy + (j + 0.5f) / ss) / scale).toInt())
+                    val row = RegionRenderer.render(doc, source, RectPx(r.x, r.y + sy, r.w, 1), null,
+                        if (look != null) null else paper, look)
+                    for (ox in 0 until tw) {
+                        val a = ox * 4
+                        for (k in 0 until ss) {
+                            val sx = min(r.w - 1, ((ox + (k + 0.5f) / ss) / scale).toInt())
+                            val i = sx * 4
+                            acc[a] += row[i].toInt() and 0xFF
+                            acc[a + 1] += row[i + 1].toInt() and 0xFF
+                            acc[a + 2] += row[i + 2].toInt() and 0xFF
+                            acc[a + 3] += row[i + 3].toInt() and 0xFF
+                        }
+                    }
+                }
+                for (ox in 0 until tw) {
+                    val a = ox * 4
+                    out[oy * tw + ox] = ((acc[a + 3] / n) shl 24) or ((acc[a] / n) shl 16) or
+                        ((acc[a + 1] / n) shl 8) or (acc[a + 2] / n)
+                }
             }
         }
         return Bitmap.createBitmap(out, tw, th, Bitmap.Config.ARGB_8888)

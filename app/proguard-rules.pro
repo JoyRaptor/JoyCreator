@@ -186,9 +186,6 @@
 -dontwarn com.google.protobuf.**
 -dontwarn com.google.auto.value.**
 -dontwarn javax.annotation.**
-# TensorFlow Lite (until the MediaPipe detector switch lands)
--keep class org.tensorflow.** { *; }
--dontwarn org.tensorflow.**
 # mp4parser finds its box classes by name from a properties file
 -keep class com.coremedia.iso.** { *; }
 -keep class com.googlecode.mp4parser.** { *; }

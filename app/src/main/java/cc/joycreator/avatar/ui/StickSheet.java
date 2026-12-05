@@ -156,7 +156,7 @@ public final class StickSheet {
             hs.addView(row);
             body.addView(hs);
             hs.post(() -> {                                                     // each row shows its chosen act
-                if (chosen[0] != null) hs.scrollTo(Math.max(0, chosen[0].getLeft() - (int) (8 * dp)), 0);
+                if (chosen[0] != null) hs.scrollTo(Math.max(0, chosen[0].getLeft() - (int) (32 * dp)), 0);   // (clear of the 24 dp fade)
             });
         }
         TextView note = new TextView(c);

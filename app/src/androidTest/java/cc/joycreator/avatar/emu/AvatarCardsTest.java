@@ -58,7 +58,7 @@ public class AvatarCardsTest {
             look = new LookSweep(room.getResources().getDisplayMetrics().density, room.getWindow().getDecorView().getWidth());
 
             // Set up: the parts
-            Emu.tap(tabs[0]);
+            stage(tabs, 0);
             Emu.sleep(1200);
             part("eyeL", "setup-eye");
             scrollTo(1f);
@@ -79,7 +79,7 @@ public class AvatarCardsTest {
             part("armL", "setup-arm");
 
             // Arrange: a part, a stance, in front or behind, reshape
-            Emu.tap(tabs[1]);
+            stage(tabs, 1);
             Emu.sleep(1200);
             part("torso", "arrange-body");
             scrollTo(0.5f);
@@ -105,7 +105,7 @@ public class AvatarCardsTest {
             ui(() -> room.reshape(false));
 
             // Motion: scrolled through
-            Emu.tap(tabs[2]);
+            stage(tabs, 2);
             Emu.sleep(1500);
             shot("motion-top");
             descriptionsAreStudiosSize("motion-top");
@@ -118,7 +118,7 @@ public class AvatarCardsTest {
 
             // Perform: with the joystick open, its gestures, the menu
             ui(() -> room.setStickOpen(true));
-            Emu.tap(tabs[3]);
+            stage(tabs, 3);
             Emu.sleep(1500);
             shot("perform-joystick");
             takeBarWordsShowWhole();
@@ -188,6 +188,8 @@ public class AvatarCardsTest {
             Log.i(TAG, "cards\n" + log);
             String lookSaid = look.report();
             Log.i(TAG, "look sweep\n" + (lookSaid.isEmpty() ? "  all on Studio's look\n" : lookSaid));
+            String lookOpen = look.openReport();
+            if (!lookOpen.isEmpty()) Log.w(TAG, "look sweep, OPEN (not failing yet, see LookSweep.open)\n" + lookOpen);
             if (!lookSaid.isEmpty()) problems.append("Not on Studio's look (").append(look.found.size()).append("):\n").append(lookSaid);
             org.junit.Assert.assertEquals("the cards' checks", "", problems.toString());
         } finally {
@@ -272,7 +274,7 @@ public class AvatarCardsTest {
         if (undone != before) problems.append("Add pictures: one undo press left ").append(undone).append(" in Extras, not ").append(before).append('\n');
 
         TextView[] tabs = (TextView[]) field(room, "stageTabs");
-        Emu.tap(tabs[0]);
+        stage(tabs, 0);
         Emu.sleep(1000);
         ui(() -> call("setLayersShown", false));                  // (Add pictures left the Layers list up: the Parts card is the one to photograph)
         Emu.sleep(600);
@@ -640,6 +642,19 @@ public class AvatarCardsTest {
             }
         }
         return null;
+    }
+
+    /**
+     * A tap on the stage's tab; if the room is not on that stage after it (12-05: the first tap after the room is started by its
+     * intent went nowhere and every Set up picture showed Perform), the stage is chosen in code and the log says so.
+     */
+    private void stage(TextView[] tabs, int idx) {
+        Emu.tap(tabs[idx]);
+        Emu.sleep(400);
+        if ((Integer) get("stageIndex") != idx) {
+            log.append("(the tap on stage ").append(idx).append(" went nowhere: chosen in code)\n");
+            ui(() -> call("selectStage", idx));
+        }
     }
 
     private void back() {

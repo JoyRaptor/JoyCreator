@@ -22,6 +22,17 @@ Small rough edges the device sweeps found. Each one is the kind of thing that ma
 - ✅ (fixed 11-10, below) ~~**Open:**~~ after a Fix audio cache hit the waveform keeps the unfixed look; Clean acts on the video clip because selecting an audio clip leaves the video clip selected too; the editor title's tap does not open Rename (hold does).
 - ✅ (fixed 11-10, below) ~~**New:**~~ the toolbar's last button "Edit" toggles to "Done" with no visible effect; after closing a text drawer, tapping the clip or preview doesn't reopen it (hold does, since 10-28).
 
+## 12-05 Note 9 ("Phone sweep" session): FAIL, a blank audio project shows no timeline at all (F3, worse)
+Build: cloud debug APK of `c5048bb75`. **Repro:** Lobby > Project > Blank audio project > Add > Audio > pick a 15 s
+WAV from Downloads.
+- Length reads 00:15 and Play makes sound, but the timeline is completely blank: no ruler, no playhead, no clip
+  (`tasks/screens/phone-sweep-20261205/04_FAIL_audio_only_timeline_blank_while_playing.png`).
+- Dragging the pane's height, scrubbing, Close & Save and reopening from the Library: still blank.
+- Adding a 5 s black clip (Add > Black clip > OK) makes the whole timeline appear, the sound's waveform included
+  (`05_same_project_after_black_clip.png`).
+- So on this phone a sound-only project cannot be edited without adding a picture first. Related: F3 (Fold and
+  tablet, 11-15) and the 12-04 note below about a blank audio project with only a picture layer reading 00:00.
+
 ## HANDOFF 11-14 (Studio lane session, cleared after this): read this first
 **Landed on `joy-creator`:** every STU-4 item, the Clean tab, look sliders (TX-01), double-tap closes a drawer (S12),
 caption-style undo, D7 seek on a cut, relinked clip keeps fades, strings + TalkBack names (D2/D3), hover labels

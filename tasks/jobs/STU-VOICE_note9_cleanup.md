@@ -10,6 +10,38 @@ Run `python tools/jvm-harness/run-studio-voice-cache.py` with JDK 17+, FFmpeg an
 
 The Android ARM64 debug build passed for implementation commit `5eb08c3dd` (Actions run `44875034688`). The downloaded APK matched the build commit, passed ZIP integrity checks and contained the expected model SHA-256. All five StudioVoiceRecipe JUnit tests also passed locally. This build has not been installed or auditioned on the Note 9.
 
+## 12-05 first Note 9 try ("Phone sweep" session): the controls work, the cleanup does NOT
+
+Build: cloud debug APK of `c5048bb75` (byte-identical to the app installed on the Note 9 that day). Throwaway
+project; test sound made by the session (computer voice with computer-made rain, 15.1 s, 48 kHz mono, no one's
+recording). Screens and sounds: `tasks/screens/phone-sweep-20261205/`.
+
+| Check | Result |
+|---|---|
+| Audio drawer (hold the audio clip) > swipe the tab strip left > Clean > Studio Voice | PASS: renders in about 2 s, one undo step "Studio Voice", toast, waveform redraws (`01_`, `02_`) |
+| Undo, then Studio Voice again | PASS: cache hit, 0.26 s |
+| Saved in the project | PASS: clip points at `project://audio_baked/studio-voice-v1-248f506c...m4a`, keeps the original |
+| Audio-only export | PASS: the file carries the processed sound (`03_`) |
+| **Rain actually reduced** | **FAIL**: the whole clip just gets quieter |
+| Cancel mid-render, backgrounding, 5.1, low storage, a real recording heard by a person | not tried |
+
+**The fail in numbers** (`voice_before.m4a`, `voice_after_note9.m4a`, `voice_after_same_filters_on_PC.m4a`,
+`06_voice_spectrograms.jpg`):
+
+| | rain-only pauses | voice | gap between them | SI-SDR against the dry voice |
+|---|---|---|---|---|
+| Before | -26.8 dB | -17.5 dB | 9.3 dB | 2.9 dB |
+| After, on the Note 9 | -36.3 dB | -26.5 dB | 9.8 dB | 1.9 dB |
+| Same filters and model, PC ffmpeg 7.0.2, strong | -51.2 dB | -18.8 dB | 32.4 dB | 7.8 dB |
+| Same, gentle | -38.6 dB | -18.6 dB | 20.0 dB | 8.2 dB |
+
+**Repro:** Lobby > Project > Blank audio project > Add > Audio > pick a speech-over-rain WAV > (if the timeline is
+blank, see STU-4 12-05) > hold the clip > Clean tab > Studio Voice > play, or export audio only and compare levels
+in the pauses and under the words.
+**Not diagnosed.** The same graph behaves on the PC, so the difference is on the phone side (the bundled FFmpegKit
+min 6.0 arm64 is the first thing to test: which of `arnndn` / `afftdn` does what there, and the level change).
+Small thing seen: the Clean tab offers "Revert to original" before anything has been processed.
+
 ## Earlier prototype evidence
 
 **Android test build, November 19** · Branch `codex/note9-studio-voice-20261119`, based on `7c3e1f04d`.

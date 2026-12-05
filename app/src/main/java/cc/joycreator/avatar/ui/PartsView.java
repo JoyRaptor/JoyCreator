@@ -275,7 +275,7 @@ public final class PartsView extends ScrollView {
         super(c);
         this.host = host;
         dp = c.getResources().getDisplayMetrics().density;
-        column = new LinearLayout(c);
+        column = new CardColumns(c);                                  // (two columns of sections on a wide card)
         column.setOrientation(LinearLayout.VERTICAL);
         column.setPadding(px(12), px(4), px(12), px(16));
         addView(column, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));

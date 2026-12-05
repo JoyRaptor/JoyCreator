@@ -33,7 +33,7 @@ public final class RoomType {
         t.setAllCaps(true);
         t.setLetterSpacing(RoomLook.LABEL_SPACING_EM);
         t.setTextSize(RoomLook.LABEL_SP);
-        return t;
+        return CardColumns.sectionStart(t);                          // (a wide card may start its second column at a label)
     }
 
     /** A heading: the display face, extra bold, the size of a sheet's title. */

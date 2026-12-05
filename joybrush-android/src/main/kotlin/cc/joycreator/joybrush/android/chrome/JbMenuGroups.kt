@@ -1,0 +1,59 @@
+package cc.joycreator.joybrush.android.chrome
+
+/**
+ * Joybot's menu in JoyBrush (UI-JBRAND §K "Menu groups" and "Joybot's corner", owner 12-04): the old ⋯ menu's rows in
+ * eight groups with clearer homes, shown as icon tiles with a word under each, four to a row. The chosen tile inverts
+ * (the same rule as the brush shelf) and its rows show under the tiles. Every ⋯ row has exactly one home here, so the
+ * ⋯ button can go.
+ */
+object JbMenuGroups {
+
+    /** The groups in the spec's order. [glyph] is the placeholder until ART-1's `ic_jb_group_<id>` arrives. */
+    enum class Group(val id: String, val title: String, val glyph: String, val about: String) {
+        BRUSH("brush", "Brush", "B", "This brush's settings, and whether it makes lines"),
+        PEN("pen", "Pen", "P", "Stabilizer and smoothing: how the pen's line is steadied"),
+        TILT("tilt", "Tilt", "T", "The tilt pad, and tipping the paper with the phone"),
+        PAINT("paint", "Paint physics", "Pp", "How paint behaves: washes, drying, paper grain and fibres, water detail"),
+        FILES("files", "Files", "F", "Save a copy, open, recent drawings, export"),
+        LAYERS("layers", "Layers", "L", "What Flatten does with hidden layers; clear the drawing"),
+        SCREEN("screen", "Screen", "S", "Where the panels and the paper sit; put everything back"),
+        LOOK("look", "Look", "Lk", "How JoyBrush looks, and the engine switches under Advanced");
+
+        val art: String get() = JbArt.group(id)
+    }
+
+    /** Every row of the old ⋯ menu, by a stable key, and the group it lives in now. */
+    val ROWS: Map<String, Group> = linkedMapOf(
+        "brush.settings" to Group.BRUSH,
+        "brush.lines" to Group.BRUSH,
+        "pen.stabilizer" to Group.PEN,
+        "pen.smoothing" to Group.PEN,
+        "tilt.pad" to Group.TILT,
+        "tilt.phone" to Group.TILT,
+        "paint.dry" to Group.PAINT,
+        "paint.wash" to Group.PAINT,
+        "paint.lift" to Group.PAINT,
+        "paint.grain" to Group.PAINT,
+        "paint.fibres" to Group.PAINT,
+        "paint.water" to Group.PAINT,
+        "files.save" to Group.FILES,
+        "files.open" to Group.FILES,
+        "files.recent" to Group.FILES,
+        "files.export" to Group.FILES,
+        "layers.flatten" to Group.LAYERS,
+        "layers.clear" to Group.LAYERS,
+        "screen.paperAside" to Group.SCREEN,
+        "screen.putBack" to Group.SCREEN,
+        "look.sheet" to Group.LOOK,
+        "look.advanced" to Group.LOOK,
+    )
+
+    /** The rows a group holds, in order. */
+    fun rowsOf(g: Group): List<String> = ROWS.filterValues { it == g }.keys.toList()
+
+    /** The tiles laid out in rows of [perRow] (four on a phone). */
+    fun tileRows(perRow: Int = 4): List<List<Group>> = Group.values().toList().chunked(perRow)
+
+    /** A stored group id back to its group; anything unknown opens Brush. */
+    fun of(id: String?): Group = Group.values().firstOrNull { it.id == id } ?: Group.BRUSH
+}

@@ -197,6 +197,8 @@ private const val PREF_LAYERS_OPEN = "layers_open"
 /** M5.6 (owner 2026-10-11): the tilt pad on screen, and tipping the paper with the phone. Both off until chosen. */
 private const val PREF_TILT_PAD = "tilt_pad"
 private const val PREF_TILT_PHONE = "tilt_phone"
+/** UI-JBRAND: the group last open in Joybot's panel. */
+private const val PREF_MENU_GROUP = "menu_group"
 /** UI-JBRAND: the tilt pad's mode, "phone" (the start) or "manual". */
 private const val PREF_TILT_PAD_MODE = "tilt_pad_mode"
 /** What "Tilt with phone" takes as level: "flat" (lying on a table; the default since 2026-11-11) or "hold" (how it was held). */
@@ -977,25 +979,22 @@ class JoyBrushActivity : Activity() {
             val neutral = face("joybot_neutral"); val smile = face("joybot_smile")
             if (neutral != null && smile != null) faces = neutral to smile
             tag = "joybot_button"   // big pop-ups (the app's dialog kit, JoybotOpen.BUTTON_TAG): he flies out of here
-            setOnClickListener {
-                startActivity(Intent().setClassName(packageName, "com.fadcam.ui.faditor.ai.ChatAssistantActivity").putExtra("chat_room", "JOYBRUSH"))
-            }
+            // UI-JBRAND "Joybot's corner": his panel, the menu on top and the ask box under it. The ⋯ button is gone.
+            setOnClickListener { moreMenu(this) }
+            // JB-0.06's hidden door moved here with the ⋯ button: hold Joybot for the pen diagnostics.
+            setOnLongClickListener { toggleDiagnostics(); true }
         }
         pinBtn = TopButton(kit, JbIcon.PIN, "Pin a reference picture — hold for its options").apply {
             setOnClickListener { pinTapped() }
             setOnLongClickListener { referenceMenu(); true }
         }
         layersBtn = TopButton(kit, JbIcon.LAYERS, "Layers").apply { setOnClickListener { setColumnOpen(!columnOpen) } }
-        val more = TopButton(kit, JbIcon.MORE, "More — save a copy, open, smoothing, put everything back").apply {
-            setOnClickListener { moreMenu(this) }
-            // JB-0.06's hidden door moved here from the old close button: hold ⋯ for the pen diagnostics.
-            setOnLongClickListener { toggleDiagnostics(); true }
-        }
         val touch = kit.dpi(ChromeKit.TOUCH_DP)
         for (b in listOf(home, undoBtn, redoBtn)) topBar.addView(b, LinearLayout.LayoutParams(touch, touch))
         topBar.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
-        for (b in listOf(joybotBtn, guidesBtn, pinBtn, layersBtn, more)) topBar.addView(b, LinearLayout.LayoutParams(touch, touch))
-        topButtons.addAll(listOf(home, undoBtn, redoBtn, joybotBtn, guidesBtn, pinBtn, layersBtn, more))
+        // Joybot takes the top-right corner (owner's pick, 12-04).
+        for (b in listOf(guidesBtn, pinBtn, layersBtn, joybotBtn)) topBar.addView(b, LinearLayout.LayoutParams(touch, touch))
+        topButtons.addAll(listOf(home, undoBtn, redoBtn, guidesBtn, pinBtn, layersBtn, joybotBtn))
 
         // "Done" for adjusting guides: a pill at the top centre while the handles are out.
         guideDone = pillButton("Done", "Finish moving the guides") { setAdjustingGuides(false) }.apply { visibility = View.GONE }
@@ -1472,6 +1471,70 @@ class JoyBrushActivity : Activity() {
         setTextColor(kit.p.drawerDim); cc.joycreator.joybrush.android.chrome.JbType.heading(this, title, kit.look)
     }, LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(dp(10), dp(10), dp(10), dp(2)) })
 
+    /** UI-JBRAND: the group open in Joybot's panel, kept between openings. */
+    private var menuGroup = cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.BRUSH
+
+    /** Opens the Joybot chat screen, with [starter] words in its message box (nothing is sent). */
+    private fun openJoybotChat(starter: String? = null) {
+        val i = Intent().setClassName(packageName, "com.fadcam.ui.faditor.ai.ChatAssistantActivity").putExtra("chat_room", "JOYBRUSH")
+        if (!starter.isNullOrBlank()) i.putExtra("chat_starter_text", starter)
+        startActivity(i)
+    }
+
+    /**
+     * The ask box at the foot of Joybot's panel (UI-JBRAND "Joybot's corner": the menu on top, the chat under it). Typing
+     * and Send open his chat with the words in its box, ready to send; the chat itself is the Joybot lanes' (BOT-4/BOT-6).
+     */
+    private fun addAskBox(box: LinearLayout) {
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val field = android.widget.EditText(this).apply {
+            hint = "Ask Joybot…"
+            textSize = 14f
+            setTextColor(kit.p.drawerInk)
+            setHintTextColor(kit.p.drawerDim)
+            kit.words(this)
+            isSingleLine = true
+            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEND
+            background = GradientDrawable().apply { cornerRadius = dp(10).toFloat(); setColor(kit.ink(0.08f)) }
+            setPadding(dp(10), dp(8), dp(10), dp(8))
+            kit.label(this, "Ask Joybot to add layers, frames, set the brush or draw a shape")
+        }
+        fun send() { val t = field.text.toString(); popovers.close(); openJoybotChat(t) }
+        field.setOnEditorActionListener { _, action, _ -> if (action == android.view.inputmethod.EditorInfo.IME_ACTION_SEND) { send(); true } else false }
+        row.addView(field, LinearLayout.LayoutParams(0, WRAP, 1f))
+        row.addView(drawerText("Send", 14f).apply {
+            gravity = Gravity.CENTER
+            setTextColor(kit.p.roomEnd)
+            setPadding(dp(10), 0, dp(6), 0)
+            minHeight = dp(40)
+            kit.label(this, "Open Joybot's chat with these words")
+            setOnClickListener { send() }
+        }, LinearLayout.LayoutParams(WRAP, WRAP))
+        box.addView(row, LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(dp(8), dp(10), dp(8), dp(4)) })
+    }
+
+    /**
+     * The Look sheet (UI-JBRAND "Look settings"): the calls the owner makes on the phone, one row each, default first,
+     * every one live with no restart. Only the settings something on screen already follows are listed: a row that
+     * changes nothing is worse than no row. The size button's Number / Wedge joins when the strip's new buttons land.
+     */
+    private fun lookSheet(anchor: View) {
+        val look = kit.look
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        menuHeading(box, "Look")
+        val shown = cc.joycreator.joybrush.android.chrome.JbLook.Setting.values().filter { it != cc.joycreator.joybrush.android.chrome.JbLook.Setting.SIZE_BUTTON }
+        for (setting in shown) {
+            val now = look.get(setting)
+            box.addView(menuRow("${setting.title}: ${now.label}",
+                "${setting.title}. Tap for the next: ${setting.choices.joinToString(", ") { it.label }}") {
+                look.next(setting)
+                lookSheet(anchor)
+            })
+        }
+        box.addView(menuRow("Back", "Back to Joybot's menu") { moreMenu(anchor) })
+        popovers.show(scrollingBelow(box, anchor), anchor, Popovers.Side.BELOW, widthDp = 288f)
+    }
+
     /** JBX-11: whether the ⋯ menu's Advanced fold is open (kept while the menu redraws itself). */
     private var moreAdvancedOpen = false
 
@@ -1481,180 +1544,202 @@ class JoyBrushActivity : Activity() {
      * fold. No row was dropped; the destructive row stays last.
      */
     private fun moreMenu(anchor: View) {
+        if (menuGroup == cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.BRUSH)
+            menuGroup = cc.joycreator.joybrush.android.chrome.JbMenuGroups.of(prefs.getString(PREF_MENU_GROUP, null))
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         fun heading(title: String) = menuHeading(box, title)
         val wetSheet = prefs.getBoolean(PREF_WET_SHEET, DEFAULT_WET_SHEET)
-        heading("Drawing")
-        // Every brush's advanced settings (also: hold the brush in the drawer).
-        val inHand = tools.current?.brushId?.let { id -> brushes.firstOrNull { it.id == id } }
-        if (inHand != null) {
-            box.addView(menuRow("${inHand.name} settings…", "Adjust how this brush behaves, with a live preview; you can keep drawing while it is open") {
-                openSettings(inHand)
-            })
-        }
-
-        val linesOn = canvas.editableLines
-        val linesBrushId = canvas.preset?.id
-        if (BrushLinePreferences.canSwitch(canvas.preset)) box.addView(menuRow(if (linesOn) "Brush makes lines  ✓" else "Brush makes lines",
-            if (linesOn) "Eligible strokes from this brush stay editable with Select. Tap to use pixels"
-            else "This brush uses pixels. Tap to keep eligible strokes as editable lines") {
-            if (canvas.preset?.id == linesBrushId) setEditableLines(!linesOn)
-        })
-        unibrush?.let { controller ->
-            box.addView(menuRow("Stabilizer…", "Choose each brush's suggestion or your own canvas stabilizer") {
-                controller.openStabilizer()
-            })
-        }
-        // TAB-1 K11: only where the brush panels can stand open (a wide window).
-        if (resources.configuration.screenWidthDp >= BRUSH_DOCK_FROM_DP) {
-            val aside = prefs.getBoolean(PREF_PAPER_ASIDE, false)
-            box.addView(menuRow("Paper beside panels: ${if (aside) "On" else "Off"}",
-                "On: the drawing steps aside for the standing brush panels instead of lying under them") {
-                prefs.edit().putBoolean(PREF_PAPER_ASIDE, !aside).apply()
-                popovers.close()
-                fitPaperBesidePanels()
-            })
-        }
-
-        // Smoothing lives here now: set once, rarely touched.
-        val smoothHead = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val smoothValue = drawerText("${Math.round(canvas.smoothing * 100)}%", 12f).apply { typeface = cc.joycreator.joybrush.android.chrome.JbType.mono(context) }
-        smoothHead.addView(drawerText("Smoothing", 14f), LinearLayout.LayoutParams(0, WRAP, 1f))
-        smoothHead.addView(smoothValue, LinearLayout.LayoutParams(WRAP, WRAP))
-        box.addView(smoothHead, LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(dp(10), dp(8), dp(10), 0) })
-        box.addView(SeekBar(this).apply {
-            tintSlider(this)
-            max = 100
-            progress = Math.round(canvas.smoothing * 100)
-            kit.label(this, "Stroke smoothing")
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
-                    if (!fromUser) return
-                    canvas.smoothing = progress / 100f
-                    // JB-1.05b: only a real move of the slider takes smoothing away from the brush file.
-                    canvas.smoothingFromUser = true
-                    smoothValue.text = "$progress%"
-                }
-
-                override fun onStartTrackingTouch(bar: SeekBar) {
-                    // nothing to do
-                }
-
-                override fun onStopTrackingTouch(bar: SeekBar) {
-                    // nothing to do
-                }
-            })
-        }, LinearLayout.LayoutParams(MATCH, dp(40)))
-
-        heading("Files")
-        box.addView(menuRow("Save a copy…", "Save a copy of this drawing where you choose") { askWhereToSave() })
-        box.addView(menuRow("Open…", "Bring a drawing in from your files as a new drawing; this one stays as it is") { askWhichToOpen() })
-        box.addView(menuRow("Recent drawings…", "Recover one of the last drawings kept before Open") { recentDrawings(anchor) })
-        box.addView(menuRow("Export…", "Export this board or the whole drawing, as a flat picture or a layered file") { exportMenu(anchor) })
-
-        heading("Pen")
-        addTiltRows(box)
-        heading("Watercolour")
-        // The wash's two tastes (2026-11-11), wet sheet only: how even it is laid and how much paper grain shows in it.
-        if (wetSheet) {
-            if (canvas.washIsWet) box.addView(menuRow("Dry the wash now",
-                "Wet watercolour dries where it lies, like a hair dryer. Left alone it dries by itself in a few minutes") {
-                popovers.close(); canvas.dryWashNow()
-            })
-            val wave = prefs.getString(PREF_WASH_WAVE, "little") ?: "little"
-            box.addView(menuRow("Wash: ${mapOf("even" to "Even", "little" to "A little wavy", "wavy" to "Wavy")[wave] ?: "A little wavy"}",
-                "How evenly a quick watercolour stroke wets the paper: perfectly even, or with the faint scallops of a hand-laid wash. Tap to change") {
-                prefs.edit().putString(PREF_WASH_WAVE, when (wave) { "even" -> "little"; "little" -> "wavy"; else -> "even" }).apply()
-                applyWashTaste()
-                popovers.close(); moreMenu(anchor)
-            })
-            val lift = prefs.getString(PREF_WASH_LIFT, "little") ?: "little"
-            box.addView(menuRow("Wash lifts: ${mapOf("hardly" to "Hardly", "little" to "A little", "more" to "More", "full" to "Fully (as before)")[lift] ?: "A little"}",
-                "How much paint a wet brush takes back when it goes over a wash that is still wet. Tap to change; the next stroke takes it") {
-                prefs.edit().putString(PREF_WASH_LIFT, when (lift) { "hardly" -> "little"; "little" -> "more"; "more" -> "full"; else -> "hardly" }).apply()
-                applyWashTaste()
-                popovers.close(); moreMenu(anchor)
-            })
-            val grain = prefs.getString(PREF_WASH_GRAIN, "half") ?: "half"
-            box.addView(menuRow("Paper grain in washes: ${mapOf("none" to "None", "half" to "Half", "full" to "Full")[grain] ?: "Half"}",
-                "How strongly the paper's fine tooth shows in watercolour painted while zoomed out. Tap to change") {
-                prefs.edit().putString(PREF_WASH_GRAIN, when (grain) { "none" -> "half"; "half" -> "full"; else -> "none" }).apply()
-                applyWashTaste()
-                popovers.close(); moreMenu(anchor)
-            })
-        }
-        // Paper fibres (2026-11-17), wet sheet only: watercolour is drawn into thirsty paper along its fibres. Off = as before.
-        if (wetSheet) {
-            val fibres = prefs.getString(PREF_PAPER_FIBRES, "off") ?: "off"
-            box.addView(menuRow("Paper fibres: ${mapOf("off" to "Off", "on" to "On", "strong" to "Strong")[fibres] ?: "Off"}",
-                "Wet watercolour creeps into thirsty paper along its fibres and pores: feathered edges on rice paper, crisp ones on sized watercolour paper. Tap to change; the next wash on dry paper takes it") {
-                prefs.edit().putString(PREF_PAPER_FIBRES, when (fibres) { "off" -> "on"; "on" -> "strong"; else -> "off" }).apply()
-                applyWashTaste()
-                popovers.close(); moreMenu(anchor)
-            })
-        }
-        // Water detail (2026-11-10): full-resolution water, or water on 2 x 2 pixel cells that runs about four times as fast.
-        val fastWater = prefs.getBoolean(PREF_FAST_WATER, false)
-        box.addView(menuRow(if (fastWater) "Water detail: Fast" else "Water detail: Detailed",
-            if (fastWater) "Water runs and drips about four times as fast; the paper's fine grain beads a little less. Tap for detailed water"
-            else "Water beads in the paper's finest grain, and runs slowly on big washes. Tap for fast water") {
-            prefs.edit().putBoolean(PREF_FAST_WATER, !fastWater).apply()
-            canvas.setMediaFastWater(!fastWater)
+        // UI-JBRAND (owner, 12-04): Joybot's panel. The group tiles on top (four to a row, the chosen one inverts), the
+        // chosen group's rows under them, and the ask box at the foot. Every row of the old ⋯ menu has one home here.
+        val open = menuGroup
+        box.addView(cc.joycreator.joybrush.android.chrome.MenuTilesView(kit, open) { g ->
+            menuGroup = g
+            prefs.edit().putString(PREF_MENU_GROUP, g.id).apply()
             popovers.close(); moreMenu(anchor)
-        })
-        heading("Layers")
-        val flattenPref = prefs.getString(PREF_FLATTEN_HIDDEN, "ask") ?: "ask"
-        box.addView(menuRow("Hidden layers on Flatten: ${mapOf("ask" to "Ask", "keep" to "Keep", "discard" to "Discard")[flattenPref]}",
-            "What Flatten does with hidden layers. Tap to change: Ask, Keep, Discard") {
-            val next = when (flattenPref) { "ask" -> "keep"; "keep" -> "discard"; else -> "ask" }
-            prefs.edit().putString(PREF_FLATTEN_HIDDEN, next).apply()
-            popovers.close(); moreMenu(anchor)
-        })
-        // Kept to compare the old engines with the new ones; not for every day.
-        box.addView(menuRow(if (moreAdvancedOpen) "Advanced  ⌄" else "Advanced  ›",
-            if (moreAdvancedOpen) "Hide the switches kept to compare old and new engines" else "Show the switches kept to compare old and new engines") {
-            moreAdvancedOpen = !moreAdvancedOpen
-            popovers.close(); moreMenu(anchor)
-        })
-        if (moreAdvancedOpen) {
-            val outer = box
-            val advanced = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-            run {
-                @Suppress("NAME_SHADOWING") val box = advanced
-                // The paint engine (October 20): the atlas paints pencil, watercolour and oil on the whole layer, with no window edge;
-                // the window is the old engine, kept so the two can be compared on the same drawing.
-                val atlasOn = prefs.getString(PREF_PAINT_ENGINE, DEFAULT_PAINT_ENGINE) == "atlas"
-                box.addView(menuRow(if (atlasOn) "Paint engine: Atlas (new)" else "Paint engine: Window (old)",
-                    if (atlasOn) "Pencil, watercolour and oil work on the whole layer: no edge where the water stops. Tap for the old window"
-                    else "Pencil, watercolour and oil work in a patch near the pen (water stops at its edge). Tap for the new atlas") {
-                    prefs.edit().putString(PREF_PAINT_ENGINE, if (atlasOn) "window" else "atlas").apply()
-                    canvas.setMediaAtlas(!atlasOn)
+        }, LinearLayout.LayoutParams(MATCH, WRAP))
+        heading(open.title)
+        if (open == cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.BRUSH) {
+            // Every brush's advanced settings (also: hold the brush in the drawer).
+            val inHand = tools.current?.brushId?.let { id -> brushes.firstOrNull { it.id == id } }
+            if (inHand != null) {
+                box.addView(menuRow("${inHand.name} settings…", "Adjust how this brush behaves, with a live preview; you can keep drawing while it is open") {
+                    openSettings(inHand)
+                })
+            }
+
+            val linesOn = canvas.editableLines
+            val linesBrushId = canvas.preset?.id
+            if (BrushLinePreferences.canSwitch(canvas.preset)) box.addView(menuRow(if (linesOn) "Brush makes lines  ✓" else "Brush makes lines",
+                if (linesOn) "Eligible strokes from this brush stay editable with Select. Tap to use pixels"
+                else "This brush uses pixels. Tap to keep eligible strokes as editable lines") {
+                if (canvas.preset?.id == linesBrushId) setEditableLines(!linesOn)
+            })
+        }
+        if (open == cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.PEN) {
+            unibrush?.let { controller ->
+                box.addView(menuRow("Stabilizer…", "Choose each brush's suggestion or your own canvas stabilizer") {
+                    controller.openStabilizer()
+                })
+            }
+            // Smoothing lives here now: set once, rarely touched.
+            val smoothHead = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            val smoothValue = drawerText("${Math.round(canvas.smoothing * 100)}%", 12f).apply { typeface = cc.joycreator.joybrush.android.chrome.JbType.mono(context) }
+            smoothHead.addView(drawerText("Smoothing", 14f), LinearLayout.LayoutParams(0, WRAP, 1f))
+            smoothHead.addView(smoothValue, LinearLayout.LayoutParams(WRAP, WRAP))
+            box.addView(smoothHead, LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(dp(10), dp(8), dp(10), 0) })
+            box.addView(SeekBar(this).apply {
+                tintSlider(this)
+                max = 100
+                progress = Math.round(canvas.smoothing * 100)
+                kit.label(this, "Stroke smoothing")
+                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
+                        if (!fromUser) return
+                        canvas.smoothing = progress / 100f
+                        // JB-1.05b: only a real move of the slider takes smoothing away from the brush file.
+                        canvas.smoothingFromUser = true
+                        smoothValue.text = "$progress%"
+                    }
+
+                    override fun onStartTrackingTouch(bar: SeekBar) {
+                        // nothing to do
+                    }
+
+                    override fun onStopTrackingTouch(bar: SeekBar) {
+                        // nothing to do
+                    }
+                })
+            }, LinearLayout.LayoutParams(MATCH, dp(40)))
+
+        }
+        if (open == cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.TILT) addTiltRows(box)
+        if (open == cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.PAINT) {
+            // The wash's two tastes (2026-11-11), wet sheet only: how even it is laid and how much paper grain shows in it.
+            if (wetSheet) {
+                if (canvas.washIsWet) box.addView(menuRow("Dry the wash now",
+                    "Wet watercolour dries where it lies, like a hair dryer. Left alone it dries by itself in a few minutes") {
+                    popovers.close(); canvas.dryWashNow()
+                })
+                val wave = prefs.getString(PREF_WASH_WAVE, "little") ?: "little"
+                box.addView(menuRow("Wash: ${mapOf("even" to "Even", "little" to "A little wavy", "wavy" to "Wavy")[wave] ?: "A little wavy"}",
+                    "How evenly a quick watercolour stroke wets the paper: perfectly even, or with the faint scallops of a hand-laid wash. Tap to change") {
+                    prefs.edit().putString(PREF_WASH_WAVE, when (wave) { "even" -> "little"; "little" -> "wavy"; else -> "even" }).apply()
+                    applyWashTaste()
                     popovers.close(); moreMenu(anchor)
                 })
-                // Watercolour's engine (2026-11-10): the wet sheet, or the layer's own squares as before, kept to compare.
-                box.addView(menuRow(if (wetSheet) "Watercolour: Wet sheet (new)" else "Watercolour: In the layer (old)",
-                    if (wetSheet) "Wet watercolour floats on one sheet over the paper and sets into it as it dries: no squares, and it keeps the clock's pace. Tap for the old way"
-                    else "Wet watercolour lives in the layer's squares, as before. Tap for the new wet sheet") {
-                    prefs.edit().putBoolean(PREF_WET_SHEET, !wetSheet).apply()
-                    canvas.setWetSheet(!wetSheet)
+                val lift = prefs.getString(PREF_WASH_LIFT, "little") ?: "little"
+                box.addView(menuRow("Wash lifts: ${mapOf("hardly" to "Hardly", "little" to "A little", "more" to "More", "full" to "Fully (as before)")[lift] ?: "A little"}",
+                    "How much paint a wet brush takes back when it goes over a wash that is still wet. Tap to change; the next stroke takes it") {
+                    prefs.edit().putString(PREF_WASH_LIFT, when (lift) { "hardly" -> "little"; "little" -> "more"; "more" -> "full"; else -> "hardly" }).apply()
+                    applyWashTaste()
                     popovers.close(); moreMenu(anchor)
                 })
-                // The owner's watercolour comparison (October 18): steps through the ways the water trades work for speed.
-                val water = WaterTest.of(prefs.getString(PREF_WATER_TEST, null))
-                box.addView(menuRow("Water test: ${water.label}", "${water.about} Tap for the next one") {
-                    val next = WaterTest.next(water.id)
-                    prefs.edit().putString(PREF_WATER_TEST, next.id).apply()
-                    canvas.mediaWaterAB = next.ab
+                val grain = prefs.getString(PREF_WASH_GRAIN, "half") ?: "half"
+                box.addView(menuRow("Paper grain in washes: ${mapOf("none" to "None", "half" to "Half", "full" to "Full")[grain] ?: "Half"}",
+                    "How strongly the paper's fine tooth shows in watercolour painted while zoomed out. Tap to change") {
+                    prefs.edit().putString(PREF_WASH_GRAIN, when (grain) { "none" -> "half"; "half" -> "full"; else -> "none" }).apply()
+                    applyWashTaste()
                     popovers.close(); moreMenu(anchor)
                 })
             }
-            outer.addView(advanced, LinearLayout.LayoutParams(MATCH, WRAP).apply { marginStart = dp(8) })
+            // Paper fibres (2026-11-17), wet sheet only: watercolour is drawn into thirsty paper along its fibres. Off = as before.
+            if (wetSheet) {
+                val fibres = prefs.getString(PREF_PAPER_FIBRES, "off") ?: "off"
+                box.addView(menuRow("Paper fibres: ${mapOf("off" to "Off", "on" to "On", "strong" to "Strong")[fibres] ?: "Off"}",
+                    "Wet watercolour creeps into thirsty paper along its fibres and pores: feathered edges on rice paper, crisp ones on sized watercolour paper. Tap to change; the next wash on dry paper takes it") {
+                    prefs.edit().putString(PREF_PAPER_FIBRES, when (fibres) { "off" -> "on"; "on" -> "strong"; else -> "off" }).apply()
+                    applyWashTaste()
+                    popovers.close(); moreMenu(anchor)
+                })
+            }
+            // Water detail (2026-11-10): full-resolution water, or water on 2 x 2 pixel cells that runs about four times as fast.
+            val fastWater = prefs.getBoolean(PREF_FAST_WATER, false)
+            box.addView(menuRow(if (fastWater) "Water detail: Fast" else "Water detail: Detailed",
+                if (fastWater) "Water runs and drips about four times as fast; the paper's fine grain beads a little less. Tap for detailed water"
+                else "Water beads in the paper's finest grain, and runs slowly on big washes. Tap for fast water") {
+                prefs.edit().putBoolean(PREF_FAST_WATER, !fastWater).apply()
+                canvas.setMediaFastWater(!fastWater)
+                popovers.close(); moreMenu(anchor)
+            })
         }
-        box.addView(menuRow("Put everything back", "Move the tool strip and the reference picture back to where they started") { putEverythingBack() })
-        // The one destructive row carries the one colour allowed to mean "something is lost", as a dot: red TEXT over a
-        // see-through panel was hard to read on the Note 9. Undo brings the drawing back.
-        box.addView(menuRow("Clear drawing", "Clear the drawing — Undo brings it back", dot = kit.p.stateDestroy) { endSelection(); canvas.clearCanvas() })
-        popovers.show(scrollingBelow(box, anchor), anchor, Popovers.Side.BELOW, widthDp = 240f)
+        if (open == cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.FILES) {
+            box.addView(menuRow("Save a copy…", "Save a copy of this drawing where you choose") { askWhereToSave() })
+            box.addView(menuRow("Open…", "Bring a drawing in from your files as a new drawing; this one stays as it is") { askWhichToOpen() })
+            box.addView(menuRow("Recent drawings…", "Recover one of the last drawings kept before Open") { recentDrawings(anchor) })
+            box.addView(menuRow("Export…", "Export this board or the whole drawing, as a flat picture or a layered file") { exportMenu(anchor) })
+
+        }
+        if (open == cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.LAYERS) {
+            val flattenPref = prefs.getString(PREF_FLATTEN_HIDDEN, "ask") ?: "ask"
+            box.addView(menuRow("Hidden layers on Flatten: ${mapOf("ask" to "Ask", "keep" to "Keep", "discard" to "Discard")[flattenPref]}",
+                "What Flatten does with hidden layers. Tap to change: Ask, Keep, Discard") {
+                val next = when (flattenPref) { "ask" -> "keep"; "keep" -> "discard"; else -> "ask" }
+                prefs.edit().putString(PREF_FLATTEN_HIDDEN, next).apply()
+                popovers.close(); moreMenu(anchor)
+            })
+            // The one destructive row carries the one colour allowed to mean "something is lost", as a dot: red TEXT over a
+            // see-through panel was hard to read on the Note 9. Undo brings the drawing back.
+            box.addView(menuRow("Clear drawing", "Clear the drawing — Undo brings it back", dot = kit.p.stateDestroy) { endSelection(); canvas.clearCanvas() })
+        }
+        if (open == cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.SCREEN) {
+            // TAB-1 K11: only where the brush panels can stand open (a wide window).
+            if (resources.configuration.screenWidthDp >= BRUSH_DOCK_FROM_DP) {
+                val aside = prefs.getBoolean(PREF_PAPER_ASIDE, false)
+                box.addView(menuRow("Paper beside panels: ${if (aside) "On" else "Off"}",
+                    "On: the drawing steps aside for the standing brush panels instead of lying under them") {
+                    prefs.edit().putBoolean(PREF_PAPER_ASIDE, !aside).apply()
+                    popovers.close()
+                    fitPaperBesidePanels()
+                })
+            }
+
+            box.addView(menuRow("Put everything back", "Move the tool strip and the reference picture back to where they started") { putEverythingBack() })
+        }
+        if (open == cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.LOOK) {
+            box.addView(menuRow("Look…", "How JoyBrush looks: headings, the chosen mark, the size button, the strip's backing, the edge. Each changes at once") { lookSheet(anchor) })
+            // Kept to compare the old engines with the new ones; not for every day.
+            box.addView(menuRow(if (moreAdvancedOpen) "Advanced  ⌄" else "Advanced  ›",
+                if (moreAdvancedOpen) "Hide the switches kept to compare old and new engines" else "Show the switches kept to compare old and new engines") {
+                moreAdvancedOpen = !moreAdvancedOpen
+                popovers.close(); moreMenu(anchor)
+            })
+            if (moreAdvancedOpen) {
+                val outer = box
+                val advanced = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+                run {
+                    @Suppress("NAME_SHADOWING") val box = advanced
+                    // The paint engine (October 20): the atlas paints pencil, watercolour and oil on the whole layer, with no window edge;
+                    // the window is the old engine, kept so the two can be compared on the same drawing.
+                    val atlasOn = prefs.getString(PREF_PAINT_ENGINE, DEFAULT_PAINT_ENGINE) == "atlas"
+                    box.addView(menuRow(if (atlasOn) "Paint engine: Atlas (new)" else "Paint engine: Window (old)",
+                        if (atlasOn) "Pencil, watercolour and oil work on the whole layer: no edge where the water stops. Tap for the old window"
+                        else "Pencil, watercolour and oil work in a patch near the pen (water stops at its edge). Tap for the new atlas") {
+                        prefs.edit().putString(PREF_PAINT_ENGINE, if (atlasOn) "window" else "atlas").apply()
+                        canvas.setMediaAtlas(!atlasOn)
+                        popovers.close(); moreMenu(anchor)
+                    })
+                    // Watercolour's engine (2026-11-10): the wet sheet, or the layer's own squares as before, kept to compare.
+                    box.addView(menuRow(if (wetSheet) "Watercolour: Wet sheet (new)" else "Watercolour: In the layer (old)",
+                        if (wetSheet) "Wet watercolour floats on one sheet over the paper and sets into it as it dries: no squares, and it keeps the clock's pace. Tap for the old way"
+                        else "Wet watercolour lives in the layer's squares, as before. Tap for the new wet sheet") {
+                        prefs.edit().putBoolean(PREF_WET_SHEET, !wetSheet).apply()
+                        canvas.setWetSheet(!wetSheet)
+                        popovers.close(); moreMenu(anchor)
+                    })
+                    // The owner's watercolour comparison (October 18): steps through the ways the water trades work for speed.
+                    val water = WaterTest.of(prefs.getString(PREF_WATER_TEST, null))
+                    box.addView(menuRow("Water test: ${water.label}", "${water.about} Tap for the next one") {
+                        val next = WaterTest.next(water.id)
+                        prefs.edit().putString(PREF_WATER_TEST, next.id).apply()
+                        canvas.mediaWaterAB = next.ab
+                        popovers.close(); moreMenu(anchor)
+                    })
+                }
+                outer.addView(advanced, LinearLayout.LayoutParams(MATCH, WRAP).apply { marginStart = dp(8) })
+            }
+        }
+        addAskBox(box)
+        popovers.show(scrollingBelow(box, anchor), anchor, Popovers.Side.BELOW, widthDp = 288f)
     }
 
     /** Test: a sheet of test strokes on the drawing with the brush in hand, above the sheet that covers the lower screen. */

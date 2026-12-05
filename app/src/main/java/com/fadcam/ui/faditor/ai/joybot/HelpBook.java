@@ -103,11 +103,12 @@ public final class HelpBook {
                     "Tap Text in the tool strip. For an animated title card, ask me to make a slide.",
                     "studio", null, "text"),
             new Topic("image", "image|picture|photo|logo|sticker|overlay",
-                    "Tap Image in the tool strip, or Add → Image as new layer. I can also make a picture for you.",
+                    "Tap Image in the tool strip, or Add, then Add image (Generate, Paste picture or Files). I can "
+                            + "also make a picture for you.",
                     "studio", "picture", "sticker"),
             new Topic("add", "add a clip|add video|add audio|music|voiceover|voice over|black clip|pip|picture in picture|import",
-                    "Tap Add in the tool strip: Video clip, Image as new layer, Black clip, Video overlay (PiP), "
-                            + "Audio, Record voiceover, AI slide and more. From another app, use Share → Joy Creator.",
+                    "Tap Add in the tool strip: Video clip, Add image, Black clip, Solid colour, Video overlay (PiP),"
+                            + " Audio, Record voiceover, AI slide and more. From another app, use Share → Joy Creator.",
                     "studio", null, "add_asset"),
             new Topic("transitions", "transition|crossfade|fade between|wipe",
                     "Tap Transitions in the tool strip. Or I can put a gentle crossfade on every cut.",
@@ -303,11 +304,12 @@ public final class HelpBook {
                     "studio", null),
             new Topic("studio_region_chip", "end region here|half-made region|half made region|unfinished region"
                             + "|finish the region|finish my region|next mark|previous mark|jump to the next mark|jump to the previous mark"
-                            + "|see all my regions|see all regions|all my regions|region bands|region band|regions on the timeline",
-                    "Every region shows as a band on the timeline ruler, not only the one you are on. Set a region's start"
-                            + " and a floating “End region here” chip waits by the timeline: scrub, tap elsewhere, take your"
-                            + " time, and tap the chip at the playhead to finish it, or cancel the half-made region from the"
-                            + " chip. The ◀ and ▶ buttons beside it jump to the previous and next mark.",
+                            + "|see all my regions|see all regions|all my regions|region bands|region band|regions on the timeline"
+                    + "|name of a mark|mark's name|what is this mark|hover over a mark|which mark is this",
+                    "Every region shows as a band on the timeline ruler. Set a region's start and a floating “End "
+                            + "region here” chip waits just above the timeline: scrub, then tap it at the playhead to finish, "
+                            + "or cancel from the chip. ◀ and ▶ beside it jump between marks. Rest a pen or mouse on a mark to "
+                            + "see its name.",
                     "studio", null),
             new Topic("record_orientation", "record my screen in landscape|screen recording is the wrong way round|recording is the wrong way round|screen recording in landscape|record in landscape|record landscape|wrong way round"
                             + "|recording is sideways|recording sideways|recording upside|video is sideways|camera bubble sideways"
@@ -434,9 +436,9 @@ public final class HelpBook {
                     "studio", null),
             new Topic("paste_picture", "paste a picture into studio|paste a picture|paste picture|i copied a picture|copied a picture in another app"
                             + "|paste an image|paste image into studio|add a copied picture",
-                    "Copy a picture in another app, then in Studio tap Add and Paste picture: it comes in as a new layer at the"
-                            + " playhead, copied into the project, in one Undo step. If nothing is copied, I tell you how to copy one."
-                            + " Android 12 and later also shows its own \u201cpasted from clipboard\u201d notice.",
+                    "Copy a picture in another app, then in Studio tap Add, Add image, Paste picture: it comes in as "
+                            + "a new layer at the playhead, in one Undo step. If nothing is copied, I tell you how to copy one."
+                            + " Android 12 and later also shows its own “pasted from clipboard” notice.",
                     "studio", null),
 
             // ── Third batch of STATE rows that said Help: pending (cloud job 20, 12-04) ──
@@ -553,9 +555,13 @@ public final class HelpBook {
                             + "|recently deleted|get back|undo delete|undo a delete",
                     "Open Settings → Recently deleted. Pick what you want back and tap restore.",
                     "setup", null),
-            new Topic("chroma", "green screen|greenscreen|chroma|blue screen|key out|remove the green",
-                    "Double-tap a picture or video overlay, open its Chroma key tab, and turn on Key out a colour. "
-                            + "Tap the colour to remove, then adjust Tolerance and Edge softness until the edges look clean.",
+            new Topic("chroma", "green screen|greenscreen|chroma|blue screen|key out|remove the green"
+                    + "|luma key|black see through|black see-through|white see through|white see-through"
+                    + "|remove the black|remove black background|remove the white|remove white background"
+                    + "|key out black|key out white|key out the dark|key out the bright",
+                    "Double-tap a picture or video overlay, open its Chroma key tab, turn on Key out a colour, then "
+                            + "pick Colour (green screen), Dark (black turns see-through) or Bright (white turns see-through). "
+                            + "Adjust Tolerance, Edge softness and Choke / spread until the edges look clean.",
                     "studio", null),
             new Topic("mask", "mask|spotlight|show only inside|shape over|cut out a shape|circle around",
                     "Double-tap a picture or video overlay and open its Mask tab. Set Center X, Center Y, Width and Height, "
@@ -563,9 +569,11 @@ public final class HelpBook {
                             + "is applied when you export.",
                     "studio", null),
             new Topic("puppet", "puppet|bend a picture|bend the picture|bend my picture|bend a photo|rig a picture"
-                            + "|rig a character|pins on|make a character move|move a character",
-                    "Double-tap a picture and open its Puppet tab. Drag pins onto the picture's joints, then drag a pin to "
-                            + "bend it. Start over, near the bottom of the tab, clears the rig, and one undo brings it back.",
+                            + "|rig a character|pins on|make a character move|move a character"
+                    + "|puppet tab is short|puppet drawer is short|puppet controls missing|puppet controls are gone",
+                    "Double-tap a picture and open its Puppet tab. Drag pins onto the picture's joints, then drag a "
+                            + "pin to bend it. In landscape the tab opens short so the picture stays clear: tap More for the "
+                            + "rest. Start over, near the bottom of the tab, clears the rig, and one undo brings it back.",
                     "studio", null),
             new Topic("text_animation", "text animation|animate text|animate the text|animated text|title animation"
                             + "|animate a title|text motion",
@@ -592,9 +600,12 @@ public final class HelpBook {
                     "Tap Add in the tool strip, then FX Adjustment Layer. It grades everything beneath it, and its drawer "
                             + "has Effects, Mask and Blend tabs.", "studio", null, "add_asset"),
             new Topic("share_add", "add to timeline|drop it on the timeline|onto the timeline|shared clip|shared video"
-                            + "|shared picture|after sharing",
-                    "After you share a clip or picture into Joy Creator, tap Add to on the share screen to drop it at "
-                            + "the playhead on your timeline. It is saved in your Joy Creator folder either way.",
+                            + "|shared picture|after sharing"
+                    + "|start a project with|share to start a project|start a project from shared"
+                    + "|start a project by sharing",
+                    "Share pictures, clips or sounds into Joy Creator. With a project open, tap Add to on the share "
+                            + "screen to put them at the playhead. With none open, tap Start a project with it (or with these):"
+                            + " sounds go on the sound lane. They are saved in your Joy Creator folder either way.",
                     null, null),
             new Topic("recipes", "recipe|routine|do it again|every time",
                     "After I do something for you, tap Save as a recipe. Then My recipes runs it again in one tap, "
@@ -838,10 +849,12 @@ public final class HelpBook {
                             + "point first to scrape. Palette knife 1 and 2 are still there to compare.",
                     "joybrush", null),
             new Topic("name_layers", "name a layer|name the layer|name my clip|name a clip|call it cat|label a layer"
-                    + "|label the clip|rename a layer|rename the layer|rename a clip|rename the clip|name the picture",
-                    "Ask me: “call the second picture Cat 2” or “name the first clip Intro”. I can name clips, text, "
-                            + "picture, sprite and visualiser layers; the name is saved with the project and kept when "
-                            + "you duplicate or split. Renaming them by hand in the drawer isn't built yet.",
+                    + "|label the clip|rename a layer|rename the layer|rename a clip|rename the clip|name the picture"
+                    + "|rename a sound|rename the sound|rename a video layer|rename an effect layer"
+                    + "|rename a visualizer|name this item|name on the timeline",
+                    "Open the item's drawer and tap the name at its top, type, and tap Rename: main clips, pictures, "
+                            + "video layers, sounds, sprites, visualizers and effect layers. The name shows on the timeline; "
+                            + "leave it blank for the automatic label. Or ask me, e.g. “name the first clip Intro”.",
                     "studio", null),
             // ── VisLab and Director (BOT-2, 10-28; from STATE 5.5 / 6) ──
             // ── TextLab (TEXT-1, 11-12): film-poster words ──
@@ -853,10 +866,11 @@ public final class HelpBook {
                             + "lightning to any look. Tap me there and I can change a look for you.",
                     "textlab", null),
             new Topic("textlab_title", "look on a title|look on my text|give my title a look|film look on a title"
-                    + "|text look in studio|title wear a look|look row",
-                    "In Studio, tap your text, then pick a picture in the Look row (Plain takes it off). The words stay "
-                            + "typed and editable. The look is live in the preview and exact in the export. To change "
-                            + "the look itself, tap Edit in TextLab beside the row.",
+                    + "|text look in studio|title wear a look|look row"
+                    + "|my own font|look's font|looks font|keep my font",
+                    "In Studio, tap your text, then pick a picture in the Look row (Plain takes it off). The words "
+                            + "stay editable, and the export matches the preview. Letters: choose Look's font or My font (your "
+                            + "title's own font, bold and italic). To change the look itself, tap Edit in TextLab.",
                     "studio", null),
             new Topic("textlab_light", "tilt the light|move the light|light follows|record tilt|sway the light"
                     + "|still light|where the light",
@@ -1028,7 +1042,7 @@ public final class HelpBook {
                     "Open an audio clip, choose Clean, then tap Studio Voice. It prepares a cleaned copy on the phone, with "
                             + "a Cancel button, and keeps your original: Undo or Revert in Clean puts it back. A clip that is "
                             + "already quiet is left as it is, and a clip from a video's own soundtrack needs Extract audio "
-                            + "first. Not yet heard on a real room recording by the owner.",
+                            + "first.",
                     "studio", null),
             new Topic("studio_title_sliders", "look sliders|title look sliders|change my title's look|as it came"
                     + "|adjust the look of my title",
@@ -1126,7 +1140,85 @@ public final class HelpBook {
                     "In this chat, tap the model name at the top, then Models for each step. Choose a model for "
                             + "Planning (the first step), Quick steps (later ones) and Looking (a picture step). Leave one on "
                             + "“Same as mine” to use the model you picked.",
-                    null, null)));
+                    null, null),
+            // HYG-5 / BOT-2 (12-05), Studio: rows STATE marked help pending. Words read from the code.
+            new Topic("studio_ripple_line", "layers after a length change|layers after the cut|moved with the clips"
+                    + "|leave them at their time|titles move when i trim|titles moved when i trim"
+                    + "|layers moved when i|layers didn't move|layers did not move|ripple button|ripple mode",
+                    "After a trim, speed change, loop or delete, a line says what happened to the layers after it. "
+                            + "Tap Leave them or Move them for the other answer; one Undo takes back everything. To set it for "
+                            + "good: Settings in the tool strip, Layers after a length change.",
+                    "studio", null, "settings"),
+            new Topic("studio_blank_auto", "blank (auto)|blank auto|black clip appeared|black clip under|why is there a black clip"
+                    + "|black under my picture|black behind my title|project with only a picture",
+                    "With no clips under them (or past the last clip), pictures, titles and sprites get an automatic "
+                            + "black clip, Blank (auto), so the video has a length. It goes away when it is no longer needed. A"
+                            + " sound-only project stays without one.",
+                    "studio", null),
+            new Topic("studio_look_missing", "look not found|look can't draw|look cant draw|showing the classic style|classic style"
+                    + "|visualizer looks different|visualiser looks different",
+                    "“Look not found” or “Look can't draw here” means the visualiser's VisLab look is missing or "
+                            + "can't draw, so the classic style shows, in the export too. Hold the visualiser, open its Style "
+                            + "tab and pick another look.",
+                    "studio", null, "visualizer"),
+            new Topic("studio_layer_order", "true layer order|layer order|old layer order|which layer is on top"
+                    + "|layers draw in the wrong order|picture behind the video|lane order",
+                    "Tap Canvas in the tool strip and tick True layer order: layers then draw in the order of their "
+                            + "lanes, in preview and export. New projects start with it on; one Undo switches back. If a line "
+                            + "says Old layer order here, it names what still needs the old order at that spot.",
+                    "studio", null, "canvas"),
+            new Topic("studio_effect_picker", "effect picker|add effect|generate effect|stained glass|led board|flag wave|steamed glass"
+                    + "|burn away|glitter effect|brushed metal|chipped wear|caustics|halftone|textlab effects",
+                    "Open an item's Effects tab and tap ＋ Add effect: a grid of pictures, and each added effect's "
+                            + "card shows a live swatch. Under Generate: Tiles, Cells, Halftone, Brushed Metal, Chipped Wear, "
+                            + "Caustics, Glitter. Also Burn Away, Stained Glass, LED Board, Flag Wave and Steamed Glass.",
+                    "studio", null),
+            new Topic("studio_link_pin", "link to a pin|follow a pin|follow what|stick to the hand|stick it to a hand|link button"
+                    + "|link tool|link two objects|link an object|make one object follow",
+                    "Select a text, picture or sprite, tap the Link button beside the magnet, then tap what it should"
+                            + " follow. If that is a bent or puppeted picture or sprite, Follow what? offers The picture itself"
+                            + " or one of its pins.",
+                    "studio", null),
+            new Topic("studio_sprite_effects", "effects on a sprite|effects on my sprite|effect on a sprite|sprite effect|filter on a sprite"
+                    + "|filter on my sprite|sprite glow|blur a sprite",
+                    "Hold the sprite on the timeline to open its drawer, go to the Effects tab and tap ＋ Add effect. "
+                            + "The effects show in the preview and the export, and a duplicate keeps them.",
+                    "studio", null),
+            new Topic("studio_solid_colour", "solid colour|solid color|colour clip|color clip|colored background|coloured background"
+                    + "|colour background|color background|backdrop|green background|key colour clip",
+                    "Tap Add in the tool strip, then Solid colour (key colour / backdrop). Pick the colour (key green"
+                            + " comes first) and how long. The clip goes in after the selected clip and fills the frame; one "
+                            + "Undo removes it.",
+                    "studio", null, "add_asset"),
+            new Topic("studio_pin_voice", "follow voice|follow the voice|pin follow the sound|pin move with|move with my voice"
+                    + "|move with the voice|jaw move with|talking picture|make my picture talk",
+                    "Put a voice or music layer under the picture. Double-tap the picture, open Puppet, select a pin,"
+                            + " and under Selected open Follow voice: pick A little, Medium or A lot, then Down, Up, Left or "
+                            + "Right. The pin moves with the loudness; one Undo removes it.",
+                    "studio", null),
+            new Topic("studio_trim_selected", "trim selected|trim several|trim multiple|trim many objects|trim all selected|trim them all"
+                    + "|trim at the playhead",
+                    "Use Select to pick several pictures, sprites or visualizers, long-press the selection and tap "
+                            + "Trim selected at playhead…. Choose Cut the start or Cut the end. It is one Undo step; nothing "
+                            + "else shifts. Frame-sequence sprites are trimmed by dragging their edge.",
+                    "studio", null, "select"),
+            new Topic("studio_export_small", "smaller file|small file|low bandwidth|draft export|export a draft|faster export"
+                    + "|export faster|play on an old phone|old phone|file is too big|file too big"
+                    + "|reduce the file size",
+                    "Tap Export, then tap Draft (fast) for a 720p, low-quality export, or set Quality to Low "
+                            + "yourself. It makes a smaller file, and Low is also made to play on older phones and players.",
+                    "studio", null),
+            new Topic("studio_add_image", "add image|generate a picture|generate an image|add a picture from files|add several pictures"
+                    + "|import a picture into studio|add a picture to my video",
+                    "Tap Add in the tool strip, then Add image: Generate asks Joybot for a picture (needs a connected"
+                            + " AI), Paste picture brings in one you copied, Files picks from your phone. Each lands as a new "
+                            + "layer.",
+                    "studio", null, "add_asset"),
+            new Topic("vislab_key_knobs", "this look's own|this looks own|look's own sliders|looks own sliders|visualizer sliders"
+                    + "|visualiser sliders|tweak the look in studio|keyframe the look's",
+                    "In Studio, hold the visualiser and open its Style tab: This look's own has the few sliders that "
+                            + "matter most in that look. 100% is the look as made, and each one can be keyframed.",
+                    "studio", null, "visualizer")));
 
     /**
      * L37: no answer about a place on the launch list, nor a topic listed by itself as {@code help_<id>}

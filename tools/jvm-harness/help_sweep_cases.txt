@@ -54,3 +54,79 @@ joybot_project_changed	it says the project changed while you were busy
 joybot_step_models	where is models for each step
 joybot_step_models	can I use a different model for planning
 joybot_step_models	how do I use a cheaper model for quick steps
+# Studio
+top_bar_play_row	where is the top bar
+top_bar_play_row	where did the back button go
+top_bar_play_row	why is the top bar moved on my tablet
+studio_ripple_line	why did my titles move when i trim
+studio_ripple_line	where is layers after a length change
+studio_ripple_line	what does the ripple button do
+studio_blank_auto	why is there a black clip in my project
+studio_blank_auto	what is Blank (auto)
+studio_blank_auto	can i make a project with only a picture, why black under my picture
+chroma	how do i remove black background
+chroma	is there a luma key
+chroma	make white see through on my overlay
+studio_look_missing	what does look not found mean
+studio_look_missing	why does it say look can't draw here
+studio_look_missing	my visualizer is showing the classic style
+studio_layer_order	how do i turn on true layer order
+studio_layer_order	why does it say old layer order here
+studio_layer_order	how do i change which layer is on top
+studio_effect_picker	how do i add effect to a clip
+studio_effect_picker	where is the stained glass effect
+studio_effect_picker	is there a glitter effect
+studio_link_pin	how do i link to a pin
+studio_link_pin	make a hat follow a pin on my sprite
+studio_link_pin	where is the link button
+fade_selected	how do i fade several objects
+fade_selected	where is fade selected
+fade_selected	can i fade them all at once
+studio_sprite_effects	can i put effects on a sprite
+studio_sprite_effects	how do i add a sprite effect
+studio_sprite_effects	i want a filter on my sprite
+studio_solid_colour	how do i add a solid colour clip
+studio_solid_colour	i need a green background
+studio_solid_colour	how to make a colored background
+studio_pin_voice	how do i use follow voice
+studio_pin_voice	can a pin move with my voice
+studio_pin_voice	make my picture talk
+studio_tablet_drawers	why is the drawer beside the picture
+studio_tablet_drawers	how do i use the tall column
+studio_tablet_drawers	can i have left-hand drawers
+studio_trim_selected	how do i trim several objects at once
+studio_trim_selected	where is trim selected
+studio_trim_selected	can i trim them all at the playhead
+studio_export_small	how do i export a smaller file
+studio_export_small	my video file is too big
+studio_export_small	will it play on an old phone
+puppet	how do i bend a picture
+puppet	why are my puppet controls missing in landscape
+puppet	the puppet drawer is short in landscape, why
+studio_region_chip	where is end region here
+studio_region_chip	what is this mark on the ruler
+studio_region_chip	can i hover over a mark to see its name
+studio_add_image	how do i add image
+studio_add_image	can you generate a picture for my video
+studio_add_image	how do i add several pictures at once
+image	how do i add a photo
+image	where do i put my logo
+image	how do i add a sticker
+add	how do i add a clip
+add	how do i add music
+add	how do i add video
+paste_picture	how do i paste a picture
+paste_picture	i copied a picture, now what
+paste_picture	can i paste an image
+share_add	can i start a project with videos i share in
+share_add	can i share to start a project
+share_add	what happens after sharing a video
+name_layers	how do i rename a clip
+name_layers	can i rename a sound
+name_layers	how do i name a layer
+textlab_title	can a title look use my own font
+textlab_title	how do i keep my font with a look
+textlab_title	how do i put a look on a title
+vislab_key_knobs	where are this look's own sliders
+vislab_key_knobs	are there visualizer sliders in studio
+vislab_key_knobs	how do i tweak the look in studio

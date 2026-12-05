@@ -298,7 +298,9 @@ public final class MotionSections {
         com.fadcam.ui.type.Type.mono(val, com.fadcam.ui.type.Type.MEDIUM);
         val.setGravity(android.view.Gravity.END);
         val.setSingleLine(true);
-        box.addView(l, new LinearLayout.LayoutParams(Math.round(RoomLook.SLIDER_LABEL_DP * dp), ViewGroup.LayoutParams.WRAP_CONTENT));
+        // the label column is the pilot's 104 dp, and grows (to 150 dp) for a name that needs it: "Shoulder sensitivity" ended in dots (look part 3)
+        int labelW = Math.max(Math.round(RoomLook.SLIDER_LABEL_DP * dp), Math.min(Math.round(150 * dp), (int) Math.ceil(l.getPaint().measureText(label)) + Math.round(4 * dp)));
+        box.addView(l, new LinearLayout.LayoutParams(labelW, ViewGroup.LayoutParams.WRAP_CONTENT));
         final int steps = (int) Math.round((max - min) / step);
         SeekBar sb = new SeekBar(c);
         sb.setMax(steps);

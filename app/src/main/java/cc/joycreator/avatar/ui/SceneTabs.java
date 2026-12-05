@@ -162,11 +162,11 @@ final class SceneTabs extends FrameLayout {
             RectF b = new RectF(l ? -r : 0, 0, l ? w : w + r, h);        // the outer side runs off the glass, so only the inner side shows round
             bg.addRoundRect(b, r, r, Path.Direction.CW);
             p.setStyle(Paint.Style.FILL);
-            p.setColor(down ? 0xCC2A2A32 : 0x8C101014);                     // a see-through drawer colour, never solid
+            p.setColor(Studio.alpha(down ? Studio.PRESSED : Studio.PANEL, down ? 0xCC : 0x8C));   // a see-through drawer colour, never solid (palette tokens: look part 3)
             cv.drawPath(bg, p);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(dp);
-            p.setColor(0x14FFFFFF);
+            p.setColor(Studio.alpha(Studio.INK, 0x14));
             cv.drawPath(bg, p);
             p.setColor(down ? Studio.INK : Studio.INK_DIM);
             p.setStrokeWidth(2.2f * dp);

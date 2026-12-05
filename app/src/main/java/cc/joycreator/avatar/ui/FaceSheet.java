@@ -59,6 +59,8 @@ final class FaceSheet {
             scroll.addView(b);
             d.setContentView(SheetKit.fitNavBar(scroll));
             SheetKit.install(d, null);
+            d.getBehavior().setMaxWidth(Integer.MAX_VALUE);               // the whole width, not Material's 640 dp card in the middle: on a tablet
+            // the room's layers rail showed in the strips beside it (look part 3)
             d.getBehavior().setSkipCollapsed(true);
             d.getBehavior().setState(BottomSheetBehavior.STATE_EXPANDED);
             if (d.getWindow() != null) d.getWindow().setDimAmount(0f);   // (the character stays in sight while you change things)

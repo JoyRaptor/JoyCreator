@@ -20,10 +20,12 @@ final class TlJoybotStep {
 
     /** Another look was put on screen (its undo list starts empty). */
     void lookReplaced() {
+        last = null;   // the request's next change makes a step on the new look
     }
 
     /** True when putting another look on screen would throw away work nobody agreed to lose. */
     static boolean pickWouldLose(boolean unsaved, boolean titleLook, boolean discardAgreed) {
-        return false;
+        // a title's look swaps as tapping a chip does: Studio still has the look the title wears
+        return unsaved && !titleLook && !discardAgreed;
     }
 }

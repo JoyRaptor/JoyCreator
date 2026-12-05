@@ -33,7 +33,7 @@ public final class TextLabRoom {
     }
 
     private static final Handler UI = new Handler(Looper.getMainLooper());
-    @Nullable private static volatile String lastGroup;
+    private static final TlJoybotStep STEPS = new TlJoybotStep();   // main thread only
 
     private TextLabRoom() {}
 
@@ -96,8 +96,24 @@ public final class TextLabRoom {
         });
     }
 
-    public static boolean pick(@NonNull String look, @Nullable String group) throws Refused {
-        return onUi(group, r -> r.chooseByName(look));
+    /** What came of asking for another look. */
+    public enum Pick { SHOWN, NO_SUCH_LOOK, WOULD_LOSE_CHANGES }
+
+    /**
+     * Put {@code look} on screen. Where the look on screen has unsaved changes this is refused unless the person
+     * agreed to drop them ({@code discard}): tapping a chip asks first, and so must Joybot.
+     */
+    @NonNull
+    public static Pick pick(@NonNull String look, @Nullable String group, boolean discard) throws Refused {
+        // looked at first, outside the request: a refused pick must leave no undo step behind
+        Pick can = onUi(null, r -> !r.hasLook(look) ? Pick.NO_SUCH_LOOK
+                : TlJoybotStep.pickWouldLose(r.unsaved(), r.titleLook(), discard) ? Pick.WOULD_LOSE_CHANGES : Pick.SHOWN);
+        if (can != Pick.SHOWN) return can;
+        return onUi(group, r -> {
+            r.chooseByName(look);
+            STEPS.lookReplaced();
+            return Pick.SHOWN;
+        });
     }
 
     /**
@@ -157,20 +173,22 @@ public final class TextLabRoom {
         if (a == null || a.isFinishing()) {
             throw new Refused("The TextLab room isn't open (open_room textlab opens it).");
         }
+        if (a.draftWaiting()) {
+            throw new Refused("TextLab is asking about unsaved changes from last time. Ask the person to answer it"
+                    + " first (Bring them back, or Let them go), then try again.");
+        }
         AtomicReference<T> out = new AtomicReference<>();
         AtomicReference<RuntimeException> err = new AtomicReference<>();
         CountDownLatch done = new CountDownLatch(1);
         Runnable run = () -> {
             try {
                 // one request, one undo step: the first change of a request remembers how the look was
-                boolean first = group == null || !group.equals(lastGroup);
-                if (group != null) lastGroup = group;
-                a.joybotStep(group != null && first, group != null);
+                a.joybotStep(STEPS.first(group), group != null);
                 out.set(job.apply(a));
             } catch (RuntimeException e) {
                 err.set(e);
             } finally {
-                a.joybotStep(false, false);
+                a.joybotDone();
                 done.countDown();
             }
         };

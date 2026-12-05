@@ -148,8 +148,9 @@ public final class PackOpenActivity extends Activity {
                 com.fadcam.joyfolder.studio.PackSuppliesSync.sync(this);
                 com.fadcam.vislab.room.VisLabSession.packsChanged(this);
             } catch (Exception e) {
+                android.util.Log.w("TextLab", "pack not installed", e);
                 done = null;
-                problem = e.getMessage();
+                problem = cc.joycreator.joybrush.android.chrome.PlainWords.forPerson(e.getMessage(), getString(R.string.textlab_pack_not_readable));
             }
             String where = done, why = problem;
             runOnUiThread(() -> {

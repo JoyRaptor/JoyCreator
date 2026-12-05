@@ -214,7 +214,7 @@
         <!-- TextLab phone engine check: one look on real words, its still saved for the look book comparison -->
         <activity android:name="cc.joycreator.textlab.TextLabDebugActivity" android:exported="true" android:excludeFromRecents="true" android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" android:windowSoftInputMode="adjustResize" />
         <!-- Opening a .joypack (job PACK-1): shows what it holds, installs on one tap. A zip by type; the screen checks for joypack.json. -->
-        <activity android:name="cc.joycreator.textlab.PackOpenActivity" android:exported="true" android:excludeFromRecents="true" android:theme="@android:style/Theme.Translucent.NoTitleBar">
+        <activity android:name="cc.joycreator.textlab.PackOpenActivity" android:exported="true" android:excludeFromRecents="true" android:theme="@style/Theme.JoyCreator.SeeThrough">
             <intent-filter android:label="Install Joy pack">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

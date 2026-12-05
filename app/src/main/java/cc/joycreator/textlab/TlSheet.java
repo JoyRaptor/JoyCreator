@@ -76,6 +76,18 @@ final class TlSheet {
         b.show();
     }
 
+    /** A question that must be answered one way or the other: no Cancel, and taps outside or Back do nothing. */
+    static void mustChoose(@NonNull Activity a, @NonNull String title, @NonNull String text, @NonNull String yesWord,
+                           @NonNull Runnable yes, @NonNull String noWord, @NonNull Runnable no) {
+        JoyDialogBuilder b = StudioDialog.builder(a);
+        b.setTitle(title);
+        b.setMessage(text);
+        b.setCancelable(false);
+        b.setNegativeButton(noWord, (d, w) -> no.run());
+        b.setPositiveButton(yesWord, (d, w) -> yes.run());
+        b.show();
+    }
+
     /** A name to type, starting as {@code start}. An empty name keeps the pop-up open. */
     static void name(@NonNull Activity a, @NonNull String title, @NonNull String start, @NonNull String yesWord,
                      @NonNull Consumer<String> done) {

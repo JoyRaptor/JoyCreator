@@ -212,6 +212,7 @@ public final class TextLabPreviews {
         try {
             mine = new JSONObject(look.toString());
             mine.put("from", look.optString("id"));
+            mine.remove(TlLookFiles.REPLACES);   // a new look beside the old one, never a second stand-in for a built-in
             mine.put("name", name);
             mine.put("sample", words);
         } catch (Exception e) {

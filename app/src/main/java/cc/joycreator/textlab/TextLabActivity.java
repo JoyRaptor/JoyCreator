@@ -110,6 +110,8 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
      */
     private boolean draftOffered, draftTaken;
     @Nullable private String pendingKey, draftWritten;
+    /** The room is not the screen in front (Joybot's chat or another screen is over it, or it is put away). */
+    private boolean away;
     private String light = TitleLook.SWAY;
     private float stillX, stillY;
     private long t0 = android.os.SystemClock.uptimeMillis();
@@ -173,7 +175,8 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
 
     private void offerDraft(@NonNull TlDraft d) {
         draftOffered = true;
-        TlSheet.ask(this, getString(R.string.textlab_draft_title), getString(R.string.textlab_draft_body, d.name),
+        // two answers and no way past: a stray tap that closed this would let the next change replace the draft
+        TlSheet.mustChoose(this, getString(R.string.textlab_draft_title), getString(R.string.textlab_draft_body, d.name),
                 getString(R.string.textlab_draft_bring), () -> {
                     draftOffered = false;
                     restoreDraft(d);
@@ -192,6 +195,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
             return;
         }
         draftTaken = true;
+        draftWritten = d.source;   // this room's now
         savedLook = d.savedLook;
         savedWords = d.savedWords;
         undo.load(d.undo);
@@ -210,24 +214,19 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         changed();
     }
 
-    /** Out of sight: keep the unsaved work, or take away a draft that is no longer needed. */
+    /** Out of sight: keep the unsaved work, or take away this room's draft when it is no longer needed. */
     private void keepDraft() {
-        if (titleMode || look == null) return;
+        if (titleMode || look == null || draftOffered) return;   // a draft being offered is not touched
         java.io.File f = TlDraft.file(getFilesDir());
         if (!dirty) {
-            if (!draftOffered) {
-                TlDraft.delete(f);   // nothing unsaved (a draft still being offered waits for its answer)
-                draftWritten = null;
-            }
+            TlDraft.drop(f, draftWritten);
+            draftWritten = null;
             return;
         }
         try {
             String j = new TlDraft(look.toString(), words, savedLook, savedWords,
                     editing != null ? editing.key : pendingKey, nameOf(), undo.save()).toJson();
-            if (!j.equals(draftWritten)) {
-                TlDraft.write(f, j);
-                draftWritten = j;
-            }
+            draftWritten = TlDraft.keep(f, j, draftWritten);
         } catch (Exception e) {
             Log.w(TAG, "unsaved work not kept", e);
         }
@@ -569,6 +568,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
 
     private void chooseItem(int i, boolean theirWords) {
         if (i < 0 || i >= shelf.size()) return;
+        pendingKey = null;
         editing = shelf.get(i);
         chips.choose(i);
         choose(editing.look, theirWords ? editing.look.optString("sample", "TEXT") : null, true);
@@ -636,6 +636,27 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
     void joybotStep(boolean remember, boolean grouped) {
         jbGrouped = grouped;
         if (remember && look != null) undo.before(look.toString(), words, getString(R.string.textlab_undo_joybot));
+    }
+
+    /**
+     * Joybot's call has ended. With the chat over the room the room is already paused, so what Joybot just changed
+     * is kept now: Android may end the app before the room is seen again.
+     */
+    void joybotDone() {
+        jbGrouped = false;
+        if (away) keepDraft();
+    }
+
+    boolean draftWaiting() {
+        return draftOffered;
+    }
+
+    boolean unsaved() {
+        return dirty;
+    }
+
+    boolean titleLook() {
+        return titleMode;
     }
 
     @Override
@@ -849,22 +870,29 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         }
         savedLook = wroteLook;
         savedWords = wroteWords;
+        if (d.rel != null && then == null) {
+            // the room edits the file just written from this moment: until the shelf has re-read the folder, a
+            // second Save after "Save as" would otherwise write over the look it was copied from
+            editSaved(d.rel, wroteLook);
+            pendingKey = "folder:" + d.rel;
+        }
         changed();
-        if (!dirty) TlDraft.delete(TlDraft.file(getFilesDir()));
+        keepDraft();   // nothing unsaved: this room's draft goes
         JoyToast.done(this, R.string.textlab_saved, Toast.LENGTH_SHORT).show();
         if (d.rel != null) loadFolder(null, false);
-        if (d.rel != null && then == null) {
-            final String rel = d.rel;
-            main.postDelayed(() -> {
-                int i = indexOf("folder:" + rel);
-                if (i >= 0) {
-                    editing = shelf.get(i);
-                    chips.choose(i);
-                    showName();
-                }
-            }, 600);
-        }
         if (then != null) then.run();
+    }
+
+    /** The person's own look now at {@code rel} in the folder is the one being edited. */
+    private void editSaved(@NonNull String rel, @NonNull String wroteLook) {
+        String name = FileKind.baseOf(Placement.nameOf(rel));
+        try {
+            JSONObject l = new JSONObject(wroteLook);
+            l.put("name", name);
+            editing = new TextLookShelf.Item("folder:" + rel, name, "My looks", TextLookShelf.From.MINE, l, rel);
+        } catch (Exception e) {
+            Log.w(TAG, "saved look not followed", e);
+        }
     }
 
     /** Studio round trip: hand the edited look back to the title. */
@@ -1244,6 +1272,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
     @Override
     protected void onResume() {
         super.onResume();
+        away = false;
         roomChat.onResume();
         open = new WeakReference<>(this);
         stage.onResume();
@@ -1259,10 +1288,17 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         super.onPause();
         roomChat.onPause();
         main.removeCallbacks(ticker);   // LAB-08: no light updates thirty times a second while out of sight
+        away = true;
         keepDraft();                    // KNOWN-LAB-01
         stage.onPause();
         tilt.stop();
         TlLobbyHero.leaving(this);   // the lobby's hero gets its moving preview now, not while sliders turn
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        keepDraft();   // put away from behind Joybot's chat: the room was already paused when he changed things
     }
 
     @Override
@@ -1322,16 +1358,21 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         return words;
     }
 
-    boolean chooseByName(@NonNull String name) {
+    boolean hasLook(@NonNull String name) {
+        return findByName(name) >= 0;
+    }
+
+    void chooseByName(@NonNull String name) {
+        chooseItem(findByName(name), false);
+    }
+
+    private int findByName(@NonNull String name) {
         int i = indexOf(name);
-        if (i < 0) {
-            for (int k = 0; k < shelf.size(); k++) {
-                if (shelf.get(k).name.toLowerCase(Locale.ROOT).contains(name.toLowerCase(Locale.ROOT))) { i = k; break; }
-            }
+        if (i >= 0) return i;
+        for (int k = 0; k < shelf.size(); k++) {
+            if (shelf.get(k).name.toLowerCase(Locale.ROOT).contains(name.toLowerCase(Locale.ROOT))) return k;
         }
-        if (i < 0) return false;
-        chooseItem(i, false);
-        return true;
+        return -1;
     }
 
     void setWordsFromJoybot(@NonNull String w) {

@@ -74,7 +74,38 @@ class BrushDrawerView(
     /** TAB-1 K10: the panel stays open after a pick, so the ring moves to the brush now in the hand. */
     fun markCurrent(id: String?) {
         currentId = id
-        for ((bid, box) in boxes) box.background = if (bid == id) ring(10f) else null
+        for ((bid, box) in boxes) paintRow(box, all.firstOrNull { it.id == bid }, bid == id)
+    }
+
+    /**
+     * UI-JBRAND §K "Brush rows": a light stroke on the panel; the chosen row inverts to a light card with a dark stroke
+     * (a paper picture, pencil or watercolour or oil, keeps its paper on the card). The swap list keeps its ring: its
+     * rows sit on their own paper.
+     */
+    private fun paintRow(box: View, p: BrushPreset?, on: Boolean) {
+        if (swap != null) { box.background = if (on) ring(10f) else null; return }
+        val fl = box as? FrameLayout ?: return
+        fl.background = if (on) android.graphics.drawable.GradientDrawable().apply { cornerRadius = kit.dp(10f); setColor(kit.p.drawerInk) } else null
+        (fl.getChildAt(0) as? TextView)?.setTextColor(if (on) kit.p.ground else kit.p.drawerDim)
+        if (p?.media == null) (fl.getChildAt(1) as? ImageView)?.colorFilter =
+            if (on) android.graphics.PorterDuffColorFilter(kit.p.ground, android.graphics.PorterDuff.Mode.SRC_IN) else null
+    }
+
+    /** UI-JBRAND §K "Brush shelf": only the icon inverts (in a disc) when its shelf is chosen, never the word. */
+    private fun markShelf(v: TextView?, on: Boolean) {
+        v ?: return
+        v.setTextColor(if (on) kit.p.drawerInk else kit.p.drawerDim)
+        v.background = null
+        (v.compoundDrawablesRelative[1] as? ShelfIcon)?.chosen = on
+    }
+
+    private fun shelfRow(t: TextView, art: String, glyph: String, variant: Int) = t.apply {
+        textSize = 10.5f
+        gravity = Gravity.CENTER_HORIZONTAL
+        setPadding(kit.dpi(2f), kit.dpi(4f), kit.dpi(2f), kit.dpi(4f))
+        kit.words(this)
+        setCompoundDrawablesRelativeWithIntrinsicBounds(null, ShelfIcon(kit, art, glyph, variant), null, null)
+        compoundDrawablePadding = kit.dpi(2f)
     }
     private var mineView: TextView? = null
     private var mineShowing = false
@@ -111,44 +142,35 @@ class BrushDrawerView(
         addView(kindScroll, LayoutParams(kit.dpi(104f), LayoutParams.WRAP_CONTENT))
         addView(strokeScroll, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = kit.dpi(6f) })
         if (marks != null && swap == null) {
-            mineView = TextView(context).apply {
-                text = "\u2605 Mine"
-                textSize = 13f
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(kit.dpi(10f), 0, kit.dpi(6f), 0)
+            mineView = shelfRow(TextView(context), JbArt.category("mine"), "\u2605", 0).apply {
+                text = "Mine"
                 setSingleLine()
                 kit.label(this, "Your starred brushes, then the ones you used last")
                 setOnClickListener { showMine() }
             }
-            kinds.addView(mineView, LayoutParams(LayoutParams.MATCH_PARENT, kit.dpi(ChromeKit.TOUCH_DP)))
+            kinds.addView(mineView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         }
         for ((kind, _) in shelves) {
-            val t = TextView(context).apply {
+            val t = shelfRow(TextView(context), JbArt.category(kind), nameOf(kind).take(1), kindViews.size + 1).apply {
                 text = nameOf(kind)
-                textSize = 13f
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(kit.dpi(10f), 0, kit.dpi(6f), 0)
                 setSingleLine()
                 ellipsize = TextUtils.TruncateAt.END
                 setOnClickListener { showShelf(kind) }
             }
             kit.label(t, "${nameOf(kind)} brushes")
-            kinds.addView(t, LayoutParams(LayoutParams.MATCH_PARENT, kit.dpi(ChromeKit.TOUCH_DP)))
+            kinds.addView(t, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
             kindViews[kind] = t
         }
         // BRUSH-IMPORT: the way in sits under the shelf names, always in view whichever shelf is open (at the end of
         // the All list it was out of reach on the tablet, behind every brush and its loading picture).
         if (onImport != null && swap == null) {
-            kinds.addView(TextView(context).apply {
+            kinds.addView(shelfRow(TextView(context), JbArt.category("import"), "+", 0).apply {
                 text = "Import…"
-                textSize = 13f
                 setTextColor(kit.p.drawerInk)
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(kit.dpi(10f), 0, kit.dpi(6f), 0)
                 setSingleLine()
                 kit.label(this, "Import brushes: Photoshop, Procreate, Krita or MyPaint brushes from a file")
                 setOnClickListener { onImport.invoke() }
-            }, LayoutParams(LayoutParams.MATCH_PARENT, kit.dpi(ChromeKit.TOUCH_DP)))
+            }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         }
         // Tall shelves scroll rather than push the drawer off the screen.
         kindScroll.layoutParams.height = LayoutParams.WRAP_CONTENT
@@ -163,8 +185,8 @@ class BrushDrawerView(
     private fun showMine() {
         val m = marks ?: return
         mineShowing = true
-        for ((_, v) in kindViews) { v.setTextColor(kit.p.drawerDim); v.background = null }
-        mineView?.apply { setTextColor(kit.p.drawerInk); background = ring(10f) }
+        for ((_, v) in kindViews) markShelf(v, false)
+        markShelf(mineView, true)
         callOffAsks()
         shelfShowing++
         strokes.removeAllViews()
@@ -188,12 +210,8 @@ class BrushDrawerView(
     private fun showShelf(kind: BrushShelf.Kind) {
         shown = kind
         mineShowing = false
-        mineView?.apply { setTextColor(kit.p.drawerDim); background = null }
-        for ((k, v) in kindViews) {
-            val on = k == kind
-            v.setTextColor(if (on) kit.p.drawerInk else kit.p.drawerDim)
-            v.background = if (on) ring(10f) else null
-        }
+        markShelf(mineView, false)
+        for ((k, v) in kindViews) markShelf(v, k == kind)
         callOffAsks()
         shelfShowing++
         strokes.removeAllViews()
@@ -284,8 +302,8 @@ class BrushDrawerView(
         box.addView(img, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT).apply {
             topMargin = kit.dpi(LABEL_DP)
         })
-        if (p.id == currentId || swap?.use?.invoke(p) == true) box.background = ring(10f)
         boxes[p.id] = box
+        paintRow(box, p, p.id == currentId || swap?.use?.invoke(p) == true)
         val makesLines = editableLines(p)
         val mode = if (makesLines) cc.joycreator.joybrush.android.select.BrushModeBadge.LINES_LABEL
             else cc.joycreator.joybrush.android.select.BrushModeBadge.PIXELS_LABEL

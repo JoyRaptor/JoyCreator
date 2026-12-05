@@ -756,6 +756,7 @@ public class Clip implements AudioParams, MotionBlurItem {
         this.motionBlurExportOnly = other.motionBlurExportOnly;
         this.rigidMotionShutter = other.rigidMotionShutter;
         this.rigidMotionShutterKeys = other.rigidMotionShutterKeys;
+        this.motionBorrow = other.motionBorrow;
         this.spineTransform = other.spineTransform != null
                 ? other.spineTransform.copy() : null;
         // SPEC ZB: the warp rides along, DEEP — beside the spine pose, not inside it. The
@@ -858,6 +859,7 @@ public class Clip implements AudioParams, MotionBlurItem {
         c.motionBlurExportOnly = motionBlurExportOnly;
         c.rigidMotionShutter = rigidMotionShutter;
         c.rigidMotionShutterKeys = rigidMotionShutterKeys;
+        c.motionBorrow = motionBorrow;
         c.spineTransform = spineTransform != null ? spineTransform.copy() : null;
         // SPEC ZB: relinked()'s own javadoc promises to keep "every edit", and the warp is
         // one. Deep, like the copy constructor above, for the same aliasing reason.
@@ -1976,6 +1978,13 @@ public class Clip implements AudioParams, MotionBlurItem {
     @Override public boolean isMotionBlurExportOnly() { return motionBlurExportOnly; }
 
     @Override public void setMotionBlurExportOnly(boolean exportOnly) { motionBlurExportOnly = exportOnly; }
+
+    /** STU-7 step 3: the effect layer's blur, set by MotionLayers.resolve; never saved. */
+    @Nullable private transient volatile com.fadcam.ui.faditor.motion.MotionBorrow motionBorrow;
+
+    @Override @Nullable public com.fadcam.ui.faditor.motion.MotionBorrow getMotionBorrow() { return motionBorrow; }
+
+    @Override public void setMotionBorrow(@Nullable com.fadcam.ui.faditor.motion.MotionBorrow borrow) { motionBorrow = borrow; }
 
     /**
      * Optional animation of the six numbers above, in CLIP-LOCAL milliseconds — the same time

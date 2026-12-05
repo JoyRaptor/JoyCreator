@@ -1253,6 +1253,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 // A save already queued could land mid-hold with the blur off, so the release
                 // queues one more save of the restored state.
                 item.setRigidMotionBlurEnabled(!sharp);
+                // Off while held: the object keeps a card, so it shows sharp rather than
+                // borrowing the blur of an effect layer above it.
+                if (!(item instanceof com.fadcam.ui.faditor.model.AdjustmentLayer)) item.setMotionBlurOff(sharp);
                 refreshMotionPreview();
                 if (!sharp) scheduleAutoSave();
             }
@@ -1300,6 +1303,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
             @Override public int cannotTrailReason(@NonNull MotionShutter.Controls c) {
                 MotionBlurItem item = findMotionBlurItem(id);
+                if (item instanceof com.fadcam.ui.faditor.model.AdjustmentLayer && c.angle() > 360) {
+                    return R.string.studio_motion_trail_layer_footage;   // footage takes one frame
+                }
                 if (item instanceof Clip clip && !clip.isOverlayClip() && !clip.hasSpineTransform()
                         && c.angle() > 360) {
                     return R.string.studio_motion_trail_footage;   // filmed motion: one frame at most
@@ -1325,6 +1331,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
     /** Re-render the paused frame: the rigid shutter is read when a frame is drawn. */
     private void refreshMotionPreview() {
+        if (project != null) {
+            com.fadcam.ui.faditor.motion.MotionLayers.resolve(project.getTimeline());
+        }
         pokeRestFrame();   // a preview draft takes the frame at rest away
         syncAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs));
         refreshOverlayPreview();
@@ -1374,6 +1383,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (clip != null) return clip;
         for (var item : timeline.getTextOverlays()) if (id.equals(item.getId())) return item;
         for (var item : timeline.getSpriteOverlays()) if (id.equals(item.getId())) return item;
+        for (var layer : timeline.getAdjustmentLayers()) if (id.equals(layer.getId())) return layer;
         return null;
     }
 
@@ -1400,6 +1410,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
             item.setRigidMotionBlurEnabled(true);
             item.setRigidMotionShutter(draft.base());
             item.setRigidMotionShutterKeys(draft.keys());
+            // An effect layer's draft reaches the objects beneath it.
+            com.fadcam.ui.faditor.motion.MotionLayers.resolve(copy.getTimeline());
             return ComposedFrame.render(app, copy, frameMs);
         });
     }
@@ -1470,7 +1482,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * the exact frame is drawn.
      */
     private static boolean liveDrawsAtRest(@NonNull Timeline tl, @NonNull MotionBlurItem item, long ms) {
-        if (item.rigidMotionShutterAt(ms).isLongTrail()) return false;
+        if (item.blurShutterAt(ms).isLongTrail()) return false;
         if (item instanceof SpriteOverlayItem sprite) {
             return !sprite.isCharacter() && !sprite.hasAvatarPerformance()
                     && com.fadcam.ui.faditor.compositor.RigidSpriteMotion.supports(sprite)
@@ -33454,6 +33466,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
             @Override public void seekTo(long ms) {
                 if (editorTimeline != null) editorTimeline.seekToTimelineMs(ms);
             }
+            @Override public View objectEffectTile(@NonNull android.content.Context tc, @NonNull Runnable close) { return motionBlurTile(tc, layer.getId(), close); }
+            @Override public boolean hasObjectEffect() { return motionBlurOn(layer.getId()); }
             @Override public String previewCaveat() {
                 // A PiP IS composited into the graded chain now — except a CHROMA-KEYED one,
                 // which keeps its own live tier because that produces per-pixel alpha this
@@ -33549,8 +33563,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
                                             < MARKER_CHIP_EPSILON_MS));
 
                     col.addView(trimRow);
-                    col.addView(com.fadcam.ui.faditor.tools.FxPanel.build(
-                            ctx, layer.getFx(), fxHost));
+                    // STU-7 step 3: the same Motion Blur card as an object's, lent to every
+                    // moving thing beneath the layer (MotionLayers).
+                    col.addView(withMotionBlurCard(ctx, layer.getId(),
+                            com.fadcam.ui.faditor.tools.FxPanel.build(ctx, layer.getFx(), fxHost)));
                     return col;
                 }));
         // Masks, chroma key and blend mode — the same three tabs a PiP's drawer offers,
@@ -50237,6 +50253,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
     // ── Auto-save ────────────────────────────────────────────────────
 
     private void scheduleAutoSave() {
+        // STU-7 step 3: any edit can move an object under or out from under a Motion Blur
+        // effect layer; cheap (nothing to do without effect layers).
+        if (project != null) com.fadcam.ui.faditor.motion.MotionLayers.resolve(project.getTimeline());
         pokeRestFrame();   // STU-7 §K.3: every edit takes the frame at rest away
         autoSaveHandler.removeCallbacks(autoSaveRunnable);
         autoSaveHandler.postDelayed(autoSaveRunnable, AUTO_SAVE_DELAY_MS);

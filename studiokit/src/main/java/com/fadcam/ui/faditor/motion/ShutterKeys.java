@@ -156,6 +156,44 @@ public final class ShutterKeys {
         return new ShutterKeys(s, angle, open, m, mix);
     }
 
+    /**
+     * STU-7 step 3 (an effect layer lends its blur): these keys with {@code base}, sharp outside
+     * {@code [startMs, endMs)} and unchanged inside. Sharp is Mix 0, which every producer draws as
+     * the plain frame. The Mix track gets a 1 ms step at each edge, so a frame whose time is
+     * inside the window blurs and one outside does not. Inside, the value is the old one wherever
+     * no original key lies outside the window (a key outside cannot be kept: it would undo the
+     * step); {@code endMs == Long.MAX_VALUE} means open-ended.
+     */
+    public ShutterKeys windowed(long startMs, long endMs, MotionShutter.Controls base) {
+        if (endMs <= startMs) {
+            return new ShutterKeys(shutterMs, angle, open, new long[]{0L}, new double[]{0});
+        }
+        boolean openEnded = endMs == Long.MAX_VALUE;
+        double atStart = at(startMs, base).mixPercent();
+        double atEnd = openEnded ? 0 : at(endMs - 1, base).mixPercent();
+        long[] t = new long[mixMs.length + 4];
+        double[] v = new double[mixMs.length + 4];
+        int n = 0;
+        if (startMs > 0) { t[n] = startMs - 1; v[n++] = 0; }
+        t[n] = startMs; v[n++] = atStart;
+        for (int i = 0; i < mixMs.length; i++) {
+            if (mixMs[i] > startMs && (openEnded || mixMs[i] < endMs - 1)) { t[n] = mixMs[i]; v[n++] = mix[i]; }
+        }
+        if (!openEnded) {
+            if (endMs - 1 > startMs) { t[n] = endMs - 1; v[n++] = atEnd; }
+            t[n] = endMs; v[n++] = 0;
+        }
+        return new ShutterKeys(shutterMs, angle, this.open, Arrays.copyOf(t, n), Arrays.copyOf(v, n));
+    }
+
+    /** These keys with no shutter key wider than {@code maxAngle} (filmed video: one frame). */
+    public ShutterKeys cappedAngle(int maxAngle) {
+        if (shutterMs.length == 0 || max(angle) <= maxAngle) return this;
+        double[] a = angle.clone();
+        for (int i = 0; i < a.length; i++) a[i] = Math.min(a[i], maxAngle);
+        return new ShutterKeys(shutterMs, a, open, mixMs, mix);
+    }
+
     /** Rebuild from saved arrays (any order; a duplicate time keeps the last). */
     public static ShutterKeys of(long[] shutterMs, double[] angle, double[] open,
                                  long[] mixMs, double[] mix) {

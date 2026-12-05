@@ -784,6 +784,7 @@ public class TextOverlayItem implements LinkFollower, MotionBlurItem {
         c.motionBlurExportOnly = motionBlurExportOnly;
         c.rigidMotionShutter = rigidMotionShutter;
         c.rigidMotionShutterKeys = rigidMotionShutterKeys;
+        c.motionBorrow = motionBorrow;
         c.compositing = compositing == null ? null : compositing.copy();
         // SPEC E: a duplicate is the object's twin — its bend rides along (deep copy, never
         // shared; two items fed by one spec would bend together). Null stays null: every
@@ -1202,6 +1203,13 @@ public class TextOverlayItem implements LinkFollower, MotionBlurItem {
     @Override public boolean isMotionBlurExportOnly() { return motionBlurExportOnly; }
 
     @Override public void setMotionBlurExportOnly(boolean exportOnly) { motionBlurExportOnly = exportOnly; }
+
+    /** STU-7 step 3: the effect layer's blur, set by MotionLayers.resolve; never saved. */
+    @Nullable private transient volatile com.fadcam.ui.faditor.motion.MotionBorrow motionBorrow;
+
+    @Override @Nullable public com.fadcam.ui.faditor.motion.MotionBorrow getMotionBorrow() { return motionBorrow; }
+
+    @Override public void setMotionBorrow(@Nullable com.fadcam.ui.faditor.motion.MotionBorrow borrow) { motionBorrow = borrow; }
 
     public boolean isPassThrough() { return passThrough; }
 

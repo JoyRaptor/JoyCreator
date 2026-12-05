@@ -312,7 +312,7 @@ final class GlImageOverlayEffect implements GlEffect {
         @Nullable
         private RigidTextureShutterPass.Exposure pictureBlur(TextOverlayItem item, Bitmap bitmap,
                                                         long timeUs, long periodUs, int w, int h) {
-            if (periodUs <= 0 || !item.isRigidMotionBlurEnabled() || timeUs < motionStartUs
+            if (periodUs <= 0 || !item.blurOn() || timeUs < motionStartUs
                     || timeUs >= motionEndUs || !RigidPictureMotion.supports(item)) return null;
             RigidPictureMotion motion = pictureMotion.computeIfAbsent(item.getId(), id ->
                     new RigidPictureMotion(item, bitmap.getWidth() / (float) bitmap.getHeight(),
@@ -321,7 +321,7 @@ final class GlImageOverlayEffect implements GlEffect {
         }
 
         private boolean drawTitleMotion(TextOverlayItem item, long timeMs, long timeUs, long periodUs, int w, int h) {
-            if (periodUs <= 0 || !item.isRigidMotionBlurEnabled() || timeUs < motionStartUs || timeUs >= motionEndUs
+            if (periodUs <= 0 || !item.blurOn() || timeUs < motionStartUs || timeUs >= motionEndUs
                     || (textDrawer == null && !isolatedLane)
                     || !RigidTitleRaster.supports(item)) return false;
             float opacity = item.animatedOpacity(timeMs);
@@ -329,7 +329,7 @@ final class GlImageOverlayEffect implements GlEffect {
 
             var title = titleFor(item, timeMs, w, h);
             if (!title.raster.fits()) return false;
-            var plan = RigidTextureShutterPass.plan(item.rigidMotionShutterAt(timeMs), title.sampler,
+            var plan = RigidTextureShutterPass.plan(item.blurShutterAt(timeMs), title.sampler,
                     timeUs, periodUs, title.breaks, w, h);
             if (plan == null) return false;
             if (title.uploadFailed) return false;

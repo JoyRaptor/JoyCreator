@@ -2763,7 +2763,13 @@ public class ProjectStorage {
                 JsonArray adjustArray = new JsonArray();
                 for (com.fadcam.ui.faditor.model.AdjustmentLayer al
                         : src.getTimeline().getAdjustmentLayers()) {
-                    adjustArray.add(al.toJson());
+                    JsonObject alJson = al.toJson();
+                    // STU-7 step 3: the layer's Motion Blur card, in the keys an object's card uses.
+                    if (al.isRigidMotionBlurEnabled()) alJson.addProperty("rigidMotionBlur", true);
+                    writeMotionBlurModes(alJson, al);
+                    writeRigidMotionShutter(alJson, al.getRigidMotionShutter());
+                    writeRigidMotionShutterKeys(alJson, al.getRigidMotionShutterKeys());
+                    adjustArray.add(alJson);
                 }
                 timelineJson.add("adjustmentLayers", adjustArray);
             }
@@ -3709,6 +3715,12 @@ public class ProjectStorage {
                                     com.fadcam.ui.faditor.model.AdjustmentLayer.fromJson(
                                             adjArr.get(i).getAsJsonObject());
                             if (al == null) continue;
+                            JsonObject alObj = adjArr.get(i).getAsJsonObject();
+                            // STU-7 step 3: the layer's Motion Blur card (absent = none).
+                            al.setRigidMotionBlurEnabled(trueFlag(alObj.get("rigidMotionBlur")));
+                            readMotionBlurModes(alObj, al);
+                            al.setRigidMotionShutter(readRigidMotionShutter(alObj));
+                            al.setRigidMotionShutterKeys(readRigidMotionShutterKeys(alObj));
                             if (al.getLayerId().isEmpty()) {
                                 // Same tolerant read as the overlay above: a layer whose lane
                                 // was lost lands somewhere real rather than in neither list.
@@ -4766,6 +4778,9 @@ public class ProjectStorage {
                     settings.setCleanAudio(expObj.get("cleanAudio").getAsBoolean());
                 }
             }
+
+            // STU-7 step 3: the blur each object takes from an effect layer above it.
+            com.fadcam.ui.faditor.motion.MotionLayers.resolve(project.getTimeline());
 
             return project;
         }

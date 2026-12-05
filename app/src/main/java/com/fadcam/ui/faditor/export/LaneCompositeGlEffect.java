@@ -162,7 +162,7 @@ final class LaneCompositeGlEffect implements GlEffect {
     }
 
     private static boolean addExactFences(MotionBreaks.Builder fences, TextOverlayItem item, long editorOffsetMs) {
-        if (item.isRigidMotionBlurEnabled()) return false;
+        if (item.blurOn()) return false;
         long startUs = (item.getStartMs() - editorOffsetMs) * 1000L;
         fences.add(startUs);
         if (item.getEndMs() != Long.MAX_VALUE) {

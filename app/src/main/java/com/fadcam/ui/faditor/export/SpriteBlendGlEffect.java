@@ -85,12 +85,12 @@ final class SpriteBlendGlEffect implements GlEffect {
     static boolean routesToGl(SpriteOverlayItem item, boolean motionBlurEnabled,
                               boolean allowRecordedAvatar) {
         return item.wantsGl() || (motionBlurEnabled && (hasRigidMotion(item)
-                || (allowRecordedAvatar && item.isRigidMotionBlurEnabled()
+                || (allowRecordedAvatar && item.blurOn()
                         && RecordedAvatarMotion.supports(item))));
     }
 
     private static boolean hasRigidMotion(SpriteOverlayItem item) {
-        return item.isRigidMotionBlurEnabled() && RigidSpriteMotion.supports(item);
+        return item.blurOn() && RigidSpriteMotion.supports(item);
     }
 
     @NonNull private final Context context;

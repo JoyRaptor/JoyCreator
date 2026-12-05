@@ -30,7 +30,7 @@ import java.util.UUID;
  * <p><b>Self-serializing</b> (the {@code CompositingSpec} idiom), and android-free so the JVM
  * harness can reach it.</p>
  */
-public final class AdjustmentLayer {
+public final class AdjustmentLayer implements com.fadcam.ui.faditor.motion.MotionBlurItem {
 
     /** Stable identity. Never null, never reused. */
     @NonNull private String id = UUID.randomUUID().toString();
@@ -122,6 +122,36 @@ public final class AdjustmentLayer {
     public boolean isLocked() { return locked; }
     public void setLocked(boolean v) { locked = v; }
 
+    // ── STU-7 plan step 3: a Motion Blur card on the layer (owner, 11-28) ──
+    // Not a shader card: the layer draws nothing itself. Every moving thing beneath it that has
+    // no card of its own blurs with these settings and its own motion (MotionLayers.resolve).
+    // Saved by ProjectStorage with the same keys an object's card uses.
+    private boolean motionBlur;
+    private boolean motionBlurOff;
+    private boolean motionBlurExportOnly;
+    @NonNull private com.fadcam.ui.faditor.motion.MotionShutter.Controls motionShutter =
+            com.fadcam.ui.faditor.motion.MotionShutter.Controls.NATURAL;
+    @NonNull private com.fadcam.ui.faditor.motion.ShutterKeys motionShutterKeys =
+            com.fadcam.ui.faditor.motion.ShutterKeys.EMPTY;
+
+    @Override public boolean isRigidMotionBlurEnabled() { return motionBlur; }
+    @Override public void setRigidMotionBlurEnabled(boolean enabled) { motionBlur = enabled; }
+    @NonNull @Override public com.fadcam.ui.faditor.motion.MotionShutter.Controls getRigidMotionShutter() { return motionShutter; }
+    @Override public void setRigidMotionShutter(@NonNull com.fadcam.ui.faditor.motion.MotionShutter.Controls c) {
+        motionShutter = java.util.Objects.requireNonNull(c);
+    }
+    @NonNull @Override public com.fadcam.ui.faditor.motion.ShutterKeys getRigidMotionShutterKeys() { return motionShutterKeys; }
+    @Override public void setRigidMotionShutterKeys(@NonNull com.fadcam.ui.faditor.motion.ShutterKeys keys) {
+        motionShutterKeys = java.util.Objects.requireNonNull(keys);
+    }
+    @Override public boolean isMotionBlurOff() { return motionBlurOff; }
+    @Override public void setMotionBlurOff(boolean off) { motionBlurOff = off; }
+    @Override public boolean isMotionBlurExportOnly() { return motionBlurExportOnly; }
+    @Override public void setMotionBlurExportOnly(boolean exportOnly) { motionBlurExportOnly = exportOnly; }
+    /** A layer lends its blur; it never borrows one. */
+    @Override @Nullable public com.fadcam.ui.faditor.motion.MotionBorrow getMotionBorrow() { return null; }
+    @Override public void setMotionBorrow(@Nullable com.fadcam.ui.faditor.motion.MotionBorrow borrow) {}
+
     /** How much of the effect lands at {@code editorMs}. 1 when nothing is keyed. */
     public float opacityAt(long editorMs) {
         if (transform == null) return 1f;
@@ -198,6 +228,11 @@ public final class AdjustmentLayer {
         c.fx = fx.copy();
         c.blendMode = blendMode;
         c.transform = transform == null ? null : transform.copy();
+        c.motionBlur = motionBlur;
+        c.motionBlurOff = motionBlurOff;
+        c.motionBlurExportOnly = motionBlurExportOnly;
+        c.motionShutter = motionShutter;
+        c.motionShutterKeys = motionShutterKeys;
         return c;
     }
 

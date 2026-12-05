@@ -46,12 +46,12 @@ public final class RestFrameRule {
 
     private static boolean owes(@NonNull MotionBlurItem item, long ms,
                                 @NonNull Predicate<MotionBlurItem> liveDrawn) {
-        return item.isMotionBlurInPreview() && blursAt(item, ms) && !liveDrawn.test(item);
+        return item.blurInPreview() && blursAt(item, ms) && !liveDrawn.test(item);
     }
 
     /** The shutter is open and mixed in at {@code ms}: the blur can change the picture. */
     public static boolean blursAt(@NonNull MotionBlurItem item, long ms) {
-        MotionShutter.Controls c = item.rigidMotionShutterAt(ms);
+        MotionShutter.Controls c = item.blurShutterAt(ms);
         return c.angle() > 0 && c.mixPercent() > 0;
     }
 
@@ -65,6 +65,12 @@ public final class RestFrameRule {
         for (Clip pip : copy.getOverlayClips()) prepare(pip, peekId);
         for (TextOverlayItem item : copy.getTextOverlays()) prepare(item, peekId);
         for (SpriteOverlayItem item : copy.getSpriteOverlays()) prepare(item, peekId);
+        // STU-7 step 3: an effect layer's card follows the same rules (Export only lends nothing
+        // while editing; a held layer lends its blur), then every object borrows again.
+        for (com.fadcam.ui.faditor.model.AdjustmentLayer layer : copy.getAdjustmentLayers()) {
+            prepare(layer, peekId);
+        }
+        com.fadcam.ui.faditor.motion.MotionLayers.resolve(copy);
     }
 
     private static void prepare(@NonNull MotionBlurItem item, @Nullable String peekId) {
@@ -74,6 +80,8 @@ public final class RestFrameRule {
             item.setRigidMotionBlurEnabled(true);
         } else if (item.isMotionBlurExportOnly()) {
             item.setRigidMotionBlurEnabled(false);
+            // Off, not just disabled: the object keeps a card, so it does not borrow a layer's blur.
+            item.setMotionBlurOff(true);
         }
     }
 }

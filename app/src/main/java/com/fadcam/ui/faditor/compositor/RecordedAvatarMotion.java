@@ -33,8 +33,8 @@ public final class RecordedAvatarMotion {
 
     public static boolean supports(SpriteOverlayItem item) {
         var take = item.getAvatarTrack();
-        var controls = item.getRigidMotionShutter();
-        boolean blurs = item.getRigidMotionShutterKeys().everBlurs(controls);
+        var controls = item.blurShutter();
+        boolean blurs = item.blurKeys().everBlurs(controls);
         return item.hasAvatarPerformance() && take != null && take.size() >= 2
                 && take.timeMsAt(0) >= 0 && item.getStartMs() >= 0
                 && item.getStartMs() <= Long.MAX_VALUE / 1000L
@@ -121,8 +121,9 @@ public final class RecordedAvatarMotion {
                 || com.fadcam.ui.faditor.model.TimeMap.of(timeline).cuts().count() != 0) return false;
         boolean found = false;
         for (var visual : LayerPreviewController.orderedVisualItems(timeline)) {
+            if (com.fadcam.ui.faditor.motion.MotionLayers.drawsNothing(visual.item)) continue;
             var item = visual.item.getSprite();
-            if (found || item == null || !item.isRigidMotionBlurEnabled() || !supports(item)) return false;
+            if (found || item == null || !item.blurOn() || !supports(item)) return false;
             found = true;
         }
         return found;
@@ -163,8 +164,8 @@ public final class RecordedAvatarMotion {
         copy.setOpacity(item.getOpacity());
         copy.setFlipH(item.isFlipH());
         copy.setFlipV(item.isFlipV());
-        copy.setRigidMotionShutter(item.getRigidMotionShutter());
-        copy.setRigidMotionShutterKeys(item.getRigidMotionShutterKeys());
+        copy.setRigidMotionShutter(item.blurShutter());
+        copy.setRigidMotionShutterKeys(item.blurKeys());
         copy.getKeyframes().copyFrom(item.getKeyframes());
         return copy;
     }
@@ -172,7 +173,7 @@ public final class RecordedAvatarMotion {
     @Nullable
     public static MotionShutter.Schedule plan(SpriteOverlayItem item, long editorUs, long periodUs,
                                                long pieceStartUs, long pieceEndUs, MotionBreaks fences) {
-        return AvatarShutterSchedule.plan(item.rigidMotionShutterAt(editorUs / 1000L), editorUs, periodUs,
+        return AvatarShutterSchedule.plan(item.blurShutterAt(editorUs / 1000L), editorUs, periodUs,
                 item.getStartMs() * 1000L, itemEndUs(item), pieceStartUs, pieceEndUs, fences);
     }
 

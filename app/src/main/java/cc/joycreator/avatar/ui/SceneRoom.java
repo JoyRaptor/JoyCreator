@@ -826,7 +826,8 @@ public final class SceneRoom {
                 JSONObject wk = st == null ? null : st.optJSONObject("walk"), hv = st == null ? null : st.optJSONObject("hover");
                 boolean walks = (wk != null && wk.optBoolean("on", true)) || (hv != null && hv.optBoolean("on", true));
                 String name = it.optString("name", "");
-                want.add(new SceneTabs.Want(id, side, (float) (y * dp), c.getString(walks ? com.fadcam.R.string.avatar_sc_wait_walks : com.fadcam.R.string.avatar_sc_wait_stands, name), pic));
+                want.add(new SceneTabs.Want(id, side, (float) (y * dp), c.getString(walks ? com.fadcam.R.string.avatar_sc_wait_walks : com.fadcam.R.string.avatar_sc_wait_stands, name), pic,
+                        name.isEmpty() ? "" : name.substring(0, 1).toUpperCase(java.util.Locale.ROOT)));
             }
         }
         tabs.update(want);

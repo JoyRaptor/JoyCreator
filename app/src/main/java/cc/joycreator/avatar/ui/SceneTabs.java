@@ -43,13 +43,15 @@ final class SceneTabs extends FrameLayout {
         final float top;
         final String say;
         final Bitmap pic;
+        final String initial;
 
-        Want(String id, char side, float top, String say, Bitmap pic) {
+        Want(String id, char side, float top, String say, Bitmap pic, String initial) {
             this.id = id;
             this.side = side;
             this.top = top;
             this.say = say;
             this.pic = pic;
+            this.initial = initial == null ? "" : initial;
         }
     }
 
@@ -123,6 +125,7 @@ final class SceneTabs extends FrameLayout {
         final String id;
         char side = 'l';
         Bitmap pic;
+        String initial = "";
         boolean down, moved;
         float x0, y0;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -137,6 +140,7 @@ final class SceneTabs extends FrameLayout {
             boolean left = w.side != side;
             side = w.side;
             pic = w.pic;
+            initial = w.initial;
             setContentDescription(w.say);                               // every control has a hover label
             if (android.os.Build.VERSION.SDK_INT >= 26) setTooltipText(w.say);
             FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) getLayoutParams();
@@ -180,9 +184,13 @@ final class SceneTabs extends FrameLayout {
                 ch.lineTo(cx - a * 0.6f, cy + a);
             }
             cv.drawPath(ch, p);
-            if (pic != null) {
-                float s = 24 * dp, x = l ? 20 * dp : w - 20 * dp - s;
-                cv.drawBitmap(pic, null, new RectF(x, (h - s) / 2, x + s, (h + s) / 2), null);
+            float s = 24 * dp, x = l ? 20 * dp : w - 20 * dp - s;
+            if (pic != null) cv.drawBitmap(pic, null, new RectF(x, (h - s) / 2, x + s, (h + s) / 2), null);
+            else if (!initial.isEmpty()) {                          // its picture is still being made: its first letter
+                p.setStyle(Paint.Style.FILL);
+                p.setTextAlign(Paint.Align.CENTER);
+                p.setTextSize(15 * dp);
+                cv.drawText(initial, x + s / 2, h / 2 + 5.5f * dp, p);
             }
         }
 

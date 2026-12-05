@@ -99,7 +99,12 @@ colours); joybot bench 65/65 incl. `host-lobby-transition` (asks, changes nothin
 - **Test Fold, 11-15 19:54 (build 09d3b60b8, no AI):** ✅ "make a transition" in the lobby asks at once about
   "Untitled 2" with Open it / Not now; ✅ Open it opens it and Joybot there offers "Shall I do it here now?".
 - Not checked: the image / tile / sprite / perspective landings and sprite-edit / find on a device;
-  icons are placeholders until ICON-1; Joybot's own colours (his orb's purple) await the owner's OK.
+  Joybot's own colours (his orb's purple) await the owner's OK.
+- **ICON-1 pictures, 12-04:** the create tree's bubbles show ICON-1's drawables (placeholder font glyphs gone;
+  perspective uses the 2-point icon) and every "Take me there" (tips, help cards, the tour) leads with the room's icon
+  (`joybot/IconViews`, `RoomIcons`; Setup, Remote, Detect, Space and Recently deleted have none drawn yet, so no icon).
+  Harness: every bubble and tour stop has a real studiokit drawable that IconViews names (IdeaEngineTest 1,606).
+  Not seen on a device yet.
 
 
 ## 11-27 create-tree landings on the cloud emulator (website lane; no AI key, Android 1080x2220 at the Note 9's density)

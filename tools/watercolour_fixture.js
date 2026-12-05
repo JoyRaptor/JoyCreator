@@ -82,7 +82,7 @@ for (const [key, {value, unit}] of Object.entries(approved.controls)) {
 }
 Object.assign(normalized, {
   dabImages: Array.from({length:25}, (_,i)=>`watercolour/poc25/dab_${String(i).padStart(2,'0')}.png`),
-  backdrop: 'watercolour/poc25/backdrop.png',
+  backdrop: 'watercolour/poc25/backdrop512.png', // the POC's own 512 px wash tile (WC-COMPLETE 2026-12-05); backdrop.png before
   pressureBezier: approved.pressureBezier, tiltBezier: approved.tiltBezier,
   scatterInputs: approved.scatterInputs, spacingInputs: approved.spacingInputs,
   spacingCompensation: approved.spacingCompensation, backdropInverted: approved.backdropInverted,

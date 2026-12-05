@@ -73,7 +73,8 @@ public final class CardColumns extends LinearLayout {
         for (int i = from; i < to; i++) total += heights[i];
         int best = to, bestMax = Integer.MAX_VALUE, run = 0;
         for (int i = from; i < to; i++) {
-            if (i > from && starts[i]) {
+            if (i > from && starts[i] && !starts[i - 1]) {                // (not right under a heading: "EYELIDS" ended the left column
+                                                                          // with "THE LIDS ARE" and all its rows in the right: look part 3)
                 int m = Math.max(run, total - run);
                 if (m < bestMax) {
                     bestMax = m;

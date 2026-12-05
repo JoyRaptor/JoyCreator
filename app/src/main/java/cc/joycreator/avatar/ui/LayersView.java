@@ -90,7 +90,7 @@ public final class LayersView extends RecyclerView {
             row.addView(name, nl);
             TextView eye = new TextView(c);
             eye.setGravity(Gravity.CENTER);
-            eye.setTextSize(16);
+            eye.setTextSize(18);
             row.addView(eye, new LinearLayout.LayoutParams(Math.round(40 * dp), Math.round(40 * dp)));
             return new RowHolder(row, pic, name, eye);
         }
@@ -115,21 +115,12 @@ public final class LayersView extends RecyclerView {
             if (t == null) h.pic.setImageDrawable(null);
             h.itemView.setOnClickListener(v -> host.inHand(n.id));
             TooltipCompat.setTooltipText(h.itemView, getContext().getString(R.string.avatar_hover_layer, label));
-            // the eye: on = solid cyan with the mark cut out, off = a grey outline (rule: ON = solid cyan)
-            GradientDrawable e = new GradientDrawable();
-            e.setCornerRadius(8 * dp);
-            if (n.hidden) {
-                e.setStroke(Math.max(1, Math.round(dp)), Studio.INK_OFF);
-                h.eye.setTypeface(com.fadcam.ui.faditor.SheetKit.icons(getContext()));
-                h.eye.setText("visibility_off");                        // (Studio's eye, not a typed mark)
-                h.eye.setTextColor(Studio.INK_FAINT);
-            } else {
-                e.setColor(on ? Studio.GROUND : Studio.ARMED);
-                h.eye.setTypeface(com.fadcam.ui.faditor.SheetKit.icons(getContext()));
-                h.eye.setText("visibility");
-                h.eye.setTextColor(on ? Studio.ARMED : Studio.GROUND);
-            }
-            h.eye.setBackground(inset(e, Math.round(6 * dp)));
+            // the eye as Studio draws it: a plain eye (INK), crossed and dimmed when the layer is hidden; no box behind it
+            // (a visible layer is not an ON control, it is a state: look part 3)
+            h.eye.setTypeface(com.fadcam.ui.faditor.SheetKit.icons(getContext()));
+            h.eye.setText(n.hidden ? "visibility_off" : "visibility");
+            h.eye.setTextColor(on ? Studio.GROUND : (n.hidden ? Studio.INK_FAINT : Studio.INK));
+            h.eye.setBackground(null);
             h.eye.setOnClickListener(v -> host.eye(n));
             String hover = getContext().getString(n.hidden ? R.string.avatar_hover_show : R.string.avatar_hover_hide, label);
             TooltipCompat.setTooltipText(h.eye, hover);
@@ -140,10 +131,6 @@ public final class LayersView extends RecyclerView {
         public int getItemCount() {
             return rows.size();
         }
-    }
-
-    private static android.graphics.drawable.Drawable inset(GradientDrawable g, int px) {
-        return new android.graphics.drawable.InsetDrawable(g, px);
     }
 
     private static String labelOf(CharacterDoc.Node n) {

@@ -107,11 +107,19 @@ public final class PinsLayer implements StageView.LandmarkLayer {
             }
             return out;
         }
+        boolean pivotDone = false;
         for (CharacterDoc.Node k : r.shown(n)) {
             final double[] m = host.matrix(k.id);                                 // where this drawing is drawn now: its pins sit on it
             // a head, torso or tail in hand names its own turning point; a limb names its pins; else the drawing does
             JSONObject owner = isLimb || !"Turns about".equals(LimbOps.pivotName(n.json)) ? n.json : k.json;
-            add(out, m, n, k, "pivot", k.json.optJSONObject("pivot"), YELLOW, LimbOps.pinName(owner, "pivot"));
+            // one turning point for what is in hand, as the pilot (its Neck pin is the head's own pivot, node null): the part's own
+            // pivot, else the first shown drawing that has one; the other drawings of a head show none (look part 3). A limb
+            // keeps one per drawing.
+            JSONObject pv = k.json.optJSONObject("pivot");
+            if (isLimb || (!pivotDone && pv != null && (k == n || n.json.optJSONObject("pivot") == null))) {
+                add(out, m, n, k, "pivot", pv, YELLOW, LimbOps.pinName(owner, "pivot"));
+                if (pv != null) pivotDone = true;
+            }
             JSONObject limb = k.json.optJSONObject("limb");
             if (limb != null) {
                 add(out, m, n, k, "limb.a", limb.optJSONObject("a"), YELLOW, LimbOps.pinName(owner, "limb.a"));

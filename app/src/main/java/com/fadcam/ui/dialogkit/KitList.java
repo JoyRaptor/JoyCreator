@@ -108,7 +108,13 @@ final class KitList extends ListView {
             CharSequence words = items[i];
             boolean on = getChoiceMode() != CHOICE_MODE_NONE && isItemChecked(i);
             t.setText(words);
+            // The hover label makes the row take its own touches (Android 8+), so the list never heard a tap and no row
+            // could be picked (Send to which project?, 12-05). The row hands its tap to the list, as the list's own tap would.
             TooltipCompat.setTooltipText(t, words);
+            t.setOnClickListener(v -> {
+                int p = getPositionForView(v);
+                if (p != INVALID_POSITION) performItemClick(v, p, getItemIdAtPosition(p));
+            });
             GradientDrawable bg = (GradientDrawable) t.getBackground();
             bg.setColor(on ? ContextCompat.getColor(c, R.color.s_armed) : ContextCompat.getColor(c, R.color.s_zinc_60));
             t.setTextColor(on ? 0xFF000000 : losesSomething(words)

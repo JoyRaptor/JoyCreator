@@ -492,7 +492,7 @@ public final class SceneUi extends FrameLayout {
     }
 
     /** A new scene: which set it stands on, then it opens, named for its number, and is kept at once. */
-    private void newScene() {
+    public void newScene() {
         final String[] names = new String[SETS + 1];
         for (int i = 0; i < SETS; i++) names[i] = cc.joycreator.avatar.scene.Scene.SET_NAMES[i];
         names[SETS] = getContext().getString(R.string.avatar_sc_set_none);

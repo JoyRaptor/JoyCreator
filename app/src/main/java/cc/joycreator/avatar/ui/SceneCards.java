@@ -234,7 +234,15 @@ final class SceneCards {
 
     // ── Perform ──
     private void perform(LinearLayout out, Scene sc) {
-        out.addView(text(s(R.string.avatar_sc_perform_hint), 12, Studio.INK_DIM, false));
+        // Perform is the room's own panel once someone is in hand (the room shows it in place of this card). An empty scene has one
+        // action: bring someone in (parity audit item 8; it used to say performing in a scene "comes next").
+        if (sc.cast().isEmpty()) {
+            out.addView(text(s(R.string.avatar_sc_perform_hint), 12, Studio.INK_DIM, false));
+            LinearLayout row = new LinearLayout(c);
+            row.addView(chip("+ " + s(R.string.avatar_sc_character), false, s(R.string.avatar_sc_add_hover), () -> addCharacter(sc)));
+            out.addView(row);
+            return;
+        }
         label(out, s(R.string.avatar_sc_inside));
         for (JSONObject it : sc.cast()) {
             final String id = it.optString("id");

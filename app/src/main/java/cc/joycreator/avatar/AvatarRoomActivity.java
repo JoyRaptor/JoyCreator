@@ -348,6 +348,11 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             }
 
             @Override
+            public CharacterDoc walkIn() {                          // the character on the stage walks into a new scene (parity audit item 8)
+                return character;
+            }
+
+            @Override
             public void pickPictures(String kind) {
                 scenePicKind = kind;
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*")

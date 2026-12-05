@@ -187,6 +187,7 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
     private void buildUi() {
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Studio.GROUND);
+        roomRoot = root;
         stage = new FrameLayout(this);
         view = new VisTextureView(this);
         view.setFeatureSource(dt -> {
@@ -235,6 +236,7 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
 
         // Top bar over a soft scrim so it reads on any look.
         LinearLayout chrome = new LinearLayout(this);
+        chromeBar = chrome;
         chrome.setOrientation(LinearLayout.VERTICAL);
         chrome.setBackground(new android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xA6000000, 0x00000000}));
@@ -292,8 +294,10 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
         androidx.appcompat.widget.TooltipCompat.setTooltipText(joy, getString(R.string.vl_room_joybot_tip));
         com.fadcam.ui.lobby.arrival.JoybotOpen.markButton(joy);                   // big pop-ups: he flies out of here
         joy.setOnClickListener(v -> {
-            com.fadcam.ui.lobby.arrival.JoybotOpen.start(this, v, new Intent(this, com.fadcam.ui.faditor.ai.ChatAssistantActivity.class)
-                    .putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_ROOM, "VISLAB"));
+            // On a wide window the chat stands inside the room (TAB-1 K7b): the look keeps playing and its knobs stay
+            // in reach beside it; Joybot's changes already land live in the open look (VisLabSession).
+            roomChat.open(v, new Intent(this, com.fadcam.ui.faditor.ai.ChatAssistantActivity.class)
+                    .putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_ROOM, "VISLAB"), 0f);
             com.fadcam.ui.faditor.ai.joybot.JoybotPulse.breathe(v, false);
         });
         LinearLayout.LayoutParams jlp = new LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 40));
@@ -846,9 +850,60 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
         else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
 
+    // ── TAB-1 K7b: Joybot's chat inside the room on a wide window ─────────────────────────────────────
+
+    private FrameLayout roomRoot;
+    private LinearLayout chromeBar;
+
+    /**
+     * The look stays whole under the see-through panel (it never shrinks); the top bar, the look strip and the knob
+     * drawer move clear of it, so every control stays in reach beside the chat.
+     */
+    private final com.fadcam.ui.faditor.ai.RoomChat roomChat = new com.fadcam.ui.faditor.ai.RoomChat(this,
+            new com.fadcam.ui.faditor.ai.RoomChat.Room() {
+                @Nullable @Override public View workArea() { return roomRoot; }
+
+                @Override public boolean makeRoom(@NonNull int[] in) {
+                    for (View v : new View[]{chromeBar, strip, panel}) {
+                        if (v == null || !(v.getLayoutParams() instanceof FrameLayout.LayoutParams)) continue;
+                        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) v.getLayoutParams();
+                        if (lp.leftMargin == in[0] && lp.rightMargin == in[2]) continue;
+                        lp.leftMargin = in[0];
+                        lp.rightMargin = in[2];
+                        v.setLayoutParams(lp);
+                    }
+                    return true;
+                }
+            });
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        roomChat.onTouch(ev);   // any tap ends Joybot's hands-free listening
+        return super.dispatchTouchEvent(ev);
+    }
+
+    @Override
+    public void onConfigurationChanged(@NonNull android.content.res.Configuration c) {
+        super.onConfigurationChanged(c);
+        roomChat.onConfigurationChanged(c);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        roomChat.onActivityResult(requestCode, resultCode, data);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        roomChat.onRequestPermissionsResult(requestCode, permissions, grantResults);
+    }
+
     @Override
     protected void onPause() {
         super.onPause();
+        roomChat.onPause();
         heroMotion.stop();
         LobbyHero.save(this, view, scene(), heroMotion);   // the lobby's Viz Lab hero shows where you left off
         if (source != null) source.setPaused(true);
@@ -859,6 +914,7 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
     @Override
     protected void onResume() {
         super.onResume();
+        roomChat.onResume();
         com.fadcam.ui.faditor.ai.joybot.JoybotPulse.lightButton(joy, null, com.fadcam.ui.faditor.ai.joybot.IdeaEngine.Room.VISLAB);
         heroMotion.start(view);
         if (!paused) {
@@ -869,6 +925,7 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
 
     @Override
     protected void onDestroy() {
+        roomChat.onDestroy();
         // Its video decoders (R12) go with the room. Pictures is locked, so this cannot cut
         // into a frame the GL thread is still reading.
         if (pictures != null) pictures.release();
@@ -880,6 +937,7 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
 
     @Override
     public void onBackPressed() {
+        if (roomChat.back()) return;   // Joybot's chat beside the look closes first
         if (drawerOpen) {
             setDrawer(false);
             return;

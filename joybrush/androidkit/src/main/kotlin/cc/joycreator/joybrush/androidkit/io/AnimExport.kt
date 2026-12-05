@@ -649,7 +649,7 @@ object AnimExportRunner {
      * naming a rectangle it was never asked about. Same `#RRGGBB` rule as the renderer, same rule
      * as the layer panel; this is the third spelling in the repo and it is the same answer.
      */
-    private fun checkedPaper(color: String): String {
+    internal fun checkedPaper(color: String): String {
         if (!PAPER_COLOR.matches(color)) {
             throw DocException(
                 "the paper colour \"$color\" is not a #RRGGBB colour, so there is no paper to " +

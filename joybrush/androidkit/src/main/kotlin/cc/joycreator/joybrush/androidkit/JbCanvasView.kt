@@ -4170,15 +4170,51 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         }
     }
 
-    /** Ephemeral display planes. No metadata publication, undo step, or save callback. */
-    fun previewBoardFrames(frames: Map<String, String>) {
+    /**
+     * Ephemeral display planes. No metadata publication, undo step, or save callback. [tweens] (TWEEN-LIVE): the boards
+     * showing an in-between right now, each on its sample's source frame; drawn in the same GL turn as the frames, so a
+     * plain frame never flashes between two in-betweens. A tween the replay cannot draw is said once and plays plain.
+     */
+    fun previewBoardFrames(frames: Map<String, String>,
+                           tweens: Map<String, cc.joycreator.joybrush.core.anim.TweenFrameSample> = emptyMap()) {
         val captured = frames.toMap()
+        val samples = tweens.toMap()
         onGl {
             if (!engine.strokeInProgress) {
-                try { engine.setFramePreviews(captured) }
+                try {
+                    engine.setFramePreviews(captured)
+                    val said = engine.setTweenPreviews(samples)
+                    if (said.isNotEmpty()) post { said.forEach { onNotice?.invoke(it) } }
+                }
                 catch (e: Exception) { post { onRefused?.invoke(e.message ?: "That preview could not be shown") } }
             }
         }
+    }
+
+    /**
+     * TWEEN-LIVE export: the tiles one in-between redraws, drawn on the GL thread by the same replay the screen uses, for
+     * the export running on the save thread (which waits here; never call it from the UI or GL thread). Keys are the saved
+     * tile names (layer, cel, "tx_ty").
+     */
+    fun tweenExportTiles(boardId: String, frames: List<cc.joycreator.joybrush.core.doc.Frame>,
+                         sample: cc.joycreator.joybrush.core.anim.TweenFrameSample): Map<Triple<String, String, String>, ByteArray?> {
+        check(android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) { "Tween export tiles are read off the UI thread" }
+        val done = java.util.concurrent.CountDownLatch(1)
+        var tiles: Map<Triple<String, String, String>, ByteArray?>? = null
+        var failure: Throwable? = null
+        onGl {
+            try {
+                tiles = engine.tweenExportTiles(boardId, frames, sample).entries.associate { (k, v) ->
+                    Triple(k.first, k.second, cc.joycreator.joybrush.core.doc.DocOps.key(cc.joycreator.joybrush.core.paint.Tiles.tx(k.third),
+                        cc.joycreator.joybrush.core.paint.Tiles.ty(k.third))) to v
+                }
+            } catch (e: Throwable) { failure = e } finally { done.countDown() }
+        }
+        if (!done.await(30, java.util.concurrent.TimeUnit.SECONDS)) {
+            throw cc.joycreator.joybrush.androidkit.io.JbArchiveException("the tween could not be drawn in time; export it again")
+        }
+        failure?.let { throw cc.joycreator.joybrush.androidkit.io.JbArchiveException(it.message ?: "the tween could not be drawn") }
+        return checkNotNull(tiles)
     }
 
     fun previewClipMove(boardId: String?, rect: cc.joycreator.joybrush.core.doc.RectPx?) {

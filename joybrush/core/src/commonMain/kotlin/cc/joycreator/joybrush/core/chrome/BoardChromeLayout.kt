@@ -36,6 +36,8 @@ object BoardChromeLayout {
     data class Input(val board: Rect, val density: Float, val kind: BoardKind, val name: String = "Board",
         val selected: Boolean = false, val locked: Boolean = true, val armed: Boolean = false,
         val tiled: Boolean = false, val currentFrame: Int = 1, val holds: List<Int> = listOf(1),
+        /** Per frame: set to tween into the next one (JB-5.40). Shown only where its hold is above 1. */
+        val tweens: List<Boolean> = emptyList(),
         val pixelWidth: Int = 1920, val pixelHeight: Int = 1080,
         val pen: Point? = null, val penDown: Boolean = false, val penDownElapsedMs: Long = 120,
         val penLiftElapsedMs: Long = 300, val approachExitElapsedMs: Long = 300,
@@ -320,12 +322,13 @@ object BoardChromeLayout {
                 val x=b.left+(if(folded)4*d+cellLeft*14/44 else 8*d+cellLeft)-i.stripScrollPx
                 val y=if(folded)b.bottom+16*d else sy+7*d
                 val r=if(folded)rect(x,y,if(n+1==i.currentFrame)2f else 1f,if(n+1==i.currentFrame)12f else 6f) else rect(x,y,(film.cellWidth(n)/d)-4f,26f)
-                val col=if(i.liftedFrame==n+1)Colour.AMBER else if(n+1==i.currentFrame)Colour.PINK else Colour.PAPER
+                val tweening=i.tweens.getOrNull(n)==true && i.holds[n]>1
+                val col=if(i.liftedFrame==n+1)Colour.AMBER else if(n+1==i.currentFrame)Colour.PINK else if(tweening)Colour.CYAN else Colour.PAPER
                 add("cell-$n",r,col=col,a=if(folded)RULER_ALPHA else if(col==Colour.PAPER).55f else 1f,stroke=if(folded)0f else if(col==Colour.PAPER)1f else 1.5f,radius=if(folded)0f else 5f,
                     rotation=if(i.liftedFrame==n+1)-2f else 0f,scale=if(i.liftedFrame==n+1)1.1f else 1f,clip=if(folded)rect(b.left,b.bottom+10*d,b.width/d,22f) else strip)
                 if(!folded || n+1==i.currentFrame)text("cell-number-$n",if(folded)x+4*d else r.left,if(folded)y-2*d else y+8*d,if(folded)18f else r.width/d,12f,"${n+1}",col=col,a=if(folded)RULER_ALPHA else 1f)
-                control("cell-$n",if(folded)rect(x,y,i.holds[n]*14f,12f) else r,BoardChromeLabels.frame(n+1))
-                if(!folded && i.holds[n]>1)text("hold-$n",r.right-20*d,r.top+2*d,17f,8f,"×${i.holds[n]}",7f,col=Colour.AMBER)
+                control("cell-$n",if(folded)rect(x,y,i.holds[n]*14f,12f) else r,BoardChromeLabels.frame(n+1,tweening))
+                if(!folded && i.holds[n]>1)text("hold-$n",r.right-20*d,r.top+2*d,17f,8f,"×${i.holds[n]}",7f,col=if(tweening)Colour.CYAN else Colour.AMBER)
                 if(!folded && i.liftedFrame==n+1)for(index in firstElement until e.size){
                     e[index]=e[index].copy(rotationDeg=-2f,scale=1.1f,transformOrigin=Point(r.cx,r.cy))
                 }
@@ -429,6 +432,8 @@ object BoardChromeLabels {
     const val LOOP="When this clip ends: choose Loop, Ping-pong, Hold or Blank."
     const val ADD="Add a frame (a copy of this one). Hold for blank, link, hold longer or delete."
     fun frame(n:Int)="Frame $n. Tap to show it; drag sideways to move it, drag up to remove it; drag its right edge to hold it longer."
+    /** JB-5.40 T9: a tweening frame's hover label starts with the owner's own words. */
+    fun frame(n:Int,tweening:Boolean)=if(tweening)"Tween to the next frame. ${frame(n)}" else frame(n)
 }
 
 /** Hover playback is ephemeral: it never changes selection or writes the stored current frame. */

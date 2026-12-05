@@ -16,6 +16,9 @@ import cc.joycreator.joybrush.core.anim.ClipPlaybackScheduler
 import cc.joycreator.joybrush.core.anim.PlaybackClock
 import cc.joycreator.joybrush.core.anim.PlayMode
 import cc.joycreator.joybrush.core.anim.FilmStrip
+import cc.joycreator.joybrush.core.anim.FrameTweenToggle
+import cc.joycreator.joybrush.core.anim.TweenFrameSample
+import cc.joycreator.joybrush.core.anim.TweenPlayback
 import cc.joycreator.joybrush.core.chrome.BoardChromeIdentity
 import cc.joycreator.joybrush.core.chrome.BoardChromePenFade
 import cc.joycreator.joybrush.core.chrome.IconContrast
@@ -36,6 +39,11 @@ class BoardRuntimeController(private val context: Context, private val parent: F
         fun selectFrame(boardId: String, frameId: String)
         fun previewClipMove(boardId: String?, rect: RectPx?) {}
         fun preview(frames: Map<String, String>)
+        /**
+         * TWEEN-LIVE: the frames plus the boards showing an in-between right now (each on its sample's source frame).
+         * Hosts that cannot draw in-betweens keep showing the plain frames.
+         */
+        fun previewTweens(frames: Map<String, String>, tweens: Map<String, TweenFrameSample>) = preview(frames)
         fun tile(boardId: String?, ready: (String?) -> Unit) { ready(boardId) }
         fun onion(boardId: String?) {}
         /** Shows [rect] as the armed tile board's repeating tile while it is dragged; null returns to the saved one. */
@@ -104,6 +112,7 @@ class BoardRuntimeController(private val context: Context, private val parent: F
     private var clock: PlaybackClock? = null
     private var allClips: ClipPlaybackScheduler? = null
     private var previewFrames: Map<String, String> = emptyMap()
+    private var previewTweens: Map<String, TweenFrameSample> = emptyMap()
     private var started = 0L
     private var previewFrame: String? = null
     private var overlapTapPoint: Chrome.Point? = null
@@ -261,7 +270,7 @@ class BoardRuntimeController(private val context: Context, private val parent: F
         } } }
         spritePlaying = null; spriteClock = null; spritePlayingCell = null
         val hadPreview = playingBoard != null || allClips != null || previewFrames.isNotEmpty()
-        playingBoard = null; clock = null; allClips = null; previewFrame = null; previewFrames = emptyMap()
+        playingBoard = null; clock = null; allClips = null; previewFrame = null; previewFrames = emptyMap(); previewTweens = emptyMap()
         if (hadPreview) host.preview(emptyMap())
         if (cancelHover) views.values.forEach { it.cancelHoverPreview() }
         refreshOnion()
@@ -382,7 +391,7 @@ class BoardRuntimeController(private val context: Context, private val parent: F
                 selected = session.selectedBoardId == b.id, locked = b.locked, tiled = b.tiled, armed = session.armedBoardId == b.id,
                 otherTileArmed = current.boards.any { it.id == session.armedBoardId && it.kind == BoardKind.CANVAS },
                 onion = b.id in onionBoards,
-                currentFrame = index + 1, holds = holds.ifEmpty { listOf(1) }, pixelWidth = b.rect.w, pixelHeight = b.rect.h,
+                currentFrame = index + 1, holds = holds.ifEmpty { listOf(1) }, tweens = b.frames.map { it.tween }, pixelWidth = b.rect.w, pixelHeight = b.rect.h,
                 pen = p, penDown = penDown, penDownElapsedMs = SystemClock.uptimeMillis() - penChanged,
                 penLiftElapsedMs = SystemClock.uptimeMillis() - penChanged,
                 approachWasNear = b.id in approachExit, approachExitElapsedMs = now - (approachExit[b.id] ?: (now - 300)),
@@ -788,12 +797,21 @@ class BoardRuntimeController(private val context: Context, private val parent: F
     private fun add(id: String, mode: NewFrame) = edit { RegionDocumentOps.addFrame(it, id, mode) { UUID.randomUUID().toString() } }
     private fun frameMenu(id: String) {
         val b = board(id) ?: return
-        panels.menu("Frame",listOf("Duplicate", "Link", "Blank", "Hold…", "Delete")) { n -> when(n) {
+        val current = b.frames.firstOrNull { it.id == b.currentFrameId }
+        panels.menu("Frame",listOf("Duplicate", "Link", "Blank", "Hold…", FrameTweenToggle.label(current?.tween == true), "Delete")) { n -> when(n) {
             0 -> add(id, NewFrame.DUPLICATE); 1 -> add(id, NewFrame.LINK); 2 -> add(id, NewFrame.BLANK)
-            3 -> { val frame = b.frames.firstOrNull { it.id == b.currentFrameId } ?: return@menu
+            3 -> { val frame = current ?: return@menu
                 textForm("Frame hold", listOf("Ticks" to "${frame.holdFrames}")) { values -> values[0].toIntOrNull()?.let { ticks -> metadata { RegionDocumentOps.setHold(it, id, frame.id, ticks) } } ?: host.refusal("Enter a whole tick count") } }
-            4 -> b.currentFrameId?.let { frame -> edit { RegionDocumentOps.deleteFrame(it, id, frame) } }
+            4 -> current?.let { frame -> toggleTween(id, frame.id) }
+            5 -> b.currentFrameId?.let { frame -> edit { RegionDocumentOps.deleteFrame(it, id, frame) } }
         } }
+    }
+    /** JB-5.40 T1: one undo step; a one-tick frame is held for two in the same step so it has room to slide. */
+    internal fun toggleTween(id: String, frameId: String) {
+        // The edit runs later on the paint thread; the sentence comes from the document as it stands now.
+        val said = doc?.let { d -> runCatching { FrameTweenToggle.notice(FrameTweenToggle.toggle(d, id, frameId)) }.getOrNull() }
+        metadata { d -> FrameTweenToggle.toggle(d, id, frameId).doc }
+        said?.let(host::refusal)
     }
     fun offerCombine(a: String, b: String) {
         val first=board(a) ?: return; val second=board(b) ?: return
@@ -989,15 +1007,18 @@ class BoardRuntimeController(private val context: Context, private val parent: F
             if (!active) return
             val elapsed = (SystemClock.uptimeMillis() - started).toDouble()
             val all=allClips
-            val next: Double
-            val frames: Map<String,String>
-            if(all != null) { frames=all.framesAt(elapsed); next=all.nextChangeMs(elapsed) }
-            else {
+            // TWEEN-LIVE: one step gives the frames, the in-betweens (tweening holds wake on every tick) and the wake-up;
+            // a clip without tweens keeps its old frame clock exactly.
+            val step = if(all != null) all.step(elapsed) else {
                 val id=playingBoard ?: return; val b=board(id) ?: return; val c=clock ?: return
-                previewFrame=if(c.isBlank(elapsed)) RegionDocumentOps.BLANK_PREVIEW else b.frames[c.frameIndexAt(elapsed)].id
-                frames=mapOf(id to previewFrame!!); next=c.nextChangeMs(elapsed)
+                TweenPlayback.step(listOf(b to c), elapsed).also { previewFrame=it.frames[id] }
             }
-            if(frames != previewFrames) { previewFrames=frames; host.preview(frames); refreshTransform() }
+            val frames=step.frames; val next=step.nextMs
+            if(frames != previewFrames || step.tweens != previewTweens) {
+                val moved = frames != previewFrames
+                previewFrames=frames; previewTweens=step.tweens; host.previewTweens(frames, step.tweens)
+                if(moved) refreshTransform()
+            }
             // Hold / Blank retain their final preview. Stop, paint, a different play or document change clears it.
             if(next.isFinite()) parent.postDelayed(this,ceil(next-elapsed).toLong().coerceIn(1,250))
         }

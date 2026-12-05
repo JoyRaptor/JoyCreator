@@ -35,8 +35,8 @@ class TweenFrameCacheTest {
         assertEquals(listOf("next"), released)
         assertSame(c.get("shown"), c.get("shown"))
         val big = Frame("big", 400)
-        assertTrue(c.put("big", big))
-        c.show("big") // the old shown frame is no longer pinned, and the budget frees it
+        assertTrue(c.put("big", big, show = true)) // shown at once: kept even over budget
+        // The old shown frame is no longer pinned, and the budget frees it.
         assertEquals(listOf("next", "shown"), released)
         assertEquals(400, c.heldBytes)
     }
@@ -48,6 +48,19 @@ class TweenFrameCacheTest {
         assertFalse(c.put("huge", Frame("huge", 500)))
         assertEquals(listOf("huge"), released, "the caller's textures are freed, not leaked")
         assertNull(c.get("huge"))
+    }
+
+    @Test
+    fun playAllCanPinSeveralFramesBeforeTheyAreRendered() {
+        val released = mutableListOf<String>()
+        val c = cache(100, released)
+        c.put("old", Frame("old", 50))
+        c.pin(listOf("t1", "t2"))
+        assertTrue(c.put("t1", Frame("t1", 80)))
+        assertTrue(c.put("t2", Frame("t2", 80)), "pinned frames are kept even past the budget")
+        assertEquals(listOf("old"), released)
+        c.pin(emptyList())
+        assertEquals(listOf("old", "t1"), released)
     }
 
     @Test

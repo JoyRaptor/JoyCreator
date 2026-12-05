@@ -695,6 +695,8 @@ class JoyBrushActivity : Activity() {
             override fun selectFrame(boardId: String, frameId: String) = canvas.selectBoardFrame(boardId, frameId)
             override fun previewClipMove(boardId: String?, rect: cc.joycreator.joybrush.core.doc.RectPx?) = canvas.previewClipMove(boardId,rect)
             override fun preview(frames: Map<String, String>) = canvas.previewBoardFrames(frames)
+            override fun previewTweens(frames: Map<String, String>, tweens: Map<String, cc.joycreator.joybrush.core.anim.TweenFrameSample>) =
+                canvas.previewBoardFrames(frames, tweens)
             override fun tile(boardId: String?,ready: (String?) -> Unit) = canvas.setTileBoard(boardId,ready)
             override fun onion(boardId: String?) = canvas.setOnionBoard(boardId)
             override fun tilePreviewRect(boardId: String, rect: cc.joycreator.joybrush.core.doc.RectPx?) = canvas.setTilePreviewRect(boardId, rect)
@@ -3321,11 +3323,13 @@ class JoyBrushActivity : Activity() {
                             dest.warnings = warned
                         }
                         is SaveDest.BoardExport -> dest.warnings = cc.joycreator.joybrush.android.board.BoardExportCoordinator.write(
-                            contentResolver,dest.uri,cc.joycreator.joybrush.androidkit.io.ExportPicture.asShown(contents),dest.target,cacheDir)
+                            contentResolver,dest.uri,cc.joycreator.joybrush.androidkit.io.ExportPicture.asShown(contents),dest.target,cacheDir,
+                            tweenTiles = tweenTilesFor(contents, dest.target.boardId))
                         is SaveDest.BoardHandoff -> {
                             val prepared=cc.joycreator.joybrush.androidkit.io.BoardExport.stage(cc.joycreator.joybrush.androidkit.io.ExportPicture.asShown(contents),
                                 dest.target.copy(format=if(dest.image) cc.joycreator.joybrush.core.chrome.BoardExportLayout.Format.PNG
-                                    else cc.joycreator.joybrush.core.chrome.BoardExportLayout.Format.SPRITE_SHEET),cacheDir)
+                                    else cc.joycreator.joybrush.core.chrome.BoardExportLayout.Format.SPRITE_SHEET),cacheDir,
+                                tweenRenderer = tweenTilesFor(contents, dest.target.boardId)?.let { cc.joycreator.joybrush.androidkit.io.TweenExportRenderer(it) })
                             dest.bundle=prepared.directory
                         }
                     }
@@ -3924,6 +3928,18 @@ class JoyBrushActivity : Activity() {
     }
 
     /** The chosen export, encoded in full before the destination is touched. File thread. */
+    /**
+     * TWEEN-LIVE: a board export's in-betweens, drawn by the live engine (same replay as playback). Null when the board
+     * has no tweening frame, so plain exports never wait on the paint thread.
+     */
+    private fun tweenTilesFor(contents: cc.joycreator.joybrush.androidkit.io.JbContents, boardId: String):
+            ((cc.joycreator.joybrush.core.anim.TweenFrameSample) -> Map<Triple<String, String, String>, ByteArray?>)? {
+        val board = contents.doc.boards.firstOrNull { it.id == boardId } ?: return null
+        if (!cc.joycreator.joybrush.core.anim.TweenPlayback.hasTween(board)) return null
+        val frames = board.frames
+        return { sample -> canvas.tweenExportTiles(boardId, frames, sample) }
+    }
+
     private fun exportBytes(shown: JbContents, t: PngTarget, onWarning: (String) -> Unit = {}): ByteArray {
         val board = t.boardId
         if (t.svg) {

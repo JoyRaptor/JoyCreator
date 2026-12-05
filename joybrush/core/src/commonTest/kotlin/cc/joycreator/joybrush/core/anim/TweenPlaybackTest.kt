@@ -59,7 +59,7 @@ class TweenPlaybackTest {
     @Test
     fun aPingPongReturnLegCountsTheTweenBackDown() {
         // A B(hold 3, tween) C, ping-pong: forward A B B B C, back B B B, then A again.
-        val b = board("pp", Frame("A"), Frame("B", holdFrames = 3, tween = true), Frame("C"), end = "ping-pong")
+        val b = board("pp", Frame("A"), Frame("B", holdFrames = 3, tween = true), Frame("C"), end = "pingpong")
         val clock = PlaybackClock(b)
         val back = (5 until 8).map { tick -> TweenPlayback.step(listOf(b to clock), tick * 100.0 + 1.0) }
         assertEquals(listOf("B", "B", "B"), back.map { it.frames.getValue("pp") })

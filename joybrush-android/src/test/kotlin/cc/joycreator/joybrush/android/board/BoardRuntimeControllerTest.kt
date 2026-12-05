@@ -75,6 +75,36 @@ class BoardRuntimeControllerTest {
         controller.stopPreview()
         assertTrue(host.previews.last().isEmpty())
     }
+    @Test fun aTweeningHoldSendsEveryInBetweenTickAndStopClearsThem() {
+        var d=document(); val id=d.boards.last().id
+        d=RegionDocumentOps.addFrame(d,id,NewFrame.BLANK) { UUID.randomUUID().toString() }.doc
+        d=d.copy(boards=d.boards.map { b -> if(b.id==id) b.copy(fps=10f,
+            frames=b.frames.mapIndexed { index,frame -> if(index==0) frame.copy(holdFrames=4,tween=true) else frame },
+            currentFrameId=b.frames.first().id) else b })
+        val host=Host(d); val (controller,parent)=setup(host)
+        boardView(parent,id).host.action("play",false)
+        for(step in 0 until 4) shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100))
+        val fractions=host.tweens.mapNotNull { it[id]?.fraction }.distinct()
+        assertEquals(listOf(0.25,0.5,0.75),fractions.take(3))
+        assertTrue("frame two shows no in-between",host.tweens.last().isEmpty())
+        assertEquals(d,host.document)
+        controller.stopPreview()
+        assertTrue(host.previews.last().isEmpty())
+    }
+    @Test fun frameMenuTweenToggleIsOneEditAndHoldsAOneTickFrameForTwo() {
+        var d=document(); val id=d.boards.last().id
+        d=RegionDocumentOps.addFrame(d,id,NewFrame.DUPLICATE) { UUID.randomUUID().toString() }.doc
+        val first=d.boards.last().frames.first().id
+        val host=Host(d); val (controller,_)=setup(host)
+        controller.toggleTween(id,first)
+        val frame=host.document.boards.last().frames.first()
+        assertTrue(frame.tween); assertEquals(2,frame.holdFrames)
+        assertTrue(host.messages.last().contains("2 ticks"))
+        controller.documentChanged(host.document)
+        controller.toggleTween(id,first)
+        assertFalse(host.document.boards.last().frames.first().tween)
+        assertEquals(2,host.document.boards.last().frames.first().holdFrames)
+    }
     @Test fun clipEdgeDragMovesEveryDrawingInOneEditAndLockBlocksIt() {
         val host=Host(document()); val id=host.document.boards.last().id
         host.document=RegionDocumentOps.addFrame(host.document,id,NewFrame.BLANK) { UUID.randomUUID().toString() }.doc
@@ -665,6 +695,10 @@ class BoardRuntimeControllerTest {
         }
         override fun selectFrame(boardId:String,frameId:String) { document = RegionDocumentOps.selectFrame(document,boardId,frameId) }
         override fun preview(frames:Map<String,String>) { previews += frames }
+        val tweens = mutableListOf<Map<String,cc.joycreator.joybrush.core.anim.TweenFrameSample>>()
+        override fun previewTweens(frames:Map<String,String>,tweens:Map<String,cc.joycreator.joybrush.core.anim.TweenFrameSample>) {
+            previews += frames; this.tweens += tweens
+        }
         override fun tile(boardId:String?,ready:(String?)->Unit) { ready(boardId.takeIf { tileAllowed }) }
         override fun transform() = transform
         override fun contentRevision() = revision

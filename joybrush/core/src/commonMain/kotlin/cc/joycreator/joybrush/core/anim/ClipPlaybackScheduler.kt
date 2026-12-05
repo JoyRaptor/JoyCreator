@@ -15,6 +15,6 @@ class ClipPlaybackScheduler(boards: List<Board>) {
     fun nextChangeMs(elapsedMs: Double): Double = clips.minOfOrNull { it.second.nextChangeMs(elapsedMs) }
         ?: Double.POSITIVE_INFINITY
 
-    /** STUB (failing-first). */
+    /** TWEEN-LIVE: frames, in-betweens and the next wake-up for every clip at once (see [TweenPlayback.step]). */
     fun step(elapsedMs: Double): TweenPlaybackStep = TweenPlayback.step(clips, elapsedMs)
 }

@@ -2,6 +2,7 @@ package cc.joycreator.joybrush.core.anim
 
 import cc.joycreator.joybrush.core.brush.BrushPreset
 import cc.joycreator.joybrush.core.doc.BoardKind
+import cc.joycreator.joybrush.core.doc.Cel
 import cc.joycreator.joybrush.core.doc.DocException
 import cc.joycreator.joybrush.core.doc.JbDocument
 import cc.joycreator.joybrush.core.stroke.StrokeRecord
@@ -35,6 +36,16 @@ data class TweenScene(
             boardId: String,
             sample: TweenFrameSample,
             strokeSource: (layerId: String, celId: String) -> List<StrokeRecord>?,
+        ): TweenScene = buildWith(doc, boardId, sample,
+            read = { layerId, cel -> readDeclaredLines(layerId, cel.id, cel.strokesFile, strokeSource) },
+            between = Tween::between)
+
+        private fun buildWith(
+            doc: JbDocument,
+            boardId: String,
+            sample: TweenFrameSample,
+            read: (layerId: String, cel: Cel) -> List<StrokeRecord>,
+            between: (List<StrokeRecord>, List<StrokeRecord>, Float) -> List<StrokeRecord>,
         ): TweenScene {
             val board = doc.boards.firstOrNull { it.id == boardId }
                 ?: throw DocException("No such board \"$boardId\"")
@@ -110,25 +121,30 @@ data class TweenScene(
                 val targetCel = if (targetCelId == sourceCelId) sourceCel else layer.cels.firstOrNull { it.id == targetCelId }
                     ?: throw DocException("Layer \"${layer.id}\" has no cel \"$targetCelId\"")
 
-                val from = readDeclaredLines(layer.id, sourceCel.id, sourceCel.strokesFile, strokeSource)
+                val from = read(layer.id, sourceCel)
                 val records = if (fraction == 0f || sourceCelId == targetCelId) from
-                else {
-                    val to = readDeclaredLines(layer.id, targetCel.id, targetCel.strokesFile, strokeSource)
-                    Tween.between(from, to, fraction)
-                }
+                else between(from, read(layer.id, targetCel), fraction)
                 sceneLayers += TweenLayerScene(layer.id, sourceCelId, targetCelId, records)
             }
             return TweenScene(sourceFrame.id, targetFrameId, fraction, sceneLayers)
         }
 
-        /** STUB (failing-first). */
+        /**
+         * TWEEN-LIVE: the same scene from the engine's LIVE lines. A drawing that has not been saved declares no line
+         * files, so [lines] answers for every cel (null or empty: no lines there). Every pair is replayed through
+         * [WatercolourTween.betweenForReplay] with the drawing's frozen [brush] closure: ink keeps [Tween.between]'s
+         * meaning, a watercolour wash travels only by an exact translation, and anything else is refused (DocException)
+         * rather than drawn wrong.
+         */
         fun buildLive(
             doc: JbDocument,
             boardId: String,
             sample: TweenFrameSample,
             lines: (layerId: String, celId: String) -> List<StrokeRecord>?,
             brush: (String) -> BrushPreset?,
-        ): TweenScene = build(doc, boardId, sample) { l, c -> lines(l, c) }
+        ): TweenScene = buildWith(doc, boardId, sample,
+            read = { layerId, cel -> lines(layerId, cel.id).orEmpty() },
+            between = { a, b, t -> WatercolourTween.betweenForReplay(a, b, t, brush) })
 
         private fun readDeclaredLines(
             layerId: String,

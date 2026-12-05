@@ -962,6 +962,7 @@ class GlPaintEngine(
         boardDocument = null
         clipMovePreview = null
         framePreviews = emptyMap()
+        tweenPreviews.clear()
         tileBoardId=null; tilePreviewRect=null; onionBoardId=null; strokeTileRect=null
         undo.clear()
         nativeLines.clear()   // its base names died with the context
@@ -994,7 +995,8 @@ class GlPaintEngine(
      */
     internal fun heldTextureNames(): Int =
         layers.values.sumOf { it.ownedTextures().size + (it.mask?.ownedTextures()?.size ?: 0) } + strokeTiles.size + stampColors.size + freeLayerTex.size + freeStrokeTex.size + freeSmudgeTex.size + freeFloatTex.size +
-            compositor.heldNames() + boardCompositor.heldNames() + (recordedScene?.heldCacheTextures()?.size ?: 0)
+            compositor.heldNames() + boardCompositor.heldNames() + (recordedScene?.heldCacheTextures()?.size ?: 0) +
+            tweenPreviews.heldTextures
 
     /** Frees every GL object this engine owns. */
     fun release() {
@@ -1002,6 +1004,7 @@ class GlPaintEngine(
         if (!ready) { recordedWorkingTiles.reset(physicalContextEpoch); return }
         resetJointPaint(RecordedScene.ResetMode.SAME_CONTEXT)
         releaseRecordedScene()
+        tweenPreviews.clear()
         undo.clear()
         cancelStroke()
         val all = ArrayList<Int>()
@@ -2265,6 +2268,7 @@ class GlPaintEngine(
         tilePreviewRect = null
         clipMovePreview = null
         framePreviews = emptyMap()
+        tweenPreviews.clear()
     }
 
     fun layerOpacity(id: String): Float = layers[id]?.opacity ?: 1f
@@ -2322,6 +2326,7 @@ class GlPaintEngine(
         if (doc == null) { require(frames.isEmpty()) { "No board document is attached" }; return }
         if(clipMovePreview != null) setClipMovePreview(null,null)
         val requested = frames.toMap()
+        if (requested.isEmpty()) clearTweenPreviews()
         if (requested == framePreviews) return
         val timer = phaseTimer; val began = if (timer != null) System.nanoTime() else 0L
         try { applyFramePreviews(doc, requested) } finally { if (timer != null) timer("setFramePreviews", (System.nanoTime() - began) / 1e6) }
@@ -2984,7 +2989,7 @@ class GlPaintEngine(
         val keys=LinkedHashSet<Long>()
         val physical = (listOf<String?>(null) + plan.frames.map { planeOf(layer, it.celId) })
             .distinct().associateWith { cel ->
-                val source=physicalDisplayTiles(layer,cel)
+                val source=tweenPreviews.display(layer.id,cel,physicalDisplayTiles(layer,cel))
                 val move=clipMovePreview
                 val frame=plan.frames.firstOrNull { it.boardId == move?.first && planeOf(layer,it.celId) == cel }
                 if(move == null || frame == null) source else {
@@ -3062,6 +3067,69 @@ class GlPaintEngine(
 
     /** The planes' items (lines, pixel slabs) and bases beside the ordinary tiles; the tiles stay the pixel truth. */
     internal val nativeLines = NativeLines()
+
+    // ── TWEEN-LIVE: in-betweens while a clip plays (display only; tasks/jobs/TWEEN-LIVE_play_and_export_tweens.md) ──
+
+    /** True only inside a tween render: the replay may then run while frame previews are showing. */
+    private var tweenReplay = false
+    private val tweenPreviews = cc.joycreator.joybrush.androidkit.gl.lines.TweenPreviews(nativeLines, cc.joycreator.joybrush.androidkit.gl.lines.TweenPreviews.BUDGET_BYTES,
+        size.toLong() * size * 4, object : cc.joycreator.joybrush.androidkit.gl.lines.TweenPreviews.Gpu<RecordedLineUnit> {
+            override fun sharedCel(layerId: String): String? = layers[layerId]?.sharedCel
+            override fun render(layerId: String, record: StrokeRecord): RecordedLineUnit {
+                val brush = checkNotNull(nativeLines.brush(record.brushId)) { "This line's brush is missing from the drawing" }
+                tweenReplay = true
+                try { return prepareRecordedLine(layerId, record, brush) } finally { tweenReplay = false }
+            }
+            override fun tilesOf(unit: RecordedLineUnit): Set<Long> = unit.tiles.keys
+            override fun discard(unit: RecordedLineUnit) = discardRecordedLine(unit)
+            override fun compose(layerId: String, plane: LinePlane, tile: cc.joycreator.joybrush.androidkit.gl.lines.TweenOverlayPlan.Tile,
+                                 unitOf: (StrokeRecord) -> RecordedLineUnit?): Int? {
+                val layer = layers.getValue(layerId)
+                val cel = engineCel(layer, plane)
+                // A tile no item crossed before is its own base: borrowed, as the composer borrows every source.
+                val base = if (tile.baseIsTile) (if (cel == null) layer.tiles else layer.cels[cel])?.get(tile.key) else tile.base
+                return composeRecordedTile(tileItems(layer, plane, tile.key, base, tile.lines, unitOf = unitOf))
+            }
+            override fun release(texture: Int) = recycleLayerTex(texture)
+        })
+
+    /**
+     * Show these boards' in-betweens (board id to sample; empty: none). GL thread, after [setFramePreviews] has put each
+     * board on its sample's source frame. Returns sentences for boards whose tween cannot be drawn (said once each; those
+     * boards play their plain frames). Never touches lines, cels, the saved frame or undo.
+     */
+    fun setTweenPreviews(samples: Map<String, cc.joycreator.joybrush.core.anim.TweenFrameSample>): List<String> {
+        requireLocalPaint()
+        checkStrokeEnded("Playback cannot change during a stroke")
+        val doc = boardDocument
+        if (samples.isEmpty() || doc == null || recordedScene != null) { clearTweenPreviews(); return emptyList() }
+        require(samples.all { (board, s) -> framePreviews[board] == s.frameId }) { "Show the tween's frame before its in-between" }
+        val (changed, said) = tweenPreviews.show(doc, samples)
+        for (id in changed) layers[id]?.let(::invalidateProjection)
+        return said
+    }
+    /**
+     * Export (TWEEN-LIVE piece 4): the tiles one in-between redraws, read back in the saved tile format (premultiplied
+     * RGBA8; null = empty there), keyed (layer, cel, tile). [frames] is the clip as the export saw it: if the live clip
+     * has changed since, the export stops rather than mixing two versions. The screen is not touched.
+     */
+    fun tweenExportTiles(boardId: String, frames: List<cc.joycreator.joybrush.core.doc.Frame>,
+                         sample: cc.joycreator.joybrush.core.anim.TweenFrameSample): Map<Triple<String, String, Long>, ByteArray?> {
+        requireLocalPaint()
+        checkStrokeEnded("Finish the stroke before exporting the tween")
+        val doc = checkNotNull(boardDocument) { "The boards are not ready" }
+        check(recordedScene == null) { "This drawing's tweens cannot be exported yet" }
+        val live = doc.boards.firstOrNull { it.id == boardId }?.frames
+        check(live == frames) { "The clip changed while it was exporting; export it again" }
+        return tweenPreviews.renderOnce(doc, boardId, sample) { tiles ->
+            val out = LinkedHashMap<Triple<String, String, Long>, ByteArray?>()
+            for ((at, keys) in tiles) for ((key, tex) in keys) out[Triple(at.first, at.second, key)] = readTextureTile(tex)
+            out
+        }
+    }
+    private fun clearTweenPreviews() {
+        for (id in tweenPreviews.clear()) layers[id]?.let(::invalidateProjection)
+    }
 
     /**
      * A live stroke's records, handed over before [endStroke]; consumed by the commit that makes its step.
@@ -4471,7 +4539,7 @@ class GlPaintEngine(
         recordedLinePreparationCalls++
         check(ready) { "The drawing context is not ready for recorded replay" }
         check(!strokeInProgress && !wcFading) { "Finish the current stroke before replaying a line" }
-        check(framePreviews.isEmpty()) { "Stop playback before editing lines" }
+        check(framePreviews.isEmpty() || tweenReplay) { "Stop playback before editing lines" }
         require(tileBoardId == null) { "Recorded line replay on a periodic board is not connected yet" }
         require(storeOf(layerId)?.isMask == false) { "Recorded lines require a paint layer" }
         require(record.brushId == preset.id) { "A line must resolve its own frozen brush" }

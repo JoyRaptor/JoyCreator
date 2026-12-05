@@ -188,9 +188,12 @@ class BoardExportCoordinator(private val activity: Activity,
          * Return actual encoder warnings for the host's UI-thread completion message. A GIF can
          * acquire a Full loop cap only after its cadence is reduced, after the picker was shown. */
         fun write(resolver: ContentResolver, uri: Uri, contents: JbContents, request: BoardExportRequest, cache: File,
-            progress: (Int,Int) -> Unit = { _, _ -> }): List<String> {
+            progress: (Int,Int) -> Unit = { _, _ -> },
+            /** TWEEN-LIVE: the live engine's in-between tiles for this board; null exports no tweens (a tween clip is refused). */
+            tweenTiles: ((cc.joycreator.joybrush.core.anim.TweenFrameSample) -> Map<Triple<String,String,String>,ByteArray?>)? = null): List<String> {
             val warnings=linkedSetOf<String>()
-            BoardExport.stage(contents,request,cache,onWarning = { warnings.add(it) },onFrame = progress).use { staged ->
+            val tween=tweenTiles?.let { TweenExportRenderer(it) { w -> warnings.add(w) } }
+            BoardExport.stage(contents,request,cache,onWarning = { warnings.add(it) },onFrame = progress,tweenRenderer = tween).use { staged ->
                 if(!request.folder) {
                     require(staged.files.size == 1)
                     val output = resolver.openOutputStream(uri,"wt") ?: throw JbArchiveException("the export destination could not be opened")

@@ -85,6 +85,7 @@
     <string name="faditor_redo_named">Redo: %1$s</string>
     <string name="avatar_hover_head_pad">Drag to turn the head</string>
     <string name="avatar_hold_to_talk">Hold to talk</string>
+    <string name="avatar_hold_to_talk_short">Talk</string>
     <string name="avatar_hover_hold_to_talk">Hold to talk: the mouth moves while you hold</string>
     <string name="avatar_blink">Blink</string>
     <string name="avatar_hover_blink">Blink (hold to keep the eyes shut)</string>

@@ -133,3 +133,40 @@ default (unsure calls become settings):
   something of its own (picture, title, sprite, visualizer) with an end gets black under it; sound alone, a grade alone or
   an open-ended layer do not. `SpineTailTest` 16 (failed 7 first), cloud Studio 145/0, emulator `picture_only` run
   47527477527: 00:05 and the ruler, Undo empty, Redo back. Owed: Play over it and an export, on a phone.
+
+
+## Choice A (transitions overlap): build plan, 12-05 ("Studio solid" session; not started)
+**Why not one change:** a read-only scout found clip starts summed in about 30 places, not one (inventory with names:
+the 12-04 orchestrator's notes folder, `stu5-overlap-inventory-20261205.md`; summary here). Today the editor lays clips
+end to end and the export overlaps them by `TimeMap.effectiveTransitionMs`. Moving only `Timeline.segmentStartMs` would
+move part of the editor and shift overlays twice in the export. Build it behind a per-project flag, in this order:
+1. **One overlap rule.** A small pure class gives every clip start and the track length from the export's own number
+   (`TimeMap.effectiveTransitionMs`). `Timeline.segmentStartMs`, `getTotalDurationMs`, `getVideoTrackDurationMs`,
+   `clipSpanMs` and `SpineTail` read it; with the flag on, `TimeMap.editorToFileMs` is the identity. Test: flag off is
+   identical to today on random timelines (frozen copies, as PreviewClockTest did); flag on, editor time = file time.
+2. **Export in the same change.** `ExportManager.editorTimeOffsetFor` and its editor cursors (master audio,
+   frame-directive cursor, chunk planning, waveform window, sound lanes, PiP sound, black tail) take the new starts;
+   users of `TimeMap.clipEditorStartMs/headMs/seamMs` (FxLivePreviewController, FootageSpans, MotionTimelineBreaks,
+   RecordedAvatarMotion) too. Keep the head-trim. Parity test: an overlay at t shows at t in the file.
+3. **Preview.** `advanceToSegment` starts the next clip at in + `PreviewClock.blendMediaMs` (today at its in-point,
+   which is why B's head plays twice); FxLivePreviewController and MasterPlaybackEngine sums; CutJumps' own starts.
+4. **Timeline drawing.** `EditorTimelineView` lays clips side by side in about ten places (`computeRects`,
+   `timeToX`/`xToTime`, seams, minimaps, ruler, playhead cap): B's block starts T earlier and the overlap is the
+   transition chip; a tap in the overlap picks the transition. Fix the drag clamp (off by one seam, and its own limit
+   instead of the export's). Owner look needed for the overlap (one screenshot pick).
+5. **Transition edits become length edits.** Add, delete, duration and type pickers, the timeline drag (no undo step
+   today) and the AI add/remove close through `beginStructuralEdit`/`endStructuralEdit`; add "transition" to
+   `RippleCheck.asksAfter` so the ripple line offers Leave/Move (already built). Trims, speed and loops that change the
+   clamped overlap are already structural edits.
+6. **Old projects keep their picture.** No usable version field (schemaVersion is rewritten on load): a written-once
+   per-project flag (the `fxMigrated` pattern). On open, a project with transitions and no flag shifts its layers,
+   sounds and markers once by the old `TimeMap` offset, then writes the flag; persisted undo snapshots get the same
+   idempotent shift. Projects without transitions need nothing. New projects start with the flag on.
+7. **Old behaviour selectable** (house rule): a project setting "Clips overlap at transitions" (default on) that runs
+   step 6 backwards when switched off.
+**Open decision for the owner:** captions of the outgoing clip end where its clip ends (overlapping the blend) or where
+the blend starts. Tests that change on purpose: TimeMapTest, PreviewClockTest, CutJumpsTest, FootageSpansTest,
+MotionTimelineBreaksTest, RippleCheckTest, RippleAnswerTest, AnchorShiftTest.
+**Who:** one Opus session from a fresh context, steps 1-3 as one landing (flag off for users until step 6), then 4-7;
+emulator script per step (two clips, a 1 s transition, a title after the seam: length 1 s shorter, title on its frame in
+preview and export).

@@ -28,6 +28,7 @@ on:
           - playRelease
           - tests
           - defaultDebugTest
+          - playReleaseApk
       suites:
         description: "tests only: all, or any of jb-core jb-androidkit jb-android studio joybot (comma or space separated)"
         required: false
@@ -132,6 +133,7 @@ jobs:
           CAP="$(echo "${V:0:1}" | tr a-z A-Z)${V:1}"
           case "$V" in
             *Release)         TASK=":app:bundle$CAP" ;;
+            playReleaseApk)   TASK=":app:assemblePlayRelease" ;;
             defaultDebugTest) TASK=":app:assembleDefaultDebug :app:assembleDefaultDebugAndroidTest" ;;
             *)                TASK=":app:assemble$CAP" ;;
           esac
@@ -207,6 +209,8 @@ jobs:
             *Release)
               find app/build/outputs/bundle -name '*.aab' -exec cp {} cloud-out/ \;
               find app/build/outputs/mapping -name mapping.txt -exec cp {} cloud-out/ \; || true ;;
+            playReleaseApk)
+              find app/build/outputs/apk/play/release -name '*arm64-v8a*.apk' -exec cp {} cloud-out/ \; ;;
             defaultDebugTest)
               find app/build/outputs/apk -name '*arm64-v8a*.apk' -exec cp {} cloud-out/ \;
               find app/build/outputs/apk/androidTest -name '*.apk' -exec cp {} cloud-out/ \; ;;

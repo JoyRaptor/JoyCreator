@@ -53,8 +53,12 @@ public class AvatarSceneRoomTest {
                 if (chair == null) Emu.sleep(1000);
             }
             assertNotNull("the director's chair button", chair);
-            Emu.tap(chair);
-            Emu.sleep(600);
+            // a tap that lands in a stall of the main thread (dozens of skipped frames while the room loads) turns into a long press and the
+            // chair's hover label eats it (12-05 take test, same fault): give each tap 3 s to open the chair, then tap again
+            for (int tries = 0; tries < 3 && byText(root, "Scene") == null; tries++) {
+                Emu.tap(chair);
+                for (int i = 0; i < 12 && byText(root, "Scene") == null; i++) Emu.sleep(250);
+            }
             Emu.tap(mustText(root, "Scene"));
             Emu.sleep(1200);
             shot(out, "1-scene-part-on-the-strip");

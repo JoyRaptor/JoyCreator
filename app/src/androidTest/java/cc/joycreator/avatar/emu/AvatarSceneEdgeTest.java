@@ -55,6 +55,7 @@ public class AvatarSceneEdgeTest {
             AvatarRoomActivity[] a = new AvatarRoomActivity[1];
             sc.onActivity(x -> a[0] = x);
             View root = a[0].getWindow().getDecorView();
+            look = new LookSweep(dp, root.getWidth());
             View chair = null;
             for (int i = 0; i < 60 && chair == null; i++) {
                 chair = byDesc(root, "The director");
@@ -186,6 +187,8 @@ public class AvatarSceneEdgeTest {
             shot(out, "5-tapped");
             assertEquals("a tap brings him to the edge", edgeStage, atTap, 150);
             assertEquals("and the tab goes", 0, tabCount(room));
+            log.append("look sweep\n").append(look.report().isEmpty() ? "  all on Studio's look\n" : look.report());
+            assertEquals("the waiting tabs are not on Studio's look:\n" + look.report(), 0, look.found.size());
         } finally {
             Log.i(Emu.TAG, log.toString());
             try (java.io.FileOutputStream f = new java.io.FileOutputStream(new File(out, "edge.txt"))) {
@@ -350,8 +353,12 @@ public class AvatarSceneEdgeTest {
         Emu.save(Bitmap.createScaledBitmap(c, cw * 4, ch * 4, true), new File(out, name + ".png"));
     }
 
-    private static void shot(File out, String name) throws Exception {
+    /** Studio's look measured on every picture, the waiting tabs included (scene cards look, 12-05). */
+    private LookSweep look;
+
+    private void shot(File out, String name) throws Exception {
         Bitmap pic = Emu.screen();
+        if (look != null) Emu.ins().runOnMainSync(() -> look.views(name));
         if (pic != null) Emu.save(pic, new File(out, name + ".png"));
     }
 

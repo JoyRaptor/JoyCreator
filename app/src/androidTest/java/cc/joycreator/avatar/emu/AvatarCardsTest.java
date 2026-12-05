@@ -7,6 +7,7 @@ import android.graphics.Bitmap;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -79,6 +80,7 @@ public class AvatarCardsTest {
             scrollTo(0f);
             part("head", "setup-head");
             pinNamesApart("setup-head");
+            oneNeckDot("setup-head");
             descriptionsAreStudiosSize("setup-head");
             firstDrawingTileShowsTheDrawing();
             headAnglesWork();
@@ -155,6 +157,20 @@ public class AvatarCardsTest {
             log.append("face sheet: ").append(faceChip == null ? "no Face settings chip with the face on" : faceShows ? "showing" : "not showing").append('\n');
             if (!faceShows) problems.append("the face settings sheet did not open from its chip with the face on\n");
             Emu.sleep(800);                                              // (a bottom sheet slides up slowly on the software GPU)
+            ui(() -> {                                                   // a proper sheet: the whole width, so no strip of the room shows beside it
+                try {
+                    android.app.Dialog dl = (android.app.Dialog) field(field(field(room, "performPanel"), "faceSheet"), "dialog");
+                    View sh = dl == null ? null : dl.findViewById(com.google.android.material.R.id.design_bottom_sheet);
+                    int sw = room.getWindow().getDecorView().getWidth();
+                    if (sh != null) {
+                        log.append("face sheet width: ").append(sh.getWidth()).append(" of ").append(sw).append(" px\n");
+                        if (sh.getWidth() < sw - Math.round(2 * room.getResources().getDisplayMetrics().density))
+                            problems.append("the face sheet is ").append(sh.getWidth()).append(" px wide on a ").append(sw).append(" px screen: the room shows beside it\n");
+                    }
+                } catch (Exception e) {
+                    log.append("(face sheet width not read: ").append(e).append(")\n");
+                }
+            });
             shot("perform-face-sheet");
             ui(() -> {                                                   // (closed in code: a back key into a sheet still sliding up was refused)
                 try {
@@ -173,6 +189,7 @@ public class AvatarCardsTest {
             shot("menu");
             back();
             Emu.sleep(600);
+            layersEyesAreStudios();
             takeBarWordsAreOffTheLaneBars();
             holdGoesToSetUp();
             menuDoorsWork();
@@ -1321,6 +1338,32 @@ public class AvatarCardsTest {
      * The pins' names on the picture never run together (PARITY row 26: the head in hand showed four "Neck" pins, their words printed
      * over each other): the pills the stage drew on the last frame do not overlap.
      */
+    /**
+     * The head in hand shows ONE Neck dot, as the pilot ({@code al-cards.js}: the head's own pivot); it showed one per drawing it
+     * holds, all at the same spot (look part 3). Counts the dots the stage is asked to draw, by their words.
+     */
+    private void oneNeckDot(String card) {
+        int[] count = {0, 0};
+        Emu.ins().runOnMainSync(() -> {
+            try {
+                Object stage = get("stage");
+                Field mf = stage.getClass().getDeclaredField("marks");
+                mf.setAccessible(true);
+                Object marks = mf.get(stage);
+                if (marks == null) return;
+                for (Object d : (List<?>) marks.getClass().getMethod("dots").invoke(marks)) {
+                    count[1]++;
+                    if ("Neck".equals(d.getClass().getField("label").get(d))) count[0]++;
+                }
+            } catch (Exception e) {
+                log.append("(could not count the Neck dots: ").append(e).append(")\n");
+                count[0] = -1;
+            }
+        });
+        log.append("neck dots at ").append(card).append(": ").append(count[0]).append(" of ").append(count[1]).append(" dots\n");
+        if (count[0] != 1 && count[0] >= 0) problems.append("the head in hand shows ").append(count[0]).append(" Neck dots at ").append(card).append(" (the pilot shows one)\n");
+    }
+
     private void pinNamesApart(String card) {
         StringBuilder wrong = new StringBuilder();
         int[] count = {0};
@@ -1397,6 +1440,11 @@ public class AvatarCardsTest {
         Bitmap s = Emu.screen();
         assertNotNull("no screenshot", s);
         ui(() -> look.views(name));
+        ui(() -> {                                                      // a heading must not end the left column with its rows in the right (look part 3: EYELIDS)
+            View b = (View) get("panelBody");
+            String alone = b.isShown() ? headingLeftAlone(b) : null;
+            if (alone != null) problems.append("a heading ends the left column with nothing under it: \"").append(alone).append("\" at ").append(name).append('\n');
+        });
         if (!name.startsWith("door-") && !name.equals("menu") && !name.contains("sheet") && !name.contains("pick")) {
             android.graphics.Rect[] pr = {null};
             ui(() -> {
@@ -1414,6 +1462,64 @@ public class AvatarCardsTest {
             log.append("      NOT A NUMBER at ").append(name).append(": ").append(nan).append('\n');
             Log.i(Emu.TAG, "NOT A NUMBER at " + name + ": " + nan);
         }
+    }
+
+    /**
+     * The words of a section label that ends the left column of a two-column card with nothing under it (its section stands in the
+     * right column), or null. Reads the card's private {@code where} (0 full width, 1 left, 2 right), so it also runs on the old room.
+     */
+    /**
+     * The Layers list's eyes are Studio's: a plain eye icon (dimmed and crossed when hidden), no box behind it. The 12-05 tablet
+     * picture showed every visible layer's eye as a solid cyan square. Photographed as "layers-list" (phone: after the Layers tab).
+     */
+    private void layersEyesAreStudios() throws Exception {
+        ui(() -> call("setLayersShown", true));
+        Emu.sleep(900);
+        shot("layers-list");
+        int[] n = {0, 0};
+        StringBuilder boxed = new StringBuilder();
+        ui(() -> eyes(room.getWindow().getDecorView(), n, boxed));
+        log.append("layer eyes: ").append(n[0]).append(" shown, ").append(n[1]).append(" crossed\n");
+        if (n[0] + n[1] == 0) problems.append("the Layers list shows no eyes\n");
+        if (boxed.length() > 0) problems.append("a layer's eye has a box behind it (Studio's is a plain icon):").append(boxed).append('\n');
+        ui(() -> call("setLayersShown", false));
+        Emu.sleep(400);
+    }
+
+    private static void eyes(View v, int[] n, StringBuilder boxed) {
+        if (v instanceof TextView && v.isShown()) {
+            CharSequence t = ((TextView) v).getText();
+            boolean on = "visibility".contentEquals(t), off = "visibility_off".contentEquals(t);
+            if (on || off) {
+                n[on ? 0 : 1]++;
+                if (v.getBackground() != null && boxed.indexOf(" " + t) < 0) boxed.append(' ').append(t).append(" (").append(v.getBackground().getClass().getSimpleName()).append(')');
+            }
+        }
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) eyes(((ViewGroup) v).getChildAt(i), n, boxed);
+    }
+
+    private static String headingLeftAlone(View v) {
+        if (v instanceof LinearLayout && v.getClass().getSimpleName().equals("CardColumns")) {
+            try {
+                Field f = v.getClass().getDeclaredField("where");
+                f.setAccessible(true);
+                int[] at = (int[]) f.get(v);
+                ViewGroup g = (ViewGroup) v;
+                if (at != null && at.length == g.getChildCount())
+                    for (int i = 0; i + 1 < at.length; i++)
+                        if (at[i] == 1 && at[i + 1] != 1 && g.getChildAt(i).getVisibility() == View.VISIBLE
+                                && Boolean.TRUE.equals(g.getChildAt(i).getTag(com.fadcam.R.id.avatar_section_start)))
+                            return g.getChildAt(i) instanceof TextView ? ((TextView) g.getChildAt(i)).getText().toString() : "(a section)";
+            } catch (Exception e) {
+                return null;
+            }
+        }
+        if (v instanceof ViewGroup)
+            for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) {
+                String s = headingLeftAlone(((ViewGroup) v).getChildAt(i));
+                if (s != null) return s;
+            }
+        return null;
     }
 
     private void ui(Runnable r) {

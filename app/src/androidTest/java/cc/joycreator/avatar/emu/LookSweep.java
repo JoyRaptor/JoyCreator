@@ -88,6 +88,15 @@ final class LookSweep {
             if (lay != null && t.length() > 0 && lay.getLineCount() == 1 && lay.getEllipsisCount(0) == 0
                     && lay.getLineWidth(0) > room + 2 * dp)
                 add("words cut off (" + Math.round(lay.getLineWidth(0) / dp) + " dp of words in " + Math.round(room / dp) + " dp): " + who, card);
+            // ...and words ended in dots ("Shoulder sensiti...", look part 3). A layer's own name from the file may be long: the
+            // list's rows are the one place dots are right (the name is the user's, not the room's).
+            if (lay != null && t.length() > 0 && !inList(v)) {
+                for (int ln = 0; ln < lay.getLineCount(); ln++)
+                    if (lay.getEllipsisCount(ln) > 0) {
+                        add("words end in dots (\"" + t + "\" in " + Math.round(room / dp) + " dp): " + who, card);
+                        break;
+                    }
+            }
         }
         GradientDrawable gd = rounded(v.getBackground());
         if (gd != null && gd.getShape() == GradientDrawable.RECTANGLE) {
@@ -168,6 +177,12 @@ final class LookSweep {
         StringBuilder b = new StringBuilder();
         for (Map.Entry<String, String> e : found.entrySet()) b.append("  [").append(e.getValue()).append("] ").append(e.getKey()).append('\n');
         return b.toString();
+    }
+
+    private static boolean inList(View v) {
+        for (android.view.ViewParent p = v.getParent(); p != null; p = p.getParent())
+            if (p instanceof androidx.recyclerview.widget.RecyclerView) return true;
+        return false;
     }
 
     private static boolean empty(CharSequence s) {

@@ -42,6 +42,7 @@ public class AvatarSceneRoomTest {
             AvatarRoomActivity[] a = new AvatarRoomActivity[1];
             sc.onActivity(x -> a[0] = x);
             View root = a[0].getWindow().getDecorView();
+            look = new LookSweep(a[0].getResources().getDisplayMetrics().density, root.getWidth());
             View chair = null;
             for (int i = 0; i < 60 && chair == null; i++) {                     // a slow emulator takes its time to lay the room out
                 chair = byDesc(root, "The director");
@@ -112,6 +113,8 @@ public class AvatarSceneRoomTest {
             assertFalse("left the scene", open(a[0]));
             shot(out, "11-back-on-the-empty-scene");
             assertFalse("the room closed", a[0].isFinishing());
+            Log.i(Emu.TAG, "scene look sweep\n" + (look.report().isEmpty() ? "  all on Studio's look\n" : look.report()));
+            assertEquals("the scene's cards are not on Studio's look:\n" + look.report(), 0, look.found.size());
         }
     }
 
@@ -142,9 +145,13 @@ public class AvatarSceneRoomTest {
         return v[0];
     }
 
+    /** Studio's look measured on every picture (look part 3: the scene's cards were never held to it). */
+    private LookSweep look;
+
     private void shot(File out, String name) throws Exception {
         Bitmap s = Emu.screen();
         assertNotNull("no screenshot", s);
+        if (look != null) Emu.ins().runOnMainSync(() -> look.views(name));
         Emu.save(s, new File(out, name + ".png"));
         s.recycle();
     }

@@ -66,7 +66,7 @@ fi
 
 # motion <dx> <dy> <moves> [pause-at-move pause-seconds]: one finger: down on the pill, <moves> moves of (dx,dy) px, up
 HAS_MOTION=1
-adb shell input motionevent 2>&1 | grep -qi "unknown\|error" && HAS_MOTION=0
+adb shell input 2>&1 | grep -q motionevent || HAS_MOTION=0
 motion() {
     local dx=$1 dy=$2 n=$3 pause_at=${4:-0} pause_s=${5:-0} i x=$PX y=$PY
     adb shell input motionevent DOWN "$x" "$y"

@@ -4,7 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /** The words for a part's role (as the pilot's cards say them); a part with no known role is called by its own name. */
-final class RoleNames {
+public final class RoleNames {
     private static final Map<String, String> WORDS = new HashMap<>();
 
     static {
@@ -19,7 +19,7 @@ final class RoleNames {
 
     private RoleNames() {}
 
-    static String of(String role, String name) {
+    public static String of(String role, String name) {
         String s = WORDS.get(role);
         if (s != null) return s;
         if (name != null && !name.isEmpty()) return name;

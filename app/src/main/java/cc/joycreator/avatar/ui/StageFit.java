@@ -38,13 +38,18 @@ public final class StageFit {
      * {@code top}: pixels the hint pill takes (the least is 44 dp); {@code bottom}: pixels the buttons and strip take.
      */
     public static float[] fit(float[] b, float width, float height, float top, float bottom, float dp, float canvasW, float canvasH) {
+        return fit(b, width, height, top, bottom, dp, canvasW, canvasH, PAD_DP);
+    }
+
+    /** As above with the side pad in dp (the pilot closes in on a part with 8, frames the whole character with 14). */
+    public static float[] fit(float[] b, float width, float height, float top, float bottom, float dp, float canvasW, float canvasH, float padDp) {
         float w = Math.max(8, b[2] - b[0]), hh = Math.max(8, b[3] - b[1]);
         float t = Math.max(TOP_MIN_DP * dp, top), bot = Math.max(0, bottom);
         if (height - t - bot < LEAST_DP * dp) {
             t = TOP_MIN_DP * dp;
             bot = 0;
         }
-        float pad = PAD_DP * dp;
+        float pad = padDp * dp;
         float s = Math.min((width - pad * 2) / w, (height - t - bot - pad * 1.4f) / hh);
         float full = canvasW > 0 && canvasH > 0 ? Math.min(width / canvasW, height / canvasH) : s;
         s = Math.max(1e-4f, Math.min(s, full * 5));

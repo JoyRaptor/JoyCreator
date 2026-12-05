@@ -45,6 +45,8 @@ import com.fadcam.ui.faditor.motion.flow.IndexedFootageMedia;
 import com.fadcam.ui.faditor.motion.flow.PreviewIndexedFlow;
 import com.fadcam.ui.faditor.motion.flow.FlowPairTexturesGl;
 import com.fadcam.ui.faditor.motion.flow.HighFootageGatherGl;
+import com.fadcam.ui.faditor.motion.flow.FootageTrailRings;
+import com.fadcam.ui.faditor.motion.FootageTrailPlan;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -1976,6 +1978,10 @@ public class FxPreviewTextureView extends TextureView
     @Nullable private FastFootageGatherGl footageGather;
     private boolean fastFootageFailed;
     @Nullable private HighFootageGatherGl highFootageGather;
+    /** STU-7 video trails: the playing preview's earlier frames (the export keeps its own). */
+    @Nullable private FootageTrailRings footageTrail;
+    /** Debug only: draw the one-frame blur under a footage trail (the emulator's planted fault). */
+    private volatile boolean footageTrailOff;
     @Nullable private FlowPairTexturesGl highFootageFlow;
     @Nullable private FlowPairTexturesGl pausedFootageAfter;
     @Nullable private PausedFootageColorWorker pausedColorWorker;
@@ -2035,6 +2041,11 @@ public class FxPreviewTextureView extends TextureView
 
     public void requestMotionReadback(@NonNull MotionPreviewReadback capture) {
         if (com.fadcam.BuildConfig.DEBUG) motionReadback = capture;
+    }
+
+    /** Debug builds only: the playing preview ignores footage trails (MotionFootageTrailTest's fault). */
+    public void disableFootageTrailForTest() {
+        if (com.fadcam.BuildConfig.DEBUG) footageTrailOff = true;
     }
 
     private void drawFrame() {
@@ -2247,6 +2258,7 @@ public class FxPreviewTextureView extends TextureView
             if (footageFlow != null) footageFlow.reset();
             clearHighFootageHistory();
             clearPausedFootageColors();
+            clearFootageTrail();   // outside the span: its fences end the trail
             if (input == null) releaseHighFootage();
             return 0;
         }
@@ -2267,6 +2279,9 @@ public class FxPreviewTextureView extends TextureView
             if (footageFlow != null) footageFlow.reset();
             clearHighFootageHistory();
             clearPausedFootageColors();
+            // A trail keeps its earlier frames while the flow is only late (the export never
+            // waits for it); a source cut ends it, as the export's renderTrail.
+            if (previousPair != null && previousPair.crossesCut()) clearFootageTrail();
         }
         long nextUs = neighbours == null ? Long.MIN_VALUE : neighbours.nextUs();
         var nextPair = nextUs == Long.MIN_VALUE ? null : indexed.ready(frame, ptsUs, nextUs);
@@ -2336,33 +2351,26 @@ public class FxPreviewTextureView extends TextureView
                     || (newestFootagePts != Long.MIN_VALUE
                     && (pts < newestFootagePts || pts - newestFootagePts > FAST_FOOTAGE_MAX_GAP_US))) {
                 clearHighFootageHistory();
+                clearFootageTrail();   // another source, a seek or a jump: the earlier frames are elsewhere
             }
             highFootageGeometry = source;
             highFootageEpoch = frame.continuityEpoch();
             if (pts != newestFootagePts) {
                 newestFootageSlot = 1 - newestFootageSlot;
                 previousFootagePts = newestFootagePts;
-                int oldFbo = targets[0][1];
-                try {
-                    GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER,
-                            highFootageTargets[newestFootageSlot][1]);
-                    GLES20.glViewport(0, 0, width, height);
-                    GLES20.glUseProgram(presentProgram);
-                    bindQuad(presentProgram);
-                    setSampler(presentProgram, "uTexSampler", targets[0][0], 0, true);
-                    GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
-                    androidx.media3.common.util.GlUtil.checkGlError();
-                } finally {
-                    GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, oldFbo);
-                }
+                copyFootage(targets[0][0], highFootageTargets[newestFootageSlot][1], width, height);
                 newestFootagePts = pts;
             }
             var pair = !canPair || previousFootagePts == Long.MIN_VALUE ? null
                     : indexed.ready(frame, previousFootagePts, pts);
             var uploaded = highFootageFlow.set(pair);
-            if (uploaded == null || frame.periodUs() <= 0) return false;
             var input = exposure.input();
-            var taps = input.shutterAt(frame.editorTimeUs()).schedule(frame.editorTimeUs(), frame.periodUs(),
+            var at = input.shutterAt(frame.editorTimeUs());
+            if (FootageTrailPlan.wants(at) && !footageTrailOff) {
+                return drawFootageTrail(exposure, indexed, frame, source, at, pair, uploaded, width, height);
+            }
+            if (uploaded == null || frame.periodUs() <= 0) return false;
+            var taps = at.schedule(frame.editorTimeUs(), frame.periodUs(),
                     HighFootageGatherGl.MAX_TAPS, exposure.fences(), sourceCuts);
             // A live decoder supplies the previous donor. The gather keeps the centre color
             // for any future taps until a route can supply the exact next staged frame.
@@ -2380,6 +2388,66 @@ public class FxPreviewTextureView extends TextureView
             FLog.w(TAG, "Indexed footage motion blur unavailable for this GL context", failure);
             return false;
         }
+    }
+
+    /**
+     * STU-7 video trails while playing, as the export's {@code HighFootageExportEffect.renderTrail}:
+     * this frame's own one-frame smear (or its sharp picture while its flow is not ready) and its
+     * sharp picture join the rings, then the plan's frames are summed into {@code targets[2]}. The
+     * rings are sized from the source picture, as the export's, so the trail is as long. Paused,
+     * the exact frame at rest shows the export's own frame (clips never count as drawn live).
+     */
+    private boolean drawFootageTrail(FastFootageExposure exposure, PreviewIndexedFlow indexed,
+                                     PreviewMotionClock.Frame frame, LiveFlowGl.SourceGeometry source,
+                                     MotionShutter.Controls at, @Nullable com.fadcam.ui.faditor.motion.flow.FlowCache.Pair pair,
+                                     @Nullable HighFootageGatherGl.Pair uploaded, int width, int height)
+            throws java.io.IOException, androidx.media3.common.util.GlUtil.GlException {
+        if (footageTrail == null) footageTrail = new FootageTrailRings(getContext().getAssets());
+        var input = exposure.input();
+        long editorUs = frame.editorTimeUs();
+        int smearFbo = footageTrail.begin(at, input.keys().maxAngle(input.shutter()), editorUs, width, height,
+                footageStage[4], footageStage[5]);
+        if (smearFbo != 0) {
+            boolean drawn = false;
+            if (uploaded != null && frame.periodUs() > 0
+                    && indexed.ready(frame, previousFootagePts, frame.decodedPtsUs()) == pair) {
+                var taps = FootageTrailPlan.ringShutter(at).schedule(editorUs, frame.periodUs(),
+                        HighFootageGatherGl.MAX_TAPS, exposure.fences(), MotionBreaks.none());
+                var staged = new HighFootageGatherGl.Frame(
+                        highFootageTargets[1 - newestFootageSlot][0], targets[0][0], 0,
+                        uploaded, null, input.speed(), source.left(), source.bottom(),
+                        source.right(), source.top());
+                drawn = highFootageGather.draw(staged, smearFbo, width, height,
+                        pair.forward.width, pair.forward.height, editorUs, taps);
+            }
+            if (!drawn) copyFootage(targets[0][0], smearFbo, width, height);
+        }
+        int sharpFbo = footageTrail.sharpTarget();
+        if (sharpFbo != 0) copyFootage(targets[0][0], sharpFbo, width, height);
+        footageTrail.draw(at, editorUs, frame.periodUs(), exposure.fences(), targets[0][0], targets[2][1]);
+        return true;
+    }
+
+    /** A plain copy of a staged footage picture into {@code fbo}. */
+    private void copyFootage(int texture, int fbo, int width, int height) {
+        int oldFbo = targets[0][1];
+        try {
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, fbo);
+            GLES20.glViewport(0, 0, width, height);
+            GLES20.glUseProgram(presentProgram);
+            bindQuad(presentProgram);
+            setSampler(presentProgram, "uTexSampler", texture, 0, true);
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
+            androidx.media3.common.util.GlUtil.checkGlError();
+        } catch (androidx.media3.common.util.GlUtil.GlException failure) {
+            throw new IllegalStateException("Footage copy failed", failure);
+        } finally {
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, oldFbo);
+        }
+    }
+
+    private void clearFootageTrail() {
+        if (footageTrail != null) footageTrail.clear();
     }
 
     private boolean drawPausedHighFootage(FastFootageExposure exposure, PreviewIndexedFlow indexed,
@@ -2460,7 +2528,7 @@ public class FxPreviewTextureView extends TextureView
         // Called on every frame without footage input: nothing held means nothing to do (no
         // EGL query per frame while motion blur is off).
         if (pausedColorWorker == null && pausedColors == null && pausedFootageAfter == null
-                && highFootageFlow == null && highFootageGather == null
+                && highFootageFlow == null && highFootageGather == null && footageTrail == null
                 && highFootageWidth == 0 && highFootageHeight == 0) return;
         boolean contextCurrent = eglContext != EGL14.EGL_NO_CONTEXT
                 && eglContext.equals(EGL14.eglGetCurrentContext());
@@ -2486,6 +2554,17 @@ public class FxPreviewTextureView extends TextureView
         }
         highFootageFlow = null;
         highFootageGather = null;
+        if (footageTrail != null) {
+            if (contextCurrent) {
+                try { footageTrail.release(); }
+                catch (androidx.media3.common.util.GlUtil.GlException failure) {
+                    FLog.w(TAG, "Could not release footage trail frames", failure);
+                }
+            } else {
+                footageTrail.abandon();
+            }
+            footageTrail = null;
+        }
         releaseHighFootageTargets(contextCurrent);
         highFootageWidth = highFootageHeight = 0;
     }

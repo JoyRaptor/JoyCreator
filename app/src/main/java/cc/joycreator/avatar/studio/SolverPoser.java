@@ -121,18 +121,6 @@ public final class SolverPoser implements CharacterPoser {
         }
     }
 
-    @Override
-    public synchronized void settle(Map<String, Object> signals, double seconds) {
-        if (broken || (!Double.isNaN(lastT) && seconds <= lastT)) return;
-        try {
-            ensureSolver();
-            solve(signals, seconds);
-            last = null;   // the kept picture is no longer of lastT
-        } catch (RuntimeException | OutOfMemoryError e) {
-            Log.w(TAG, "the character could not be stepped here", e);
-        }
-    }
-
     private void ensureSolver() {
         if (solver == null) {
             pics = BitmapPics.read(doc.json, (id, src) -> pictures.get(id));

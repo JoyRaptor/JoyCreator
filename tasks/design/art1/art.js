@@ -337,6 +337,8 @@
     b: { name: 'Horn', fill: 'M 1.5 13.5 L 22.5 13.5 L 22.5 1.5 C 17 9.6 9.6 12.6 1.5 13.5 Z', vb: '0 0 24 15' },
     c: { name: 'Brushed taper', fill: ribbon(bez(1.8, 11.2, 8, 12.6, 15, 9.6, 18.4, 7.4), t => 0.5 + 8.6 * t * t, 0, 1, { n: 10, cap1: 'round' }), vb: '0 0 24 15' },
     d: { name: 'Growing dots', fill: [[2.5, 1], [6.3, 1.5], [11, 2.2], [16.9, 3.1]].map(q => circ(q[0], R(13.6 - q[1]), q[1])).join(' ') + ' ' + circ(21.4, 9.2, 2.2), vb: '0 0 24 15' },
+    /* the owner's pick, 12-05: the upright wedge from the first design round (JOYBRUSH-UI-options.html), shape unchanged; it fills from the bottom */
+    e: { name: 'Upright wedge', fill: 'M 10.4 20.8 L 13.6 20.8 L 18.4 3.2 L 5.6 3.2 Z', vb: '0 0 24 24', up: 1 },
   };
 
   /* =====================================================================================================

@@ -186,7 +186,8 @@ RS.setProperty('--paperart', uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBo
 /* ---------- the choices ---------- */
 const DIRS = { line: ['Line', 'All outline, the lightest'], solid: ['Cut-out', 'Solid pieces with gaps, the boldest'], duo: ['Two-weight', 'Outlined holder, solid tip'], close: ['Close-up', 'A bigger tip, a shorter mark'] };
 const HANDS = ['pencils', 'inks', 'markers', 'paint', 'watercolour', 'oils', 'airbrush', 'smudge', 'fill', 'erasers', 'unibrush'];
-const DEF = { icons: 'solid', swaps: {}, groups: 'follow', swash: 'dry', dab: 'dry', palette: 'a', drop: 'b', wedge: 'c', underline: 'a', hand: 'watercolour', tile: 'paint', note: '' };
+/* the page opens on the owner's picks of 12-05 (his line is in the ART-1 card); "my pick" badges stay as they were */
+const DEF = { icons: 'solid', swaps: {}, groups: 'follow', swash: 'loaded', dab: 'loaded', palette: 'c', drop: 'd', wedge: 'e', underline: 'a', hand: 'watercolour', tile: 'paint', note: '' };
 const MINE = { icons: 'solid', groups: 'follow', swash: 'dry', dab: 'dry', palette: 'a', drop: 'b', wedge: 'c', underline: 'a' };
 let S = JSON.parse(JSON.stringify(DEF));
 try { const t = JSON.parse(localStorage.getItem('art1-picks') || 'null'); if (t) S = Object.assign(S, t); } catch (e) {}
@@ -226,8 +227,9 @@ function dropSvg(key, level, size, live) {
   return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><clipPath id="${id}"><path d="${d.fill}"/></clipPath><path d="${d.fill}" fill="#0B0B0E"/><g clip-path="url(#${id})">${water}${ticks}</g><path d="${d.fill}" fill="none" stroke="#F2F2F5" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
 }
 function wedgeSvg(key, frac, ink) {
-  const w = A.wedge[key], id = 'wg' + (++uid);
-  return `<svg viewBox="0 0 24 15" width="24" height="15" aria-hidden="true" style="color:${ink || 'currentColor'}"><clipPath id="${id}"><rect x="0" y="0" width="${1.5 + 21 * frac}" height="15"/></clipPath><path d="${w.fill}" fill="currentColor" opacity=".3"/><path d="${w.fill}" fill="currentColor" clip-path="url(#${id})"/></svg>`;
+  const w = A.wedge[key], id = 'wg' + (++uid), h = w.up ? 24 : 15;
+  const clip = w.up ? `<rect x="0" y="${20.8 - 17.6 * frac}" width="24" height="24"/>` : `<rect x="0" y="0" width="${1.5 + 21 * frac}" height="15"/>`;
+  return `<svg viewBox="0 0 24 ${h}" width="24" height="${h}" aria-hidden="true" style="color:${ink || 'currentColor'}"><clipPath id="${id}">${clip}</clipPath><path d="${w.fill}" fill="currentColor" opacity=".3"/><path d="${w.fill}" fill="currentColor" clip-path="url(#${id})"/></svg>`;
 }
 const ulSvg = (key, w) => { const u = A.underline[key]; return `<svg class="ul" viewBox="0 0 96 6" preserveAspectRatio="none" ${w ? `width="${w}" height="6"` : ''} aria-hidden="true"><defs><linearGradient id="ug${++uid}" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#5C43FD"/><stop offset="1" stop-color="#4397FD"/></linearGradient></defs><path d="${u.d}" ${u.stroke ? `fill="none" stroke="url(#ug${uid})" stroke-width="${u.stroke}" stroke-linecap="round"` : `fill="url(#ug${uid})"`}/></svg>`; };
 

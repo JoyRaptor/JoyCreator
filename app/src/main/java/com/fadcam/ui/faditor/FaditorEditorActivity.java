@@ -4534,6 +4534,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
             sheet.setCallback(this::setSafeZoneOverlayEnabled);
             sheet.setOnOpenWaveformVisualizer(this::openWaveformVisualizerSheet);
             sheet.setOnConsolidateProject(this::consolidateProjectMedia);
+            if (project != null) sheet.setOverlapClock(project.getTimeline().isClipsOverlapAtTransitions(),
+                    this::setClipsOverlapAtTransitions);
             sheet.show(getSupportFragmentManager(), "faditorSettings");
         });
         findViewById(R.id.tool_sprites).setOnClickListener(v -> openSpritePalette());
@@ -45782,6 +45784,29 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * ONE undo step for a transition picker (owner rule: one press, one step). Before 11-24 the
      * duration, type, direction and GL pickers changed the transition with no undo step at all.
      */
+    /**
+     * STU-5 choice A step 7: switch the project between the clock where clips overlap at a transition and the older one
+     * (clips end to end). {@link com.fadcam.ui.faditor.model.OverlapMigration} moves every layer with the footage it
+     * sat over, so the picture stays the same; only the length changes. One undo step that puts the whole project back
+     * (a snapshot, so Undo never moves the layers a second time).
+     */
+    private void setClipsOverlapAtTransitions(boolean overlap) {
+        if (project == null) return;
+        final Timeline tl = project.getTimeline();
+        if (tl.isClipsOverlapAtTransitions() == overlap) return;
+        final String before = captureEditorUndoSnapshot();
+        if (overlap) com.fadcam.ui.faditor.model.OverlapMigration.on(tl);
+        else com.fadcam.ui.faditor.model.OverlapMigration.off(tl);
+        undoManager.recordSnapshotStep(getString(R.string.studio_settings_overlap_title), before);
+        if (editorTimeline != null) {
+            editorTimeline.setTimeline(tl, selectedClipIndex);
+            editorTimeline.setTransitions(tl.getTransitions());
+        }
+        syncTimelineOverlays();
+        resyncPlayerForTransitionChange();
+        saveProjectNow();
+    }
+
     /** The blend's length when the current timeline drag started (-1 when none is under way). */
     private long transitionDragFromMs = -1L;
 
@@ -45818,9 +45843,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 () -> setTransitionLength(t, from)));
     }
 
-    /** Undo and Redo of a transition drag (the history moves the layers itself). */
+    /** The undo and redo of a transition drag (the history moves the layers itself). */
     private void setTransitionLength(@NonNull Transition t, long durationMs) {
-        int i = project != null ? project.getTimeline().getTransitions().indexOf(t) : -1;
+        // the undo step itself (finishTransitionDrag records it)
+        int i =project != null ? project.getTimeline().getTransitions().indexOf(t) : -1;
         if (i < 0) return;
         project.getTimeline().setTransitionDuration(i, durationMs);
         if (editorTimeline != null) editorTimeline.setTransitions(project.getTimeline().getTransitions());

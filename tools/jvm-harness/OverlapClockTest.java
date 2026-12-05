@@ -262,6 +262,29 @@ public class OverlapClockTest {
         check(aiAdd.contains("tl.endStructural(anchorsBefore)"), "step 5: Joybot's transitions move the layers too");
         eq(aiExec.split("STU-5 choice A: (taking a blend away|a new blend)", -1).length - 1, 2, "step 5: the AI add and remove tools bracket");
 
+        // 13. Step 7: the older clock stays selectable per project; switching keeps the picture (OverlapMigration),
+        //     is one snapshot undo step (Undo never moves layers twice), and a project switched off stays off on load.
+        String sheet = read("app/src/main/java/com/fadcam/ui/faditor/FaditorSettingsBottomSheet.java");
+        String store = read("app/src/main/java/com/fadcam/ui/faditor/project/ProjectStorage.java");
+        check(sheet.contains("R.string.studio_settings_overlap_title") && sheet.contains("if (onOverlapSwitch != null) addSwitchRow("),
+                "step 7: a project-only tick box in Settings");
+        check(act.contains("sheet.setOverlapClock(project.getTimeline().isClipsOverlapAtTransitions(),"), "step 7: the editor wires it");
+        check(act.contains("else com.fadcam.ui.faditor.model.OverlapMigration.off(tl);")
+                && act.contains("undoManager.recordSnapshotStep(getString(R.string.studio_settings_overlap_title), before);"),
+                "step 7: switching runs the migration either way, one snapshot undo step");
+        check(store.contains("timelineJson.addProperty(\"clipsOverlapAtTransitions\", false);"),
+                "step 7: once the new clock is the default, off is written as false");
+        check(store.contains("hasValue(obj.getAsJsonObject(\"timeline\"), \"clipsOverlapAtTransitions\"))) {"),
+                "step 7: only a project with no saved choice moves on load");
+        Timeline back = three(false);
+        TextOverlayItem backTitle = text(20_000, 22_000);
+        back.addTextOverlay(backTitle);
+        com.fadcam.ui.faditor.model.OverlapMigration.on(back);
+        com.fadcam.ui.faditor.model.OverlapMigration.off(back);
+        com.fadcam.ui.faditor.model.OverlapMigration.on(back);
+        eq(backTitle.getStartMs(), 19_000, "step 7: on, off, on lands the title where one switch put it");
+        eq(back.getTotalDurationMs(), 23_000, "step 7: and the length with it");
+
         System.out.println("OverlapClockTest: " + pass + " pass, " + fail + " fail");
         if (fail > 0) System.exit(1);
     }

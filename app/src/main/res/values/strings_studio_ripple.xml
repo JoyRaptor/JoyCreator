@@ -22,4 +22,8 @@
     <string name="studio_settings_ripple_ask">follow the ripple button, offer the other</string>
     <string name="studio_settings_ripple_move">always move them with the clips</string>
     <string name="studio_settings_ripple_leave">always leave them at their time</string>
+
+    <!-- STU-5 choice A: the older clock stays selectable (house rule). -->
+    <string name="studio_settings_overlap_title">Clips overlap at transitions</string>
+    <string name="studio_settings_overlap_desc">A transition blends the end of one clip into the start of the next, so the project is shorter by the blend. Off: clips sit end to end, as in older projects. Layers keep their footage either way.</string>
 </resources>

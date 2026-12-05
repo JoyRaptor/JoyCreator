@@ -3471,9 +3471,13 @@ public class ProjectStorage {
             // duplicated here — each layer item references its payload in the flat
             // lists by discriminator + id (§4.2). Old builds ignore this key.
             timelineJson.addProperty("rippleMode", src.getTimeline().getRippleMode());
-            // STU-5 choice A: written only when on, so every other project keeps byte-identical JSON.
+            // STU-5 choice A: written when on, and as false once the new clock is the default (so a project switched
+            // back to the older clock stays there; absent means a project older than the choice, which moves on load).
+            // Until then an off project keeps byte-identical JSON.
             if (src.getTimeline().isClipsOverlapAtTransitions()) {
                 timelineJson.addProperty("clipsOverlapAtTransitions", true);
+            } else if (com.fadcam.ui.faditor.model.OverlapMigration.ENABLED) {
+                timelineJson.addProperty("clipsOverlapAtTransitions", false);
             }
             JsonObject layersBlock = new JsonObject();
             layersBlock.add("masterTrack", serializeTrack(src.getTimeline().getMasterTrack()));
@@ -4794,7 +4798,11 @@ public class ProjectStorage {
 
             // STU-5 choice A: an older project moves onto the clock where clips overlap at a transition, its layers
             // keeping their place over the footage (once: the flag is saved). Undo snapshots come through here too.
-            if (com.fadcam.ui.faditor.model.OverlapMigration.ENABLED) {
+            // Only a project saved before the choice (no clipsOverlapAtTransitions at all): one switched back to the
+            // older clock in Settings says false and stays there.
+            if (com.fadcam.ui.faditor.model.OverlapMigration.ENABLED
+                    && !(obj.has("timeline") && obj.get("timeline").isJsonObject()
+                        && hasValue(obj.getAsJsonObject("timeline"), "clipsOverlapAtTransitions"))) {
                 com.fadcam.ui.faditor.model.OverlapMigration.on(project.getTimeline());
             }
 

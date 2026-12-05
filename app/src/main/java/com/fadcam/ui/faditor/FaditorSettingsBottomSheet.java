@@ -53,6 +53,19 @@ public class FaditorSettingsBottomSheet extends BottomSheetDialogFragment {
     @Nullable private Runnable onOpenWaveformVisualizer;
     @Nullable private Runnable onConsolidateProject;
 
+    /** STU-5 choice A step 7: the project's clock, and what to do when it is switched (project-only row). */
+    public interface OverlapSwitch {
+        void set(boolean overlap);
+    }
+    @Nullable private OverlapSwitch onOverlapSwitch;
+    private boolean overlapNow;
+
+    /** Wire the "Clips overlap at transitions" row: shown only with a project open behind the sheet. */
+    public void setOverlapClock(boolean overlap, @Nullable OverlapSwitch onSwitch) {
+        this.overlapNow = overlap;
+        this.onOverlapSwitch = onSwitch;
+    }
+
     /** Wire the "Make project self-contained" row (audit 3.4's packaging half). */
     public void setOnConsolidateProject(@Nullable Runnable action) { this.onConsolidateProject = action; }
 
@@ -180,6 +193,16 @@ public class FaditorSettingsBottomSheet extends BottomSheetDialogFragment {
                 getString(R.string.studio_settings_ripple_title),
                 getString(R.string.studio_settings_ripple_desc, ripplePolicyLabel(prefs.getStudioRippleCheckChoice())),
                 () -> showRipplePolicyChooser(prefs));
+
+        // STU-5 choice A: the older clock (clips end to end) stays selectable, per project. Project-only.
+        if (onOverlapSwitch != null) addSwitchRow(content, dp,
+                getString(R.string.studio_settings_overlap_title),
+                getString(R.string.studio_settings_overlap_desc),
+                overlapNow,
+                (isChecked) -> {
+                    overlapNow = isChecked;
+                    if (onOverlapSwitch != null) onOverlapSwitch.set(isChecked);
+                });
 
         // 3.4: copy every referenced file INTO the project so it stops depending on media it does
         // not own. A BUTTON row, not a switch — it is an action with a cost (disk, time), not a

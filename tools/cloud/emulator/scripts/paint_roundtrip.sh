@@ -1,5 +1,5 @@
 # DOOR-4: Studio -> JoyBrush -> Studio. Add, Add image, "Paint on this frame in JoyBrush"; JoyBrush opens the frame as a
-# drawing; Joybot, Files, Export, Whole drawing, "Back to Studio" puts it back into the same project as a new layer; one
+# drawing; Joybot, Files, Export, "Back to Studio" (the frame's page, so it lines up) puts it back into the same project as a new layer; one
 # Back then leaves Studio (no second editor left underneath). On a build without DOOR-4 it stops at the sheet (BEFORE).
 . "$HERE_LIB/lib_app.sh"
 seed_picture_project || echo "seed_picture_project stopped early"
@@ -39,8 +39,7 @@ shot joybot_menu; list joybot_menu 40
 tap_text "=Files" >/dev/null 2>&1 || tap_text "Files" >/dev/null 2>&1; settle 3
 tap_text "Export…" >/dev/null 2>&1 || tap_text "Export" >/dev/null 2>&1; settle 3
 shot export_menu; list export_menu 30
-tap_text "Whole drawing" >/dev/null 2>&1; settle 3
-shot export_whole; list export_whole 30
+# the robot's strokes run past the frame's edge on purpose: what comes back must still be exactly the frame
 tap_text "Back to Studio" >/dev/null 2>&1 || { shot no_back_to_studio; echo "no Back to Studio row"; }
 settle 6; shot carrying
 for i in 1 2 3 4 5 6 7 8; do

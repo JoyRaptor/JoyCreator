@@ -840,7 +840,7 @@ class JoyBrushActivity : Activity() {
         // DOOR-4: a Studio frame to paint on says, once, how it goes back.
         if (savedInstanceState == null && studioReturn != null) ui.postDelayed({
             if (!destroyed) cc.joycreator.joybrush.android.chrome.JbPopups.note(this,
-                "Your Studio frame is the bottom layer. Paint on top; then Joybot, Files, Export, Whole drawing, Back to Studio")
+                "Your Studio frame is the bottom layer. Paint on top; then Joybot, Files, Export, Back to Studio")
         }, 1200L)
     }
 
@@ -3881,8 +3881,11 @@ class JoyBrushActivity : Activity() {
         // Owner, 16 Nov: "I see export to file. I don't see export to another place." The whole drawing goes to Studio
         // too, as one picture: a new project made of it, or a layer in a project you pick there (FX-1 carries it over).
         // DOOR-4: a drawing that started as a Studio frame goes back into that project, as a new layer, with no question.
+        // It goes back as exactly the frame's page (the drawing's own board), so it lands over the picture it was painted
+        // on; paint past the frame's edge stays here. Offered whichever of the choices above is ticked.
         val back = studioReturn != null
-        if (whole && !layered) box.addView(menuRow(if (back) "Back to Studio  ›" else "Send to Studio  ›",
+        val page = if (back) doc.boards.firstOrNull { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.CANVAS }?.id else null
+        if (back || (whole && !layered)) box.addView(menuRow(if (back) "Back to Studio  ›" else "Send to Studio  ›",
             if (back) "Put this drawing back into your Studio project as a new layer" else "Open the whole drawing in Studio as a picture") {
             boardController?.stopPreview()
             popovers.close()
@@ -3893,7 +3896,7 @@ class JoyBrushActivity : Activity() {
             toast("Preparing picture…")
             saves.request(SaveReason.EXPLICIT, SaveDest.Png(
                 Uri.fromFile(File(stage, cc.joycreator.joybrush.core.export.AnimExport.safeBaseName(name) + ".png")),
-                PngTarget(doc.id, null, null, paper, layered = false, toStudio = true)))
+                PngTarget(doc.id, page, null, paper, layered = false, toStudio = true)))
         })
         popovers.show(box, anchor, Popovers.Side.BESIDE, widthDp = 240f)
     }

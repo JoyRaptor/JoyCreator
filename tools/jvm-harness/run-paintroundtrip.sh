@@ -22,5 +22,6 @@ need "$F/FaditorEditorActivity.java" "protected void onNewIntent" "the open edit
 need "$F/sprite/JoyBrushBoardImportActivity.java" "BoardReturn.target" "the receiver goes straight back into the project it came from"
 need "$F/sprite/JoyBrushBoardImportActivity.java" "FLAG_ACTIVITY_CLEAR_TOP" "going back brings the open editor forward"
 need "$JB/JoyBrushActivity.kt" "StudioReturn.EXTRA_PROJECT" "JoyBrush carries the Studio project it came from"
+need "$JB/JoyBrushActivity.kt" "PngTarget(doc.id, page, null, paper, layered = false, toStudio = true)" "Back to Studio sends exactly the frame's page, so it lines up over the picture"
 need "$JB/handoff/StudioReturn.kt" "joybrush_board_return_project" "the way back has one name for the project"
 exit $fail

@@ -1015,8 +1015,9 @@ public final class HelpBook {
                     + "|edit a frame in joybrush|draw over a picture|annotate a frame|paint over the video",
                     "In Studio, Add, Add image, Paint on this frame in JoyBrush opens the frame at the playhead in "
                             + "JoyBrush as a new drawing: the frame is the bottom layer and you paint on the empty layer "
-                            + "above. Then tap Joybot: Files, Export, Whole drawing, Flat picture, Back to Studio puts it in the "
-                            + "same project as a new layer at the playhead, exactly over the frame.", "studio", null),
+                            + "above. Then tap Joybot: Files, Export, Back to Studio puts it in the same project "
+                            + "as a new layer at the playhead, exactly over the frame (paint past the frame's edge stays "
+                            + "in JoyBrush).", "studio", null),
             new Topic("joybrush_line_erasers", "line eraser|erase a whole line|erase whole lines|whole lines eraser|whole lines"
                     + "|trim to crossing|trim a line|part of a line|erase part of a line|rub out part of a line|stroke eraser",
                     "In JoyBrush, the Erasers shelf has three that work on editable lines. Whole lines takes away every "

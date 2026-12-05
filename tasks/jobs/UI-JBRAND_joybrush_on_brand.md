@@ -94,6 +94,8 @@ Design only, 12-04. Options page round 2 (side picker, separate rows, new edges,
 
 ## Specs, handoffs and evidence
 - Build branch `claude/dazzling-poitras-7c7e21` (12-04); tests: `ContrastGuardTest`, `JbLookTest`, `TiltPadModelTest`, `WaterGaugeModelTest`, `JbMenuGroupsTest`, `StripMarksTest`; emulator script `tools/cloud/emulator/scripts/jbrand.sh`.
+- Emulator run 47465696202 (12-04, 919ceccc4, phone + tablet): no crashes; phone upright and sideways: Joybot's panel (tiles + ask box), every group, Look sheet, strip backings, shelf, editor ✓, tilt pad Phone → Manual, gauge scrub. The chrome layer now keeps clear of the navigation bar even while it is hidden (before, sideways Joybot and the pad's toggle sat under it and took no taps). Tablet: panels and shelf fine; the script's tilt-pad steps go astray because the brush drawer stays docked there (script, not app).
+- Owed on the Note 9 (phone was held by another lane all evening): tilt pad Phone follows the phone, finger override + glide back, Manual stays put; water gauge falls during a watercolour stroke and refills with the tick. APK: `cloud-build run` on this branch.
 - Options page: [tasks/design/JOYBRUSH-UI-options.html](../design/JOYBRUSH-UI-options.html).
 - The pop-up kit it follows: [UI-DIALOGS](UI-DIALOGS_joybot_dialogs.md) §K.
 - Art: [ART-1](ART-1_fable_joybrush_art.md).

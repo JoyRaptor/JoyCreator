@@ -87,6 +87,8 @@ public final class RoomChat {
     private final Room room;
     @Nullable private ChatPane pane;
     private ChatPlace.Kind kind = ChatPlace.Kind.SCREEN;
+    /** The room's picture's shape the chat was opened with (width / height, 0 for none). */
+    private float aspect;
     @Nullable private View padded;
     @Nullable private int[] padBefore;
     /** The room moved its own tools ({@link Room#makeRoom}). */
@@ -118,6 +120,7 @@ public final class RoomChat {
             return;
         }
         if (!intent.hasExtra(ChatArrival.EXTRA_PICTURE_ASPECT)) intent.putExtra(ChatArrival.EXTRA_PICTURE_ASPECT, pictureAspect);
+        aspect = pictureAspect;
         kind = JoybotArrival.place(a, pictureAspect);
         View decor = a.getWindow() != null ? a.getWindow().getDecorView() : null;
         if (!ChatPlace.holdInRoom(kind) || !(decor instanceof ViewGroup) || decor.getWidth() < 2) {
@@ -181,6 +184,8 @@ public final class RoomChat {
     public void onConfigurationChanged(@NonNull android.content.res.Configuration c) {
         if (pane == null) return;
         pane.onConfigurationChanged(c);
+        // Turned: where a panel would stand now (a phone turned upright holds the chat full screen; nothing to make room for).
+        kind = JoybotArrival.place(a, aspect);
         View work = room.workArea();
         if (work != null) work.postDelayed(this::makeRoom, 400L);   // once the turned window is laid out
     }

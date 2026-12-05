@@ -1,0 +1,135 @@
+import com.fadcam.ui.faditor.tools.DrawerPlace;
+import com.fadcam.ui.faditor.tools.DrawerPlace.Place;
+import com.fadcam.vislab.room.RoomPlace;
+import com.fadcam.vislab.room.RoomPlace.Plan;
+
+/**
+ * TAB-1, VisLab on wide windows: the owner's Studio rules (11-15) applied to the visualiser room. A phone held upright
+ * keeps the phone drawer exactly. A wider window never draws the look smaller: the drawer stands beside it (Editing
+ * desk or Tall column, the same switches as Studio) or along the bottom, as the window's shape decides, and the
+ * see-through drawer overlaps. Joybot's chat is the second panel beside it.
+ *
+ * <p>Sizes here are dp with density 1: the cloud tablet 1280 x 900 sideways, the Note 9 548 x 1127 at the owner's
+ * dense setting. Top bar row ends at 60, the look strip is 90 tall.
+ *
+ * <p>Run: {@code bash tools/jvm-harness/run-vislabplace.sh}
+ */
+public class VisLabPlaceTest {
+
+    private static int passed = 0, failed = 0;
+    private static final String A = DrawerPlace.AUTO, D = DrawerPlace.DROP, B = DrawerPlace.BESIDE;
+
+    private static Plan plan(boolean open, String mode, boolean column, boolean left, int w, int h, int chatL, int chatR) {
+        return RoomPlace.plan(open, mode, column, left, w, h, 1f, 60, 90, chatL, chatR);
+    }
+
+    public static void main(String[] args) {
+        // ── the Note 9 upright: nothing changes, whatever the switches say ──
+        Plan p = plan(true, B, true, true, 548, 1127, 0, 0);
+        truth("Note 9: no layout switches", !p.wide);
+        eq("Note 9: along the bottom", Place.DROP, p.place);
+        truth("Note 9: the picture shrinks above the drawer, as drawn", p.shrink);
+        truth("Note 9: the looks step aside", !p.keepStrip);
+        eq("Note 9: drawer 55% of the height", 620, p.panelHeight);
+        eq("Note 9: drawer at the bottom", 507, p.panelTop);
+        eq("Note 9: drawer full width", 548, p.panelWidth);
+        eq("Note 9: sources keep the whole top bar", 0, p.sourcesMax);
+
+        // ── a tablet sideways: the editing desk ──
+        p = plan(true, A, false, false, 1280, 900, 0, 0);
+        truth("tablet sideways: switches offered", p.wide);
+        eq("tablet sideways: editing desk", Place.DESK, p.place);
+        eq("desk: on the right", 1, p.edge);
+        truth("desk: the picture never shrinks", !p.shrink);
+        truth("desk: the looks stay in use", p.keepStrip);
+        eq("desk: 360 wide", 360, p.panelWidth);
+        eq("desk: at the right edge", 920, p.panelLeft);
+        eq("desk: under the top bar", 60, p.panelTop);
+        eq("desk: down to the look strip", 750, p.panelHeight);
+        eq("desk: the strip keeps the full width", 0, p.stripRight);
+        eq("desk: the top bar keeps the full width", 0, p.topRight);
+        eq("desk: the sources stop at the panel", 360, p.sourcesRight);
+        eq("wide window: the sources are not stretched across it", RoomPlace.SOURCES_DP, p.sourcesMax);
+
+        // ── the tall column ──
+        p = plan(true, A, true, false, 1280, 900, 0, 0);
+        eq("column: tall column", Place.COLUMN, p.place);
+        eq("column: from the very top", 0, p.panelTop);
+        eq("column: the full height", 900, p.panelHeight);
+        eq("column: the strip sits under the picture only", 360, p.stripRight);
+        eq("column: the top bar stops at the panel", 360, p.topRight);
+        eq("column: nothing extra for the sources", 0, p.sourcesRight);
+        truth("column: the picture never shrinks", !p.shrink);
+
+        // ── left hands ──
+        p = plan(true, A, false, true, 1280, 900, 0, 0);
+        eq("left desk: on the left", -1, p.edge);
+        eq("left desk: at the left edge", 0, p.panelLeft);
+        eq("left desk: the sources stop at the panel", 360, p.sourcesLeft);
+        p = plan(true, A, true, true, 1280, 900, 0, 0);
+        eq("left column: the strip moves right of it", 360, p.stripLeft);
+
+        // ── a tablet upright: the room is below ──
+        p = plan(true, A, false, false, 900, 1280, 0, 0);
+        eq("tablet upright: along the bottom", Place.DROP, p.place);
+        truth("tablet upright: the picture never shrinks", !p.shrink);
+        eq("tablet upright: 45% of the height", 576, p.panelHeight);
+        eq("tablet upright: at the bottom", 704, p.panelTop);
+        eq("tablet upright: not stretched across", RoomPlace.BOTTOM_WIDE_DP, p.panelWidth);
+        eq("tablet upright: centred", 130, p.panelLeft);
+        truth("tablet upright: the drawer covers the looks, so they step aside", !p.keepStrip);
+        eq("tablet upright, Always beside: desk", Place.DESK, plan(true, B, false, false, 900, 1280, 0, 0).place);
+        eq("tablet sideways, Always drop down", Place.DROP, plan(true, D, false, false, 1280, 900, 0, 0).place);
+        truth("tablet sideways, dropped: still never shrinks", !plan(true, D, false, false, 1280, 900, 0, 0).shrink);
+
+        // ── split screen and the phone sideways: the window decides ──
+        p = plan(true, A, false, false, 700, 900, 0, 0);
+        eq("half a tablet: along the bottom", Place.DROP, p.place);
+        eq("half a tablet: centred", 30, p.panelLeft);
+        p = plan(true, A, false, false, 700, 500, 0, 0);
+        eq("a small wide window, automatic: along the bottom", Place.DROP, p.place);
+        eq("short window: the drawer is not squeezed under 360", 360, p.panelHeight);
+        eq("Note 9 sideways: beside", Place.DESK, plan(true, A, false, false, 1127, 548, 0, 0).place);
+
+        // ── Joybot's chat beside: the second panel ──
+        p = plan(true, A, false, false, 1280, 900, 0, 360);
+        eq("chat right: the drawer moves in beside it", 560, p.panelLeft);
+        eq("chat right: the strip ends at the chat", 360, p.stripRight);
+        p = plan(true, A, true, false, 1280, 900, 0, 360);
+        eq("chat right, column: the strip ends at both", 720, p.stripRight);
+        eq("chat right, column: the top bar too", 720, p.topRight);
+        p = plan(true, A, false, true, 1280, 900, 360, 0);
+        eq("chat left: the drawer moves in beside it", 360, p.panelLeft);
+
+        // ── closed: only the chat moves anything ──
+        p = plan(false, A, true, false, 1280, 900, 0, 0);
+        eq("closed: the strip has the full width", 0, p.stripRight);
+        eq("closed: the top bar too", 0, p.topRight);
+        eq("closed: the sources have no panel to stop at", 0, p.sourcesRight);
+        truth("closed: the looks in use", p.keepStrip);
+
+        // ── pixels, not dp: the real emulator tablet (2560 wide at density 2) ──
+        p = RoomPlace.plan(true, A, false, false, 2560, 1800, 2f, 120, 180, 0, 0);
+        eq("density 2: 360 dp is 720 px", 720, p.panelWidth);
+        eq("density 2: desk", Place.DESK, p.place);
+
+        System.out.println(passed + " pass, " + failed + " fail");
+        if (failed > 0) System.exit(1);
+    }
+
+    private static void eq(String what, Object want, Object got) {
+        if (want.equals(got)) passed++;
+        else {
+            failed++;
+            System.out.println("FAIL " + what + ": wanted " + want + ", got " + got);
+        }
+    }
+
+    private static void truth(String what, boolean ok) {
+        if (ok) passed++;
+        else {
+            failed++;
+            System.out.println("FAIL " + what);
+        }
+    }
+}

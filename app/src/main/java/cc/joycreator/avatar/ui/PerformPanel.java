@@ -210,7 +210,7 @@ public final class PerformPanel extends ScrollView {
         else MotionSections.add(c, column, doc, host.inHandNode(), host.renderer(), host.motion());
 
         // the head pad, and Hold to talk and Blink beside it
-        LinearLayout row = new LinearLayout(c);
+        LinearLayout row = CardColumns.fullWidth(new LinearLayout(c));   // (two 132 dp pads and the buttons between need the whole width: on a wide card they span both columns)
         row.setPadding(0, px(8), 0, px(8));
         pad = new HeadPad(c);
         pad.setAngles(headAngles(doc));

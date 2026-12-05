@@ -14,6 +14,7 @@ import android.view.View
 import android.view.ViewConfiguration
 import android.view.animation.LinearInterpolator
 import android.widget.LinearLayout
+import cc.joycreator.joybrush.core.chrome.IconInk
 import androidx.core.graphics.ColorUtils
 import cc.joycreator.joybrush.core.chrome.StripPlacement
 import cc.joycreator.joybrush.core.chrome.ToolSlot
@@ -86,6 +87,26 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
     private var selectionRestyle = false
     private var selectionPulse: ValueAnimator? = null
     private val selectionTargets get() = listOf(size, swatchItem, tools.getValue(ToolSlot.BRUSH))
+
+    /**
+     * UI-JBRAND "Invisible" backing: the marks read the picture behind them, as the top icons do. [inkTargets] are the
+     * shown marks (empty unless the backing is Invisible); [setInks] gives each its ink in the same order.
+     */
+    fun inkTargets(): List<View> =
+        if (!kit.stripInvisible) emptyList()
+        else (listOf(grip) + tools.values + listOf(select, bucket, size, swatchItem, opacity)).filter { it.isShown && it.width > 0 }
+
+    /** Redraws every mark (the backing changed: Invisible marks take their ink, the others go back to the drawer ink). */
+    fun invalidateMarks() {
+        for (v in listOf(grip) + tools.values + listOf(select, bucket, size, swatchItem, opacity)) v.invalidate()
+    }
+
+    /** A mark's current ink (so the reading keeps its hysteresis), or null for a view that is not one. */
+    fun inkOf(v: View): IconInk? = (v as? Item)?.ink
+
+    fun setInks(targets: List<View>, inks: List<IconInk>) {
+        for ((v, ink) in targets.zip(inks)) (v as? Item)?.ink = ink
+    }
 
     var edge: StripPlacement.Edge = StripPlacement.Edge.LEFT
         set(value) { field = value; arrange() }
@@ -301,19 +322,31 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
         var opacity = 1f
         /** A tool's brush makes editable lines (true), pixels (false), or the mark is not shown (null). */
         var makesLines: Boolean? = null
+        /** On the Invisible backing the marks sit straight on the picture and read it, as the top icons do. */
+        var ink: IconInk = IconInk.LIGHT
+            set(value) { if (field != value) { field = value; invalidate() } }
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val box = RectF()
         private val drawable = icon?.drawable(kit.p.drawerInk)
 
         init { isClickable = true; isFocusable = true }
 
+        /** The marks' colour: the drawer ink, or the ground colour on the Invisible backing over a light picture. */
+        private fun fg(): Int = if (kit.stripInvisible && ink == IconInk.DARK) kit.p.ground else kit.p.drawerInk
+        private fun fg(alpha: Float): Int = ColorUtils.setAlphaComponent(fg(), Math.round(alpha * 255))
+
         override fun onDraw(c: Canvas) {
             val cx = width / 2f
             val cy = height / 2f
+            val bare = kit.stripInvisible
+            // White marks straight on the picture wear the top icons' soft drop shadow; dark ones need none.
+            drawable?.color = fg()
+            if (bare && ink == IconInk.LIGHT) drawable?.shadow(kit.dp(3f), kit.dp(1f), ColorUtils.setAlphaComponent(kit.p.ground, 140))
+            else drawable?.shadow(0f, 0f, 0)
             when (kind) {
                 Kind.GRIP -> {
                     paint.style = Paint.Style.FILL
-                    paint.color = kit.ink(0.3f)
+                    paint.color = fg(0.3f)
                     box.set(cx - kit.dp(7f), cy - kit.dp(1.5f), cx + kit.dp(7f), cy + kit.dp(1.5f))
                     c.drawRoundRect(box, kit.dp(1.5f), kit.dp(1.5f), paint)
                 }
@@ -327,12 +360,12 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
                     // Always know what you paint with (owner, 11-27): lines or pixels, small in the corner.
                     makesLines?.let { lines ->
                         val s = kit.dp(9f)
-                        cc.joycreator.joybrush.android.select.BrushModeBadge.drawMark(c, paint, lines, kit.p.drawerInk,
+                        cc.joycreator.joybrush.android.select.BrushModeBadge.drawMark(c, paint, lines, fg(),
                             cx + kit.dp(8f), cy + kit.dp(6f), s)
                     }
                 }
-                Kind.SIZE -> StripMarks.size(c, kit, paint, cx, cy, sizePx, wedge = !kit.look.numberSize)
-                Kind.SWATCH -> StripMarks.palette(c, kit, paint, cx, cy, ColorUtils.setAlphaComponent(argb, 255))
+                Kind.SIZE -> StripMarks.size(c, kit, paint, cx, cy, sizePx, wedge = !kit.look.numberSize, ink = fg())
+                Kind.SWATCH -> StripMarks.palette(c, kit, paint, cx, cy, ColorUtils.setAlphaComponent(argb, 255), ink = fg())
                 Kind.OPACITY -> {
                     // A gauge, so it can never be mistaken for the colour button: a faint track, an arc of drawer ink for
                     // how opaque, and inside it the colour at that opacity over a checkerboard.
@@ -340,9 +373,9 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
                     paint.style = Paint.Style.STROKE
                     paint.strokeWidth = kit.dp(2.5f)
                     paint.strokeCap = Paint.Cap.ROUND
-                    paint.color = kit.ink(0.22f)
+                    paint.color = fg(0.22f)
                     c.drawCircle(cx, cy, r, paint)
-                    paint.color = kit.p.drawerInk
+                    paint.color = fg()
                     box.set(cx - r, cy - r, cx + r, cy + r)
                     c.drawArc(box, -90f, 360f * opacity.coerceIn(0f, 1f), false, paint)
                     val inner = kit.dp(6f)
@@ -373,10 +406,11 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
             paint.style = Paint.Style.FILL
             paint.color = colour
             c.drawCircle(cx, cy, r, paint)
-            if (ContrastGuard.needsRing(colour, kit.stripDark() or 0xFF000000.toInt())) {
+            // Bare on the picture the disc is always ringed in the marks' ink: the picture behind can be anything.
+            if (kit.stripInvisible || ContrastGuard.needsRing(colour, kit.stripDark() or 0xFF000000.toInt())) {
                 paint.style = Paint.Style.STROKE
                 paint.strokeWidth = Math.max(1f, kit.dp(1f))
-                paint.color = kit.p.drawerInk
+                paint.color = fg()
                 c.drawCircle(cx, cy, r, paint)
             }
             val ink = ContrastGuard.inkOn(colour)

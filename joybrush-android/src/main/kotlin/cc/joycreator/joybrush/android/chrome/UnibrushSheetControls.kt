@@ -36,6 +36,7 @@ internal class UnibrushSheetChip(
         textSize = kit.dp(12f); textAlign = Paint.Align.CENTER
     }
     private val cutout = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
+    private val chosen = ChosenMark(kit.context, round = false, variant = caption.length)
     init {
         isClickable = true; isFocusable = true
         minimumHeight = kit.dpi(44f); minimumWidth = kit.dpi(44f)
@@ -50,11 +51,18 @@ internal class UnibrushSheetChip(
         val inset = kit.dp(3f)
         val saved = canvas.saveLayer(0f, 0f, width.toFloat(), height.toFloat(), null)
         paint.style = Paint.Style.FILL
-        paint.color = if (isSelected) kit.p.stateSelected else kit.ink(if (isPressed) .2f else .08f)
-        // Scale the fill's OWN alpha. Setting it to 255 turned the faint 8% unselected fill solid white, under white
-        // words: the unreadable white chips of the owner's 11-14 screenshot.
-        if (!isEnabled) paint.alpha = paint.alpha * 90 / 255
-        canvas.drawRoundRect(inset, inset, width - inset, height - inset, kit.dp(6f), kit.dp(6f), paint)
+        if (isSelected) {
+            // UI-JBRAND chosen: the swash, or the gradient pill, with the words punched out of it.
+            chosen.setBounds(inset.toInt(), inset.toInt(), (width - inset).toInt(), (height - inset).toInt())
+            chosen.alpha = if (isEnabled) 255 else 90
+            chosen.draw(canvas)
+        } else {
+            paint.color = kit.ink(if (isPressed) .2f else .08f)
+            // Scale the fill's OWN alpha. Setting it to 255 turned the faint 8% unselected fill solid white, under white
+            // words: the unreadable white chips of the owner's 11-14 screenshot.
+            if (!isEnabled) paint.alpha = paint.alpha * 90 / 255
+            canvas.drawRoundRect(inset, inset, width - inset, height - inset, kit.dp(6f), kit.dp(6f), paint)
+        }
         glyph.color = kit.p.drawerInk
         glyph.alpha = if (isEnabled) 255 else 90
         glyph.xfermode = if (isSelected) cutout else null
@@ -98,6 +106,7 @@ internal class UnibrushSheetSlider(
     private var dragging = false
     private var refreshing = false
     private val seek = SeekBar(context)
+    private var peek: Peek? = null
     init {
         require(low.isFinite() && high.isFinite() && high > low && (!logarithmic || low > 0f) && power.isFinite() && power > 0f)
         orientation = VERTICAL
@@ -108,9 +117,7 @@ internal class UnibrushSheetSlider(
         head.addView(value, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
         addView(head, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         seek.max = STEPS; seek.minimumHeight = kit.dpi(44f)
-        seek.progressTintList = ColorStateList.valueOf(kit.p.stateSelected)
-        seek.thumbTintList = ColorStateList.valueOf(kit.p.stateSelected)
-        seek.progressBackgroundTintList = ColorStateList.valueOf(kit.ink(.18f))
+        JbSlider.style(seek, kit)
         kit.label(seek, "$title. $description")
         val words = endWords
         if (words == null) addView(seek, LayoutParams(LayoutParams.MATCH_PARENT, kit.dpi(44f)))
@@ -143,8 +150,9 @@ internal class UnibrushSheetSlider(
             addView(track, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         }
         seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onStartTrackingTouch(bar: SeekBar) { dragging = true }
-            override fun onStopTrackingTouch(bar: SeekBar) { finishEditing() }
+            // UI-JBRAND Peek: the sheet fades to this one slider while the finger is on it.
+            override fun onStartTrackingTouch(bar: SeekBar) { dragging = true; peek?.end(); peek = Peek.begin(this@UnibrushSheetSlider) }
+            override fun onStopTrackingTouch(bar: SeekBar) { peek?.end(); peek = null; finishEditing() }
             override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {
                 if (!fromUser || refreshing) return
                 val accepted = edit(decode(progress), !dragging)
@@ -416,7 +424,7 @@ internal class UnibrushBezierEditorView(
         override fun onDraw(c: Canvas) {
             val cx = width * .5f; val cy = height * .5f; val r = kit.dp(9f)
             val saved = c.saveLayer(cx - r - 1f, cy - r - 1f, cx + r + 1f, cy + r + 1f, null)
-            disc.style = Paint.Style.FILL; disc.color = if (selected == i) kit.p.stateSelected else kit.p.drawerInk
+            disc.style = Paint.Style.FILL; disc.color = if (selected == i) kit.p.roomEnd else kit.p.drawerInk
             c.drawCircle(cx, cy, r, disc)
             glyph.xfermode = clear
             c.drawText("${i + 1}", cx, cy - (glyph.ascent() + glyph.descent()) * .5f, glyph)

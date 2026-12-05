@@ -2,4 +2,6 @@
 <resources>
     <!-- UI-JBRAND: a view's Look-sheet listener, held on the view (shared preferences keep listeners weakly). -->
     <item name="jb_tag_look" type="id" />
+    <!-- UI-JBRAND Peek: a faded view's alpha from before the fade, so a quick second peek never keeps it half faded. -->
+    <item name="jb_tag_peek" type="id" />
 </resources>

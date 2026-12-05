@@ -29,6 +29,8 @@ class UnibrushHostController(
     private val libraryChanged:(List<BrushPreset>)->Unit,
     private val takeUp:(BrushPreset)->Unit, private val refusal:(String)->Unit,
 ) {
+    /** The room's message bar with one action (UI-JBRAND: a draft cancelled by a tap outside offers Undo). */
+    var say:((String,String,()->Unit)->Unit)?=null
     private val worker=Executors.newSingleThreadExecutor()
     private val store=createAndroidUserModeStore(activity)
     private val builtins=UnibrushResources()
@@ -219,7 +221,7 @@ class UnibrushHostController(
             onDone={closeSettingsSurface()},
             onPreviewInput={pressure,tilt->previewPen=PreviewPenOverride(pressure,tilt);redrawPreview(epoch)},
             chooseAssets={request,done->chooseImages(request,done,epoch)},
-            editProfilePoints={profile,done->UnibrushProfileDialogs.show(kit,profile,done)},
+            editProfilePoints={profile,done->UnibrushProfileDialogs.show(kit,profile,done,say)},
             onChooseSecondaryColour={chooseSecondaryColour(epoch)},
             // BRUSH-UI section K.3: slider ends from the shared preview cache. A mode with PNG tips needs its images
             // prepared through the host's lane, so its sliders keep their words only.

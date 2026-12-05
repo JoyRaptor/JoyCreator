@@ -1173,6 +1173,8 @@ class JoyBrushActivity : Activity() {
         }
         // The tilt pad takes the bottom corner on the side the strip is not on, and steps aside of the open layer column.
         if (::tiltPad.isInitialized) tiltPad.dock(left = placement.edge == StripPlacement.Edge.RIGHT, endInsetPx = if (columnOpen) column.widthPx else 0)
+        // On the Invisible backing the strip's marks read the picture where the strip now sits.
+        if (kit.stripInvisible) checkIcons()
     }
 
     /**
@@ -1191,6 +1193,7 @@ class JoyBrushActivity : Activity() {
                 catch (error: Exception) { tools = before; throw error }
             }, refusal = ::toast)
         unibrush = controller
+        controller.say = { text, action, onAction -> selectUi.say(text, action, onAction) }
         // BRUSH-UI §L: Unibrush's test stroke on the same live stage as every other brush.
         controller.stageFactory = { shown ->
             val st = BrushStage(shown)
@@ -1528,6 +1531,9 @@ class JoyBrushActivity : Activity() {
             box.addView(menuRow("${setting.title}: ${now.label}",
                 "${setting.title}. Tap for the next: ${setting.choices.joinToString(", ") { it.label }}") {
                 look.next(setting)
+                // Switching to Invisible: the strip's marks read the picture straight away.
+                strip.invalidateMarks()
+                checkIcons()
                 lookSheet(anchor)
             })
         }
@@ -2893,7 +2899,9 @@ class JoyBrushActivity : Activity() {
     private fun readIcons() {
         if (destroyed) return
         val generation = iconBackdropGeneration
-        val buttons = topButtons.filter { it.isShown && it.width > 0 }
+        // The top icons, and on the Invisible backing the strip's marks too (UI-JBRAND): both sit bare on the picture.
+        val stripMarks = strip.inkTargets()
+        val buttons: List<View> = topButtons.filter { it.isShown && it.width > 0 } + stripMarks
         if (buttons.isEmpty()) return
         val here = IntArray(2)
         val there = IntArray(2)
@@ -2913,13 +2921,16 @@ class JoyBrushActivity : Activity() {
         canvas.sampleScreen(pts) { colours ->
             if (destroyed || generation != iconBackdropGeneration) return@sampleScreen
             val per = GRID * GRID
+            val stripInks = ArrayList<cc.joycreator.joybrush.core.chrome.IconInk>()
             for ((n, b) in buttons.withIndex()) {
                 val samples = IntArray(per) { m ->
                     val idx = n * per + m
                     reference.colourAt(pts[2 * idx], pts[2 * idx + 1]) ?: colours[idx]
                 }
-                b.ink = IconContrast.inkFor(samples, if (iconsInked) b.ink else null)
+                if (b is TopButton) b.ink = IconContrast.inkFor(samples, if (iconsInked) b.ink else null)
+                else stripInks += IconContrast.inkFor(samples, strip.inkOf(b))
             }
+            strip.setInks(stripMarks, stripInks)
             iconsInked = true
         }
     }

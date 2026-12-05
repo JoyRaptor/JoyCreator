@@ -321,7 +321,7 @@ class BrushDrawerView(
                 fun paint() {
                     val on = m.isStarred(p.id)
                     text = if (on) "\u2605" else "\u2606"
-                    setTextColor(if (on) kit.p.stateSelected else kit.p.drawerDim)
+                    setTextColor(if (on) kit.p.roomEnd else kit.p.drawerDim)
                 }
                 paint()
                 kit.label(this, "Star ${p.name}: keep it at the top of Mine")

@@ -51,6 +51,8 @@ class BrushSettingsView(
 
     private var positions = start
     private val rows = ArrayList<Triple<BrushKnobs.Knob, SeekBar, TextView>>()
+    /** The slider under the finger's Peek, while one is held. */
+    private var peek: Peek? = null
     private val checks = ArrayList<Pair<BrushKnobs.Knob, android.widget.CheckBox>>()
     /** True while Reset sets the controls, so it is not heard as the owner ticking them. */
     private var refreshing = false
@@ -225,11 +227,10 @@ class BrushSettingsView(
                     onChange(positions, false)
                 }
 
-                override fun onStartTrackingTouch(bar: SeekBar) {
-                    // nothing to do
-                }
+                // UI-JBRAND Peek: the sheet fades to this one slider while the finger is on it.
+                override fun onStartTrackingTouch(bar: SeekBar) { peek?.end(); peek = Peek.begin(box) }
 
-                override fun onStopTrackingTouch(bar: SeekBar) { onChange(positions, true); refreshEnds() }
+                override fun onStopTrackingTouch(bar: SeekBar) { peek?.end(); peek = null; onChange(positions, true); refreshEnds() }
             })
         }
         rows.add(Triple(knob, seek, value))
@@ -291,13 +292,8 @@ class BrushSettingsView(
 
     private fun button(s: String, label: String, action: () -> Unit): TextView = StageButton.make(kit, s, label, action)
 
-    /** The chrome's slider: a drawer-ink thumb on a faint track, never the platform's accent. */
-    private fun tint(s: SeekBar) {
-        val ink = ColorStateList.valueOf(kit.p.drawerInk)
-        s.thumbTintList = ink
-        s.progressTintList = ink
-        s.progressBackgroundTintList = ColorStateList.valueOf(kit.ink(0.25f))
-    }
+    /** The chrome's slider: the chosen fill (UI-JBRAND), never the platform's accent. */
+    private fun tint(s: SeekBar) = JbSlider.style(s, kit)
 
     companion object {
         /** The live preview's height, dp. */

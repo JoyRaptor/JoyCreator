@@ -221,9 +221,7 @@ class PaperSheetView(
         val value = text("", 12f).apply { gravity = Gravity.END }
         val seek = SeekBar(context).apply {
             this.max = max - min
-            thumbTintList = ColorStateList.valueOf(kit.p.drawerInk)
-            progressTintList = thumbTintList
-            progressBackgroundTintList = ColorStateList.valueOf(kit.ink(0.25f))
+            JbSlider.style(this, kit)
             kit.label(this, "$name: $hint")
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(bar: SeekBar, progress: Int, fromUser: Boolean) {

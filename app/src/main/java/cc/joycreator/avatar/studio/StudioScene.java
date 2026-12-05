@@ -10,6 +10,7 @@ import android.util.Base64;
 import cc.joycreator.avatar.file.CharacterAssets;
 import cc.joycreator.avatar.perform.Take;
 import cc.joycreator.avatar.scene.SceneFile;
+import cc.joycreator.avatar.scene.SceneMotion;
 import cc.joycreator.avatar.scene.SceneToStudio;
 import cc.joycreator.avatar.ui.SetPaint;
 
@@ -32,7 +33,8 @@ import java.util.function.Consumer;
 /**
  * Send to Studio, not flattened (slice 3): a scene made ready for a Studio project at the scene's frame. Each backdrop, object and
  * foreground becomes a picture layer, each character a character layer carrying its take, in the room's back-to-front order and at
- * the room's sizes ({@link SceneToStudio}). Everything is made off the main thread; Studio only places it.
+ * the room's sizes ({@link SceneToStudio}), moving with the scene's camera lane and wind ({@link SceneMotion}). Everything is made off
+ * the main thread; Studio only places it.
  */
 public final class StudioScene {
     /** A scene with no take at all is sent this long (Studio's still-picture length). */
@@ -47,12 +49,15 @@ public final class StudioScene {
         public final File picture;
         /** Null for a picture layer. */
         public final StudioCharacter.Prepared character;
+        /** How it moves with the scene's camera and wind, and its haze (item 4); null = it stands as planned. */
+        public final SceneMotion.Moving motion;
 
-        Layer(SceneToStudio.Layer plan, String name, File picture, StudioCharacter.Prepared character) {
+        Layer(SceneToStudio.Layer plan, String name, File picture, StudioCharacter.Prepared character, SceneMotion.Moving motion) {
             this.plan = plan;
             this.name = name;
             this.picture = picture;
             this.character = character;
+            this.motion = motion;
         }
 
         /** The sprite sheet's id: one per picture or character, so a second send shares it. */
@@ -158,6 +163,7 @@ public final class StudioScene {
         Map<String, SceneToStudio.Cast> cast = new HashMap<>();
         Map<String, CharacterLoader.Loaded> loaded = new HashMap<>();
         Map<String, String> refs = new HashMap<>();
+        Map<String, Double> takeLength = new HashMap<>();
         long length = 0;
         for (JSONObject it : sp.scene.cast()) {
             String id = it.optString("id");
@@ -171,8 +177,14 @@ public final class StudioScene {
             double[] box = SolverPoser.restBox(l.doc, new CharacterPictures(l.doc, l.beside));
             cast.put(id, new SceneToStudio.Cast(l.doc.w, l.doc.h, box, l.doc.json.optJSONObject("settings")));
             Take t = sp.takes.get(id);
-            if (t != null && t.n > 0) length = Math.max(length, TakeClock.lengthMs(t));
+            if (t != null && t.n > 0) {
+                length = Math.max(length, TakeClock.lengthMs(t));
+                takeLength.put(id, TakeClock.lengthMs(t) / 1000.0);
+            }
         }
+        // the camera lane, the wind and the haze, played as the room plays the whole scene (item 4); the lane can make it longer
+        SceneMotion.Result motion = SceneMotion.bake(sp.scene, sizes, cast, takeLength);
+        length = Math.max(length, Math.round(motion.length * 1000));
         if (length <= 0) length = EMPTY_MS;
 
         List<Layer> out = new ArrayList<>();
@@ -181,7 +193,7 @@ public final class StudioScene {
             String name = it == null ? "" : it.optString("name", "");
             if (pl.img != null) {
                 File f = files.get(pl.img);
-                if (f != null) out.add(new Layer(pl, name, f, null));
+                if (f != null) out.add(new Layer(pl, name, f, null, motion.layers.get(pl.id)));
                 continue;
             }
             CharacterLoader.Loaded l = loaded.get(pl.id);
@@ -191,7 +203,7 @@ public final class StudioScene {
                 t.n = (int) Math.max(1, length * Take.FPS / 1000);
             }
             StudioCharacter.Prepared p = StudioCharacter.prepareLoaded(c, refs.get(pl.id), l, t, voiceOf(sp, pl.id, l, t), "scene-" + tag + "-" + pl.id, assetsDir);
-            if (p != null) out.add(new Layer(pl, name.isEmpty() ? p.name : name, p.picture, p));
+            if (p != null) out.add(new Layer(pl, name.isEmpty() ? p.name : name, p.picture, p, motion.layers.get(pl.id)));
         }
         return new Prepared(sp.scene.name(), sp.scene.shape(), length, out);
     }

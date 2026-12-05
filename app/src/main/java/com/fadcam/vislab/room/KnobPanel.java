@@ -107,6 +107,12 @@ final class KnobPanel extends LinearLayout {
         /** Ask for a name and save this layer as one of the person's parts. */
         void saveLayerAsPart(@NonNull JsonObject layer);
 
+        /** The wide window's layout switches in the drawer's head (TAB-1): beside / along the bottom. */
+        void toggleBeside();
+
+        /** Beside only: the editing desk or the tall column. */
+        void toggleColumn();
+
         /** Parts that came in Joy packs, each with its pack's name (PACK-1). */
         @NonNull
         default java.util.List<PackLooks.Part> packParts() {
@@ -134,6 +140,9 @@ final class KnobPanel extends LinearLayout {
     private final Host host;
     private final SlantRow tabs;
     private final LinearLayout body;
+    /** The head's second line while the drawer stands beside the look: too narrow for everything on one. */
+    private final LinearLayout head, actions;
+    private final PlaceButtons places;
     private int tab;
     private int selLayer;
     @Nullable private String brandName;
@@ -173,16 +182,25 @@ final class KnobPanel extends LinearLayout {
             tab = i;
             rebuild();
         });
-        LinearLayout head = new LinearLayout(c);
+        head = new LinearLayout(c);
         head.setOrientation(HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.addView(tabs, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
-        head.addView(iconButton(c, "undo", Studio.INK_DIM, c.getString(R.string.vl_knob_undo), v -> {
+        actions = new LinearLayout(c);
+        actions.setOrientation(HORIZONTAL);
+        actions.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
+        places = new PlaceButtons(c, new PlaceButtons.Press() {
+            @Override public void toggleBeside() { host.toggleBeside(); }
+            @Override public void toggleColumn() { host.toggleColumn(); }
+        });
+        actions.addView(places);
+        actions.addView(iconButton(c, "undo", Studio.INK_DIM, c.getString(R.string.vl_knob_undo), v -> {
             if (host.undo()) rebuild();
         }));
-        head.addView(iconButton(c, "redo", Studio.INK_DIM, c.getString(R.string.vl_knob_redo), v -> {
+        actions.addView(iconButton(c, "redo", Studio.INK_DIM, c.getString(R.string.vl_knob_redo), v -> {
             if (host.redo()) rebuild();
         }));
+        head.addView(actions, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
         addView(head, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
         ScrollView scroll = new ScrollView(c);
         scroll.setVerticalScrollBarEnabled(false);
@@ -191,6 +209,19 @@ final class KnobPanel extends LinearLayout {
         body.setPadding(0, Ui.dp(c, 6), 0, Ui.dp(c, 28));
         scroll.addView(body);
         addView(scroll, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f));
+    }
+
+    /**
+     * How the drawer stands now (TAB-1): the switches show on a wide window, and beside the look (a 360 dp column)
+     * they and undo / redo take their own line over the tabs.
+     */
+    void setPlace(boolean wide, boolean beside, boolean column) {
+        places.show(wide, beside, column);
+        boolean own = actions.getParent() == this;
+        if (beside == own) return;
+        ((android.view.ViewGroup) actions.getParent()).removeView(actions);
+        if (beside) addView(actions, 0, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        else head.addView(actions, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
     }
 
     @Override

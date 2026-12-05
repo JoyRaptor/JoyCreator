@@ -5,8 +5,24 @@ import androidx.annotation.NonNull;
 import com.fadcam.ui.faditor.tools.DrawerPlace;
 
 /**
- * Where VisLab's editor drawer stands, and what moves for it (TAB-1). This first version states what the room did
- * before the wide-screen rules: the phone drawer on every window.
+ * Where VisLab's editor drawer stands, and what moves for it (TAB-1): the owner's Studio rules (11-15), applied to a
+ * room whose picture fills the window.
+ *
+ * <ul>
+ *   <li>A phone held upright (under 600 dp wide) is the room as drawn: the drawer along the bottom, the look drawn
+ *       smaller above it.</li>
+ *   <li>A wider window never draws the look smaller. A look composes around the middle of the window, so the free room
+ *       is what a square would leave: beside it on a window held sideways, below it on one held upright
+ *       ({@link DrawerPlace#choose}, with Studio's own Automatic / Drop down / Beside, Tall column and Left-hand
+ *       settings). The look fills the window, so there is no room to slide into: the see-through drawer overlaps.</li>
+ *   <li><b>Editing desk</b>: the drawer beside, from under the top bar down to the look strip, which stays whole and in
+ *       use. <b>Tall column</b>: the drawer the full height; the top bar and the strip stop at its side.</li>
+ *   <li>Along the bottom of a wide window it is a centred drawer, not a stretched phone one.</li>
+ *   <li>Joybot's chat beside the look is the second panel: the drawer moves in next to it.</li>
+ * </ul>
+ *
+ * <p>Pure apart from {@link DrawerPlace}'s constants and sum, for the JVM harness
+ * ({@code tools/jvm-harness/run-vislabplace.sh}).
  */
 public final class RoomPlace {
 
@@ -16,6 +32,11 @@ public final class RoomPlace {
     public static final int SOURCES_DP = 420;
     /** The drawer along the bottom of a wide window is never wider than this, dp. */
     public static final int BOTTOM_WIDE_DP = 640;
+
+    /** The share of a wide window's height a drawer along the bottom takes. */
+    private static final float BOTTOM_SHARE = 0.45f;
+    /** A drawer beside the look is never shorter than this, dp (Studio's own floor). */
+    private static final int MIN_SIDE_DP = 160;
 
     /** Everything in the room's pixels; the window's top left is 0,0. */
     public static final class Plan {
@@ -48,13 +69,50 @@ public final class RoomPlace {
     public static Plan plan(boolean open, @NonNull String mode, boolean column, boolean left, int width, int height,
                             float density, int topBar, int strip, int chatLeft, int chatRight) {
         Plan p = new Plan();
-        p.shrink = true;
-        p.panelHeight = Math.round(height * (height > width ? 0.55f : 0.62f));
-        p.panelTop = height - p.panelHeight;
-        p.panelLeft = chatLeft;
-        p.panelWidth = width - chatLeft - chatRight;
+        int widthDp = Math.round(width / density), heightDp = Math.round(height / density);
+        p.wide = DrawerPlace.switchable(widthDp);
+        p.place = DrawerPlace.choose(mode, column, widthDp, widthDp - heightDp, heightDp - widthDp);
+        boolean beside = p.place != DrawerPlace.Place.DROP;
+        p.edge = beside ? (left ? -1 : 1) : 0;
+        p.shrink = !p.wide;
         p.topLeft = p.stripLeft = chatLeft;
         p.topRight = p.stripRight = chatRight;
+        p.keepStrip = !open || beside;
+        if (p.wide) p.sourcesMax = Math.round(SOURCES_DP * density);
+        int room = Math.max(0, width - chatLeft - chatRight);
+        if (!beside) {
+            if (p.wide) {
+                // Not under a drawer's width of height, where the window can spare it (never past the phone's 62%).
+                int floor = Math.min(Math.round(DrawerPlace.PANEL_DP * density), Math.round(height * 0.62f));
+                p.panelHeight = Math.max(Math.round(height * BOTTOM_SHARE), floor);
+                p.panelWidth = Math.min(room, Math.round(BOTTOM_WIDE_DP * density));
+            } else {
+                p.panelHeight = Math.round(height * (height > width ? 0.55f : 0.62f));
+                p.panelWidth = room;
+            }
+            p.panelTop = height - p.panelHeight;
+            p.panelLeft = chatLeft + (room - p.panelWidth) / 2;
+            return p;
+        }
+        p.panelWidth = Math.min(room, Math.round(DrawerPlace.PANEL_DP * density));
+        p.panelLeft = left ? chatLeft : width - chatRight - p.panelWidth;
+        boolean tall = p.place == DrawerPlace.Place.COLUMN;
+        p.panelTop = tall ? 0 : topBar;
+        p.panelHeight = tall ? height : Math.max(Math.round(MIN_SIDE_DP * density), height - topBar - strip);
+        if (!open) return p;
+        if (tall) {
+            if (left) {
+                p.topLeft += p.panelWidth;
+                p.stripLeft += p.panelWidth;
+            } else {
+                p.topRight += p.panelWidth;
+                p.stripRight += p.panelWidth;
+            }
+        } else if (left) {
+            p.sourcesLeft = p.panelWidth;
+        } else {
+            p.sourcesRight = p.panelWidth;
+        }
         return p;
     }
 }

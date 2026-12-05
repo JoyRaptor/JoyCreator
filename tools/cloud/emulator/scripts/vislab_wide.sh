@@ -1,7 +1,8 @@
 # TAB-1, VisLab on wide windows: the room, its editor and Joybot's chat, upright and sideways (tablet; the phone profile
 # gives the Note 9's upright and sideways sizes). The room draws all the time, so nothing here reads the screen with
-# uiautomator: buttons are pressed and places read through the debug build's JoybotWriteProbe. The look is paused
-# before the editor is opened, so the software GPU rests. Sourced by run.sh.
+# uiautomator: buttons are pressed and places read through the debug build's JoybotWriteProbe. A moving look crashed
+# the whole tablet emulator (12-05: "Can't find service: activity" 12 s in), so the room opens with the look held still
+# and the screen runs at half the pixels (the same dp, so the same layout). Sourced by run.sh.
 . "$HERE_LIB/lib_app.sh"
 
 turn() { adb shell settings put system user_rotation "$1"; settle 8; }
@@ -28,16 +29,23 @@ BESIDE="Drawer beside the picture (off: along the bottom)"
 
 through_intro
 settle 3
+# half the pixels, the same dp
+read -r W H < <(adb shell wm size | tail -1 | tr -d '\r' | sed 's/.*: //; s/x/ /')
+D=$(adb shell wm density | tail -1 | tr -d '\r' | sed 's/.*: //')
+adb shell wm size "$((W / 2))x$((H / 2))"
+adb shell wm density "$((D / 2))"
+settle 8
+adb shell wm size; adb shell wm density
 adb shell settings put system accelerometer_rotation 0
 probe --es do watch
-adb shell su 0 am start -n "$PKG/com.fadcam.vislab.room.VisLabActivity" >/dev/null 2>&1 || adb shell am start -n "$PKG/com.fadcam.vislab.room.VisLabActivity" >/dev/null 2>&1
-settle 12
+adb shell am start -n "$PKG/com.fadcam.vislab.room.VisLabActivity" --ez vislab_still true
+settle 20
+state opened
 
 for SHAPE in wide tall; do
     echo "######## $SHAPE"
     go "$SHAPE"
     settle 4
-    press "Pause or play" 4
     look "${SHAPE}_room"
     press "Open the editor" 5
     look "${SHAPE}_editor"
@@ -63,7 +71,7 @@ for SHAPE in wide tall; do
     fi
     key KEYCODE_BACK; settle 4          # the editor closes
     look "${SHAPE}_editor_closed"
-    press "Pause or play" 2
+    adb shell service check activity | grep -q ": found" || dead_device "$SHAPE"
 done
 adb shell settings put system user_rotation 0
 adb logcat -d -s JoybotProbe:I AndroidRuntime:E | tail -30

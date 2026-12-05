@@ -1,6 +1,6 @@
 # DOOR-4: Wings that hand work to each other
 
-**Milestone:** M2  ·  **State:** ⬜ partly built  ·  **Owner:** open; each flow with the owning wing's lead  ·  **Checked:** 2026-10-27
+**Milestone:** M2  ·  **State:** 🟡 partly built (Studio to JoyBrush landed 12-05)  ·  **Owner:** open; each flow with the owning wing's lead  ·  **Checked:** 2026-12-05
 
 ## Why it matters
 "Interconnected, interwoven": a drawing should become a video clip, a look should go on a timeline, a
@@ -14,7 +14,7 @@ some are one-way, and some are missing.
 | Flow | State |
 |---|---|
 | JoyBrush → Studio: "Send to Studio" | ✅ makes a new project; **into an existing project** is 🟡 built on `claude/send-to-studio-existing-20261027` (clean off `joy-creator`, pushed 10-27; rules test 16/16, receiver type-checked, no phone test): a chooser appears when projects exist, and the board lands as one more looping layer at half the canvas |
-| Studio → JoyBrush (edit a frame or picture as a drawing) | ⬜ nothing flows back |
+| Studio → JoyBrush (edit a frame or picture as a drawing) | 🟡 landed 12-05: Add image › Paint on this frame in JoyBrush; Back to Studio into the same project (section 12-05 below) |
 | JoyBrush boards → Studio / SpriteLab (board export, internal receiver) | 🟡 JoyBrush roadmap BOARD-RESIDUAL |
 | VisLab looks in Studio's visualiser | ✅ 10-22 (with keyframable knobs) |
 | VisLab effects as Studio effects | ✅ agent-tested 10-27 |
@@ -51,3 +51,37 @@ some are one-way, and some are missing.
 - **Found:** a JoyBrush image board's own **Export** control (the icon under the board's tool bar, "Export this board as a picture, or every...") opens an export sheet: "This board" and "All image boards", with the chips PNG and **Send to Studio** (Send to Studio is already the chosen one when the sheet opens) and one big Export button; frames 1, layers 1. The Studio project to send into exists ("Untitled audio" in a chosen Joy Creator folder, made by `choose_folder` + Blank audio project).
 - **Not yet seen:** the chooser that lists "New project" and the existing project by name, the layer landing in the project, the same board twice, and backing out. The runs stopped before the chooser: one tapped the board-name control instead, one switched the chip back to PNG, and the last run's Joybot flow did not open the board (the bubble row needs a clean start). Row stays ⏳. Next: start the script from a board made with the proven Drawing bubble sequence (`bot7_create_tree.sh` "Drawing" landing), then tap "Export this board" and the Export button, and shoot the chooser.
 - **11-28 SHELL-23 result (run 46168753880):** ✅ **the chooser and "into an existing project" PASS on the cloud emulator.** From a JoyBrush image board: Export, "This board", Send to Studio, Export opens the chooser **"Where should I take it?" with "New project" and the existing "Untitled audio"** (`tasks/screens/emulator-20261127/shell23_chooser.jpg`); choosing "Untitled audio" opens that Studio project with the board's picture placed as one item (Joybot's hand-off flight plays, the hint "Editing an item", Undo shows 1 step) (`shell23_landed_in_project.jpg`). ✅ **Backing out**: Back from the chooser returns to the board and sends nothing (`shell23_back_out.jpg`). ⏳ **The same board twice** was not exercised (the script could not find the Export control after restarting the app; the sheet resets to PNG every time it opens, so Send to Studio has to be picked each time). Note for the script: Send to Studio is not remembered between openings. Rows closed: chooser, into an existing project, back out; still open: the same board twice (one more run).
+
+## 12-05 Studio to JoyBrush and back (side session of the 12-04 orchestrator, `claude/door4-studio-jb-e60cb1`)
+**What the owner gets:** in Studio, Add › Add image › **Paint on this frame in JoyBrush**. The frame the playhead shows
+(titles, layers, grade, all of it: the export's own composed frame, as Save frame and Joybot's eyes use) opens in JoyBrush
+as a new drawing in the Library, "Frame from <project>": the frame is the bottom layer ("Studio frame") and an empty layer
+on top is the one you paint on. A one-time line says how it goes back. In JoyBrush, Joybot › Files › Export… has
+**Back to Studio** (the row that says Send to Studio for other drawings): it goes straight into the project it came from,
+no "Where should I take it?", as a new picture layer at the playhead, fitted to the canvas, so it sits exactly over the
+frame. Joybot's FX-1 carry plays. The Studio editor you came from is the one that comes forward (no second editor left
+underneath that could save over it). If the project was deleted meanwhile, the usual chooser asks.
+
+**Smallest honest path, reused:** Add image sheet (one more row, no new surface), Studio's `ComposedFrame`, JoyBrush's
+whole-drawing Send to Studio row and `JoyBrushBoardImportActivity` (the FX-1 receiver, which already put a picture into a
+chosen project with `AIChatState.putLayerInsert` → the editor's own "Image as new layer", one undo step). New: 
+`androidkit/io/PictureDrawing` (a picture → drawing contents, pure), `handoff/StudioReturn` (makes the drawing, names the
+project), `faditor/StudioFramePaint`, `sprite/BoardReturn` (go back without asking), the editor's `onNewIntent`.
+
+**Found on the emulator and fixed:** paint past the frame's edge made Whole drawing (cropped to everything drawn) bring back
+a bigger picture with paper round it. Back to Studio now always sends the drawing's own page (the frame's size).
+
+**Proof**
+| Check | Result |
+|---|---|
+| Failing first | `PictureDrawingTest` failed in the cloud before the code (run on `4296b0321`); `run-paintroundtrip.sh` and `AddImageTest` failed locally first; the page check fails on `02be7c78e` |
+| Cloud tests | jb-androidkit 1474/0, jb-android 738/0, Studio harness 150/0 (incl. `paintroundtrip`, `addimage`, `english-lint`, `undo-lint`) |
+| Cloud emulator | run 47556893006 (script `paint_roundtrip.sh`): Add image row, JoyBrush opens on the frame, robot strokes, Back to Studio, a second picture layer in the same project (undo 1 → 2), Joybot's carry, activity list = lobby + one editor. Before: run 47553540659 on `joy-creator` (no row). Pictures: `tasks/screens/door4-20261205/` |
+| Note 9 | see below |
+
+**Not done / limits**
+- A project with no video (a blank audio project with a picture) previews square but exports 9:16, so the frame is 9:16 and
+  comes back narrower than the canvas. That is Studio's preview and export disagreeing for video-less projects, not this
+  path; a follow-up for the Studio lane. With a video the canvas and the export agree.
+- The board export icon's Send to Studio (an image/animation board) does not carry the way back; the whole drawing does.
+- The one-time "how it goes back" line was not caught in the emulator's pictures (taken a few seconds late).

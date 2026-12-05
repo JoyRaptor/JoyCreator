@@ -69,10 +69,11 @@ class PaintFloatTest {
     @Test fun aMoveAcrossATileEdgeWritesBothTiles() {
         paint(240, 20, 10, 10, red)
         val f = lift(RectPx(235, 15, 20, 20))
-        place(f, Homography.translate(20.0, 0.0))
+        place(f, Homography.translate(10.0, 0.0))   // 240..249 -> 250..259: across the edge at 256
+        assertEquals(red.toList(), at(252, 25))
         assertEquals(red.toList(), at(258, 25))
-        assertEquals(red.toList(), at(262, 25))
-        assertEquals(listOf(0, 0, 0, 0), at(242, 25))
+        assertEquals(listOf(0, 0, 0, 0), at(245, 25))
+        assertEquals(listOf(0, 0, 0, 0), at(261, 25))
     }
 
     @Test fun movingOverOtherPaintAndAwayAgainLeavesThatPaintAsItWas() {

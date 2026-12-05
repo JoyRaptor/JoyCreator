@@ -69,6 +69,7 @@ public class AvatarCardsTest {
             part("head", "setup-head");
             descriptionsAreStudiosSize("setup-head");
             firstDrawingTileShowsTheDrawing();
+            headAnglesWork();
             part("browL", "setup-brow");
             part("jaw", "setup-jaw");
             part("nose", "setup-nose");
@@ -180,7 +181,7 @@ public class AvatarCardsTest {
 
     /**
      * Set up's pins on a held pose sit where the part is drawn, not where it was painted (the pilot's {@code pinsNow} puts every pin
-     * through its drawing's matrix). The held pose is pushed 90 px aside so the drawn head is far from its painted place; the head's
+     * through its drawing's matrix). The held pose is pushed 90 px aside so the drawn body is far from its painted place; the body's
      * pins must move with it. On the old code (pins on the rest pose) every pin stayed where it was painted.
      */
     private void heldPinsSitOnThePicture() throws Exception {
@@ -193,7 +194,7 @@ public class AvatarCardsTest {
                 throw new RuntimeException(e);
             }
         });
-        part("head", "setup-pins-held-pose");
+        part("torso", "setup-pins-held-pose");
         float[] most = {0, -1, 0};                                     // how far the pins sit from where they were painted; how many; how far from drawn
         ui(() -> {
             try {
@@ -206,7 +207,9 @@ public class AvatarCardsTest {
                 for (cc.joycreator.avatar.ui.StageView.Dot d : dots) {
                     if (d.small) continue;
                     float best = Float.MAX_VALUE, drawnOff = Float.MAX_VALUE;
-                    for (CharacterDoc.Node k : head.kids.isEmpty() ? java.util.Collections.singletonList(head) : head.kids) {
+                    List<CharacterDoc.Node> owners = new ArrayList<>(head.kids);
+                    owners.add(0, head);
+                    for (CharacterDoc.Node k : owners) {
                         org.json.JSONObject pv = k.json.optJSONObject("pivot");
                         if (pv == null) continue;
                         float px = (float) pv.optDouble("x"), py = (float) pv.optDouble("y");
@@ -221,8 +224,129 @@ public class AvatarCardsTest {
             }
         });
         log.append("held pins: ").append((int) most[1]).append(" dots, the turning pin ").append(most[0]).append(" px from where painted, ").append(most[2]).append(" from where drawn\n");
-        if (most[1] < 1) problems.append("held pose: the head in hand shows no pins\n");
-        else if (most[0] < 45 || most[2] > 3) problems.append("held pose: the head's turning pin is ").append(most[0]).append(" px from where it was painted and ").append(most[2]).append(" from where it is drawn (the pose is 90 px aside)\n");
+        if (most[1] < 1) problems.append("held pose: the body in hand shows no pins\n");
+        else if (most[0] < 45 || most[2] > 3) problems.append("held pose: the body's turning pin is ").append(most[0]).append(" px from where it was painted and ").append(most[2]).append(" from where it is drawn (the pose is 90 px aside)\n");
+    }
+
+    /** The view inside {@code v} whose content description starts with {@code text}, or null. */
+    private static View withDescription(View v, String text) {
+        CharSequence cd = v.getContentDescription();
+        if (cd != null && cd.toString().startsWith(text)) return v;
+        if (v instanceof ViewGroup)
+            for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) {
+                View t = withDescription(((ViewGroup) v).getChildAt(i), text);
+                if (t != null) return t;
+            }
+        return null;
+    }
+
+    /** How many drawings the part in hand holds. */
+    private int kidsInHand() throws Exception {
+        int[] n = {-1};
+        ui(() -> {
+            CharacterDoc d = (CharacterDoc) get("character");
+            CharacterDoc.Node h = d.find((String) get("inHand"));
+            n[0] = h == null ? -1 : h.kids.size();
+        });
+        return n[0];
+    }
+
+    private void undoOnce() {
+        ui(() -> {
+            try {
+                Object edit = field(room, "edit");
+                edit.getClass().getMethod("undo").invoke(edit);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+    }
+
+    /**
+     * Set up's head angles (parity row 6, the pilot's headCard): the head's card shows "Its angles" with the pad; Copy this angle adds
+     * one drawing to the head as ONE undo step; Tip the whole angle tips the angle on show (one step); Mirror / Remove are photographed.
+     * On the old code there is no "Its angles" and nothing is copied.
+     */
+    private void headAnglesWork() throws Exception {
+        View parts = (View) get("parts");
+        TextView lab = withText(parts, "Its angles");
+        if (lab == null) {
+            problems.append("the head's Set up card has no Its angles pad\n");
+            return;
+        }
+        ui(() -> {
+            ScrollView sv = findScroll((View) get("panelBody"));
+            if (sv != null) {
+                int[] a = new int[2], b = new int[2];
+                lab.getLocationOnScreen(a);
+                sv.getLocationOnScreen(b);
+                sv.scrollBy(0, a[1] - b[1] - 20);
+            }
+        });
+        Emu.sleep(600);
+        shot("setup-head-angles");
+        int before = kidsInHand();
+        ui(() -> {
+            TextView copy = withText(parts, "Copy this angle");
+            if (copy != null) copy.performClick();
+        });
+        Emu.sleep(1200);
+        int after = kidsInHand();
+        ui(() -> {
+            TextView l2 = withText((View) get("parts"), "Its angles");
+            ScrollView sv = findScroll((View) get("panelBody"));
+            if (l2 != null && sv != null) {
+                int[] a = new int[2], b = new int[2];
+                l2.getLocationOnScreen(a);
+                sv.getLocationOnScreen(b);
+                sv.scrollBy(0, a[1] - b[1] - 20);
+            }
+        });
+        Emu.sleep(600);
+        shot("setup-head-angle-copied");
+        undoOnce();
+        Emu.sleep(800);
+        int undone = kidsInHand();
+        log.append("head angles: ").append(before).append(" -> copy ").append(after).append(" -> undo ").append(undone).append('\n');
+        if (after != before + 1) problems.append("Copy this angle: the head went from ").append(before).append(" to ").append(after).append(" drawings\n");
+        if (undone != before) problems.append("Copy this angle: one undo left ").append(undone).append(" drawings, not ").append(before).append('\n');
+        ui(() -> {
+            View tip = withDescription((View) get("parts"), "Tip the whole angle");
+            android.widget.SeekBar sb = tip instanceof ViewGroup ? findSeek((ViewGroup) tip) : null;
+            if (sb == null) return;
+            float x = sb.getPaddingLeft() + (sb.getWidth() - sb.getPaddingLeft() - sb.getPaddingRight()) * 0.75f, y = sb.getHeight() / 2f;   // +30 degrees
+            long t = android.os.SystemClock.uptimeMillis();
+            android.view.MotionEvent dn = android.view.MotionEvent.obtain(t, t, android.view.MotionEvent.ACTION_DOWN, x, y, 0);
+            android.view.MotionEvent upE = android.view.MotionEvent.obtain(t, t + 50, android.view.MotionEvent.ACTION_UP, x, y, 0);
+            sb.dispatchTouchEvent(dn);
+            sb.dispatchTouchEvent(upE);                                  // a tap on the track: start, move there, stop (the commit)
+            dn.recycle();
+            upE.recycle();
+        });
+        Emu.sleep(1000);
+        double[] rot = {Double.NaN};
+        ui(() -> {
+            CharacterDoc d = (CharacterDoc) get("character");
+            CharacterDoc.Node h = d.find((String) get("inHand"));
+            for (CharacterDoc.Node k : h.kids) if (k.json.has("rot") && k.json.optDouble("rot") != 0) rot[0] = k.json.optDouble("rot");
+        });
+        shot("setup-head-angle-tipped");
+        log.append("head angles: tipped ").append(rot[0]).append('\n');
+        if (!(Math.abs(rot[0] - 30) < 1.5)) problems.append("Tip the whole angle: no angle tipped 30 degrees (").append(rot[0]).append(")\n");
+        undoOnce();
+        Emu.sleep(600);
+    }
+
+    private static android.widget.SeekBar findSeek(ViewGroup g) {
+        for (int i = 0; i < g.getChildCount(); i++) {
+            View k = g.getChildAt(i);
+            if (k instanceof android.widget.SeekBar) return (android.widget.SeekBar) k;
+            if (k instanceof ViewGroup) {
+                android.widget.SeekBar s = findSeek((ViewGroup) k);
+                if (s != null) return s;
+            }
+        }
+        return null;
     }
 
     /** How many drawings sit in the character's Extras group now. */

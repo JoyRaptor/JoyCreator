@@ -1,0 +1,138 @@
+package cc.joycreator.avatar.ui;
+
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.view.MotionEvent;
+import android.view.View;
+
+import com.fadcam.ui.faditor.Studio;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Set up's angles pad (PARITY row 6; the pilot's {@code turnPad} while building): one dot per drawing of a set that turns, where
+ * it shows. The drawing on show is a solid cyan dot, the others grey (a mirrored one a ring). A tap picks the drawing nearest the
+ * finger; with Move the dots on, a finger on a dot drags it and letting go is ONE undo step (the host makes it).
+ */
+public final class AnglePad extends View {
+
+    public interface Listener {
+        /** A tap at x, y (-1..1 each way): show the drawing nearest it. */
+        void tapped(double x, double y);
+
+        /** A dot was dragged to x, y and the finger lifted. */
+        void dotMoved(String id, double x, double y);
+    }
+
+    /** One drawing's dot. */
+    public static final class Spot {
+        final String id;
+        float x, y;
+        final boolean mirror;
+
+        public Spot(String id, double x, double y, boolean mirror) {
+            this.id = id;
+            this.x = (float) x;
+            this.y = (float) y;
+            this.mirror = mirror;
+        }
+    }
+
+    private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), line = new Paint(Paint.ANTI_ALIAS_FLAG), dot = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final List<Spot> spots = new ArrayList<>();
+    private final float dp;
+    private Listener listener;
+    private String shown;
+    private boolean moveDots;
+    private Spot dragging;
+    private float downX, downY;
+
+    public AnglePad(Context c) {
+        super(c);
+        dp = c.getResources().getDisplayMetrics().density;
+        fill.setColor(Studio.PANEL);
+        line.setColor(Studio.PRESSED);
+        line.setStyle(Paint.Style.STROKE);
+        line.setStrokeWidth(Math.max(1f, dp));
+    }
+
+    public void set(List<Spot> s, String shownId, boolean move, Listener l) {
+        spots.clear();
+        spots.addAll(s);
+        shown = shownId;
+        moveDots = move;
+        listener = l;
+        invalidate();
+    }
+
+    @Override
+    protected void onMeasure(int w, int h) {
+        int s = Math.round(132 * dp);
+        setMeasuredDimension(s, s);
+    }
+
+    @Override
+    protected void onDraw(Canvas c) {
+        float w = getWidth(), h = getHeight(), r = 14 * dp;
+        c.drawRoundRect(new RectF(0, 0, w, h), r, r, fill);
+        c.drawLine(w / 2, 10 * dp, w / 2, h - 10 * dp, line);
+        c.drawLine(10 * dp, h / 2, w - 10 * dp, h / 2, line);
+        c.drawRoundRect(new RectF(dp, dp, w - dp, h - dp), r, r, line);
+        for (Spot s : spots) {
+            boolean on = s.id.equals(shown);
+            dot.setColor(on ? Studio.ARMED : Studio.INK_FAINT);
+            float rad = (on ? 8 : 6) * dp;
+            if (s.mirror) {
+                dot.setStyle(Paint.Style.STROKE);
+                dot.setStrokeWidth(2 * dp);
+            } else dot.setStyle(Paint.Style.FILL);
+            c.drawCircle(toPx(s.x, w), toPx(s.y, h), rad, dot);
+        }
+        dot.setStyle(Paint.Style.FILL);
+    }
+
+    /** The pilot's mapping: -1..1 fills the middle 80% of the pad. */
+    private float toPx(float v, float size) {
+        return (v * 0.4f + 0.5f) * size;
+    }
+
+    private float fromPx(float p, float size) {
+        return Math.max(-1f, Math.min(1f, (p / size - 0.5f) / 0.4f));
+    }
+
+    @Override
+    public boolean onTouchEvent(MotionEvent e) {
+        float w = getWidth(), h = getHeight();
+        switch (e.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                getParent().requestDisallowInterceptTouchEvent(true);
+                downX = e.getX();
+                downY = e.getY();
+                dragging = null;
+                if (moveDots) for (Spot s : spots)
+                    if (Math.hypot(toPx(s.x, w) - downX, toPx(s.y, h) - downY) < 16 * dp) dragging = s;
+                return true;
+            case MotionEvent.ACTION_MOVE:
+                if (dragging != null) {
+                    dragging.x = Math.round(fromPx(e.getX(), w) * 20) / 20f;
+                    dragging.y = Math.round(fromPx(e.getY(), h) * 20) / 20f;
+                    invalidate();
+                }
+                return true;
+            case MotionEvent.ACTION_UP:
+                if (listener == null) return true;
+                if (dragging != null) listener.dotMoved(dragging.id, dragging.x, dragging.y);
+                else listener.tapped(fromPx(e.getX(), w), fromPx(e.getY(), h));
+                dragging = null;
+                return true;
+            case MotionEvent.ACTION_CANCEL:
+                dragging = null;
+                return true;
+            default:
+                return true;
+        }
+    }
+}

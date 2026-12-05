@@ -468,9 +468,10 @@ public final class FxLivePreviewController {
         List<TextOverlayItem> glImages = glImageOverlays(timeline);
         List<TextOverlayItem> shutterOverlays = host.motionBlurEnabled()
                 ? ordinaryStillRun(timeline) : java.util.Collections.emptyList();
+        // A recorded character is drawn the old way in either order (LaneRoute refuses it), so its
+        // blur route needs no legacy-order project (S9: true order is the default for new ones).
         boolean shutterSprites = host.motionBlurEnabled() && (ordinarySpriteRun(timeline)
-                || (!host.trueLayerOrder()
-                && !LaunchGate.hidden(view.getContext(), "studio_motion_blur")
+                || (!LaunchGate.hidden(view.getContext(), "studio_motion_blur")
                 && RecordedAvatarMotion.ordinaryAvatarRun(timeline)));
         boolean shutterPiP = host.motionBlurEnabled()
                 && LayerPreviewController.visibleOverlayVideoClips(timeline).stream()
@@ -704,7 +705,9 @@ public final class FxLivePreviewController {
         String why = com.fadcam.ui.faditor.compositor.lane.LaneRoute.fallback(timeline, plan,
                 com.fadcam.ui.faditor.compositor.lane.LaneRoute.Piece.preview(host.clipAtPlayhead()),
                 trueOrder, host.spriteSheets());
-        reportOrderedFallback(why, trueOrder);
+        // S9: new projects start in true order, so most frames that fall back (a transition, a
+        // visualizer) hold nothing whose order matters. Say so only where it would look different.
+        reportOrderedFallback(why, trueOrder && !plan.legacyLooksTheSame());
         return why == null ? plan : null;
     }
 

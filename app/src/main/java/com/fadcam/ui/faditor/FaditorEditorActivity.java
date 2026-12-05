@@ -7605,6 +7605,29 @@ public class FaditorEditorActivity extends AppCompatActivity {
         return endStructuralEdit(before, where);
     }
 
+    /** What the ripple check's line needs from the editor (STU-5): the timeline, the history, a full refresh. */
+    @NonNull
+    private com.fadcam.ui.faditor.tools.RippleAnswerLine.Host rippleAnswerHost() {
+        return new com.fadcam.ui.faditor.tools.RippleAnswerLine.Host() {
+            @Nullable @Override public Timeline timeline() { return project == null ? null : project.getTimeline(); }
+            @NonNull @Override public UndoManager undo() { return undoManager; }
+            @Override public void applyLayerTimes(@NonNull Runnable change) {
+                if (project == null) return;
+                // The same refresh a history step gets: layers moved in time, sound lanes included.
+                captureAudioStateForUndoRefresh();
+                java.util.List<String> idsBefore = masterClipIds();
+                change.run();
+                project.getTimeline().resyncAttachedVisualizers();
+                // A layer moved past the clips (or back) adds or removes the automatic black clip under it: settle
+                // that first, then tell the refresh the clip list changed so the player is rebuilt (else it showed black).
+                syncTimelineOverlays();
+                clipMembershipChanged = !idsBefore.equals(masterClipIds());
+                refreshEditorAfterUndoRedo();
+                saveProjectNow();
+            }
+        };
+    }
+
     @Nullable
     private Timeline.AnchorShiftResult endStructuralEdit(
             @NonNull java.util.Map<String, Long> before, @NonNull String where) {
@@ -7614,18 +7637,20 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (project == null) return null;
         Timeline tl = project.getTimeline();
         Timeline.AnchorShiftResult r;
+        android.util.Log.i("RippleAnswer", "end[" + where + "] outermost=" + tl.closesStructural(before));
         if (com.fadcam.ui.faditor.model.RippleCheck.ENABLED && tl.closesStructural(before)
                 && com.fadcam.ui.faditor.model.RippleCheck.asksAfter(where)) {
-            // STU-5 ripple check, hidden (ENABLED off): what the edit did, then the person's stored answer. The
-            // screen for ASK (the owner's picks on STU-5-ripple-check-options.html) goes here; until it is built,
-            // ASK keeps the project's own ripple setting, which is today's behaviour.
+            // STU-5 ripple check: the edit closes the project's own way (today's behaviour), then the other answer
+            // is offered in one tap, folded into the same undo step (tools/RippleAnswerLine).
             com.fadcam.ui.faditor.model.RippleCheck.Summary check = com.fadcam.ui.faditor.model.RippleCheck.summarize(tl,
                     rippleTrackBeforeMs, com.fadcam.ui.faditor.model.RippleCheck.pointOf(before, tl.captureClipStarts(), rippleTrackBeforeMs));
-            com.fadcam.ui.faditor.model.RippleCheck.Choice choice = check.nothingToAsk()
-                    ? com.fadcam.ui.faditor.model.RippleCheck.Choice.ASK
-                    : com.fadcam.ui.faditor.model.RippleCheck.Choice.of(
-                            com.fadcam.SharedPreferencesManager.getInstance(this).getStudioRippleCheckChoice());
-            r = com.fadcam.ui.faditor.model.RippleCheck.finish(tl, before, choice);
+            com.fadcam.ui.faditor.model.RippleAnswer.Outcome answer = com.fadcam.ui.faditor.model.RippleAnswer.close(tl, before);
+            r = answer != null ? answer.result : new Timeline.AnchorShiftResult();
+            android.util.Log.i("RippleAnswer", "close[" + where + "] change=" + check.changeMs + " after=" + check.layers
+                    + " differ=" + (answer == null ? -1 : answer.layersThatDiffer()));
+            if (answer != null && !check.nothingToAsk() && answer.layersThatDiffer() > 0) {
+                com.fadcam.ui.faditor.tools.RippleAnswerLine.offer(this, rippleAnswerHost(), answer, check.changeMs);
+            }
         } else {
             r = tl.endStructural(before);
         }
@@ -47019,7 +47044,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
     /**
      * Avatar Studio sent a whole scene (slice 3): the project takes the scene's frame, a black clip as long as the longest take is the
      * spine, and each backdrop, object, character and foreground becomes its own layer, back to front, at the room's sizes. All of it is
-     * one undo step. The camera lane, haze and wind are not carried (a still view of the scene).
+     * one undo step. The camera lane and the wind come as keys on each layer and the haze as a Solid Color effect (StudioSceneMotion).
      */
     private void dropSceneFromIntent() {
         final String path = getIntent().getStringExtra(cc.joycreator.avatar.studio.RoomExportSheet.EXTRA_DROP_SCENE);
@@ -47035,7 +47060,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
             final boolean empty = project.getTimeline().getClipCount() == 0;
             if (empty) {
-                project.setCanvasPreset(sc.shape);
+                project.setCanvasPreset(cc.joycreator.avatar.scene.SceneToStudio.studioCanvas(sc.shape));   // Studio's key ("16_9"), not the scene's "16:9"
                 insertBlankClipAfterSelected(sc.lengthMs);
             }
             final long at = empty ? 0 : Math.max(0, lastPlayheadAbsoluteMs);
@@ -47047,9 +47072,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 // everything joins the step before it: the black clip, then each layer after the first
                 if (!first || empty) undoManager.mergeNextIntoTop();
                 first = false;
-                insertStudioLayer(l.sheetId(), l.name, l.picture, l.character, at, sc.lengthMs,
+                com.fadcam.ui.faditor.sprite.SpriteOverlayItem it = insertStudioLayer(l.sheetId(), l.name, l.picture, l.character, at, sc.lengthMs,
                         (float) l.plan.cx, (float) l.plan.cy, (float) l.plan.height, l.plan.flip, false);
+                cc.joycreator.avatar.studio.StudioSceneMotion.dress(it, l.motion);   // the camera lane, the wind and the haze (item 4)
             }
+            refreshAfterCharacterEdit();
             if (export) showExportConfirmation();
         });
     }
@@ -47081,7 +47108,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * One picture on its own lane, a character's when {@code p} is given: centre and height as fractions of the frame, {@code lengthMs}
      * long from {@code atMs}. {@code toast} selects it and says what was added (a scene sends many and says nothing for each).
      */
-    private void insertStudioLayer(@NonNull String sheetId, @NonNull String name, @NonNull java.io.File picture,
+    @NonNull
+    private com.fadcam.ui.faditor.sprite.SpriteOverlayItem insertStudioLayer(@NonNull String sheetId, @NonNull String name, @NonNull java.io.File picture,
                                    @Nullable cc.joycreator.avatar.studio.StudioCharacter.Prepared p, long atMs, long lengthMs,
                                    float cx, float cy, float height, boolean flip, boolean toast) {
         final Timeline tl = project.getTimeline();
@@ -47137,6 +47165,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             selectAndRevealNewObject(item.getId());
             JoyToast.done(this, getString(R.string.ava_studio_character_added, name), Toast.LENGTH_SHORT).show();
         }
+        return item;
     }
 
     // ── Slice 2b: acting from a video, and the performing pop-up ──

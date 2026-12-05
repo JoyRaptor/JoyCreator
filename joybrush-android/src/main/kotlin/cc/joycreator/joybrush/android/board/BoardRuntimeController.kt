@@ -828,7 +828,7 @@ class BoardRuntimeController(private val context: Context, private val parent: F
             n == 0 -> select(id)
             n == 1 -> if(b.kind == BoardKind.ANIMATION) moveBoardForm(b,duplicate=true) else edit { BoardDocumentOps.duplicatePassive(it,id) { UUID.randomUUID().toString() } }
             n == 2 -> if(b.kind == BoardKind.ANIMATION) panels.confirm("Remove ${b.name}?",
-                "Keep the current frame on the page and remove the other frames. You can undo this.","Remove") { edit { AnimationBoardOps.remove(it,id) } }
+                "Keep the current frame on the page and remove the other frames. You can undo this.","Remove",danger = true) { edit { AnimationBoardOps.remove(it,id) } }
                 else metadata { BoardDocumentOps.remove(it,id) }
             n == 3 -> moveBoardForm(b,allFrames=b.kind == BoardKind.ANIMATION)
             n == 4 -> frameMenu(id)

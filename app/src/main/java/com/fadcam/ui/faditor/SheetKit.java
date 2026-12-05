@@ -115,9 +115,18 @@ public final class SheetKit {
         });
     }
 
-    /** PANEL, 20dp top corners, flat. */
+    /**
+     * The pop-up kit's card as a sheet (UI-DIALOGS step 3): solid wall, the graffiti fading out, the soft shadow and
+     * the title tab, 20dp top corners. Was a flat PANEL fill; the old look is {@link #flatSheetBackground}.
+     */
     @NonNull
     public static Drawable sheetBackground(@NonNull Context c) {
+        return com.fadcam.ui.dialogkit.KitSheet.wall(c);
+    }
+
+    /** The flat PANEL sheet these sheets wore before the kit (kept so a revert is one line). */
+    @NonNull
+    public static Drawable flatSheetBackground(@NonNull Context c) {
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(Studio.PANEL);
         float r = dp(c, SHEET_RADIUS_DP);

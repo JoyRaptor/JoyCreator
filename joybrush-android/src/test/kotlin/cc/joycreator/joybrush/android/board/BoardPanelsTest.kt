@@ -2,23 +2,15 @@ package cc.joycreator.joybrush.android.board
 
 import android.app.Activity
 import android.app.Dialog
-import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
-import android.graphics.drawable.GradientDrawable
-import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
-import android.view.WindowManager
 import android.widget.Button
 import android.widget.EditText
-import android.widget.LinearLayout
-import com.fadcam.ui.faditor.tools.DrawerFill
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
 
@@ -120,23 +112,6 @@ class BoardPanelsTest {
         assertFalse(confirmed)
     }
 
-    @Test fun drawerFollowsTransparencyWithoutDimAndRetainsLargeActions() {
-        val activity = activity()
-        DrawerFill.setSeeThroughPct(activity, 50)
-        val panels = BoardPanels(activity)
-        panels.confirm("Move?", "Move every frame together", "Move") {}
-        val dialog = dialog()
-        val window = dialog.window!!
-        assertEquals(0, window.attributes.flags and WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-        assertEquals(0, Color.alpha((window.decorView.background as ColorDrawable).color))
-        val panel = children(dialog).filterIsInstance<LinearLayout>().first { it.background is GradientDrawable }
-        assertEquals(DrawerFill.fill(activity), (panel.background as GradientDrawable).color!!.defaultColor)
-        DrawerFill.setSeeThroughPct(activity, 80)
-        shadowOf(Looper.getMainLooper()).idle()
-        assertEquals(DrawerFill.fill(activity), (panel.background as GradientDrawable).color!!.defaultColor)
-        assertTrue(Color.alpha((panel.background as GradientDrawable).color!!.defaultColor) < 128)
-        assertTrue(button(dialog, "Move").minimumHeight >= 44)
-        assertEquals(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE, window.attributes.softInputMode and WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST)
-        panels.close()
-    }
+    // 12-05 (UI-DIALOGS step 7): the board's pop-ups no longer draw as see-through drawers of their own; they draw through
+    // the app's pop-up kit (BoardPanelsKitTest pins the kinds). The drawer-fill test that stood here pinned the old look.
 }

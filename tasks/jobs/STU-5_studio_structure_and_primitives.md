@@ -110,3 +110,24 @@ stored "don't ask again" answer (`SharedPreferencesManager.getStudioRippleCheckC
 person's own length edits (`asksAfter`: trim, speed, loop, delete, silence cuts), never after Undo, Redo or the app's
 own corrections. Left for the picks: the screen for ASK at that spot, and the transition overlap (choice A) joining
 `asksAfter`. Tests: RippleCheckTest 37/37; cloud Studio 107/0.
+
+**12-05, the check is ON ("Studio solid" session, branch `claude/angry-fermi-378d67`).** The owner's picks are still
+owed, so it ships as his A5 row ("do it, keep the way back") placed over the timeline, with today's behaviour as the
+default (unsure calls become settings):
+- The edit closes the project's own way (the ripple button), exactly as before. `model/RippleAnswer` then works out
+  where every layer would be under the other answer, without leaving it applied.
+- `tools/RippleAnswerLine` shows one line: "Moved 3 layers with the clips · 1.0 s shorter" with **Leave them** (or
+  "Left ... at their time" with **Move them**). The tap is folded into the edit's own undo step: one Undo takes all back.
+- Studio settings, row "Layers after a length change": follow the ripple button and offer the other (default),
+  always move them, always leave them. A standing answer is applied the same way (a fold) and the line still offers back.
+- **Found on the way:** the hidden route (`RippleCheck.finish`, closing the edit the other way) would have moved the
+  layers a second time on Undo, because the editor's Undo of a trim re-runs the structural step in the project's mode.
+  `RippleAnswerTest` (run-rippleanswer.sh, in run-studio-all) pins that and the fold, Undo and Redo, gap projects,
+  nested brackets, and the re-homed-anchor case.
+- Not yet: transitions joining `asksAfter` (needs choice A, the overlap itself); the owner's own picks (placement,
+  words, default, glow) can replace the line later.
+- Proof: cloud Studio 142/0 (687075533); emulator `ripple_check` run 47503689980: line shown, "Leave them" tapped, title
+  back at 8 s with the picture showing, one Undo restores all. Shots: `tasks/screens/stu5-ripple-line-20261205/`.
+- **Found, not built (12-05):** a picture-only project (no clips) reads 00:00 with no ruler: `syncTrailingBlankForOverhang`
+  returns early with no clips, so nothing covers the layers. Fix idea: allow the auto blank when there are no clips and
+  no audio and a bounded layer ends past 100 ms; risk is the gapless player getting its first clip, needs an emulator run.

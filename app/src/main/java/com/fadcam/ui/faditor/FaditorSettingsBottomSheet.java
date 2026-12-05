@@ -175,6 +175,12 @@ public class FaditorSettingsBottomSheet extends BottomSheetDialogFragment {
                         orphanPolicyLabel(prefs.getFaditorOrphanAnchorPolicy())),
                 () -> showOrphanPolicyChooser(prefs));
 
+        // STU-5 ripple check: the standing answer for layers after a length change, and the way back to "ask".
+        addButtonRow(content, dp,
+                getString(R.string.studio_settings_ripple_title),
+                getString(R.string.studio_settings_ripple_desc, ripplePolicyLabel(prefs.getStudioRippleCheckChoice())),
+                () -> showRipplePolicyChooser(prefs));
+
         // 3.4: copy every referenced file INTO the project so it stops depending on media it does
         // not own. A BUTTON row, not a switch — it is an action with a cost (disk, time), not a
         // preference, and doing it automatically on open would copy gigabytes nobody asked for.
@@ -193,6 +199,36 @@ public class FaditorSettingsBottomSheet extends BottomSheetDialogFragment {
         // by drag-and-drop in the carousel's edit mode.
 
         return SheetKit.fitNavBar(root);
+    }
+
+    /** Human label for the stored ripple-check answer (ASK, MOVE or LEAVE). */
+    @NonNull
+    private String ripplePolicyLabel(@NonNull String choice) {
+        switch (choice) {
+            case "MOVE":  return getString(R.string.studio_settings_ripple_move);
+            case "LEAVE": return getString(R.string.studio_settings_ripple_leave);
+            default:      return getString(R.string.studio_settings_ripple_ask);
+        }
+    }
+
+    private void showRipplePolicyChooser(@NonNull com.fadcam.SharedPreferencesManager prefs) {
+        final String[] values = {"ASK", "MOVE", "LEAVE"};
+        String[] labels = new String[values.length];
+        int current = 0;
+        String cur = prefs.getStudioRippleCheckChoice();
+        for (int i = 0; i < values.length; i++) {
+            labels[i] = ripplePolicyLabel(values[i]);
+            if (values[i].equals(cur)) current = i;
+        }
+        StudioDialog.builder(requireContext())
+                .setTitle(R.string.studio_settings_ripple_title)
+                .setSingleChoiceItems(labels, current, (d, which) -> {
+                    prefs.setStudioRippleCheckChoice(values[which]);
+                    d.dismiss();
+                    dismiss();   // reopen shows the updated summary line
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     /** Human label for a stored orphan-anchor policy value. */

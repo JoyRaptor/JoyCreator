@@ -119,3 +119,33 @@ Fixed from what the bench showed (commits f2d1b7f4d, 4f35f422f): tap-through for
 column and round button; row/bar/pill ink follows the 88 % paper backing; chosen chips' cut-out reads on light/kraft
 paper (filled dark there, true cut-out on dark paper); the count pill never sits on the box edge. Unit: all Select
 suites green (+ SelectToolEditTest 2, SelectPlacementTest 4). Evidence: C:/Temp/jb-select-ux-ops/run1..run3.
+
+## 2026-12-05 re-check against `d2d5e61f6` and what the Select parity session built
+
+Owner report 12-04 (Note 20): could not move or copy a selection. Cause: his strokes were paint and G9 was still open.
+Built on `claude/funny-euler-e13b4b` (card [SEL-PAINT](../../jobs/SEL-PAINT_move_copy_paint.md)): G9 paint selections
+(72992280a, a12a27836), G2/G4 for paint (Duplicate, Flip, Fill, Delete on the paint row; Cut/Copy/Paste paint under
+More), G19 stale comment (72992280a), rectangle select (20b5e377a). Proof: cloud host suites green; emulator
+SelectPaintBench 11/11, SelectBench 26/26. Note 9 run blocked (USB debugging prompt on the phone).
+
+| Gap | 12-05 | Evidence |
+|---|---|---|
+| G1 per-brush lines default | PARTLY | 0f39decaa per-brush defaults; Fill pen/Unibrush defaults are the BRUSH-DRAG lane's |
+| G2 pixel ops | DONE lines (d9751d7d4, 2b2a645b4); paint built 12-05 | 72992280a |
+| G3 | DONE | d9751d7d4 |
+| G4 | DONE lines; paint built 12-05 | 72992280a |
+| G5 | DONE | fcd19333c, 04c086430 |
+| G6 | DONE except Dim (hidden) | |
+| G7 dim the rest | OPEN | `dimRest` empty (SEL-C3 compositor hook) |
+| G8 | DONE | 7f779fd54 |
+| G9 paint lift | BUILT 12-05 | 72992280a, a12a27836 |
+| G10 | DONE | 74f7bf335 |
+| G11 | DONE | 61d3e852f |
+| G12 Bend on the ring | OPEN | no `supportsBend`; pill hidden (SelectController) |
+| G13 colour drag | PARTLY, not phone-checked | SelectColourDrag d9751d7d4 |
+| G14 | DONE | d9751d7d4 |
+| G15 resting thumb count | OPEN | `hasRestingThumbForCount` false |
+| G16 | DONE | 066f632de, e8bfb7977, e2765c14a |
+| G17 | DONE | FrameDuplicatePlan |
+| G18 refused tips | PARTLY | media, smudge, fill, picture tips refused in LineAdmission |
+| G19 stale comments | DONE | 72992280a |

@@ -1,0 +1,171 @@
+package cc.joycreator.joybrush.core.select
+
+import cc.joycreator.joybrush.core.doc.RectPx
+import cc.joycreator.joybrush.core.paint.Tiles
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/**
+ * G9 (owner report 12-04): paint selections move, copy, delete and paste. A tiny fake layer of premultiplied tiles
+ * stands in for the engine; every placement is written back to it as the caller (the canvas) would.
+ */
+class PaintFloatTest {
+
+    private val S = Tiles.SIZE
+    private val red = intArrayOf(255, 0, 0, 255)
+    private val blue = intArrayOf(0, 0, 255, 255)
+
+    private fun fd(a: Int, b: Int): Int { val q = a / b; return if ((a % b != 0) && ((a < 0) != (b < 0))) q - 1 else q }
+
+    /** The layer: tile key -> bytes. */
+    private val layer = HashMap<Long, ByteArray>()
+
+    private fun paint(x0: Int, y0: Int, w: Int, h: Int, rgba: IntArray) {
+        for (y in y0 until y0 + h) for (x in x0 until x0 + w) {
+            val k = Tiles.key(fd(x, S), fd(y, S))
+            val t = layer.getOrPut(k) { ByteArray(S * S * 4) }
+            val i = ((y - fd(y, S) * S) * S + (x - fd(x, S) * S)) * 4
+            for (c in 0 until 4) t[i + c] = rgba[c].toByte()
+        }
+    }
+
+    private fun at(x: Int, y: Int): List<Int> {
+        val t = layer[Tiles.key(fd(x, S), fd(y, S))] ?: return listOf(0, 0, 0, 0)
+        val i = ((y - fd(y, S) * S) * S + (x - fd(x, S) * S)) * 4
+        return (0 until 4).map { t[i + it].toInt() and 0xFF }
+    }
+
+    private fun write(changes: Map<Long, ByteArray?>) {
+        for ((k, v) in changes) if (v == null) layer.remove(k) else layer[k] = v.copyOf()
+    }
+
+    private val read: (Long) -> ByteArray? = { layer[it]?.copyOf() }
+
+    private fun lift(r: RectPx, keep: Boolean = false): PaintFloat {
+        val l = PaintFloat.lift(SelectionMask.rect(r), keep, read)
+        assertTrue(l is PaintFloat.Lifted.Ok, "lift refused: ${(l as? PaintFloat.Lifted.Refused)?.reason}")
+        return l.float
+    }
+
+    private fun place(f: PaintFloat, h: Homography) {
+        val p = f.plan(h, read)
+        assertTrue(p is PaintFloat.Plan.Changes, "placement refused: ${(p as? PaintFloat.Plan.Refused)?.reason}")
+        write(p.changes)
+        f.accept(p)
+    }
+
+    @Test fun movingPaintTakesItAwayFromWhereItWasAndPutsItWhereTheBoxWent() {
+        paint(20, 20, 10, 10, red)
+        val f = lift(RectPx(10, 10, 30, 30))
+        place(f, Homography.translate(100.0, 0.0))
+        assertEquals(listOf(0, 0, 0, 0), at(25, 25), "the old place is empty")
+        assertEquals(red.toList(), at(125, 25), "the paint arrived")
+        assertEquals(listOf(0, 0, 0, 0), at(131, 25), "nothing spilled past it")
+    }
+
+    @Test fun aMoveAcrossATileEdgeWritesBothTiles() {
+        paint(240, 20, 10, 10, red)
+        val f = lift(RectPx(235, 15, 20, 20))
+        place(f, Homography.translate(10.0, 0.0))   // 240..249 -> 250..259: across the edge at 256
+        assertEquals(red.toList(), at(252, 25))
+        assertEquals(red.toList(), at(258, 25))
+        assertEquals(listOf(0, 0, 0, 0), at(245, 25))
+        assertEquals(listOf(0, 0, 0, 0), at(261, 25))
+    }
+
+    @Test fun movingOverOtherPaintAndAwayAgainLeavesThatPaintAsItWas() {
+        paint(20, 20, 10, 10, red)
+        paint(120, 20, 10, 10, blue)
+        val f = lift(RectPx(10, 10, 30, 30))
+        place(f, Homography.translate(100.0, 0.0))
+        assertEquals(red.toList(), at(125, 25), "on top while it sits there")
+        place(f, Homography.translate(200.0, 0.0))
+        assertEquals(blue.toList(), at(125, 25), "the blue under it comes back untouched")
+        assertEquals(red.toList(), at(225, 25))
+        assertEquals(listOf(0, 0, 0, 0), at(25, 25))
+    }
+
+    @Test fun backToWhereItStartedChangesNothing() {
+        paint(20, 20, 10, 10, red)
+        val before = layer.mapValues { it.value.copyOf() }
+        val f = lift(RectPx(10, 10, 30, 30))
+        place(f, Homography.translate(50.0, 0.0))
+        place(f, Homography.IDENTITY)
+        assertEquals(before.keys, layer.keys)
+        for (k in before.keys) assertTrue(before.getValue(k).contentEquals(layer.getValue(k)))
+        val p = f.plan(Homography.IDENTITY, read)
+        assertTrue(p is PaintFloat.Plan.Changes && p.changes.isEmpty(), "a placement where it already is writes nothing")
+    }
+
+    @Test fun duplicateLeavesTheOriginalAndPlacesACopy() {
+        paint(20, 20, 10, 10, red)
+        val f = lift(RectPx(10, 10, 30, 30), keep = true)
+        assertTrue(f.written.isEmpty(), "the copy is not in the layer until it is placed")
+        place(f, Homography.translate(16.0, 16.0))
+        assertEquals(red.toList(), at(22, 22), "the original stays")
+        assertEquals(red.toList(), at(44, 44), "the copy landed")
+    }
+
+    @Test fun deleteClearsThePaintWhereItIsNow() {
+        paint(20, 20, 10, 10, red)
+        paint(5, 5, 3, 3, blue) // outside the loop
+        val f = lift(RectPx(10, 10, 30, 30))
+        place(f, Homography.translate(30.0, 0.0))
+        write(f.clear(read)); f.cleared()
+        assertEquals(listOf(0, 0, 0, 0), at(55, 25))
+        assertEquals(listOf(0, 0, 0, 0), at(25, 25))
+        assertEquals(blue.toList(), at(6, 6), "paint outside the selection is not touched")
+    }
+
+    @Test fun aSoftEdgeLiftsOnlyItsShareAndTheRestStays() {
+        paint(0, 0, 4, 1, red)
+        // Half coverage on the whole tile: half the paint moves, half stays.
+        val half = SelectionMask.fromMask(4, 1, ByteArray(4) { 128.toByte() }, 0, 0)
+        val l = PaintFloat.lift(half, false, read) as PaintFloat.Lifted.Ok
+        val p = l.float.plan(Homography.translate(10.0, 0.0), read) as PaintFloat.Plan.Changes
+        write(p.changes); l.float.accept(p)
+        assertEquals(127, at(1, 0)[3], "what stayed")
+        assertEquals(128, at(11, 0)[3], "what moved")
+    }
+
+    @Test fun nothingToLiftIsSaidInWords() {
+        val l = PaintFloat.lift(SelectionMask.rect(RectPx(0, 0, 10, 10)), false, read)
+        assertTrue(l is PaintFloat.Lifted.Refused)
+        assertEquals(PaintFloat.NO_PAINT, l.reason)
+    }
+
+    @Test fun aHugeScaleIsRefusedBeforeAnythingIsAllocated() {
+        paint(0, 0, 10, 10, red)
+        val f = lift(RectPx(0, 0, 10, 10))
+        val p = f.plan(Homography.scale(40.0, 40.0, cc.joycreator.joybrush.core.shape.Pt(0.0, 0.0)), read)
+        assertTrue(p is PaintFloat.Plan.Refused)
+        assertEquals(PaintFloat.TOO_LARGE, p.reason)
+    }
+
+    @Test fun pasteLandsOnALayerWithoutTakingAnythingAway() {
+        paint(20, 20, 10, 10, red)
+        val f = lift(RectPx(10, 10, 30, 30), keep = true)
+        val copied = f.paintNow()
+        val cover = f.coverNow()
+        // Paste into an empty spot of the same layer, 300 px right.
+        val pasted = PaintFloat.pasted(copied, cover, Homography.translate(300.0, 0.0)) as PaintFloat.Lifted.Ok
+        place(pasted.float, Homography.IDENTITY)
+        assertEquals(red.toList(), at(325, 25))
+        assertEquals(red.toList(), at(25, 25), "the original is untouched")
+        assertFalse(pasted.float.written.isEmpty())
+        assertEquals(255, pasted.float.coverNow().coverage(325, 25), "the pasted selection's coverage is where it landed")
+    }
+
+    @Test fun theCoverFollowsTheMove() {
+        paint(20, 20, 10, 10, red)
+        val f = lift(RectPx(10, 10, 30, 30))
+        place(f, Homography.translate(100.0, 0.0))
+        val c = f.coverNow()
+        assertEquals(255, c.coverage(115, 15))
+        assertEquals(0, c.coverage(15, 15))
+        assertNull(f.shownInstead()[Tiles.key(5, 5)])
+    }
+}

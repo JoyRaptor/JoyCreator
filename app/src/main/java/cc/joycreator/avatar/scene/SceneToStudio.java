@@ -16,6 +16,15 @@ public final class SceneToStudio {
     private SceneToStudio() {
     }
 
+    /**
+     * Studio's canvas key for a scene's shape ("16:9" is Studio's "16_9"). Studio does not know "16:9": it fell back to the first clip's
+     * own shape, so every scene sent before this was exported upright (an emulator export of a 16:9 scene came out 594x1056).
+     */
+    public static String studioCanvas(String shape) {
+        for (String s : SceneGeometry.SHAPES) if (s.equals(shape)) return s.replace(':', '_');
+        return "16_9";
+    }
+
     /** One layer for Studio, back to front. */
     public static final class Layer {
         /** The scene item's id, its kind ({@code back}, {@code stand}, {@code front}, {@code cast}) and its picture id (null for cast). */

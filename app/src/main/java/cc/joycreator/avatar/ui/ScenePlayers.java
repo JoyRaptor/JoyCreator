@@ -134,16 +134,27 @@ final class ScenePlayers implements SceneClock.Cast {
         return null;
     }
 
-    /** What a following character's take supplies this frame, or null when it is alive by itself. */
-    Map<String, Object> signalsFor(String id) {
+    /**
+     * What a character other than the one in hand does this frame (X6 S8): its own engine's life (blinks, breathing, the idle sway: each
+     * character has its own, as in the pilot), its take over that while the scene's clock carries it, and otherwise it watches the one
+     * in hand ({@code leadX}: where that one is across the stage, null when nobody is in hand). Null for the one in hand.
+     */
+    Map<String, Object> signalsFor(String id, double dt, double myX, boolean flip, Double leadX) {
         if (isHand(id)) return null;
+        cc.joycreator.avatar.perform.Inputs in = lifeOf(id);
+        Map<String, Object> out = new java.util.LinkedHashMap<>(in.frame(dt, System.currentTimeMillis()));
         cc.joycreator.avatar.perform.TakeVoicePlayer vp = voicePlayers.get(id);
-        if (!following.contains(id)) {
-            if (vp != null) vp.frame(null, false, 0);                                   // not following: its voice stops
-            return null;
-        }
         Take t = env.takes().get(id);
-        if (t == null) return null;
+        if (!following.contains(id) || t == null) {
+            if (vp != null) vp.frame(null, false, 0);                                   // not following: its voice stops
+            if (leadX != null) {
+                Double was = leans.get(id);
+                double lk = cc.joycreator.avatar.scene.SceneWatch.lean(was == null ? 0 : was, leadX, myX, flip, dt);
+                leans.put(id, lk);
+                cc.joycreator.avatar.scene.SceneWatch.apply(out, lk);
+            }
+            return out;
+        }
         TakeRecorder r = playerOf(id);
         JSONObject voice = env.voices().get(id);
         if (voice != null || vp != null) {                                              // its voice plays with its take (the room's own player, one per character)
@@ -151,8 +162,30 @@ final class ScenePlayers implements SceneClock.Cast {
             vp.frame(voice, true, r.clock());
         }
         List<String> names = new ArrayList<>(t.ch.keySet());
-        return r.step(0, Collections.<String, Object>emptyMap(), names, Collections.<String>emptySet());
+        out.putAll(r.step(0, Collections.<String, Object>emptyMap(), names, Collections.<String>emptySet()));
+        return out;
     }
+
+    private final Map<String, cc.joycreator.avatar.perform.Inputs> life = new HashMap<>();
+    private final Map<String, Double> leans = new HashMap<>();
+
+    /** This character's own engine (made the first time it is asked for, from its settings and stances). */
+    cc.joycreator.avatar.perform.Inputs lifeOf(String id) {
+        cc.joycreator.avatar.perform.Inputs in = life.get(id);
+        CharacterDoc d = env.docs().get(id);
+        if (in == null || (d != null && lifeDoc.get(id) != d)) {
+            in = new cc.joycreator.avatar.perform.Inputs();
+            if (d != null) {
+                in.setSettings(d.json.optJSONObject("settings"));
+                in.setStances(d.json);
+            } else in.setSettings(null);
+            life.put(id, in);
+            lifeDoc.put(id, d);
+        }
+        return in;
+    }
+
+    private final Map<String, CharacterDoc> lifeDoc = new HashMap<>();
 
     /** The scene's clock is carrying this character (Play the whole scene): its take, and so its voice, play with the clock. */
     boolean followed(String id) {

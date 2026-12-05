@@ -15,14 +15,15 @@ import java.util.Map;
  * floating layers included; in "gap" mode nothing does). This adds only what the check needs on top: the numbers it
  * shows ({@link #summarize}) and a per-edit answer ({@link #finish}) that leaves the project's own setting alone.</p>
  *
- * <p>HIDDEN until the owner picks the screen on his options page: {@link #ENABLED} is off and nothing asks. Until a
- * screen exists, ASK behaves as the project's own setting, which is today's behaviour.</p>
+ * <p>ON since 12-05: the edit closes the project's own way and {@code tools/RippleAnswerLine} offers the other answer
+ * in one tap, folded into the edit's undo step ({@link RippleAnswer}). {@link #finish} is kept for the harness; the
+ * editor no longer closes an edit the other way (its Undo would move the layers twice).</p>
  */
 public final class RippleCheck {
     private RippleCheck() {}
 
-    /** The hidden switch: off until the owner's screen is built. */
-    public static volatile boolean ENABLED = false;
+    /** The switch: on (12-05), with the one-line way back as its screen until the owner's picks replace it. */
+    public static volatile boolean ENABLED = true;
 
     /** The person's standing answer: ask (the screen), move the layers with their clips, or leave them. */
     public enum Choice {

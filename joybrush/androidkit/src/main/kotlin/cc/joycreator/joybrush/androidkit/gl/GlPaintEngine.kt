@@ -4131,6 +4131,94 @@ class GlPaintEngine(
         GLES30.glBindVertexArray(0)
     }
 
+    // ── paint lift (Select G9, 12-05: a paint selection moves, copies, deletes) ─────
+    // The same display-only set-aside as the line lift above: the layer's own tiles where floating paint sits are put
+    // aside and the layer WITHOUT it is shown there; the floating paint draws on top through [liftMatrix]. [endLift] puts
+    // everything back, and every reader or writer settles it first, so a save or an undo never sees the preview. The
+    // pixels themselves are worked out by `core.select.PaintFloat`; this only shows them and writes them.
+
+    /** Why paint on [keys] of [layerId] can't be moved (in words), or null. GL thread. */
+    internal fun paintMoveRefusal(layerId: String, keys: Collection<Long>): String? {
+        val layer = storeOf(layerId) ?: return "That layer is gone."
+        if (layer.isMask) return "Select can't move a mask's paint yet."
+        if (publishedPaint != null) return "This drawing can't move paint yet."
+        if (nativeLines.hasItemsOnLayer(layer.id)) for (key in keys) {
+            val slices = layer.plan?.tileSlices(key) ?: listOf(RegionTileSlice(RegionPlane(""), RegionTileRect(0, 0, size, size)))
+            for (celId in slices.map { it.plane.celId }.toSet()) {
+                val plane = linePlane(layer, layer.sharedCel?.let { celId })
+                if (nativeLines.hasItems(plane) && nativeLines.isCrossed(plane, key)) return "This paint shares its place with editable lines. Move the lines on their own, or Rasterize them first."
+            }
+        }
+        val held = mediaRoomKeep
+        if (held != null) for ((plane, _) in layer.planes()) {
+            val kept = held(layer.id, plane).toSet()
+            if (keys.any { it in kept }) return "Let the wet paint settle for a moment, then move it."
+        }
+        return null
+    }
+
+    /**
+     * Shows [floating] (premultiplied tiles, where they were lifted from) through the lift homography over [layerId], with
+     * [shownInstead] in place of the layer's own tiles at those keys (null = nothing there). On a layer with animation
+     * frames or boards nothing is set aside: the float then draws over the unmoved paint until the move is written. GL thread.
+     */
+    internal fun beginPaintLift(layerId: String, shownInstead: Map<Long, ByteArray?>, floating: Map<Long, ByteArray>) {
+        settleLift()
+        check(!strokeInProgress && !mediaStrokeInProgress) { "Finish the stroke before moving paint" }
+        val layer = storeOf(layerId) ?: throw IllegalArgumentException("That layer is gone")
+        require(!layer.isMask) { "Masks can't be moved with Select yet" }
+        val originals = LinkedHashMap<Pair<LinePlane, Long>, Int?>()
+        val rest = ArrayList<Int>()
+        val lifted = ArrayList<Pair<Long, Int>>()
+        try {
+            for ((key, bytes) in floating) lifted += key to uploadTile(newLayerTile(), bytes)
+            if (layer.sharedCel == null && layer.plan?.frames.isNullOrEmpty()) {
+                val plane = LinePlane(layer.id, null)
+                for ((key, bytes) in shownInstead) {
+                    originals[plane to key] = layer.tiles[key]
+                    if (bytes == null) layer.tiles.remove(key)
+                    else layer.tiles[key] = uploadTile(newLayerTile(), bytes).also(rest::add)
+                }
+                invalidateProjection(layer)
+            }
+        } catch (e: Throwable) {
+            for ((at, tex) in originals) if (tex == null) layer.tiles.remove(at.second) else layer.tiles[at.second] = tex
+            invalidateProjection(layer)
+            rest.forEach(::recycleLayerTex)
+            lifted.forEach { recycleLayerTex(it.second) }
+            throw e
+        }
+        lift = Lift(emptySet(), originals, rest, lifted)
+        liftMatrix = null
+    }
+
+    /**
+     * Writes a paint move's tiles ([PaintFloat]'s plan; null = an empty tile) as ONE undo step. Where realistic paint
+     * (pencil, watercolour, oil) keeps its state beside its look, that state is let go on the tiles written, in the same
+     * step, exactly as the paint room sets old paint ([setOldMedia]): the paint stays as it looks and is dry from then on.
+     * Refused in words ([paintMoveRefusal]) before anything changes. Returns how many tiles changed. GL thread.
+     */
+    internal fun writePaintMove(layerId: String, changes: Map<Long, ByteArray?>): Int {
+        settleLift()
+        if (changes.isEmpty()) return 0
+        paintMoveRefusal(layerId, changes.keys)?.let { throw IllegalStateException(it) }
+        val written = replaceTiles(layerId, changes)
+        if (written == 0) return 0
+        val layer = storeOf(layerId) ?: return written
+        val set = ArrayList<UndoLog.TileChange<Int>>()
+        for ((plane, stores) in layer.planes()) for ((store, tiles) in stores) for (key in changes.keys) {
+            tiles.remove(key)?.let { set.add(UndoLog.TileChange(MediaStores.id(layer.id, store), key, it, null, plane)) }
+            mediaWritten.remove(Triple(layer.id, plane, key))
+        }
+        if (set.isNotEmpty()) {
+            forgetAgreements(layer.id)
+            undo.push(UndoLog.Step(set))
+            undo.mergeNewest(2)
+            reportMediaRestored(set)
+        }
+        return written
+    }
+
     // ── strokes ──────────────────────────────────────────────────────────────
 
     /** A staged line's premultiplied source unit; its operator is applied by the ordered composer. */

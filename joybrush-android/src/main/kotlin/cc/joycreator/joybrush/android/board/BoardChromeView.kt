@@ -8,7 +8,6 @@ import android.util.LruCache
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Toast
 import cc.joycreator.joybrush.core.chrome.BoardChromeLayout as Chrome
 import cc.joycreator.joybrush.core.chrome.BoardHoverLoop
 import cc.joycreator.joybrush.core.chrome.BoardChromeFrameQueue
@@ -670,17 +669,19 @@ class BoardChromeView(context: Context) : ViewGroup(context) {
             clearStrip()
             if (identity != null && frameId != null) host.stripHoldCancelled(identity.boardId, frameId)
         }
-        private var hoverToast: Toast? = null
+        private var hoverToast: Boolean = false
         private val showLabel = Runnable {
-            if (hoverLabel.isNotEmpty()) hoverToast = Toast.makeText(context, hoverLabel, Toast.LENGTH_LONG).also { it.show() }
+            // A pen resting over a board control names it, in the app's banner (plain information, no Joybot).
+            if (hoverLabel.isNotEmpty()) { cc.joycreator.joybrush.android.chrome.JbPopups.note(context, hoverLabel, cc.joycreator.joybrush.android.chrome.JbNoteKind.INFO); hoverToast = true }
         }
+        private fun hideHoverLabel() { if (hoverToast) { cc.joycreator.joybrush.android.chrome.JbPopups.cancelNote(); hoverToast = false } }
         fun stopInteraction() {
             cancelStrip()
             if (dragging && !id.startsWith("cell-")) host.cancel(id)
             clearNativeTouch()
             cancelLongPress(); isPressed = false; dragging = false
             tapEligible = false
-            removeCallbacks(showLabel); hoverToast?.cancel(); hoverToast = null
+            removeCallbacks(showLabel); hideHoverLabel()
         }
         private fun clearNativeTouch(event: MotionEvent? = null) {
             val cancel = event?.let { MotionEvent.obtain(it) }
@@ -710,12 +711,12 @@ class BoardChromeView(context: Context) : ViewGroup(context) {
         override fun onHoverEvent(event: MotionEvent): Boolean {
             if (Build.VERSION.SDK_INT < 26) when (event.actionMasked) {
                 MotionEvent.ACTION_HOVER_ENTER -> postDelayed(showLabel, android.view.ViewConfiguration.getLongPressTimeout().toLong())
-                MotionEvent.ACTION_HOVER_EXIT -> { removeCallbacks(showLabel); hoverToast?.cancel(); hoverToast = null }
+                MotionEvent.ACTION_HOVER_EXIT -> { removeCallbacks(showLabel); hideHoverLabel() }
             }
             return super.onHoverEvent(event)
         }
         override fun onDetachedFromWindow() {
-            removeCallbacks(showLabel); hoverToast?.cancel(); super.onDetachedFromWindow()
+            removeCallbacks(showLabel); hideHoverLabel(); super.onDetachedFromWindow()
         }
         override fun onTouchEvent(event: MotionEvent): Boolean {
             val point = Chrome.Point(event.x + left, event.y + top)

@@ -89,7 +89,7 @@ import com.fadcam.ui.faditor.Studio;
  * room it points at is an existing tab or activity, so the lobby is a router: reversible,
  * and it cannot lose a feature.</p>
  */
-public class LobbyFragment extends BaseFragment {
+public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor.ai.RoomChat.StepListener {
 
     // -- THE RAMP: ALIASES, NOT VALUES ---------------------------------------
     //
@@ -1457,7 +1457,14 @@ public class LobbyFragment extends BaseFragment {
         i.putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_FROM_PULSE, joybot.hasIdea());
         joybot.setHasIdea(false);
         // He flies out of this button (owner's arrival picks, 15 Nov).
-        com.fadcam.ui.lobby.arrival.JoybotOpen.start(requireActivity(), joybot, i);
+        // On a wide window the chat stands inside the app's screen (TAB-1 K7b): the lobby beside it stays live.
+        com.fadcam.ui.faditor.ai.RoomChat.open(requireActivity(), joybot, i);
+    }
+
+    /** Joybot changed something with his chat beside the lobby (TAB-1 K7b): read the projects and recents again. */
+    @Override
+    public void afterJoybot() {
+        if (isAdded()) reloadAsync();
     }
 
     /** Joybot breathes when he has an idea about your newest project that you haven't seen. */

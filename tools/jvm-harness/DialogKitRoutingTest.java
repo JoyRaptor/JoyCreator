@@ -1,0 +1,113 @@
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+
+/**
+ * UI-DIALOGS steps 3 and 7, read from the source: every slide-up sheet wears the kit's card, TextLab's dialogs are kit
+ * pop-ups, and the JoyBrush bridge is installed with kinds the kit knows.
+ *
+ * <ol>
+ *   <li>No sheet paints its container with the old gradient: {@code bottomSheet.setBackgroundResource(...)} is gone,
+ *       each calls {@code KitSheet.skin}.</li>
+ *   <li>Studio's sheets ({@code SheetKit.sheetBackground}) return the kit's wall.</li>
+ *   <li>The app installs the sheet watcher and the JoyBrush bridge at start-up.</li>
+ *   <li>Every JoyBrush kind ({@code JbAsk.Kind}, {@code JbNoteKind}) names a kit kind ({@code DialogKind},
+ *       {@code JoyBanner.Kind}): the app maps them by name.</li>
+ *   <li>TextLab's {@code TlSheet} builds no stock {@code Dialog}.</li>
+ *   <li>The typing sheets put Joybot on their edge ({@code KitSheet.perch}).</li>
+ * </ol>
+ * Run: bash tools/jvm-harness/run-dialogkit.sh  (argument: the repository root, default ".")
+ */
+public class DialogKitRoutingTest {
+
+    static int fails = 0, checks = 0;
+    static Path root;
+
+    static void check(boolean c, String n) {
+        checks++;
+        if (!c) { fails++; System.out.println("FAIL  " + n); }
+    }
+
+    static String read(String rel) {
+        try {
+            return new String(Files.readAllBytes(root.resolve(rel)), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            return "";
+        }
+    }
+
+    static Set<String> enumNames(String src, String enumHead) {
+        Set<String> out = new LinkedHashSet<>();
+        int at = src.indexOf(enumHead);
+        if (at < 0) return out;
+        int open = src.indexOf('{', at), end = src.indexOf(';', open);
+        int close = src.indexOf('}', open);
+        if (end < 0 || (close >= 0 && close < end)) end = close;
+        Matcher m = Pattern.compile("(?m)(?:^\\s*|[,{]\\s*)([A-Z][A-Z_]+)\\b").matcher(src.substring(open + 1, end));
+        while (m.find()) out.add(m.group(1));
+        return out;
+    }
+
+    public static void main(String[] args) throws IOException {
+        root = Paths.get(args.length > 0 ? args[0] : ".");
+
+        // 1. No sheet container keeps the old gradient.
+        List<String> painted = new ArrayList<>();
+        try (Stream<Path> files = Files.walk(root.resolve("app/src/main/java"))) {
+            files.filter(p -> p.toString().endsWith(".java")).forEach(p -> {
+                String s;
+                try { s = new String(Files.readAllBytes(p), StandardCharsets.UTF_8); } catch (IOException e) { return; }
+                if (s.contains("bottomSheet.setBackgroundResource(")) painted.add(root.relativize(p).toString());
+                if (s.contains("R.drawable.picker_bottom_sheet_gradient_bg_dynamic")) painted.add(root.relativize(p) + " (gradient)");
+            });
+        }
+        check(painted.isEmpty(), "sheets still paint their own container: " + painted);
+
+        // 2. Studio's sheets wear the wall.
+        String sheetKit = read("app/src/main/java/com/fadcam/ui/faditor/SheetKit.java");
+        Matcher bg = Pattern.compile("Drawable sheetBackground\\(@NonNull Context c\\) \\{\\s*return com\\.fadcam\\.ui\\.dialogkit\\.KitSheet\\.wall\\(c\\);").matcher(sheetKit);
+        check(bg.find(), "SheetKit.sheetBackground returns the kit's wall");
+
+        // 3. Installed at start-up.
+        String app = read("app/src/main/java/com/fadcam/FadCamApplication.java");
+        check(app.contains("KitSheet.install(this)"), "FadCamApplication installs KitSheet");
+        check(app.contains("JoyBrushPopups.install()"), "FadCamApplication installs the JoyBrush bridge");
+
+        // 4. JoyBrush's kinds are the kit's kinds.
+        Set<String> dialogKinds = enumNames(read("app/src/main/java/com/fadcam/ui/dialogkit/DialogKind.java"), "public enum DialogKind");
+        Set<String> bannerKinds = enumNames(read("app/src/main/java/com/fadcam/ui/dialogkit/JoyBanner.java"), "public enum Kind");
+        Set<String> askKinds = enumNames(read("joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/JbPopups.kt"), "enum class Kind");
+        Set<String> noteKinds = enumNames(read("joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/JbNoteKind.kt"), "enum class JbNoteKind");
+        check(dialogKinds.size() > 20 && bannerKinds.size() >= 5, "kit kinds read (" + dialogKinds.size() + ", " + bannerKinds.size() + ")");
+        check(!askKinds.isEmpty() && !noteKinds.isEmpty(), "JoyBrush kinds read (" + askKinds + ", " + noteKinds + ")");
+        for (String k : askKinds) check(dialogKinds.contains(k), "JbAsk.Kind." + k + " is a DialogKind");
+        for (String k : noteKinds) check(bannerKinds.contains(k), "JbNoteKind." + k + " is a JoyBanner.Kind");
+
+        // 5. TextLab's dialogs are kit pop-ups.
+        String tl = read("app/src/main/java/cc/joycreator/textlab/TlSheet.java");
+        check(!tl.isEmpty() && !tl.contains("new Dialog(") && tl.contains("StudioDialog."), "TlSheet draws through the kit");
+
+        // 6. Typing sheets carry Joybot on their edge.
+        for (String f : new String[] {"app/src/main/java/com/fadcam/ui/picker/TextInputBottomSheetFragment.java",
+                "app/src/main/java/com/fadcam/ui/picker/NumberInputBottomSheetFragment.java",
+                "app/src/main/java/com/fadcam/ui/InputActionBottomSheetFragment.java"}) {
+            check(read(f).contains("KitSheet.perch("), f.substring(f.lastIndexOf('/') + 1) + " perches Joybot");
+        }
+
+        // Positive control: the enum reader finds a missing name (a test that cannot fail proves nothing).
+        Set<String> fake = enumNames("public enum DialogKind { YES_NO (\"talk\"), DELETE (\"x\"); }", "public enum DialogKind");
+        check(fake.contains("YES_NO") && fake.contains("DELETE") && !fake.contains("WARN"), "enum reader control");
+
+        System.out.println((fails == 0 ? "PASS" : "FAIL") + "  dialog kit routing: " + (checks - fails) + "/" + checks);
+        if (fails > 0) System.exit(1);
+    }
+}

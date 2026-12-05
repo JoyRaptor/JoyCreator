@@ -11,4 +11,7 @@ javac -nowarn -encoding UTF-8 -d "$OUT" -sourcepath "tools/jvm-harness/stubs" \
   app/src/main/java/com/fadcam/ui/dialogkit/DialogKind.java \
   tools/jvm-harness/DialogKitGeometryTest.java || exit 1
 [ -f "$OUT/DialogKitGeometryTest.class" ] || { echo "no class file — the compile did not run"; exit 1; }
-java -cp "$OUT" DialogKitGeometryTest
+java -cp "$OUT" DialogKitGeometryTest || exit 1
+# Steps 3 and 7 (sheets, TextLab, the JoyBrush bridge), read from the source.
+javac -nowarn -encoding UTF-8 -d "$OUT" tools/jvm-harness/DialogKitRoutingTest.java || exit 1
+java -cp "$OUT" DialogKitRoutingTest .

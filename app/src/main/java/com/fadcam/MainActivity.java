@@ -62,7 +62,7 @@ import android.content.pm.PackageManager;
 
 import android.widget.HorizontalScrollView;
 
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends AppCompatActivity implements com.fadcam.ui.faditor.ai.RoomChat.Holder {
 
     /** Camera and microphone asked for on the way into Capture, not at startup (SHELL-36). */
     private final com.fadcam.ui.permission.CaptureAccess captureAccess =
@@ -822,8 +822,62 @@ public class MainActivity extends AppCompatActivity {
         handleWidgetIntent();
     }
 
+    // ── TAB-1 K7b: Joybot's chat inside the app's screen (the lobby, the Library) on a wide window ──────────
+
+    /**
+     * The lobby and the Library beside the chat stay live: their screens move clear of a panel beside them, and read
+     * their lists again when Joybot changes something.
+     */
+    private final com.fadcam.ui.faditor.ai.RoomChat roomChat = new com.fadcam.ui.faditor.ai.RoomChat(this,
+            new com.fadcam.ui.faditor.ai.RoomChat.Room() {
+                @Nullable @Override public View workArea() { return findViewById(R.id.main_root_layout); }
+
+                @Override public boolean makeRoom(@NonNull int[] in) {
+                    // Margins, not padding: these screens' padding is the system bars' (applyInsets).
+                    for (int id : new int[]{R.id.fragment_container, R.id.overlay_fragment_container, R.id.nav_container}) {
+                        View v = findViewById(id);
+                        if (v == null || !(v.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) continue;
+                        ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) v.getLayoutParams();
+                        if (lp.leftMargin == in[0] && lp.rightMargin == in[2]) continue;
+                        lp.leftMargin = in[0];
+                        lp.rightMargin = in[2];
+                        v.setLayoutParams(lp);
+                    }
+                    return true;
+                }
+
+                @Override public void afterStep() {
+                    for (androidx.fragment.app.Fragment f : getSupportFragmentManager().getFragments()) {
+                        if (f instanceof com.fadcam.ui.faditor.ai.RoomChat.StepListener && f.isResumed()) {
+                            ((com.fadcam.ui.faditor.ai.RoomChat.StepListener) f).afterJoybot();
+                        }
+                    }
+                }
+            });
+
+    @NonNull
+    @Override
+    public com.fadcam.ui.faditor.ai.RoomChat roomChat() { return roomChat; }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        roomChat.onActivityResult(requestCode, resultCode, data);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        roomChat.onRequestPermissionsResult(requestCode, permissions, grantResults);
+    }
+
     @Override
     public boolean dispatchTouchEvent(MotionEvent ev) {
+        // With Joybot's chat inside this screen a swipe is the chat's or the screen's own, never a tab change.
+        if (roomChat.isOpen()) {
+            roomChat.onTouch(ev);
+            return super.dispatchTouchEvent(ev);
+        }
         // Disable tab swipe when overlay fragment is visible.
         View overlayContainer = cachedOverlayContainer;
         if (overlayContainer == null) {
@@ -1295,6 +1349,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     public void onBackPressed() {
+        if (roomChat.back()) return;   // Joybot's chat inside this screen closes first
         // Unified: handle any visible overlay fragment (trash or settings)
         if (handleOverlayBack()) {
             FLog.d("OverlayDebug", "onBackPressed: dismissed overlay fragment");
@@ -1436,6 +1491,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        roomChat.onResume();
         // Choosing the Joy Creator folder comes first, so all work lives in one place from day one.
         com.fadcam.joyfolder.studio.JoyFolderSetupActivity.requireChoice(this);
         // Folder copies that were still owed when the app last closed (once per run; see StudioMirror).
@@ -1548,6 +1604,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onPause() {
+        roomChat.onPause();
         // Show cloak just before going into background to affect recents snapshot
         try {
             if (sharedPreferencesManager == null) {
@@ -1621,6 +1678,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        roomChat.onDestroy();
         super.onDestroy();
         // Clean up handler callbacks to prevent memory leaks
         backPressHandler.removeCallbacks(backPressRunnable);
@@ -1799,6 +1857,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     public void onConfigurationChanged(@NonNull android.content.res.Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
+        roomChat.onConfigurationChanged(newConfig);
 
         FLog.d("MainActivity", "Configuration changed - orientation: " +
                 (newConfig.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE ? "landscape"

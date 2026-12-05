@@ -234,7 +234,7 @@ public final class PerformPanel extends ScrollView {
         compact = host.stick() != null && host.stickOpen();                 // two pads share the width: the middle column steps in, as the pilot's
         side.setPadding(px(compact ? 6 : 12), 0, px(compact ? 6 : 0), 0);
         // (with the joystick open the middle column is about 40 dp on a sideways phone: "Talk" there, the hover still says Hold to talk)
-        side.addView(holdButton(c, c.getString(compact ? R.string.avatar_hold_to_talk_short : R.string.avatar_hold_to_talk), c.getString(R.string.avatar_hover_hold_to_talk), new Hold() {
+        side.addView(holdButton(c, c.getString(R.string.avatar_hold_to_talk), c.getString(R.string.avatar_hover_hold_to_talk), new Hold() {
             @Override
             public void down() {
                 in.talk(true);
@@ -245,6 +245,7 @@ public final class PerformPanel extends ScrollView {
                 in.talk(false);
             }
         }), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(44)));
+        shortWhenNarrow((TextView) side.getChildAt(side.getChildCount() - 1), c.getString(R.string.avatar_hold_to_talk), c.getString(R.string.avatar_hold_to_talk_short));
         voiceMeter = new View(c) {
             @Override
             protected void onDraw(android.graphics.Canvas cv) {
@@ -771,6 +772,21 @@ public final class PerformPanel extends ScrollView {
         void down();
 
         void up();
+    }
+
+    /**
+     * The button's full words where they fit on one line at the smallest size, else its short words (look part 2: with the joystick
+     * open on a sideways phone the middle column is about 40 dp and "Hold to talk" took two lines; a tablet has room for the whole).
+     */
+    private static void shortWhenNarrow(TextView t, String full, String brief) {
+        t.addOnLayoutChangeListener((v, l, top, r, b, ol, ot, or, ob) -> {
+            int room = (r - l) - t.getPaddingLeft() - t.getPaddingRight();
+            if (room <= 0) return;
+            android.text.TextPaint p = new android.text.TextPaint(t.getPaint());
+            p.setTextSize(android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 10, t.getResources().getDisplayMetrics()));
+            String want = p.measureText(full) <= room ? full : brief;
+            if (!want.contentEquals(t.getText())) t.post(() -> t.setText(want));
+        });
     }
 
     private TextView holdButton(Context c, String text, String hover, Hold h) {

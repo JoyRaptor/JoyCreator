@@ -1397,7 +1397,7 @@ public class AvatarCardsTest {
         Bitmap s = Emu.screen();
         assertNotNull("no screenshot", s);
         ui(() -> look.views(name));
-        if (!name.startsWith("door-") && !name.equals("menu") && !name.contains("sheet")) {
+        if (!name.startsWith("door-") && !name.equals("menu") && !name.contains("sheet") && !name.contains("pick")) {
             android.graphics.Rect[] pr = {null};
             ui(() -> {
                 View b = (View) get("panelBody");
@@ -1405,7 +1405,7 @@ public class AvatarCardsTest {
             });
             if (pr[0] != null) look.rightHalf(s, pr[0], com.fadcam.ui.faditor.Studio.SURFACE, name);
         }
-        if (!name.startsWith("door-") && !name.equals("menu") && !name.contains("sheet")) watchCharacter(s, name);   // (those cover the stage)
+        if (!name.startsWith("door-") && !name.equals("menu") && !name.contains("sheet") && !name.contains("pick")) watchCharacter(s, name);   // (those cover the stage)
         Emu.save(s, new File(out, name + ".png"));
         s.recycle();
         log.append(name).append('\n');

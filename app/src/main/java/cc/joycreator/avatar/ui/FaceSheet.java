@@ -62,6 +62,9 @@ final class FaceSheet {
             d.getBehavior().setSkipCollapsed(true);
             d.getBehavior().setState(BottomSheetBehavior.STATE_EXPANDED);
             if (d.getWindow() != null) d.getWindow().setDimAmount(0f);   // (the character stays in sight while you change things)
+            View outside = d.findViewById(com.google.android.material.R.id.touch_outside);
+            if (outside != null)                                          // a tap beside the sheet closes it: say so (look part 2)
+                outside.setContentDescription(a.getString(R.string.avatar_hover_close_face_sheet));
             d.setOnDismissListener(x -> {
                 View p = host.facePreview();                            // the preview goes back to no one: it is the camera's
                 if (p != null && p.getParent() instanceof ViewGroup) ((ViewGroup) p.getParent()).removeView(p);
@@ -174,11 +177,11 @@ final class FaceSheet {
 
     /** What is on now: Mirror, the chosen cameras. */
     void paint() {
-        if (mirrorChip != null) SheetKit.setChipSelected(mirrorChip, host.faceMirror());
+        if (mirrorChip != null) RoomChip.paint(mirrorChip, host.faceMirror());
         String f = host.faceCamera(), bc = host.bodyCamera();
         for (int i = 0; i < cameraChips.size(); i++) {
             String[] k = cameraKeys.get(i);
-            SheetKit.setChipSelected(cameraChips.get(i), k[0].equals("b".equals(k[1]) ? bc : f));
+            RoomChip.paint(cameraChips.get(i), k[0].equals("b".equals(k[1]) ? bc : f));
         }
     }
 
@@ -211,7 +214,7 @@ final class FaceSheet {
     /** A Studio chip with its hover label (one tap, one thing). */
     private TextView chip(String text, String hover, View.OnClickListener tap) {
         TextView t = SheetKit.chip(a, text);
-        SheetKit.setChipSelected(t, false);
+        RoomChip.paint(t, false);                                     // the room's chip: ON = solid cyan, words cut out
         SheetKit.label(t, hover);
         SheetKit.press(t);
         t.setOnClickListener(tap);

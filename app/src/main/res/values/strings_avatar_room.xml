@@ -33,6 +33,7 @@
     <string name="avatar_hover_open">Open a character from a file</string>
     <string name="avatar_hover_save">Save it in your Joy Creator folder now</string>
     <string name="avatar_hover_close">Close</string>
+    <string name="avatar_hover_close_face_sheet">Close the face settings</string>
     <string name="avatar_hover_open_one">%1$s: open</string>
     <string name="avatar_hover_saved">Saved</string>
     <string name="avatar_hover_not_saved">Not saved yet: Menu, Save puts it in your Joy Creator folder</string>

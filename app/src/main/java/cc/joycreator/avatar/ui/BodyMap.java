@@ -34,7 +34,7 @@ public final class BodyMap extends View {
             {"ground", "L", new float[]{24, 130, 78, 130}, 50f, 130f},
             {"tail", "Q", new float[]{64, 84, 82, 96, 92, 110}, 95f, 114f},
             {"legR", "L", new float[]{43, 84, 41, 112}, 38f, 116f}, {"legL", "L", new float[]{57, 84, 59, 112}, 62f, 116f},
-            {"armR", "L", new float[]{34, 50, 17, 76}, 12f, 80f}, {"armL", "L", new float[]{66, 50, 83, 76}, 88f, 80f},
+            {"armR", "L", new float[]{34, 50, 17, 76}, 4f, 74f}, {"armL", "L", new float[]{66, 50, 83, 76}, 96f, 74f},   // (arm names out past the hands, over the tail: look part 2)
             {"body", "R", new float[]{33, 43, 34, 42, 13}, 50f, 64f}, {"head", "C", new float[]{50, 23, 17}, 50f, 23f}};
     private static final Object[][] FOUR = {
             {"ground", "L", new float[]{22, 130, 94, 130}, 58f, 130f},
@@ -148,7 +148,7 @@ public final class BodyMap extends View {
             if ("ground".equals(zone)) continue;                               // (the big map labels the parts only)
             text.setColor(on ? Studio.ARMED : full ? Studio.INK : Studio.INK_FAINT);
             text.setTextAlign("legR".equals(zone) ? Paint.Align.RIGHT : "legL".equals(zone) ? Paint.Align.LEFT : Paint.Align.CENTER);
-            float tx = lx + ("legR".equals(zone) ? 5 : "legL".equals(zone) ? -5 : 0), ty = ly + ("head".equals(zone) || "body".equals(zone) ? 12 : 11);
+            float tx = lx + ("legR".equals(zone) ? 5 : "legL".equals(zone) ? -5 : 0), ty = ly + ("head".equals(zone) ? 6 : "body".equals(zone) ? 12 : 11);   // (Head in the middle of its circle, clear of the line)
             c.drawText(getContext().getString(label(zone, four)), sx(tx), sy(ty), text);
         }
     }

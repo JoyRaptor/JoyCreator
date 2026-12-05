@@ -136,6 +136,7 @@ public final class SceneUi extends FrameLayout {
         });
         chairBtn.setOnClickListener(v -> {
             menuOpen = !menuOpen;
+            android.util.Log.i("SceneUi", "chair tapped: menu " + (menuOpen ? "opens" : "closes"));
             sync(true);
         });
         setClickable(false);

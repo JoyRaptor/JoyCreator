@@ -48,15 +48,15 @@ public class AvatarSceneTakeTest {
                 if (chair == null) Emu.sleep(1000);
             }
             assertNotNull("the director's chair button", chair);
+            Log.i(Emu.TAG, "TAKETEST chair found " + chairState(chair) + " menuOpen=" + menuOpen(a[0]));
             Emu.tap(chair);
+            Log.i(Emu.TAG, "TAKETEST chair tapped " + chairState(chair));
             Emu.sleep(600);
-            for (int i = 0; i < 4 && byText(root, "Scene") == null; i++) {     // the chair button is a toggle: if the menu did not open (the room was still warming up), press it again as a person would
-                Emu.sleep(3000);
-                if (byText(root, "Scene") == null) {
-                    Log.i(Emu.TAG, "TAKETEST the chair menu is not open: pressing the chair again");
-                    Emu.tap(chair);
-                    Emu.sleep(600);
-                }
+            Log.i(Emu.TAG, "TAKETEST 600 ms after the tap: Scene chip " + (byText(root, "Scene") != null) + ", menuOpen=" + menuOpen(a[0]));
+            if (byText(root, "Scene") == null) {                               // no retry: what happened to the tap is the finding
+                Emu.sleep(5000);
+                Log.i(Emu.TAG, "TAKETEST 5.6 s after the tap: Scene chip " + (byText(root, "Scene") != null) + ", menuOpen=" + menuOpen(a[0]) + " " + chairState(chair));
+                shot(out, "FAIL-chair-menu");
             }
             Emu.tap(mustText(root, "Scene"));
             Emu.sleep(600);
@@ -208,6 +208,29 @@ public class AvatarSceneTakeTest {
             }
         });
         return v[0];
+    }
+
+    /** Where a view is and how big, for the log: a tap at the middle of a view that has not been laid out yet lands in a corner. */
+    private static String chairState(View v) {
+        int[] at = new int[2];
+        Emu.ins().runOnMainSync(() -> v.getLocationOnScreen(at));
+        return "at " + at[0] + "," + at[1] + " size " + v.getWidth() + "x" + v.getHeight() + " shown=" + v.isShown() + " alpha=" + v.getAlpha();
+    }
+
+    private static boolean menuOpen(AvatarRoomActivity a) throws Exception {
+        Object ui = field(a, "sceneUi");
+        if (ui == null) return false;
+        Field f = ui.getClass().getDeclaredField("menuOpen");
+        f.setAccessible(true);
+        boolean[] r = new boolean[1];
+        Emu.ins().runOnMainSync(() -> {
+            try {
+                r[0] = f.getBoolean(ui);
+            } catch (IllegalAccessException e) {
+                throw new RuntimeException(e);
+            }
+        });
+        return r[0];
     }
 
     /** How many characters' files the scene has in. */

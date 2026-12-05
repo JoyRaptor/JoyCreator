@@ -73,7 +73,7 @@ public final class SheetCutterView extends FrameLayout {
         TextView title = new TextView(c);
         title.setText(R.string.avatar_cutter_title);
         title.setTextColor(Studio.INK);
-        title.setTextSize(15);
+        RoomType.heading(title);                                       // Studio's sheet title (display face, extra bold), as the room's headings
         title.setPadding(px(16), px(12), px(16), px(8));
         col.addView(title);
         canvas = new View(c) {

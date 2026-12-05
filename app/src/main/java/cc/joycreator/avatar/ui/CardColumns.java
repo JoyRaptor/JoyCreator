@@ -102,8 +102,12 @@ public final class CardColumns extends LinearLayout {
             View v = getChildAt(i);
             st[i] = starts(v);
             if (v.getVisibility() == GONE) continue;
-            measureChildWithMargins(v, i < lead ? fullSpec : colSpec, 0, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED), 0);
+            int unspec = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+            measureChildWithMargins(v, i < lead ? fullSpec : colSpec, 0, unspec, 0);
             LayoutParams lp = (LayoutParams) v.getLayoutParams();
+            int room = (i < lead ? inner : colW) - lp.leftMargin - lp.rightMargin;
+            if (v.getMeasuredWidth() > room)                              // a fixed width wider than the column (a tablet's 320 dp slider): held to the column
+                v.measure(MeasureSpec.makeMeasureSpec(Math.max(0, room), MeasureSpec.EXACTLY), getChildMeasureSpec(unspec, 0, lp.height));
             int h = v.getMeasuredHeight() + lp.topMargin + lp.bottomMargin;
             if (i < lead) leadH += h;
             else hs[i] = h;

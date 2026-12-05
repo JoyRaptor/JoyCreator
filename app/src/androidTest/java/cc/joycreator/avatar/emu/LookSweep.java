@@ -99,7 +99,8 @@ final class LookSweep {
                         + Math.round(v.getHeight() / dp) + " dp tall; Studio's are 8, 20 or fully round)", who, card);
             float hdp = v.getHeight() / dp;
             if (pill && v.hasOnClickListeners() && v instanceof TextView && v.getWidth() > v.getHeight()
-                    && Math.abs(hdp - 32) > 1.2f && Math.abs(hdp - 36) > 1.2f)
+                    && Math.abs(hdp - 32) > 1.2f && Math.abs(hdp - 36) > 1.2f
+                    && !(v.getParent() != null && v.getParent().getClass().getSimpleName().equals("KitList")))   // (the app's dialog kit has its own 44 dp list rows, 12-04 picks)
                 add("a pill " + Math.round(hdp) + " dp tall (Studio's chip is 32, its pill button 36): " + who, card);
         }
     }
@@ -112,24 +113,30 @@ final class LookSweep {
         // (a phone's one column of short rows is a list, as Studio's sheets: the blank half is a wide panel, 480 dp and up, holding
         // one narrow column)
         if (r.width() < 480 * dp || r.height() < 40) return;
-        int x0 = r.centerX() + Math.round(8 * dp), rows = 0, used = 0;
+        int x0 = r.centerX() + Math.round(8 * dp), rows = 0, used = 0, left = 0;
         for (int y = Math.max(0, r.top); y < Math.min(shot.getHeight(), r.bottom); y += 2) {
             rows++;
-            for (int x = x0; x < Math.min(shot.getWidth(), r.right - Math.round(4 * dp)); x += 2) {
-                int c = shot.getPixel(x, y);
-                int d = Math.abs(((c >> 16) & 255) - ((ground >> 16) & 255)) + Math.abs(((c >> 8) & 255) - ((ground >> 8) & 255))
-                        + Math.abs((c & 255) - (ground & 255));
-                if (d > 30) {
-                    used++;
-                    break;
-                }
-            }
+            if (shows(shot, y, x0, Math.min(shot.getWidth(), r.right - Math.round(4 * dp)), ground)) used++;
+            if (shows(shot, y, Math.max(0, r.left + Math.round(4 * dp)), r.centerX() - Math.round(8 * dp), ground)) left++;
         }
-        if (rows > 0 && used * 10 < rows) {
-            String what = "the card's right half is blank (" + used + " of " + rows + " rows show anything, panel " + Math.round(r.width() / dp)
-                    + " dp wide)";
+        // blank on the right while the left is full: one column on a wide card. (A card with almost nothing on either side, as Set up
+        // with no part in hand - its chips row and one line of advice - is an empty card, not a one-column one.)
+        if (rows > 0 && used * 10 < rows && left > 3 * used) {
+            String what = "the card's right half is blank (" + used + " of " + rows + " rows show anything, the left " + left + ", panel "
+                    + Math.round(r.width() / dp) + " dp wide)";
             add(what, card);
         }
+    }
+
+    /** One screen row shows something other than the ground between x0 and x1 (every second pixel). */
+    private static boolean shows(Bitmap shot, int y, int x0, int x1, int ground) {
+        for (int x = x0; x < x1; x += 2) {
+            int c = shot.getPixel(x, y);
+            int d = Math.abs(((c >> 16) & 255) - ((ground >> 16) & 255)) + Math.abs(((c >> 8) & 255) - ((ground >> 8) & 255))
+                    + Math.abs((c & 255) - (ground & 255));
+            if (d > 30) return true;
+        }
+        return false;
     }
 
     /**

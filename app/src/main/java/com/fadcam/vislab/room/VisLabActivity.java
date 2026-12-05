@@ -34,6 +34,7 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.fadcam.R;
 import com.fadcam.ui.faditor.Studio;
+import com.fadcam.ui.faditor.tools.DrawerPlace;
 import com.fadcam.ui.motion.Motion;
 import com.fadcam.vislab.VisLab;
 import com.fadcam.vislab.audio.Features;
@@ -52,8 +53,10 @@ import java.util.List;
 /**
  * VisLab: the room where sound becomes picture. A full-screen live look, the looks along the
  * bottom (tap, or swipe the picture), what to listen to (the demo song, the microphone or a song
- * from the phone), and the editor. Opening the editor shrinks the picture into the space above
- * it, so the part being edited is never hidden behind the drawer.
+ * from the phone), and the editor. On a phone held upright, opening the editor shrinks the picture
+ * into the space above it, so the part being edited is never hidden behind the drawer. A wider window
+ * never shrinks it: the see-through editor stands beside the look or along the bottom
+ * ({@link RoomPlace}, TAB-1).
  */
 public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host, VisLabSession.Listener {
 
@@ -81,6 +84,12 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
     private VisLabSession session;
     private ImageView joy;
     private boolean drawerOpen;
+    /** Where the editor drawer stands in this window (TAB-1), and the system bars it must keep clear of. */
+    @Nullable private RoomPlace.Plan plan;
+    private Insets bars = Insets.NONE;
+    /** How much of each side Joybot's chat panel takes. */
+    private int chatLeft, chatRight;
+    @Nullable private ValueAnimator stageMove;
     private boolean paused;
     /** Uptime of the last frame that had sound in it (set on the render thread). */
     private volatile long heardAt = -SOUND_MEMORY_MS;
@@ -216,7 +225,7 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
 
             @Override
             public boolean onFling(@Nullable MotionEvent a, @NonNull MotionEvent b, float vx, float vy) {
-                if (a == null || drawerOpen) return false;
+                if (a == null || drawerOpen && !wideWindow()) return false;
                 float dx = b.getX() - a.getX(), dy = b.getY() - a.getY();
                 if (Math.abs(dx) > Ui.dp(VisLabActivity.this, 60) && Math.abs(dx) > Math.abs(dy) * 1.5f) {
                     setLook(session.current() + (dx < 0 ? 1 : -1));
@@ -344,25 +353,19 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
         root.addView(panel, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, Gravity.BOTTOM));
 
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
-            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
             chrome.setPadding(bars.left, bars.top, bars.right, 0);
             strip.setPadding(g + bars.left, Ui.dp(this, 10), g + bars.right, Ui.dp(this, 12) + bars.bottom);
-            panel.setPadding(Ui.dp(this, 14) + bars.left, Ui.dp(this, 10), Ui.dp(this, 14) + bars.right, bars.bottom);
+            v.post(this::layoutRoom);
             return insets;
         });
-        root.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or2, ob) -> {
-            if (b - t != ob - ot || r - l != or2 - ol) {
-                int h = b - t;
-                // Portrait: the drawer takes the lower 55%; landscape: most of the height, but the
-                // picture then still shows beside it, shrunk into the space above.
-                boolean portrait = h > r - l;
-                ViewGroup.LayoutParams lp = panel.getLayoutParams();
-                lp.height = Math.round(h * (portrait ? 0.55f : 0.62f));
-                panel.setLayoutParams(lp);
-                if (!drawerOpen) panel.post(() -> panel.setTranslationY(panel.getHeight()));
-                else fitStage(true);
-            }
-        });
+        // A new window size (turned, split screen) or a top bar or strip that changed height: lay the room out again.
+        View.OnLayoutChangeListener again = (v, l, t, r, b, ol, ot, or2, ob) -> {
+            if (b - t != ob - ot || r - l != or2 - ol) v.post(this::layoutRoom);
+        };
+        root.addOnLayoutChangeListener(again);
+        strip.addOnLayoutChangeListener(again);
+        top.addOnLayoutChangeListener(again);
         setContentView(root);
     }
 
@@ -388,38 +391,137 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
             panel.resetSelection();
             panel.rebuild();
             panel.setVisibility(View.VISIBLE);
-            panel.setTranslationY(panel.getHeight());
         }
-        panel.animate().translationY(open ? 0 : panel.getHeight()).setDuration(220)
+        layoutRoom();
+        if (open) slideAway();
+        float x = open ? 0f : awayX(), y = open ? 0f : awayY();
+        panel.animate().translationX(x).translationY(y).setDuration(220)
                 .setInterpolator(new DecelerateInterpolator())
                 .withEndAction(() -> {
                     if (!drawerOpen) panel.setVisibility(View.INVISIBLE);
                 }).start();
-        strip.animate().alpha(open ? 0f : 1f).setDuration(160).start();
-        sources.animate().alpha(open ? 0f : 1f).setDuration(160).start();
-        sources.setEnabled(!open);
-        backdrop.setGlowing(open);
-        fitStage(open);
+    }
+
+    // ── TAB-1: where the editor stands in this window ─────────────────────────────────────────────
+
+    private boolean wideWindow() {
+        return plan != null && plan.wide;
+    }
+
+    /** The drawer's place off screen: past its own side beside the look, else below the window. */
+    private float awayX() {
+        return plan == null || plan.edge == 0 ? 0f : plan.edge * (plan.panelWidth + (plan.edge > 0 ? chatRight : chatLeft));
+    }
+
+    private float awayY() {
+        return plan == null || plan.edge != 0 ? 0f : plan.panelHeight;
+    }
+
+    private void slideAway() {
+        panel.setTranslationX(awayX());
+        panel.setTranslationY(awayY());
+    }
+
+    /** Stand the drawer, top bar, look strip and picture where {@link RoomPlace} says for this window. */
+    private void layoutRoom() {
+        View root = roomRoot;
+        if (root == null || root.getWidth() == 0) return;
+        RoomPlace.Plan p = RoomPlace.plan(drawerOpen, DrawerPlace.mode(this), DrawerPlace.column(this),
+                DrawerPlace.left(this), root.getWidth(), root.getHeight(), getResources().getDisplayMetrics().density,
+                top.getBottom(), strip.getHeight(), chatLeft, chatRight);
+        boolean moved = plan == null || plan.edge != p.edge;
+        plan = p;
+
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) panel.getLayoutParams();
+        if (lp.width != p.panelWidth || lp.height != p.panelHeight || lp.leftMargin != p.panelLeft
+                || lp.topMargin != p.panelTop || lp.gravity != (Gravity.TOP | Gravity.LEFT)) {
+            lp.width = p.panelWidth;
+            lp.height = p.panelHeight;
+            lp.leftMargin = p.panelLeft;
+            lp.topMargin = p.panelTop;
+            lp.rightMargin = lp.bottomMargin = 0;
+            lp.gravity = Gravity.TOP | Gravity.LEFT;
+            panel.setLayoutParams(lp);
+        }
+        if (moved) panel.setBackground(drawerShape(p.edge));
+        // Clear of the system bars only on the sides where the drawer reaches the window's edge.
+        int pad = Ui.dp(this, 14);
+        panel.setPadding(pad + (p.panelLeft <= 0 ? bars.left : 0),
+                Ui.dp(this, 10) + (p.panelTop <= 0 ? bars.top : 0),
+                pad + (p.panelLeft + p.panelWidth >= root.getWidth() ? bars.right : 0),
+                p.panelTop + p.panelHeight >= root.getHeight() ? bars.bottom : 0);
+        panel.setPlace(p.wide, p.edge != 0, p.place == DrawerPlace.Place.COLUMN);
+
+        sides(chromeBar, p.topLeft, p.topRight);
+        sides(strip, p.stripLeft, p.stripRight);
+        LinearLayout.LayoutParams sl = (LinearLayout.LayoutParams) sources.getLayoutParams();
+        int g = Ui.dp(this, 14), l = g + p.sourcesLeft, r = g + p.sourcesRight;
+        int free = root.getWidth() - p.topLeft - p.topRight - bars.left - bars.right - l - r;
+        int w = p.sourcesMax > 0 ? Math.max(0, Math.min(p.sourcesMax, free)) : ViewGroup.LayoutParams.MATCH_PARENT;
+        if (sl.width != w || sl.leftMargin != l || sl.rightMargin != r) {
+            sl.width = w;
+            sl.leftMargin = l;
+            sl.rightMargin = r;
+            sources.setLayoutParams(sl);
+        }
+
+        boolean aside = drawerOpen && !p.keepStrip;
+        if (chromeShown) {
+            strip.animate().alpha(aside ? 0f : 1f).setDuration(160).start();
+            sources.animate().alpha(aside ? 0f : 1f).setDuration(160).start();
+        }
+        sources.setEnabled(!aside);
+        backdrop.setGlowing(drawerOpen && p.shrink);
+        if (!drawerOpen) {
+            if (panel.getVisibility() != View.VISIBLE) slideAway();   // closing: its own slide is running
+        } else if (moved) {
+            panel.animate().cancel();
+            panel.setTranslationX(0f);
+            panel.setTranslationY(0f);
+        }
+        fitStage(drawerOpen && p.shrink);
+    }
+
+    private static void sides(@NonNull View v, int left, int right) {
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) v.getLayoutParams();
+        if (lp.leftMargin == left && lp.rightMargin == right) return;
+        lp.leftMargin = left;
+        lp.rightMargin = right;
+        v.setLayoutParams(lp);
+    }
+
+    /** Rounded where the drawer meets the picture: its top along the bottom, its inner side beside. */
+    @NonNull
+    private android.graphics.drawable.GradientDrawable drawerShape(int edge) {
+        float r = Ui.dp(this, 16);
+        android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
+        d.setColor(Ui.DRAWER);
+        if (edge > 0) d.setCornerRadii(new float[]{r, r, 0, 0, 0, 0, r, r});
+        else if (edge < 0) d.setCornerRadii(new float[]{0, 0, r, r, r, r, 0, 0});
+        else d.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
+        return d;
     }
 
     /**
-     * Shrink the picture into the space left above the open drawer (and under the top bar), so
-     * the whole look stays in view while it is edited. Scaling the view, not resizing it, keeps
-     * the look's composition identical and costs the GPU nothing.
+     * On a phone: shrink the picture into the space left above the open drawer (and under the top
+     * bar), so the whole look stays in view while it is edited. Scaling the view, not resizing it,
+     * keeps the look's composition identical and costs the GPU nothing. A wide window never shrinks it.
      */
     private void fitStage(boolean open) {
         float target = 1f, ty = 0f;
-        if (open) {
+        if (open && plan != null) {
             int h = stage.getHeight();
-            int avail = h - panel.getHeight() - top.getBottom();
+            int avail = h - plan.panelHeight - top.getBottom();
             target = Math.max(0.25f, Math.min(1f, avail / (float) Math.max(1, h)));
             ty = top.getBottom();
         }
         stage.setPivotX(stage.getWidth() / 2f);
         stage.setPivotY(0f);
+        if (stageMove != null) stageMove.cancel();
         final float fs = stage.getScaleX(), ft = stage.getTranslationY();
         final float ts = target, tt = ty;
         ValueAnimator a = ValueAnimator.ofFloat(0f, 1f).setDuration(220);
+        stageMove = a;
         a.setInterpolator(new DecelerateInterpolator());
         a.addUpdateListener(an -> {
             float k = (float) an.getAnimatedValue();
@@ -432,6 +534,31 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
             backdrop.setPicture(half - half * s, y, half + half * s, y + stage.getHeight() * s);
         });
         a.start();
+    }
+
+    // KnobPanel.Host: the layout switches. The same saved choice as Studio's drawers (one mechanism, app-wide);
+    // a choice of layout, never an undo step.
+    @Override
+    public void toggleBeside() {
+        boolean beside = plan != null && plan.edge != 0;
+        DrawerPlace.setMode(this, beside ? DrawerPlace.DROP : DrawerPlace.BESIDE);
+        replaceDrawer();
+    }
+
+    @Override
+    public void toggleColumn() {
+        DrawerPlace.setColumn(this, !DrawerPlace.column(this));
+        replaceDrawer();
+    }
+
+    /** After the tap that chose a new layout has finished with its buttons. */
+    private void replaceDrawer() {
+        panel.post(() -> {
+            panel.animate().cancel();
+            layoutRoom();
+            panel.setTranslationX(0f);
+            panel.setTranslationY(0f);
+        });
     }
 
     // ------------------------------------------------------------------ looks
@@ -857,21 +984,16 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
 
     /**
      * The look stays whole under the see-through panel (it never shrinks); the top bar, the look strip and the knob
-     * drawer move clear of it, so every control stays in reach beside the chat.
+     * drawer move clear of it ({@link RoomPlace}), so every control stays in reach beside the chat.
      */
     private final com.fadcam.ui.faditor.ai.RoomChat roomChat = new com.fadcam.ui.faditor.ai.RoomChat(this,
             new com.fadcam.ui.faditor.ai.RoomChat.Room() {
                 @Nullable @Override public View workArea() { return roomRoot; }
 
                 @Override public boolean makeRoom(@NonNull int[] in) {
-                    for (View v : new View[]{chromeBar, strip, panel}) {
-                        if (v == null || !(v.getLayoutParams() instanceof FrameLayout.LayoutParams)) continue;
-                        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) v.getLayoutParams();
-                        if (lp.leftMargin == in[0] && lp.rightMargin == in[2]) continue;
-                        lp.leftMargin = in[0];
-                        lp.rightMargin = in[2];
-                        v.setLayoutParams(lp);
-                    }
+                    chatLeft = in[0];
+                    chatRight = in[2];
+                    layoutRoom();   // the drawer moves in beside the chat: the second panel (TAB-1 K7)
                     return true;
                 }
             });
@@ -915,6 +1037,7 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
     protected void onResume() {
         super.onResume();
         roomChat.onResume();
+        if (roomRoot != null) roomRoot.post(this::layoutRoom);
         com.fadcam.ui.faditor.ai.joybot.JoybotPulse.lightButton(joy, null, com.fadcam.ui.faditor.ai.joybot.IdeaEngine.Room.VISLAB);
         heroMotion.start(view);
         if (!paused) {

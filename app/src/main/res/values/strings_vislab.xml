@@ -220,4 +220,6 @@
     <string name="vl_ov_notif_title">Visualiser on screen</string>
     <string name="vl_ov_notif_text">Moving with what you hear</string>
     <string name="vl_ov_notif_off">Turn off</string>
+    <string name="vl_room_place_beside">Drawer beside the picture (off: along the bottom)</string>
+    <string name="vl_room_place_column">Tall column: the looks sit under the picture only</string>
 </resources>

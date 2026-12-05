@@ -54,7 +54,9 @@ tap_text "Done. Your changes" >/dev/null 2>&1 || away; settle 2
 
 # Tilt pad: switch it on (Tilt group), Phone mode first, then Manual. Watercolour is in hand: the gauge shows.
 joybot; tap_text "Tilt:" >/dev/null 2>&1; settle 2
-tap_text "=Tilt pad" >/dev/null 2>&1; settle 2
+tap_text "=Tilt pad" >/dev/null 2>&1
+# The system bars come back for a moment after the Back key and cover the pad's toggle: let them fade first.
+settle 6
 shot "tilt_pad_phone"; dump "tilt_pad_phone"
 tap_text "Tilt pad follows the phone" >/dev/null 2>&1; settle 2
 shot "tilt_pad_manual"; dump "tilt_pad_manual"

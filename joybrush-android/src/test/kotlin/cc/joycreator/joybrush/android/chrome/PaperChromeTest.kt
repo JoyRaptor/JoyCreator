@@ -79,7 +79,7 @@ class PaperChromeTest {
         assertTrue(export.isEnabled)
         assertFalse((control(sheet, "Light the paper") as CheckBox).isChecked)
         assertEquals(0, host.closed)
-        control(sheet, "Close the Paper").performClick()
+        control(sheet, "Done: close the Paper").performClick()
         assertEquals(1, host.closed)
     }
 

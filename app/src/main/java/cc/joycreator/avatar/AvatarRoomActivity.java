@@ -695,7 +695,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private void refreshPins() {
         if (stage == null || (landmarks != null && landmarks.isOpen())) return;
         boolean on = inHand != null && !showLayers;
-        stage.setLandmarks(on && stageIndex == 0 ? (facePinsOpen ? facePinsLayer : pins) : on && stageIndex == 1 ? (reshaping ? reshapeLayer : box) : null);
+        stage.setLandmarks(on && stageIndex == 0 ? (facePinsOpen ? facePinsLayer : posingShape() != null ? reshapeLayer : pins) : on && stageIndex == 1 ? (reshaping ? reshapeLayer : box) : null);
     }
 
     // ── The limb card (PARITY rows 7, 8, 10, 11, 12, 26) ─────────────────────────────────────────
@@ -1079,9 +1079,29 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     /** The picture shows the shape being made (this stance's, or the standing one) at full while reshaping. */
     private void pushShapes() {
         java.util.Map<String, java.util.Map<String, Double>> m = new java.util.HashMap<>();
-        CharacterDoc.Node n = reshaping && inHand != null && character != null ? character.find(inHand) : null;
-        if (n != null) m.put(n.id, cc.joycreator.avatar.file.Reshape.weights(n.json, poseJson() == null ? null : poseEdit));
+        CharacterDoc.Node n = (reshaping || posingShape() != null) && inHand != null && character != null ? character.find(inHand) : null;
+        if (n != null) m.put(n.id, cc.joycreator.avatar.file.Reshape.weights(n.json, poseId()));
         glStage.setShapes(m);
+    }
+
+    /** Set up's Shapes (PARITY row 16): the named shape of the part in hand whose pins are on the picture, or null. */
+    private String posingShape;
+
+    @Override
+    public String posingShape() {
+        return posingShape != null && inHand != null && stageIndex == 0 ? posingShape : null;
+    }
+
+    @Override
+    public void poseShape(String shapeId) {
+        posingShape = shapeId;
+        pushShapes();
+        refreshPins();
+    }
+
+    @Override
+    public void askName(String title, String initial, java.util.function.Consumer<String> then) {
+        promptText(title, initial, then);
     }
 
     @Override
@@ -1103,8 +1123,9 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     /** Leave reshaping (the part in hand, the stance or the stage changed). */
     private void stopReshape() {
-        if (!reshaping) return;
+        if (!reshaping && posingShape == null) return;
         reshaping = false;
+        posingShape = null;
         pushShapes();
     }
 
@@ -1119,6 +1140,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     @Override
     public String poseId() {
+        if (posingShape() != null) return cc.joycreator.avatar.file.Reshape.SHAPE + posingShape;      // posing a named shape: the reshape works in it
         return poseJson() == null ? null : poseEdit;
     }
 
@@ -1909,6 +1931,10 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         stage.setSelectionShown(idx != 3);                           // Perform shows only the character
         paintHint();
         if (idx != 1) stopReshape();
+        else if (posingShape != null) {                              // a shape posed on Set up stays on Set up
+            posingShape = null;
+            pushShapes();
+        }
         testMouth = 0;
         clearTried();
         if (parts != null) parts.scrollTo(0, 0);                    // a new stage opens at the top of its card

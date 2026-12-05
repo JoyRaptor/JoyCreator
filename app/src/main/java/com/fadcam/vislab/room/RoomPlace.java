@@ -64,10 +64,13 @@ public final class RoomPlace {
      * @param strip     the look strip's height
      * @param chatLeft  how much of the left side Joybot's chat panel takes
      * @param chatRight the same on the right
+     * @param barLeft   the system bar (or cutout) down the window's left side
+     * @param barRight  the same on the right
      */
     @NonNull
     public static Plan plan(boolean open, @NonNull String mode, boolean column, boolean left, int width, int height,
-                            float density, int topBar, int strip, int chatLeft, int chatRight) {
+                            float density, int topBar, int strip, int chatLeft, int chatRight,
+                            int barLeft, int barRight) {
         Plan p = new Plan();
         int widthDp = Math.round(width / density), heightDp = Math.round(height / density);
         p.wide = DrawerPlace.switchable(widthDp);

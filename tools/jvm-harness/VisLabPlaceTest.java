@@ -20,7 +20,7 @@ public class VisLabPlaceTest {
     private static final String A = DrawerPlace.AUTO, D = DrawerPlace.DROP, B = DrawerPlace.BESIDE;
 
     private static Plan plan(boolean open, String mode, boolean column, boolean left, int w, int h, int chatL, int chatR) {
-        return RoomPlace.plan(open, mode, column, left, w, h, 1f, 60, 90, chatL, chatR);
+        return RoomPlace.plan(open, mode, column, left, w, h, 1f, 60, 90, chatL, chatR, 0, 0);
     }
 
     public static void main(String[] args) {
@@ -108,13 +108,34 @@ public class VisLabPlaceTest {
         eq("closed: the sources have no panel to stop at", 0, p.sourcesRight);
         truth("closed: the looks in use", p.keepStrip);
 
+        // ── a system bar down the side (the phone sideways): the drawer keeps its 360 beside it ──
+        p = bars(false, false, 0, 0, 0, 47);
+        eq("bar right: the drawer is 360 plus the bar", 407, p.panelWidth);
+        eq("bar right: still reaches the window's edge", 720, p.panelLeft);
+        eq("bar right, desk: the sources stop at the panel (the bar is already clear of them)", 360, p.sourcesRight);
+        p = bars(true, false, 0, 0, 0, 47);
+        eq("bar right, column: the strip ends at the panel, no gap", 360, p.stripRight);
+        eq("bar right, column: the top bar too", 360, p.topRight);
+        p = bars(false, true, 0, 0, 47, 0);
+        eq("bar left, left hand: 360 plus the bar", 407, p.panelWidth);
+        eq("bar left, left hand: the sources stop at the panel", 360, p.sourcesLeft);
+        eq("a bar on the other side adds nothing", 360, bars(false, true, 0, 0, 0, 47).panelWidth);
+        p = bars(false, false, 0, 360, 0, 47);
+        eq("bar behind the chat: the drawer beside the chat is 360", 360, p.panelWidth);
+        eq("bar behind the chat: in beside it", 407, p.panelLeft);
+
         // ── pixels, not dp: the real emulator tablet (2560 wide at density 2) ──
-        p = RoomPlace.plan(true, A, false, false, 2560, 1800, 2f, 120, 180, 0, 0);
+        p = RoomPlace.plan(true, A, false, false, 2560, 1800, 2f, 120, 180, 0, 0, 0, 0);
         eq("density 2: 360 dp is 720 px", 720, p.panelWidth);
         eq("density 2: desk", Place.DESK, p.place);
 
         System.out.println(passed + " pass, " + failed + " fail");
         if (failed > 0) System.exit(1);
+    }
+
+    /** The Note 9 sideways, the drawer beside. */
+    private static Plan bars(boolean column, boolean left, int chatL, int chatR, int barL, int barR) {
+        return RoomPlace.plan(true, A, column, left, 1127, 548, 1f, 60, 90, chatL, chatR, barL, barR);
     }
 
     private static void eq(String what, Object want, Object got) {

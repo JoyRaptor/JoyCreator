@@ -10,11 +10,9 @@ import java.util.List;
 
 /**
  * Set up: the pins of the part in hand, on the picture. Yellow = where it turns, blue = holds a spot as it bends (the
- * pilot's colours). Each pin sits where its drawing is drawn now (through the drawing's matrix, as the pilot's {@code pinsNow}),
- * so with a pose held the pins are on the held picture, and a drag goes back through the same matrix. Only the pins of the
- * drawings that are showing are drawn. A finger on a pin drags it, with the loupe above the finger; letting go is ONE undo step.
- * The pins are ordinary data in the file ({@code pivot}, {@code limb} a / b / c, {@code swing.tip}); guessing them from the pixels
- * is the solver lane's.
+ * pilot's colours). Only the pins of the drawings that are showing are drawn. A finger on a pin drags it, with the loupe
+ * above the finger; letting go is ONE undo step. The pins are ordinary data in the file ({@code pivot}, {@code limb} a / b
+ * / c, {@code swing.tip}); guessing them from the pixels is the solver lane's.
  */
 public final class PinsLayer implements StageView.LandmarkLayer {
 
@@ -40,22 +38,6 @@ public final class PinsLayer implements StageView.LandmarkLayer {
 
         /** Turns the elbow or knee of a drawing over, as one step. */
         default void flipLimb(String setId, String kidId) {
-        }
-
-        /** A part's matrix as drawn on the last frame (part space to stage space, {a, b, c, d, e, f}), or null (drawn where painted). */
-        default double[] matrix(String id) {
-            return null;
-        }
-    }
-
-    /** What a dot stands for (node, path, part in hand) and the matrix it was drawn through, so a drag goes back through it. */
-    private static final class Pin {
-        final String[] t;
-        final double[] m;
-
-        Pin(String[] t, double[] m) {
-            this.t = t;
-            this.m = m;
         }
     }
 
@@ -102,72 +84,54 @@ public final class PinsLayer implements StageView.LandmarkLayer {
             for (CharacterDoc.Node k : r.shown(n)) {
                 JSONObject l = k.json.optJSONObject("limb");
                 if (l == null) continue;
-                add(out, host.matrix(k.id), n, k, "whole", l.optJSONObject("a"), CYAN, "Move the whole " + (LimbOps.isLeg(n.json) ? "leg" : "arm"));
+                add(out, n, k, "whole", l.optJSONObject("a"), CYAN, "Move the whole " + (LimbOps.isLeg(n.json) ? "leg" : "arm"));
                 break;
             }
             return out;
         }
         for (CharacterDoc.Node k : r.shown(n)) {
-            final double[] m = host.matrix(k.id);                                 // where this drawing is drawn now: its pins sit on it
             // a head, torso or tail in hand names its own turning point; a limb names its pins; else the drawing does
             JSONObject owner = isLimb || !"Turns about".equals(LimbOps.pivotName(n.json)) ? n.json : k.json;
-            add(out, m, n, k, "pivot", k.json.optJSONObject("pivot"), YELLOW, LimbOps.pinName(owner, "pivot"));
+            add(out, n, k, "pivot", k.json.optJSONObject("pivot"), YELLOW, LimbOps.pinName(owner, "pivot"));
             JSONObject limb = k.json.optJSONObject("limb");
             if (limb != null) {
-                add(out, m, n, k, "limb.a", limb.optJSONObject("a"), YELLOW, LimbOps.pinName(owner, "limb.a"));
-                add(out, m, n, k, "limb.b", limb.optJSONObject("b"), BLUE, LimbOps.pinName(owner, "limb.b"));
-                add(out, m, n, k, "limb.c", limb.optJSONObject("c"), BLUE, LimbOps.pinName(owner, "limb.c"));
+                add(out, n, k, "limb.a", limb.optJSONObject("a"), YELLOW, LimbOps.pinName(owner, "limb.a"));
+                add(out, n, k, "limb.b", limb.optJSONObject("b"), BLUE, LimbOps.pinName(owner, "limb.b"));
+                add(out, n, k, "limb.c", limb.optJSONObject("c"), BLUE, LimbOps.pinName(owner, "limb.c"));
                 JSONObject foot = limb.optJSONObject("foot");
                 if (foot != null) {
-                    add(out, m, n, k, "limb.foot.heel", foot.optJSONObject("heel"), GREEN, "Heel");
-                    add(out, m, n, k, "limb.foot.toe", foot.optJSONObject("toe"), GREEN, "Toe");
+                    add(out, n, k, "limb.foot.heel", foot.optJSONObject("heel"), GREEN, "Heel");
+                    add(out, n, k, "limb.foot.toe", foot.optJSONObject("toe"), GREEN, "Toe");
                 }
                 JSONObject b = limb.optJSONObject("b");
                 if (b != null && b.has("x")) {                                    // the small round arrow beside the elbow: tap to turn it over
                     StageView.Dot f = new StageView.Dot();
-                    double[] at = ap(m, b.optDouble("x"), b.optDouble("y"));
-                    f.x = (float) at[0] - 6;
-                    f.y = (float) at[1] - 28;
+                    f.x = (float) b.optDouble("x") - 6;
+                    f.y = (float) b.optDouble("y") - 28;
                     f.color = limb.optBoolean("flip", false) ? CYAN : 0xFF9CA3AF;
                     f.small = true;
                     f.label = "Flip " + pn[1].toLowerCase(java.util.Locale.US);
-                    f.tag = new Pin(new String[]{n.id, k.id, "flip"}, m);
+                    f.tag = new String[]{n.id, k.id, "flip"};
                     out.add(f);
                 }
             }
             if (isLimb && k.json.optJSONObject("limb") != null && n.json.optJSONObject("pick") != null)
-                add(out, host.matrix(n.id), n, n, "pick.restAt", n.json.optJSONObject("pick").optJSONObject("restAt"), AMBER, "Rests here");
+                add(out, n, n, "pick.restAt", n.json.optJSONObject("pick").optJSONObject("restAt"), AMBER, "Rests here");
             JSONObject swing = k.json.optJSONObject("swing");
-            if (swing != null) add(out, m, n, k, "swing.tip", swing.optJSONObject("tip"), BLUE, LimbOps.pinName(owner, "swing.tip"));
+            if (swing != null) add(out, n, k, "swing.tip", swing.optJSONObject("tip"), BLUE, LimbOps.pinName(owner, "swing.tip"));
         }
         return out;
     }
 
-    private static void add(List<StageView.Dot> out, double[] m, CharacterDoc.Node hand, CharacterDoc.Node k, String path, JSONObject p, int color, String name) {
+    private static void add(List<StageView.Dot> out, CharacterDoc.Node hand, CharacterDoc.Node k, String path, JSONObject p, int color, String name) {
         if (p == null || !p.has("x") || !p.has("y")) return;
         StageView.Dot d = new StageView.Dot();
-        double[] at = ap(m, p.optDouble("x"), p.optDouble("y"));
-        d.x = (float) at[0];
-        d.y = (float) at[1];
+        d.x = (float) p.optDouble("x");
+        d.y = (float) p.optDouble("y");
         d.color = color;
         d.label = name;
-        d.tag = new Pin(new String[]{k.id, path, hand.id}, m);
+        d.tag = new String[]{k.id, path, hand.id};
         out.add(d);
-    }
-
-    /** A point through a part's matrix (null = where it was painted). */
-    public static double[] ap(double[] m, double x, double y) {
-        if (m == null) return new double[]{x, y};
-        return new double[]{m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]};
-    }
-
-    /** A stage point back into the part's own space; {@code distance}: a move (the shift left out). */
-    static double[] inv(double[] m, double x, double y, boolean distance) {
-        if (m == null) return new double[]{x, y};
-        double det = m[0] * m[3] - m[1] * m[2];
-        if (Math.abs(det) < 1e-9) return new double[]{x, y};
-        double ix = distance ? x : x - m[4], iy = distance ? y : y - m[5];
-        return new double[]{(m[3] * ix - m[2] * iy) / det, (-m[1] * ix + m[0] * iy) / det};
     }
 
     @Override
@@ -176,22 +140,16 @@ public final class PinsLayer implements StageView.LandmarkLayer {
 
     @Override
     public void picked(StageView.Dot d) {
-        String[] t = ((Pin) d.tag).t;
+        String[] t = (String[]) d.tag;
         if (t != null && t.length == 3 && "flip".equals(t[2])) host.flipLimb(t[0], t[1]);
     }
 
     @Override
     public void moved(StageView.Dot d, float x, float y, boolean last) {
         if (!last) return;
-        Pin pin = (Pin) d.tag;
-        String[] t = pin.t;
+        String[] t = (String[]) d.tag;
         if (t.length == 3 && "flip".equals(t[2])) return;
-        if ("whole".equals(t[1])) {
-            double[] dv = inv(pin.m, x - d.x, y - d.y, true);
-            host.moveWhole(t[2], (float) dv[0], (float) dv[1]);
-        } else {
-            double[] p = inv(pin.m, x, y, false);
-            host.movePin(t[0], t[1], (float) p[0], (float) p[1]);
-        }
+        if ("whole".equals(t[1])) host.moveWhole(t[2], x - d.x, y - d.y);
+        else host.movePin(t[0], t[1], x, y);
     }
 }

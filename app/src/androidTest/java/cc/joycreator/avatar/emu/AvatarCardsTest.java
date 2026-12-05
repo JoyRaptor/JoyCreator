@@ -60,6 +60,7 @@ public class AvatarCardsTest {
             // Set up: the parts
             stage(tabs, 0);
             Emu.sleep(1200);
+            bodyMapWorks();
             part("eyeL", "setup-eye");
             scrollTo(1f);
             shot("setup-eye-lower");
@@ -384,6 +385,65 @@ public class AvatarCardsTest {
         if (!(Math.abs(rot[0] - 30) < 1.5)) problems.append("Tip the whole angle: no angle tipped 30 degrees (").append(rot[0]).append(")\n");
         undoOnce();
         Emu.sleep(600);
+    }
+
+    private static View firstOf(View v, Class<?> type) {
+        if (type.isInstance(v) && v.getVisibility() == View.VISIBLE) return v;
+        if (v instanceof ViewGroup)
+            for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) {
+                View f = firstOf(((ViewGroup) v).getChildAt(i), type);
+                if (f != null) return f;
+            }
+        return null;
+    }
+
+    private String roleInHand() throws Exception {
+        String[] r = {null};
+        ui(() -> {
+            CharacterDoc d = (CharacterDoc) get("character");
+            String id = (String) get("inHand");
+            CharacterDoc.Node h = id == null ? null : d.find(id);
+            r[0] = h == null ? null : h.role;
+        });
+        return r[0];
+    }
+
+    /**
+     * The labelled body map and its path tabs (parity row 24, the pilot's bodyMap and crumbs): a tap on the map's left arm (on YOUR right)
+     * puts the left arm in hand; the path then reads the character and Left arm; a tap on the character's tab puts the part away. On the
+     * old code there is no map (the card had a row of chips).
+     */
+    private void bodyMapWorks() throws Exception {
+        View parts = (View) get("parts");
+        View map = firstOf(parts, cc.joycreator.avatar.ui.BodyMap.class);
+        if (map == null) {
+            problems.append("Set up has no body map\n");
+            return;
+        }
+        ui(() -> {
+            float x = (74.5f + 14) * map.getWidth() / 128f, y = (63f + 4) * map.getHeight() / 136f;     // the middle of the left arm's line
+            long t = android.os.SystemClock.uptimeMillis();
+            android.view.MotionEvent dn = android.view.MotionEvent.obtain(t, t, android.view.MotionEvent.ACTION_DOWN, x, y, 0);
+            android.view.MotionEvent upE = android.view.MotionEvent.obtain(t, t + 40, android.view.MotionEvent.ACTION_UP, x, y, 0);
+            map.dispatchTouchEvent(dn);
+            map.dispatchTouchEvent(upE);
+            dn.recycle();
+            upE.recycle();
+        });
+        Emu.sleep(1200);
+        String role = roleInHand();
+        boolean tab = withText((View) get("parts"), "Left arm") != null;
+        shot("setup-body-map");
+        CharacterDoc doc = (CharacterDoc) get("character");
+        String cname = doc.name;
+        click(cname);                                                   // the character's own tab: back out to the whole character
+        Emu.sleep(1000);
+        String after = roleInHand();
+        shot("setup-body-map-character");
+        log.append("body map: tapped the left arm -> ").append(role).append(", path tab Left arm ").append(tab).append(", the character's tab -> ").append(after).append('\n');
+        if (!"armL".equals(role)) problems.append("the body map's left arm put ").append(role).append(" in hand\n");
+        if (!tab) problems.append("the path tabs do not show Left arm\n");
+        if (after != null) problems.append("the character's path tab left ").append(after).append(" in hand\n");
     }
 
     /** Scrolls the card so the line {@code text} is near its top; false when the card has no such line. */

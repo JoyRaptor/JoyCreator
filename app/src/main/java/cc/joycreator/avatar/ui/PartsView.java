@@ -148,6 +148,24 @@ public final class PartsView extends ScrollView {
         default void askName(String title, String initial, java.util.function.Consumer<String> then) {
         }
 
+        /** How the body map shows on the card: {@link MapHeader#FULL} (phone), or {@link MapHeader#CHIPS_ONLY} when a tablet's rail has it. */
+        default int mapMode() {
+            return MapHeader.FULL;
+        }
+
+        /** The stance being worked on (the map is drawn on four legs in an all-fours stance), or null. */
+        default String poseEditing() {
+            return null;
+        }
+
+        /** A zone of the body map with nothing in it: bring art in for it. */
+        default void addArtFor(String zone) {
+        }
+
+        /** The bar under the feet on the body map: Ground and walking. */
+        default void openGround() {
+        }
+
         /** Face pins for the part in hand (the face session's section), or null where they do not belong. */
         default android.view.View facePinsSection(CharacterDoc.Node node) {
             return null;
@@ -236,6 +254,23 @@ public final class PartsView extends ScrollView {
         }
     };
 
+    /** The body map and path tabs: choosing goes through the host's part in hand (a tap on the part in hand would put it away). */
+    public final MapHeader.Host mapHost = new MapHeader.Host() {
+        public void choose(String id) {
+            if (id == null) {
+                if (shownId != null) host.inHand(shownId);
+            } else if (!id.equals(shownId)) host.inHand(id);
+        }
+
+        public void addArtFor(String zone) {
+            host.addArtFor(zone);
+        }
+
+        public void openGround() {
+            host.openGround();
+        }
+    };
+
     public PartsView(Context c, Host host) {
         super(c);
         this.host = host;
@@ -267,19 +302,10 @@ public final class PartsView extends ScrollView {
         shownStage = stage;
         column.removeAllViews();
 
-        // the parts the file names, once each, in the order they are drawn
-        final List<CharacterDoc.Node> parts = new ArrayList<>();
-        final Set<String> seen = new HashSet<>();
-        doc.walk((n, depth, parent) -> {
-            if (!n.role.isEmpty() && seen.add(n.role)) parts.add(n);
-        });
-        HorizontalScrollView scroll = RoomChip.fadeEdges(new HorizontalScrollView(getContext()));
-        LinearLayout chips = new LinearLayout(getContext());
-        chips.setPadding(0, px(6), 0, px(10));
-        for (CharacterDoc.Node n : parts) chips.addView(RoomChip.picture((TextView) chip(RoleNames.of(n.role, n.name), n.id.equals(inHandId), view -> host.inHand(n.id),
-                getContext().getString(R.string.avatar_hover_part, RoleNames.of(n.role, n.name))), thumbs.ofDrawing(n, 64)));   // (each part with its picture)
-        scroll.addView(chips);
-        column.addView(scroll);
+        // which part: the labelled body map, the path tabs and the parts not on the map (row 24; a tablet's rail holds the map and path)
+        MapHeader map = new MapHeader(getContext(), host.mapMode());
+        map.show(doc, inHandId, host.poseEditing(), mapHost);
+        column.addView(map);
 
         CharacterDoc.Node node = inHandId == null ? null : doc.find(inHandId);
         if (node == null) {

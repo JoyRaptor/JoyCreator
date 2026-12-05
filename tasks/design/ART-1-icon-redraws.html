@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Joy Creator Icon Redraws</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE   the owner's studio: eight icons he asked to have redrawn, each beside the one in the app today
+   IDEA    one scrolling picker beside the icons at the size they ship; the drawing itself is the label on every choice
+   PICTURE 1 px = 1 dp; off = zinc on black, chosen = solid cyan tile with the icon punched out (the ICON-1 rule)
+   COLOUR  old black, zinc greys, cyan = chosen
+   TYPE    Archivo + IBM Plex Sans + Plex Mono (the app)
+   LAYOUT  sticky side picker (rows, copy line) + one card per icon */
+:root{color-scheme:dark;--ground:#000;--panel:#0B0B0E;--raised:#1C1C22;--line:#2C2C35;--ink:#E4E4E7;--dim:#A1A1AA;--faint:#71717A;
+--dink:#F2F2F5;--armed:#22D3EE;--armedL:#55E0F9;--paper:#F3F1EC;
+--display:Archivo,system-ui,sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--ground);color:var(--ink)}
+body{font:15px/1.5 var(--body);display:grid;grid-template-columns:356px minmax(0,1fr);min-height:100vh}
+h1,h2,h3{font-family:var(--display);font-weight:800;letter-spacing:-.01em;margin:0;text-wrap:balance}
+button{font:inherit;color:inherit}
+svg{display:block}
+
+.side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;background:var(--panel);border-right:1px solid var(--line);z-index:20}
+.side .scroll{flex:1;overflow-y:auto;padding:16px 16px 10px;scrollbar-width:thin;scrollbar-color:#3A3A44 transparent}
+.side h1{font-size:23px;line-height:1.1}
+.hint{color:var(--faint);font-size:13px;line-height:1.4;margin:6px 0 4px}
+.o{padding:11px 0 10px;border-top:1px solid #1A1A20}
+.o b{font:700 14px/1.2 var(--display);display:block;margin-bottom:7px}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opt{display:flex;align-items:center;gap:7px;font:500 12px/1.2 var(--body);color:var(--dim);background:var(--raised);border:1.5px solid transparent;border-radius:10px;min-height:40px;padding:5px 9px 5px 7px;cursor:pointer;text-align:left}
+.opt:hover{color:var(--ink);background:#26262E}
+.opt.on{border-color:var(--armed);color:#fff;background:#12262B}
+.opt:focus-visible,.pick:focus-visible,.take:focus-visible{outline:2px solid var(--armed);outline-offset:2px}
+.opt .th{color:var(--dink)}
+.opt em,.take em{font:500 9px/1 var(--mono);font-style:normal;padding:2px 4px;border-radius:4px;background:var(--armed);color:#000;margin-left:5px;vertical-align:1px}
+.side .foot{border-top:1px solid var(--line);padding:10px 14px 12px;background:#0D0D10}
+.foot code{display:block;max-height:60px;overflow:auto;font:500 11px/1.4 var(--mono);color:var(--armedL);overflow-wrap:anywhere;margin-bottom:8px}
+.foot .fr{display:flex;gap:8px}
+.foot input{flex:1;font:14px var(--body);color:var(--ink);background:#16161B;border:1px solid var(--line);border-radius:12px;min-height:40px;padding:0 10px}
+.pick{font:600 14px var(--body);color:#000;background:var(--armed);border:0;border-radius:20px;min-height:40px;padding:0 16px;cursor:pointer;white-space:nowrap}
+
+main{padding:22px 26px 60px}
+.lead{margin:0 0 20px;color:var(--dim);font-size:14px;max-width:70ch}
+.lead b{color:var(--ink)}
+.cap{font:700 15px var(--display);margin:0 0 2px;color:var(--ink)}
+.sub{color:var(--faint);font-size:13px;line-height:1.35;margin:0 0 10px;max-width:66ch}
+.it{margin:0 0 30px;max-width:860px}
+.it.chg .stage{animation:flash 1s ease-out}
+@keyframes flash{0%{box-shadow:0 0 0 3px #0b0b0e,0 0 0 6px var(--armed)}100%{box-shadow:0 0 0 3px #0b0b0e,0 0 0 6px rgba(34,211,238,0)}}
+
+/* the set together, at the size it ships */
+.stage{background:#0B0B0E;border:1px solid var(--line);border-radius:16px;padding:14px}
+.together{display:flex;flex-wrap:wrap;gap:18px 26px;align-items:flex-start}
+.grp{display:flex;flex-direction:column;gap:7px}
+.grp>span{font:500 10px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.rooms{display:flex;gap:8px}
+.room{width:92px;height:78px;border-radius:14px;background:#16161B;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:var(--dink);font:600 12px var(--body)}
+.rowl{display:flex;align-items:center;gap:10px;height:44px;padding:0 12px 0 6px;border-radius:12px;background:#16161B;color:var(--ink);font:500 14px var(--body);width:210px}
+.rowl i{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:var(--dim)}
+.chips{display:flex;gap:8px}
+.chip{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--dim);background:#16161B}
+.chip.on{background:var(--armed);color:#0B0B0E}
+
+/* one card per icon */
+.takes{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px}
+.take{display:block;text-align:left;background:#101014;border:1.5px solid var(--line);border-radius:14px;padding:10px;cursor:pointer;color:var(--ink)}
+.take:hover{background:#15151A}
+.take.on{border-color:var(--armed);background:#0F2126}
+.take .zoom{display:grid;place-items:center;height:112px;color:var(--dink)}
+.take .sizes{display:flex;gap:6px;align-items:center;margin:8px 0 8px}
+.sz{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:var(--dim);background:#1C1C22}
+.sz.on{background:var(--armed);color:#0B0B0E}
+.sz.pp{background:var(--paper);color:#050507}
+.sz.big{width:56px;height:56px;border-radius:14px;color:var(--dink);margin-left:auto}
+.take .nm{font:600 13px/1.25 var(--body)}
+.take .nm small{display:block;font:500 10px/1.3 var(--mono);color:var(--faint);letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px}
+.brief{border-left:2px solid #3A3A44;padding:1px 0 1px 10px;color:var(--dim);font-size:13px;line-height:1.4;margin:0 0 10px;max-width:66ch}
+.brief b{font:500 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--faint);display:block}
+
+@media(max-width:900px){body{grid-template-columns:1fr}.side{position:fixed;left:0;right:0;bottom:0;top:auto;height:42vh;border-right:0;border-top:1px solid var(--line)}main{padding:14px 12px 46vh}.takes{grid-template-columns:repeat(2,minmax(0,1fr))}.take .zoom{height:96px}.sz.big{display:none}.rowl{width:100%}.grp.w{width:100%}}
+@media(prefers-reduced-motion:reduce){.it.chg .stage{animation:none}}
+</style>
+</head>
+<body>
+<aside class="side">
+  <div class="scroll">
+    <h1>Icon redraws</h1>
+    <p class="hint">Eight icons from your redraw list. Tap a drawing to try it; "Today" keeps the one in the app now. Then copy the line at the bottom and send it to me.</p>
+    <div id="rows"></div>
+  </div>
+  <div class="foot">
+    <code id="line"></code>
+    <div class="fr"><input id="note" placeholder="A note for me (optional)" aria-label="A note"><button class="pick" id="copy">Copy picks</button></div>
+  </div>
+</aside>
+<main>
+  <p class="lead"><b>Each icon is drawn at the size it ships (1 px here = 1 dp).</b> The grey one is how it looks when it is off, the cyan tile is how it looks when it is chosen, and the big one is only there so you can see the drawing. Nothing here is in the app yet.</p>
+
+  <section class="it" id="tg">
+    <h2 class="cap">Your picks together</h2>
+    <p class="sub">The eight icons as you have them picked right now, where they would sit.</p>
+    <div class="stage"><div class="together" id="together"></div></div>
+  </section>
+
+  <div id="cards"></div>
+</main>
+
+<script src="art1/art.js"></script>
+<script src="art1/redraw.js"></script>
+<script src="art1/today.js"></script>
+<script>
+(function () {
+  'use strict';
+  const A = window.ART1R, TODAY = window.ART1_TODAY, KEY = 'art1-redraw-picks';
+  /* the brief for each icon, from the ICON-1 card's redraw bucket */
+  const BRIEF = {
+    ic_room_joybrush: 'The palette and the brush should be combined into one icon.',
+    ic_room_studio: 'The film frame, with its top row of sprocket holes turned into a clapper: film and clapper in one.',
+    ic_room_vislab: 'The eye you love, with a quarter-note stem. It does not have to be super tall.',
+    ic_make_paint: 'Joybot with a brush in hand. The details went muddy round his hand and the brush: give the brush head room to be seen.',
+    ic_make_video: 'The solid camera, standing on the three legs. That would be enough.',
+    ic_board_sprite: 'Hero plus expressions.',
+    ic_board_animation: 'The cel stack: the last frame was a little crooked, and the dashed peg line should sit at the same angle as the frames. Today the app shows the filmstrip instead.',
+    ic_tool_radial: 'Remove the lines between the petals except top and bottom, for negative space. Better still: no centre dotted line, one petal hollow and a dotted ring round it. Petal shapes unchanged.',
+  };
+  const MINE = { ic_room_joybrush: 'a', ic_room_studio: 'a', ic_room_vislab: 'a', ic_make_paint: 'b', ic_make_video: 'a', ic_board_sprite: 'a', ic_board_animation: 'a', ic_tool_radial: 'b' };
+  let state = Object.assign({}, MINE, { note: '' });
+  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) state = Object.assign(state, s); } catch (e) {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
+
+  const todaySvg = (id, size) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path d="${TODAY[id]}" fill="currentColor"/></svg>`;
+  const draw = (id, k, size) => k === 'today' ? todaySvg(id, size) : A.svg(A.RD[id].takes[k].parts, size);
+  const keys = id => ['today', ...Object.keys(A.RD[id].takes)];
+  const nameOf = (id, k) => k === 'today' ? 'Keep today\'s' : A.RD[id].takes[k].name;
+  const letter = k => k === 'today' ? 'Today' : k.toUpperCase();
+  const $ = s => document.querySelector(s);
+
+  function rows() {
+    $('#rows').innerHTML = A.ORDER.map(id => `<div class="o"><b>${A.RD[id].label}</b><div class="opts">${keys(id).map(k =>
+      `<button class="opt${state[id] === k ? ' on' : ''}" data-id="${id}" data-k="${k}" aria-pressed="${state[id] === k}" title="${nameOf(id, k)}"><span class="th">${draw(id, k, 24)}</span><span>${letter(k)}${MINE[id] === k ? '<em>my pick</em>' : ''}</span></button>`).join('')}</div></div>`).join('');
+  }
+  function cards() {
+    $('#cards').innerHTML = A.ORDER.map(id => `<section class="it" id="c-${id}"><h2 class="cap">${A.RD[id].label}</h2>
+      <p class="brief"><b>The brief</b>${BRIEF[id]}</p>
+      <div class="takes">${keys(id).map(k => `<button class="take${state[id] === k ? ' on' : ''}" data-id="${id}" data-k="${k}" aria-pressed="${state[id] === k}">
+        <span class="zoom">${draw(id, k, 104)}</span>
+        <span class="sizes"><span class="sz">${draw(id, k, 24)}</span><span class="sz on">${draw(id, k, 24)}</span><span class="sz pp">${draw(id, k, 24)}</span><span class="sz big">${draw(id, k, 48)}</span></span>
+        <span class="nm"><small>${k === 'today' ? 'In the app today' : 'Redraw ' + k.toUpperCase()}${MINE[id] === k ? '<em>my pick</em>' : ''}</small>${k === 'today' ? 'Keep this one' : nameOf(id, k)}</span>
+      </button>`).join('')}</div></section>`).join('');
+  }
+  function together() {
+    const ic = (id, s) => draw(id, state[id], s);
+    $('#together').innerHTML = `
+      <div class="grp"><span>Rooms</span><div class="rooms">
+        <div class="room">${ic('ic_room_joybrush', 32)}JoyBrush</div><div class="room">${ic('ic_room_studio', 32)}Studio</div><div class="room">${ic('ic_room_vislab', 32)}VisLab</div></div></div>
+      <div class="grp w"><span>Things to make</span>
+        <div class="rowl"><i>${ic('ic_make_paint', 24)}</i>Drawing or painting</div><div class="rowl"><i>${ic('ic_make_video', 24)}</i>Video</div></div>
+      <div class="grp"><span>JoyBrush tools, off and chosen</span><div class="chips">
+        <div class="chip">${ic('ic_board_sprite', 24)}</div><div class="chip">${ic('ic_board_animation', 24)}</div><div class="chip">${ic('ic_tool_radial', 24)}</div></div>
+        <div class="chips"><div class="chip on">${ic('ic_board_sprite', 24)}</div><div class="chip on">${ic('ic_board_animation', 24)}</div><div class="chip on">${ic('ic_tool_radial', 24)}</div></div></div>`;
+  }
+  function line() {
+    const s = 'ART-1 redraws: ' + A.ORDER.map(id => `${A.RD[id].label}=${state[id] === 'today' ? 'keep today' : state[id].toUpperCase() + ' "' + nameOf(id, state[id]) + '"'}`).join('; ') + (state.note ? '; note=' + state.note : '');
+    $('#line').textContent = s; return s;
+  }
+  function all() { rows(); cards(); together(); line(); }
+  function pick(id, k, from) {
+    state[id] = k; save(); all();
+    const tg = $('#tg'); tg.classList.remove('chg'); void tg.offsetWidth; tg.classList.add('chg');
+    if (from === 'side') { const c = document.getElementById('c-' + id); if (c && window.matchMedia('(min-width:901px)').matches) c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-id]'); if (!b) return;
+    pick(b.dataset.id, b.dataset.k, b.classList.contains('opt') ? 'side' : 'card');
+  });
+  $('#note').value = state.note || '';
+  $('#note').addEventListener('input', e => { state.note = e.target.value; save(); line(); });
+  $('#copy').addEventListener('click', async () => {
+    const s = line(), b = $('#copy');
+    try { await navigator.clipboard.writeText(s); b.textContent = 'Copied'; }
+    catch (err) { const r = document.createRange(); r.selectNodeContents($('#line')); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); b.textContent = 'Selected: copy it'; }
+    setTimeout(() => { b.textContent = 'Copy picks'; }, 1600);
+  });
+  all();
+})();
+</script>
+</body>
+</html>

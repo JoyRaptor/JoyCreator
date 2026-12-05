@@ -54,6 +54,31 @@ be the art clipped from the left, not the built-in triangle. (3) Colour button: 
 stroke round the same path; a scaled copy shifts the thumb hole. (4) Swash: leave about 6 dp more room after the words than
 before them, because the tail is the ragged end.
 
+**12-04, round 2 (Fable 5.2): the ICON-1 redraw bucket, as takes beside today's drawings.** The owner asked this session to
+also take the icons lane's redraw list ([ICON-1](ICON-1_icons_rooms_tools_boards.md) §K "Redraw bucket for Fable 5.2"; the
+"Icons" session was asked for it and had not answered, the card already carries it).
+[tasks/design/ART-1-icon-redraws.html](../design/ART-1-icon-redraws.html) (published artifact `Xcoc4MKdWUCqgAqWYtaUD4`): each
+of the eight icons at 24 dp off, 24 dp chosen (solid cyan tile, punched out), on paper and large, "Today" beside two or three
+redraws, his picks shown together in place, a copy-picks line. Source:
+[tasks/design/art1/redraw.js](../design/art1/redraw.js) (parts list per take: fills, strokes, cuts and dashes, ready for the
+icons lane's flattener); today's drawings are copied in `art1/today.js` for the comparison only.
+
+| Drawable | Brief (his note) | Takes |
+|---|---|---|
+| `ic_room_joybrush` | palette and brush combined | A Loading the brush · B Palette in front · C Brush first, small palette |
+| `ic_room_studio` | film frame, top sprocket row as a clapper | A Clapper open · B Clapper shut · C Open, sprocket holes on the bar |
+| `ic_room_vislab` | the eye, with a quarter-note stem | A Stem from the iris · B The eye as the note · C Short stem |
+| `ic_make_paint` | Joybot, brush in hand; brush head has room | A Brush held high · B Peeking, big brush · C Painting a stroke |
+| `ic_make_video` | the solid camera on three legs | A On three legs · B With a tripod head · C Tilted up |
+| `ic_board_sprite` | hero plus expressions | A Hero beside his tiles · B Hero in his frame · C One sheet |
+| `ic_board_animation` | cel stack, every frame and the peg line at one angle (today's drawable is the filmstrip) | A Cel stack, squared up · B Cels on the pegs, flat |
+| `ic_tool_radial` | fewer lines between petals; one petal hollow; dotted ring; petal shapes unchanged | A Line only top and bottom · B Hollow petal, dotted ring · C One petal dotted |
+
+The mini Joybot in these follows the owner's own flat face (`joybot_neutral`): egg body, ear pods, ring eyes, small smile,
+belly port, hover rings. Checked by rendering (desktop and 384 px). **Not on a phone; nothing in `studiokit` touched; his
+picks owed.** After his picks: SVG per pick for `tasks/design/icons-build/picks.json` and a rebuild by the icons lane's
+converter (it needs `skia-pathops`, which runs in their cloud job, not on this PC).
+
 Earlier:
 First-pass drawings exist only on the options page (12-04, `64b170440`): 12 tip-and-mark icons, one long swash, one round dab, palette, drop, wedge. The owner: "Your icons are not bad", and wants a Fable 5.2 specialist for the real ones.
 

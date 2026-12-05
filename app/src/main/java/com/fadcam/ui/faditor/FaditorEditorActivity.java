@@ -7615,8 +7615,13 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 if (project == null) return;
                 // The same refresh a history step gets: layers moved in time, sound lanes included.
                 captureAudioStateForUndoRefresh();
+                java.util.List<String> idsBefore = masterClipIds();
                 change.run();
                 project.getTimeline().resyncAttachedVisualizers();
+                // A layer moved past the clips (or back) adds or removes the automatic black clip under it: settle
+                // that first, then tell the refresh the clip list changed so the player is rebuilt (else it showed black).
+                syncTimelineOverlays();
+                clipMembershipChanged = !idsBefore.equals(masterClipIds());
                 refreshEditorAfterUndoRedo();
                 saveProjectNow();
             }

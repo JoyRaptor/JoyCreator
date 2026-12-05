@@ -88,8 +88,9 @@ public final class RippleAnswerLine {
         h.applyLayerTimes(() -> RippleAnswer.restore(tl, to));
         h.undo().amendOrRecord(new EditActions.LambdaAction(
                 a.getString(R.string.studio_ripple_undo_label),
-                () -> h.applyLayerTimes(() -> RippleAnswer.restore(tl, to)),
-                () -> h.applyLayerTimes(() -> RippleAnswer.restore(tl, from))));
+                // Undo and Redo refresh the editor themselves once the whole step has run: only the times here.
+                () -> { RippleAnswer.restore(tl, to); tl.resyncAttachedVisualizers(); },
+                () -> { RippleAnswer.restore(tl, from); tl.resyncAttachedVisualizers(); }));
     }
 
     @NonNull

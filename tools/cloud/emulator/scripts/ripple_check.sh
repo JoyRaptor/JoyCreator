@@ -47,6 +47,8 @@ settle 1.5
 tap "$PX" "$PY"
 settle 0.5
 shot ripple_left
+settle 3
+shot ripple_left_settled
 adb logcat -d -s RippleAnswer:I | tail -20
 tap_text "=Undo" || tap_text "Undo"
 settle 3

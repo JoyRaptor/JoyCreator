@@ -74,10 +74,12 @@ public final class RippleAnswerLine {
                     if (h.timeline() != tl || h.undo().getUndoCount() != undoCount
                             || !java.util.Objects.equals(h.undo().peekUndoDescription(), undoTop)
                             || !RippleAnswer.capture(tl).placedAs(shown, flip)) return;
+                    android.util.Log.i("RippleAnswer", "tapped: now moved=" + !moved);
                     fold(a, h, tl, flip, shown);
                     JoyToast.done(a, words(a, !moved, o.layersThatDiffer(), changeMs), JoyToast.LENGTH_SHORT).show();
                 })
                 .show();
+        android.util.Log.i("RippleAnswer", "shown: moved=" + moved);
     }
 
     /** Puts the layers at [to] and folds that into the undo step on top (back to [from] on Undo). */

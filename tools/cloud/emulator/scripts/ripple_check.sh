@@ -36,19 +36,19 @@ shot ripple_before
 dump ripple_before
 python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -60
 tap_text "=Delete" || tap_text "Delete" || { echo "no Delete tool in sight"; }
-settle 0.5
-dump ripple_line
+# The line stays 5 s and a uiautomator dump takes about that long here: photograph at once, tap the pill by place.
+settle 1
 shot ripple_line
-if grep -q 'Moved 1 layer' /tmp/ui.xml; then echo "RIPPLE LINE: shown"; else echo "RIPPLE LINE: not found"; fi
-python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -i "moved\|leave\|layer" | head
-tap_text "Leave them" && echo "tapped Leave them"
-settle 2
-dump ripple_left
+read -r W H <<<"$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1 | tr x ' ')"
+DEN=$(adb shell wm density | grep -o '[0-9]*' | tail -1)
+dp() { echo $(( $1 * DEN / 160 )); }
+PX=$(( W - $(dp 58) )); PY=$(( H - $(dp 48) - $(dp 24) - $(dp 26) ))
+echo "pill guess at $PX,$PY (screen ${W}x${H}, density $DEN)"
+tap "$PX" "$PY"
+settle 1
 shot ripple_left
-python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -i "left\|layer\|undo" | head
+adb logcat -d -s RippleAnswer:I | tail -20
 tap_text "=Undo" || tap_text "Undo"
 settle 3
-dump ripple_undone
 shot ripple_undone
-python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -i "undid\|undo" | head
-adb logcat -d -s RippleAnswer:I | tail -20
+adb logcat -d -s RippleAnswer:I | tail -5

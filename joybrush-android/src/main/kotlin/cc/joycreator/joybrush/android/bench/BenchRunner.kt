@@ -768,6 +768,11 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             LineWidthRedoBench(canvas, spec, preset, run) { next() }.start()
             return
         }
+        if (case == "wcReopenProbe") {
+            // WC-COMPLETE: Watercolour lines through a real save and reopen, the first edit after it, the fade interrupted.
+            WatercolourReopenBench(canvas, spec, preset, run) { next() }.start()
+            return
+        }
         if (case == "washOverLinesProbe") {
             // ATLAS-SOLID C6: a watercolour wash on a layer that holds an editable line; the line stays a line.
             WashOverLinesBench(canvas, spec, preset, run) { next() }.start()

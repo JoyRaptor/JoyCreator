@@ -39,7 +39,9 @@ public class NewAvatarTest {
         ok(cc.joycreator.avatar.file.FormatCheck.check(b).isEmpty(), "the room opens a blank character (the format check has no complaint)");
 
         // pictures into a blank one: a grid, the page grows
+        Object picsBefore = b.get("pictures");
         int n = NewAvatar.addPictures(b, pics(5, 100, 100));
+        ok(b.get("pictures") != picsBefore, "the pictures are a new object, so the stage loads them (the same object left the stage empty)");
         ok(n == 5 && extras(b).length() == 5, "five pictures came into Extras");
         ok(b.getJSONObject("pictures").length() == 5, "and into the file's pictures");
         ok(b.getInt("w") == 1024 && b.getInt("h") == 512, "the page grew to hold the grid: " + b.getInt("w") + "x" + b.getInt("h"));

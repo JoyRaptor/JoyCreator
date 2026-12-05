@@ -57,6 +57,8 @@ public final class HeroClipRing {
     private final MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
     /** The clip's own clock: it runs only while frames come, so a pause leaves no frozen stretch. */
     private long ptsNs, lastNs = -1;
+    /** When the next frame is wanted: a steady schedule, so a room drawing at 40 or 60 a second still gives 30. */
+    private long nextNs;
     private boolean broken;
 
     /** One encoded frame. */
@@ -99,7 +101,7 @@ public final class HeroClipRing {
     public void frame(@NonNull EGLDisplay display, @NonNull EGLConfig cfg, @NonNull EGLContext ctx,
                       @NonNull EGLSurface window, int srcW, int srcH, long nowNs) {
         if (broken || srcW <= 0 || srcH <= 0) return;
-        if (lastNs >= 0 && nowNs - lastNs < frameNs - frameNs / 4) return;   // at most fps a second
+        if (!due(nowNs)) return;
         try {
             if (codec == null) begin(display, cfg);
             if (!EGL14.eglMakeCurrent(display, enc, window, ctx)) throw new IllegalStateException("eglMakeCurrent");
@@ -113,8 +115,7 @@ public final class HeroClipRing {
             // e.g. a multisampled window cannot be copied with scaling: record nothing rather than a black clip
             int err = GLES30.glGetError();
             if (err != GLES30.GL_NO_ERROR) throw new IllegalStateException("the copy into the encoder failed: " + err);
-            ptsNs += lastNs < 0 ? frameNs : Math.min(nowNs - lastNs, 4 * frameNs);
-            lastNs = nowNs;
+            took(nowNs);
             EGLExt.eglPresentationTimeANDROID(display, enc, ptsNs);
             EGL14.eglSwapBuffers(display, enc);
             drain();
@@ -129,7 +130,15 @@ public final class HeroClipRing {
 
     /** True when a frame is due at {@code nowNs} (at most {@link #fps} a second). */
     public boolean due(long nowNs) {
-        return !broken && (lastNs < 0 || nowNs - lastNs >= frameNs - frameNs / 4);
+        return !broken && (lastNs < 0 || nowNs >= nextNs - frameNs / 3);
+    }
+
+    /** A frame went in at {@code nowNs}: the clip's clock moves on by the real time between frames (a pause counts
+     *  as at most four frames), and the next one is wanted a frame later on the schedule (never far behind it). */
+    private void took(long nowNs) {
+        ptsNs += lastNs < 0 ? frameNs : Math.min(nowNs - lastNs, 4 * frameNs);
+        nextNs = lastNs < 0 ? nowNs + frameNs : Math.max(nextNs + frameNs, nowNs);
+        lastNs = nowNs;
     }
 
     /**
@@ -148,8 +157,7 @@ public final class HeroClipRing {
             draw.run();
             int err = GLES30.glGetError();
             if (err != GLES30.GL_NO_ERROR) throw new IllegalStateException("the clip's drawing failed: " + err);
-            ptsNs += lastNs < 0 ? frameNs : Math.min(nowNs - lastNs, 4 * frameNs);
-            lastNs = nowNs;
+            took(nowNs);
             EGLExt.eglPresentationTimeANDROID(display, enc, ptsNs);
             EGL14.eglSwapBuffers(display, enc);
             drain();

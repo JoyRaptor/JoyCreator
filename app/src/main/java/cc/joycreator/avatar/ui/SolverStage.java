@@ -60,7 +60,7 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
     private volatile float[] backdropPic;
     // the lobby's hero clip (HERO-1): the stage's last seconds, drawn once more only when a clip frame is due
     private final com.fadcam.ui.lobby.hero.HeroStageRecorder hero;
-    private volatile String heroName;
+    private volatile String heroName, heroKey;
 
     // owned by the GL thread
     private BitmapPics pics;
@@ -91,6 +91,14 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
         pendingCharacter = snapshot(d.json);
         heroName = d.name;
         requestRender();
+    }
+
+    /**
+     * Which file the character on the stage is (its place in the Joy Creator folder), so the lobby's card for that file
+     * finds the clip; null: by the character's own name (before its first save).
+     */
+    public void heroKey(String folderPath) {
+        heroKey = folderPath;
     }
 
     /** Video Studio's canvas texture behind the picture (pic = its rectangle in pixels), or none: {@code pic == null}. */
@@ -281,7 +289,7 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
 
     @Override
     public void onPause() {
-        String name = heroName;
+        String name = heroKey != null && !heroKey.isEmpty() ? heroKey : heroName;
         java.io.File clip = name == null || name.isEmpty() ? null
                 : com.fadcam.ui.lobby.hero.HeroStageRecorder.avatarClip(getContext(), name);
         // queued before the pause, so it runs while the stage's context is still there

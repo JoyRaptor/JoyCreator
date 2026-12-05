@@ -66,6 +66,11 @@ public final class HeroSheetDrawable extends Drawable implements Animatable {
         paint.setDither(false);
     }
 
+    /** How many pictures it plays (1: a single picture, shown sharp and whole). */
+    public int frameCount() {
+        return frames;
+    }
+
     public void setPlaying(boolean p) {
         if (p == playing) return;
         playing = p;

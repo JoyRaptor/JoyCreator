@@ -26,6 +26,8 @@ import java.nio.charset.StandardCharsets;
 /**
  * SpriteLab's hero (HERO-1): the newest sprite sheet itself, decoded at its own resolution, with its own grid and frame
  * timing, as a {@link HeroSheetDrawable}. No video and no stretching: pixel art stays square, painted sheets smooth.
+ * A sheet of one cell (a single picture, e.g. a character's cut-out) is shown the same way, sharp and whole, and the
+ * lobby drifts slowly over it.
  *
  * <p>The grid and speed come from the sheet's project ({@code project.json}, its {@code spriteSheets} entry) or, for a
  * sheet in the Joy Creator folder, from its file name ({@link SheetName}). A frame sequence (separate pictures) is not
@@ -64,7 +66,7 @@ public final class HeroSprite {
                 rows = n.rows;
                 frames = n.frames();
             }
-            if (cols * rows < 2 || picture == null) return null;
+            if (cols * rows < 1 || picture == null) return null;   // one cell: a single picture, shown sharp
             Bitmap sheet = decode(c, picture);
             if (sheet == null) return null;
             int fw = sheet.getWidth() / cols, fh = sheet.getHeight() / rows;

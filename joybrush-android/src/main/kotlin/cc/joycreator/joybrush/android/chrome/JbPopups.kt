@@ -25,6 +25,9 @@ object JbPopups {
         /** Show [words] as the app's banner. [liftDp] raises it above a bar the room keeps along the bottom. */
         fun note(context: Context, words: CharSequence, kind: JbNoteKind, long: Boolean, action: CharSequence?, onAction: Runnable?, liftDp: Float)
 
+        /** Take away the banner showing, if any (a hover label when the pen moves off). */
+        fun cancelNote()
+
         /** Draw [ask] through the kit and show it; null when it cannot (no screen showing), and the stock dialog is used. */
         fun show(context: Context, ask: JbAsk): JbShown?
     }
@@ -71,6 +74,12 @@ object JbPopups {
             }
         }
         Toast.makeText(context.applicationContext ?: context, words, if (long) Toast.LENGTH_LONG else Toast.LENGTH_SHORT).show()
+    }
+
+    /** Take away the banner showing (main thread). */
+    @JvmStatic
+    fun cancelNote() {
+        try { host?.cancelNote() } catch (e: RuntimeException) { Log.w("JoyBrush", "banner would not close", e) }
     }
 
     /** Start a question. Fill it in, then [JbAsk.show]. */

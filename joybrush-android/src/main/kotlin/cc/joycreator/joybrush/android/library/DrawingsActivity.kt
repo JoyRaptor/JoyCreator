@@ -19,10 +19,11 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import android.widget.Toast
 import cc.joycreator.joybrush.android.JbColors
 import com.fadcam.joyfolder.android.JoyFolderHome
 import java.util.concurrent.Executors
+import cc.joycreator.joybrush.android.chrome.JbAsk
+import cc.joycreator.joybrush.android.chrome.JbPopups
 
 /**
  * Every drawing, as pictures: open one, start a new one, rename or delete (to Trash) with a long press.
@@ -159,19 +160,19 @@ class DrawingsActivity : Activity() {
     }
 
     private fun actions(d: DrawingLibrary.Drawing) {
-        android.app.AlertDialog.Builder(this)
-            .setTitle(d.name)
-            .setItems(arrayOf("Rename", "Delete")) { _, which -> if (which == 0) rename(d) else delete(d) }
+        // A menu on a thing: the pop-up kit's menu (Joybot with his checklist; Delete in red, moved in clear of him).
+        JbPopups.ask(this, JbAsk.Kind.MENU)
+            .title(d.name)
+            .items(listOf("Rename", "Delete")) { which -> if (which == 0) rename(d) else delete(d) }
             .show()
     }
 
     private fun rename(d: DrawingLibrary.Drawing) {
         val input = EditText(this).apply { setText(d.name); setSelectAllOnFocus(true); setSingleLine(true) }
-        val pad = FrameLayout(this).apply { setPadding(dp(20), dp(8), dp(20), 0); addView(input) }
-        android.app.AlertDialog.Builder(this)
-            .setTitle(cc.joycreator.joybrush.android.R.string.jb_rename_title)
-            .setView(pad)
-            .setPositiveButton(cc.joycreator.joybrush.android.R.string.jb_rename) { _, _ ->
+        JbPopups.ask(this, JbAsk.Kind.NAME)
+            .title(cc.joycreator.joybrush.android.R.string.jb_rename_title)
+            .view(input)
+            .positive(cc.joycreator.joybrush.android.R.string.jb_rename) {
                 val name = input.text.toString()
                 val app = applicationContext
                 JoyFolderHome.io().execute {
@@ -179,15 +180,15 @@ class DrawingsActivity : Activity() {
                     runOnUiThread { if (!ok) toast(getString(cc.joycreator.joybrush.android.R.string.jb_name_not_allowed)); if (!isFinishing && !isDestroyed) refresh() }
                 }
             }
-            .setNegativeButton(android.R.string.cancel, null)
+            .negative(android.R.string.cancel)
             .show()
     }
 
     private fun delete(d: DrawingLibrary.Drawing) {
-        android.app.AlertDialog.Builder(this)
-            .setTitle(getString(cc.joycreator.joybrush.android.R.string.jb_delete_title, d.name))
-            .setMessage(cc.joycreator.joybrush.android.R.string.jb_delete_message)
-            .setPositiveButton(cc.joycreator.joybrush.android.R.string.jb_delete) { _, _ ->
+        JbPopups.ask(this, JbAsk.Kind.DELETE, danger = true)
+            .title(getString(cc.joycreator.joybrush.android.R.string.jb_delete_title, d.name))
+            .message(getText(cc.joycreator.joybrush.android.R.string.jb_delete_message))
+            .positive(cc.joycreator.joybrush.android.R.string.jb_delete) {
                 val app = applicationContext
                 JoyFolderHome.io().execute {
                     val problem = DrawingLibrary.delete(app, d.file)
@@ -197,7 +198,7 @@ class DrawingsActivity : Activity() {
                     }
                 }
             }
-            .setNegativeButton(android.R.string.cancel, null)
+            .negative(android.R.string.cancel)
             .show()
     }
 
@@ -230,7 +231,7 @@ class DrawingsActivity : Activity() {
         return true
     }
 
-    private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_LONG).show()
+    private fun toast(s: String) = JbPopups.note(this, s)
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 

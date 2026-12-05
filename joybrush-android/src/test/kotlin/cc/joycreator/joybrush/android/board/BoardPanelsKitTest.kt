@@ -31,6 +31,7 @@ class BoardPanelsKitTest {
     @Before fun kit() {
         JbPopups.install(object : JbPopups.Host {
             override fun note(context: Context, words: CharSequence, kind: JbNoteKind, long: Boolean, action: CharSequence?, onAction: Runnable?, liftDp: Float) = Unit
+            override fun cancelNote() = Unit
             override fun show(context: Context, ask: JbAsk): JbShown? {
                 asks += ask
                 val d = android.app.Dialog(context)

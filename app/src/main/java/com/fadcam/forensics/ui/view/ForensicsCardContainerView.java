@@ -43,6 +43,9 @@ public class ForensicsCardContainerView extends LinearLayout {
     private int cardFillStyle = CARD_FILL_DOSSIER;
     @Nullable
     private Drawable fillDrawable;
+    private boolean flat;
+    private final Paint flatPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final android.graphics.RectF flatRect = new android.graphics.RectF();
 
     public ForensicsCardContainerView(@NonNull Context context) {
         super(context);
@@ -82,6 +85,15 @@ public class ForensicsCardContainerView extends LinearLayout {
         edgeShadowPaint.setFilterBitmap(true);
 
         setCardFillStyle(CARD_FILL_DOSSIER);
+    }
+
+    /** Flat house card (one rounded zinc panel) instead of the torn paper of the pinboard look. */
+    public void setFlat(boolean flatFace) {
+        if (flat == flatFace) {
+            return;
+        }
+        flat = flatFace;
+        invalidate();
     }
 
     public void setTearSeed(@Nullable String seed) {
@@ -133,6 +145,13 @@ public class ForensicsCardContainerView extends LinearLayout {
 
     @Override
     protected void dispatchDraw(Canvas canvas) {
+        if (flat) {
+            flatPaint.setColor(androidx.core.content.ContextCompat.getColor(getContext(), R.color.s_panel));
+            flatRect.set(dp(2f), dp(2f), getWidth() - dp(2f), getHeight() - dp(2f));
+            canvas.drawRoundRect(flatRect, dp(12f), dp(12f), flatPaint);
+            super.dispatchDraw(canvas);
+            return;
+        }
         ensurePath();
         if (tornPath == null) {
             super.dispatchDraw(canvas);

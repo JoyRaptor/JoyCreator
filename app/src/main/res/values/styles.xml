@@ -106,6 +106,33 @@
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
     </style>
+    <!-- Smart Detection's side menu (FOLD-1). -->
+    <style name="DetectSection" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingStart">4dp</item>
+        <item name="android:paddingTop">16dp</item>
+        <item name="android:paddingBottom">6dp</item>
+        <item name="android:fontFamily">@font/joy_body</item>
+        <item name="android:textColor">@color/s_ink_faint</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <style name="DetectRowTitle" parent="">
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">@font/joy_body</item>
+        <item name="android:textColor">@color/s_ink</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="DetectRowNote" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">@font/joy_body</item>
+        <item name="android:textColor">@color/s_ink_dim</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+
     <style name="SettingsDivider" parent="">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">1dp</item>

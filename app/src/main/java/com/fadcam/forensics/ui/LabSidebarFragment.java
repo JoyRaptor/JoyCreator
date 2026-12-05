@@ -5,11 +5,10 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.TextView;
+import android.widget.CompoundButton;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import com.fadcam.ui.joybot.JoybotSwitch;
 import androidx.fragment.app.DialogFragment;
 
 import com.fadcam.R;
@@ -89,31 +88,54 @@ public class LabSidebarFragment extends DialogFragment {
         bindAction(view, R.id.row_lab_clip_style, resultKey, "open_clip_style");
         bindAction(view, R.id.row_lab_tape_style, resultKey, "open_tape_style");
 
-        // Hide Thumbnails toggle (Classified Mode)
-        JoybotSwitch hideSwitch = view.findViewById(R.id.row_lab_hide_thumbnails_switch);
-        TextView hideState = view.findViewById(R.id.row_lab_hide_thumbnails_state);
         SharedPreferencesManager prefs = SharedPreferencesManager.getInstance(requireContext());
-        boolean currentHide = prefs.isLabHideThumbnailsEnabled();
-        View hideRow = view.findViewById(R.id.row_lab_hide_thumbnails);
-        if (hideSwitch != null) {
-            hideSwitch.setChecked(currentHide);
-            if (hideState != null) {
-                hideState.setText(currentHide ? getString(R.string.enabled) : getString(R.string.disabled));
-            }
-            hideSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
-                prefs.setLabHideThumbnailsEnabled(isChecked);
-                if (hideState != null) {
-                    hideState.setText(isChecked ? getString(R.string.enabled) : getString(R.string.disabled));
-                }
-                Bundle b = new Bundle();
-                b.putString("action", "hide_thumbnails_toggled");
-                b.putBoolean("hide_thumbnails", isChecked);
-                getParentFragmentManager().setFragmentResult(resultKey, b);
-            });
-            if (hideRow != null) {
-                hideRow.setOnClickListener(v -> hideSwitch.performClick());
+        bindTick(view, R.id.row_lab_hide_thumbnails, R.id.row_lab_hide_thumbnails_tick,
+                prefs.isLabHideThumbnailsEnabled(), checked -> {
+                    prefs.setLabHideThumbnailsEnabled(checked);
+                    send(resultKey, "hide_thumbnails_toggled", checked);
+                });
+        boolean pinboard = prefs.sharedPreferences.getBoolean(ForensicsGalleryAdapter.PREF_PINBOARD, false);
+        showPinboardChoices(view, pinboard);
+        bindTick(view, R.id.row_lab_pinboard, R.id.row_lab_pinboard_tick, pinboard, checked -> {
+            prefs.sharedPreferences.edit().putBoolean(ForensicsGalleryAdapter.PREF_PINBOARD, checked).apply();
+            showPinboardChoices(view, checked);
+            send(resultKey, "pinboard_toggled", checked);
+        });
+    }
+
+    private interface Ticked {
+        void changed(boolean checked);
+    }
+
+    /** A settings row with a tick box: the whole row ticks it. */
+    private void bindTick(@NonNull View root, int rowId, int tickId, boolean on, @NonNull Ticked after) {
+        CompoundButton tick = root.findViewById(tickId);
+        View row = root.findViewById(rowId);
+        if (tick == null || row == null) {
+            return;
+        }
+        tick.setChecked(on);
+        tick.setOnCheckedChangeListener((button, checked) -> after.changed(checked));
+        row.setOnClickListener(v -> tick.toggle());
+    }
+
+    /** Clip and tape only mean something on the pinboard. */
+    private void showPinboardChoices(@NonNull View root, boolean pinboard) {
+        int[] ids = {R.id.row_lab_clip_style, R.id.row_lab_tape_style,
+                R.id.divider_lab_clip_style, R.id.divider_lab_tape_style};
+        for (int id : ids) {
+            View v = root.findViewById(id);
+            if (v != null) {
+                v.setVisibility(pinboard ? View.VISIBLE : View.GONE);
             }
         }
+    }
+
+    private void send(@NonNull String resultKey, @NonNull String action, boolean checked) {
+        Bundle out = new Bundle();
+        out.putString("action", action);
+        out.putBoolean("checked", checked);
+        getParentFragmentManager().setFragmentResult(resultKey, out);
     }
 
     private void bindAction(@NonNull View root, int rowId, @NonNull String resultKey, @NonNull String action) {

@@ -103,7 +103,13 @@ public class ForensicIntelligenceFragment extends Fragment {
                 case "hide_thumbnails_toggled":
                     ForensicsGalleryFragment galleryHide = findGallery();
                     if (galleryHide != null) {
-                        galleryHide.refreshHideThumbnails(bundle.getBoolean("hide_thumbnails", false));
+                        galleryHide.refreshHideThumbnails(bundle.getBoolean("checked", false));
+                    }
+                    break;
+                case "pinboard_toggled":
+                    ForensicsGalleryFragment galleryBoard = findGallery();
+                    if (galleryBoard != null) {
+                        galleryBoard.refreshPinboard(bundle.getBoolean("checked", false));
                     }
                     break;
                 default:

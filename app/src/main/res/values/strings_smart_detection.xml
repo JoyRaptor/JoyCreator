@@ -16,4 +16,16 @@
     <string name="smart_detection_tip_grid">Change grid layout</string>
     <string name="smart_detection_tip_scroll">Scroll to top</string>
     <string name="smart_detection_open_moment">Open this moment</string>
+
+    <!-- Hover labels for the side menu's rows. -->
+    <string name="smart_detection_tip_info">What a snapshot keeps</string>
+    <string name="smart_detection_tip_export">Save your snapshots to a folder</string>
+    <string name="smart_detection_tip_activity">When things happened</string>
+    <string name="smart_detection_tip_hide_pictures">Cover the pictures in the list</string>
+    <string name="smart_detection_tip_pinboard">Torn cards, clips and tape</string>
+    <string name="smart_detection_tip_clip">Pick the clip colour</string>
+    <string name="smart_detection_tip_tape">Pick the tape</string>
+
+    <string name="smart_detection_pinboard_title">Pinboard look</string>
+    <string name="smart_detection_pinboard_note">Torn cards, clips, tape and string</string>
 </resources>

@@ -6,7 +6,6 @@ import android.content.Context;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
-import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -163,7 +162,7 @@ public class ForensicsInsightsFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         embeddedMode = getArguments() != null && getArguments().getBoolean(ARG_EMBEDDED, false);
-        accentColor = resolveThemeColor(R.attr.colorButton);
+        accentColor = com.fadcam.ui.faditor.Studio.ARMED;
 
         // Header
         View header = view.findViewById(R.id.header_bar);
@@ -636,7 +635,7 @@ public class ForensicsInsightsFragment extends Fragment {
             float r = dpToPx(2);
             highlighted.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
             highlighted.setColor(origBg.getColor() != null ? origBg.getColor().getDefaultColor() : accentColor);
-            highlighted.setStroke(dpToPx(2), 0xFFFFFFFF, dpToPx(3), dpToPx(2)); // white dotted outline
+            highlighted.setStroke(dpToPx(2), com.fadcam.ui.faditor.Studio.INK, dpToPx(3), dpToPx(2)); // white dotted outline
             tappedBar.setBackground(highlighted);
         }
 
@@ -850,12 +849,6 @@ public class ForensicsInsightsFragment extends Fragment {
 
     private float clamp01(float v) {
         return Math.max(0f, Math.min(1f, v));
-    }
-
-    private int resolveThemeColor(int attr) {
-        TypedValue tv = new TypedValue();
-        requireContext().getTheme().resolveAttribute(attr, tv, true);
-        return tv.data;
     }
 
     private int dpToPx(int dp) {

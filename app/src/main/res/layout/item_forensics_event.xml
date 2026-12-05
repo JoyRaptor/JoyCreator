@@ -38,7 +38,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
-            android:textColor="@android:color/darker_gray"
+            android:textColor="@color/s_ink_faint"
             android:textSize="12sp" />
 
         <TextView
@@ -51,7 +51,7 @@
             android:paddingTop="3dp"
             android:paddingEnd="8dp"
             android:paddingBottom="3dp"
-            android:textColor="@android:color/white"
+            android:textColor="@color/s_on_go"
             android:textSize="10sp"
             android:textStyle="bold" />
 
@@ -76,7 +76,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="3dp"
             android:text="@string/forensics_frames_hint"
-            android:textColor="@android:color/darker_gray"
+            android:textColor="@color/s_ink_faint"
             android:textSize="10sp"
             android:visibility="gone" />
     </LinearLayout>

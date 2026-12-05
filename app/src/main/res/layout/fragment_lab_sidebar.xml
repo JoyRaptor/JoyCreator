@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Smart Detection's side menu: Studio's drawer look. Zinc groups on old black, faint section
+     words, tick boxes for on/off, a hover label on every row. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/lab_sidebar_root_scroll"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -20,273 +21,285 @@
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingTop="12dp"
-            android:paddingBottom="12dp"
-            android:paddingStart="6dp"
-            android:paddingEnd="6dp">
+            android:paddingTop="8dp"
+            android:paddingBottom="4dp">
 
             <ImageView
-                android:id="@+id/lab_sidebar_close_btn" android:contentDescription="@string/close"
-                android:layout_width="14dp"
-                android:layout_height="14dp"
-                android:layout_marginEnd="12dp"
+                android:id="@+id/lab_sidebar_close_btn"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_marginEnd="8dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:clickable="true"
+                android:contentDescription="@string/close"
                 android:focusable="true"
+                android:padding="7dp"
                 android:src="@drawable/ic_close"
-                android:tint="@color/s_ink_dim" />
+                android:tint="@color/s_ink_dim"
+                android:tooltipText="@string/smart_detection_tip_close" />
 
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
+                android:fontFamily="@font/joy_display"
                 android:text="@string/forensic_intelligence_title"
-                android:textAlignment="viewStart"
                 android:textColor="@color/s_ink"
-                android:textSize="18sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <com.google.android.material.divider.MaterialDivider
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:layout_marginStart="14dp"
-            android:layout_marginEnd="12dp"
-            app:dividerColor="@color/s_line" />
-
-        <!-- ═══ About ═══ -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingTop="16dp"
-            android:paddingBottom="8dp"
-            android:text="@string/lab_section_about"
-            android:textColor="@color/s_ink"
-            android:textStyle="bold" />
-
-        <!-- Evidence Info — standalone top item -->
-        <LinearLayout
-            android:id="@+id/row_lab_info"
-            style="@style/SettingsGroupRow"
-            android:background="@drawable/settings_group_card_bg"
-            android:padding="8dp">
-            <ImageView
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:layout_marginEnd="12dp"
-                android:src="@drawable/ic_info"
-                android:tint="@android:color/darker_gray" />
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/forensics_info_title"
-                android:textColor="@color/s_ink"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-            <ImageView
-                android:layout_width="14dp"
-                android:layout_height="14dp"
-                android:src="@drawable/ic_arrow_right"
-                android:tint="@android:color/darker_gray" />
+                android:textSize="18sp" />
         </LinearLayout>
 
         <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingTop="16dp"
-            android:paddingBottom="8dp"
-            android:text="@string/forensics_section_actions"
-            android:textColor="@color/s_ink"
-            android:textStyle="bold" />
+            style="@style/DetectSection"
+            android:text="@string/lab_section_about" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/settings_group_card_bg"
             android:orientation="vertical"
-            android:padding="8dp">
+            android:padding="4dp">
+
+            <LinearLayout
+                android:id="@+id/row_lab_info"
+                style="@style/SettingsGroupRow"
+                android:tooltipText="@string/smart_detection_tip_info">
+
+                <ImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_marginEnd="12dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_info"
+                    android:tint="@color/s_ink_faint" />
+
+                <TextView
+                    style="@style/DetectRowTitle"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="@string/forensics_info_title" />
+
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_arrow_right"
+                    android:tint="@color/s_ink_faint" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <TextView
+            style="@style/DetectSection"
+            android:text="@string/forensics_section_actions" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/settings_group_card_bg"
+            android:orientation="vertical"
+            android:padding="4dp">
 
             <LinearLayout
                 android:id="@+id/row_lab_export"
-                style="@style/SettingsGroupRow">
+                style="@style/SettingsGroupRow"
+                android:tooltipText="@string/smart_detection_tip_export">
+
                 <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
                     android:layout_marginEnd="12dp"
+                    android:importantForAccessibility="no"
                     android:src="@drawable/ic_share"
-                    android:tint="@android:color/darker_gray" />
+                    android:tint="@color/s_ink_faint" />
+
                 <TextView
+                    style="@style/DetectRowTitle"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="@string/export_center"
-                    android:textColor="@color/s_ink"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
+                    android:text="@string/export_center" />
+
                 <ImageView
                     android:layout_width="14dp"
                     android:layout_height="14dp"
+                    android:importantForAccessibility="no"
                     android:src="@drawable/ic_arrow_right"
-                    android:tint="@android:color/darker_gray" />
+                    android:tint="@color/s_ink_faint" />
             </LinearLayout>
 
-            <com.google.android.material.divider.MaterialDivider
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="14dp"
-                android:layout_marginEnd="12dp"
-                app:dividerColor="@color/s_line" />
+            <View
+                style="@style/SettingsDivider" />
 
             <LinearLayout
                 android:id="@+id/row_lab_insights"
-                style="@style/SettingsGroupRow">
+                style="@style/SettingsGroupRow"
+                android:tooltipText="@string/smart_detection_tip_activity">
+
                 <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
                     android:layout_marginEnd="12dp"
+                    android:importantForAccessibility="no"
                     android:src="@drawable/ic_grid"
-                    android:tint="@android:color/darker_gray" />
+                    android:tint="@color/s_ink_faint" />
+
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:orientation="vertical">
+
                     <TextView
+                        style="@style/DetectRowTitle"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/forensics_insights_title"
-                        android:textColor="@color/s_ink"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
+                        android:text="@string/forensics_insights_title" />
+
                     <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/forensics_insights_subtitle"
-                        android:textColor="@android:color/darker_gray"
-                        android:textSize="12sp" />
+                        style="@style/DetectRowNote"
+                        android:text="@string/forensics_insights_subtitle" />
                 </LinearLayout>
+
                 <ImageView
                     android:layout_width="14dp"
                     android:layout_height="14dp"
+                    android:importantForAccessibility="no"
                     android:src="@drawable/ic_arrow_right"
-                    android:tint="@android:color/darker_gray" />
+                    android:tint="@color/s_ink_faint" />
             </LinearLayout>
-
         </LinearLayout>
 
         <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingTop="16dp"
-            android:paddingBottom="8dp"
-            android:text="@string/forensics_section_appearance"
-            android:textColor="@color/s_ink"
-            android:textStyle="bold" />
+            style="@style/DetectSection"
+            android:text="@string/forensics_section_appearance" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/settings_group_card_bg"
             android:orientation="vertical"
-            android:padding="8dp">
+            android:padding="4dp">
 
-            <!-- Hide Thumbnails toggle -->
             <LinearLayout
                 android:id="@+id/row_lab_hide_thumbnails"
-                style="@style/SettingsGroupRow">
+                style="@style/SettingsGroupRow"
+                android:tooltipText="@string/smart_detection_tip_hide_pictures">
+
                 <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
                     android:layout_marginEnd="12dp"
+                    android:importantForAccessibility="no"
                     android:src="@drawable/ic_visibility_off"
-                    android:tint="@android:color/darker_gray" />
+                    android:tint="@color/s_ink_faint" />
+
+                <TextView
+                    style="@style/DetectRowTitle"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="@string/lab_hide_thumbnails_title" />
+
+                <com.fadcam.forensics.ui.view.DetectTickBox
+                    android:id="@+id/row_lab_hide_thumbnails_tick"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:contentDescription="@string/lab_hide_thumbnails_title" />
+            </LinearLayout>
+
+            <View
+                style="@style/SettingsDivider" />
+
+            <LinearLayout
+                android:id="@+id/row_lab_pinboard"
+                style="@style/SettingsGroupRow"
+                android:tooltipText="@string/smart_detection_tip_pinboard">
+
+                <ImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_marginEnd="12dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_photo"
+                    android:tint="@color/s_ink_faint" />
+
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:orientation="vertical">
+
                     <TextView
+                        style="@style/DetectRowTitle"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/lab_hide_thumbnails_title"
-                        android:textColor="@color/s_ink"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
+                        android:text="@string/smart_detection_pinboard_title" />
+
                     <TextView
-                        android:id="@+id/row_lab_hide_thumbnails_state"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/disabled"
-                        android:textColor="@android:color/darker_gray"
-                        android:textSize="12sp" />
+                        style="@style/DetectRowNote"
+                        android:text="@string/smart_detection_pinboard_note" />
                 </LinearLayout>
-                <com.fadcam.ui.joybot.JoybotSwitch
-                    android:id="@+id/row_lab_hide_thumbnails_switch" android:contentDescription="@string/lab_hide_thumbnails_title"
-                    android:layout_width="52dp"
-                    android:layout_height="52dp"
-                    android:layout_gravity="center_vertical" />
+
+                <com.fadcam.forensics.ui.view.DetectTickBox
+                    android:id="@+id/row_lab_pinboard_tick"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:contentDescription="@string/smart_detection_pinboard_title" />
             </LinearLayout>
 
-            <com.google.android.material.divider.MaterialDivider
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="14dp"
-                android:layout_marginEnd="12dp"
-                app:dividerColor="@color/s_line" />
+            <View
+                android:id="@+id/divider_lab_clip_style"
+                style="@style/SettingsDivider" />
 
             <LinearLayout
                 android:id="@+id/row_lab_clip_style"
-                style="@style/SettingsGroupRow">
+                style="@style/SettingsGroupRow"
+                android:tooltipText="@string/smart_detection_tip_clip">
+
                 <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
                     android:layout_marginEnd="12dp"
+                    android:importantForAccessibility="no"
                     android:src="@drawable/binder_clip_glossy_black_asset" />
+
                 <TextView
+                    style="@style/DetectRowTitle"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="@string/forensics_clip_style_title"
-                    android:textColor="@color/s_ink"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
+                    android:text="@string/forensics_clip_style_title" />
+
                 <ImageView
                     android:layout_width="14dp"
                     android:layout_height="14dp"
+                    android:importantForAccessibility="no"
                     android:src="@drawable/ic_arrow_right"
-                    android:tint="@android:color/darker_gray" />
+                    android:tint="@color/s_ink_faint" />
             </LinearLayout>
 
-            <com.google.android.material.divider.MaterialDivider
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="14dp"
-                android:layout_marginEnd="12dp"
-                app:dividerColor="@color/s_line" />
+            <View
+                android:id="@+id/divider_lab_tape_style"
+                style="@style/SettingsDivider" />
 
             <LinearLayout
                 android:id="@+id/row_lab_tape_style"
-                style="@style/SettingsGroupRow">
+                style="@style/SettingsGroupRow"
+                android:tooltipText="@string/smart_detection_tip_tape">
+
                 <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
                     android:layout_marginEnd="12dp"
+                    android:importantForAccessibility="no"
                     android:src="@drawable/forensics_index_tape" />
+
                 <TextView
+                    style="@style/DetectRowTitle"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="@string/forensics_tape_style_title"
-                    android:textColor="@color/s_ink"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
+                    android:text="@string/forensics_tape_style_title" />
+
                 <ImageView
                     android:layout_width="14dp"
                     android:layout_height="14dp"
+                    android:importantForAccessibility="no"
                     android:src="@drawable/ic_arrow_right"
-                    android:tint="@android:color/darker_gray" />
+                    android:tint="@color/s_ink_faint" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

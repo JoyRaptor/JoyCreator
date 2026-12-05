@@ -14,7 +14,7 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:textColor="?attr/colorHeading"
+        android:textColor="@color/s_ink"
         android:textSize="14sp"
         android:textStyle="bold" />
 
@@ -39,7 +39,7 @@
             android:layout_height="15dp"
             android:layout_gravity="center"
             android:src="@drawable/ic_check"
-            android:tint="@android:color/white"
+            android:tint="@color/s_on_go"
             android:visibility="invisible" />
     </FrameLayout>
 </LinearLayout>

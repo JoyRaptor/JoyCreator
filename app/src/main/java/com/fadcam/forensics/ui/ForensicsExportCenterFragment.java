@@ -20,7 +20,6 @@ import com.fadcam.R;
 import com.fadcam.forensics.data.local.ForensicsDatabase;
 import com.fadcam.forensics.data.local.model.ForensicsSnapshotWithMedia;
 import com.fadcam.ui.OverlayNavUtil;
-import com.google.android.material.button.MaterialButton;
 
 import java.io.File;
 import java.io.OutputStream;
@@ -35,8 +34,8 @@ import java.util.zip.ZipOutputStream;
 public class ForensicsExportCenterFragment extends Fragment {
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
-    private MaterialButton exportButton;
-    private MaterialButton pathButton;
+    private android.widget.TextView exportButton;
+    private android.widget.TextView pathButton;
     private TextView status;
     private TextView pathText;
     private TextView statsText;
@@ -58,6 +57,7 @@ public class ForensicsExportCenterFragment extends Fragment {
                 }
                 if (exportButton != null) {
                     exportButton.setEnabled(uri != null);
+                    exportButton.setAlpha(exportButton.isEnabled() ? 1f : 0.4f);
                 }
             });
 
@@ -87,6 +87,7 @@ public class ForensicsExportCenterFragment extends Fragment {
         if (exportButton != null) {
             exportButton.setOnClickListener(v -> startExport());
             exportButton.setEnabled(false);
+            exportButton.setAlpha(exportButton.isEnabled() ? 1f : 0.4f);
         }
         refreshStats();
     }
@@ -126,9 +127,11 @@ public class ForensicsExportCenterFragment extends Fragment {
         }
         if (exportButton != null) {
             exportButton.setEnabled(false);
+            exportButton.setAlpha(exportButton.isEnabled() ? 1f : 0.4f);
         }
         if (pathButton != null) {
             pathButton.setEnabled(false);
+            pathButton.setAlpha(pathButton.isEnabled() ? 1f : 0.4f);
         }
         if (status != null) {
             status.setText(R.string.forensics_export_running);
@@ -148,9 +151,11 @@ public class ForensicsExportCenterFragment extends Fragment {
                 requireActivity().runOnUiThread(() -> {
                     if (exportButton != null) {
                         exportButton.setEnabled(true);
+                        exportButton.setAlpha(exportButton.isEnabled() ? 1f : 0.4f);
                     }
                     if (pathButton != null) {
                         pathButton.setEnabled(true);
+                        pathButton.setAlpha(pathButton.isEnabled() ? 1f : 0.4f);
                     }
                     if (status != null) {
                         status.setText(getString(R.string.forensics_export_done, targetExportUri.toString()));
@@ -164,9 +169,11 @@ public class ForensicsExportCenterFragment extends Fragment {
                 requireActivity().runOnUiThread(() -> {
                     if (exportButton != null) {
                         exportButton.setEnabled(true);
+                        exportButton.setAlpha(exportButton.isEnabled() ? 1f : 0.4f);
                     }
                     if (pathButton != null) {
                         pathButton.setEnabled(true);
+                        pathButton.setAlpha(pathButton.isEnabled() ? 1f : 0.4f);
                     }
                     if (status != null) {
                         status.setText(e.getMessage() == null ? getString(R.string.forensics_export_failed) : e.getMessage());

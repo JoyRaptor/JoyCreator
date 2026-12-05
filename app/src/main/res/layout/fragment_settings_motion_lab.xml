@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?android:attr/colorBackground">
+    android:background="@color/s_ground">
 
     <LinearLayout
         android:id="@+id/header_bar"
@@ -188,7 +188,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="@string/motion_lab_debug_copy_snapshot"
-                        android:textColor="?attr/colorHeading"
+                        android:textColor="@color/s_ink"
                         android:textSize="14sp"
                         android:fontFamily="@font/joy_body" />
 
@@ -232,7 +232,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/motion_lab_enable_sensor"
-                            android:textColor="?attr/colorHeading"
+                            android:textColor="@color/s_ink"
                             android:textSize="14sp"
                             android:fontFamily="@font/joy_body" />
 
@@ -245,10 +245,10 @@
                             android:textSize="12sp" />
                     </LinearLayout>
 
-                    <com.fadcam.ui.joybot.JoybotSwitch
+                    <com.fadcam.forensics.ui.view.DetectTickBox
                         android:id="@+id/switch_motion_enabled" android:contentDescription="@string/motion_lab_enable_sensor"
-                        android:layout_width="52dp"
-                        android:layout_height="52dp"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
                         android:layout_gravity="center_vertical" />
                 </LinearLayout>
 
@@ -270,7 +270,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="@string/motion_lab_sensitivity"
-                        android:textColor="?attr/colorHeading"
+                        android:textColor="@color/s_ink"
                         android:textSize="14sp"
                         android:fontFamily="@font/joy_body" />
 
@@ -307,7 +307,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="@string/motion_lab_analysis_fps"
-                        android:textColor="?attr/colorHeading"
+                        android:textColor="@color/s_ink"
                         android:textSize="14sp"
                         android:fontFamily="@font/joy_body" />
 
@@ -344,7 +344,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="@string/motion_lab_debounce"
-                        android:textColor="?attr/colorHeading"
+                        android:textColor="@color/s_ink"
                         android:textSize="14sp"
                         android:fontFamily="@font/joy_body" />
 
@@ -381,7 +381,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="@string/motion_lab_post_roll"
-                        android:textColor="?attr/colorHeading"
+                        android:textColor="@color/s_ink"
                         android:textSize="14sp"
                         android:fontFamily="@font/joy_body" />
 
@@ -418,7 +418,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="@string/motion_lab_pre_roll"
-                        android:textColor="?attr/colorHeading"
+                        android:textColor="@color/s_ink"
                         android:textSize="14sp"
                         android:fontFamily="@font/joy_body" />
 
@@ -462,7 +462,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/motion_lab_auto_torch"
-                            android:textColor="?attr/colorHeading"
+                            android:textColor="@color/s_ink"
                             android:textSize="14sp"
                             android:fontFamily="@font/joy_body" />
 
@@ -475,10 +475,10 @@
                             android:textSize="12sp" />
                     </LinearLayout>
 
-                    <com.fadcam.ui.joybot.JoybotSwitch
+                    <com.fadcam.forensics.ui.view.DetectTickBox
                         android:id="@+id/switch_motion_auto_torch" android:contentDescription="@string/motion_lab_auto_torch"
-                        android:layout_width="52dp"
-                        android:layout_height="52dp"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
                         android:layout_gravity="center_vertical" />
                 </LinearLayout>
             </LinearLayout>

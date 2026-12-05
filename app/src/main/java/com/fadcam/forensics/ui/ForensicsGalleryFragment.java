@@ -3,14 +3,12 @@ package com.fadcam.forensics.ui;
 
 import com.fadcam.ui.dialogkit.JoyToast;
 import android.content.Intent;
-import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.format.Formatter;
-import android.util.TypedValue;
 import android.view.MotionEvent;
 import android.view.View;
 import android.animation.ValueAnimator;
@@ -213,11 +211,6 @@ public class ForensicsGalleryFragment extends Fragment {
         applyChipIcon(chipVehicle, R.drawable.ic_vehicle_24);
         applyChipIcon(chipPet, R.drawable.ic_forensics_pet);
         applyChipIcon(chipObject, R.drawable.ic_grid);
-        styleFilterChip(chipAll);
-        styleFilterChip(chipPerson);
-        styleFilterChip(chipVehicle);
-        styleFilterChip(chipPet);
-        styleFilterChip(chipObject);
 
         GridLayoutManager grid = new GridLayoutManager(requireContext(), currentGridSpan);
         grid.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
@@ -244,8 +237,9 @@ public class ForensicsGalleryFragment extends Fragment {
                 int vGap = dpToPxInt(12);
                 outRect.left = hGap / 2;
                 outRect.right = hGap / 2;
-                outRect.bottom = vGap;
-                outRect.top = dpToPxInt(12);
+                // Room above the card for the pinboard's string and clips; flat cards sit close.
+                outRect.bottom = adapter.isPinboard() ? vGap : dpToPxInt(2);
+                outRect.top = adapter.isPinboard() ? dpToPxInt(12) : 0;
             }
         });
         recycler.setAdapter(adapter);
@@ -260,6 +254,8 @@ public class ForensicsGalleryFragment extends Fragment {
         loadVisualPrefs();
         adapter.setGridSpan(currentGridSpan);
         adapter.setVisualStyles(clipStyle, tapeStyle);
+        adapter.setPinboard(SharedPreferencesManager.getInstance(requireContext()).sharedPreferences
+                .getBoolean(ForensicsGalleryAdapter.PREF_PINBOARD, false));
         // Load Classified Mode preference
         adapter.setHideThumbnails(
                 SharedPreferencesManager.getInstance(requireContext()).isLabHideThumbnailsEnabled()
@@ -413,6 +409,17 @@ public class ForensicsGalleryFragment extends Fragment {
         tapeStyle = resolved;
         persistVisualPrefs();
         adapter.setVisualStyles(clipStyle, tapeStyle);
+    }
+
+    /** The side menu's "Pinboard look" tick. */
+    void refreshPinboard(boolean on) {
+        if (adapter == null) return;
+        adapter.setPinboard(on);
+        View root = getView();
+        RecyclerView list = root == null ? null : root.findViewById(R.id.recycler_gallery);
+        if (list != null) {
+            list.invalidateItemDecorations();
+        }
     }
 
     /**
@@ -1106,31 +1113,6 @@ public class ForensicsGalleryFragment extends Fragment {
         chip.setChipIconSize(dpToPx(16));
     }
 
-    private void styleFilterChip(@Nullable Chip chip) {
-        if (chip == null || getContext() == null) return;
-        int checkedBg = resolveThemeColor(R.attr.colorButton);
-        int uncheckedBg = androidx.core.graphics.ColorUtils.setAlphaComponent(checkedBg, 77);
-        int checkedText = isDarkColor(checkedBg) ? Color.WHITE : Color.BLACK;
-        int uncheckedText = Color.WHITE;
-        int[][] states = new int[][]{ new int[]{android.R.attr.state_checked}, new int[]{} };
-        chip.setChipBackgroundColor(new ColorStateList(states, new int[]{checkedBg, uncheckedBg}));
-        chip.setTextColor(new ColorStateList(states, new int[]{checkedText, uncheckedText}));
-        chip.setChipIconTint(new ColorStateList(states, new int[]{checkedText, uncheckedText}));
-        chip.setChipStrokeWidth(0f);
-        chip.setEnsureMinTouchTargetSize(false);
-    }
-
-    private int resolveThemeColor(int attr) {
-        TypedValue tv = new TypedValue();
-        requireContext().getTheme().resolveAttribute(attr, tv, true);
-        return tv.data;
-    }
-
-    private boolean isDarkColor(int color) {
-        double luminance = (0.299 * Color.red(color) + 0.587 * Color.green(color) + 0.114 * Color.blue(color)) / 255d;
-        return luminance < 0.55d;
-    }
-
     private float dpToPx(int dp) {
         return dp * getResources().getDisplayMetrics().density;
     }
@@ -1330,6 +1312,7 @@ public class ForensicsGalleryFragment extends Fragment {
 
         @Override
         public void onDraw(@NonNull android.graphics.Canvas canvas, @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
+            if (!adapter.isPinboard()) return;
             if (parent.getWidth() != cachedWidth) {
                 pathCache.clear();
                 cachedWidth = parent.getWidth();

@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?android:attr/colorBackground">
+    android:background="@color/s_ground">
 
     <LinearLayout
         android:id="@+id/header_bar"
@@ -81,13 +81,18 @@
                 android:textColor="@color/s_ink_dim"
                 android:textSize="12sp" />
 
-            <com.google.android.material.button.MaterialButton
+            <TextView
                 android:id="@+id/button_pick_export_path"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:layout_marginTop="14dp"
                 android:text="@string/forensics_export_pick_path"
-                android:textAllCaps="false"
+                android:background="@drawable/detect_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/joy_body"
+                android:gravity="center"
+                android:textColor="@color/s_ink"
                 android:textSize="14sp" />
 
             <TextView
@@ -99,13 +104,18 @@
                 android:textColor="@color/s_ink_dim"
                 android:textSize="12sp" />
 
-            <com.google.android.material.button.MaterialButton
+            <TextView
                 android:id="@+id/button_export_forensics"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:layout_marginTop="10dp"
                 android:text="@string/forensics_export_action"
-                android:textAllCaps="false"
+                android:background="@drawable/studio_action_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/joy_body"
+                android:gravity="center"
+                android:textColor="@color/s_on_go"
                 android:textSize="14sp" />
 
             <TextView

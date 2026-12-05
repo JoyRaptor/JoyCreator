@@ -39,7 +39,8 @@ import java.util.Set;
 import androidx.recyclerview.widget.DiffUtil;
 
 public class ForensicsGalleryAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
-    private static final String PREF_TORN_THEME_ENABLED = "forensics_torn_card_theme_enabled";
+    /** The paper pinboard (torn cards, clips, tape, string): off unless the person ticks it. */
+    public static final String PREF_PINBOARD = "forensics_pinboard_look";
     public static final String PREF_CLIP_STYLE = "forensics_gallery_clip_style";
     public static final String PREF_TAPE_STYLE = "forensics_gallery_tape_style";
     public static final String CLIP_STYLE_BLACK = "black";
@@ -96,7 +97,7 @@ public class ForensicsGalleryAdapter extends RecyclerView.Adapter<RecyclerView.V
     private Listener listener;
     private boolean selectionMode;
     @Nullable
-    private Boolean tornThemeEnabled;
+    private Boolean pinboard;
     @Nullable
     private Boolean lowRamDevice;
     @NonNull
@@ -370,7 +371,7 @@ public class ForensicsGalleryAdapter extends RecyclerView.Adapter<RecyclerView.V
         boolean mediaMissing = row.mediaMissing || isMediaMissing(row.mediaUri);
         boolean selected = selectionMode && selectedSnapshotIds.contains(snapshotId(row));
         String snapshotId = snapshotId(row);
-        boolean tornTheme = isTornThemeEnabled(holder.itemView.getContext());
+        boolean showDecor = wearsPinboard(holder.itemView.getContext());
 
         String classLabel = (row.className == null || row.className.trim().isEmpty())
                 ? (row.eventType == null ? "object" : row.eventType.toLowerCase(Locale.US))
@@ -390,8 +391,8 @@ public class ForensicsGalleryAdapter extends RecyclerView.Adapter<RecyclerView.V
         holder.metaSize.setText(sizeLabel);
         int indexNumber = itemNumberForPosition(position);
         holder.index.setText(indexNumber > 0 ? ("#" + indexNumber) : "");
-        holder.index.setTextColor(android.graphics.Color.parseColor("#E8D9B3"));
 
+        holder.cardContainer.setFlat(!showDecor);
         holder.cardContainer.setTearSeed(snapshotId);
         holder.cardContainer.setTearStyle(6.6f, 1.85f);
         holder.cardContainer.setRealismMode(isLowRamDevice(holder.itemView.getContext()));
@@ -411,16 +412,23 @@ public class ForensicsGalleryAdapter extends RecyclerView.Adapter<RecyclerView.V
         }
 
         int snapshotHash = Math.abs(snapshotId.hashCode());
-        boolean showDecor = tornTheme;
         holder.paperClip.setVisibility(showDecor ? View.VISIBLE : View.GONE);
-        holder.indexTape.setVisibility(showDecor ? View.VISIBLE : View.GONE);
+        holder.indexTape.setVisibility(View.VISIBLE);
+        holder.index.setTextColor(androidx.core.content.ContextCompat.getColor(holder.itemView.getContext(),
+                showDecor ? R.color.detect_tape_ink : R.color.s_ink));
+        holder.photoFrame.setBackgroundResource(showDecor
+                ? R.drawable.forensics_photo_frame_bg : R.drawable.detect_photo_bg);
+        int inset = showDecor ? dp(holder.itemView, 4f) : 0;
+        holder.photoFrame.setPadding(inset, inset, inset, inset);
+        holder.photoFrame.setClipToOutline(!showDecor);
         holder.paperClip.setImageResource(CLIP_STYLE_RED.equalsIgnoreCase(clipStyle)
                 ? R.drawable.binder_clip_red_asset
                 : R.drawable.binder_clip_glossy_black_asset);
-        holder.indexTape.setBackgroundResource(TAPE_STYLE_CLASSIC.equalsIgnoreCase(tapeStyle)
+        holder.indexTape.setBackgroundResource(!showDecor ? R.drawable.detect_index_pill
+                : TAPE_STYLE_CLASSIC.equalsIgnoreCase(tapeStyle)
                 ? R.drawable.forensics_index_tape_alt
                 : R.drawable.forensics_index_tape);
-        holder.indexTape.setRotation((currentGridSpan >= 3 ? -2.5f : -4f) - (snapshotHash % 4));
+        holder.indexTape.setRotation(showDecor ? (currentGridSpan >= 3 ? -2.5f : -4f) - (snapshotHash % 4) : 0f);
         holder.cardMotionLayer.setRotation(0f);
         applyGridSizing(holder);
 
@@ -583,6 +591,13 @@ public class ForensicsGalleryAdapter extends RecyclerView.Adapter<RecyclerView.V
         holder.metaSource.setSingleLine(true);
         holder.metaSize.setSingleLine(true);
 
+        if (!wearsPinboard(holder.itemView.getContext())) {
+            // The flat card's number sits in the picture's top corner.
+            tapeTopMarginDp = 38;
+            tapeStartMarginDp = 18;
+            tapePadH = 6;
+            tapePadV = 1;
+        }
         ViewGroup.MarginLayoutParams tapeLp = (ViewGroup.MarginLayoutParams) holder.indexTape.getLayoutParams();
         int tapeTopPx = dp(holder.itemView, tapeTopMarginDp);
         int tapeStartPx = dp(holder.itemView, tapeStartMarginDp);
@@ -796,18 +811,22 @@ public class ForensicsGalleryAdapter extends RecyclerView.Adapter<RecyclerView.V
         return value == null ? "" : value;
     }
 
-    private boolean isTornThemeEnabled(@NonNull android.content.Context context) {
-        if (tornThemeEnabled != null) {
-            return tornThemeEnabled;
+    private boolean wearsPinboard(@NonNull android.content.Context context) {
+        if (pinboard == null) {
+            pinboard = SharedPreferencesManager.getInstance(context).sharedPreferences
+                    .getBoolean(PREF_PINBOARD, false);
         }
-        boolean defaultEnabled = BuildConfig.DEBUG || BuildConfig.APPLICATION_ID.contains("beta");
-        try {
-            tornThemeEnabled = SharedPreferencesManager.getInstance(context)
-                    .getBoolean(PREF_TORN_THEME_ENABLED, defaultEnabled);
-        } catch (Exception ignored) {
-            tornThemeEnabled = defaultEnabled;
-        }
-        return tornThemeEnabled;
+        return pinboard;
+    }
+
+    /** Whether the cards currently wear the paper pinboard (false until a card has asked). */
+    boolean isPinboard() {
+        return pinboard != null && pinboard;
+    }
+
+    void setPinboard(boolean on) {
+        pinboard = on;
+        notifyDataSetChanged();
     }
 
     private boolean isLowRamDevice(@NonNull android.content.Context context) {
@@ -859,6 +878,7 @@ public class ForensicsGalleryAdapter extends RecyclerView.Adapter<RecyclerView.V
         final ImageView iconSize;
         final TextView index;
         final View indexTape;
+        final View photoFrame;
         final ImageView paperClip;
 
         ItemHolder(@NonNull View itemView) {
@@ -880,6 +900,7 @@ public class ForensicsGalleryAdapter extends RecyclerView.Adapter<RecyclerView.V
             iconSize = itemView.findViewById(R.id.icon_gallery_meta_size);
             index = itemView.findViewById(R.id.text_gallery_index);
             indexTape = itemView.findViewById(R.id.tape_index_container);
+            photoFrame = itemView.findViewById(R.id.frame_gallery_photo);
             paperClip = itemView.findViewById(R.id.view_paper_clip);
         }
     }

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The number on a flat Smart Detection card: a small dark pill on the picture's corner. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/s_ground" />
+    <corners android:radius="999dp" />
+</shape>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A quiet flat pill button (Smart Detection). -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="@color/s_pressed">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/s_raised" />
+            <corners android:radius="999dp" />
+        </shape>
+    </item>
+</ripple>

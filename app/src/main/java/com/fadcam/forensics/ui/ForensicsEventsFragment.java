@@ -3,10 +3,8 @@ package com.fadcam.forensics.ui;
 
 import com.fadcam.ui.dialogkit.JoyToast;
 import android.content.Intent;
-import android.content.res.ColorStateList;
 import android.net.Uri;
 import android.os.Bundle;
-import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -32,7 +30,6 @@ import com.fadcam.ui.OverlayNavUtil;
 import com.fadcam.ui.VideoPlayerActivity;
 import com.google.android.material.chip.Chip;
 
-import android.graphics.Color;
 import android.text.TextUtils;
 import android.widget.Toast;
 import java.util.List;
@@ -181,12 +178,6 @@ public class ForensicsEventsFragment extends Fragment implements ForensicsEvents
     }
 
     private void styleAndIconChips() {
-        styleChip(chipAll);
-        styleChip(chipPerson);
-        styleChip(chipVehicle);
-        styleChip(chipPet);
-        styleChip(chipObject);
-        styleChip(chipHighConf);
         applyChipIcon(chipAll, R.drawable.ic_list);
         applyChipIcon(chipPerson, R.drawable.ic_broadcast_on_personal_24);
         applyChipIcon(chipVehicle, R.drawable.ic_forensics_vehicle);
@@ -194,7 +185,6 @@ public class ForensicsEventsFragment extends Fragment implements ForensicsEvents
         applyChipIcon(chipObject, R.drawable.ic_grid);
         applyChipIcon(chipHighConf, R.drawable.ic_focus_target);
         chipHighConf.setCheckedIconVisible(false);
-        styleChip(chipSubtypeAll);
         applyChipIcon(chipSubtypeAll, R.drawable.ic_list);
         if (chipSubtypeAll != null) {
             chipSubtypeAll.setCheckedIconVisible(false);
@@ -221,36 +211,6 @@ public class ForensicsEventsFragment extends Fragment implements ForensicsEvents
         chip.setChipIconVisible(true);
         chip.setIconStartPadding(dpToPx(2));
         chip.setChipIconSize(dpToPx(16));
-    }
-
-    private void styleChip(@Nullable Chip chip) {
-        if (chip == null || getContext() == null) return;
-        int checkedBg = resolveThemeColor(R.attr.colorButton);
-        int uncheckedBg = androidx.core.graphics.ColorUtils.setAlphaComponent(checkedBg, 77);
-        int checkedText = isDarkColor(checkedBg) ? Color.WHITE : Color.BLACK;
-        int uncheckedText = Color.WHITE;
-        int[][] states = new int[][]{
-            new int[]{android.R.attr.state_checked},
-            new int[]{}
-        };
-        chip.setChipBackgroundColor(new ColorStateList(states, new int[]{checkedBg, uncheckedBg}));
-        chip.setTextColor(new ColorStateList(states, new int[]{checkedText, uncheckedText}));
-        chip.setChipIconTint(new ColorStateList(states, new int[]{checkedText, uncheckedText}));
-        chip.setChipStrokeWidth(0f);
-        chip.setEnsureMinTouchTargetSize(false);
-    }
-
-    private int resolveThemeColor(int attr) {
-        TypedValue typedValue = new TypedValue();
-        requireContext().getTheme().resolveAttribute(attr, typedValue, true);
-        return typedValue.data;
-    }
-
-    private boolean isDarkColor(int color) {
-        double luminance = (0.299 * Color.red(color)
-            + 0.587 * Color.green(color)
-            + 0.114 * Color.blue(color)) / 255d;
-        return luminance < 0.55d;
     }
 
     private float dpToPx(int dp) {
@@ -440,7 +400,6 @@ public class ForensicsEventsFragment extends Fragment implements ForensicsEvents
                     ViewGroup.LayoutParams.WRAP_CONTENT
             ));
             ((LinearLayout.LayoutParams) chip.getLayoutParams()).setMarginStart((int) dpToPx(8));
-            styleChip(chip);
             applyChipIcon(chip, R.drawable.ic_grid);
             chip.setCheckedIconVisible(false);
             chip.setOnClickListener(v -> {

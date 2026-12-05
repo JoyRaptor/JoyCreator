@@ -128,4 +128,6 @@
     <color name="faditor_drawer_ink">#F2F2F5</color>
     <color name="faditor_drawer_dim">#C9C9D3</color>
     <color name="faditor_drawer_label">#C4C4CE</color>
+    <!-- The writing on the pinboard look's paper tape (Smart Detection). -->
+    <color name="detect_tape_ink">#101114</color>
 </resources>

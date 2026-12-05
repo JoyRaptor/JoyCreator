@@ -36,7 +36,7 @@ import com.fadcam.motion.presentation.MotionLabViewState;
 import com.fadcam.ui.picker.NumberInputBottomSheetFragment;
 import com.fadcam.ui.picker.OptionItem;
 import com.fadcam.ui.picker.PickerBottomSheetFragment;
-import com.fadcam.ui.joybot.JoybotSwitch;
+import android.widget.CompoundButton;
 
 import java.util.ArrayList;
 
@@ -58,8 +58,8 @@ public class MotionLabSettingsFragment extends Fragment implements com.fadcam.ui
     private TextView valueDebugMetrics;
     private ImageView imageDebugFrame;
     private View buttonDebugCopy;
-    private JoybotSwitch switchMotionEnabled;
-    private JoybotSwitch switchMotionAutoTorch;
+    private CompoundButton switchMotionEnabled;
+    private CompoundButton switchMotionAutoTorch;
     private String latestDebugSnapshot = "";
     private boolean motionDebugReceiverRegistered = false;
     private final BroadcastReceiver motionDebugReceiver = new BroadcastReceiver() {

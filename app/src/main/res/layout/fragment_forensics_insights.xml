@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?android:attr/colorBackground">
+    android:background="@color/s_ground">
 
     <!-- ═══ Header bar ═══ -->
     <LinearLayout
@@ -246,7 +246,7 @@
                     android:paddingTop="8dp"
                     android:paddingEnd="14dp"
                     android:paddingBottom="8dp"
-                    android:textColor="@android:color/white"
+                    android:textColor="@color/s_ink"
                     android:textSize="13sp"
                     android:textStyle="bold" />
 
@@ -625,7 +625,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_gravity="center"
-                            android:textColor="@android:color/white"
+                            android:textColor="@color/s_ink"
                             android:textSize="15sp"
                             android:textStyle="bold" />
                     </FrameLayout>
@@ -649,7 +649,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_gravity="center"
-                            android:textColor="@android:color/white"
+                            android:textColor="@color/s_ink"
                             android:textSize="15sp"
                             android:textStyle="bold" />
                     </FrameLayout>
@@ -673,7 +673,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_gravity="center"
-                            android:textColor="@android:color/white"
+                            android:textColor="@color/s_ink"
                             android:textSize="15sp"
                             android:textStyle="bold" />
                     </FrameLayout>
@@ -704,7 +704,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_gravity="center"
-                            android:textColor="@android:color/white"
+                            android:textColor="@color/s_ink"
                             android:textSize="15sp"
                             android:textStyle="bold" />
                     </FrameLayout>
@@ -728,7 +728,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_gravity="center"
-                            android:textColor="@android:color/white"
+                            android:textColor="@color/s_ink"
                             android:textSize="15sp"
                             android:textStyle="bold" />
                     </FrameLayout>
@@ -752,7 +752,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_gravity="center"
-                            android:textColor="@android:color/white"
+                            android:textColor="@color/s_ink"
                             android:textSize="15sp"
                             android:textStyle="bold" />
                     </FrameLayout>
@@ -783,7 +783,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_gravity="center"
-                            android:textColor="@android:color/white"
+                            android:textColor="@color/s_ink"
                             android:textSize="15sp"
                             android:textStyle="bold" />
                     </FrameLayout>
@@ -807,7 +807,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_gravity="center"
-                            android:textColor="@android:color/white"
+                            android:textColor="@color/s_ink"
                             android:textSize="15sp"
                             android:textStyle="bold" />
                     </FrameLayout>
@@ -831,7 +831,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_gravity="center"
-                            android:textColor="@android:color/white"
+                            android:textColor="@color/s_ink"
                             android:textSize="15sp"
                             android:textStyle="bold" />
                     </FrameLayout>

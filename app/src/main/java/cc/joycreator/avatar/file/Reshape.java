@@ -29,8 +29,12 @@ public final class Reshape {
         return prefix + Long.toString((long) (Math.random() * 60466176L), 36);
     }
 
-    /** The shape this reshaping is kept in: the standing one, or the stance being edited. */
+    /** Marks a "pose" that is a named shape being posed (Set up's Shapes, PARITY row 16): {@code SHAPE + shapeId}. */
+    public static final String SHAPE = "\u0001shape:";
+
+    /** The shape this reshaping is kept in: the standing one, the stance being edited, or a named shape being posed. */
     public static String shapeId(String poseId) {
+        if (poseId != null && poseId.startsWith(SHAPE)) return poseId.substring(SHAPE.length());
         return poseId == null ? FIX : "pose:" + poseId;
     }
 

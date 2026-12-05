@@ -2282,6 +2282,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
         });
 
+        if (savedInstanceState != null) {
+            characterDropDone = savedInstanceState.getBoolean(STATE_CHARACTER_DROPPED, false);
+            sceneDropDone = savedInstanceState.getBoolean(STATE_SCENE_DROPPED, false);
+        }
         // Check if opening a saved project by ID
         String projectId = getIntent().getStringExtra(EXTRA_PROJECT_ID);
         // Brought back by Android after it closed the app: the project this screen was holding
@@ -2433,6 +2437,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     wireBookmarks();
                     continueLoadFromSavedProject();
                     FLog.d(TAG, "Editor opened SAVED AUDIO-ONLY project: " + projectId);
+                    // Send to Studio's new project is empty until its character is in: a rebuild before then drops it here (Codex X6 C8)
+                    dropCharacterFromIntent();
+                    dropSceneFromIntent();
                     return;
                 }
 
@@ -2468,6 +2475,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 continueLoadFromSavedProject();
                 FLog.d(TAG, "Editor opened saved project: " + projectId);
                 dropCharacterFromIntent();
+                dropSceneFromIntent();
                 return;
             }
             FLog.w(TAG, "Could not load saved project: " + projectId + ", falling back");
@@ -3088,6 +3096,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
     /** The project this editor holds, so a restart by Android reopens IT (see onCreate). */
     private static final String STATE_PROJECT_ID = "faditor_open_project_id";
+    /** Avatar Studio's character from the Intent is in (a rebuilt screen never drops it again: Codex X6 C8). */
+    private static final String STATE_CHARACTER_DROPPED = "faditor_character_dropped";
+    private static final String STATE_SCENE_DROPPED = "faditor_scene_dropped";
+    private boolean characterDropDone, characterDropping, sceneDropDone, sceneDropping;
 
     @Override
     protected void onSaveInstanceState(@NonNull Bundle outState) {
@@ -3100,6 +3112,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (project != null && projectStorage != null && projectStorage.exists(project.getId())) {
             outState.putString(STATE_PROJECT_ID, project.getId());
         }
+        outState.putBoolean(STATE_CHARACTER_DROPPED, characterDropDone);
+        outState.putBoolean(STATE_SCENE_DROPPED, sceneDropDone);
     }
 
     @Override
@@ -47100,15 +47114,20 @@ public class FaditorEditorActivity extends AppCompatActivity {
      */
     private void dropCharacterFromIntent() {
         final String ref = getIntent().getStringExtra(cc.joycreator.avatar.studio.RoomExportSheet.EXTRA_DROP_CHARACTER);
-        if (ref == null || project == null) return;
+        if (ref == null || project == null || characterDropDone || characterDropping) return;
         final int key = getIntent().getIntExtra(cc.joycreator.avatar.studio.RoomExportSheet.EXTRA_DROP_KEY_COLOUR, 0);
         final boolean export = getIntent().getBooleanExtra(cc.joycreator.avatar.studio.RoomExportSheet.EXTRA_OPEN_EXPORT, false);
-        getIntent().removeExtra(cc.joycreator.avatar.studio.RoomExportSheet.EXTRA_DROP_CHARACTER);   // once, not on every rebuild
+        // the request stays in the Intent until the character is in: a screen rebuilt while it was being made ready
+        // (unfold, dark mode, Android closing the app) drops it itself; once in, it is never dropped twice (Codex X6 C8)
+        characterDropping = true;
         java.io.File assetsDir = new java.io.File(projectStorage.projectDir(project.getId()), "assets");
         final boolean empty = project.getTimeline().getClipCount() == 0;
         final long at = empty ? 0 : Math.max(0, lastPlayheadAbsoluteMs);
         cc.joycreator.avatar.studio.StudioCharacter.prepare(this, ref, assetsDir, p -> {
-            if (isFinishing() || project == null) return;
+            characterDropping = false;
+            if (isFinishing() || isDestroyed() || project == null) return;
+            characterDropDone = true;
+            getIntent().removeExtra(cc.joycreator.avatar.studio.RoomExportSheet.EXTRA_DROP_CHARACTER);   // once, not on every rebuild
             if (p == null) {
                 JoyToast.error(this, R.string.ava_studio_character_failed, Toast.LENGTH_SHORT).show();
                 return;
@@ -47117,6 +47136,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 int steps = undoManager.getUndoCount();
                 if (key != 0) insertSolidColourClipAfterSelected(key, p.lengthMs);
                 else insertBlankClipAfterSelected(p.lengthMs);
+                // the colour clip could not be made (it said so): no character on a project with no picture (Codex X6 C10)
+                if (project.getTimeline().getClipCount() == 0) return;
                 if (undoManager.getUndoCount() > steps) undoManager.mergeNextIntoTop();
             }
             insertStudioCharacter(p, at);
@@ -47131,12 +47152,17 @@ public class FaditorEditorActivity extends AppCompatActivity {
      */
     private void dropSceneFromIntent() {
         final String path = getIntent().getStringExtra(cc.joycreator.avatar.studio.RoomExportSheet.EXTRA_DROP_SCENE);
-        if (path == null || project == null) return;
+        if (path == null || project == null || sceneDropDone || sceneDropping) return;
         final boolean export = getIntent().getBooleanExtra(cc.joycreator.avatar.studio.RoomExportSheet.EXTRA_OPEN_EXPORT, false);
-        getIntent().removeExtra(cc.joycreator.avatar.studio.RoomExportSheet.EXTRA_DROP_SCENE);   // once, not on every rebuild
+        // the request stays in the Intent until the scene is in: a screen rebuilt while it was being made ready drops it itself;
+        // once in, it is never dropped twice (the scene's twin of Codex X6 C8)
+        sceneDropping = true;
         java.io.File assetsDir = new java.io.File(projectStorage.projectDir(project.getId()), "assets");
         cc.joycreator.avatar.studio.StudioScene.prepare(this, new java.io.File(path), assetsDir, sc -> {
-            if (isFinishing() || project == null) return;
+            sceneDropping = false;
+            if (isFinishing() || isDestroyed() || project == null) return;
+            sceneDropDone = true;
+            getIntent().removeExtra(cc.joycreator.avatar.studio.RoomExportSheet.EXTRA_DROP_SCENE);   // once, not on every rebuild
             if (sc == null) {
                 JoyToast.error(this, R.string.ava_studio_scene_failed, Toast.LENGTH_SHORT).show();
                 return;
@@ -47198,12 +47224,13 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final Timeline tl = project.getTimeline();
         com.fadcam.ui.faditor.sprite.SpriteSheet sheet = project.spriteSheetById(sheetId);
         final boolean newSheet = sheet == null;
+        final String newUri = android.net.Uri.fromFile(picture).toString();
+        // a sheet the character already has: the new picture is part of this step, and Undo gives the other items
+        // their old picture back (Claude X6 M17, Codex X6 C9)
+        final String oldUri = newSheet ? null : sheet.getSheetUri();
         if (newSheet) {
-            sheet = new com.fadcam.ui.faditor.sprite.SpriteSheet(sheetId, name,
-                    android.net.Uri.fromFile(picture).toString());
+            sheet = new com.fadcam.ui.faditor.sprite.SpriteSheet(sheetId, name, newUri);
             sheet.setGrid(1, 1);   // the whole picture is the one cell
-        } else {
-            sheet.setSheetUri(android.net.Uri.fromFile(picture).toString());
         }
         final com.fadcam.ui.faditor.sprite.SpriteSheet fSheet = sheet;
         final com.fadcam.ui.faditor.sprite.SpriteOverlayItem item =
@@ -47230,6 +47257,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         final Runnable add = () -> {
             if (newSheet && project.spriteSheetById(fSheet.getId()) == null) project.getSpriteSheets().add(fSheet);
+            if (oldUri != null) fSheet.setSheetUri(newUri);
             tl.addSpriteOverlay(item);
             if (voice != null) tl.addAudioClip(voice);
             refreshAfterCharacterEdit();
@@ -47238,6 +47266,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             tl.removeSpriteOverlay(item);
             if (voice != null) tl.removeAudioClip(voice);
             if (newSheet) project.getSpriteSheets().remove(fSheet);
+            if (oldUri != null) fSheet.setSheetUri(oldUri);
             refreshAfterCharacterEdit();
         };
         add.run();
@@ -47389,7 +47418,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             cc.joycreator.avatar.studio.Acting.Plan plan = cc.joycreator.avatar.studio.ActFromVideoSheet.planOf(it);
             boolean unread = false;   // Joybot's character_act_from sets a plan and leaves the reading to the editor
             for (cc.joycreator.avatar.studio.Acting.Source src : plan.sources) if (src.readAt.isEmpty()) unread = true;
-            if ((plan.keepAsDriver || unread) && cc.joycreator.avatar.studio.ActingRun.stale(project.getTimeline(), plan)) {
+            if ((plan.keepAsDriver || unread) && cc.joycreator.avatar.studio.ActingRun.stale(project.getTimeline(), it, plan)) {
                 readCharacterActing(it, plan, false);
                 return;   // one at a time; the next edit picks up the rest
             }
@@ -47424,8 +47453,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
 
             @Override public boolean takeBackPass(@NonNull com.fadcam.ui.faditor.sprite.SpriteOverlayItem it) {
-                // only when the last step is a pass (each pass is one step); anything else is left to Studio's Undo
-                if (!undoManager.canUndo() || !getString(R.string.ava_perform_pass_undo).equals(undoManager.peekUndoDescription())) return false;
+                // only when the last step is this character's own last pass (each pass is one step) and nothing changed the
+                // history since; anything else, another character's pass included, is left to Studio's Undo (Codex X6 C2)
+                if (!undoManager.canUndo() || !getString(R.string.ava_perform_pass_undo).equals(undoManager.peekUndoDescription())
+                        || !it.getId().equals(lastPassItemId) || undoManager.getHistoryVersion() != lastPassVersion) return false;
+                lastPassItemId = null;
                 undoManager.undo();
                 scheduleAutoSave();
                 return true;
@@ -47471,9 +47503,15 @@ public class FaditorEditorActivity extends AppCompatActivity {
         };
         redo.run();
         undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.ava_perform_pass_undo), redo, undo));
+        lastPassItemId = item.getId();
+        lastPassVersion = undoManager.getHistoryVersion();
         scheduleAutoSave();
         JoyToast.done(this, R.string.ava_perform_pass_done, Toast.LENGTH_SHORT).show();
     }
+
+    /** Whose pass is the last step, and the history's version just after it (Take back takes back only that: Codex X6 C2). */
+    @Nullable private String lastPassItemId;
+    private int lastPassVersion = -1;
 
     private long voiceLengthMs(@NonNull java.io.File f) {
         // 16-bit mono at the recorder's rate after a 44-byte header (VoiceoverRecorder's own WAV)

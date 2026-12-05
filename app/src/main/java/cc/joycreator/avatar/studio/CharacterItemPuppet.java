@@ -69,12 +69,22 @@ public final class CharacterItemPuppet implements ItemPuppet {
             lastMs = Long.MIN_VALUE;
         }
         long ms = Math.max(0, itemLocalMs) + item.getCharacterTakeOffsetMs();
-        // back in time: a real jump (a scrub, a new export pass) starts the springs again; a few ms back (the player's
-        // position wobbling, a frame drawn twice) keeps the picture it has, it never resets mid-play (X6 M8)
-        if (ms < lastMs - JITTER_MS) poser.rewind();
-        else if (ms < lastMs) ms = lastMs;
+        String hadText = takeText;
+        Take tk = takeOf(item);
+        boolean fresh = lastMs == Long.MIN_VALUE;
+        if (!fresh && !java.util.Objects.equals(hadText, takeText)) {
+            // a new take at the same moment (a pass ended, acting read or baked while paused): drawn afresh, never the
+            // old take's picture kept for that time (Codex X6 C6)
+            poser.rewind();
+        } else if (!fresh && ms < lastMs - JITTER_MS) {
+            // back in time: a real jump (a scrub, a new export pass) starts the springs again; a few ms back (the player's
+            // position wobbling, a frame drawn twice) keeps the picture it has, it never resets mid-play (X6 M8)
+            poser.rewind();
+        } else if (ms < lastMs) {
+            ms = lastMs;
+        }
         lastMs = ms;
-        Map<String, Object> signals = TakeClock.sample(takeOf(item), ms);
+        Map<String, Object> signals = TakeClock.sample(tk, ms);
         float[] box = fit(loaded.doc.w, loaded.doc.h, dest.width(), dest.height());
         int save = alpha >= 0.999f ? canvas.save()
                 : canvas.saveLayerAlpha(dest.left, dest.top, dest.right, dest.bottom, Math.round(Math.max(0f, alpha) * 255));

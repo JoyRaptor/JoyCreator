@@ -135,6 +135,37 @@ public final class PartsView extends ScrollView {
             return null;
         }
 
+        /** Set up's Shapes (row 16): the named shape whose pins are on the picture, or null. */
+        default String posingShape() {
+            return null;
+        }
+
+        /** Put a named shape's pins on the picture to pose it; null = Done posing. */
+        default void poseShape(String shapeId) {
+        }
+
+        /** Ask for a name (a shape's, a button's). */
+        default void askName(String title, String initial, java.util.function.Consumer<String> then) {
+        }
+
+        /** How the body map shows on the card: {@link MapHeader#FULL} (phone), or {@link MapHeader#CHIPS_ONLY} when a tablet's rail has it. */
+        default int mapMode() {
+            return MapHeader.FULL;
+        }
+
+        /** The stance being worked on (the map is drawn on four legs in an all-fours stance), or null. */
+        default String poseEditing() {
+            return null;
+        }
+
+        /** A zone of the body map with nothing in it: bring art in for it. */
+        default void addArtFor(String zone) {
+        }
+
+        /** The bar under the feet on the body map: Ground and walking. */
+        default void openGround() {
+        }
+
         /** Face pins for the part in hand (the face session's section), or null where they do not belong. */
         default android.view.View facePinsSection(CharacterDoc.Node node) {
             return null;
@@ -173,6 +204,73 @@ public final class PartsView extends ScrollView {
         }
     };
 
+    /** Set up's head angles (row 6) work through the same doors, plus Rename. */
+    private final AngleSections.Host angleHost = new AngleSections.Host() {
+        public void partEdit(String stepName, String nodeId, LimbSections.Edit e) {
+            more.partEdit(stepName, nodeId, e);
+        }
+
+        public void tryDrawing(String setId, String kidId) {
+            more.tryDrawing(setId, kidId);
+        }
+
+        public double[] bounds(String id) {
+            return host.bounds(id);
+        }
+
+        public void rename(String nodeId) {
+            host.renameNode(nodeId);
+        }
+
+        public void again() {
+            more.again();
+        }
+    };
+
+    /** Set up's Shapes (row 16). */
+    private final ShapeSections.Host shapeHost = new ShapeSections.Host() {
+        public void partEdit(String stepName, String nodeId, LimbSections.Edit e) {
+            host.partEdit(stepName, nodeId, e);
+        }
+
+        public double[] bounds(String id) {
+            return host.bounds(id);
+        }
+
+        public String posingShape() {
+            return host.posingShape();
+        }
+
+        public void poseShape(String shapeId) {
+            host.poseShape(shapeId);
+        }
+
+        public void askName(String title, String initial, java.util.function.Consumer<String> then) {
+            host.askName(title, initial, then);
+        }
+
+        public void again() {
+            more.again();
+        }
+    };
+
+    /** The body map and path tabs: choosing goes through the host's part in hand (a tap on the part in hand would put it away). */
+    public final MapHeader.Host mapHost = new MapHeader.Host() {
+        public void choose(String id) {
+            if (id == null) {
+                if (shownId != null) host.inHand(shownId);
+            } else if (!id.equals(shownId)) host.inHand(id);
+        }
+
+        public void addArtFor(String zone) {
+            host.addArtFor(zone);
+        }
+
+        public void openGround() {
+            host.openGround();
+        }
+    };
+
     public PartsView(Context c, Host host) {
         super(c);
         this.host = host;
@@ -204,20 +302,10 @@ public final class PartsView extends ScrollView {
         shownStage = stage;
         column.removeAllViews();
 
-        // the parts the file names, once each, in the order they are drawn
-        final List<CharacterDoc.Node> parts = new ArrayList<>();
-        final Set<String> seen = new HashSet<>();
-        doc.walk((n, depth, parent) -> {
-            if (!n.role.isEmpty() && seen.add(n.role)) parts.add(n);
-        });
-        HorizontalScrollView scroll = new HorizontalScrollView(getContext());
-        scroll.setHorizontalScrollBarEnabled(false);
-        LinearLayout chips = new LinearLayout(getContext());
-        chips.setPadding(0, px(6), 0, px(10));
-        for (CharacterDoc.Node n : parts) chips.addView(chip(RoleNames.of(n.role, n.name), n.id.equals(inHandId), view -> host.inHand(n.id),
-                getContext().getString(R.string.avatar_hover_part, RoleNames.of(n.role, n.name))));
-        scroll.addView(chips);
-        column.addView(scroll);
+        // which part: the labelled body map, the path tabs and the parts not on the map (row 24; a tablet's rail holds the map and path)
+        MapHeader map = new MapHeader(getContext(), host.mapMode());
+        map.show(doc, inHandId, host.poseEditing(), mapHost);
+        column.addView(map);
 
         CharacterDoc.Node node = inHandId == null ? null : doc.find(inHandId);
         if (node == null) {
@@ -269,7 +357,7 @@ public final class PartsView extends ScrollView {
         what.addView(chip(getContext().getString(R.string.avatar_what_is_this), false, v -> askRole(node), getContext().getString(R.string.avatar_hover_what_is_this)));
         what.addView(chip(getContext().getString(R.string.avatar_rename), false, v -> host.renameNode(node.id), getContext().getString(R.string.avatar_hover_rename)));
         what.addView(chip(getContext().getString(R.string.avatar_remove), false, v -> host.removeNode(node.id), getContext().getString(R.string.avatar_hover_remove)));
-        HorizontalScrollView whatScroll = new HorizontalScrollView(getContext());
+        HorizontalScrollView whatScroll = RoomChip.fadeEdges(new HorizontalScrollView(getContext()));
         whatScroll.setHorizontalScrollBarEnabled(false);
         whatScroll.addView(what);
         column.addView(whatScroll);
@@ -300,12 +388,13 @@ public final class PartsView extends ScrollView {
         ArrangeSections.carriedBy(getContext(), column, doc, node, more, dp);              // row 19, any part
         ArrangeSections.bodyAngles(getContext(), column, node, more, dp);                  // row 33, the body only
         RoundSections.add(getContext(), column, doc, node, more, dp);                      // row 21, round shape per layer
+        ShapeSections.add(getContext(), column, doc, node, shapeHost, dp);                 // row 16, named shapes
         if (!"set".equals(node.type) || node.kids.isEmpty()) {
             column.addView(body(getContext().getString(R.string.avatar_ask_stage_1)));
             return;
         }
         column.addView(label(getContext().getString(R.string.avatar_its_drawings)));
-        HorizontalScrollView scroll = new HorizontalScrollView(getContext());
+        HorizontalScrollView scroll = RoomChip.fadeEdges(new HorizontalScrollView(getContext()));
         scroll.setHorizontalScrollBarEnabled(false);
         LinearLayout row = new LinearLayout(getContext());
         final boolean limbSet = LimbSections.applies(node);
@@ -323,6 +412,7 @@ public final class PartsView extends ScrollView {
         scroll.addView(row);
         column.addView(scroll);
         column.addView(body(getContext().getString(R.string.avatar_try_note)));
+        AngleSections.add(getContext(), column, node, trying, angleHost, dp);      // row 6: the angles pad and this angle's tools
         if (limbSet && host.motion() instanceof LimbSections.Host)
             LimbSections.setUp(getContext(), column, doc, node, trying, (LimbSections.Host) host.motion(), more, dp);
         ArrangeSections.looks(getContext(), column, doc, node, trying, more, dp);
@@ -336,7 +426,7 @@ public final class PartsView extends ScrollView {
                 final String tid = trying;
                 for (String sName : sounds)
                     snd.addView(chip(sName, sName.equals(cur), v -> host.motion().setValue(tid, "shape", sName, "This is the sound"), "The sound this drawing is, for the voice to pick"));
-                HorizontalScrollView ss = new HorizontalScrollView(getContext());
+                HorizontalScrollView ss = RoomChip.fadeEdges(new HorizontalScrollView(getContext()));
                 ss.setHorizontalScrollBarEnabled(false);
                 ss.addView(snd);
                 column.addView(ss);
@@ -348,7 +438,7 @@ public final class PartsView extends ScrollView {
                 if (!sh.isEmpty()) tr.addView(chip(sh, false, v -> host.tryVis(sh), "Say it: the mouth shows this shape"));
             }
             tr.addView(chip("Stop", false, v -> host.tryVis(null), "Back to the still mouth"));
-            HorizontalScrollView ts = new HorizontalScrollView(getContext());
+            HorizontalScrollView ts = RoomChip.fadeEdges(new HorizontalScrollView(getContext()));
             ts.setHorizontalScrollBarEnabled(false);
             ts.addView(tr);
             column.addView(ts);
@@ -411,7 +501,7 @@ public final class PartsView extends ScrollView {
             return;
         }
         column.addView(label(getContext().getString(R.string.avatar_in_front_or_behind)));
-        HorizontalScrollView scroll = new HorizontalScrollView(getContext());
+        HorizontalScrollView scroll = RoomChip.fadeEdges(new HorizontalScrollView(getContext()));
         scroll.setHorizontalScrollBarEnabled(false);
         LinearLayout row = new LinearLayout(getContext());
         for (CharacterDoc.Node k : parent[0].kids) {
@@ -428,7 +518,7 @@ public final class PartsView extends ScrollView {
         buttons.addView(chip(getContext().getString(R.string.avatar_back_one), false, v -> host.restack(node.id, -1), getContext().getString(R.string.avatar_hover_back_one)));
         buttons.addView(chip(getContext().getString(R.string.avatar_forward_one), false, v -> host.restack(node.id, 1), getContext().getString(R.string.avatar_hover_forward_one)));
         buttons.addView(chip(getContext().getString(R.string.avatar_very_front), false, v -> host.restack(node.id, Integer.MAX_VALUE), getContext().getString(R.string.avatar_hover_very_front)));
-        HorizontalScrollView bs = new HorizontalScrollView(getContext());
+        HorizontalScrollView bs = RoomChip.fadeEdges(new HorizontalScrollView(getContext()));
         bs.setHorizontalScrollBarEnabled(false);
         bs.addView(buttons);
         column.addView(bs);
@@ -451,7 +541,7 @@ public final class PartsView extends ScrollView {
             row.addView(chip(c.getString(R.string.avatar_reshape_again), false, v -> host.reshapeAction("again"), c.getString(R.string.avatar_hover_reshape_again)));
             row.addView(chip(c.getString(R.string.avatar_done), true, v -> host.reshape(false), c.getString(R.string.avatar_hover_reshape_done)));
         }
-        HorizontalScrollView hs = new HorizontalScrollView(c);
+        HorizontalScrollView hs = RoomChip.fadeEdges(new HorizontalScrollView(c));
         hs.setHorizontalScrollBarEnabled(false);
         hs.addView(row);
         column.addView(hs);
@@ -471,7 +561,7 @@ public final class PartsView extends ScrollView {
         String title = c.getString(R.string.avatar_in_front_or_behind) + (pose != null ? c.getString(R.string.avatar_in_the_stance, pose.optString("name")) : "");
         column.addView(label(title));
         final int me = r.mine(node.json);
-        HorizontalScrollView scroll = new HorizontalScrollView(c);
+        HorizontalScrollView scroll = RoomChip.fadeEdges(new HorizontalScrollView(c));
         scroll.setHorizontalScrollBarEnabled(false);
         LinearLayout row = new LinearLayout(c);
         TextView back = new TextView(c), front = new TextView(c);
@@ -503,7 +593,7 @@ public final class PartsView extends ScrollView {
         chips.addView(chip(c.getString(R.string.avatar_very_front), isFront, v -> stackDo(node, null, "very front", (ch, pid, n, d) -> cc.joycreator.avatar.file.Stack.setZ(ch, pid, n, isFront ? null : new JSONObject().put("how", "front"))), c.getString(R.string.avatar_hover_very_front)));
         if (z != null)
             chips.addView(chip(c.getString(pose != null ? R.string.avatar_as_standing : R.string.avatar_its_own_place), false, v -> stackDo(node, null, "its own place", (ch, pid, n, d) -> cc.joycreator.avatar.file.Stack.setZ(ch, pid, n, null)), c.getString(R.string.avatar_hover_forget_order)));
-        HorizontalScrollView cs = new HorizontalScrollView(c);
+        HorizontalScrollView cs = RoomChip.fadeEdges(new HorizontalScrollView(c));
         cs.setHorizontalScrollBarEnabled(false);
         cs.setPadding(0, px(8), 0, 0);
         cs.addView(chips);
@@ -554,7 +644,7 @@ public final class PartsView extends ScrollView {
         t.setGravity(Gravity.CENTER_HORIZONTAL);
         t.setPadding(px(2), px(2), px(2), px(2));
         GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(px(10));
+        g.setCornerRadius(px(com.fadcam.ui.faditor.SheetKit.ROW_RADIUS_DP));   // Studio's card corner, 8 dp (was 10: off spec)
         g.setColor(on ? Studio.ARMED : Studio.RAISED);
         t.setBackground(g);
         ImageView iv = new ImageView(getContext());

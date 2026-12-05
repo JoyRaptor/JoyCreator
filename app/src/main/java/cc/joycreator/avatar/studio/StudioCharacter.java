@@ -145,6 +145,9 @@ public final class StudioCharacter {
         int w = Math.max(1, Math.round(doc.w * s)), h = Math.max(1, Math.round(doc.h * s));
         if (!assetsDir.exists() && !assetsDir.mkdirs()) return null;
         File png = new File(assetsDir, "character-" + uid + ".png");
+        // dropped again: the new picture is a new file and the old one stays as it was, so Studio's Undo of the drop can
+        // give the items already using it their old picture back (Claude X6 M17, Codex X6 C9)
+        if (png.exists()) png = new File(assetsDir, "character-" + uid + "-" + System.currentTimeMillis() + ".png");
         Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         CharacterPoser poser = CharacterPosers.get().forDoc(doc, new CharacterPictures(doc, l.beside));
         try {

@@ -43,6 +43,24 @@ public final class RoomChip {
         return t;
     }
 
+    /**
+     * A part's tiny picture at the chip's start (the owner's rule: a preview beside every part wherever parts are listed or
+     * picked): 20 dp high inside the 32 dp pill, 6 dp to the words, the pill's start padding brought in so the picture sits
+     * as round as the pill. Nothing changes when there is no picture.
+     */
+    public static TextView picture(TextView chip, android.graphics.Bitmap b) {
+        if (b == null || b.getWidth() < 1 || b.getHeight() < 1) return chip;
+        Context c = chip.getContext();
+        int h = SheetKit.dp(c, 20);
+        int w = Math.max(1, Math.min(SheetKit.dp(c, 28), Math.round(h * b.getWidth() / (float) b.getHeight())));
+        android.graphics.drawable.BitmapDrawable d = new android.graphics.drawable.BitmapDrawable(c.getResources(), b);
+        d.setBounds(0, 0, w, h);
+        chip.setCompoundDrawablesRelative(d, null, null, null);
+        chip.setCompoundDrawablePadding(SheetKit.dp(c, 6));
+        chip.setPaddingRelative(SheetKit.dp(c, 6), 0, chip.getPaddingEnd(), 0);
+        return chip;
+    }
+
     /** A sideways row of chips that fades at its edge where more is off screen (as Studio's tab strip), not cut off mid-word. */
     public static android.widget.HorizontalScrollView fadeEdges(android.widget.HorizontalScrollView hs) {
         hs.setHorizontalScrollBarEnabled(false);

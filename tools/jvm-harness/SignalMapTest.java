@@ -36,6 +36,20 @@ public class SignalMapTest {
         Map<String, Object> half = new HashMap<>();
         half.put("dx:only", 0.4);
         ok(SignalMap.toSignals(half, 0, 0).dial.get("only")[1] == 0, "a pad with only an across lane rests up and down");
+        // a walking (planted) hand: hLw / hRw say its place is on the stage (the pilot's al-inputs applySig; Codex X6 C5)
+        Map<String, Object> hw = new HashMap<>();
+        hw.put("hLx", 10.0);
+        hw.put("hLy", 20.0);
+        hw.put("hLw", 1.0);
+        hw.put("hRx", 30.0);
+        hw.put("hRy", 40.0);
+        hw.put("hRw", 0.0);
+        Signals sh = SignalMap.toSignals(hw, 0, 0);
+        ok(sh.hand.get("L") != null && sh.hand.get("L").w, "hLw 1 makes the left hand a walking hand");
+        ok(sh.hand.get("R") != null && !sh.hand.get("R").w, "hRw 0 leaves the right hand on the body");
+        Map<String, Object> lone = new HashMap<>();
+        lone.put("hLw", 1.0);
+        ok(SignalMap.toSignals(lone, 0, 0).hand.get("L") == null, "hLw with no place for the hand puts no hand anywhere");
         System.out.println((fail > 0 ? "FAILED " : "PASSED ") + pass + " checks, " + fail + " failures");
         System.exit(fail > 0 ? 1 : 0);
     }

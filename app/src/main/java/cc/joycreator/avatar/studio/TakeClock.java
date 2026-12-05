@@ -75,4 +75,9 @@ public final class TakeClock {
         int fps = t != null && t.fps > 0 ? t.fps : Take.FPS;
         return (int) Math.max(1, Math.round(ms * fps / 1000.0));
     }
+
+    /** Where frame {@code f} of a take at {@code fps} frames a second falls, ms (a take's own rate, not always 30: X6 M15). */
+    public static long msOfFrame(int f, int fps) {
+        return Math.round(f * 1000.0 / (fps > 0 ? fps : Take.FPS));
+    }
 }

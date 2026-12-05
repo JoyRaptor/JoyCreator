@@ -2241,6 +2241,8 @@ class JoyBrushActivity : Activity() {
         }
     }
 
+    private val paperPicks by lazy { cc.joycreator.joybrush.android.library.PaperPicksHost(this) }
+
     private fun openPaperSheet() {
         popovers.close()
         val before = canvas.documentPaper
@@ -2269,8 +2271,11 @@ class JoyBrushActivity : Activity() {
                     })
             }
             override fun close() { popovers.close() }
-        })
+        }, paperPicks)
         paperSheet = sheet
+        // Paper picks (owner, 12-05): read Supplies/Papers/Paper picks.json again each visit (he may have edited it).
+        paperPicks.onChanged = { if (paperSheet === sheet && !destroyed) sheet.picksChanged() }
+        paperPicks.reload()
         popovers.showSheet(sheet, maxWidthDp = PaperSheetView.MAX_WIDTH_DP,
             alignEnd = placement.edge == StripPlacement.Edge.RIGHT, modal = false, onClosed = {
                 paperPickerRevert?.invoke()

@@ -47,15 +47,20 @@ public class AvatarCardsTest {
         out = Emu.dir("cards");
         Emu.watchMainThread();                                       // (a frozen screen says where it is stuck)
         Emu.turn();
-        ActivityScenario.launch(AvatarRoomActivity.class);   // (never closed: close() waits for an idle screen the room may not give)
+        // started by its intent, not ActivityScenario.launch: launch waits for an idle screen, and on the tablet the room (drawing
+        // every frame) never gives one, so the 12-05 tablet run sat 25 minutes in launch and took no picture
+        Emu.ins().getTargetContext().startActivity(new android.content.Intent(Emu.ins().getTargetContext(), AvatarRoomActivity.class)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
         try {
             Emu.sleep(4000);
             room = Emu.resumed(AvatarRoomActivity.class, 60_000);         // (not onActivity: it waits for an idle screen)
             TextView[] tabs = (TextView[]) field(room, "stageTabs");
+            look = new LookSweep(room.getResources().getDisplayMetrics().density, room.getWindow().getDecorView().getWidth());
 
             // Set up: the parts
-            Emu.tap(tabs[0]);
+            stage(tabs, 0);
             Emu.sleep(1200);
+            bodyMapWorks();
             part("eyeL", "setup-eye");
             scrollTo(1f);
             shot("setup-eye-lower");
@@ -69,13 +74,15 @@ public class AvatarCardsTest {
             part("head", "setup-head");
             descriptionsAreStudiosSize("setup-head");
             firstDrawingTileShowsTheDrawing();
+            headAnglesWork();
             part("browL", "setup-brow");
             part("jaw", "setup-jaw");
             part("nose", "setup-nose");
+            shapesWork();
             part("armL", "setup-arm");
 
             // Arrange: a part, a stance, in front or behind, reshape
-            Emu.tap(tabs[1]);
+            stage(tabs, 1);
             Emu.sleep(1200);
             part("torso", "arrange-body");
             scrollTo(0.5f);
@@ -101,7 +108,7 @@ public class AvatarCardsTest {
             ui(() -> room.reshape(false));
 
             // Motion: scrolled through
-            Emu.tap(tabs[2]);
+            stage(tabs, 2);
             Emu.sleep(1500);
             shot("motion-top");
             descriptionsAreStudiosSize("motion-top");
@@ -114,7 +121,7 @@ public class AvatarCardsTest {
 
             // Perform: with the joystick open, its gestures, the menu
             ui(() -> room.setStickOpen(true));
-            Emu.tap(tabs[3]);
+            stage(tabs, 3);
             Emu.sleep(1500);
             shot("perform-joystick");
             takeBarWordsShowWhole();
@@ -127,6 +134,35 @@ public class AvatarCardsTest {
             Emu.sleep(1000);
             shot("perform-gestures-sheet");
             back();
+            Emu.sleep(600);
+            ui(() -> {                                                   // the face's settings sheet (12-05: photographed for the look)
+                try {
+                    Object fs = field(field(room, "performPanel"), "faceSheet");
+                    Method open = fs.getClass().getDeclaredMethod("open");
+                    open.setAccessible(true);
+                    open.invoke(fs);
+                } catch (Exception e) {
+                    log.append("(no face sheet: ").append(e).append(")\n");
+                }
+            });
+            Emu.sleep(2500);                                             // (a bottom sheet slides up slowly on the software GPU)
+            ui(() -> {
+                try {
+                    Object dl = field(field(field(room, "performPanel"), "faceSheet"), "dialog");
+                    log.append("face sheet: ").append(dl == null ? "no dialog" : ((android.app.Dialog) dl).isShowing() ? "showing" : "not showing").append('\n');
+                } catch (Exception e) {
+                    log.append("(face sheet unread: ").append(e).append(")\n");
+                }
+            });
+            shot("perform-face-sheet");
+            ui(() -> {                                                   // (closed in code: a back key into a sheet still sliding up was refused)
+                try {
+                    Object dl = field(field(field(room, "performPanel"), "faceSheet"), "dialog");
+                    if (dl != null) ((android.app.Dialog) dl).dismiss();
+                } catch (Exception e) {
+                    log.append("(face sheet not closed: ").append(e).append(")\n");
+                }
+            });
             Emu.sleep(600);
             ui(() -> room.setStickOpen(false));
             ui(() -> call("openMenu"));
@@ -145,9 +181,19 @@ public class AvatarCardsTest {
             shot("door-pin-wizard");
             ui(() -> removeLast());
             Emu.sleep(300);
-            blankDoor();                                              // (last: it puts a different character on the stage)
+            ui(() -> call("openExport"));                                // the export sheet (12-05: photographed for the look)
+            Emu.sleep(2500);
+            shot("door-export-sheet");
+            back();
+            Emu.sleep(600);
+            blankDoor();                                             // (last: it puts a different character on the stage)
             assertFalse("the room closed", room.isFinishing());
             Log.i(TAG, "cards\n" + log);
+            String lookSaid = look.report();
+            Log.i(TAG, "look sweep\n" + (lookSaid.isEmpty() ? "  all on Studio's look\n" : lookSaid));
+            String lookOpen = look.openReport();
+            if (!lookOpen.isEmpty()) Log.w(TAG, "look sweep, OPEN (not failing yet, see LookSweep.open)\n" + lookOpen);
+            if (!lookSaid.isEmpty()) problems.append("Not on Studio's look (").append(look.found.size()).append("):\n").append(lookSaid);
             org.junit.Assert.assertEquals("the cards' checks", "", problems.toString());
         } finally {
             if (room != null) Emu.ins().runOnMainSync(() -> room.finish());
@@ -172,9 +218,353 @@ public class AvatarCardsTest {
         log.append("hold: stage ").append(stageNow).append(", held ").append(held).append(", chip ").append(chipShown).append('\n');
         if (stageNow != 0) problems.append("Hold this pose from Perform did not go to Set up (stage ").append(stageNow).append(")\n");
         if (!held || !chipShown) problems.append("Hold this pose: held ").append(held).append(", chip shown ").append(chipShown).append('\n');
+        if (held) heldPinsSitOnThePicture();
         ui(() -> call("toggleHold"));
         Emu.sleep(600);
         if (get("heldPose") != null) problems.append("the Held pose chip did not let the pose go\n");
+    }
+
+    /**
+     * Set up's pins on a held pose sit where the part is drawn, not where it was painted (the pilot's {@code pinsNow} puts every pin
+     * through its drawing's matrix). The held pose is pushed 90 px aside so the drawn body is far from its painted place; the body's
+     * pins must move with it. On the old code (pins on the rest pose) every pin stayed where it was painted.
+     */
+    private void heldPinsSitOnThePicture() throws Exception {
+        ui(() -> {
+            try {
+                Object s = get("heldPose");
+                java.lang.reflect.Field fx = s.getClass().getField("rootX");
+                fx.setDouble(s, fx.getDouble(s) + 90);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        part("torso", "setup-pins-held-pose");
+        float[] most = {0, -1, 0};                                     // how far the pins sit from where they were painted; how many; how far from drawn
+        ui(() -> {
+            try {
+                Object layer = get("pins");
+                @SuppressWarnings("unchecked")
+                List<cc.joycreator.avatar.ui.StageView.Dot> dots = (List<cc.joycreator.avatar.ui.StageView.Dot>) layer.getClass().getMethod("dots").invoke(layer);
+                CharacterDoc doc = (CharacterDoc) get("character");
+                CharacterDoc.Node head = doc.find((String) get("inHand"));
+                most[1] = dots.size();
+                for (cc.joycreator.avatar.ui.StageView.Dot d : dots) {
+                    if (d.small) continue;
+                    float best = Float.MAX_VALUE, drawnOff = Float.MAX_VALUE;
+                    List<CharacterDoc.Node> owners = new ArrayList<>(head.kids);
+                    owners.add(0, head);
+                    for (CharacterDoc.Node k : owners) {
+                        org.json.JSONObject pv = k.json.optJSONObject("pivot");
+                        if (pv == null) continue;
+                        float px = (float) pv.optDouble("x"), py = (float) pv.optDouble("y");
+                        best = Math.min(best, (float) Math.hypot(d.x - px, d.y - py));
+                        double[] m = room.matrix(k.id);
+                        if (m != null) drawnOff = Math.min(drawnOff, (float) Math.hypot(d.x - (m[0] * px + m[2] * py + m[4]), d.y - (m[1] * px + m[3] * py + m[5])));
+                    }
+                    if (best != Float.MAX_VALUE) { most[0] = Math.max(most[0], best); most[2] = drawnOff; break; }
+                }
+                Object s = get("heldPose");                                // (what the stage was given, for the log)
+                log.append("      held rootX ").append(s == null ? "none" : String.valueOf(s.getClass().getField("rootX").getDouble(s)));
+                double[] m = room.matrix(head.id);
+                log.append(", matrix of ").append(head.id).append(' ').append(m == null ? "none" : java.util.Arrays.toString(m)).append('\n');
+                for (cc.joycreator.avatar.ui.StageView.Dot d : dots) log.append("      dot ").append(d.label).append(' ').append(d.x).append(',').append(d.y).append('\n');
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        log.append("held pins: ").append((int) most[1]).append(" dots, the turning pin ").append(most[0]).append(" px from where painted, ").append(most[2]).append(" from where drawn\n");
+        if (most[1] < 1) problems.append("held pose: the body in hand shows no pins\n");
+        else if (most[0] < 45 || most[2] > 3) problems.append("held pose: the body's turning pin is ").append(most[0]).append(" px from where it was painted and ").append(most[2]).append(" from where it is drawn (the pose is 90 px aside)\n");
+    }
+
+    /** The view inside {@code v} whose content description starts with {@code text}, or null. */
+    private static View withDescription(View v, String text) {
+        CharSequence cd = v.getContentDescription();
+        if (cd != null && cd.toString().startsWith(text)) return v;
+        if (v instanceof ViewGroup)
+            for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) {
+                View t = withDescription(((ViewGroup) v).getChildAt(i), text);
+                if (t != null) return t;
+            }
+        return null;
+    }
+
+    /** How many drawings the part in hand holds. */
+    private int kidsInHand() throws Exception {
+        int[] n = {-1};
+        ui(() -> {
+            CharacterDoc d = (CharacterDoc) get("character");
+            CharacterDoc.Node h = d.find((String) get("inHand"));
+            n[0] = h == null ? -1 : h.kids.size();
+        });
+        return n[0];
+    }
+
+    private void undoOnce() {
+        ui(() -> {
+            try {
+                Object edit = field(room, "edit");
+                edit.getClass().getMethod("undo").invoke(edit);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+    }
+
+    /**
+     * Set up's head angles (parity row 6, the pilot's headCard): the head's card shows "Its angles" with the pad; Copy this angle adds
+     * one drawing to the head as ONE undo step; Tip the whole angle tips the angle on show (one step); Mirror / Remove are photographed.
+     * On the old code there is no "Its angles" and nothing is copied.
+     */
+    private void headAnglesWork() throws Exception {
+        View parts = (View) get("parts");
+        TextView lab = withText(parts, "Its angles");
+        if (lab == null) {
+            problems.append("the head's Set up card has no Its angles pad\n");
+            return;
+        }
+        ui(() -> {
+            ScrollView sv = findScroll((View) get("panelBody"));
+            if (sv != null) {
+                int[] a = new int[2], b = new int[2];
+                lab.getLocationOnScreen(a);
+                sv.getLocationOnScreen(b);
+                sv.scrollBy(0, a[1] - b[1] - 20);
+            }
+        });
+        Emu.sleep(600);
+        shot("setup-head-angles");
+        int before = kidsInHand();
+        ui(() -> {
+            TextView copy = withText(parts, "Copy this angle");
+            if (copy != null) copy.performClick();
+        });
+        Emu.sleep(1200);
+        int after = kidsInHand();
+        ui(() -> {
+            TextView l2 = withText((View) get("parts"), "Its angles");
+            ScrollView sv = findScroll((View) get("panelBody"));
+            if (l2 != null && sv != null) {
+                int[] a = new int[2], b = new int[2];
+                l2.getLocationOnScreen(a);
+                sv.getLocationOnScreen(b);
+                sv.scrollBy(0, a[1] - b[1] - 20);
+            }
+        });
+        Emu.sleep(600);
+        shot("setup-head-angle-copied");
+        undoOnce();
+        Emu.sleep(800);
+        int undone = kidsInHand();
+        log.append("head angles: ").append(before).append(" -> copy ").append(after).append(" -> undo ").append(undone).append('\n');
+        if (after != before + 1) problems.append("Copy this angle: the head went from ").append(before).append(" to ").append(after).append(" drawings\n");
+        if (undone != before) problems.append("Copy this angle: one undo left ").append(undone).append(" drawings, not ").append(before).append('\n');
+        ui(() -> {
+            View tip = withDescription((View) get("parts"), "Tip the whole angle");
+            android.widget.SeekBar sb = tip instanceof ViewGroup ? findSeek((ViewGroup) tip) : null;
+            if (sb == null) return;
+            float x = sb.getPaddingLeft() + (sb.getWidth() - sb.getPaddingLeft() - sb.getPaddingRight()) * 0.75f, y = sb.getHeight() / 2f;   // +30 degrees
+            long t = android.os.SystemClock.uptimeMillis();
+            android.view.MotionEvent dn = android.view.MotionEvent.obtain(t, t, android.view.MotionEvent.ACTION_DOWN, x, y, 0);
+            android.view.MotionEvent upE = android.view.MotionEvent.obtain(t, t + 50, android.view.MotionEvent.ACTION_UP, x, y, 0);
+            sb.dispatchTouchEvent(dn);
+            sb.dispatchTouchEvent(upE);                                  // a tap on the track: start, move there, stop (the commit)
+            dn.recycle();
+            upE.recycle();
+        });
+        Emu.sleep(1000);
+        double[] rot = {Double.NaN};
+        ui(() -> {
+            CharacterDoc d = (CharacterDoc) get("character");
+            CharacterDoc.Node h = d.find((String) get("inHand"));
+            for (CharacterDoc.Node k : h.kids) if (k.json.has("rot") && k.json.optDouble("rot") != 0) rot[0] = k.json.optDouble("rot");
+        });
+        shot("setup-head-angle-tipped");
+        log.append("head angles: tipped ").append(rot[0]).append('\n');
+        if (!(Math.abs(rot[0] - 30) < 1.5)) problems.append("Tip the whole angle: no angle tipped 30 degrees (").append(rot[0]).append(")\n");
+        undoOnce();
+        Emu.sleep(600);
+    }
+
+    private static View clickableText(View v, String text) {
+        if (v instanceof TextView && v.isClickable() && v.isShown() && text.contentEquals(((TextView) v).getText())) return v;
+        if (v instanceof ViewGroup)
+            for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) {
+                View f = clickableText(((ViewGroup) v).getChildAt(i), text);
+                if (f != null) return f;
+            }
+        return null;
+    }
+
+    private static View firstOf(View v, Class<?> type) {
+        if (type.isInstance(v) && v.isShown()) return v;
+        if (v instanceof ViewGroup)
+            for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) {
+                View f = firstOf(((ViewGroup) v).getChildAt(i), type);
+                if (f != null) return f;
+            }
+        return null;
+    }
+
+    private String roleInHand() throws Exception {
+        String[] r = {null};
+        ui(() -> {
+            CharacterDoc d = (CharacterDoc) get("character");
+            String id = (String) get("inHand");
+            CharacterDoc.Node h = id == null ? null : d.find(id);
+            r[0] = h == null ? null : h.role;
+        });
+        return r[0];
+    }
+
+    /**
+     * The labelled body map and its path tabs (parity row 24, the pilot's bodyMap and crumbs): a tap on the map's left arm (on YOUR right)
+     * puts the left arm in hand; the path then reads the character and Left arm; a tap on the character's tab puts the part away. On the
+     * old code there is no map (the card had a row of chips).
+     */
+    private void bodyMapWorks() throws Exception {
+        View parts = (View) get("parts");
+        View map = firstOf(room.findViewById(android.R.id.content), cc.joycreator.avatar.ui.BodyMap.class);     // (on the card, or in a tablet's rail)
+        if (map == null) {
+            problems.append("Set up has no body map\n");
+            return;
+        }
+        ui(() -> {
+            float x = (74.5f + 14) * map.getWidth() / 128f, y = (63f + 4) * map.getHeight() / 136f;     // the middle of the left arm's line
+            long t = android.os.SystemClock.uptimeMillis();
+            android.view.MotionEvent dn = android.view.MotionEvent.obtain(t, t, android.view.MotionEvent.ACTION_DOWN, x, y, 0);
+            android.view.MotionEvent upE = android.view.MotionEvent.obtain(t, t + 40, android.view.MotionEvent.ACTION_UP, x, y, 0);
+            map.dispatchTouchEvent(dn);
+            map.dispatchTouchEvent(upE);
+            dn.recycle();
+            upE.recycle();
+        });
+        Emu.sleep(1200);
+        String role = roleInHand();
+        boolean tab = withText((View) get("parts"), "Left arm") != null;
+        shot("setup-body-map");
+        CharacterDoc doc = (CharacterDoc) get("character");
+        String cname = doc.name;
+        ui(() -> { View all = room.findViewById(android.R.id.content); View t = clickableText(all, cname); if (t != null) t.performClick(); });                                                 // the character's own tab: back out to the whole character
+        Emu.sleep(1000);
+        String after = roleInHand();
+        shot("setup-body-map-character");
+        log.append("body map: tapped the left arm -> ").append(role).append(", path tab Left arm ").append(tab).append(", the character's tab -> ").append(after).append('\n');
+        if (!"armL".equals(role)) problems.append("the body map's left arm put ").append(role).append(" in hand\n");
+        if (!tab) problems.append("the path tabs do not show Left arm\n");
+        if (after != null) problems.append("the character's path tab left ").append(after).append(" in hand\n");
+    }
+
+    /** Scrolls the card so the line {@code text} is near its top; false when the card has no such line. */
+    private boolean scrollToText(String text) throws Exception {
+        boolean[] found = {false};
+        ui(() -> {
+            TextView l = withText((View) get("parts"), text);
+            ScrollView sv = findScroll((View) get("panelBody"));
+            if (l == null || sv == null) return;
+            found[0] = true;
+            int[] a = new int[2], b = new int[2];
+            l.getLocationOnScreen(a);
+            sv.getLocationOnScreen(b);
+            sv.scrollBy(0, a[1] - b[1] - 20);
+        });
+        Emu.sleep(600);
+        return found[0];
+    }
+
+    private void click(String text) {
+        ui(() -> {
+            TextView t = withText((View) get("parts"), text);
+            if (t != null && t.isClickable()) t.performClick();
+            else if (t != null && t.getParent() instanceof View) ((View) t.getParent()).performClick();     // (a tick box: the row takes the tap)
+            else log.append("(no ").append(text).append(" to tap)\n");
+        });
+    }
+
+    private org.json.JSONObject inHandJson() throws Exception {
+        org.json.JSONObject[] j = {null};
+        ui(() -> {
+            CharacterDoc d = (CharacterDoc) get("character");
+            CharacterDoc.Node h = d.find((String) get("inHand"));
+            j[0] = h == null ? null : h.json;
+        });
+        return j[0];
+    }
+
+    /**
+     * Set up's Shapes (parity row 16, the pilot's shapesSection): the body (no pins) offers Add pins around it, which gives nine pins as ONE
+     * undo step; the face's "Talking" shape is posed (its pins on the picture, How far and Bouncy shown); Bouncy is one undo step; Done posing
+     * puts the Set up pins back. On the old code there is no Shapes section.
+     */
+    private void shapesWork() throws Exception {
+        part("torso", "setup-body-for-shapes");
+        if (!scrollToText("Shapes")) {
+            problems.append("the body's Set up card has no Shapes section\n");
+            return;
+        }
+        shot("setup-shapes-none");
+        click("Add pins around it");
+        Emu.sleep(900);
+        org.json.JSONObject j = inHandJson();
+        int pins = j == null || j.optJSONObject("mesh") == null ? 0 : j.optJSONObject("mesh").optJSONArray("pins").length();
+        scrollToText("Shapes");
+        shot("setup-shapes-pins-added");
+        undoOnce();
+        Emu.sleep(700);
+        j = inHandJson();
+        boolean gone = j == null || j.optJSONObject("mesh") == null || j.optJSONObject("mesh").optJSONArray("pins") == null || j.optJSONObject("mesh").optJSONArray("pins").length() == 0;
+        log.append("shapes: pins around it ").append(pins).append(", undone ").append(gone).append('\n');
+        if (pins != 9 || !gone) problems.append("Add pins around it: ").append(pins).append(" pins (9 wanted), one undo took them away: ").append(gone).append('\n');
+
+        part("face", "setup-face-for-shapes");
+        if (!scrollToText("Shapes")) {
+            problems.append("the face's Set up card has no Shapes section\n");
+            return;
+        }
+        click("Talking");
+        Emu.sleep(1000);
+        Object posing = null;
+        try {
+            posing = room.getClass().getMethod("posingShape").invoke(room);
+        } catch (Exception e) {
+            log.append("(posingShape: ").append(e).append(")\n");
+        }
+        boolean howFar = withText((View) get("parts"), "How far") != null;
+        scrollToText("Shapes");
+        shot("setup-shape-posing");
+        click("Bouncy");
+        Emu.sleep(800);
+        j = inHandJson();
+        boolean bouncy = false;
+        for (int i = 0; j != null && j.optJSONArray("shapes") != null && i < j.optJSONArray("shapes").length(); i++)
+            if ("Talking".equals(j.optJSONArray("shapes").optJSONObject(i).optString("name"))) bouncy = j.optJSONArray("shapes").optJSONObject(i).optBoolean("bounce");
+        undoOnce();
+        Emu.sleep(600);
+        click("Done posing");
+        Emu.sleep(600);
+        Object after = null;
+        try {
+            after = room.getClass().getMethod("posingShape").invoke(room);
+        } catch (Exception e) {
+            log.append("(posingShape: ").append(e).append(")\n");
+        }
+        log.append("shapes: posing ").append(posing).append(", How far shown ").append(howFar).append(", bouncy ").append(bouncy).append(", after Done ").append(after).append('\n');
+        if (posing == null || !howFar) problems.append("Talking: tapping it did not pose it (posing ").append(posing).append(", How far shown ").append(howFar).append(")\n");
+        if (!bouncy) problems.append("Bouncy did not make the Talking shape bouncy\n");
+        if (after != null) problems.append("Done posing left the shape posed\n");
+    }
+
+    private static android.widget.SeekBar findSeek(ViewGroup g) {
+        for (int i = 0; i < g.getChildCount(); i++) {
+            View k = g.getChildAt(i);
+            if (k instanceof android.widget.SeekBar) return (android.widget.SeekBar) k;
+            if (k instanceof ViewGroup) {
+                android.widget.SeekBar s = findSeek((ViewGroup) k);
+                if (s != null) return s;
+            }
+        }
+        return null;
     }
 
     /** How many drawings sit in the character's Extras group now. */
@@ -231,7 +621,7 @@ public class AvatarCardsTest {
         if (undone != before) problems.append("Add pictures: one undo press left ").append(undone).append(" in Extras, not ").append(before).append('\n');
 
         TextView[] tabs = (TextView[]) field(room, "stageTabs");
-        Emu.tap(tabs[0]);
+        stage(tabs, 0);
         Emu.sleep(1000);
         ui(() -> call("setLayersShown", false));                  // (Add pictures left the Layers list up: the Parts card is the one to photograph)
         Emu.sleep(600);
@@ -601,8 +991,30 @@ public class AvatarCardsTest {
         return null;
     }
 
+    /**
+     * A tap on the stage's tab; if the room is not on that stage after it (12-05: the first tap after the room is started by its
+     * intent went nowhere and every Set up picture showed Perform), the stage is chosen in code and the log says so.
+     */
+    private void stage(TextView[] tabs, int idx) {
+        Emu.tap(tabs[idx]);
+        Emu.sleep(400);
+        if ((Integer) get("stageIndex") != idx) {
+            log.append("(the tap on stage ").append(idx).append(" went nowhere: chosen in code)\n");
+            ui(() -> call("selectStage", idx));
+        }
+    }
+
     private void back() {
-        Emu.ins().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
+        for (int i = 0; i < 3; i++) {
+            try {
+                Emu.ins().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
+                return;
+            } catch (SecurityException notOurs) {                     // (no window of ours had the focus yet: a sheet still opening)
+                log.append("(back key refused, again in 0.8 s)\n");
+                Emu.sleep(800);
+            }
+        }
+        Emu.shell("input keyevent 4");                                 // (the shell's back key: no window check)
     }
 
     private Bitmap made() {
@@ -670,9 +1082,21 @@ public class AvatarCardsTest {
         }
     }
 
+    /** Studio's look, measured at every picture (12-05). */
+    private LookSweep look;
+
     private void shot(String name) throws Exception {
         Bitmap s = Emu.screen();
         assertNotNull("no screenshot", s);
+        ui(() -> look.views(name));
+        if (!name.startsWith("door-") && !name.equals("menu") && !name.contains("sheet")) {
+            android.graphics.Rect[] pr = {null};
+            ui(() -> {
+                View b = (View) get("panelBody");
+                if (b.isShown()) pr[0] = onScreen(b);
+            });
+            if (pr[0] != null) look.rightHalf(s, pr[0], com.fadcam.ui.faditor.Studio.SURFACE, name);
+        }
         if (!name.startsWith("door-") && !name.equals("menu") && !name.contains("sheet")) watchCharacter(s, name);   // (those cover the stage)
         Emu.save(s, new File(out, name + ".png"));
         s.recycle();

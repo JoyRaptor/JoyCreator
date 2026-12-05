@@ -875,6 +875,7 @@ final class SpriteBlendGlEffect implements GlEffect {
             Bitmap b = com.fadcam.ui.faditor.compositor.CharacterMotionRaster.draw(
                     puppet, item, timeMs, aspect, side, characterPicture);
             if (b == null) return false;
+            if (characterPicture != null && characterPicture != b) characterPicture.recycle();   // its size changed: a new one
             characterPicture = b;
             if (cellTexture == 0) cellTexture = PipGl.newStillTexture();
             GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, cellTexture);
@@ -1017,6 +1018,10 @@ final class SpriteBlendGlEffect implements GlEffect {
                 if (meshExposureCell != null) {
                     meshExposureCell.recycle();
                     meshExposureCell = null;
+                }
+                if (characterPicture != null) {   // the character's picture, reused frame to frame (Codex X6 C13)
+                    characterPicture.recycle();
+                    characterPicture = null;
                 }
                 try {
                     if (meshStamp != null) meshStamp.release();

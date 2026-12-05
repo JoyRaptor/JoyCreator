@@ -30,8 +30,12 @@ import java.util.UUID;
  *     (JoybotStorage: the sheet renamed as one of his writes; R groups writes into one undo step)
  * ... -e do tool -e tool vislab_pick_look -e args '{"name":"..."}' -e request R
  *     (an app-wide Joybot tool, AppActions.execute)
+ * ... -e do watch    (from now on, remember the screen in front; send before opening a room)
+ * ... -e do joybot   (press Joybot's button on the screen in front, as a finger would)
+ * ... -e do state    (the screen in front, whether the chat stands inside it, the panel's and his button's place)
  * </pre>
- * Results: {@code adb logcat -s JoybotProbe}.
+ * The last three need no screen reading: a room that draws all the time (VisLab, TextLab) never lets uiautomator
+ * read it. Results: {@code adb logcat -s JoybotProbe}.
  */
 public final class JoybotWriteProbe extends BroadcastReceiver {
 
@@ -44,7 +48,10 @@ public final class JoybotWriteProbe extends BroadcastReceiver {
         final PendingResult done = goAsync();
         new Thread(() -> {
             try {
-                if ("seed".equals(what)) seed(app);
+                if ("watch".equals(what)) watch(app);
+                else if ("joybot".equals(what)) onMain(JoybotWriteProbe::pressJoybot);
+                else if ("state".equals(what)) onMain(JoybotWriteProbe::state);
+                else if ("seed".equals(what)) seed(app);
                 else if ("sheetname".equals(what)) sheetName(app, intent);
                 else if ("tool".equals(what)) tool(app, intent);
                 else FLog.w(TAG, "PROBE unknown do=" + what);
@@ -54,6 +61,69 @@ public final class JoybotWriteProbe extends BroadcastReceiver {
                 done.finish();
             }
         }, "joybot-probe").start();
+    }
+
+    private static volatile java.lang.ref.WeakReference<android.app.Activity> front = new java.lang.ref.WeakReference<>(null);
+    private static boolean watching;
+
+    private static synchronized void watch(Context app) {
+        if (watching || !(app instanceof android.app.Application)) { FLog.i(TAG, "PROBE watching"); return; }
+        watching = true;
+        ((android.app.Application) app).registerActivityLifecycleCallbacks(new android.app.Application.ActivityLifecycleCallbacks() {
+            @Override public void onActivityResumed(android.app.Activity a) { front = new java.lang.ref.WeakReference<>(a); }
+            @Override public void onActivityCreated(android.app.Activity a, android.os.Bundle b) { }
+            @Override public void onActivityStarted(android.app.Activity a) { }
+            @Override public void onActivityPaused(android.app.Activity a) { }
+            @Override public void onActivityStopped(android.app.Activity a) { }
+            @Override public void onActivitySaveInstanceState(android.app.Activity a, android.os.Bundle b) { }
+            @Override public void onActivityDestroyed(android.app.Activity a) { }
+        });
+        FLog.i(TAG, "PROBE watching");
+    }
+
+    /** Runs {@code r} on the main thread and waits for it (up to a minute: a busy room answers late, never not at all). */
+    private static void onMain(Runnable r) throws InterruptedException {
+        java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> { try { r.run(); } finally { done.countDown(); } });
+        if (!done.await(60, java.util.concurrent.TimeUnit.SECONDS)) FLog.w(TAG, "PROBE main thread did not answer in 60 s");
+    }
+
+    @androidx.annotation.Nullable
+    private static android.view.View joybotButton(android.view.View v) {
+        if (com.fadcam.ui.lobby.arrival.JoybotOpen.BUTTON_TAG.equals(v.getTag()) && v.isShown()) return v;
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                android.view.View hit = joybotButton(g.getChildAt(i));
+                if (hit != null) return hit;
+            }
+        }
+        return null;
+    }
+
+    private static void pressJoybot() {
+        android.app.Activity a = front.get();
+        android.view.View b = a != null && a.getWindow() != null ? joybotButton(a.getWindow().getDecorView()) : null;
+        FLog.i(TAG, "PROBE joybot pressed=" + (b != null && b.performClick()) + " in " + (a != null ? a.getClass().getSimpleName() : "nothing"));
+    }
+
+    private static void state() {
+        android.app.Activity a = front.get();
+        if (a == null || a.getWindow() == null) { FLog.i(TAG, "PROBE state: nothing in front (send do=watch first)"); return; }
+        android.view.View decor = a.getWindow().getDecorView();
+        android.view.View chat = decor.findViewById(com.fadcam.R.id.chat_reveal);
+        android.view.View b = joybotButton(decor);
+        FLog.i(TAG, "PROBE state front=" + a.getClass().getSimpleName() + " resumed=" + !a.isFinishing()
+                + " window=" + decor.getWidth() + "x" + decor.getHeight()
+                + " chatInRoom=" + (chat != null && chat.isShown()) + " panel=" + rect(chat)
+                + " chatActive=" + AIChatState.chatActive + " joybotButton=" + rect(b));
+    }
+
+    private static String rect(@androidx.annotation.Nullable android.view.View v) {
+        if (v == null) return "none";
+        int[] at = new int[2];
+        v.getLocationOnScreen(at);
+        return "[" + at[0] + "," + at[1] + "," + (at[0] + v.getWidth()) + "," + (at[1] + v.getHeight()) + "]";
     }
 
     private static void seed(Context app) throws Exception {

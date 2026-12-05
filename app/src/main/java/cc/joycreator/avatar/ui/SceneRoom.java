@@ -322,7 +322,7 @@ public final class SceneRoom {
         final java.util.Set<String> skip = new java.util.HashSet<>(), mineIds = new java.util.HashSet<>();
         for (JSONObject it : s.cast()) {
             String id = it.optString("id");
-            if (loading.contains(id) && false) skip.add(id);
+            if (loading.contains(id)) skip.add(id);
             else if (loading.add(id)) mineIds.add(id);
         }
         final long asked = android.os.SystemClock.uptimeMillis();

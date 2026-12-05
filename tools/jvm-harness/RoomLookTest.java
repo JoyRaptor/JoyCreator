@@ -53,6 +53,10 @@ public class RoomLookTest {
         eq("tick min h", RoomLook.TICK_MIN_H_DP, num(".tg", "min-height:(\\d+)px"));
         eq("tick sp", RoomLook.TICK_SP, num(".tg span", "font-size:(\\d+(?:\\.\\d+)?)px"));
         eq("top bar", RoomLook.TOP_BAR_DP, num("#top", "height:(\\d+)px"));
+        eq("top round button", RoomLook.TOP_BUTTON_DP, num(".ib", "width:(\\d+)px"));
+        eq("top name sp", RoomLook.TOP_NAME_SP, num("#top .name span", "font:\\d+ (\\d+(?:\\.\\d+)?)px"));
+        eq("top dot", RoomLook.TOP_DOT_DP, num("#top .name i", "width:(\\d+)px"));
+        eq("top joybot", RoomLook.TOP_JOYBOT_DP, num("#bjoy", "width:(\\d+)px"));
         eq("panel fraction", RoomLook.PANEL_FRACTION * 100, num("#panel", "height:(\\d+)%"));
         eq("rail sp", RoomLook.RAIL_SP, num(".rail button", "font:\\d+ (\\d+(?:\\.\\d+)?)px"));
         String d = "app/src/main/java/cc/joycreator/avatar/";
@@ -61,6 +65,9 @@ public class RoomLookTest {
         wired(d + "ui/MotionSections.java", "RoomLook.SLIDER_LABEL_DP", "RoomLook.SLIDER_VALUE_DP", "RoomLook.SLIDER_MIN_H_DP", "RoomLook.SLIDER_LABEL_SP", "RoomLook.SLIDER_VALUE_SP", "RoomLook.NOTE_SP");
         wired(d + "ui/PerformPanel.java", "RoomLook.TICK_BOX_DP", "RoomLook.TICK_RADIUS_DP", "RoomLook.TICK_MIN_H_DP", "RoomLook.TICK_SP");
         wired(d + "AvatarRoomActivity.java", "RoomLook.TOP_BAR_DP", "RoomLook.PANEL_FRACTION", "RoomLook.RAIL_SP");
+        // audit item 5: the top bar carries the character's name (tap renames) and Joybot's orb, as the pilot's #top
+        wired(d + "AvatarRoomActivity.java", "RoomLook.TOP_BUTTON_DP", "RoomLook.TOP_NAME_SP", "RoomLook.TOP_DOT_DP", "RoomLook.TOP_JOYBOT_DP",
+                "R.drawable.joybot_orb", "EXTRA_ROOM, \"AVATAR\"", "JoybotOpen.markButton(joy)", "askRenameCharacter");
         System.out.println(fails == 0 ? "RoomLookTest: all passed" : "RoomLookTest: " + fails + " FAILED");
         System.exit(fails == 0 ? 0 : 1);
     }

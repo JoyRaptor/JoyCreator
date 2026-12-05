@@ -193,6 +193,9 @@ internal object StockAsk {
         d.getButton(android.content.DialogInterface.BUTTON_POSITIVE)?.setOnClickListener {
             if (a.onPositive?.invoke() != false) d.dismiss()
         }
+        // No and the third answer close at once (the stock dialog closes them through a posted message).
+        d.getButton(android.content.DialogInterface.BUTTON_NEGATIVE)?.setOnClickListener { d.dismiss(); a.onNegative?.invoke() }
+        d.getButton(android.content.DialogInterface.BUTTON_NEUTRAL)?.setOnClickListener { d.dismiss(); a.onNeutral?.invoke() }
         return JbShown(d) { d.getButton(it) }
     }
 }

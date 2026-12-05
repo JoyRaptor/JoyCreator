@@ -129,7 +129,10 @@ class JbAsk internal constructor(val context: Context, val kind: Kind, val dange
 
     fun title(t: CharSequence?) = apply { title = t }
     fun title(res: Int) = apply { title = context.getText(res) }
-    fun message(m: CharSequence?) = apply { message = m }
+    /** Made plain first, as messages are ([PlainWords]): a question never shows technical words. */
+    fun message(m: CharSequence?) = apply {
+        message = if (m == null) null else PlainWords.forPerson(m.toString()).let { if (it == m.toString()) m else it }
+    }
     fun view(v: android.view.View?) = apply { view = v }
     fun items(labels: List<CharSequence>, pick: (Int) -> Unit) = apply { items = labels.toTypedArray(); singleChoice = false; checked = -1; onItem = pick }
     fun singleChoice(labels: List<CharSequence>, chosen: Int, pick: (Int) -> Unit) = apply { items = labels.toTypedArray(); singleChoice = true; checked = chosen; onItem = pick }

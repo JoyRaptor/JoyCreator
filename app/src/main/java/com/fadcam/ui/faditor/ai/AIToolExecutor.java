@@ -407,8 +407,10 @@ public class AIToolExecutor {
 
             33d. author_sprite_animation — Create a NAMED animation on a sheet: an ordered
                 run of cell indices with a cadence. This is the one people give up on doing
-                by hand. Frames are validated against the sheet's cell count before anything
-                is saved. "weights" is optional and parallel to "frames" — how many ticks
+                by hand. Cells are numbered from 0, left to right, top to bottom; a range
+                ("0-3") or a cell's saved name also works. Frames are checked against the
+                sheet's cells before anything is saved. Once saved, place_sprite puts it on
+                the video. "weights" is optional and parallel to "frames" — how many ticks
                 each frame is HELD (1 = normal, 2 = "on twos"); omit it for uniform timing.
                 "fps" 0 or absent = inherit the sheet's fps.
                 args: {"sheetId":"...","name":"walk","frames":[0,1,2,3],
@@ -1862,6 +1864,25 @@ public class AIToolExecutor {
         return total == 0 ? 0f : (float) opaque / total;
     }
 
+    /**
+     * A sheet by its id, or by its name when the model used the name it sees ("Sprite") as the id: one match
+     * only, any case. Null when neither finds exactly one.
+     */
+    @Nullable
+    private static com.fadcam.ui.faditor.sprite.SpriteSheet sheetByIdOrName(@NonNull FaditorProject proj,
+                                                                           @NonNull String ref) {
+        com.fadcam.ui.faditor.sprite.SpriteSheet byId = proj.spriteSheetById(ref);
+        if (byId != null) return byId;
+        com.fadcam.ui.faditor.sprite.SpriteSheet found = null;
+        for (com.fadcam.ui.faditor.sprite.SpriteSheet s : proj.getSpriteSheets()) {
+            if (s.getName() != null && s.getName().trim().equalsIgnoreCase(ref.trim())) {
+                if (found != null) return null;   // two sheets share that name: the id has to say which
+                found = s;
+            }
+        }
+        return found;
+    }
+
     @NonNull
     private static String availableSheetsLine(@NonNull FaditorProject proj) {
         java.util.List<com.fadcam.ui.faditor.sprite.SpriteSheet> sheets = proj.getSpriteSheets();
@@ -2021,31 +2042,23 @@ public class AIToolExecutor {
      * flickering animation rather than as a bad number.</p>
      */
     private String toolAuthorSpriteAnimation(@NonNull JSONObject args) {
-        String sheetId = args.optString("sheetId", "");
+        String sheetId = args.optString("sheetId", args.optString("sheet", ""));   // place_sprite calls it "sheet"
         if (sheetId.isEmpty()) return "Error: 'sheetId' is required.";
         String name = args.optString("name", "").trim();
         if (name.isEmpty()) return "Error: 'name' is required (what to call this animation).";
-        org.json.JSONArray framesJson = args.optJSONArray("frames");
-        if (framesJson == null || framesJson.length() == 0) {
-            return "Error: 'frames' must be a non-empty array of cell indices, e.g. [0,1,2,3].";
-        }
         FaditorProject proj = storage.load(projectId);
         if (proj == null) return "Error: project not found";
-        com.fadcam.ui.faditor.sprite.SpriteSheet sheet = proj.spriteSheetById(sheetId);
+        com.fadcam.ui.faditor.sprite.SpriteSheet sheet = sheetByIdOrName(proj, sheetId);
         if (sheet == null) {
             return "Error: no sprite sheet with id '" + sheetId + "'. " + availableSheetsLine(proj);
         }
 
-        int cellCount = Math.max(0, sheet.getCols() * sheet.getRows());
-        java.util.List<Integer> frames = new java.util.ArrayList<>();
-        for (int i = 0; i < framesJson.length(); i++) {
-            int cell = framesJson.optInt(i, -1);
-            if (cell < 0 || cell >= cellCount) {
-                return "Error: frame " + i + " is cell " + cell + ", but this sheet has "
-                        + cellCount + " cells (0.." + (cellCount - 1) + ").";
-            }
-            frames.add(cell);
-        }
+        // Owner's Note 20, 12-03: a four-cell list sent as text ("0,1,2,3"), a range or the cells' names was
+        // refused every time, and Joybot gave up. Every honest shape is read; only a cell not on the sheet is
+        // refused, and the refusal says which cells are (SpriteFrameArgs). A sequence counts its frames.
+        SpriteFrameArgs.Result parsed = SpriteFrameArgs.parse(args.opt("frames"), sheet);
+        if (!parsed.ok()) return "Error: " + parsed.error;
+        java.util.List<Integer> frames = parsed.frames;
 
         String type = args.optString("type", "loop");
         if (!"loop".equals(type) && !"pingpong".equals(type) && !"once".equals(type)) {

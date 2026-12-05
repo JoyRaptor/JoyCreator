@@ -74,3 +74,25 @@ and JoyBrush requests are not resumable. The bench runs 53 tasks with a fake mod
   differ from what the agent left even when the person changed nothing. That would make the agent stop and re-read for no reason, and only a phone with a live model shows how
   often. The check must compare structure the agent cares about (items, times, ids), not raw JSON, and needs a bench task where the editor re-saves unchanged (it fails on a
   raw-JSON digest) beside the existing `userEdit` task (it must refuse). Do both before shipping it; Studio only, VisLab and JoyBrush later.
+
+## 12-05: the owner's 12-03 sprite refusal (Note 20, build 86b0f1802), fixed
+- **What he saw:** in Studio he tapped Joybot's own sprite button ("Make an animation"); Joybot said `author_sprite_animation`
+  "won't accept a short four-cell frame list for this sheet, so it keeps refusing", offered to put the whole sheet on the video,
+  then said it had no tool to place a sprite sheet and offered Sprite Lab. Nothing happened.
+- **Already fixed on `joy-creator` before this?** No. None of the three causes had been touched since his build.
+- **Cause 1 (the refusal):** the tool went to the model with open arguments, so models guessed the frame list's shape (one string
+  "0,1,2,3", names, a range); only a real number array was read, every other shape got the same refusal, and the model retried
+  the same shape. Image sequences were also counted as a new sheet's 3x3 grid. Fix: `SpriteFrameArgs` reads every honest shape and
+  counts `cellCount()`; the sheet may be named by its name; the refusal lists the cells and names there are; the tool now has an
+  exact schema (`AgentTools.authorSpriteAnimationJson`, frames = whole numbers).
+- **Cause 2 (a suggestion that dead-ends):** the button's words do bring the sprite tools; it failed only because of cause 1.
+  Guard added: every sheet idea in Studio and Sprite Lab must route to the sprites family (`IdeaEngineTest`).
+- **Cause 3 (the contradiction):** tools are chosen per message from its words, and "yes" names none, so the answer to his yes
+  went without `place_sprite` (Studio has had it since 10-16). Fix: `ToolRouter.followUp` + `JoybotAgent` keep the previous
+  request's own families (words + more_tools; never what it carried, so a long chat doesn't grow); not in VisLab/JoyBrush/TextLab.
+  "Take me there" to Sprite Lab already works (`open_room` is a core tool, `ChatPane.route("spritelab")`).
+- **Proof:** `run-spriteframes.sh` 23 (failed 14 first), `run-ideas.sh` 1,632 (failed 5 first), bench tasks
+  `sprite-animate-frames-as-text`, `sprite-animate-by-name`, `sprite-animate-off-sheet`; cloud Studio 141/141 and Joybot suites
+  (run 47491499154). Both scripts join the cloud joybot suite (the cloud reads `tools/cloud` from `joy-creator`, so they run from
+  the next test run after landing). Not tried with a live model or on a phone.
+

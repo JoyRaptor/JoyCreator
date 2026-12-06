@@ -112,12 +112,17 @@ public class AvatarSceneUndoTest {
             // 3. the change kept by the autosave first, then Undo: still taken back, and kept again without it
             TextView again = chip(app.getString(com.fadcam.R.string.avatar_never_still));   // (Undo rebuilds the cards: the chip as shown now)
             ui(again::performClick);
-            Emu.sleep(4000);                                                     // (the autosave runs 1.5 s after a change)
+            Emu.sleep(2000);                                                     // (the autosave runs 1.5 s after a change; the folder thread may be slow)
+            long keptBy = System.currentTimeMillis() + 30_000;
+            while (Boolean.TRUE.equals(field(room, "unsaved")) && System.currentTimeMillis() < keptBy) Emu.sleep(500);
+            assertEquals("the autosave kept the change", false, field(room, "unsaved"));
             String[] kept = dot();
             log.append("off and autosaved: Never still ").append(neverStill()).append(", dot ").append(kept[0]).append(" / ").append(kept[1]).append('\n');
             assertEquals(false, neverStill());
             Emu.tap((View) field(room, "undoButton"));
-            Emu.sleep(4000);
+            Emu.sleep(2000);
+            long backBy = System.currentTimeMillis() + 30_000;
+            while (Boolean.TRUE.equals(field(room, "unsaved")) && System.currentTimeMillis() < backBy) Emu.sleep(500);
             String[] back = dot();
             log.append("Undo after the autosave: Never still ").append(neverStill()).append(", dot ").append(back[0]).append(" / ").append(back[1])
                     .append(", unsaved ").append(field(room, "unsaved")).append('\n');

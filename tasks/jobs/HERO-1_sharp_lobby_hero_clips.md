@@ -18,7 +18,7 @@ projects slow.
 - [x] SpriteLab: the hero plays the real sprite sheet live, native resolution, nearest-neighbour for pixel art, true frame timing.
 - [x] Avatar: a muted clip of the last take or scene, through the same piece.
 - [x] JoyBrush: a full-resolution still of the latest drawing (time-lapse clip: later job, below).
-- [~] Studio, cheapest first (a and d built; b and c not): (a) the project's export, muted, jumping between 3-4 one-second moments
+- [~] Studio, cheapest first (a and d built; b and c stay designed fallbacks, a later job): (a) the project's export, muted, jumping between 3-4 one-second moments
       with short crossfades; (b) frames the editor preview already drew while Play ran; (c) a background
       mini-export only when charging or idle; (d) a slow pan/zoom over the still.
 - [x] Failing-first tests: moment picker, fallbacks, file naming.
@@ -46,6 +46,14 @@ projects slow.
   with detail (not black). Frame times: Sharp vs Classic the same in alternating runs on one hero (2-9% slow frames,
   10-11 ms median); spells of 78% slow frames came and went in both, with the GPU at its lowest clock (phone state,
   not the clips; the lobby's constant redraw is the known cause). Shots: `tasks/screens/hero-1-20261205/after_*.jpg`.
+- 12-05 night (orchestrator's close-out list, branch `claude/hero-clips-ebebb5`): Sprite Lab frame sequences
+  (separate pictures) now play live like sheets: laid into one sheet inside one sheet's memory and the GPU's side
+  limit (`HeroPick.sequencePlan`, `HeroSprite.sequence`). The idle lobby's constant redraw was found and fixed: Joybot's
+  hover moved his button 0.03 px a frame, and because he may draw outside his box (clipChildren off all the way up)
+  Android redrew the WHOLE lobby for each move, 60 times a second, while nothing visible moved. His hover and the
+  hero's slow drift now take a new place only when they have moved a quarter of a pixel (`JoybotHover`,
+  `HeroPick.driftStep`): the same motion on screen, a few drawings a second. Tests: `run-lobbyidle.sh` 8 and
+  `run-heroclips.sh` 78 checks, each failing first on the old behaviour (60 drawings a second).
 - Not checked on the phone: the evening fixes (30 fps schedule, one-picture Sprite Lab sheet, Avatar clip by file
   and door) and a large JoyBrush drawing's still (the one tried was a 256 px board, so its still is 256 px).
 
@@ -68,8 +76,9 @@ projects slow.
 - [x] Piece 4: SpriteLab live sheet; JoyBrush full-res still.
 - [x] Piece 5: Studio tier (a) moment picker over the export, (d) pan/zoom.
 - [x] Piece 6: Avatar clip.
-- [ ] Studio (b) frames the editor preview drew while Play ran, (c) a background mini-export when charging or idle: not built (the editor and exporter are held by the Studio solid and motion blur sessions); a follow-up job.
-- [ ] Sprite Lab frame sequences (separate pictures) still drift over their first frame.
+- [ ] Later job (not this card; orchestrator 12-05: they stay designed fallbacks): Studio (b) frames the editor preview drew while Play ran, (c) a background mini-export when charging or idle (the editor and exporter are held by the Studio solid and motion blur sessions).
+- [x] Sprite Lab frame sequences (separate pictures) play live like sheets.
+- [x] The idle lobby draws only when something visibly moves (Joybot's hover, the hero drift).
 - [ ] Later job (not this card): JoyBrush time-lapse clip of the latest drawing.
 
 ## Specs, handoffs and evidence

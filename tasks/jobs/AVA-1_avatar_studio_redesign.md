@@ -910,3 +910,8 @@ Not fixed here.
 - New files only: `tools/avatarlab/**`. The owner's PSD is never committed (`tools/avatarlab/local/` is ignored).
 - The pilot's solver is the reference for behaviour, not a second engine to ship: the phone reuses
   `PuppetPoseResolver`, `PinWarpStrip`, `FabrikSolver`, `DangleSim`, the puppet mesh engine and the tracking bus.
+
+## Resume here (12-06 evening, wrapped up to save cloud credits)
+- Done: scene undo fix (lane Q) landed on joy-creator 3271567a; AvatarSceneUndoTest and AvatarStillFramesTest pass on the cloud emulator. Lane O and P fixes for item 43 were already on joy-creator (ddb6b72).
+- Left: checklist item 43 (smooth dragging, character alone in Perform after ~15 s idle) needs its Note 9 re-measure on a build of 3271567a or later, plus a Note 9 look at scene undo (scene, Perform, Never still off, Undo brings it back, Redo offered, dot unchanged). If both pass, Avatar is 43 of 43 and goes to the owner's Note 20 for his hands-on pass (he installs or asks; never an agent unasked).
+- Known, unrelated: the emulator "all" run fails only AvatarFaceReplayTest (Puff puff checks), on joy-creator too.

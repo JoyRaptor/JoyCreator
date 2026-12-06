@@ -92,20 +92,19 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private LinearLayout panel;
     private LinearLayout bottomRow;                      // holds the panel (and, on a tablet held upright, the rail beside it)
     private cc.joycreator.avatar.ui.LayersView rail;     // the tablet's rail: the layers, always there (spec A14)
-    private cc.joycreator.avatar.ui.MapHeader railMap;   // over the rail's layers: the body map and path tabs (PARITY row 24)
-    private LinearLayout railBox;                        // the rail: railMap above rail
+    private cc.joycreator.avatar.ui.MapHeader headMap;   // the panel's head: body map, path, Layers, the four-way row, the card's shortcuts (items 17, 18)
+    private LinearLayout railBox;                        // the tablet's rail: the layers
     private boolean tabletRail;
 
     /** The rail's layers and its body map follow the part in hand. */
     private void showRail(CharacterDoc d) {
         if (rail == null || d == null) return;
         rail.show(d, inHand);
-        if (railMap != null && parts != null && tabletRail) railMap.show(d, inHand, poseEditing(), parts.mapHost);
     }
 
     @Override
-    public int mapMode() {
-        return tabletRail ? cc.joycreator.avatar.ui.MapHeader.CHIPS_ONLY : cc.joycreator.avatar.ui.MapHeader.FULL;
+    public cc.joycreator.avatar.ui.MapHeader panelHead() {
+        return headMap;
     }
 
     @Override
@@ -117,7 +116,6 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     public void openGround() {
         selectStage(2);                                         // Ground and walking lives on Motion's card
     }
-    private TextView pathName;
     private PartsView parts;
     private PerformPanel performPanel;
     private volatile java.util.Map<String, Object> lastSignals;
@@ -164,7 +162,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private boolean looping;
     private long lastFrameNs;
     private LayersView layers;
-    private TextView partsTab, layersTab, undoButton, redoButton;
+    private TextView layersButton, undoButton, redoButton;
     private boolean showLayers;
     private String inHand;
     private RoomEdit edit;
@@ -390,8 +388,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setBackgroundColor(Studio.SURFACE);
-        panel.addView(buildPanelHeader(), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(44)));
-        panel.addView(buildStageRow(), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(36)));
+        panel.addView(buildPanelHead(), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         parts = new PartsView(this, this);
         layers = new LayersView(this, this);
         android.widget.FrameLayout body = new android.widget.FrameLayout(this);
@@ -403,12 +400,9 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         body.addView(sceneRoom.cardView(), new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         panel.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         rail = new cc.joycreator.avatar.ui.LayersView(this, this);
-        railMap = new cc.joycreator.avatar.ui.MapHeader(this, cc.joycreator.avatar.ui.MapHeader.MAP_AND_PATH);     // row 24: the body map and path tabs over the layers
-        railMap.setPadding(px(8), px(4), px(8), px(4));
         railBox = new LinearLayout(this);
         railBox.setOrientation(LinearLayout.VERTICAL);
         railBox.setBackgroundColor(Studio.SURFACE);
-        railBox.addView(railMap);
         railBox.addView(rail, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         bottomRow = new LinearLayout(this);
         bottomRow.addView(panel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
@@ -576,7 +570,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         // in a scene: the scene's name, and who is in hand after a dot (the pilot's "Meadow · Topps")
         String scene = inScene && sceneRoom.scene() != null ? sceneRoom.scene().name() : null;
         topName.setText(scene == null ? characterName() : sceneRoom.hand() != null ? scene + " · " + characterName() : scene);
-        if (pathName != null && scene == null) pathName.setText(characterName());   // (the panel's title follows a rename)
+        if (headMap != null && scene == null && parts != null && character != null) parts.show(character, inHand, stageIndex);   // (the path's first tab follows a rename)
         String s = getString(R.string.avatar_hover_rename_character);
         TooltipCompat.setTooltipText(topNameBox, s);
         topNameBox.setContentDescription(characterName() + ". " + s);
@@ -727,45 +721,42 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         saveDot.setContentDescription(s);
     }
 
-    private View buildPanelHeader() {
-        LinearLayout h = new LinearLayout(this);
-        h.setGravity(Gravity.CENTER_VERTICAL);
-        h.setPadding(px(12), 0, px(12), 0);
-        pathName = new TextView(this);
-        pathName.setTextColor(Studio.INK);
-        pathName.setTextSize(TypedValue.COMPLEX_UNIT_SP, com.fadcam.ui.faditor.SheetKit.TITLE_SP);
-        com.fadcam.ui.type.Type.display(pathName, com.fadcam.ui.type.Type.EXTRA);   // (Studio's title face, as its sheets')
-        TooltipCompat.setTooltipText(pathName, getString(R.string.avatar_hover_path_character));
-        h.addView(pathName, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        // Parts | Layers: two equal ways to look at the same character, so a two-way switch (rule A0)
-        partsTab = switchHalf(getString(R.string.avatar_parts), getString(R.string.avatar_hover_parts));
-        layersTab = switchHalf(getString(R.string.avatar_layers), getString(R.string.avatar_hover_layers));
-        partsTab.setOnClickListener(v -> setLayersShown(false));
-        layersTab.setOnClickListener(v -> setLayersShown(true));
-        h.addView(partsTab, new LinearLayout.LayoutParams(px(64), px(32)));
-        h.addView(layersTab, new LinearLayout.LayoutParams(px(64), px(32)));
+    /**
+     * The panel's head (audit items 17, 18; the pilot's #panelhead): the small body map at the left; beside it the path as slanted tabs
+     * with the Layers button at the row's end, the four-way row under it, and the card's shortcuts under that. A hairline under it.
+     */
+    private View buildPanelHead() {
+        headMap = new cc.joycreator.avatar.ui.MapHeader(this);
+        // Layers: the pilot's .chip.lay, its picture only (32 x 30); ON = solid cyan with the picture cut out
+        layersButton = cc.joycreator.avatar.ui.RoomChip.make(this, "", false, getString(R.string.avatar_hover_layers), v -> setLayersShown(!showLayers), R.drawable.av_ic_layers);
+        layersButton.setPadding(0, 0, 0, 0);
+        layersButton.setCompoundDrawablePadding(0);
+        layersButton.setGravity(Gravity.CENTER);
+        android.graphics.drawable.Drawable ic = layersButton.getCompoundDrawablesRelative()[0];
+        if (ic != null) {                                                    // (centred: the picture as the button's middle, not its start)
+            layersButton.setCompoundDrawablesRelative(null, null, null, null);
+            layersButton.setForeground(new android.graphics.drawable.InsetDrawable(ic, 0));
+            layersButton.setForegroundGravity(Gravity.CENTER);
+        }
+        headMap.setTrailing(layersButton);
+        headMap.setRail(buildStageRow());
+        android.graphics.drawable.GradientDrawable fill = new android.graphics.drawable.GradientDrawable();
+        fill.setColor(Studio.PANEL);
+        android.graphics.drawable.LayerDrawable ground = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{
+                new android.graphics.drawable.ColorDrawable(Studio.LINE), fill});
+        ground.setLayerInset(1, 0, 0, 0, Math.max(1, px(1)));             // (#panelhead border-bottom: 1px var(--line))
+        headMap.setBackground(ground);
         setLayersShown(false);
-        return h;
-    }
-
-    private TextView switchHalf(String label, String hover) {
-        TextView t = new TextView(this);
-        t.setText(label);
-        t.setGravity(Gravity.CENTER);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        com.fadcam.ui.type.Type.body(t, com.fadcam.ui.type.Type.MEDIUM);
-        TooltipCompat.setTooltipText(t, hover);
-        t.setContentDescription(hover);
-        return t;
+        return headMap;
     }
 
     private void setLayersShown(boolean on) {
         showLayers = on;
-        for (int i = 0; i < 2; i++) {
-            TextView t = i == 0 ? partsTab : layersTab;
-            boolean chosen = (i == 1) == on;
-            cc.joycreator.avatar.ui.RoomAnim.pill(t, px(999), chosen ? Studio.ARMED : Studio.RAISED, chosen ? Studio.GROUND : Studio.INK_DIM);   // a pill, as Studio's chips; eases .15 s
-        }
+        layersButton.setSelected(on);                                        // (the picture cuts out to the ground colour when ON)
+        cc.joycreator.avatar.ui.RoomAnim.pill(layersButton, px(16), on ? Studio.ARMED : Studio.RAISED, on ? Studio.GROUND : Studio.INK_DIM);   // eases .15 s
+        String lh = getString(on ? R.string.avatar_hover_layers_back : R.string.avatar_hover_layers);
+        TooltipCompat.setTooltipText(layersButton, lh);
+        layersButton.setContentDescription(lh);
         applyPanels();
         refreshPins();
         updateGl();
@@ -793,21 +784,28 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         if (glStage != null) updateGl();
     }
 
+    /** The four-way row (the pilot's .rail): a raised track, fully round, 2 dp in; each way 36 dp high, 12.5 sp semibold. */
     private LinearLayout buildStageRow() {
         LinearLayout row = new LinearLayout(this);
-        row.setPadding(px(8), 0, px(8), 0);
+        int in = px(2);
+        row.setPadding(in, in, in, in);
+        GradientDrawable track = new GradientDrawable();
+        track.setColor(Studio.RAISED);
+        track.setCornerRadius(px(999));
+        row.setBackground(track);
         for (int i = 0; i < 4; i++) {
             final int idx = i;
             TextView t = new TextView(this);
             t.setText(STAGE_NAMES[i]);
             t.setGravity(Gravity.CENTER);
             t.setTextSize(TypedValue.COMPLEX_UNIT_SP, RoomLook.RAIL_SP);
-            com.fadcam.ui.type.Type.body(t, com.fadcam.ui.type.Type.MEDIUM);
+            com.fadcam.ui.type.Type.body(t, com.fadcam.ui.type.Type.SEMIBOLD);
+            t.setSingleLine(true);
             TooltipCompat.setTooltipText(t, getString(STAGE_HOVER[i]));
             t.setContentDescription(getString(STAGE_HOVER[i]));
             t.setOnClickListener(v -> selectStage(idx));
             stageTabs[i] = t;
-            row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+            row.addView(t, new LinearLayout.LayoutParams(0, px(36), 1f));
         }
         return row;
     }
@@ -2259,7 +2257,6 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         shrugTried = false;                                     // (a new character: set up to shrug when the shoulders are next seen)
         shoulderHinted = false;
         feedInputs(character);
-        pathName.setText(character.name.isEmpty() ? getString(R.string.avatar_untitled) : character.name);
         paintHint();
         paintSaveDot();
     }

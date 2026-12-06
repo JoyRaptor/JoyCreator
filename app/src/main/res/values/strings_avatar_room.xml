@@ -583,4 +583,8 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="avatar_menu_hint_add">named by part</string>
     <!-- lane D: Set up cards (parity items 16-18, 21-26) -->
     <string name="avatar_what_it_is">What it is</string>
+    <!-- lane D2: the panel's head (audit items 17, 18) -->
+    <string name="avatar_hover_jump">Go to “%1$s” on this card</string>
+    <string name="avatar_hover_layers_back">Back to the card</string>
+    <string name="avatar_its_parts">Its parts</string>
 </resources>

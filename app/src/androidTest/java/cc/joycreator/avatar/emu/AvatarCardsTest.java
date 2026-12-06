@@ -458,13 +458,13 @@ public class AvatarCardsTest {
      */
     private void bodyMapWorks() throws Exception {
         View parts = (View) get("parts");
-        View map = firstOf(room.findViewById(android.R.id.content), cc.joycreator.avatar.ui.BodyMap.class);     // (on the card, or in a tablet's rail)
+        View map = firstOf(room.findViewById(android.R.id.content), cc.joycreator.avatar.ui.BodyMap.class);     // (in the panel's head)
         if (map == null) {
             problems.append("Set up has no body map\n");
             return;
         }
         ui(() -> {
-            float x = (74.5f + 14) * map.getWidth() / 128f, y = (63f + 4) * map.getHeight() / 136f;     // the middle of the left arm's line
+            float x = 74.5f * map.getWidth() / 104f, y = 63f * map.getHeight() / 124f;     // the middle of the left arm's line
             long t = android.os.SystemClock.uptimeMillis();
             android.view.MotionEvent dn = android.view.MotionEvent.obtain(t, t, android.view.MotionEvent.ACTION_DOWN, x, y, 0);
             android.view.MotionEvent upE = android.view.MotionEvent.obtain(t, t + 40, android.view.MotionEvent.ACTION_UP, x, y, 0);

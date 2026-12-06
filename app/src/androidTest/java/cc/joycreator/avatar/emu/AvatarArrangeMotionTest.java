@@ -127,6 +127,17 @@ public class AvatarArrangeMotionTest {
             assertNotNull("the row has Standing", standing);
             assertNotNull("Standing carries a little picture of the character", standing.getCompoundDrawables()[0]);
             assertTrue("Standing is lit while the fit is for Standing", standing.isSelected());
+            // 28: the order chips carry the pilot's tile icons (al-icons.js CHIP: Back one tile-under ... Very front tile-top)
+            View whole = room.getWindow().getDecorView();
+            int orderChips = 0;
+            for (String w : new String[]{"Back one", "Forward one", "Very back", "Very front"}) {
+                TextView t = textIn(whole, w);
+                log.append(w).append(t == null ? " not on the card" : t.getCompoundDrawablesRelative()[0] == null ? " without an icon" : " with its icon").append('\n');
+                if (t == null) continue;
+                orderChips++;
+                assertNotNull(w + " carries the pilot's tile icon", t.getCompoundDrawablesRelative()[0]);
+            }
+            assertTrue("the Arrange card shows the order chips", orderChips > 0);
 
             // 29: Motion
             ui(() -> call("selectStage", 2));

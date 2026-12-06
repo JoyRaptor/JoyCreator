@@ -120,11 +120,16 @@ final class EyeSections {
             eyes = new ArrayList<>();
             collectEyes(doc.root, eyes);
         }
+        LinearLayout tilt = new LinearLayout(c);
         for (CharacterDoc.Node e : AngleFeatures.onePerRole(eyes)) {
             boolean has = false;
             for (CharacterDoc.Node k : e.kids) if (k.json.optJSONObject("lid") != null) has = true;
-            if (has) row.addView(MotionSections.chip(c, ("eyeR".equals(e.role) ? "Right eye" : "Left eye") + ": tilt the other way", e.json.optBoolean("lidFlip", false),
-                    "If this eye tilts the wrong way at this angle, turn it over", dp, v -> host.flipLids(e.id)));
+            if (has) tilt.addView(RoomChip.make(c, ("eyeR".equals(e.role) ? "Right eye" : "eyeL".equals(e.role) ? "Left eye" : RoleNames.of(e.role, e.name)) + ": tilt the other way",
+                    e.json.optBoolean("lidFlip", false), "If this eye tilts the wrong way at this angle, turn it over", v -> host.flipLids(e.id), com.fadcam.R.drawable.av_ic_flip));
+        }
+        if (tilt.getChildCount() > 0) {                                               // the pilot's line, once, before the tilt chips
+            col.addView(MotionSections.note(c, c.getString(com.fadcam.R.string.avatar_lids_pair_note), dp));
+            col.addView(MotionSections.scroll(c, tilt));
         }
         row.addView(RoomChip.make(c, "Remove eyelids", false, "Take the made eyelids off again", v -> host.removeLids(), com.fadcam.R.drawable.av_ic_trash));
         col.addView(MotionSections.scroll(c, row));

@@ -473,7 +473,7 @@ public final class PartsView extends ScrollView {
         }
         column.addView(label(getContext().getString(R.string.avatar_what_it_is)));
         LinearLayout what = new LinearLayout(getContext());                  // What it is: its name, and a way to take it out
-        what.addView(chip(getContext().getString(R.string.avatar_what_is_this), false, v -> askRole(node), getContext().getString(R.string.avatar_hover_what_is_this)));
+        what.addView(RoomChip.go((TextView) chip(getContext().getString(R.string.avatar_what_is_this), false, v -> askRole(node), getContext().getString(R.string.avatar_hover_what_is_this), R.drawable.av_ic_wand)));   // the pilot: wand, go-coloured
         what.addView(chip(getContext().getString(R.string.avatar_rename), false, v -> host.renameNode(node.id), getContext().getString(R.string.avatar_hover_rename)));
         what.addView(chip(getContext().getString(R.string.avatar_remove), false, v -> host.removeNode(node.id), getContext().getString(R.string.avatar_hover_remove), R.drawable.av_ic_trash));
         HorizontalScrollView whatScroll = RoomChip.fadeEdges(new HorizontalScrollView(getContext()));
@@ -576,7 +576,6 @@ public final class PartsView extends ScrollView {
         }
         scroll.addView(row);
         column.addView(scroll);
-        column.addView(body(getContext().getString(R.string.avatar_try_note)));
     }
 
     /** After the drawings: a limb's pose tools, its looks, a mouth's sounds, the landmarks. */

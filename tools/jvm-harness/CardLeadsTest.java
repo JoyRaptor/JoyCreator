@@ -155,6 +155,13 @@ public class CardLeadsTest {
         check(body(limb, "static void setUp(").contains("LimbOps.remove(d, sid);\n            }), com.fadcam.R.drawable.av_ic_trash)"), "Remove on a limb has the trash icon");
         check(limb.contains("RoomChip.go(") && limb.contains("av_ic_play") && chip.contains("GO_END"), "Try this drawing is the pilot's go-gradient chip with its play icon");
         check(faceXml.contains(">Your face<") && !faceXml.contains("YOUR FACE"), "the face section is titled Your face (the pilot's case), not YOUR FACE");
+        String tone = read(UI + "ToneSections.java"), round = read(UI + "RoundSections.java"), icons = read(UI + "ChipIcons.java");
+        check(!limb.contains("\"Three pins\"") && !read(UI + "PartsView.java").contains("avatar_try_note"), "item 23: no notes between the drawings strip and the chips (Trying a drawing only looks..., Three pins per drawing...)");
+        check(body(angles, "static void add(").contains("badge(c, set, cur, dp)") && body(angles, "static void add(").contains("avatar_move_dots_line"), "item 22: the badge above Move the dots, and its line Drag a dot to change when its drawing shows");
+        check(lids.contains("avatar_lids_pair_note") && lids.indexOf("avatar_lids_pair_note") < lids.indexOf("MotionSections.scroll(c, tilt)") && lids.contains("\"eyeL\".equals(e.role) ? \"Left eye\""), "item 24: the mirrored-pair line once before the tilt chips; Left eye only for the left eye");
+        check(lids.contains("av_ic_flip") && icons.contains("put(\"wand\", \"From a picture") && icons.contains("put(\"plus\", \"Add by hand\")") && read(UI + "PartsView.java").contains("R.drawable.av_ic_wand"), "item 16: flip on the tilt chips, wand on What is this? and From a picture..., plus on Add by hand");
+        check(tone.contains("RoomChip.go(fromPic)") && read(UI + "PartsView.java").contains("RoomChip.go((TextView) chip(getContext().getString(R.string.avatar_what_is_this)"), "item 16: What is this? (and From a picture... before a first colour set) are go chips");
+        check(body(round, "private static void own(").contains("WalkSections.tick(c, \"It turns like a round thing\""), "item 16: It turns like a round thing is a tick box, not a chip");
         check(body(face, "private void build(").contains("avatar_facepins_note_none") && roomXml.contains("avatar_facepins_note_none") && room.contains("FacePinsSection(this, this, node.id)"),
                 "Face pins has the pilot's description line under it (what they do, or how many pull this part)");
     }

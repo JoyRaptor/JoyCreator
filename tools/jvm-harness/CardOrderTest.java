@@ -107,7 +107,7 @@ public class CardOrderTest {
         check(before(drawings, "drawingStrip(doc, node)", "drawingsRest(doc, node)") && body(parts, "private void drawingStrip(").contains("avatar_its_drawings")
                 && body(parts, "private void drawingsRest(").contains("LimbSections.setUp"), "a limb starts with Its drawings, then Resting pose / Flip elbow");
         String eye = body(read(UI + "EyeSections.java"), "static void add(Context c, LinearLayout col, CharacterDoc doc");
-        check(eye.contains("lids(c, col, doc, host, dp)") && !eye.contains("\"Looking\""), "the eye card starts with Eyelids (Looking and Blinking are Motion's, lane D3)");
+        check(eye.contains("lids(c, col, doc, host, eyesHere, dp)") && !eye.contains("\"Looking\""), "the eye card starts with Eyelids (Looking and Blinking are Motion's, lane D3)");
         check(body(parts, "public void show(CharacterDoc doc, String inHandId, int stage)").contains("CardColumns.evenLabels(column)"), "one label column width per card");
         check(read(UI + "MapHeader.java").contains("SubParts.of(doc, inHand"), "MapHeader's row comes from SubParts");
     }

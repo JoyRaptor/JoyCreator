@@ -83,8 +83,6 @@ public final class LimbSections {
         final String cid = cur.optString("id");
         final boolean many = kids.size() > 1;
         int at = kids.indexOf(cur);
-        col.addView(MotionSections.note(c, "Three pins" + (many ? " per drawing" : "") + ": " + low(pn[0]) + ", " + low(pn[1]) + ", " + low(pn[2])
-                + ". Drag any that are off. The small round arrow turns the " + low(pn[1]) + " over.", dp));
         LinearLayout nav = new LinearLayout(c);
         if (many) {
             final String prev = kids.get((at + kids.size() - 1) % kids.size()).optString("id"), next = kids.get((at + 1) % kids.size()).optString("id");

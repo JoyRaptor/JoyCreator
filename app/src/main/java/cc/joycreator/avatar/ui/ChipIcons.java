@@ -28,6 +28,8 @@ public final class ChipIcons {
                 "Give the body its own angles");
         put("move", "Move the whole arm", "Move the whole leg");
         put("flip", "See it flipped");
+        put("wand", "From a picture…");
+        put("plus", "Add by hand");
         put("fwd", "Ground and walking");
         put("pin", "Face pins");
         put("flip_bend", "Flip elbow", "Flip knee");

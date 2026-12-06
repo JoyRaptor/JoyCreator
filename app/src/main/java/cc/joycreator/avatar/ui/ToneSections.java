@@ -65,7 +65,9 @@ public final class ToneSections {
             final boolean on = ed != null && id.equals(tryId);
             row.addView(MotionSections.chip(c, p.optString("name", id), on, on ? "Back to its own colours" : "Show this colour set and work on it", dp, v -> host.toneTry(on ? null : id)));
         }
-        row.addView(MotionSections.chip(c, "From a picture…", false, "Choose a picture of the character in other colours. Its main colours are found and matched to this art, biggest to biggest.", dp, v -> host.toneFromPicture()));
+        android.widget.TextView fromPic = RoomChip.make(c, "From a picture…", false, "Choose a picture of the character in other colours. Its main colours are found and matched to this art, biggest to biggest.", v -> host.toneFromPicture());
+        if (list.length() == 0) RoomChip.go(fromPic);                    // the pilot: go-coloured until there is a first set
+        row.addView(fromPic);
         row.addView(MotionSections.chip(c, "Add by hand", false, "Start an empty colour set, then tap a colour on the character to change it", dp, v -> host.toneAddByHand()));
         col.addView(MotionSections.scroll(c, row));
         if (ed == null) return;

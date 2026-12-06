@@ -29,14 +29,12 @@ final class RoundSections {
     private static void own(Context c, LinearLayout col, JSONObject j, String id, ArrangeSections.Host host, float dp) {
         final JSONObject ball = RoundShape.own(j);
         col.addView(MotionSections.label(c, "Round shape", dp));
-        LinearLayout tick = new LinearLayout(c);
-        tick.addView(MotionSections.chip(c, "It turns like a round thing", ball != null,
+        col.addView(WalkSections.tick(c, "It turns like a round thing", ball != null,      // a tick box (on/off), as the pilot's ui.toggle
                 "Parts that sit on it slide round as it turns, and ears or a backpack swing behind. One drawing turns like many", dp,
-                v -> host.partEdit(ball != null ? "Round shape off" : "Round shape on", id, (d, s) -> {
+                on -> host.partEdit(ball != null ? "Round shape off" : "Round shape on", id, (d, s) -> {
                     if (ball != null) RoundShape.setOwnOn(s, false);
                     else if (!RoundShape.makeOwn(s, host.bounds(id))) throw new org.json.JSONException("no drawing to make round");
                 })));
-        col.addView(MotionSections.scroll(c, tick));
         if (ball == null) return;
         col.addView(MotionSections.slider(c, "Turns", 0, 90, 1, ball.optDouble("yaw", 50), v -> (int) v + "°",
                 "How far round it goes when the head looks fully left or right. A body turns less than a head",

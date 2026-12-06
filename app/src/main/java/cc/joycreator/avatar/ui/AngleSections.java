@@ -75,10 +75,12 @@ final class AngleSections {
         LinearLayout side = new LinearLayout(c);
         side.setOrientation(LinearLayout.VERTICAL);
         side.setPadding(Math.round(12 * dp), 0, 0, 0);
+        side.addView(badge(c, set, cur, dp));                                  // the angle on show, above Move the dots (the pilot's side column)
         side.addView(WalkSections.tick(c, c.getString(R.string.avatar_angles_move_dots), moveDots, c.getString(R.string.avatar_hover_angles_move_dots), dp, on -> {
             moveDots = on;
             host.again();
         }));
+        side.addView(MotionSections.note(c, c.getString(R.string.avatar_move_dots_line), dp));
         View mirror = mirrorChip(c, set, host, dp);
         if (mirror != null) side.addView(mirror);
         padRow.addView(side, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
@@ -125,11 +127,22 @@ final class AngleSections {
     static void badgeAndPad(Context c, LinearLayout col, CharacterDoc.Node set, String trying, Host host, float dp) {
         if (!applies(set)) return;
         final String cur = shown(set, trying);
-        JSONObject kid = AngleOps.kid(set.json, cur);
-        String name = kid == null ? "" : kid.optString("name").isEmpty() ? cur : kid.optString("name");
         LinearLayout row = new LinearLayout(c);
         row.setGravity(Gravity.TOP);
         row.setPadding(0, Math.round(4 * dp), 0, Math.round(4 * dp));
+        TextView badge = badge(c, set, cur, dp);
+        row.addView(badge, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        row.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1f));
+        AnglePad pad = pad(c, set, cur, host);
+        pad.setSmall(true);
+        row.addView(pad);
+        col.addView(row);
+    }
+
+    /** The pilot's .badge: the head drawing on show, in capitals, a small raised pill. */
+    private static TextView badge(Context c, CharacterDoc.Node set, String cur, float dp) {
+        JSONObject kid = AngleOps.kid(set.json, cur);
+        String name = kid == null ? "" : kid.optString("name").isEmpty() ? cur : kid.optString("name");
         TextView badge = new TextView(c);
         badge.setText(name.toUpperCase(java.util.Locale.ROOT));
         badge.setTextSize(10);
@@ -143,12 +156,7 @@ final class AngleSections {
         badge.setBackground(bg);
         badge.setContentDescription(c.getString(R.string.avatar_hover_angle_badge, name));
         TooltipCompat.setTooltipText(badge, c.getString(R.string.avatar_hover_angle_badge, name));
-        row.addView(badge, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        row.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1f));
-        AnglePad pad = pad(c, set, cur, host);
-        pad.setSmall(true);
-        row.addView(pad);
-        col.addView(row);
+        return badge;
     }
 
     /** Mirror the other side, or Remove the mirrored (the body's card has its own, so not on a torso). */

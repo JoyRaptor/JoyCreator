@@ -1,0 +1,261 @@
+package cc.joycreator.avatar.emu;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+import android.graphics.Bitmap;
+import android.util.Log;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageView;
+import android.widget.TextView;
+
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+
+import cc.joycreator.avatar.AvatarRoomActivity;
+
+/**
+ * Parity checklist items 37, 38, 39 (lane E): the scene's pickers and Set up as the pilot's, on the emulator, with a picture of
+ * each step (pictures/scene-pickers/) for the draft pairs.
+ * <ol>
+ * <li>37: "A new scene" is a row of picture cards, one per set (Plain, Meadow, Room, Night, Studio), with the pilot's note.</li>
+ * <li>38: the strip's character card shows the character's picture; "Add a character" (the pilot's title) is picture cards.</li>
+ * <li>39: Set up has Add to the scene (Character, Object, Backdrop, Foreground), the set's picture cards, "In this scene" rows with
+ * pictures, the scene's own card; the panel's title is the scene's name after the director's chair, and Parts | Layers step aside.</li>
+ * </ol>
+ */
+@RunWith(AndroidJUnit4.class)
+public class AvatarScenePickersTest {
+
+    @Test
+    public void pickersAndSetUpAsThePilot() throws Exception {
+        File out = Emu.dir("scene-pickers");
+        Emu.ins().getTargetContext().startActivity(new android.content.Intent(Emu.ins().getTargetContext(), AvatarRoomActivity.class)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+        Emu.sleep(4000);
+        final AvatarRoomActivity a = Emu.resumed(AvatarRoomActivity.class, 60_000);
+        View root = a.getWindow().getDecorView();
+        View chair = null;
+        for (int i = 0; i < 60 && chair == null; i++) {
+            chair = byDesc(root, "The director");
+            if (chair == null) Emu.sleep(1000);
+        }
+        assertNotNull("the director's chair button", chair);
+        Emu.sleep(2000);
+        final Object ui = field(a, "sceneUi");
+        Emu.ins().runOnMainSync(() -> {
+            try {
+                ui.getClass().getMethod("newScene").invoke(ui);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        Emu.sleep(2500);                                                  // (the set pictures are painted off the main thread)
+        shot(out, "1-new-scene-sheet");
+        // 37: one picture card per set, the pilot's note
+        check("the pilot's note under the set cards", (node("Pick a set to start on")) != null);
+        int sets = 0;
+        for (String s : new String[]{"Start on the plain dark stage", "Start on the Meadow set", "Start on the Room set", "Start on the Night set", "Start on the Studio set"})
+            if (node(s) != null) sets++;
+        check("a picture card for each set (Plain, Meadow, Room, Night, Studio)" + " (" + sets + ")", sets == 5);
+        if (!click("Start on the Meadow set")) {
+            check("Meadow's card", false);
+            click("Meadow");                                            // (the old sheet: a list of words)
+        }
+        boolean open = false;
+        for (int i = 0; i < 30 && !open; i++) {
+            Emu.sleep(500);
+            open = !"".equals(sceneName(a));
+        }
+        if (!open) {                                                    // (old code: no card opened one) open Meadow directly, so 38 and 39 are still checked
+            Log.i(Emu.TAG, "SCENEPICKERS no card opened a scene: opening Meadow by room.create");
+            Emu.ins().getUiAutomation().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK);
+            Emu.sleep(800);
+            final Object room = field(a, "sceneRoom");
+            Emu.ins().runOnMainSync(() -> {
+                try {
+                    room.getClass().getMethod("create", String.class, String.class).invoke(room, "meadow", "Scene 1");
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            });
+            for (int i = 0; i < 30 && !open; i++) {
+                Emu.sleep(500);
+                open = !"".equals(sceneName(a));
+            }
+        }
+        assertTrue("a scene is in hand", open);
+        Emu.sleep(2000);
+        // 38: the strip's character card carries the character's picture
+        if (byDesc(root, "Take Topps in hand") == null) {
+            Emu.tap(chair);
+            Emu.sleep(1500);
+            View chChip = byText(root, "Character");
+            if (chChip != null) Emu.tap(chChip);
+            Emu.sleep(1500);
+        }
+        View card = null;
+        for (int i = 0; i < 20 && (card == null || picOf(card) == null); i++) {
+            card = byDesc(root, "Take Topps in hand");
+            Emu.sleep(500);
+        }
+        shot(out, "2-strip-character-card");
+        check("Topps's card on the strip", (card) != null);
+        check("Topps's card on the strip shows his picture", (picOf(card)) != null);
+        // 39: Set up of the scene
+        Emu.tap(mustText(root, "Set up"));
+        Emu.sleep(2500);
+        shot(out, "3-scene-set-up");
+        String name = sceneName(a);
+        TextView title = titleSaying(root, name);
+        check("the panel's title is the scene's name (" + name + "), not the character's", (title) != null);
+        check("the director's chair before the scene's name", title != null && title.getCompoundDrawablesRelative()[0] != null);
+        View parts = byText(root, "Parts");
+        check("Parts | Layers step aside in a scene", parts == null);
+        for (String d : new String[]{"Bring a character into the scene", "A picture from a file that stands", "A picture from a file behind", "A picture from a file in front"})
+            check("Add to the scene: " + d, (byDesc(root, d)) != null);
+        View night = byDesc(root, "Put Night behind");
+        check("the set's picture cards", (night) != null);
+        check("the Night card shows the Night set", (picOf(night)) != null);
+        View row = null;
+        for (int i = 0; i < 10 && (row == null || picOf(row) == null); i++) {
+            row = byDesc(root, "Take Topps in hand");
+            Emu.sleep(500);
+        }
+        check("Topps in the In this scene list", (row) != null);
+        check("Topps's row in In this scene shows his picture", (picOf(row)) != null);
+        check("the scene's own card (Scenes)", (byDesc(root, "Scenes: change scene")) != null);
+        // 38: Add a character, the pilot's picture cards
+        View addCh = byDesc(root, "Bring a character into the scene");
+        if (addCh == null) addCh = byText(root, "+ Character");
+        if (addCh != null) Emu.tap(addCh);
+        Emu.sleep(2500);
+        shot(out, "4-add-a-character");
+        check("the sheet has the pilot's title", (node("Add a character")) != null);
+        check("Topps's card", (node("Bring Topps into the scene")) != null);
+        check("Pip's card", (node("Bring Pip into the scene")) != null);
+        Emu.ins().getUiAutomation().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK);
+        Emu.sleep(800);
+        // the Scenes sheet from the scene's own card
+        View scenesCard = byDesc(root, "Scenes: change scene");
+        if (scenesCard != null) Emu.tap(scenesCard);
+        Emu.sleep(2000);
+        shot(out, "5-scenes-sheet");
+        Emu.ins().getUiAutomation().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK);
+        assertEquals("parity checks that failed", "", String.join("; ", bad));
+        Log.i(Emu.TAG, "SCENEPICKERS passed");
+    }
+
+    private final List<String> bad = new ArrayList<>();
+
+    /** A soft check: every one is tried, and the test fails at the end naming all that failed (so old code shows each gap). */
+    private void check(String what, boolean ok) {
+        Log.i(Emu.TAG, "SCENEPICKERS " + (ok ? "ok   " : "FAIL ") + what);
+        if (!ok) bad.add(what);
+    }
+
+    // ── helpers ──
+    private static String sceneName(AvatarRoomActivity a) throws Exception {
+        Object room = field(a, "sceneRoom");
+        final String[] n = {""};
+        Emu.ins().runOnMainSync(() -> {
+            try {
+                Object sc = room.getClass().getMethod("scene").invoke(room);
+                if (sc != null) n[0] = String.valueOf(sc.getClass().getMethod("name").invoke(sc));
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        return n[0];
+    }
+
+    /** The first ImageView inside {@code v} showing a picture, or null. */
+    private static Object picOf(View v) {
+        final Object[] r = {null};
+        if (v == null) return null;
+        Emu.ins().runOnMainSync(() -> {
+            for (View c : all(v)) if (c instanceof ImageView && ((ImageView) c).getDrawable() != null) {
+                r[0] = ((ImageView) c).getDrawable();
+                break;
+            }
+        });
+        return r[0];
+    }
+
+    private static TextView titleSaying(View root, String text) {
+        for (View v : all(root)) if (v instanceof TextView && v.isShown() && text.contentEquals(((TextView) v).getText()) && ((TextView) v).getTextSize() > 14 * root.getResources().getDisplayMetrics().density) return (TextView) v;
+        return null;
+    }
+
+    private static void shot(File out, String name) throws Exception {
+        Bitmap s = Emu.screen();
+        assertNotNull("no screenshot", s);
+        Emu.save(s, new File(out, name + ".png"));
+        s.recycle();
+    }
+
+    private static List<View> all(View v) {
+        List<View> l = new ArrayList<>();
+        l.add(v);
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) l.addAll(all(((ViewGroup) v).getChildAt(i)));
+        return l;
+    }
+
+    private static View byDesc(View root, String prefix) {
+        for (View v : all(root)) {
+            CharSequence d = v.getContentDescription();
+            if (d != null && d.toString().startsWith(prefix) && v.isShown()) return v;
+        }
+        return null;
+    }
+
+    private static View byText(View root, String text) {
+        for (View v : all(root)) if (v instanceof TextView && text.contentEquals(((TextView) v).getText()) && v.isShown() && v.isClickable()) return v;
+        return null;
+    }
+
+    private static View mustText(View root, String text) {
+        View v = null;
+        for (int i = 0; i < 20 && v == null; i++) {
+            v = byText(root, text);
+            if (v == null) Emu.sleep(250);
+        }
+        assertNotNull("no tappable text " + text, v);
+        return v;
+    }
+
+    private static android.view.accessibility.AccessibilityNodeInfo node(String text) {
+        android.view.accessibility.AccessibilityNodeInfo r = Emu.ins().getUiAutomation().getRootInActiveWindow();
+        if (r == null) return null;
+        List<android.view.accessibility.AccessibilityNodeInfo> l = r.findAccessibilityNodeInfosByText(text);
+        return l == null || l.isEmpty() ? null : l.get(0);
+    }
+
+    private static boolean click(String text) {
+        android.view.accessibility.AccessibilityNodeInfo n = node(text);
+        while (n != null && !n.isClickable()) n = n.getParent();
+        return n != null && n.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK);
+    }
+
+    private static Object field(Object o, String name) throws Exception {
+        java.lang.reflect.Field f = o.getClass().getDeclaredField(name);
+        f.setAccessible(true);
+        Object[] v = new Object[1];
+        Emu.ins().runOnMainSync(() -> {
+            try {
+                v[0] = f.get(o);
+            } catch (IllegalAccessException e) {
+                throw new RuntimeException(e);
+            }
+        });
+        return v[0];
+    }
+}

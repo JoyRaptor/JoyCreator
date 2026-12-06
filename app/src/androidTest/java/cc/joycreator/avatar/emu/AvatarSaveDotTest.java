@@ -169,13 +169,13 @@ public class AvatarSaveDotTest {
             Emu.sleep(5000);                                                     // (Topps walks in; the scene saves itself)
             String[] inScene = dot();
             log.append("in the scene: ").append(inScene[0]).append(" / ").append(inScene[1]).append('\n');
-            cc.joycreator.avatar.file.CharacterStore.Entry[] e = {null};        // Menu > the Topps card (the folder's copy) with the scene open
+            cc.joycreator.avatar.file.CharacterStore.Entry[] card = {null};     // Menu > the Topps card (the folder's copy) with the scene open
             JoyRun.io(() -> {
                 for (cc.joycreator.avatar.file.CharacterStore.Entry x : cc.joycreator.avatar.file.CharacterStore.list(app))
-                    if (x.path.equals(toppsFile)) e[0] = x;
+                    if (x.path.equals(toppsFile)) card[0] = x;
             });
-            assertNotNull("the menu lists Topps", e[0]);
-            ui(() -> room.openFromFolder(e[0]));
+            assertNotNull("the menu lists Topps", card[0]);
+            ui(() -> room.openFromFolder(card[0]));
             long until = System.currentTimeMillis() + 45_000;
             while (!toppsFile.equals(field(room, "characterPath")) && System.currentTimeMillis() < until) Emu.sleep(500);
             Emu.sleep(1500);

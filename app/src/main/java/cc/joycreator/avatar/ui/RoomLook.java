@@ -39,6 +39,12 @@ public final class RoomLook {
     public static final float GRID_ALPHA = 0.16f;
     /** The Menu (audit item 4): #sheet's fill (panel grey at this alpha), the .sc picture card's size and corner. */
     public static final float SHEET_ALPHA = 0.72f;
+    /**
+     * The sheet's ground where the window cannot blur what is behind it (below Android 12, or blur turned off): the pilot's 72%
+     * reads only because its 18 px blur scrambles the words behind; without it the panel's words printed through the menu
+     * (emulator pair, 12-05). Still see-through, never solid.
+     */
+    public static final float SHEET_ALPHA_NO_BLUR = 0.9f;
     public static final int CARD_W_DP = 96, CARD_H_DP = 124, CARD_RADIUS_DP = 14;
     public static final float PANEL_FRACTION = 0.47f;
     /** .rail button text (the stage row). */

@@ -4248,8 +4248,38 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     }
 
     @Override
-    public void exportNow() {                                   // the Menu's Export icon (audit item 4)
+    public void exportNow() {                                   // the Menu's Export icon (audit item 4), and Perform's Use it row (item 33)
         openExport();
+    }
+
+    @Override
+    public boolean useIt() {
+        return true;
+    }
+
+    @Override
+    public boolean spriteSheetShown() {                         // a scene's character in hand has no file of its own to bake from
+        return sceneRoom == null || !sceneRoom.isOpen();
+    }
+
+    @Override
+    public void spriteSheet() {                                 // Perform's Use it row (audit item 33): saved first, so the bake reads the current file
+        if (character == null) return;
+        final cc.joycreator.avatar.perform.Take take = inputs.recorder.take();
+        JoyToast.makeText(this, getString(R.string.avatar_sheet_baking), Toast.LENGTH_SHORT).show();
+        saveCurrent(rel -> {
+            if (isFinishing()) return;
+            if (rel == null) {
+                JoyToast.error(this, R.string.avatar_cannot_save, Toast.LENGTH_LONG).show();
+                return;
+            }
+            cc.joycreator.avatar.perform.TakeSheet.bake(this, rel, characterName(), take, (pic, plan) -> {
+                if (isFinishing()) return;
+                if (pic == null) JoyToast.error(this, R.string.avatar_sheet_failed, Toast.LENGTH_LONG).show();
+                else JoyToast.makeText(this, getString(plan.cut ? R.string.avatar_sheet_saved_cut : R.string.avatar_sheet_saved,
+                        pic.substring(pic.lastIndexOf('/') + 1), plan.n, plan.fps), Toast.LENGTH_LONG).show();
+            });
+        });
     }
 
     @Override

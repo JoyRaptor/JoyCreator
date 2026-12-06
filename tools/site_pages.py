@@ -7,6 +7,9 @@ Room colours are taken from the shared palette in tasks/design/Zai-potential-web
 """
 
 CONTACT_EMAIL = "studio@joycreator.cc"   # stand-in until the owner confirms (OWNER_CLICKS step 2)
+# TextLab is a working name (owner to choose the final one). Change it here once; every page follows.
+TEXTLAB_NAME = "TextLab"
+TEXTLAB_NAME_NOTE = "[TEXTLAB'S FINAL NAME: THE OWNER CHOOSES IT]"
 
 # slug, name, colour a, colour b, one-line tag, intro, what you can do (bullets), "good to know"
 WINGS = [
@@ -19,7 +22,7 @@ WINGS = [
       "Select a drawing, copy it, nudge it, and keep your lines editable.",
       "Boards: image, animation and sprite regions you can size, move and export."],
      "JoyBrush is the newest and most ambitious wing, and some of it is still being tried on real phones. "
-     "Frame in-betweens are not finished yet, so they are not offered."),
+     "Frame in-betweens (lines that slide from one frame to the next) are built and still being checked on a phone."),
     ("studio", "Studio", "#35f6bf", "#97fe8b", "Edit video and sound",
      "A multi-track timeline for the videos you actually want to make.",
      ["Several tracks. Split, trim, reorder, speed, crop and zoom.",
@@ -37,13 +40,13 @@ WINGS = [
       "Float a visual over other apps while you play music.",
       "Words can be part of the art."],
      "The lab is the point: finished looks are only starting places."),
-    ("textlab", "TextLab", "#faa03d", "#fc6818", "Film-poster titles",
+    ("textlab", TEXTLAB_NAME, "#faa03d", "#fc6818", "Film-poster titles",
      "Title text with looks like chrome, gold, neon and fire, drawn live on your own words.",
      ["Dozens of looks, from metal and neon to sand, ink and sequins.",
       "Type your own words; the look is drawn live.",
       "Export a picture, a video or a moving sheet.",
       "A title in Studio can wear a look, and move with a tilt."],
-     "TextLab is new; the owner's verdicts on the newest looks are still to come."),
+     "%s is new; the owner's verdicts on the newest looks are still to come. %s" % (TEXTLAB_NAME, TEXTLAB_NAME_NOTE)),
     ("spritelab", "SpriteLab", "#f9f462", "#ffc341", "Characters and puppets",
      "Cut sprite sheets, build animations, and puppeteer a character on your timeline.",
      ["Cut a sheet into frames and line them up.",
@@ -52,11 +55,14 @@ WINGS = [
       "Everything the sprite editor makes is stored with your project."],
      "SpriteLab began as a desktop helper; the phone editor is the real one."),
     ("avatar", "Avatar Studio", "#cc27ff", "#8c3dfa", "Perform as a character",
-     "Make a character that moves when you do, and record the performance.",
-     ["A drawn character that follows your face and voice.",
-      "Built to let you record a performance and take it into Studio."],
-     "Avatar Studio is being rebuilt for the phone right now, so this page says only what it is for. "
-     "What it can do at launch is still to be decided."),
+     "Turn your own drawing into a character, then perform it with your face, your voice and your fingers.",
+     ["Build a character from a layered Photoshop file, a sheet of parts, or one whole drawing.",
+      "Pins are guessed from the art; you set up, arrange and fine-tune each part in plain words.",
+      "Perform with a head pad, Hold to talk, blinks, moods, a joystick, your microphone or your face on the front camera.",
+      "Record in passes: a second pass changes only what you touch.",
+      "Scenes: put several characters on a set, with a camera, shots and a breeze.",
+      "Take it anywhere: a video, a single frame, a sprite sheet, or straight into a Studio project."],
+     "Avatar Studio is the newest room and is getting its final polish before launch."),
     ("library", "Library", "#4397fd", "#55e0f9", "Everything you made, in one place",
      "One folder you choose holds all of your work. Library shows it.",
      ["Pictures, videos, sprite sheets, looks and sounds side by side.",
@@ -103,7 +109,7 @@ INDEX = """
 <p class="eyebrow">A creative studio on your phone</p>
 <h1>Paint it. Animate it. Cut it. Score it.</h1>
 <p class="lead">Joy Creator puts painting, animation, video editing, music visuals, film-poster titles and
-characters in one app, and keeps everything you make in one folder you choose. Free for good: no ads, no
+characters you perform in one app, and keeps everything you make in one folder you choose. Free for good: no ads, no
 subscription, no watermark, no account.</p>
 <p><a class="btn" href="#play">Get it on Google Play</a><a class="btn ghost" href="testers.html">Help test it</a></p>
 </div>

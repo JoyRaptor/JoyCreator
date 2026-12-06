@@ -46,3 +46,8 @@ All four week-1 items are on `joy-creator`; nothing submitted, nothing switched 
 - **Data safety and content rating drafts, each answer with file and line:** [tasks/store/DATA_SAFETY_DRAFT.md](../store/DATA_SAFETY_DRAFT.md), [tasks/store/CONTENT_RATING_DRAFT.md](../store/CONTENT_RATING_DRAFT.md).
 - **The owner's clicks in plain words (Pages, Google Group, Play Console, domain DNS, decisions):** [tasks/store/OWNER_CLICKS.md](../store/OWNER_CLICKS.md).
 - **Found, for the Play build lane (the "report this AI reply" gap closed later 11-14, `959bbd3d9`):** `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, `BLUETOOTH_SCAN`, `WRITE_MEDIA_VIDEO` and `specialUse` remain after the play-flavour manifest; `applicationId` was still `com.fadcam` on `joy-creator`; no "report this AI reply" control exists.
+
+## 12-06: store text refreshed (thread "Refresh feature list and store assets")
+- `short_description.txt` drops "Free." (Play's wording risk): "Paint, animate, edit video, perform characters. No ads, no watermark." (69 characters).
+- `full_description.txt` gains Avatar Studio (it ships, owner ruling 11-28; the owner has not used it yet, so he should read it before upload) and "bring characters to life" in the opening; 2,960 characters (limit 4,000).
+- Owner-only blanks unchanged: contact email (S4), TextLab's final name (the listing uses the working name "TextLab").

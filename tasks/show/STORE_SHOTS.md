@@ -1,6 +1,8 @@
 # Play store pictures: 8 phone, 2 tablet, 1 feature graphic
 
 **Job:** L29 / SHOW-3 prep  ·  **Written:** 2026-11-15  ·  Pairs with [SIZZLE_STORYBOARD.md](SIZZLE_STORYBOARD.md) and [SHOT_LIST.md](SHOT_LIST.md).
+**Refreshed 2026-12-06** (thread "Refresh feature list and store assets"): Google's page re-read 12-06 (one rule changed, below), each picture's status re-checked against `tasks/STATE.md` of 12-06, Avatar Studio added, and each shot marked **where it can be taken** (cloud emulator, no phone needed, or the Note 9). See "12-06 refresh" at the end.
+
 **Source of the rules:** Google's own page [Add preview assets to showcase your app (Play Console Help)](https://support.google.com/googleplay/android-developer/answer/9866151?hl=en), read 2026-11-15. A third-party search summary disagreed on counts, so every number below is from Google's page. Re-read it the day you upload: Play changes these.
 
 ## The rules, short
@@ -8,13 +10,13 @@
 | Asset | Rule from Google's page |
 |---|---|
 | **Feature graphic** | Required to publish. **1024 x 500**, JPEG or 24-bit PNG, **no alpha**. Keep the focal point and the name/slogan/UI **away from the cutoff zones** (the red areas in Google's diagram on that page: check it). Avoid pure white, black and dark grey backgrounds (they blend into Play's page); use vivid colour. No device images. No words like "Best", "#1", "Top", "New", **"Free"**, "Discount", "Sale". No prominent branding that copies the app icon. Add alt text (140 characters or fewer). |
-| **Phone screenshots** | Up to **8** per device type. JPEG or 24-bit PNG (no alpha). Each side between **320 and 3840 px**, and **the long side at most twice the short side**. To be eligible for recommendation: at least **four** at **1080 px or more**, **9:16 portrait** (min 1080 x 1920) or 16:9 landscape. Text tagline at most **20% of the image**. No "Free", no price or promo words, no call to action ("Download now"), no awards or testimonials. Real in-app screens. No fingers on the device. **Clean status bar**: no notifications, battery, Wi-Fi, mobile full. No device frames or imagery. Alt text each. |
+| **Phone screenshots** | Up to **8** per device type. JPEG or 24-bit PNG (no alpha). Each side between **320 and 3840 px**, up to 8 MB each, and **the long side at most 2.3 times the short side** (12-06 re-read; it said twice on 11-15). To be eligible for recommendation: at least **four** at **1080 px or more**, **9:16 portrait** (min 1080 x 1920) or 16:9 landscape. Text tagline at most **20% of the image**. No "Free", no price or promo words, no call to action ("Download now"), no awards or testimonials. Real in-app screens. No fingers on the device. **Clean status bar**: no notifications, battery, Wi-Fi, mobile full. No device frames or imagery. Alt text each. |
 | **Tablet screenshots** (7-inch and 10-inch sections) | **Minimum 4** recommended for tablets and Chromebooks; 1080 to 7680 px; **16:9 landscape or 9:16 portrait**; no extra text that is not part of the app (it can be cut off). |
 | **Preview video** | YouTube URL, public or unlisted, ads off; first 10 s must already show the real app; only the first 30 s autoplays (muted); no price words or call to action; portrait or landscape; no black bars. |
 
 ## Three consequences for Joy Creator
 
-1. **The Note 9's native screen (1440 x 2960, about 2.06 : 1) breaks the "twice as long" rule by a hair** (2960 / 1440 > 2). A raw screenshot would be refused or cropped. Every phone picture is therefore built on a **1080 x 1920 (9:16)** canvas: a vivid colour field, a short caption in the top band (under 20% = 384 px; aim for under 300), and the screenshot below it, scaled by one factor on both axes (no stretch), with a clean status bar. Build the canvases in Joy Creator's own Studio (export a still from a text-and-image project) or any tool the owner likes; the point is the **screen is untouched**.
+1. **(Updated 12-06.)** The Note 9's native screen (1440 x 2960, about 2.06 : 1) is now inside Google's 2.3 : 1 limit, so a raw screenshot would be accepted. But only **9:16 pictures of 1080 x 1920 or more count toward being recommended** (four needed), and 2.06 : 1 is not 9:16. So every phone picture is still built on a **1080 x 1920 (9:16)** canvas: a vivid colour field, a short caption in the top band (under 20% = 384 px; aim for under 300), and the screenshot below it, scaled by one factor on both axes (no stretch), with a clean status bar. Build the canvases in Joy Creator's own Studio (export a still from a text-and-image project) or any tool the owner likes; the point is the **screen is untouched**.
 2. **The app's ground is pure black**, and Google asks for vivid fields in the **feature graphic**. Use the app's room colours as the canvas and graphic fields (the website design record has them: Studio `#35f6bf`-`#97fe8b`, Capture `#fa3d5d`-`#ff008c`, Shop `#ff008c`-`#cc27ff`, Avatar `#cc27ff`-`#8c3dfa`, Library `#4397fd`-`#55e0f9`, Sound `#faa03d`-`#fc6818`, Finder `#f9f462`-`#ffc341`, Remote `#5c43fd`-`#4397fd`; `tasks/design/Zai-potential-website-landing-page-desighn.html`). Pure black stays inside the screenshot, not around it.
 3. **Two of our own words are on Google's banned list on the pictures: "Free" and "No ads" (price/promo).** The store listing text and the sizzle web cut may say them (the description is the owner's voice and Play allows describing a free app there), but **no caption, graphic or Play video may**. See "Listing text risk" at the end.
 
@@ -93,6 +95,8 @@ Use the **Play cut** of the sizzle ([storyboard](SIZZLE_STORYBOARD.md)), uploade
 
 ## Listing text risk (for the store lane, SHOW-2; not edited here)
 
+**12-06:** the short description no longer says "Free.": it is now "Paint, animate, edit video, perform characters. No ads, no watermark." (69 characters).
+
 The text in `fastlane/metadata/android/en-US/` is not part of this job, but two points came out of reading Google's page:
 - `short_description.txt` ("Paint, animate, edit video, make music visuals. Free. No ads, no watermark.") uses **"Free."**; Google lists "price and promotional information" as language not to use in the **short description** and names the words ("New", "Discount", "Sale") without naming "Free". "Free" is named explicitly for the feature graphic. It is a risk, not a certain breach; let the store lane decide, with "No ads, no watermark" likely safer (a statement about the app, not about price). The owner's promise ("free, no subscription") stays in the full description and on the website.
 - The full description's "Joy Creator is open source (GPL v3) and is built on FadCam by FadSec Lab" and the data-safety answers belong to the store lane too.
@@ -102,3 +106,27 @@ The text in `fastlane/metadata/android/en-US/` is not part of this job, but two 
 1. Is the Tab S8 Ultra's 16:10 shot OK as a 1920 x 1080 canvas picture (default: yes).
 2. Which two room colours the feature graphic uses (default: Shop to Avatar pink-to-violet, as the website's loudest pair).
 3. Whether to risk "Free." in the short description (default: ask the store lane to drop it from the short text, keep it in the long).
+
+## 12-06 refresh: status now, and where each picture can be taken
+
+**Why "where" matters:** the cloud emulator (`cloud-build.ps1 emulator`, see `tasks/AGENT_START.md`) takes clean, repeatable screens without the Note 9, but its software GPU draws JoyBrush's live strokes blank and cannot show the camera, pen pressure or a real song through the mic. So screens that are mostly layout go to the emulator; paint, camera and live visuals go to the Note 9 (or the owner's own shoot, which also feeds the sizzle). Emulator screens are 1080 x 2220 (the Note 9 as the owner uses it): crop or place them on the 1080 x 1920 canvas the same way.
+
+| # | Picture | Status 12-06 (from STATE) | Where to take it |
+|---|---|---|---|
+| P1 | Studio timeline | Ready (🟢 multi-track editing) | Emulator: `seed_picture_project` gives a project; add two clips, a title and music for a fuller timeline. Note 9 if real footage is wanted |
+| P2 | JoyBrush drawing | Pencil: ready. Watercolour: **after the owner's OK** (the line brush finished 12-05, agent-proven on the Note 9, not owner-tried) | **Note 9 only** (the emulator draws strokes blank) |
+| P3 | VisLab look | Ready (🟢 room, the Lab, words as art) | Note 9 (the GPU look moves with a real song); emulator only for a still with `vislab_still` |
+| P4 | Captions in Studio | Ready (🟢 ~, offline speech to text) | Note 9 (needs a voice clip to transcribe); emulator possible if a clip with speech is pushed first |
+| P5 | TextLab title | **After the owner's OK** and **after he chooses TextLab's final name** (if the name shows in the shot) | Emulator likely fine for the look chips; the look itself is GPU: check it is not blank, else Note 9 |
+| P6 | Puppet bend (SpriteLab) | Ready (🟢 puppet bend and live takes) | Note 9 or emulator (Studio, a picture with pins) |
+| P7 | Capture with camera bubble | Ready (🟢 webcam overlay) | **Note 9 only** (camera) |
+| P8 | Joybot doing a job | Ready (🟢). Needs a working AI key on the phone, never visible in the shot | Note 9 (a live AI answer); the emulator has no model |
+| **P9 (new alternate)** | **Avatar Studio**: Topps in Perform, or a scene on the Meadow set with two characters | **After the owner's Note 20 pass**: the room passed 42 of 43 checks on the Note 9 (agent checker, 12-06) and the owner has not used it yet. Suggested caption "Draw a character. Perform it." | Emulator works for the room (the Avatar emulator tests already save room pictures); Note 9 for the face camera |
+| Lobby alternate | The lobby with the room dial and a sharp hero picture (HERO-1, 12-05) | 🟡 agent-checked; good once the owner likes the lobby | Emulator (no text nodes: screenshot first) or Note 9 |
+
+**Suggested order today** (first three put the app's screens first, as Google asks): P1 Studio, P2 JoyBrush, P3 VisLab, P8 Joybot, P6 puppet, P7 Capture, P4 captions, then P5 TextLab or P9 Avatar once the owner clears them. If both clear, drop P4 (captions also show in the sizzle video).
+
+**What an agent can do next without the phone:** write one emulator script (`tools/cloud/emulator/scripts/store_shots.sh`) for P1, P6, P9 and the lobby, run it on the `phone` and `tablet` profiles, and lay the screens on the 1080 x 1920 canvases. The tablet pictures (T1 to T4) are taken the same way on the `tablet` profile, then checked once on the Tab S8 Ultra.
+
+**Still waiting on the owner:** OK on watercolour and TextLab in pictures; TextLab's final name; the feature graphic's two colours (default Shop to Avatar, pink to violet); his look at the lobby and Avatar before they are pictured.
+

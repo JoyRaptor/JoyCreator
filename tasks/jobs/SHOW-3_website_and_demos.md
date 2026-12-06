@@ -33,3 +33,8 @@ Nothing filmed yet; filming is week 3.
   contact email (studio@joycreator.cc stand-in).
 - Owner decides: room colours (taken from the palette; JoyBrush magenta, Studio green, VisLab indigo, TextLab orange,
   SpriteLab yellow, Avatar purple, Library blue, Joybot cyan), whether Avatar Studio gets a page before it ships, the email.
+
+## 12-06: website text and screenshot plan refreshed (thread "Refresh feature list and store assets", no phone)
+- Website: Avatar Studio page now says what the room does (it ships, owner ruling 11-28); JoyBrush note says in-betweens are built and being checked; the home page mentions characters you perform. TextLab's name is one constant in `tools/site_pages.py` (`TEXTLAB_NAME`) and its page carries a placeholder until the owner picks the final name, so the Draft banner stays. Rebuilt with `python -B tools/make_site.py`. Not looked at in a browser this time (text-only changes).
+- Store pictures: [STORE_SHOTS](../show/STORE_SHOTS.md) has a 12-06 section: Google's rule is now 2.3 : 1 (still use 9:16 canvases to count for recommendation), each picture's status from STATE, Avatar as P9 after the owner's Note 20 pass, and which shots the cloud emulator can take versus the Note 9.
+- Next without the phone: an emulator script for P1, P6, P9, the lobby and the tablet shots.

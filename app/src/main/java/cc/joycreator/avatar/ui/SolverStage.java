@@ -391,7 +391,7 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
                 if (!only.items.isEmpty()) gl.draw(only, pics, view, null, 0, width, height);
             }
             float[] circles = ringsOn ? cc.joycreator.avatar.draw.RingPlace.place(lastRings, viewS, viewX, viewY, density) : new float[0];
-            ringsGl.draw(width, height, density, circles);           // (over everything, as the view drew them; never in the hero clip)
+            ringsGl.draw(gl, view, width, height, density, circles);           // (over everything, as the view drew them; never in the hero clip)
             ringsDrawn = circles.length / 3;
             if (heroName != null && !heroName.isEmpty()) {
                 // the window is multisampled and keeps its look: the clip gets the character drawn once more, plain

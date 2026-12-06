@@ -29,6 +29,7 @@ on:
           - tests
           - defaultDebugTest
           - playReleaseApk
+          - playReleaseDex
       suites:
         description: "tests only: all, or any of jb-core jb-androidkit jb-android studio joybot (comma or space separated)"
         required: false
@@ -133,7 +134,7 @@ jobs:
           CAP="$(echo "${V:0:1}" | tr a-z A-Z)${V:1}"
           case "$V" in
             *Release)         TASK=":app:bundle$CAP" ;;
-            playReleaseApk)   TASK=":app:assemblePlayRelease" ;;
+            playReleaseApk|playReleaseDex) TASK=":app:assemblePlayRelease" ;;
             defaultDebugTest) TASK=":app:assembleDefaultDebug :app:assembleDefaultDebugAndroidTest" ;;
             *)                TASK=":app:assemble$CAP" ;;
           esac
@@ -211,6 +212,10 @@ jobs:
               find app/build/outputs/mapping -name mapping.txt -exec cp {} cloud-out/ \; || true ;;
             playReleaseApk)
               find app/build/outputs/apk/play/release -name '*arm64-v8a*.apk' -exec cp {} cloud-out/ \; ;;
+            playReleaseDex)
+              # Only the shrinker's output (code, resources, manifest) plus a fingerprint list of the rest, so a
+              # phone check after a rule change needs a ~30 MB download, not the whole 330 MB app.
+              python3 -I tools/cloud/apk_split.py "$(find app/build/outputs/apk/play/release -name '*arm64-v8a*.apk' | head -1)" cloud-out ;;
             defaultDebugTest)
               find app/build/outputs/apk -name '*arm64-v8a*.apk' -exec cp {} cloud-out/ \;
               find app/build/outputs/apk/androidTest -name '*.apk' -exec cp {} cloud-out/ \; ;;
@@ -219,7 +224,7 @@ jobs:
           esac
           git rev-parse HEAD > cloud-out/COMMIT.txt
           ls -l cloud-out
-          [ "$(find cloud-out -name '*.apk' -o -name '*.aab' | wc -l)" -gt 0 ] || { echo "no APK or AAB was made"; exit 1; }
+          [ "$(find cloud-out -name '*.apk' -o -name '*.aab' -o -name '*-code.zip' | wc -l)" -gt 0 ] || { echo "no APK or AAB was made"; exit 1; }
           {
             echo "### ${{ inputs.variant }} @ $REF_IN (${{ steps.meta.outputs.sha }})"
             echo "Gradle: ${{ steps.build.outputs.task }}, ${{ steps.build.outputs.minutes }} min"

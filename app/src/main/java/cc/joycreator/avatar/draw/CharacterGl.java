@@ -41,7 +41,24 @@ public final class CharacterGl {
 
     private static final class Target { int tex, fb, w, h; }
 
-    private final Map<String, Tex> tex = new HashMap<>();
+    private final Map<String, Tex> tex;
+    /** True for a drawer that draws with another's picture textures ({@link #CharacterGl(CharacterGl)}): it never frees them. */
+    private final boolean borrowed;
+
+    public CharacterGl() {
+        tex = new HashMap<>();
+        borrowed = false;
+    }
+
+    /**
+     * A second drawer on the same GL context that uses {@code pictures}' textures (made by that one, never uploaded twice) and
+     * keeps its own mask targets: for drawing the same frame at another size (the lobby clip) without the two sizes swapping
+     * one pair of mask textures back and forth every frame. Release this one before the other.
+     */
+    public CharacterGl(CharacterGl pictures) {
+        tex = pictures.tex;
+        borrowed = true;
+    }
     private Prog base, col, cur;
     private Target mk, mk2;
     private int vb, tb, ib, w, h;
@@ -289,6 +306,7 @@ public final class CharacterGl {
 
     /** Forget the textures (the character's pictures changed, or the surface went away). */
     public void forget() {
+        if (borrowed) return;                                          // (the owner of the textures forgets them)
         for (Tex t : tex.values()) GLES20.glDeleteTextures(1, new int[] {t.id}, 0);
         tex.clear();
     }

@@ -39,6 +39,17 @@ public final class HeroPick {
     }
 
     /**
+     * How big the clip's copy of a {@code w} x {@code h} stage is drawn: the card shows the stage's whole height ({@link HeroStageRecorder}), so the copy
+     * is the card's height {@code ch} tall (never bigger than the stage). Item 43 (12-06): drawing it at the window's own size
+     * (1080 x 1034 on the Note 9, for a card about 600 tall) every second frame was what tipped the room's frames late.
+     * Returns {w, h, scale}.
+     */
+    public static float[] drawSize(int w, int h, int ch) {
+        float k = Math.min(1f, ch / (float) h);
+        return new float[]{Math.max(2, Math.round(w * k)), Math.max(2, Math.round(h * k)), k};
+    }
+
+    /**
      * The clip's pixel size for a hero card of {@code w} x {@code h} on screen: the card's own size, kept to the
      * card's shape, at most {@code maxW} wide, both sides even (H.264 needs it) and at least 64.
      * Returns {@code {w, h}}.

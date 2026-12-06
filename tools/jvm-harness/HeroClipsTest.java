@@ -103,6 +103,16 @@ public final class HeroClipsTest {
         check("a tablet card is capped at 1280 wide, shape kept", s[0] == 1280 && Math.abs(s[1] - 389) <= 1 && s[1] % 2 == 0);
         s = HeroPick.clipSize(0, 0, 1280);
         check("an unknown card gets a sensible size", s[0] == 1080 && s[1] == 608);
+        // item 43 (12-06): Avatar's stage clip copy is drawn at the card's height, never at the window's size (the full-size
+        // second drawing every other frame made the Note 9 room 22 ms a frame). FAULT=fullsize is the old rule.
+        boolean old = "fullsize".equals(System.getProperty("fault"));
+        float[] d = old ? new float[]{1080, 1034, 1f} : HeroPick.drawSize(1080, 1034, 666);
+        check("43: the Note 9 stage's clip copy is the card's height", d[1] == 666);
+        check("43: the copy keeps the stage's shape", Math.abs(d[0] / d[1] - 1080f / 1034f) < 0.01f);
+        check("43: the copy is under half the window's pixels", d[0] * d[1] < 0.5f * 1080 * 1034);
+        check("43: the view is scaled to match", Math.abs(d[2] - 666f / 1034f) < 1e-4f);
+        float[] small = old ? new float[]{400, 300, 1f} : HeroPick.drawSize(400, 300, 666);
+        check("43: a stage smaller than the card is never drawn bigger", small[0] == 400 && small[1] == 300 && small[2] == 1f);
         int[] c = HeroPick.centreCrop(1920, 1080, 1080, 666);
         check("a wide picture trims its sides for a taller card", c[1] == 0 && c[3] == 1080 && c[2] < 1920 && c[0] == (1920 - c[2]) / 2);
         c = HeroPick.centreCrop(1080, 2220, 1080, 666);

@@ -75,6 +75,8 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
     private BitmapPics pics;
     private CharacterSolver solver;
     private CharacterGl gl;
+    /** The lobby clip's drawer: the same pictures as {@link #gl}, its own mask targets for the clip's smaller size (item 43). */
+    private CharacterGl heroGl;
     private int width, height;
     private boolean broken;
 
@@ -293,6 +295,8 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
 
     @Override
     public void onSurfaceCreated(GL10 g, EGLConfig c) {
+        if (heroGl != null) heroGl.release();
+        heroGl = null;
         if (gl != null) gl.release();
         hero.lost();                       // a new context: the clip's texture went with the old one
         gl = new CharacterGl();
@@ -374,13 +378,15 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
             if (heroName != null && !heroName.isEmpty()) {
                 // the window is multisampled and keeps its look: the clip gets the character drawn once more, plain
                 // (no ground, grid or Spotlight in the clip: its own clear)
-                hero.frame(width, height, (fb, w, h) -> {
+                // (at the clip's size, by its own drawer: item 43, the full-size second drawing made the room's frames late)
+                hero.frame(width, height, (fb, w, h, k) -> {
                     GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, fb);
                     GLES20.glViewport(0, 0, w, h);
                     GLES20.glClearColor(0.051f, 0.051f, 0.063f, 1f);
                     GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
-                    gl.keep = true;
-                    gl.draw(out, pics, view, null, fb, w, h);
+                    if (heroGl == null) heroGl = new CharacterGl(gl);
+                    heroGl.keep = true;
+                    heroGl.draw(out, pics, new CharacterGl.View(view.s * k, view.ox * k, view.oy * k), null, fb, w, h);
                 });
             }
         } catch (RuntimeException e) {
@@ -403,6 +409,8 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
         });
         super.onPause();
         queueEvent(() -> {
+            if (heroGl != null) heroGl.release();
+            heroGl = null;
             if (gl != null) gl.release();
             backdrop.release();
             gl = null;

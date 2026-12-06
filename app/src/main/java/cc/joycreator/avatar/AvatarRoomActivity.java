@@ -128,6 +128,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private String[] voiceVis;
     private long voiceStart;
     private double testMouth;                                          // Try: talk, on Set up
+    private boolean lidsShown;                                         // Show the lids on the eye card (Set up): the invisible lids drawn as shapes
     private final double[] testLid = new double[3];                    // Try: relaxed, angry / sad, cheery on the eye card (Set up)
     private String testVis;                                            // Try a sound, on Set up
     private cc.joycreator.avatar.ui.LandmarksScreen landmarks;
@@ -1567,8 +1568,33 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     }
 
     @Override
+    public void showLids(boolean on) {
+        lidsShown = on;
+        pushShownLids();
+        if (parts != null && character != null) parts.show(character, inHand, stageIndex);   // (the chip lights)
+    }
+
+    @Override
+    public boolean lidsShown() {
+        return lidsShown;
+    }
+
+    /** Hands the solver every lid of the character to draw (the pilot's app.show), or none. */
+    private void pushShownLids() {
+        java.util.Map<String, Boolean> m = new java.util.HashMap<>();
+        if (lidsShown && character != null) character.walk((n, d, p) -> {
+            if ("lidU".equals(n.role) || "lidL".equals(n.role)) m.put(n.id, true);
+        });
+        glStage.setShow(m);
+    }
+
+    @Override
     public void removeLids() {
         testLid[0] = testLid[1] = testLid[2] = 0;                      // (the pilot lets the Try sliders go with the lids)
+        if (lidsShown) {                                                // (and Show the lids)
+            lidsShown = false;
+            pushShownLids();
+        }
         edit.apply(getString(R.string.avatar_step_remove_lids), d -> cc.joycreator.avatar.file.Lids.remove(d.json.getJSONObject("root")));
     }
 
@@ -2311,6 +2337,10 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         }
         testMouth = 0;
         testLid[0] = testLid[1] = testLid[2] = 0;
+        if (lidsShown) {                                             // (the pilot: a new stage lets Show the lids go)
+            lidsShown = false;
+            pushShownLids();
+        }
         clearTried();
         if (parts != null) parts.scrollTo(0, 0);                    // a new stage opens at the top of its card
         if (performPanel != null) performPanel.toTop();
@@ -2387,6 +2417,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         Object pics = d.json.opt("pictures");
         glStage.setCharacter(d, pics == glPictures);
         glPictures = pics;
+        if (lidsShown) pushShownLids();                          // (made lids again: their new ids)
         inputs.setSettings(d.json.optJSONObject("settings"));
         inputs.setStances(d.json);
         inputs.setButtons(triggerIds(d));                        // a new stance's button works at once, not when the character is reopened

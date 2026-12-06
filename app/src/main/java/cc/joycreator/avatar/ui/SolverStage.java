@@ -45,6 +45,7 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
     private volatile java.util.List<String> lastOrder = new java.util.ArrayList<>();
     private volatile Map<String, double[]> lastAnchor = new HashMap<>(), lastTips = new HashMap<>();
     private volatile Map<String, String> force = new HashMap<>();
+    private volatile Map<String, Boolean> show = new HashMap<>();
     private volatile String onionSet;
     private volatile Map<String, Double> poses = new HashMap<>();
     private volatile Map<String, Double> tones = new HashMap<>();
@@ -276,6 +277,12 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
         requestRender();
     }
 
+    /** Parts drawn that normally are not (the pilot's opt.show): the invisible lids as their shapes, while Show the lids is on. Only while still. */
+    public void setShow(Map<String, Boolean> s) {
+        show = s == null ? new HashMap<>() : s;
+        requestRender();
+    }
+
     /** "Try this drawing": a drawing of a set shown whatever the signals say (set id to drawing id). */
     public void setForce(Map<String, String> f) {
         force = f == null ? new HashMap<>() : f;
@@ -326,6 +333,8 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
             opt.dt = dt;
             Map<String, String> f = force;
             if (!f.isEmpty()) opt.force = f;
+            Map<String, Boolean> sw = show;
+            if (!sw.isEmpty() && !live) opt.show = sw;                  // (the pilot: show only while building)
             String on = onionSet;
             if (on != null) { opt.onion = on; opt.onionAlpha = 0.3; }
             Map<String, Double> ps = poses;

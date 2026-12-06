@@ -87,6 +87,15 @@ public final class MotionSections {
         default void tryLids(double up, double tilt, double low) {
         }
 
+        /** Show the lids (the pilot's app.showLids): the invisible lids drawn as their shapes on the stage, to check where they sit. No undo step. */
+        default void showLids(boolean on) {
+        }
+
+        /** Is Show the lids on? */
+        default boolean lidsShown() {
+            return false;
+        }
+
         /** Where the three Try lid sliders stand now: {up, tilt, low}. */
         default double[] lidTry() {
             return new double[3];

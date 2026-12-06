@@ -299,17 +299,23 @@ public final class MapHeader extends LinearLayout {
         tabs.removeAllViews();
         Context c = getContext();
         String cname = doc.name.isEmpty() ? c.getString(R.string.avatar_untitled) : doc.name;
+        PartPath.Feature feat = PartPath.feature(doc, inHand);          // a face part: Head > Eyes > Left eye, as the pilot's feature crumb
         List<String> ids = new ArrayList<>();
         ids.add("");                                                  // (the character's own tab)
-        for (CharacterDoc.Node q : path) ids.add(q.id);
+        for (CharacterDoc.Node q : path) {
+            if (feat != null && q == feat.before) ids.add("f:" + feat.label);
+            ids.add(q.id);
+        }
         int slide = RoomMotion.firstNew(shownPath, ids);              // the pilot's crumbs: the tabs from the first changed one slide in
         shownPath = ids;
         tabs.addView(tab(null, cname, path.isEmpty(), 0, host, thumbs.ofDrawing(doc.root, 48)));
         for (int i = 0; i < path.size(); i++) {
             CharacterDoc.Node q = path.get(i);
+            if (feat != null && q == feat.before)                     // the feature's tab backs out to its first part (what the head's chip opens)
+                tabs.addView(tab(feat.first, feat.label, false, tabs.getChildCount(), host, thumbs.ofDrawing(feat.first, 48)));
             String z = zoneOfRole(q.role);
             String nm = z != null ? c.getString(BodyMap.label(z, four)) : RoleNames.of(q.role, q.name);
-            tabs.addView(tab(q, nm, i == path.size() - 1, i + 1, host, thumbs.ofDrawing(q, 48)));
+            tabs.addView(tab(q, nm, i == path.size() - 1, tabs.getChildCount(), host, thumbs.ofDrawing(q, 48)));
         }
         for (int i = slide; i < tabs.getChildCount(); i++) RoomAnim.crumbIn(tabs.getChildAt(i));
         tabsScroll.post(() -> tabsScroll.fullScroll(FOCUS_RIGHT));    // (where you are stays in sight: the pilot scrolls the row to its end)

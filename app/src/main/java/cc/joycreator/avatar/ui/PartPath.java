@@ -40,6 +40,51 @@ final class PartPath {
      * it was drawn in: the pilot's path for it is the head and the part (its card shows the angle), so "Left Profile" no longer shows on
      * a frontal head. Parents by id; the character itself is not in the list (it is the first tab).
      */
+    /** The feature step of a face part's path (the pilot's {@code f:} crumb, "Eyes"): its words, the part a tap goes to, and where it goes. */
+    static final class Feature {
+        final String label;
+        /** The feature's first part at this angle (the pilot's featureNodes()[0]: what its tab and the head card's chip open). */
+        final CharacterDoc.Node first;
+        /** The path's part the step stands before (the top-most part of the feature: Left eye for Head > Eyes > Left eye > Pupil). */
+        final CharacterDoc.Node before;
+
+        Feature(String label, CharacterDoc.Node first, CharacterDoc.Node before) {
+            this.label = label;
+            this.first = first;
+            this.before = before;
+        }
+    }
+
+    /** The feature step for the part in hand, or null when it is no part of a face feature under the head (the pilot: only a feature has one). */
+    static Feature feature(CharacterDoc doc, String inHand) {
+        CharacterDoc.Node hand = inHand == null ? null : doc.find(inHand);
+        if (hand == null || !face(hand.role)) return null;
+        final Map<String, CharacterDoc.Node> parent = new HashMap<>();
+        doc.walk((n, depth, p) -> {
+            if (p != null) parent.put(n.id, p);
+        });
+        CharacterDoc.Node top = null;
+        String label = null;
+        for (CharacterDoc.Node n = hand; n != null && zoneOfRole(n.role) == null; n = parent.get(n.id)) {
+            String l = labelOf(n.role);
+            if (l != null) {
+                top = n;
+                label = l;
+            }
+        }
+        if (top == null || parent.get(top.id) == null) return null;
+        for (AngleFeatures.Feature f : AngleFeatures.in(parent.get(top.id)))
+            if (f.label.equals(label) && !f.nodes.isEmpty()) return new Feature(label, f.nodes.get(0), top);
+        return new Feature(label, top, top);
+    }
+
+    /** The pilot's feature words for a role ({@link AngleFeatures#FEAT}), or null. */
+    private static String labelOf(String role) {
+        if (role == null) return null;
+        for (String[] f : AngleFeatures.FEAT) for (int i = 1; i < f.length; i++) if (f[i].equals(role)) return f[0];
+        return null;
+    }
+
     static List<CharacterDoc.Node> of(CharacterDoc doc, String inHand) {
         final Map<String, CharacterDoc.Node> parent = new HashMap<>();
         doc.walk((n, depth, p) -> {

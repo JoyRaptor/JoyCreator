@@ -110,6 +110,24 @@ public final class MapHeader extends LinearLayout {
     }
 
     /** The four-way row under the path. */
+    private int jumpsBefore = -1;
+
+    /**
+     * Perform (lane C, checklist item 30): only the four-way row shows, as the pilot's Perform head; the body map, the path with
+     * the Layers button and the card's shortcuts are put away, and come back as they were.
+     */
+    public void railOnly(boolean on) {
+        map.setVisibility(on ? GONE : VISIBLE);
+        pathRow.setVisibility(on ? GONE : VISIBLE);
+        if (on && jumpsBefore < 0) {
+            jumpsBefore = jumpScroll.getVisibility();
+            jumpScroll.setVisibility(GONE);
+        } else if (!on && jumpsBefore >= 0) {
+            jumpScroll.setVisibility(jumpsBefore);
+            jumpsBefore = -1;
+        }
+    }
+
     public void setRail(View rail) {
         railSlot.removeAllViews();
         railSlot.addView(rail, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));

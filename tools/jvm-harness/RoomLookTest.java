@@ -71,7 +71,13 @@ public class RoomLookTest {
         wired(d + "ui/RoomType.java", "RoomLook.LABEL_SP", "RoomLook.LABEL_SPACING_EM");
         wired(d + "ui/RoomChip.java", "RoomLook.CHIP_SP", "RoomLook.CHIP_PAD_DP", "RoomLook.CHIP_H_DP");
         wired(d + "ui/MotionSections.java", "RoomLook.SLIDER_LABEL_DP", "RoomLook.SLIDER_VALUE_DP", "RoomLook.SLIDER_MIN_H_DP", "RoomLook.SLIDER_LABEL_SP", "RoomLook.SLIDER_VALUE_SP", "RoomLook.NOTE_SP");
-        wired(d + "ui/PerformPanel.java", "RoomLook.TICK_BOX_DP", "RoomLook.TICK_RADIUS_DP", "RoomLook.TICK_MIN_H_DP", "RoomLook.TICK_SP");
+        // audit items 30-34 (lane C): Perform as the pilot's: the ring record button, Hold to talk's height, the take bar pinned
+        // above the scrolling controls, habits as lit chips, chips that wrap, Weather and Turn right round as slider rows
+        eq("record ring", RoomLook.RECORD_DP, num(".recb", "width:(\\d+)px"));
+        eq("hold to talk h", RoomLook.TALK_H_DP, num(".talk", "height:(\\d+)px"));
+        wired(d + "ui/PerformPanel.java", "new RecordRing(c)", "barBox.addView(takeBar(c))", "scroll.addView(column", "aliveChip(c, \"blinkAuto\"",
+                "new ChipWrap(", "MotionSections.slider(c, c.getString(R.string.avatar_breeze_slider)", "holdChip(c, c.getString(R.string.avatar_blink)");
+        wired(d + "AvatarRoomActivity.java", "headMap.railOnly(stageIndex == 3)", "i == 3 ? Studio.LIVE : Studio.ARMED");
         wired(d + "AvatarRoomActivity.java", "RoomLook.TOP_BAR_DP", "RoomLook.PANEL_FRACTION", "RoomLook.RAIL_SP");
         // audit item 5: the top bar carries the character's name (tap renames) and Joybot's orb, as the pilot's #top
         wired(d + "AvatarRoomActivity.java", "RoomLook.TOP_BUTTON_DP", "RoomLook.TOP_NAME_SP", "RoomLook.TOP_DOT_DP", "RoomLook.TOP_JOYBOT_DP",

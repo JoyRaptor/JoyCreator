@@ -55,7 +55,8 @@ public class LibraryFragment extends BaseFragment {
     private static final String ARG_KIND = "kind";
     private static final String ARG_START_NEW = "start_new";
     /** MainActivity's tabs for the two classic screens this one is replacing. */
-    private static final int TAB_RECORDS = 1, TAB_STUDIO = 3;
+    private static final int TAB_RECORDS = com.fadcam.ui.ClassicTabs.RECORDS,
+            TAB_STUDIO = com.fadcam.ui.ClassicTabs.STUDIO_LIST;
 
     /** Show the Library over the lobby; with {@code focusSearch}, the keyboard opens on the search. */
     public static void open(@NonNull FragmentActivity activity, boolean focusSearch) {
@@ -518,7 +519,7 @@ public class LibraryFragment extends BaseFragment {
     private void leaveFor(int tab) {
         FragmentActivity a = requireActivity();
         OverlayNavUtil.dismiss(a);
-        if (a instanceof MainActivity) ((MainActivity) a).switchFragment(tab, true);
+        if (a instanceof MainActivity) ((MainActivity) a).openClassicTab(tab);
     }
 
     /**

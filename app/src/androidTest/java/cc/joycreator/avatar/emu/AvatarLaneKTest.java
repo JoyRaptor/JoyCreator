@@ -115,8 +115,7 @@ public class AvatarLaneKTest {
                     sp.setAccessible(true);
                     lit[0] = (java.util.Set<?>) sp.get(gs);
                 } catch (Exception e) {
-                    log.append("glStage: ").append(e).append('
-');
+                    log.append("glStage: ").append(e).append('\n');
                 }
                 final java.util.List<?> ord = order;
                 cc.joycreator.avatar.file.CharacterDoc ch = (cc.joycreator.avatar.file.CharacterDoc) get("character");
@@ -125,8 +124,7 @@ public class AvatarLaneKTest {
                 });
                 info[0] = "in hand " + get("inHand") + ", look " + look + ", pupils drawn " + drawn + ", lit " + lit[0] + ", stage " + area.toShortString();
             });
-            log.append(info[0]).append('
-');
+            log.append(info[0]).append('\n');
             boolean all = drawn.size() >= 2 && lit[0] != null && lit[0].containsAll(drawn);
             check("both eyes' drawings are in the Spotlight (every pupil drawn is lit)", all, "drawn " + drawn + ", lit " + lit[0]);
             shot("13-eyes-picked");
@@ -144,8 +142,7 @@ public class AvatarLaneKTest {
                             y1 = Math.max(y1, y);
                         }
                     }
-                log.append("lit lime pixels on the stage ").append(lime).append(" in x ").append(x0).append('-').append(x1).append(", y ").append(y0).append('-').append(y1).append('
-');
+                log.append("lit lime pixels on the stage ").append(lime).append(" in x ").append(x0).append('-').append(x1).append(", y ").append(y0).append('-').append(y1).append('\n');
                 if (lime > 0) {                                                  // a close-up of the eyes for the pair
                     int pad = Math.max(120, (x1 - x0));
                     int cx0 = Math.max(0, x0 - pad), cy0 = Math.max(0, y0 - pad), cx1 = Math.min(s.getWidth(), x1 + pad), cy1 = Math.min(s.getHeight(), y1 + pad);

@@ -96,6 +96,7 @@ public final class PinsLayer implements StageView.LandmarkLayer {
         CharacterDoc doc = host.doc();
         PoseRenderer r = host.renderer();
         String id = host.inHand();
+        if (id == null && doc != null && r != null) return whole(out, doc, r);     // nothing in hand: the body's pins (item 21)
         CharacterDoc.Node n = id == null || doc == null ? null : doc.find(id);
         if (n == null || r == null) return out;
         final boolean isLimb = LimbOps.isLimb(n.json);
@@ -151,6 +152,29 @@ public final class PinsLayer implements StageView.LandmarkLayer {
                 add(out, host.matrix(n.id), n, n, "pick.restAt", n.json.optJSONObject("pick").optJSONObject("restAt"), AMBER, "Rests here");
             JSONObject swing = k.json.optJSONObject("swing");
             if (swing != null) add(out, m, n, k, "swing.tip", swing.optJSONObject("tip"), BLUE, LimbOps.pinName(owner, "swing.tip"));
+        }
+        return out;
+    }
+
+    /**
+     * The whole character's pins (the pilot's bodyCard pinProvider, {@link BodyPins}): Ground, Chest with its dashed ring, Size on
+     * the ring, Hips. They sit in the character's own space, as the pilot's (node null: the root's matrix).
+     */
+    private List<StageView.Dot> whole(List<StageView.Dot> out, CharacterDoc doc, PoseRenderer r) {
+        CharacterDoc.Node t = BodyPins.torso(doc);
+        String shown = null;
+        if (t != null) for (CharacterDoc.Node k : r.shown(t)) if (t.kids.contains(k)) shown = k.id;
+        double[] m = host.matrix(doc.root.id);
+        for (BodyPins.Pin p : BodyPins.of(doc, shown)) {
+            StageView.Dot d = new StageView.Dot();
+            double[] at = ap(m, p.x, p.y);
+            d.x = (float) at[0];
+            d.y = (float) at[1];
+            d.color = p.color;
+            d.label = p.label;
+            d.ring = (float) (p.ring * (m == null ? 1 : Math.hypot(m[0], m[1])));
+            d.tag = new Pin(new String[]{p.nodeId, p.path, ""}, m);
+            out.add(d);
         }
         return out;
     }

@@ -116,6 +116,8 @@ public final class StageView extends View {
         public boolean small;
         /** Drawn as a picture instead of a dot: {@link #TURN_OVER} = the pilot's small round arrow (a limb's Flip elbow / knee). */
         public int glyph;
+        /** A dashed ring round it, its radius in picture pixels (the pilot's pin {@code ring}: the Chest pin's breathing ring); 0 = none. */
+        public float ring;
         public Object tag;
         /** Lane F (checklist 27): how a handle is drawn: null a round pin; "corner" a square; "turn" the round turn button; "pivot" the turns-about ring. */
         public String kind;
@@ -230,6 +232,16 @@ public final class StageView extends View {
             dotPaint.setStrokeWidth(1.25f * dp / fitS);
             dotPaint.setColor(BOX_LINE);
             c.drawLines(lines, dotPaint);
+        }
+        for (Dot d : all) {                                                   // the rings first, under every dot (the pilot: 2 px cyan at 80%, dashes 5 5)
+            if (d.ring <= 0) continue;
+            float x = d == dragging ? dragX : d.x, y = d == dragging ? dragY : d.y;
+            dotPaint.setStyle(Paint.Style.STROKE);
+            dotPaint.setStrokeWidth(2 * dp / fitS);
+            dotPaint.setColor(0xCC22D3EE);
+            dotPaint.setPathEffect(new android.graphics.DashPathEffect(new float[]{5 * dp / fitS, 5 * dp / fitS}, 0));
+            c.drawCircle(x, y, d.ring, dotPaint);
+            dotPaint.setPathEffect(null);
         }
         for (Dot d : all) {
             float x = d == dragging ? dragX : d.x, y = d == dragging ? dragY : d.y;
@@ -469,7 +481,7 @@ public final class StageView extends View {
             invalidate();
             return true;
         }
-        if (marks == null) {
+        if (marks == null || picking) {                                   // the pick tool wins over the pins (the whole character's are up from the start)
             if (picking && pose != null && doc != null && e.getActionMasked() == android.view.MotionEvent.ACTION_UP && pickListener[0] != null) {
                 CharacterDoc.Node n = pose.hit((e.getX() - fitX) / fitS, (e.getY() - fitY) / fitS);
                 if (n != null) pickListener[0].accept(n.id);

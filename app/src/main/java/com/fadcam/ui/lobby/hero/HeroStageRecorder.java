@@ -20,7 +20,7 @@ import java.nio.FloatBuffer;
 /**
  * A hero clip for a room whose window cannot be copied (Avatar Studio's stage: 4x multisampled, OpenGL ES 2), HERO-1.
  * The window's look is left exactly as it is. Only while a clip frame is due (at most {@link HeroPrefs#FPS} a second,
- * never every display frame) the room draws its picture once more into a plain texture the size of its own surface;
+ * never every display frame) the room draws its picture once more into a plain texture as tall as the card (never the window's own size: item 43);
  * then, in a small context of its own that shares that texture, the recorder lays the card-shaped part of it into the
  * encoder at the card's size (four smoothed samples a pixel, so edges stay soft without the window's multisampling).
  *
@@ -32,10 +32,14 @@ public final class HeroStageRecorder {
 
     private static final String TAG = "HeroClip";
 
-    /** The room draws its picture into framebuffer {@code fb} ({@code w} x {@code h}, its own surface's size). */
+    /**
+     * The room draws its picture into framebuffer {@code fb}, {@code w} x {@code h}: its own surface made {@code scale} times
+     * as big (the clip's size, not the window's), so its view is scaled by {@code scale} too.
+     */
     public interface Draw {
-        void into(int fb, int w, int h);
+        void into(int fb, int w, int h, float scale);
     }
+
 
     private final int cw, ch;
     private final double seconds;
@@ -75,12 +79,15 @@ public final class HeroStageRecorder {
 
     /**
      * GL thread, the room's context current, after its frame is drawn (before the swap): when a clip frame is due,
-     * {@code draw} paints the picture once more, and it goes into the clip. {@code w} x {@code h} is the room's surface.
+     * {@code draw} paints the picture once more, at the clip's size, and it goes into the clip. {@code sw} x {@code sh} is the
+     * room's surface.
      */
-    public void frame(int w, int h, @NonNull Draw draw) {
-        if (off || w <= 0 || h <= 0) return;
+    public void frame(int sw, int sh, @NonNull Draw draw) {
+        if (off || sw <= 0 || sh <= 0) return;
         long now = System.nanoTime();
         if (ring != null && !ring.due(now)) return;
+        float[] size = HeroPick.drawSize(sw, sh, ch);
+        final int w = (int) size[0], h = (int) size[1];
         EGLDisplay d = EGL14.eglGetCurrentDisplay();
         EGLContext room = EGL14.eglGetCurrentContext();
         EGLSurface draws = EGL14.eglGetCurrentSurface(EGL14.EGL_DRAW);
@@ -89,9 +96,9 @@ public final class HeroStageRecorder {
         try {
             if (recCtx == EGL14.EGL_NO_CONTEXT && !begin(d, room)) { off = true; return; }
             if (!target(w, h)) { off = true; return; }
-            draw.into(fbo, w, h);
+            draw.into(fbo, w, h, size[2]);
             GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
-            GLES20.glViewport(0, 0, w, h);
+            GLES20.glViewport(0, 0, sw, sh);
             GLES20.glFlush();                                   // the texture is finished before our context reads it
             if (ring == null) ring = new HeroClipRing(cw, ch, HeroPrefs.FPS, seconds);
             ring.frameDrawn(d, recCfg, recCtx, () -> lay(w, h), now);

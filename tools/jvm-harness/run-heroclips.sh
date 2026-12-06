@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # HERO-1 (12-05): the lobby hero's sharp clips: file naming, fallbacks, clip size and the Studio moment picker.
 # Plain javac, no Gradle, no Android. See HeroClipsTest.java.
-# Usage:  bash tools/jvm-harness/run-heroclips.sh
+# Usage:  bash tools/jvm-harness/run-heroclips.sh   (planted fault: FAULT=fullsize, the old full-window clip copy)
 set -u
 cd "$(dirname "$0")/../.." || exit 1
 OUT=tools/jvm-harness/out-heroclips.$$
@@ -15,4 +15,4 @@ javac -nowarn -encoding UTF-8 -d "$OUT" \
   app/src/main/java/com/fadcam/ui/lobby/hero/HeroFiles.java \
   tools/jvm-harness/HeroClipsTest.java || exit 1
 [ -f "$OUT/com/fadcam/ui/lobby/hero/HeroClipsTest.class" ] || { echo "the compile did not run"; exit 1; }
-java -cp "$OUT" com.fadcam.ui.lobby.hero.HeroClipsTest
+java -Dfault="${FAULT:-}" -cp "$OUT" com.fadcam.ui.lobby.hero.HeroClipsTest

@@ -8,7 +8,8 @@ listing() { dump "$1"; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -${2:-
 adb shell mkdir -p /sdcard/Documents/JoyCreatorTest
 through_intro; settle 3
 choose_folder || echo "choose_folder stopped early"
-settle 3
+key 4; settle 3; key 4; settle 3   # leave the folder page and Setup for the lobby
+shot lobby
 seed_picture_project || echo "seed_picture_project stopped early"
 settle 3
 shot start; focus start

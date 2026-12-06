@@ -521,11 +521,11 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         joy.setContentDescription(getString(R.string.avatar_hover_joybot));
         com.fadcam.ui.faditor.SheetKit.press(joy);
         com.fadcam.ui.lobby.arrival.JoybotOpen.markButton(joy);                   // big pop-ups: he flies out of here
-        joy.setOnClickListener(v -> {
-            roomChat.open(v, new Intent(this, com.fadcam.ui.faditor.ai.ChatAssistantActivity.class)
-                    .putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_ROOM, "AVATAR"), 0f);
+        joy.setOnClickListener(v -> {                                            // his sheet of tips (checklist 7); his chat is one tap on from it
+            cc.joycreator.avatar.ui.JoybotTips.show(this, joybotTips, v);
             com.fadcam.ui.faditor.ai.joybot.JoybotPulse.breathe(v, false);
         });
+        menuButton = menu;
         LinearLayout.LayoutParams jl = new LinearLayout.LayoutParams(px(RoomLook.TOP_JOYBOT_DP), px(RoomLook.TOP_JOYBOT_DP));
         jl.leftMargin = px(4);
         bar.addView(joy, jl);
@@ -535,6 +535,35 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private TextView topName;
     private View topNameBox;
     private android.widget.ImageView joy;
+    private View menuButton;
+
+    /** What Joybot's tips reach (lane G, checklist 7). */
+    private final cc.joycreator.avatar.ui.JoybotTips.Host joybotTips = new cc.joycreator.avatar.ui.JoybotTips.Host() {
+        @Override public void openMenu() { AvatarRoomActivity.this.openMenu(); }
+
+        @Override public View menuButton() { return menuButton; }
+
+        @Override public void selectStage(int index) { AvatarRoomActivity.this.selectStage(index); }
+
+        @Override public void openPart(String id) { AvatarRoomActivity.this.openPart(id); }
+
+        @Override public String roleId(String role) {
+            String[] got = {null};
+            if (character != null) character.walk((n, depth, p) -> { if (got[0] == null && role.equals(n.role)) got[0] = n.id; });
+            return got[0];
+        }
+
+        @Override public boolean live() { return stageIndex >= 2; }
+
+        @Override public void openChat(View from) {
+            roomChat.open(from, new Intent(AvatarRoomActivity.this, com.fadcam.ui.faditor.ai.ChatAssistantActivity.class)
+                    .putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_ROOM, "AVATAR"), 0f);
+        }
+
+        @Override public cc.joycreator.avatar.ui.SceneRoom scenes() { return sceneRoom; }
+
+        @Override public cc.joycreator.avatar.ui.SceneUi sceneUi() { return sceneUi; }
+    };
 
     /** Joybot's chat inside the room where the window has a panel's place (a tablet), else his own screen. */
     private final com.fadcam.ui.faditor.ai.RoomChat roomChat = new com.fadcam.ui.faditor.ai.RoomChat(this,

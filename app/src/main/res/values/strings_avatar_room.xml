@@ -581,4 +581,35 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="avatar_hover_new_scene_card">Create new scene: pick the set it stands on</string>
     <string name="avatar_menu_hint_update">repainted .psd, rigging kept</string>
     <string name="avatar_menu_hint_add">named by part</string>
+    <!-- lane G: Joybot's sheet of tips (checklist 7), the pilot's words (al-app.js app.joybot, al-scene-ui.js) -->
+    <string name="avatar_joy_title">Joybot</string>
+    <string name="avatar_joy_new">Start a new character</string>
+    <string name="avatar_joy_new_text">It is in the menu, top left. I will show you.</string>
+    <string name="avatar_joy_piece">Put a piece in the right place</string>
+    <string name="avatar_joy_piece_text">Tap any piece on the picture, then move, turn or resize it with the box. Or pin it and stretch it.</string>
+    <string name="avatar_joy_piece_toast">Tap a piece on the picture.</string>
+    <string name="avatar_joy_fours">Make it go onto all fours</string>
+    <string name="avatar_joy_fours_text">A stance: the body tips forward and the hands walk as front feet. Any other whole-body pose works the same way.</string>
+    <string name="avatar_joy_colours">Change its colours</string>
+    <string name="avatar_joy_colours_text">A colour set repaints the same art at the press of a button. Give it a picture and it works the change out.</string>
+    <string name="avatar_joy_alive">See it alive</string>
+    <string name="avatar_joy_alive_text">Perform: drag the head, the hands, the body. Talk. Record a take.</string>
+    <string name="avatar_joy_build">Go back to building</string>
+    <string name="avatar_joy_build_text">Set up: everything holds still so you can place pins and parts.</string>
+    <string name="avatar_joy_cast_first">Put someone in the scene</string>
+    <string name="avatar_joy_talk">Give them someone to talk to</string>
+    <string name="avatar_joy_talk_text">A second character stands beside the first. Whoever you are not moving watches whoever you are.</string>
+    <string name="avatar_joy_object">Put something on the stage</string>
+    <string name="avatar_joy_object_text">A tree, a chair, a sign: any picture. Drag it up the floor and it goes back, smaller, behind whatever stands in front.</string>
+    <string name="avatar_joy_close">Cut to a close-up</string>
+    <string name="avatar_joy_close_text">Shots are on the strip in Perform: the director\'s chair, then Shots. Tap one to go there. A close-up follows the character.</string>
+    <string name="avatar_joy_upright">Make it upright for a phone</string>
+    <string name="avatar_joy_upright_text">The frame becomes 9:16. Nothing moves: it is a window on the same stage, so the same performance can go out both ways.</string>
+    <string name="avatar_joy_everyone">Record everyone, one at a time</string>
+    <string name="avatar_joy_everyone_text">Take one character in hand and record. Then take the next: the first plays back while you perform the second.</string>
+    <string name="avatar_joy_everyone_toast">Tap a character on the strip, then the red button.</string>
+    <string name="avatar_joy_note">Or ask Joybot himself: he knows this room.</string>
+    <string name="avatar_joy_chat">Talk to Joybot</string>
+    <string name="avatar_hover_joy_chat">Open Joybot\'s chat about this room</string>
+    <string name="avatar_hover_joy_close">Close Joybot\'s tips</string>
 </resources>

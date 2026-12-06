@@ -157,6 +157,11 @@ public final class SceneUi extends FrameLayout {
         sp.edit().putString("scene_prefs", prefs.toJson().toString()).apply();
     }
 
+    /** A setting changed from outside the strip (Joybot's tips, lane G): kept, the scene takes the shape, the strip is built again. */
+    public void prefsChanged() {
+        changed();
+    }
+
     private void changed() {
         save();
         if (inScene()) {

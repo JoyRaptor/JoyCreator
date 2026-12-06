@@ -56,10 +56,14 @@ public final class SceneStage extends GLSurfaceView implements GLSurfaceView.Ren
         double[] box;
         /** What the solver wrote on its last frame: where each limb grows from and where each hand is (the walker needs them). */
         volatile Map<String, double[]> anchor = new HashMap<>(), tips = new HashMap<>();
+        /** The quiet rings on its hands, feet and pins, last frame ({x, y, radius dp} in its own drawing space). */
+        volatile List<float[]> rings = new ArrayList<>();
+        final Map<String, Boolean> ringKinds = new HashMap<>();
 
         Actor(JSONObject json) {
             pics = new BitmapPics(json, null);
             solver = new CharacterSolver(json, pics);
+            SolverStage.ringParts(json.optJSONObject("root"), ringKinds);
         }
     }
 
@@ -225,6 +229,7 @@ public final class SceneStage extends GLSurfaceView implements GLSurfaceView.Ren
                     SolveOut out = a.solver.eval(sg, opt);
                     a.anchor = new HashMap<>(sg.anchor);
                     a.tips = new HashMap<>(sg.tips);
+                    a.rings = SolverStage.ringsOf(out, a.ringKinds);
                     if (a.box == null) {
                         a.box = boxOf(out);
                         if (a.box != null) nb.put(l.actor, a.box);
@@ -257,6 +262,12 @@ public final class SceneStage extends GLSurfaceView implements GLSurfaceView.Ren
     public Map<String, double[]> anchors(String id) {
         Actor a = actors.get(id);
         return a == null ? new HashMap<>() : a.anchor;
+    }
+
+    /** The rings on what a finger can take on this cast member (the pilot's live rings), from its last frame: {x, y, radius dp}, its own drawing space. */
+    public List<float[]> rings(String id) {
+        Actor a = actors.get(id);
+        return a == null ? new ArrayList<>() : a.rings;
     }
 
     public Map<String, double[]> tips(String id) {

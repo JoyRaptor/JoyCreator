@@ -186,7 +186,7 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
     }
 
     /** Which parts get rings: a limb at its wrist (the pilot's {@code pins.c}), a part with live pins at each pin ({@code pins.mesh}). */
-    private static void ringParts(JSONObject n, java.util.Map<String, Boolean> out) {
+    static void ringParts(JSONObject n, java.util.Map<String, Boolean> out) {
         if (n == null) return;
         String id = n.optString("id", null);
         if (id != null && n.optJSONObject("limb") != null) out.put(id, true);
@@ -196,6 +196,19 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
         }
         org.json.JSONArray kids = n.optJSONArray("kids");
         if (kids != null) for (int i = 0; i < kids.length(); i++) ringParts(kids.optJSONObject(i), out);
+    }
+
+    /** The rings of one solved frame ({x, y, radius dp} in the solver's own coordinates), for the parts {@link #ringParts} found. */
+    static java.util.List<float[]> ringsOf(SolveOut out, java.util.Map<String, Boolean> kinds) {
+        java.util.List<float[]> rings = new java.util.ArrayList<>();
+        for (Map.Entry<String, double[][]> e : out.pins.entrySet()) {
+            Boolean limb = kinds.get(e.getKey());
+            double[][] q = e.getValue();
+            if (limb == null || q == null) continue;
+            if (limb) { if (q.length >= 3 && q[2] != null) rings.add(new float[]{(float) q[2][0], (float) q[2][1], 13f}); }
+            else for (double[] k : q) if (k != null) rings.add(new float[]{(float) k[0], (float) k[1], 9f});
+        }
+        return rings;
     }
 
     public Map<String, double[]> tips() {
@@ -328,15 +341,7 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
             lastAnchor = new HashMap<>(s.anchor);
             lastTips = new HashMap<>(s.tips);
             lastRootM = out.rootM;
-            java.util.List<float[]> rings = new java.util.ArrayList<>();
-            for (Map.Entry<String, double[][]> e : out.pins.entrySet()) {
-                Boolean limb = ringKinds.get(e.getKey());
-                double[][] q = e.getValue();
-                if (limb == null || q == null) continue;
-                if (limb) { if (q.length >= 3 && q[2] != null) rings.add(new float[]{(float) q[2][0], (float) q[2][1], 13f}); }
-                else for (double[] k : q) if (k != null) rings.add(new float[]{(float) k[0], (float) k[1], 9f});
-            }
-            lastRings = rings;
+            lastRings = ringsOf(out, ringKinds);
             float[] bp = backdropPic;
             if (bp != null) backdrop.draw(width, height, bp);
             else ground.draw(width, height, density);                 // the plain stage: the pilot's radial dark and grid (item 6)

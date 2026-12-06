@@ -110,6 +110,7 @@ public class CharacterCardTest {
         check(wc.contains("avatar_map_ground"), "card: Ground and walking");
         for (String s : new String[]{"avatar_which_way", "avatar_drawn_facing", "avatar_see_flipped", "avatar_limbs", "avatar_facing_left", "avatar_facing_front", "avatar_facing_right"})
             check(str.contains("name=\"" + s + "\""), "string " + s);
+        check(body(head, "static String shortName(").contains("toLowerCase()"), "a section title stored in capitals (YOUR FACE) is a shortcut in sentence case");
         String ro = body(head, "public void railOnly(boolean on)");
         check(ro.contains("jumpsWanted") && !head.contains("jumpsBefore"), "leaving Perform shows the card's latest shortcuts (opening on Perform then Set up hid Your face / Which way it faces / Limbs)");
         check(room.contains("seeFlipped") && body(room, "private void frame(double dt)").contains("seeFlipped"), "See it flipped turns the still picture round while building (no undo step)");

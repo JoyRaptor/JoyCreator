@@ -168,6 +168,8 @@ public final class MapHeader extends LinearLayout {
     /** The pilot's shortName: up to the first comma or colon, at most 18 letters. */
     static String shortName(String t) {
         t = t.split(",")[0].split(":")[0].trim();
+        if (t.length() > 1 && t.equals(t.toUpperCase()) && !t.equals(t.toLowerCase()))
+            t = t.charAt(0) + t.substring(1).toLowerCase();                  // a title kept in capitals ("YOUR FACE") reads as the others do
         return t.length() > 18 ? t.substring(0, 17) + "…" : t;
     }
 

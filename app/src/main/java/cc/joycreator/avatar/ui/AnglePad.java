@@ -68,6 +68,15 @@ public final class AnglePad extends View {
         invalidate();
     }
 
+    /** The drawings that share landmarks with the one in hand: their diamonds are pink. */
+    public void setShared(java.util.Set<String> ids) {
+        shared.clear();
+        if (ids != null) shared.addAll(ids);
+        invalidate();
+    }
+
+    private final java.util.Set<String> shared = new java.util.HashSet<>();
+
     @Override
     protected void onMeasure(int w, int h) {
         int s = Math.round(132 * dp);
@@ -81,15 +90,53 @@ public final class AnglePad extends View {
         c.drawLine(w / 2, 10 * dp, w / 2, h - 10 * dp, line);
         c.drawLine(10 * dp, h / 2, w - 10 * dp, h / 2, line);
         c.drawRoundRect(new RectF(dp, dp, w - dp, h - dp), r, r, line);
+        // the pilot's diamonds: a line to each neighbour of the drawing in hand and a diamond halfway, pink when they share landmarks
+        int cur = -1;
+        float[][] at = new float[spots.size()][];
+        for (int i = 0; i < spots.size(); i++) {
+            at[i] = new float[]{spots.get(i).x, spots.get(i).y};
+            if (spots.get(i).id.equals(shown)) cur = i;
+        }
+        Spot here = cur < 0 ? null : spots.get(cur);
+        for (int o : PadDiamonds.neighbours(at, cur)) {
+            Spot n = spots.get(o);
+            boolean has = shared.contains(n.id);
+            float ax = toPx(here.x, w), ay = toPx(here.y, h), bx = toPx(n.x, w), by = toPx(n.y, h), mx = (ax + bx) / 2, my = (ay + by) / 2, d = 5 * dp;
+            dot.setStyle(Paint.Style.STROKE);
+            dot.setStrokeWidth(Math.max(1f, dp));
+            dot.setColor(has ? 0x80F43F8E : 0xFF3A3A46);
+            c.drawLine(ax, ay, bx, by, dot);
+            android.graphics.Path diamond = new android.graphics.Path();
+            diamond.moveTo(mx, my - d);
+            diamond.lineTo(mx + d, my);
+            diamond.lineTo(mx, my + d);
+            diamond.lineTo(mx - d, my);
+            diamond.close();
+            dot.setStyle(Paint.Style.FILL);
+            dot.setColor(has ? Studio.LIVE : 0xFF111114);
+            c.drawPath(diamond, dot);
+            if (!has) {
+                dot.setStyle(Paint.Style.STROKE);
+                dot.setStrokeWidth(1.4f * dp);
+                dot.setColor(Studio.INK_DIM);
+                c.drawPath(diamond, dot);
+            }
+        }
         for (Spot s : spots) {
             boolean on = s.id.equals(shown);
-            dot.setColor(on ? Studio.ARMED : Studio.INK_FAINT);
+            dot.setColor(on ? Studio.ARMED : s.mirror ? Studio.INK_FAINT : Studio.INK_DIM);   // the pilot's dots: #a1a1aa, a mirror's ring #71717a
             float rad = (on ? 8 : 6) * dp;
             if (s.mirror) {
                 dot.setStyle(Paint.Style.STROKE);
                 dot.setStrokeWidth(2 * dp);
             } else dot.setStyle(Paint.Style.FILL);
             c.drawCircle(toPx(s.x, w), toPx(s.y, h), rad, dot);
+        }
+        if (here != null) {                                                     // the ring round where the head is turned (the pilot's 12 px ring)
+            dot.setStyle(Paint.Style.STROKE);
+            dot.setStrokeWidth(2 * dp);
+            dot.setColor(Studio.INK);
+            c.drawCircle(toPx(here.x, w), toPx(here.y, h), 12 * dp, dot);
         }
         dot.setStyle(Paint.Style.FILL);
     }

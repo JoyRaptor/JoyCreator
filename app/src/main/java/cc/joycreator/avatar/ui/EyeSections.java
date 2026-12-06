@@ -36,6 +36,7 @@ final class EyeSections {
     static void add(Context c, LinearLayout col, CharacterDoc doc, MotionSections.Host host, float dp) {
         JSONObject st = doc.json.optJSONObject("settings");
         if (st == null) return;
+        lids(c, col, doc, host, dp);                                       // the eye card starts with Eyelids, as the pilot's (audit item 24)
         List<CharacterDoc.Node> pup = new ArrayList<>();
         pupils(doc.root, pup);
         col.addView(MotionSections.label(c, "Looking", dp));
@@ -62,7 +63,6 @@ final class EyeSections {
         if (off > 0) row.addView(MotionSections.chip(c, "Centre the blink on the eye", false, "At this angle the blink drawing sits " + off + " px to one side of the pupil. Slide it onto the eye.", dp, v -> host.centreBlink()));
         row.addView(MotionSections.chip(c, "Blink now", false, "See it blink", dp, v -> host.blinkNow()));
         col.addView(MotionSections.scroll(c, row));
-        lids(c, col, doc, host, dp);
     }
 
     private static void eyes(CharacterDoc.Node n, List<CharacterDoc.Node> out) {

@@ -120,12 +120,10 @@ public final class MapHeader extends LinearLayout {
         thumbs.use(doc);
         final Map<String, String> zoneNode = new HashMap<>();
         final Set<String> roles = new LinkedHashSet<>();
-        final List<CharacterDoc.Node> others = new ArrayList<>();
-        final Set<String> seen = new HashSet<>();
+        final List<CharacterDoc.Node> others = SubParts.of(doc, inHand, r -> zoneOfRole(r) != null);   // the part in hand's own parts (item 23)
         doc.walk((n, depth, p) -> {
             String z = zoneOfRole(n.role);
             if (z != null && !zoneNode.containsKey(z)) zoneNode.put(z, n.id);
-            else if (z == null && !n.role.isEmpty() && seen.add(n.role)) others.add(n);
         });
         List<CharacterDoc.Node> path = path(doc, inHand);
         String zoneInHand = null;

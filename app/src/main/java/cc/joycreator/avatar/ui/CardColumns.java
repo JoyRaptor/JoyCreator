@@ -34,6 +34,37 @@ public final class CardColumns extends LinearLayout {
         dp = c.getResources().getDisplayMetrics().density;
     }
 
+    /**
+     * One label column per card (audit item 25): every slider row (the pilot's .sl: label, track, value) under {@code card}
+     * gets the widest label width any of them asked for, so the tracks start in one line down the card. Returns that width
+     * (0 when the card has no sliders).
+     */
+    public static int evenLabels(android.view.ViewGroup card) {
+        java.util.List<View> labels = new java.util.ArrayList<>();
+        sliderLabels(card, labels);
+        int w = 0;
+        for (View l : labels) w = Math.max(w, l.getLayoutParams().width);
+        for (View l : labels) {
+            android.view.ViewGroup.LayoutParams lp = l.getLayoutParams();
+            if (lp.width != w) {
+                lp.width = w;
+                l.setLayoutParams(lp);
+            }
+        }
+        return w;
+    }
+
+    private static void sliderLabels(android.view.ViewGroup g, java.util.List<View> out) {
+        for (int i = 0; i < g.getChildCount(); i++) {
+            View v = g.getChildAt(i);
+            if (!(v instanceof android.view.ViewGroup)) continue;
+            android.view.ViewGroup k = (android.view.ViewGroup) v;
+            if (k instanceof LinearLayout && k.getChildCount() == 3 && k.getChildAt(1) instanceof android.widget.SeekBar
+                    && k.getChildAt(0) instanceof android.widget.TextView && k.getChildAt(0).getLayoutParams().width > 0) out.add(k.getChildAt(0));
+            else sliderLabels(k, out);
+        }
+    }
+
     /** Marks {@code v} as the start of a section (where the card may break into its second column). */
     public static <T extends View> T sectionStart(T v) {
         v.setTag(R.id.avatar_section_start, Boolean.TRUE);

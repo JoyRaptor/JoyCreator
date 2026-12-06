@@ -2304,7 +2304,11 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private void updateGl() {
         boolean matching = landmarks != null && landmarks.isOpen();
         boolean on = glWorks && !matching;
-        glStage.setVisibility(on ? View.VISIBLE : View.INVISIBLE);
+        // a scene has the stage (SceneStage draws it): the single character's drawing stays away, or it lies over the set at the
+        // framing the hidden plain stage last had (checklist 5: a scene made while Set up was zoomed on a part showed a giant
+        // character on black, the set never showing; applyPanels runs this straight after sceneShown hid it)
+        boolean scene = sceneRoom != null && sceneRoom.isOpen();
+        glStage.setVisibility(scene ? View.GONE : on ? View.VISIBLE : View.INVISIBLE);
         stage.setGlBacked(on);
     }
 

@@ -75,7 +75,7 @@ final class AngleSections {
         LinearLayout side = new LinearLayout(c);
         side.setOrientation(LinearLayout.VERTICAL);
         side.setPadding(Math.round(12 * dp), 0, 0, 0);
-        side.addView(badge(c, set, cur, dp));                                  // the angle on show, above Move the dots (the pilot's side column)
+        side.addView(badge(c, set, cur, dp), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));                                // the angle on show, above Move the dots (the pilot's side column)
         side.addView(WalkSections.tick(c, c.getString(R.string.avatar_angles_move_dots), moveDots, c.getString(R.string.avatar_hover_angles_move_dots), dp, on -> {
             moveDots = on;
             host.again();

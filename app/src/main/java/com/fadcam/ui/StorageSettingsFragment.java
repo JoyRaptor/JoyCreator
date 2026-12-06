@@ -95,7 +95,8 @@ public class StorageSettingsFragment extends Fragment implements com.fadcam.ui.s
             // The app's Trash ("Recently deleted") is otherwise reached only by long-pressing the Lobby logo.
             com.fadcam.joyfolder.studio.JoyFolderBanner.attachLinkRow(host, host.indexOfChild(group),
                     "Recently deleted", "Put back recordings and projects you deleted.",
-                    v -> OverlayNavUtil.show(requireActivity(), new TrashFragment(), "trash"));
+                    // FREE-1 (12-06): the row said "Recently deleted" but opened the classic FadCam Trash.
+                    v -> com.fadcam.ui.trash.RecentlyDeletedFragment.open(requireActivity()));
             com.fadcam.joyfolder.studio.JoyFolderBanner.attachLinkRow(host, host.indexOfChild(group),
                     "Space", "See what takes room on your phone, and free some up.",
                     v -> startActivity(com.fadcam.joyfolder.studio.SpaceActivity.intent(requireContext())));

@@ -23,6 +23,7 @@ public enum SettingsKey {
     VIDEO_PLAYER("group_video_player_settings"),
     AI_JOYBOT(null),
     HANDOFF(null),
+    LOBBY_PICTURES(null),
 
     // ── Recording ──
     CAMERA_VIDEO("group_video_quick"),

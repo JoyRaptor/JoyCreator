@@ -1,0 +1,158 @@
+main3  6_media_1        media:dry:Proto Pencil     scribble  first    27.0  busy p50  25.6 p95   48.6 max  667.7  >34ms  17  idleAfterUp None  refusals []
+main3  6_media_1        media:dry:Proto Pencil     fastC     first     6.9  busy p50  67.0 p95   67.0 max  118.3  >34ms   1  idleAfterUp None  refusals []
+main3  6_media_2        media:dry:Proto Mix        scribble  first    14.0  busy p50  29.2 p95   53.0 max  288.3  >34ms  31  idleAfterUp None  refusals []
+main3  6_media_2        media:dry:Proto Mix        fastC     first     1.3  busy p50  31.3 p95   60.8 max  126.9  >34ms   1  idleAfterUp None  refusals []
+main3  6_media_3        media:dry:Proto            scribble  first    37.9  busy p50  29.8 p95   48.8 max  278.4  >34ms  26  idleAfterUp None  refusals []
+main3  6_media_3        media:dry:Proto            fastC     first     2.1  busy p50  27.4 p95   45.1 max   91.7  >34ms   1  idleAfterUp None  refusals []
+main3  6_media_4        media:dry:Proto 2          scribble  first    25.6  busy p50  28.2 p95   47.4 max  300.9  >34ms  22  idleAfterUp None  refusals []
+main3  6_media_4        media:dry:Proto 2          fastC     first     8.1  busy p50  42.4 p95   69.3 max  118.1  >34ms   2  idleAfterUp None  refusals []
+main3  6_media_5        media:dry:2H               scribble  first    19.9  busy p50  23.1 p95   45.5 max  279.9  >34ms  13  idleAfterUp None  refusals []
+main3  6_media_5        media:dry:2H               fastC     first    10.7  busy p50  36.3 p95   39.9 max   46.6  >34ms   2  idleAfterUp None  refusals []
+main3  6_media_6        media:dry:HB               scribble  first    25.5  busy p50  25.8 p95   44.7 max  257.1  >34ms  21  idleAfterUp None  refusals []
+main3  6_media_6        media:dry:HB               fastC     first     0.2  busy p50  34.4 p95   40.0 max   47.6  >34ms   2  idleAfterUp None  refusals []
+main3  6_media_7        media:dry:2B               scribble  first    27.2  busy p50  26.4 p95   44.2 max  257.6  >34ms  20  idleAfterUp None  refusals []
+main3  6_media_7        media:dry:2B               fastC     first     8.6  busy p50  43.3 p95   43.3 max   73.7  >34ms   1  idleAfterUp None  refusals []
+main3  6_media_8        media:dry:6B               scribble  first     8.2  busy p50  24.4 p95   40.3 max  283.2  >34ms  13  idleAfterUp None  refusals []
+main3  6_media_8        media:dry:6B               fastC     first     7.5  busy p50  43.6 p95   51.3 max   65.3  >34ms   2  idleAfterUp None  refusals []
+main3  6_media_9        media:dry:Woodless 8B      scribble  first     3.3  busy p50  29.9 p95   51.7 max  279.0  >34ms  34  idleAfterUp None  refusals []
+main3  6_media_9        media:dry:Woodless 8B      fastC     first     4.2  busy p50  47.3 p95   47.3 max   97.4  >34ms   1  idleAfterUp None  refusals []
+main3  6_media_10       media:wet:All-round        scribble  first     7.0  busy p50  69.0 p95   97.8 max 1329.3  >34ms  24  idleAfterUp None  refusals []
+main3  6_media_10       media:wet:All-round        fastC     first     3.1  busy p50  25.4 p95   37.6 max   43.4  >34ms   1  idleAfterUp None  refusals []
+main3  6_media_11       media:wet:Round            scribble  first    17.9  busy p50  47.9 p95   78.7 max  188.4  >34ms  43  idleAfterUp None  refusals []
+main3  6_media_11       media:wet:Round            fastC     first     9.2  busy p50  30.7 p95   32.0 max   85.7  >34ms   0  idleAfterUp None  refusals []
+main3  6_media_12       media:wet:Wash             scribble  first     8.6  busy p50  64.4 p95  102.0 max  198.3  >34ms  39  idleAfterUp None  refusals []
+main3  6_media_12       media:wet:Wash             fastC     first     1.6  busy p50  33.4 p95   41.5 max   57.1  >34ms   2  idleAfterUp None  refusals []
+main3  6_media_13       media:wet:Dry brush        scribble  first     6.5  busy p50  51.7 p95   98.7 max  244.9  >34ms  37  idleAfterUp None  refusals []
+main3  6_media_13       media:wet:Dry brush        fastC     first     2.5  busy p50  53.3 p95   53.3 max   53.9  >34ms   2  idleAfterUp None  refusals []
+main3  6_media_14       media:wet:Water            scribble  first    10.2  busy p50  52.8 p95   76.2 max  209.2  >34ms  44  idleAfterUp None  refusals []
+main3  6_media_14       media:wet:Water            fastC     first     0.3  busy p50  35.1 p95   37.2 max   49.3  >34ms   2  idleAfterUp None  refusals []
+main3  6_media_15       media:wet:Thirsty          scribble  first    29.9  busy p50  56.0 p95  100.1 max  178.6  >34ms  37  idleAfterUp None  refusals []
+main3  6_media_15       media:wet:Thirsty          fastC     first    17.8  busy p50  28.3 p95   32.4 max   52.3  >34ms   0  idleAfterUp None  refusals []
+main3  6_media_16       media:paste:All-round      scribble  first     7.9  busy p50  28.7 p95   63.3 max  328.5  >34ms  31  idleAfterUp None  refusals []
+main3  6_media_16       media:paste:All-round      fastC     first     2.3  busy p50  40.6 p95   40.6 max  137.9  >34ms   1  idleAfterUp None  refusals []
+main3  6_media_17       media:paste:Oil flat       scribble  first    10.9  busy p50  42.9 p95   83.8 max  236.5  >34ms  44  idleAfterUp None  refusals []
+main3  6_media_17       media:paste:Oil flat       fastC     first     1.4  busy p50   9.4 p95   97.0 max  351.8  >34ms   1  idleAfterUp None  refusals []
+main3  6_media_18       media:paste:Oil round      scribble  first    10.6  busy p50  32.8 p95   66.7 max  235.8  >34ms  36  idleAfterUp None  refusals []
+main3  6_media_18       media:paste:Oil round      fastC     first     2.2  busy p50   7.8 p95   81.6 max  413.7  >34ms   1  idleAfterUp None  refusals []
+main3  6_media_19       media:paste:Fan blender    scribble  first     3.3  busy p50  33.5 p95   67.4 max  405.1  >34ms  37  idleAfterUp None  refusals []
+main3  6_media_19       media:paste:Fan blender    fastC     first     1.5  busy p50  11.0 p95   11.0 max  156.4  >34ms   0  idleAfterUp None  refusals []
+main3  6_media_20       media:paste:Palette knife  scribble  first     5.3  busy p50  35.8 p95   67.1 max  314.2  >34ms  44  idleAfterUp None  refusals []
+main3  6_media_20       media:paste:Palette knife  fastC     first     0.8  busy p50  10.4 p95   84.5 max  406.6  >34ms   1  idleAfterUp None  refusals []
+main3  6_media_21       media:paste:Palette knife  scribble  first     1.8  busy p50  48.1 p95  179.6 max  360.1  >34ms  31  idleAfterUp None  refusals []
+main3  6_media_21       media:paste:Palette knife  fastC     first     0.4  busy p50   2.7 p95    2.7 max  168.4  >34ms   0  idleAfterUp None  refusals []
+main3  6_media_22       media:paste:Scraper        scribble  first    42.5  busy p50  46.4 p95  393.0 max  454.9  >34ms  23  idleAfterUp None  refusals []
+main3  6_media_22       media:paste:Scraper        fastC     first     9.0  busy p50   9.7 p95    9.7 max  304.5  >34ms   0  idleAfterUp None  refusals []
+main3  1_cold_lines     joybrush.watercolour       band0     first    17.1  busy p50  16.1 p95   31.9 max  162.7  >34ms   3  idleAfterUp 1252  refusals []
+main3  1_cold_lines     joybrush.watercolour       band1     first     1.1  busy p50  14.9 p95   26.6 max  152.9  >34ms   0  idleAfterUp 1265  refusals []
+main3  1_cold_lines     joybrush.watercolour       band2     first    10.7  busy p50  17.2 p95   24.5 max  154.2  >34ms   0  idleAfterUp 1214  refusals []
+main3  2_warm_lines     joybrush.watercolour       band0     first    21.4  busy p50  14.8 p95   26.1 max  162.1  >34ms   2  idleAfterUp 1267  refusals []
+main3  2_warm_lines     joybrush.watercolour       band1     first     0.6  busy p50  15.4 p95   27.8 max   31.9  >34ms   0  idleAfterUp 1210  refusals []
+main3  2_warm_lines     joybrush.watercolour       band2     first     8.8  busy p50  13.4 p95   25.5 max  151.8  >34ms   1  idleAfterUp 1219  refusals []
+main3  4_warm_plain     joybrush.watercolour       band0     first     2.5  busy p50  16.0 p95   28.1 max  164.6  >34ms   1  idleAfterUp 1227  refusals []
+main3  4_warm_plain     joybrush.watercolour       band1     first     2.1  busy p50  16.1 p95   23.9 max  157.5  >34ms   0  idleAfterUp 1237  refusals []
+main3  4_warm_plain     joybrush.watercolour       band2     first     6.5  busy p50  15.3 p95   28.4 max  150.5  >34ms   1  idleAfterUp 1154  refusals []
+main3  0a_switch_late   joybrush.ink               band0     first    19.5  busy p50  13.7 p95   18.3 max  112.3  >34ms   1  idleAfterUp 285  refusals []
+main3  0a_switch_late   joybrush.ink               band1     first     4.9  busy p50  11.7 p95   13.6 max   79.4  >34ms   0  idleAfterUp 281  refusals []
+main3  0a_switch_late   joybrush.watercolour       band0     first     0.3  busy p50  21.4 p95   36.0 max  178.4  >34ms   4  idleAfterUp 1215  refusals []
+main3  0a_switch_late   joybrush.watercolour       band1     first     0.9  busy p50  23.3 p95   35.3 max  164.4  >34ms   7  idleAfterUp 1193  refusals []
+main3  3_warm_lines_b   joybrush.watercolour       band0     first    17.1  busy p50  14.8 p95   27.7 max  164.9  >34ms   1  idleAfterUp 1312  refusals []
+main3  3_warm_lines_b   joybrush.watercolour       band1     first     1.6  busy p50  13.3 p95   23.9 max  159.0  >34ms   0  idleAfterUp 1231  refusals []
+main3  3_warm_lines_b   joybrush.watercolour       band2     first     0.0  busy p50  16.9 p95   28.0 max  150.7  >34ms   0  idleAfterUp 1269  refusals []
+main3  5_warm_plain_b   joybrush.watercolour       band0     first    13.2  busy p50  16.1 p95   27.2 max  170.7  >34ms   1  idleAfterUp 1253  refusals []
+main3  5_warm_plain_b   joybrush.watercolour       band1     first     7.0  busy p50  15.5 p95   23.9 max  165.8  >34ms   0  idleAfterUp 1206  refusals []
+main3  5_warm_plain_b   joybrush.watercolour       band2     first    14.1  busy p50  17.0 p95   25.7 max  156.7  >34ms   0  idleAfterUp 1250  refusals []
+branch3 6_media_1        media:dry:Proto Pencil     scribble  first     0.5  busy p50  25.9 p95   54.6 max  324.0  >34ms  19  idleAfterUp None  refusals []
+branch3 6_media_1        media:dry:Proto Pencil     fastC     first     3.5  busy p50  39.3 p95   39.3 max   81.6  >34ms   1  idleAfterUp None  refusals []
+branch3 6_media_1        warm pieces: warm piece 10 ms; warm piece 4 ms; warm piece 10 ms; warm piece 3 ms; warm piece 137 ms; warm piece 1 ms, ready
+branch3 6_media_2        media:dry:Proto Mix        scribble  first    32.7  busy p50  29.8 p95   48.5 max  294.6  >34ms  30  idleAfterUp None  refusals []
+branch3 6_media_2        media:dry:Proto Mix        fastC     first     0.3  busy p50  36.8 p95   67.5 max  135.2  >34ms   2  idleAfterUp None  refusals []
+branch3 6_media_2        warm pieces: warm piece 5 ms; warm piece 4 ms; warm piece 11 ms; warm piece 2 ms; warm piece 143 ms; warm piece 2 ms, ready
+branch3 6_media_3        media:dry:Proto            scribble  first     3.9  busy p50  28.6 p95   46.3 max  298.0  >34ms  32  idleAfterUp None  refusals []
+branch3 6_media_3        media:dry:Proto            fastC     first     0.7  busy p50  40.5 p95   67.3 max  113.0  >34ms   2  idleAfterUp None  refusals []
+branch3 6_media_3        warm pieces: warm piece 5 ms; warm piece 7 ms; warm piece 12 ms; warm piece 3 ms; warm piece 127 ms; warm piece 2 ms, ready
+branch3 6_media_4        media:dry:Proto 2          scribble  first     0.6  busy p50  25.9 p95   44.3 max  235.2  >34ms  20  idleAfterUp None  refusals []
+branch3 6_media_4        media:dry:Proto 2          fastC     first     2.0  busy p50  36.5 p95   63.2 max  113.2  >34ms   2  idleAfterUp None  refusals []
+branch3 6_media_4        warm pieces: warm piece 5 ms; warm piece 6 ms; warm piece 11 ms; warm piece 2 ms; warm piece 125 ms; warm piece 1 ms, ready
+branch3 6_media_5        media:dry:2H               scribble  first     5.8  busy p50  25.7 p95   44.2 max  290.8  >34ms  20  idleAfterUp None  refusals []
+branch3 6_media_5        media:dry:2H               fastC     first     8.6  busy p50  20.1 p95   30.9 max   40.6  >34ms   0  idleAfterUp None  refusals []
+branch3 6_media_5        warm pieces: warm piece 6 ms; warm piece 4 ms; warm piece 10 ms; warm piece 2 ms; warm piece 126 ms; warm piece 1 ms, ready
+branch3 6_media_6        media:dry:HB               scribble  first     5.4  busy p50  24.2 p95   41.9 max  257.8  >34ms  15  idleAfterUp None  refusals []
+branch3 6_media_6        media:dry:HB               fastC     first     8.1  busy p50  33.4 p95   36.8 max   39.6  >34ms   2  idleAfterUp None  refusals []
+branch3 6_media_6        warm pieces: warm piece 5 ms; warm piece 4 ms; warm piece 17 ms; warm piece 2 ms; warm piece 128 ms; warm piece 2 ms, ready
+branch3 6_media_7        media:dry:2B               scribble  first     4.8  busy p50  25.6 p95   48.9 max  297.6  >34ms  20  idleAfterUp None  refusals []
+branch3 6_media_7        media:dry:2B               fastC     first     3.1  busy p50  30.5 p95   38.2 max   50.8  >34ms   1  idleAfterUp None  refusals []
+branch3 6_media_7        warm pieces: warm piece 5 ms; warm piece 4 ms; warm piece 11 ms; warm piece 3 ms; warm piece 123 ms; warm piece 1 ms, ready
+branch3 6_media_8        media:dry:6B               scribble  first     5.9  busy p50  24.5 p95   44.7 max  266.6  >34ms  13  idleAfterUp None  refusals []
+branch3 6_media_8        media:dry:6B               fastC     first    11.7  busy p50  49.9 p95   49.9 max   59.9  >34ms   1  idleAfterUp None  refusals []
+branch3 6_media_8        warm pieces: warm piece 5 ms; warm piece 6 ms; warm piece 12 ms; warm piece 3 ms; warm piece 149 ms; warm piece 0 ms, ready
+branch3 6_media_9        media:dry:Woodless 8B      scribble  first     9.6  busy p50  33.2 p95   53.2 max  289.9  >34ms  41  idleAfterUp None  refusals []
+branch3 6_media_9        media:dry:Woodless 8B      fastC     first     3.3  busy p50  47.9 p95   47.9 max   88.4  >34ms   1  idleAfterUp None  refusals []
+branch3 6_media_9        warm pieces: warm piece 5 ms; warm piece 7 ms; warm piece 10 ms; warm piece 3 ms; warm piece 149 ms; warm piece 2 ms, ready
+branch3 6_media_10       media:wet:All-round        scribble  first    34.6  busy p50  66.8 p95  102.7 max 1274.8  >34ms  25  idleAfterUp None  refusals []
+branch3 6_media_10       media:wet:All-round        fastC     first    15.6  busy p50  33.5 p95   45.3 max   58.7  >34ms   2  idleAfterUp None  refusals []
+branch3 6_media_10       warm pieces: warm piece 5 ms; warm piece 5 ms; warm piece 10 ms; warm piece 2 ms; warm piece 130 ms; warm piece 1 ms, ready
+branch3 6_media_11       media:wet:Round            scribble  first    12.0  busy p50  53.3 p95   86.5 max  209.1  >34ms  40  idleAfterUp None  refusals []
+branch3 6_media_11       media:wet:Round            fastC     first     4.5  busy p50  40.8 p95   47.4 max   47.6  >34ms   2  idleAfterUp None  refusals []
+branch3 6_media_11       warm pieces: warm piece 8 ms; warm piece 4 ms; warm piece 10 ms; warm piece 3 ms; warm piece 152 ms; warm piece 2 ms, ready
+branch3 6_media_12       media:wet:Wash             scribble  first     8.9  busy p50  65.9 p95  111.3 max  214.0  >34ms  35  idleAfterUp None  refusals []
+branch3 6_media_12       media:wet:Wash             fastC     first    17.3  busy p50  42.1 p95   42.1 max   66.7  >34ms   2  idleAfterUp None  refusals []
+branch3 6_media_12       warm pieces: warm piece 5 ms; warm piece 4 ms; warm piece 9 ms; warm piece 3 ms; warm piece 122 ms; warm piece 1 ms, ready
+branch3 6_media_13       media:wet:Dry brush        scribble  first    19.4  busy p50  46.4 p95  100.8 max  208.6  >34ms  38  idleAfterUp None  refusals []
+branch3 6_media_13       media:wet:Dry brush        fastC     first     2.1  busy p50  34.8 p95   45.2 max   59.0  >34ms   2  idleAfterUp None  refusals []
+branch3 6_media_13       warm pieces: warm piece 4 ms; warm piece 5 ms; warm piece 10 ms; warm piece 2 ms; warm piece 134 ms; warm piece 1 ms, ready
+branch3 6_media_14       media:wet:Water            scribble  first     6.3  busy p50  60.0 p95   97.4 max  214.3  >34ms  37  idleAfterUp None  refusals []
+branch3 6_media_14       media:wet:Water            fastC     first     2.7  busy p50  33.2 p95   38.4 max   56.8  >34ms   2  idleAfterUp None  refusals []
+branch3 6_media_14       warm pieces: warm piece 5 ms; warm piece 5 ms; warm piece 10 ms; warm piece 3 ms; warm piece 118 ms; warm piece 1 ms, ready
+branch3 6_media_15       media:wet:Thirsty          scribble  first     1.8  busy p50  52.1 p95   83.4 max  215.7  >34ms  40  idleAfterUp None  refusals []
+branch3 6_media_15       media:wet:Thirsty          fastC     first     7.6  busy p50  25.4 p95   34.4 max   64.2  >34ms   1  idleAfterUp None  refusals []
+branch3 6_media_15       warm pieces: warm piece 5 ms; warm piece 5 ms; warm piece 14 ms; warm piece 2 ms; warm piece 241 ms; warm piece 1 ms, ready
+branch3 6_media_16       media:paste:All-round      scribble  first     4.8  busy p50  37.6 p95   67.5 max  297.3  >34ms  41  idleAfterUp None  refusals []
+branch3 6_media_16       media:paste:All-round      fastC     first     9.9  busy p50  67.0 p95   67.0 max  317.9  >34ms   1  idleAfterUp None  refusals []
+branch3 6_media_16       warm pieces: warm piece 5 ms; warm piece 4 ms; warm piece 11 ms; warm piece 3 ms; warm piece 137 ms; warm piece 1 ms, ready
+branch3 6_media_17       media:paste:Oil flat       scribble  first     5.5  busy p50  35.5 p95   57.7 max  279.2  >34ms  38  idleAfterUp None  refusals []
+branch3 6_media_17       media:paste:Oil flat       fastC     first     3.0  busy p50 107.4 p95  107.4 max  363.9  >34ms   1  idleAfterUp None  refusals []
+branch3 6_media_17       warm pieces: warm piece 5 ms; warm piece 3 ms; warm piece 11 ms; warm piece 3 ms; warm piece 145 ms; warm piece 1 ms, ready
+branch3 6_media_18       media:paste:Oil round      scribble  first     4.3  busy p50  32.7 p95   71.5 max  293.7  >34ms  34  idleAfterUp None  refusals []
+branch3 6_media_18       media:paste:Oil round      fastC     first     4.9  busy p50   5.5 p95    5.5 max  151.3  >34ms   0  idleAfterUp None  refusals []
+branch3 6_media_18       warm pieces: warm piece 4 ms; warm piece 3 ms; warm piece 11 ms; warm piece 3 ms; warm piece 140 ms; warm piece 1 ms, ready
+branch3 6_media_19       media:paste:Fan blender    scribble  first     9.4  busy p50  32.1 p95   58.7 max  284.4  >34ms  37  idleAfterUp None  refusals []
+branch3 6_media_19       media:paste:Fan blender    fastC     first    12.6  busy p50 116.3 p95  116.3 max  492.8  >34ms   1  idleAfterUp None  refusals []
+branch3 6_media_19       warm pieces: warm piece 5 ms; warm piece 5 ms; warm piece 10 ms; warm piece 4 ms; warm piece 145 ms; warm piece 1 ms, ready
+branch3 6_media_20       media:paste:Palette knife  scribble  first    17.7  busy p50  33.4 p95   55.0 max  301.1  >34ms  40  idleAfterUp None  refusals []
+branch3 6_media_20       media:paste:Palette knife  fastC     first     6.1  busy p50   4.3 p95    4.3 max  133.3  >34ms   0  idleAfterUp None  refusals []
+branch3 6_media_20       warm pieces: warm piece 6 ms; warm piece 4 ms; warm piece 11 ms; warm piece 3 ms; warm piece 124 ms; warm piece 2 ms, ready
+branch3 6_media_21       media:paste:Palette knife  scribble  first     0.2  busy p50  44.0 p95  357.5 max  484.6  >34ms  26  idleAfterUp None  refusals []
+branch3 6_media_21       media:paste:Palette knife  fastC     first     2.5  busy p50   5.0 p95    5.0 max  341.9  >34ms   0  idleAfterUp None  refusals []
+branch3 6_media_21       warm pieces: warm piece 4 ms; warm piece 5 ms; warm piece 10 ms; warm piece 2 ms; warm piece 127 ms; warm piece 1 ms, ready
+branch3 6_media_22       media:paste:Scraper        scribble  first     1.6  busy p50  62.6 p95  369.2 max  460.7  >34ms  22  idleAfterUp None  refusals []
+branch3 6_media_22       media:paste:Scraper        fastC     first     9.8  busy p50  11.4 p95   11.4 max  325.5  >34ms   0  idleAfterUp None  refusals []
+branch3 6_media_22       warm pieces: warm piece 6 ms; warm piece 11 ms; warm piece 10 ms; warm piece 3 ms; warm piece 144 ms; warm piece 2 ms, ready
+branch3 1_cold_lines     joybrush.watercolour       band0     first    24.3  busy p50  18.1 p95   32.9 max  166.0  >34ms   4  idleAfterUp 1247  refusals []
+branch3 1_cold_lines     joybrush.watercolour       band1     first     1.2  busy p50  14.5 p95   29.5 max  154.8  >34ms   2  idleAfterUp 1219  refusals []
+branch3 1_cold_lines     joybrush.watercolour       band2     first    11.7  busy p50  15.5 p95   25.1 max  154.6  >34ms   0  idleAfterUp 1226  refusals []
+branch3 1_cold_lines     warm pieces: warm piece 5 ms; warm piece 4 ms; warm piece 13 ms; warm piece 3 ms; warm piece 128 ms; warm piece 2 ms, ready
+branch3 2_warm_lines     joybrush.watercolour       band0     first    21.0  busy p50  16.1 p95   40.7 max  163.0  >34ms   9  idleAfterUp 1313  refusals []
+branch3 2_warm_lines     joybrush.watercolour       band1     first     1.6  busy p50  15.1 p95   24.9 max  158.7  >34ms   0  idleAfterUp 1201  refusals []
+branch3 2_warm_lines     joybrush.watercolour       band2     first     2.8  busy p50  16.6 p95   25.6 max   35.0  >34ms   1  idleAfterUp 1201  refusals []
+branch3 2_warm_lines     warm pieces: warm piece 5 ms; warm piece 4 ms; warm piece 12 ms; warm piece 3 ms; warm piece 134 ms; warm piece 1 ms, ready
+branch3 4_warm_plain     joybrush.watercolour       band0     first     0.0  busy p50  14.7 p95   27.5 max  167.9  >34ms   1  idleAfterUp 1269  refusals []
+branch3 4_warm_plain     joybrush.watercolour       band1     first     2.9  busy p50  16.9 p95   27.6 max  164.2  >34ms   1  idleAfterUp 1188  refusals []
+branch3 4_warm_plain     joybrush.watercolour       band2     first     1.1  busy p50  17.8 p95   29.3 max  154.3  >34ms   1  idleAfterUp 1251  refusals []
+branch3 4_warm_plain     warm pieces: warm piece 5 ms; warm piece 6 ms; warm piece 10 ms; warm piece 3 ms; warm piece 135 ms; warm piece 1 ms, ready
+branch3 0a_switch_late   joybrush.ink               band0     first    19.1  busy p50  13.2 p95   19.2 max  101.4  >34ms   1  idleAfterUp 254  refusals []
+branch3 0a_switch_late   joybrush.ink               band1     first     8.6  busy p50  11.5 p95   13.4 max   16.6  >34ms   0  idleAfterUp 239  refusals []
+branch3 0a_switch_late   joybrush.watercolour       band0     first    18.1  busy p50  18.4 p95   31.2 max  176.1  >34ms   3  idleAfterUp 1251  refusals []
+branch3 0a_switch_late   joybrush.watercolour       band1     first     0.6  busy p50  19.7 p95   32.3 max  149.2  >34ms   4  idleAfterUp 1215  refusals []
+branch3 0a_switch_late   warm pieces: warm piece 5 ms; warm piece 13 ms; warm piece 1049 ms; warm piece 8 ms; warm piece 141 ms; warm piece 0 ms, ready
+branch3 3_warm_lines_b   joybrush.watercolour       band0     first    16.7  busy p50  16.5 p95   29.2 max  164.5  >34ms   2  idleAfterUp 1313  refusals []
+branch3 3_warm_lines_b   joybrush.watercolour       band1     first     0.6  busy p50  13.6 p95   18.6 max  153.1  >34ms   0  idleAfterUp 1199  refusals []
+branch3 3_warm_lines_b   joybrush.watercolour       band2     first     9.0  busy p50  14.7 p95   24.2 max  160.4  >34ms   0  idleAfterUp 1204  refusals []
+branch3 3_warm_lines_b   warm pieces: warm piece 5 ms; warm piece 4 ms; warm piece 10 ms; warm piece 2 ms; warm piece 125 ms; warm piece 1 ms, ready
+branch3 5_warm_plain_b   joybrush.watercolour       band0     first     6.3  busy p50  15.8 p95   28.8 max  164.1  >34ms   2  idleAfterUp 1221  refusals []
+branch3 5_warm_plain_b   joybrush.watercolour       band1     first     1.6  busy p50  14.6 p95   21.8 max  154.7  >34ms   0  idleAfterUp 1219  refusals []
+branch3 5_warm_plain_b   joybrush.watercolour       band2     first     2.6  busy p50  14.8 p95   18.5 max  150.2  >34ms   0  idleAfterUp 1217  refusals []
+branch3 5_warm_plain_b   warm pieces: warm piece 6 ms; warm piece 4 ms; warm piece 9 ms; warm piece 3 ms; warm piece 180 ms; warm piece 1 ms, ready
+branch3 7_reopen_plain {"case": "wcReopenProbe", "brush": "joybrush.watercolour", "run": 1, "board": "none", "reopenFileKb": 60, "reopenSaveOpenMs": 177, "reopenOffPx": 0, "reopenPlanes": ["visible"], "linesSaved": 2, "firstEditPx": 30316, "undoFirstEditOffPx": 0, "undoFirstEditPlanes": ["visible"], "redoFirstEditOffPx": 0, "redoFirstEditPlanes": ["visible"], "undoMidFadeOffPx": 0, "undoMidFadePlanes": ["visible"], "redoStaysPutOffPx": 0, "redoStaysPutPlanes": ["visible"], "redoAfterMidFadePx": 15766, "midFadeSaveFileKb": 146, "midFadeSaveSaveOpenMs": 255, "midFadeSaveEqualsFinishedOffPx": 0, "midFadeSaveEqualsFinishedPlanes": ["visible"], "problems": [], "pass": true}
+branch3 7_reopen_plain   warm pieces: warm piece 5 ms; warm piece 4 ms; warm piece 10 ms; warm piece 2 ms; warm piece 127 ms; warm piece 2 ms, ready
+branch3 8_reopen_board {"case": "wcReopenProbe", "brush": "joybrush.watercolour", "run": 1, "board": "animation", "reopenFileKb": 65, "reopenSaveOpenMs": 205, "reopenOffPx": 0, "reopenPlanes": ["visible", "shared:cel-1", "frame:bench-board-3"], "linesSaved": 4, "firstEditPx": 25000, "undoFirstEditOffPx": 0, "undoFirstEditPlanes": ["visible", "shared:cel-1", "frame:bench-board-3"], "redoFirstEditOffPx": 0, "redoFirstEditPlanes": ["visible", "shared:cel-1", "frame:bench-board-3"], "undoMidFadeOffPx": 0, "undoMidFadePlanes": ["visible", "shared:cel-1", "frame:bench-board-3"], "redoStaysPutOffPx": 0, "redoStaysPutPlanes": ["visible", "shared:cel-1", "frame:bench-board-3"], "redoAfterMidFadePx": 31444, "midFadeSaveFileKb": 137, "midFadeSaveSaveOpenMs": 294, "midFadeSaveEqualsFinishedOffPx": 0, "midFadeSaveEqualsFinishedPlanes": ["visible", "shared:cel-1", "frame:bench-board-3"], "problems": [], "pass": true}
+branch3 8_reopen_board   warm pieces: warm piece 6 ms; warm piece 4 ms; warm piece 11 ms; warm piece 2 ms; warm piece 153 ms; warm piece 1 ms, ready

@@ -33,6 +33,8 @@ import java.util.UUID;
  * ... -e do watch    (from now on, remember the screen in front; send before opening a room)
  * ... -e do joybot   (press Joybot's button on the screen in front, as a finger would)
  * ... -e do state    (the screen in front, whether the chat stands inside it, the panel's and his button's place)
+ * ... -e do press -e label 'Open the editor'   (press the shown view with this hover label or text, as a finger would)
+ * ... -e do views    (every shown view with a hover label, and the VisLab picture and drawer, with places)
  * </pre>
  * The last three need no screen reading: a room that draws all the time (VisLab, TextLab) never lets uiautomator
  * read it. Results: {@code adb logcat -s JoybotProbe}.
@@ -51,6 +53,10 @@ public final class JoybotWriteProbe extends BroadcastReceiver {
                 if ("watch".equals(what)) watch(app);
                 else if ("joybot".equals(what)) onMain(JoybotWriteProbe::pressJoybot);
                 else if ("state".equals(what)) onMain(JoybotWriteProbe::state);
+                else if ("press".equals(what)) {
+                    final String label = intent.getStringExtra("label");
+                    onMain(() -> press(label));
+                } else if ("views".equals(what)) onMain(JoybotWriteProbe::views);
                 else if ("seed".equals(what)) seed(app);
                 else if ("sheetname".equals(what)) sheetName(app, intent);
                 else if ("tool".equals(what)) tool(app, intent);
@@ -117,6 +123,58 @@ public final class JoybotWriteProbe extends BroadcastReceiver {
                 + " window=" + decor.getWidth() + "x" + decor.getHeight()
                 + " chatInRoom=" + (chat != null && chat.isShown()) + " panel=" + rect(chat)
                 + " chatActive=" + AIChatState.chatActive + " joybotButton=" + rect(b));
+    }
+
+    private static void press(@androidx.annotation.Nullable String label) {
+        android.app.Activity a = front.get();
+        android.view.View hit = a == null || label == null || a.getWindow() == null ? null
+                : labelled(a.getWindow().getDecorView(), label);
+        android.view.View target = hit;
+        while (target != null && !target.hasOnClickListeners() && target.getParent() instanceof android.view.View) {
+            target = (android.view.View) target.getParent();
+        }
+        FLog.i(TAG, "PROBE press '" + label + "' pressed=" + (target != null && target.performClick()) + " at " + rect(hit));
+    }
+
+    /** The first shown view whose hover label or text is exactly {@code label}. */
+    @androidx.annotation.Nullable
+    private static android.view.View labelled(android.view.View v, String label) {
+        if (!v.isShown()) return null;
+        if (label.contentEquals(String.valueOf(v.getContentDescription()))
+                || v instanceof android.widget.TextView && label.contentEquals(((android.widget.TextView) v).getText())) return v;
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                android.view.View hit = labelled(g.getChildAt(i), label);
+                if (hit != null) return hit;
+            }
+        }
+        return null;
+    }
+
+    private static void views() {
+        android.app.Activity a = front.get();
+        if (a == null || a.getWindow() == null) { FLog.i(TAG, "PROBE view: nothing in front"); return; }
+        views(a.getWindow().getDecorView());
+    }
+
+    private static void views(android.view.View v) {
+        if (!v.isShown() || v.getAlpha() == 0f) return;
+        String kind = v.getClass().getSimpleName();
+        boolean room = kind.equals("VisTextureView") || kind.equals("KnobPanel") || kind.equals("LookStrip") || kind.equals("SlantRow");
+        if (room || v.getContentDescription() != null) {
+            String scale = "";
+            if (kind.equals("VisTextureView") && v.getParent() instanceof android.view.View) {
+                scale = " size=" + v.getWidth() + "x" + v.getHeight() + " scale=" + ((android.view.View) v.getParent()).getScaleX();
+            }
+            String d = String.valueOf(v.getContentDescription());
+            FLog.i(TAG, "PROBE view " + kind + " " + rect(v) + scale + (v.getContentDescription() == null ? ""
+                    : " '" + (d.length() > 40 ? d.substring(0, 40) : d) + "'"));
+        }
+        if (v instanceof android.view.ViewGroup && !kind.equals("LookStrip")) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) views(g.getChildAt(i));
+        }
     }
 
     private static String rect(@androidx.annotation.Nullable android.view.View v) {

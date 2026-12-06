@@ -3200,6 +3200,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     @Override
     protected void onPause() {
         super.onPause();
+        glStage.heroKey(characterPath);                         // the lobby finds the stage's clip by this file (HERO-1)
         glStage.onPause();
         looping = false;
         micOff();                                               // the microphone's light goes out with the room

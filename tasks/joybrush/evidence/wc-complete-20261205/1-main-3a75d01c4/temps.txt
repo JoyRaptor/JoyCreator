@@ -1,0 +1,16 @@
+17:12:30 
+17:15:20 temperature: 320
+17:15:50 temperature: 319
+17:16:20 temperature: 319
+17:16:50 temperature: 319
+17:17:20 temperature: 318
+17:17:50 temperature: 318
+17:18:21 temperature: 318
+17:18:51 temperature: 318
+17:19:21 temperature: 318
+17:19:51 temperature: 318
+17:20:21 temperature: 318
+17:20:52 temperature: 318
+17:21:22 temperature: 319
+17:21:52 temperature: 319
+17:22:22 temperature: 319

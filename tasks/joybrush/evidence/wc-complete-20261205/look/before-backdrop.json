@@ -1,0 +1,268 @@
+{
+  "results": {
+    "finish_cpu_pooling_0": {
+      "mismatches": 0,
+      "maxByteError": 0
+    },
+    "finish_cpu_pooling_0.37": {
+      "mismatches": 0,
+      "maxByteError": 0
+    },
+    "finish_cpu_pooling_1": {
+      "mismatches": 0,
+      "maxByteError": 0
+    },
+    "mutation_alpha_red": {
+      "mismatches": 1608,
+      "maxByteError": 95
+    },
+    "mutation_tint_red": {
+      "mismatches": 3990,
+      "maxByteError": 93
+    },
+    "cached_mix_amount_0": {
+      "mismatches": 0,
+      "maxByteError": 0
+    },
+    "cached_mix_amount_0.37": {
+      "mismatches": 32,
+      "maxByteError": 1
+    },
+    "cached_mix_amount_1": {
+      "mismatches": 0,
+      "maxByteError": 0
+    },
+    "cached_mix_amount_-0.25": {
+      "mismatches": 0,
+      "maxByteError": 0
+    },
+    "cached_mix_amount_1.25": {
+      "mismatches": 0,
+      "maxByteError": 0
+    },
+    "mutation_cached_mix_amount_red": {
+      "mismatches": 16272,
+      "maxByteError": 161
+    },
+    "mutation_cached_mix_alpha_red": {
+      "mismatches": 4128,
+      "maxByteError": 161
+    },
+    "independent_band_source_over": {
+      "sample": [
+        0.625,
+        0.625,
+        0.34375,
+        0
+      ],
+      "wanted": [
+        0.625,
+        0.625,
+        0.34375,
+        0
+      ]
+    },
+    "knob_edgePool_color_only_real_paper_grain": {
+      "maxAlphaChange": 0,
+      "maxColorChange": 73
+    },
+    "knob_gravityPool_color_only_real_paper_grain": {
+      "maxAlphaChange": 0,
+      "maxColorChange": 60
+    },
+    "knob_edgeAlpha_independent_buildup": {
+      "decreased": 0,
+      "low": {
+        "sum": 182874,
+        "count": 1330,
+        "range": 48
+      },
+      "high": {
+        "sum": 216597,
+        "count": 1330,
+        "range": 130
+      }
+    },
+    "knob_actual_grain_breakup": {
+      "increased": 0,
+      "low": {
+        "sum": 254565,
+        "count": 1330,
+        "range": 100
+      },
+      "high": {
+        "sum": 154618,
+        "count": 1330,
+        "range": 188
+      },
+      "fixture": "Mulberry32 seed521932 R8 128x128 / world256px"
+    },
+    "knob_actual_paper_height_breakup": {
+      "low": {
+        "sum": 227430,
+        "count": 1330,
+        "range": 0
+      },
+      "high": {
+        "sum": 205088,
+        "count": 1330,
+        "range": 30
+      },
+      "paper": "pulp_artisan canonical height"
+    },
+    "mutation_actual_grain_red": {
+      "mismatches": 5288,
+      "maxByteError": 187
+    },
+    "mutation_actual_paper_cut_red": {
+      "mismatches": 5320,
+      "maxByteError": 42
+    },
+    "wash_translation_follows_line": {
+      "mismatches": 0,
+      "maxByteError": 0
+    },
+    "mutation_world_wash_swims": {
+      "mismatches": 5320,
+      "maxByteError": 151
+    },
+    "wash_rotation_follows_line": {
+      "mismatches": 0,
+      "maxByteError": 0
+    },
+    "wash_frame_keeps_paper_grain_gravity_world_fixed": {
+      "mismatches": 0,
+      "maxByteError": 0
+    },
+    "projective_wash_board_period_is_exact": {
+      "mismatches": 0,
+      "maxByteError": 0
+    },
+    "seam_constant_scale1_-64_-64": {
+      "mismatches": 0,
+      "maxByteError": 0
+    },
+    "mutation_neighbour_red_constant_scale1_-64_-64": {
+      "mismatches": 5368,
+      "maxByteError": 118
+    },
+    "seam_constant_scale2_-64_-64": {
+      "mismatches": 0,
+      "maxByteError": 0
+    },
+    "mutation_neighbour_red_constant_scale2_-64_-64": {
+      "mismatches": 21431,
+      "maxByteError": 119
+    },
+    "seam_real_paper_scale1_-64_-64": {
+      "mismatches": 0,
+      "maxByteError": 0
+    },
+    "mutation_neighbour_red_real_paper_scale1_-64_-64": {
+      "mismatches": 5382,
+      "maxByteError": 118
+    },
+    "seam_real_paper_scale2_-64_-64": {
+      "mismatches": 0,
+      "maxByteError": 0
+    },
+    "mutation_neighbour_red_real_paper_scale2_-64_-64": {
+      "mismatches": 21444,
+      "maxByteError": 119
+    },
+    "seam_constant_scale1_-128_-128": {
+      "mismatches": 0,
+      "maxByteError": 0
+    },
+    "mutation_neighbour_red_constant_scale1_-128_-128": {
+      "mismatches": 5368,
+      "maxByteError": 118
+    },
+    "seam_constant_scale2_-128_-128": {
+      "mismatches": 0,
+      "maxByteError": 0
+    },
+    "mutation_neighbour_red_constant_scale2_-128_-128": {
+      "mismatches": 21431,
+      "maxByteError": 119
+    },
+    "seam_real_paper_scale1_-128_-128": {
+      "mismatches": 0,
+      "maxByteError": 0
+    },
+    "mutation_neighbour_red_real_paper_scale1_-128_-128": {
+      "mismatches": 5382,
+      "maxByteError": 118
+    },
+    "seam_real_paper_scale2_-128_-128": {
+      "mismatches": 0,
+      "maxByteError": 0
+    },
+    "mutation_neighbour_red_real_paper_scale2_-128_-128": {
+      "mismatches": 21447,
+      "maxByteError": 119
+    },
+    "perceptual_note": "Full-resolution shader pooling vs POC half-resolution/LUT pooling; source R8 wash vs POC downsampled512 mask. Approved includes procedural paper/grain; engine test uses canonical constant-height paper and no placeholder grain. Isolated disables paper cut/grain in both. All deltas are reported without relaxing threshold3.",
+    "info_half_resolution_pooling_poc_linear_half_approved_seed_78234": {
+      "fullFrameMeanDeltaE": 0.10756082012677613,
+      "paintedMeanDeltaE": 6.978745298765142,
+      "paintedPixels": 19303,
+      "maxDeltaE": 79.85725971442952
+    },
+    "info_half_resolution_pooling_poc_linear_half_approved_seed_78235": {
+      "fullFrameMeanDeltaE": 0.1268663239798379,
+      "paintedMeanDeltaE": 5.696545615588403,
+      "paintedPixels": 27816,
+      "maxDeltaE": 85.34907567591438
+    },
+    "info_half_resolution_pooling_poc_linear_half_approved_seed_78236": {
+      "fullFrameMeanDeltaE": 0.931322263878442,
+      "paintedMeanDeltaE": 3.104663307816887,
+      "paintedPixels": 375822,
+      "maxDeltaE": 41.13082139654604
+    },
+    "poc_linear_half_approved_full_resolution_seed_78234": {
+      "fullFrameMeanDeltaE": 0.023239633602044767,
+      "paintedMeanDeltaE": 1.8587597745566193,
+      "paintedPixels": 15652,
+      "maxDeltaE": 46.20422524740205
+    },
+    "poc_linear_half_approved_full_resolution_seed_78235": {
+      "fullFrameMeanDeltaE": 0.038268330679568356,
+      "paintedMeanDeltaE": 1.9315463147218868,
+      "paintedPixels": 24832,
+      "maxDeltaE": 29.754315557893342
+    },
+    "poc_linear_half_approved_full_resolution_seed_78236": {
+      "fullFrameMeanDeltaE": 0.49279459005165965,
+      "paintedMeanDeltaE": 1.6574145322151235,
+      "paintedPixels": 372812,
+      "maxDeltaE": 34.31545385606203
+    },
+    "info_half_resolution_pooling_poc_linear_half_isolated_seed_78234": {
+      "fullFrameMeanDeltaE": 0.11893403672265145,
+      "paintedMeanDeltaE": 7.7001817601003095,
+      "paintedPixels": 19366,
+      "maxDeltaE": 89.6325314266757
+    },
+    "info_half_resolution_pooling_poc_linear_half_isolated_seed_78235": {
+      "fullFrameMeanDeltaE": 0.1362106060812469,
+      "paintedMeanDeltaE": 6.1027409856513675,
+      "paintedPixels": 27914,
+      "maxDeltaE": 93.4276444238902
+    },
+    "info_half_resolution_pooling_poc_linear_half_isolated_seed_78236": {
+      "fullFrameMeanDeltaE": 1.056352038583307,
+      "paintedMeanDeltaE": 3.5170444471128017,
+      "paintedPixels": 376733,
+      "maxDeltaE": 46.76408295833109
+    },
+    "gl_error": 0
+  },
+  "failures": [
+    "poc_linear_half_approved_full_resolution_seed_78234",
+    "poc_linear_half_approved_full_resolution_seed_78235",
+    "poc_linear_half_approved_full_resolution_seed_78236"
+  ],
+  "perceptual": "See approved + isolated painted/full-frame gates"
+}

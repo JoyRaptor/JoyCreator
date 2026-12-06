@@ -1,0 +1,37 @@
+Performing Incremental Install
+Performing Streamed Install
+Success
+
+    lastUpdateTime=2026-12-05 18:36:30
+
+
+
+installed C:\Users\JOYRAP~1\AppData\Local\Temp\claude\s\277093596360\scratchpad\apks\main\app-default-arm64-v8a-debug.apk temperature: 305
+0a_switch_late : 1 done, 00:00:28.4168894
+1_cold_lines : 1 done, 00:00:18.7392138
+2_warm_lines : 1 done, 00:00:16.3081140
+3_warm_lines_b : 1 done, 00:00:18.7088013
+4_warm_plain : 1 done, 00:00:18.8285985
+5_warm_plain_b : 1 done, 00:00:18.8020043
+6_media_1 : 1 done, 00:00:12.4730861
+6_media_2 : 1 done, 00:00:14.9433957
+6_media_3 : 1 done, 00:00:12.5304264
+6_media_4 : 1 done, 00:00:12.5038761
+6_media_5 : 1 done, 00:00:13.4391910
+6_media_6 : 1 done, 00:00:12.5063466
+6_media_7 : 1 done, 00:00:18.9150236
+6_media_8 : 1 done, 00:00:12.5228765
+6_media_9 : 1 done, 00:00:13.4428608
+6_media_10 : 1 done, 00:00:13.2072012
+6_media_11 : 1 done, 00:00:12.5403535
+6_media_12 : 1 done, 00:00:12.5180666
+6_media_13 : 1 done, 00:00:12.5097146
+6_media_14 : 1 done, 00:00:12.5365257
+6_media_15 : 1 done, 00:00:12.5568343
+6_media_16 : 1 done, 00:00:12.5519315
+6_media_17 : 1 done, 00:00:12.4654578
+6_media_18 : 1 done, 00:00:12.5491638
+6_media_19 : 1 done, 00:00:12.4910445
+6_media_20 : 1 done, 00:00:14.6124411
+6_media_21 : 1 done, 00:00:12.4561936
+6_media_22 : 1 done, 00:00:12.4075279

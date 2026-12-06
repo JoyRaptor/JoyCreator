@@ -3231,6 +3231,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                 f.setLayoutParams(fl);
             }
             if (f.getVisibility() == View.VISIBLE && f.getHeight() > 0) below = Math.max(below, want + f.getHeight() + px(6));
+            if (stageIndex == 1 && inHand != null && !reshaping) below += px(cc.joycreator.avatar.ui.BoxLayer.TURN_STALK_DP + 14);   // the box's turn handle hangs below it: never on the row
         }
         stage.setCover(hintPill != null && hintPill.getVisibility() == View.VISIBLE && hintPill.getHeight() > 0 ? hintPill.getBottom() + px(4) : 0,
                 below);

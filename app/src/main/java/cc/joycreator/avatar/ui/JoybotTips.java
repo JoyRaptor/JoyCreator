@@ -65,6 +65,7 @@ public final class JoybotTips {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(px(dp, 16), 0, px(dp, 16), px(dp, 18));
         box.setBackground(RoomMenu.sheetGround(c, dp));
+        SheetFrost.apply(c, box, dp);                                           // (checklist 19: frost where the window cannot blur)
         box.addView(com.fadcam.ui.faditor.SheetKit.grab(c));
 
         LinearLayout head = new LinearLayout(c);                                 // the pilot's sheet header: the title, then the X

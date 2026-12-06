@@ -34,8 +34,8 @@ import java.util.List;
  *       {@link ShutterKeys#windowed}).</li>
  *   <li><b>Several layers:</b> the nearest one above the object that shares some time with it.
  *       An object under two layers at different times takes the nearer one only.</li>
- *   <li><b>Filmed video</b> blurs one frame at most (a longer trail on it is not built yet), so a
- *       layer's long trail reaches footage as a one-frame shutter rather than leaving it sharp.</li>
+ *   <li><b>Filmed video</b> takes the layer's trail in full, built from its real earlier frames
+ *       ({@link FootageTrailPlan}); on footage a trail always trails behind.</li>
  * </ul>
  *
  * <p>Pure: reads the timeline and writes only the transient {@link MotionBorrow} on each object.
@@ -43,9 +43,6 @@ import java.util.List;
  * and undo snapshots) and whenever the editor changes it.</p>
  */
 public final class MotionLayers {
-
-    /** A shutter of one frame: the longest filmed video takes. */
-    public static final int FOOTAGE_MAX_ANGLE = 360;
 
     private MotionLayers() {}
 
@@ -77,7 +74,7 @@ public final class MotionLayers {
                 if (item == null) continue;
                 long start = Math.max(0L, e.item.getTimelineStartMs());
                 long end = start + e.item.getDisplayDurationMs(far);
-                if (overlaps(start, end, from, to)) item.setMotionBorrow(lend(layer, from, to, false));
+                if (overlaps(start, end, from, to)) item.setMotionBorrow(lend(layer, from, to));
             }
         }
         // The main clips are below every lane: the nearest overlapping lender is the lowest one.
@@ -93,15 +90,10 @@ public final class MotionLayers {
                 long from = layer.getStartMs();
                 long to = layer.getDurationMs() <= 0 ? Long.MAX_VALUE : layer.getEndMs();
                 if (!overlaps(start, end, from, to)) continue;
-                clip.setMotionBorrow(lend(layer, from, to, isFootage(clip)));
+                clip.setMotionBorrow(lend(layer, from, to));
                 break;
             }
         }
-    }
-
-    /** Filmed video that blurs by its picture's own motion (no placement keys of its own). */
-    public static boolean isFootage(@NonNull Clip clip) {
-        return !clip.isOverlayClip() && !clip.isImageClip() && !clip.hasSpineTransform();
     }
 
     /**
@@ -132,15 +124,10 @@ public final class MotionLayers {
     }
 
     @NonNull
-    private static MotionBorrow lend(@NonNull AdjustmentLayer layer, long from, long to, boolean footage) {
+    private static MotionBorrow lend(@NonNull AdjustmentLayer layer, long from, long to) {
+        // Filmed video takes the full trail too, from its real earlier frames (FootageTrailPlan).
         MotionShutter.Controls shutter = layer.getRigidMotionShutter();
         ShutterKeys keys = layer.getRigidMotionShutterKeys();
-        if (footage) {
-            if (shutter.angle() > FOOTAGE_MAX_ANGLE) {
-                shutter = shutter.withWindow(FOOTAGE_MAX_ANGLE, MotionShutter.Timing.TRAILING, 0);
-            }
-            keys = keys.cappedAngle(FOOTAGE_MAX_ANGLE);
-        }
         return new MotionBorrow(layer.getId(), shutter, keys.windowed(from, to, shutter),
                 layer.isMotionBlurExportOnly());
     }

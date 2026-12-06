@@ -52,9 +52,13 @@ public final class FootageTrailPlan {
         }
     }
 
-    /** Does this shutter draw a long trail on footage (else the one-frame route draws it)? */
+    /**
+     * Does this shutter draw a trail on footage (else the one-frame route draws it)? Anything past
+     * one frame: the one-frame route reaches one frame back only. A trail on footage always trails
+     * behind, whatever the card's timing: no later frame exists yet while the video plays.
+     */
     public static boolean wants(MotionShutter.Controls c) {
-        return c != null && c.isLongTrail() && c.mixPercent() > 0;
+        return c != null && c.angle() > 360 && c.mixPercent() > 0;
     }
 
     /** The shutter each smeared ring frame is gathered with: one frame, trailing, plain. */

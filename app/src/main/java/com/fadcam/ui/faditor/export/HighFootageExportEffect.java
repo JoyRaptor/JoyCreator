@@ -15,11 +15,13 @@ import androidx.media3.effect.PassthroughShaderProgram;
 import com.fadcam.FLog;
 import com.fadcam.ui.faditor.compositor.lane.LaneCompositor;
 import com.fadcam.ui.faditor.model.FootageSpans;
+import com.fadcam.ui.faditor.motion.FootageTrailPlan;
 import com.fadcam.ui.faditor.motion.MotionBreaks;
 import com.fadcam.ui.faditor.motion.MotionShutter;
 import com.fadcam.ui.faditor.motion.flow.DecodedFlowWork;
 import com.fadcam.ui.faditor.motion.flow.FlowCache;
 import com.fadcam.ui.faditor.motion.flow.FlowPairTexturesGl;
+import com.fadcam.ui.faditor.motion.flow.FootageTrailRings;
 import com.fadcam.ui.faditor.motion.flow.HighFootageGatherGl;
 import com.fadcam.ui.faditor.motion.flow.IndexedFootageMedia;
 import com.fadcam.ui.faditor.motion.flow.PreviewIndexedFlow;
@@ -39,6 +41,10 @@ import java.util.concurrent.Executors;
  * span gives, the clock the preview and the shutter keys use. It was the piece's own clock from
  * 0, so the keys of any clip after the first were read at the wrong time, and a piece after a
  * transition would have been fenced on a different clock from the preview.</p>
+ *
+ * <p>A trail past one frame (STU-7 video trails) sums the real earlier frames: each frame's own
+ * one-frame smear and its sharp picture go into {@link FootageTrailRings}, which sums
+ * {@link FootageTrailPlan}'s frames into the output, as the playing preview does.</p>
  */
 record HighFootageExportEffect(Uri uri, long startUs, long endUs, FootageSpans.Span span,
                                MotionShutter.Controls shutter,
@@ -69,6 +75,7 @@ record HighFootageExportEffect(Uri uri, long startUs, long endUs, FootageSpans.S
         private final FlowPairTexturesGl previousFlow = new FlowPairTexturesGl();
         private final FlowPairTexturesGl nextFlow = new FlowPairTexturesGl();
         private final HighFootageGatherGl gather;
+        private final FootageTrailRings trail;
         private final ExecutorService worker = Executors.newSingleThreadExecutor(work -> {
             Thread thread = new Thread(work, "Studio export footage");
             thread.setDaemon(true);
@@ -93,6 +100,7 @@ record HighFootageExportEffect(Uri uri, long startUs, long endUs, FootageSpans.S
             this.context = context;
             this.offsetUs = offsetUs;
             gather = new HighFootageGatherGl(context.getAssets());
+            trail = new FootageTrailRings(context.getAssets());
             fences = new MotionBreaks.Builder().add(span.editorUs(startUs))
                     .add(span.editorUs(endUs)).build();
         }
@@ -141,9 +149,15 @@ record HighFootageExportEffect(Uri uri, long startUs, long endUs, FootageSpans.S
         }
 
         private void render(Staged next) throws GlUtil.GlException {
+            long editorUs = span.editorUs(centre.sourceUs());
+            MotionShutter.Controls at = keys.at(editorUs / 1000L, shutter);
+            if (FootageTrailPlan.wants(at)) {
+                renderTrail(next, at, editorUs);
+                return;
+            }
             if (!failed && (previous != null || next != null)) {
                 try {
-                    if (renderHigh(next)) return;
+                    if (renderHigh(next, at, destination.fboId)) return;
                 } catch (ExecutionException | IOException | GlUtil.GlException | RuntimeException problem) {
                     failed = true;
                     FLog.w(TAG, "Indexed export flow unavailable; using the sharp frame", problem);
@@ -155,16 +169,64 @@ record HighFootageExportEffect(Uri uri, long startUs, long endUs, FootageSpans.S
             copy.drawCopy(centre.texture().texId, destination.fboId);
         }
 
-        private boolean renderHigh(Staged next)
+        /**
+         * A trail past one frame: this frame's own one-frame smear and its sharp picture join the
+         * rings, then the plan's frames are summed into the output. A frame that cannot gather (no
+         * flow, the first after a cut) keeps its sharp picture as its smear. Fenced as the one-frame
+         * route: a source cut or a jump drops the earlier frames, a flush clears them.
+         */
+        private void renderTrail(Staged next, MotionShutter.Controls at, long editorUs) throws GlUtil.GlException {
+            int width = destination.width, height = destination.height;
+            Staged prior = previous;
+            int smearFbo = trail.begin(at, keys.maxAngle(shutter), editorUs, width, height, width, height);
+            boolean drawn = false;
+            if (!failed && prior != null) {
+                try {
+                    // Copies sum no smear (target 0): this only looks for a source cut.
+                    drawn = renderHigh(next, FootageTrailPlan.ringShutter(at), smearFbo);
+                } catch (ExecutionException | IOException | GlUtil.GlException | RuntimeException problem) {
+                    failed = true;
+                    FLog.w(TAG, "Indexed export flow unavailable; trail frames stay sharp", problem);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    failed = true;
+                }
+            }
+            if (smearFbo != 0 && !drawn) copy.drawCopy(centre.texture().texId, smearFbo);
+            int sharpFbo = trail.sharpTarget();
+            if (sharpFbo != 0) copy.drawCopy(centre.texture().texId, sharpFbo);
+            long periodUs = periodUs(previous, centre);
+            if (prior != null && (previous == null || periodUs <= 0)) trail.dropOlder();   // a cut or a jump
+            try {
+                trail.draw(at, editorUs, periodUs, fences, centre.texture().texId, destination.fboId);
+            } catch (IOException problem) {
+                throw new IllegalStateException("Footage trail program unavailable", problem);
+            }
+            if (!reportedGather) {
+                reportedGather = true;
+                FLog.i(TAG, "HIGH_FOOTAGE_TRAIL ptsUs=" + centre.sourceUs() + " angle=" + at.angle()
+                        + (trail.capped() ? " capped" : ""));
+            }
+        }
+
+        /** Editor time between two staged frames, or 0 when they do not follow on (none, a jump). */
+        private long periodUs(Staged prior, Staged current) {
+            if (prior == null || current.sourceUs() <= prior.sourceUs()
+                    || current.sourceUs() - prior.sourceUs() > IndexedFootageMedia.MAX_GAP_US) return 0;
+            return Math.round((current.sourceUs() - prior.sourceUs()) / speed());
+        }
+
+        /**
+         * Gathers the centre frame with {@code at} into {@code targetFbo}, or returns false when
+         * it must stay sharp. {@code targetFbo} 0 only looks for a source cut before this frame.
+         */
+        private boolean renderHigh(Staged next, MotionShutter.Controls at, int targetFbo)
                 throws IOException, GlUtil.GlException, ExecutionException, InterruptedException {
             Staged prior = previous;
             Staged current = centre;
             double speed = speed();
-            long periodUs = prior == null || current.sourceUs() <= prior.sourceUs()
-                    ? 0 : Math.round((current.sourceUs() - prior.sourceUs()) / speed);
-            if (periodUs <= 0 || current.sourceUs() - prior.sourceUs() > IndexedFootageMedia.MAX_GAP_US) {
-                return false;
-            }
+            long periodUs = periodUs(prior, current);
+            if (periodUs <= 0) return false;
             long editorUs = span.editorUs(current.sourceUs());
             int width = destination.width, height = destination.height;
             Analysed fields = worker.submit(() -> analyse(prior, current, next, width, height)).get();
@@ -174,11 +236,11 @@ record HighFootageExportEffect(Uri uri, long startUs, long endUs, FootageSpans.S
                 previousFlow.set(null);
                 return false;
             }
+            if (targetFbo == 0) return false;
             MotionBreaks sourceCuts = fields.after() != null && fields.after().crossesCut()
                     ? new MotionBreaks.Builder().add(span.editorUs(next.sourceUs())).build()
                     : MotionBreaks.none();
-            var taps = keys.at(editorUs / 1000L, shutter).schedule(editorUs, periodUs, HighFootageGatherGl.MAX_TAPS,
-                    fences, sourceCuts);
+            var taps = at.schedule(editorUs, periodUs, HighFootageGatherGl.MAX_TAPS, fences, sourceCuts);
             if (taps == null) return false;
             var before = previousFlow.set(fields.before());
             var after = nextFlow.set(fields.after());
@@ -186,9 +248,9 @@ record HighFootageExportEffect(Uri uri, long startUs, long endUs, FootageSpans.S
             var dimensions = before != null ? fields.before().forward : fields.after().forward;
             var frame = new HighFootageGatherGl.Frame(prior.texture().texId, current.texture().texId,
                     next == null ? 0 : next.texture().texId, before, after, speed, 0, 0, 1, 1);
-            boolean drawn = gather.draw(frame, destination.fboId, width, height,
+            boolean drawn = gather.draw(frame, targetFbo, width, height,
                     dimensions.width, dimensions.height, editorUs, taps);
-            if (drawn && !reportedGather) {
+            if (drawn && !reportedGather && targetFbo == destination.fboId) {
                 reportedGather = true;
                 FLog.i(TAG, "HIGH_FOOTAGE_EXPORT ptsUs=" + current.sourceUs());
             }
@@ -262,6 +324,7 @@ record HighFootageExportEffect(Uri uri, long startUs, long endUs, FootageSpans.S
 
         @Override public void flush() {
             try {
+                trail.clear();
                 releaseStaged();
                 outputInUse = ending = ended = false;
                 input.onFlush();
@@ -294,6 +357,7 @@ record HighFootageExportEffect(Uri uri, long startUs, long endUs, FootageSpans.S
                 releaseStaged();
                 if (destination != null) destination.release();
                 gather.release();
+                trail.release();
                 copy.release();
             } catch (GlUtil.GlException failure) {
                 throw VideoFrameProcessingException.from(failure);

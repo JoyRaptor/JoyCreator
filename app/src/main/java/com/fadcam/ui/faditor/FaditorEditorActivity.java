@@ -1304,11 +1304,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
             @Override public int cannotTrailReason(@NonNull MotionShutter.Controls c) {
                 MotionBlurItem item = findMotionBlurItem(id);
                 if (item instanceof com.fadcam.ui.faditor.model.AdjustmentLayer && c.angle() > 360) {
-                    return R.string.studio_motion_trail_layer_footage;   // footage takes one frame
+                    return R.string.studio_motion_trail_layer_footage;   // footage trails behind, budget-capped
                 }
                 if (item instanceof Clip clip && !clip.isOverlayClip() && !clip.hasSpineTransform()
                         && c.angle() > 360) {
-                    return R.string.studio_motion_trail_footage;   // filmed motion: one frame at most
+                    return R.string.studio_motion_trail_footage;   // footage trails behind, budget-capped
                 }
                 if (item instanceof SpriteOverlayItem sprite && c.isLongTrail()
                         && (sprite.hasAvatarPerformance()
@@ -33134,6 +33134,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 long captureTimeUs = getIntent().getLongExtra("studio_debug_motion_readback_us", -1L);
                 if (captureTimeUs >= 0L) v.requestMotionReadback(
                         new com.fadcam.ui.faditor.compositor.MotionPreviewReadback(this, captureTimeUs));
+                if (getIntent().getBooleanExtra("studio_debug_footage_trail_off", false)) {
+                    v.disableFootageTrailForTest();   // MotionFootageTrailTest's planted fault
+                }
             }
             // The image-clip bitmap source, wired to the SAME GL-thread trash queue the PiP
             // stills use — a bitmap handed to the chain must never be recycled by this side.

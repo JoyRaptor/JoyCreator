@@ -24,6 +24,7 @@ public final class FootageTrailPlanTest {
         mixKeepsTheSharpFrame();
         fencesAndSeeksStopTheTrail();
         theBudgetCapsAndSaysSo();
+        bothHostsDrawTheRings();
         System.out.println("FootageTrailPlanTest: " + assertions + " assertions");
     }
 
@@ -51,7 +52,12 @@ public final class FootageTrailPlanTest {
 
     static void oneFrameShuttersAreNotTrails() {
         check(!FootageTrailPlan.wants(Controls.NATURAL), "a camera shutter is not a footage trail");
-        check(!FootageTrailPlan.wants(new Controls(720, Timing.TRAILING, 0, 100)), "two frames is still a shutter");
+        check(!FootageTrailPlan.wants(new Controls(360, Timing.CENTERED, 0, 100)), "one frame is the one-frame route");
+        check(FootageTrailPlan.wants(new Controls(720, Timing.TRAILING, 0, 100)),
+                "two frames on filmed video is a trail: the one-frame route reaches one frame back only");
+        var two = FootageTrailPlan.of(new Controls(720, Timing.CENTERED, 0, 100), C, P, history(8), 16, MotionBreaks.none());
+        check(two.oldestAge() == 1 && Math.abs(weight(two, 0, true) - 0.5) < 1e-9,
+                "a two-frame shutter is this frame's smear and the one before, equally: " + two.taps());
         check(FootageTrailPlan.wants(trail(4, 0, Look.SMEAR, 4, 100)), "four frames is a trail");
         var p = FootageTrailPlan.of(Controls.NATURAL, C, P, history(8), 16, MotionBreaks.none());
         check(p.taps().size() == 1 && !p.taps().get(0).smeared() && p.oldestAge() == 0, "no trail: the sharp frame alone");
@@ -133,6 +139,32 @@ public final class FootageTrailPlanTest {
         var p = FootageTrailPlan.of(trail(16, 0, Look.SMEAR, 4, 100), C, P, history(40), 5, MotionBreaks.none());
         check(p.capped() && p.oldestAge() == 5, "a ring of five draws five frames back and says capped");
         check(Math.abs(sum(p) - 1) < 1e-9, "capped weights add to 1");
+    }
+
+    /**
+     * The preview and the export draw the same rings (FootageTrailRings), sized from the SOURCE
+     * picture in both, so a trail is as long in the preview as in the file.
+     */
+    static void bothHostsDrawTheRings() {
+        String rings = read("app/src/main/java/com/fadcam/ui/faditor/motion/flow/FootageTrailRings.java");
+        check(rings.contains("FootageTrailPlan.of(") && rings.contains("FootageTrailPlan.capacity(sourceWidth, sourceHeight"),
+                "the rings draw the plan, with a budget from the source picture");
+        String export = read("app/src/main/java/com/fadcam/ui/faditor/export/HighFootageExportEffect.java");
+        check(export.contains("new FootageTrailRings(") && export.contains("FootageTrailPlan.wants("),
+                "the export draws footage trails through the rings");
+        String preview = read("app/src/main/java/com/fadcam/ui/faditor/compositor/FxPreviewTextureView.java");
+        check(preview.contains("new FootageTrailRings(") && preview.contains("FootageTrailPlan.wants(")
+                        && preview.contains("footageStage[4], footageStage[5]"),
+                "the playing preview draws footage trails through the rings, sized from the source");
+    }
+
+    static String read(String path) {
+        try {
+            return new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(path)),
+                    java.nio.charset.StandardCharsets.UTF_8);
+        } catch (java.io.IOException e) {
+            return "";
+        }
     }
 
     static void check(boolean ok, String what) {

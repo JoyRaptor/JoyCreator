@@ -36,7 +36,13 @@ final class EyeSections {
     static void add(Context c, LinearLayout col, CharacterDoc doc, MotionSections.Host host, float dp) {
         JSONObject st = doc.json.optJSONObject("settings");
         if (st == null) return;
-        lids(c, col, doc, host, dp);                                       // the eye card starts with Eyelids, as the pilot's (audit item 24)
+        lids(c, col, doc, host, dp);                                       // the eye card is Eyelids, as the pilot's (audit item 24)
+    }
+
+    /** Looking and Blinking: the pilot's eyes card keeps them for Motion ('motion' sections), so they are on an eye's Motion card. */
+    static void motion(Context c, LinearLayout col, CharacterDoc doc, MotionSections.Host host, float dp) {
+        JSONObject st = doc.json.optJSONObject("settings");
+        if (st == null) return;
         List<CharacterDoc.Node> pup = new ArrayList<>();
         pupils(doc.root, pup);
         col.addView(MotionSections.label(c, "Looking", dp));
@@ -83,10 +89,9 @@ final class EyeSections {
         }
         final JSONObject root = doc.json.optJSONObject("root");
         final boolean white = Lids.hasWhite(root);
-        col.addView(MotionSections.label(c, "The lids are", dp));
-        col.addView(WalkSections.seg(c, dp, new String[][]{
-                {"cut", "Invisible", "The lid hides the eye where it is, so the face painted underneath shows"},
-                {"drawn", "Drawn", white ? "A skin-coloured lid, kept inside the white of the eye" : "Needs a layer for the white of the eye to stay inside"}},
+        col.addView(RoomSeg.make(c, "The lids are", new RoomSeg.Option[]{      // the pilot's labelled choice, in the card's label column
+                new RoomSeg.Option("cut", "Invisible", "The lid hides the eye where it is, so the face painted underneath shows", com.fadcam.R.drawable.av_ic_lids_cut),
+                new RoomSeg.Option("drawn", "Drawn", white ? "A skin-coloured lid, kept inside the white of the eye" : "Needs a layer for the white of the eye to stay inside", com.fadcam.R.drawable.av_ic_lids_drawn)},
                 mode, v -> {
                     if ("drawn".equals(v) && !white) JoyToast.warn(c, c.getString(com.fadcam.R.string.avatar_drawn_lids_need_white), android.widget.Toast.LENGTH_SHORT).show();
                     else if (!v.equals(mode)) host.addLids(v);

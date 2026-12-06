@@ -861,6 +861,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     @Override
     public void movePin(String nodeId, String path, float x, float y) {
         edit.apply(getString(R.string.avatar_step_move_pin), d -> {
+            if (cc.joycreator.avatar.ui.BodyPins.move(d, nodeId, path, x, y)) return;   // Chest, Size, Ground write their own fields (item 21)
             org.json.JSONObject j = d.find(nodeId).json;
             org.json.JSONObject at = j;
             for (String part : path.split("\\.")) at = at.getJSONObject(part);          // "limb.foot.heel", "pick.restAt", "swing.tip"...
@@ -883,7 +884,9 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private void refreshPins() {
         if (stage == null || (landmarks != null && landmarks.isOpen())) return;
         boolean on = inHand != null && !showLayers;
-        stage.setLandmarks(on && stageIndex == 0 ? (facePinsOpen ? facePinsLayer : posingShape() != null ? reshapeLayer : pins) : on && stageIndex == 1 ? (reshaping ? reshapeLayer : box) : null);
+        boolean whole = inHand == null && !showLayers && stageIndex == 0 && character != null;   // the whole character: its body pins (item 21)
+        stage.setLandmarks(whole ? (facePinsOpen ? facePinsLayer : pins)
+                : on && stageIndex == 0 ? (facePinsOpen ? facePinsLayer : posingShape() != null ? reshapeLayer : pins) : on && stageIndex == 1 ? (reshaping ? reshapeLayer : box) : null);
     }
 
     // ── The limb card (PARITY rows 7, 8, 10, 11, 12, 26) ─────────────────────────────────────────
@@ -2109,7 +2112,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         if (landmarks != null && landmarks.isOpen()) return;          // (matching two angles says its own line)
         CharacterDoc.Node n = inHand == null ? null : character.find(inHand);
         boolean whole = n == null || n == character.root;
-        String role = whole ? null : n.role == null ? "" : n.role;
+        String role = whole ? (stageIndex == 0 && cc.joycreator.avatar.ui.BodyPins.torso(character) != null ? "torso" : null) : n.role == null ? "" : n.role;   // nothing in hand on Set up: the body's line (item 21)
         boolean walks = walker != null && walker.travels();
         String key = cc.joycreator.avatar.ui.StageHint.key(stageIndex, role, !whole && "set".equals(n.type), !whole && n.json.optJSONObject("limb") != null,
                 walks, inputs.recorder.recording());
@@ -2571,6 +2574,20 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     }
 
     // ── face pins in Set up (FACE-1: the pilot's al-facepins.js card and markers) ──────────────────────────
+
+    /** See it flipped, on the whole character's card: the still picture shown turned round while building. */
+    private boolean seeFlipped;
+
+    @Override
+    public boolean seeFlipped() {
+        return seeFlipped;
+    }
+
+    @Override
+    public void setSeeFlipped(boolean on) {
+        seeFlipped = on;
+        redraw();
+    }
 
     @Override
     public android.view.View facePinsSection(CharacterDoc.Node node) {
@@ -3208,6 +3225,12 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                 m.put("mouth", testMouth);
                 if (testVis != null) m.put("vis", testVis);
                 glStage.frame(cc.joycreator.avatar.ui.SignalMap.toSignals(m, inputs.time(), 0), true, dt, stage.viewScale(), stage.viewX(), stage.viewY());
+                return;
+            }
+            if (seeFlipped && stageIndex == 0) {                    // See it flipped: the still picture turned round (item 21; no undo step)
+                cc.joycreator.avatar.solve.Signals fs = cc.joycreator.avatar.ui.SignalMap.toSignals(new java.util.HashMap<>(), inputs.time(), 0);
+                fs.flip = true;
+                glStage.frame(fs, false, dt, stage.viewScale(), stage.viewX(), stage.viewY());
                 return;
             }
             glStage.frame(null, false, dt, stage.viewScale(), stage.viewX(), stage.viewY());

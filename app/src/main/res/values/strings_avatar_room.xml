@@ -636,4 +636,16 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="avatar_sheet_saved">Sprite sheet saved in your folder: %1$s (%2$d frames at %3$d a second)</string>
     <string name="avatar_sheet_saved_cut">Sprite sheet saved in your folder: %1$s. The take is long, so it holds the first %2$d frames at %3$d a second.</string>
     <string name="avatar_sheet_failed">The sprite sheet could not be made.</string>
+    <!-- lane D3: the whole character's Set up card (audit item 21) -->
+    <string name="avatar_which_way">Which way it faces</string>
+    <string name="avatar_drawn_facing">Drawn facing</string>
+    <string name="avatar_facing_left">Left</string>
+    <string name="avatar_facing_front">Front</string>
+    <string name="avatar_facing_right">Right</string>
+    <string name="avatar_hover_facing">Which way the body was drawn</string>
+    <string name="avatar_step_facing">Drawn facing</string>
+    <string name="avatar_see_flipped">See it flipped</string>
+    <string name="avatar_hover_see_flipped">Show the mirrored side while building</string>
+    <string name="avatar_limbs">Limbs</string>
+    <string name="avatar_hover_ground_card">Everything about walking is on one card: the bar under the feet on the body map</string>
 </resources>

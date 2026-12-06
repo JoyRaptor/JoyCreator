@@ -52,6 +52,7 @@ public class AvatarLaneDShotsTest {
             ui(() -> call("selectStage", 0));
             Emu.sleep(2000);
             shot("2-character-setup");                                            // (nothing in hand yet: the character's own level)
+            bottom("2-character-setup");
             open(idOf("head"));
             shot("3-head-setup");
             bottom("3-head-setup");

@@ -170,6 +170,14 @@ public final class PartsView extends ScrollView {
         default android.view.View facePinsSection(CharacterDoc.Node node) {
             return null;
         }
+
+        /** See it flipped (the whole character's card): the still picture shown turned round while building; no undo step. */
+        default boolean seeFlipped() {
+            return false;
+        }
+
+        default void setSeeFlipped(boolean on) {
+        }
     }
 
     private final Host host;
@@ -339,7 +347,8 @@ public final class PartsView extends ScrollView {
         // which part: the body map and the path live in the panel's head (items 17, 18); the card starts with the part's own tools
         CharacterDoc.Node node = inHandId == null ? null : doc.find(inHandId);
         if (node == null) {
-            column.addView(body(getContext().getString(R.string.avatar_pick_a_part)));
+            if (stage == 0) wholeCard(doc);                     // the whole character's card is the body's, as the pilot's (item 21)
+            else column.addView(body(getContext().getString(R.string.avatar_pick_a_part)));
             return;
         }
         if (stage < 2 && host.longCard()) {                     // the earlier layout: everything about the part on one card
@@ -366,6 +375,57 @@ public final class PartsView extends ScrollView {
             default:
                 column.addView(body(getContext().getString(R.string.avatar_ask_stage_4)));
         }
+    }
+
+    // ── Set up: the whole character (audit item 21, the pilot's bodyCard) ──────────────────────────
+
+    /**
+     * Nothing in hand on Set up: the body's card, in the pilot's Set up order: Your face (face pins can pull the body too), Which
+     * way it faces (Drawn facing Left / Front / Right, See it flipped), Limbs (every arm and leg with its picture), Ground and
+     * walking, Its own turn drawings. The picture shows the body's pins (Chest with its ring, Size, Hips, Ground: {@link BodyPins}).
+     */
+    private void wholeCard(CharacterDoc doc) {
+        Context c = getContext();
+        CharacterDoc.Node torso = BodyPins.torso(doc);
+        android.view.View face = torso == null ? null : host.facePinsSection(torso);
+        if (face != null) column.addView(face);
+        org.json.JSONObject st = doc.json.optJSONObject("settings");
+        final String facing = st == null ? "front" : st.optString("facing", "front");
+        column.addView(label(c.getString(R.string.avatar_which_way)));
+        String hover = c.getString(R.string.avatar_hover_facing);
+        column.addView(RoomSeg.make(c, c.getString(R.string.avatar_drawn_facing), new RoomSeg.Option[]{
+                new RoomSeg.Option("left", c.getString(R.string.avatar_facing_left), hover, R.drawable.av_ic_face_left),
+                new RoomSeg.Option("front", c.getString(R.string.avatar_facing_front), hover, R.drawable.av_ic_face_front),
+                new RoomSeg.Option("right", c.getString(R.string.avatar_facing_right), hover, R.drawable.av_ic_face_right)}, facing, v -> {
+            if (host.motion() != null) host.motion().setValue(null, "settings.facing", v, c.getString(R.string.avatar_step_facing));
+        }));
+        LinearLayout flip = new LinearLayout(c);
+        final boolean flipped = host.seeFlipped();
+        flip.addView(chip(c.getString(R.string.avatar_see_flipped), flipped, v -> {
+            host.setSeeFlipped(!flipped);
+            show(doc, null, 0);
+        }, c.getString(R.string.avatar_hover_see_flipped)));
+        column.addView(flip);
+        List<CharacterDoc.Node> limbs = new ArrayList<>();
+        doc.walk((n, depth, p) -> {
+            if ("set".equals(n.type) && "reach".equals(n.pickBy) && n.json.optJSONObject("pick") != null && n.json.optJSONObject("pick").has("hand")) limbs.add(n);
+        });
+        if (!limbs.isEmpty()) {
+            column.addView(label(c.getString(R.string.avatar_limbs)));
+            LinearLayout row = new LinearLayout(c);
+            for (CharacterDoc.Node q : limbs) {
+                String name = RoleNames.of(q.role, q.name);
+                TextView t = (TextView) chip(name, false, v -> host.inHand(q.id), c.getString(R.string.avatar_hover_part, name));
+                row.addView(RoomChip.picture(t, thumbs.ofDrawing(q, 64)));
+            }
+            HorizontalScrollView hs = RoomChip.fadeEdges(new HorizontalScrollView(c));
+            hs.addView(row);
+            column.addView(hs);
+        }
+        LinearLayout ground = new LinearLayout(c);
+        ground.addView(chip(c.getString(R.string.avatar_map_ground), false, v -> host.openGround(), c.getString(R.string.avatar_hover_ground_card)));
+        column.addView(ground);
+        if (torso != null) ArrangeSections.bodyAngles(c, column, torso, more, dp);
     }
 
     // ── Set up: its drawings ──────────────────────────────────────────────────────────────────────

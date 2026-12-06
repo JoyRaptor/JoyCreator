@@ -614,4 +614,8 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="avatar_joy_chat">Talk to Joybot</string>
     <string name="avatar_hover_joy_chat">Open Joybot\'s chat about this room</string>
     <string name="avatar_hover_joy_close">Close Joybot\'s tips</string>
+    <!-- lane D2: the panel's head (audit items 17, 18) -->
+    <string name="avatar_hover_jump">Go to “%1$s” on this card</string>
+    <string name="avatar_hover_layers_back">Back to the card</string>
+    <string name="avatar_its_parts">Its parts</string>
 </resources>

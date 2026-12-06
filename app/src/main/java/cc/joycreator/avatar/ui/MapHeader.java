@@ -2,8 +2,11 @@ package cc.joycreator.avatar.ui;
 
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -12,6 +15,9 @@ import android.widget.TextView;
 import androidx.appcompat.widget.TooltipCompat;
 
 import com.fadcam.R;
+import com.fadcam.ui.faditor.Studio;
+import com.fadcam.ui.lobby.SlantDrawable;
+import com.fadcam.ui.type.Type;
 
 import cc.joycreator.avatar.file.CharacterDoc;
 
@@ -20,16 +26,17 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 /**
- * Which part (PARITY row 24; the pilot's body map with its path tabs, {@code stages.path} / {@code stages.crumbs}): the labelled
- * {@link BodyMap} and, beside it, the path from the character to the part in hand as tabs with a small preview each (tap one to back
- * out to it), then the parts that are not on the map (eyes, mouth, lids...) as chips. The phone shows all three on top of the card; a
- * tablet shows the map and the path in its rail and the chips on the card.
+ * The panel's head (audit items 17, 18; the pilot's {@code #panelhead} in its stages layout, {@code stages.crumbs}, {@code stages.rail},
+ * {@code cards.fold}'s shortcuts): the small {@link BodyMap} at the left; beside it the path from the character to the part in hand as
+ * the lobby's slanted tabs (where you are = the room's purple gradient, bigger words; the parents dim raised tabs that back out to
+ * themselves), with the Layers button at the end of that row; under it the four-way row (Set up / Arrange / Motion / Perform: the room
+ * hands it in, {@link #setRail}); under that the card's own section titles as shortcuts when it has three or more ({@link #jumps}).
+ * One head for every stage and for the layers list; the card under it scrolls on its own.
  */
 public final class MapHeader extends LinearLayout {
 
@@ -44,51 +51,120 @@ public final class MapHeader extends LinearLayout {
         void openGround();
     }
 
-    public static final int FULL = 0, MAP_AND_PATH = 1, CHIPS_ONLY = 2;
-    static final String[][] ZONES = {{"head", "head"}, {"body", "torso"}, {"armL", "armL"}, {"armR", "armR"}, {"legL", "legL"}, {"legR", "legR"}, {"tail", "tail"}};
+    /** The path tab's height and lean (the pilot's .crumb: 30 px, skewX(-17deg)); the lean's run is tan 17 deg x 30. */
+    static final int TAB_H_DP = 30;
+    static final float TAB_SLANT_DP = 9.2f;
 
-    private final int mode;
     private final float dp;
     private final Thumbs thumbs = new Thumbs();
     private final BodyMap map;
-    private final LinearLayout side, tabs, chips;
+    private final LinearLayout tabs, pathRow, jumpRow;
+    private final HorizontalScrollView tabsScroll, jumpScroll;
+    private final FrameLayout railSlot;
 
-    public MapHeader(Context c, int mode) {
+    public MapHeader(Context c) {
         super(c);
-        this.mode = mode;
         dp = c.getResources().getDisplayMetrics().density;
-        setOrientation(mode == MAP_AND_PATH ? VERTICAL : HORIZONTAL);
+        setOrientation(HORIZONTAL);
         map = new BodyMap(c);
-        if (mode != CHIPS_ONLY) addView(map);
-        side = new LinearLayout(c);
+        LayoutParams mlp = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        mlp.gravity = Gravity.CENTER_VERTICAL;
+        mlp.rightMargin = px(10);                                            // (#panelhead gap: 10 px)
+        addView(map, mlp);
+        LinearLayout side = new LinearLayout(c);
         side.setOrientation(VERTICAL);
         side.setGravity(Gravity.CENTER_VERTICAL);
+        pathRow = new LinearLayout(c);
+        pathRow.setGravity(Gravity.CENTER_VERTICAL);
         tabs = new LinearLayout(c);
         tabs.setGravity(Gravity.CENTER_VERTICAL);
-        chips = new LinearLayout(c);
-        if (mode != CHIPS_ONLY) side.addView(RoomChip.fadeEdges(scroll(tabs)));
-        if (mode != MAP_AND_PATH) side.addView(RoomChip.fadeEdges(scroll(chips)));
-        addView(side, mode == MAP_AND_PATH ? new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
-                : new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
-        setPadding(0, Math.round(4 * dp), 0, Math.round(8 * dp));
+        tabsScroll = RoomChip.fadeEdges(new HorizontalScrollView(c));
+        tabsScroll.addView(tabs);
+        pathRow.addView(tabsScroll, new LayoutParams(0, px(TAB_H_DP + 2), 1f));
+        side.addView(pathRow, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        railSlot = new FrameLayout(c);
+        LayoutParams rl = new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rl.topMargin = px(4);                                                // (.ptitle gap: 4 px)
+        side.addView(railSlot, rl);
+        jumpRow = new LinearLayout(c);
+        jumpRow.setGravity(Gravity.CENTER_VERTICAL);
+        jumpScroll = RoomChip.fadeEdges(new HorizontalScrollView(c));
+        jumpScroll.addView(jumpRow);
+        LayoutParams jl = new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        jl.topMargin = px(6);
+        side.addView(jumpScroll, jl);
+        jumpScroll.setVisibility(GONE);
+        addView(side, new LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        setPadding(px(12), px(8), px(12), px(8));                            // (#panelhead padding: 8 12)
     }
 
-    private HorizontalScrollView scroll(LinearLayout row) {
-        HorizontalScrollView hs = new HorizontalScrollView(getContext());
-        hs.addView(row);
-        return hs;
+    private int px(float v) {
+        return Math.round(v * dp);
     }
 
-    /** The zone a role belongs to, or null (a part that is not on the map). */
+    /** The button at the end of the path's row (the pilot's Layers chip). */
+    public void setTrailing(View v) {
+        LayoutParams lp = new LayoutParams(px(32), px(TAB_H_DP));
+        lp.leftMargin = px(8);
+        pathRow.addView(v, lp);
+    }
+
+    /** The four-way row under the path. */
+    public void setRail(View rail) {
+        railSlot.removeAllViews();
+        railSlot.addView(rail, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    }
+
+    /**
+     * The card's sections as shortcuts under the four-way row (the pilot shows them when a card has three or more): each a quiet
+     * outlined chip with the section's short name; a tap scrolls the card to it. Fewer than three, or null: no row.
+     */
+    public void jumps(List<TextView> sections, java.util.function.Consumer<View> goTo) {
+        jumpRow.removeAllViews();
+        if (sections != null && sections.size() >= 3) {
+            Context c = getContext();
+            for (TextView s : sections) {
+                String name = shortName(String.valueOf(s.getText()));
+                TextView chip = new TextView(c);
+                chip.setText(name);
+                chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+                chip.setTextColor(Studio.INK_DIM);
+                Type.body(chip, Type.MEDIUM);
+                chip.setSingleLine(true);
+                chip.setGravity(Gravity.CENTER);
+                chip.setPadding(px(10), 0, px(10), 0);
+                android.graphics.drawable.GradientDrawable ring = new android.graphics.drawable.GradientDrawable();
+                ring.setCornerRadius(px(999));
+                ring.setStroke(Math.max(1, px(1)), Studio.LINE);                       // (.chip.jump: no fill, a 1 px line)
+                chip.setBackground(ring);
+                String hover = c.getString(R.string.avatar_hover_jump, String.valueOf(s.getText()));
+                TooltipCompat.setTooltipText(chip, hover);
+                chip.setContentDescription(hover);
+                chip.setOnClickListener(v -> goTo.accept(s));
+                com.fadcam.ui.faditor.SheetKit.press(chip);
+                LayoutParams lp = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(28));
+                lp.rightMargin = px(6);
+                jumpRow.addView(chip, lp);
+            }
+        }
+        jumpScroll.setVisibility(jumpRow.getChildCount() > 0 ? VISIBLE : GONE);
+        jumpScroll.scrollTo(0, 0);
+    }
+
+    /** The pilot's shortName: up to the first comma or colon, at most 18 letters. */
+    static String shortName(String t) {
+        t = t.split(",")[0].split(":")[0].trim();
+        return t.length() > 18 ? t.substring(0, 17) + "…" : t;
+    }
+
     /** A lid's chip picture: the drawn lid (the pilot's lid icon; the lower one upside down), or 0 for any other part. */
     static int lidIcon(String role) {
         return "lidU".equals(role) ? R.drawable.av_ic_lid_upper : "lidL".equals(role) ? R.drawable.av_ic_lid_lower : 0;
     }
 
+    /** The zone a role belongs to, or null (a part that is not on the map). */
     static String zoneOfRole(String role) {
-        if ("body".equals(role)) return "body";
-        for (String[] z : ZONES) if (z[1].equals(role)) return z[0];
-        return null;
+        return PartPath.zoneOfRole(role);
     }
 
     /** Is it standing on four legs: drawn that way ({@code settings.map}), or a stance on all fours is being worked on. */
@@ -99,28 +175,45 @@ public final class MapHeader extends LinearLayout {
         return pose != null && pose.has("fours");
     }
 
-    /** The path from the character to the part in hand: the zone's part, the folders between (not sets), the part. Parents by id. */
+    /** The path from the character to the part in hand ({@link PartPath#of}). */
     static List<CharacterDoc.Node> path(CharacterDoc doc, String inHand) {
-        final Map<String, CharacterDoc.Node> parent = new HashMap<>();
-        doc.walk((n, depth, p) -> {
-            if (p != null) parent.put(n.id, p);
-        });
-        List<CharacterDoc.Node> up = new ArrayList<>();
-        CharacterDoc.Node n = inHand == null ? null : doc.find(inHand);
-        while (n != null && parent.containsKey(n.id)) {                      // (the root itself is the character's own tab)
-            if (up.isEmpty() || !"set".equals(n.type) || zoneOfRole(n.role) != null) up.add(0, n);
-            if (zoneOfRole(n.role) != null && !up.isEmpty() && up.get(0) == n) break;   // the zone's part is as far out as the path goes
-            n = parent.get(n.id);
+        return PartPath.of(doc, inHand);
+    }
+
+    /** The parts of the part in hand that are not on the map (its eyes, lids...), as chips with their pictures; null when there are none. */
+    static LinearLayout partChips(Context c, CharacterDoc doc, String inHand, Thumbs thumbs, Host host) {
+        final List<CharacterDoc.Node> others = SubParts.of(doc, inHand, r -> zoneOfRole(r) != null);   // the part in hand's own parts (item 23)
+        if (others.isEmpty()) return null;
+        LinearLayout chips = new LinearLayout(c);
+        for (CharacterDoc.Node n : others) {
+            TextView chip = RoomChip.make(c, RoleNames.of(n.role, n.name), n.id.equals(inHand), c.getString(R.string.avatar_hover_part, RoleNames.of(n.role, n.name)), v -> host.choose(n.id));
+            int lid = lidIcon(n.role);
+            chips.addView(lid != 0 ? RoomChip.icon(chip, lid) : RoomChip.picture(chip, thumbs.ofDrawing(n, 64)));   // each with its picture (the look's part chips); a lid with a drawn lid (its art is a white shape that read as a box)
         }
-        return up;
+        return chips;
+    }
+
+    /** Top-level parts that belong to no zone (the pilot's Extras box at the map's top right). */
+    private static boolean hasExtras(CharacterDoc doc) {
+        final boolean[] any = {false};
+        final String[] root = {null};
+        doc.walk((n, depth, p) -> {
+            if (p == null) root[0] = n.id;
+            else if (p.id.equals(root[0]) && zoneOfRole(n.role) == null && !holdsZone(n)) any[0] = true;
+        });
+        return any[0];
+    }
+
+    private static boolean holdsZone(CharacterDoc.Node n) {
+        if (zoneOfRole(n.role) != null) return true;
+        for (CharacterDoc.Node k : n.kids) if (holdsZone(k)) return true;
+        return false;
     }
 
     public void show(CharacterDoc doc, String inHand, String poseEditing, Host host) {
         if (doc == null) return;
         thumbs.use(doc);
         final Map<String, String> zoneNode = new HashMap<>();
-        final Set<String> roles = new LinkedHashSet<>();
-        final List<CharacterDoc.Node> others = SubParts.of(doc, inHand, r -> zoneOfRole(r) != null);   // the part in hand's own parts (item 23)
         doc.walk((n, depth, p) -> {
             String z = zoneOfRole(n.role);
             if (z != null && !zoneNode.containsKey(z)) zoneNode.put(z, n.id);
@@ -129,10 +222,12 @@ public final class MapHeader extends LinearLayout {
         String zoneInHand = null;
         for (CharacterDoc.Node q : path) if (zoneOfRole(q.role) != null) zoneInHand = zoneOfRole(q.role);
         final boolean four = fourLegs(doc, poseEditing);
-        map.set(zoneNode.keySet(), zoneInHand, four, z -> {
+        Set<String> has = new HashSet<>(zoneNode.keySet());
+        if (hasExtras(doc)) has.add("extra");
+        map.set(has, zoneInHand, four, z -> {
             if ("ground".equals(z)) host.openGround();
             else if (zoneNode.containsKey(z)) host.choose(zoneNode.get(z));
-            else host.addArtFor(z);
+            else host.addArtFor(z);                                           // (an empty zone, or Extras: bring art in)
         });
         tabs.removeAllViews();
         Context c = getContext();
@@ -150,16 +245,9 @@ public final class MapHeader extends LinearLayout {
             tabs.addView(tab(q, nm, i == path.size() - 1, i + 1, host));
         }
         for (int i = slide; i < tabs.getChildCount(); i++) RoomAnim.crumbIn(tabs.getChildAt(i));
-        chips.removeAllViews();
-        for (CharacterDoc.Node n : others) {
-            TextView chip = RoomChip.make(c, RoleNames.of(n.role, n.name), n.id.equals(inHand), c.getString(R.string.avatar_hover_part, RoleNames.of(n.role, n.name)), v -> host.choose(n.id));
-            int lid = lidIcon(n.role);
-            chips.addView(lid != 0 ? RoomChip.icon(chip, lid) : RoomChip.picture(chip, thumbs.ofDrawing(n, 64)));   // each with its picture (the look's part chips); a lid with a drawn lid (its art is a white shape that read as a box)
-        }
-        chips.setVisibility(chips.getChildCount() > 0 ? VISIBLE : GONE);
+        tabsScroll.post(() -> tabsScroll.fullScroll(FOCUS_RIGHT));    // (where you are stays in sight: the pilot scrolls the row to its end)
     }
 
-    /** One path tab: a small preview and the name; the last is where you are (solid cyan), the others back out to themselves. */
     /** The path last shown (ids, "" for the character), so only the tabs that changed slide in. */
     private List<String> shownPath = new ArrayList<>();
 
@@ -174,25 +262,43 @@ public final class MapHeader extends LinearLayout {
         for (int i = index + 1; i <= last; i++) RoomAnim.crumbOut(tabs.getChildAt(i), i == last ? go : null);
     }
 
+    /**
+     * One path tab, the lobby's slanted tab (the pilot's .crumb): a small preview and the name. Where you are: the room's purple
+     * gradient, white words 16 sp extra bold. A parent: a dim raised tab, 12 sp bold, that backs out to it. The first stands straight
+     * on its left side.
+     */
     private View tab(CharacterDoc.Node n, String name, boolean here, int index, Host host) {
         Context c = getContext();
         LinearLayout t = new LinearLayout(c);
         t.setGravity(Gravity.CENTER_VERTICAL);
+        t.setBackground(new SlantDrawable(here ? Studio.ROOM_AVATAR : Studio.RAISED, here ? Studio.ROOM_AVATAR_DEEP : Studio.RAISED,
+                TAB_SLANT_DP * dp, 5 * dp, index == 0, false));
+        t.setPadding(px(index == 0 ? 8 : 10 + TAB_SLANT_DP / 2), 0, px(14 + TAB_SLANT_DP / 2), 0);
         Bitmap pic = n == null ? null : thumbs.ofDrawing(n, 48);
         if (pic != null) {
             ImageView iv = new ImageView(c);
             iv.setImageBitmap(pic);
             iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            LayoutParams lp = new LayoutParams(Math.round(22 * dp), Math.round(22 * dp));
-            lp.rightMargin = Math.round(4 * dp);
+            LayoutParams lp = new LayoutParams(px(22), px(22));
+            lp.rightMargin = px(5);
             t.addView(iv, lp);
         }
+        TextView words = new TextView(c);
+        words.setText(name);
+        words.setSingleLine(true);
+        words.setTextColor(here ? 0xFFFFFFFF : Studio.INK_DIM);
+        words.setTextSize(TypedValue.COMPLEX_UNIT_SP, here ? 16 : 12);
+        Type.display(words, here ? Type.EXTRA : Type.BOLD);
+        words.setIncludeFontPadding(false);
+        t.addView(words);
         String hover = here ? c.getString(R.string.avatar_hover_path_here, name) : c.getString(R.string.avatar_hover_path_back, name);
-        TextView chip = RoomChip.make(c, name, here, hover, here ? null : v -> backTo(index, n, host));
-        t.addView(chip);
         if (!here) t.setOnClickListener(v -> backTo(index, n, host));
+        t.setSelected(here);
         TooltipCompat.setTooltipText(t, hover);
         t.setContentDescription(hover);
+        LayoutParams lp = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(TAB_H_DP));
+        lp.rightMargin = px(1);
+        t.setLayoutParams(lp);
         return t;
     }
 }

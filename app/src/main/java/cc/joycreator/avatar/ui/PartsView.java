@@ -148,9 +148,9 @@ public final class PartsView extends ScrollView {
         default void askName(String title, String initial, java.util.function.Consumer<String> then) {
         }
 
-        /** How the body map shows on the card: {@link MapHeader#FULL} (phone), or {@link MapHeader#CHIPS_ONLY} when a tablet's rail has it. */
-        default int mapMode() {
-            return MapHeader.FULL;
+        /** The panel's head (body map, path, the card's shortcuts) the card keeps up to date; null = none. */
+        default MapHeader panelHead() {
+            return null;
         }
 
         /** The stance being worked on (the map is drawn on four legs in an all-fours stance), or null. */
@@ -298,6 +298,35 @@ public final class PartsView extends ScrollView {
     public void show(CharacterDoc doc, String inHandId, int stage) {
         showCard(doc, inHandId, stage);
         CardColumns.evenLabels(column);                                // one label column width per card (audit item 25)
+        MapHeader head = host.panelHead();
+        if (head != null) {                                            // the panel's head: which part, and this card's sections as shortcuts
+            head.show(doc, inHandId, host.poseEditing(), mapHost);
+            head.jumps(sections(), this::scrollToSection);
+        }
+    }
+
+    /** The card's section titles, top to bottom (every label made with {@link RoomType#label} is one). */
+    List<TextView> sections() {
+        List<TextView> out = new ArrayList<>();
+        collectSections(column, out);
+        return out;
+    }
+
+    private static void collectSections(ViewGroup g, List<TextView> out) {
+        for (int i = 0; i < g.getChildCount(); i++) {
+            View v = g.getChildAt(i);
+            if (v instanceof TextView && Boolean.TRUE.equals(v.getTag(R.id.avatar_section_start))) out.add((TextView) v);
+            else if (v instanceof CardColumns) collectSections((ViewGroup) v, out);           // (a wide card's two columns)
+            else if (v instanceof LinearLayout && ((LinearLayout) v).getOrientation() == LinearLayout.VERTICAL && v.getTag(R.id.avatar_section_start) == null) collectSections((ViewGroup) v, out);
+        }
+    }
+
+    /** A shortcut's tap: the card scrolls so that section's title sits at the top (the pilot: 4 px under the top). */
+    private void scrollToSection(View label) {
+        android.graphics.Rect r = new android.graphics.Rect();
+        label.getDrawingRect(r);
+        offsetDescendantRectToMyCoords(label, r);
+        smoothScrollTo(0, Math.max(0, r.top - px(4)));
     }
 
     private void showCard(CharacterDoc doc, String inHandId, int stage) {
@@ -307,18 +336,14 @@ public final class PartsView extends ScrollView {
         shownStage = stage;
         column.removeAllViews();
 
-        // which part: the labelled body map, the path tabs and the parts not on the map (row 24; a tablet's rail holds the map and path)
-        MapHeader map = new MapHeader(getContext(), host.mapMode());
-        map.show(doc, inHandId, host.poseEditing(), mapHost);
-        column.addView(map);
-
+        // which part: the body map and the path live in the panel's head (items 17, 18); the card starts with the part's own tools
         CharacterDoc.Node node = inHandId == null ? null : doc.find(inHandId);
         if (node == null) {
             column.addView(body(getContext().getString(R.string.avatar_pick_a_part)));
             return;
         }
-        column.addView(heading(RoleNames.of(node.role, node.name)));
         if (stage < 2 && host.longCard()) {                     // the earlier layout: everything about the part on one card
+            column.addView(heading(RoleNames.of(node.role, node.name)));
             setUp(doc, node);
             column.addView(heading(getContext().getString(R.string.avatar_stage_2)));
             arrange(doc, node);
@@ -366,6 +391,13 @@ public final class PartsView extends ScrollView {
         if (EyeSections.isEye(node) && host.motion() != null) EyeSections.add(getContext(), column, doc, host.motion(), dp);   // an eye starts with its Eyelids
         boolean drawings = "set".equals(node.type) && !node.kids.isEmpty();
         if (drawings) drawings(doc, node);
+        LinearLayout own = MapHeader.partChips(getContext(), doc, node.id, thumbs, mapHost);   // its eyes, lids... (they were a row under the path)
+        if (own != null) {
+            column.addView(label(getContext().getString(R.string.avatar_its_parts)));
+            HorizontalScrollView ownScroll = RoomChip.fadeEdges(new HorizontalScrollView(getContext()));
+            ownScroll.addView(own);
+            column.addView(ownScroll);
+        }
         partTools(doc, node);
         if (!drawings) column.addView(body(getContext().getString(R.string.avatar_ask_stage_1)));
         if (host.motion() instanceof ToneSections.Host) {                                    // colour sets (row 14)

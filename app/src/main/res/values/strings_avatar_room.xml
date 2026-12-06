@@ -581,4 +581,10 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="avatar_hover_new_scene_card">Create new scene: pick the set it stands on</string>
     <string name="avatar_menu_hint_update">repainted .psd, rigging kept</string>
     <string name="avatar_menu_hint_add">named by part</string>
+    <!-- lane C: Perform as the pilot's (parity audit items 30-34) -->
+    <string name="avatar_walking">Walking</string>
+    <string name="avatar_floating">Floating</string>
+    <string name="avatar_breeze_slider">Breeze</string>
+    <string name="avatar_breeze_left">← %1$d</string>
+    <string name="avatar_breeze_right">%1$d →</string>
 </resources>

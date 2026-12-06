@@ -42,6 +42,20 @@ public final class StageHint {
     }
 
     /** Face features zoom in further (the pilot's {@code sel.feature}: grow by 0.9 of the part and 26), the rest a little (0.16 and 10). */
+    /**
+     * Which face feature a part belongs to (the pilot's {@code app.FEAT}): picking one eye picks the eyes, so the stage frames both;
+     * null for a part that is not a face feature.
+     */
+    public static String group(String role) {
+        if (role == null) return null;
+        switch (role) {
+            case "eyeL": case "eyeR": case "pupil": case "eyeball": case "blink": case "lidU": case "lidL": return "eyes";
+            case "browL": case "browR": return "brows";
+            case "mouth": case "jaw": case "nose": return role;
+            default: return null;
+        }
+    }
+
     public static boolean feature(String role) {
         if (role == null) return false;
         switch (role) {

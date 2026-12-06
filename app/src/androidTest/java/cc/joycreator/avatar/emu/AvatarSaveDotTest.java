@@ -148,7 +148,10 @@ public class AvatarSaveDotTest {
         });
         assertNotNull("the menu lists " + path, e[0]);
         ui(() -> room.openFromFolder(e[0]));
-        Emu.sleep(3500);
+        long until = System.currentTimeMillis() + 45_000;                       // (Pip is faint too: wait for the file to be on the stage)
+        while (!path.equals(field(room, "characterPath")) && System.currentTimeMillis() < until) Emu.sleep(500);
+        assertEquals("the file opened from the menu is the character on the stage", path, field(room, "characterPath"));
+        Emu.sleep(800);
         return dot();
     }
 

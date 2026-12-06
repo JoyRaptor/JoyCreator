@@ -70,6 +70,15 @@ public final class PinsLayer implements StageView.LandmarkLayer {
         this.host = host;
     }
 
+    /**
+     * Item 13: the pilot's eye card sets no pin of its own (its pins come from the card of a part that has its own pivot), so an eye or
+     * a brow in hand shows none: the lids' turning points inside it are not offered as the eye's. Its own pivot, if it has one, shows.
+     */
+    private static boolean ownPivotOnly(CharacterDoc.Node n) {
+        String g = StageHint.group(n.role);
+        return "eyes".equals(g) || "brows".equals(g);
+    }
+
     @Override
     public CharacterDoc.Node solid() {
         return null;
@@ -119,7 +128,7 @@ public final class PinsLayer implements StageView.LandmarkLayer {
             // pivot, else the first shown drawing that has one; the other drawings of a head show none (look part 3). A limb
             // keeps one per drawing.
             JSONObject pv = k.json.optJSONObject("pivot");
-            if (isLimb || (!pivotDone && pv != null && (k == n || n.json.optJSONObject("pivot") == null))) {
+            if (isLimb || (!pivotDone && pv != null && (k == n || (n.json.optJSONObject("pivot") == null && !ownPivotOnly(n))))) {
                 add(out, m, n, k, "pivot", pv, YELLOW, LimbOps.pinName(owner, "pivot"));
                 if (pv != null) pivotDone = true;
             }

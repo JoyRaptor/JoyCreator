@@ -448,6 +448,7 @@ public class InputActionBottomSheetFragment extends BottomSheetDialogFragment {
         row.setGravity(android.view.Gravity.CENTER_VERTICAL);
         row.setBackgroundResource(R.drawable.settings_home_row_bg);
         row.setPadding(dp(16), dp(8), dp(16), dp(8));
+        row.setTooltipText(row.getContext().getString(com.fadcam.R.string.hover_sweep_inputactionbottomsheetfragment_row));
         row.setOnClickListener(click);
         android.widget.ImageView icon = new android.widget.ImageView(requireContext());
         LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(dp(24), dp(24));

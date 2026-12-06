@@ -48,6 +48,7 @@ public class LutLibraryPanel extends LinearLayout {
             final android.content.Context appCtx = getContext().getApplicationContext();
             com.fadcam.ui.faditor.PartThumbs.startOf(button, "lut:" + preset.id, () -> LutSwatches.of(appCtx, preset.id));
             com.fadcam.ui.faditor.tools.TextOverlayDrawer.Kit.pressable(button);
+            button.setTooltipText(button.getContext().getString(com.fadcam.R.string.hover_sweep_lutlibrarypanel_button));
             button.setOnClickListener(v -> {
                 if (callback != null) callback.onLutSelected(preset);
             });

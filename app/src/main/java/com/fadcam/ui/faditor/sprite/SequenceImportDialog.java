@@ -210,6 +210,7 @@ public final class SequenceImportDialog {
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
         t.setPadding(dp(ctx, 12), dp(ctx, 8), dp(ctx, 12), dp(ctx, 8));
         t.setBackgroundColor(Studio.alpha(Studio.INK, 0x22));
+        t.setTooltipText(t.getContext().getString(com.fadcam.R.string.hover_sweep_sequenceimportdialog_t));
         t.setOnClickListener(v -> onTap.run());
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f);

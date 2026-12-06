@@ -587,6 +587,7 @@ public class SpritePalettePanel extends FrameLayout {
 
     private TextView tool(@NonNull String label, @NonNull Runnable onTap) {
         TextView t = chip(label);
+        t.setTooltipText(t.getContext().getString(com.fadcam.R.string.hover_sweep_spritepalettepanel_t));
         t.setOnClickListener(v -> onTap.run());
         return t;
     }
@@ -881,6 +882,7 @@ public class SpritePalettePanel extends FrameLayout {
         bottom.setText(name != null && !name.isEmpty() ? sub : " ");
         box.addView(bottom, new LinearLayout.LayoutParams(thumb, ViewGroup.LayoutParams.WRAP_CONTENT));
 
+        box.setTooltipText(box.getContext().getString(com.fadcam.R.string.hover_sweep_spritepalettepanel_box));
         box.setOnClickListener(v -> {
             if (callback == null || selected == null) return;
             if (preset != null) callback.onPresetChipTapped(selected, preset.id);

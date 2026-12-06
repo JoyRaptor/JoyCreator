@@ -385,6 +385,7 @@ public class AssetBrowserPanel extends FrameLayout {
         setOnClickListener(v -> collapse());
 
         // Panel should not trigger scrim close when tapped
+        panel.setTooltipText(panel.getContext().getString(com.fadcam.R.string.hover_sweep_assetbrowserpanel_panel));
         panel.setOnClickListener(v -> { /* consume */ });
 
         addView(panel);

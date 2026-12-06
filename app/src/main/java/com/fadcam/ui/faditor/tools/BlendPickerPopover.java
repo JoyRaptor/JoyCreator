@@ -306,6 +306,7 @@ public final class BlendPickerPopover {
                 colW - Math.round(2 * d), Math.round(44 * d)); // 44dp: the minimum tap target
         lp.bottomMargin = Math.round(2 * d);
         t.setLayoutParams(lp);
+        t.setTooltipText(t.getContext().getString(com.fadcam.R.string.hover_sweep_blendpickerpopover_t));
         t.setOnClickListener(v -> tap.onPick(mode));
         return t;
     }

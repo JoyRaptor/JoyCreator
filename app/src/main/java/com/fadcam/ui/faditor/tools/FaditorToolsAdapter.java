@@ -828,6 +828,7 @@ public class FaditorToolsAdapter {
         label.setLayoutParams(lblLp);
         done.addView(label);
 
+        done.setTooltipText(done.getContext().getString(com.fadcam.R.string.hover_sweep_faditortoolsadapter_done));
         done.setOnClickListener(v -> {
             if (editToggleListener != null) editToggleListener.onEditToggle();
         });

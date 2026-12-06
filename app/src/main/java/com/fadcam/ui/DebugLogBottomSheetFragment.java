@@ -330,6 +330,7 @@ public class DebugLogBottomSheetFragment extends BottomSheetDialogFragment {
         // Make entire row clickable, not just the switch
         row.setClickable(true);
         row.setFocusable(true);
+        row.setTooltipText(row.getContext().getString(com.fadcam.R.string.hover_sweep_debuglogbottomsheetfragment_row));
         row.setOnClickListener(v -> sw.performClick());
     return row;
     }

@@ -73,6 +73,9 @@ final class AngleSections {
             double[] at = AngleOps.at(k);
             spots.add(new AnglePad.Spot(k.optString("id"), at[0], at[1], "mirror".equals(k.optString("type"))));
         }
+        java.util.Set<String> shared = new java.util.HashSet<>();               // pink diamonds: drawings sharing landmarks with this one
+        for (AnglePad.Spot s : spots) if (cur != null && PadDiamonds.shared(set.json, cur, s.id)) shared.add(s.id);
+        pad.setShared(shared);
         pad.set(spots, cur, moveDots, new AnglePad.Listener() {
             @Override
             public void tapped(double x, double y) {

@@ -296,6 +296,11 @@ public final class PartsView extends ScrollView {
     }
 
     public void show(CharacterDoc doc, String inHandId, int stage) {
+        showCard(doc, inHandId, stage);
+        CardColumns.evenLabels(column);                                // one label column width per card (audit item 25)
+    }
+
+    private void showCard(CharacterDoc doc, String inHandId, int stage) {
         thumbs.use(doc);
         shownDoc = doc;
         shownId = inHandId;
@@ -352,7 +357,22 @@ public final class PartsView extends ScrollView {
                 .show();
     }
 
+    /**
+     * Set up, in the pilot's order (audit items 22-25): the part's own tools first (the head's angles pad, a limb's drawings
+     * strip with Resting pose and Flip elbow, an eye's Eyelids), then its pins and shapes, and at the bottom the colour sets
+     * and What is this / Rename / Remove.
+     */
     private void setUp(CharacterDoc doc, CharacterDoc.Node node) {
+        if (EyeSections.isEye(node) && host.motion() != null) EyeSections.add(getContext(), column, doc, host.motion(), dp);   // an eye starts with its Eyelids
+        boolean drawings = "set".equals(node.type) && !node.kids.isEmpty();
+        if (drawings) drawings(doc, node);
+        partTools(doc, node);
+        if (!drawings) column.addView(body(getContext().getString(R.string.avatar_ask_stage_1)));
+        if (host.motion() instanceof ToneSections.Host) {                                    // colour sets (row 14)
+            ToneSections.add(getContext(), column, doc, (ToneSections.Host) host.motion(), dp);
+            ToneSections.partToggle(getContext(), column, doc, node, (ToneSections.Host) host.motion(), dp);
+        }
+        column.addView(label(getContext().getString(R.string.avatar_what_it_is)));
         LinearLayout what = new LinearLayout(getContext());                  // What it is: its name, and a way to take it out
         what.addView(chip(getContext().getString(R.string.avatar_what_is_this), false, v -> askRole(node), getContext().getString(R.string.avatar_hover_what_is_this)));
         what.addView(chip(getContext().getString(R.string.avatar_rename), false, v -> host.renameNode(node.id), getContext().getString(R.string.avatar_hover_rename)));
@@ -361,11 +381,10 @@ public final class PartsView extends ScrollView {
         whatScroll.setHorizontalScrollBarEnabled(false);
         whatScroll.addView(what);
         column.addView(whatScroll);
-        if (host.motion() instanceof ToneSections.Host) {                                    // colour sets (row 14)
-            ToneSections.add(getContext(), column, doc, (ToneSections.Host) host.motion(), dp);
-            ToneSections.partToggle(getContext(), column, doc, node, (ToneSections.Host) host.motion(), dp);
-        }
-        if (EyeSections.isEye(node) && host.motion() != null) EyeSections.add(getContext(), column, doc, host.motion(), dp);
+    }
+
+    /** The tools any part has after its own: eyes, features and mouths, pins, carried by, round and named shapes. */
+    private void partTools(CharacterDoc doc, CharacterDoc.Node node) {
         if (FeatureSections.applies(node) && host.motion() != null) FeatureSections.add(getContext(), column, doc, node, host.motion(), dp);
         if (MouthSections.isMouth(node) && host.motion() != null) MouthSections.add(getContext(), column, node, host.motion(), host, dp);
         column.addView(body(getContext().getString(R.string.avatar_pins_hint)));
@@ -389,10 +408,12 @@ public final class PartsView extends ScrollView {
         ArrangeSections.bodyAngles(getContext(), column, node, more, dp);                  // row 33, the body only
         RoundSections.add(getContext(), column, doc, node, more, dp);                      // row 21, round shape per layer
         ShapeSections.add(getContext(), column, doc, node, shapeHost, dp);                 // row 16, named shapes
-        if (!"set".equals(node.type) || node.kids.isEmpty()) {
-            column.addView(body(getContext().getString(R.string.avatar_ask_stage_1)));
-            return;
-        }
+    }
+
+    /** A part with drawings: the head's angles pad first, a limb's strip with its pose tools, then its looks and sounds. */
+    private void drawings(CharacterDoc doc, CharacterDoc.Node node) {
+        final boolean turns = "turn".equals(node.pickBy);
+        if (turns) AngleSections.add(getContext(), column, node, trying, angleHost, dp);        // row 6: a head starts with Its angles
         column.addView(label(getContext().getString(R.string.avatar_its_drawings)));
         HorizontalScrollView scroll = RoomChip.fadeEdges(new HorizontalScrollView(getContext()));
         scroll.setHorizontalScrollBarEnabled(false);
@@ -412,7 +433,7 @@ public final class PartsView extends ScrollView {
         scroll.addView(row);
         column.addView(scroll);
         column.addView(body(getContext().getString(R.string.avatar_try_note)));
-        AngleSections.add(getContext(), column, node, trying, angleHost, dp);      // row 6: the angles pad and this angle's tools
+        if (!turns) AngleSections.add(getContext(), column, node, trying, angleHost, dp);      // row 6: the angles pad and this angle's tools
         if (limbSet && host.motion() instanceof LimbSections.Host)
             LimbSections.setUp(getContext(), column, doc, node, trying, (LimbSections.Host) host.motion(), more, dp);
         ArrangeSections.looks(getContext(), column, doc, node, trying, more, dp);

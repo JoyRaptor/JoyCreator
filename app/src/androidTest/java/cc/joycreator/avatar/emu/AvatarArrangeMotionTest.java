@@ -104,7 +104,7 @@ public class AvatarArrangeMotionTest {
             assertEquals("four square corner handles", 4, corners);
             assertEquals("one round turn handle", 1, turns);
             assertEquals("the Turns about pin", 1, pivots);
-            assertEquals("the pin is named as the pilot's", room.getString(com.fadcam.R.string.avatar_turns_about), pivotName);
+            assertEquals("the pin is named as the pilot's", "Turns about", pivotName);
             assertEquals("every handle is inside the stage, none under the top bar", 0, outside);
             assertTrue("the stage starts below the top bar", at[1] > top[1]);
 
@@ -112,7 +112,7 @@ public class AvatarArrangeMotionTest {
             Object foot = field(room, "stageFoot");
             View fv = (View) foot.getClass().getMethod("view").invoke(foot);
             assertEquals("the stance row shows on the stage in Arrange", View.VISIBLE, fv.getVisibility());
-            TextView standing = textIn(fv, room.getString(com.fadcam.R.string.avatar_stance_standing));
+            TextView standing = textIn(fv, "Standing");
             assertNotNull("the row has Standing", standing);
             assertNotNull("Standing carries a little picture of the character", standing.getCompoundDrawables()[0]);
             assertTrue("Standing is lit while the fit is for Standing", standing.isSelected());
@@ -122,9 +122,9 @@ public class AvatarArrangeMotionTest {
             Emu.sleep(2500);
             shot(out, "2-motion");
             assertFalse("no Set up selection box in Motion", (Boolean) field(stage, "selectionShown"));
-            TextView back = textIn(fv, room.getString(com.fadcam.R.string.avatar_back_to_arrange));
+            TextView back = textIn(fv, "Back to Arrange");
             assertNotNull("Back to Arrange is on the stage in Motion", back);
-            assertNotNull("Hold this pose is on the stage in Motion", textIn(fv, room.getString(com.fadcam.R.string.avatar_hold_this_pose)));
+            assertNotNull("Hold this pose is on the stage in Motion", textIn(fv, "Hold this pose"));
             ui(() -> ((View) back.getParent()).performClick());
             Emu.sleep(1200);
             assertEquals("Back to Arrange goes back to Arrange", 1, ((Integer) field(room, "stageIndex")).intValue());

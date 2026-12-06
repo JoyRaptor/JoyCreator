@@ -70,12 +70,20 @@ internal class TweenPreviews<U : Any>(
     var renders = 0
         private set
 
+    /** Why the kept in-betweens were last dropped by [show] (a probe says it when a loop draws one again). */
+    var lastReset = ""
+        private set
+
     /**
      * Show [samples] (board id to its in-between) on [doc]. Returns the layers whose shown tiles changed, and the
      * sentences of boards refused for the first time.
      */
     fun show(doc: JbDocument, samples: Map<String, TweenFrameSample>): Pair<Set<String>, List<String>> {
         if (doc !== stampDoc || lines.revision != stampRevision) {
+            if (stampDoc != null) lastReset = when {
+                doc !== stampDoc -> "the document object changed (equal: ${doc == stampDoc})"
+                else -> "the lines changed (revision $stampRevision to ${lines.revision})"
+            }
             clear()
             stampDoc = doc; stampRevision = lines.revision
         }

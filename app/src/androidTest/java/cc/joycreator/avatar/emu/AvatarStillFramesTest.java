@@ -228,6 +228,7 @@ public class AvatarStillFramesTest {
     }
 
     private void close() throws Exception {
+        if (room != null) ui(() -> log.append("frames skipped for a repeated frame time (lane P's dt 0 guard): ").append(get("repeatedFrames")).append('\n'));
         Log.i(Emu.TAG, "still frames:\n" + log);
         try (java.io.FileWriter w = new java.io.FileWriter(new File(out, "still-frames.txt"))) {
             w.write(log.toString());

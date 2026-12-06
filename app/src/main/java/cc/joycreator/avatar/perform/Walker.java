@@ -357,6 +357,9 @@ public final class Walker {
      * hand is, stage space).
      */
     public void step(double dt, Signals S, Map<String, double[]> anchor, Map<String, double[]> tips) {
+        // item 43: never a step shorter than the pilot's frame allows (al-app.js clamps dt to 0.001..0.05). A dt of 0 (the same
+        // frame time twice) made the speed 0/0 = NaN, and it stayed NaN: the whole character went off the stage for good.
+        if (!(dt >= 0.001)) dt = 0.001;
         final JSONObject set = settings();
         final JSONObject cfg = cfg();
         S.rootScale = 1;

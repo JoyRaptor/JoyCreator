@@ -163,6 +163,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private boolean wasRecording;
     private boolean looping;
     private long lastFrameNs;
+    /** Frames skipped because their time was not after the last one's (item 43; AvatarStillFramesTest logs it). */
+    private int repeatedFrames;
     private LayersView layers;
     private TextView layersButton, undoButton, redoButton;
     private boolean showLayers;
@@ -3318,6 +3320,11 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         @Override
         public void doFrame(long ns) {
             if (!looping) return;
+            if (lastFrameNs != 0 && ns <= lastFrameNs) {        // item 43: the same frame time again (after a late frame) is no step
+                repeatedFrames++;
+                android.view.Choreographer.getInstance().postFrameCallback(this);
+                return;
+            }
             double dt = lastFrameNs == 0 ? 1 / 60.0 : Math.min(0.1, (ns - lastFrameNs) / 1e9);
             lastFrameNs = ns;
             frame(dt);
@@ -3494,6 +3501,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         glStage.onResume();
         looping = true;
         lastFrameNs = 0;
+        android.view.Choreographer.getInstance().removeFrameCallback(frameLoop);   // (a quick pause and resume: never two loops)
         android.view.Choreographer.getInstance().postFrameCallback(frameLoop);
     }
 

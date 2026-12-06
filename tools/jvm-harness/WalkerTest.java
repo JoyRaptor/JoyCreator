@@ -174,6 +174,46 @@ public class WalkerTest {
         return bad;
     }
 
+    static boolean finite(double... v) {
+        for (double d : v) if (Double.isNaN(d) || Double.isInfinite(d)) return false;
+        return true;
+    }
+
+    /**
+     * Item 43 (lane P, 12-06): a frame whose time is the last one's again (dt 0: the Choreographer can hand the same vsync time
+     * twice after a late frame) must not break the character. Topps alive, standing, then one dt-0 frame among ordinary ones:
+     * the walker's root, sway and bounce and every drawn part stay numbers. Before the fix the walker's speed became 0/0 = NaN
+     * and stayed NaN, so the whole character went off the stage for good (lane O's emulator runs: no coloured pixels).
+     */
+    static void repeatedFrameTime(Pics pics) throws Exception {
+        JSONObject doc = CharacterFile.upgrade(read("app/src/main/assets/avatar/topps.character.json")).doc;
+        Hands hands = new Hands();
+        Walker w = new Walker(doc, hands);
+        CharacterSolver sv = new CharacterSolver(doc, pics);
+        w.reset();
+        Map<String, double[]> anchor = new HashMap<>(), tips = new HashMap<>();
+        boolean whole = true;
+        String first = null;
+        int bad = 0;
+        for (int i = 0; i < 120; i++) {
+            double dt = i == 40 ? 0 : 1 / 60.0;
+            Signals S = new Signals();
+            w.step(dt, S, anchor, tips);
+            CharacterSolver.Opt opt = new CharacterSolver.Opt();
+            opt.live = true;
+            opt.dt = dt;
+            cc.joycreator.avatar.solve.SolveOut out = sv.eval(S, opt);
+            anchor = new HashMap<>(S.anchor);
+            tips = new HashMap<>(S.tips);
+            boolean ok = finite(S.rootX, S.rootY, S.sway, S.bounce);
+            for (double[] m : out.m.values()) if (!finite(m)) ok = false;
+            if (!ok && first == null) first = "frame " + i + ": root " + S.rootX + "," + S.rootY + " sway " + S.sway;
+            whole &= ok;
+            if (!ok) bad++;
+        }
+        ok(whole, "a repeated frame time (dt 0) leaves the walker and every drawn part as numbers" + (first == null ? "" : " (first NaN at " + first + "; " + bad + " of the 80 frames from there broken)"));
+    }
+
     public static void main(String[] a) throws Exception {
         JSONObject doc = CharacterFile.upgrade(read("app/src/main/assets/avatar/topps.character.json")).doc;
         Pics pics = new PngPics(doc);
@@ -184,6 +224,7 @@ public class WalkerTest {
         JSONObject t2 = read("tasks/avatar/golden/topps-walk-jump-fours.json");
         int bad2 = run(CharacterFile.upgrade(read("app/src/main/assets/avatar/topps.character.json")).doc, t2, pics, "jump");
         ok(bad2 == 0, "jumping, falling and going onto all fours: every one of " + t2.getJSONArray("frames").length() + " frames agrees (" + bad2 + " differ, worst " + worst + ")");
+        repeatedFrameTime(pics);
         System.out.println((fail > 0 ? "FAILED " : "PASSED ") + pass + " checks, " + fail + " failures");
         System.exit(fail > 0 ? 1 : 0);
     }

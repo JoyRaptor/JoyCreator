@@ -19,6 +19,19 @@ Cloud tools added for this: `cloud-build.ps1 start <ref> defaultDebugTest` (debu
 phone) and `playReleaseApk` (unsigned release APK for smoke tests); every `playRelease` run now runs
 `tools/play/check_play_bundle.py` and fails if it fails.
 
+**PAUSED 12-05 night (resume note).** Play smoke test of the shrunk release build found Detect does NOT start there:
+`EfficientDetLite1: Failed to initialize ... IllegalStateException: no caller found on the stack for FluentLogger`
+(MediaPipe `Graph.<clinit>`; the avatar's face tracking shares it). Debug build is fine. Fix written, **not on
+`joy-creator`, not yet proven**: `-keep class com.google.common.flogger.**` in `app/proguard-rules.pro`, branch
+`claude/show1-detect-20261205` (97d9db564, also adds cloud variant `playReleaseDex` + `tools/cloud/apk_split.py` /
+`apk_merge.py`). Next: cloud run started with the fix on throwaway `claude/show1-detect-smoke2-20261205` (828513444,
+variant `playReleaseDex`; run id in `build/show1-apks/dex-run.txt` of this worktree); fetch its ~30 MB `play-code.zip` +
+`fixed-parts.json`, `apk_merge.py` with the old full APK (`build/show1-apks/play/old-release-unsigned.apk`), `zipalign -P 16`, sign with the
+debug key, install beside the others as `cc.joycreator.app.smoke` under the phone lock, Capture > On motion > Start, expect
+`EfficientDet detector available: true` and no `Failed to initialize`. If it passes: rebase, push the rule to
+`joy-creator`, tick this card. If not: the rule is not enough (try `-keep,allowoptimization` off or `-dontoptimize` for
+flogger/mediapipe). The app's Play smoke folder is `JoyCreatorPlayTest`. The phone lock is released.
+
 Left:
 - [ ] Sign the upload bundle: `cloud-build.ps1 sign` needs the upload-key password in `JOY_KEYSTORE_PASSWORD` or this
       PC's git-ignored `local.properties` (not set on 12-05). Owner's S1 app ID comes first.

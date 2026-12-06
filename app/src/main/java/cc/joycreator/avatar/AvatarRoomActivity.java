@@ -2154,11 +2154,43 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         focusSig = sig;
         float[] box = null;
         cc.joycreator.avatar.ui.PoseRenderer r = stage.renderer();
-        double[] b = n == null || r == null ? null : r.restBounds(n);
+        double[] b = n == null || r == null ? null : featureBounds(n, r);
         if (b != null && b.length >= 4 && b[2] - b[0] > 1 && b[3] - b[1] > 1)
             box = cc.joycreator.avatar.ui.StageHint.focus(new float[]{(float) b[0], (float) b[1], (float) b[2], (float) b[3]}, n.role, stageIndex);
         stage.setFocus(box);
         glStage.setSpot(character.json.optJSONObject("root"), n != null && stage.look() == 0 && !showLayers ? n.id : null);
+    }
+
+    /**
+     * The box the stage frames for a part: its own, or for a face feature the whole feature (the pilot picks "the eyes" when you
+     * pick one eye, so both stay in view): every part of that feature inside the nearest folder that holds another of them.
+     */
+    private double[] featureBounds(CharacterDoc.Node n, cc.joycreator.avatar.ui.PoseRenderer r) {
+        String g = cc.joycreator.avatar.ui.StageHint.group(n.role);
+        double[] own = r.restBounds(n);
+        if (g == null) return own;
+        java.util.Map<String, CharacterDoc.Node> up = new java.util.HashMap<>();
+        character.walk((q, d, p) -> { if (p != null) up.put(q.id, p); });
+        for (CharacterDoc.Node a = up.get(n.id); a != null; a = up.get(a.id)) {
+            java.util.List<CharacterDoc.Node> mates = new java.util.ArrayList<>();
+            collectGroup(a, g, mates);
+            if (mates.size() < 2) continue;
+            double[] u = null;
+            for (CharacterDoc.Node m : mates) {
+                double[] q = r.restBounds(m);
+                if (q == null || q.length < 4 || q[2] - q[0] <= 1 || q[3] - q[1] <= 1) continue;
+                u = u == null ? q.clone() : new double[]{Math.min(u[0], q[0]), Math.min(u[1], q[1]), Math.max(u[2], q[2]), Math.max(u[3], q[3])};
+            }
+            return u != null ? u : own;
+        }
+        return own;
+    }
+
+    private static void collectGroup(CharacterDoc.Node a, String g, java.util.List<CharacterDoc.Node> out) {
+        for (CharacterDoc.Node k : a.kids) {
+            if (g.equals(cc.joycreator.avatar.ui.StageHint.group(k.role))) out.add(k);
+            else collectGroup(k, g, out);
+        }
     }
 
     private void selectStage(int idx) {

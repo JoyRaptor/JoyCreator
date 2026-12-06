@@ -58,6 +58,9 @@ public final class HeadPad extends View {
     /** Where the head is now (so the knob follows a take that is playing). */
     public void setHead(double hx, double hy) {
         if (down) return;
+        float w = getWidth(), h = getHeight();
+        boolean seen = w <= 0 || Math.abs(toPx((float) hx, w) - toPx(x, w)) >= 0.75f || Math.abs(toPx((float) hy, h) - toPx(y, h)) >= 0.75f;
+        if (!seen) return;                                   // item 43: called every frame; only a move you can see redraws the pad
         x = (float) hx;
         y = (float) hy;
         invalidate();

@@ -87,10 +87,17 @@ public final class RoomAnim {
     public static void pill(TextView t, float radius, int fill, int ink) {
         Object was = t.getTag(R.id.avatar_anim_fill);
         Object anim = t.getTag(R.id.avatar_anim_run);
+        String key = ink + "/" + radius;
+        // item 43 (lane O): chips are painted every frame; the same paint again (its own pill still on, or easing there) is no change,
+        // so it neither makes a new pill nor stops the ease (a new background each frame redrew the room's window on every vsync)
+        if (was instanceof Integer && (Integer) was == fill && key.equals(t.getTag(R.id.avatar_anim_ink))
+                && t.getBackground() != null && t.getBackground() == t.getTag(R.id.avatar_anim_bg)) return;
         if (anim instanceof ValueAnimator) ((ValueAnimator) anim).cancel();
         GradientDrawable g = new GradientDrawable();
         g.setCornerRadius(radius);
         t.setTag(R.id.avatar_anim_fill, fill);
+        t.setTag(R.id.avatar_anim_ink, key);
+        t.setTag(R.id.avatar_anim_bg, g);
         if (!(was instanceof Integer) || (Integer) was == fill || !on()) {
             g.setColor(fill);
             t.setBackground(g);

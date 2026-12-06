@@ -3334,7 +3334,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private void stageAidsFrame() {
         boolean live = stageIndex >= 2 && heldPose == null;
         stage.setWalkRoom(live && walker != null && walker.travels());
-        stage.setLiveAids(live && walker != null ? walker.groundLine() : null, live && glWorks ? glStage.rings() : null);
+        stage.setLiveAids(live && walker != null ? walker.groundLine() : null, null);
+        glStage.setRings(live && glWorks && (landmarks == null || !landmarks.isOpen()));   // item 43: the rings move with the character, on the GPU stage
         followPick();
         paintHint();
         int strip = sceneUi == null ? 0 : sceneUi.coveredBottom(), below = strip;

@@ -196,6 +196,8 @@ public final class StageFoot {
 
     /** On = solid cyan with the words cut out (house rule); off = the ink on the frosted switch. */
     private void paint(TextView t, boolean on) {
+        if (Boolean.valueOf(on).equals(t.getTag())) return;     // item 43: relit every frame; only a change repaints
+        t.setTag(on);
         t.setSelected(on);
         t.setTextColor(on ? Studio.GROUND : Studio.INK);
         if (on) {

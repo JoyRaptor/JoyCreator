@@ -68,6 +68,11 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
     /** The quiet rings on what a finger can take (the pilot's live rings): {x, y, radius dp} in stage coordinates, last frame. */
     private volatile java.util.List<float[]> lastRings = new java.util.ArrayList<>();
     private java.util.Map<String, Boolean> ringKinds = new HashMap<>();
+    // item 43 (lane O): the rings are drawn here, over the character, not by a view (the sway redrew the window every frame)
+    private final cc.joycreator.avatar.draw.RingsGl ringsGl = new cc.joycreator.avatar.draw.RingsGl();
+    private volatile boolean ringsOn;
+    /** Rings drawn on the last frame (what the checks read). */
+    public volatile int ringsDrawn;
     /** Spotlight (audit item 7): the drawings of the part in hand stay lit, the rest of the stage steps back; null = off. */
     private volatile java.util.Set<String> spot;   // GL thread: part id -> true = a limb (its wrist), false = pins
 
@@ -190,6 +195,13 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
         return lastRings;
     }
 
+    /** Motion and Perform, nothing held: the quiet rings drawn on the stage over the character; off elsewhere. */
+    public void setRings(boolean on) {
+        if (on == ringsOn) return;
+        ringsOn = on;
+        requestRender();
+    }
+
     /** Which parts get rings: a limb at its wrist (the pilot's {@code pins.c}), a part with live pins at each pin ({@code pins.mesh}). */
     static void ringParts(JSONObject n, java.util.Map<String, Boolean> out) {
         if (n == null) return;
@@ -228,8 +240,14 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
         return m == null ? p : cc.joycreator.avatar.solve.Mat.ap(cc.joycreator.avatar.solve.Mat.inv(m), p[0], p[1]);
     }
 
+    private Signals frameSig;
+
     /** One frame's worth of everything the drawing needs. */
     public void frame(Signals sig, boolean moving, double dtSeconds, float scale, float ox, float oy) {
+        // item 43: a still stage handed the same still pose and view again draws nothing new (Pause, a building stage left alone)
+        boolean same = !moving && !live && sig == frameSig && scale == viewS && ox == viewX && oy == viewY;
+        frameSig = sig;
+        if (same) return;
         signals = sig == null ? new Signals() : sig;
         live = moving;
         dt = dtSeconds;
@@ -298,6 +316,7 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
         gl = new CharacterGl();
         backdrop.release();
         ground.release();
+        ringsGl.release();
         if (pics != null) gl.forget();
         broken = false;
     }
@@ -371,6 +390,9 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
                 ground.veil(width, height, 0.58f);
                 if (!only.items.isEmpty()) gl.draw(only, pics, view, null, 0, width, height);
             }
+            float[] circles = ringsOn ? cc.joycreator.avatar.draw.RingPlace.place(lastRings, viewS, viewX, viewY, density) : new float[0];
+            ringsGl.draw(width, height, density, circles);           // (over everything, as the view drew them; never in the hero clip)
+            ringsDrawn = circles.length / 3;
             if (heroName != null && !heroName.isEmpty()) {
                 // the window is multisampled and keeps its look: the clip gets the character drawn once more, plain
                 // (no ground, grid or Spotlight in the clip: its own clear)

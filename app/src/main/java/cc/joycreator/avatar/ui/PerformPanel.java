@@ -18,6 +18,7 @@ import androidx.appcompat.widget.TooltipCompat;
 
 import cc.joycreator.avatar.file.CharacterDoc;
 import cc.joycreator.avatar.perform.Inputs;
+import cc.joycreator.avatar.perform.Take;
 import cc.joycreator.avatar.perform.TakeLanes;
 
 import com.fadcam.R;
@@ -594,11 +595,31 @@ public final class PerformPanel extends LinearLayout {
     /** Called each frame: the strip, the pad's knob following a take, the buttons as they now are. */
     public void tick() {
         Inputs in = host.inputs();
-        if (strip != null) strip.invalidate();
+        // item 43 (lane O): called every frame, so each piece redraws only when what it shows changed; a room where nothing but
+        // the character moves leaves its views alone (the Note 9 fell a frame behind for good when they redrew on every vsync)
+        if (strip != null && stripLook.changed(stripNow(in))) strip.invalidate();
         if (stickPad != null) stickPad.tick();
-        if (voiceMeter != null) voiceMeter.invalidate();
+        if (voiceMeter != null && voiceMeter.getWidth() > 0) {
+            int w = (int) (voiceMeter.getWidth() * Math.max(0, Math.min(1, in.mouthLevel())));
+            if (w != meterDrawn) {
+                meterDrawn = w;
+                voiceMeter.invalidate();
+            }
+        }
         if (rec != null) paintTakeBar();
         paintChips();
+    }
+
+    private int meterDrawn = -1;
+    private final Changes stripLook = new Changes();
+
+    /** What the take strip draws, as numbers: a change in any redraws it. */
+    private double[] stripNow(Inputs in) {
+        Take t = in.recorder.take();
+        boolean recording = in.recorder.recording();
+        return new double[]{recording ? 1 : 0, in.recorder.playing() ? 1 : 0, in.recorder.duration(), in.recorder.clock(),
+                t == null ? -1 : System.identityHashCode(t), t == null ? 0 : t.n, strip == null ? 0 : strip.getWidth(),
+                recording ? TakeLanes.writing(in.owners(System.currentTimeMillis())).hashCode() : 0};
     }
 
     /** Where the head is now (from the signals), so the pad's knob follows a take that is playing. */
@@ -664,7 +685,8 @@ public final class PerformPanel extends LinearLayout {
         boolean hasTake = in.recorder.take() != null && in.recorder.take().n > 0;
         rec.setRecording(recording);                                     // (recording: solid pink, a white square in it; else the dot)
         paintRound(play, playing, Studio.ARMED);
-        play.setText(playing ? "stop" : "play_arrow");
+        String icon = playing ? "stop" : "play_arrow";
+        if (!icon.contentEquals(play.getText())) play.setText(icon);          // (every frame: setText relays out even when the same)
         play.setAlpha(hasTake || playing ? 1f : 0.35f);
         back.setAlpha(!recording && in.recorder.hasPassToTakeBack() ? 1f : 0.35f);
         clear.setAlpha(hasTake ? 1f : 0.35f);

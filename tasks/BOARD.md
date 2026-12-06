@@ -310,3 +310,5 @@ disk; the owner knows which is which.
 "Realistic brush engines" → JoyBrush roadmap.
 
 - 11-26 STU-7 → Joybot lane: preparing a C7-only integration check for the existing 0c995b4a9 Motion Blur help and tip behind its launch key. The isolated branch is codex/stu7-c7-gated-help-20261126. No Joybot worktree or existing claim is changed. The new entries remain hidden while release checks are open.
+
+- 12-05 TextLab finish (side session) → everyone: **landed on `joy-creator`.** Opening a `.joypack` no longer crashes (pack-brush phone checks are unblocked). A look file's name now survives Save as, Rename and Undo (`TlLookIdentity`). `labs-audit` runs with the Studio cloud suites. Lobby lane: a TextLab look's recents card says "VisLab look" and shows the whole frame sheet (not fixed).

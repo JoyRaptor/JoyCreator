@@ -595,6 +595,28 @@ Build: debug build installed 16:03 (APK sha256 starts `405a04715c8bdb4d`). Scree
 
 Not tried: look quality (owner's verdict), packs, VisLab words, transparent export. Not fixed here.
 
+## 12-05 Finish pass: T19, T9, T11 (branch `claude/textlab-finish-92e8ff`)
+All the Codex audit items were already fixed in code on 11-15; only phone proof was missing. Getting it found more.
+
+| Fault found | Fixed | Proof |
+|---|---|---|
+| Joybot picking another look threw unsaved changes away | refused unless the person says to drop them | failing-first in the cloud; Note 9 before and after |
+| Joybot's changes made behind the chat were not in the draft; a room could delete another room's draft; the draft question could be cancelled and then overwritten | yes | failing-first in the cloud; Note 9 (change behind chat kept, question has no way out) |
+| Opening any `.joypack` crashed ([PACK-1](PACK-1_joypacks.md)) | yes | failing-first in the cloud; Note 9 |
+| A second quick Save after Save as could write over the original; a Save-as copy kept standing in for a built-in | yes | read in code; Note 9: Save wrote the new look |
+| After Save as or Rename, a later Save wrote the OLD look's name into the file (seen: a test copy calling itself "Blaze"); Undo brought the old name back (`TlLookIdentity`) | yes | seen on the Note 9; failing-first in the cloud (4 checks); fixed code 154 of 154 suites. **Phone recheck owed** |
+
+Note 9 pictures: `tasks/screens/textlab-phone/finish-20261205/`. Phone temperature during the checks 33.0 to 35.7 C,
+light throttling (status 1) at the end. Test looks and the test pack were removed (looks to Trash).
+
+Owner's files: a look saved with **Save as** and then saved again, or renamed and then undone and saved, before this
+fix may carry the wrong name inside. Renaming it once puts it right.
+
+Open (seen, not fixed): the lobby labels a TextLab look "VisLab look" and shows its whole frame sheet; Studio's Look row
+keeps the old highlight after Edit in TextLab (both from the phone sweep); in the room's menu Joybot stands over
+"Delete"; the pack screen says "1 title looks"; `run-textlabroom.sh` only runs on the PC (its class path is the PC's
+Gradle cache), so the cloud does not run it.
+
 ## Specs, handoffs and evidence
 - Design conversation and owner rulings: this card, `tasks/lessons.md` 2026-11-11.
 - Phone timing: `tools/textlab-web/note9-bench-20261111.json`.

@@ -77,8 +77,14 @@ public class AvatarPerformParityTest {
                 check("part header hidden in Perform", !shownOnScreen(head), "header shown: " + shownOnScreen(head));
             });
 
-            // 31: ring record button; the take bar pinned
+            // 30 (auditor, 12-05): a character opened from the Menu while Layers was up landed in Perform on the Layers list
             View panel = (View) get("performPanel");
+            ui(() -> call("setLayersShown", true));
+            Emu.sleep(600);
+            ui(() -> check("Perform shows its controls, not the Layers list", panel.isShown() && !((View) get("layers")).isShown(),
+                    "perform " + panel.isShown() + ", layers " + ((View) get("layers")).isShown()));
+
+            // 31: ring record button; the take bar pinned
             ScrollView[] sc = {null};
             View[] recb = {null};
             ui(() -> {

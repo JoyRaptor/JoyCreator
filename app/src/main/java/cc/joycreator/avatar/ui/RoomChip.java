@@ -38,9 +38,42 @@ public final class RoomChip {
         if (tap != null) t.setOnClickListener(tap);
         TooltipCompat.setTooltipText(t, hover);
         t.setContentDescription(hover);
-        SheetKit.press(t);
+        press(t);
         paint(t, on);
         return t;
+    }
+
+    /** The pilot's pressed button ({@code #bjoy:active}, {@code #bexport:active}: scale .94) over its .12 s transition. */
+    public static final float PRESS_SCALE = 0.94f;
+    public static final int PRESS_MS = 120;
+
+    /**
+     * Press feedback the finger sees (checklist 15). SheetKit.press scaled to .97 on the pressed state, which a scrolling panel
+     * (Perform's column, the card column) only sets after its tap delay: a quick tap ended before the chip moved. Here the chip
+     * eases to .94 the moment the finger lands and back when it lifts or the panel takes the touch to scroll; the click itself is
+     * left to the chip (the listener never consumes).
+     */
+    static void press(View v) {
+        v.setStateListAnimator(null);
+        v.setOnTouchListener((x, e) -> {
+            if (!x.isClickable()) return false;
+            switch (e.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    scale(x, PRESS_SCALE);
+                    break;
+                case android.view.MotionEvent.ACTION_UP:
+                case android.view.MotionEvent.ACTION_CANCEL:
+                    scale(x, 1f);
+                    break;
+                default:
+                    break;
+            }
+            return false;
+        });
+    }
+
+    private static void scale(View v, float s) {
+        v.animate().scaleX(s).scaleY(s).setDuration(PRESS_MS).setInterpolator(new android.view.animation.PathInterpolator(0.23f, 1f, 0.32f, 1f)).start();
     }
 
     /**

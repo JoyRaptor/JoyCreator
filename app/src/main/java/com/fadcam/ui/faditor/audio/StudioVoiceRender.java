@@ -26,8 +26,11 @@ import java.util.concurrent.Executors;
 /** One background render at a time. Only completed project-owned files become clip sources. */
 public final class StudioVoiceRender {
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
-    private static final String MODEL_HASH = "70bb6685eb0c2a1d18e2918dca3fbfbd39317010b1802eb1b6ea73a92f3fdec0";
-    private static final String VERSION = "studio-voice-v1";
+    // sh-pad4.rnnn: the speech model with 2 silent VAD neurons so FFmpegKit 6.0's arnndn never
+    // reads unset memory (on arm64 that froze the gains: the clip only got quieter). See
+    // tools/studio-voice/pad_rnnn_model.py. v2 so no v1 (unclean) bake is ever reused.
+    private static final String MODEL_HASH = "787eadcb91dd3c04663ac2f3260620b4c95cfb6f9cbb4716a19487958b6505a5";
+    private static final String VERSION = "studio-voice-v2";
     private static File model;
 
     public interface Listener {
@@ -264,7 +267,7 @@ public final class StudioVoiceRender {
         File tmp = File.createTempFile("voice-model-", ".part",dir);
         try {
             MessageDigest hash = MessageDigest.getInstance("SHA-256");
-            try (InputStream in = app.getAssets().open("studio_voice/sh.rnnn");
+            try (InputStream in = app.getAssets().open("studio_voice/sh-pad4.rnnn");
                  FileOutputStream out = new FileOutputStream(tmp)) {
                 byte[] buf = new byte[16384];
                 int size;

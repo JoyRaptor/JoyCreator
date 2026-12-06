@@ -47,4 +47,18 @@ public class StudioVoiceRecipeTest {
         double[] levels = {-120,-119,-51,-50,-49,-44,-41,-38,-35,-33,-30,-29,-27,-25,-23,-21,-20,-19,-18,-16};
         assertEquals(StudioVoiceRecipe.Strength.ORIGINAL, StudioVoiceRecipe.assessLevels(levels));
     }
+
+    // FFmpeg arnndn (6.0 to 7.1) dot-products GRU inputs 4 at a time. If an input count is not a
+    // multiple of 4 it reads unset memory; on the Note 9 that froze the gains (clip only got quieter).
+    @Test public void shippedModelNeverMakesArnndnReadUnsetInputs() throws Exception {
+        java.io.File f = new java.io.File("src/main/assets/studio_voice/sh-pad4.rnnn");
+        if (!f.isFile()) f = new java.io.File("app/src/main/assets/studio_voice/sh-pad4.rnnn");
+        java.util.List<String> lines = java.nio.file.Files.readAllLines(f.toPath());
+        assertEquals(22, lines.size());
+        int[] gruHeaders = {4, 8, 12}; // vad, noise and denoise GRU header lines
+        for (int h : gruHeaders) {
+            int inputs = Integer.parseInt(lines.get(h).trim().split(" ")[0]);
+            assertEquals("GRU on line " + (h + 1) + " has " + inputs + " inputs", 0, inputs % 4);
+        }
+    }
 }

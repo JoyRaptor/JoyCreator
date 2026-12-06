@@ -10,6 +10,27 @@ Run `python tools/jvm-harness/run-studio-voice-cache.py` with JDK 17+, FFmpeg an
 
 The Android ARM64 debug build passed for implementation commit `5eb08c3dd` (Actions run `44875034688`). The downloaded APK matched the build commit, passed ZIP integrity checks and contained the expected model SHA-256. All five StudioVoiceRecipe JUnit tests also passed locally. This build has not been installed or auditioned on the Note 9.
 
+## 12-06 RESUME NOTE: cause found and fixed; Note 9 check still owed
+
+**Why the phone only got quieter:** FFmpeg's `arnndn` (6.0 to 7.1; fixed upstream later with a memset) reads its
+noise and denoise GRU inputs 4 values at a time, but they hold 90 and 114 values, so it reads 2 unset stack floats
+each time. Their weights are 0, which cancels them on a PC; on the Note 9 (FFmpegKit 6.0, arm64) they can be NaN,
+and NaN x 0 = NaN freezes the gains, so the whole clip is just turned down.
+
+**Fix (branch `claude/studio-voice-phone-fix-20261206`, NOT landed yet):** ship the same model with 2 silent VAD
+neurons (`assets/studio_voice/sh-pad4.rnnn`, made by `tools/studio-voice/pad_rnnn_model.py`), so the inputs are 92
+and 116 and nothing unset is read. Cache version bumped to `studio-voice-v2` (no old unclean bake reused). JUnit
+guard `shippedModelNeverMakesArnndnReadUnsetInputs` (6/6 StudioVoiceRecipeTest pass locally).
+
+**Proof so far (PC only):** padded vs original model on PC ffmpeg 6.1: same output (max difference 1.8e-7). An FFmpeg
+6.0 build that fills the unset memory with NaN reproduces the phone: old model gap between rain pauses and voice
+9 -> 11 dB (only quieter), padded model 9 -> 41 dB (rain removed). Cloud debug APK built: run `47709121119` (success);
+Studio test suite run `47709133917` was still running when the session stopped (check its result).
+
+**Owed next:** install that APK on the Note 9, run the 12-05 repro on `tasks/screens/phone-sweep-20261205/voice_before.m4a`,
+measure pauses vs voice (expect pauses near -50 to -60 dB, voice near -19). If it passes, land on `joy-creator`.
+Then the old open items: cancel mid-render, a listening test on real rain.
+
 ## 12-05 first Note 9 try ("Phone sweep" session): the controls work, the cleanup does NOT
 
 Build: cloud debug APK of `c5048bb75` (byte-identical to the app installed on the Note 9 that day). Throwaway

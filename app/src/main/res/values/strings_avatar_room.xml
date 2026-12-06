@@ -645,6 +645,18 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="ava_export_go_frame_hover">Share a picture of the character as it stands now</string>
     <string name="ava_export_go_video">Make the video</string>
     <string name="ava_export_go_video_hover">Open Video Studio with the character on its colour, and its export sheet</string>
+    <string name="avatar_turns_about">Turns about</string>
+    <string name="avatar_back_to_arrange">Back to Arrange</string>
+    <string name="avatar_hover_back_to_arrange">Back to Arrange, exactly as you left it</string>
+    <string name="avatar_hold_this_pose">Hold this pose</string>
+    <string name="avatar_hover_hold_this_pose">Freeze it exactly as it is now and go to Set up, to mend a pin or a joint while it is bent this way</string>
+    <string name="avatar_stance_standing">Standing</string>
+    <string name="avatar_hover_fit_standing">As it was drawn. What you move here is moved for good.</string>
+    <string name="avatar_hover_fit_stance">The stance “%1$s”: what you move is moved for this stance only</string>
+    <string name="avatar_hover_add_stance_stage">A new stance: a whole-body pose with its own button</string>
+    <string name="avatar_hover_stand_up">Stand up</string>
+    <string name="avatar_hover_go_into_stance">Go into “%1$s”</string>
+    <string name="avatar_step_turns_about">Move where %1$s turns about</string>
     <string name="avatar_hover_layer_fold">Fold %1$s away</string>
     <string name="avatar_hover_layer_unfold">Show what is inside %1$s</string>
     <!-- Layers' part tags (the pilot's AL.ROLES labels): a role key, then its word at the same place in the next list -->

@@ -193,6 +193,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         dp = getResources().getDisplayMetrics().density;
+        box.setTurnsAboutName(getString(R.string.avatar_turns_about));          // lane F, checklist 27
         current = new java.lang.ref.WeakReference<>(this);
         try {
             character = CharacterAssets.load(this, CharacterAssets.TOPPS);
@@ -260,7 +261,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         left.setOrientation(LinearLayout.VERTICAL);
         left.addView(buildTopBar(), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(RoomLook.TOP_BAR_DP)));
         stage = new StageView(this);
-        stage.setSelectionShown(stageIndex != 3);                    // (the room opens in Perform)
+        stage.setSelectionShown(stageIndex < 2);                     // (the room opens in Perform)
         stage.setHint(getString(R.string.avatar_hint_rest));
         android.widget.FrameLayout stageBox = new android.widget.FrameLayout(this);
         glStage = new cc.joycreator.avatar.ui.SolverStage(this);
@@ -389,6 +390,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                 () -> characterPath, () -> stage, () -> glStage, () -> selectStage(1)));      // the frame, the director's chair and the strip (slice 3)
         stageBox.addView(sceneUi, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         sceneUi.attachRoom(sceneRoom);
+        stageFoot = new cc.joycreator.avatar.ui.StageFoot(this, footHost());     // lane F, checklist 28/29: the row on the picture
+        stageBox.addView(stageFoot.view(), new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
         left.addView(stageBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         root.addView(left, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
 
@@ -613,6 +616,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     }
 
     private TextView pickTool, onionTool, holdTool, heldChip;
+    private cc.joycreator.avatar.ui.StageFoot stageFoot;
     /** Hold this pose: the living pose kept as it was (null = not held). Onion skin: on or off. */
     private cc.joycreator.avatar.solve.Signals heldPose;
     private boolean onionOn;
@@ -1648,6 +1652,26 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     }
 
     @Override
+    public boolean inStance() {
+        return poseJson() != null;
+    }
+
+    /** Lane F, checklist 27: the Arrange box's "Turns about" pin dragged; one step (the part's pivot, in its drawing's pixels). */
+    @Override
+    public void commitPivot(String nodeId, double x, double y) {
+        CharacterDoc.Node n = character.find(nodeId);
+        if (n == null) return;
+        org.json.JSONObject was = n.json.optJSONObject("pivot");
+        if (was != null && Math.abs(was.optDouble("x") - x) < 0.05 && Math.abs(was.optDouble("y") - y) < 0.05) return;   // a step that changes nothing is no step
+        edit.apply(getString(R.string.avatar_step_turns_about, n.name.isEmpty() ? n.id : n.name), d -> {
+            org.json.JSONObject j = d.find(nodeId).json, p = j.optJSONObject("pivot");
+            if (p == null) j.put("pivot", p = new org.json.JSONObject());
+            p.put("x", x);
+            p.put("y", y);
+        });
+    }
+
+    @Override
     public String openPath() {
         return characterPath;
     }
@@ -2243,7 +2267,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         if (idx < 2 && inputs.faceOn()) faceOff();                   // and so does the camera
         stageIndex = idx;
         paintStageAids();
-        stage.setSelectionShown(idx != 3);                           // Perform shows only the character
+        stage.setSelectionShown(idx < 2);                            // Motion and Perform show only the character (lane F, checklist 29: no Set up box in Motion)
         paintHint();
         if (idx != 1) stopReshape();
         else if (posingShape != null) {                              // a shape posed on Set up stays on Set up
@@ -3196,8 +3220,75 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         stage.setLiveAids(live && walker != null ? walker.groundLine() : null, live && glWorks ? glStage.rings() : null);
         followPick();
         paintHint();
+        int strip = sceneUi == null ? 0 : sceneUi.coveredBottom(), below = strip;
+        if (stageFoot != null) {                                 // lane F: the row on the picture sits just above the strip; the character above both
+            stageFoot.refresh();
+            View f = stageFoot.view();
+            android.widget.FrameLayout.LayoutParams fl = (android.widget.FrameLayout.LayoutParams) f.getLayoutParams();
+            int want = strip + px(10);
+            if (fl.bottomMargin != want) {
+                fl.bottomMargin = want;
+                f.setLayoutParams(fl);
+            }
+            if (f.getVisibility() == View.VISIBLE && f.getHeight() > 0) below = Math.max(below, want + f.getHeight() + px(6));
+        }
         stage.setCover(hintPill != null && hintPill.getVisibility() == View.VISIBLE && hintPill.getHeight() > 0 ? hintPill.getBottom() + px(4) : 0,
-                sceneUi == null ? 0 : sceneUi.coveredBottom());
+                below);
+    }
+
+    /** Lane F, checklist 28/29: what the row on the picture asks of the room. */
+    private cc.joycreator.avatar.ui.StageFoot.Host footHost() {
+        return new cc.joycreator.avatar.ui.StageFoot.Host() {
+            @Override
+            public int stageIndex() {
+                return sceneRoom != null && sceneRoom.isOpen() || showLayers || (landmarks != null && landmarks.isOpen()) ? -1 : stageIndex;
+            }
+
+            @Override
+            public CharacterDoc doc() {
+                return character;
+            }
+
+            @Override
+            public String poseEditing() {
+                return AvatarRoomActivity.this.poseEditing();
+            }
+
+            @Override
+            public void editStance(String idOrNull) {
+                AvatarRoomActivity.this.editStance(idOrNull);
+            }
+
+            @Override
+            public void addStance() {
+                AvatarRoomActivity.this.addStance();
+            }
+
+            @Override
+            public boolean stanceOn(String trig) {
+                return trig != null && inputs.trigOn(trig);
+            }
+
+            @Override
+            public void sendToStance(String idOrNull) {
+                org.json.JSONArray ps = character == null ? null : character.json.optJSONArray("poses");
+                for (int i = 0; ps != null && i < ps.length(); i++) {
+                    org.json.JSONObject p = ps.optJSONObject(i);
+                    String trig = p == null ? "" : p.optString("trig");
+                    if (!trig.isEmpty()) inputs.setTrig(trig, p.optString("id").equals(idOrNull));
+                }
+            }
+
+            @Override
+            public void backToArrange() {
+                selectStage(1);
+            }
+
+            @Override
+            public void holdThisPose() {
+                if (heldPose == null) toggleHold();               // frozen as it is, then Set up (as the pilot's)
+            }
+        };
     }
 
     private void frame(double dt) {

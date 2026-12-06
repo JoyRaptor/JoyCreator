@@ -26,6 +26,8 @@ public final class TextLabAuditTest {
         joybotKeepsUnsavedWork();
         joybotsChangeAfterAPickHasItsUndo();
         everyScreenWithPopUpsHasAThemeThatCanDrawThem();
+        aSaveOverYourOwnLookKeepsTheFilesName();
+        undoBackToWhatWasSavedLooksSaved();
         System.out.println(pass + " passed, " + fail + " failed");
         if (fail > 0) System.exit(1);
     }
@@ -198,6 +200,29 @@ public final class TextLabAuditTest {
         t.typed("{}", "H", "Words");
         t.settledAt("{}", "H");                                // never drops a typing run
         check("a typing run is never dropped by settling", t.canUndo());
+    }
+
+    // ---- found on the Note 9, 12-05: the old name came back after Save as / Rename ------------------
+
+    static void aSaveOverYourOwnLookKeepsTheFilesName() throws Exception {
+        // the room still holds the look it was copied from; the file is the person's new one
+        org.json.JSONObject room = new org.json.JSONObject("{\"name\":\"Blaze\",\"replaces\":\"blaze\",\"glow\":2}");
+        org.json.JSONObject file = new org.json.JSONObject("{\"name\":\"TEST Finish Look\",\"from\":\"blaze\",\"glow\":1}");
+        TlLookIdentity.keep(room, file);
+        check("a save over your own look keeps its name", "TEST Finish Look".equals(room.optString("name")));
+        check("a Save-as copy never becomes a stand-in for a built-in", !room.has("replaces"));
+        check("and remembers what it was made from", "blaze".equals(room.optString("from")));
+        check("while the edit itself stays", room.optInt("glow") == 2);
+    }
+
+    static void undoBackToWhatWasSavedLooksSaved() throws Exception {
+        String before = "{\"name\":\"Old name\",\"glow\":1}";
+        org.json.JSONObject renamedFile = new org.json.JSONObject("{\"name\":\"New name\",\"glow\":1}");
+        org.json.JSONObject saved = new org.json.JSONObject(before), undone = new org.json.JSONObject(before);
+        TlLookIdentity.keep(saved, renamedFile);
+        TlLookIdentity.keep(undone, renamedFile);
+        check("Undo after a rename keeps the new name", "New name".equals(undone.optString("name")));
+        check("and undoing back to what was saved counts as saved", saved.toString().equals(undone.toString()));
     }
 
     static void check(String what, boolean ok) {

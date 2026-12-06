@@ -32,7 +32,7 @@ javac -nowarn -encoding UTF-8 -proc:none -d "$OUT" -cp "$CP" -implicit:class \
   app/src/main/java/cc/joycreator/textlab/TlDraft.java \
   app/src/main/java/cc/joycreator/textlab/StopStream.java \
   app/src/main/java/cc/joycreator/textlab/ExportStopped.java \
-  app/src/main/java/cc/joycreator/textlab/TlJoybotStep.java \
+  app/src/main/java/cc/joycreator/textlab/TlJoybotStep.java \n  app/src/main/java/cc/joycreator/textlab/TlLookIdentity.java \
   tools/jvm-harness/labs-audit/cc/joycreator/textlab/TextLabAuditTest.java \
   tools/jvm-harness/labs-audit/com/fadcam/joyfolder/studio/PackAuditTest.java || exit 1
 RUNARGS=$(mktemp)

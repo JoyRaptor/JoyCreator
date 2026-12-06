@@ -160,6 +160,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
     private lateinit var progDab: MediaProgram
     private lateinit var progApply: MediaProgram
     private lateinit var progCopy: MediaProgram
+    private lateinit var progCopyPaint: MediaProgram
     private lateinit var progRender: MediaProgram
     private lateinit var progBake: MediaProgram
     private lateinit var progWetDab: MediaProgram
@@ -200,6 +201,9 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         // Copy and erase read only their own cell: no neighbours, so one instanced draw for every slot (2026-10-20: drawn slot by
         // slot with the 3x3 handed over, the copies were most of an oil or knife step's cost in the atlas).
         ProgramSpec({ progCopy = it }, "jb_media_quad.vert", "jb_media_copy.frag", "media copy", atlasDefs = ATLAS_OWN),
+        // The same copy into pFbo0 / pFbo1, which hold only the paint planes: no read of the paper plane nobody takes.
+        ProgramSpec({ progCopyPaint = it }, "jb_media_quad.vert", "jb_media_copy.frag", "media copy (paint)", atlasDefs = ATLAS_OWN,
+            defs = listOf("JB_COPY_PAINT")),
         ProgramSpec({ progRender = it }, "jb_media_screen.vert", "jb_media_render.frag", "media render", wet = true, atlasDefs = ATLAS_NBR,
             ownReach = LOOK_NEAR_REACH, ownDefine = "JB_ATLAS_NEAR"),
         ProgramSpec({ progBake = it }, "jb_media_quad.vert", "jb_media_bake.frag", "media bake", atlasDefs = ATLAS_NBR, fibre = true),
@@ -1031,7 +1035,8 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, dstFbo)
         GLES30.glViewport(0, 0, w, h)
         GLES30.glDisable(GLES30.GL_BLEND)
-        val u = progCopy.use()
+        // pFbo0 / pFbo1 take p0 and p1 only: the paint-only build skips the paper read (same values written, bit for bit).
+        val u = (if (dstFbo == pFbo0 || dstFbo == pFbo1) progCopyPaint else progCopy).use()
         common(u); MediaUniforms.copy(u, src.p0, src.p1, src.paper, w, h, rect)
         quad(rect)
     }

@@ -52,6 +52,7 @@ const FILES = { quad: 'media/jb_media_quad.vert', flux: 'media/jb_wet_flux.frag'
   eraseApply: 'media/jb_media_erase_apply.frag', pasteDab: 'media/jb_paste_dab.frag', pasteBrush: 'media/jb_paste_brush.frag' };
 function srcSet(read, ...defs) {
   const o = {}; for (const [k, f] of Object.entries(FILES)) o[k] = defs.length ? define(expand(f, read), ...defs) : expand(f, read);
+  o.copyPaint = define(o.copy, 'JB_COPY_PAINT');   // MediaLayerEngine.progCopyPaint: copies into pFbo0 / pFbo1 (a no-op define in older shaders)
   o.quadPlain = defs.length ? define(expand(FILES.quad, read), ...defs, 'JB_PLAIN_TARGET') : o.quad;   // the paste brush's cells
   // MediaLayerEngine's atlas build of every pass drawn slot by slot (ATLAS_NBR).
   if (defs.includes('JB_ATLAS')) for (const k of ['apply', 'bake', 'flux', 'update', 'pasteDab', 'bead', 'render']) o[k] = define(expand(FILES[k], read), ...defs, 'JB_ATLAS_NBR', ...(process.env.JB_X ? process.env.JB_X.split(',') : []));
@@ -289,7 +290,7 @@ async function PAGE(P) {
   const comp = (t, s, what) => { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(what + ': ' + gl.getShaderInfoLog(sh)); return sh; };
   const link = (vs, fs, what) => { const p = gl.createProgram(); gl.attachShader(p, comp(gl.VERTEX_SHADER, vs, what + ' vs')); gl.attachShader(p, comp(gl.FRAGMENT_SHADER, fs, what + ' fs')); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(what + ' link: ' + gl.getProgramInfoLog(p)); return p; };
   const progSet = (S, tag) => ({
-    flux: link(S.quad, S.flux, tag + ' flux'), update: link(S.quad, S.update, tag + ' update'), copy: link(S.quad, S.copy, tag + ' copy'), bead: link(S.quad, S.bead, tag + ' bead'),
+    flux: link(S.quad, S.flux, tag + ' flux'), update: link(S.quad, S.update, tag + ' update'), copy: link(S.quad, S.copy, tag + ' copy'), copyPaint: link(S.quad, S.copyPaint, tag + ' copy paint'), bead: link(S.quad, S.bead, tag + ' bead'),
     wet: link(S.wetV, S.wetF, tag + ' wet dab'), bake: link(S.quad, S.bake, tag + ' bake'), render: link(S.screen, S.render, tag + ' render'),
     dry: link(S.dryV, S.dryF, tag + ' dry dab'), apply: link(S.quad, S.apply, tag + ' apply'), erase: link(S.eraseV, S.eraseF, tag + ' erase dab'),
     eraseApply: link(S.quad, S.eraseApply, tag + ' erase apply'), pasteDab: link(S.quad, S.pasteDab, tag + ' paste dab'), pasteBrush: link(S.quadPlain, S.pasteBrush, tag + ' paste brush') });
@@ -531,7 +532,7 @@ async function PAGE(P) {
   }
   function copyRect(E, src, dstFbo, rect) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, dstFbo); gl.viewport(0, 0, W, H); gl.disable(gl.BLEND);
-    use(E.P.copy, { ...COMMON, ...atlasU(E, 8), u_a: { tex: src.p0 }, u_b: { tex: src.p1 }, u_c: { tex: src.paper }, u_rect: rect }); drawRect(E, rect);
+    use(E.pFbo && E.pFbo.includes(dstFbo) ? E.P.copyPaint : E.P.copy, { ...COMMON, ...atlasU(E, 8), u_a: { tex: src.p0 }, u_b: { tex: src.p1 }, u_c: { tex: src.paper }, u_rect: rect }); drawRect(E, rect);
   }
   // ---------- wet (MediaLayerEngine.wetFrame) ----------
   function beadPasses(E, w0, rect, beadCells) {

@@ -397,8 +397,14 @@ public class AvatarShoulderTest {
     /** A Motion slider by its label (label, value row, then the bar), scrolled into sight; null when not shown. */
     private static SeekBar seekBar(AvatarRoomActivity a, String label) {
         View l = find(a, label);
-        if (l == null || !(l.getParent() instanceof View) || !(((View) l.getParent()).getParent() instanceof ViewGroup)) return null;
-        ViewGroup box = (ViewGroup) ((View) l.getParent()).getParent();
+        if (l == null || !(l.getParent() instanceof ViewGroup)) return null;
+        // the pilot's .sl row (look part 3) holds label, track and value side by side: the track is a sibling of the label.
+        // The older layout (Try) wrapped the label, so look one level further up when the row itself has no track.
+        ViewGroup row = (ViewGroup) l.getParent();
+        boolean own = false;
+        for (int i = 0; i < row.getChildCount(); i++) own |= row.getChildAt(i) instanceof SeekBar;
+        if (!own && !(row.getParent() instanceof ViewGroup)) return null;
+        ViewGroup box = own ? row : (ViewGroup) row.getParent();
         SeekBar[] sb = new SeekBar[1];
         Emu.ins().runOnMainSync(() -> {
             for (int i = 0; i < box.getChildCount(); i++) if (box.getChildAt(i) instanceof SeekBar) sb[0] = (SeekBar) box.getChildAt(i);

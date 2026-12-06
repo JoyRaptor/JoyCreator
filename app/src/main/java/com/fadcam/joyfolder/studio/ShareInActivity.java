@@ -290,7 +290,7 @@ public class ShareInActivity extends AppCompatActivity {
             final String line = name + ": " + Formatter.formatShortFileSize(this, bytes) + " of "
                     + Formatter.formatShortFileSize(this, total);
             runOnUiThread(() -> {
-                if (!isFinishing() && !isDestroyed()) body.setText(line);
+                if (!isFinishing() && !isDestroyed()) showBody(line);
             });
         };
     }
@@ -454,6 +454,16 @@ public class ShareInActivity extends AppCompatActivity {
         title.setTextColor(titleColor == null ? TEXT : titleColor);
         body.setText(b);
         body.setVisibility(b == null || b.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    /**
+     * The body line on its own, shown. {@link #show} hides it when it starts empty ("Saving…" has no body), so a
+     * later line (a big copy's progress) must make it visible again or it is written where nobody sees it
+     * (FILE-1, Note 9 12-05).
+     */
+    private void showBody(String b) {
+        body.setText(b);
+        body.setVisibility(View.VISIBLE);
     }
 
     private void addButton(String label, boolean primary, View.OnClickListener onClick) {

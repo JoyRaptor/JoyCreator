@@ -692,4 +692,18 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="avatar_on_this_angle">On this angle</string>
     <string name="avatar_face_parts">Face parts</string>
     <string name="avatar_hover_open_feature">Open %1$s</string>
+    <!-- lane J: the eye card (audit item 24 gaps) -->
+    <string name="avatar_try_relaxed">Try: relaxed</string>
+    <string name="avatar_try_angry_sad">Try: angry / sad</string>
+    <string name="avatar_try_cheery">Try: cheery</string>
+    <string name="avatar_try_angry">angry</string>
+    <string name="avatar_try_sad">sad</string>
+    <string name="avatar_try_level">level</string>
+    <string name="avatar_hover_try_relaxed">The upper lid comes down</string>
+    <string name="avatar_hover_try_tilt">The upper lid tilts</string>
+    <string name="avatar_hover_try_cheery">The lower lid pushes up, as a cheek does in a smile</string>
+    <string name="avatar_hover_angle_badge">The head drawing on show: %1$s</string>
+    <string name="avatar_facepins_note_none">Pin a point of your face (a mouth corner, a cheek, a brow) to any spot on this part: it follows that point. Or let it follow an expression (cheeks puffed, a smile, wide eyes) in its Links or Shapes.</string>
+    <string name="avatar_facepins_note_one">1 face pin pulls this part. Tap Face pins to add, try or change them.</string>
+    <string name="avatar_facepins_note_many">%1$d face pins pull this part. Tap Face pins to add, try or change them.</string>
 </resources>

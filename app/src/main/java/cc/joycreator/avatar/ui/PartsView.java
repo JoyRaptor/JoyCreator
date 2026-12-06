@@ -449,7 +449,11 @@ public final class PartsView extends ScrollView {
      * and What is this / Rename / Remove.
      */
     private void setUp(CharacterDoc doc, CharacterDoc.Node node) {
-        if (EyeSections.isEye(node) && host.motion() != null) EyeSections.add(getContext(), column, doc, host.motion(), dp);   // an eye starts with its Eyelids
+        if (EyeSections.isEye(node) && host.motion() != null) {
+            CharacterDoc.Node headSet = headOf(doc);
+            AngleSections.badgeAndPad(getContext(), column, headSet, trying, angleHost, dp);        // FRONTAL and the small turn pad, as the pilot's backToHead (item 24)
+            EyeSections.add(getContext(), column, doc, host.motion(), eyesOnShow(doc, headSet), dp);   // an eye starts with its Eyelids
+        }
         boolean drawings = "set".equals(node.type) && !node.kids.isEmpty();
         if (drawings) drawings(doc, node);
         boolean head = "head".equals(node.role) || "turn".equals(node.pickBy);
@@ -471,11 +475,29 @@ public final class PartsView extends ScrollView {
         LinearLayout what = new LinearLayout(getContext());                  // What it is: its name, and a way to take it out
         what.addView(chip(getContext().getString(R.string.avatar_what_is_this), false, v -> askRole(node), getContext().getString(R.string.avatar_hover_what_is_this)));
         what.addView(chip(getContext().getString(R.string.avatar_rename), false, v -> host.renameNode(node.id), getContext().getString(R.string.avatar_hover_rename)));
-        what.addView(chip(getContext().getString(R.string.avatar_remove), false, v -> host.removeNode(node.id), getContext().getString(R.string.avatar_hover_remove)));
+        what.addView(chip(getContext().getString(R.string.avatar_remove), false, v -> host.removeNode(node.id), getContext().getString(R.string.avatar_hover_remove), R.drawable.av_ic_trash));
         HorizontalScrollView whatScroll = RoomChip.fadeEdges(new HorizontalScrollView(getContext()));
         whatScroll.setHorizontalScrollBarEnabled(false);
         whatScroll.addView(what);
         column.addView(whatScroll);
+    }
+
+    /** The head of the character (the first part with the head role), or null. */
+    private static CharacterDoc.Node headOf(CharacterDoc doc) {
+        final CharacterDoc.Node[] found = {null};
+        doc.walk((n, depth, p) -> {
+            if (found[0] == null && "head".equals(n.role)) found[0] = n;
+        });
+        return found[0];
+    }
+
+    /** The eyes drawn at the head's angle on show (the pilot's featureNodes of curView), or null when the head has no angles to tell apart. */
+    private List<CharacterDoc.Node> eyesOnShow(CharacterDoc doc, CharacterDoc.Node head) {
+        if (head == null || !AngleSections.applies(head)) return null;
+        List<CharacterDoc.Node> out = new ArrayList<>();
+        for (AngleFeatures.Feature f : AngleFeatures.in(AngleFeatures.view(doc, head, trying)))
+            if ("Eyes".equals(f.label)) for (CharacterDoc.Node n : f.nodes) EyeSections.collectEyes(n, out);
+        return out;
     }
 
     /**

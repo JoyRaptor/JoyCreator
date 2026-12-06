@@ -43,6 +43,11 @@ public class CardLeadsTest {
         } catch (Throwable t) {
             check(false, "On this angle: " + t);
         }
+        try {
+            laneJ();
+        } catch (Throwable t) {
+            check(false, "lane J: " + t);
+        }
         source();
         System.out.println(fails == 0 ? "ALL PASS" : fails + " FAIL");
         System.exit(fails == 0 ? 0 : 1);
@@ -122,5 +127,35 @@ public class CardLeadsTest {
         check(ob >= 0 && vb > ob && cb > vb && mk > cb, "item 25: Back one / Forward one / Very back / Very front sit under In front or behind, before Masks (the auditor, Note 9)");
         int what = su.indexOf("avatar_what_it_is"), tone = su.indexOf("ToneSections.add");
         check(what > tone && tone > 0, "item 25: What is this / Rename / Remove at the bottom");
+    }
+
+    /** Lane J (audit item 24's gaps): the eye card's chips once each, its badge and small pad, its Try sliders, the trash icons, the go chip. */
+    static void laneJ() throws Exception {
+        CharacterDoc topps = CharacterDoc.parse(read("tools/avatarlab/characters/topps.character.json"));
+        List<CharacterDoc.Node> all = new ArrayList<>();
+        topps.walk((n, d, p) -> {
+            if (("eyeL".equals(n.role) || "eyeR".equals(n.role)) && !"art".equals(n.type) && !n.hidden) all.add(n);
+        });
+        Class<?> k = Class.forName("cc.joycreator.avatar.ui.AngleFeatures");
+        Method one = k.getDeclaredMethod("onePerRole", List.class);
+        List<?> got = (List<?>) one.invoke(null, all);
+        check(all.size() > 2 && got.size() == 2, "tilt the other way: Topps draws " + all.size() + " eyes over its angles, the card lists " + got.size() + " (one per side)");
+        String eye = read(UI + "EyeSections.java"), parts = read(UI + "PartsView.java"), angles = read(UI + "AngleSections.java"), pad = read(UI + "AnglePad.java"),
+                limb = read(UI + "LimbSections.java"), chip = read(UI + "RoomChip.java"), room = read(ROOM), face = read("app/src/main/java/cc/joycreator/avatar/face/FacePinsSection.java"),
+                faceXml = read("app/src/main/res/values/strings_avatar_face.xml"), roomXml = read("app/src/main/res/values/strings_avatar_room.xml");
+        String su = body(parts, "private void setUp(");
+        int bd = su.indexOf("AngleSections.badgeAndPad("), ad = su.indexOf("EyeSections.add(");
+        check(bd >= 0 && ad > bd && body(angles, "static void badgeAndPad(").contains("pad.setSmall(true)"), "eye card: the angle's badge and the small turn pad lead it, before Eyelids");
+        check(pad.contains("small ? 80 : 132"), "the small pad is the pilot's 80 dp");
+        String lids = body(eye, "private static void lids(");
+        int r = lids.indexOf("avatar_try_relaxed"), t = lids.indexOf("avatar_try_angry_sad"), c = lids.indexOf("avatar_try_cheery"), reach = lids.indexOf("\"Tilt reach\"");
+        check(r > 0 && t > r && c > t && reach > c && lids.contains("host.tryLids("), "eye card: Try relaxed, angry / sad and cheery sliders sit after The lids are, before Tilt reach");
+        check(body(room, "public void tryLids(").contains("testLid[1] = tilt") && room.contains("m.put(\"lidUp\", testLid[0])"), "the room: the Try sliders drive the lids on the Set up stage");
+        check(lids.contains("av_ic_trash"), "Remove eyelids has the trash icon");
+        check(body(limb, "static void setUp(").contains("LimbOps.remove(d, sid);\n            }), com.fadcam.R.drawable.av_ic_trash)"), "Remove on a limb has the trash icon");
+        check(limb.contains("RoomChip.go(") && limb.contains("av_ic_play") && chip.contains("GO_END"), "Try this drawing is the pilot's go-gradient chip with its play icon");
+        check(faceXml.contains(">Your face<") && !faceXml.contains("YOUR FACE"), "the face section is titled Your face (the pilot's case), not YOUR FACE");
+        check(body(face, "private void build(").contains("avatar_facepins_note_none") && roomXml.contains("avatar_facepins_note_none") && room.contains("FacePinsSection(this, this, node.id)"),
+                "Face pins has the pilot's description line under it (what they do, or how many pull this part)");
     }
 }

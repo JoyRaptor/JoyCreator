@@ -19,7 +19,7 @@
     <string name="avatar_face_dirs_all">Directions set for this phone.</string>
     <string name="avatar_face_dirs_some">Directions set for %1$d of %2$d (the rest are as they were).</string>
     <string name="avatar_puff">Puff</string>
-    <string name="avatar_facepins_your_face">YOUR FACE</string>
+    <string name="avatar_facepins_your_face">Your face</string>
     <string name="avatar_facepins">Face pins</string>
     <string name="avatar_facepins_n">Face pins: %1$d</string>
     <string name="avatar_hover_facepins">A point of your face pulls a pin of the character: pick a point, then tap the character where it should pull</string>

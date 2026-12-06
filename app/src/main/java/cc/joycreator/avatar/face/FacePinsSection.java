@@ -51,10 +51,16 @@ public final class FacePinsSection extends LinearLayout {
     }
 
     private final Host host;
+    private final String nodeId;                                  // the part this card is on (its pins are counted in the note), or null
 
     public FacePinsSection(Context c, Host host) {
+        this(c, host, null);
+    }
+
+    public FacePinsSection(Context c, Host host, String nodeId) {
         super(c);
         this.host = host;
+        this.nodeId = nodeId;
         setOrientation(VERTICAL);
         build();
     }
@@ -71,7 +77,13 @@ public final class FacePinsSection extends LinearLayout {
                     build();
                 });
         addView(open);
-        if (!host.facePinsOpen()) return;
+        if (!host.facePinsOpen()) {                                 // the pilot's line under Face pins: what they do, or how many pull this part
+            int mine = 0;
+            for (int i = 0; nodeId != null && i < list.length(); i++) if (nodeId.equals(list.optJSONObject(i).optString("node"))) mine++;
+            addView(body(mine == 0 ? c.getString(R.string.avatar_facepins_note_none) : mine == 1 ? c.getString(R.string.avatar_facepins_note_one)
+                    : c.getString(R.string.avatar_facepins_note_many, mine)));
+            return;
+        }
         addView(body(c.getString(host.pendingPoint() >= 0 ? R.string.avatar_facepins_now_tap : R.string.avatar_facepins_hint)));
 
         // the points of your face, named in your own words (the pilot's map's named points)

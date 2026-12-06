@@ -54,6 +54,17 @@ public final class AngleFeatures {
         return kid;
     }
 
+    /**
+     * One node per role, the first of each, in order. The eye card's "tilt the other way" is one chip for the left eye and one for the
+     * right: a head with several angles draws each eye once per angle, and the card must not list the same eye twice (lane J).
+     */
+    public static List<CharacterDoc.Node> onePerRole(List<CharacterDoc.Node> in) {
+        List<CharacterDoc.Node> out = new ArrayList<>();
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (CharacterDoc.Node n : in) if (seen.add(String.valueOf(n.role))) out.add(n);
+        return out;
+    }
+
     /** The features found in {@code scope}, in the pilot's order; empty when there are none. */
     public static List<Feature> in(CharacterDoc.Node scope) {
         List<Feature> out = new ArrayList<>();

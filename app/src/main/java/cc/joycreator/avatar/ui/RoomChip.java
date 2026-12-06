@@ -130,6 +130,19 @@ public final class RoomChip {
         return hs;
     }
 
+    /**
+     * The pilot's .chip.go (a chip that does something with a result: Try this drawing): Studio's green gradient with dark words,
+     * and its icon cut out to the ground colour as on every filled chip.
+     */
+    public static TextView go(TextView t) {
+        t.setSelected(true);
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{Studio.GO, Studio.GO_END});
+        g.setCornerRadius(SheetKit.dp(t.getContext(), 16));
+        t.setBackground(g);
+        t.setTextColor(Studio.ON_GO);
+        return t;
+    }
+
     /** ON = solid cyan with the words cut out to the ground colour; at rest, Studio's raised grey. */
     public static void paint(TextView t, boolean on) {
         t.setSelected(on);                                                                      // (an icon's colours follow it: av_ic_ink, av_ic_mark)

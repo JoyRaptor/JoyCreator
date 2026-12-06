@@ -83,6 +83,15 @@ public final class MotionSections {
         default void setLidReach(boolean cheek, double value) {
         }
 
+        /** Try: relaxed / angry-sad / cheery on the eyelids (Set up, no undo step): upper lid down 0..1, tilt -1..1, lower lid up 0..1. All zero lets go. */
+        default void tryLids(double up, double tilt, double low) {
+        }
+
+        /** Where the three Try lid sliders stand now: {up, tilt, low}. */
+        default double[] lidTry() {
+            return new double[3];
+        }
+
         /** Are the eyes being held shut right now? */
         default boolean blinkHeld() {
             return false;

@@ -40,7 +40,7 @@ import cc.joycreator.avatar.studio.SolverPoser;
  *   <li>the Joy Creator folder is chosen through the app's own folder step and the system picker (a folder the workflow
  *   made, {@code JoyTest}), as on a new phone;</li>
  *   <li>the room opens with Topps; red dot, the head pad dragged to one side and held, red dot: a pass that turns his head;</li>
- *   <li>the room's export mark, Send to Studio, Make it, A new project;</li>
+ *   <li>the room's export mark, Send to Studio, A new project;</li>
  *   <li>Studio opens with Topps on the picture, carrying the pass; its preview at the start of the take and while the head
  *   is turned must differ inside the character's box (the item plays its take).</li>
  * </ol>
@@ -78,12 +78,12 @@ public class AvatarSendToStudioTest {
             Emu.sleep(1000);
             shot(out, "2-room-after-pass", log);
 
-            // the export mark, Send to Studio, Make it, A new project
+            // the export mark, then Send to Studio (the Joy Creator file's own second button, lane F item 40), A new project
             Emu.tapText("Export: keep it", 5000);
-            Emu.tapText("Send to Studio", 15000);
+            Emu.find("Send to Studio", 15000);
             Emu.sleep(500);
             shot(out, "3-export-sheet", log);
-            Emu.tapText("Make it", 5000);
+            Emu.tapText("Send to Studio", 5000);
             Emu.tapText("A new project", 10000);
 
             // Studio opens and drops Topps with the pass

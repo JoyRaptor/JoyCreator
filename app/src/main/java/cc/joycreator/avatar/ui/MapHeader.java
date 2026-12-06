@@ -236,14 +236,18 @@ public final class MapHeader extends LinearLayout {
             String z = zoneOfRole(n.role);
             if (z != null && !zoneNode.containsKey(z)) zoneNode.put(z, n.id);
         });
+        CharacterDoc.Node torso = BodyPins.torso(doc);                  // the Body zone is the torso, as the pilot's zoneNode('body') (item 21)
+        if (torso != null) zoneNode.put("body", torso.id);
         List<CharacterDoc.Node> path = path(doc, inHand);
         String zoneInHand = null;
         for (CharacterDoc.Node q : path) if (zoneOfRole(q.role) != null) zoneInHand = zoneOfRole(q.role);
+        if (path.isEmpty() && torso != null) zoneInHand = "body";       // the whole character's card is the body's: its zone lit
         final boolean four = fourLegs(doc, poseEditing);
         Set<String> has = new HashSet<>(zoneNode.keySet());
         if (hasExtras(doc)) has.add("extra");
         map.set(has, zoneInHand, four, z -> {
             if ("ground".equals(z)) host.openGround();
+            else if ("body".equals(z) && zoneNode.containsKey(z)) host.choose(null);   // the pilot's Body: the whole character's card
             else if (zoneNode.containsKey(z)) host.choose(zoneNode.get(z));
             else host.addArtFor(z);                                           // (an empty zone, or Extras: bring art in)
         });
@@ -255,12 +259,12 @@ public final class MapHeader extends LinearLayout {
         for (CharacterDoc.Node q : path) ids.add(q.id);
         int slide = RoomMotion.firstNew(shownPath, ids);              // the pilot's crumbs: the tabs from the first changed one slide in
         shownPath = ids;
-        tabs.addView(tab(null, cname, path.isEmpty(), 0, host));
+        tabs.addView(tab(null, cname, path.isEmpty(), 0, host, thumbs.ofDrawing(doc.root, 48)));
         for (int i = 0; i < path.size(); i++) {
             CharacterDoc.Node q = path.get(i);
             String z = zoneOfRole(q.role);
             String nm = z != null ? c.getString(BodyMap.label(z, four)) : RoleNames.of(q.role, q.name);
-            tabs.addView(tab(q, nm, i == path.size() - 1, i + 1, host));
+            tabs.addView(tab(q, nm, i == path.size() - 1, i + 1, host, thumbs.ofDrawing(q, 48)));
         }
         for (int i = slide; i < tabs.getChildCount(); i++) RoomAnim.crumbIn(tabs.getChildAt(i));
         tabsScroll.post(() -> tabsScroll.fullScroll(FOCUS_RIGHT));    // (where you are stays in sight: the pilot scrolls the row to its end)
@@ -285,14 +289,13 @@ public final class MapHeader extends LinearLayout {
      * gradient, white words 16 sp extra bold. A parent: a dim raised tab, 12 sp bold, that backs out to it. The first stands straight
      * on its left side.
      */
-    private View tab(CharacterDoc.Node n, String name, boolean here, int index, Host host) {
+    private View tab(CharacterDoc.Node n, String name, boolean here, int index, Host host, Bitmap pic) {
         Context c = getContext();
         LinearLayout t = new LinearLayout(c);
         t.setGravity(Gravity.CENTER_VERTICAL);
         t.setBackground(new SlantDrawable(here ? Studio.ROOM_AVATAR : Studio.RAISED, here ? Studio.ROOM_AVATAR_DEEP : Studio.RAISED,
                 TAB_SLANT_DP * dp, 5 * dp, index == 0, false));
         t.setPadding(px(index == 0 ? 8 : 10 + TAB_SLANT_DP / 2), 0, px(14 + TAB_SLANT_DP / 2), 0);
-        Bitmap pic = n == null ? null : thumbs.ofDrawing(n, 48);
         if (pic != null) {
             ImageView iv = new ImageView(c);
             iv.setImageBitmap(pic);

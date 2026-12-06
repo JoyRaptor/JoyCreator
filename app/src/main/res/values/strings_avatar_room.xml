@@ -672,4 +672,16 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
         <item>Hair, ears, frill</item><item>Body</item><item>Torso</item><item>Left arm</item><item>Right arm</item><item>Left leg</item><item>Right leg</item>
         <item>Tail</item><item>Something else</item><item>one of</item><item>mirror</item>
     </string-array>
+    <!-- lane D3: the whole character's Set up card (audit item 21) -->
+    <string name="avatar_which_way">Which way it faces</string>
+    <string name="avatar_drawn_facing">Drawn facing</string>
+    <string name="avatar_facing_left">Left</string>
+    <string name="avatar_facing_front">Front</string>
+    <string name="avatar_facing_right">Right</string>
+    <string name="avatar_hover_facing">Which way the body was drawn</string>
+    <string name="avatar_step_facing">Drawn facing</string>
+    <string name="avatar_see_flipped">See it flipped</string>
+    <string name="avatar_hover_see_flipped">Show the mirrored side while building</string>
+    <string name="avatar_limbs">Limbs</string>
+    <string name="avatar_hover_ground_card">Everything about walking is on one card: the bar under the feet on the body map</string>
 </resources>

@@ -59,7 +59,7 @@ public final class CardColumns extends LinearLayout {
             View v = g.getChildAt(i);
             if (!(v instanceof android.view.ViewGroup)) continue;
             android.view.ViewGroup k = (android.view.ViewGroup) v;
-            if (k instanceof LinearLayout && k.getChildCount() == 3 && k.getChildAt(1) instanceof android.widget.SeekBar
+            if (k instanceof LinearLayout && k.getChildCount() == 3 && (k.getChildAt(1) instanceof android.widget.SeekBar || k.getChildAt(1).getTag() == RoomSeg.TRACK)
                     && k.getChildAt(0) instanceof android.widget.TextView && k.getChildAt(0).getLayoutParams().width > 0) out.add(k.getChildAt(0));
             else sliderLabels(k, out);
         }

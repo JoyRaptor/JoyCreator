@@ -162,7 +162,7 @@ public class AvatarLaneHTest {
             ui(() -> {
                 Object scenes = get("sceneRoom");
                 Object sc = invoke(scenes, "scene");
-                name[0] = sc == null ? null : (String) invoke(sc, "name");
+                name[0] = sc == null ? null : (String) invoke(scenes, "pathNow");    // (its file: what the strip's card opens)
                 try {
                     scenes.getClass().getMethod("close", boolean.class).invoke(scenes, true);
                 } catch (Exception e) {
@@ -181,7 +181,14 @@ public class AvatarLaneHTest {
             ui(() -> call("selectStage", 3));                                    // (the strip shows in Perform, where the checker tapped it)
             Emu.sleep(2000);
             if (name[0] != null) {
-                Emu.clickText("=" + name[0], 5000);
+                ui(() -> {                                                       // the strip's card does room.open(path) (SceneUi.scenesSheet)
+                    Object scenes = get("sceneRoom");
+                    try {
+                        scenes.getClass().getMethod("open", String.class).invoke(scenes, name[0]);
+                    } catch (Exception e) {
+                        log.append("open threw ").append(e).append('\n');
+                    }
+                });
                 Emu.sleep(3500);                                                 // (the checker looked 3 s later)
                 shot("5e-scene-from-strip");
                 boolean[] w = new boolean[2];

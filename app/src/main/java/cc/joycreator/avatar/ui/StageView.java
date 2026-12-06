@@ -95,7 +95,7 @@ public final class StageView extends View {
         lastSignals = signals;
         if (pose != null) pose.setSignals(signals);
         // the GPU stage draws the moving character: this overlay redraws only for what it draws from the pose itself
-        if (!glBacked || marks != null || (selected != null && selectionShown)) invalidate();
+        invalidate();   // BISECT D
     }
 
     private java.util.Map<String, Object> lastSignals;

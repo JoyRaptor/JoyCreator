@@ -92,7 +92,8 @@ public class RoomLookTest {
         wired(d + "ui/RoomLook.java", "SHEET_ALPHA_NO_BLUR = 0.9");
         wired(d + "ui/RoomMenu.java", "RoomLook.SHEET_ALPHA", "MenuShelf.create(", "MenuShelf.character(", "avatar_new_scene_card", "host.newScene()", "createSheet(c, host)",
                 "mineNames.contains(");
-        wired(d + "AvatarRoomActivity.java", "stageAidsFrame();", "sceneUi.coveredBottom()", "walker.groundLine()", "glStage.rings()");
+        wired(d + "AvatarRoomActivity.java", "stageAidsFrame();", "sceneUi.coveredBottom()", "walker.groundLine()", "glStage.setRings(");   // (item 43: the rings are drawn on the GPU stage)
+        wired(d + "ui/SolverStage.java", "RingPlace.place(lastRings", "ringsGl.draw(");
         System.out.println(fails == 0 ? "RoomLookTest: all passed" : "RoomLookTest: " + fails + " FAILED");
         System.exit(fails == 0 ? 0 : 1);
     }

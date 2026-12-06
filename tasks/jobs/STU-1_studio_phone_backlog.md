@@ -4,6 +4,10 @@
 
 > **Owner, 2026-12-06:** the "Avatar only until 12-11" pause is **lifted** (new account, full speed on all of Joy Creator). Any "after 11 Dec" / "after 12-11" in this card or in its side branch's resume note no longer applies: resume now. The session that held this job is gone and its BOARD claim was released; claim it afresh. Where it stopped: [move triage](../audits/MOVE_TRIAGE_20261206.md).
 
+## 12-06 evening: Note 9 check (owed-checks session)
+
+- ✅ Back / export arrow fix landed on `joy-creator`. Note 9: after a one-frame PNG export the arrow and the phone's Back both return to the editor; Back in the editor still needs two quick presses ("Press again to exit editor"), as designed. Seen: the finished screen says "Your video is saved" for a picture.
+
 ## Why it matters
 Studio is the strongest wing, and the owner is happy with it. These are the features that are built but
 nobody has driven on a phone. Built-but-unproven is where one-star reviews come from.

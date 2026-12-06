@@ -2,6 +2,10 @@
 
 **Milestone:** M3  ·  **State:** 🟡 inventory done 10-28 → [`audits/fadcam_inventory_20261028.md`](../audits/fadcam_inventory_20261028.md); first clean rebuild landed 12-05 (d02bf8502; Note 9 look owed); S19/S20 answered  ·  **Owner:** lead  ·  **Checked:** 2026-12-05
 
+## 12-06 evening: Note 9 check (owed-checks session)
+
+- ✅ Classic doors landed on `joy-creator`. Note 9: Capture bar Records → Library on Recordings, Studio → Library on Projects, Settings › Storage Location › Recently deleted → Recently deleted; leaving the editor also lands in the Library. Library options › Classic Records not re-tried on the phone (the cloud run opened Classic Studio list).
+
 ## Why it matters
 The owner wants Joy Creator completely and legally free of FadCam: take the ideas, not the code, and
 rebuild every feature he values with full parity so the tie can be cut. FadCam is licensed under the

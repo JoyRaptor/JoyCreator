@@ -4,6 +4,10 @@
 
 > **Owner, 2026-12-06:** the "Avatar only until 12-11" pause is **lifted** (new account, full speed on all of Joy Creator). Any "after 11 Dec" / "after 12-11" in this card or in its side branch's resume note no longer applies: resume now. The session that held this job is gone and its BOARD claim was released; claim it afresh. Where it stopped: [move triage](../audits/MOVE_TRIAGE_20261206.md).
 
+## 12-06 evening: Note 9 check (owed-checks session)
+
+- ✅ **Item 43 passes; Avatar is 43 of 43.** Build with `3271567a` and later. Character alone in Perform (Empty scene), 20 s idle first: figure drag on the stage 567 frames, p50 6 ms, p99 12 ms, 0% janky; head pad 880 frames, p99 12 ms, 0.23% janky. Battery 31-32 °C. Scene undo (New scene 3, Perform): Never still tapped, Undo puts it back and offers "Redo: Never still on". The dot then reads "Saved" (it was "nothing changed" before the tap): the file was saved back without the change. **Ready for the owner's Note 20 hands-on pass** (he installs or asks).
+
 ## Why it matters (for the user)
 The owner opened Avatar Studio as a newcomer and could not tell what it does: a 3x3 grid, yaw and pitch,
 "part", and taps that sometimes did nothing because a cell was or was not armed. He wants one room where a

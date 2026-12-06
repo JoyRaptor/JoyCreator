@@ -2,6 +2,10 @@
 
 **Milestone:** M1  ·  **State:** 🟡 11-10: the 10-28 red items fixed and built, partly phone-checked (see "Fixed 11-10"); was 🔨 re-checked 10-28 (code scout + Note 9 agent pass 4): most items already fixed; three new bugs found  ·  **Owner:** lead  ·  **Checked:** 2026-11-14
 
+## 12-06 evening: Note 9 check (owed-checks session)
+
+- 🟡 `claude/studio-fixes-20261206` landed on `joy-creator` (all cloud suites green). Note 9: a sound-only project now draws its ruler and playhead, but **the sound clip itself is still not drawn** (no waveform, nothing to tap) until a picture is added; then it shows. The no-film preview is the tall 9:16 frame. Not tried on the phone: lobby resize (needs a window resize) and the big share-in progress line.
+
 ## Why it matters
 Small rough edges the device sweeps found. Each one is the kind of thing that makes an app feel unfinished.
 

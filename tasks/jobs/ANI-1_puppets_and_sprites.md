@@ -2,6 +2,10 @@
 
 **Milestone:** M1  ·  **State:** 🟡 built 9-13 to 9-16; little phone proof since  ·  **Owner:** open (the "Puppeteering UI design research" session is stale: last real work 9-17; start fresh from this card)  ·  **Checked:** 2026-10-27
 
+## 12-06 evening: Note 9 check (owed-checks session)
+
+- ✅ Lone Dangle fix landed on `joy-creator`. Note 9 (combined test build of the parked fixes): one Pin on the chest, a lone Dangle on the tail tip of a stick figure: the figure stays upright at 0:00 and while playing. Not seen: a live take where the tail swings and settles; replay after reopening.
+
 ## Why it matters
 Animating characters is one of the studio's headline wings, and the largest built-but-unproven block in
 the app. Puppet code has barely changed since 9-17, so this card is still accurate.

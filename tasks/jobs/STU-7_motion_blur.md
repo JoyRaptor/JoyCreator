@@ -4,6 +4,10 @@
 
 > **Owner, 2026-12-06:** the "Avatar only until 12-11" pause is **lifted** (new account, full speed on all of Joy Creator). Any "after 11 Dec" / "after 12-11" in this card or in its side branch's resume note no longer applies: resume now. The session that held this job is gone and its BOARD claim was released; claim it afresh. Where it stopped: [move triage](../audits/MOVE_TRIAGE_20261206.md).
 
+## 12-06 evening: Note 9 check (owed-checks session)
+
+- ❌ Not landed. The trails branch's full cloud emulator run (47708045454, `claude/land-stu7-trails-20261206`) fails 1 of 15: "the playing preview draws the trail the export draws: footage-trail preview vs trail export 8.85%, vs one-frame export 2.18%" with no planted fault. The preview does not show the long trail the export draws, so no phone check was spent on it. Next: make the preview draw the trail, re-run `stu7-motion-emulator` all.
+
 ## Why it matters (for the user)
 Fast moves should look filmed, not stuttery: a zooming title, a swinging puppet arm or a whip pan gets
 the smear a real camera would give it. It must run on the Note 9 and look as good as ReelSmart.

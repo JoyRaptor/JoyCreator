@@ -10,6 +10,10 @@ Run `python tools/jvm-harness/run-studio-voice-cache.py` with JDK 17+, FFmpeg an
 
 The Android ARM64 debug build passed for implementation commit `5eb08c3dd` (Actions run `44875034688`). The downloaded APK matched the build commit, passed ZIP integrity checks and contained the expected model SHA-256. All five StudioVoiceRecipe JUnit tests also passed locally. This build has not been installed or auditioned on the Note 9.
 
+## 12-06 evening: Note 9 check (owed-checks session)
+
+- ❌ **Still fails on the Note 9 with the padded model.** Combined test build (includes `c5a2a5563`): Blank audio project, TEST_rain_voice.wav, Clean › Studio Voice. The bake (`audio_baked/studio-voice-v2-*.m4a`, model `studio-voice-787eadcb….rnnn` 300278 bytes, so the padded model was used) measures quiet windows -38.9 dB, loud -26.6 dB, gap 12.3 dB: the same as the 12-05 fail (only quieter). The PC filters give a 44.6 dB gap. The unset-memory theory was not the whole cause. Not landed. Next: run the graph on the phone with FFmpegKit's own log (which filters really ran, arnndn output levels), or test `afftdn` alone on the phone.
+
 ## 12-05 first Note 9 try ("Phone sweep" session): the controls work, the cleanup does NOT
 
 Build: cloud debug APK of `c5048bb75` (byte-identical to the app installed on the Note 9 that day). Throwaway

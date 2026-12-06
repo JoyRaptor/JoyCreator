@@ -1,6 +1,6 @@
 # Avatar Studio: ship checklist, pilot vs phone (started 2026-12-05)
 
-**Status: 33 of 43 ticked** (8 sent back, 2 open; last check 2026-12-06 on 87ed33938).
+**Status: 37 of 43 ticked** (4 sent back, 2 open; last check 2026-12-06 on 43f96c921).
 
 **The rule:** an item is ticked only by the checker, the auditor session that did not build it. The checker ticks
 only after seeing the item on the Note 9, side by side with the pilot screenshot named on the item. A passing test
@@ -50,7 +50,7 @@ Key: ⬜ open · ↩️ sent back · ✅ ticked
 | 13 | Picking a part zooms onto it and dims the rest; eyes get their rim. | PILOT_18-eye-setup | ↩️ 12-06, 43c4aee55: zoom + dim work, but picking an eye dims the eyes too and they get no rim (check/13-eye-BACK-dimmed-no-rim) |
 | 14 | The hint is the glass pill at the top left, with that part's own line (bold part name and sentence). | PILOT_03-head-setup, PILOT_18-eye-setup | ✅ 12-06, 43c4aee55, check/14-hint-pill |
 | 15 | Motion as in the pilot: the path pill slides in and out, the stage zoom is eased, chips scale when pressed and tab changes crossfade. Judged live on both, not only from stills. | PILOT_03-head-setup (live) | ✅ 12-06, 87ed33938: chips now shrink while held (223 to 215 px) and ease back; path slide passed before (check/15-chip-press-frames, check/15-path-slide-frames-30fps). The pilot's plain chips have no press scale at all; only Joybot, Export and scene cards do |
-| 16 | Every chip and button that has an icon in the pilot has it on the phone. Lid previews are drawn lids, not white boxes. | PILOT_03-head-setup, PILOT_17-arm-setup | ↩️ 12-06, 87ed33938: most Set up chips have their icons now; still plain: What is this? (wand, green), From a picture… (wand), Add by hand (plus), the eye's tilt the other way chips (flip); It turns like a round thing is a chip, the pilot has a tick box (check/16-BACK-chips-missing-icons) |
+| 16 | Every chip and button that has an icon in the pilot has it on the phone. Lid previews are drawn lids, not white boxes. | PILOT_03-head-setup, PILOT_17-arm-setup | ✅ 12-06, 43f96c921: What is this? is the green wand chip, From a picture… has the wand, Add by hand the plus, the tilt chips the flip, Remove the trash; It turns like a round thing is a tick box (check/16-chip-icons-and-tick-box) |
 | 17 | The path is the slanted gradient pill for where you are, with the parent shown as a dim tab. The angle shown in the path is right (no "Left Profile" on a frontal head). | PILOT_03-head-setup | ✅ 12-06, b2d4545ed, check/17-18-26-arm-path-map-flip |
 | 18 | The body map's words can be tapped (at least 32 dp), not only its lines; the zone in hand is lit cyan. | PILOT_02-character-setup | ✅ 12-06, b2d4545ed, check/17-18-26-arm-path-map-flip |
 
@@ -65,10 +65,10 @@ Key: ⬜ open · ↩️ sent back · ✅ ticked
 
 | # | Same as the pilot means | Pilot picture | State |
 |---|---|---|---|
-| 21 | Character level: Body pins on the picture (Chest, Size, Hips, Ground). The card has Your face, Which way it faces, Limbs and Its own turn drawings. | PILOT_02-character-setup | ↩️ 12-06, 87ed33938: pins and sections match; the pilot's line under Face pins (Pin a point of your face…, al-facepins.js section) is missing (check/21-BACK-character-card-no-face-pins-note) |
-| 22 | Head card starts with Its angles pad, with the diamonds between its dots. | PILOT_03-head-setup | ↩️ 12-06, 87ed33938: the pad with its diamonds leads; missing the FRONTAL badge above Move the dots and its line Drag a dot to change when its drawing shows (check/22-BACK-head-no-frontal-badge) |
-| 23 | Arm card starts with Its drawings strip, Resting pose, Flip elbow and Try this drawing. Its sub-part row lists the arm's parts, not the head's. | PILOT_17-arm-setup | ↩️ 12-06, 87ed33938: strip, Resting pose, Flip elbow, Guess pins again, Try this drawing all there; Try this drawing is plain, the pilot's is the green go chip; two notes (Trying a drawing only looks… / Three pins per drawing…) sit between the strip and the chips, the pilot has none there (check/23-BACK-arm-try-chip-plain-extra-notes) |
-| 24 | Eye card starts with Eyelids. The eye's Turns-about pin sits on the eye, not between the eyes. | PILOT_18-eye-setup | ↩️ 12-06, 87ed33938: Eyelids leads and the pin sits on the eye; missing the FRONTAL badge and pad, the Try: relaxed / angry, sad / cheery sliders, Show the lids / Remove eyelids, the mirrored-pair line; the tilt chips read Left eye twice; the path skips Eyes (Head > Right eye) (check/24-BACK-eye-card-lid-controls-missing) |
+| 21 | Character level: Body pins on the picture (Chest, Size, Hips, Ground). The card has Your face, Which way it faces, Limbs and Its own turn drawings. | PILOT_02-character-setup | ✅ 12-06, 43f96c921: Body pins and the four sections as the pilot's, with the Face pins line (check/21-face-pins-note) |
+| 22 | Head card starts with Its angles pad, with the diamonds between its dots. | PILOT_03-head-setup | ✅ 12-06, 43f96c921: the pad with its diamonds leads, with the FRONTAL badge and Drag a dot to change when its drawing shows beside it (check/22-head-frontal-badge) |
+| 23 | Arm card starts with Its drawings strip, Resting pose, Flip elbow and Try this drawing. Its sub-part row lists the arm's parts, not the head's. | PILOT_17-arm-setup | ✅ 12-06, 43f96c921: strip, then Resting pose / Flip elbow / Guess pins again, then the green Try this drawing; no notes between (check/23-arm-try-chip-green) |
+| 24 | Eye card starts with Eyelids. The eye's Turns-about pin sits on the eye, not between the eyes. | PILOT_18-eye-setup | ↩️ 12-06, 43f96c921: FRONTAL badge and pad, the three Try sliders, the mirrored-pair line, one chip per eye with the right side, and Remove eyelids are all there; still missing Show the lids, and the path is Head > Right eye where the pilot has Head > Eyes > Left Eye (check/24-BACK-eye-no-show-lids-path-skips-eyes) |
 | 25 | Section order as in the pilot on every card: What is this / Rename / Remove at the bottom, not the top. One label column width per card. | PILOT_03, 17, 18 | ✅ 12-06, 87ed33938: What it is (What is this? / Rename / Remove) is last on the arm card; Back one / Forward one / Very back / Very front sit under In front or behind in Arrange (check/25-section-order-arm-and-arrange) |
 | 26 | Flip elbow is the small round arrow on the stage, not a pin label. | PILOT_17-arm-setup | ✅ 12-06, b2d4545ed, check/17-18-26-arm-path-map-flip |
 
@@ -129,6 +129,8 @@ Key: ⬜ open · ↩️ sent back · ✅ ticked
 | 2026-12-06 | 5, 15, 19, 25, 33 | ✅ | 87ed33938 | Lane H and D3 fixes seen side by side on the Note 9 |
 | 2026-12-06 | 43 | ✅ re-measured | 87ed33938 | p99 17 ms, 1.73% janky with the new frost |
 | 2026-12-06 | 16, 21, 22, 23, 24 | ↩️ | 87ed33938 | Card details still short of the pilot; reasons on each row |
+| 2026-12-06 | 16, 21, 22, 23 | ✅ | 43f96c921 | Lane J fixes seen side by side on the Note 9 |
+| 2026-12-06 | 24 | ↩️ | 43f96c921 | Show the lids and the Eyes step still missing (the lead expected this) |
 
 ---
 

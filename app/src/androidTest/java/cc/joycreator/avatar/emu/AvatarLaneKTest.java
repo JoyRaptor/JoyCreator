@@ -26,11 +26,15 @@ import static org.junit.Assert.assertTrue;
  * <ul>
  * <li>12: in a scene, Motion and Perform draw the pilot's quiet rings on the hands and feet of the one in hand (the scene's own
  * overlay; the single character's stages stay away, item 5).</li>
+ * <li>13: picking an eye keeps both eyes lit with their rim.</li>
+ * <li>24: the eye card's path reads Head &gt; Eyes &gt; the eye; Show the lids draws the invisible lids.</li>
  * </ul>
  * Pictures: pictures/lane-k/*.png, notes in lanek.txt.
  */
 @RunWith(AndroidJUnit4.class)
 public class AvatarLaneKTest {
+    /** Show the lids' hover words (avatar_hover_show_lids; as words, so the check also builds on the old code and fails there). */
+    private static final String SHOW_LIDS_HOVER = "See the invisible lids as shapes, to check where they sit";
     private final StringBuilder log = new StringBuilder();
     private final List<String> failed = new ArrayList<>();
     private AvatarRoomActivity room;
@@ -157,6 +161,77 @@ public class AvatarLaneKTest {
             close("lanek-eyes.txt");
         }
         assertTrue("lane K checks failed: " + failed + "\n" + log, failed.isEmpty());
+    }
+
+    /**
+     * 24: the eye card, reached as the auditor does (Set up, the head, its Eyes chip). (b) The path reads Head > Eyes > the eye: a
+     * tab backs out to Eyes. (a) Show the lids sits beside Remove eyelids with the eye icon, and a tap draws the invisible lids on the
+     * stage as their shapes (white lid art: the stage's bright white pixels grow), lit cyan; a second tap puts them away.
+     */
+    @Test
+    public void eyeCardLids() throws Exception {
+        open("eye card");
+        try {
+            ui(() -> call("selectStage", 0));
+            Emu.sleep(800);
+            String head = idOf("head");
+            if (head != null) ui(() -> call("openPart", head));
+            Emu.sleep(2000);
+            android.view.View[] chip = {null};
+            ui(() -> chip[0] = byHover(room.getWindow().getDecorView(), room.getString(R.string.avatar_hover_open_feature, "Eyes")));
+            check("the head card's Eyes chip", chip[0] != null, "none");
+            if (chip[0] != null) ui(() -> chip[0].performClick());
+            Emu.sleep(3500);
+            android.view.View[] tab = {null};
+            ui(() -> tab[0] = byHover(room.getWindow().getDecorView(), room.getString(R.string.avatar_hover_path_back, "Eyes")));
+            check("24b: the path has the Eyes step (a tab backs out to Eyes)", tab[0] != null, "no Eyes tab");
+            shot("24-eye-card-path");
+            android.view.View[] show = {null, null};
+            ui(() -> {
+                show[0] = byHover(room.getWindow().getDecorView(), SHOW_LIDS_HOVER);
+                show[1] = byHover(room.getWindow().getDecorView(), "Take the made eyelids off again");
+            });
+            check("24a: Show the lids on the eye card", show[0] != null, "no chip");
+            check("24a: beside Remove eyelids (the same row)", show[0] != null && show[1] != null && show[0].getParent() == show[1].getParent(), "not in Remove eyelids' row");
+            if (show[0] != null) {
+                ui(() -> show[0].requestRectangleOnScreen(new android.graphics.Rect(0, 0, show[0].getWidth(), show[0].getHeight()), true));
+                Emu.sleep(1200);
+                int before = whites();
+                ui(() -> show[0].performClick());
+                Emu.sleep(2500);
+                int after = whites();
+                android.view.View[] lit = {null};
+                ui(() -> lit[0] = byHover(room.getWindow().getDecorView(), SHOW_LIDS_HOVER));
+                log.append("stage white pixels: before ").append(before).append(", after ").append(after).append('\n');
+                check("24a: Show the lids draws the lids on the stage", after > before + 200, "white " + before + " -> " + after);
+                check("24a: the chip is lit while on", lit[0] != null && lit[0].isSelected(), "not lit");
+                if (lit[0] != null) ui(() -> lit[0].requestRectangleOnScreen(new android.graphics.Rect(0, 0, lit[0].getWidth(), lit[0].getHeight()), true));
+                Emu.sleep(800);
+                shot("24-show-lids-on");
+                if (lit[0] != null) ui(() -> lit[0].performClick());
+                Emu.sleep(2500);
+                int off = whites();
+                log.append("stage white pixels after a second tap ").append(off).append('\n');
+                check("24a: a second tap puts the lids away", off < after - 200, "white " + after + " -> " + off);
+            }
+        } finally {
+            close("lanek-eyecard.txt");
+        }
+        assertTrue("lane K checks failed: " + failed + "\n" + log, failed.isEmpty());
+    }
+
+    /** Bright white pixels on the stage (the top half of the screen, below the bar). */
+    private int whites() {
+        Bitmap s = Emu.screen();
+        if (s == null) return -1;
+        int n = 0;
+        for (int y = s.getHeight() / 10; y < s.getHeight() / 2; y += 2)
+            for (int x = 0; x < s.getWidth(); x += 2) {
+                int c = s.getPixel(x, y);
+                if (((c >> 16) & 255) > 235 && ((c >> 8) & 255) > 235 && (c & 255) > 235) n++;
+            }
+        s.recycle();
+        return n;
     }
 
     private String idOf(String role) {

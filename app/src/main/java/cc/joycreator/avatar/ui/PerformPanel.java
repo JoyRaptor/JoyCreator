@@ -297,6 +297,7 @@ public final class PerformPanel extends LinearLayout {
                 in.talk(false);
             }
         }), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(TALK_H_DP)));
+        centreWithIcon(RoomChip.icon((TextView) side.getChildAt(side.getChildCount() - 1), R.drawable.av_ic_smile));   // the pilot's .talk smile
         shortWhenNarrow((TextView) side.getChildAt(side.getChildCount() - 1), c.getString(R.string.avatar_hold_to_talk), c.getString(R.string.avatar_hold_to_talk_short));
         voiceMeter = new View(c) {                                   // the pilot's .meter: 4 dp, the go green filling it as the mouth opens
             private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
@@ -332,10 +333,10 @@ public final class PerformPanel extends LinearLayout {
         // column. With the joystick open the middle column is too narrow for words, so they take a row of their own under the
         // pads (the lead, 11-28: squeezed between the pads they collided with the stick pad).
         ChipWrap voice = new ChipWrap(c, px(6));
-        micChip = chip(c, c.getString(R.string.avatar_mic), c.getString(R.string.avatar_hover_mic), v -> host.toggleMic());
+        micChip = RoomChip.icon(chip(c, c.getString(R.string.avatar_mic), c.getString(R.string.avatar_hover_mic), v -> host.toggleMic()), R.drawable.av_ic_mic);
         voice.addView(micChip);
-        voice.addView(chip(c, c.getString(R.string.avatar_voice_file), c.getString(R.string.avatar_hover_voice_file), v -> host.voiceFile()));
-        faceChip = chip(c, c.getString(R.string.avatar_face), c.getString(R.string.avatar_hover_face_cycle), v -> host.toggleFace());
+        voice.addView(RoomChip.icon(chip(c, c.getString(R.string.avatar_voice_file), c.getString(R.string.avatar_hover_voice_file), v -> host.voiceFile()), R.drawable.av_ic_note));
+        faceChip = RoomChip.icon(chip(c, c.getString(R.string.avatar_face), c.getString(R.string.avatar_hover_face_cycle), v -> host.toggleFace()), R.drawable.av_ic_cam);
         faceWords = R.string.avatar_face;                               // (a new chip: its words follow the mode from the next paint)
         voice.addView(faceChip);
         // the face's settings live in a sheet behind a chip beside Face while the face is on (the owner, 11-28: no half-width
@@ -349,6 +350,7 @@ public final class PerformPanel extends LinearLayout {
                 host.setStickOpen(!host.stickOpen());
                 bind(doc, takeBar);
             });
+            RoomChip.icon(stickChip, R.drawable.avatar_joystick_glyph);   // (the pilot's own glyph for it, al-stick.js)
             paintChip(stickChip, host.stickOpen());
             voice.addView(stickChip);
         }
@@ -412,11 +414,12 @@ public final class PerformPanel extends LinearLayout {
                 in.toggleButton(id);
                 paintChips();
             });
+            RoomChip.icon(chip, R.drawable.av_ic_bolt);
             buttonChips.add(chip);
             buttonIds.add(id);
             buttons.addView(chip);
         }
-        buttons.addView(holdChip(c, c.getString(R.string.avatar_blink), c.getString(R.string.avatar_hover_blink), new Hold() {
+        buttons.addView(RoomChip.icon(holdChip(c, c.getString(R.string.avatar_blink), c.getString(R.string.avatar_hover_blink), new Hold() {
             @Override
             public void down() {
                 in.blinkNow(System.currentTimeMillis());
@@ -427,7 +430,7 @@ public final class PerformPanel extends LinearLayout {
             public void up() {
                 in.blinkHold(false);
             }
-        }));
+        }), R.drawable.av_ic_eye));
         if (doc.json.toString().contains("\"face.cheekPuff\"")) {             // (only where a part follows the cheek puff: no dead button)
             buttons.addView(holdChip(c, c.getString(R.string.avatar_puff), c.getString(R.string.avatar_hover_puff), new Hold() {
                 @Override
@@ -480,6 +483,7 @@ public final class PerformPanel extends LinearLayout {
                     in.mood(m, System.currentTimeMillis());
                     paintChips();
                 });
+                RoomChip.icon(t, moodIcon(m));                          // the pilot's eyelid picture for each mood (audit item 34)
                 moodChips.add(t);
                 moodNames.add(m);
                 chips.addView(t);
@@ -503,22 +507,23 @@ public final class PerformPanel extends LinearLayout {
             in.setShowOff(!in.showOff());
             paintChips();
         });
+        RoomChip.icon(showChip, R.drawable.av_ic_loop);
         paintChip(showChip, in.showOff());
         alive.addView(showChip);
         alive.addView(aliveChip(c, "blinkAuto", true, R.string.avatar_blinks, R.string.avatar_hover_blinks));
-        alive.addView(aliveChip(c, "breathe", true, R.string.avatar_breathes, R.string.avatar_hover_breathes));
+        alive.addView(RoomChip.icon(aliveChip(c, "breathe", true, R.string.avatar_breathes, R.string.avatar_hover_breathes), R.drawable.av_ic_breathe));
         alive.addView(aliveChip(c, "idle", true, R.string.avatar_never_still, R.string.avatar_hover_never_still));
         if (!"front".equals(doc.json.optJSONObject("settings") == null ? "front" : doc.json.optJSONObject("settings").optString("facing", "front")))
-            alive.addView(aliveChip(c, "autoFlip", false, R.string.avatar_turns_around, R.string.avatar_hover_turns_around));
+            alive.addView(RoomChip.icon(aliveChip(c, "autoFlip", false, R.string.avatar_turns_around, R.string.avatar_hover_turns_around), R.drawable.av_ic_flip));
         column.addView(alive);
 
         // Use it: what the performance is for, ending the panel as the pilot's
         if (takeBar && host.useIt()) {
             column.addView(label(c.getString(R.string.avatar_use_it)));
             ChipWrap use = new ChipWrap(c, px(6));
-            use.addView(chip(c, c.getString(R.string.avatar_use_export), c.getString(R.string.avatar_hover_use_export), v -> host.exportNow()));
+            use.addView(RoomChip.icon(chip(c, c.getString(R.string.avatar_use_export), c.getString(R.string.avatar_hover_use_export), v -> host.exportNow()), R.drawable.ic_export_studio));
             if (host.spriteSheetShown())
-                use.addView(chip(c, c.getString(R.string.avatar_use_sprite_sheet), c.getString(R.string.avatar_hover_use_sprite_sheet), v -> host.spriteSheet()));
+                use.addView(RoomChip.icon(chip(c, c.getString(R.string.avatar_use_sprite_sheet), c.getString(R.string.avatar_hover_use_sprite_sheet), v -> host.spriteSheet()), R.drawable.av_ic_grid));
             column.addView(use);
         }
         refreshSettings(doc);
@@ -882,6 +887,30 @@ public final class PerformPanel extends LinearLayout {
     /** ON = solid cyan with the label punched out to the ground colour. */
     private void paintChip(TextView t, boolean on) {
         RoomChip.paint(t, on);
+    }
+
+    /** The icon and the words centred together in a wide button (the pilot's flex .talk), not the icon at the far edge. */
+    private static void centreWithIcon(TextView t) {
+        t.addOnLayoutChangeListener((v, l, top, r, b, ol, ot, or, ob) -> {
+            android.graphics.drawable.Drawable d = t.getCompoundDrawablesRelative()[0];
+            if (d == null || r - l <= 0) return;
+            float need = d.getBounds().width() + t.getCompoundDrawablePadding() + t.getPaint().measureText(t.getText().toString());
+            int pad = Math.max(0, Math.round((r - l - need) / 2f));
+            if (pad != t.getPaddingStart()) t.post(() -> t.setPaddingRelative(pad, t.getPaddingTop(), pad, t.getPaddingBottom()));
+        });
+    }
+
+    /** The pilot's eyelid picture for a mood (al-icons.js CHIP: 'Sleepy' -> mood-sleepy). */
+    static int moodIcon(String mood) {
+        switch (mood) {
+            case "Relaxed": return R.drawable.av_ic_mood_relaxed;
+            case "Sleepy": return R.drawable.av_ic_mood_sleepy;
+            case "Angry": return R.drawable.av_ic_mood_angry;
+            case "Sad": return R.drawable.av_ic_mood_sad;
+            case "Cheery": return R.drawable.av_ic_mood_cheery;
+            case "Wary": return R.drawable.av_ic_mood_wary;
+            default: return R.drawable.av_ic_mood_neutral;
+        }
     }
 
     /** The Turn right round slider's word: "front", or "90° left" (v is -100..100; the whole way round is 180 degrees each side). */

@@ -115,6 +115,14 @@ public class AvatarPerformParityTest {
                 }
             });
 
+            // 32, 34: the chips carry the pilot's pictures (Mic, Joystick, the moods' eyelids)
+            ui(() -> {
+                for (String w : new String[]{room.getString(R.string.avatar_mic), room.getString(R.string.avatar_joystick), "Sleepy", "Wary"}) {
+                    TextView t = byText(panel, w);
+                    check(w + " chip has its icon", t != null && t.getCompoundDrawablesRelative()[0] != null, t == null ? "no chip" : "no icon");
+                }
+            });
+
             // 33: habits as lit chips; a tap is one undo step
             boolean[] breathesWas = {true};
             ui(() -> {

@@ -77,7 +77,7 @@
     <string name="avatar_sc_remove_hover">Take it out of the scene. You can undo this.</string>
     <string name="avatar_sc_character">Character</string>
     <string name="avatar_sc_add_hover">Bring a character into the scene</string>
-    <string name="avatar_sc_add_title">Who comes in?</string>
+    <string name="avatar_sc_add_title">Add a character</string>
     <string name="avatar_sc_add_one_hover">Bring %1$s into the scene</string>
     <string name="avatar_sc_add_looking">Finding your own characters</string>
     <string name="avatar_sc_wind">Wind</string>
@@ -91,7 +91,7 @@
     <string name="avatar_sc_not_opened">That scene could not be opened.</string>
     <string name="avatar_sc_new">New scene</string>
     <string name="avatar_sc_new_hover">Make a new scene on a set</string>
-    <string name="avatar_sc_new_title">A new scene on which set?</string>
+    <string name="avatar_sc_new_title">A new scene</string>
     <string name="avatar_sc_scene_hover">%1$s. Tap to open it.</string>
     <string name="avatar_sc_not_kept">This scene could not be kept. Choose your Joy Creator folder first, then change it again.</string>
     <string name="avatar_sc_play_all">Play the whole scene: everyone plays their take together</string>
@@ -113,4 +113,22 @@
     <string name="avatar_sc_export_failed">That could not be made. Try again.</string>
     <string name="avatar_sc_wait_walks">%1$s is waiting out of the picture. Drag to walk it in, or tap to bring it to the edge.</string>
     <string name="avatar_sc_wait_stands">%1$s is waiting out of the picture. Tap to take it in hand.</string>
+    <!-- lane E (parity items 36-39): the pilot's picture pickers and the scene's Set up -->
+    <string name="avatar_sc_new_plain_hover">Start on the plain dark stage</string>
+    <string name="avatar_sc_new_set_hover">Start on the %1$s set</string>
+    <string name="avatar_sc_new_note">Pick a set to start on. Everything can be changed after: your own backdrop, more characters, objects, the frame.</string>
+    <string name="avatar_sc_new_note_walks">Pick a set to start on. The character you are on walks in with you. Everything can be changed after: your own backdrop, more characters, objects, the frame.</string>
+    <string name="avatar_sc_add_note">The same character can be in a scene more than once. Change a character later and every scene it is in follows.</string>
+    <string name="avatar_sc_in_use">in use</string>
+    <string name="avatar_sc_scenes">Scenes</string>
+    <string name="avatar_sc_scenes_hover">Scenes: change scene, or make a new one</string>
+    <string name="avatar_sc_scenes_title">Scenes</string>
+    <string name="avatar_sc_scenes_note">The empty scene is the plain stage. It is always first and it cannot be deleted.</string>
+    <string name="avatar_sc_what_setup">Bring things in: characters, objects, a backdrop, a foreground.</string>
+    <string name="avatar_sc_what_fit">Place them: drag, size, how far back. Try the frame’s shapes.</string>
+    <string name="avatar_sc_what_motion">The scene alive. Nothing is recorded here.</string>
+    <string name="avatar_sc_add_label">Add to the scene</string>
+    <string name="avatar_sc_this_scene">This scene</string>
+    <string name="avatar_sc_nothing_yet">Nothing yet. Add a character, or pick a set.</string>
+    <string name="avatar_sc_title_hover">The scene in hand. Its name: tap the name at the top to change it.</string>
 </resources>

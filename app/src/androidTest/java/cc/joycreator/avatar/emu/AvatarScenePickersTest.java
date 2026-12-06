@@ -152,6 +152,18 @@ public class AvatarScenePickersTest {
             check("the Scenes tile's top is level with the scene's tab, not under the row (" + t[1] + " vs " + h[1] + ")", Math.abs(t[1] - h[1]) <= tile.getHeight() / 2 && t[1] < u[1]);
             check("the hint stands under the row, right of the tile (" + n[0] + "," + n[1] + ")", n[0] >= t[0] + tile.getWidth() && n[1] > u[1]);
         }
+        final Object roomNow = field(a, "sceneRoom");                    // nothing taken (the pilot: the Character chip is go-coloured only then)
+        Emu.ins().runOnMainSync(() -> {
+            try {
+                java.lang.reflect.Method m = roomNow.getClass().getDeclaredMethod("select", String.class);
+                m.setAccessible(true);
+                m.invoke(roomNow, (Object) null);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        Emu.sleep(1200);
+        shot(out, "3b-scene-set-up-nothing-taken");
         View addChar = byDesc(root, "Bring a character into the scene");
         check("the Character add chip is the green go chip, not cyan", addChar != null && greenChip(addChar));
         for (String d : new String[]{"Bring a character into the scene", "A picture from a file that stands", "A picture from a file behind", "A picture from a file in front"})

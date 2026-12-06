@@ -124,6 +124,7 @@ public final class RoomMenu {
         // Studio's drawer (AVA look, 12-05): its one see-through fill (the owner's slider, about half; Frost adds blur only, never a
         // solid fill), a sheet's 20 dp top corners, the grab pill, the drawer's own ink and section labels
         box.setBackground(sheetGround(c, dp));                                   // (audit item 4: readable; see sheetGround)
+        SheetFrost.apply(c, box, dp);                                           // (checklist 19: frost where the window cannot blur)
         box.addView(com.fadcam.ui.faditor.SheetKit.grab(c));
 
         // the header (the pilot's sheet header): "Avatar Studio", then Open, Save, Export and Close as round icons
@@ -244,6 +245,7 @@ public final class RoomMenu {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(px(dp, 16), 0, px(dp, 16), px(dp, 18));
         box.setBackground(sheetGround(c, dp));
+        SheetFrost.apply(c, box, dp);
         box.addView(com.fadcam.ui.faditor.SheetKit.grab(c));
         TextView title = RoomType.heading(text(c, c.getString(R.string.avatar_new_avatar_card), 17, Studio.DRAWER_INK));
         title.setPadding(0, px(dp, 4), 0, px(dp, 8));
@@ -273,8 +275,13 @@ public final class RoomMenu {
      * panel's words and could not be read (audit item 4); blur joins on Android 12 and later (window blur behind).
      */
     static android.graphics.drawable.Drawable sheetGround(Context c, float dp) {
+        return ground(c, dp, blurs(c) ? RoomLook.SHEET_ALPHA : RoomLook.SHEET_ALPHA_NO_BLUR);
+    }
+
+    /** The ground at {@code alpha} (or the drawer slider's, if more): SheetFrost puts the pilot's 72% over its blurred copy. */
+    static android.graphics.drawable.Drawable ground(Context c, float dp, float alpha) {
         int user = com.fadcam.ui.faditor.tools.DrawerFill.fill(c) >>> 24;
-        int a = Math.max(user, Math.round((blurs(c) ? RoomLook.SHEET_ALPHA : RoomLook.SHEET_ALPHA_NO_BLUR) * 255));
+        int a = Math.max(user, Math.round(alpha * 255));
         GradientDrawable bg = new GradientDrawable();
         bg.setColor((a << 24) | (Studio.PANEL & 0xFFFFFF));
         float r = 18 * dp;

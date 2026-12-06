@@ -48,11 +48,11 @@ public final class HeroSprite {
     @WorkerThread
     @Nullable
     public static HeroSheetDrawable read(@NonNull Context c, @NonNull LibraryItem part) {
-        if (part.clipFrames != null && part.clipFrames.size() > 1) return sequence(c, part.clipFrames, part.clipFps);
         int cols = 0, rows = 0, frames = 0;
         float fps = SheetName.FPS;
         String picture = part.thumbSheet != null ? part.thumbSheet : part.thumb;
         try {
+            if (part.clipFrames != null && part.clipFrames.size() > 1) return sequence(c, part.clipFrames, part.clipFps);
             if (part.projectId != null && part.partId != null) {
                 SpriteSheet s = sheetOf(c, part.projectId, part.partId);
                 if (s != null && !s.isSequence()) {

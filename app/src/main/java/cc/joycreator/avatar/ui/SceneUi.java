@@ -81,6 +81,7 @@ public final class SceneUi extends FrameLayout {
     private Bitmap texture;
     private boolean menuOpen, lastSide, lastPerf;
     private String stripSig = "";
+    private final Runnable picDrawn = () -> sync(true);   // one asker, so a waiting card is not queued again on every sync
     private final FramePlan.Glide glide = new FramePlan.Glide();
     private FramePlan.Rect frameNow;                  // dp, the frame as the strip leaves it
     // the plain stage's camera: a shot and its animation
@@ -450,7 +451,7 @@ public final class SceneUi extends FrameLayout {
         } else if (idx == 1 && inScene()) {                  // Character: who is in the scene
             for (org.json.JSONObject it : room.scene().cast()) {
                 final String id = it.optString("id");
-                card(cards, room.castPic(id, () -> sync(true)), it.optString("name"), getContext().getString(R.string.avatar_sc_item_hover, it.optString("name")), id.equals(room.selected()), 1, side,
+                card(cards, room.castPic(id, picDrawn), it.optString("name"), getContext().getString(R.string.avatar_sc_item_hover, it.optString("name")), id.equals(room.selected()), 1, side,
                         () -> room.select(id), () -> room.host().stageChosen(1), false);
             }
             add(cards, getContext().getString(R.string.avatar_sc_add_hover), idx, side, room::addCharacterSheet);

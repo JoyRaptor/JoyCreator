@@ -400,6 +400,8 @@ public final class SceneRoom {
                 }
                 loading.removeAll(mineIds);
                 docs.putAll(got);
+                // Whoever asked for a picture before its file was in (the strip's card, a row in "In this scene") hears now.
+                for (String id : got.keySet()) if (picWaiters.containsKey(id)) castPic(id, null);
                 if (hand != null && got.containsKey(hand)) {          // the one in hand changed to the shelf's newer copy: the performer takes that one
                     String h = hand;
                     hand = null;

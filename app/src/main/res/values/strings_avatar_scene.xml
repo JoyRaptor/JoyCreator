@@ -56,6 +56,8 @@
     <string name="avatar_sc_inside">In this scene</string>
     <string name="avatar_sc_item_hover">Take %1$s in hand</string>
     <string name="avatar_sc_rename">Rename</string>
+    <!-- the This scene row chip, as the pilot (al-scene-ui.js: Name it, the music-note icon) -->
+    <string name="avatar_sc_name_it">Name it</string>
     <string name="avatar_sc_rename_hover">Give the scene another name</string>
     <string name="avatar_sc_undo">Undo</string>
     <string name="avatar_sc_undo_hover">Take back the last change to the scene</string>

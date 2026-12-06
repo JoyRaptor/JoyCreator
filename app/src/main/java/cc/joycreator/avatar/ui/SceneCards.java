@@ -154,7 +154,7 @@ final class SceneCards {
         out.addView(inScene(sc));
         label(out, s(R.string.avatar_sc_this_scene));
         LinearLayout acts = new LinearLayout(c);
-        acts.addView(chip(s(R.string.avatar_sc_rename), false, s(R.string.avatar_sc_rename_hover), () -> rename(sc)));
+        acts.addView(chip(s(R.string.avatar_sc_name_it), false, s(R.string.avatar_sc_rename_hover), () -> rename(sc)));
         acts.addView(chip(s(R.string.avatar_sc_leave), false, s(R.string.avatar_sc_leave_hover), () -> room.close(true)));
         acts.addView(chip(s(R.string.avatar_sc_delete), false, s(R.string.avatar_sc_delete_hover), () -> com.fadcam.ui.faditor.StudioDialog.danger(c)
                 .setTitle(s(R.string.avatar_sc_delete_title, sc.name()))
@@ -420,7 +420,7 @@ final class SceneCards {
         // the same words carry the pilot's icon wherever they are (al-scene-ui.js: Another one plus, Remove and Delete trash, Name it note)
         if (t.equals(s(R.string.avatar_sc_another))) RoomChip.icon(v, R.drawable.av_ic_plus);
         else if (t.equals(s(R.string.avatar_sc_remove)) || t.equals(s(R.string.avatar_sc_delete))) RoomChip.icon(v, R.drawable.av_ic_trash);
-        else if (t.equals(s(R.string.avatar_sc_rename))) RoomChip.icon(v, R.drawable.av_ic_note);
+        else if (t.equals(s(R.string.avatar_sc_name_it))) RoomChip.icon(v, R.drawable.av_ic_note);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, px(32));
         lp.rightMargin = px(6);
         v.setLayoutParams(lp);

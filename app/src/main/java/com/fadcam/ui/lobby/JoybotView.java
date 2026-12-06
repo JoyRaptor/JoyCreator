@@ -50,8 +50,7 @@ public final class JoybotView extends FrameLayout {
     /** How far he dips when he smiles, as a fraction of his own height. */
     private static final float DIP_FRACTION = 0.05f;
     /** Idle float amplitude, as a fraction of his height. */
-    private static final float HOVER_FRACTION = 0.016f;
-    private static final long HOVER_PERIOD_MS = 4000L;
+    private static final long HOVER_PERIOD_MS = JoybotHover.PERIOD_MS;
     /** How long a smile lasts before he settles back. */
     private static final long SMILE_HOLD_MS = 1100L;
     /** Cross-fade between the two faces. Fast: an expression is a change, not a dissolve. */
@@ -1598,8 +1597,11 @@ public final class JoybotView extends FrameLayout {
         hover.setInterpolator(null);   // a sine is already eased; an interpolator on top
                                        // of it would make the float lurch at the ends
         hover.addUpdateListener(a -> {
-            float amp = getHeight() * HOVER_FRACTION;
-            hoverOffset = (float) Math.sin((float) a.getAnimatedValue()) * amp;
+            // Drawn only when he has moved a quarter of a pixel (JoybotHover): the same float, without redrawing the
+            // whole lobby every frame for a move no screen can show.
+            float shown = JoybotHover.drawn(JoybotHover.raw((float) a.getAnimatedValue(), getHeight()));
+            if (shown == hoverOffset) return;
+            hoverOffset = shown;
             applyOffsets();
         });
         hover.start();

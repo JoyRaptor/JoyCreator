@@ -221,7 +221,10 @@ final class LobbyHeroMotion {
         drift.addUpdateListener(a -> {
             float t = (float) a.getAnimatedValue();
             // Ease each end so the turn-around is never seen: a slow sine, not a bounce.
-            float e = (float) (0.5 - 0.5 * Math.cos(Math.PI * t));
+            float e = com.fadcam.ui.lobby.hero.HeroPick.driftStep(
+                    (float) (0.5 - 0.5 * Math.cos(Math.PI * t)), art.getWidth() * ZOOM);
+            // Moved on only by a quarter pixel at a time (about a tenth of a pixel a frame otherwise): the card is
+            // drawn when the drift visibly moves, not every frame. Setting the same scale again draws nothing.
             float s = 1f + ZOOM * e;
             art.setScaleX(s);
             art.setScaleY(s);

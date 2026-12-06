@@ -103,6 +103,17 @@ public final class HeroPick {
         return new int[]{n, s, cols, rows};
     }
 
+    /**
+     * The drift's progress {@code e} (0 to 1) as drawn: moved on only once the picture has travelled a quarter of a
+     * pixel ({@code travelPx} is how far its farthest point goes over the whole drift). The slow drift moves about a
+     * tenth of a pixel a frame, so drawing every frame redrew the card for moves no screen shows.
+     */
+    public static float driftStep(float e, float travelPx) {
+        if (travelPx <= 0f) return e;
+        int n = Math.max(1, Math.round(travelPx / 0.25f));   // quarter-pixel steps over the whole way
+        return Math.round(Math.min(1f, Math.max(0f, e)) * n) / (float) n;
+    }
+
     /** Small frames are pixel art: at most 128 pixels on the long side. */
     public static boolean looksLikePixelArt(int frameW, int frameH) {
         return frameW > 0 && frameH > 0 && Math.max(frameW, frameH) <= 128;

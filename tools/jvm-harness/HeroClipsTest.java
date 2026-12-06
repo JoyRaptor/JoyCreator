@@ -29,6 +29,7 @@ public final class HeroClipsTest {
         fallbacks();
         sizes();
         moments();
+        drift();
         System.out.println("hero clips: " + pass + " checks, " + fail + " failed");
         if (fail > 0) System.exit(1);
     }
@@ -218,5 +219,27 @@ public final class HeroClipsTest {
         float[] mz = HeroMoments.measure(busy, l3, new float[n]);
         check("a busy frame has detail", mz[1] > 0.9f);
         check("the first frame counts as moving (nothing to compare)", mb[2] == 1f);
+    }
+    // ---- the drift draws only when it visibly moves ---------------------------------------------------
+
+    /** 18 s of the drift at 60 frames a second over a 1080 px card, stepped the way LobbyHeroMotion steps it. */
+    static void drift() {
+        float w = 1080f, zoom = 0.06f;
+        int frames = 18 * 60, moves = 0;
+        float last = Float.NaN, worstPx = 0f;
+        for (int i = 0; i <= frames; i++) {
+            float t = i / (float) frames;
+            float e = (float) (0.5 - 0.5 * Math.cos(Math.PI * t));
+            float shown = HeroPick.driftStep(e, w * zoom);
+            if (i > 0 && shown != last) moves++;
+            last = shown;
+            worstPx = Math.max(worstPx, Math.abs(shown - e) * w * zoom);
+        }
+        float perSecond = moves / 18f;
+        check("the drift redraws the card only when it has moved a quarter pixel (" + perSecond + "/s), not every frame",
+                perSecond <= 20f);
+        check("the drift is never drawn more than an eighth of a pixel from its path", worstPx <= 0.125f + 1e-3f);
+        check("the drift still reaches both ends", HeroPick.driftStep(0f, w * zoom) == 0f && HeroPick.driftStep(1f, w * zoom) == 1f);
+        check("a card with no size yet still drifts (no step)", HeroPick.driftStep(0.37f, 0f) == 0.37f);
     }
 }

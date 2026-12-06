@@ -109,8 +109,8 @@ public final class MapHeader extends LinearLayout {
         pathRow.addView(v, lp);
     }
 
-    /** The four-way row under the path. */
-    private int jumpsBefore = -1;
+    /** Perform's head is the four-way row only; the card's shortcuts (whether it asked for them) come back when it ends. */
+    private boolean railOnly, jumpsWanted;
 
     /**
      * Perform (lane C, checklist item 30): only the four-way row shows, as the pilot's Perform head; the body map, the path with
@@ -119,13 +119,8 @@ public final class MapHeader extends LinearLayout {
     public void railOnly(boolean on) {
         map.setVisibility(on ? GONE : VISIBLE);
         pathRow.setVisibility(on ? GONE : VISIBLE);
-        if (on && jumpsBefore < 0) {
-            jumpsBefore = jumpScroll.getVisibility();
-            jumpScroll.setVisibility(GONE);
-        } else if (!on && jumpsBefore >= 0) {
-            jumpScroll.setVisibility(jumpsBefore);
-            jumpsBefore = -1;
-        }
+        railOnly = on;
+        jumpScroll.setVisibility(!on && jumpsWanted ? VISIBLE : GONE);      // (the card's latest shortcuts, not the ones from before Perform)
     }
 
     public void setRail(View rail) {
@@ -165,7 +160,8 @@ public final class MapHeader extends LinearLayout {
                 jumpRow.addView(chip, lp);
             }
         }
-        jumpScroll.setVisibility(jumpRow.getChildCount() > 0 ? VISIBLE : GONE);
+        jumpsWanted = jumpRow.getChildCount() > 0;
+        jumpScroll.setVisibility(jumpsWanted && !railOnly ? VISIBLE : GONE);
         jumpScroll.scrollTo(0, 0);
     }
 

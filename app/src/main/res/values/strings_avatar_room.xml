@@ -573,6 +573,9 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="avatar_hint_perform_walk"><![CDATA[<b>Perform.</b> Drag the <b>body</b> and it walks. Drag the <b>head</b>, a <b>hand</b> or a <b>foot</b> with other fingers at the same time. Two fingers on empty space zoom.]]></string>
     <string name="avatar_hint_perform_still"><![CDATA[<b>Perform.</b> Drag the <b>head</b> to turn, a <b>hand</b> to reach, the <b>body</b> to lean.]]></string>
     <string name="avatar_hint_recording"><![CDATA[<b>Recording.</b> Everything you do is kept. Tap the square to stop.]]></string>
+    <!-- lane E2 (audit 39): a scene's Set up says the scene's line, the pilot's setupCard coach -->
+    <string name="avatar_hint_scene_setup_none"><![CDATA[<b>Set up.</b> Bring things in. Tap one on the stage to take it.]]></string>
+    <string name="avatar_hint_scene_setup_item"><![CDATA[<b>%1$s.</b> Place it in <b>Arrange</b>.]]></string>
     <!-- the Menu as the pilot's sheet (audit item 4) -->
     <string name="avatar_menu_title">Avatar Studio</string>
     <string name="avatar_new_avatar_card">Create new avatar</string>

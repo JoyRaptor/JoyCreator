@@ -2087,6 +2087,13 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         String key = cc.joycreator.avatar.ui.StageHint.key(stageIndex, role, !whole && "set".equals(n.type), !whole && n.json.optJSONObject("limb") != null,
                 walks, inputs.recorder.recording());
         String name = whole ? characterName() : cc.joycreator.avatar.ui.RoleNames.of(n.role, n.name);
+        boolean inScene = sceneRoom != null && sceneRoom.isOpen() && sceneRoom.scene() != null;
+        org.json.JSONObject taken = inScene && sceneRoom.selected() != null ? sceneRoom.scene().item(sceneRoom.selected()) : null;
+        String sk = inScene ? cc.joycreator.avatar.ui.StageHint.sceneKey(stageIndex, taken == null ? null : taken.optString("name")) : null;
+        if (sk != null) {                                              // a scene's Set up says the scene's line (lane E2, audit 39)
+            key = sk;
+            name = taken == null ? "" : taken.optString("name");
+        }
         String sig = key + "|" + name + "|" + (stageIndex >= 2);
         if (sig.equals(hintSig)) return;
         hintSig = sig;

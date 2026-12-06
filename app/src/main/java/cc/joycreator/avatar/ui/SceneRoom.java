@@ -939,7 +939,8 @@ public final class SceneRoom {
         rebuild();
     }
 
-    String selected() {
+    /** The id of the thing taken on the stage, or null (the room's hint pill says its name on Set up). */
+    public String selected() {
         return sel;
     }
 

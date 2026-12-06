@@ -535,10 +535,10 @@ public final class PartsView extends ScrollView {
         buttons.setPadding(0, px(8), 0, 0);
         fitSection(node);
         ArrangeSections.masks(getContext(), column, doc, node, more, dp);
-        buttons.addView(chip(getContext().getString(R.string.avatar_very_back), false, v -> host.restack(node.id, Integer.MIN_VALUE), getContext().getString(R.string.avatar_hover_very_back)));
-        buttons.addView(chip(getContext().getString(R.string.avatar_back_one), false, v -> host.restack(node.id, -1), getContext().getString(R.string.avatar_hover_back_one)));
-        buttons.addView(chip(getContext().getString(R.string.avatar_forward_one), false, v -> host.restack(node.id, 1), getContext().getString(R.string.avatar_hover_forward_one)));
-        buttons.addView(chip(getContext().getString(R.string.avatar_very_front), false, v -> host.restack(node.id, Integer.MAX_VALUE), getContext().getString(R.string.avatar_hover_very_front)));
+        buttons.addView(chip(getContext().getString(R.string.avatar_very_back), false, v -> host.restack(node.id, Integer.MIN_VALUE), getContext().getString(R.string.avatar_hover_very_back), R.drawable.av_ic_tile_bottom));
+        buttons.addView(chip(getContext().getString(R.string.avatar_back_one), false, v -> host.restack(node.id, -1), getContext().getString(R.string.avatar_hover_back_one), R.drawable.av_ic_tile_under));
+        buttons.addView(chip(getContext().getString(R.string.avatar_forward_one), false, v -> host.restack(node.id, 1), getContext().getString(R.string.avatar_hover_forward_one), R.drawable.av_ic_tile_over));
+        buttons.addView(chip(getContext().getString(R.string.avatar_very_front), false, v -> host.restack(node.id, Integer.MAX_VALUE), getContext().getString(R.string.avatar_hover_very_front), R.drawable.av_ic_tile_top));
         HorizontalScrollView bs = RoomChip.fadeEdges(new HorizontalScrollView(getContext()));
         bs.setHorizontalScrollBarEnabled(false);
         bs.addView(buttons);
@@ -607,11 +607,11 @@ public final class PartsView extends ScrollView {
         scroll.addView(row);
         column.addView(scroll);
         LinearLayout chips = new LinearLayout(c);
-        chips.addView(chip(c.getString(R.string.avatar_back_one), false, v -> stackDo(node, null, "back one", (ch, pid, n, d) -> cc.joycreator.avatar.file.Stack.step(ch, pid, d, n, -1)), c.getString(R.string.avatar_hover_back_one)));
-        chips.addView(chip(c.getString(R.string.avatar_forward_one), false, v -> stackDo(node, null, "forward one", (ch, pid, n, d) -> cc.joycreator.avatar.file.Stack.step(ch, pid, d, n, 1)), c.getString(R.string.avatar_hover_forward_one)));
+        chips.addView(chip(c.getString(R.string.avatar_back_one), false, v -> stackDo(node, null, "back one", (ch, pid, n, d) -> cc.joycreator.avatar.file.Stack.step(ch, pid, d, n, -1)), c.getString(R.string.avatar_hover_back_one), R.drawable.av_ic_tile_under));
+        chips.addView(chip(c.getString(R.string.avatar_forward_one), false, v -> stackDo(node, null, "forward one", (ch, pid, n, d) -> cc.joycreator.avatar.file.Stack.step(ch, pid, d, n, 1)), c.getString(R.string.avatar_hover_forward_one), R.drawable.av_ic_tile_over));
         final boolean isBack = z != null && "back".equals(z.optString("how")), isFront = z != null && "front".equals(z.optString("how"));
-        chips.addView(chip(c.getString(R.string.avatar_very_back), isBack, v -> stackDo(node, null, "very back", (ch, pid, n, d) -> cc.joycreator.avatar.file.Stack.setZ(ch, pid, n, isBack ? null : new JSONObject().put("how", "back"))), c.getString(R.string.avatar_hover_very_back)));
-        chips.addView(chip(c.getString(R.string.avatar_very_front), isFront, v -> stackDo(node, null, "very front", (ch, pid, n, d) -> cc.joycreator.avatar.file.Stack.setZ(ch, pid, n, isFront ? null : new JSONObject().put("how", "front"))), c.getString(R.string.avatar_hover_very_front)));
+        chips.addView(chip(c.getString(R.string.avatar_very_back), isBack, v -> stackDo(node, null, "very back", (ch, pid, n, d) -> cc.joycreator.avatar.file.Stack.setZ(ch, pid, n, isBack ? null : new JSONObject().put("how", "back"))), c.getString(R.string.avatar_hover_very_back), R.drawable.av_ic_tile_bottom));
+        chips.addView(chip(c.getString(R.string.avatar_very_front), isFront, v -> stackDo(node, null, "very front", (ch, pid, n, d) -> cc.joycreator.avatar.file.Stack.setZ(ch, pid, n, isFront ? null : new JSONObject().put("how", "front"))), c.getString(R.string.avatar_hover_very_front), R.drawable.av_ic_tile_top));
         if (z != null)
             chips.addView(chip(c.getString(pose != null ? R.string.avatar_as_standing : R.string.avatar_its_own_place), false, v -> stackDo(node, null, "its own place", (ch, pid, n, d) -> cc.joycreator.avatar.file.Stack.setZ(ch, pid, n, null)), c.getString(R.string.avatar_hover_forget_order)));
         HorizontalScrollView cs = RoomChip.fadeEdges(new HorizontalScrollView(c));
@@ -691,6 +691,11 @@ public final class PartsView extends ScrollView {
 
     private View chip(String text, boolean on, View.OnClickListener tap, String hover) {
         return RoomChip.make(getContext(), text, on, hover, tap);
+    }
+
+    /** {@link #chip} with the pilot's icon at its start (al-icons.js CHIP table; lane F, item 28). */
+    private View chip(String text, boolean on, View.OnClickListener tap, String hover, int iconId) {
+        return RoomChip.make(getContext(), text, on, hover, tap, iconId);
     }
 
     private TextView heading(String s) {

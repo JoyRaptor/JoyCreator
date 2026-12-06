@@ -95,67 +95,66 @@ public class AvatarLaneKTest {
             check("the head card's Eyes chip", chip[0] != null, "none");
             if (chip[0] != null) ui(() -> chip[0].performClick());
             Emu.sleep(3500);                                                     // (the stage glides in on the eyes)
+            java.util.List<String> drawn = new java.util.ArrayList<>();
+            java.util.Set<?>[] lit = {null};
+            android.graphics.Rect area = new android.graphics.Rect();
             String[] info = {null};
             ui(() -> {
                 Object st = get("stage");
+                ((android.view.View) st).getGlobalVisibleRect(area);
                 Object look = null;
                 try {
                     look = st.getClass().getMethod("look").invoke(st);
                 } catch (Exception ignored) {
                 }
-                StringBuilder b = new StringBuilder("in hand ").append(get("inHand")).append(", look ").append(look).append(", pupils drawn:");
                 java.util.List<?> order = null;
+                Object gs = get("glStage");
                 try {
-                    Object gs = get("glStage");
                     order = (java.util.List<?>) gs.getClass().getMethod("drawOrder").invoke(gs);
-                } catch (Exception ignored) {
+                    Field sp = gs.getClass().getDeclaredField("spot");
+                    sp.setAccessible(true);
+                    lit[0] = (java.util.Set<?>) sp.get(gs);
+                } catch (Exception e) {
+                    log.append("glStage: ").append(e).append('
+');
                 }
                 final java.util.List<?> ord = order;
                 cc.joycreator.avatar.file.CharacterDoc ch = (cc.joycreator.avatar.file.CharacterDoc) get("character");
                 if (ch != null) ch.walk((n, d, p) -> {
-                    if ("pupil".equals(n.role) && ord != null && ord.contains(n.id)) b.append(' ').append(n.id);
+                    if ("pupil".equals(n.role) && ord != null && ord.contains(n.id)) drawn.add(n.id);
                 });
-                info[0] = b.toString();
+                info[0] = "in hand " + get("inHand") + ", look " + look + ", pupils drawn " + drawn + ", lit " + lit[0] + ", stage " + area.toShortString();
             });
-            log.append(info[0]).append('\n');
+            log.append(info[0]).append('
+');
+            boolean all = drawn.size() >= 2 && lit[0] != null && lit[0].containsAll(drawn);
+            check("both eyes' drawings are in the Spotlight (every pupil drawn is lit)", all, "drawn " + drawn + ", lit " + lit[0]);
             shot("13-eyes-picked");
             Bitmap s = Emu.screen();
             if (s != null) {
-                int w = s.getWidth(), h = s.getHeight();
-                int[] cols = new int[w];
-                int lit = 0, x0 = w, x1 = 0, y0 = h, y1 = 0;
-                for (int y = h / 10; y < h * 55 / 100; y++)
-                    for (int x = 0; x < w; x++) {
+                int lime = 0, x0 = s.getWidth(), x1 = 0, y0 = s.getHeight(), y1 = 0;
+                for (int y = Math.max(0, area.top); y < Math.min(s.getHeight(), area.bottom); y++)
+                    for (int x = Math.max(0, area.left); x < Math.min(s.getWidth(), area.right); x++) {
                         int c = s.getPixel(x, y), r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
                         if (g > 150 && g > r + 25 && g > b + 50) {
-                            cols[x]++;
-                            lit++;
+                            lime++;
                             x0 = Math.min(x0, x);
                             x1 = Math.max(x1, x);
                             y0 = Math.min(y0, y);
                             y1 = Math.max(y1, y);
                         }
                     }
-                int clusters = 0, run = 0, gap = 0;
-                int minGap = Math.max(8, w / 60);
-                for (int x = 0; x < w; x++) {
-                    if (cols[x] > 0) {
-                        if (run == 0) clusters++;
-                        run += cols[x];
-                        gap = 0;
-                    } else if (run > 0 && ++gap >= minGap) run = 0;
-                }
-                log.append("lit lime pixels ").append(lit).append(" in x ").append(x0).append('-').append(x1).append(", y ").append(y0).append('-').append(y1)
-                        .append(", clusters ").append(clusters).append('\n');
-                if (lit > 0) {                                                   // a close-up of the eyes for the pair
-                    int pad = Math.max(40, (x1 - x0) / 2);
-                    int cx0 = Math.max(0, x0 - pad), cy0 = Math.max(0, y0 - pad), cx1 = Math.min(w, x1 + pad), cy1 = Math.min(h, y1 + pad);
+                log.append("lit lime pixels on the stage ").append(lime).append(" in x ").append(x0).append('-').append(x1).append(", y ").append(y0).append('-').append(y1).append('
+');
+                if (lime > 0) {                                                  // a close-up of the eyes for the pair
+                    int pad = Math.max(120, (x1 - x0));
+                    int cx0 = Math.max(0, x0 - pad), cy0 = Math.max(0, y0 - pad), cx1 = Math.min(s.getWidth(), x1 + pad), cy1 = Math.min(s.getHeight(), y1 + pad);
                     Bitmap crop = Bitmap.createBitmap(s, cx0, cy0, cx1 - cx0, cy1 - cy0);
                     Emu.save(crop, new File(out, "13-eyes-close.png"));
                     crop.recycle();
                 }
                 s.recycle();
-                check("both eyes lit with their rim (two clusters of lit lime)", clusters >= 2 && lit >= 40, "lit " + lit + ", clusters " + clusters);
+                check("the lit eyes show the pupil drawing's lime rim on the stage", lime >= 40, "lit lime " + lime);
             }
         } finally {
             close("lanek-eyes.txt");

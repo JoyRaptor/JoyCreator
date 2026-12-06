@@ -137,6 +137,54 @@ public class AvatarSaveDotTest {
         }
     }
 
+    /** The auditor's second case (b2d4545ed): into a scene and back to the Empty scene, no edit, and the dot lit purple. */
+    @Test
+    public void aSceneAndBackToEmptyLeavesTheDotAlone() throws Exception {
+        Context app = Emu.ins().getTargetContext();
+        File out = Emu.dir("save-dot-scene");
+        StringBuilder log = new StringBuilder("save dot, a scene and back\n");
+        try {
+            AvatarSendToStudioTest.chooseFolder(app, out, log);                 // (a new scene is kept in the folder at once)
+            app.startActivity(new Intent(app, AvatarRoomActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            Emu.sleep(4000);
+            room = Emu.resumed(AvatarRoomActivity.class, 60_000);
+            Emu.sleep(5000);
+            String[] fresh = dot();
+            log.append("fresh Topps: ").append(fresh[0]).append(" / ").append(fresh[1]).append('\n');
+            Object scenes = field(room, "sceneRoom");
+            ui(() -> {
+                try {
+                    scenes.getClass().getMethod("create", String.class, String.class).invoke(scenes, "plain", "Dot test");
+                } catch (ReflectiveOperationException e) {
+                    throw new RuntimeException(e);
+                }
+            });
+            Emu.sleep(5000);                                                     // (Topps walks in; the scene saves itself)
+            String[] inScene = dot();
+            log.append("in the scene: ").append(inScene[0]).append(" / ").append(inScene[1]).append('\n');
+            ui(() -> {                                                           // the Empty scene card: SceneUi closes the scene
+                try {
+                    scenes.getClass().getMethod("close", boolean.class).invoke(scenes, true);
+                } catch (ReflectiveOperationException e) {
+                    throw new RuntimeException(e);
+                }
+            });
+            Emu.sleep(4000);
+            String[] back = dot();
+            log.append("back to Empty: ").append(back[0]).append(" / ").append(back[1]).append('\n');
+            Emu.save(Emu.screen(), new File(out, "1-back-to-empty.png"));
+            assertEquals("a scene with no edit leaves the dot's colour alone", fresh[1], inScene[1]);
+            assertEquals("back to the Empty scene with no edit, the dot is still faint (words)", fresh[0], back[0]);
+            assertEquals("back to the Empty scene with no edit, the dot is still faint (colour)", fresh[1], back[1]);
+        } finally {
+            Log.i(Emu.TAG, log.toString());
+            try (java.io.FileWriter w = new java.io.FileWriter(new File(out, "dot.txt"))) {
+                w.write(log.toString());
+            }
+            if (room != null) Emu.ins().runOnMainSync(() -> room.finish());
+        }
+    }
+
     /** Opens Pip first (another character on the stage), then the file at {@code path} as the menu's folder list does. */
     private String[] openFromMenu(String path) throws Exception {
         ui(() -> room.openBuiltIn(cc.joycreator.avatar.file.CharacterAssets.PIP));

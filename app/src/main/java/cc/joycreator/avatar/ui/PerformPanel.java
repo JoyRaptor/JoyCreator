@@ -146,6 +146,24 @@ public final class PerformPanel extends LinearLayout {
 
         /** A character setting (blinks, breathing ...) as one named undo step. */
         void setSetting(String key, boolean on, String stepName);
+
+        /** The "Use it" row that ends Perform (audit item 33): only where Export and the sprite sheet work. */
+        default boolean useIt() {
+            return false;
+        }
+
+        /** Use it: Export (the room's own export sheet, the same as the top bar's). */
+        default void exportNow() {
+        }
+
+        /** Use it: whether Sprite sheet is offered here (a character on its own, not a scene). */
+        default boolean spriteSheetShown() {
+            return false;
+        }
+
+        /** Use it: bake the take to a sprite sheet for Sprite Lab, VisLab and Studio ({@link cc.joycreator.avatar.perform.TakeSheet}). */
+        default void spriteSheet() {
+        }
     }
 
     private final Host host;
@@ -493,6 +511,16 @@ public final class PerformPanel extends LinearLayout {
         if (!"front".equals(doc.json.optJSONObject("settings") == null ? "front" : doc.json.optJSONObject("settings").optString("facing", "front")))
             alive.addView(aliveChip(c, "autoFlip", false, R.string.avatar_turns_around, R.string.avatar_hover_turns_around));
         column.addView(alive);
+
+        // Use it: what the performance is for, ending the panel as the pilot's
+        if (takeBar && host.useIt()) {
+            column.addView(label(c.getString(R.string.avatar_use_it)));
+            ChipWrap use = new ChipWrap(c, px(6));
+            use.addView(chip(c, c.getString(R.string.avatar_use_export), c.getString(R.string.avatar_hover_use_export), v -> host.exportNow()));
+            if (host.spriteSheetShown())
+                use.addView(chip(c, c.getString(R.string.avatar_use_sprite_sheet), c.getString(R.string.avatar_hover_use_sprite_sheet), v -> host.spriteSheet()));
+            column.addView(use);
+        }
         refreshSettings(doc);
         paintChips();
         if (faceSheet != null && faceSheet.isOpen()) faceSheet.rebuild();

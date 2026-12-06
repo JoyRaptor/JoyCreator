@@ -67,7 +67,30 @@ public final class DangleSim {
         public float spring = 1f;
         /** How far past rest a bone may sit, as a fraction. 0 keeps bones exactly rigid. */
         public float maxStretch = 0f;
+
+        /**
+         * THE DRAWN SHAPE IS THE REST (puppet pins, ANI-1 12-06).
+         *
+         * <p>Off (the default, and what the avatar preview uses): the chain starts hanging
+         * straight down from its anchor and gravity keeps pulling it there. That is right for a
+         * strip of hair drawn hanging, and wrong for a puppet: a tail drawn sideways was yanked
+         * straight down at frame 0, and with only one other pin holding the picture the mesh
+         * read that as the whole figure turning 90 degrees onto its side.
+         *
+         * <p>On: the chain starts exactly as it was drawn, and instead of falling it is pulled
+         * back towards its drawn shape (each segment towards its drawn direction from the one
+         * before). Left alone it does not move at all; when the anchor moves it lags, swings and
+         * settles back to the drawing. {@link #gravity} is then how hard that pull is (how heavy
+         * the tail feels), and wind still pushes it.
+         */
+        public boolean holdRestShape = false;
     }
+
+    /**
+     * Pull back to the drawn shape, per second squared, at the default gravity (2200 px/s²).
+     * About 11 rad/s: one swing takes a bit over half a second, a tail's natural pace.
+     */
+    private static final float REST_PULL = 120f;
 
     private Params params = new Params();
 
@@ -78,6 +101,7 @@ public final class DangleSim {
 
     private final int nodeCount;
     private final float[] restLen;   // bone lengths, px
+    private final float[] restDx, restDy; // each node's drawn offset from the node before it, px
     private final float[] x, y;      // current node positions, px (view/world space)
     private final float[] px, py;    // previous positions (verlet state)
     private boolean primed = false;
@@ -89,10 +113,14 @@ public final class DangleSim {
     public DangleSim(List<float[]> restPinsPx) {
         nodeCount = restPinsPx.size();
         restLen = new float[Math.max(0, nodeCount - 1)];
+        restDx = new float[nodeCount];
+        restDy = new float[nodeCount];
         for (int i = 0; i < nodeCount - 1; i++) {
             float dx = restPinsPx.get(i + 1)[0] - restPinsPx.get(i)[0];
             float dy = restPinsPx.get(i + 1)[1] - restPinsPx.get(i)[1];
             restLen[i] = (float) Math.sqrt(dx * dx + dy * dy);
+            restDx[i + 1] = dx;
+            restDy[i + 1] = dy;
         }
         x = new float[nodeCount];
         y = new float[nodeCount];
@@ -116,14 +144,27 @@ public final class DangleSim {
     public void step(float anchorX, float anchorY, float dtSeconds) {
         if (nodeCount == 0) return;
         if (!primed) {
-            // First contact: hang straight down from the anchor, at rest.
-            float cy = anchorY;
-            for (int i = 0; i < nodeCount; i++) {
-                x[i] = anchorX;
-                y[i] = cy;
-                px[i] = x[i];
-                py[i] = y[i];
-                if (i < nodeCount - 1) cy += restLen[i];
+            if (params.holdRestShape) {
+                // First contact: exactly as drawn, carried along with the anchor.
+                float cx = anchorX, cy = anchorY;
+                for (int i = 0; i < nodeCount; i++) {
+                    cx += restDx[i];
+                    cy += restDy[i];
+                    x[i] = cx;
+                    y[i] = cy;
+                    px[i] = cx;
+                    py[i] = cy;
+                }
+            } else {
+                // First contact: hang straight down from the anchor, at rest.
+                float cy = anchorY;
+                for (int i = 0; i < nodeCount; i++) {
+                    x[i] = anchorX;
+                    y[i] = cy;
+                    px[i] = x[i];
+                    py[i] = y[i];
+                    if (i < nodeCount - 1) cy += restLen[i];
+                }
             }
             primed = true;
         }
@@ -137,14 +178,29 @@ public final class DangleSim {
         float keep = params.damping * (0.7f + 0.6f * clamp01(params.mass));
         if (keep > 0.995f) keep = 0.995f;
         float ax = params.windX * dt * dt;
-        float ay = params.gravity * dt * dt + params.windY * dt * dt;
+        float ay = params.windY * dt * dt;
+        if (!params.holdRestShape) ay += params.gravity * dt * dt;
+        // Rest-shape pull: each node towards its drawn offset from the node before it, measured
+        // from where that node sits now (before this step moves anything), so a long tail bends
+        // in a wave behind the anchor rather than each tip snapping to a fixed point.
+        float pull = params.holdRestShape
+                ? REST_PULL * Math.max(0f, params.gravity) / GRAVITY * dt * dt : 0f;
+        if (pull > 0.5f) pull = 0.5f;                           // never overshoot in one step
+        float prevX = x[0], prevY = y[0];
         for (int i = 1; i < nodeCount; i++) {
             float vx = (x[i] - px[i]) * keep;
             float vy = (y[i] - py[i]) * keep;
+            float gx = 0f, gy = 0f;
+            if (pull > 0f) {
+                gx = (prevX + restDx[i] - x[i]) * pull;
+                gy = (prevY + restDy[i] - y[i]) * pull;
+            }
+            prevX = x[i];
+            prevY = y[i];
             px[i] = x[i];
             py[i] = y[i];
-            x[i] += vx + ax;
-            y[i] += vy + ay;
+            x[i] += vx + ax + gx;
+            y[i] += vy + ay + gy;
         }
         for (int pass = 0; pass < ITERATIONS; pass++) {
             x[0] = anchorX;

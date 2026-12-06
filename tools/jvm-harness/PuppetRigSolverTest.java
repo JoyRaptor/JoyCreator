@@ -314,6 +314,24 @@ public class PuppetRigSolverTest {
         System.out.printf("    tail tip settles at y=%.3f (anchor y=%.3f)%n", tipY, rest[1]);
         // Gravity is +y here, as it is everywhere in this app's unit space.
         check("a tail left alone hangs below its anchor", tipY > rest[1] + 0.05f);
+
+        // Puppet pins (12-06): the drawn shape is the rest, so the same tail left alone stays
+        // sideways. The hanging start above is kept for the avatar preview, which draws hair
+        // hanging and relies on it.
+        MeshPoseTrack held = new MeshPoseTrack(8);
+        held.put(0L, new float[8], null);
+        held.put(2000L, new float[8], null);
+        DangleSim.Params p = PuppetRigSolver.paramsFor(0.5f, 0f, 0f, 1f, 0.5f, 0.5f, 0f);
+        p.holdRestShape = true;
+        PuppetRigSolver.bakeDangle(tail(), rest, held, 0L, 2000L, 16, p);
+        float worst = 0f;
+        for (long t = 0; t < 2000L; t += 16) {
+            java.util.Arrays.fill(at, 0f);
+            held.valueAt(t, at);
+            for (float v : at) worst = Math.max(worst, Math.abs(v));
+        }
+        check("holding its drawn shape, the same tail does not move at all (" + worst + ")",
+                worst < 1e-4f);
     }
 
     static void theBakeLeavesOtherPinsAlone() {

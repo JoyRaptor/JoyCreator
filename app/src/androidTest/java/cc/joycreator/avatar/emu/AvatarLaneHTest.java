@@ -71,7 +71,20 @@ public class AvatarLaneHTest {
             ui(() -> chip[0] = byHover((View) get("performPanel"), room.getString(R.string.avatar_hover_mic)));
             if (chip[0] == null) ui(() -> chip[0] = byText((View) get("performPanel"), room.getString(R.string.avatar_mic)));
             check("a Mic chip to press", chip[0] != null, "none found");
+            boolean[] seen = {false};
             if (chip[0] != null) {
+                ui(() -> {                                                       // (Use it above scrolled the column to its foot)
+                    android.widget.ScrollView sc = firstScroll((View) get("performPanel"));
+                    if (sc != null) sc.scrollTo(0, 0);
+                });
+                Emu.sleep(600);
+                ui(() -> {
+                    android.graphics.Rect vis = new android.graphics.Rect();
+                    seen[0] = chip[0].getGlobalVisibleRect(vis) && vis.width() == chip[0].getWidth() && vis.height() == chip[0].getHeight();
+                });
+                check("the Mic chip is wholly on screen to press", seen[0], "scrolled away or covered");
+            }
+            if (chip[0] != null && seen[0]) {
                 int[] at = new int[2];
                 ui(() -> chip[0].getLocationOnScreen(at));
                 float x = at[0] + chip[0].getWidth() / 2f, y = at[1] + chip[0].getHeight() / 2f;

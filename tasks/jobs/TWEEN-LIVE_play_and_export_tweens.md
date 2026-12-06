@@ -56,7 +56,7 @@ saved setting and the maths exist but nothing on screen uses them: no toggle, pl
 - [x] Piece 3 (screen): `BoardRuntimeController` wakes every tween tick and sends samples through
       `Host.previewTweens`; frame menu row "Tween to next frame" / "Stop the tween" (`FrameTweenToggle`: one undo
       step, a 1-tick frame is held for 2 in the same change, a sentence says so); strip cells of tweening frames are
-      cyan with a cyan "�n" and a hover label. The row is a menu text toggle, not a tick box (follow-up).
+      cyan with a cyan "×n" and a hover label. The row is a menu text toggle, not a tick box (follow-up).
 - [x] Piece 4 (export): `TweenExportRenderer` (board export and the Studio handoff) draws plain frames exactly as
       before and in-betweens from tiles the engine redraws for that sample (`tweenExportTiles`), same compositor as
       the screen. Play-all export (`SceneAnimExportRunner`) still exports tweens plain (follow-up).
@@ -65,6 +65,22 @@ saved setting and the maths exist but nothing on screen uses them: no toggle, pl
 - Cloud on `6d7c84284`: jb-core 3134/0 failed, jb-androidkit 1481/0, jb-android 740/0 (run alone: in one run with
   the other suites Gradle's configuration cache fails before any test, a tooling fault); APK built.
 - Refused plainly with a sentence (plays the frames): turned/scaled watercolour washes, captured lines, tile boards.
+
+## Resume note (paused 12-06 by the orchestrator: budget to Avatar until 12-11)
+- Landed on `joy-creator` at `98b6aa100`: pieces 1-4 and the docs (cloud: jb-core 3139, jb-androidkit 1487,
+  jb-android 755, none failed).
+- Branch `claude/tween-live-970f80` adds (NOT on joy-creator yet) `dd29d81d2`: the probe reports why a second
+  in-between is missing and proves a loop reuses instead of redrawing (`TweenPreviews.renders`). APK built in the
+  cloud (run 47606576569); its download was stopped by the pause.
+- Note 9 run 1 (`c2cc4db62`, 12-05, 30 °C, 1293 saved files unchanged): PASS for the on-screen in-between
+  (4 of 28 tiles changed), export = screen exactly (10 tiles), plain tick hides it, document/lines/undo untouched.
+  FAIL at "a second in-between was not kept" (tick 1 after tick 2): either refused (sentence not captured then) or
+  drawn empty. The cache logic is fine (read); the document object is stable, so not a cache reset.
+- Next: `cloud-build.ps1 fetch 47606576569`, write a receipt, Home under the lock, then
+  `run_native_probe.py <fresh dir> tweenProbe --receipt ... --install --lane "Tween live"`; read the failure, fix,
+  rerun until the real-edit oracle phase passes; then land `dd29d81d2` + fix, owner hands-on look, card/STATE/roadmap.
+- Also owed: unexpected-exception refusals should show a plain sentence (not the exception text), a tick box for
+  the menu row, Play-all export.
 
 ## Specs, handoffs and evidence
 - [JB-5.40 tweens spec](../joybrush/specs/JB-5.40_tweens.md) (decisions T1-T9).

@@ -498,7 +498,10 @@ public final class SceneRoom {
             else obj(out, it, V);
         }
         for (JSONObject it : L.fronts) pane(out, it, -0.15, V, false);
-        gl.frame(out, picture, (float) V[0], (float) V[1], (float) V[2], dt);
+        // the picture area (the pilot's R.clip): the frame when it is on and the scene alive, otherwise the scene's own stage; Studio's
+        // doodle backdrop round it either way (checklist 11: with no picture the scene floated on black)
+        float[] clip = picture != null ? picture : new float[]{(float) V[1], (float) V[2], (float) (V[1] + SceneGeometry.W * V[0]), (float) (V[2] + SceneGeometry.H * V[0])};
+        gl.frame(out, clip, (float) V[0], (float) V[1], (float) V[2], dt);
         pushAtEdge(dt, glassW);
         waitingTabs(glassW, glassH, V);
         if (dirtyCard && stage != 3) {

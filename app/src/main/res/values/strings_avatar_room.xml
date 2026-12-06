@@ -592,4 +592,19 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="ava_export_go_frame_hover">Share a picture of the character as it stands now</string>
     <string name="ava_export_go_video">Make the video</string>
     <string name="ava_export_go_video_hover">Open Video Studio with the character on its colour, and its export sheet</string>
+    <string name="avatar_hover_layer_fold">Fold %1$s away</string>
+    <string name="avatar_hover_layer_unfold">Show what is inside %1$s</string>
+    <!-- Layers' part tags (the pilot's AL.ROLES labels): a role key, then its word at the same place in the next list -->
+    <string-array name="avatar_layer_tag_roles" translatable="false">
+        <item>head</item><item>face</item><item>eyeL</item><item>eyeR</item><item>pupil</item><item>eyeball</item><item>blink</item>
+        <item>lidU</item><item>lidL</item><item>browL</item><item>browR</item><item>nose</item><item>mouth</item><item>jaw</item>
+        <item>hair</item><item>body</item><item>torso</item><item>armL</item><item>armR</item><item>legL</item><item>legR</item>
+        <item>tail</item><item>prop</item><item>@set</item><item>@mirror</item>
+    </string-array>
+    <string-array name="avatar_layer_tag_words">
+        <item>Head</item><item>Face</item><item>Left eye</item><item>Right eye</item><item>Pupil</item><item>Eye white</item><item>Blink</item>
+        <item>Upper lid</item><item>Lower lid</item><item>Left brow</item><item>Right brow</item><item>Nose</item><item>Mouth</item><item>Jaw</item>
+        <item>Hair, ears, frill</item><item>Body</item><item>Torso</item><item>Left arm</item><item>Right arm</item><item>Left leg</item><item>Right leg</item>
+        <item>Tail</item><item>Something else</item><item>one of</item><item>mirror</item>
+    </string-array>
 </resources>

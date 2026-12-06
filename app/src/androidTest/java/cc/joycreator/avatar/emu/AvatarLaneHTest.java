@@ -178,6 +178,8 @@ public class AvatarLaneHTest {
             ui(() -> call("setLayersShown", true));
             Emu.sleep(1500);
             shot("5d-empty-layers");
+            ui(() -> call("selectStage", 3));                                    // (the strip shows in Perform, where the checker tapped it)
+            Emu.sleep(2000);
             if (name[0] != null) {
                 Emu.clickText("=" + name[0], 5000);
                 Emu.sleep(3500);                                                 // (the checker looked 3 s later)

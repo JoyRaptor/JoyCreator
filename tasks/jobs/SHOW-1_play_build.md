@@ -1,8 +1,31 @@
 # SHOW-1: The Play build
 
-**Milestone:** M4 (launch week 1)  ·  **State:** 🟡 candidate bundle built and phone-tested  ·  **Owner:** Play build lane (Claude Opus 5.5, 11-14)  ·  **Checked:** 2026-11-14 against the built bundle and the Note 9
+**Milestone:** M4 (launch week 1)  ·  **State:** 🟡 Smart Detection switch landed; upload bundle not yet signed  ·  **Owner:** side session for the 12-05 orchestrator (Claude Sonnet 5.5)  ·  **Checked:** 2026-12-05 in the cloud and on the Note 9
 
-## 11-14: where it stands (read this first)
+## 12-05: the Smart Detection switch is on `joy-creator`
+
+The switch built on 11-14 (`claude/mediapipe-detector-20261114`) applied cleanly: MediaPipe's `ObjectDetector`
+replaces TensorFlow Lite Task Vision, and the leftover version entries and keep rules are gone.
+
+| Check | Result |
+|---|---|
+| Play bundle, **old** library (run 47567157240) | ❌ as expected: 22 of 23 libraries aligned, `libtask_vision_jni.so` is 4096 |
+| Play bundle, **new** library (run 47567133365) | ✅ `RESULT: OK`, 21 of 21 aligned, removed parts absent |
+| `DetectorEmuTest` on the Note 9, new library | ✅ 3 of 3: drawn stop sign named at 0.95 in the right place, nothing on an empty road, old library gone |
+| Debug app, capture "On motion" with Smart Detection on | ✅ detector loaded through MediaPipe, 61 camera frames analysed, no skipped frame, no crash; settings put back |
+| Cloud Android emulator | ⛔ cannot run object detection: its ARM translator crashes with the old and the new library alike |
+
+Cloud tools added for this: `cloud-build.ps1 start <ref> defaultDebugTest` (debug app plus test app, for a real
+phone) and `playReleaseApk` (unsigned release APK for smoke tests); every `playRelease` run now runs
+`tools/play/check_play_bundle.py` and fails if it fails.
+
+Left:
+- [ ] Sign the upload bundle: `cloud-build.ps1 sign` needs the upload-key password in `JOY_KEYSTORE_PASSWORD` or this
+      PC's git-ignored `local.properties` (not set on 12-05). Owner's S1 app ID comes first.
+- [ ] Smart Detection on a live person or pet (needs someone in front of the camera).
+- [ ] Speech with words after the Vosk upgrade; avatar face tracking after the MediaPipe upgrade (not covered here).
+
+## 11-14: first release build
 
 Full report: [PLAY_BUILD_REPORT_20261114.md](../launch/PLAY_BUILD_REPORT_20261114.md). Owner's key backup:
 [PLAY_UPLOAD_KEY.md](../launch/PLAY_UPLOAD_KEY.md).
@@ -17,9 +40,8 @@ Full report: [PLAY_BUILD_REPORT_20261114.md](../launch/PLAY_BUILD_REPORT_2026111
 - [x] First R8 release build: two duplicate-class fixes, keep rules, no renaming. Signed bundle 106 MB; phone
       download 145.2 MB (limit 200); 21 of 21 native libraries 16 KB aligned.
 - [x] Installed beside the debug app on the Note 9; every wing smoke-tested ✅ (table in the report).
-- [ ] **The upload bundle**: rebuild from `joy-creator` after the launch-docs lane merges the Smart Detection
-      switch (`claude/mediapipe-detector-20261114`); the 11-14 bundle is a candidate built with that branch merged
-      locally (`claude/play-candidate-20261114`, not pushed). Without the switch Play refuses one library.
+- [ ] **The upload bundle**: the 11-14 bundle is an old candidate; rebuild from today's `joy-creator` (the Smart
+      Detection switch is now on it, see 12-05 above).
 - [ ] Owner: S1 app ID, Play Console account, key backup, then the upload to a closed test.
 - [ ] Not tested: Smart Detection on a live subject, speech with words, avatar face tracking, LAN Remote.
 

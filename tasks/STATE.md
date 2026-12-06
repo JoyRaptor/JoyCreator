@@ -163,8 +163,14 @@ key kept outside the repository (owner's backup steps: `tasks/launch/PLAY_UPLOAD
 code shrinking: bundle 106 MB, phone download 145.2 MB (limit 200), 21 of 21 native libraries 16 KB aligned.
 **Proof:** agent smoke test of the release build on the Note 9, every wing ✅ (lobby, Capture, Studio export, JoyBrush
 save and reopen, TextLab, VisLab, SpriteLab, Library, Joybot transcription, folder without all-files access; removed
-rows checked absent). Not owner-tested; the upload bundle is rebuilt after the Smart Detection switch lands. Report:
+rows checked absent). Not owner-tested. Report:
 `tasks/launch/PLAY_BUILD_REPORT_20261114.md`. Help: not a user feature (no help cell); store and data-safety copy is SHOW-2's.
+**12-05: Smart Detection now uses MediaPipe's detector** (same model, same thresholds), so every native library in
+the Play bundle passes Google's alignment rule (cloud check: old fails 22 of 23, new passes 21 of 21). Where:
+Capture → On motion, with Smart Detection on. **Proof:** `DetectorEmuTest` 3 of 3 on the Note 9; the debug app loaded
+the detector and analysed 61 camera frames with no error. Not shown: a live person or pet. Reusable:
+`motion/domain/detector/EfficientDetLite1Detector` (camera frame in, named boxes out). The upload bundle is not signed
+yet.
 
 **FadCam folder names on the phone (SHELL-44 / L16, 11-14, steps 1-2 of 4):** new files a person can see in a file
 manager now use Joy Creator names: `Download/Joy Creator` (saved copies, Trash restores, the debug log),

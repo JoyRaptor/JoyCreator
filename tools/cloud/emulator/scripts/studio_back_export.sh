@@ -4,6 +4,11 @@
 . "$HERE_LIB/lib_app.sh"
 focus() { echo "focus[$1]: $(adb shell dumpsys window 2>/dev/null | grep -m1 -E 'mCurrentFocus' | tr -d '\r')"; }
 listing() { dump "$1"; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -${2:-30}; }
+# exports go to the Joy Creator folder: make it first (Setup > Joy Creator folder), then the project
+adb shell mkdir -p /sdcard/Documents/JoyCreatorTest
+through_intro; settle 3
+choose_folder || echo "choose_folder stopped early"
+settle 3
 seed_picture_project || echo "seed_picture_project stopped early"
 settle 3
 shot start; focus start

@@ -12,7 +12,6 @@ import android.view.ViewGroup;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.SeekBar;
 import android.widget.TextView;
 
 import androidx.appcompat.widget.TooltipCompat;
@@ -32,11 +31,11 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * The performer's panel (spec A7): the take bar (Perform only), the head pad, Hold to talk, Blink, moods, the
- * character's buttons and the Breeze. Motion shows the same hands without the take bar: the character alive with
- * nothing recorded. Everything writes into {@link Inputs}; the picture follows through the solver when it lands.
+ * The performer's panel (spec A7), as the pilot's Perform (al-perform.js): the take bar pinned at the top (Perform only)
+ * with the controls scrolling under it: the head pad, Hold to talk, the voice chips, the character's buttons with Blink,
+ * moods, the Breeze, the habits. Motion shows the same hands without the take bar: the character alive with nothing recorded. Everything writes into {@link Inputs}; the picture follows through the solver when it lands.
  */
-public final class PerformPanel extends ScrollView {
+public final class PerformPanel extends LinearLayout {
 
     public interface Host {
         Inputs inputs();
@@ -151,11 +150,14 @@ public final class PerformPanel extends ScrollView {
 
     private final Host host;
     private final float dp;
+    private final LinearLayout barBox;                              // the take bar, pinned above the controls (the pilot's #panelhead)
+    private final ScrollView scroll;                                // the controls, scrolling under it (the pilot's #panelbody)
     private final LinearLayout column;
     private HeadPad pad;
     private StickPad stickPad;
     private TextView stickChip;
-    private TextView rec, play, back, clear;
+    private RecordRing rec;
+    private TextView play, back, clear;
     private TakeStrip strip;
     private final List<TextView> buttonChips = new ArrayList<>();
     private final List<String> buttonIds = new ArrayList<>();
@@ -167,29 +169,54 @@ public final class PerformPanel extends ScrollView {
     private boolean compact, walkOpen;
     private final List<Hold> activeHolds = new ArrayList<>();                  // hold buttons with a finger on them now
     private int faceWords = R.string.avatar_face;
-    private final List<TextView> tickBoxes = new ArrayList<>();
-    private final List<String[]> tickKeys = new ArrayList<>();   // {settings key, "t" when a missing key means on}
+    private final List<TextView> aliveChips = new ArrayList<>();
+    private final List<String[]> aliveKeys = new ArrayList<>();   // {settings key, "t" when a missing key means on}
+    private final List<Boolean> aliveOn = new ArrayList<>();       // what each habit chip shows now
 
     public PerformPanel(Context c, Host host) {
         super(c);
         this.host = host;
         dp = c.getResources().getDisplayMetrics().density;
+        setOrientation(VERTICAL);
+        barBox = new LinearLayout(c);
+        barBox.setOrientation(VERTICAL);
+        barBox.setPadding(px(12), px(8), px(12), px(8));
+        GradientDrawable fill = new GradientDrawable();
+        fill.setColor(Studio.SURFACE);
+        android.graphics.drawable.LayerDrawable ground = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{
+                new android.graphics.drawable.ColorDrawable(Studio.LINE), fill});
+        ground.setLayerInset(1, 0, 0, 0, Math.max(1, px(1)));         // the hairline under it (border-bottom: 1px var(--line))
+        barBox.setBackground(ground);
+        addView(barBox, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        scroll = new ScrollView(c);
         column = new CardColumns(c);                                  // (two columns of sections on a wide card)
         column.setOrientation(LinearLayout.VERTICAL);
         column.setPadding(px(12), px(6), px(12), px(16));
-        addView(column, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        scroll.addView(column, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        addView(scroll, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
     }
 
     private int px(float v) {
         return Math.round(v * dp);
     }
 
+    /** The controls back to their top (a new stage opens at the top of its panel); the take bar never scrolls. */
+    public void toTop() {
+        scroll.scrollTo(0, 0);
+    }
+
+    /** The take bar's row, pinned above the scrolling controls (null on Motion). Package-visible for the emulator's check. */
+    View pinnedBar() {
+        return barBox.getVisibility() == VISIBLE && barBox.getChildCount() > 0 ? barBox.getChildAt(0) : null;
+    }
+
     private Boolean boundTakeBar;                                   // the stage last built (Perform or Motion)
 
     /**
-     * Builds the controls this character has. {@code takeBar}: Perform shows it, Motion does not. A stage opens at the top of
-     * its panel (the face session, 11-27: Perform kept Motion's scroll and hid the head pad and its buttons); built again for
-     * the same stage (a tick, a step) the panel stays where you are.
+     * Builds the controls this character has, in the pilot's order (al-perform.js): the pads with Hold to talk and the voice
+     * chips, More to turn, Buttons (with Blink and Let go of everything), Walking, Turn right round, Mood, Weather, Alive by
+     * itself, Use it. {@code takeBar}: Perform pins the take bar above them, Motion shows Motion's sections first instead. A
+     * stage opens at the top of its panel; built again for the same stage (a tick, a step) the panel stays where you are.
      */
     public void bind(CharacterDoc doc, boolean takeBar) {
         boolean newStage = boundTakeBar == null || boundTakeBar != takeBar;
@@ -197,19 +224,26 @@ public final class PerformPanel extends ScrollView {
         for (Hold held : new ArrayList<>(activeHolds)) held.up();               // a hold button the rebuild takes away would never hear its finger lift
         activeHolds.clear();
         column.removeAllViews();
+        barBox.removeAllViews();
         buttonChips.clear();
         buttonIds.clear();
-        tickBoxes.clear();
-        tickKeys.clear();
+        aliveChips.clear();
+        aliveKeys.clear();
+        aliveOn.clear();
         moodChips.clear();
         moodNames.clear();
         Inputs in = host.inputs();
         Context c = getContext();
 
-        if (takeBar) column.addView(takeBar(c));
-        else MotionSections.add(c, column, doc, host.inHandNode(), host.renderer(), host.motion());
+        if (takeBar) barBox.addView(takeBar(c));
+        else {
+            rec = null;
+            strip = null;
+            MotionSections.add(c, column, doc, host.inHandNode(), host.renderer(), host.motion());
+        }
+        barBox.setVisibility(takeBar ? VISIBLE : GONE);
 
-        // the head pad, and Hold to talk and Blink beside it
+        // the head pad; Hold to talk, the voice meter and the voice chips beside it; the joystick's pad at the right when open
         LinearLayout row = CardColumns.fullWidth(new LinearLayout(c));   // (two 132 dp pads and the buttons between need the whole width: on a wide card they span both columns)
         row.setPadding(0, px(8), 0, px(8));
         pad = new HeadPad(c);
@@ -244,54 +278,28 @@ public final class PerformPanel extends ScrollView {
             public void up() {
                 in.talk(false);
             }
-        }), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(44)));
+        }), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(TALK_H_DP)));
         shortWhenNarrow((TextView) side.getChildAt(side.getChildCount() - 1), c.getString(R.string.avatar_hold_to_talk), c.getString(R.string.avatar_hold_to_talk_short));
-        voiceMeter = new View(c) {
+        voiceMeter = new View(c) {                                   // the pilot's .meter: 4 dp, the go green filling it as the mouth opens
+            private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+
             @Override
             protected void onDraw(android.graphics.Canvas cv) {
-                android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
                 float r = getHeight() / 2f;
-                p.setColor(Studio.RAISED);
+                p.setColor(Studio.LINE);
                 cv.drawRoundRect(0, 0, getWidth(), getHeight(), r, r, p);
                 float w = (float) (getWidth() * Math.max(0, Math.min(1, in.mouthLevel())));
                 if (w > 0) {
-                    p.setColor(Studio.LIVE);
+                    p.setColor(Studio.GO);
                     cv.drawRoundRect(0, 0, Math.max(w, getHeight()), getHeight(), r, r, p);
                 }
             }
         };
         voiceMeter.setContentDescription(c.getString(R.string.avatar_hover_voice_meter));
         TooltipCompat.setTooltipText(voiceMeter, c.getString(R.string.avatar_hover_voice_meter));
-        LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(6));
-        ml.topMargin = px(6);
+        LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(4));
+        ml.topMargin = px(8);
         side.addView(voiceMeter, ml);
-        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(40));
-        bl.topMargin = px(8);
-        side.addView(holdButton(c, c.getString(R.string.avatar_blink), c.getString(R.string.avatar_hover_blink), new Hold() {
-            @Override
-            public void down() {
-                in.blinkNow(System.currentTimeMillis());
-                in.blinkHold(true);
-            }
-
-            @Override
-            public void up() {
-                in.blinkHold(false);
-            }
-        }), bl);
-        if (doc != null && doc.json.toString().contains("\"face.cheekPuff\"")) {   // (only where a part follows the cheek puff: no dead button)
-            side.addView(holdButton(c, c.getString(R.string.avatar_puff), c.getString(R.string.avatar_hover_puff), new Hold() {
-                @Override
-                public void down() {
-                    in.puff(true);
-                }
-
-                @Override
-                public void up() {
-                    in.puff(false);
-                }
-            }), new LinearLayout.LayoutParams(bl));
-        }
         row.addView(side, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         stickPad = null;
         if (host.stick() != null && host.stickOpen()) {                      // the second pad, for the other thumb
@@ -302,146 +310,40 @@ public final class PerformPanel extends ScrollView {
         }
         column.addView(row);
 
-        // Mic, Face and its settings, the joystick and the walk's settings: one row in words under the pads (the lead, 11-28: as
-        // pictures between the pads they were squeezed against the stick pad, and Walk settings sat alone on a row of its own)
-        HorizontalScrollView chipScroll = RoomChip.fadeEdges(new HorizontalScrollView(c));
-        LinearLayout chipRow = new LinearLayout(c);
-        chipScroll.addView(chipRow);
+        // Mic, Voice file, Face (and its settings while it is on), Joystick: under Hold to talk, wrapping, as the pilot's side
+        // column. With the joystick open the middle column is too narrow for words, so they take a row of their own under the
+        // pads (the lead, 11-28: squeezed between the pads they collided with the stick pad).
+        ChipWrap voice = new ChipWrap(c, px(6));
         micChip = chip(c, c.getString(R.string.avatar_mic), c.getString(R.string.avatar_hover_mic), v -> host.toggleMic());
-        chipRow.addView(micChip);
-        chipRow.addView(chip(c, c.getString(R.string.avatar_voice_file), c.getString(R.string.avatar_hover_voice_file), v -> host.voiceFile()));
+        voice.addView(micChip);
+        voice.addView(chip(c, c.getString(R.string.avatar_voice_file), c.getString(R.string.avatar_hover_voice_file), v -> host.voiceFile()));
         faceChip = chip(c, c.getString(R.string.avatar_face), c.getString(R.string.avatar_hover_face_cycle), v -> host.toggleFace());
         faceWords = R.string.avatar_face;                               // (a new chip: its words follow the mode from the next paint)
-        chipRow.addView(faceChip);
+        voice.addView(faceChip);
         // the face's settings live in a sheet behind a chip beside Face while the face is on (the owner, 11-28: no half-width
         // column of them; no long press on Face: a slow tap would open the sheet instead of changing the mode)
         if (faceSheet == null) faceSheet = new FaceSheet((android.app.Activity) c, host);
         faceSettingsChip = chip(c, c.getString(R.string.avatar_face_settings), c.getString(R.string.avatar_hover_face_settings), v -> faceSheet.open());
         faceSettingsChip.setVisibility(View.GONE);
-        chipRow.addView(faceSettingsChip);
+        voice.addView(faceSettingsChip);
         if (host.stick() != null) {
             stickChip = chip(c, c.getString(R.string.avatar_joystick), c.getString(R.string.avatar_hover_joystick), v -> {
                 host.setStickOpen(!host.stickOpen());
                 bind(doc, takeBar);
             });
             paintChip(stickChip, host.stickOpen());
-            chipRow.addView(stickChip);
+            voice.addView(stickChip);
         }
-        boolean walkSettings = host.faceWalkDrawer() != null && host.motion() != null;   // the walk's settings, there while performing
-        if (walkSettings) {
-            boolean walks = doc.json.optJSONObject("settings") != null && doc.json.optJSONObject("settings").optJSONObject("walk") != null;
-            TextView wchip = chip(c, c.getString(walks ? R.string.avatar_walk_settings : R.string.avatar_float_settings), c.getString(walks ? R.string.avatar_hover_walk_settings : R.string.avatar_hover_float_settings), v -> {
-                walkOpen = !walkOpen;
-                bind(doc, takeBar);
-            });
-            paintChip(wchip, walkOpen);
-            chipRow.addView(wchip);
-        }
-        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cl.bottomMargin = px(4);
-        column.addView(chipScroll, cl);
-        if (walkSettings && walkOpen) WalkSections.add(c, column, doc, host.motion(), dp);
-
-        // moods: only for a character that has eyelids
-        if (hasRole(doc, "lidU") || hasRole(doc, "lidL")) {
-            column.addView(label(c.getString(R.string.avatar_moods)));
-            HorizontalScrollView hs = RoomChip.fadeEdges(new HorizontalScrollView(c));
-            LinearLayout chips = new LinearLayout(c);
-            for (String m : Inputs.MOODS.keySet()) {
-                TextView t = chip(c, m, c.getString(R.string.avatar_hover_mood, m.toLowerCase(Locale.ROOT)), v -> {
-                    in.mood(m, System.currentTimeMillis());
-                    paintChips();
-                });
-                moodChips.add(t);
-                moodNames.add(m);
-                chips.addView(t);
-            }
-            hs.addView(chips);
-            column.addView(hs);
+        if (compact) {
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            cl.bottomMargin = px(4);
+            column.addView(voice, cl);
+        } else {
+            LinearLayout.LayoutParams vl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            vl.topMargin = px(8);
+            side.addView(voice, vl);
         }
 
-        // the character's buttons
-        JSONArray triggers = doc.json.optJSONArray("triggers");
-        if (triggers != null && triggers.length() > 0) {
-            column.addView(label(c.getString(R.string.avatar_buttons)));
-            HorizontalScrollView hs = RoomChip.fadeEdges(new HorizontalScrollView(c));
-            LinearLayout chips = new LinearLayout(c);
-            for (int i = 0; i < triggers.length(); i++) {
-                JSONObject t = triggers.optJSONObject(i);
-                if (t == null) continue;
-                final String id = t.optString("id"), name = t.optString("name", id);
-                TextView chip = chip(c, name, c.getString(R.string.avatar_hover_button, name), v -> {
-                    in.toggleButton(id);
-                    paintChips();
-                });
-                buttonChips.add(chip);
-                buttonIds.add(id);
-                chips.addView(chip);
-            }
-            hs.addView(chips);
-            column.addView(hs);
-        }
-
-        // the Breeze: for anything that swings
-        if (hasKey(doc, "swing")) {
-            final TextView weather = label(c.getString(R.string.avatar_breeze) + "  " + c.getString(R.string.avatar_weather_still));
-            column.addView(weather);
-            SeekBar sb = new SeekBar(c);
-            sb.setMax(200);
-            sb.setProgress(100 + (int) Math.round(in.windNow() * 100));
-            sb.getProgressDrawable().setTint(Studio.ARMED);
-            sb.getThumb().setTint(Studio.ARMED);
-            sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-                @Override
-                public void onProgressChanged(SeekBar s, int p, boolean user) {
-                    if (user) in.breeze((p - 100) / 100.0, System.currentTimeMillis());
-                    int w = Math.round((p - 100) * 0.4f);                              // the readout in words: still, n to the left or right
-                    weather.setText(c.getString(R.string.avatar_breeze) + "  " + (w == 0 ? c.getString(R.string.avatar_weather_still)
-                            : c.getString(w < 0 ? R.string.avatar_weather_left : R.string.avatar_weather_right, Math.abs(w))));
-                }
-
-                @Override
-                public void onStartTrackingTouch(SeekBar s) {
-                }
-
-                @Override
-                public void onStopTrackingTouch(SeekBar s) {
-                }
-            });
-            TooltipCompat.setTooltipText(sb, c.getString(R.string.avatar_hover_breeze));
-            sb.setContentDescription(c.getString(R.string.avatar_hover_breeze));
-            column.addView(sb);
-        }
-        // Turn right round: for a round part allowed to go all the way (parity row 36)
-        if (cc.joycreator.avatar.file.TurnPads.canSpin(doc.json.optJSONObject("root"))) {
-            final TextView spinWords = label("");
-            column.addView(spinWords);
-            SeekBar sp = new SeekBar(c);
-            sp.setMax(200);
-            sp.setProgress(100 + (int) Math.round(in.spinNow() * 100));
-            sp.getProgressDrawable().setTint(Studio.ARMED);
-            sp.getThumb().setTint(Studio.ARMED);
-            sp.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-                @Override
-                public void onProgressChanged(SeekBar s, int p, boolean user) {
-                    int v = p - 100;
-                    if (user) in.spin(Math.abs(v) < 4 ? 0 : v / 100.0, System.currentTimeMillis());
-                    spinWords.setText(spinReadout(c, v));
-                }
-
-                @Override
-                public void onStartTrackingTouch(SeekBar s) {
-                }
-
-                @Override
-                public void onStopTrackingTouch(SeekBar s) {
-                }
-            });
-            spinWords.setText(spinReadout(c, sp.getProgress() - 100));
-            TooltipCompat.setTooltipText(sp, c.getString(R.string.avatar_hover_turn_round));
-            sp.setContentDescription(c.getString(R.string.avatar_hover_turn_round));
-            column.addView(sp);
-        }
         // More to turn: a pad for each further set of drawings that has its own dial
         List<cc.joycreator.avatar.file.TurnPads.Pad> morePads = cc.joycreator.avatar.file.TurnPads.extra(doc.json.optJSONObject("root"));
         if (!morePads.isEmpty()) {
@@ -479,81 +381,179 @@ public final class PerformPanel extends ScrollView {
             ps.addView(pads);
             column.addView(ps);
         }
-        LinearLayout letGo = new LinearLayout(c);
-        letGo.setPadding(0, px(10), 0, 0);
-        letGo.addView(chip(c, c.getString(R.string.avatar_let_go), c.getString(R.string.avatar_hover_let_go), v -> {
+
+        // Buttons: the character's own, then Blink (and Puff where a part follows it) to hold, then Let go of everything
+        column.addView(label(c.getString(R.string.avatar_buttons)));
+        ChipWrap buttons = new ChipWrap(c, px(6));
+        JSONArray triggers = doc.json.optJSONArray("triggers");
+        for (int i = 0; triggers != null && i < triggers.length(); i++) {
+            JSONObject t = triggers.optJSONObject(i);
+            if (t == null) continue;
+            final String id = t.optString("id"), name = t.optString("name", id);
+            TextView chip = chip(c, name, c.getString(R.string.avatar_hover_button, name), v -> {
+                in.toggleButton(id);
+                paintChips();
+            });
+            buttonChips.add(chip);
+            buttonIds.add(id);
+            buttons.addView(chip);
+        }
+        buttons.addView(holdChip(c, c.getString(R.string.avatar_blink), c.getString(R.string.avatar_hover_blink), new Hold() {
+            @Override
+            public void down() {
+                in.blinkNow(System.currentTimeMillis());
+                in.blinkHold(true);
+            }
+
+            @Override
+            public void up() {
+                in.blinkHold(false);
+            }
+        }));
+        if (doc.json.toString().contains("\"face.cheekPuff\"")) {             // (only where a part follows the cheek puff: no dead button)
+            buttons.addView(holdChip(c, c.getString(R.string.avatar_puff), c.getString(R.string.avatar_hover_puff), new Hold() {
+                @Override
+                public void down() {
+                    in.puff(true);
+                }
+
+                @Override
+                public void up() {
+                    in.puff(false);
+                }
+            }));
+        }
+        buttons.addView(chip(c, c.getString(R.string.avatar_let_go), c.getString(R.string.avatar_hover_let_go), v -> {
             in.letGoOfEverything();
             bind(doc, takeBar);                                           // the cards are drawn again at rest: Weather says still
         }));
-        column.addView(letGo);
-        // alive by itself: the character's own habits (tick boxes: on or off, never two equals)
+        column.addView(buttons);
+
+        // Walking (or Floating): its settings, there while performing
+        boolean walkSettings = host.faceWalkDrawer() != null && host.motion() != null;
+        if (walkSettings) {
+            boolean walks = doc.json.optJSONObject("settings") != null && doc.json.optJSONObject("settings").optJSONObject("walk") != null;
+            column.addView(label(c.getString(walks ? R.string.avatar_walking : R.string.avatar_floating)));
+            ChipWrap walkRow = new ChipWrap(c, px(6));
+            TextView wchip = chip(c, c.getString(walks ? R.string.avatar_walk_settings : R.string.avatar_float_settings), c.getString(walks ? R.string.avatar_hover_walk_settings : R.string.avatar_hover_float_settings), v -> {
+                walkOpen = !walkOpen;
+                bind(doc, takeBar);
+            });
+            paintChip(wchip, walkOpen);
+            walkRow.addView(wchip);
+            column.addView(walkRow);
+            if (walkOpen) WalkSections.add(c, column, doc, host.motion(), dp);
+        }
+
+        // Turn right round: for a round part allowed to go all the way (parity row 36)
+        if (cc.joycreator.avatar.file.TurnPads.canSpin(doc.json.optJSONObject("root"))) {
+            column.addView(MotionSections.slider(c, c.getString(R.string.avatar_turn_round), -100, 100, 1, Math.round(in.spinNow() * 100),
+                    v -> spinWord(c, (int) Math.round(v)), c.getString(R.string.avatar_hover_turn_round),
+                    v -> in.spin(Math.abs(v) < 4 ? 0 : v / 100.0, System.currentTimeMillis()),
+                    v -> in.spin(Math.abs(v) < 4 ? 0 : v / 100.0, System.currentTimeMillis()), dp));
+        }
+
+        // moods: only for a character that has eyelids
+        if (hasRole(doc, "lidU") || hasRole(doc, "lidL")) {
+            column.addView(label(c.getString(R.string.avatar_moods)));
+            ChipWrap chips = new ChipWrap(c, px(6));
+            for (String m : Inputs.MOODS.keySet()) {
+                TextView t = chip(c, m, c.getString(R.string.avatar_hover_mood, m.toLowerCase(Locale.ROOT)), v -> {
+                    in.mood(m, System.currentTimeMillis());
+                    paintChips();
+                });
+                moodChips.add(t);
+                moodNames.add(m);
+                chips.addView(t);
+            }
+            column.addView(chips);
+        }
+
+        // Weather: the Breeze, for anything that swings; its name at the left end, its word at the right ("still", "40 →")
+        if (hasKey(doc, "swing")) {
+            column.addView(label(c.getString(R.string.avatar_breeze)));
+            column.addView(MotionSections.slider(c, c.getString(R.string.avatar_breeze_slider), -1, 1, 0.05, in.windNow(),
+                    v -> breezeWord(c, v), c.getString(R.string.avatar_hover_breeze),
+                    v -> in.breeze(Math.abs(v) < 0.06 ? 0 : v, System.currentTimeMillis()),
+                    v -> in.breeze(Math.abs(v) < 0.06 ? 0 : v, System.currentTimeMillis()), dp));
+        }
+
+        // Alive by itself: the character's own habits, lit chips as the pilot's (audit item 33); each tap is one named undo step
         column.addView(label(c.getString(R.string.avatar_alive)));
-        LinearLayout showRow = new LinearLayout(c);
+        ChipWrap alive = new ChipWrap(c, px(6));
         showChip = chip(c, c.getString(R.string.avatar_show_off), c.getString(R.string.avatar_hover_show_off), v -> {
             in.setShowOff(!in.showOff());
             paintChips();
         });
         paintChip(showChip, in.showOff());
-        showRow.addView(showChip);
-        column.addView(showRow);
-        column.addView(tickRow(c, "blinkAuto", true, R.string.avatar_blinks, R.string.avatar_hover_blinks));
-        column.addView(tickRow(c, "breathe", true, R.string.avatar_breathes, R.string.avatar_hover_breathes));
-        column.addView(tickRow(c, "idle", true, R.string.avatar_never_still, R.string.avatar_hover_never_still));
+        alive.addView(showChip);
+        alive.addView(aliveChip(c, "blinkAuto", true, R.string.avatar_blinks, R.string.avatar_hover_blinks));
+        alive.addView(aliveChip(c, "breathe", true, R.string.avatar_breathes, R.string.avatar_hover_breathes));
+        alive.addView(aliveChip(c, "idle", true, R.string.avatar_never_still, R.string.avatar_hover_never_still));
         if (!"front".equals(doc.json.optJSONObject("settings") == null ? "front" : doc.json.optJSONObject("settings").optString("facing", "front")))
-            column.addView(tickRow(c, "autoFlip", false, R.string.avatar_turns_around, R.string.avatar_hover_turns_around));
+            alive.addView(aliveChip(c, "autoFlip", false, R.string.avatar_turns_around, R.string.avatar_hover_turns_around));
+        column.addView(alive);
         refreshSettings(doc);
         paintChips();
         if (faceSheet != null && faceSheet.isOpen()) faceSheet.rebuild();
-        if (newStage) post(() -> scrollTo(0, 0));
+        if (newStage) post(this::toTop);
     }
 
-    /** Reads the habits' tick boxes from the character (after an undo or redo changed them). */
+    /** Hold to talk's height (the pilot's .talk: 52 px). */
+    static final int TALK_H_DP = RoomLook.TALK_H_DP;
+
+    /** Reads the habits' chips from the character (after an undo or redo changed them). */
     public void refreshSettings(CharacterDoc doc) {
         if (faceSheet != null) faceSheet.paint();
         JSONObject st = doc.json.optJSONObject("settings");
-        for (int i = 0; i < tickBoxes.size(); i++) {
-            String key = tickKeys.get(i)[0];
-            boolean def = "t".equals(tickKeys.get(i)[1]);
+        for (int i = 0; i < aliveChips.size(); i++) {
+            String key = aliveKeys.get(i)[0];
+            boolean def = "t".equals(aliveKeys.get(i)[1]);
             boolean on = st == null || !st.has(key) ? def : st.optBoolean(key, def);
-            paintTick(tickBoxes.get(i), on);
+            aliveOn.set(i, on);
+            paintChip(aliveChips.get(i), on);
         }
     }
 
-    private View tickRow(Context c, String key, boolean defaultOn, int label, int hover) {
-        LinearLayout row = new LinearLayout(c);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(px(RoomLook.TICK_MIN_H_DP));
-        TextView box = new TextView(c);
-        box.setGravity(Gravity.CENTER);
-        box.setTextSize(14);
-        row.addView(box, new LinearLayout.LayoutParams(px(RoomLook.TICK_BOX_DP), px(RoomLook.TICK_BOX_DP)));
-        TextView t = new TextView(c);
-        t.setText(label);
-        t.setTextSize(RoomLook.TICK_SP);
-        t.setTextColor(Studio.LABEL);
-        t.setPadding(px(10), 0, 0, 0);
-        row.addView(t);
-        tickBoxes.add(box);
-        tickKeys.add(new String[]{key, defaultOn ? "t" : "f"});
-        row.setOnClickListener(v -> {
-            boolean now = !"check".contentEquals(box.getText());
+    /**
+     * A habit as a lit chip (the pilot's Blinks, Breathes, Never still, Turns around). The owner's rule is a tick box for on/off,
+     * but the audit's "same as the pilot" (item 33, 12-05) asks for the pilot's lit chips: ON is solid cyan with the words cut out,
+     * as every chip in the room, and Show-off loop beside them was already one.
+     */
+    private TextView aliveChip(Context c, String key, boolean defaultOn, int label, int hover) {
+        TextView t = chip(c, c.getString(label), c.getString(hover), null);
+        aliveChips.add(t);
+        aliveKeys.add(new String[]{key, defaultOn ? "t" : "f"});
+        aliveOn.add(defaultOn);
+        t.setOnClickListener(v -> {
+            int i = aliveChips.indexOf(t);
+            boolean now = i < 0 || !aliveOn.get(i);
             host.setSetting(key, now, c.getString(now ? R.string.avatar_step_on : R.string.avatar_step_off, c.getString(label)));
         });
-        TooltipCompat.setTooltipText(row, c.getString(hover));
-        row.setContentDescription(c.getString(hover));
-        return row;
+        return t;
     }
 
-    /** A tick box: ON = solid cyan with the tick cut out of it; off = a grey outline. */
-    private void paintTick(TextView box, boolean on) {
-        GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(px(RoomLook.TICK_RADIUS_DP));
-        if (on) g.setColor(Studio.ARMED);
-        else g.setStroke(Math.max(1, px(1.5f)), Studio.INK_OFF);
-        box.setBackground(g);
-        box.setTypeface(com.fadcam.ui.faditor.SheetKit.icons(box.getContext()));             // (Studio's tick, not a typed mark)
-        box.setText(on ? "check" : "");
-        box.setTextColor(Studio.GROUND);
+    /** A chip that acts while a finger is on it (Blink, Puff): lit while held, as the pilot's. */
+    private TextView holdChip(Context c, String text, String hover, Hold h) {
+        TextView t = chip(c, text, hover, null);
+        t.setOnTouchListener((v, e) -> {
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    v.getParent().requestDisallowInterceptTouchEvent(true);
+                    paintChip(t, true);
+                    activeHolds.add(h);
+                    h.down();
+                    return true;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    paintChip(t, false);
+                    if (activeHolds.remove(h)) h.up();
+                    return true;
+                default:
+                    return true;
+            }
+        });
+        return t;
     }
 
     // ── per frame ─────────────────────────────────────────────────────────────────────────────────
@@ -600,9 +600,11 @@ public final class PerformPanel extends ScrollView {
     private View takeBar(Context c) {
         LinearLayout bar = new LinearLayout(c);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        rec = round(c, "fiber_manual_record", c.getString(R.string.avatar_hover_record));
+        rec = new RecordRing(c);                                         // the pilot's .recb: a 44 px ring with the red dot in it
+        rec.setContentDescription(c.getString(R.string.avatar_hover_record));
+        TooltipCompat.setTooltipText(rec, c.getString(R.string.avatar_hover_record));
         rec.setOnClickListener(v -> host.toggleRecord());
-        bar.addView(rec, new LinearLayout.LayoutParams(px(40), px(40)));
+        bar.addView(rec, new LinearLayout.LayoutParams(px(RecordRing.SIZE_DP), px(RecordRing.SIZE_DP)));
         strip = new TakeStrip(c);
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(0, px(54), 1f);          // (room for the words above the lane bars)
         sl.leftMargin = px(8);
@@ -627,8 +629,7 @@ public final class PerformPanel extends ScrollView {
         Inputs in = host.inputs();
         boolean recording = in.recorder.recording(), playing = in.recorder.playing() && !recording;
         boolean hasTake = in.recorder.take() != null && in.recorder.take().n > 0;
-        paintRound(rec, recording, Studio.LIVE);                          // (recording: solid red, the dot cut out; else a red dot)
-        if (!recording) rec.setTextColor(Studio.LIVE);
+        rec.setRecording(recording);                                     // (recording: solid pink, a white square in it; else the dot)
         paintRound(play, playing, Studio.ARMED);
         play.setText(playing ? "stop" : "play_arrow");
         play.setAlpha(hasTake || playing ? 1f : 0.35f);
@@ -825,10 +826,10 @@ public final class PerformPanel extends ScrollView {
 
     private void paintHold(TextView t, boolean on) {
         GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(px(999));                                      // fully round, Studio's pill (was 14 dp: off spec)
-        g.setColor(on ? Studio.ARMED : Studio.RAISED);
+        g.setCornerRadius(px(16));                                       // the pilot's .talk: 16 px corners; held, it goes pink (.talk.on)
+        g.setColor(on ? Studio.LIVE : Studio.RAISED);
         t.setBackground(g);
-        t.setTextColor(on ? Studio.GROUND : Studio.INK);
+        t.setTextColor(on ? android.graphics.Color.WHITE : Studio.INK);
     }
 
     /** A take bar button as Studio's own: a Material icon ({@code ligature}), borderless, its hover label. */
@@ -855,10 +856,17 @@ public final class PerformPanel extends ScrollView {
         RoomChip.paint(t, on);
     }
 
-    /** "Turn right round  front" or "... 90° left": v is the slider's -100..100 (the whole way round is 180 degrees each side). */
-    private static String spinReadout(Context c, int v) {
-        return c.getString(R.string.avatar_turn_round) + "  " + (Math.abs(v) < 4 ? c.getString(R.string.avatar_turn_front)
-                : c.getString(v < 0 ? R.string.avatar_turn_left : R.string.avatar_turn_right, Math.round(Math.abs(v) * 1.8f)));
+    /** The Turn right round slider's word: "front", or "90° left" (v is -100..100; the whole way round is 180 degrees each side). */
+    private static String spinWord(Context c, int v) {
+        return Math.abs(v) < 4 ? c.getString(R.string.avatar_turn_front)
+                : c.getString(v < 0 ? R.string.avatar_turn_left : R.string.avatar_turn_right, Math.round(Math.abs(v) * 1.8f));
+    }
+
+    /** The Breeze's word, as the pilot's: "still", or "← 40" / "40 →" (v is -1..1). */
+    static String breezeWord(Context c, double v) {
+        if (Math.abs(v) < 0.06) return c.getString(R.string.avatar_weather_still);
+        int n = (int) Math.round(Math.abs(v) * 100);
+        return c.getString(v < 0 ? R.string.avatar_breeze_left : R.string.avatar_breeze_right, n);
     }
 
     private TextView label(String s) {

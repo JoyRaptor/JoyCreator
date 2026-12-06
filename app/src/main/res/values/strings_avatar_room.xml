@@ -638,4 +638,11 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="avatar_sheet_failed">The sprite sheet could not be made.</string>
     <!-- lane F: Arrange, Motion, Export, Layers, the save dot (checklist 8, 27-29, 40, 42) -->
     <string name="avatar_hover_fresh">Nothing has been changed yet, so there is nothing to keep</string>
+    <string name="ava_export_file_note"><![CDATA[<b>%1$s</b>, still alive. Joy Creator picks it up live, and you can still grab the head and hands there.]]></string>
+    <string name="ava_export_go_file">Share the file</string>
+    <string name="ava_export_go_file_hover">Share the character\'s own file, to send or keep</string>
+    <string name="ava_export_go_frame">Share the picture</string>
+    <string name="ava_export_go_frame_hover">Share a picture of the character as it stands now</string>
+    <string name="ava_export_go_video">Make the video</string>
+    <string name="ava_export_go_video_hover">Open Video Studio with the character on its colour, and its export sheet</string>
 </resources>

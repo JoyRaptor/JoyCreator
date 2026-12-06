@@ -33,13 +33,15 @@ import java.util.Map;
 
 /**
  * Avatar Studio's export sheet (slice 2, items 5 and 6; spec A11), built from Studio's own sheet parts
- * ({@link ExportSheetParts}) so the two look alike: the name, then what to make.
+ * ({@link ExportSheetParts}) so the two look alike. What to make is the pilot's three-way switch ({@link ExportSwitch}), then the
+ * chosen one's own parts, then the name (lane F, checklist item 40).
  * <ul>
  *   <li><b>Joy Creator file</b>: the character's own file, shared as it is (it opens in the pilot too).</li>
  *   <li><b>One frame</b>: a picture of the character as it stands, see-through when ticked.</li>
  *   <li><b>Video</b>: through Studio's exporter, never a second one: a new Studio project with the character on its
  *       key colour (Studio's Solid colour clip), and Studio's export sheet open on it (size, quality, progress, Stop).</li>
- *   <li><b>Send to Studio</b>: the character, its take and its voice into a chosen or new project.</li>
+ *   <li><b>Send to Studio</b> (the Joy Creator file's second button): the character, its take and its voice into a chosen or new
+ *       project.</li>
  * </ul>
  * The room opens it with {@link #show}; the room owns nothing here but the button.
  */
@@ -65,40 +67,46 @@ public final class RoomExportSheet {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(pad, pad / 2, pad, 0);
 
-        EditText fileName = ExportSheetParts.nameRow(a, root, name.isEmpty() ? "Character" : name, pad);
-        SheetKit.label(fileName, a.getString(R.string.ava_export_name_hover));
-
-        TextView what = new TextView(a);
-        what.setText(R.string.ava_export_what);
-        what.setTextColor(Studio.INK_FAINT);
-        what.setTextSize(11);
-        what.setPadding(0, pad / 2, 0, 0);
-        root.addView(what);
-
-        final int[] kind = {2};   // 0 file, 1 frame, 2 video, 3 Send to Studio
-        int[] labels = {R.string.ava_export_file, R.string.ava_export_frame, R.string.ava_export_video, R.string.ava_export_send};
-        int[] hovers = {R.string.ava_export_file_hover, R.string.ava_export_frame_hover, R.string.ava_export_video_hover,
-                R.string.ava_export_send_hover};
-        CheckBox[] boxes = new CheckBox[4];
-        LinearLayout frameExtras = new LinearLayout(a), videoExtras = new LinearLayout(a);
+        // lane F, checklist item 40: the pilot's three-way switch first (al-export.js: Joy Creator file / One frame / Video, the
+        // file chosen when it opens), then only the chosen one's own parts; tick boxes only for what goes in (See-through)
+        final int[] kind = {KIND_FILE};
+        LinearLayout fileExtras = new LinearLayout(a), frameExtras = new LinearLayout(a), videoExtras = new LinearLayout(a);
+        fileExtras.setOrientation(LinearLayout.VERTICAL);
         frameExtras.setOrientation(LinearLayout.VERTICAL);
         videoExtras.setOrientation(LinearLayout.VERTICAL);
+        final AlertDialog[] dialog = {null};
         Runnable sync = () -> {
-            for (int i = 0; i < 4; i++) boxes[i].setChecked(i == kind[0]);
-            frameExtras.setVisibility(kind[0] == 1 ? android.view.View.VISIBLE : android.view.View.GONE);
-            videoExtras.setVisibility(kind[0] == 2 ? android.view.View.VISIBLE : android.view.View.GONE);
+            fileExtras.setVisibility(kind[0] == KIND_FILE ? android.view.View.VISIBLE : android.view.View.GONE);
+            frameExtras.setVisibility(kind[0] == KIND_FRAME ? android.view.View.VISIBLE : android.view.View.GONE);
+            videoExtras.setVisibility(kind[0] == KIND_VIDEO ? android.view.View.VISIBLE : android.view.View.GONE);
+            AlertDialog d = dialog[0];
+            if (d == null) return;
+            android.widget.Button go = d.getButton(AlertDialog.BUTTON_POSITIVE), send = d.getButton(AlertDialog.BUTTON_NEUTRAL);
+            go.setText(GO[kind[0]]);
+            SheetKit.label(go, a.getString(GO_HOVER[kind[0]]));
+            send.setVisibility(kind[0] == KIND_FILE ? android.view.View.VISIBLE : android.view.View.GONE);
         };
-        for (int i = 0; i < 4; i++) {
-            final int k = i;
-            boxes[i] = ExportSheetParts.checkbox(a, root, labels[i], 0, pad);
-            SheetKit.label(boxes[i], a.getString(hovers[i]));
-            boxes[i].setOnClickListener(v -> {
-                kind[0] = k;
-                sync.run();
-            });
-            if (i == 1) root.addView(frameExtras);
-            if (i == 2) root.addView(videoExtras);
-        }
+        String[] labels = {a.getString(R.string.ava_export_file), a.getString(R.string.ava_export_frame), a.getString(R.string.ava_export_video)};
+        String[] hovers = {a.getString(R.string.ava_export_file_hover), a.getString(R.string.ava_export_frame_hover),
+                a.getString(R.string.ava_export_video_hover)};
+        LinearLayout kinds = ExportSwitch.build(a, labels, hovers, kind[0], k -> {
+            kind[0] = k;
+            sync.run();
+        });
+        kinds.setContentDescription(a.getString(R.string.ava_export_what));
+        LinearLayout.LayoutParams kindsLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        kindsLp.bottomMargin = pad / 2;
+        root.addView(kinds, kindsLp);
+        root.addView(fileExtras);
+        root.addView(frameExtras);
+        root.addView(videoExtras);
+        TextView fileNote = new TextView(a);
+        fileNote.setText(androidx.core.text.HtmlCompat.fromHtml(a.getString(R.string.ava_export_file_note,
+                android.text.TextUtils.htmlEncode(name.isEmpty() ? "Character" : name)), androidx.core.text.HtmlCompat.FROM_HTML_MODE_LEGACY));
+        fileNote.setTextColor(Studio.INK_DIM);
+        fileNote.setTextSize(12.5f);
+        fileNote.setPadding(0, pad / 4, 0, pad / 4);
+        fileExtras.addView(fileNote);
 
         CheckBox seeThrough = ExportSheetParts.checkbox(a, frameExtras, R.string.ava_export_see_through,
                 R.string.ava_export_see_through_desc, pad);
@@ -139,7 +147,9 @@ public final class RoomExportSheet {
         videoExtras.addView(keys);
         ExportSheetParts.note(a, videoExtras, R.string.ava_export_video_note);
         paintKeys.run();
-        sync.run();
+
+        EditText fileName = ExportSheetParts.nameRow(a, root, name.isEmpty() ? "Character" : name, pad);
+        SheetKit.label(fileName, a.getString(R.string.ava_export_name_hover));
 
         ScrollView scroll = new ScrollView(a);
         scroll.addView(root);
@@ -147,22 +157,37 @@ public final class RoomExportSheet {
                 .setTitle(R.string.ava_export_title)
                 .setView(scroll)
                 .setPositiveButton(R.string.ava_export_go, null)
+                .setNeutralButton(R.string.ava_export_send, null)
                 .setNegativeButton(android.R.string.cancel, null)
                 .create();
         d.show();
-        SheetKit.label(d.getButton(AlertDialog.BUTTON_POSITIVE), a.getString(R.string.ava_export_go_hover));
+        dialog[0] = d;
         SheetKit.label(d.getButton(AlertDialog.BUTTON_NEGATIVE), a.getString(R.string.ava_cancel_hover));
+        // Send to Studio: the Joy Creator file's way into the rest of Joy Creator (the pilot's file action), so it sits beside
+        // that choice's own button, not as a fourth kind
+        SheetKit.label(d.getButton(AlertDialog.BUTTON_NEUTRAL), a.getString(R.string.ava_export_send_hover));
+        d.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
+            chooseProject(a, ref);
+            d.dismiss();
+        });
         d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             String base = ExportSheetParts.sanitizeName(fileName.getText().toString(), name.isEmpty() ? "Character" : name);
             switch (kind[0]) {
-                case 0: shareFile(a, ref, base); break;
-                case 1: frame(a, ref, base, signals, seeThrough.isChecked()); break;
-                case 2: toStudio(a, ref, null, key[0] == 0 ? SolidColour.KEY_GREEN : key[0], key[0] == 0, true); break;
-                default: chooseProject(a, ref); break;
+                case KIND_FILE: shareFile(a, ref, base); break;
+                case KIND_FRAME: frame(a, ref, base, signals, seeThrough.isChecked()); break;
+                default: toStudio(a, ref, null, key[0] == 0 ? SolidColour.KEY_GREEN : key[0], key[0] == 0, true); break;
             }
             d.dismiss();
         });
+        sync.run();
     }
+
+    /** The switch's three, in the pilot's order. */
+    static final int KIND_FILE = 0, KIND_FRAME = 1, KIND_VIDEO = 2;
+    /** The go button names what it does for the one chosen (the pilot's Save the character file / Save the picture / video). */
+    private static final int[] GO = {R.string.ava_export_go_file, R.string.ava_export_go_frame, R.string.ava_export_go_video};
+    private static final int[] GO_HOVER = {R.string.ava_export_go_file_hover, R.string.ava_export_go_frame_hover,
+            R.string.ava_export_go_video_hover};
 
     /** Opens Studio on a project (new when {@code projectId} is null) and drops the character there. */
     static void toStudio(Activity a, String ref, @Nullable String projectId, int keyColour, boolean blackInstead,

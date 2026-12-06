@@ -117,6 +117,8 @@ public final class StageView extends View {
         /** Drawn as a picture instead of a dot: {@link #TURN_OVER} = the pilot's small round arrow (a limb's Flip elbow / knee). */
         public int glyph;
         public Object tag;
+        /** Lane F (checklist 27): how a handle is drawn: null a round pin; "corner" a square; "turn" the round turn button; "pivot" the turns-about ring. */
+        public String kind;
 
         public static final int TURN_OVER = 1;
     }
@@ -163,6 +165,15 @@ public final class StageView extends View {
         }
 
         java.util.List<Dot> dots();
+
+        /** Lines drawn under the dots, in character pixels, as {x0, y0, x1, y1, ...} segments (the Arrange box); null for none. */
+        default float[] outline() {
+            return null;
+        }
+
+        /** Told before dots are drawn or hit: how many character pixels one dp is now (for handles that sit a fixed dp away). */
+        default void pxPerDp(float s) {
+        }
 
         /** A tap on empty picture, at character pixels. */
         void tap(float x, float y);
@@ -211,11 +222,20 @@ public final class StageView extends View {
 
     /** The dots; {@code zoomed} in the loupe, where they are drawn at the same size as on the stage. */
     private void drawDots(Canvas c, float dp, boolean zoomed) {
+        if (!zoomed) marks.pxPerDp(dp / fitS);
         java.util.List<Dot> all = marks.dots();
+        float[] lines = marks.outline();
+        if (lines != null && lines.length >= 4) {                // the Arrange box's outline and the stem to its turn handle
+            dotPaint.setStyle(Paint.Style.STROKE);
+            dotPaint.setStrokeWidth(1.25f * dp / fitS);
+            dotPaint.setColor(BOX_LINE);
+            c.drawLines(lines, dotPaint);
+        }
         for (Dot d : all) {
             float x = d == dragging ? dragX : d.x, y = d == dragging ? dragY : d.y;
             float r = (d.small ? 4.5f : 7f) * dp / fitS;
             dotPaint.setColor(d.color);
+            if (d.kind != null && drawHandle(c, d, x, y, dp / fitS)) continue;
             if (d.glyph == Dot.TURN_OVER) drawTurnOver(c, x, y, d.color, dp);
             else if ("behind".equals(d.state)) {
                 dotPaint.setStyle(Paint.Style.STROKE);
@@ -235,6 +255,73 @@ public final class StageView extends View {
             }
         }
         drawDotNames(c, dp, all, zoomed);
+    }
+
+    /** The pilot's box line and handle fill: the palette's cyan (al-app.js #22d3ee). */
+    private static final int BOX_LINE = Studio.ARMED;
+    /** The pilot's dark edge round a handle, rgba(3,24,28,.9). */
+    private static final int BOX_EDGE = 0xE603181C;
+
+    /**
+     * The Arrange box's handles as the pilot draws them (al-app.js, lane F checklist 27): a corner is a 10 dp cyan square in a 14 dp
+     * dark one; the turn handle a cyan disc of 8 in a dark one of 10 with its turn arrow drawn dark (its stalk is in the outline);
+     * the middle a quiet four-way cross; the turns-about pin a yellow ring with a dot in it. {@code s} = one dp in character
+     * pixels. False for a kind it does not know (drawn as a pin).
+     */
+    private boolean drawHandle(Canvas c, Dot d, float x, float y, float s) {
+        switch (d.kind) {
+            case "corner": {
+                dotPaint.setStyle(Paint.Style.FILL);
+                dotPaint.setColor(BOX_EDGE);
+                c.drawRect(x - 7 * s, y - 7 * s, x + 7 * s, y + 7 * s, dotPaint);
+                dotPaint.setColor(BOX_LINE);
+                c.drawRect(x - 5 * s, y - 5 * s, x + 5 * s, y + 5 * s, dotPaint);
+                return true;
+            }
+            case "turn": {
+                dotPaint.setStyle(Paint.Style.FILL);
+                dotPaint.setColor(BOX_EDGE);
+                c.drawCircle(x, y, 10 * s, dotPaint);
+                dotPaint.setColor(BOX_LINE);
+                c.drawCircle(x, y, 8 * s, dotPaint);
+                dotPaint.setStyle(Paint.Style.STROKE);
+                dotPaint.setStrokeWidth(1.6f * s);
+                dotPaint.setColor(0xFF03181C);
+                c.drawArc(x - 4 * s, y - 4 * s, x + 4 * s, y + 4 * s, 36, 252, false, dotPaint);
+                android.graphics.Path head = new android.graphics.Path();
+                head.moveTo(x + 1.2f * s, y - 6.8f * s);
+                head.lineTo(x + 1.4f * s, y - 3.2f * s);
+                head.lineTo(x - 2.4f * s, y - 3.8f * s);
+                c.drawPath(head, dotPaint);
+                return true;
+            }
+            case "move": {
+                dotPaint.setStyle(Paint.Style.STROKE);
+                dotPaint.setColor(BOX_EDGE);
+                dotPaint.setStrokeWidth(4 * s);
+                c.drawLine(x - 8 * s, y, x + 8 * s, y, dotPaint);
+                c.drawLine(x, y - 8 * s, x, y + 8 * s, dotPaint);
+                dotPaint.setColor(Studio.INK);
+                dotPaint.setStrokeWidth(1.8f * s);
+                c.drawLine(x - 8 * s, y, x + 8 * s, y, dotPaint);
+                c.drawLine(x, y - 8 * s, x, y + 8 * s, dotPaint);
+                return true;
+            }
+            case "pivot": {
+                dotPaint.setStyle(Paint.Style.FILL);
+                dotPaint.setColor(Studio.GROUND);
+                c.drawCircle(x, y, 7 * s, dotPaint);
+                dotPaint.setStyle(Paint.Style.STROKE);
+                dotPaint.setStrokeWidth(2 * s);
+                dotPaint.setColor(d.color);
+                c.drawCircle(x, y, 6 * s, dotPaint);
+                dotPaint.setStyle(Paint.Style.FILL);
+                c.drawCircle(x, y, 2.5f * s, dotPaint);
+                return true;
+            }
+            default:
+                return false;
+        }
     }
 
     /** A pin name's pill: Studio's surface at 78%, the pilot's rgba(13,13,16,.78). */

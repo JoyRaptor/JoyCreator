@@ -244,10 +244,6 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
 
     /** One frame's worth of everything the drawing needs. */
     public void frame(Signals sig, boolean moving, double dtSeconds, float scale, float ox, float oy) {
-        // item 43: a still stage handed the same still pose and view again draws nothing new (Pause, a building stage left alone)
-        boolean same = !moving && !live && sig == frameSig && scale == viewS && ox == viewX && oy == viewY;
-        frameSig = sig;
-        if (same) return;
         signals = sig == null ? new Signals() : sig;
         live = moving;
         dt = dtSeconds;

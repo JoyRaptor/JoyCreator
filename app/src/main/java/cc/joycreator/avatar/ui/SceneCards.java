@@ -54,8 +54,8 @@ final class SceneCards {
     void fill(LinearLayout out, int stage) {
         Scene sc = room.scene();
         if (sc == null) return;
-        TextView head = text(sc.name().isEmpty() ? s(R.string.avatar_sc_untitled) : sc.name(), 15, Studio.INK, true);
-        out.addView(head, new LinearLayout.LayoutParams(-1, -2));
+        if (stage <= 2) out.addView(sceneHead(stage));                   // the scene's own card and what this stage is for (its name is the panel's title)
+        else out.addView(text(sc.name().isEmpty() ? s(R.string.avatar_sc_untitled) : sc.name(), 15, Studio.INK, true), new LinearLayout.LayoutParams(-1, -2));
         if (stage == 0) setUp(out, sc);
         else if (stage == 1) arrange(out, sc);
         else if (stage == 2) motion(out, sc);
@@ -63,40 +63,84 @@ final class SceneCards {
     }
 
     // ── Set up ──
-    private void setUp(LinearLayout out, Scene sc) {
-        label(out, s(R.string.avatar_sc_set_label));
+    /** The scene's picture in the body map's place (the pilot's .scpic, 74 x 92: tap for the Scenes sheet) and the stage's line. */
+    private View sceneHead(int stage) {
         LinearLayout row = new LinearLayout(c);
-        JSONObject made = sc.made();
-        String cur = made == null ? "" : made.optString("made");
-        for (int i = 0; i < Scene.SET_KEYS.length; i++) {
-            final String k = Scene.SET_KEYS[i];
-            row.addView(chip(Scene.SET_NAMES[i], k.equals(cur), s(R.string.avatar_sc_set_hover, Scene.SET_NAMES[i]), () -> {
-                room.pictures().put("set:" + k, SetPaint.paint(k));
-                room.setPicture("set:" + k, room.pictures().get("set:" + k));
-                sc.setSet(k, "set:" + k);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.setPadding(0, px(6), 0, px(4));
+        LinearLayout pic = new LinearLayout(c);
+        pic.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable g = new GradientDrawable();
+        g.setCornerRadius(px(12));
+        g.setColor(Studio.RAISED);
+        g.setStroke(Math.max(1, px(1)), Studio.LINE);
+        pic.setBackground(g);
+        pic.setClipToOutline(true);
+        android.widget.ImageView iv = new android.widget.ImageView(c);
+        iv.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+        iv.setBackgroundColor(Studio.SURFACE);
+        android.graphics.Bitmap b = SceneThumbs.get(c, room.pathNow());
+        if (b != null) iv.setImageBitmap(b);
+        else {                                                           // not kept yet (never saved, no folder): the scene's set stands in
+            JSONObject made = room.scene() == null ? null : room.scene().made();
+            if (made != null) ScenePickers.setPic(made.optString("made"), iv::setImageBitmap);
+        }
+        pic.addView(iv, new LinearLayout.LayoutParams(-1, 0, 1f));
+        TextView lab = text(s(R.string.avatar_sc_scenes), 10.5f, Studio.INK_DIM, true);
+        lab.setGravity(android.view.Gravity.CENTER);
+        lab.setPadding(0, 0, 0, 0);
+        pic.addView(lab, new LinearLayout.LayoutParams(-1, px(22)));
+        String hv = s(R.string.avatar_sc_scenes_hover);
+        TooltipCompat.setTooltipText(pic, hv);
+        pic.setContentDescription(hv);
+        pic.setOnClickListener(v -> room.scenesSheet());
+        com.fadcam.ui.faditor.SheetKit.press(pic);
+        row.addView(pic, new LinearLayout.LayoutParams(px(74), px(92)));
+        TextView what = text(s(stage == 0 ? R.string.avatar_sc_what_setup : stage == 1 ? R.string.avatar_sc_what_fit : R.string.avatar_sc_what_motion), 12.5f, Studio.INK_DIM, false);
+        what.setPadding(px(12), 0, 0, 0);
+        row.addView(what, new LinearLayout.LayoutParams(0, -2, 1f));
+        return row;
+    }
+
+    /** The pilot's Set up for the scene in hand: the thing taken, Add to the scene, the set's pictures, everything in it, this scene. */
+    private void setUp(LinearLayout out, Scene sc) {
+        String selId = room.selected();
+        JSONObject taken = selId == null ? null : sc.item(selId);
+        if (taken != null) {
+            label(out, Scene.kindName(taken.optString("kind")) + ": " + taken.optString("name"));
+            LinearLayout row = new LinearLayout(c);
+            String k = taken.optString("kind");
+            if ("obj".equals(k) || "cast".equals(k)) row.addView(chip(s(R.string.avatar_sc_another), false, s(R.string.avatar_sc_another_hover), () -> {
+                JSONObject n = sc.copy(selId);
+                if (n != null) {
+                    room.select(n.optString("id"));
+                    room.castChanged();
+                    room.edited();
+                }
+            }));
+            row.addView(chip(s(R.string.avatar_sc_remove), false, s(R.string.avatar_sc_remove_hover), () -> {
+                sc.remove(selId);
+                room.select(null);
+                room.castChanged();
                 room.edited();
             }));
+            out.addView(scrolled(row));
         }
-        row.addView(chip(s(R.string.avatar_sc_set_none), made == null, s(R.string.avatar_sc_set_none_hover), () -> {
-            if (sc.made() != null) sc.clearSet();
-            room.edited();
-        }));
-        out.addView(scrolled(row));
+        label(out, s(R.string.avatar_sc_add_label));
+        LinearLayout add = new LinearLayout(c);
+        // the pilot's icons (al-scene-ui.js setupCard): person, image, layers, layers (lane D's RoomChip.icon)
+        add.addView(RoomChip.icon(chip(s(R.string.avatar_sc_character), taken == null, s(R.string.avatar_sc_add_hover), () -> addCharacter(sc)), R.drawable.av_ic_person));   // (lit: the first thing to do)
+        add.addView(RoomChip.icon(chip(s(R.string.avatar_sc_pic_obj), false, s(R.string.avatar_sc_pic_obj_hover), () -> room.pick("obj")), R.drawable.av_ic_image));
+        add.addView(RoomChip.icon(chip(s(R.string.avatar_sc_pic_back), false, s(R.string.avatar_sc_pic_back_hover), () -> room.pick("back")), R.drawable.av_ic_layers));
+        add.addView(RoomChip.icon(chip(s(R.string.avatar_sc_pic_front), false, s(R.string.avatar_sc_pic_front_hover), () -> room.pick("front")), R.drawable.av_ic_layers));
+        out.addView(scrolled(add));
+        label(out, s(R.string.avatar_sc_set_label));
+        out.addView(scrolled(setRow(sc)));
         label(out, s(R.string.avatar_sc_inside));
-        JSONArray items = sc.items();
-        for (int i = 0; i < items.length(); i++) {
-            JSONObject it = items.optJSONObject(i);
-            if (it == null) continue;
-            final String id = it.optString("id");
-            String kind = Scene.kindName(it.optString("kind"));
-            out.addView(rowOf(it.optString("name") + "  ·  " + kind, id.equals(room.selected()), s(R.string.avatar_sc_item_hover, it.optString("name")), () -> room.select(id)));
-        }
+        out.addView(inScene(sc));
+        label(out, s(R.string.avatar_sc_this_scene));
         LinearLayout acts = new LinearLayout(c);
         acts.addView(chip(s(R.string.avatar_sc_rename), false, s(R.string.avatar_sc_rename_hover), () -> rename(sc)));
-        acts.addView(chip(s(R.string.avatar_sc_undo), false, s(R.string.avatar_sc_undo_hover), () -> {
-            sc.undo(false);
-            room.edited();
-        }));
         acts.addView(chip(s(R.string.avatar_sc_leave), false, s(R.string.avatar_sc_leave_hover), () -> room.close(true)));
         acts.addView(chip(s(R.string.avatar_sc_delete), false, s(R.string.avatar_sc_delete_hover), () -> com.fadcam.ui.faditor.StudioDialog.danger(c)
                 .setTitle(s(R.string.avatar_sc_delete_title, sc.name()))
@@ -104,6 +148,126 @@ final class SceneCards {
                 .setPositiveButton(s(R.string.avatar_sc_delete), (d, w) -> room.deleteScene())
                 .setNegativeButton(android.R.string.cancel, null).show()));
         out.addView(scrolled(acts));
+    }
+
+    /** The set's picture cards (the pilot's .setrow: 70 x 58, the name on a dark band; the one in use cyan). */
+    private LinearLayout setRow(Scene sc) {
+        LinearLayout row = new LinearLayout(c);
+        JSONObject made = sc.made();
+        String cur = made == null ? "plain" : made.optString("made");
+        for (String[] st : ScenePickers.sets(c)) {
+            final String k = st[0];
+            boolean plain = "plain".equals(k), on = k.equals(cur);
+            android.widget.FrameLayout card = new android.widget.FrameLayout(c);
+            GradientDrawable bg = new GradientDrawable();
+            bg.setCornerRadius(px(10));
+            bg.setColor(Studio.RAISED);
+            card.setBackground(plain ? ScenePickers.plainGround(c, 10) : bg);
+            card.setClipToOutline(true);
+            if (!plain) {
+                final android.widget.ImageView iv = new android.widget.ImageView(c);
+                iv.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+                card.addView(iv, new android.widget.FrameLayout.LayoutParams(-1, -1));
+                ScenePickers.setPic(k, iv::setImageBitmap);
+            }
+            TextView name = text(st[1], 10, on ? Studio.GROUND : Studio.INK, true);
+            name.setGravity(android.view.Gravity.CENTER);
+            name.setPadding(px(4), px(3), px(4), px(4));
+            name.setBackgroundColor(on ? Studio.ARMED : (0xB8 << 24) | (Studio.SURFACE & 0xFFFFFF));
+            card.addView(name, new android.widget.FrameLayout.LayoutParams(-1, -2, android.view.Gravity.BOTTOM));
+            if (on) {
+                View ring = new View(c);
+                GradientDrawable rg = new GradientDrawable();
+                rg.setCornerRadius(px(10));
+                rg.setStroke(px(2), Studio.ARMED);
+                ring.setBackground(rg);
+                card.addView(ring, new android.widget.FrameLayout.LayoutParams(-1, -1));
+            }
+            String hv = plain ? s(R.string.avatar_sc_set_none_hover) : s(R.string.avatar_sc_set_hover, st[1]);
+            TooltipCompat.setTooltipText(card, hv);
+            card.setContentDescription(hv);
+            card.setOnClickListener(v -> {
+                if (plain) {
+                    if (sc.made() == null) return;                          // (a step that changes nothing is no step)
+                    sc.clearSet();
+                } else {
+                    if (k.equals(cur)) return;
+                    room.pictures().put("set:" + k, SetPaint.paint(k));
+                    room.setPicture("set:" + k, room.pictures().get("set:" + k));
+                    sc.setSet(k, "set:" + k);
+                }
+                room.edited();
+            });
+            com.fadcam.ui.faditor.SheetKit.press(card);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(ScenePickers.ROW_W_DP), px(ScenePickers.ROW_H_DP));
+            lp.rightMargin = px(6);
+            row.addView(card, lp);
+        }
+        return row;
+    }
+
+    /** Everything in the scene (the pilot's .scl): front things first, then who stands furthest forward; each with its picture and kind. */
+    private View inScene(Scene sc) {
+        LinearLayout list = new LinearLayout(c);
+        list.setOrientation(LinearLayout.VERTICAL);
+        List<JSONObject> order = new java.util.ArrayList<>();
+        JSONArray items = sc.items();
+        for (int i = 0; i < items.length(); i++) if (items.optJSONObject(i) != null) order.add(items.optJSONObject(i));
+        final Map<String, Integer> rank = new HashMap<>();
+        rank.put("front", 0);
+        rank.put("cast", 1);
+        rank.put("obj", 1);
+        rank.put("back", 2);
+        java.util.Collections.sort(order, (p, q) -> {
+            int d = Integer.compare(rank.getOrDefault(p.optString("kind"), 1), rank.getOrDefault(q.optString("kind"), 1));
+            return d != 0 ? d : Double.compare(q.optDouble("y", 0), p.optDouble("y", 0));
+        });
+        for (JSONObject it : order) {
+            final String id = it.optString("id");
+            String kind = it.optString("kind");
+            boolean on = id.equals(room.selected());
+            LinearLayout r = new LinearLayout(c);
+            r.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            r.setPadding(px(5), px(4), px(10), px(4));
+            GradientDrawable g = new GradientDrawable();
+            g.setCornerRadius(px(11));
+            g.setColor(Studio.RAISED);
+            if (on) g.setStroke(px(2), Studio.ARMED);
+            r.setBackground(g);
+            final android.widget.ImageView iv = new android.widget.ImageView(c);
+            iv.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+            GradientDrawable w = new GradientDrawable();
+            w.setCornerRadius(px(7));
+            w.setColor((0x59 << 24));
+            iv.setBackground(w);
+            iv.setClipToOutline(true);
+            android.graphics.Bitmap pic = "cast".equals(kind) ? room.castPic(id, room::refresh) : it.has("made") ? null : room.pictures().get(it.optString("img"));
+            if (pic != null) iv.setImageBitmap(pic);
+            else if (it.has("made")) {
+                iv.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+                ScenePickers.setPic(it.optString("made"), iv::setImageBitmap);
+            }
+            r.addView(iv, new LinearLayout.LayoutParams(px(34), px(34)));
+            TextView n = text(it.optString("name"), 13, Studio.INK, false);
+            n.setPadding(px(9), 0, px(6), 0);
+            n.setSingleLine(true);
+            n.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            r.addView(n, new LinearLayout.LayoutParams(0, -2, 1f));
+            TextView tag = text(Scene.kindName(kind).toUpperCase(java.util.Locale.ROOT), 9, Studio.INK_FAINT, false);
+            tag.setTypeface(android.graphics.Typeface.MONOSPACE);
+            tag.setLetterSpacing(0.06f);
+            tag.setPadding(0, 0, 0, 0);
+            r.addView(tag);
+            String hv = s(R.string.avatar_sc_item_hover, it.optString("name"));
+            TooltipCompat.setTooltipText(r, hv);
+            r.setContentDescription(hv);
+            r.setOnClickListener(v -> room.select(on ? null : id));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, px(42));
+            lp.bottomMargin = px(4);
+            list.addView(r, lp);
+        }
+        if (order.isEmpty()) list.addView(text(s(R.string.avatar_sc_nothing_yet), 12, Studio.INK_DIM, false));
+        return list;
     }
 
     private void rename(Scene sc) {
@@ -239,6 +403,10 @@ final class SceneCards {
 
     private TextView chip(String t, boolean on, String hover, Runnable fn) {
         TextView v = RoomChip.make(c, t, on, hover, x -> fn.run());       // the room's chip (Studio's 32 dp pill, fully round)
+        // the same words carry the pilot's icon wherever they are (al-scene-ui.js: Another one plus, Remove and Delete trash, Name it note)
+        if (t.equals(s(R.string.avatar_sc_another))) RoomChip.icon(v, R.drawable.av_ic_plus);
+        else if (t.equals(s(R.string.avatar_sc_remove)) || t.equals(s(R.string.avatar_sc_delete))) RoomChip.icon(v, R.drawable.av_ic_trash);
+        else if (t.equals(s(R.string.avatar_sc_rename))) RoomChip.icon(v, R.drawable.av_ic_note);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, px(32));
         lp.rightMargin = px(6);
         v.setLayoutParams(lp);

@@ -10,7 +10,19 @@ public final class StageHint {
 
     /** Every key this can return (the test checks each has its string). */
     public static final String[] KEYS = {"setup_none", "head_set", "head_one", "eyes", "brows", "jaw", "mouth", "limb_arm", "limb_leg",
-            "body", "tail", "part", "arrange_none", "arrange_part", "motion", "perform_walk", "perform_still", "recording"};
+            "body", "tail", "part", "arrange_none", "arrange_part", "motion", "perform_walk", "perform_still", "recording",
+            "scene_setup_none", "scene_setup_item"};
+
+    /**
+     * In a scene, Set up says the scene's own line (the pilot's {@code setupCard} coach in al-scene-ui.js), not the character's:
+     * "Set up. Bring things in..." with nothing taken, or the taken thing's name. Null on the other stages (they keep their lines).
+     *
+     * @param taken the thing taken on the stage (its name is the line's), null when none is
+     */
+    public static String sceneKey(int stage, String taken) {
+        if (stage != 0) return null;
+        return taken == null ? "scene_setup_none" : "scene_setup_item";
+    }
 
     /**
      * @param stage     0 Set up, 1 Arrange, 2 Motion, 3 Perform

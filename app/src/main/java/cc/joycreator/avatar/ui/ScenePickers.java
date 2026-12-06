@@ -270,4 +270,30 @@ final class ScenePickers {
             if (!mine.isEmpty()) MAIN.post(() -> fill.accept(mine));     // (none of yours: the cards shown stay, their pictures keep coming)
         });
     }
+
+    /** "Scenes": the empty scene first (it cannot be deleted), yours with their pictures, then a new one. */
+    static void scenes(Context c, List<SceneStore.Entry> list, String current, Runnable empty, java.util.function.Consumer<String> open, Runnable fresh) {
+        final LinearLayout row = new LinearLayout(c);
+        final android.app.Dialog[] shown = new android.app.Dialog[1];
+        String inUse = c.getString(R.string.avatar_sc_in_use);
+        row.addView(card(c, null, true, c.getString(R.string.avatar_sc_empty), current == null ? inUse : null, current == null,
+                c.getString(R.string.avatar_sc_empty_hover), SET_W_DP, SET_H_DP, v -> {
+                    shown[0].dismiss();
+                    empty.run();
+                }));
+        for (SceneStore.Entry e : list) {
+            boolean on = e.path.equals(current);
+            row.addView(card(c, SceneThumbs.get(c, e), false, e.name, on ? inUse : null, on, c.getString(R.string.avatar_sc_scene_hover, e.name), SET_W_DP, SET_H_DP, v -> {
+                shown[0].dismiss();
+                if (!on) open.accept(e.path);
+            }));
+        }
+        row.addView(MenuShelf.create(c, c.getString(R.string.avatar_sc_new), c.getString(R.string.avatar_sc_new_hover), SET_W_DP, SET_H_DP, v -> {
+            shown[0].dismiss();
+            fresh.run();
+        }));
+        shown[0] = com.fadcam.ui.faditor.StudioDialog.builder(c).setTitle(R.string.avatar_sc_scenes_title)
+                .setView(body(c, row, c.getString(R.string.avatar_sc_scenes_note)))
+                .setNegativeButton(android.R.string.cancel, null).show();
+    }
 }

@@ -74,7 +74,7 @@ public class AvatarSceneRoomTest {
             assertNotNull("the New scene add card on the Scene part", add);
             Emu.tap(add);
             Emu.sleep(900);
-            assertNotNull("the set sheet opens", node("A new scene on which set?"));
+            assertNotNull("the set sheet opens", node("Pick a set to start on"));
             shot(out, "2-new-scene-sheet");
             assertTrue("Meadow in the sheet", click("Meadow"));
             Emu.sleep(2500);
@@ -87,9 +87,12 @@ public class AvatarSceneRoomTest {
             shot(out, "4-meadow-frame-on");
             Emu.tap(mustText(root, "Set up"));
             Emu.sleep(1500);
-            assertNotNull("Set up shows the set row", byText(root, "Night"));
+            assertNotNull("Set up shows the set's picture cards", byDesc(root, "Put Night behind"));
             shot(out, "5-set-up");
-            Emu.tap(mustText(root, "Night"));
+            final View night = byDesc(root, "Put Night behind");     // (below the panel's fold on a phone: bring it into view first, as a finger scrolls)
+            Emu.ins().runOnMainSync(() -> night.requestRectangleOnScreen(new android.graphics.Rect(0, 0, night.getWidth(), night.getHeight()), true));
+            Emu.sleep(600);
+            Emu.tap(night);
             Emu.sleep(1500);
             shot(out, "6-night");
             Emu.tap(mustText(root, "Arrange"));
@@ -98,7 +101,7 @@ public class AvatarSceneRoomTest {
             assertNotNull("the + Character chip in Arrange", addCh);
             Emu.tap(addCh);
             Emu.sleep(1500);
-            assertNotNull("who comes in sheet", node("Who comes in?"));
+            assertNotNull("who comes in sheet", node("Add a character"));
             shot(out, "7-who-comes-in");
             assertTrue("Topps", click("Topps"));
             Emu.sleep(3500);

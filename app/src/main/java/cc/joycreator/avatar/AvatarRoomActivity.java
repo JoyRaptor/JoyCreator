@@ -184,9 +184,10 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private boolean unsaved;
     /**
      * Lane F (checklist item 8): a character that came on the stage never saved and has not been edited since. Its dot stays the
-     * pilot's faint "fresh" dot even when Export writes it to a file to work from: only a real edit turns the dot on.
+     * pilot's faint "fresh" dot even when Export writes it to a file to work from: only a real edit turns the dot on. True from the
+     * start: the room opens on Topps, loaded in onCreate, never saved and untouched.
      */
-    private boolean fresh;
+    private boolean fresh = true;
     /** Perform is where Topps opens (spec A1): ready to play. */
     private int stageIndex = 3;
 

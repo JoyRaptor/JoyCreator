@@ -636,4 +636,6 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="avatar_sheet_saved">Sprite sheet saved in your folder: %1$s (%2$d frames at %3$d a second)</string>
     <string name="avatar_sheet_saved_cut">Sprite sheet saved in your folder: %1$s. The take is long, so it holds the first %2$d frames at %3$d a second.</string>
     <string name="avatar_sheet_failed">The sprite sheet could not be made.</string>
+    <!-- lane F: Arrange, Motion, Export, Layers, the save dot (checklist 8, 27-29, 40, 42) -->
+    <string name="avatar_hover_fresh">Nothing has been changed yet, so there is nothing to keep</string>
 </resources>

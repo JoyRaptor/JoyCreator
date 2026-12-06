@@ -175,6 +175,31 @@ public final class SceneFile {
         return out;
     }
 
+    /**
+     * The scene with some of it left out (the export sheet's What goes ticks, lane I, checklist item 40): the characters named in
+     * {@code leaveOut}, and with {@code noSet} the set (the backdrop, the objects and the foreground). A copy; {@code s} is not touched.
+     * A character's close-up shot goes with it. Returns {@code s} itself when nothing is left out.
+     */
+    public static Scene leaving(Scene s, java.util.Set<String> leaveOut, boolean noSet) throws JSONException {
+        if ((leaveOut == null || leaveOut.isEmpty()) && !noSet) return s;
+        JSONObject d = new JSONObject(s.text());
+        org.json.JSONArray items = d.getJSONArray("items"), keep = new org.json.JSONArray(), cams = d.getJSONArray("cam"), kc = new org.json.JSONArray();
+        for (int i = 0; i < items.length(); i++) {
+            JSONObject it = items.getJSONObject(i);
+            String kind = it.optString("kind");
+            boolean cast = "cast".equals(kind);
+            boolean out = cast ? leaveOut != null && leaveOut.contains(it.optString("id")) : noSet;
+            if (!out) keep.put(it);
+        }
+        for (int i = 0; i < cams.length(); i++) {
+            String shot = cams.getJSONObject(i).optString("shot");
+            boolean gone = shot.startsWith("close:") && leaveOut != null && leaveOut.contains(shot.substring(6));
+            if (!gone) kc.put(cams.get(i));
+        }
+        d.put("items", keep).put("cam", kc);
+        return new Scene(d);
+    }
+
     /** The readable file name: {@code <Name>.scene.json}, characters the file system dislikes taken out. */
     public static String fileName(String sceneName) {
         String n = sceneName == null ? "" : sceneName.replaceAll("[^\\w\\- ]+", "").trim();

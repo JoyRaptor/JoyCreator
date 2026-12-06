@@ -13,6 +13,8 @@ final class DialogSpec {
     @Nullable View view;
     int viewRes;
     boolean cancelable = true;
+    /** Draw the bare X even with a neutral button beside the go button (no Cancel): an export sheet's Send to Studio. */
+    boolean closeX;
     /** Built by a danger builder: the positive action loses something. */
     boolean danger;
     /** The neutral button is the one that loses something. */

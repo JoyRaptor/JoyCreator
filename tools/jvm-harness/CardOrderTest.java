@@ -20,7 +20,7 @@ public class CardOrderTest {
     }
 
     static String read(String p) throws Exception {
-        return new String(Files.readAllBytes(Paths.get(p)), "UTF-8");
+        return new String(Files.readAllBytes(Paths.get(p)), "UTF-8").replace("\r\n", "\n");
     }
 
     /** The body of method {@code sig} in {@code src} (from its signature to the next method at the same indent). */
@@ -103,10 +103,11 @@ public class CardOrderTest {
         check(before(setUp, "avatar_what_is_this", "avatar_rename") && before(setUp, "avatar_rename", "avatar_remove"), "What is this / Rename / Remove in that order");
         check(!body(parts, "private void partTools(").contains("avatar_what_is_this"), "What is this is not also near the top");
         String drawings = body(parts, "private void drawings(CharacterDoc doc, CharacterDoc.Node node)");
-        check(before(drawings, "if (turns) AngleSections.add", "avatar_its_drawings"), "the head starts with Its angles");
-        check(before(drawings, "avatar_its_drawings", "LimbSections.setUp"), "a limb starts with Its drawings, then Resting pose / Flip elbow");
+        check(before(drawings, "if (turns) AngleSections.add", "drawingStrip(doc, node)"), "the head starts with Its angles");
+        check(before(drawings, "drawingStrip(doc, node)", "drawingsRest(doc, node)") && body(parts, "private void drawingStrip(").contains("avatar_its_drawings")
+                && body(parts, "private void drawingsRest(").contains("LimbSections.setUp"), "a limb starts with Its drawings, then Resting pose / Flip elbow");
         String eye = body(read(UI + "EyeSections.java"), "static void add(Context c, LinearLayout col, CharacterDoc doc");
-        check(before(eye, "lids(c, col, doc, host, dp)", "\"Looking\""), "the eye card starts with Eyelids");
+        check(eye.contains("lids(c, col, doc, host, dp)") && !eye.contains("\"Looking\""), "the eye card starts with Eyelids (Looking and Blinking are Motion's, lane D3)");
         check(body(parts, "public void show(CharacterDoc doc, String inHandId, int stage)").contains("CardColumns.evenLabels(column)"), "one label column width per card");
         check(read(UI + "MapHeader.java").contains("SubParts.of(doc, inHand"), "MapHeader's row comes from SubParts");
     }

@@ -60,6 +60,8 @@ public final class RoomEdit {
         doc = d;
         undo.clear();
         redo.clear();
+        saved = null;
+        savedReachable = true;
         listener.changed(doc);
     }
 
@@ -78,10 +80,36 @@ public final class RoomEdit {
         String after = tree();
         if (after.equals(before)) return true;                      // nothing changed: no step, so Undo never needs an extra press
         undo.add(new Step(name, before, after));
-        if (undo.size() > KEEP) undo.remove(0);
+        if (undo.size() > KEEP) {
+            Step gone = undo.remove(0);
+            if (gone == saved) saved = null;                        // its result is now the bottom of the list
+            else if (saved == null) savedReachable = false;         // the state before it can no longer be reached
+        }
+        if (redo.contains(saved)) savedReachable = false;          // the saved point was undone past, and this step replaces it
         redo.clear();
         listener.changed(doc);
         return true;
+    }
+
+    /** The step on top of Undo when the file last matched the stage (null: none, the state it opened in). */
+    private Step saved;
+    /** False once the saved point fell off the end of the kept steps: no undo can reach it any more. */
+    private boolean savedReachable = true;
+
+    /** What is on the stage is what the file holds now (it opened, or a save finished): this is the saved point. */
+    public void markSaved() {
+        saved = undo.isEmpty() ? null : undo.get(undo.size() - 1);
+        savedReachable = true;
+    }
+
+    /** What is on the stage is not what the file holds, and no undo leads back to it (opened with changes not kept). */
+    public void markUnsaved() {
+        savedReachable = false;
+    }
+
+    /** True when Undo and Redo have brought the stage back to the saved point: nothing is left to keep. */
+    public boolean atSaved() {
+        return savedReachable && (undo.isEmpty() ? saved == null : undo.get(undo.size() - 1) == saved);
     }
 
     public String undoName() {

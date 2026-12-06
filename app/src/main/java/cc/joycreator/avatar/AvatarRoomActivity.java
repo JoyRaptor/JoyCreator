@@ -188,6 +188,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
      * start: the room opens on Topps, loaded in onCreate, never saved and untouched.
      */
     private boolean fresh = true;
+    /** {@link #fresh} as it was at the saved point: undoing back there puts the faint dot back for a character never changed. */
+    private boolean freshAtSaved = true;
     /** Perform is where Topps opens (spec A1): ready to play. */
     private int stageIndex = 3;
 
@@ -2396,7 +2398,9 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         }
         if (landmarks.isOpen()) landmarks.close();
         edit.reset(character);
-        shrugTried = false;                                     // (a new character: set up to shrug when the shoulders are next seen)
+        if (unsaved) edit.markUnsaved();                        // (opened with changes the file does not hold: the start is not the saved point)
+        freshAtSaved = fresh;
+        shrugTried = false;                                    // (a new character: set up to shrug when the shoulders are next seen)
         shoulderHinted = false;
         feedInputs(character);
         paintHint();
@@ -2456,12 +2460,17 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         syncCameras();                                          // (cameras per tracker: an undone choice opens the camera it names)
         paintTopName();                                         // (a rename, or its undo)
         if (fromEdit) {
-            unsaved = true;
-            fresh = false;
             editStamp++;
-            paintSaveDot();
             main.removeCallbacks(autosave);
-            main.postDelayed(autosave, 1500);   // it saves by itself in a moment
+            if (edit.atSaved()) {                                // undone (or redone) back to what the file holds: nothing to keep
+                unsaved = false;
+                fresh = freshAtSaved;
+            } else {
+                unsaved = true;
+                fresh = false;
+                main.postDelayed(autosave, 1500);   // it saves by itself in a moment
+            }
+            paintSaveDot();
         }
         fromEdit = true;
     }
@@ -3751,6 +3760,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                 characterPath = rel;
                 if (editStamp == stamp) {
                     unsaved = false;
+                    if (edit != null && edit.doc() == d) edit.markSaved();   // Undo back to here leaves the dot out (checklist 8)
+                    freshAtSaved = fresh;
                     paintSaveDot();
                 } else if (unsaved) {                                   // more edits came while it saved: again in a moment
                     main.removeCallbacks(autosave);

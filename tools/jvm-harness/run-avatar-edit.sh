@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # RoomEditTest: Avatar Studio's room edits (named steps, one Undo press each). Pure Java plus stand-ins; no Gradle.
-# Usage:  bash tools/jvm-harness/run-avatar-edit.sh
+# Usage:  bash tools/jvm-harness/run-avatar-edit.sh   (planted fault: FAULT=alwayslit, the old dot that any step lit)
 set -u
 cd "$(dirname "$0")/../.." || exit 1
 
@@ -15,4 +15,4 @@ javac -nowarn -encoding UTF-8 -d "$OUT" \
   app/src/main/java/cc/joycreator/avatar/file/CharacterDoc.java \
   app/src/main/java/cc/joycreator/avatar/ui/RoomEdit.java \
   tools/jvm-harness/RoomEditTest.java || exit 1
-java -cp "$OUT" RoomEditTest
+java -Dfault="${FAULT:-}" -cp "$OUT" RoomEditTest

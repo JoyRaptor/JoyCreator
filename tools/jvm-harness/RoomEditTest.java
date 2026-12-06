@@ -97,6 +97,48 @@ public class RoomEditTest {
             });
             ok(e2.undoName() == null, "a step that changed nothing leaves nothing to undo");
         }
+        // the saved point (the auditor, 12-06): undoing back to what the file holds leaves the unsaved dot out.
+        // The room's dot is lit exactly when !atSaved() after a step; FAULT=alwayslit is the old room (any step lit it).
+        {
+            boolean old = "alwayslit".equals(System.getProperty("fault"));
+            final String[] ids3 = new String[2];
+            final boolean[] oldLit = {false};                                // the old room: every change after opening lit it, a save put it out
+            RoomEdit e3 = new RoomEdit(CharacterDoc.parse(text), doc -> oldLit[0] = true);
+            e3.reset(CharacterDoc.parse(text));
+            e3.markSaved();
+            oldLit[0] = false;
+            e3.doc().walk((n, depth, p) -> {
+                if ("art".equals(n.type)) {
+                    if (ids3[0] == null) ids3[0] = n.id;
+                    else if (ids3[1] == null) ids3[1] = n.id;
+                }
+            });
+            java.util.function.BooleanSupplier lit = () -> old ? oldLit[0] : !e3.atSaved();
+            ok(!lit.getAsBoolean(), "saved point: just opened, the dot is out");
+            e3.apply("Hide A", doc -> doc.find(ids3[0]).json.put("hidden", true));
+            ok(lit.getAsBoolean(), "saved point: a step lights the dot");
+            e3.undo();
+            ok(!lit.getAsBoolean(), "saved point: undo back to the file as opened puts the dot out");
+            e3.redo();
+            ok(lit.getAsBoolean(), "saved point: redo lights it again");
+            e3.markSaved();                                                  // the autosave finished here
+            oldLit[0] = false;
+            ok(!lit.getAsBoolean(), "saved point: after a save the dot is out");
+            e3.apply("Hide B", doc -> doc.find(ids3[1]).json.put("hidden", true));
+            e3.undo();
+            ok(!lit.getAsBoolean(), "saved point: undo back to the last save puts the dot out");
+            e3.undo();
+            ok(lit.getAsBoolean(), "saved point: undo past the last save lights it (the file holds Hide A)");
+            e3.apply("Hide B", doc -> doc.find(ids3[1]).json.put("hidden", true));
+            ok(lit.getAsBoolean(), "saved point: a new step after undoing past the save never finds the save again");
+            e3.undo();
+            ok(lit.getAsBoolean(), "saved point: (still lit: the saved state was replaced, not reachable)");
+            RoomEdit e4 = new RoomEdit(CharacterDoc.parse(text), doc -> {
+            });
+            e4.reset(CharacterDoc.parse(text));
+            e4.markUnsaved();                                                // opened with changes the file does not hold
+            ok(!e4.atSaved(), "saved point: a character opened unsaved is never at the saved point");
+        }
         System.out.println((fail > 0 ? "FAILED " : "PASSED ") + pass + " checks, " + fail + " failures");
         System.exit(fail > 0 ? 1 : 0);
     }

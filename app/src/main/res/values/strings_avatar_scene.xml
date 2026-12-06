@@ -91,7 +91,7 @@
     <string name="avatar_sc_not_opened">That scene could not be opened.</string>
     <string name="avatar_sc_new">New scene</string>
     <string name="avatar_sc_new_hover">Make a new scene on a set</string>
-    <string name="avatar_sc_new_title">A new scene on which set?</string>
+    <string name="avatar_sc_new_title">A new scene</string>
     <string name="avatar_sc_scene_hover">%1$s. Tap to open it.</string>
     <string name="avatar_sc_not_kept">This scene could not be kept. Choose your Joy Creator folder first, then change it again.</string>
     <string name="avatar_sc_play_all">Play the whole scene: everyone plays their take together</string>
@@ -113,4 +113,9 @@
     <string name="avatar_sc_export_failed">That could not be made. Try again.</string>
     <string name="avatar_sc_wait_walks">%1$s is waiting out of the picture. Drag to walk it in, or tap to bring it to the edge.</string>
     <string name="avatar_sc_wait_stands">%1$s is waiting out of the picture. Tap to take it in hand.</string>
+    <!-- lane E (parity items 36-39): the pilot's picture pickers and the scene's Set up -->
+    <string name="avatar_sc_new_plain_hover">Start on the plain dark stage</string>
+    <string name="avatar_sc_new_set_hover">Start on the %1$s set</string>
+    <string name="avatar_sc_new_note">Pick a set to start on. Everything can be changed after: your own backdrop, more characters, objects, the frame.</string>
+    <string name="avatar_sc_new_note_walks">Pick a set to start on. The character you are on walks in with you. Everything can be changed after: your own backdrop, more characters, objects, the frame.</string>
 </resources>

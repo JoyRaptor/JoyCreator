@@ -729,15 +729,10 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         headMap = new cc.joycreator.avatar.ui.MapHeader(this);
         // Layers: the pilot's .chip.lay, its picture only (32 x 30); ON = solid cyan with the picture cut out
         layersButton = cc.joycreator.avatar.ui.RoomChip.make(this, "", false, getString(R.string.avatar_hover_layers), v -> setLayersShown(!showLayers), R.drawable.av_ic_layers);
-        layersButton.setPadding(0, 0, 0, 0);
+        // centred: no words, so the start padding puts the 15 dp picture in the middle of the 32 dp button
         layersButton.setCompoundDrawablePadding(0);
-        layersButton.setGravity(Gravity.CENTER);
-        android.graphics.drawable.Drawable ic = layersButton.getCompoundDrawablesRelative()[0];
-        if (ic != null) {                                                    // (centred: the picture as the button's middle, not its start)
-            layersButton.setCompoundDrawablesRelative(null, null, null, null);
-            layersButton.setForeground(new android.graphics.drawable.InsetDrawable(ic, 0));
-            layersButton.setForegroundGravity(Gravity.CENTER);
-        }
+        layersButton.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        layersButton.setPaddingRelative(Math.round((32 - cc.joycreator.avatar.ui.RoomChip.ICON_DP) / 2f * dp), 0, 0, 0);
         headMap.setTrailing(layersButton);
         headMap.setRail(buildStageRow());
         android.graphics.drawable.GradientDrawable fill = new android.graphics.drawable.GradientDrawable();

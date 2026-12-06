@@ -106,6 +106,17 @@ public class AvatarArrangeMotionTest {
             assertEquals("the Turns about pin", 1, pivots);
             assertEquals("the pin is named as the pilot's", "Turns about", pivotName);
             assertEquals("every handle is inside the stage, none under the top bar", 0, outside);
+            // and none sits on the stance row at the stage's foot
+            View footView = (View) field(room, "stageFoot").getClass().getMethod("view").invoke(field(room, "stageFoot"));
+            int[] fAt = new int[2];
+            footView.getLocationOnScreen(fAt);
+            int onRow = 0;
+            for (Object d : dots[0]) {
+                float y = d.getClass().getField("y").getFloat(d);
+                if (at[1] + vy + y * scale + 11 * dp > fAt[1]) onRow++;
+            }
+            log.append("row on screen at y ").append(fAt[1]).append(", handles reaching it ").append(onRow).append('\n');
+            assertEquals("no handle reaches down onto the stance row", 0, onRow);
             assertTrue("the stage starts below the top bar", at[1] > top[1]);
 
             // 28: the stance row on the stage, with pictures

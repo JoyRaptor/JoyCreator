@@ -60,6 +60,15 @@ public class AvatarExportSwitchTest {
             assertNotNull("Send to Studio is offered with the Joy Creator file", send);
             log.append("Send to Studio: ").append(send.getClassName()).append('\n');
             assertFalse("Send to Studio is a button, not a fourth tick", send.isCheckable());
+            // lane I: beside the go button as the pilot's second action, and the sheet closes by its X (no Cancel row)
+            AccessibilityNodeInfo go = Emu.find("=Share the file", 3000);
+            assertNotNull("the go button names the file", go);
+            assertNull("no Cancel: the sheet closes by its X", Emu.find("=Cancel", 1200));
+            android.graphics.Rect rs = new android.graphics.Rect(), rg = new android.graphics.Rect();
+            send.getBoundsInScreen(rs);
+            go.getBoundsInScreen(rg);
+            assertTrue("Send to Studio sits beside the go button, not stacked above it (" + rs + " / " + rg + ")",
+                    Math.abs(rs.centerY() - rg.centerY()) < rs.height() / 2 && rs.centerX() < rg.centerX());
 
             Emu.tapText(KINDS[1], 3000);
             Emu.sleep(800);

@@ -3,6 +3,7 @@ package cc.joycreator.avatar.emu;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.graphics.Bitmap;
@@ -79,7 +80,42 @@ public class AvatarSceneExportTest {
             Emu.sleep(1200);
             shot(out, "1-export-sheet");
             assertNotNull("the scene's export sheet opens", node("Export this scene"));
-            assertTrue("One frame", click("One frame"));
+            // lane I, checklist item 40: the character's three-way switch sheet, with What goes ticks for the scene
+            for (String k : new String[]{"Joy Creator file", "One frame", "Video"}) {
+                android.view.accessibility.AccessibilityNodeInfo n = Emu.find("=" + k, 3000);
+                assertNotNull(k + " is one of the switch's three", n);
+                assertFalse(k + " is not a tick box", n.isCheckable());
+                assertEquals(k + " lit only when chosen", k.startsWith("Joy"), n.isSelected());
+            }
+            android.view.accessibility.AccessibilityNodeInfo topps = Emu.find("=Topps", 3000), theSet = Emu.find("=The set", 3000);
+            assertTrue("a tick for each character (Topps)", topps != null && topps.isCheckable() && topps.isChecked());
+            assertTrue("a tick for The set", theSet != null && theSet.isCheckable() && theSet.isChecked());
+            assertNull("no Cancel: the sheet closes by its X", Emu.find("=Cancel", 1200));
+            android.view.accessibility.AccessibilityNodeInfo send = Emu.find("=Send to Studio", 3000), go = Emu.find("=Share the scene file", 3000);
+            assertTrue("Send to Studio and the go button are both there", send != null && go != null);
+            android.graphics.Rect rs = new android.graphics.Rect(), rg = new android.graphics.Rect();
+            send.getBoundsInScreen(rs);
+            go.getBoundsInScreen(rg);
+            assertTrue("Send to Studio sits beside the go button, not stacked above it (" + rs + " / " + rg + ")",
+                    Math.abs(rs.centerY() - rg.centerY()) < rs.height() / 2 && rs.centerX() < rg.centerX());
+            // the set ticked off is left out of the file
+            Emu.tapText("=The set", 3000);
+            Emu.sleep(500);
+            Emu.tapText("=Share the scene file", 3000);
+            File noSet = waitFor(share, ".scene.json", 25);
+            assertNotNull("the scene file without its set was made", noSet);
+            String noSetText = new String(java.nio.file.Files.readAllBytes(noSet.toPath()), "UTF-8");
+            assertFalse("the set ticked off: no backdrop in the file", noSetText.contains("\"kind\":\"back\""));
+            assertTrue("the character stays", noSetText.contains("\"kind\":\"cast\""));
+            assertTrue("deleted", noSet.delete());
+            Emu.shell("input keyevent 4");                       // out of the share sheet
+            Emu.sleep(1500);
+            Emu.tap(byDesc(root, "Export:"));
+            Emu.sleep(1200);
+            Emu.tapText("=One frame", 3000);
+            Emu.sleep(500);
+            shot(out, "1b-export-frame");
+            Emu.tapText("=Share the picture", 3000);
             File png = waitFor(share, ".png", 20);
             assertNotNull("a picture was made", png);
             android.graphics.Bitmap b = android.graphics.BitmapFactory.decodeFile(png.getPath());
@@ -97,7 +133,7 @@ public class AvatarSceneExportTest {
             // the scene's own file
             Emu.tap(byDesc(root, "Export:"));
             Emu.sleep(1200);
-            assertTrue("Joy Creator file", click("Joy Creator file"));
+            assertTrue("Share the scene file", click("Share the scene file"));
             File js = waitFor(share, ".scene.json", 25);
             assertNotNull("the scene file was made (the folder is chosen, so it was kept first)", js);
             String text = new String(java.nio.file.Files.readAllBytes(js.toPath()), "UTF-8");

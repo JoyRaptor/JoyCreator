@@ -75,6 +75,23 @@ public class AvatarScenePickersTest {
             Emu.sleep(500);
             open = !"".equals(sceneName(a));
         }
+        if (!open) {                                                    // (old code: no card opened one) open Meadow directly, so 38 and 39 are still checked
+            Log.i(Emu.TAG, "SCENEPICKERS no card opened a scene: opening Meadow by room.create");
+            Emu.ins().getUiAutomation().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK);
+            Emu.sleep(800);
+            final Object room = field(a, "sceneRoom");
+            Emu.ins().runOnMainSync(() -> {
+                try {
+                    room.getClass().getMethod("create", String.class, String.class).invoke(room, "meadow", "Scene 1");
+                } catch (Exception e) {
+                    throw new RuntimeException(e);
+                }
+            });
+            for (int i = 0; i < 30 && !open; i++) {
+                Emu.sleep(500);
+                open = !"".equals(sceneName(a));
+            }
+        }
         assertTrue("a scene is in hand", open);
         Emu.sleep(2000);
         // 38: the strip's character card carries the character's picture

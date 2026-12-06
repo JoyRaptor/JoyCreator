@@ -175,3 +175,20 @@ every step. 10-20x needs fewer cells, lighter numbers or fewer steps, and each o
 - The tail copy (4-5 ms on every frame with one water step) could become a swap of the paint halves; about 70 uses of
   `state[0]` in `MediaLayerEngine` would follow it. Worth up to about 7 %.
 Bench scripts and logs: the orchestrator's notes folder, `media-speed-bench/` and `media-speed-2-20261205.md`.
+
+## 2026-12-06: Media speed 3 (cloud thread, paused to save credits). Resume here
+Owner 12-06: no coarser watercolour grid ("edges are what people see most").
+- **16-bit water planes: ruled out.** No look check needed: half floats can't hold one step of evaporation
+  (0.003 mm/s x 1/120 s = 2.5e-5 mm, against a half-float spacing of 6e-5 to 2.4e-4 mm at normal depths), so
+  standing water would stop drying, and wet age stalls past about 32 s.
+- **Branch `claude/media-speed-3` (c5f68f482):** copies into pFbo0 / pFbo1 (the wet tail copy, the paste box copies)
+  no longer read the paper plane nobody takes (`JB_COPY_PAINT`, `progCopyPaint`). Bit-exact in the lab
+  (`media_atlas_parity_check.js --base HEAD`, which now uses the same copy: 0 of 258 M values differ, broken table caught).
+  Cloud jb-core 3139 and jb-androidkit 1487 pass; jb-android hit a Gradle config-cache error before any test ran (rerun
+  dispatched, result not read). Expected gain about 1 ms a frame. **NOT landed: no phone numbers yet.**
+- **Probe `claude/media-speed-3-probe` (never land):** `setprop log.tag.JoyBrushNoWetTail DEBUG` skips the tail copy
+  (look goes wrong) to measure the most a paint-half swap could ever buy. Build the swap only if this saves 4-5 ms.
+  Baseline for the A/B: `claude/media-speed-3-base` (= ddb6b72).
+- **Owed on the Note 9:** base vs media-speed-3 vs probe; Wash, Round, Mop, Granulating wash at 256 px tilted
+  (0.2, 0.35), scribble, 3+ alternating runs from cool, JoyBrushWaterProf per-pass split; plus Oil round and Palette knife 1
+  256 px second stroke on base vs new. Land media-speed-3 only on a real gain with 0 failed frames.

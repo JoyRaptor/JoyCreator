@@ -708,4 +708,7 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="avatar_facepins_note_many">%1$d face pins pull this part. Tap Face pins to add, try or change them.</string>
     <string name="avatar_lids_pair_note">The two eyes tilt as a mirrored pair at every angle. If one tilts the wrong way at this angle, turn it over:</string>
     <string name="avatar_move_dots_line">Drag a dot to change when its drawing shows</string>
+    <!-- lane K -->
+    <string name="avatar_show_lids">Show the lids</string>
+    <string name="avatar_hover_show_lids">See the invisible lids as shapes, to check where they sit</string>
 </resources>

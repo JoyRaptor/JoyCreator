@@ -131,6 +131,9 @@ final class EyeSections {
             col.addView(MotionSections.note(c, c.getString(com.fadcam.R.string.avatar_lids_pair_note), dp));
             col.addView(MotionSections.scroll(c, tilt));
         }
+        final boolean shown = host.lidsShown();                                     // the pilot's Show the lids, beside Remove eyelids
+        row.addView(RoomChip.make(c, c.getString(com.fadcam.R.string.avatar_show_lids), shown, c.getString(com.fadcam.R.string.avatar_hover_show_lids),
+                v -> host.showLids(!shown), com.fadcam.R.drawable.av_ic_eye));
         row.addView(RoomChip.make(c, "Remove eyelids", false, "Take the made eyelids off again", v -> host.removeLids(), com.fadcam.R.drawable.av_ic_trash));
         col.addView(MotionSections.scroll(c, row));
     }

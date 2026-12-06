@@ -104,8 +104,8 @@ public final class StageFoot {
         root.setVisibility(View.VISIBLE);
         if (st == 2) {
             LinearLayout pills = new LinearLayout(c);
-            pills.addView(pill(c.getString(R.string.avatar_back_to_arrange), "chevron_left", c.getString(R.string.avatar_hover_back_to_arrange), v -> host.backToArrange()));
-            View hold = pill(c.getString(R.string.avatar_hold_this_pose), "location_on", c.getString(R.string.avatar_hover_hold_this_pose), v -> host.holdThisPose());
+            pills.addView(pill(c.getString(R.string.avatar_back_to_arrange), R.drawable.av_ic_back, c.getString(R.string.avatar_hover_back_to_arrange), v -> host.backToArrange()));
+            View hold = pill(c.getString(R.string.avatar_hold_this_pose), R.drawable.av_ic_pin, c.getString(R.string.avatar_hover_hold_this_pose), v -> host.holdThisPose());
             LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             hl.leftMargin = px(8);
             pills.addView(hold, hl);
@@ -126,13 +126,10 @@ public final class StageFoot {
                 final String id = p.optString("id"), name = p.optString("name", id);
                 seg.addView(stance(d, p, name, id.equals(editing), c.getString(R.string.avatar_hover_fit_stance, name), v -> host.editStance(id)));
             }
-            TextView add = new TextView(c);
-            add.setTypeface(SheetKit.icons(c));
-            add.setText("add");
-            add.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-            add.setTextColor(Studio.INK_DIM);
-            add.setGravity(Gravity.CENTER);
-            add.setPadding(px(9), 0, px(9), 0);
+            android.widget.ImageView add = new android.widget.ImageView(c);   // (the pilot's plus, lane D's drawable)
+            add.setImageResource(R.drawable.av_ic_plus);
+            add.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
+            add.setPadding(px(9), px(8), px(9), px(8));
             label(add, c.getString(R.string.avatar_hover_add_stance_stage));
             SheetKit.press(add);
             add.setOnClickListener(v -> host.addStance());
@@ -210,18 +207,15 @@ public final class StageFoot {
     }
 
     /** A frosted pill with an icon (the pilot's ui.chip with cls veil). */
-    private View pill(String text, String ligature, String hover, View.OnClickListener tap) {
+    private View pill(String text, int iconId, String hover, View.OnClickListener tap) {
         LinearLayout p = new LinearLayout(c);
         p.setGravity(Gravity.CENTER_VERTICAL);
         p.setPadding(px(12), 0, px(14), 0);
         p.setBackground(veil(999));
         p.setMinimumHeight(px(RoomLook.CHIP_H_DP + 4));
-        TextView ic = new TextView(c);
-        ic.setTypeface(SheetKit.icons(c));
-        ic.setText(ligature);
-        ic.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
-        ic.setTextColor(Studio.INK);
-        p.addView(ic);
+        android.widget.ImageView ic = new android.widget.ImageView(c);   // (the pilot's icon set, lane D's drawables)
+        ic.setImageResource(iconId);
+        p.addView(ic, new LinearLayout.LayoutParams(px(RoomChip.ICON_DP), px(RoomChip.ICON_DP)));
         TextView t = new TextView(c);
         t.setText(text);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);

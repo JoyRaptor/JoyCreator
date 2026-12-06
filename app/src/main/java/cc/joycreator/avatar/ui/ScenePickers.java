@@ -40,7 +40,8 @@ final class ScenePickers {
     static final int SET_W_DP = 96, SET_H_DP = 84, ROW_W_DP = 70, ROW_H_DP = 58;
 
     private static final android.util.LruCache<String, Bitmap> SET_PICS = new android.util.LruCache<>(8);
-    private static final java.util.concurrent.ExecutorService PAINT = java.util.concurrent.Executors.newSingleThreadExecutor();
+    /** The scene's small pictures (sets, cast cards) are painted here, never behind the folder thread's file writes. */
+    static final java.util.concurrent.ExecutorService PAINT =java.util.concurrent.Executors.newSingleThreadExecutor();
     private static final android.os.Handler MAIN = new android.os.Handler(android.os.Looper.getMainLooper());
 
     private static int px(Context c, float v) {

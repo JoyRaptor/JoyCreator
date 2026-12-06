@@ -1331,16 +1331,20 @@ public final class SceneRoom {
         }
         if (d != null && thumbing.add(id)) {
             final String tid = id;
-            JoyFolderHome.io().execute(() -> {
+            final long asked = android.os.SystemClock.uptimeMillis();
+            ScenePickers.PAINT.execute(() -> {                          // (not the folder thread: a new scene's first save would hold it up)
+                final long began = android.os.SystemClock.uptimeMillis();
                 final Bitmap bm = SceneTabs.thumb(d, 96);
                 main.post(() -> {
                     java.util.List<Runnable> w = picWaiters.remove(tid);
+                    android.util.Log.i("SceneHand", "cast picture " + tid + (bm == null ? ": none" : ": drawn") + " (waited " + (began - asked) + " ms, drew in "
+                            + (android.os.SystemClock.uptimeMillis() - began) + " ms), telling " + (w == null ? 0 : w.size()));
                     if (bm == null) return;                                 // (none: asked once, as the tabs always did)
                     thumbs.put(tid, bm);
                     if (w != null) for (Runnable r : w) r.run();
                 });
             });
-        }
+        } else if (d == null && ready != null) android.util.Log.i("SceneHand", "cast picture " + id + " asked before its file is in");
         return null;
     }
 

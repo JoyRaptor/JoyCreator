@@ -13,12 +13,18 @@ AJ=$(ls -d "$SDK"/platforms/android-*/android.jar 2>/dev/null | sort -V | tail -
 ANN=$(find "$HOME/.gradle/caches/modules-2" -name 'annotation-jvm-*.jar' ! -name '*sources*' 2>/dev/null | head -1 | sed 's|^/c/|C:/|')
 GSON=$(ls ~/.gradle/caches/modules-2/files-2.1/com.google.code.gson/gson/*/*/gson-*.jar 2>/dev/null | grep -v sources | head -1 | sed 's|^/c/|C:/|')
 JSON=$(find "$HOME/.gradle/caches/modules-2" -name 'json-2*.jar' ! -name '*sources*' 2>/dev/null | head -1 | sed 's|^/c/|C:/|')
-[ -n "$GSON" ] && [ -n "$JSON" ] || { echo "need gson and org.json jars in the Gradle cache"; exit 1; }
-# the real org.json goes BEFORE android.jar (whose org.json is only stubs)
-CP="$JSON;$AJ;$ANN;$GSON"
+[ -n "$GSON" ] || { echo "need a gson jar in the Gradle cache"; exit 1; }
 OUT=tools/jvm-harness/out-labs-audit.$$
 trap 'rm -rf "$OUT"' EXIT
 rm -rf "$OUT"; mkdir -p "$OUT"
+# No org.json jar (the cloud runner fetches no test libraries): build the harness's stand-in, as other suites do.
+if [ -z "$JSON" ]; then
+  mkdir -p "$OUT/json-shim"
+  javac -nowarn -encoding UTF-8 -proc:none -d "$OUT/json-shim" $(find tools/jvm-harness/joybot-bench/shim/org/json -name '*.java') || exit 1
+  JSON="$OUT/json-shim"
+fi
+# the working org.json goes BEFORE android.jar (whose org.json is only stubs)
+CP="$JSON;$AJ;$ANN;$GSON"
 javac -nowarn -encoding UTF-8 -proc:none -d "$OUT" -cp "$CP" -implicit:class \
   -sourcepath "app/src/main/java;studiokit/src/main/java" \
   tools/jvm-harness/stubs/com/fadcam/FLog.java \
@@ -26,6 +32,8 @@ javac -nowarn -encoding UTF-8 -proc:none -d "$OUT" -cp "$CP" -implicit:class \
   app/src/main/java/cc/joycreator/textlab/TlDraft.java \
   app/src/main/java/cc/joycreator/textlab/StopStream.java \
   app/src/main/java/cc/joycreator/textlab/ExportStopped.java \
+  app/src/main/java/cc/joycreator/textlab/TlJoybotStep.java \
+  app/src/main/java/cc/joycreator/textlab/TlLookIdentity.java \
   tools/jvm-harness/labs-audit/cc/joycreator/textlab/TextLabAuditTest.java \
   tools/jvm-harness/labs-audit/com/fadcam/joyfolder/studio/PackAuditTest.java || exit 1
 RUNARGS=$(mktemp)

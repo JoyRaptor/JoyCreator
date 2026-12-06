@@ -53,6 +53,18 @@ public class RoomLookTest {
         eq("tick min h", RoomLook.TICK_MIN_H_DP, num(".tg", "min-height:(\\d+)px"));
         eq("tick sp", RoomLook.TICK_SP, num(".tg span", "font-size:(\\d+(?:\\.\\d+)?)px"));
         eq("top bar", RoomLook.TOP_BAR_DP, num("#top", "height:(\\d+)px"));
+        eq("top round button", RoomLook.TOP_BUTTON_DP, num(".ib", "width:(\\d+)px"));
+        eq("top name sp", RoomLook.TOP_NAME_SP, num("#top .name span", "font:\\d+ (\\d+(?:\\.\\d+)?)px"));
+        eq("top dot", RoomLook.TOP_DOT_DP, num("#top .name i", "width:(\\d+)px"));
+        eq("top joybot", RoomLook.TOP_JOYBOT_DP, num("#bjoy", "width:(\\d+)px"));
+        // audit item 6: the stage's quiet grid (#stage::before) under the character
+        eq("stage grid", RoomLook.GRID_DP, num("#stage::before", "background-size:(\\d+)px"));
+        eq("stage grid alpha", RoomLook.GRID_ALPHA, num("#stage::before", "opacity:(\\.?\\d+(?:\\.\\d+)?)"));
+        // audit item 4: the Menu is the pilot's sheet with its picture cards
+        eq("menu sheet alpha", RoomLook.SHEET_ALPHA, num("#sheet", "background:rgba\\(17,17,20,(\\.\\d+)\\)"));
+        eq("menu card w", RoomLook.CARD_W_DP, num(".shelf", "--scw:(\\d+)px"));
+        eq("menu card h", RoomLook.CARD_H_DP, num(".sc", "height:(\\d+)px"));
+        eq("menu card corner", RoomLook.CARD_RADIUS_DP, num(".sc", "border-radius:(\\d+)px"));
         eq("panel fraction", RoomLook.PANEL_FRACTION * 100, num("#panel", "height:(\\d+)%"));
         eq("rail sp", RoomLook.RAIL_SP, num(".rail button", "font:\\d+ (\\d+(?:\\.\\d+)?)px"));
         String d = "app/src/main/java/cc/joycreator/avatar/";
@@ -61,6 +73,20 @@ public class RoomLookTest {
         wired(d + "ui/MotionSections.java", "RoomLook.SLIDER_LABEL_DP", "RoomLook.SLIDER_VALUE_DP", "RoomLook.SLIDER_MIN_H_DP", "RoomLook.SLIDER_LABEL_SP", "RoomLook.SLIDER_VALUE_SP", "RoomLook.NOTE_SP");
         wired(d + "ui/PerformPanel.java", "RoomLook.TICK_BOX_DP", "RoomLook.TICK_RADIUS_DP", "RoomLook.TICK_MIN_H_DP", "RoomLook.TICK_SP");
         wired(d + "AvatarRoomActivity.java", "RoomLook.TOP_BAR_DP", "RoomLook.PANEL_FRACTION", "RoomLook.RAIL_SP");
+        // audit item 5: the top bar carries the character's name (tap renames) and Joybot's orb, as the pilot's #top
+        wired(d + "AvatarRoomActivity.java", "RoomLook.TOP_BUTTON_DP", "RoomLook.TOP_NAME_SP", "RoomLook.TOP_DOT_DP", "RoomLook.TOP_JOYBOT_DP",
+                "R.drawable.joybot_orb", "EXTRA_ROOM, \"AVATAR\"", "JoybotOpen.markButton(joy)", "askRenameCharacter");
+        // audit item 6: the grid is drawn under the character, the pilot's fit frames it, the live aids are fed every frame
+        wired(d + "ui/SolverStage.java", "ground.draw(width, height, density)");
+        wired(d + "draw/StageGroundGl.java", "RoomLook.GRID_DP", "RoomLook.GRID_ALPHA");
+        wired(d + "ui/StageView.java", "StageFit.box(", "StageFit.fit(", "drawLiveAids(");
+        wired(d + "ui/MenuShelf.java", "RoomLook.CARD_W_DP", "RoomLook.CARD_H_DP", "RoomLook.CARD_RADIUS_DP", "t.ofDrawing(d.root");
+        // emulator pair, 12-05: without the pilot's 18 px blur (the Note 9 is API 29) the 72% ground let the panel's words read through
+        wired(d + "ui/RoomMenu.java", "RoomLook.SHEET_ALPHA_NO_BLUR", "isCrossWindowBlurEnabled()");
+        wired(d + "ui/RoomLook.java", "SHEET_ALPHA_NO_BLUR = 0.9");
+        wired(d + "ui/RoomMenu.java", "RoomLook.SHEET_ALPHA", "MenuShelf.create(", "MenuShelf.character(", "avatar_new_scene_card", "host.newScene()", "createSheet(c, host)",
+                "mineNames.contains(");
+        wired(d + "AvatarRoomActivity.java", "stageAidsFrame();", "sceneUi.coveredBottom()", "walker.groundLine()", "glStage.rings()");
         System.out.println(fails == 0 ? "RoomLookTest: all passed" : "RoomLookTest: " + fails + " FAILED");
         System.exit(fails == 0 ? 0 : 1);
     }

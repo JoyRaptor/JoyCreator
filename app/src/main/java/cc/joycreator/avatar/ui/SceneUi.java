@@ -492,7 +492,7 @@ public final class SceneUi extends FrameLayout {
     }
 
     /** A new scene: which set it stands on, then it opens, named for its number, and is kept at once. */
-    private void newScene() {
+    public void newScene() {
         final String[] names = new String[SETS + 1];
         for (int i = 0; i < SETS; i++) names[i] = cc.joycreator.avatar.scene.Scene.SET_NAMES[i];
         names[SETS] = getContext().getString(R.string.avatar_sc_set_none);
@@ -687,6 +687,15 @@ public final class SceneUi extends FrameLayout {
 
     // ── once a frame ──
     /** Called from the room's frame loop: the frame's place, the picture fitted into it, the shot's camera. */
+    /** Pixels at the foot of the stage the strip (below the picture) and the round buttons cover: the character is fitted above (audit item 6). */
+    public int coveredBottom() {
+        int h = getHeight(), b = 0;
+        if (h <= 0) return 0;
+        if (strip.getVisibility() == VISIBLE && strip.getOrientation() == LinearLayout.HORIZONTAL && strip.getHeight() > 0) b = h - strip.getTop();
+        if (buttons.getVisibility() == VISIBLE && buttons.getHeight() > 0) b = Math.max(b, h - buttons.getTop());
+        return b;
+    }
+
     public void tick(double dt) {
         if (inScene()) {
             tickScene(dt);

@@ -1,6 +1,7 @@
 package cc.joycreator.avatar.ui;
 
 import android.content.Context;
+import android.opengl.GLES20;
 import android.opengl.GLSurfaceView;
 import android.util.Log;
 
@@ -57,6 +58,17 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
     // the frame's texture behind the character (scene slice): a null picture rectangle means the plain surface as always
     private final cc.joycreator.avatar.draw.BackdropGl backdrop = new cc.joycreator.avatar.draw.BackdropGl();
     private volatile float[] backdropPic;
+    // the lobby's hero clip (HERO-1): the stage's last seconds, drawn once more only when a clip frame is due
+    private final com.fadcam.ui.lobby.hero.HeroStageRecorder hero;
+    private volatile String heroName, heroKey;
+    // the plain stage (audit item 6): the pilot's radial dark and quiet grid, under the character whenever no frame texture is
+    private final cc.joycreator.avatar.draw.StageGroundGl ground = new cc.joycreator.avatar.draw.StageGroundGl();
+    private final float density;
+    /** The quiet rings on what a finger can take (the pilot's live rings): {x, y, radius dp} in stage coordinates, last frame. */
+    private volatile java.util.List<float[]> lastRings = new java.util.ArrayList<>();
+    private java.util.Map<String, Boolean> ringKinds = new HashMap<>();
+    /** Spotlight (audit item 7): the drawings of the part in hand stay lit, the rest of the stage steps back; null = off. */
+    private volatile java.util.Set<String> spot;   // GL thread: part id -> true = a limb (its wrist), false = pins
 
     // owned by the GL thread
     private BitmapPics pics;
@@ -67,6 +79,8 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
 
     public SolverStage(Context c) {
         super(c);
+        hero = new com.fadcam.ui.lobby.hero.HeroStageRecorder(c, 3.0);
+        density = c.getResources().getDisplayMetrics().density;
         setEGLContextClientVersion(2);
         setEGLConfigChooser(new Chooser());
         setRenderer(this);
@@ -84,7 +98,16 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
     public void setCharacter(CharacterDoc d, boolean samePictures) {
         pendingNewPictures = !samePictures;
         pendingCharacter = snapshot(d.json);
+        heroName = d.name;
         requestRender();
+    }
+
+    /**
+     * Which file the character on the stage is (its place in the Joy Creator folder), so the lobby's card for that file
+     * finds the clip; null: by the character's own name (before its first save).
+     */
+    public void heroKey(String folderPath) {
+        heroKey = folderPath;
     }
 
     /** Video Studio's canvas texture behind the picture (pic = its rectangle in pixels), or none: {@code pic == null}. */
@@ -120,6 +143,59 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
     /** Where each limb grows from and where each hand is, from the last frame solved (what the walker needs). */
     public Map<String, double[]> anchors() {
         return lastAnchor;
+    }
+
+    /** Spotlight on the drawings of {@code nodeId} (every drawing under it; a mirror lights what it mirrors), or off with null. */
+    public void setSpot(JSONObject root, String nodeId) {
+        java.util.Set<String> ids = null;
+        if (root != null && nodeId != null) {
+            JSONObject n = findNode(root, nodeId);
+            if (n != null) {
+                ids = new java.util.HashSet<>();
+                artUnder(root, n, ids, 0);
+            }
+        }
+        java.util.Set<String> was = spot;
+        if (ids == null ? was == null : ids.equals(was)) return;
+        spot = ids;
+        requestRender();
+    }
+
+    private static JSONObject findNode(JSONObject n, String id) {
+        if (n == null) return null;
+        if (id.equals(n.optString("id"))) return n;
+        org.json.JSONArray kids = n.optJSONArray("kids");
+        if (kids != null) for (int i = 0; i < kids.length(); i++) {
+            JSONObject f = findNode(kids.optJSONObject(i), id);
+            if (f != null) return f;
+        }
+        return null;
+    }
+
+    private static void artUnder(JSONObject root, JSONObject n, java.util.Set<String> out, int depth) {
+        if (n == null || depth > 40) return;
+        if ("mirror".equals(n.optString("type"))) artUnder(root, findNode(root, n.optString("of")), out, depth + 1);
+        if ("art".equals(n.optString("type"))) out.add(n.optString("id"));
+        org.json.JSONArray kids = n.optJSONArray("kids");
+        if (kids != null) for (int i = 0; i < kids.length(); i++) artUnder(root, kids.optJSONObject(i), out, depth + 1);
+    }
+
+    /** The rings on what a finger can take (the wrists of limbs, the pins of a pinned part): {x, y, radius dp}, stage coordinates. */
+    public java.util.List<float[]> rings() {
+        return lastRings;
+    }
+
+    /** Which parts get rings: a limb at its wrist (the pilot's {@code pins.c}), a part with live pins at each pin ({@code pins.mesh}). */
+    private static void ringParts(JSONObject n, java.util.Map<String, Boolean> out) {
+        if (n == null) return;
+        String id = n.optString("id", null);
+        if (id != null && n.optJSONObject("limb") != null) out.put(id, true);
+        else if (id != null) {
+            JSONObject mesh = n.optJSONObject("mesh");
+            if (mesh != null && !mesh.optBoolean("quiet") && mesh.optJSONArray("pins") != null && mesh.optJSONArray("pins").length() > 0) out.put(id, false);
+        }
+        org.json.JSONArray kids = n.optJSONArray("kids");
+        if (kids != null) for (int i = 0; i < kids.length(); i++) ringParts(kids.optJSONObject(i), out);
     }
 
     public Map<String, double[]> tips() {
@@ -194,8 +270,10 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
     @Override
     public void onSurfaceCreated(GL10 g, EGLConfig c) {
         if (gl != null) gl.release();
+        hero.lost();                       // a new context: the clip's texture went with the old one
         gl = new CharacterGl();
         backdrop.release();
+        ground.release();
         if (pics != null) gl.forget();
         broken = false;
     }
@@ -220,6 +298,9 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
                 synchronized (solverLock) {
                     solver = new CharacterSolver(next, pics);
                 }
+                java.util.Map<String, Boolean> kinds = new HashMap<>();
+                ringParts(next.optJSONObject("root"), kinds);
+                ringKinds = kinds;
             }
             if (solver == null) return;
             Signals s = signals;
@@ -247,10 +328,43 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
             lastAnchor = new HashMap<>(s.anchor);
             lastTips = new HashMap<>(s.tips);
             lastRootM = out.rootM;
+            java.util.List<float[]> rings = new java.util.ArrayList<>();
+            for (Map.Entry<String, double[][]> e : out.pins.entrySet()) {
+                Boolean limb = ringKinds.get(e.getKey());
+                double[][] q = e.getValue();
+                if (limb == null || q == null) continue;
+                if (limb) { if (q.length >= 3 && q[2] != null) rings.add(new float[]{(float) q[2][0], (float) q[2][1], 13f}); }
+                else for (double[] k : q) if (k != null) rings.add(new float[]{(float) k[0], (float) k[1], 9f});
+            }
+            lastRings = rings;
             float[] bp = backdropPic;
             if (bp != null) backdrop.draw(width, height, bp);
-            gl.keep = bp != null;
-            gl.draw(out, pics, new CharacterGl.View(viewS, viewX, viewY), null, 0, width, height);
+            else ground.draw(width, height, density);                 // the plain stage: the pilot's radial dark and grid (item 6)
+            gl.keep = true;
+            CharacterGl.View view = new CharacterGl.View(viewS, viewX, viewY);
+            gl.draw(out, pics, view, null, 0, width, height);
+            java.util.Set<String> lit = spot;
+            if (lit != null && !lit.isEmpty()) {                 // the pilot's 'spot' look: black at 58% over all, the part drawn again on top
+                SolveOut only = new SolveOut();
+                for (cc.joycreator.avatar.solve.Item it : out.items) if (!it.ghost && lit.contains(it.id)) only.items.add(it);
+                only.toneStops = out.toneStops;
+                only.toneBox = out.toneBox;
+                only.toneDir = out.toneDir;
+                ground.veil(width, height, 0.58f);
+                if (!only.items.isEmpty()) gl.draw(only, pics, view, null, 0, width, height);
+            }
+            if (heroName != null && !heroName.isEmpty()) {
+                // the window is multisampled and keeps its look: the clip gets the character drawn once more, plain
+                // (no ground, grid or Spotlight in the clip: its own clear)
+                hero.frame(width, height, (fb, w, h) -> {
+                    GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, fb);
+                    GLES20.glViewport(0, 0, w, h);
+                    GLES20.glClearColor(0.051f, 0.051f, 0.063f, 1f);
+                    GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
+                    gl.keep = true;
+                    gl.draw(out, pics, view, null, fb, w, h);
+                });
+            }
         } catch (RuntimeException e) {
             Log.w(TAG, "the GPU drawing stopped", e);
             broken = true;
@@ -261,6 +375,14 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
 
     @Override
     public void onPause() {
+        String name = heroKey != null && !heroKey.isEmpty() ? heroKey : heroName;
+        java.io.File clip = name == null || name.isEmpty() ? null
+                : com.fadcam.ui.lobby.hero.HeroStageRecorder.avatarClip(getContext(), name);
+        // queued before the pause, so it runs while the stage's context is still there
+        queueEvent(() -> {
+            if (clip != null) hero.takeTo(clip);
+            else hero.release();
+        });
         super.onPause();
         queueEvent(() -> {
             if (gl != null) gl.release();

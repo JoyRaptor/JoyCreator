@@ -42,10 +42,13 @@ final class TextLabActions {
                 .build(), TextLabActions::describe);
 
         r.add(ActionSpec.of("textlab_pick_look", "Show a TextLab look")
-                .help("Puts a look on screen, as tapping it in the row does. look: its name.")
+                .help("Puts a look on screen, as tapping it in the row does. look: its name. If the look on screen has"
+                        + " unsaved changes it is refused: ask the person whether to keep them (textlab_save) or drop"
+                        + " them (discard=true).")
                 .wing("APP", FAMILY).effect(Effect.EDIT)
                 .where("TextLab › the looks row")
                 .text("look", true, "The look's name (e.g. Dark Steel, Neon Sign, Blaze)")
+                .flag("discard", false, "true only when the person said to drop the unsaved changes on screen")
                 .build(), TextLabActions::pick);
 
         r.add(ActionSpec.of("textlab_change", "Change the TextLab look")
@@ -111,8 +114,14 @@ final class TextLabActions {
         String look = a.str("look");
         if (look == null || look.trim().isEmpty()) throw new ActionError("Which look? textlab_looks lists them.");
         try {
-            if (!TextLabRoom.pick(look.trim(), group())) {
+            TextLabRoom.Pick got = TextLabRoom.pick(look.trim(), group(), Boolean.TRUE.equals(a.bool("discard")));
+            if (got == TextLabRoom.Pick.NO_SUCH_LOOK) {
                 throw new ActionError("No look called " + look + " (textlab_looks lists them).");
+            }
+            if (got == TextLabRoom.Pick.WOULD_LOSE_CHANGES) {
+                throw new ActionError("The look on screen has unsaved changes, and showing another would throw them"
+                        + " away. Ask the person: keep them (textlab_save, with as_new to keep the original too), or"
+                        + " drop them (call this again with discard=true).");
             }
         } catch (TextLabRoom.Refused e) {
             throw new ActionError(e.getMessage());

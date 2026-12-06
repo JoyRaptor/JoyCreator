@@ -23,6 +23,10 @@ import com.fadcam.vislab.VisLab;
 import com.fadcam.vislab.audio.Features;
 import com.fadcam.vislab.gl.VisRenderer;
 import com.fadcam.vislab.model.VisScene;
+import com.fadcam.ui.lobby.hero.HeroClipRing;
+import com.fadcam.ui.lobby.hero.HeroPrefs;
+
+import java.util.function.Consumer;
 
 /**
  * A live VisLab picture: its own GL thread, an OpenGL ES 3 context, paced by the display
@@ -62,6 +66,13 @@ public class VisTextureView extends TextureView implements TextureView.SurfaceTe
     private EGLDisplay display = EGL14.EGL_NO_DISPLAY;
     private EGLContext context = EGL14.EGL_NO_CONTEXT;
     private EGLSurface surface = EGL14.EGL_NO_SURFACE;
+    /** The context's config; recordable when {@link #recordable} (an encoder's surface can use it). */
+    @Nullable private EGLConfig config;
+    private boolean recordable;
+    /** HERO-1: keep the last seconds of the picture for the lobby hero (the room asks; the overlay never does). */
+    private volatile boolean heroWanted;
+    @Nullable private HeroClipRing heroRing;   // GL thread only
+    private boolean heroHot;                   // GL thread: the phone runs hot, no recording
     private int surfW, surfH;
     @Nullable private SurfaceTexture texture;
     /** Share of the view size the window buffer is asked to be (the auto-quality knob). */
@@ -158,6 +169,60 @@ public class VisTextureView extends TextureView implements TextureView.SurfaceTe
 
     public void setStatsListener(@Nullable StatsListener l) {
         stats = l;
+    }
+
+    /**
+     * HERO-1: keep (or stop keeping) the last few seconds of this picture for the lobby hero. The room turns it on while
+     * it is in front; it costs one GPU copy a frame at the lobby card's size, into the hardware encoder, and nothing
+     * while the phone runs hot.
+     */
+    public void recordHero(boolean on) {
+        heroWanted = on;
+    }
+
+    /**
+     * HERO-1: hand over what was kept (null when there is not a second of it, or recording was not possible) and stop
+     * recording, which frees the encoder. {@code done} runs on the GL thread: write the file on another.
+     */
+    public void takeHeroClip(@NonNull Consumer<HeroClipRing.Snapshot> done) {
+        heroWanted = false;
+        Handler h = handler;
+        if (h == null) { done.accept(null); return; }
+        h.post(() -> {
+            HeroClipRing r = heroRing;
+            heroRing = null;
+            HeroClipRing.Snapshot snap = null;
+            if (r != null) {
+                try {
+                    snap = r.snapshot();
+                } catch (RuntimeException e) {
+                    Log.w(TAG, "hero clip not kept", e);
+                }
+                r.release(display);
+            }
+            done.accept(snap);
+        });
+    }
+
+    /** GL thread, the frame drawn and not yet shown: copy it into the hero clip when one is wanted. */
+    private void heroFrame(boolean hold, int w, int h, long nowNs) {
+        HeroClipRing r = heroRing;
+        if (!heroWanted || !recordable || heroHot || config == null) {
+            if (r != null) {
+                r.release(display);
+                heroRing = null;
+            }
+            return;
+        }
+        if (hold) {
+            if (r != null) r.gap();
+            return;
+        }
+        if (r == null) {
+            int[] size = HeroPrefs.clipSize(getContext());
+            r = heroRing = new HeroClipRing(size[0], size[1], HeroPrefs.FPS, 3.0);
+        }
+        if (!r.broken()) r.frame(display, config, context, surface, w, h, nowNs);
     }
 
     // ------------------------------------------------------------------ surface
@@ -277,6 +342,7 @@ public class VisTextureView extends TextureView implements TextureView.SurfaceTe
             EGL14.eglQuerySurface(display, surface, EGL14.EGL_HEIGHT, eglWH, 0);
             int h = eglWH[0];
             renderer.render(f, clock, hold ? 0 : dt, 0, w > 0 ? w : surfW, h > 0 ? h : surfH);
+            heroFrame(hold, w > 0 ? w : surfW, h > 0 ? h : surfH, nowNs);
         } catch (RuntimeException e) {
             Log.w(TAG, "frame failed", e);
         }
@@ -326,7 +392,8 @@ public class VisTextureView extends TextureView implements TextureView.SurfaceTe
             }
         }
         // The phone says it is hot: ease off whatever the frame times say (see HeatGuard).
-        if (heat.check() && scale > HOT_SCALE) scale = HOT_SCALE;
+        heroHot = heat.check();
+        if (heroHot && scale > HOT_SCALE) scale = HOT_SCALE;
         Log.i(TAG, "fps " + frames + " scale " + Math.round(scale * 100) + "% heat " + heat.status() + " cpu "
                 + String.format(java.util.Locale.ROOT, "%.1f", renderer.lastFrameMs()) + "ms " + bufW + "x" + bufH
                 + " " + renderer.gpuReport()
@@ -349,6 +416,13 @@ public class VisTextureView extends TextureView implements TextureView.SurfaceTe
             display = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY);
             int[] v = new int[2];
             if (!EGL14.eglInitialize(display, v, 0, v, 1)) throw new IllegalStateException("eglInitialize");
+            // HERO-1: a recordable config when the phone has one, so the lobby's clip can be copied into the encoder
+            int[] rec = {
+                    EGL14.EGL_RED_SIZE, 8, EGL14.EGL_GREEN_SIZE, 8, EGL14.EGL_BLUE_SIZE, 8, EGL14.EGL_ALPHA_SIZE, 8,
+                    EGL14.EGL_RENDERABLE_TYPE, EGLExt.EGL_OPENGL_ES3_BIT_KHR,
+                    HeroClipRing.EGL_RECORDABLE_ANDROID, 1,
+                    EGL14.EGL_NONE
+            };
             int[] attr = {
                     EGL14.EGL_RED_SIZE, 8, EGL14.EGL_GREEN_SIZE, 8, EGL14.EGL_BLUE_SIZE, 8, EGL14.EGL_ALPHA_SIZE, 8,
                     EGL14.EGL_RENDERABLE_TYPE, EGLExt.EGL_OPENGL_ES3_BIT_KHR,
@@ -356,9 +430,11 @@ public class VisTextureView extends TextureView implements TextureView.SurfaceTe
             };
             EGLConfig[] cfg = new EGLConfig[1];
             int[] num = new int[1];
-            if (!EGL14.eglChooseConfig(display, attr, 0, cfg, 0, 1, num, 0) || num[0] == 0) {
+            recordable = EGL14.eglChooseConfig(display, rec, 0, cfg, 0, 1, num, 0) && num[0] > 0;
+            if (!recordable && (!EGL14.eglChooseConfig(display, attr, 0, cfg, 0, 1, num, 0) || num[0] == 0)) {
                 throw new IllegalStateException("no ES3 RGBA8888 config");
             }
+            config = cfg[0];
             context = EGL14.eglCreateContext(display, cfg[0], EGL14.EGL_NO_CONTEXT,
                     new int[]{EGL14.EGL_CONTEXT_CLIENT_VERSION, 3, EGL14.EGL_NONE}, 0);
             if (context == EGL14.EGL_NO_CONTEXT) throw new IllegalStateException("no ES3 context");
@@ -376,6 +452,10 @@ public class VisTextureView extends TextureView implements TextureView.SurfaceTe
 
     private void teardownEgl() {
         if (display != EGL14.EGL_NO_DISPLAY) {
+            if (heroRing != null) {
+                heroRing.release(display);
+                heroRing = null;
+            }
             if (context != EGL14.EGL_NO_CONTEXT
                     && EGL14.eglMakeCurrent(display, surface, surface, context)) {
                 renderer.release();

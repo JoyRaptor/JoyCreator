@@ -228,6 +228,16 @@
         <item name="pickerGradientEnd">@color/s_raised</item>
     </style>
 
+    <!-- A screen that is only its pop-ups over whatever is behind (opening a .joypack). It must stay a Material
+         theme: the pop-up kit crashes on a plain Android one. -->
+    <style name="Theme.JoyCreator.SeeThrough" parent="Theme.FadCam.FaditorEditor">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
     <style name="Theme.FadCam.ChatAssistant" parent="Theme.FadCam.FaditorEditor">
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>

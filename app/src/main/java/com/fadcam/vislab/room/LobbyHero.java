@@ -7,6 +7,7 @@ import android.graphics.Bitmap;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.fadcam.ui.lobby.hero.HeroFiles;
 import com.fadcam.vislab.model.VisScene;
 import com.fadcam.vislab.view.VisTextureView;
 
@@ -16,8 +17,12 @@ import java.io.OutputStream;
 
 /**
  * The lobby's Viz Lab hero: a still of the look the person was on when they left the room, with
- * its name, so the front door shows their visualiser instead of "No visualisers yet". A picture,
- * not a live view: the lobby must not keep the graphics chip (and the phone) busy.
+ * its name, so the front door shows their visualiser instead of "No visualisers yet". Not a live view:
+ * the lobby must not keep the graphics chip (and the phone) busy.
+ *
+ * <p>HERO-1 (12-05): beside the still, the last seconds of the room's own picture as a sharp clip
+ * ({@code hero-123.hero.mp4}, the lobby card's real size, 30 a second; {@code VisTextureView.recordHero}).
+ * The older 5x4 sheet is still made for the person who chose the old lobby pictures.</p>
  */
 public final class LobbyHero {
 
@@ -40,7 +45,10 @@ public final class LobbyHero {
     /** Main thread, as the room closes: grab the frame now, write it on a background thread. */
     static void save(@NonNull Context c, @NonNull VisTextureView view, @Nullable VisScene look,
                      @Nullable HeroMotion motion) {
-        if (look == null || !view.isAvailable() || view.getWidth() <= 0 || view.getHeight() <= 0) return;
+        if (look == null || !view.isAvailable() || view.getWidth() <= 0 || view.getHeight() <= 0) {
+            view.takeHeroClip(snap -> { });   // nothing to show it beside: just free the encoder
+            return;
+        }
         Bitmap b;
         try {
             b = view.getBitmap(Math.max(1, view.getWidth() / 2), Math.max(1, view.getHeight() / 2));
@@ -51,15 +59,26 @@ public final class LobbyHero {
         final Bitmap sheet = motion != null ? motion.sheet() : null;   // the moving preview
         Context app = c.getApplicationContext();
         String name = look.name(), family = look.family();
+        File dir = new File(app.getFilesDir(), "vislab");
+        // A new name each time: the lobby caches pictures by path.
+        File out = new File(dir, "hero-" + System.currentTimeMillis() + ".jpg");
+        // The clip: the last seconds the room drew, written beside the still on its own thread.
+        view.takeHeroClip(snap -> {
+            if (snap == null) return;
+            new Thread(() -> {
+                //noinspection ResultOfMethodCallIgnored
+                dir.mkdirs();
+                File part = HeroFiles.partFor(out);
+                if (snap.writeTo(part)) HeroFiles.publish(part, HeroFiles.clipFor(out));
+            }, "vislab-hero-clip").start();
+        });
         new Thread(() -> {
-            File dir = new File(app.getFilesDir(), "vislab");
             //noinspection ResultOfMethodCallIgnored
             dir.mkdirs();
-            // A new name each time: the lobby caches pictures by path.
-            File out = new File(dir, "hero-" + System.currentTimeMillis() + ".jpg");
             try (OutputStream o = new FileOutputStream(out)) {
                 b.compress(Bitmap.CompressFormat.JPEG, 88, o);
             } catch (Exception e) {
+                HeroFiles.deleteBeside(out);   // no still: its clip has nothing to stand beside
                 return;
             } finally {
                 b.recycle();
@@ -73,6 +92,7 @@ public final class LobbyHero {
                 new File(old).delete();
                 //noinspection ResultOfMethodCallIgnored
                 HeroMotion.sheetFor(new File(old)).delete();
+                HeroFiles.deleteBeside(new File(old));
             }
         }, "vislab-hero").start();
     }

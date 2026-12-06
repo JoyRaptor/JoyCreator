@@ -99,6 +99,14 @@ public final class RoomMenu {
 
         default void setLongCard(boolean on) {
         }
+
+        /** The Menu's Export icon: the export sheet for what is open. */
+        default void exportNow() {
+        }
+
+        /** "Create new scene": which set it stands on, then it opens. */
+        default void newScene() {
+        }
     }
 
     private RoomMenu() {}
@@ -115,35 +123,52 @@ public final class RoomMenu {
         box.setPadding(px(dp, 13), 0, px(dp, 13), px(dp, 18));
         // Studio's drawer (AVA look, 12-05): its one see-through fill (the owner's slider, about half; Frost adds blur only, never a
         // solid fill), a sheet's 20 dp top corners, the grab pill, the drawer's own ink and section labels
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(com.fadcam.ui.faditor.tools.DrawerFill.fill(c));
-        float r = com.fadcam.ui.faditor.SheetKit.SHEET_RADIUS_DP * dp;
-        bg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
-        box.setBackground(bg);
-        com.fadcam.ui.faditor.tools.DrawerFill.follow(box);
+        box.setBackground(sheetGround(c, dp));                                   // (audit item 4: readable; see sheetGround)
         box.addView(com.fadcam.ui.faditor.SheetKit.grab(c));
 
-        TextView title = RoomType.heading(text(c, host.characterName(), 16, Studio.DRAWER_INK));
-        title.setPadding(0, px(dp, 2), 0, px(dp, 4));
-        box.addView(title);
+        // the header (the pilot's sheet header): "Avatar Studio", then Open, Save, Export and Close as round icons
+        LinearLayout head = new LinearLayout(c);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.setPadding(px(dp, 3), px(dp, 4), 0, px(dp, 8));
+        TextView title = RoomType.heading(text(c, c.getString(R.string.avatar_menu_title), 17, Studio.DRAWER_INK));
+        head.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        head.addView(headIcon(c, dp, "description", c.getString(R.string.avatar_hover_open), 0, v -> { d.dismiss(); host.openFromPicker(); }));
+        head.addView(headIcon(c, dp, "save", c.getString(R.string.avatar_hover_save), 0, v -> { d.dismiss(); host.saveNow(); }));
+        head.addView(headIcon(c, dp, null, c.getString(R.string.avatar_hover_export), 0, v -> { d.dismiss(); host.exportNow(); }));
+        View gap = new View(c);
+        head.addView(gap, new LinearLayout.LayoutParams(px(dp, 14), 1));
+        head.addView(headIcon(c, dp, "close", c.getString(R.string.avatar_hover_close), 0, v -> d.dismiss()));
+        box.addView(head);
 
-        box.addView(section(c, R.string.avatar_menu_sec_characters));
+        // the shelf: Create new avatar, then each character once (a copy in the folder stands in for the built-in one of its name)
         HorizontalScrollView scroll = RoomChip.fadeEdges(new HorizontalScrollView(c));
+        scroll.setHorizontalScrollBarEnabled(false);
         LinearLayout row = new LinearLayout(c);
-        row.setPadding(0, px(dp, 4), 0, px(dp, 8));
+        row.setPadding(0, px(dp, 2), 0, px(dp, 4));
         final String nowName = host.characterName(), nowPath = host.openPath();
         final boolean nowUnsaved = host.openUnsaved();
-        row.addView(card(c, dp, c.getString(R.string.avatar_new_blank), c.getString(R.string.avatar_hover_new_blank),
-                v -> { d.dismiss(); host.newBlank(); }, c.getString(R.string.avatar_card_blank)));
-        row.addView(card(c, dp, c.getString(R.string.avatar_topps), c.getString(R.string.avatar_hover_open_one, c.getString(R.string.avatar_topps)),
-                v -> { d.dismiss(); host.openBuiltIn(cc.joycreator.avatar.file.CharacterAssets.TOPPS); },
-                caption(c, nowPath == null && c.getString(R.string.avatar_topps).equals(nowName), nowUnsaved, true)));
-        row.addView(card(c, dp, c.getString(R.string.avatar_pip), c.getString(R.string.avatar_hover_open_one, c.getString(R.string.avatar_pip)),
-                v -> { d.dismiss(); host.openBuiltIn(cc.joycreator.avatar.file.CharacterAssets.PIP); },
-                caption(c, nowPath == null && c.getString(R.string.avatar_pip).equals(nowName), nowUnsaved, true)));
+        row.addView(MenuShelf.create(c, c.getString(R.string.avatar_new_avatar_card), c.getString(R.string.avatar_hover_new_avatar_card),
+                MenuShelf.CARD_W_DP, MenuShelf.CARD_H_DP, v -> { d.dismiss(); createSheet(c, host); }));
+        java.util.Set<String> mineNames = new java.util.HashSet<>();
+        for (CharacterStore.Entry e : mine) mineNames.add(e.name.trim().toLowerCase(java.util.Locale.ROOT));
+        String[][] builtIn = {{c.getString(R.string.avatar_topps), cc.joycreator.avatar.file.CharacterAssets.TOPPS},
+                {c.getString(R.string.avatar_pip), cc.joycreator.avatar.file.CharacterAssets.PIP}};
+        for (String[] b : builtIn) {
+            if (mineNames.contains(b[0].toLowerCase(java.util.Locale.ROOT))) continue;     // (Topps once: the user's copy wins)
+            boolean open = nowPath == null && b[0].equals(nowName);
+            row.addView(MenuShelf.character(c, b[0], caption(c, open, nowUnsaved, true), open, c.getString(R.string.avatar_hover_open_one, b[0]),
+                    "asset:" + b[1], () -> {
+                        try {
+                            return cc.joycreator.avatar.file.CharacterAssets.load(c, b[1]);
+                        } catch (Exception ex) {
+                            return null;
+                        }
+                    }, v -> { d.dismiss(); host.openBuiltIn(b[1]); }));
+        }
         for (CharacterStore.Entry e : mine) {
-            View cardView = card(c, dp, e.name, c.getString(R.string.avatar_hover_open_one, e.name), v -> { d.dismiss(); host.openFromFolder(e); },
-                    caption(c, nowPath != null && nowPath.equals(e.path), nowUnsaved, false));
+            boolean open = nowPath != null && nowPath.equals(e.path);
+            View cardView = MenuShelf.character(c, e.name, caption(c, open, nowUnsaved, false), open, c.getString(R.string.avatar_hover_open_one, e.name),
+                    "file:" + e.path + "@" + e.modified, () -> CharacterStore.read(c, e.path), v -> { d.dismiss(); host.openFromFolder(e); });
             cardView.setOnLongClickListener(v -> {                                    // hold a card: Rename, Copy, Remove
                 String[] acts = {c.getString(R.string.avatar_card_rename), c.getString(R.string.avatar_card_copy), c.getString(R.string.avatar_card_remove)};
                 com.fadcam.ui.faditor.StudioDialog.builder(c).setTitle(e.name).setItems(acts, (dl, which) -> {
@@ -172,74 +197,165 @@ public final class RoomMenu {
             row.addView(cardView);
         }
         for (cc.joycreator.avatar.file.ClassicImport.Item it : classic) {        // the classic room's characters, until they are copied
-            row.addView(card(c, dp, it.name, c.getString(R.string.avatar_hover_open_classic, it.name), v -> { d.dismiss(); host.openClassic(it.dir); },
-                    c.getString(R.string.avatar_card_classic)));
+            row.addView(MenuShelf.character(c, it.name, c.getString(R.string.avatar_card_classic), false, c.getString(R.string.avatar_hover_open_classic, it.name),
+                    null, null, v -> { d.dismiss(); host.openClassic(it.dir); }));
         }
         scroll.addView(row);
         box.addView(scroll);
+        box.addView(rule(c, dp));
 
-        box.addView(section(c, R.string.avatar_menu_sec_this));
-        box.addView(action(c, dp, "sync", c.getString(R.string.avatar_update_art), c.getString(R.string.avatar_hover_update_art), v -> { d.dismiss(); host.updateTheArt(); }));
-        box.addView(action(c, dp, "add_photo_alternate", c.getString(R.string.avatar_add_pictures), c.getString(R.string.avatar_hover_add_pictures), v -> { d.dismiss(); host.addPictures(); }));
-        box.addView(action(c, dp, "save", c.getString(R.string.avatar_save), c.getString(R.string.avatar_hover_save), v -> { d.dismiss(); host.saveNow(); }));
-        box.addView(action(c, dp, "folder_open", c.getString(R.string.avatar_open), c.getString(R.string.avatar_hover_open), v -> { d.dismiss(); host.openFromPicker(); }));
-        box.addView(section(c, R.string.avatar_menu_sec_new));
-        box.addView(door(c, dp, "layers", c.getString(R.string.avatar_new_from_psd), c.getString(R.string.avatar_door_psd), c.getString(R.string.avatar_hover_new_from_psd), v -> { d.dismiss(); host.newFromLayeredFile(); }));
-        box.addView(door(c, dp, "grid_view", c.getString(R.string.avatar_new_sheet), c.getString(R.string.avatar_door_sheet), c.getString(R.string.avatar_hover_new_sheet), v -> { d.dismiss(); host.newFromSheet(); }));
-        box.addView(door(c, dp, "accessibility_new", c.getString(R.string.avatar_new_whole), c.getString(R.string.avatar_door_whole), c.getString(R.string.avatar_hover_new_whole), v -> { d.dismiss(); host.newFromWholeDrawing(); }));
-        box.addView(door(c, dp, "collections", c.getString(R.string.avatar_new_from_pictures), c.getString(R.string.avatar_door_pictures), c.getString(R.string.avatar_hover_new_from_pictures), v -> { d.dismiss(); host.newFromPictures(); }));
-        box.addView(section(c, R.string.avatar_menu_sec_more));
+        // Create new scene (the pilot's second gradient card)
+        LinearLayout sceneRow = new LinearLayout(c);
+        sceneRow.addView(MenuShelf.create(c, c.getString(R.string.avatar_new_scene_card), c.getString(R.string.avatar_hover_new_scene_card), 120, 112,
+                v -> { d.dismiss(); host.newScene(); }));
+        sceneRow.setPadding(0, px(dp, 6), 0, px(dp, 6));
+        box.addView(sceneRow);
+
+        box.addView(hinted(c, dp, "layers", c.getString(R.string.avatar_update_art), c.getString(R.string.avatar_menu_hint_update), c.getString(R.string.avatar_hover_update_art), v -> { d.dismiss(); host.updateTheArt(); }));
+        box.addView(hinted(c, dp, "image", c.getString(R.string.avatar_add_pictures), c.getString(R.string.avatar_menu_hint_add), c.getString(R.string.avatar_hover_add_pictures), v -> { d.dismiss(); host.addPictures(); }));
+        box.addView(rule(c, dp));
+        box.addView(action(c, dp, "help_outline", c.getString(R.string.avatar_about_title), c.getString(R.string.avatar_hover_about), v -> about(c)));
         box.addView(WalkSections.tick(c, c.getString(R.string.avatar_long_card), host.longCard(), c.getString(R.string.avatar_hover_long_card), dp,
                 on -> { d.dismiss(); host.setLongCard(on); }));
-        box.addView(action(c, dp, "help_outline", c.getString(R.string.avatar_about_title), c.getString(R.string.avatar_hover_about), v -> about(c)));
+        box.addView(section(c, R.string.avatar_menu_sec_more));
         box.addView(action(c, dp, "face", c.getString(R.string.avatar_face_test), c.getString(R.string.avatar_hover_face_test), v -> { d.dismiss(); host.openFaceTest(); }));
         box.addView(action(c, dp, "history", c.getString(R.string.avatar_classic_room), c.getString(R.string.avatar_hover_classic_room), v -> { d.dismiss(); host.openClassicRoom(); }));
-        box.addView(action(c, dp, "close", c.getString(R.string.avatar_close), c.getString(R.string.avatar_hover_close), v -> d.dismiss()));
 
         android.widget.ScrollView sheet = new android.widget.ScrollView(c);        // (more rows than a short or sideways screen holds: the sheet scrolls)
         sheet.setFillViewport(false);
         sheet.addView(box);
         d.setContentView(sheet);
+        RoomAnim.sheetUp(sheet);                                             // it rises from the bottom edge
         Window w = d.getWindow();
         if (w != null) {
             w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             w.setGravity(Gravity.BOTTOM);
             w.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);          // (the drawer's fill is the only darkening: never a second dim)
+            blurBehind(w);
         }
         d.show();
+    }
+
+    /** "Create new avatar": a blank page or one of the four doors, folded under the one card (as the pilot's). */
+    static void createSheet(Context c, Host host) {
+        float dp = c.getResources().getDisplayMetrics().density;
+        Dialog d = new Dialog(c, android.R.style.Theme_Translucent_NoTitleBar);
+        LinearLayout box = new LinearLayout(c);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(px(dp, 16), 0, px(dp, 16), px(dp, 18));
+        box.setBackground(sheetGround(c, dp));
+        box.addView(com.fadcam.ui.faditor.SheetKit.grab(c));
+        TextView title = RoomType.heading(text(c, c.getString(R.string.avatar_new_avatar_card), 17, Studio.DRAWER_INK));
+        title.setPadding(0, px(dp, 4), 0, px(dp, 8));
+        box.addView(title);
+        box.addView(door(c, dp, "note_add", c.getString(R.string.avatar_new_blank), c.getString(R.string.avatar_card_blank), c.getString(R.string.avatar_hover_new_blank), v -> { d.dismiss(); host.newBlank(); }));
+        box.addView(door(c, dp, "layers", c.getString(R.string.avatar_new_from_psd), c.getString(R.string.avatar_door_psd), c.getString(R.string.avatar_hover_new_from_psd), v -> { d.dismiss(); host.newFromLayeredFile(); }));
+        box.addView(door(c, dp, "grid_view", c.getString(R.string.avatar_new_sheet), c.getString(R.string.avatar_door_sheet), c.getString(R.string.avatar_hover_new_sheet), v -> { d.dismiss(); host.newFromSheet(); }));
+        box.addView(door(c, dp, "accessibility_new", c.getString(R.string.avatar_new_whole), c.getString(R.string.avatar_door_whole), c.getString(R.string.avatar_hover_new_whole), v -> { d.dismiss(); host.newFromWholeDrawing(); }));
+        box.addView(door(c, dp, "collections", c.getString(R.string.avatar_new_from_pictures), c.getString(R.string.avatar_door_pictures), c.getString(R.string.avatar_hover_new_from_pictures), v -> { d.dismiss(); host.newFromPictures(); }));
+        android.widget.ScrollView sheet = new android.widget.ScrollView(c);
+        sheet.addView(box);
+        d.setContentView(sheet);
+        RoomAnim.sheetUp(sheet);                                             // it rises from the bottom edge
+        Window w = d.getWindow();
+        if (w != null) {
+            w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            w.setGravity(Gravity.BOTTOM);
+            w.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            blurBehind(w);
+        }
+        d.show();
+    }
+
+    /**
+     * The sheet's ground, the pilot's #sheet: the panel grey at 72% (never less; more when the drawer slider asks for it), 18 dp top
+     * corners and a hairline along the top. The pilot over the drawer rule here: at the slider's 50% the words printed over the
+     * panel's words and could not be read (audit item 4); blur joins on Android 12 and later (window blur behind).
+     */
+    static android.graphics.drawable.Drawable sheetGround(Context c, float dp) {
+        int user = com.fadcam.ui.faditor.tools.DrawerFill.fill(c) >>> 24;
+        int a = Math.max(user, Math.round((blurs(c) ? RoomLook.SHEET_ALPHA : RoomLook.SHEET_ALPHA_NO_BLUR) * 255));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor((a << 24) | (Studio.PANEL & 0xFFFFFF));
+        float r = 18 * dp;
+        bg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
+        bg.setStroke(Math.max(1, px(dp, 1)), 0xFF3A3A46);
+        return bg;
+    }
+
+    /** Whether a window over the room can blur what is behind it (Android 12 and later, with the device's blur on). */
+    static boolean blurs(Context c) {
+        if (android.os.Build.VERSION.SDK_INT < 31) return false;
+        WindowManager wm = c.getSystemService(WindowManager.class);
+        return wm != null && wm.isCrossWindowBlurEnabled();
+    }
+
+    static void blurBehind(Window w) {
+        if (blurs(w.getContext())) {
+            w.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
+            w.getAttributes().setBlurBehindRadius(Math.round(18 * w.getContext().getResources().getDisplayMetrics().density));
+            w.setAttributes(w.getAttributes());
+        }
+    }
+
+    /** A header icon (44 dp round): Studio's icon font in the drawer's ink, or the export mark in the Avatar colour when {@code ligature} is null. */
+    private static View headIcon(Context c, float dp, String ligature, String hover, int unused, View.OnClickListener tap) {
+        View v;
+        if (ligature == null) {
+            android.widget.ImageView i = new android.widget.ImageView(c);
+            i.setImageResource(R.drawable.ic_export_studio);
+            i.setColorFilter(Studio.ROOM_AVATAR);
+            i.setPadding(px(dp, 11), px(dp, 11), px(dp, 11), px(dp, 11));
+            v = i;
+        } else {
+            TextView t = new TextView(c);
+            t.setTypeface(com.fadcam.ui.faditor.SheetKit.icons(c));
+            t.setText(ligature);
+            t.setTextSize(20);
+            t.setTextColor(Studio.DRAWER_DIM);
+            t.setGravity(Gravity.CENTER);
+            t.setIncludeFontPadding(false);
+            v = t;
+        }
+        android.util.TypedValue tv = new android.util.TypedValue();
+        if (c.getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, tv, true)) v.setBackgroundResource(tv.resourceId);
+        v.setOnClickListener(tap);
+        TooltipCompat.setTooltipText(v, hover);
+        v.setContentDescription(hover);
+        v.setLayoutParams(new LinearLayout.LayoutParams(px(dp, 44), px(dp, 44)));
+        return v;
+    }
+
+    /** A row with a quiet mono note at its right end (the pilot's "repainted .psd, rigging kept"). */
+    private static View hinted(Context c, float dp, String ligature, String label, String note, String hover, View.OnClickListener tap) {
+        LinearLayout row = (LinearLayout) action(c, dp, ligature, label, hover, tap);
+        View label0 = row.getChildAt(1);
+        label0.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView n = new TextView(c);
+        n.setText(note);
+        n.setTextSize(11);
+        n.setTypeface(android.graphics.Typeface.MONOSPACE);
+        n.setTextColor(Studio.INK_FAINT);
+        n.setSingleLine(true);
+        row.addView(n);
+        return row;
+    }
+
+    /** The sheet's hairline between groups. */
+    private static View rule(Context c, float dp) {
+        View v = new View(c);
+        v.setBackgroundColor(Studio.LINE);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, px(dp, 1)));
+        lp.topMargin = px(dp, 8);
+        lp.bottomMargin = px(dp, 4);
+        v.setLayoutParams(lp);
+        return v;
     }
 
     /** The line under a card's name: which one is open (and whether it has changed since it was saved), or that it comes with the app. */
     static String caption(Context c, boolean open, boolean unsaved, boolean builtIn) {
         if (open) return c.getString(unsaved ? R.string.avatar_card_open_unsaved : R.string.avatar_card_open_now);
         return builtIn ? c.getString(R.string.avatar_card_built_in) : null;
-    }
-
-    private static View card(Context c, float dp, String name, String hover, View.OnClickListener tap, String caption) {
-        TextView t = text(c, name, 12, Studio.DRAWER_INK);
-        if (caption != null) {
-            android.text.SpannableString s = new android.text.SpannableString(name + "\n" + caption);
-            s.setSpan(new android.text.style.RelativeSizeSpan(0.75f), name.length() + 1, s.length(), 0);
-            s.setSpan(new android.text.style.ForegroundColorSpan(Studio.DRAWER_DIM), name.length() + 1, s.length(), 0);
-            t.setText(s);
-        }
-        t.setGravity(Gravity.CENTER);
-        t.setMaxLines(3);
-        GradientDrawable g = new GradientDrawable();                               // a drawer control: its fill, Studio's 8 dp card corner
-        g.setCornerRadius(com.fadcam.ui.faditor.SheetKit.ROW_RADIUS_DP * dp);
-        g.setColor(com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.CTL);
-        t.setBackground(g);
-        com.fadcam.ui.faditor.SheetKit.press(t);
-        t.setMinHeight(px(dp, 52));
-        t.setMinWidth(px(dp, 58));
-        t.setPadding(px(dp, 6), 0, px(dp, 6), 0);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.rightMargin = px(dp, 8);
-        t.setLayoutParams(lp);
-        t.setOnClickListener(tap);
-        TooltipCompat.setTooltipText(t, hover);
-        t.setContentDescription(hover);
-        return t;
     }
 
     /** A drawer row (Studio's {@code .dr}, 46 dp): Studio's icon ({@code ligature}) dim, then the words in the drawer's ink. */

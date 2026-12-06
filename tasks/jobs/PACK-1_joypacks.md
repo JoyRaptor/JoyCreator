@@ -159,6 +159,12 @@ manifest theme is `@android:style/Theme.Translucent.NoTitleBar`. `StudioDialog` 
 on 12-04 (`2f3bce4f9`, UI-DIALOGS kit), so every build since then should do this. Its error messages (`say`) likely go
 the same way (not tried). It was the only activity with a plain Android theme found using these dialogs. Not fixed here.
 
+## 12-05 later: the crash is fixed
+`PackOpenActivity` now has a Material see-through theme (`Theme.JoyCreator.SeeThrough`); a test reads the manifest and
+fails if any screen with pop-ups has a plain Android theme. Note 9: a test pack opened from a file: Install, Update
+(1.0 to 1.1), Install again and Install older all show and install without a crash. Not re-run: opening from the Library
+or a share, a pack with fonts, pack brushes on JoyBrush's shelf (no longer blocked by this).
+
 ## Specs, handoffs and evidence
 - VisLab's earlier element-pack design: `tasks/VISLAB_TODO.md` section F. Roadmap "After launch": pack manager.
 - TextLab: `tasks/jobs/TEXT-1_textlab.md` (Studio step, previews).

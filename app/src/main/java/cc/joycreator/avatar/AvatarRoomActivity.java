@@ -310,6 +310,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                 applyPanels();
                 if (edit != null) paintUndo();                       // Undo and Redo follow the scene, or the character again
                 if (sceneUi != null) sceneUi.roomChanged();
+                paintTopName();                                      // the scene's name in the bar, or the character's again
             }
 
             @Override
@@ -335,6 +336,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                 showCharacter();
                 inputs.recorder.setTake(take);
                 applyPanels();
+                paintTopName();
             }
 
             @Override
@@ -372,6 +374,12 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         chipLp.topMargin = px(8);
         stageBox.addView(heldChip, chipLp);
         paintStageAids();
+        // the hint pill, top left of the stage (the pilot's #coach: 10 dp in, clear of the tools' column, 8 dp down)
+        android.widget.FrameLayout.LayoutParams hl = new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.START | Gravity.TOP);
+        hl.leftMargin = px(10);
+        hl.rightMargin = px(54);
+        hl.topMargin = px(8);
+        stageBox.addView(buildHintPill(), hl);
         sceneUi = new cc.joycreator.avatar.ui.SceneUi(this, new cc.joycreator.avatar.ui.SceneHost(this, () -> stageIndex == 3, () -> character, this::characterName,
                 () -> characterPath, () -> stage, () -> glStage, () -> selectStage(1)));      // the frame, the director's chair and the strip (slice 3)
         stageBox.addView(sceneUi, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -439,32 +447,59 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     public void onConfigurationChanged(Configuration c) {
         super.onConfigurationChanged(c);
         applyOrientation(c);
+        roomChat.onConfigurationChanged(c);
     }
 
+    /**
+     * The top bar, as the pilot's #top (audit item 5): Menu, the save dot and the character's name (a tap renames it),
+     * Undo, Redo, Export, and Joybot's orb at the right end. Panel grey with a hairline under it; round buttons 34 dp, dim ink.
+     */
     private View buildTopBar() {
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding(px(8), 0, px(8), 0);
-        TextView menu = roundButton("menu", getString(R.string.avatar_hover_menu));
+        bar.setPadding(px(10), 0, px(12), 0);
+        GradientDrawable panelFill = new GradientDrawable();
+        panelFill.setColor(Studio.PANEL);
+        android.graphics.drawable.LayerDrawable ground = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{
+                new android.graphics.drawable.ColorDrawable(Studio.LINE), panelFill});
+        ground.setLayerInset(1, 0, 0, 0, Math.max(1, px(1)));        // the hairline under the bar (border-bottom: 1px var(--line))
+        bar.setBackground(ground);
+        int ib = px(RoomLook.TOP_BUTTON_DP);
+        TextView menu = topButton("menu", getString(R.string.avatar_hover_menu));
         menu.setOnClickListener(v -> openMenu());
-        bar.addView(menu, new LinearLayout.LayoutParams(px(36), px(36)));
-        undoButton = roundButton("undo", getString(R.string.avatar_hover_undo_none));
+        bar.addView(menu, new LinearLayout.LayoutParams(ib, ib));
+        // the name: the save dot (spec A2: never "saved" for a character nobody has saved) and the character's name; a tap renames
+        LinearLayout nameBox = new LinearLayout(this);
+        nameBox.setGravity(Gravity.CENTER_VERTICAL);
+        nameBox.setPadding(px(8), 0, px(8), 0);
+        TypedValue press = new TypedValue();
+        if (getTheme().resolveAttribute(android.R.attr.selectableItemBackground, press, true)) nameBox.setBackgroundResource(press.resourceId);
+        saveDot = new View(this);
+        nameBox.addView(saveDot, new LinearLayout.LayoutParams(px(RoomLook.TOP_DOT_DP), px(RoomLook.TOP_DOT_DP)));
+        topName = new TextView(this);
+        topName.setTextColor(Studio.INK);
+        topName.setTextSize(TypedValue.COMPLEX_UNIT_SP, RoomLook.TOP_NAME_SP);
+        topName.setSingleLine(true);
+        topName.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        com.fadcam.ui.type.Type.display(topName, com.fadcam.ui.type.Type.BOLD);
+        LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        nl.leftMargin = px(8);
+        nameBox.addView(topName, nl);
+        nameBox.setOnClickListener(v -> askRenameCharacter());
+        topNameBox = nameBox;
+        LinearLayout.LayoutParams nbl = new LinearLayout.LayoutParams(0, px(34), 1f);
+        nbl.leftMargin = px(6);
+        bar.addView(nameBox, nbl);
+        paintSaveDot();
+        LinearLayout.LayoutParams ul = new LinearLayout.LayoutParams(ib, ib);
+        ul.leftMargin = px(6);
+        undoButton = topButton("undo", getString(R.string.avatar_hover_undo_none));
         undoButton.setOnClickListener(v -> { if (sceneRoom != null && sceneRoom.isOpen()) sceneRoom.undo(false); else if (edit != null && edit.undo()) rebindCards(); });
-        LinearLayout.LayoutParams ul = new LinearLayout.LayoutParams(px(36), px(36));
-        ul.leftMargin = px(8);
         bar.addView(undoButton, ul);
-        redoButton = roundButton("redo", getString(R.string.avatar_hover_redo_none));
+        redoButton = topButton("redo", getString(R.string.avatar_hover_redo_none));
         redoButton.setOnClickListener(v -> { if (sceneRoom != null && sceneRoom.isOpen()) sceneRoom.undo(true); else if (edit != null && edit.redo()) rebindCards(); });
         bar.addView(redoButton, ul);
-        // the save dot (spec A2): never says "saved" for a character nobody has saved; says so on a long press or hover
-        saveDot = new View(this);
-        LinearLayout.LayoutParams dot = new LinearLayout.LayoutParams(px(8), px(8));
-        dot.leftMargin = px(10);
-        bar.addView(saveDot, dot);
-        paintSaveDot();
-        // the export mark: Studio's own vector in the Avatar gradient, at the bar's right end (spec A2)
-        View gap = new View(this);
-        bar.addView(gap, new LinearLayout.LayoutParams(0, 1, 1f));
+        // the export mark: Studio's own vector in the Avatar colour (spec A2)
         android.widget.ImageView export = new android.widget.ImageView(this);
         export.setImageResource(R.drawable.ic_export_studio);
         export.setColorFilter(Studio.ROOM_AVATAR);
@@ -472,9 +507,79 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         TooltipCompat.setTooltipText(export, getString(R.string.avatar_hover_export));
         export.setContentDescription(getString(R.string.avatar_hover_export));
         export.setOnClickListener(v -> openExport());
-        bar.addView(export, new LinearLayout.LayoutParams(px(40), px(40)));
-        // Joybot joins the bar when his orb is wired to this room.
+        LinearLayout.LayoutParams el = new LinearLayout.LayoutParams(px(40), px(40));
+        el.leftMargin = px(6);
+        bar.addView(export, el);
+        // Joybot: his violet orb, 40 dp, at the bar's right end (#bjoy); his chat about this room, beside it on a tablet
+        joy = new android.widget.ImageView(this);
+        joy.setImageResource(R.drawable.joybot_neutral);
+        joy.setBackgroundResource(R.drawable.joybot_orb);
+        joy.setImageTintList(android.content.res.ColorStateList.valueOf(Studio.INK));
+        joy.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        joy.setPadding(px(4), px(4), px(4), px(4));
+        TooltipCompat.setTooltipText(joy, getString(R.string.avatar_hover_joybot));
+        joy.setContentDescription(getString(R.string.avatar_hover_joybot));
+        com.fadcam.ui.faditor.SheetKit.press(joy);
+        com.fadcam.ui.lobby.arrival.JoybotOpen.markButton(joy);                   // big pop-ups: he flies out of here
+        joy.setOnClickListener(v -> {
+            roomChat.open(v, new Intent(this, com.fadcam.ui.faditor.ai.ChatAssistantActivity.class)
+                    .putExtra(com.fadcam.ui.faditor.ai.ChatAssistantActivity.EXTRA_ROOM, "AVATAR"), 0f);
+            com.fadcam.ui.faditor.ai.joybot.JoybotPulse.breathe(v, false);
+        });
+        LinearLayout.LayoutParams jl = new LinearLayout.LayoutParams(px(RoomLook.TOP_JOYBOT_DP), px(RoomLook.TOP_JOYBOT_DP));
+        jl.leftMargin = px(4);
+        bar.addView(joy, jl);
         return bar;
+    }
+
+    private TextView topName;
+    private View topNameBox;
+    private android.widget.ImageView joy;
+
+    /** Joybot's chat inside the room where the window has a panel's place (a tablet), else his own screen. */
+    private final com.fadcam.ui.faditor.ai.RoomChat roomChat = new com.fadcam.ui.faditor.ai.RoomChat(this,
+            new com.fadcam.ui.faditor.ai.RoomChat.Room() {
+                @Override public View workArea() { return root; }
+
+                @Override public void afterStep() { rebindCards(); }
+            });
+
+    @Override
+    public boolean dispatchTouchEvent(android.view.MotionEvent ev) {
+        roomChat.onTouch(ev);                                   // any tap ends Joybot's hands-free listening
+        return super.dispatchTouchEvent(ev);
+    }
+
+    /** A top-bar round button: the pilot's .ib, 34 dp, dim ink (the stage's tools keep the brighter ink). */
+    private TextView topButton(String ligature, String hover) {
+        TextView t = roundButton(ligature, hover);
+        t.setTextColor(Studio.INK_DIM);
+        return t;
+    }
+
+    /** The name in the top bar: a tap renames the character, one undo step (the pilot's name button). */
+    private void askRenameCharacter() {
+        if (character == null || edit == null || (sceneRoom != null && sceneRoom.isOpen())) return;
+        promptText(getString(R.string.avatar_card_rename_title), character.name, name -> {
+            if (name.equals(character.name)) return;                    // a step that changes nothing is no step
+            edit.apply(getString(R.string.avatar_step_rename_character), d -> {
+                d.json.put("name", name);
+                org.json.JSONObject r = d.json.optJSONObject("root");
+                if (r != null) r.put("name", name);                     // (as the pilot: the character and its top part)
+            });
+        });
+    }
+
+    private void paintTopName() {
+        if (topName == null) return;
+        boolean inScene = sceneRoom != null && sceneRoom.isOpen();
+        // in a scene: the scene's name, and who is in hand after a dot (the pilot's "Meadow · Topps")
+        String scene = inScene && sceneRoom.scene() != null ? sceneRoom.scene().name() : null;
+        topName.setText(scene == null ? characterName() : sceneRoom.hand() != null ? scene + " · " + characterName() : scene);
+        if (pathName != null && scene == null) pathName.setText(characterName());   // (the panel's title follows a rename)
+        String s = getString(R.string.avatar_hover_rename_character);
+        TooltipCompat.setTooltipText(topNameBox, s);
+        topNameBox.setContentDescription(characterName() + ". " + s);
     }
 
     private TextView pickTool, onionTool, holdTool, heldChip;
@@ -488,8 +593,10 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(px(4), px(8), px(4), 0);
         TextView fit = roundButton("center_focus_strong", getString(R.string.avatar_hover_fit));
+        fit.setBackground(veil());
         fit.setOnClickListener(v -> stage.fitToHand());
         TextView look = roundButton("highlight", getString(R.string.avatar_hover_look));
+        look.setBackground(veil());
         look.setOnClickListener(v -> {
             int i = stage.cycleLook();
             JoyToast.makeText(this, getResources().getStringArray(R.array.avatar_looks)[i], Toast.LENGTH_SHORT).show();
@@ -508,8 +615,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         onionTool.setOnClickListener(v -> toggleOnion());
         holdTool = roundButton("pause_circle", getString(R.string.avatar_hover_hold));
         holdTool.setOnClickListener(v -> toggleHold());
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(36), px(36));
-        lp.bottomMargin = px(8);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(RoomLook.TOP_BUTTON_DP), px(RoomLook.TOP_BUTTON_DP));
+        lp.bottomMargin = px(6);                                    // (#tools: 34 dp round, 6 dp apart)
         col.addView(fit, lp);
         col.addView(look, lp);
         col.addView(pickTool, lp);
@@ -519,17 +626,22 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         return col;
     }
 
+    /** The stage tools' ground, as the pilot's #tools .ib: the see-through panel grey (55%) with a faint white rim, round. */
+    private GradientDrawable veil() {
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.OVAL);
+        g.setColor((0x8C << 24) | (Studio.SURFACE & 0xFFFFFF));
+        g.setStroke(Math.max(1, px(1)), 0x0FFFFFFF);
+        return g;
+    }
+
     private void paintAid(TextView b, boolean on) {
         if (on) {                                                       // on: solid cyan, the icon cut out of it
             GradientDrawable g = new GradientDrawable();
             g.setShape(GradientDrawable.OVAL);
             g.setColor(Studio.ARMED);
             b.setBackground(g);
-        } else {
-            TypedValue tv = new TypedValue();
-            if (getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, tv, true)) b.setBackgroundResource(tv.resourceId);
-            else b.setBackground(null);
-        }
+        } else b.setBackground(veil());
         b.setTextColor(on ? Studio.GROUND : Studio.INK);
     }
 
@@ -578,11 +690,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             g.setShape(GradientDrawable.OVAL);
             g.setColor(Studio.ARMED);
             pickTool.setBackground(g);
-        } else {
-            TypedValue tv = new TypedValue();
-            if (getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, tv, true)) pickTool.setBackgroundResource(tv.resourceId);
-            else pickTool.setBackground(null);
-        }
+        } else pickTool.setBackground(veil());
         pickTool.setTextColor(on ? Studio.GROUND : Studio.INK);
     }
 
@@ -606,10 +714,14 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     private void paintSaveDot() {
         boolean saved = characterPath != null && !unsaved;
-        GradientDrawable g = new GradientDrawable();
+        // the pilot's dot: the room's own gradient = saved; amber = changes not kept yet; faint grey = never saved
+        GradientDrawable g = saved
+                ? new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{Studio.ROOM_AVATAR, Studio.ROOM_AVATAR_DEEP})
+                : new GradientDrawable();
         g.setShape(GradientDrawable.OVAL);
-        g.setColor(saved ? Studio.ARMED : Studio.INK_OFF);
+        if (!saved) g.setColor(characterPath == null && !unsaved ? Studio.INK_FAINT : Studio.CAREFUL);
         saveDot.setBackground(g);
+        paintTopName();
         String s = getString(saved ? R.string.avatar_hover_saved : R.string.avatar_hover_not_saved);
         TooltipCompat.setTooltipText(saveDot, s);
         saveDot.setContentDescription(s);
@@ -652,16 +764,14 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         for (int i = 0; i < 2; i++) {
             TextView t = i == 0 ? partsTab : layersTab;
             boolean chosen = (i == 1) == on;
-            GradientDrawable g = new GradientDrawable();
-            g.setCornerRadius(px(999));                              // a pill, as Studio's chips (was 10 dp: off spec)
-            g.setColor(chosen ? Studio.ARMED : Studio.RAISED);
-            t.setBackground(g);
-            t.setTextColor(chosen ? Studio.GROUND : Studio.INK_DIM);
+            cc.joycreator.avatar.ui.RoomAnim.pill(t, px(999), chosen ? Studio.ARMED : Studio.RAISED, chosen ? Studio.GROUND : Studio.INK_DIM);   // a pill, as Studio's chips; eases .15 s
         }
         applyPanels();
         refreshPins();
         updateGl();
     }
+
+    private boolean panelsShownOnce;
 
     /** Layers when asked for; otherwise the performer's panel on Motion and Perform, the parts card on the first two. */
     private void applyPanels() {
@@ -669,11 +779,17 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         boolean matching = landmarks != null && landmarks.isOpen();
         boolean inScene = sceneRoom != null && sceneRoom.isOpen();         // a scene in hand has its own cards
         boolean perform = !showLayers && !matching && (inScene ? stageIndex == 3 && sceneRoom.hand() != null : stageIndex >= 2);
-        layers.setVisibility(showLayers && !matching && !inScene ? View.VISIBLE : View.GONE);
-        parts.setVisibility(!showLayers && !matching && !perform && !inScene ? View.VISIBLE : View.GONE);
-        performPanel.setVisibility(perform ? View.VISIBLE : View.GONE);
-        if (sceneRoom != null) sceneRoom.cardView().setVisibility(inScene && !matching && !perform ? View.VISIBLE : View.GONE);
-        if (landmarks != null) landmarks.view().setVisibility(matching ? View.VISIBLE : View.GONE);
+        View[] panels = {layers, parts, performPanel, sceneRoom != null ? sceneRoom.cardView() : null, landmarks != null ? landmarks.view() : null};
+        boolean[] shown = {showLayers && !matching && !inScene, !showLayers && !matching && !perform && !inScene, perform,
+                inScene && !matching && !perform, matching};
+        for (int i = 0; i < panels.length; i++) {
+            View v = panels[i];
+            if (v == null) continue;
+            boolean comes = shown[i] && v.getVisibility() != View.VISIBLE;
+            v.setVisibility(shown[i] ? View.VISIBLE : View.GONE);
+            if (comes && panelsShownOnce) cc.joycreator.avatar.ui.RoomAnim.fadeIn(v, cc.joycreator.avatar.ui.RoomMotion.STATE_MS);   // a new panel fades in, never a jump cut
+        }
+        panelsShownOnce = true;
         if (glStage != null) updateGl();
     }
 
@@ -1930,6 +2046,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     @Override
     public void onBackPressed() {
+        if (roomChat.back()) return;                                   // Joybot's chat beside the room closes first
         if (doorView != null) {                                        // the pin wizard or the sheet cutter over the room: Back leaves it, not the room
             View v = doorView;
             doorView = null;
@@ -1958,11 +2075,122 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     }
 
     /** The line under the picture: what this stage is for, and who is on it (the pilot's coach line for the stage). */
+    /** The hint pill's line (audit item 7): the pilot's coach line for the stage and, on Set up, for the kind of part in hand. */
     private void paintHint() {
-        if (stage == null || character == null) return;
-        int[] words = {R.string.avatar_coach_setup, R.string.avatar_coach_arrange, R.string.avatar_coach_motion, R.string.avatar_coach_perform};
-        String name = character.name.isEmpty() ? getString(R.string.avatar_untitled) : character.name;
-        stage.setHint(getString(words[Math.max(0, Math.min(3, stageIndex))], name));
+        if (stage == null || character == null || hintPill == null) return;
+        if (landmarks != null && landmarks.isOpen()) return;          // (matching two angles says its own line)
+        CharacterDoc.Node n = inHand == null ? null : character.find(inHand);
+        boolean whole = n == null || n == character.root;
+        String role = whole ? null : n.role == null ? "" : n.role;
+        boolean walks = walker != null && walker.travels();
+        String key = cc.joycreator.avatar.ui.StageHint.key(stageIndex, role, !whole && "set".equals(n.type), !whole && n.json.optJSONObject("limb") != null,
+                walks, inputs.recorder.recording());
+        String name = whole ? characterName() : cc.joycreator.avatar.ui.RoleNames.of(n.role, n.name);
+        String sig = key + "|" + name + "|" + (stageIndex >= 2);
+        if (sig.equals(hintSig)) return;
+        hintSig = sig;
+        int id = getResources().getIdentifier("avatar_hint_" + key, "string", getPackageName());
+        showHint(id == 0 ? "" : getString(id, android.text.TextUtils.htmlEncode(name)), stageIndex >= 2);
+    }
+
+    private String hintSig;
+    private TextView hintPill;
+
+    /** The pill: the pilot's #coach (veil grey 55%, a faint rim, 12 dp round, 12 sp), its bold words cyan while building, pink while alive. */
+    private void showHint(String html, boolean alive) {
+        if (hintPill == null) return;
+        if (html == null || html.isEmpty()) {
+            hintPill.setVisibility(View.GONE);
+            return;
+        }
+        android.text.Spanned src = android.text.Html.fromHtml(html, android.text.Html.FROM_HTML_MODE_LEGACY);
+        android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder(src);
+        for (android.text.style.StyleSpan b : sb.getSpans(0, sb.length(), android.text.style.StyleSpan.class)) {
+            if (b.getStyle() != android.graphics.Typeface.BOLD) continue;
+            int s0 = sb.getSpanStart(b), s1 = sb.getSpanEnd(b);
+            sb.setSpan(new android.text.style.ForegroundColorSpan(alive ? Studio.LIVE : Studio.ARMED), s0, s1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        boolean changed = hintPill.getVisibility() != View.VISIBLE || !android.text.TextUtils.equals(hintPill.getText().toString(), sb.toString());
+        hintPill.setText(sb);
+        hintPill.setVisibility(View.VISIBLE);
+        if (changed) cc.joycreator.avatar.ui.RoomAnim.fadeIn(hintPill, cc.joycreator.avatar.ui.RoomMotion.HINT_IN_MS);   // a new line comes in, not a jump cut
+    }
+
+    private TextView buildHintPill() {
+        TextView t = new TextView(this);
+        t.setTextColor(Studio.INK);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        t.setLineSpacing(0, 1.12f);                                  // (line-height 1.35 against the face's own ~1.2)
+        com.fadcam.ui.type.Type.body(t, com.fadcam.ui.type.Type.MEDIUM);
+        t.setPadding(px(10), px(6), px(10), px(6));
+        GradientDrawable g = new GradientDrawable();
+        g.setCornerRadius(px(12));
+        g.setColor((0x8C << 24) | (Studio.SURFACE & 0xFFFFFF));      // var(--veil): the panel grey at 55%
+        g.setStroke(Math.max(1, px(1)), 0x0FFFFFFF);
+        t.setBackground(g);
+        t.setVisibility(View.GONE);
+        hintPill = t;
+        stage.setHintSink(s -> {                                    // a plain line from the stage (matching two angles): the pill says it
+            hintSig = null;
+            if (landmarks != null && landmarks.isOpen()) showHint(android.text.TextUtils.htmlEncode(s), false);
+            else paintHint();
+        });
+        return t;
+    }
+
+    private String focusSig;
+
+    /**
+     * The stage follows the pick (audit item 7): on Set up and Arrange it closes in on the part in hand (the pilot's focusSel) and,
+     * in the Spotlight look, everything else steps back; the whole character otherwise. Worked out again only when the pick changes.
+     */
+    private void followPick() {
+        if (character == null) return;
+        boolean building = stageIndex < 2 && heldPose == null && (landmarks == null || !landmarks.isOpen());
+        CharacterDoc.Node n = building && inHand != null ? character.find(inHand) : null;
+        if (n == character.root || (n != null && ("body".equals(n.role) || "torso".equals(n.role)))) n = null;   // (the body: the whole figure, as the pilot's)
+        String sig = (n == null ? "-" : n.id) + "|" + stageIndex + "|" + System.identityHashCode(character) + "|" + stage.look() + "|" + showLayers;
+        if (sig.equals(focusSig)) return;
+        focusSig = sig;
+        float[] box = null;
+        cc.joycreator.avatar.ui.PoseRenderer r = stage.renderer();
+        double[] b = n == null || r == null ? null : featureBounds(n, r);
+        if (b != null && b.length >= 4 && b[2] - b[0] > 1 && b[3] - b[1] > 1)
+            box = cc.joycreator.avatar.ui.StageHint.focus(new float[]{(float) b[0], (float) b[1], (float) b[2], (float) b[3]}, n.role, stageIndex);
+        stage.setFocus(box);
+        glStage.setSpot(character.json.optJSONObject("root"), n != null && stage.look() == 0 && !showLayers ? n.id : null);
+    }
+
+    /**
+     * The box the stage frames for a part: its own, or for a face feature the whole feature (the pilot picks "the eyes" when you
+     * pick one eye, so both stay in view): every part of that feature inside the nearest folder that holds another of them.
+     */
+    private double[] featureBounds(CharacterDoc.Node n, cc.joycreator.avatar.ui.PoseRenderer r) {
+        String g = cc.joycreator.avatar.ui.StageHint.group(n.role);
+        double[] own = r.restBounds(n);
+        if (g == null) return own;
+        java.util.Map<String, CharacterDoc.Node> up = new java.util.HashMap<>();
+        character.walk((q, d, p) -> { if (p != null) up.put(q.id, p); });
+        for (CharacterDoc.Node a = up.get(n.id); a != null; a = up.get(a.id)) {
+            java.util.List<CharacterDoc.Node> mates = new java.util.ArrayList<>();
+            collectGroup(a, g, mates);
+            if (mates.size() < 2) continue;
+            double[] u = null;
+            for (CharacterDoc.Node m : mates) {
+                double[] q = r.restBounds(m);
+                if (q == null || q.length < 4 || q[2] - q[0] <= 1 || q[3] - q[1] <= 1) continue;
+                u = u == null ? q.clone() : new double[]{Math.min(u[0], q[0]), Math.min(u[1], q[1]), Math.max(u[2], q[2]), Math.max(u[3], q[3])};
+            }
+            return u != null ? u : own;
+        }
+        return own;
+    }
+
+    private static void collectGroup(CharacterDoc.Node a, String g, java.util.List<CharacterDoc.Node> out) {
+        for (CharacterDoc.Node k : a.kids) {
+            if (g.equals(cc.joycreator.avatar.ui.StageHint.group(k.role))) out.add(k);
+            else collectGroup(k, g, out);
+        }
     }
 
     private void selectStage(int idx) {
@@ -1985,11 +2213,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         if (performPanel != null) performPanel.scrollTo(0, 0);
         for (int i = 0; i < 4; i++) {
             boolean on = i == idx;
-            GradientDrawable g = new GradientDrawable();
-            g.setCornerRadius(px(999));                              // fully round, as Studio's pills (was 14 dp on a 36 dp tab: off spec)
-            g.setColor(on ? Studio.ARMED : Color.TRANSPARENT);
-            stageTabs[i].setBackground(g);
-            stageTabs[i].setTextColor(on ? Studio.GROUND : Studio.INK_DIM);
+            cc.joycreator.avatar.ui.RoomAnim.pill(stageTabs[i], px(999), on ? Studio.ARMED : (Studio.ARMED & 0x00FFFFFF), on ? Studio.GROUND : Studio.INK_DIM);   // fully round; eases .15 s (clear = the cyan at 0 alpha, so it fades rather than greys)
         }
         if (character != null) {
             parts.show(character, inHand, stageIndex);
@@ -2086,6 +2310,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         syncTake(d);
         performPanel.refreshSettings(d);
         syncCameras();                                          // (cameras per tracker: an undone choice opens the camera it names)
+        paintTopName();                                         // (a rename, or its undo)
         if (fromEdit) {
             unsaved = true;
             editStamp++;
@@ -2699,6 +2924,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     @Override
     public void onRequestPermissionsResult(int req, String[] perms, int[] results) {
         super.onRequestPermissionsResult(req, perms, results);
+        roomChat.onRequestPermissionsResult(req, perms, results);
         if (req == REQ_CAMERA && results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED && !isFinishing()
                 && stageIndex >= 2) faceOn();
         if (req == REQ_MIC && results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED && !isFinishing()
@@ -2911,8 +3137,23 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     private cc.joycreator.avatar.solve.Signals lastLive;       // the last living frame's signals: what Hold this pose keeps
 
+    /**
+     * The pilot's stage framing, every frame (audit item 6): alive and travelling, room to walk; the strip and its buttons never
+     * over the feet; in Motion and Perform the dashed ground line and the quiet rings on hands, feet and pins.
+     */
+    private void stageAidsFrame() {
+        boolean live = stageIndex >= 2 && heldPose == null;
+        stage.setWalkRoom(live && walker != null && walker.travels());
+        stage.setLiveAids(live && walker != null ? walker.groundLine() : null, live && glWorks ? glStage.rings() : null);
+        followPick();
+        paintHint();
+        stage.setCover(hintPill != null && hintPill.getVisibility() == View.VISIBLE && hintPill.getHeight() > 0 ? hintPill.getBottom() + px(4) : 0,
+                sceneUi == null ? 0 : sceneUi.coveredBottom());
+    }
+
     private void frame(double dt) {
         if (sceneUi != null) sceneUi.tick(dt);                  // the frame, the strip and the shot's camera (slice 3)
+        stageAidsFrame();
         glStage.setOnion(onionOn && stageIndex < 2 && character != null
                 ? cc.joycreator.avatar.ui.StageAids.onionSet(character.json.optJSONObject("root"), inHand) : null);
         if (heldPose != null && !(sceneRoom != null && sceneRoom.isOpen())) {        // Hold this pose: the character stays as it was, in every stage
@@ -2980,6 +3221,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     @Override
     protected void onResume() {
         super.onResume();
+        roomChat.onResume();
+        if (joy != null) com.fadcam.ui.faditor.ai.joybot.JoybotPulse.lightButton(joy, null, com.fadcam.ui.faditor.ai.joybot.IdeaEngine.Room.AVATAR);   // the idea glow (#bjoy.idea)
         glStage.onResume();
         looping = true;
         lastFrameNs = 0;
@@ -3193,6 +3436,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     @Override
     protected void onDestroy() {
+        roomChat.onDestroy();
         super.onDestroy();
         if (current() == this) current = null;
     }
@@ -3200,6 +3444,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     @Override
     protected void onPause() {
         super.onPause();
+        roomChat.onPause();
+        glStage.heroKey(characterPath);                         // the lobby finds the stage's clip by this file (HERO-1)
         glStage.onPause();
         looping = false;
         micOff();                                               // the microphone's light goes out with the room
@@ -3880,6 +4126,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
+        roomChat.onActivityResult(req, res, data);
         if (req == REQ_UPDATE && res == RESULT_OK && data != null && data.getData() != null) {
             updateDoor(data.getData());
             return;
@@ -3962,6 +4209,16 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                 showCharacter();
             });
         });
+    }
+
+    @Override
+    public void exportNow() {                                   // the Menu's Export icon (audit item 4)
+        openExport();
+    }
+
+    @Override
+    public void newScene() {                                    // the Menu's "Create new scene" card (audit item 4)
+        if (sceneUi != null) sceneUi.newScene();
     }
 
     @Override

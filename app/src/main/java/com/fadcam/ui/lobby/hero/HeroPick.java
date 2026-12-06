@@ -1,0 +1,88 @@
+package com.fadcam.ui.lobby.hero;
+
+/**
+ * What the lobby hero plays (HERO-1). Pure Java, so the fallback order is tested on a plain JVM.
+ *
+ * <p>The owner keeps the old behaviour selectable: {@link Mode#SHARP} (the default) plays the room's clip when it
+ * left one, else its older moving sheet, else a slow drift over the still; {@link Mode#CLASSIC} is the lobby as it was
+ * before 12-05 (sheet, else drift); {@link Mode#STILL} never moves. With the phone's "remove animations" on, nothing
+ * moves whatever the mode.</p>
+ */
+public final class HeroPick {
+
+    /** The person's choice (Settings, "Lobby pictures"). */
+    public enum Mode { SHARP, CLASSIC, STILL }
+
+    /** What to show. */
+    public enum Shown { CLIP, SHEET, DRIFT, STILL }
+
+    private HeroPick() {}
+
+    /**
+     * @param hasClip  a hero clip ({@code .hero.mp4}) is beside the still
+     * @param hasSheet an older moving sheet ({@code .CxR.sprite.webp}) is beside the still
+     * @param animationsOff the phone asked for no animations
+     */
+    public static Shown choose(Mode mode, boolean hasClip, boolean hasSheet, boolean animationsOff) {
+        if (animationsOff || mode == Mode.STILL) return Shown.STILL;
+        if (mode == Mode.SHARP && hasClip) return Shown.CLIP;
+        if (hasSheet) return Shown.SHEET;
+        return Shown.DRIFT;
+    }
+
+    /** A stored name back to a mode; anything unknown is the default. */
+    public static Mode mode(String stored) {
+        if (stored != null) {
+            for (Mode m : Mode.values()) if (m.name().equalsIgnoreCase(stored)) return m;
+        }
+        return Mode.SHARP;
+    }
+
+    /**
+     * The clip's pixel size for a hero card of {@code w} x {@code h} on screen: the card's own size, kept to the
+     * card's shape, at most {@code maxW} wide, both sides even (H.264 needs it) and at least 64.
+     * Returns {@code {w, h}}.
+     */
+    public static int[] clipSize(int w, int h, int maxW) {
+        if (w <= 0 || h <= 0) { w = 1080; h = 608; }
+        if (w > maxW) {
+            h = Math.round(h * (maxW / (float) w));
+            w = maxW;
+        }
+        w = Math.max(64, w & ~1);
+        h = Math.max(64, h & ~1);
+        return new int[]{w, h};
+    }
+
+    /**
+     * The part of a {@code sw} x {@code sh} picture that fills a {@code dw} x {@code dh} card without stretching
+     * (centre crop). Returns {@code {left, top, width, height}} in the picture's pixels.
+     */
+    public static int[] centreCrop(int sw, int sh, int dw, int dh) {
+        if (sw <= 0 || sh <= 0 || dw <= 0 || dh <= 0) return new int[]{0, 0, Math.max(0, sw), Math.max(0, sh)};
+        if ((long) sw * dh > (long) sh * dw) {          // wider than the card: trim the sides
+            int w = Math.round(sh * (float) dw / dh);
+            return new int[]{(sw - w) / 2, 0, w, sh};
+        }
+        int h = Math.round(sw * (float) dh / dw);        // taller: trim top and bottom
+        return new int[]{0, (sh - h) / 2, sw, h};
+    }
+
+    /**
+     * Where a {@code fw} x {@code fh} sprite frame sits in a {@code bw} x {@code bh} card (SpriteLab's hero): whole,
+     * centred, as big as fits within 90% of the card's height (it breathes under the hero's words); a whole-number scale
+     * for pixel art, so every pixel stays square. Returns {@code {left, top, width, height}}.
+     */
+    public static int[] fitWhole(int fw, int fh, int bw, int bh, boolean pixelArt) {
+        if (fw <= 0 || fh <= 0 || bw <= 0 || bh <= 0) return new int[]{0, 0, Math.max(0, bw), Math.max(0, bh)};
+        float s = Math.min(bw / (float) fw, bh * 0.9f / fh);
+        if (pixelArt && s >= 1f) s = (float) Math.floor(s);
+        int w = Math.max(1, Math.round(fw * s)), h = Math.max(1, Math.round(fh * s));
+        return new int[]{(bw - w) / 2, (bh - h) / 2, w, h};
+    }
+
+    /** Small frames are pixel art: at most 128 pixels on the long side. */
+    public static boolean looksLikePixelArt(int frameW, int frameH) {
+        return frameW > 0 && frameH > 0 && Math.max(frameW, frameH) <= 128;
+    }
+}

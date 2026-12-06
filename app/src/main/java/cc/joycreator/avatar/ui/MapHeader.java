@@ -134,13 +134,19 @@ public final class MapHeader extends LinearLayout {
         tabs.removeAllViews();
         Context c = getContext();
         String cname = doc.name.isEmpty() ? c.getString(R.string.avatar_untitled) : doc.name;
-        tabs.addView(tab(null, cname, path.isEmpty(), host));
+        List<String> ids = new ArrayList<>();
+        ids.add("");                                                  // (the character's own tab)
+        for (CharacterDoc.Node q : path) ids.add(q.id);
+        int slide = RoomMotion.firstNew(shownPath, ids);              // the pilot's crumbs: the tabs from the first changed one slide in
+        shownPath = ids;
+        tabs.addView(tab(null, cname, path.isEmpty(), 0, host));
         for (int i = 0; i < path.size(); i++) {
             CharacterDoc.Node q = path.get(i);
             String z = zoneOfRole(q.role);
             String nm = z != null ? c.getString(BodyMap.label(z, four)) : RoleNames.of(q.role, q.name);
-            tabs.addView(tab(q, nm, i == path.size() - 1, host));
+            tabs.addView(tab(q, nm, i == path.size() - 1, i + 1, host));
         }
+        for (int i = slide; i < tabs.getChildCount(); i++) RoomAnim.crumbIn(tabs.getChildAt(i));
         chips.removeAllViews();
         for (CharacterDoc.Node n : others)
             chips.addView(RoomChip.picture(RoomChip.make(c, RoleNames.of(n.role, n.name), n.id.equals(inHand), c.getString(R.string.avatar_hover_part, RoleNames.of(n.role, n.name)), v -> host.choose(n.id)), thumbs.ofDrawing(n, 64)));   // each with its picture (the look's part chips)
@@ -148,7 +154,21 @@ public final class MapHeader extends LinearLayout {
     }
 
     /** One path tab: a small preview and the name; the last is where you are (solid cyan), the others back out to themselves. */
-    private View tab(CharacterDoc.Node n, String name, boolean here, Host host) {
+    /** The path last shown (ids, "" for the character), so only the tabs that changed slide in. */
+    private List<String> shownPath = new ArrayList<>();
+
+    /** Backing out to tab {@code index}: the deeper tabs fold away into it (the pilot's crumbOut), then it is chosen. */
+    private void backTo(int index, CharacterDoc.Node n, Host host) {
+        Runnable go = () -> host.choose(n == null ? null : n.id);
+        int last = tabs.getChildCount() - 1;
+        if (index >= last) {
+            go.run();
+            return;
+        }
+        for (int i = index + 1; i <= last; i++) RoomAnim.crumbOut(tabs.getChildAt(i), i == last ? go : null);
+    }
+
+    private View tab(CharacterDoc.Node n, String name, boolean here, int index, Host host) {
         Context c = getContext();
         LinearLayout t = new LinearLayout(c);
         t.setGravity(Gravity.CENTER_VERTICAL);
@@ -162,9 +182,9 @@ public final class MapHeader extends LinearLayout {
             t.addView(iv, lp);
         }
         String hover = here ? c.getString(R.string.avatar_hover_path_here, name) : c.getString(R.string.avatar_hover_path_back, name);
-        TextView chip = RoomChip.make(c, name, here, hover, here ? null : v -> host.choose(n == null ? null : n.id));
+        TextView chip = RoomChip.make(c, name, here, hover, here ? null : v -> backTo(index, n, host));
         t.addView(chip);
-        if (!here) t.setOnClickListener(v -> host.choose(n == null ? null : n.id));
+        if (!here) t.setOnClickListener(v -> backTo(index, n, host));
         TooltipCompat.setTooltipText(t, hover);
         t.setContentDescription(hover);
         return t;

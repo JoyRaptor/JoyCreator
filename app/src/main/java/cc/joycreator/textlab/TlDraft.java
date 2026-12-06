@@ -15,7 +15,8 @@ import java.nio.charset.StandardCharsets;
 /**
  * The room's unsaved work, kept in the app's own files while the room is out of sight (KNOWN-LAB-01): Android may
  * end the app behind another one, and the look, its words and its undo steps lived only in memory. Written when the
- * room goes out of sight with changes; gone after a save, a "Don't save" or a clean leave. Not for a Studio title's
+ * room goes out of sight with changes (and after a change Joybot makes behind the chat); gone after a save, a
+ * "Don't save" or a clean leave, but only by the room that wrote it ({@link #drop}). Not for a Studio title's
  * look (its way back is Studio, which a new start does not have). Pure Java: the JVM harness tests it.
  */
 final class TlDraft {
@@ -30,6 +31,8 @@ final class TlDraft {
     @NonNull final String name;
     /** {@link TlUndo#save}. */
     @Nullable final JSONObject undo;
+    /** The text this was read from, so the room that takes it back owns the file ({@link #drop}). */
+    @Nullable String source;
 
     TlDraft(@NonNull String look, @NonNull String words, @NonNull String savedLook, @NonNull String savedWords,
             @Nullable String key, @NonNull String name, @Nullable JSONObject undo) {
@@ -64,9 +67,11 @@ final class TlDraft {
             JSONObject o = new JSONObject(json);
             if (o.optInt("version", 0) != VERSION || !o.has("look")) return null;
             new JSONObject(o.getString("look"));   // the look itself must read
-            return new TlDraft(o.getString("look"), o.optString("words"), o.optString("savedLook"),
+            TlDraft d = new TlDraft(o.getString("look"), o.optString("words"), o.optString("savedLook"),
                     o.optString("savedWords"), o.has("key") ? o.optString("key") : null, o.optString("name"),
                     o.optJSONObject("undo"));
+            d.source = json;
+            return d;
         } catch (Exception e) {
             return null;
         }
@@ -97,6 +102,11 @@ final class TlDraft {
 
     @Nullable
     static TlDraft read(@NonNull File f) {
+        return parse(text(f));
+    }
+
+    @Nullable
+    private static String text(@NonNull File f) {
         try {
             if (!f.isFile()) return null;
             ByteArrayOutputStream b = new ByteArrayOutputStream();
@@ -105,10 +115,25 @@ final class TlDraft {
                 int n;
                 while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
             }
-            return parse(new String(b.toByteArray(), StandardCharsets.UTF_8));
+            return new String(b.toByteArray(), StandardCharsets.UTF_8);
         } catch (IOException | RuntimeException e) {
             return null;
         }
+    }
+
+    /**
+     * Keep {@code json} as the draft; {@code mine} is what this room last wrote (null for nothing). Returns what it
+     * has written now.
+     */
+    @NonNull
+    static String keep(@NonNull File f, @NonNull String json, @Nullable String mine) throws IOException {
+        if (!json.equals(mine) || !f.isFile()) write(f, json);
+        return json;
+    }
+
+    /** This room has nothing unsaved any more: take its draft away ({@code mine} as for {@link #keep}). */
+    static void drop(@NonNull File f, @Nullable String mine) {
+        if (mine != null && mine.equals(text(f))) delete(f);   // another room's draft is its own to answer for
     }
 
     static void delete(@NonNull File f) {

@@ -194,10 +194,17 @@ public final class TextLabPreviews {
     public static final class Saved {
         @Nullable public final String where;
         @Nullable public final String problem;
+        /** The look as it went into the file. */
+        @Nullable final JSONObject wrote;
 
         Saved(@Nullable String where, @Nullable String problem) {
+            this(where, problem, null);
+        }
+
+        Saved(@Nullable String where, @Nullable String problem, @Nullable JSONObject wrote) {
             this.where = where;
             this.problem = problem;
+            this.wrote = wrote;
         }
     }
 
@@ -212,6 +219,7 @@ public final class TextLabPreviews {
         try {
             mine = new JSONObject(look.toString());
             mine.put("from", look.optString("id"));
+            mine.remove(TlLookFiles.REPLACES);   // a new look beside the old one, never a second stand-in for a built-in
             mine.put("name", name);
             mine.put("sample", words);
         } catch (Exception e) {
@@ -237,7 +245,7 @@ public final class TextLabPreviews {
         JoyFolderHome.io().execute(() -> {
             Saved s;
             try {
-                s = new Saved(write(mine, name, b), null);
+                s = new Saved(write(mine, name, b), null, mine);
                 Log.i(TAG, "saved " + s.where + (b == null ? " (no picture yet: the Library will make it)" : " with its picture"));
             } catch (Exception e) {
                 Log.w(TAG, "look not saved", e);

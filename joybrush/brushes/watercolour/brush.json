@@ -80,7 +80,7 @@
       "watercolour/poc25/dab_23.png",
       "watercolour/poc25/dab_24.png"
     ],
-    "backdrop": "watercolour/poc25/backdrop.png",
+    "backdrop": "watercolour/poc25/backdrop512.png",
     "pressureBezier": [
       0.33,
       0.33,

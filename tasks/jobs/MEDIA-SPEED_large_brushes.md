@@ -130,3 +130,48 @@ T1 is a possible cause of the four black tiles of 10-31, not a shown one. A dele
   sheet's update pass and look, then WATER_SPEED road steps 2-3.
 - Big knives (Knife 2/3, Scraper, 440-480 px): 150-1000 ms a frame on main (12-04 22:48 log), nearly all paste steps: blade
   steps never grow with size (`Paste.kt` line 339, `baseMm` for blades). Paste code belongs to the oil heap session until it lands.
+
+## 2026-12-05 evening: where big watercolour's time goes, measured on the Note 9 (Media speed 2 session)
+Wash, Round, Mop, Granulating wash at 256 px, phone tilted (0.2, 0.35), scribble + fast curve, about 600 thousand wet cells.
+A scribble frame is 62-71 ms; the wet sheet is 52-60 ms of it: update pass 18-21, flow pass 11-13, bead 4-6, tail copy 4-5,
+look 4-5, painting the canvas 9-10.
+
+Tried, both bit-exact (PC lab `media_atlas_parity_check.js --base HEAD`: 0 of 258 M values differ, broken copy caught;
+failing-first test `WetPassBytesTest`, cloud jb-androidkit 1471 and jb-core 3110 pass), branch `claude/media-speed-2`
+(08507cffa, 288e12bd4):
+- the update pass reads each neighbour's water once instead of three times;
+- the bead field is one half-float channel instead of four (only `.r` is used).
+
+**No speed on the Note 9, so NOT landed** (same lesson as the bead-share try above). Same build, old against new update
+shader, alternating four runs: 33.5 against 33.4 ms of update per million cells. Main (a667d9d87) against the branch: same
+frame times; the bead pass about 0.3 ms quicker, within noise. Every media brush (33) flat plus six wet brushes tilted on
+both builds in the same hour: 0 failed frames, 0 refusals.
+
+The ceiling, measured with do-nothing test shaders (never shipped) that keep each pass's reads and writes:
+| | Real | Update maths removed | Flow and update maths removed |
+|---|---|---|---|
+| Update pass, scribble | 17-20 ms | about 9 ms | about 7-8 ms |
+| Whole frame, Round scribble | 69 ms | 58 ms | 49 ms |
+| Whole frame, Wash scribble | 62-63 ms | 61 ms | 50 ms |
+| Water speed | 0.39 x real time | | 0.55 x |
+
+So even deleting all the sums buys about 1.3-1.4x. The rest is moving bytes: four RGBA32F planes per cell, read and written
+every step. 10-20x needs fewer cells, lighter numbers or fewer steps, and each one changes the look:
+- A coarser wet-sheet grid. "Water detail: Fast" does NOT reach the wet sheet: the owner chose the finer grid on 11-11 ("I'd
+  rather have it flow just a little bit slower and be less pixelated", `JbCanvasView.setMediaFastWater`), so Fast only
+  speeds the old in-the-layer water (bench `jb_coarse_water` changed nothing on the sheet, 12-05). What coarser grids
+  would buy (bench `jb_sheet_long`, same four brushes, scribble, 18:52-18:55, one build, CPU 57-65 C):
+
+  | Cells along the screen | Wet cells | Frame | Water speed |
+  |---|---|---|---|
+  | 1280 (today, the owner's pick) | about 600 thousand | 54-74 ms | 22 steps/s, 0.34 x real time |
+  | 896 (the old Fast) | about 330 thousand | 48-64 ms | 31 steps/s, 0.60 x |
+  | 640 | about 190 thousand | 41-52 ms | 41 steps/s, 0.71 x |
+
+  At 640 the two water passes halve (update 17 to 8-10 ms, flow 11-12 to 7) but painting the canvas (10-14 ms), the look
+  and the copies stay at full resolution. So a coarser grid doubles how fast the water runs, not how fast frames come.
+  0 refusals, no errors in any run.
+- 16-bit water planes would halve the bytes but change the result; needs a look check.
+- The tail copy (4-5 ms on every frame with one water step) could become a swap of the paint halves; about 70 uses of
+  `state[0]` in `MediaLayerEngine` would follow it. Worth up to about 7 %.
+Bench scripts and logs: the orchestrator's notes folder, `media-speed-bench/` and `media-speed-2-20261205.md`.

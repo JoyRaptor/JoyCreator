@@ -50,7 +50,7 @@ public final class BoxLayer implements StageView.LandmarkLayer {
     }
 
     /** The pilot's turn handle hangs this far below the box (al-fit.js oy: 30). */
-    static final float TURN_STALK_DP = 30;
+    public static final float TURN_STALK_DP = 30;
 
     private final Host host;
     private double dx0, dy0, rot0, sc0;          // the part's numbers when the finger went down

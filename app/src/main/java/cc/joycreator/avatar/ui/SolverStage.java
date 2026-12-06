@@ -77,6 +77,8 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
     private CharacterGl gl;
     private int width, height;
     private boolean broken;
+    private int expMode = -1;                  // EXPERIMENT (lane N, never landed)
+    private CharacterGl heroGl;
 
     public SolverStage(Context c) {
         super(c);
@@ -296,6 +298,7 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
         if (gl != null) gl.release();
         hero.lost();                       // a new context: the clip's texture went with the old one
         gl = new CharacterGl();
+        heroGl = null;
         backdrop.release();
         ground.release();
         if (pics != null) gl.forget();
@@ -374,13 +377,25 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
             if (heroName != null && !heroName.isEmpty()) {
                 // the window is multisampled and keeps its look: the clip gets the character drawn once more, plain
                 // (no ground, grid or Spotlight in the clip: its own clear)
-                hero.frame(width, height, (fb, w, h) -> {
+                if (expMode < 0) {
+                    java.io.File m = new java.io.File(getContext().getFilesDir(), "lane-n-hero");
+                    String t = "";
+                    try { t = new String(java.nio.file.Files.readAllBytes(m.toPath())).trim(); } catch (Exception ignored) { }
+                    expMode = t.equals("off") ? 9 : t.equals("card") ? 1 : t.equals("card15") ? 2 : 0;
+                    hero.expMode = expMode;
+                    Log.i("LaneN", "hero mode " + expMode + " (" + t + ")");
+                }
+                if (expMode != 9) hero.frame(width, height, (fb, w, h) -> {
+                    CharacterGl.View v = view;
+                    if (w < 0) { float k = -w / (float) width; w = -w; h = -h; v = new CharacterGl.View(view.s * k, view.ox * k, view.oy * k); }
                     GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, fb);
                     GLES20.glViewport(0, 0, w, h);
                     GLES20.glClearColor(0.051f, 0.051f, 0.063f, 1f);
                     GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
                     gl.keep = true;
-                    gl.draw(out, pics, view, null, fb, w, h);
+                    CharacterGl g2 = gl;
+                    if (expMode == 1 || expMode == 2) { if (heroGl == null) heroGl = new CharacterGl(); g2 = heroGl; g2.keep = true; }
+                    g2.draw(out, pics, v, null, fb, w, h);
                 });
             }
         } catch (RuntimeException e) {

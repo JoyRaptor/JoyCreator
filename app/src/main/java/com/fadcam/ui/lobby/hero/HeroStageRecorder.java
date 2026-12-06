@@ -77,10 +77,19 @@ public final class HeroStageRecorder {
      * GL thread, the room's context current, after its frame is drawn (before the swap): when a clip frame is due,
      * {@code draw} paints the picture once more, and it goes into the clip. {@code w} x {@code h} is the room's surface.
      */
-    public void frame(int w, int h, @NonNull Draw draw) {
-        if (off || w <= 0 || h <= 0) return;
+    /** EXPERIMENT (lane N, never landed): 0 = as built, 1 = card resolution, 2 = card resolution at 15 a second. */
+    public int expMode;
+    private long expLast;
+
+    public void frame(int w0, int h0, @NonNull Draw draw0) {
+        if (off || w0 <= 0 || h0 <= 0) return;
         long now = System.nanoTime();
         if (ring != null && !ring.due(now)) return;
+        if (expMode == 2 && now - expLast < 60_000_000L) return;
+        expLast = now;
+        float k = expMode >= 1 ? Math.min(1f, ch / (float) h0) : 1f;
+        final int w = Math.max(2, Math.round(w0 * k)), h = Math.max(2, Math.round(h0 * k));
+        final Draw draw = expMode >= 1 ? (fb, dw, dh) -> draw0.into(fb, -w, -h) : draw0;   // negative size: the room scales its view
         EGLDisplay d = EGL14.eglGetCurrentDisplay();
         EGLContext room = EGL14.eglGetCurrentContext();
         EGLSurface draws = EGL14.eglGetCurrentSurface(EGL14.EGL_DRAW);
@@ -91,7 +100,7 @@ public final class HeroStageRecorder {
             if (!target(w, h)) { off = true; return; }
             draw.into(fbo, w, h);
             GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
-            GLES20.glViewport(0, 0, w, h);
+            GLES20.glViewport(0, 0, w0, h0);
             GLES20.glFlush();                                   // the texture is finished before our context reads it
             if (ring == null) ring = new HeroClipRing(cw, ch, HeroPrefs.FPS, seconds);
             ring.frameDrawn(d, recCfg, recCtx, () -> lay(w, h), now);

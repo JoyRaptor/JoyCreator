@@ -1,6 +1,6 @@
 # HERO-1: sharp, smooth moving pictures in the lobby's hero cards
 
-**Milestone:** M2  ·  **State:** 🔨  ·  **Owner:** "Hero clips" (Claude Opus 5.5, side session of the 12-04 orchestrator)  ·  **Checked:** 2026-12-05 against `c5048bb75`
+**Milestone:** M2  ·  **State:** 🟡  ·  **Owner:** "Hero clips" (Claude Opus 5.5, side session of the 12-04 orchestrator)  ·  **Checked:** 2026-12-05 against `c5048bb75`
 
 ## Why it matters (for the user)
 The lobby's big card is the first thing anyone sees. Today it stretches 256 x 144 frames about four
@@ -9,36 +9,45 @@ It must show your work as sharp and smooth as it really is, without making the l
 projects slow.
 
 ## Done when
-- [ ] One shared hero clip piece: a short muted looping video at the card's real pixel size, 30 fps,
+- [x] One shared hero clip piece: a short muted looping video at the card's real pixel size, 30 fps,
       hardware H.264, played in the lobby by the hardware decoder (Media3, the player Studio uses),
       muted, looping, paused when the lobby is off screen or covered. The old 5x4 sheet and the still
       stay as fallbacks.
-- [ ] VisLab: the clip is the room's own picture over the last few seconds before leaving.
-- [ ] TextLab: the clip is rendered by the room's own renderer when the person leaves (never while sliders turn).
-- [ ] SpriteLab: the hero plays the real sprite sheet live, native resolution, nearest-neighbour for pixel art, true frame timing.
-- [ ] Avatar: a muted clip of the last take or scene, through the same piece.
-- [ ] JoyBrush: a full-resolution still of the latest drawing (time-lapse clip: later job, below).
-- [ ] Studio, cheapest first: (a) the project's export, muted, jumping between 3-4 one-second moments
+- [x] VisLab: the clip is the room's own picture over the last few seconds before leaving.
+- [x] TextLab: the clip is rendered by the room's own renderer when the person leaves (never while sliders turn).
+- [x] SpriteLab: the hero plays the real sprite sheet live, native resolution, nearest-neighbour for pixel art, true frame timing.
+- [x] Avatar: a muted clip of the last take or scene, through the same piece.
+- [x] JoyBrush: a full-resolution still of the latest drawing (time-lapse clip: later job, below).
+- [~] Studio, cheapest first (a and d built; b and c not): (a) the project's export, muted, jumping between 3-4 one-second moments
       with short crossfades; (b) frames the editor preview already drew while Play ran; (c) a background
       mini-export only when charging or idle; (d) a slow pan/zoom over the still.
-- [ ] Failing-first tests: moment picker, fallbacks, file naming.
-- [ ] Note 9 before/after: lobby open time, memory, temperature; screenshots in `tasks/screens/hero-1-20261205/`.
-- [ ] STATE.md row, ROADMAP row, BOARD claim released.
+- [x] Failing-first tests: moment picker, fallbacks, file naming.
+- [x] Note 9 before/after: lobby open time, memory, temperature; screenshots in `tasks/screens/hero-1-20261205/`.
+- [x] STATE.md row, ROADMAP row, BOARD claim released.
 
 ## Where it stands
-2026-12-05, branch `claude/hero-clips-ebebb5`:
-- Built: the shared clip piece (`ui/lobby/hero/`: `HeroClipPlayer`, `HeroClipRing`, `HeroStageRecorder`, `HeroFiles`,
-  `HeroPick`, `HeroPrefs`), VisLab rolling clip, TextLab clip on leaving, Studio tier (a) (`HeroStudio`,
-  `HeroMoments`; export noted by `ExportService`, older exports found in the Joy folder index) and (d) (the drift),
-  SpriteLab live sheet (`HeroSprite`, `HeroSheetDrawable`), JoyBrush sharp still (`DrawingLibrary.heroStillOf`),
-  Settings > Appearance > Lobby pictures (Sharp / Classic / Still).
-- Proof so far: cloud builds green (runs 47538407556, 47539818717, 47540547073); cloud tests: Studio harness
-  150/150 incl. `heroclips`, jb-android 738/738 (run 47539827111). `run-heroclips.sh` 65 checks; each rule was broken
-  on purpose and its check failed (no skipping of black/frozen/empty frames, no margins, old fallback order, playing
-  half-written files).
-- Note 9 BEFORE (12-05 11:14, the installed oil-heap build = joy-creator's lobby): warm open 138/196/211 ms; PSS 308 MB
-  after visiting the rooms; TextLab hero: 1215 frames in 20 s, 2.6% janky; battery 30.4 C, thermal status 0.
-  Hero shots per wing: `tasks/screens/hero-1-20261205/before_*.png` (hero card only).
+2026-12-05 evening, landed on `joy-creator` (branch `claude/hero-clips-ebebb5`):
+- Built: the shared clip piece (`ui/lobby/hero/`: `HeroClipPlayer` (Media3 on a TextureView, muted, looping, released
+  when the lobby is hidden), `HeroClipRing` (rolling hardware H.264 at the card's size, steady 30 fps, hardware encoder
+  only), `HeroStageRecorder` (Avatar: the character drawn once more, plain, only when a clip frame is due; the stage
+  window keeps its 4x MSAA), `HeroFiles`, `HeroPick`, `HeroPrefs`, `HeroMoments`, `HeroStudio`, `HeroSprite`,
+  `HeroSheetDrawable`); VisLab rolling clip; TextLab clip on leaving; Studio tier (a) moments of the newest export and
+  (d) the drift; SpriteLab live sheet (a one-picture sheet shows sharp with the drift); Avatar stage clip, keyed by the
+  character's file and following the room's door (audit A); JoyBrush card-size still (framed like the Library's
+  thumbnail, L4); Settings > Appearance > Lobby pictures (Sharp / Classic / Still).
+- Tests: `run-heroclips.sh` 65 checks, each rule broken on purpose first. Cloud on 151ea369a: Studio harness 154/154,
+  jb-android 750/750 (run 47583990600); AvatarCardsTest passes with the hook in (run 47583992134; on the emulator the
+  recorder finds no hardware encoder and stays off, which is what fixed the first run's starved export sheet).
+- Note 9 BEFORE (12-05 11:14): warm open 138/196/211 ms; PSS 308 MB; TextLab hero 2.6% slow frames, 11 ms median.
+- Note 9 AFTER (12-05 18:00, build b8134cdb4): warm open 175/153/149 ms; PSS 295-315 MB, Graphics 56-77 MB; battery
+  31-33 C, thermal status 0. Clips play in the lobby for Studio (moments change over), Viz Lab (2.0 MB, 3.4 s,
+  1080x750) and TextLab (1.1 MB, 3.0 s, 90 frames); JoyBrush wrote its still on leaving. Avatar clip pulled off the
+  phone and decoded on the PC: 1080x750, 101 frames in 3.4 s, character upright and moving, mean brightness 41/255
+  with detail (not black). Frame times: Sharp vs Classic the same in alternating runs on one hero (2-9% slow frames,
+  10-11 ms median); spells of 78% slow frames came and went in both, with the GPU at its lowest clock (phone state,
+  not the clips; the lobby's constant redraw is the known cause). Shots: `tasks/screens/hero-1-20261205/after_*.jpg`.
+- Not checked on the phone: the evening fixes (30 fps schedule, one-picture Sprite Lab sheet, Avatar clip by file
+  and door) and a large JoyBrush drawing's still (the one tried was a 256 px board, so its still is 256 px).
 
 ## Plan (engineering calls, 12-05)
 - **File name**: the clip sits beside the still, `<still base>.hero.mp4` (`joyfolder/HeroClipName`, pure Java,
@@ -53,12 +62,14 @@ projects slow.
   its first frame; paused by the lobby's existing `syncHeroMotion`.
 
 ## What is left
-- [ ] Piece 1: names + size + lobby clip player (fallback to sheet / drift).
-- [ ] Piece 2: VisLab rolling clip.
-- [ ] Piece 3: TextLab clip on leaving.
-- [ ] Piece 4: SpriteLab live sheet; JoyBrush full-res still.
-- [ ] Piece 5: Studio tier (a) moment picker over the export, (d) pan/zoom.
-- [ ] Piece 6: Avatar clip; Studio (b) and (c).
+- [x] Piece 1: names + size + lobby clip player (fallback to sheet / drift).
+- [x] Piece 2: VisLab rolling clip.
+- [x] Piece 3: TextLab clip on leaving.
+- [x] Piece 4: SpriteLab live sheet; JoyBrush full-res still.
+- [x] Piece 5: Studio tier (a) moment picker over the export, (d) pan/zoom.
+- [x] Piece 6: Avatar clip.
+- [ ] Studio (b) frames the editor preview drew while Play ran, (c) a background mini-export when charging or idle: not built (the editor and exporter are held by the Studio solid and motion blur sessions); a follow-up job.
+- [ ] Sprite Lab frame sequences (separate pictures) still drift over their first frame.
 - [ ] Later job (not this card): JoyBrush time-lapse clip of the latest drawing.
 
 ## Specs, handoffs and evidence

@@ -91,7 +91,7 @@ public class AvatarSceneExportTest {
             assertTrue("a tick for each character (Topps)", topps != null && topps.isCheckable() && topps.isChecked());
             assertTrue("a tick for The set", theSet != null && theSet.isCheckable() && theSet.isChecked());
             android.view.accessibility.AccessibilityNodeInfo cancel = Emu.find("=Cancel", 1200);        // (the kit's X is the only "Cancel": an image button)
-            assertTrue("no Cancel button: the sheet closes by its X", cancel == null || String.valueOf(cancel.getClassName()).endsWith("ImageButton"));
+            assertTrue("the sheet closes by its X (the kit's image button) and has no Cancel button", cancel != null && String.valueOf(cancel.getClassName()).endsWith("ImageButton"));
             android.view.accessibility.AccessibilityNodeInfo send = Emu.find("=Send to Studio", 3000), go = Emu.find("=Share the scene file", 3000);
             assertTrue("Send to Studio and the go button are both there", send != null && go != null);
             android.graphics.Rect rs = new android.graphics.Rect(), rg = new android.graphics.Rect();

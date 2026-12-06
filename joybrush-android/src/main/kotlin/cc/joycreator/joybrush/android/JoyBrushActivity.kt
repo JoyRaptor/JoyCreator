@@ -3303,16 +3303,21 @@ class JoyBrushActivity : Activity() {
                         is SaveDest.Open -> DrawingHistory.preserve(historyDirectory(), contents)
                         is SaveDest.Png -> {
                             // Encode and validate completely before touching the chosen destination.
-                            if (contents.doc.id != dest.target.documentId) throw JbArchiveException("the drawing changed; choose the board to export again")
                             // Warnings (a paper that would not load, layers the layered file left out) now
                             // reach the person, and the write is checked for arriving whole
                             // (EXPORT-FORMATS audit 11-24).
                             val warned = ArrayList<String>()
-                            val bytes = exportBytes(cc.joycreator.joybrush.androidkit.io.ExportPicture.asShown(contents), dest.target) { warned.add(it) }
+                            val remove: () -> Boolean = { runCatching { android.provider.DocumentsContract.deleteDocument(contentResolver, dest.uri) }.getOrDefault(false) }
+                            // A refusal (nothing drawn, the drawing changed) removes the empty file the save screen made.
+                            val removeEmpty: () -> Boolean = if (dest.uri.scheme == "content") remove else ({ false })
+                            val bytes = cc.joycreator.joybrush.android.board.ExportWrite.prepare({
+                                if (contents.doc.id != dest.target.documentId) throw JbArchiveException("the drawing changed; choose the board to export again")
+                                exportBytes(cc.joycreator.joybrush.androidkit.io.ExportPicture.asShown(contents), dest.target) { warned.add(it) }
+                            }, removeEmpty)
                             cc.joycreator.joybrush.android.board.ExportWrite.write(bytes,
                                 open = { contentResolver.openOutputStream(dest.uri, "wt") },
                                 writtenSize = { contentResolver.openFileDescriptor(dest.uri, "r")?.use { it.statSize }?.takeIf { it >= 0L } },
-                                remove = { runCatching { android.provider.DocumentsContract.deleteDocument(contentResolver, dest.uri) }.getOrDefault(false) })
+                                remove = remove)
                             dest.warnings = warned
                         }
                         is SaveDest.BoardExport -> dest.warnings = cc.joycreator.joybrush.android.board.BoardExportCoordinator.write(

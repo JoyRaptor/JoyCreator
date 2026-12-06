@@ -37,9 +37,17 @@ object ExportWrite {
     }
 
     /**
-     * Makes the picture with [encode] (FAILING-FIRST STUB: does not yet remove the empty file on a refusal).
+     * Makes the picture with [encode]. Android's save screen has already made an empty file under the chosen name by
+     * then, so when making the picture is refused (a blank drawing has nothing to export) that empty file is removed
+     * with [remove] before the refusal goes on to the person, unchanged (Note 9, 12-05: a 0-byte .psd sat in Downloads).
      */
-    fun prepare(encode: () -> ByteArray, remove: () -> Boolean): ByteArray = encode()
+    fun prepare(encode: () -> ByteArray, remove: () -> Boolean): ByteArray =
+        try {
+            encode()
+        } catch (e: Throwable) {
+            runCatching(remove)
+            throw e
+        }
 
     private fun cutOff(gone: Boolean, why: String?): String =
         (if (gone) "the file did not arrive whole, so it was removed rather than left cut off"

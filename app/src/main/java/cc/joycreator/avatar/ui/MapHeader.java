@@ -80,6 +80,11 @@ public final class MapHeader extends LinearLayout {
     }
 
     /** The zone a role belongs to, or null (a part that is not on the map). */
+    /** A lid's chip picture: the drawn lid (the pilot's lid icon; the lower one upside down), or 0 for any other part. */
+    static int lidIcon(String role) {
+        return "lidU".equals(role) ? R.drawable.av_ic_lid_upper : "lidL".equals(role) ? R.drawable.av_ic_lid_lower : 0;
+    }
+
     static String zoneOfRole(String role) {
         if ("body".equals(role)) return "body";
         for (String[] z : ZONES) if (z[1].equals(role)) return z[0];
@@ -148,8 +153,11 @@ public final class MapHeader extends LinearLayout {
         }
         for (int i = slide; i < tabs.getChildCount(); i++) RoomAnim.crumbIn(tabs.getChildAt(i));
         chips.removeAllViews();
-        for (CharacterDoc.Node n : others)
-            chips.addView(RoomChip.picture(RoomChip.make(c, RoleNames.of(n.role, n.name), n.id.equals(inHand), c.getString(R.string.avatar_hover_part, RoleNames.of(n.role, n.name)), v -> host.choose(n.id)), thumbs.ofDrawing(n, 64)));   // each with its picture (the look's part chips)
+        for (CharacterDoc.Node n : others) {
+            TextView chip = RoomChip.make(c, RoleNames.of(n.role, n.name), n.id.equals(inHand), c.getString(R.string.avatar_hover_part, RoleNames.of(n.role, n.name)), v -> host.choose(n.id));
+            int lid = lidIcon(n.role);
+            chips.addView(lid != 0 ? RoomChip.icon(chip, lid) : RoomChip.picture(chip, thumbs.ofDrawing(n, 64)));   // each with its picture (the look's part chips); a lid with a drawn lid (its art is a white shape that read as a box)
+        }
         chips.setVisibility(chips.getChildCount() > 0 ? VISIBLE : GONE);
     }
 

@@ -61,6 +61,34 @@ public final class RoomChip {
         return chip;
     }
 
+    /** The pilot's chip icon size (.chip svg.ic: 15 px) and its gap to the words (.chip: gap 6 px). */
+    public static final int ICON_DP = 15;
+    public static final int ICON_GAP_DP = 6;
+
+    /**
+     * The pilot's small line icon at the chip's start (audit item 16): one of the {@code R.drawable.av_ic_*} pictures made
+     * from the pilot's own icon set by {@code tools/avatar_icons_to_drawables.mjs}. Grey lines take the chip's words colour
+     * and the marked part live pink; when the chip is ON both cut out to the ground colour, as its words do
+     * ({@link #paint} sets the chip's selected state, which the icon's colours follow). {@code 0} leaves the chip as it was.
+     */
+    public static TextView icon(TextView chip, @androidx.annotation.DrawableRes int id) {
+        if (id == 0) return chip;
+        Context c = chip.getContext();
+        android.graphics.drawable.Drawable d = androidx.appcompat.content.res.AppCompatResources.getDrawable(c, id);
+        if (d == null) return chip;
+        d = d.mutate();
+        int s = SheetKit.dp(c, ICON_DP);
+        d.setBounds(0, 0, s, s);
+        chip.setCompoundDrawablesRelative(d, null, null, null);
+        chip.setCompoundDrawablePadding(SheetKit.dp(c, ICON_GAP_DP));
+        return chip;
+    }
+
+    /** {@link #make} with the pilot's icon at its start ({@code iconId} 0 = none). */
+    public static TextView make(Context c, String text, boolean on, String hover, View.OnClickListener tap, @androidx.annotation.DrawableRes int iconId) {
+        return icon(make(c, text, on, hover, tap), iconId);
+    }
+
     /** A sideways row of chips that fades at its edge where more is off screen (as Studio's tab strip), not cut off mid-word. */
     public static android.widget.HorizontalScrollView fadeEdges(android.widget.HorizontalScrollView hs) {
         hs.setHorizontalScrollBarEnabled(false);
@@ -71,6 +99,7 @@ public final class RoomChip {
 
     /** ON = solid cyan with the words cut out to the ground colour; at rest, Studio's raised grey. */
     public static void paint(TextView t, boolean on) {
+        t.setSelected(on);                                                                      // (an icon's colours follow it: av_ic_ink, av_ic_mark)
         RoomAnim.pill(t, SheetKit.dp(t.getContext(), 16), on ? Studio.ARMED : Studio.RAISED, on ? Studio.GROUND : Studio.LABEL);   // a repaint eases .15 s (the pilot's chips)
     }
 }

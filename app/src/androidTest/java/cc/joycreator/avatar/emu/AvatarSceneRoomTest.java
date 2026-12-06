@@ -53,19 +53,9 @@ public class AvatarSceneRoomTest {
                 if (chair == null) Emu.sleep(1000);
             }
             assertNotNull("the director's chair button", chair);
-            // a tap that lands in a stall of the main thread (dozens of skipped frames while the room loads) turns into a long press and the
-            // chair's hover label eats it (12-05 take test, same fault): give each tap 3 s to open the chair, then tap again
-            // (12-05 run on 8feb0e826: three real taps in a row were lost on a loaded emulator, frames of 700-900 ms; the last try is the
-            // button's own click, which is what a tap ends in, so the look checks below are not held up by it)
-            for (int tries = 0; tries < 4 && byText(root, "Scene") == null; tries++) {
-                if (tries < 3) Emu.tap(chair);
-                else {
-                    final View cb = chair;
-                    Emu.ins().runOnMainSync(cb::performClick);
-                    Log.w(Emu.TAG, "SCENEROOM the chair needed performClick: three real taps did not open it");
-                }
-                for (int i = 0; i < 12 && byText(root, "Scene") == null; i++) Emu.sleep(250);
-            }
+            // one real tap: Emu.tap waits until the room's window can take a touch (the 12-05 misses were taps Android dropped while the
+            // screen was frozen at boot, "no touchable window"; the old retry of three taps and a performClick is gone)
+            Emu.tap(chair);
             Emu.tap(mustText(root, "Scene"));
             Emu.sleep(1200);
             shot(out, "1-scene-part-on-the-strip");

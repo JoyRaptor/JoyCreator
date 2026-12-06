@@ -78,8 +78,59 @@ final class Emu {
     /** The whole screen as the person sees it (the GL stage included). */
     static Bitmap screen() { return ins().getUiAutomation().takeScreenshot(); }
 
+    /**
+     * Waits (up to {@code timeoutMs}) until a touch at {@code v} can reach it: its activity window has focus and the screen is not
+     * frozen. Android drops a touch sent before then ("InputDispatcher: Dropping event because there is no touchable window"): on the
+     * emulator a system-wide screen change during boot froze the screen for up to 6.5 s while the room drew its first frames, and the
+     * room test's first tap on the chair vanished (12-05). A view in a pop-up (no focus of its own) waits only for the screen.
+     * Returns false if it timed out (the tap goes ahead anyway, so the test fails on what it checks, not here).
+     */
+    static boolean untilTouchable(View v, long timeoutMs) {
+        long start = SystemClock.uptimeMillis(), end = start + timeoutMs;
+        boolean[] ok = new boolean[1];
+        while (true) {
+            ins().runOnMainSync(() -> {
+                View root = v.getRootView();
+                android.app.Activity a = activityOf(v.getContext());
+                boolean inActivity = a != null && a.getWindow() != null && a.getWindow().getDecorView() == root;
+                ok[0] = v.isAttachedToWindow() && (!inActivity || a.hasWindowFocus());
+            });
+            if (ok[0] && !screenFrozen()) break;
+            if (SystemClock.uptimeMillis() > end) {
+                Log.w(TAG, "untilTouchable: the window was still not touchable after " + timeoutMs + " ms; tapping anyway");
+                return false;
+            }
+            sleep(200);
+        }
+        long waited = SystemClock.uptimeMillis() - start;
+        if (waited > 300) Log.i(TAG, "untilTouchable: waited " + waited + " ms for a touchable window");
+        return true;
+    }
+
+    /** True while the window manager holds the screen frozen (a turn or a screen change waiting for windows to redraw). */
+    static boolean screenFrozen() {
+        String d = shell("dumpsys window -a");
+        int i = d.indexOf("mDisplayFrozen=");
+        if (i < 0 && !frozenUnknownSaid) {
+            frozenUnknownSaid = true;
+            Log.w(TAG, "screenFrozen: dumpsys window does not say mDisplayFrozen here; waiting for focus only");
+        }
+        return i >= 0 && d.startsWith("true", i + "mDisplayFrozen=".length());
+    }
+
+    private static boolean frozenUnknownSaid;
+
+    private static android.app.Activity activityOf(android.content.Context c) {
+        while (c instanceof android.content.ContextWrapper) {
+            if (c instanceof android.app.Activity) return (android.app.Activity) c;
+            c = ((android.content.ContextWrapper) c).getBaseContext();
+        }
+        return null;
+    }
+
     /** A real finger tap at the middle of a view, through the input system (no idle wait: the room animates forever). */
     static void tap(View v) {
+        untilTouchable(v, 15_000);
         int[] at = new int[2];
         ins().runOnMainSync(() -> v.getLocationOnScreen(at));
         float x = at[0] + v.getWidth() / 2f, y = at[1] + v.getHeight() / 2f;

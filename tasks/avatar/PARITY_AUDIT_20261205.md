@@ -1,6 +1,6 @@
 # Avatar Studio: ship checklist, pilot vs phone (started 2026-12-05)
 
-**Status: 14 of 43 ticked** (3 sent back, 26 open; last check 2026-12-06 on 43c4aee55). Avatar goes to the owner's Note 20 only when all 43 are ticked (owner's rule, 12-05).
+**Status: 22 of 43 ticked** (7 sent back, 14 open; last check 2026-12-06 on b2d4545ed).
 
 **The rule:** an item is ticked only by the checker, the auditor session that did not build it. The checker ticks
 only after seeing the item on the Note 9, side by side with the pilot screenshot named on the item. A passing test
@@ -34,31 +34,31 @@ Key: ⬜ open · ↩️ sent back · ✅ ticked
 | 2 | Lobby: Open on a scene opens that scene in the Avatar room. Android's "Open with" picker never appears. | (lobby: phone only) | ✅ 12-06, 43c4aee55, check/02-lobby-open-scene |
 | 3 | Lobby: the Avatar door shows the real picture of the last character or scene, not a placeholder. | (lobby: phone only) | ✅ 12-06, 43c4aee55, check/03-door-picture |
 | 4 | Lobby: New starts a new avatar, not Topps. | (lobby: phone only) | ✅ 12-06, 43c4aee55, check/04-lobby-new |
-| 5 | A new scene arrives with the open character in it. Perform works straight away; no "comes next" text anywhere. | PILOT_12-scene-meadow | ✅ 12-06, 43c4aee55, check/05-new-scene-character |
+| 5 | A new scene arrives with the open character in it. Perform works straight away; no "comes next" text anywhere. | PILOT_12-scene-meadow | ↩️ 12-06, b2d4545ed (was ✅ on 43c4aee55): a new scene made while Set up is zoomed on a part stays on that zoom; the set never shows (check/05-BACK-new-scene-stuck-on-setup-zoom) |
 
 ## B. Every screen
 
 | # | Same as the pilot means | Pilot picture | State |
 |---|---|---|---|
 | 6 | Top bar: menu, unsaved dot with the character's name, undo, redo, Export, and the round Joybot button. | PILOT_06-perform | ✅ 12-06, 43c4aee55, check/06-09-10-topbar-grid-fit |
-| 7 | The Joybot button opens Joybot's sheet as in the pilot. | PILOT_15-joybot-sheet | ⬜ |
+| 7 | The Joybot button opens Joybot's sheet as in the pilot. | PILOT_15-joybot-sheet | ✅ 12-06, b2d4545ed, check/07-joybot-tips |
 | 8 | The unsaved dot turns on only after a real edit; opening Export does not turn it on. | PILOT_13-export | ⬜ |
 | 9 | Stage has the faint grid and the dashed ground line. | PILOT_04-arrange | ✅ 12-06, 43c4aee55, check/06-09-10-topbar-grid-fit |
 | 10 | The figure fits with the pilot's margins; the scene/character strip never covers the feet. | PILOT_06-perform | ✅ 12-06, 43c4aee55, check/06-09-10-topbar-grid-fit |
-| 11 | In a scene, the 16:9 frame sits on Joy Creator's doodle backdrop. | PILOT_12-scene-meadow | ⬜ |
+| 11 | In a scene, the 16:9 frame sits on Joy Creator's doodle backdrop. | PILOT_12-scene-meadow | ✅ 12-06, b2d4545ed, check/11-30-31-32-scene-perform |
 | 12 | Round drag rings on the hands and feet in Motion and Perform. | PILOT_05-motion | ↩️ 12-06, 43c4aee55: rings in Set up/Motion/Perform, but none in a scene (check/12-rings-BACK-none-in-scene) |
 | 13 | Picking a part zooms onto it and dims the rest; eyes get their rim. | PILOT_18-eye-setup | ↩️ 12-06, 43c4aee55: zoom + dim work, but picking an eye dims the eyes too and they get no rim (check/13-eye-BACK-dimmed-no-rim) |
 | 14 | The hint is the glass pill at the top left, with that part's own line (bold part name and sentence). | PILOT_03-head-setup, PILOT_18-eye-setup | ✅ 12-06, 43c4aee55, check/14-hint-pill |
-| 15 | Motion as in the pilot: the path pill slides in and out, the stage zoom is eased, chips scale when pressed and tab changes crossfade. Judged live on both, not only from stills. | PILOT_03-head-setup (live) | ↩️ 12-06, 43c4aee55: eased zoom, hint and tab crossfades pass; path slide waits on 17, chip press-scale not seen (check/15-motion-frames-20fps) |
+| 15 | Motion as in the pilot: the path pill slides in and out, the stage zoom is eased, chips scale when pressed and tab changes crossfade. Judged live on both, not only from stills. | PILOT_03-head-setup (live) | ↩️ 12-06, b2d4545ed: path slide now passes (check/15-path-slide-frames-30fps); chip press-scale still missing |
 | 16 | Every chip and button that has an icon in the pilot has it on the phone. Lid previews are drawn lids, not white boxes. | PILOT_03-head-setup, PILOT_17-arm-setup | ⬜ |
-| 17 | The path is the slanted gradient pill for where you are, with the parent shown as a dim tab. The angle shown in the path is right (no "Left Profile" on a frontal head). | PILOT_03-head-setup | ⬜ |
-| 18 | The body map's words can be tapped (at least 32 dp), not only its lines; the zone in hand is lit cyan. | PILOT_02-character-setup | ⬜ |
+| 17 | The path is the slanted gradient pill for where you are, with the parent shown as a dim tab. The angle shown in the path is right (no "Left Profile" on a frontal head). | PILOT_03-head-setup | ✅ 12-06, b2d4545ed, check/17-18-26-arm-path-map-flip |
+| 18 | The body map's words can be tapped (at least 32 dp), not only its lines; the zone in hand is lit cyan. | PILOT_02-character-setup | ✅ 12-06, b2d4545ed, check/17-18-26-arm-path-map-flip |
 
 ## C. Menu
 
 | # | Same as the pilot means | Pilot picture | State |
 |---|---|---|---|
-| 19 | The menu can be read: its text never prints over the panel behind it (see-through rule kept, with its own fill or blur). Title "Avatar Studio" with Open / Save / Export icons. | PILOT_01-menu | ✅ 12-06, 43c4aee55, check/19-20-menu |
+| 19 | The menu can be read: its text never prints over the panel behind it (see-through rule kept, with its own fill or blur). Title "Avatar Studio" with Open / Save / Export icons. | PILOT_01-menu | ↩️ 12-06, b2d4545ed (was ✅ on 43c4aee55): the Perform panel's chips and words print through the menu, and through the Joybot sheet (check/19-BACK-panel-shows-through-menu) |
 | 20 | Picture cards: Create new avatar (gradient), then each character once with its picture, then Create new scene. The four "Create new avatar: ..." rows are folded under the one Create card. | PILOT_01-menu | ✅ 12-06, 43c4aee55, check/19-20-menu |
 
 ## D. Set up cards
@@ -70,7 +70,7 @@ Key: ⬜ open · ↩️ sent back · ✅ ticked
 | 23 | Arm card starts with Its drawings strip, Resting pose, Flip elbow and Try this drawing. Its sub-part row lists the arm's parts, not the head's. | PILOT_17-arm-setup | ⬜ |
 | 24 | Eye card starts with Eyelids. The eye's Turns-about pin sits on the eye, not between the eyes. | PILOT_18-eye-setup | ⬜ |
 | 25 | Section order as in the pilot on every card: What is this / Rename / Remove at the bottom, not the top. One label column width per card. | PILOT_03, 17, 18 | ⬜ |
-| 26 | Flip elbow is the small round arrow on the stage, not a pin label. | PILOT_17-arm-setup | ⬜ |
+| 26 | Flip elbow is the small round arrow on the stage, not a pin label. | PILOT_17-arm-setup | ✅ 12-06, b2d4545ed, check/17-18-26-arm-path-map-flip |
 
 ## E. Arrange and Motion
 
@@ -84,11 +84,11 @@ Key: ⬜ open · ↩️ sent back · ✅ ticked
 
 | # | Same as the pilot means | Pilot picture | State |
 |---|---|---|---|
-| 30 | Perform turns the accent pink (from the global palette) and hides the part header. | PILOT_06-perform | ⬜ |
-| 31 | A big ring record button. The take bar stays pinned while the controls scroll. | PILOT_06-perform | ⬜ |
-| 32 | Chips with icons (Mic, Voice file, Face, Joystick, moods). Joystick is off by default, and there is no extra Blink button. | PILOT_06-perform, PILOT_07-perform-lower | ⬜ |
-| 33 | "Alive by itself" items are lit chips, not tick boxes. The panel ends with a "Use it" row (Export, Sprite sheet). | PILOT_07-perform-lower | ⬜ |
-| 34 | Mood chips carry their eyelid icons; the weather slider has its words at both ends. | PILOT_08-perform-mood | ⬜ |
+| 30 | Perform turns the accent pink (from the global palette) and hides the part header. | PILOT_06-perform | ✅ 12-06, b2d4545ed, check/11-30-31-32-scene-perform |
+| 31 | A big ring record button. The take bar stays pinned while the controls scroll. | PILOT_06-perform | ✅ 12-06, b2d4545ed, check/11-30-31-32-scene-perform |
+| 32 | Chips with icons (Mic, Voice file, Face, Joystick, moods). Joystick is off by default, and there is no extra Blink button. | PILOT_06-perform, PILOT_07-perform-lower | ✅ 12-06, b2d4545ed, check/11-30-31-32-scene-perform |
+| 33 | "Alive by itself" items are lit chips, not tick boxes. The panel ends with a "Use it" row (Export, Sprite sheet). | PILOT_07-perform-lower | ↩️ 12-06, b2d4545ed: lit chips pass; Use it has Export only, no Sprite sheet (check/33-34-BACK-...) |
+| 34 | Mood chips carry their eyelid icons; the weather slider has its words at both ends. | PILOT_08-perform-mood | ↩️ 12-06, b2d4545ed: eyelid icons pass; the Breeze slider has no words at its ends (check/33-34-BACK-...) |
 | 35 | Recording a take works: red ring, timeline, lanes, play, undo. | PILOT_06-perform | ✅ 12-05, c5048bb75, PHONE_08-recording-in-scene |
 
 ## G. Scenes
@@ -96,8 +96,8 @@ Key: ⬜ open · ↩️ sent back · ✅ ticked
 | # | Same as the pilot means | Pilot picture | State |
 |---|---|---|---|
 | 36 | Director's chair chips carry icons (Scene, Character, Shots). Only the one shown is lit, and none sits over the frame or another button. | PILOT_09-chair-open | ⬜ |
-| 37 | "A new scene on which set?" is a row of picture cards, one per set. | PILOT_11-new-scene-sheet | ⬜ |
-| 38 | Picking who comes in uses picture cards, each character once. Scene and character cards in the strip show thumbnails. | PILOT_10-scene-strip | ⬜ |
+| 37 | "A new scene on which set?" is a row of picture cards, one per set. | PILOT_11-new-scene-sheet | ✅ 12-06, b2d4545ed, check/37-set-cards |
+| 38 | Picking who comes in uses picture cards, each character once. Scene and character cards in the strip show thumbnails. | PILOT_10-scene-strip | ✅ 12-06, b2d4545ed, check/38-character-cards |
 | 39 | Scene Set up: Character / Object / Backdrop / Foreground add buttons, the set picture strip and the "In this scene" list. The header is the scene's name with the director icon, not "Topps". | PILOT_14-scene-setup | ⬜ |
 
 ## H. Export, Layers, feel
@@ -119,6 +119,9 @@ Key: ⬜ open · ↩️ sent back · ✅ ticked
 | 2026-12-06 | 12 | ↩️ | 43c4aee55 | No hand/foot rings when the character is in a scene |
 | 2026-12-06 | 13 | ↩️ | 43c4aee55 | Eye pick dims the eyes with the rest; no rim |
 | 2026-12-06 | 15 | ↩️ | 43c4aee55 | Path slide can't be judged until 17; chip press-scale not seen |
+| 2026-12-06 | 7, 11, 17, 18, 26, 30, 31, 32, 37, 38 | ✅ | b2d4545ed | Note 9 pairs in `check/` |
+| 2026-12-06 | 5, 19 | ↩️ regressed | b2d4545ed | 5: new scene stuck on the Set up zoom; 19: panel prints through the menu and Joybot sheet |
+| 2026-12-06 | 15, 33, 34 | ↩️ | b2d4545ed | 15: chip press-scale; 33: no Sprite sheet; 34: no slider end words |
 
 ---
 

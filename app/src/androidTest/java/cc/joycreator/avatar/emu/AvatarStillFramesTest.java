@@ -128,6 +128,23 @@ public class AvatarStillFramesTest {
             }
         });
         log.append(what).append(": rings drawn ").append(n[0]).append('\n');
+        StringBuilder st = new StringBuilder();
+        ui(() -> {                                                        // what places the character: the signals' root, the views, a ring
+            try {
+                Object sig = get("lastSignals");
+                if (sig instanceof java.util.Map) for (String k : new String[]{"rootX", "rootY", "rootS", "turnX", "sway"})
+                    st.append(k).append('=').append(((java.util.Map<?, ?>) sig).get(k)).append(' ');
+                Object sv = get("stage");
+                for (String m : new String[]{"viewScale", "viewX", "viewY"}) st.append(m).append('=').append(sv.getClass().getMethod(m).invoke(sv)).append(' ');
+                Object gs = get("glStage");
+                for (String f : new String[]{"viewS", "viewX", "viewY", "live"}) st.append("gl.").append(f).append('=').append(field(gs, f)).append(' ');
+                java.util.List<?> rl = (java.util.List<?>) field(gs, "lastRings");
+                if (rl != null && !rl.isEmpty()) st.append("ring0=").append(java.util.Arrays.toString((float[]) rl.get(0)));
+            } catch (Exception e) {
+                st.append("(could not read: ").append(e).append(')');
+            }
+        });
+        log.append(what).append(": ").append(st).append('\n');
         check(what + ": rings on the hands and feet (at least 2)", n[0] >= 2, "rings drawn " + n[0]);
         int[] r = new int[4];
         boolean alone = !where.startsWith("sceneRoom.");

@@ -40,6 +40,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * A scene in hand (the pilot's one room with the scene in hand): its picture on the stage, and its own cards for the first three stages.
@@ -1128,13 +1129,21 @@ public final class SceneRoom {
     // ── export (the room's export button, with a scene open) ──
     public void exportSheet() {
         if (scene == null) return;
-        String[] items = {c.getString(com.fadcam.R.string.avatar_sc_export_file), c.getString(com.fadcam.R.string.avatar_sc_export_frame),
-                c.getString(com.fadcam.R.string.avatar_sc_export_studio), c.getString(com.fadcam.R.string.avatar_sc_export_video)};
-        com.fadcam.ui.faditor.StudioDialog.builder(c).setTitle(com.fadcam.R.string.avatar_sc_export_title).setItems(items, (d, i) -> {
-            if (i == 0) shareFile();
-            else if (i == 1) shareFrame();
-            else sendToStudio(i == 3);
-        }).setNegativeButton(android.R.string.cancel, null).show();
+        List<String[]> cast = new ArrayList<>();
+        for (JSONObject it : scene.cast()) cast.add(new String[]{it.optString("id"), it.optString("name", "Character")});
+        SceneExportSheet.show(c, scene.name(), cast, new SceneExportSheet.Go() {
+            @Override public void file(Set<String> out, boolean noSet) { shareFile(out, noSet); }
+
+            @Override public void frame() { shareFrame(); }
+
+            @Override public void studio(Set<String> out, boolean noSet) { sendToStudio(false, out, noSet); }
+
+            @Override public void video(Set<String> out, boolean noSet) { sendToStudio(true, out, noSet); }
+        });
+    }
+
+    public void sendToStudio(final boolean video) {
+        sendToStudio(video, null, false);
     }
 
     /**
@@ -1142,9 +1151,9 @@ public final class SceneRoom {
      * Studio opens a new project at the frame's shape with every thing of the scene as its own layer. {@code video} also opens Studio's
      * export sheet, so a scene's video is Studio's own exporter on that project.
      */
-    public void sendToStudio(final boolean video) {
-        final Scene s = scene;
-        if (s == null) return;
+    public void sendToStudio(final boolean video, final Set<String> leaveOut, final boolean noSet) {
+        final Scene whole = scene;
+        if (whole == null) return;
         final Map<String, JSONObject> read = new LinkedHashMap<>();
         for (Map.Entry<String, CharacterDoc> e : docs.entrySet()) read.put(e.getKey(), e.getValue().json);
         final Map<String, JSONObject> chars = SceneFile.mergeCharacters(read, carriedRaw);
@@ -1153,7 +1162,7 @@ public final class SceneRoom {
         final Map<String, String> pd = new LinkedHashMap<>(pictureData);
         JoyFolderHome.io().execute(() -> {
             try {
-                String text = SceneFile.write(s, tk, vo, chars, pd).toString();
+                String text = SceneFile.write(SceneFile.leaving(whole, leaveOut, noSet), tk, vo, chars, pd).toString();
                 final java.io.File f = cc.joycreator.avatar.studio.StudioScene.stash(c, text);
                 main.post(() -> {
                     android.content.Intent it = new android.content.Intent(c, com.fadcam.ui.faditor.FaditorEditorActivity.class);
@@ -1168,8 +1177,32 @@ public final class SceneRoom {
     }
 
     /** The scene's own file (it carries its characters, takes and pictures), saved first so it is current, then handed to the share sheet. */
-    private void shareFile() {
+    private void shareFile(Set<String> leaveOut, boolean noSet) {
         final String name = SceneFile.fileName(scene.name());
+        if (!leaveOut.isEmpty() || noSet) {              // the What goes ticks: written from the scene as it is, minus what was ticked off
+            final Scene whole = scene;
+            final Map<String, JSONObject> read = new LinkedHashMap<>();
+            for (Map.Entry<String, CharacterDoc> e : docs.entrySet()) read.put(e.getKey(), e.getValue().json);
+            final Map<String, JSONObject> chars = SceneFile.mergeCharacters(read, carriedRaw);
+            final Map<String, Take> tk = new HashMap<>(takes);
+            final Map<String, JSONObject> vo = new HashMap<>(voices);
+            final Map<String, String> pd = new LinkedHashMap<>(pictureData);
+            JoyFolderHome.io().execute(() -> {
+                try {
+                    String text = SceneFile.write(SceneFile.leaving(whole, leaveOut, noSet), tk, vo, chars, pd).toString();
+                    java.io.File dir = new java.io.File(c.getCacheDir(), "avatar-share");
+                    dir.mkdirs();
+                    java.io.File f = new java.io.File(dir, name);
+                    try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) {
+                        o.write(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    }
+                    main.post(() -> share(f, "application/json"));
+                } catch (Exception | OutOfMemoryError e) {
+                    main.post(() -> host.toast(c.getString(com.fadcam.R.string.avatar_sc_export_failed)));
+                }
+            });
+            return;
+        }
         saveThen(np -> {
             try {
                 com.fadcam.joyfolder.JoyFolder jf = JoyFolderHome.open(c);

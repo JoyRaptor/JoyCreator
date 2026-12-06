@@ -43,6 +43,9 @@ public class JoyDialogBuilder extends MaterialAlertDialogBuilder {
     /** The small caps line above the title (the room or the job, e.g. "Export"). */
     @NonNull public JoyDialogBuilder eyebrow(@Nullable CharSequence e) { spec.eyebrow = e; return this; }
 
+    /** The bare X is drawn although a neutral button sits beside the go button; there is no Cancel (a sheet that closes by its X). */
+    @NonNull public JoyDialogBuilder closeX(boolean on) { spec.closeX = on; return this; }
+
     /** True when {@link #create()} will draw through the kit. */
     public boolean drawsThroughKit() { return !legacy; }
 

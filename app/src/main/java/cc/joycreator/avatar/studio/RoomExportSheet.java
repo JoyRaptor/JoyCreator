@@ -158,11 +158,10 @@ public final class RoomExportSheet {
                 .setView(scroll)
                 .setPositiveButton(R.string.ava_export_go, null)
                 .setNeutralButton(R.string.ava_export_send, null)
-                .setNegativeButton(android.R.string.cancel, null)
+                .closeX(true)                         // the pilot's sheet closes by its X: no Cancel, Send to Studio beside the go button
                 .create();
         d.show();
         dialog[0] = d;
-        SheetKit.label(d.getButton(AlertDialog.BUTTON_NEGATIVE), a.getString(R.string.ava_cancel_hover));
         // Send to Studio: the Joy Creator file's way into the rest of Joy Creator (the pilot's file action), so it sits beside
         // that choice's own button, not as a fourth kind
         SheetKit.label(d.getButton(AlertDialog.BUTTON_NEUTRAL), a.getString(R.string.ava_export_send_hover));

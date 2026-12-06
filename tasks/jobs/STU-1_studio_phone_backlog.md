@@ -137,3 +137,15 @@ nobody has driven on a phone. Built-but-unproven is where one-star reviews come 
 - Ducking: export code and host suites agree; **listening check owed**.
 - "24.41 s" fade-in: not a wrong number (squared slider, a tap jumps the thumb). The fine-control drag recorded no
   undo step; it records one now (`tools/FineGesture`, `run-finegesture.sh`).
+
+## Resume note: editor ignored Back and its arrow (Note 9, 12-05); paused 12-06 for the Avatar-only week
+
+- Cause (reproduced on the Note 9, "Untitled 14", one-frame PNG export): the finished export screen covers the
+  editor and hid its back arrow (invisible, so a tap there did nothing); Back skipped the screen and only said
+  "press again to exit", so slow presses never left.
+- Fix: exportScreenBack() shared by the arrow and Back (running export to background, finished one closes);
+  arrow stays visible. StudioBackTest 13 (11 fail on old code), in run-studio-all; local and cloud Studio 155/0.
+- Branch claude/angry-fermi-378d67 at 8d398c69f (+ this note). NOT landed on joy-creator.
+- Next: install that branch's APK on the Note 9 under the lock, repeat export > arrow > Back for the after
+  pictures (before pictures were taken in the worktree's build/ folder, untracked), then land, STATE/ROADMAP rows.
+- Emulator cannot export (no x86 FFmpegKit), so the phone is the only after-check.

@@ -155,6 +155,43 @@ public class AvatarLaneHTest {
             ui(() -> call("selectStage", 3));
             Emu.sleep(2500);
             useIt("scene");
+
+            // 5, the checker's second path (77f8beaf5): back on the character in the Empty scene, through Arrange, Motion and
+            // Layers, then the scene's card in the strip
+            String[] name = {null};
+            ui(() -> {
+                Object scenes = get("sceneRoom");
+                Object sc = invoke(scenes, "scene");
+                name[0] = sc == null ? null : (String) invoke(sc, "name");
+                try {
+                    scenes.getClass().getMethod("close", boolean.class).invoke(scenes, true);
+                } catch (Exception e) {
+                    log.append("close threw ").append(e).append('\n');
+                }
+            });
+            log.append("scene to come back to: ").append(name[0]).append('\n');
+            Emu.sleep(2500);
+            ui(() -> call("selectStage", 1));
+            Emu.sleep(1200);
+            ui(() -> call("selectStage", 2));
+            Emu.sleep(1200);
+            ui(() -> call("setLayersShown", true));
+            Emu.sleep(1500);
+            shot("5d-empty-layers");
+            if (name[0] != null) {
+                Emu.clickText("=" + name[0], 5000);
+                Emu.sleep(3500);                                                 // (the checker looked 3 s later)
+                shot("5e-scene-from-strip");
+                boolean[] w = new boolean[2];
+                ui(() -> {
+                    w[0] = (Boolean) invoke(get("sceneRoom"), "isOpen");
+                    w[1] = ((View) get("glStage")).getVisibility() == View.VISIBLE;
+                });
+                check("strip: the scene is open again", w[0], "no scene");
+                check("strip: the single character's GPU drawing is away", !w[1], "glStage VISIBLE over the set");
+                float share = wallShare();
+                check("strip: the Room's wall shows on the stage", share > 0.03f, "wall share " + share);
+            } else check("strip: a scene name to tap", false, "none");
         } finally {
             Log.i(Emu.TAG, "lane H:\n" + log);
             try (java.io.FileWriter w = new java.io.FileWriter(new File(out, "laneh.txt"))) {
@@ -163,6 +200,23 @@ public class AvatarLaneHTest {
             if (room != null) Emu.ins().runOnMainSync(() -> room.finish());
         }
         assertTrue("lane H checks failed: " + failed + "\n" + log, failed.isEmpty());
+    }
+
+    /** The share of the stage's upper half that is the Room's warm wall (#EFE3CF to #DCCBB0). */
+    private float wallShare() {
+        Bitmap s = Emu.screen();
+        if (s == null) return 0;
+        int wall = 0, n = 0, h = (int) (s.getHeight() * 0.5f);
+        for (int yy = s.getHeight() / 10; yy < h; yy += 4)
+            for (int xx = 0; xx < s.getWidth(); xx += 4) {
+                int c = s.getPixel(xx, yy), r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+                n++;
+                if (r > 195 && g > 175 && b > 130 && r - b > 18) wall++;
+            }
+        s.recycle();
+        float share = n == 0 ? 0 : wall / (float) n;
+        log.append("wall share ").append(share).append('\n');
+        return share;
     }
 
     private void useIt(String where) throws Exception {

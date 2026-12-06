@@ -120,6 +120,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private TextView pathName;
     private PartsView parts;
     private PerformPanel performPanel;
+    private View panelHeader;                                    // the part's name and Parts | Layers; Perform hides it (audit item 30)
     private volatile java.util.Map<String, Object> lastSignals;
     private cc.joycreator.avatar.perform.Walker walker;
     private org.json.JSONObject walkerDoc;
@@ -390,7 +391,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setBackgroundColor(Studio.SURFACE);
-        panel.addView(buildPanelHeader(), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(44)));
+        panelHeader = buildPanelHeader();
+        panel.addView(panelHeader, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(44)));
         panel.addView(buildStageRow(), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(36)));
         parts = new PartsView(this, this);
         layers = new LayersView(this, this);
@@ -776,6 +778,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     /** Layers when asked for; otherwise the performer's panel on Motion and Perform, the parts card on the first two. */
     private void applyPanels() {
         if (layers == null || parts == null || performPanel == null) return;
+        if (panelHeader != null) panelHeader.setVisibility(stageIndex == 3 ? View.GONE : View.VISIBLE);   // Perform: the take bar takes its place, as the pilot's
         boolean matching = landmarks != null && landmarks.isOpen();
         boolean inScene = sceneRoom != null && sceneRoom.isOpen();         // a scene in hand has its own cards
         boolean perform = !showLayers && !matching && (inScene ? stageIndex == 3 && sceneRoom.hand() != null : stageIndex >= 2);
@@ -2210,10 +2213,12 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         testMouth = 0;
         clearTried();
         if (parts != null) parts.scrollTo(0, 0);                    // a new stage opens at the top of its card
-        if (performPanel != null) performPanel.scrollTo(0, 0);
+        if (performPanel != null) performPanel.toTop();
+        if (idx == 3 && showLayers) setLayersShown(false);           // Perform hides Parts | Layers: never leave the Layers list up with no way back
         for (int i = 0; i < 4; i++) {
             boolean on = i == idx;
-            cc.joycreator.avatar.ui.RoomAnim.pill(stageTabs[i], px(999), on ? Studio.ARMED : (Studio.ARMED & 0x00FFFFFF), on ? Studio.GROUND : Studio.INK_DIM);   // fully round; eases .15 s (clear = the cyan at 0 alpha, so it fades rather than greys)
+            int accent = i == 3 ? Studio.LIVE : Studio.ARMED;          // Perform lights pink, as the pilot's .live (audit item 30); the rest cyan
+            cc.joycreator.avatar.ui.RoomAnim.pill(stageTabs[i], px(999), on ? accent : (accent & 0x00FFFFFF), on ? (i == 3 ? android.graphics.Color.WHITE : Studio.GROUND) : Studio.INK_DIM);   // fully round; eases .15 s (clear = the accent at 0 alpha, so it fades rather than greys)
         }
         if (character != null) {
             parts.show(character, inHand, stageIndex);
@@ -2951,14 +2956,18 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     @Override
     public boolean stickOpen() {
-        return getSharedPreferences("avatar_room", MODE_PRIVATE).getBoolean("stick", false);
+        return getSharedPreferences("avatar_room", MODE_PRIVATE).getBoolean(STICK_PREF, false);
     }
 
     @Override
     public void setStickOpen(boolean on) {
         if (!on && stick != null) stick.release();
-        getSharedPreferences("avatar_room", MODE_PRIVATE).edit().putBoolean("stick", on).apply();
+        getSharedPreferences("avatar_room", MODE_PRIVATE).edit().putBoolean(STICK_PREF, on).apply();
     }
+
+    /** The joystick's open/closed memory. A new name (audit item 32, 12-05): the old "stick" had been left on, so Perform opened with
+     *  the joystick taking a third of the width; the pilot starts with it put away, and so does every phone from here. */
+    static final String STICK_PREF = "stick_open";
 
     @Override
     public void openStickGestures() {

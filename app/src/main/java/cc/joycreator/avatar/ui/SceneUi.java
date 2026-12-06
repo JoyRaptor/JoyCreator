@@ -498,16 +498,8 @@ public final class SceneUi extends FrameLayout {
 
     /** A new scene: which set it stands on, then it opens, named for its number, and is kept at once. */
     public void newScene() {
-        final String[] names = new String[SETS + 1];
-        for (int i = 0; i < SETS; i++) names[i] = cc.joycreator.avatar.scene.Scene.SET_NAMES[i];
-        names[SETS] = getContext().getString(R.string.avatar_sc_set_none);
-        com.fadcam.ui.faditor.StudioDialog.builder(getContext()).setTitle(R.string.avatar_sc_new_title).setItems(names, (d, i) -> {
-            String key = i < SETS ? cc.joycreator.avatar.scene.Scene.SET_KEYS[i] : "plain";
-            room.create(key, getContext().getString(R.string.avatar_sc_new) + " " + (sceneList.size() + 1));
-        }).setNegativeButton(android.R.string.cancel, null).show();
+        ScenePickers.newScene(getContext(), !inScene(), key -> room.create(key, getContext().getString(R.string.avatar_sc_new) + " " + (sceneList.size() + 1)));
     }
-
-    private static final int SETS = 4;
 
     private void card(LinearLayout row, Bitmap pic, String label, String hover, boolean on, int idx, boolean side, Runnable choose, Runnable setUp, boolean plain) {
         FrameLayout c = new FrameLayout(getContext());

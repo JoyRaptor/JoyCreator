@@ -74,7 +74,7 @@ public class AvatarSceneRoomTest {
             assertNotNull("the New scene add card on the Scene part", add);
             Emu.tap(add);
             Emu.sleep(900);
-            assertNotNull("the set sheet opens", node("A new scene on which set?"));
+            assertNotNull("the set sheet opens", node("Pick a set to start on"));
             shot(out, "2-new-scene-sheet");
             assertTrue("Meadow in the sheet", click("Meadow"));
             Emu.sleep(2500);

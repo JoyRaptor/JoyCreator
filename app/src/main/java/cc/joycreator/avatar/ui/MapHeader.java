@@ -60,7 +60,8 @@ public final class MapHeader extends LinearLayout {
     private final BodyMap map;
     private final LinearLayout tabs, pathRow, jumpRow;
     private final HorizontalScrollView tabsScroll, jumpScroll;
-    private final FrameLayout railSlot;
+    private final FrameLayout railSlot, tileSlot;
+    private final FrameLayout lineSlot;
 
     public MapHeader(Context c) {
         super(c);
@@ -71,6 +72,12 @@ public final class MapHeader extends LinearLayout {
         mlp.gravity = Gravity.CENTER_VERTICAL;
         mlp.rightMargin = px(10);                                            // (#panelhead gap: 10 px)
         addView(map, mlp);
+        tileSlot = new FrameLayout(c);                                       // a scene's Scenes tile, in the body map's place (item 39)
+        LayoutParams tlp = new LayoutParams(px(74), px(92));
+        tlp.gravity = Gravity.CENTER_VERTICAL;
+        tlp.rightMargin = px(10);
+        addView(tileSlot, tlp);
+        tileSlot.setVisibility(GONE);
         LinearLayout side = new LinearLayout(c);
         side.setOrientation(VERTICAL);
         side.setGravity(Gravity.CENTER_VERTICAL);
@@ -94,6 +101,11 @@ public final class MapHeader extends LinearLayout {
         jl.topMargin = px(6);
         side.addView(jumpScroll, jl);
         jumpScroll.setVisibility(GONE);
+        lineSlot = new FrameLayout(c);                                       // a scene's one-line hint, under the four-way row (item 39)
+        LayoutParams ll = new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ll.topMargin = px(6);
+        side.addView(lineSlot, ll);
+        lineSlot.setVisibility(GONE);
         addView(side, new LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         setPadding(px(12), px(8), px(12), px(8));                            // (#panelhead padding: 8 12)
     }
@@ -128,6 +140,7 @@ public final class MapHeader extends LinearLayout {
         if (name == null && !was) return;
         if (name != null && was && name.equals(sceneName)) return;
         sceneName = name;
+        syncSceneTile();
         if (name == null) {
             map.setVisibility(railOnly ? GONE : VISIBLE);
             if (trailing != null) trailing.setVisibility(VISIBLE);
@@ -151,6 +164,30 @@ public final class MapHeader extends LinearLayout {
         RoomAnim.crumbIn(tab);
     }
 
+    /**
+     * The scene's Scenes tile (left of the scene's tab and the four-way row, where the body map stands on a character) and the stage's
+     * line (one line under the row, cut with an ellipsis), as the pilot's scene head. Null for both clears them (Perform has neither).
+     * They show only while a scene is in hand and Perform is not the stage.
+     */
+    public void sceneTile(View tile, TextView line) {
+        tileSlot.removeAllViews();
+        lineSlot.removeAllViews();
+        if (tile != null) tileSlot.addView(tile, new FrameLayout.LayoutParams(-1, -1));
+        if (line != null) {
+            line.setSingleLine(true);
+            line.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            line.setPadding(0, 0, 0, 0);
+            lineSlot.addView(line, new FrameLayout.LayoutParams(-1, -2));
+        }
+        syncSceneTile();
+    }
+
+    private void syncSceneTile() {
+        boolean on = sceneName != null && !railOnly;
+        tileSlot.setVisibility(on && tileSlot.getChildCount() > 0 ? VISIBLE : GONE);
+        lineSlot.setVisibility(on && lineSlot.getChildCount() > 0 ? VISIBLE : GONE);
+    }
+
     /** Perform's head is the four-way row only; the card's shortcuts (whether it asked for them) come back when it ends. */
     private boolean railOnly, jumpsWanted;
 
@@ -162,6 +199,7 @@ public final class MapHeader extends LinearLayout {
         map.setVisibility(on || sceneName != null ? GONE : VISIBLE);
         pathRow.setVisibility(on ? GONE : VISIBLE);
         railOnly = on;
+        syncSceneTile();
         jumpScroll.setVisibility(!on && jumpsWanted && sceneName == null ? VISIBLE : GONE);      // (the card's latest shortcuts, not the ones from before Perform)
     }
 

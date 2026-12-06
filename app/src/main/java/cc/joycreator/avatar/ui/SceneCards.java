@@ -54,8 +54,11 @@ final class SceneCards {
     void fill(LinearLayout out, int stage) {
         Scene sc = room.scene();
         if (sc == null) return;
-        if (stage <= 2) out.addView(sceneHead(stage));                   // the scene's own card and what this stage is for (its name is the panel's title)
-        else out.addView(text(sc.name().isEmpty() ? s(R.string.avatar_sc_untitled) : sc.name(), 15, Studio.INK, true), new LinearLayout.LayoutParams(-1, -2));
+        MapHeader head = room.host().panelHead();
+        if (head != null) head.sceneTile(stage <= 2 ? sceneTile() : null, stage <= 2 ? sceneLine(stage) : null);   // the Scenes tile left of the name and the four-way row, the stage's line under them (the pilot's panel head)
+        if (stage <= 2) {
+            if (head == null) out.addView(sceneHead(stage));             // (no panel head to stand in: the card carries them)
+        } else out.addView(text(sc.name().isEmpty() ? s(R.string.avatar_sc_untitled) : sc.name(), 15, Studio.INK, true), new LinearLayout.LayoutParams(-1, -2));
         if (stage == 0) setUp(out, sc);
         else if (stage == 1) arrange(out, sc);
         else if (stage == 2) motion(out, sc);
@@ -68,6 +71,20 @@ final class SceneCards {
         LinearLayout row = new LinearLayout(c);
         row.setGravity(android.view.Gravity.CENTER_VERTICAL);
         row.setPadding(0, px(6), 0, px(4));
+        row.addView(sceneTile(), new LinearLayout.LayoutParams(px(74), px(92)));
+        TextView what = sceneLine(stage);
+        what.setPadding(px(12), 0, 0, 0);
+        row.addView(what, new LinearLayout.LayoutParams(0, -2, 1f));
+        return row;
+    }
+
+    /** The stage's one line (the pilot's WHAT: Bring things in..., Place them..., The scene alive...). */
+    private TextView sceneLine(int stage) {
+        return text(s(stage == 0 ? R.string.avatar_sc_what_setup : stage == 1 ? R.string.avatar_sc_what_fit : R.string.avatar_sc_what_motion), 12.5f, Studio.INK_DIM, false);
+    }
+
+    /** The scene's own picture card, 74 x 92 (the pilot's .scpic: tap for the Scenes sheet). */
+    private View sceneTile() {
         LinearLayout pic = new LinearLayout(c);
         pic.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable g = new GradientDrawable();
@@ -95,11 +112,7 @@ final class SceneCards {
         pic.setContentDescription(hv);
         pic.setOnClickListener(v -> room.scenesSheet());
         com.fadcam.ui.faditor.SheetKit.press(pic);
-        row.addView(pic, new LinearLayout.LayoutParams(px(74), px(92)));
-        TextView what = text(s(stage == 0 ? R.string.avatar_sc_what_setup : stage == 1 ? R.string.avatar_sc_what_fit : R.string.avatar_sc_what_motion), 12.5f, Studio.INK_DIM, false);
-        what.setPadding(px(12), 0, 0, 0);
-        row.addView(what, new LinearLayout.LayoutParams(0, -2, 1f));
-        return row;
+        return pic;
     }
 
     /** The pilot's Set up for the scene in hand: the thing taken, Add to the scene, the set's pictures, everything in it, this scene. */
@@ -129,7 +142,8 @@ final class SceneCards {
         label(out, s(R.string.avatar_sc_add_label));
         LinearLayout add = new LinearLayout(c);
         // the pilot's icons (al-scene-ui.js setupCard): person, image, layers, layers (lane D's RoomChip.icon)
-        add.addView(RoomChip.icon(chip(s(R.string.avatar_sc_character), taken == null, s(R.string.avatar_sc_add_hover), () -> addCharacter(sc)), R.drawable.av_ic_person));   // (lit: the first thing to do)
+        TextView addCh = RoomChip.icon(chip(s(R.string.avatar_sc_character), false, s(R.string.avatar_sc_add_hover), () -> addCharacter(sc)), R.drawable.av_ic_person);
+        add.addView(taken == null ? RoomChip.go(addCh) : addCh);          // (the pilot: the go chip, green, while nothing is taken: the first thing to do)
         add.addView(RoomChip.icon(chip(s(R.string.avatar_sc_pic_obj), false, s(R.string.avatar_sc_pic_obj_hover), () -> room.pick("obj")), R.drawable.av_ic_image));
         add.addView(RoomChip.icon(chip(s(R.string.avatar_sc_pic_back), false, s(R.string.avatar_sc_pic_back_hover), () -> room.pick("back")), R.drawable.av_ic_layers));
         add.addView(RoomChip.icon(chip(s(R.string.avatar_sc_pic_front), false, s(R.string.avatar_sc_pic_front_hover), () -> room.pick("front")), R.drawable.av_ic_layers));

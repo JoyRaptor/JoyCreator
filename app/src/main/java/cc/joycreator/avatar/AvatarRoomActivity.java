@@ -307,6 +307,11 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             }
 
             @Override
+            public cc.joycreator.avatar.ui.MapHeader panelHead() {
+                return headMap;
+            }
+
+            @Override
             public void toast(String text) {
                 JoyToast.makeText(AvatarRoomActivity.this, text, Toast.LENGTH_SHORT).show();
             }

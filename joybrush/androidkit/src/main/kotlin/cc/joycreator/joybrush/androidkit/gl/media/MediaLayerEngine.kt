@@ -1882,7 +1882,9 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
     private fun endJob(j: WaterJob) {
         dropJob()
         // An odd number of substeps (the dry-now frame) leaves the paint in state[1]: one copy, as every substep used to make.
-        if ((j.steps and 1) == 1) mediaTrace("JB.media.wet.tail") {
+        // PROBE ONLY, never land: `setprop log.tag.JoyBrushNoWetTail DEBUG` skips the tail copy (the look goes WRONG) to see
+        // what a swap of the paint halves could ever buy on the phone.
+        if ((j.steps and 1) == 1 && !noWetTailProbe) mediaTrace("JB.media.wet.tail") {
             // Only the parts the job drew differ between the halves ([cullWater]).
             val parts = j.parts?.takeIf { wf == 1 }
             if (parts == null) copyRect(state[1], pFbo0, j.rect) else for (p in parts) copyRect(state[1], pFbo0, p)
@@ -2443,6 +2445,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
     }
 
     companion object {
+        private val noWetTailProbe by lazy { android.util.Log.isLoggable("JoyBrushNoWetTail", android.util.Log.DEBUG) }
         private val WATER_WRITES = listOf("p0", "p1", "w0", "w1")
         private val WATER_STORES = listOf("w0", "w1")
         /**

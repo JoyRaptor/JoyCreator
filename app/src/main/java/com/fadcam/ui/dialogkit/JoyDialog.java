@@ -87,7 +87,7 @@ public final class JoyDialog extends AlertDialog {
         JoyDialogCard card = new JoyDialogCard(c);
         LinearLayout col = card.content();
         boolean hasNo = spec.negative != null || spec.neutral != null;
-        boolean showX = kind.xWhenAlone && !hasNo && spec.cancelable;
+        boolean showX = kind.xWhenAlone && (!hasNo || spec.closeX && spec.negative == null) && spec.cancelable;
         col.addView(header(c, d, showX));
 
         LinearLayout body = new LinearLayout(c);

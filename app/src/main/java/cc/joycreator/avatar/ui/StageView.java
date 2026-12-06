@@ -261,9 +261,15 @@ public final class StageView extends View {
                 dotPaint.setStrokeWidth(1.5f * dp / fitS);
                 dotPaint.setColor(Studio.INK);
                 c.drawLine(x - r, y + r, x + r, y - r, dotPaint);
-            } else {
+            } else {                                                          // the pilot's pin: a dark ring, the colour, a small dark middle (item 16)
+                float pr = (d.small ? 5.5f : 7.5f) * dp / fitS;
                 dotPaint.setStyle(Paint.Style.FILL);
-                c.drawCircle(x, y, r, dotPaint);
+                dotPaint.setColor(0xD903181C);
+                c.drawCircle(x, y, pr + 2.5f * dp / fitS, dotPaint);
+                dotPaint.setColor(d.color);
+                c.drawCircle(x, y, pr, dotPaint);
+                dotPaint.setColor(0xFF03181C);
+                c.drawCircle(x, y, 2f * dp / fitS, dotPaint);
             }
         }
         drawDotNames(c, dp, all, zoomed);

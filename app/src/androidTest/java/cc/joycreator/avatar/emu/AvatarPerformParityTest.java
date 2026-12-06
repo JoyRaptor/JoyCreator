@@ -53,6 +53,11 @@ public class AvatarPerformParityTest {
         Context app = Emu.ins().getTargetContext();
         // the audit's phone had the joystick left on under the old memory: plant that before the room opens
         app.getSharedPreferences("avatar_room", Context.MODE_PRIVATE).edit().putBoolean("stick", true).commit();
+        try {
+            AvatarSendToStudioTest.chooseFolder(app, out, log);                 // (the sprite sheet is kept in the Joy folder)
+        } catch (Throwable t) {
+            log.append("(no Joy folder: ").append(t).append(")\n");
+        }
         app.startActivity(new Intent(app, AvatarRoomActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         try {
             Emu.sleep(4000);
@@ -133,6 +138,14 @@ public class AvatarPerformParityTest {
             });
             Emu.sleep(800);
             shot("2-lower");
+
+            // 33: the panel ends with Use it: Export and Sprite sheet; the sheet bakes into the Joy folder
+            ui(() -> {
+                check("Use it row", byText(panel, room.getString(R.string.avatar_use_it)) != null, "no Use it");
+                check("Use it: Export", byHover(panel, room.getString(R.string.avatar_hover_use_export)) != null, "no Export");
+                check("Use it: Sprite sheet", byHover(panel, room.getString(R.string.avatar_hover_use_sprite_sheet)) != null, "no Sprite sheet");
+            });
+            bakeSheet();
         } finally {
             app.getSharedPreferences("avatar_room", Context.MODE_PRIVATE).edit().remove("stick").commit();
             Log.i(Emu.TAG, "perform parity:\n" + log);
@@ -142,6 +155,41 @@ public class AvatarPerformParityTest {
             if (room != null) Emu.ins().runOnMainSync(() -> room.finish());
         }
         assertTrue("Perform differs from the pilot: " + failed, failed.isEmpty());
+    }
+
+    /** Saves the character and bakes it as the Sprite sheet chip does; the sheet is copied into the pictures to be looked at. */
+    private void bakeSheet() throws Exception {
+        ui(() -> call("saveQuietly"));
+        String rel = null;
+        for (int i = 0; i < 40 && rel == null; i++) {
+            Emu.sleep(250);
+            rel = (String) get("characterPath");
+        }
+        check("character saved for the bake", rel != null, "no path");
+        if (rel == null) return;
+        final String ref = rel;
+        final Object[] got = {null, null};
+        final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+        ui(() -> cc.joycreator.avatar.perform.TakeSheet.bake(room, ref, "Topps", null, (pic, plan) -> {
+            got[0] = pic;
+            got[1] = plan;
+            done.countDown();
+        }));
+        done.await(90, java.util.concurrent.TimeUnit.SECONDS);
+        check("sprite sheet baked and saved", got[0] != null, "pic " + got[0]);
+        if (got[0] == null) return;
+        cc.joycreator.avatar.perform.TakeSheet.Plan plan = (cc.joycreator.avatar.perform.TakeSheet.Plan) got[1];
+        log.append("sheet ").append(got[0]).append(": ").append(plan.n).append(" frames at ").append(plan.fps).append(", ")
+                .append(plan.cols()).append('x').append(plan.rows()).append('\n');
+        check("idle sheet is the pilot's 2.5 s at 12 a second", plan.n == 30 && plan.fps == 12 && plan.cols() == 6 && plan.rows() == 5, plan.n + "@" + plan.fps);
+        byte[] png = com.fadcam.joyfolder.android.JoyFolderHome.open(room).readAll((String) got[0]);
+        android.graphics.Bitmap b = android.graphics.BitmapFactory.decodeByteArray(png, 0, png.length);
+        check("sheet is cols x rows cells of 256", b != null && b.getWidth() == 6 * 256 && b.getHeight() == 5 * 256, b == null ? "unreadable" : b.getWidth() + "x" + b.getHeight());
+        if (b != null) {
+            check("sheet's corner is see-through", (b.getPixel(0, 0) >>> 24) == 0, Integer.toHexString(b.getPixel(0, 0)));
+            Emu.save(b, new File(out, "3-sheet.png"));
+            b.recycle();
+        }
     }
 
     private boolean breathe() {
@@ -200,6 +248,16 @@ public class AvatarPerformParityTest {
     }
 
     private void shot(String name) throws Exception {
+        for (String w : new String[]{"Wait", "Close app"}) {                       // an emulator "isn't responding" box over the room
+            try {
+                if (Emu.find(w, 300) != null) {
+                    Emu.clickText(w, 1000);
+                    Emu.sleep(800);
+                    break;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
         Bitmap s = Emu.screen();
         log.append("picture ").append(name).append(s == null ? " (none)" : "").append('\n');
         if (s == null) return;

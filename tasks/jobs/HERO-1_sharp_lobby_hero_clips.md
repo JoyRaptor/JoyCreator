@@ -54,8 +54,16 @@ projects slow.
   hero's slow drift now take a new place only when they have moved a quarter of a pixel (`JoybotHover`,
   `HeroPick.driftStep`): the same motion on screen, a few drawings a second. Tests: `run-lobbyidle.sh` 8 and
   `run-heroclips.sh` 78 checks, each failing first on the old behaviour (60 drawings a second).
-- Not checked on the phone: the evening fixes (30 fps schedule, one-picture Sprite Lab sheet, Avatar clip by file
-  and door) and a large JoyBrush drawing's still (the one tried was a 256 px board, so its still is 256 px).
+- Note 9 12-05 23:20-23:46 (landed build 8e517d013): idle lobby on the motionless Capture hero, 10 s untouched:
+  BEFORE 608 and 609 frames drawn (61 a second), AFTER 54 and 54 (about 5 a second; the few left come on a cold GPU
+  so their slow-frame share reads high, which nobody can see). Shots `before_idle_capture.jpg`, `after_idle_capture.jpg`.
+  Evening fixes checked: Viz Lab's new clip 1080x750, 80 frames in 4.4 s (18 fps) = the room's own speed on this look
+  (its log says 20 fps at 40% scale, and 18-19 fps with Lobby pictures set to Classic, so recording costs it nothing;
+  the 30 fps schedule takes every frame the room draws); Sprite Lab's one-picture sheet (Pip) whole, pin-sharp at
+  1:1 and drifting; Avatar: opening the card's character and leaving wrote `Topps_3.character.json.hero.mp4` (keyed by
+  the file) and the card switched to the room's door ("Topps", Avatar library) and plays it; JoyBrush: a new full-page
+  drawing wrote a 1080x2220 still (covers the card at full sharpness; the lobby shows its middle). Not checked: a
+  frame-sequence sprite (none on the phone) and a drawing with ink in it (injected strokes leave no ink: no pressure).
 
 ## Plan (engineering calls, 12-05)
 - **File name**: the clip sits beside the still, `<still base>.hero.mp4` (`joyfolder/HeroClipName`, pure Java,

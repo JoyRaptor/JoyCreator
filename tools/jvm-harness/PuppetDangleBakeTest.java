@@ -21,7 +21,8 @@ public class PuppetDangleBakeTest {
     public static void main(String[] args) {
         System.out.println("-- dangle chains --");
         aTailIsFoundAndBaked();
-        theTailHangsAfterTheBake();
+        aTailLeftAloneKeepsItsDrawnShape();
+        aLoneDangleDoesNotTurnTheFigure();
         aDanglePinWithNoBoneSwings();
         aLoneDangleWithNoOrdinaryPinIsLeftAlone();
         aChainWithNothingToHangFromIsLeftAlone();
@@ -81,43 +82,89 @@ public class PuppetDangleBakeTest {
                 spec.track() != null && spec.track().size() > 20);
     }
 
-    static void theTailHangsAfterTheBake() {
+    /** Largest distance any pin sits from where it was drawn, over the whole baked span. */
+    static float worstDrift(MeshWarpSpec spec, long spanMs) {
+        float worst = 0f;
+        float[] at = new float[spec.arity()];
+        for (long t = 0; t < spanMs; t += 33) {
+            java.util.Arrays.fill(at, 0f);
+            spec.handlesAt(t, at);
+            for (float v : at) worst = Math.max(worst, Math.abs(v));
+        }
+        return worst;
+    }
+
+    static void aTailLeftAloneKeepsItsDrawnShape() {
         PuppetRig rig = tailRig();
         MeshWarpSpec spec = specFor(rig);
         PuppetDangleBake.bakeAll(spec, rig, 2000L);
-        float[] at = new float[spec.arity()];
-        spec.handlesAt(1900L, at);
-        float tipY = rig.pin(3).restY + at[7];
-        System.out.printf("    tail tip settles at y=%.3f (anchor y=%.3f)%n", tipY, rig.pin(0).restY);
-        // Gravity is +y in this app's unit space, so a tail left alone ends up below its anchor.
-        // If this fails, the sliders are being read but the physics is not running.
-        check("the tail hangs below the head", tipY > rig.pin(0).restY + 0.05f);
+        float drift = worstDrift(spec, 2000L);
+        System.out.printf("    sideways tail, head still: furthest any pin moved %.5f%n", drift);
+        // The tail is drawn sideways and nothing moves it, so nothing moves. It used to drop
+        // straight down at the first frame (gravity from a hanging start), which is not what the
+        // artist drew.
+        check("a tail drawn sideways stays as drawn when nothing moves it", drift < 1e-4f);
+    }
+
+    /**
+     * THE 12-05 NOTE 9 BUG: one ordinary pin in the middle, a Dangle on the tip of a sideways tail
+     * with no bone. The whole figure turned about 90 degrees onto its side at 0:00, because the
+     * tail tip was dropped straight under the middle pin and two handles can only read that as a
+     * turn. With the drawn shape as the rest, no handle moves, so the picture cannot turn.
+     */
+    static void aLoneDangleDoesNotTurnTheFigure() {
+        PuppetRig rig = new PuppetRig();
+        rig.addPin(PuppetPin.Type.PIN, 0.5f, 0.5f);        // 0: middle of the figure
+        rig.addPin(PuppetPin.Type.DANGLE, 0.85f, 0.5f);    // 1: tip of a tail sticking out right
+        MeshWarpSpec spec = specFor(rig);
+        int chains = PuppetDangleBake.bakeAll(spec, rig, 3000L);
+        check("the lone dangle is still baked (" + chains + ")", chains == 1);
+        float[] at0 = new float[spec.arity()];
+        spec.handlesAt(0L, at0);
+        float tipX = rig.pin(1).restX + at0[2], tipY = rig.pin(1).restY + at0[3];
+        double turn = Math.toDegrees(Math.atan2(tipY - 0.5f, tipX - 0.5f));
+        System.out.printf("    at 0:00 the tail points %.1f degrees from where it was drawn%n", turn);
+        check("at 0:00 the tail points where it was drawn (no turn)", Math.abs(turn) < 0.5);
+        check("and it stays there for the whole clip", worstDrift(spec, 3000L) < 1e-4f);
+
+        // Same with TWO ordinary pins (middle and head): the 12-05 run saw the legs dragged round.
+        PuppetRig two = new PuppetRig();
+        two.addPin(PuppetPin.Type.PIN, 0.5f, 0.5f);
+        two.addPin(PuppetPin.Type.PIN, 0.5f, 0.2f);
+        two.addPin(PuppetPin.Type.DANGLE, 0.85f, 0.5f);
+        MeshWarpSpec spec2 = specFor(two);
+        PuppetDangleBake.bakeAll(spec2, two, 3000L);
+        check("with two ordinary pins nothing is dragged round either",
+                worstDrift(spec2, 3000L) < 1e-4f);
     }
 
     /** Job 02: a Dangle pin with no bone swings from the nearest ordinary pin. */
     static void aDanglePinWithNoBoneSwings() {
         PuppetRig rig = new PuppetRig();
         rig.addPin(PuppetPin.Type.PIN, 0.5f, 0.3f);        // 0: the waist, dragged by hand
-        rig.addPin(PuppetPin.Type.DANGLE, 0.7f, 0.3f);     // 1: tail tip, no bone
+        rig.addPin(PuppetPin.Type.DANGLE, 0.7f, 0.3f);     // 1: tail tip, to the right, no bone
         MeshWarpSpec spec = specFor(rig);
         MeshPoseTrack tr = spec.ensureTrack();
         float[] pose = new float[spec.arity()];
         tr.put(0L, new float[spec.arity()], null);
-        pose[0] = 0.2f;                                    // the waist slides right and stays
+        pose[1] = -0.2f;                                   // the waist jumps UP and stays
         tr.put(300L, pose, null);
         tr.put(3000L, pose, null);
         int chains = PuppetDangleBake.bakeAll(spec, rig, 3000L);
         check("a lone dangle pin is baked (" + chains + ")", chains == 1);
-        float[] early = new float[spec.arity()], late = new float[spec.arity()];
-        spec.handlesAt(330L, early);
+        float[] mid = new float[spec.arity()], after = new float[spec.arity()],
+                late = new float[spec.arity()];
+        spec.handlesAt(132L, mid);
+        spec.handlesAt(396L, after);
         spec.handlesAt(2900L, late);
-        System.out.printf("    lone tail dx: just after the move %.3f, settled %.3f (waist dx 0.200)%n", early[2], late[2]);
-        check("it lags behind the waist right after the move", early[2] < 0.15f);
-        // One segment under gravity ends up hanging straight below its anchor (x 0.7 = rest 0.7 + 0.0).
-        check("and settles hanging under the waist, still moving only after it moved",
-                Math.abs(rig.pin(1).restX + late[2] - (rig.pin(0).restX + 0.2f)) < 0.05f
-                        && late[3] > 0.05f);
-        check("the waist keeps its own animation", Math.abs(late[0] - 0.2f) < 1e-4f);
+        System.out.printf("    lone tail dy: mid-move %.3f (waist %.3f), just after %.3f, settled %.3f%n",
+                mid[3], mid[1], after[3], late[3]);
+        // Up is -y. A tail that only followed rigidly would match the waist exactly.
+        check("it lags behind the waist while the waist moves", mid[3] > mid[1] + 0.02f);
+        check("and swings past when the waist stops", after[3] < -0.2f - 0.02f);
+        check("and settles back into its drawn place beside the waist",
+                Math.abs(late[3] + 0.2f) < 0.02f && Math.abs(late[2]) < 0.02f);
+        check("the waist keeps its own animation", Math.abs(late[1] + 0.2f) < 1e-4f);
     }
 
     static void aLoneDangleWithNoOrdinaryPinIsLeftAlone() {

@@ -34,6 +34,11 @@ import com.fadcam.ui.faditor.transform.mesh.PuppetTopology;
  * <p>A dangle pin with no bone at all hangs from the NEAREST non-dangle pin at rest (job 02): a
  * tail tip dropped next to the Waist pin swings when the Waist moves. With no such pin it is left
  * alone.
+ *
+ * <p>Every chain rests in the shape it was DRAWN (12-06): left alone a tail does not move, and
+ * when its anchor moves it swings and settles back to the drawing. It used to drop straight
+ * down at the first frame, and with one other pin holding the picture that turned the whole
+ * figure onto its side.
  */
 public final class PuppetDangleBake {
 
@@ -149,7 +154,11 @@ public final class PuppetDangleBake {
      * to reconcile.
      */
     private static DangleSim.Params paramsFor(PuppetRig rig, PuppetPin tip) {
-        return PuppetRigSolver.paramsFor(rig.gravity, rig.wind, rig.windDirDeg,
+        DangleSim.Params p = PuppetRigSolver.paramsFor(rig.gravity, rig.wind, rig.windDirDeg,
                 tip.spring, tip.settle, tip.mass, tip.maxStretch);
+        // A puppet's tail is drawn the way it rests. Hanging it straight down at frame 0 turned
+        // a whole figure onto its side when only one other pin held it (ANI-1, 12-05 Note 9).
+        p.holdRestShape = true;
+        return p;
     }
 }

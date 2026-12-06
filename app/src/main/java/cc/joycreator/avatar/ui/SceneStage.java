@@ -256,13 +256,17 @@ public final class SceneStage extends GLSurfaceView implements GLSurfaceView.Ren
             }
             if (nb.size() != boxes.size()) boxes = nb;
             float[] circles = new float[0];
+            CharacterGl.View rv = null;
+            float density = getResources().getDisplayMetrics().density;
             String rf = ringsFor;
             if (rf != null) for (Layer l : layers) {
                 Actor a = l.actor != null && l.actor.equals(rf) && l.view != null ? actors.get(rf) : null;
-                if (a != null) circles = cc.joycreator.avatar.draw.RingPlace.place(a.rings, l.view[0], l.view[1], l.view[2], getResources().getDisplayMetrics().density);
+                if (a == null) continue;
+                circles = cc.joycreator.avatar.draw.RingPlace.place(a.rings, l.view[0], l.view[1], l.view[2], density);
+                rv = new CharacterGl.View(l.view[0], l.view[1], l.view[2]);
             }
             takeGrab();                                                  // (the picture taken has no rings: they are drawn after it)
-            ringsGl.draw(width, height, getResources().getDisplayMetrics().density, circles);
+            if (rv != null) ringsGl.draw(gl, rv, width, height, density, circles);
             ringsDrawn = circles.length / 3;
         } catch (RuntimeException e) {
             Log.w(TAG, "the scene's GPU drawing stopped", e);

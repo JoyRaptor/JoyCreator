@@ -129,8 +129,29 @@ public class AvatarStillFramesTest {
         });
         log.append(what).append(": rings drawn ").append(n[0]).append('\n');
         check(what + ": rings on the hands and feet (at least 2)", n[0] >= 2, "rings drawn " + n[0]);
+        int[] r = new int[4];
+        boolean alone = !where.startsWith("sceneRoom.");
+        if (alone) ui(() -> {
+            View gl = (View) get(where);
+            int[] at = new int[2];
+            gl.getLocationOnScreen(at);
+            r[0] = at[0];
+            r[1] = at[1];
+            r[2] = at[0] + gl.getWidth();
+            r[3] = at[1] + gl.getHeight();
+        });
         android.graphics.Bitmap b = Emu.screen();
         if (b != null) {
+            if (alone) {                                                  // the character itself is on the stage (colour: the ground is grey)
+                int colour = 0;
+                for (int y = Math.max(0, r[1] + (r[3] - r[1]) / 4); y <Math.min(b.getHeight(), r[3]); y += 2)
+                    for (int x = Math.max(0, r[0]); x < Math.min(b.getWidth(), r[2]); x += 2) {
+                        int c = b.getPixel(x, y), cr = (c >> 16) & 255, cg = (c >> 8) & 255, cb = c & 255;
+                        if (Math.max(cr, Math.max(cg, cb)) - Math.min(cr, Math.min(cg, cb)) > 60) colour++;
+                    }
+                log.append(what).append(": coloured pixels on the stage ").append(colour).append('\n');
+                check(what + ": the character is drawn on the stage", colour > 500, "coloured pixels " + colour);
+            }
             Emu.save(b, new File(out, picture + ".png"));
             b.recycle();
         }

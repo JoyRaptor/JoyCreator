@@ -89,7 +89,13 @@ public class RoomLookTest {
         wired(d + "ui/MenuShelf.java", "RoomLook.CARD_W_DP", "RoomLook.CARD_H_DP", "RoomLook.CARD_RADIUS_DP", "t.ofDrawing(d.root");
         // emulator pair, 12-05: without the pilot's 18 px blur (the Note 9 is API 29) the 72% ground let the panel's words read through
         wired(d + "ui/RoomMenu.java", "RoomLook.SHEET_ALPHA_NO_BLUR", "isCrossWindowBlurEnabled()");
-        wired(d + "ui/RoomLook.java", "SHEET_ALPHA_NO_BLUR = 0.9");
+        // checklist 19 (Note 9, 12-06): at 90% a lit chip behind still printed through, 10% of its colour (measured on the checker's
+        // screen: ground 16,15,20, a cyan chip 17,36,42). Without blur what comes through must be a hint, not words: the cyan
+        // (#22d3ee, its brightest channel 238) over the panel grey (blue 20) shows at most 9 levels and at least 4 (never solid)
+        float through = (1f - RoomLook.SHEET_ALPHA_NO_BLUR) * (238 - 20);
+        boolean hint = through <= 9f && through >= 4f && RoomLook.SHEET_ALPHA_NO_BLUR < 1f;
+        System.out.println((hint ? "ok   " : "FAIL ") + "menu without blur lets a lit chip through by " + through + " levels (want 4 to 9)");
+        if (!hint) fails++;
         wired(d + "ui/RoomMenu.java", "RoomLook.SHEET_ALPHA", "MenuShelf.create(", "MenuShelf.character(", "avatar_new_scene_card", "host.newScene()", "createSheet(c, host)",
                 "mineNames.contains(");
         wired(d + "AvatarRoomActivity.java", "stageAidsFrame();", "sceneUi.coveredBottom()", "walker.groundLine()", "glStage.rings()");

@@ -45,9 +45,11 @@ public final class RoomLook {
     /**
      * The sheet's ground where the window cannot blur what is behind it (below Android 12, or blur turned off): the pilot's 72%
      * reads only because its 18 px blur scrambles the words behind; without it the panel's words printed through the menu
-     * (emulator pair, 12-05). Still see-through, never solid.
+     * (emulator pair, 12-05). At 90% a lit chip still printed through on the Note 9 (checklist 19, 12-06: 10% of a cyan chip
+     * is 21 levels over the near-black ground, enough to read its words); at 96% it is about 9, the panel's shapes only. Still
+     * see-through, never solid. The Joybot sheet shares this ground (RoomMenu.sheetGround).
      */
-    public static final float SHEET_ALPHA_NO_BLUR = 0.9f;
+    public static final float SHEET_ALPHA_NO_BLUR = 0.96f;
     public static final int CARD_W_DP = 96, CARD_H_DP = 124, CARD_RADIUS_DP = 14;
     public static final float PANEL_FRACTION = 0.47f;
     /** .rail button text (the stage row). */

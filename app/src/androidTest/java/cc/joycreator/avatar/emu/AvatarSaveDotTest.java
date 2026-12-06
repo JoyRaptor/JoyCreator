@@ -151,6 +151,13 @@ public class AvatarSaveDotTest {
             Emu.sleep(5000);
             String[] fresh = dot();
             log.append("fresh Topps: ").append(fresh[0]).append(" / ").append(fresh[1]).append('\n');
+            ui(() -> call("openExport"));                                        // the folder gets its own Topps (the menu's Topps card then opens it)
+            Emu.sleep(4000);
+            Emu.ins().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+            Emu.sleep(1500);
+            final String toppsFile = (String) field(room, "characterPath");
+            log.append("Export wrote ").append(toppsFile).append('\n');
+            assertNotNull("Export wrote Topps into the folder", toppsFile);
             Object scenes = field(room, "sceneRoom");
             ui(() -> {
                 try {
@@ -162,6 +169,21 @@ public class AvatarSaveDotTest {
             Emu.sleep(5000);                                                     // (Topps walks in; the scene saves itself)
             String[] inScene = dot();
             log.append("in the scene: ").append(inScene[0]).append(" / ").append(inScene[1]).append('\n');
+            cc.joycreator.avatar.file.CharacterStore.Entry[] e = {null};        // Menu > the Topps card (the folder's copy) with the scene open
+            JoyRun.io(() -> {
+                for (cc.joycreator.avatar.file.CharacterStore.Entry x : cc.joycreator.avatar.file.CharacterStore.list(app))
+                    if (x.path.equals(toppsFile)) e[0] = x;
+            });
+            assertNotNull("the menu lists Topps", e[0]);
+            ui(() -> room.openFromFolder(e[0]));
+            long until = System.currentTimeMillis() + 45_000;
+            while (!toppsFile.equals(field(room, "characterPath")) && System.currentTimeMillis() < until) Emu.sleep(500);
+            Emu.sleep(1500);
+            String[] picked = dot();
+            log.append("Menu > Topps in the scene: ").append(picked[0]).append(" / ").append(picked[1]).append('\n');
+            Emu.save(Emu.screen(), new File(out, "0-menu-topps-in-scene.png"));
+            assertEquals("Menu > Topps with a scene open and no edit keeps the dot faint (words)", fresh[0], picked[0]);
+            assertEquals("Menu > Topps with a scene open and no edit keeps the dot faint (colour)", fresh[1], picked[1]);
             ui(() -> {                                                           // the Empty scene card: SceneUi closes the scene
                 try {
                     scenes.getClass().getMethod("close", boolean.class).invoke(scenes, true);

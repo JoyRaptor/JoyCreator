@@ -759,6 +759,8 @@ public final class SceneRoom {
 
         @Override
         protected void onDraw(Canvas cv) {
+            if (scene != null && v != null && alive()) drawRings(cv);
+            else ringsDrawn = 0;
             if (scene == null || sel == null || v == null || stage == 3) return;
             double[] b = boxes.get(sel);
             if (b == null) return;
@@ -773,6 +775,25 @@ public final class SceneRoom {
                 p.setStyle(Paint.Style.FILL);
                 float fx = (float) (it.optDouble("x") * v[0] + v[1]), fy = (float) (it.optDouble("y") * v[0] + v[2]);
                 cv.drawCircle(fx, fy, 3.5f * dp, p);                    // where it stands
+            }
+        }
+
+        /** Rings drawn on the last frame (what the checks read). */
+        int ringsDrawn;
+
+        /** Motion and Perform: the pilot's quiet rings on the hands, feet and pins of the one in hand (1.5 dp, white at 34%). */
+        private void drawRings(Canvas cv) {
+            double[] bv = bodyView(hand);
+            java.util.List<float[]> r = bv == null ? null : gl.rings(hand);
+            ringsDrawn = 0;
+            if (r == null) return;
+            p.setPathEffect(null);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(1.5f * dp);
+            p.setColor(0x57FFFFFF);
+            for (float[] q : r) {
+                cv.drawCircle((float) (q[0] * bv[0] + bv[1]), (float) (q[1] * bv[0] + bv[2]), q[2] * dp, p);
+                ringsDrawn++;
             }
         }
     }

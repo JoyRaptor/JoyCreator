@@ -23,6 +23,9 @@ public final class RoomLook {
     public static final float SLIDER_VALUE_SP = 11f;
     public static final float NOTE_SP = 12.5f;
     /** .tg: tick box. */
+    // Perform (lane C, audit items 30-31): the pilot's .recb ring and .talk button
+    public static final int RECORD_DP = 44;
+    public static final int TALK_H_DP = 52;
     public static final int TICK_BOX_DP = 22;
     public static final int TICK_RADIUS_DP = 7;
     public static final int TICK_MIN_H_DP = 34;

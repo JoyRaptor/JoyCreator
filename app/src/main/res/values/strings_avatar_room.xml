@@ -614,4 +614,10 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="avatar_joy_chat">Talk to Joybot</string>
     <string name="avatar_hover_joy_chat">Open Joybot\'s chat about this room</string>
     <string name="avatar_hover_joy_close">Close Joybot\'s tips</string>
+    <!-- lane C: Perform as the pilot's (parity audit items 30-34) -->
+    <string name="avatar_walking">Walking</string>
+    <string name="avatar_floating">Floating</string>
+    <string name="avatar_breeze_slider">Breeze</string>
+    <string name="avatar_breeze_left">← %1$d</string>
+    <string name="avatar_breeze_right">%1$d →</string>
 </resources>

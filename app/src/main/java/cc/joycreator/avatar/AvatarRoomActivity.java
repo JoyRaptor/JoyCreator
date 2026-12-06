@@ -321,6 +321,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             @Override
             public void historyChanged() {
                 paintUndo();
+                paintTopName();                                      // (a scene renamed: its name in the bar and the panel)
             }
 
             @Override
@@ -605,7 +606,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         // in a scene: the scene's name, and who is in hand after a dot (the pilot's "Meadow · Topps")
         String scene = inScene && sceneRoom.scene() != null ? sceneRoom.scene().name() : null;
         topName.setText(scene == null ? characterName() : sceneRoom.hand() != null ? scene + " · " + characterName() : scene);
-        if (pathName != null && scene == null) pathName.setText(characterName());   // (the panel's title follows a rename)
+        if (pathName != null) cc.joycreator.avatar.ui.SceneTitle.paint(pathName, partsTab, layersTab, scene, characterName());   // the scene's name after the chair, or the character's (lane E, item 39)
         String s = getString(R.string.avatar_hover_rename_character);
         TooltipCompat.setTooltipText(topNameBox, s);
         topNameBox.setContentDescription(characterName() + ". " + s);
@@ -2115,6 +2116,13 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         String key = cc.joycreator.avatar.ui.StageHint.key(stageIndex, role, !whole && "set".equals(n.type), !whole && n.json.optJSONObject("limb") != null,
                 walks, inputs.recorder.recording());
         String name = whole ? characterName() : cc.joycreator.avatar.ui.RoleNames.of(n.role, n.name);
+        boolean inScene = sceneRoom != null && sceneRoom.isOpen() && sceneRoom.scene() != null;
+        org.json.JSONObject taken = inScene && sceneRoom.selected() != null ? sceneRoom.scene().item(sceneRoom.selected()) : null;
+        String sk = inScene ? cc.joycreator.avatar.ui.StageHint.sceneKey(stageIndex, taken == null ? null : taken.optString("name")) : null;
+        if (sk != null) {                                              // a scene's Set up says the scene's line (lane E2, audit 39)
+            key = sk;
+            name = taken == null ? "" : taken.optString("name");
+        }
         String sig = key + "|" + name + "|" + (stageIndex >= 2);
         if (sig.equals(hintSig)) return;
         hintSig = sig;

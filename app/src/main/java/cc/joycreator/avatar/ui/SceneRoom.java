@@ -454,6 +454,7 @@ public final class SceneRoom {
                 toldNoFolder = true;
                 main.post(() -> host.toast(c.getString(com.fadcam.R.string.avatar_sc_not_kept)));
             }
+            if (np != null) main.post(() -> keepPicture(np));
             if (after != null) after.accept(np);
         });
     }
@@ -489,6 +490,7 @@ public final class SceneRoom {
             cx = (area[0] + area[2]) / 2;
             cy = (area[1] + area[3]) / 2;
         }
+        picRect = live && frame != null ? frame : new float[]{(float) (cx - SceneGeometry.W * f / 2), (float) (cy - SceneGeometry.H * f / 2), (float) (cx + SceneGeometry.W * f / 2), (float) (cy + SceneGeometry.H * f / 2)};
         cam = live && frame != null ? clock.camNow(players, fr, dt) : new SceneClock.Cam();      // a shot's camera, only where the frame is
         double[] V = SceneDraw.view(f, cx, cy, cam);
         List<SceneStage.Layer> out = new ArrayList<>();
@@ -940,7 +942,8 @@ public final class SceneRoom {
         rebuild();
     }
 
-    String selected() {
+    /** The id of the thing taken on the stage, or null (the room's hint pill says its name on Set up). */
+    public String selected() {
         return sel;
     }
 
@@ -1350,6 +1353,43 @@ public final class SceneRoom {
     }
 
     private final Map<String, java.util.List<Runnable>> picWaiters = new HashMap<>();
+
+    private Runnable pictureKept;
+    private long grabbedAt;
+    private float[] picRect;                                           // px: the scene's picture on the glass this frame (the frame, or the whole stage)
+
+    /** {@code r} runs (main thread) when the scene's own picture was kept again (the strip's card and the Set up card show it). */
+    public void onPictureKept(Runnable r) {
+        pictureKept = r;
+    }
+
+    /** After a save: the scene's picture, grabbed off the glass and kept by the file's path (the pilot's scene.thumb). At most every 1.5 s. */
+    private void keepPicture(final String path) {
+        final float[] r = picRect;
+        long now = android.os.SystemClock.uptimeMillis();
+        if (path == null || r == null || now - grabbedAt < 1500 || view.getWidth() <= 0) return;
+        grabbedAt = now;
+        gl.grab(Math.round(r[0]), Math.round(r[1]), Math.round(r[2] - r[0]), Math.round(r[3] - r[1]), b -> {
+            if (b == null) return;
+            JoyFolderHome.io().execute(() -> {
+                SceneThumbs.keep(c, path, b);
+                main.post(() -> {
+                    if (pictureKept != null) pictureKept.run();
+                });
+            });
+        });
+    }
+
+    private Runnable scenesSheet;
+
+    /** The Scenes sheet (the scene's own card in Set up opens it); SceneUi, which knows the folder's scenes, hands it over. */
+    public void onScenesSheet(Runnable r) {
+        scenesSheet = r;
+    }
+
+    void scenesSheet() {
+        if (scenesSheet != null) scenesSheet.run();
+    }
 
     public void addCharacterSheet() {
         if (scene != null) new SceneCards(this, c).addCharacter(scene);

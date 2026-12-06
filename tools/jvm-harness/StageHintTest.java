@@ -30,6 +30,10 @@ public class StageHintTest {
         eq("perform, it walks", StageHint.key(3, null, false, false, true, false), "perform_walk");
         eq("perform, it does not walk", StageHint.key(3, null, false, false, false, false), "perform_still");
         eq("perform, recording", StageHint.key(3, null, false, false, true, true), "recording");
+        // a scene's Set up says the scene's line (the pilot's setupCard), not the character's; other stages keep theirs
+        eq("scene set up, nothing taken", StageHint.sceneKey(0, null), "scene_setup_none");
+        eq("scene set up, Topps taken", StageHint.sceneKey(0, "Topps"), "scene_setup_item");
+        eq("scene perform keeps the character's line", String.valueOf(StageHint.sceneKey(3, "Topps")), "null");
         String xml = new String(Files.readAllBytes(Paths.get("app/src/main/res/values/strings_avatar_room.xml")), "UTF-8");
         for (String k : StageHint.KEYS) {
             boolean has = xml.contains("name=\"avatar_hint_" + k + "\"");
@@ -46,7 +50,7 @@ public class StageHintTest {
         eq("a pupil picks the eyes", StageHint.group("pupil"), "eyes");
         eq("a brow picks the brows", StageHint.group("browL"), "brows");
         eq("an arm is no face feature", String.valueOf(StageHint.group("armL")), "null");
-        for (String t : new String[]{"StageHint.key(", "StageHint.focus(", "stage.setFocus(", "glStage.setSpot(", "StageHint.group("}) {
+        for (String t : new String[]{"StageHint.key(", "StageHint.focus(", "stage.setFocus(", "glStage.setSpot(", "StageHint.group(", "StageHint.sceneKey("}) {
             boolean has = room.contains(t);
             System.out.println((has ? "ok   " : "FAIL ") + "room uses " + t);
             if (!has) fails++;

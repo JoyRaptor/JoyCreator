@@ -190,6 +190,13 @@ public final class SceneUi extends FrameLayout {
     /** The scene in hand (or none): scenes plug into the same frame, chair and strip. */
     public void attachRoom(SceneRoom r) {
         room = r;
+        if (r != null) {
+            r.onPictureKept(() -> {                                   // the scene's own picture changed: its cards show it
+                sync(true);
+                r.refresh();
+            });
+            r.onScenesSheet(this::scenesSheet);
+        }
         refreshScenes();
     }
 
@@ -232,6 +239,7 @@ public final class SceneUi extends FrameLayout {
         final android.content.Context cx = getContext();
         com.fadcam.joyfolder.android.JoyFolderHome.io().execute(() -> {
             final java.util.List<cc.joycreator.avatar.ui.SceneStore.Entry> l = cc.joycreator.avatar.ui.SceneStore.list(cx);
+            for (cc.joycreator.avatar.ui.SceneStore.Entry e : l) SceneThumbs.get(cx, e);      // (read here, not on the main thread)
             post(() -> {
                 sceneList = l;
                 sync(true);
@@ -441,7 +449,7 @@ public final class SceneUi extends FrameLayout {
             for (cc.joycreator.avatar.ui.SceneStore.Entry e : sceneList) {
                 final String path = e.path;
                 boolean on = inScene() && path.equals(room.pathNow());
-                card(cards, null, e.name, getContext().getString(R.string.avatar_sc_scene_hover, e.name), on, 0, side,
+                card(cards, SceneThumbs.get(getContext(), e), e.name, getContext().getString(R.string.avatar_sc_scene_hover, e.name), on, 0, side,
                         () -> room.open(path), () -> room.host().stageChosen(0), true);
             }
             add(cards, getContext().getString(R.string.avatar_sc_new_hover), idx, side, this::newScene);
@@ -500,6 +508,13 @@ public final class SceneUi extends FrameLayout {
     /** A new scene: which set it stands on, then it opens, named for its number, and is kept at once. */
     public void newScene() {
         ScenePickers.newScene(getContext(), !inScene(), key -> room.create(key, getContext().getString(R.string.avatar_sc_new) + " " + (sceneList.size() + 1)));
+    }
+
+    /** The Scenes sheet (the scene's own card in Set up): the empty scene, yours with their pictures, a new one. */
+    public void scenesSheet() {
+        ScenePickers.scenes(getContext(), sceneList, inScene() ? room.pathNow() : null, () -> {
+            if (inScene()) room.close(true);
+        }, p -> room.open(p), this::newScene);
     }
 
     private void card(LinearLayout row, Bitmap pic, String label, String hover, boolean on, int idx, boolean side, Runnable choose, Runnable setUp, boolean plain) {

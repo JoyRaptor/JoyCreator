@@ -25,7 +25,7 @@ public class CharacterCardTest {
 
     static String read(String p) {
         try {
-            return new String(Files.readAllBytes(Paths.get(p)), "UTF-8");
+            return new String(Files.readAllBytes(Paths.get(p)), "UTF-8").replace("\r\n", "\n");
         } catch (Exception e) {
             return "";
         }
@@ -95,7 +95,7 @@ public class CharacterCardTest {
         check(show.contains("BodyPins.torso(doc)"), "the map's Body zone resolves to the torso (BodyPins.torso)");
         check(show.contains("\"body\".equals(z)") && show.contains("host.choose(null)"), "a tap on the Body zone opens the whole character's card (nothing in hand), as the pilot's");
         check(show.contains("zoneInHand = \"body\""), "with nothing in hand the map lights the Body zone");
-        check(body(pins, "public List<StageView.Dot> dots()").contains("BodyPins.of("), "nothing in hand: the stage draws the body pins");
+        check(body(pins, "public List<StageView.Dot> dots()").contains("return whole(") && body(pins, "private List<StageView.Dot> whole(").contains("BodyPins.of("), "nothing in hand: the stage draws the body pins");
         String rp = body(room, "private void refreshPins()");
         check(rp.contains("inHand == null") && rp.contains("stageIndex == 0"), "the room puts the pins on the stage with nothing in hand on Set up");
         check(body(room, "public void movePin(String nodeId").contains("BodyPins.move("), "a body pin writes its own fields (ring middle, radius, ground line)");
@@ -110,6 +110,8 @@ public class CharacterCardTest {
         check(wc.contains("avatar_map_ground"), "card: Ground and walking");
         for (String s : new String[]{"avatar_which_way", "avatar_drawn_facing", "avatar_see_flipped", "avatar_limbs", "avatar_facing_left", "avatar_facing_front", "avatar_facing_right"})
             check(str.contains("name=\"" + s + "\""), "string " + s);
+        String ro = body(head, "public void railOnly(boolean on)");
+        check(ro.contains("jumpsWanted") && !head.contains("jumpsBefore"), "leaving Perform shows the card's latest shortcuts (opening on Perform then Set up hid Your face / Which way it faces / Limbs)");
         check(room.contains("seeFlipped") && body(room, "private void frame(double dt)").contains("seeFlipped"), "See it flipped turns the still picture round while building (no undo step)");
     }
 }

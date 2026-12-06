@@ -188,8 +188,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
      * start: the room opens on Topps, loaded in onCreate, never saved and untouched.
      */
     private boolean fresh = true;
-    /** {@link #fresh} as it was at the saved point: undoing back there puts the faint dot back for a character never changed. */
-    private boolean freshAtSaved = true;
+    /** {@link #fresh} as the character was opened: with every step undone it is that character again (the faint dot, checklist 8). */
+    private boolean freshAtOpen = true;
     /** Perform is where Topps opens (spec A1): ready to play. */
     private int stageIndex = 3;
 
@@ -761,7 +761,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private void paintSaveDot() {
         // the pilot's dot (al-app.js saveState): faint grey = fresh, nothing changed yet (a file Export wrote to work from
         // does not count); the room's own gradient = saved; amber = changes not kept yet
-        boolean faint = !unsaved && (fresh || characterPath == null);
+        boolean faint = fresh || (!unsaved && characterPath == null);   // (fresh while unsaved: undone to as opened, the file being put back)
         boolean saved = !faint && characterPath != null && !unsaved;
         GradientDrawable g = saved
                 ? new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{Studio.ROOM_AVATAR, Studio.ROOM_AVATAR_DEEP})
@@ -2399,7 +2399,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         if (landmarks.isOpen()) landmarks.close();
         edit.reset(character);
         if (unsaved) edit.markUnsaved();                        // (opened with changes the file does not hold: the start is not the saved point)
-        freshAtSaved = fresh;
+        freshAtOpen = fresh;
         shrugTried = false;                                    // (a new character: set up to shrug when the shoulders are next seen)
         shoulderHinted = false;
         feedInputs(character);
@@ -2462,12 +2462,12 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         if (fromEdit) {
             editStamp++;
             main.removeCallbacks(autosave);
-            if (edit.atSaved()) {                                // undone (or redone) back to what the file holds: nothing to keep
-                unsaved = false;
-                fresh = freshAtSaved;
-            } else {
+            // every step undone on a character never changed: it is that character again (the faint dot at once; if a save
+            // already kept a change, the file is put back quietly, marked fresh, so it opens faint too)
+            fresh = freshAtOpen && edit.atOpen();
+            if (edit.atSaved()) unsaved = false;                 // undone (or redone) back to what the file holds: nothing to keep
+            else {
                 unsaved = true;
-                fresh = false;
                 main.postDelayed(autosave, 1500);   // it saves by itself in a moment
             }
             paintSaveDot();
@@ -3761,7 +3761,6 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                 if (editStamp == stamp) {
                     unsaved = false;
                     if (edit != null && edit.doc() == d) edit.markSaved();   // Undo back to here leaves the dot out (checklist 8)
-                    freshAtSaved = fresh;
                     paintSaveDot();
                 } else if (unsaved) {                                   // more edits came while it saved: again in a moment
                     main.removeCallbacks(autosave);

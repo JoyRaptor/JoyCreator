@@ -62,6 +62,7 @@ public final class RoomEdit {
         redo.clear();
         saved = null;
         savedReachable = true;
+        openReachable = true;
         listener.changed(doc);
     }
 
@@ -82,6 +83,7 @@ public final class RoomEdit {
         undo.add(new Step(name, before, after));
         if (undo.size() > KEEP) {
             Step gone = undo.remove(0);
+            openReachable = false;
             if (gone == saved) saved = null;                        // its result is now the bottom of the list
             else if (saved == null) savedReachable = false;         // the state before it can no longer be reached
         }
@@ -100,6 +102,14 @@ public final class RoomEdit {
     public void markSaved() {
         saved = undo.isEmpty() ? null : undo.get(undo.size() - 1);
         savedReachable = true;
+    }
+
+    /** False once the first steps fell off the end of the kept steps: an empty Undo no longer means "as opened". */
+    private boolean openReachable = true;
+
+    /** True when Undo has taken back every step: the character is exactly as it was opened. */
+    public boolean atOpen() {
+        return undo.isEmpty() && openReachable;
     }
 
     /** What is on the stage is not what the file holds, and no undo leads back to it (opened with changes not kept). */

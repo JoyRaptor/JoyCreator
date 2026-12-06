@@ -133,6 +133,22 @@ public class RoomEditTest {
             ok(lit.getAsBoolean(), "saved point: a new step after undoing past the save never finds the save again");
             e3.undo();
             ok(lit.getAsBoolean(), "saved point: (still lit: the saved state was replaced, not reachable)");
+            // a character never changed (Topps as shipped): every step undone is that character again, the faint dot,
+            // even after an autosave kept a change in between (the old room left it purple, "saved")
+            final boolean[] changed5 = {false};                              // the old room: faint until the first change, never again
+            RoomEdit e5 = new RoomEdit(CharacterDoc.parse(text), doc -> changed5[0] = true);
+            e5.reset(CharacterDoc.parse(text));
+            e5.markSaved();
+            changed5[0] = false;
+            java.util.function.BooleanSupplier faint = () -> old ? !changed5[0] : e5.atOpen();
+            ok(faint.getAsBoolean(), "as opened: the faint dot");
+            e5.apply("Hide A", doc -> doc.find(ids3[0]).json.put("hidden", true));
+            e5.markSaved();                                                  // the autosave kept Hide A
+            ok(!faint.getAsBoolean(), "as opened: a kept change is not faint");
+            e5.undo();
+            ok(faint.getAsBoolean() && !e5.atSaved(), "as opened: every step undone is faint again (and the file is put back)");
+            e5.redo();
+            ok(!faint.getAsBoolean() && e5.atSaved(), "as opened: redo is the kept change again");
             RoomEdit e4 = new RoomEdit(CharacterDoc.parse(text), doc -> {
             });
             e4.reset(CharacterDoc.parse(text));

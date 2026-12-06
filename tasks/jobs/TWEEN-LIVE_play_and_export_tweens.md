@@ -2,6 +2,8 @@
 
 **Milestone:** M1  ·  **State:** 🔨  ·  **Owner:** "Tween live" (Claude Opus 5.5, side session of the 12-04 orchestrator)  ·  **Checked:** 2026-12-05 against `d1ab71992`
 
+> **Owner, 2026-12-06:** the "Avatar only until 12-11" pause is **lifted** (new account, full speed on all of Joy Creator). Any "after 11 Dec" / "after 12-11" in this card or in its side branch's resume note no longer applies: resume now. The session that held this job is gone and its BOARD claim was released; claim it afresh. Where it stopped: [move triage](../audits/MOVE_TRIAGE_20261206.md).
+
 ## Why it matters (for the user)
 The owner's own idea (spec JB-5.40): duplicate a frame, nudge or recolour its lines, give the first frame a hold longer
 than 1, tap "Tween", and the lines slide into the next frame when the clip plays and when it is exported. Today the

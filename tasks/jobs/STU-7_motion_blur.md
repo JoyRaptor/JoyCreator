@@ -2,6 +2,8 @@
 
 **Milestone:** after launch (FUTURE_PLANS S14), started early on the owner's word 2026-11-22  ·  **State:** 🔨  ·  **Owner:** Codex builds, Claude (Opus 5.5) manages and reviews  ·  **Checked:** 2026-11-22 against `37debfa0e`
 
+> **Owner, 2026-12-06:** the "Avatar only until 12-11" pause is **lifted** (new account, full speed on all of Joy Creator). Any "after 11 Dec" / "after 12-11" in this card or in its side branch's resume note no longer applies: resume now. The session that held this job is gone and its BOARD claim was released; claim it afresh. Where it stopped: [move triage](../audits/MOVE_TRIAGE_20261206.md).
+
 ## Why it matters (for the user)
 Fast moves should look filmed, not stuttery: a zooming title, a swinging puppet arm or a whip pan gets
 the smear a real camera would give it. It must run on the Note 9 and look as good as ReelSmart.

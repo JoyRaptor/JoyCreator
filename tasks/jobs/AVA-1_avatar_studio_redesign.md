@@ -2,6 +2,8 @@
 
 **Milestone:** launch (owner, 11-22: "Avatar Studio will ship in Joy Creator"; this replaces "hidden for launch", see ANI-1)  ·  **State:** 🔨 web pilot through round 21, three pieces left, then the phone room  ·  **Owner:** "Avatar Studio" session (Claude Fable 5.2, owner-asked 11-18)  ·  **Checked:** 2026-11-18 against `ffb3af63b`
 
+> **Owner, 2026-12-06:** the "Avatar only until 12-11" pause is **lifted** (new account, full speed on all of Joy Creator). Any "after 11 Dec" / "after 12-11" in this card or in its side branch's resume note no longer applies: resume now. The session that held this job is gone and its BOARD claim was released; claim it afresh. Where it stopped: [move triage](../audits/MOVE_TRIAGE_20261206.md).
+
 ## Why it matters (for the user)
 The owner opened Avatar Studio as a newcomer and could not tell what it does: a 3x3 grid, yaw and pitch,
 "part", and taps that sometimes did nothing because a cell was or was not armed. He wants one room where a

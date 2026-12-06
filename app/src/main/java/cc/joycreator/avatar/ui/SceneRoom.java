@@ -86,6 +86,11 @@ public final class SceneRoom {
         default CharacterDoc walkIn() {
             return null;
         }
+
+        /** The panel's head (the scene's Scenes tile stands in its body-map place, the stage's line under the four-way row), or null. */
+        default MapHeader panelHead() {
+            return null;
+        }
     }
 
     private final Host host;

@@ -133,6 +133,27 @@ public class AvatarScenePickersTest {
         String sceneNow = sceneName(a);
         check("the panel head's tab is the scene's name (" + sceneNow + "), where you are", (byDesc(root, sceneNow + ": where you are")) != null);
         check("the panel head is not the character's (no Topps tab)", (byDesc(root, "Topps: where you are")) == null);
+        // 39 (lane L, PILOT_14): the Scenes tile stands LEFT of the scene's tab and the four-way row, level with the head's top (where the body
+        // map stands on a character), not under the tabs; the one-line hint is under the row, to the tile's right; the Character add chip is green
+        View tile = byDesc(root, "Scenes: change scene");
+        View head = byDesc(root, sceneNow + ": where you are");
+        View setUpTab = byText(root, "Set up");
+        View hint = null;
+        for (View v : all(root)) if (v instanceof TextView && v.isShown() && ((TextView) v).getText().toString().startsWith("Bring things in")) hint = v;
+        if (tile == null || head == null || setUpTab == null || hint == null) check("the scene head's parts are found (tile, tab, Set up, hint)", false);
+        else {
+            int[] t = new int[2], h = new int[2], u = new int[2], n = new int[2];
+            tile.getLocationOnScreen(t);
+            head.getLocationOnScreen(h);
+            setUpTab.getLocationOnScreen(u);
+            hint.getLocationOnScreen(n);
+            check("the Scenes tile is left of the scene's tab (" + t[0] + " vs " + h[0] + ")", t[0] + tile.getWidth() <= h[0] + 2);
+            check("the Scenes tile is left of the four-way row (" + t[0] + " vs " + u[0] + ")", t[0] + tile.getWidth() <= u[0] + 2);
+            check("the Scenes tile's top is level with the scene's tab, not under the row (" + t[1] + " vs " + h[1] + ")", Math.abs(t[1] - h[1]) <= tile.getHeight() / 2 && t[1] < u[1]);
+            check("the hint stands under the row, right of the tile (" + n[0] + "," + n[1] + ")", n[0] >= t[0] + tile.getWidth() && n[1] > u[1]);
+        }
+        View addChar = byDesc(root, "Bring a character into the scene");
+        check("the Character add chip is the green go chip, not cyan", addChar != null && greenChip(addChar));
         for (String d : new String[]{"Bring a character into the scene", "A picture from a file that stands", "A picture from a file behind", "A picture from a file in front"})
             check("Add to the scene: " + d, (byDesc(root, d)) != null);
         View night = byDesc(root, "Put Night behind");
@@ -260,6 +281,26 @@ public class AvatarScenePickersTest {
         s.recycle();
         Log.i(Emu.TAG, "SCENEPICKERS colour in " + text + ": " + coloured + " of " + all);
         return all > 0 && coloured * 100 > all * 3;
+    }
+
+    /** True when the chip's top edge (above its words) is Studio's go green: green clearly over red and blue (cyan has no red and much blue). */
+    private static boolean greenChip(View v) {
+        int[] p = new int[2];
+        v.getLocationOnScreen(p);
+        Bitmap s = Emu.screen();
+        if (s == null) return false;
+        long r = 0, g = 0, b = 0, n = 0;
+        for (int x = p[0] + v.getWidth() * 4 / 10; x < p[0] + v.getWidth() * 6 / 10; x += 2) {
+            int px = s.getPixel(Math.min(s.getWidth() - 1, x), Math.min(s.getHeight() - 1, p[1] + 4));
+            r += (px >> 16) & 255;
+            g += (px >> 8) & 255;
+            b += px & 255;
+            n++;
+        }
+        s.recycle();
+        if (n == 0) return false;
+        Log.i(Emu.TAG, "SCENEPICKERS Character chip top edge rgb " + r / n + "," + g / n + "," + b / n);
+        return g / n > r / n + 40 && g / n > b / n + 40;
     }
 
     private static void shot(File out, String name) throws Exception {

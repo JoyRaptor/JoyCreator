@@ -452,6 +452,7 @@ public final class SceneRoom {
                 toldNoFolder = true;
                 main.post(() -> host.toast(c.getString(com.fadcam.R.string.avatar_sc_not_kept)));
             }
+            if (np != null) main.post(() -> keepPicture(np));
             if (after != null) after.accept(np);
         });
     }
@@ -487,6 +488,7 @@ public final class SceneRoom {
             cx = (area[0] + area[2]) / 2;
             cy = (area[1] + area[3]) / 2;
         }
+        picRect = live && frame != null ? frame : new float[]{(float) (cx - SceneGeometry.W * f / 2), (float) (cy - SceneGeometry.H * f / 2), (float) (cx + SceneGeometry.W * f / 2), (float) (cy + SceneGeometry.H * f / 2)};
         cam = live && frame != null ? clock.camNow(players, fr, dt) : new SceneClock.Cam();      // a shot's camera, only where the frame is
         double[] V = SceneDraw.view(f, cx, cy, cam);
         List<SceneStage.Layer> out = new ArrayList<>();
@@ -865,17 +867,7 @@ public final class SceneRoom {
                 y = cc.joycreator.avatar.scene.StageEdge.apart(y, used[si], n[si]);
                 if (n[si] < used[si].length) used[si][n[si]++] = y;
                 tabSide.put(id, side);
-                Bitmap pic = thumbs.get(id);
-                if (pic == null && thumbing.add(id)) {
-                    final String tid = id;
-                    final CharacterDoc td = d;
-                    JoyFolderHome.io().execute(() -> {
-                        final Bitmap bm = SceneTabs.thumb(td, 96);
-                        main.post(() -> {
-                            if (bm != null) thumbs.put(tid, bm);
-                        });
-                    });
-                }
+                Bitmap pic = castPic(id, null);
                 JSONObject st = d.json.optJSONObject("settings");
                 JSONObject wk = st == null ? null : st.optJSONObject("walk"), hv = st == null ? null : st.optJSONObject("hover");
                 boolean walks = (wk != null && wk.optBoolean("on", true)) || (hv != null && hv.optBoolean("on", true));
@@ -1320,6 +1312,52 @@ public final class SceneRoom {
 
     public void setTexture(Bitmap b) {
         gl.setTexture(b);
+    }
+
+    /**
+     * A small picture of a cast member standing (its tab, its strip card, its row in "In this scene"), or null while it is drawn
+     * (off the main thread; {@code ready} runs when it is there) or when the character has none yet.
+     */
+    Bitmap castPic(String id, Runnable ready) {
+        Bitmap pic = thumbs.get(id);
+        final CharacterDoc d = docs.get(id);
+        if (pic == null && d != null && thumbing.add(id)) {
+            final String tid = id;
+            JoyFolderHome.io().execute(() -> {
+                final Bitmap bm = SceneTabs.thumb(d, 96);
+                main.post(() -> {
+                    if (bm != null) thumbs.put(tid, bm);                // (none: asked once, as the tabs always did)
+                    if (bm != null && ready != null) ready.run();
+                });
+            });
+        }
+        return pic;
+    }
+
+    private Runnable pictureKept;
+    private long grabbedAt;
+    private float[] picRect;                                           // px: the scene's picture on the glass this frame (the frame, or the whole stage)
+
+    /** {@code r} runs (main thread) when the scene's own picture was kept again (the strip's card and the Set up card show it). */
+    public void onPictureKept(Runnable r) {
+        pictureKept = r;
+    }
+
+    /** After a save: the scene's picture, grabbed off the glass and kept by the file's path (the pilot's scene.thumb). At most every 1.5 s. */
+    private void keepPicture(final String path) {
+        final float[] r = picRect;
+        long now = android.os.SystemClock.uptimeMillis();
+        if (path == null || r == null || now - grabbedAt < 1500 || view.getWidth() <= 0) return;
+        grabbedAt = now;
+        gl.grab(Math.round(r[0]), Math.round(r[1]), Math.round(r[2] - r[0]), Math.round(r[3] - r[1]), b -> {
+            if (b == null) return;
+            JoyFolderHome.io().execute(() -> {
+                SceneThumbs.keep(c, path, b);
+                main.post(() -> {
+                    if (pictureKept != null) pictureKept.run();
+                });
+            });
+        });
     }
 
     public void addCharacterSheet() {

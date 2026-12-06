@@ -1320,19 +1320,29 @@ public final class SceneRoom {
      */
     Bitmap castPic(String id, Runnable ready) {
         Bitmap pic = thumbs.get(id);
+        if (pic != null) return pic;
         final CharacterDoc d = docs.get(id);
-        if (pic == null && d != null && thumbing.add(id)) {
+        if (ready != null) {                                             // every asker hears when it is there (the tabs ask each frame with none)
+            java.util.List<Runnable> w = picWaiters.get(id);
+            if (w == null) picWaiters.put(id, w = new ArrayList<>());
+            if (!w.contains(ready)) w.add(ready);
+        }
+        if (d != null && thumbing.add(id)) {
             final String tid = id;
             JoyFolderHome.io().execute(() -> {
                 final Bitmap bm = SceneTabs.thumb(d, 96);
                 main.post(() -> {
-                    if (bm != null) thumbs.put(tid, bm);                // (none: asked once, as the tabs always did)
-                    if (bm != null && ready != null) ready.run();
+                    java.util.List<Runnable> w = picWaiters.remove(tid);
+                    if (bm == null) return;                                 // (none: asked once, as the tabs always did)
+                    thumbs.put(tid, bm);
+                    if (w != null) for (Runnable r : w) r.run();
                 });
             });
         }
-        return pic;
+        return null;
     }
+
+    private final Map<String, java.util.List<Runnable>> picWaiters = new HashMap<>();
 
     private Runnable pictureKept;
     private long grabbedAt;

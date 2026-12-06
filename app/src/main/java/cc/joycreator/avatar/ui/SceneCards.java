@@ -81,6 +81,10 @@ final class SceneCards {
         iv.setBackgroundColor(Studio.SURFACE);
         android.graphics.Bitmap b = SceneThumbs.get(c, room.pathNow());
         if (b != null) iv.setImageBitmap(b);
+        else {                                                           // not kept yet (never saved, no folder): the scene's set stands in
+            JSONObject made = room.scene() == null ? null : room.scene().made();
+            if (made != null) ScenePickers.setPic(made.optString("made"), iv::setImageBitmap);
+        }
         pic.addView(iv, new LinearLayout.LayoutParams(-1, 0, 1f));
         TextView lab = text(s(R.string.avatar_sc_scenes), 10.5f, Studio.INK_DIM, true);
         lab.setGravity(android.view.Gravity.CENTER);

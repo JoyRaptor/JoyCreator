@@ -81,6 +81,28 @@ public final class HeroPick {
         return new int[]{(bw - w) / 2, (bh - h) / 2, w, h};
     }
 
+    /** The most separate pictures a sequence hero plays (about 8 seconds at 12 fps); the rest are left out. */
+    public static final int MAX_SEQUENCE_FRAMES = 96;
+
+    /**
+     * A SpriteLab frame sequence (separate pictures) played live: the frames are laid into one sheet so the sheet hero
+     * plays them. How many frames, how much smaller each is decoded (a power of two) so the whole run fits in
+     * {@code maxPixels} (the memory one big sheet may use) and no side passes {@code maxSide} (what every GPU can
+     * draw as one picture), and the sheet's grid.
+     *
+     * @return {frames used, inSampleSize, cols, rows}; frames used is 0 when there is nothing to play
+     */
+    public static int[] sequencePlan(int frameW, int frameH, int count, long maxPixels, int maxSide) {
+        if (frameW <= 0 || frameH <= 0 || count < 2) return new int[]{0, 1, 0, 0};
+        int n = Math.min(count, MAX_SEQUENCE_FRAMES);
+        int cols = (int) Math.ceil(Math.sqrt(n)), rows = (n + cols - 1) / cols;
+        int s = 1;
+        while (frameW / s > 1 && frameH / s > 1
+                && ((long) (frameW / s) * (frameH / s) * n > maxPixels
+                    || (long) (frameW / s) * cols > maxSide || (long) (frameH / s) * rows > maxSide)) s *= 2;
+        return new int[]{n, s, cols, rows};
+    }
+
     /** Small frames are pixel art: at most 128 pixels on the long side. */
     public static boolean looksLikePixelArt(int frameW, int frameH) {
         return frameW > 0 && frameH > 0 && Math.max(frameW, frameH) <= 128;

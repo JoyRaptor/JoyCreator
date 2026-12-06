@@ -115,6 +115,23 @@ public final class HeroClipsTest {
         f = HeroPick.fitWhole(2000, 2000, 1080, 666, true);
         check("a frame bigger than the card shrinks to fit (no whole-number rule below 1)", f[3] <= 600 && f[3] > 500);
         check("small frames are pixel art, big ones are not", HeroPick.looksLikePixelArt(64, 48) && !HeroPick.looksLikePixelArt(512, 512));
+        // SpriteLab frame sequences (separate pictures) play live like sheets, within one sheet's memory
+        long max = 16L * 1024 * 1024;
+        int[] q = HeroPick.sequencePlan(64, 64, 12, max, 4096);
+        check("a small sequence plays every frame at its own size", q[0] == 12 && q[1] == 1);
+        q = HeroPick.sequencePlan(1920, 1080, 24, max, 4096);
+        check("big frames are decoded smaller so the whole run fits one sheet's memory",
+                q[0] == 24 && q[1] > 1 && (long) (1920 / q[1]) * (1080 / q[1]) * q[0] <= max);
+        int h2 = q[1] / 2;
+        check("the smallest shrink that fits is used", (long) (1920 / h2) * (1080 / h2) * q[0] > max || (1920 / h2) * q[2] > 4096);
+        check("the frames sit in a grid that holds them all", q[2] * q[3] >= q[0] && (q[2] - 1) * q[3] < q[0]);
+        check("no side of the laid-out sheet passes what the GPU can draw", (1920 / q[1]) * q[2] <= 4096 && (1080 / q[1]) * q[3] <= 4096);
+        q = HeroPick.sequencePlan(900, 100, 25, max, 4096);
+        check("wide frames shrink for the GPU's side limit even when memory is fine", q[1] == 2 && (900 / q[1]) * q[2] <= 4096);
+        q = HeroPick.sequencePlan(64, 64, 5000, max, 4096);
+        check("a very long sequence plays its first frames, not all of them", q[0] == HeroPick.MAX_SEQUENCE_FRAMES && q[1] == 1);
+        check("one frame is no sequence", HeroPick.sequencePlan(64, 64, 1, max, 4096)[0] == 0);
+        check("an unreadable frame is no sequence", HeroPick.sequencePlan(0, 64, 12, max, 4096)[0] == 0);
     }
 
     // ---- the moment picker -----------------------------------------------------------------------------

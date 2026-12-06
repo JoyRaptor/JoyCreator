@@ -30,14 +30,17 @@ import java.nio.charset.StandardCharsets;
  * lobby drifts slowly over it.
  *
  * <p>The grid and speed come from the sheet's project ({@code project.json}, its {@code spriteSheets} entry) or, for a
- * sheet in the Joy Creator folder, from its file name ({@link SheetName}). A frame sequence (separate pictures) is not
- * played here yet: its first frame drifts, as before.</p>
+ * sheet in the Joy Creator folder, from its file name ({@link SheetName}). A frame sequence (separate pictures) is laid
+ * into one sheet here and played the same way ({@link HeroPick#sequencePlan}: its frames, shrunk only as far as memory
+ * and the GPU need).</p>
  */
 public final class HeroSprite {
 
     private static final String TAG = "HeroClip";
     /** A bigger sheet is decoded at half size (it is still sharper than the card). */
     private static final long MAX_PIXELS = 16L * 1024 * 1024;
+    /** No side of a laid-out sequence passes this: every GPU draws a picture this big in one go. */
+    private static final int MAX_SIDE = 4096;
 
     private HeroSprite() {}
 
@@ -45,7 +48,7 @@ public final class HeroSprite {
     @WorkerThread
     @Nullable
     public static HeroSheetDrawable read(@NonNull Context c, @NonNull LibraryItem part) {
-        if (part.clipFrames != null && !part.clipFrames.isEmpty()) return null;   // a sequence: not yet
+        if (part.clipFrames != null && part.clipFrames.size() > 1) return sequence(c, part.clipFrames, part.clipFps);
         int cols = 0, rows = 0, frames = 0;
         float fps = SheetName.FPS;
         String picture = part.thumbSheet != null ? part.thumbSheet : part.thumb;
@@ -77,6 +80,43 @@ public final class HeroSprite {
             Log.w(TAG, "the sprite hero was not read", e);
             return null;
         }
+    }
+
+    /** Separate pictures laid into one sheet (left to right, top to bottom), played at the clip's speed. */
+    @Nullable
+    private static HeroSheetDrawable sequence(@NonNull Context c, @NonNull java.util.List<String> pictures, float fps)
+            throws Exception {
+        BitmapFactory.Options o = new BitmapFactory.Options();
+        o.inJustDecodeBounds = true;
+        open(c, pictures.get(0), o);
+        int[] plan = HeroPick.sequencePlan(o.outWidth, o.outHeight, pictures.size(), MAX_PIXELS, MAX_SIDE);
+        int n = plan[0], cols = plan[2], rows = plan[3];
+        if (n < 2) return null;
+        o = new BitmapFactory.Options();
+        o.inSampleSize = plan[1];
+        o.inScaled = false;
+        Bitmap first = open(c, pictures.get(0), o);
+        if (first == null) return null;
+        int fw = first.getWidth(), fh = first.getHeight();
+        boolean pixelArt = HeroPick.looksLikePixelArt(fw, fh);
+        Bitmap sheet = Bitmap.createBitmap(fw * cols, fh * rows, Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas into = new android.graphics.Canvas(sheet);
+        android.graphics.Paint paint = new android.graphics.Paint();
+        paint.setFilterBitmap(!pixelArt);
+        android.graphics.Rect cell = new android.graphics.Rect();
+        int laid = 0;
+        for (int i = 0; i < n; i++) {
+            Bitmap f = i == 0 ? first : open(c, pictures.get(i), o);
+            if (f == null) continue;                       // a missing picture is skipped, the rest still play
+            int x = (laid % cols) * fw, y = (laid / cols) * fh;
+            cell.set(x, y, x + fw, y + fh);                 // a frame of another size is fitted to the first's
+            into.drawBitmap(f, null, cell, paint);
+            f.recycle();
+            laid++;
+        }
+        if (laid < 2) { sheet.recycle(); return null; }
+        long ms = Math.round(1000.0 / Math.max(1f, fps > 0 ? fps : SheetName.FPS));
+        return new HeroSheetDrawable(sheet, cols, rows, laid, new long[]{ms}, pixelArt);
     }
 
     @Nullable

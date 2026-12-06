@@ -287,3 +287,31 @@ Shots in `tasks/screens/tablet/`.
   - Not seen: a real model request, a real device, VisLab on a tablet.
   - The emulator proofs read the screen through the debug build's `JoybotWriteProbe` (`do=watch/joybot/state`):
     rooms that draw all the time never give uiautomator a still screen to read.
+
+## 12-05: VisLab on wide windows (tablet, split screen, phone sideways)
+**Asked (orchestrator, 12-05):** run VisLab on the tablet emulator, upright and sideways, and fix what breaks the wide
+window rules. Branch `claude/vislab-tablet-3de111`.
+
+**What was broken** (pictures `tasks/screens/tab1-vislab-20261205/`, run 47569362862): opening the editor on a tablet
+sideways drew the look at 29% size above a phone drawer stretched across the whole width (39% upright, 25% on a phone
+sideways); the looks and sound buttons disappeared; Joybot's chat squeezed the same drawer further.
+
+**Now** (`vislab/room/RoomPlace`, the owner's Studio rules and Studio's own saved choice, `DrawerPlace`):
+- [x] A window 600 dp or wider **never draws the look smaller**. The look fills the window, so there is nothing to slide
+      into: the see-through drawer overlaps it.
+- [x] Sideways: the drawer stands beside the look, 360 dp, right (Left-hand drawers moves it). **Editing desk** (under the
+      top bar, looks strip whole and usable) or **Tall column** (full height, strip under the look only). Upright: a
+      centred drawer along the bottom, at most 640 dp.
+- [x] Two switches in the drawer's head (`PlaceButtons`, Studio's icons, ON = solid cyan): beside / along the bottom, and
+      desk / column. The choice is Studio's: switching in VisLab switches Studio too, and Studio's Settings rows govern both.
+- [x] Joybot's chat beside: the drawer moves in next to it. The sound-source row stops at 420 dp.
+- [x] Phone held upright (under 600 dp): as before (cloud pictures before and after match).
+- [x] Found in the first after pictures and fixed: tab names cut off in the side drawer; on a phone sideways the side
+      system bar narrowed the drawer and left a gap beside it.
+- Tests: `run-vislabplace.sh`, failing first both times (stub: 22 pass / 36 fail; the side-bar rules on ecadcec8a).
+  Emulator script `vislab_wide` (the debug probe gained `do=press` and `do=views`).
+- RESULTS: cloud Studio tests 154/154 on a66afc3a6 (run 47583480846); emulator tablet (1280x900 dp, upright and sideways) and phone profile, runs 47569362862 (before) and 47582106747 (after): sideways the look stays full size with the drawer 360 dp wide beside it, both switches pressed and the choice followed, Joybot's chat moves the drawer in, Back closes chat then editor; no VisLab crash. The run's one crash report is the lobby's, before and after alike (see the follow-up).
+- **Limits:** the cloud tablet cannot carry a moving look (its Android system died), so the pictures are the look held
+  still, at half the pixels with the same dp. Not seen: a moving look, a real tablet or the Note 9. On an upright tablet
+  Joybot's chat comes along the bottom and covers the editor drawer (two bottom panels are not stacked). A phone sideways
+  that is 840 dp or wider (the Note 9) now gets the side drawer instead of the shrunk picture. New strings are English only.

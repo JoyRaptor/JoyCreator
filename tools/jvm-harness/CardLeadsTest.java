@@ -1,0 +1,123 @@
+import cc.joycreator.avatar.file.CharacterDoc;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.nio.file.*;
+import java.util.*;
+
+/**
+ * Avatar parity items 22-25, the rest after lane D2 (lane D3, 12-06): the arm row has Resting pose, Flip elbow and Guess pins again
+ * together and Try this drawing under it, and This drawing and the body moves to Arrange (the pilot tags it 'fit'), so the jump row
+ * reads Its drawings / This arm / In its hand; the head card has On this angle (the face features of the angle on show) and no
+ * drawings strip; the eye card is Eyelids only, The lids are a labelled choice in the label column, Looking and Blinking on Motion.
+ * Behaviour through reflection (a missing class is a FAIL), wiring from the source.
+ */
+public class CardLeadsTest {
+    static int fails = 0;
+    static final String UI = "app/src/main/java/cc/joycreator/avatar/ui/";
+    static final String ROOM = "app/src/main/java/cc/joycreator/avatar/AvatarRoomActivity.java";
+
+    static void check(boolean ok, String what) {
+        System.out.println((ok ? "ok   " : "FAIL ") + what);
+        if (!ok) fails++;
+    }
+
+    static String read(String p) {
+        try {
+            return new String(Files.readAllBytes(Paths.get(p)), "UTF-8").replace("\r\n", "\n");
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    static String body(String src, String sig) {
+        int i = src.indexOf(sig);
+        if (i < 0) return "";
+        int j = src.indexOf("\n    }\n", i);
+        return j < 0 ? src.substring(i) : src.substring(i, j);
+    }
+
+    public static void main(String[] x) throws Exception {
+        try {
+            features();
+        } catch (Throwable t) {
+            check(false, "On this angle: " + t);
+        }
+        source();
+        System.out.println(fails == 0 ? "ALL PASS" : fails + " FAIL");
+        System.exit(fails == 0 ? 0 : 1);
+    }
+
+    static Object get(Object o, String f) throws Exception {
+        Field k = o.getClass().getDeclaredField(f);
+        k.setAccessible(true);
+        return k.get(o);
+    }
+
+    /** Item 22: the features of the angle on show, in the pilot's order, each with its parts in THAT angle. */
+    static void features() throws Exception {
+        CharacterDoc topps = CharacterDoc.parse(read("tools/avatarlab/characters/topps.character.json"));
+        CharacterDoc.Node[] head = {null};
+        topps.walk((n, d, p) -> {
+            if (head[0] == null && "head".equals(n.role)) head[0] = n;
+        });
+        Class<?> k = Class.forName("cc.joycreator.avatar.ui.AngleFeatures");
+        Method view = k.getDeclaredMethod("view", CharacterDoc.class, CharacterDoc.Node.class, String.class);
+        Method in = k.getDeclaredMethod("in", CharacterDoc.Node.class);
+        CharacterDoc.Node front = null, profile = null;
+        for (CharacterDoc.Node a : head[0].kids) {
+            if ("Frontal".equals(a.name)) front = a;
+            if ("Left Profile".equals(a.name)) profile = a;
+        }
+        CharacterDoc.Node v = (CharacterDoc.Node) view.invoke(null, topps, head[0], front.id);
+        check(v == front, "the angle being looked at is the one listed");
+        List<?> fs = (List<?>) in.invoke(null, v);
+        List<String> labels = new ArrayList<>();
+        for (Object f : fs) labels.add((String) get(f, "label"));
+        check(!labels.isEmpty() && "Eyes".equals(labels.get(0)), "On this angle starts with Eyes, as the pilot's FEAT order: " + labels);
+        Object eyes = fs.get(0);
+        List<?> nodes = (List<?>) get(eyes, "nodes");
+        boolean inFront = true;
+        for (Object n : nodes) {
+            inFront &= contains(front, (CharacterDoc.Node) n);
+        }
+        check(nodes.size() == 2 && inFront, "the eyes listed are the two eyes of THIS angle (not one per role across all angles): " + nodes.size());
+        CharacterDoc.Node pv = (CharacterDoc.Node) view.invoke(null, topps, head[0], profile.id);
+        List<?> pfs = (List<?>) in.invoke(null, pv);
+        Object pe = pfs.isEmpty() ? null : pfs.get(0);
+        check(pe != null && contains(profile, (CharacterDoc.Node) ((List<?>) get(pe, "nodes")).get(0)), "another angle lists its own eyes");
+        CharacterDoc.Node rest = (CharacterDoc.Node) view.invoke(null, topps, head[0], "no-such");
+        check(rest != null && head[0].kids.contains(rest), "nothing looked at: the resting angle");
+    }
+
+    static boolean contains(CharacterDoc.Node a, CharacterDoc.Node q) {
+        if (a == q) return true;
+        for (CharacterDoc.Node k : a.kids) if (contains(k, q)) return true;
+        return false;
+    }
+
+    static void source() {
+        String limb = read(UI + "LimbSections.java"), parts = read(UI + "PartsView.java"), eye = read(UI + "EyeSections.java"), motion = read(UI + "MotionSections.java"),
+                cols = read(UI + "CardColumns.java"), room = read(ROOM);
+        String setUp = body(limb, "static void setUp(");
+        int rest = setUp.indexOf("\"Resting pose\""), flip = setUp.indexOf("\"Flip \""), guess = setUp.indexOf("avatar_guess_pins"), scroll = setUp.indexOf("MotionSections.scroll(c, nav)"),
+                tryD = setUp.indexOf("avatar_try_this_drawing");
+        check(rest >= 0 && flip > rest && guess > flip && scroll > guess, "item 23: Guess pins again sits beside Resting pose and Flip elbow, in their row");
+        check(tryD > scroll && setUp.contains("host.tryOnly(sid, cid)"), "item 23: Try this drawing under that row, alive with only this drawing");
+        check(!setUp.contains("drawingAndBody("), "item 23/25: This drawing and the body is not on Set up (the pilot's is Arrange's)");
+        check(body(parts, "private void arrange(").contains("drawingAndBody("), "This drawing and the body is on Arrange");
+        check(body(parts, "private void partTools(").contains("!LimbSections.applies(node)"), "a limb has no second Guess pins chip lower down");
+        check(body(room, "public void tryOnly(").contains("forced.put(setId, kidId)") && body(room, "public void tryOnly(").contains("selectStage(3)"), "the room: Try this drawing = Perform with only that drawing");
+        check(body(room, "public void guessFan(").contains("guessPins(setId, \"fan\")"), "the room: Guess pins again on the arm row guesses the limb's pins");
+        String su = body(parts, "private void setUp(");
+        check(su.contains("onThisAngle(doc, node)"), "item 22: the head card has On this angle");
+        check(body(parts, "private void drawings(").contains("if (!turns) drawingStrip("), "item 22: the head has no drawings strip (the pad's dots are its drawings)");
+        String add = body(eye, "static void add(");
+        check(add.contains("lids(") && !add.contains("Looking") && !add.contains("Blinking"), "item 24: the eye's Set up card is Eyelids only");
+        check(body(motion, "static void add(").contains("EyeSections.motion("), "item 24: Looking and Blinking are on the eye's Motion card");
+        check(body(eye, "private static void lids(").contains("RoomSeg.make(c, \"The lids are\""), "item 25: The lids are is a labelled choice in the label column, not a section");
+        check(cols.contains("RoomSeg.TRACK"), "item 25: one label column takes the choice rows too");
+        int what = su.indexOf("avatar_what_it_is"), tone = su.indexOf("ToneSections.add");
+        check(what > tone && tone > 0, "item 25: What is this / Rename / Remove at the bottom");
+    }
+}

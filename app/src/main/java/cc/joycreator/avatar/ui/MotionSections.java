@@ -108,6 +108,7 @@ public final class MotionSections {
             if (r != null) for (CharacterDoc.Node k : r.shown(inHand)) if (k != inHand && inHand.kids.contains(k)) shownId = k.id;
             LimbSections.motion(c, col, doc, inHand, shownId, (LimbSections.Host) host, dp);
         }
+        if (inHand != null && EyeSections.isEye(inHand)) EyeSections.motion(c, col, doc, host, dp);   // an eye's Looking and Blinking (lane D3, item 24: off its Set up card)
         if (inHand != null) FollowSections.add(c, col, doc, inHand, host, dp);
         if (inHand != null && "set".equals(inHand.type) && ("cycle".equals(inHand.pickBy) || "default".equals(inHand.pickBy))) {          // frames of a loop
             final String sid = inHand.id;

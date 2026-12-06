@@ -2614,6 +2614,24 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     // ── face pins in Set up (FACE-1: the pilot's al-facepins.js card and markers) ──────────────────────────
 
+    @Override
+    public void guessFan(String setId) {
+        guessPins(setId, "fan");
+    }
+
+    /**
+     * Try this drawing (item 23, the pilot's lockForce + setLive): Perform, alive, with ONLY this drawing of the limb, to see how it
+     * bends. The next change of stage lets it go (selectStage clears every tried drawing).
+     */
+    @Override
+    public void tryOnly(String setId, String kidId) {
+        selectStage(3);
+        forced.clear();
+        forced.put(setId, kidId);
+        glStage.setForce(new java.util.HashMap<>(forced));
+        JoyToast.makeText(this, R.string.avatar_trying_only, Toast.LENGTH_LONG).show();
+    }
+
     /** See it flipped, on the whole character's card: the still picture shown turned round while building. */
     private boolean seeFlipped;
 

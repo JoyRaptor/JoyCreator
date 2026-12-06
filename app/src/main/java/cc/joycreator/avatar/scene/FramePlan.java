@@ -78,6 +78,26 @@ public final class FramePlan {
         return new double[]{0, -Math.min(covered, Math.max(0, f.y - a.y))};
     }
 
+    /**
+     * A frame that the push cannot clear (it has no room left above, or beside, to move into: a wide frame on a short phone stage) is
+     * made smaller, keeping its shape, so it ends clear of the strip and the round buttons (lane I, checklist item 36: the pilot's
+     * frame is refitted to the room it has, never left under them). Same arguments as {@link #push}; the frame's own when it fits.
+     */
+    public static Rect clear(Rect f, Rect a, double stageW, double stageH, boolean sideStrip, double stripFrom, boolean buttons) {
+        boolean up = !Double.isNaN(stripFrom);
+        if (!up && !buttons) return f;
+        if (sideStrip) {
+            double room = (up ? stripFrom : stageW) - (buttons ? BAND : 0) - GAP - a.x;
+            if (f.w <= room || room < 24) return f;
+            double w = room, h = f.h * room / f.w;
+            return new Rect(a.x, f.y + (f.h - h) / 2, w, h);
+        }
+        double room = (up ? stripFrom : stageH) - (buttons ? BAND : 0) - GAP - a.y;
+        if (f.h <= room || room < 24) return f;
+        double h = room, w = f.w * room / f.h;
+        return new Rect(f.x + (f.w - w) / 2, a.y, w, h);
+    }
+
     /** The frame as the strip and buttons leave it. */
     public static Rect rect(Rect a, double ar, boolean air, double stageW, double stageH, double stripFrom, boolean buttons) {
         Rect f = fit(a, ar, air);

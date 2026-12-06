@@ -815,7 +815,7 @@ public final class SceneUi extends FrameLayout {
             from = Double.isNaN(from) ? b : Math.min(from, b);
             band = false;
         }
-        FramePlan.Rect fit = FramePlan.fit(area, ar, prefs.air);
+        FramePlan.Rect fit = FramePlan.clear(FramePlan.fit(area, ar, prefs.air), area, w, h, side, from, band);   // (smaller when the push has no room: never under the buttons)
         double[] d = FramePlan.push(fit, area, w, h, side, from, band);
         double[] g = glide.to(d[0], d[1], dt);
         frameNow = new FramePlan.Rect(fit.x + g[0], fit.y + g[1], fit.w, fit.h);

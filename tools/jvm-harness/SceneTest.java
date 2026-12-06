@@ -358,6 +358,13 @@ public class SceneTest {
         ok(never && moved, "9 the strip and buttons move the frame and never make it smaller, and never push it off the room it has");
         FramePlan.Rect up = FramePlan.rect(area, 9.0 / 16, false, 411, 580, 411 - 92 - 6, true);
         ok(up.right() <= 411 - 92 - 6 - FramePlan.BAND - FramePlan.GAP + 1e-9 || up.x <= area.x + 1e-9, "9 an upright frame is pushed clear of the strip and the buttons, as far as it can go");
+        // lane I, checklist item 36: a wide frame on a short stage that the push cannot clear is made smaller (its shape kept), not left under the buttons
+        FramePlan.Rect shortA = new FramePlan.Rect(8, 84, 395, 330), wide = FramePlan.fit(shortA, 16.0 / 9, false);
+        double btnTop = 260;
+        FramePlan.Rect clr = FramePlan.clear(wide, shortA, 411, 600, false, btnTop, false);
+        double[] pu = FramePlan.push(clr, shortA, 411, 600, false, btnTop, false);
+        ok(clr.h < wide.h && Math.abs(clr.w / clr.h - 16.0 / 9) < 1e-9 && clr.bottom() + pu[1] <= btnTop - FramePlan.GAP + 1e-9, "36 a wide frame the push cannot clear is made smaller, keeping its shape, and ends above the buttons");
+        ok(FramePlan.clear(wide, shortA, 411, 600, false, 560, false) == wide && FramePlan.clear(wide, shortA, 411, 600, false, Double.NaN, false) == wide, "36 a frame that already clears them keeps its size");
         FramePlan.Glide g = new FramePlan.Glide();
         double[] g0 = g.to(-40, 0, 1 / 30.0), g1 = g.to(-40, 0, 1 / 30.0);
         ok(g0[0] == -40, "9 the first frame lands where it should (no glide from nowhere)");

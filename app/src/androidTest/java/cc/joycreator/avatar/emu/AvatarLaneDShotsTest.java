@@ -54,13 +54,16 @@ public class AvatarLaneDShotsTest {
             shot("2-character-setup");                                            // (nothing in hand yet: the character's own level)
             open(idOf("head"));
             shot("3-head-setup");
+            bottom("3-head-setup");
             String arm = idOf("armL");
             if (arm == null) arm = idOf("upperArmL");
             open(arm);
             shot("17-arm-setup");
+            bottom("17-arm-setup");
             String eye = idOf("eyeR");
             open(eye != null ? eye : idOf("eyeL"));
             shot("18-eye-setup");
+            bottom("18-eye-setup");
         } finally {
             Log.i(Emu.TAG, "lane D shots:\n" + log);
             try (java.io.FileWriter w = new java.io.FileWriter(new File(out, "shots.txt"))) {
@@ -102,6 +105,15 @@ public class AvatarLaneDShotsTest {
         }
         Emu.save(b, new File(out, "0-icon-sheet.png"));
         org.junit.Assert.assertTrue(icons.size() + " icons, " + blank + " drew nothing", icons.size() > 90 && blank == 0);
+    }
+
+    /** The same card scrolled to its end (the bottom sections: What is this / Rename / Remove), then back to the top. */
+    private void bottom(String name) throws Exception {
+        ui(() -> ((android.widget.ScrollView) get("parts")).fullScroll(android.view.View.FOCUS_DOWN));
+        Emu.sleep(1200);
+        shot(name + "-bottom");
+        ui(() -> ((android.widget.ScrollView) get("parts")).scrollTo(0, 0));
+        Emu.sleep(600);
     }
 
     private void open(String id) {

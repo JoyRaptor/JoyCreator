@@ -71,10 +71,12 @@ public class AvatarPerformParityTest {
                 TextView[] tabs = (TextView[]) get("stageTabs");
                 Object fill = tabs[3].getTag(R.id.avatar_anim_fill);
                 check("Perform pill is the palette pink", fill instanceof Integer && (Integer) fill == Studio.LIVE, "fill " + hex(fill));
-                Object header = get("panelHeaderOrNull");
-                View pathName = (View) get("pathName");
-                View head = header instanceof View ? (View) header : (View) pathName.getParent();
-                check("part header hidden in Perform", !shownOnScreen(head), "header shown: " + shownOnScreen(head));
+                // the panel's head (lane D's MapHeader): in Perform its body map and path row (name, Layers) are put away, the
+                // four-way row stays
+                View head = (View) get("headMap");
+                View map = (View) fieldOf(head, "map"), path = (View) fieldOf(head, "pathRow");
+                check("part header hidden in Perform", !shownOnScreen(map) && !shownOnScreen(path), "map " + shownOnScreen(map) + ", path " + shownOnScreen(path));
+                check("four-way row still shown in Perform", shownOnScreen(tabs[3]), "Perform pill hidden");
             });
 
             // 30 (auditor, 12-05): a character opened from the Menu while Layers was up landed in Perform on the Layers list

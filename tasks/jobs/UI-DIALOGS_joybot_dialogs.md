@@ -2,6 +2,8 @@
 
 **Milestone:** M1  ·  **State:** 🟡 kit landed 12-04; every room, JoyBrush (bridge) and the app-shell sheets draw through it (12-05); emulator-checked, not phone-checked, not owner-seen  ·  **Owner:** "Dialog kit" side session of the 12-04 orchestrator (until handed off)  ·  **Checked:** 2026-12-05 against `origin/joy-creator`
 
+> **Owner, 2026-12-06:** the "Avatar only until 12-11" pause is **lifted** (new account, full speed on all of Joy Creator). Any "after 11 Dec" / "after 12-11" in this card or in its side branch's resume note no longer applies: resume now. The session that held this job is gone and its BOARD claim was released; claim it afresh. Where it stopped: [move triage](../audits/MOVE_TRIAGE_20261206.md).
+
 ## Why it matters (for the user)
 Every question, warning and progress box in Joy Creator looks like one studio and has Joybot in it, doing something that
 fits the moment (binning the clip, taking notes while you type, joining film while it exports). Today they are a mix of

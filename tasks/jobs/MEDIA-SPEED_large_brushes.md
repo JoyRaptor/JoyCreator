@@ -1,5 +1,7 @@
 # MEDIA-SPEED: large oil and water brushes
 
+> **Owner, 2026-12-06: no coarser, blockier watercolour grid** (declined again after 11-11: "edges are the place people see the most"). Big-brush speed has to come without changing the look (tail copy as a swap, fewer steps where nothing moves, cheaper flush, etc.).
+
 Owner, 2026-10-31: larger brushes felt far too slow, wants 10-20x. He was on Palette knife 1 and large watercolour, Note 9.
 
 ## Found

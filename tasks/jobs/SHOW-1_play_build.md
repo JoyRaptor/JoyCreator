@@ -2,6 +2,8 @@
 
 **Milestone:** M4 (launch week 1)  ·  **State:** 🟡 Smart Detection switch landed; upload bundle not yet signed  ·  **Owner:** side session for the 12-05 orchestrator (Claude Sonnet 5.5)  ·  **Checked:** 2026-12-05 in the cloud and on the Note 9
 
+> **Owner, 2026-12-06:** the "Avatar only until 12-11" pause is **lifted** (new account, full speed on all of Joy Creator). Any "after 11 Dec" / "after 12-11" in this card or in its side branch's resume note no longer applies: resume now. The session that held this job is gone and its BOARD claim was released; claim it afresh. Where it stopped: [move triage](../audits/MOVE_TRIAGE_20261206.md).
+
 ## 12-05: the Smart Detection switch is on `joy-creator`
 
 The switch built on 11-14 (`claude/mediapipe-detector-20261114`) applied cleanly: MediaPipe's `ObjectDetector`

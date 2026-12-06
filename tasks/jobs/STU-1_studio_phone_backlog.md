@@ -2,6 +2,8 @@
 
 **Milestone:** M1  ·  **State:** 🟡  ·  **Owner:** open (a careful phone agent; Sonnet is enough)  ·  **Checked:** 2026-10-27 against STATE §2
 
+> **Owner, 2026-12-06:** the "Avatar only until 12-11" pause is **lifted** (new account, full speed on all of Joy Creator). Any "after 11 Dec" / "after 12-11" in this card or in its side branch's resume note no longer applies: resume now. The session that held this job is gone and its BOARD claim was released; claim it afresh. Where it stopped: [move triage](../audits/MOVE_TRIAGE_20261206.md).
+
 ## Why it matters
 Studio is the strongest wing, and the owner is happy with it. These are the features that are built but
 nobody has driven on a phone. Built-but-unproven is where one-star reviews come from.

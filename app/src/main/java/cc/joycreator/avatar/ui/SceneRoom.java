@@ -506,7 +506,9 @@ public final class SceneRoom {
             else obj(out, it, V);
         }
         for (JSONObject it : L.fronts) pane(out, it, -0.15, V, false);
-        gl.frame(out, picture, (float) V[0], (float) V[1], (float) V[2], dt);
+        // no frame picture: the scene's own stage is the picture (the pilot's R.clip), so a backdrop stops at its edge and the doodle
+        // canvas shows round it (lane G's item 11 rule, the same line; lane E2 needs it for the pushed frame-off scene, item 36)
+        gl.frame(out, picture != null ? picture : picRect, (float) V[0], (float) V[1], (float) V[2], dt);
         pushAtEdge(dt, glassW);
         waitingTabs(glassW, glassH, V);
         if (dirtyCard && stage != 3) {

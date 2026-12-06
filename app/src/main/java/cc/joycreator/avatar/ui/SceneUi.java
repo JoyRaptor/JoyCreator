@@ -790,7 +790,7 @@ public final class SceneUi extends FrameLayout {
             room.setTexture(texture);
             sceneTex = true;
         }
-        FramePlan.Rect area = FramePlan.area(w, h, 8, 8, 52, 28);
+        FramePlan.Rect area = FramePlan.area(w, h, 8, Math.max(8, host.stage().coverTop() / dp + 2), 52, 28);   // below the hint pill (the pilot's frame.area)
         float[] ap = {(float) (area.x * dp), (float) (area.y * dp), (float) (area.right() * dp), (float) (area.bottom() * dp)};
         if (!room.alive()) {                                          // held still: the whole stage in its room
             overlay.set(null, null, null);
@@ -804,8 +804,14 @@ public final class SceneUi extends FrameLayout {
         if (side != lastSide && Math.abs(ar - 1) < 0.001) sync(true);
         double from = Double.NaN;
         if (strip.getVisibility() == VISIBLE && strip.getWidth() > 0) from = side ? strip.getLeft() / dp : strip.getTop() / dp;
+        boolean band = buttons.getVisibility() == VISIBLE;
+        if (band && buttons.getWidth() > 0) {                         // the buttons where they really stand (they ride a fixed height
+            double b = side ? buttons.getLeft() / dp : buttons.getTop() / dp;   // over the strip's foot, not BAND over its top)
+            from = Double.isNaN(from) ? b : Math.min(from, b);
+            band = false;
+        }
         FramePlan.Rect fit = FramePlan.fit(area, ar, prefs.air);
-        double[] d = FramePlan.push(fit, area, w, h, side, from, buttons.getVisibility() == VISIBLE);
+        double[] d = FramePlan.push(fit, area, w, h, side, from, band);
         double[] g = glide.to(d[0], d[1], dt);
         frameNow = new FramePlan.Rect(fit.x + g[0], fit.y + g[1], fit.w, fit.h);
         float[] rp = {(float) (frameNow.x * dp), (float) (frameNow.y * dp), (float) (frameNow.right() * dp), (float) (frameNow.bottom() * dp)};

@@ -620,4 +620,13 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="avatar_breeze_slider">Breeze</string>
     <string name="avatar_breeze_left">← %1$d</string>
     <string name="avatar_breeze_right">%1$d →</string>
+    <string name="avatar_use_it">Use it</string>
+    <string name="avatar_use_export">Export</string>
+    <string name="avatar_hover_use_export">Export: the Joy Creator file (this character and its take, for Studio and the rest of Joy Creator), one frame as a picture, or the take as a video with its voice</string>
+    <string name="avatar_use_sprite_sheet">Sprite sheet</string>
+    <string name="avatar_hover_use_sprite_sheet">Sprite sheet: bake the take to a sprite sheet for Sprite Lab, VisLab and Studio</string>
+    <string name="avatar_sheet_baking">Baking the sprite sheet…</string>
+    <string name="avatar_sheet_saved">Sprite sheet saved in your folder: %1$s (%2$d frames at %3$d a second)</string>
+    <string name="avatar_sheet_saved_cut">Sprite sheet saved in your folder: %1$s. The take is long, so it holds the first %2$d frames at %3$d a second.</string>
+    <string name="avatar_sheet_failed">The sprite sheet could not be made.</string>
 </resources>

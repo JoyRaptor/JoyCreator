@@ -583,4 +583,6 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="avatar_menu_hint_add">named by part</string>
     <!-- lane D: Set up cards (parity items 16-18, 21-26) -->
     <string name="avatar_what_it_is">What it is</string>
+    <!-- lane F: Arrange, Motion, Export, Layers, the save dot (checklist 8, 27-29, 40, 42) -->
+    <string name="avatar_hover_fresh">Nothing has been changed yet, so there is nothing to keep</string>
 </resources>

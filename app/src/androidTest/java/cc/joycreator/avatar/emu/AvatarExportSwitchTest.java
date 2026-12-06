@@ -63,7 +63,8 @@ public class AvatarExportSwitchTest {
             // lane I: beside the go button as the pilot's second action, and the sheet closes by its X (no Cancel row)
             AccessibilityNodeInfo go = Emu.find("=Share the file", 3000);
             assertNotNull("the go button names the file", go);
-            assertNull("no Cancel: the sheet closes by its X", Emu.find("=Cancel", 1200));
+            AccessibilityNodeInfo cancel = Emu.find("=Cancel", 1200);                  // (the kit's X is the only "Cancel": an image button)
+            assertTrue("no Cancel button: the sheet closes by its X", cancel == null || String.valueOf(cancel.getClassName()).endsWith("ImageButton"));
             android.graphics.Rect rs = new android.graphics.Rect(), rg = new android.graphics.Rect();
             send.getBoundsInScreen(rs);
             go.getBoundsInScreen(rg);

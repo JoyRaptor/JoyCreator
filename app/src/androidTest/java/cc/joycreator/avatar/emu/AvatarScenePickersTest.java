@@ -110,10 +110,29 @@ public class AvatarScenePickersTest {
         shot(out, "2-strip-character-card");
         check("Topps's card on the strip", (card) != null);
         check("Topps's card on the strip shows his picture", (picOf(card)) != null);
+        // 36: in a scene the round buttons stand below the picture (the pilot pushes the picture up clear of them), the chips have icons
+        View fb = byDesc(root, "Show the frame");
+        if (fb == null) fb = byDesc(root, "The frame is on");
+        String over = overPicture(a, chair) + overPicture(a, fb);
+        check("the chair and the frame button stand off the scene's picture" + over, over.isEmpty());
+        boolean wasOpen = byText(root, "Shots") != null;
+        if (!wasOpen) Emu.tap(chair);
+        Emu.sleep(1200);
+        shot(out, "2b-scene-chair-open");
+        for (String k : new String[]{"Scene", "Character", "Shots"}) {
+            View chip = byText(root, k);
+            check("the chair's " + k + " chip has its icon", chip instanceof TextView && ((TextView) chip).getCompoundDrawablesRelative()[0] != null);
+        }
+        if (!wasOpen) Emu.tap(chair);
+        Emu.sleep(800);
         // 39: Set up of the scene
         Emu.tap(mustText(root, "Set up"));
         Emu.sleep(2500);
         shot(out, "3-scene-set-up");
+        // 39 header (lane I, PILOT_14): the panel head is the scene's own tab (its name with the director's chair), not the character's
+        String sceneNow = sceneName(a);
+        check("the panel head's tab is the scene's name (" + sceneNow + "), where you are", (byDesc(root, sceneNow + ": where you are")) != null);
+        check("the panel head is not the character's (no Topps tab)", (byDesc(root, "Topps: where you are")) == null);
         for (String d : new String[]{"Bring a character into the scene", "A picture from a file that stands", "A picture from a file behind", "A picture from a file in front"})
             check("Add to the scene: " + d, (byDesc(root, d)) != null);
         View night = byDesc(root, "Put Night behind");
@@ -186,6 +205,33 @@ public class AvatarScenePickersTest {
             for (View c : all(v)) if (c instanceof ImageView && ((ImageView) c).getDrawable() != null) {
                 r[0] = ((ImageView) c).getDrawable();
                 break;
+            }
+        });
+        return r[0];
+    }
+
+    /** "" when {@code v} does not overlap the scene's picture on the glass (SceneRoom.picRect, in SceneUi's pixels); else how. */
+    private static String overPicture(AvatarRoomActivity a, View v) throws Exception {
+        if (v == null) return " (button not found)";
+        final Object room = field(a, "sceneRoom"), ui = field(a, "sceneUi");
+        java.lang.reflect.Field f = room.getClass().getDeclaredField("picRect");
+        f.setAccessible(true);
+        final String[] r = {""};
+        Emu.ins().runOnMainSync(() -> {
+            try {
+                float[] p = (float[]) f.get(room);
+                if (p == null) {
+                    r[0] = " (no picture rectangle)";
+                    return;
+                }
+                int[] u = new int[2], b = new int[2];
+                ((View) ui).getLocationOnScreen(u);
+                v.getLocationOnScreen(b);
+                android.graphics.RectF pic = new android.graphics.RectF(p[0] + u[0], p[1] + u[1], p[2] + u[0], p[3] + u[1]);
+                android.graphics.RectF btn = new android.graphics.RectF(b[0] + 1, b[1] + 1, b[0] + v.getWidth() - 1, b[1] + v.getHeight() - 1);
+                if (android.graphics.RectF.intersects(pic, btn)) r[0] = " (" + v.getContentDescription().toString().split(":")[0] + " " + btn.toShortString() + " over picture " + pic.toShortString() + ")";
+            } catch (IllegalAccessException e) {
+                throw new RuntimeException(e);
             }
         });
         return r[0];

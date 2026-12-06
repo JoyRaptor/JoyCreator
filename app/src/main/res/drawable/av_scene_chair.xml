@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The director's chair on the scene's path tab (lane I, item 39): the pilot's strip.chair path (tools/avatarlab/al-scene-strip.js),
+     white on the tab's purple. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M6.5 3.5v9M17.5 3.5v9M6.5 4.5h11v3.6h-11M4.5 12.5h15M7 12.5l10 8M17 12.5l-10 8M5.5 20.5h3M15.5 20.5h3"
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

@@ -48,6 +48,11 @@ public class PanelHeadTest {
         } catch (Throwable t) {
             check(false, "path: " + t);
         }
+        try {
+            featureStep();
+        } catch (Throwable t) {
+            check(false, "item 24, the feature step: " + t);
+        }
         source();
         System.out.println(fails == 0 ? "ALL PASS" : fails + " FAIL");
         System.exit(fails == 0 ? 0 : 1);
@@ -150,6 +155,55 @@ public class PanelHeadTest {
             List<CharacterDoc.Node> P = (List<CharacterDoc.Node>) of.invoke(null, topps, plain.get(0).id);
             check(P.size() >= 2, "a plain layer inside an angle keeps the folders between (" + P.size() + " tabs)");
         }
+    }
+
+    /** Item 24 (lane K): an eye's path reads Head > Eyes > Left eye, as the pilot's feature crumb; a pupil's Head > Eyes > Left eye > Pupil. */
+    @SuppressWarnings("unchecked")
+    static void featureStep() throws Exception {
+        CharacterDoc topps = CharacterDoc.parse(read("tools/avatarlab/characters/topps.character.json"));
+        Class<?> k = Class.forName("cc.joycreator.avatar.ui.PartPath");
+        Method of = k.getDeclaredMethod("of", CharacterDoc.class, String.class);
+        Method feature = k.getDeclaredMethod("feature", CharacterDoc.class, String.class);
+        of.setAccessible(true);
+        feature.setAccessible(true);
+        Class<?> fk = Class.forName("cc.joycreator.avatar.ui.PartPath$Feature");
+        Field label = fk.getDeclaredField("label"), first = fk.getDeclaredField("first"), before = fk.getDeclaredField("before");
+        label.setAccessible(true);
+        first.setAccessible(true);
+        before.setAccessible(true);
+        List<CharacterDoc.Node> eyes = new ArrayList<>(), pupils = new ArrayList<>(), brows = new ArrayList<>();
+        String[] head = {null}, arm = {null};
+        topps.walk((n, d, p) -> {
+            if ("eyeL".equals(n.role) && !"art".equals(n.type)) eyes.add(n);
+            if ("pupil".equals(n.role)) pupils.add(n);
+            if ("browL".equals(n.role)) brows.add(n);
+            if (head[0] == null && "head".equals(n.role)) head[0] = n.id;
+            if (arm[0] == null && "armL".equals(n.role)) arm[0] = n.id;
+        });
+        int good = 0;
+        String eg = "";
+        for (CharacterDoc.Node e : eyes) {
+            List<CharacterDoc.Node> P = (List<CharacterDoc.Node>) of.invoke(null, topps, e.id);
+            Object f = feature.invoke(null, topps, e.id);
+            StringBuilder names = new StringBuilder();
+            for (CharacterDoc.Node q : P) {
+                if (f != null && q == before.get(f)) names.append(label.get(f)).append(" > ");
+                names.append(q.role != null && q.role.equals("head") ? "Head" : q.name).append(" > ");
+            }
+            if (eg.isEmpty()) eg = names.toString();
+            if (f != null && "Eyes".equals(label.get(f)) && before.get(f) == e && P.size() >= 2 && P.indexOf(e) == 1 && first.get(f) != null) good++;
+        }
+        System.out.println("     e.g. " + eg);
+        check(!eyes.isEmpty() && good == eyes.size(), "item 24: an eye's path has the Eyes step between the head and the eye (" + good + "/" + eyes.size() + ")");
+        int pg = 0;
+        for (CharacterDoc.Node pu : pupils) {
+            Object f = feature.invoke(null, topps, pu.id);
+            if (f != null && "Eyes".equals(label.get(f)) && "eyeL".equals(((CharacterDoc.Node) before.get(f)).role) || f != null && "Eyes".equals(label.get(f)) && "eyeR".equals(((CharacterDoc.Node) before.get(f)).role)) pg++;
+        }
+        check(!pupils.isEmpty() && pg == pupils.size(), "item 24: a pupil's Eyes step stands before its eye (" + pg + "/" + pupils.size() + ")");
+        Object b = brows.isEmpty() ? null : feature.invoke(null, topps, brows.get(0).id);
+        check(b != null && "Brows".equals(label.get(b)), "item 24: a brow's step reads Brows");
+        check(feature.invoke(null, topps, head[0]) == null && feature.invoke(null, topps, arm[0]) == null, "item 24: the head and an arm have no feature step");
     }
 
     static void source() {

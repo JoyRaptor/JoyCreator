@@ -32,12 +32,12 @@ its session not running may be taken over: say so in Messages first.
 |---|---|---|---|---|
 | "Phone-check and land parked fixes" (Claude Opus 5.5, new-account project thread, 12-06) | Land STU-1 Back/export-arrow fix, UI-DIALOGS keyboard lift + banner, STU-7 video trails (each rebased, cloud-tested, Note 9 check); then owed Note 9 checks FOLD-1 Detect, DOOR-4, BOT-6 | `claude/land-angry-fermi-378d67-20261206`, `claude/land-dialogkit-keyboard-lift-20261206`, `claude/land-stu7-trails-20261206` | the files on those three branches only (`FaditorEditorActivity`, `ui/dialogkit/JoyBanner`, `KitSheet`, `ui/faditor/motion/**` trail files) | 12-06 |
 | "Play build" (Claude Opus 5.5, thread "Unblock the Play Store build", new account 12-06) | [SHOW-1](jobs/SHOW-1_play_build.md): RESUMED 12-06. Proving the Flogger keep rule (Detect did not start in the shrunk Play build) in the cloud, then on the Note 9, then landing it. Still waiting on the owner for S1 app ID, key backup, Play account, upload-key password | `claude/show1-detect-20261206` (the fix, rebased); throwaway `claude/show1-detect-smoke3-20261206` (smoke app ID, never merge); older `-20261205` branches superseded | `app/proguard-rules.pro`, `.github/workflows/build.yml`, `tools/cloud/apk_*.py`, the SHOW-1 card; Note 9 lock only while installing/testing | 12-06 |
+| "Tween live fix" (Claude Opus 5.5, new-account project thread, 12-06) | [TWEEN-LIVE](jobs/TWEEN-LIVE_play_and_export_tweens.md) (JoyBrush L8): fix the failed Note 9 probe ("a second in-between was not kept") and the card's broken "×", prove on the Note 9, land | `claude/tween-fix-20261206` (cloud) | `androidkit/gl/lines/TweenPreviews*`, `androidkit/gl/TweenProbe.kt`, the tween section of `GlPaintEngine`, `tools/cloud/emulator/scripts/tween_probe.sh`, the TWEEN-LIVE card; Note 9 lock only while installing/driving | 12-06 |
 
 ### Released 12-06 (old account; kept so their branches can be found; delete a line once its work is picked up)
 
 | Old session | Job | Branch / worktree | Last refreshed |
 |---|---|---|---|
-| Tween live | [TWEEN-LIVE](jobs/TWEEN-LIVE_play_and_export_tweens.md) | `claude/tween-live-970f80` (worktree `tween-live-970f80`) | 12-05 |
 | Avatar solid | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | `claude/ecstatic-proskuriakova-e4c831` + `claude/ava-solid-*` | 12-05 evening |
 | Avatar Studio feature roadmap | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | `claude/avatarlab-20261118` (`C:/Temp/avatarlab-20261118`) | 11-23 |
 | Project lead (old account) | Roadmap; folding in overnight work; M1 finish list | `lead/fold-overnight-20261028` (`C:/Temp/jc-lead-roadmap`), `lead/docs-20261028` (`C:/Temp/jc-lead-docs`) | 10-28 |

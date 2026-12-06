@@ -1,6 +1,6 @@
 # Avatar Studio: ship checklist, pilot vs phone (started 2026-12-05)
 
-**Status: 41 of 43 ticked** (2 sent back: 13, 39; last check 2026-12-06 on 14eab7508).
+**Status: 42 of 43 ticked** (1 sent back: 43, the final smoothness re-measure; last check 2026-12-06 on 42ed622b8).
 
 **The rule:** an item is ticked only by the checker, the auditor session that did not build it. The checker ticks
 only after seeing the item on the Note 9, side by side with the pilot screenshot named on the item. A passing test
@@ -47,7 +47,7 @@ Key: ⬜ open · ↩️ sent back · ✅ ticked
 | 10 | The figure fits with the pilot's margins; the scene/character strip never covers the feet. | PILOT_06-perform | ✅ 12-06, 43c4aee55, check/06-09-10-topbar-grid-fit |
 | 11 | In a scene, the 16:9 frame sits on Joy Creator's doodle backdrop. | PILOT_12-scene-meadow | ✅ 12-06, b2d4545ed, check/11-30-31-32-scene-perform |
 | 12 | Round drag rings on the hands and feet in Motion and Perform. | PILOT_05-motion | ✅ 12-06, 14eab7508: round rings on both hands and feet of Topps in New scene 3, in Motion and in Perform (check/12-rings-in-a-scene-motion-perform) |
-| 13 | Picking a part zooms onto it and dims the rest; eyes get their rim. | PILOT_18-eye-setup | ↩️ 12-06, 14eab7508: an eye pick now lights both eyes and dims the rest, and the rim shows; but the Turns about pin and its label sit over the other eye, and the stage zooms less tightly than the pilot's (head fills about 60%; the pilot's eyes sit mid-stage, larger) (check/13-BACK-pin-covers-eye-zoom-looser) |
+| 13 | Picking a part zooms onto it and dims the rest; eyes get their rim. | PILOT_18-eye-setup | ✅ 12-06, 42ed622b8: an Eyes pick lights both eyes with their rim and dims the rest; no pin over the eyes; framing as PILOT_18 (eye gap about 15% of stage width on both; my earlier 29% was a misread of PILOT_18) (check/13-eye-pick-no-pin-both-lit) |
 | 14 | The hint is the glass pill at the top left, with that part's own line (bold part name and sentence). | PILOT_03-head-setup, PILOT_18-eye-setup | ✅ 12-06, 43c4aee55, check/14-hint-pill |
 | 15 | Motion as in the pilot: the path pill slides in and out, the stage zoom is eased, chips scale when pressed and tab changes crossfade. Judged live on both, not only from stills. | PILOT_03-head-setup (live) | ✅ 12-06, 87ed33938: chips now shrink while held (223 to 215 px) and ease back; path slide passed before (check/15-chip-press-frames, check/15-path-slide-frames-30fps). The pilot's plain chips have no press scale at all; only Joybot, Export and scene cards do |
 | 16 | Every chip and button that has an icon in the pilot has it on the phone. Lid previews are drawn lids, not white boxes. | PILOT_03-head-setup, PILOT_17-arm-setup | ✅ 12-06, 43f96c921: What is this? is the green wand chip, From a picture… has the wand, Add by hand the plus, the tilt chips the flip, Remove the trash; It turns like a round thing is a tick box (check/16-chip-icons-and-tick-box) |
@@ -98,7 +98,7 @@ Key: ⬜ open · ↩️ sent back · ✅ ticked
 | 36 | Director's chair chips carry icons (Scene, Character, Shots). Only the one shown is lit, and none sits over the frame or another button. | PILOT_09-chair-open | ✅ 12-06, 92b06110a: Scene / Character / Shots carry their icons; the 16:9 button sits clear of the picture. In a scene the pilot also places the chips on the frame and lights each strip that shows, and the phone matches (check/36-chair-chips-in-a-scene: PILOT_09, then the pilot in a scene, then the phone) |
 | 37 | "A new scene on which set?" is a row of picture cards, one per set. | PILOT_11-new-scene-sheet | ✅ 12-06, b2d4545ed, check/37-set-cards |
 | 38 | Picking who comes in uses picture cards, each character once. Scene and character cards in the strip show thumbnails. | PILOT_10-scene-strip | ✅ 12-06, b2d4545ed, check/38-character-cards |
-| 39 | Scene Set up: Character / Object / Backdrop / Foreground add buttons, the set picture strip and the "In this scene" list. The header is the scene's name with the director icon, not "Topps". | PILOT_14-scene-setup | ↩️ 12-06, 92b06110a: the scene-name header with the director icon, the four add buttons, the set strip and In this scene are all there; the Scenes picture tile sits under the tabs, where the pilot has it to the left of the header and tabs; Character is lit cyan where the pilot's is the green go chip (check/39-BACK-scenes-tile-under-tabs) |
+| 39 | Scene Set up: Character / Object / Backdrop / Foreground add buttons, the set picture strip and the "In this scene" list. The header is the scene's name with the director icon, not "Topps". | PILOT_14-scene-setup | ✅ 12-06, 42ed622b8: Scenes tile left of the scene-name header and tabs, hint under the tabs, Character the green go chip, set strip and In this scene below (check/39-scenes-tile-left-green-character). Small: This scene's Rename carries a music-note icon |
 
 ## H. Export, Layers, feel
 
@@ -107,7 +107,7 @@ Key: ⬜ open · ↩️ sent back · ✅ ticked
 | 40 | Export: a three-way switch (Joy Creator file / One frame / Video), with tick boxes only for what goes in. | PILOT_13-export | ✅ 12-06, 92b06110a: Joy Creator file / One frame / Video switch with What goes ticks (Topps, The set), Send to Studio beside the go button, X to close (check/40-scene-export-switch-and-ticks) |
 | 41 | Export and the other dialogs use the house dialog kit with Joybot. | PILOT_13-export | ✅ 12-05, c5048bb75, PAIR_13-export |
 | 42 | Layers: fold arrows, a thumbnail for every group, part tags (LEFT ARM, HEAD, BODY), hidden layers dimmed, the pilot's row height. | PILOT_16-layers | ✅ 12-06, 77f8beaf5, check/42-layers |
-| 43 | Dragging stays smooth: 99% of frames under 17 ms and fewer than 5% janky, measured with gfxinfo on the Note 9. Re-measured at the final check. | (feel) | ✅ re-measured 12-06, 87ed33938 (with the new frost): pad and figure drags, 1154 frames, p50 10 ms, p99 17 ms, 1.73% janky |
+| 43 | Dragging stays smooth: 99% of frames under 17 ms and fewer than 5% janky, measured with gfxinfo on the Note 9. Re-measured at the final check. | (feel) | ↩️ final check 12-06, 42ed622b8: in a scene it passes (p50 11 ms, p99 18 ms, 3% janky), but with the character alone in Perform the room drops to about 22 ms a frame (98% janky) about 12-15 s after the last touch, idle or dragging, and stays there; it comes back to 11-13 ms for a while after a fresh launch. Not caused by Never still (same with it off). Battery 30 °C, no heat. Earlier passes were measured right after touches or in a scene (check/43-BACK-character-alone-slow-when-idle) |
 
 ## Tick log
 
@@ -135,6 +135,8 @@ Key: ⬜ open · ↩️ sent back · ✅ ticked
 | 2026-12-06 | 39 | ↩️ | 92b06110a | Scenes tile under the tabs; Character chip lit instead of green |
 | 2026-12-06 | 12, 24 | ✅ | 14eab7508 | Lane K fixes seen side by side on the Note 9 |
 | 2026-12-06 | 13 | ↩️ | 14eab7508 | Pin and label cover the other eye; zoom looser than the pilot (the lead expected this) |
+| 2026-12-06 | 13, 39 | ✅ | 42ed622b8 | Lanes L and M seen side by side on the Note 9 |
+| 2026-12-06 | 43 | ↩️ | 42ed622b8 | Final re-measure: character alone in Perform slows to 22 ms after ~15 s idle |
 
 ---
 

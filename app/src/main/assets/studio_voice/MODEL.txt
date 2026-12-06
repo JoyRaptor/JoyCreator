@@ -1,5 +1,8 @@
 Studio Voice uses the somnolent-hogwash 2018-09-01 speech model from the upstream rnnoise-models collection.
 Source: https://github.com/GregorR/rnnoise-models/tree/master/somnolent-hogwash-2018-09-01
-Git blob: f86e9efd3d78ec91b2d18cfd2262fe991fcb1d35
-SHA-256: 70bb6685eb0c2a1d18e2918dca3fbfbd39317010b1802eb1b6ea73a92f3fdec0
+Upstream git blob: f86e9efd3d78ec91b2d18cfd2262fe991fcb1d35
+Upstream SHA-256: 70bb6685eb0c2a1d18e2918dca3fbfbd39317010b1802eb1b6ea73a92f3fdec0
+Shipped file: sh-pad4.rnnn, made with tools/studio-voice/pad_rnnn_model.py (adds 2 silent VAD neurons so
+FFmpeg arnndn's 4-wide dot products never read unset memory; same output where the original ran correctly).
+Shipped SHA-256: 787eadcb91dd3c04663ac2f3260620b4c95cfb6f9cbb4716a19487958b6505a5
 The upstream README states that its model data is not subject to copyright.

@@ -2833,6 +2833,14 @@ public class EditorTimelineView extends View {
         return end;
     }
     
+    /**
+     * What the ruler and rows cover: the spine's length, or where the last sound ends in a sound-only project
+     * (STU-4, {@link DrawnSpan}). Equal to {@code totalEffectiveMs} whenever there is a spine clip.
+     */
+    private long drawnSpanMs() {
+        return DrawnSpan.spanMs(segments.size(), totalEffectiveMs, getTimelineEndMs());
+    }
+
     private void clampScroll() {
         if (contentWidthPx <= 0 || getWidth() <= 0) return;
         
@@ -2949,9 +2957,12 @@ public class EditorTimelineView extends View {
     private void computeRects() {
         segRects.clear();
         if (segments.isEmpty()) {
+            // STU-4 (Note 9, 12-05): a sound-only project has no spine clip but still has its sounds to lay out.
+            // This returned here, so they never got rects or a width and the whole timeline stayed blank.
             contentWidthPx = 0;
             segRectsSpineTopPx = Float.NaN;
             segRectsSpineHeightPx = Float.NaN;
+            computeAudioClipRects();
             return;
         }
         float tTop = masterContentTopPx();
@@ -2983,11 +2994,16 @@ public class EditorTimelineView extends View {
         // MMR work + unbounded bitmap retention (memory pressure → GC stalls →
         // ANR) once a project had many clips.
 
+        computeAudioClipRects();
+    }
+
+    /** The sound clips' rects (and the width they need), from {@link #computeRects}, with or without a spine. */
+    private void computeAudioClipRects() {
         // Compute audio clip rectangles (stacked into lanes so overlapping clips
         // — e.g. music under narration — get their own row instead of piling up).
         audioClipRects.clear();
         recomputeAudioLanes();
-        if (!audioClips.isEmpty() && totalEffectiveMs > 0) {
+        if (!audioClips.isEmpty() && drawnSpanMs() > 0) {
             float audioTop = audioBandTopPx();
             for (int i = 0; i < audioClips.size(); i++) {
                 AudioClip ac = audioClips.get(i);
@@ -3216,7 +3232,8 @@ public class EditorTimelineView extends View {
             canvas.drawRect(0, audioTop, w, audioBot, audioTrackBgPaint);
         }
 
-        if (segments.isEmpty() || segRects.isEmpty()) return;
+        // STU-4: a sound-only project (no spine clip) still draws its ruler, sound rows and playhead.
+        if (DrawnSpan.drawsNothing(segments.isEmpty() ? 0 : segRects.size(), audioClips.size())) return;
 
         // Apply scroll offset
         canvas.save();
@@ -3308,7 +3325,7 @@ public class EditorTimelineView extends View {
                 liveTimeline != null ? liveTimeline.getAudioCrossfades() : null);
         layerRowRenderer.layout(canvas, layerTracks, audioLayerTracks, getM6RowsTopPx(),
                 audioBandTopPx(), w,
-                scrollOffsetPx, totalEffectiveMs, this::timeToX,
+                scrollOffsetPx, drawnSpanMs(), this::timeToX,
                 layerGestureController != null && layerGestureController.isMoveDragActive(),
                 layerGestureController != null ? layerGestureController.getSelectedItemId() : null);
 
@@ -3319,7 +3336,7 @@ public class EditorTimelineView extends View {
         // Audio tapes carry their words too — see drawAudioTranscripts. Drawn here, in the same
         // content-x / screen-y space as the handles below, and AFTER layout() because that is
         // what establishes the row geometry itemBodyRect reads.
-        drawAudioTranscripts(canvas, totalEffectiveMs);
+        drawAudioTranscripts(canvas, drawnSpanMs());
         drawTextAnimHandles(canvas);
         // Motion-range window carrots — after the amber carets so the purple window reads as
         // wrapping them (it does: the window is where the whole entrance+exit tape runs).
@@ -3345,7 +3362,7 @@ public class EditorTimelineView extends View {
         // space, so they ride the same translate as the rows themselves.
         if (!marqueeSelectedIds.isEmpty()) {
             layerRowRenderer.drawMultiSelection(canvas, marqueeSelectedIds, getM6RowsTopPx(),
-                    totalEffectiveMs, this::timeToX);
+                    drawnSpanMs(), this::timeToX);
         }
         drawMarqueeBox(canvas);
 
@@ -4538,7 +4555,8 @@ public class EditorTimelineView extends View {
     }
 
     private void drawRuler(Canvas canvas, int viewW) {
-        if (totalEffectiveMs <= 0) return;
+        final long spanMs = drawnSpanMs();   // STU-4: a sound-only project has a ruler too
+        if (spanMs <= 0) return;
         
         // Dynamic label interval based on zoom (like professional editors)
         // Calculate minimum pixels between labels to avoid overlap (~60dp)
@@ -4577,13 +4595,13 @@ public class EditorTimelineView extends View {
         // ±1 interval of margin so a label whose center sits just off-screen still paints its
         // on-screen half.
         final long rulerVisStartMs = Math.max(0L, xToTime(scrollOffsetPx));
-        final long rulerVisEndMs = Math.min(totalEffectiveMs, xToTime(scrollOffsetPx + viewW));
+        final long rulerVisEndMs = Math.min(spanMs, xToTime(scrollOffsetPx + viewW));
 
         // Draw minor ticks (finest detail) - skip if too dense
         if (dpPerSecondPx > 25f * density) {  // Only show when zoomed in enough
             rulerTickPaint.setStrokeWidth(1f * density);
             long tStart = Math.max(0L, (rulerVisStartMs / minorInterval - 1) * minorInterval);
-            long tEnd = Math.min(totalEffectiveMs, rulerVisEndMs + minorInterval);
+            long tEnd = Math.min(spanMs, rulerVisEndMs + minorInterval);
             for (long t = tStart; t <= tEnd; t += minorInterval) {
                 if (t % mediumInterval == 0) continue;  // Skip medium/major ticks
                 float x = timeToX(t);
@@ -4595,7 +4613,7 @@ public class EditorTimelineView extends View {
         if (labelInterval > mediumInterval) {
             rulerTickPaint.setStrokeWidth(1.5f * density);
             long tStart = Math.max(0L, (rulerVisStartMs / mediumInterval - 1) * mediumInterval);
-            long tEnd = Math.min(totalEffectiveMs, rulerVisEndMs + mediumInterval);
+            long tEnd = Math.min(spanMs, rulerVisEndMs + mediumInterval);
             for (long t = tStart; t <= tEnd; t += mediumInterval) {
                 if (t % labelInterval == 0) continue;  // Skip labeled ticks
                 float x = timeToX(t);
@@ -4607,7 +4625,7 @@ public class EditorTimelineView extends View {
         rulerTickPaint.setStrokeWidth(2f * density);
         {
             long tStart = Math.max(0L, (rulerVisStartMs / labelInterval - 1) * labelInterval);
-            long tEnd = Math.min(totalEffectiveMs, rulerVisEndMs + labelInterval);
+            long tEnd = Math.min(spanMs, rulerVisEndMs + labelInterval);
             for (long t = tStart; t <= tEnd; t += labelInterval) {
                 float x = timeToX(t);
                 String text = fmtTime(t);
@@ -4648,7 +4666,7 @@ public class EditorTimelineView extends View {
         // UNIFORM TIME AXIS: one second is the same width everywhere and the spine starts at the edge padding, so this
         // is a straight line (what the old segment walk worked out too, when clips abutted). Clips that overlap at a
         // transition (STU-5 choice A) need no special case.
-        if (segRects.isEmpty()) return 0;
+        if (segRects.isEmpty() && audioClips.isEmpty()) return 0;   // STU-4: sounds alone have a time axis too
         return edgePaddingPx + (timeMs / 1000f) * dpPerSecondPx;
     }
 
@@ -4661,7 +4679,7 @@ public class EditorTimelineView extends View {
      */
     private long xToTime(float x) {
         // The inverse of timeToX: a straight line, never before 0.
-        if (segments.isEmpty() || segRects.isEmpty()) return 0;
+        if ((segments.isEmpty() || segRects.isEmpty()) && audioClips.isEmpty()) return 0;
         return Math.max(0L, (long) (((x - edgePaddingPx) / dpPerSecondPx) * 1000f));
     }
 

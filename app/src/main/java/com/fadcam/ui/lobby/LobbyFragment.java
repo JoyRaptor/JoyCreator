@@ -497,6 +497,13 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         if (libraryGlance != null) libraryGlance.cancel();
         unregisterExportWatch();
         hairlineFill = null;
+        // TAB-1 (12-05, cloud emulator after `wm size`): a window resize can take the fragment away while the
+        // strip's posted centring and settle are still queued; they then measured with dp() on a fragment with
+        // no context and the whole app crashed. Drop the queued settle, and let every strip callback see the
+        // strip is gone (they all check these for null).
+        if (marqueeSettle != null) ui.removeCallbacks(marqueeSettle);
+        marquee = null;
+        marqueeScroll = null;
         super.onDestroyView();
     }
 
@@ -900,7 +907,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
      * the animation.
      */
     private void layoutMarquee() {
-        if (marquee == null || marqueeScroll == null) return;
+        if (marquee == null || marqueeScroll == null || !isAdded()) return;
         int n = marquee.getChildCount();
         if (n == 0) return;
         float p = marqueeScroll.getScrollX() + dp(18);
@@ -988,6 +995,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         marqueeScroll.smoothScrollTo(scrollTargetFor(word), 0);
         ui.postDelayed(() -> {
             marqueeSnapping = false;
+            if (!isAdded() || marquee == null) return;   // the lobby went away mid-snap (a resize, a room opened)
             if (commit) commitActive(word);
             layoutMarquee();
         }, Motion.MENU);
@@ -995,7 +1003,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
 
     /** Snap to whichever word is nearest the gutter. */
     private void settleMarquee() {
-        if (marquee == null || marqueeScroll == null || marquee.getChildCount() == 0) return;
+        if (marquee == null || marqueeScroll == null || marquee.getChildCount() == 0 || !isAdded()) return;
         int x = marqueeScroll.getScrollX();
         View best = null;
         int bestD = Integer.MAX_VALUE;
@@ -1025,7 +1033,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
      * dial with no end to hit in either direction.
      */
     private void recentreCopies(View word) {
-        if (marqueeScroll == null || marquee.getChildCount() == 0) return;
+        if (marquee == null || marqueeScroll == null || marquee.getChildCount() == 0) return;
         int per = rooms.size();
         int index = marquee.indexOfChild(word);
         if (index / per == 1) return;
@@ -1037,7 +1045,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
 
     /** Put the active room in the gutter, in the middle copy. */
     private void centreOnActive() {
-        if (marquee == null || marqueeScroll == null) return;
+        if (marquee == null || marqueeScroll == null || !isAdded()) return;
         View mid = marquee.getChildAt(rooms.size() + active);
         if (mid != null) marqueeScroll.scrollTo(scrollTargetFor(mid), 0);
     }

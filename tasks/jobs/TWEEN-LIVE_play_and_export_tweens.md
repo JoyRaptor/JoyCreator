@@ -48,11 +48,23 @@ saved setting and the maths exist but nothing on screen uses them: no toggle, pl
 5. **Phone proof** on the Note 9 under the lock (read `mCurrentFocus` before every tap), docs.
 
 ## What is left
-- [ ] Piece 1
-- [ ] Piece 2
-- [ ] Piece 3
-- [ ] Piece 4
-- [ ] Piece 5
+- [x] Piece 1 (core): `TweenPlayback`, `TweenFrameCache`, `TweenScene.buildLive`, `ClipPlaybackScheduler.step`;
+      failing-first run 47566495613 (17 new tests failed on stubs, every old test passed), then green.
+- [x] Piece 2 (engine): `TweenOverlayPlan` (pure, 4 tests) + `TweenPreviews` + small `GlPaintEngine` hooks
+      (`setTweenPreviews`, overlay in `buildProjection`, freed on stop / edit / new document / context loss / release,
+      48 MB budget; a plain tick between tweening holds hides the in-between but keeps it for the next loop).
+- [x] Piece 3 (screen): `BoardRuntimeController` wakes every tween tick and sends samples through
+      `Host.previewTweens`; frame menu row "Tween to next frame" / "Stop the tween" (`FrameTweenToggle`: one undo
+      step, a 1-tick frame is held for 2 in the same change, a sentence says so); strip cells of tweening frames are
+      cyan with a cyan "×n" and a hover label. The row is a menu text toggle, not a tick box (follow-up).
+- [x] Piece 4 (export): `TweenExportRenderer` (board export and the Studio handoff) draws plain frames exactly as
+      before and in-betweens from tiles the engine redraws for that sample (`tweenExportTiles`), same compositor as
+      the screen. Play-all export (`SceneAnimExportRunner`) still exports tweens plain (follow-up).
+- [ ] Piece 5: Note 9 `tweenProbe` (in-between on screen = export = a real edit, exact RGBA8; loop reuse; stop frees;
+      document, lines and undo untouched) and a hands-on look; docs.
+- Cloud on `6d7c84284`: jb-core 3134/0 failed, jb-androidkit 1481/0, jb-android 740/0 (run alone: in one run with
+  the other suites Gradle's configuration cache fails before any test, a tooling fault); APK built.
+- Refused plainly with a sentence (plays the frames): turned/scaled watercolour washes, captured lines, tile boards.
 
 ## Specs, handoffs and evidence
 - [JB-5.40 tweens spec](../joybrush/specs/JB-5.40_tweens.md) (decisions T1-T9).

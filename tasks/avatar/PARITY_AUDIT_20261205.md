@@ -1,4 +1,123 @@
-# Avatar Studio: independent look-and-feel parity audit, pilot vs phone (2026-12-05)
+# Avatar Studio: ship checklist, pilot vs phone (started 2026-12-05)
+
+**Status: 3 of 43 ticked.** Avatar goes to the owner's Note 20 only when all 43 are ticked (owner's rule, 12-05).
+
+**The rule:** an item is ticked only by the checker, the auditor session that did not build it. The checker ticks
+only after seeing the item on the Note 9, side by side with the pilot screenshot named on the item. A passing test
+or an emulator shot is not enough.
+
+**How an item moves**
+1. The build session lands the work on `joy-creator` and messages the checker with the item numbers and the commit.
+2. The checker installs a cloud build of that commit on the Note 9, under the phone lock. The checker then puts the
+   phone in the same state as the pilot picture and saves a pair in
+   `tasks/screens/avatar-parity-20261205/check/NN-<item>.jpg`, pilot on the left.
+3. The item then becomes either ✅ (with the date, commit and pair) or ↩️ (sent back, with the reason in one line).
+   A ↩️ item goes back to ⬜ when the build session resubmits it.
+4. If a later check finds a ticked item broken again, it goes back to ↩️.
+5. The checker messages the count (X of 43) to the coordinating session every time it changes.
+
+**"Same as the pilot"** means the same parts in the same places, in the same order, with the same icons, the same
+words and the same lit state. It also means the motion is the same and the screen reacts to the same taps. Sizes
+follow the drawn dp; colours come from the global palette; small font differences are fine.
+
+The pilot is `tools/avatarlab/` at 375 x 812, character Topps. Pilot pictures are in
+`tasks/screens/avatar-parity-20261205/` (`PILOT_NN-*.jpg`). The appendix holds the original findings: what the phone
+did on 12-05 and the suggested fix for each.
+
+Key: ⬜ open · ↩️ sent back · ✅ ticked
+
+## A. Broken things
+
+| # | Same as the pilot means | Pilot picture | State |
+|---|---|---|---|
+| 1 | Tapping any zone of the body map (Body included) opens that part's card. No crash on any zone. | PILOT_02-character-setup | ⬜ |
+| 2 | Lobby: Open on a scene opens that scene in the Avatar room. Android's "Open with" picker never appears. | (lobby: phone only) | ⬜ |
+| 3 | Lobby: the Avatar door shows the real picture of the last character or scene, not a placeholder. | (lobby: phone only) | ⬜ |
+| 4 | Lobby: New starts a new avatar, not Topps. | (lobby: phone only) | ⬜ |
+| 5 | A new scene arrives with the open character in it. Perform works straight away; no "comes next" text anywhere. | PILOT_12-scene-meadow | ⬜ |
+
+## B. Every screen
+
+| # | Same as the pilot means | Pilot picture | State |
+|---|---|---|---|
+| 6 | Top bar: menu, unsaved dot with the character's name, undo, redo, Export, and the round Joybot button. | PILOT_06-perform | ⬜ |
+| 7 | The Joybot button opens Joybot's sheet as in the pilot. | PILOT_15-joybot-sheet | ⬜ |
+| 8 | The unsaved dot turns on only after a real edit; opening Export does not turn it on. | PILOT_13-export | ⬜ |
+| 9 | Stage has the faint grid and the dashed ground line. | PILOT_04-arrange | ⬜ |
+| 10 | The figure fits with the pilot's margins; the scene/character strip never covers the feet. | PILOT_06-perform | ⬜ |
+| 11 | In a scene, the 16:9 frame sits on Joy Creator's doodle backdrop. | PILOT_12-scene-meadow | ⬜ |
+| 12 | Round drag rings on the hands and feet in Motion and Perform. | PILOT_05-motion | ⬜ |
+| 13 | Picking a part zooms onto it and dims the rest; eyes get their rim. | PILOT_18-eye-setup | ⬜ |
+| 14 | The hint is the glass pill at the top left, with that part's own line (bold part name and sentence). | PILOT_03-head-setup, PILOT_18-eye-setup | ⬜ |
+| 15 | Motion as in the pilot: the path pill slides in and out, the stage zoom is eased, chips scale when pressed and tab changes crossfade. Judged live on both, not only from stills. | PILOT_03-head-setup (live) | ⬜ |
+| 16 | Every chip and button that has an icon in the pilot has it on the phone. Lid previews are drawn lids, not white boxes. | PILOT_03-head-setup, PILOT_17-arm-setup | ⬜ |
+| 17 | The path is the slanted gradient pill for where you are, with the parent shown as a dim tab. The angle shown in the path is right (no "Left Profile" on a frontal head). | PILOT_03-head-setup | ⬜ |
+| 18 | The body map's words can be tapped (at least 32 dp), not only its lines; the zone in hand is lit cyan. | PILOT_02-character-setup | ⬜ |
+
+## C. Menu
+
+| # | Same as the pilot means | Pilot picture | State |
+|---|---|---|---|
+| 19 | The menu can be read: its text never prints over the panel behind it (see-through rule kept, with its own fill or blur). Title "Avatar Studio" with Open / Save / Export icons. | PILOT_01-menu | ⬜ |
+| 20 | Picture cards: Create new avatar (gradient), then each character once with its picture, then Create new scene. The four "Create new avatar: ..." rows are folded under the one Create card. | PILOT_01-menu | ⬜ |
+
+## D. Set up cards
+
+| # | Same as the pilot means | Pilot picture | State |
+|---|---|---|---|
+| 21 | Character level: Body pins on the picture (Chest, Size, Hips, Ground). The card has Your face, Which way it faces, Limbs and Its own turn drawings. | PILOT_02-character-setup | ⬜ |
+| 22 | Head card starts with Its angles pad, with the diamonds between its dots. | PILOT_03-head-setup | ⬜ |
+| 23 | Arm card starts with Its drawings strip, Resting pose, Flip elbow and Try this drawing. Its sub-part row lists the arm's parts, not the head's. | PILOT_17-arm-setup | ⬜ |
+| 24 | Eye card starts with Eyelids. The eye's Turns-about pin sits on the eye, not between the eyes. | PILOT_18-eye-setup | ⬜ |
+| 25 | Section order as in the pilot on every card: What is this / Rename / Remove at the bottom, not the top. One label column width per card. | PILOT_03, 17, 18 | ⬜ |
+| 26 | Flip elbow is the small round arrow on the stage, not a pin label. | PILOT_17-arm-setup | ⬜ |
+
+## E. Arrange and Motion
+
+| # | Same as the pilot means | Pilot picture | State |
+|---|---|---|---|
+| 27 | Arrange: a drawn box with square corner handles, all inside the stage and none under the top bar. A round turn handle below, and the Turns-about pin. | PILOT_04-arrange | ⬜ |
+| 28 | Arrange: the stance row sits on the stage with little character pictures. Back one / Forward one / Very back / Very front have icons. | PILOT_04-arrange | ⬜ |
+| 29 | Motion: the stage zooms out to the whole figure on the ground line, with Back to Arrange and Hold this pose on the stage. No Set up selection box. | PILOT_05-motion | ⬜ |
+
+## F. Perform
+
+| # | Same as the pilot means | Pilot picture | State |
+|---|---|---|---|
+| 30 | Perform turns the accent pink (from the global palette) and hides the part header. | PILOT_06-perform | ⬜ |
+| 31 | A big ring record button. The take bar stays pinned while the controls scroll. | PILOT_06-perform | ⬜ |
+| 32 | Chips with icons (Mic, Voice file, Face, Joystick, moods). Joystick is off by default, and there is no extra Blink button. | PILOT_06-perform, PILOT_07-perform-lower | ⬜ |
+| 33 | "Alive by itself" items are lit chips, not tick boxes. The panel ends with a "Use it" row (Export, Sprite sheet). | PILOT_07-perform-lower | ⬜ |
+| 34 | Mood chips carry their eyelid icons; the weather slider has its words at both ends. | PILOT_08-perform-mood | ⬜ |
+| 35 | Recording a take works: red ring, timeline, lanes, play, undo. | PILOT_06-perform | ✅ 12-05, c5048bb75, PHONE_08-recording-in-scene |
+
+## G. Scenes
+
+| # | Same as the pilot means | Pilot picture | State |
+|---|---|---|---|
+| 36 | Director's chair chips carry icons (Scene, Character, Shots). Only the one shown is lit, and none sits over the frame or another button. | PILOT_09-chair-open | ⬜ |
+| 37 | "A new scene on which set?" is a row of picture cards, one per set. | PILOT_11-new-scene-sheet | ⬜ |
+| 38 | Picking who comes in uses picture cards, each character once. Scene and character cards in the strip show thumbnails. | PILOT_10-scene-strip | ⬜ |
+| 39 | Scene Set up: Character / Object / Backdrop / Foreground add buttons, the set picture strip and the "In this scene" list. The header is the scene's name with the director icon, not "Topps". | PILOT_14-scene-setup | ⬜ |
+
+## H. Export, Layers, feel
+
+| # | Same as the pilot means | Pilot picture | State |
+|---|---|---|---|
+| 40 | Export: a three-way switch (Joy Creator file / One frame / Video), with tick boxes only for what goes in. | PILOT_13-export | ⬜ |
+| 41 | Export and the other dialogs use the house dialog kit with Joybot. | PILOT_13-export | ✅ 12-05, c5048bb75, PAIR_13-export |
+| 42 | Layers: fold arrows, a thumbnail for every group, part tags (LEFT ARM, HEAD, BODY), hidden layers dimmed, the pilot's row height. | PILOT_16-layers | ⬜ |
+| 43 | Dragging stays smooth: 99% of frames under 17 ms and fewer than 5% janky, measured with gfxinfo on the Note 9. Re-measured at the final check. | (feel) | ✅ 12-05, c5048bb75 (p50 10 ms, p99 17 ms, 1.5% janky) |
+
+## Tick log
+
+| Date | Item | Result | Commit | Pair / reason |
+|---|---|---|---|---|
+| 2026-12-05 | 35, 41, 43 | ✅ | c5048bb75 | Found already right during the audit |
+
+---
+
+# Appendix: original audit findings (2026-12-05)
 
 **Why:** the owner tried Avatar Studio on his phone and said it "looks in no way, shape, or form done". The lanes had
 self-graded about 168 of 197 points done. This audit does not use their grades: every verdict below comes from a
@@ -17,7 +136,7 @@ screenshot taken today, pilot and phone side by side.
   Add pictures, a full export run, every Motion slider one by one. Phone feel was judged from screenshots, one
   frame-time reading, and the code (no screen recording).
 
-## The honest recount
+### The honest recount
 
 25 checks (screens, flows, and whole-room qualities like motion and icons):
 
@@ -35,11 +154,11 @@ on that test the room fails nearly everywhere. Counting a point as done only whe
 the phone, I estimate **under a third of the 197** pass. To prove that row by row, the build session should re-grade
 each PARITY.md row against a phone screenshot beside the pilot's, as this audit does.
 
-## Ranked gaps, biggest visible first
+### Ranked gaps, biggest visible first
 
 Each: what the pilot does, what the phone does, the fix. Picture names are in `tasks/screens/avatar-parity-20261205/`.
 
-### 1. 🔴 Tapping Body on the body map crashes the app
+#### 1. 🔴 Tapping Body on the body map crashes the app
 - **Pilot:** Body opens the body card (Chest ring, Size, Hips, Ground pins).
 - **Phone:** the screen goes black and the app restarts at the lobby (`PHONE_02b-setup-tap-body-CRASH.jpg`,
   `PHONE_crash-body-map-body-tap.txt`): `NullPointerException` at `PinsLayer.dots(PinsLayer.java:141)`.
@@ -48,7 +167,7 @@ Each: what the pilot does, what the phone does, the fix. Picture names are in `t
 - **Fix:** only add the flip arrow when `isLimb`, or fall back to "Flip elbow" when `pn` is null. Add a cards-test step
   that taps every body-map zone on Topps and fails on a crash.
 
-### 2. 🔴 The lobby's Avatar "Open" button opens Android's "Open with" app picker
+#### 2. 🔴 The lobby's Avatar "Open" button opens Android's "Open with" app picker
 - **Pilot:** n/a (no lobby), but the room must open what the card shows.
 - **Phone:** with "New scene 1" as the last item, Open pops the system chooser listing other apps
   (`PHONE_00b-lobby-open-scene-BROKEN-open-with.jpg`). The "Last character" picture is a grey placeholder glyph, not
@@ -56,7 +175,7 @@ Each: what the pilot does, what the phone does, the fix. Picture names are in `t
 - **Fix:** route a scene item to `AvatarRoomActivity` with the scene id (explicit intent, not a view intent); show the
   scene's or character's real thumbnail on the door; make "New" start a new avatar (or rename it).
 
-### 3. ⬜ No motion anywhere: the room never animates
+#### 3. ⬜ No motion anywhere: the room never animates
 - **Pilot:** the path pill slides in and out (`crumbIn` 0.22 s / `crumbOut` 0.15 s), chips and ticks press-scale, the
   stage zooms onto the part in hand and dims the rest, the Joybot button glows when it has an idea, the menu button
   nudges. Motion stage zooms out to the whole figure on its ground line; Perform shrinks the panel.
@@ -66,7 +185,7 @@ Each: what the pilot does, what the phone does, the fix. Picture names are in `t
 - **Fix:** reverse row 18. Port the crumb slide, a 150 to 220 ms eased stage zoom-to-part with the dim, press-scale
   from SheetKit on every chip, and tab-change crossfade. Keep it cheap (view properties only).
 
-### 4. 🟠 The menu is unreadable and has no pictures
+#### 4. 🟠 The menu is unreadable and has no pictures
 - **Pilot:** a sheet titled Avatar Studio with Open / Save / Export icons, 96 x 124 picture cards (Create new avatar in
   the purple gradient, Topps with his picture, Joybot, Pip), a Create new scene card, then rows (`PAIR_01-menu.jpg`).
 - **Phone:** a see-through drawer with nothing behind its words, so its text prints over the panel's text and sliders
@@ -76,14 +195,14 @@ Each: what the pilot does, what the phone does, the fix. Picture names are in `t
   (as Studio's drawers) or blur. Port the pilot's picture cards (`Thumbs` already makes part previews), dedupe
   characters, add Create new scene, fold the four create rows under the one Create card.
 
-### 5. 🟠 The top bar is missing the title and Joybot
+#### 5. 🟠 The top bar is missing the title and Joybot
 - **Pilot:** menu, unsaved dot + character name, undo, redo, Export, Joybot (round purple button) (`PAIR_06-perform.jpg`).
 - **Phone:** menu, undo, redo, a dot, Export. No name, no Joybot. Studio on the same phone has both
   (`REF_studio-house-look-note9.jpg`).
 - **Fix:** use Studio's top bar: title centred (tap to rename), Joybot button on the right, as the "studio top bar only
   phone upright" ruling places it.
 
-### 6. 🟠 The stage looks unfinished: oversized character, no ground, no frame backdrop
+#### 6. 🟠 The stage looks unfinished: oversized character, no ground, no frame backdrop
 - **Pilot:** faint grid, dashed ground line, character at a sensible size with round drag handles on hands and feet;
   in a scene the 16:9 frame sits on Joy Creator's doodle backdrop (`PAIR_12-scene-meadow.jpg`).
 - **Phone:** flat black, no grid or ground line, Topps fills the whole stage and in Perform the scene/character strip
@@ -92,7 +211,7 @@ Each: what the pilot does, what the phone does, the fix. Picture names are in `t
   only when the director's chair is open (as the pilot) or reserve its height; put Studio's doodle backdrop behind the
   frame; draw the hand/foot rings in Motion and Perform.
 
-### 7. 🟠 The stage does not follow what you pick (no zoom, no dim, generic hint)
+#### 7. 🟠 The stage does not follow what you pick (no zoom, no dim, generic hint)
 - **Pilot:** picking the head or an eye zooms onto it and dims everything else; the eyes get a rim
   (`PAIR_18-eye-setup.jpg`). The hint is a glass pill at the top: "**Eyes.** Set how far the pupils travel...".
 - **Phone:** the whole character stays as it is whatever you pick; the hint is plain small text under the stage and
@@ -100,7 +219,7 @@ Each: what the pilot does, what the phone does, the fix. Picture names are in `t
 - **Fix:** zoom-and-dim on pick (with the motion in 3); move the hint into the top-left glass pill (LOOK_PARITY row 7,
   still open) and feed it the pilot's per-part lines from `al-cards.js`.
 
-### 8. 🔴 A new scene arrives empty; Perform in a scene is "comes next"
+#### 8. 🔴 A new scene arrives empty; Perform in a scene is "comes next"
 - **Pilot:** pick Meadow and the character you are on walks in with you; Perform works at once
   (`PAIR_12-scene-meadow.jpg`).
 - **Phone:** Meadow opens with nobody in it; the panel says "Everyone stands as set up. Playing and recording inside a
@@ -109,7 +228,7 @@ Each: what the pilot does, what the phone does, the fix. Picture names are in `t
 - **Fix:** bring the open character into a new scene; remove the "comes next" text (Perform does work once someone is
   in); show "Add someone" as the one action when the scene is empty.
 
-### 9. ⬜ Scene Set up has no "Add to the scene"
+#### 9. ⬜ Scene Set up has no "Add to the scene"
 - **Pilot:** Character / Object / Backdrop / Foreground buttons, a picture strip of sets, "In this scene" list, the
   scene's own card on the left with a picture (`PAIR_14-scene-setup.jpg`).
 - **Phone:** only set name chips (no pictures), a "Meadow · Backdrop" row and Rename / Undo / Leave / Delete. The
@@ -117,13 +236,13 @@ Each: what the pilot does, what the phone does, the fix. Picture names are in `t
 - **Fix:** port the four Add buttons and the set picture strip; title the panel with the scene's name and director
   icon as the pilot does.
 
-### 10. ⬜ The whole-character Set up card is empty
+#### 10. ⬜ The whole-character Set up card is empty
 - **Pilot:** at Topps level you get Body pins on the picture (Chest, Size, Hips, Ground) and the card's Your face,
   Which way it faces, Limbs, Its own turn drawings (`PAIR_02-character-setup.jpg`).
 - **Phone:** no pins, and the card says only "Pick a part above, or tap it in the Layers list."
 - **Fix:** show the body card at character level (the pilot treats the top level as the body). Depends on fix 1.
 
-### 11. 🟠 Perform's panel does not look like the pilot's
+#### 11. 🟠 Perform's panel does not look like the pilot's
 - **Pilot:** Perform turns the rail pink and hides the part header; record button is a big ring; take bar stays pinned
   while the controls scroll; chips carry icons (Mic, Voice file, Face, Joystick, moods); "Alive by itself" are lit
   chips; a "Use it" row with Export and Sprite sheet ends the panel (`PAIR_06-perform.jpg`, `PAIR_07-perform-lower.jpg`).
@@ -133,14 +252,14 @@ Each: what the pilot does, what the phone does, the fix. Picture names are in `t
 - **Fix:** pink accent in Perform (from the global palette), hide the header, pin the take bar, ring record button,
   icons on every chip, Joystick off by default, Use it row.
 
-### 12. 🟠 No icons on chips anywhere
+#### 12. 🟠 No icons on chips anywhere
 - **Pilot:** most chips and buttons carry a small line icon (Face pins, Reshape with pins, Back one, Copy this angle,
   Resting pose, Flip elbow, Guess pins again, Try this drawing, every mood).
 - **Phone:** text only, except the lid chips which show a white rectangle as their "picture" (`PHONE_03-head-setup.jpg`).
 - **Fix:** take the pilot's `al-icons.js` set (or Studio's matching icons) onto `RoomChip`; replace the white-box lid
   previews with a drawn lid icon.
 
-### 13. 🟠 Cards lead with the wrong things; the right tool is below the fold
+#### 13. 🟠 Cards lead with the wrong things; the right tool is below the fold
 - **Pilot:** each card starts with what that part is for: head = Its angles pad; arm = Its drawings strip with
   Resting pose / Flip elbow / Try this drawing; eye = Eyelids.
 - **Phone:** every card starts with What is this? / Rename / Remove, then Colour sets, then the part's own tools;
@@ -149,7 +268,7 @@ Each: what the pilot does, what the phone does, the fix. Picture names are in `t
 - **Fix:** reorder sections to the pilot's order (part's own tools first; What is this / Rename / Remove at the
   bottom); the sub-part row must follow the part in hand; draw the pad's diamonds; one label column width per card.
 
-### 14. 🟠 The path / breadcrumb is plain chips
+#### 14. 🟠 The path / breadcrumb is plain chips
 - **Pilot:** a slanted gradient pill for where you are ("Head", purple), the parent as a dim tab, a cyan body-map
   highlight of the zone (`PAIR_03-head-setup.jpg`).
 - **Phone:** plain round chips "Topps", icon, "Head"; on the eye it showed "Left Profile" in the path though the head
@@ -157,7 +276,7 @@ Each: what the pilot does, what the phone does, the fix. Picture names are in `t
 - **Fix:** port the slanted pill (Studio's slant rule) and its slide; make the map's labels tap targets of at least
   32 dp; check the path's angle folder entry.
 
-### 15. 🟠 Arrange's box and stance row
+#### 15. 🟠 Arrange's box and stance row
 - **Pilot:** a drawn box with square corner handles, a round turn handle under it and a "Turns about" pin; the stance
   row with little character pictures sits on the stage (`PAIR_04-arrange.jpg`).
 - **Phone:** four floating dots with no box (the top two are cut by the top bar), no turn handle; stances are stick
@@ -165,13 +284,13 @@ Each: what the pilot does, what the phone does, the fix. Picture names are in `t
 - **Fix:** draw the box outline and turn handle, keep handles inside the stage, move the stance row onto the stage with
   character thumbnails.
 
-### 16. 🟠 Motion's stage aids are missing
+#### 16. 🟠 Motion's stage aids are missing
 - **Pilot:** the figure zooms out, standing on the ground line, with Back to Arrange and Hold this pose buttons and the
   stance row on the stage (`PAIR_05-motion.jpg`).
 - **Phone:** the head's box from Set up stays drawn; none of those buttons on the stage.
 - **Fix:** the Motion stage layout from the pilot; drop the selection box in Motion.
 
-### 17. 🟠 Director's chair, set and character pickers are text lists
+#### 17. 🟠 Director's chair, set and character pickers are text lists
 - **Pilot:** chair chips with icons (Scene, Character, Shots), only the shown one lit; set picker with a picture per
   set (`PAIR_11-new-scene-sheet.jpg`).
 - **Phone:** chips without icons, two lit at once, overlapping the frame's edge (`PAIR_09-chair-open.jpg`); "A new scene
@@ -180,32 +299,32 @@ Each: what the pilot does, what the phone does, the fix. Picture names are in `t
 - **Fix:** icons and single selection on the chair chips; picture cards for sets and characters (the pilot's set
   renders and `Thumbs`); dedupe characters.
 
-### 18. 🟠 Export uses tick boxes for a one-of-three choice
+#### 18. 🟠 Export uses tick boxes for a one-of-three choice
 - **Pilot:** a three-way switch (Joy Creator file / One frame / Video), then What goes ticks (`PAIR_13-export.jpg`).
 - **Phone:** the house dialog look is right (good), but Joy Creator file / One frame / Video are tick boxes that act
   as one choice, and "Send to Studio" is a fourth tick.
 - **Fix:** a segmented switch for the three (the tick-box-for-on/off rule), ticks only for what goes.
 
-### 19. 🟠 Layers list is bare
+#### 19. 🟠 Layers list is bare
 - **Pilot:** fold arrows, a thumbnail for every group, a part tag (LEFT ARM, HEAD, BODY), dim rows for hidden layers
   (`PAIR_16-layers.jpg`).
 - **Phone:** names and eyes; thumbnails only on single drawings; no tags, no fold arrows, tall rows.
 - **Fix:** port the tags, fold arrows and group thumbnails; the pilot's row height.
 
-### 20. Smaller (each S)
+#### 20. Smaller (each S)
 - The unsaved dot turned on (cyan) when the Export sheet opened, with no edit made and undo still grey
   (`PHONE_13-export.jpg` vs `PHONE_16-layers.jpg`): check what marks the file changed.
 - The eye's "Turns about" pin sits between the eyes over the face (`PHONE_18-eye-setup.jpg`); check the eye's pivot.
 - "Flip elbow" shows as a pin label rather than the pilot's small round arrow.
 - Weather's slider has no words at its ends; mood chips have no eyelid icons.
 
-## What is already right (keep it)
+### What is already right (keep it)
 - The angle pad, moods, buttons, weather, stance switch, colour sets, follows and walk settings all work.
 - Recording a take: red ring, timeline and lanes, play and undo; smooth.
 - Export and other dialogs use the house dialog kit, with Joybot on them.
 - Dragging the head pad: 10 ms median frame, 99th percentile 17 ms, 1.5% janky frames (399 frames).
 
-## Order to build (suggested)
+### Order to build (suggested)
 1. Fix 1 and 2 (crash, lobby open) and 8 (character walks into a new scene): broken things first.
 2. Top bar, stage framing and the hint pill (5, 6, 7): the first thing he sees on every screen.
 3. Menu (4) and motion (3).

@@ -1,6 +1,6 @@
 # Avatar Studio: ship checklist, pilot vs phone (started 2026-12-05)
 
-**Status: 28 of 43 ticked** (7 sent back, 8 open; last check 2026-12-06 on 77f8beaf5).
+**Status: 33 of 43 ticked** (8 sent back, 2 open; last check 2026-12-06 on 87ed33938).
 
 **The rule:** an item is ticked only by the checker, the auditor session that did not build it. The checker ticks
 only after seeing the item on the Note 9, side by side with the pilot screenshot named on the item. A passing test
@@ -34,7 +34,7 @@ Key: ⬜ open · ↩️ sent back · ✅ ticked
 | 2 | Lobby: Open on a scene opens that scene in the Avatar room. Android's "Open with" picker never appears. | (lobby: phone only) | ✅ 12-06, 43c4aee55, check/02-lobby-open-scene |
 | 3 | Lobby: the Avatar door shows the real picture of the last character or scene, not a placeholder. | (lobby: phone only) | ✅ 12-06, 43c4aee55, check/03-door-picture |
 | 4 | Lobby: New starts a new avatar, not Topps. | (lobby: phone only) | ✅ 12-06, 43c4aee55, check/04-lobby-new |
-| 5 | A new scene arrives with the open character in it. Perform works straight away; no "comes next" text anywhere. | PILOT_12-scene-meadow | ↩️ 12-06, b2d4545ed (was ✅ on 43c4aee55): a new scene made while Set up is zoomed on a part stays on that zoom; the set never shows (check/05-BACK-new-scene-stuck-on-setup-zoom); also on 77f8beaf5: picking New scene 3 from the strip shows Topps alone on black under a "New scene 3 · Topps" title (check/05-BACK-scene-from-strip-shows-character) |
+| 5 | A new scene arrives with the open character in it. Perform works straight away; no "comes next" text anywhere. | PILOT_12-scene-meadow | ✅ 12-06, 87ed33938: from a zoomed arm in Set up, Menu > Create new scene > Room opens New scene 5 with the room and Topps; Empty > Arrange > Motion > Layers > Perform > the scene's card opens the meadow (check/05-new-scene-from-setup-and-from-strip) |
 
 ## B. Every screen
 
@@ -49,8 +49,8 @@ Key: ⬜ open · ↩️ sent back · ✅ ticked
 | 12 | Round drag rings on the hands and feet in Motion and Perform. | PILOT_05-motion | ↩️ 12-06, 43c4aee55: rings in Set up/Motion/Perform, but none in a scene (check/12-rings-BACK-none-in-scene) |
 | 13 | Picking a part zooms onto it and dims the rest; eyes get their rim. | PILOT_18-eye-setup | ↩️ 12-06, 43c4aee55: zoom + dim work, but picking an eye dims the eyes too and they get no rim (check/13-eye-BACK-dimmed-no-rim) |
 | 14 | The hint is the glass pill at the top left, with that part's own line (bold part name and sentence). | PILOT_03-head-setup, PILOT_18-eye-setup | ✅ 12-06, 43c4aee55, check/14-hint-pill |
-| 15 | Motion as in the pilot: the path pill slides in and out, the stage zoom is eased, chips scale when pressed and tab changes crossfade. Judged live on both, not only from stills. | PILOT_03-head-setup (live) | ↩️ 12-06, b2d4545ed: path slide now passes (check/15-path-slide-frames-30fps); chip press-scale still missing |
-| 16 | Every chip and button that has an icon in the pilot has it on the phone. Lid previews are drawn lids, not white boxes. | PILOT_03-head-setup, PILOT_17-arm-setup | ⬜ |
+| 15 | Motion as in the pilot: the path pill slides in and out, the stage zoom is eased, chips scale when pressed and tab changes crossfade. Judged live on both, not only from stills. | PILOT_03-head-setup (live) | ✅ 12-06, 87ed33938: chips now shrink while held (223 to 215 px) and ease back; path slide passed before (check/15-chip-press-frames, check/15-path-slide-frames-30fps). The pilot's plain chips have no press scale at all; only Joybot, Export and scene cards do |
+| 16 | Every chip and button that has an icon in the pilot has it on the phone. Lid previews are drawn lids, not white boxes. | PILOT_03-head-setup, PILOT_17-arm-setup | ↩️ 12-06, 87ed33938: most Set up chips have their icons now; still plain: What is this? (wand, green), From a picture… (wand), Add by hand (plus), the eye's tilt the other way chips (flip); It turns like a round thing is a chip, the pilot has a tick box (check/16-BACK-chips-missing-icons) |
 | 17 | The path is the slanted gradient pill for where you are, with the parent shown as a dim tab. The angle shown in the path is right (no "Left Profile" on a frontal head). | PILOT_03-head-setup | ✅ 12-06, b2d4545ed, check/17-18-26-arm-path-map-flip |
 | 18 | The body map's words can be tapped (at least 32 dp), not only its lines; the zone in hand is lit cyan. | PILOT_02-character-setup | ✅ 12-06, b2d4545ed, check/17-18-26-arm-path-map-flip |
 
@@ -58,18 +58,18 @@ Key: ⬜ open · ↩️ sent back · ✅ ticked
 
 | # | Same as the pilot means | Pilot picture | State |
 |---|---|---|---|
-| 19 | The menu can be read: its text never prints over the panel behind it (see-through rule kept, with its own fill or blur). Title "Avatar Studio" with Open / Save / Export icons. | PILOT_01-menu | ↩️ 12-06, b2d4545ed (was ✅ on 43c4aee55): the Perform panel's chips and words print through the menu, and through the Joybot sheet (check/19-BACK-panel-shows-through-menu) |
+| 19 | The menu can be read: its text never prints over the panel behind it (see-through rule kept, with its own fill or blur). Title "Avatar Studio" with Open / Save / Export icons. | PILOT_01-menu | ✅ 12-06, 87ed33938: Menu, its Create sheet and the Joybot sheet show the room blurred behind them, no words through, never solid (check/19-frost-menu-create-joybot) |
 | 20 | Picture cards: Create new avatar (gradient), then each character once with its picture, then Create new scene. The four "Create new avatar: ..." rows are folded under the one Create card. | PILOT_01-menu | ✅ 12-06, 43c4aee55, check/19-20-menu |
 
 ## D. Set up cards
 
 | # | Same as the pilot means | Pilot picture | State |
 |---|---|---|---|
-| 21 | Character level: Body pins on the picture (Chest, Size, Hips, Ground). The card has Your face, Which way it faces, Limbs and Its own turn drawings. | PILOT_02-character-setup | ⬜ |
-| 22 | Head card starts with Its angles pad, with the diamonds between its dots. | PILOT_03-head-setup | ⬜ |
-| 23 | Arm card starts with Its drawings strip, Resting pose, Flip elbow and Try this drawing. Its sub-part row lists the arm's parts, not the head's. | PILOT_17-arm-setup | ⬜ |
-| 24 | Eye card starts with Eyelids. The eye's Turns-about pin sits on the eye, not between the eyes. | PILOT_18-eye-setup | ⬜ |
-| 25 | Section order as in the pilot on every card: What is this / Rename / Remove at the bottom, not the top. One label column width per card. | PILOT_03, 17, 18 | ⬜ |
+| 21 | Character level: Body pins on the picture (Chest, Size, Hips, Ground). The card has Your face, Which way it faces, Limbs and Its own turn drawings. | PILOT_02-character-setup | ↩️ 12-06, 87ed33938: pins and sections match; the pilot's line under Face pins (Pin a point of your face…, al-facepins.js section) is missing (check/21-BACK-character-card-no-face-pins-note) |
+| 22 | Head card starts with Its angles pad, with the diamonds between its dots. | PILOT_03-head-setup | ↩️ 12-06, 87ed33938: the pad with its diamonds leads; missing the FRONTAL badge above Move the dots and its line Drag a dot to change when its drawing shows (check/22-BACK-head-no-frontal-badge) |
+| 23 | Arm card starts with Its drawings strip, Resting pose, Flip elbow and Try this drawing. Its sub-part row lists the arm's parts, not the head's. | PILOT_17-arm-setup | ↩️ 12-06, 87ed33938: strip, Resting pose, Flip elbow, Guess pins again, Try this drawing all there; Try this drawing is plain, the pilot's is the green go chip; two notes (Trying a drawing only looks… / Three pins per drawing…) sit between the strip and the chips, the pilot has none there (check/23-BACK-arm-try-chip-plain-extra-notes) |
+| 24 | Eye card starts with Eyelids. The eye's Turns-about pin sits on the eye, not between the eyes. | PILOT_18-eye-setup | ↩️ 12-06, 87ed33938: Eyelids leads and the pin sits on the eye; missing the FRONTAL badge and pad, the Try: relaxed / angry, sad / cheery sliders, Show the lids / Remove eyelids, the mirrored-pair line; the tilt chips read Left eye twice; the path skips Eyes (Head > Right eye) (check/24-BACK-eye-card-lid-controls-missing) |
+| 25 | Section order as in the pilot on every card: What is this / Rename / Remove at the bottom, not the top. One label column width per card. | PILOT_03, 17, 18 | ✅ 12-06, 87ed33938: What it is (What is this? / Rename / Remove) is last on the arm card; Back one / Forward one / Very back / Very front sit under In front or behind in Arrange (check/25-section-order-arm-and-arrange) |
 | 26 | Flip elbow is the small round arrow on the stage, not a pin label. | PILOT_17-arm-setup | ✅ 12-06, b2d4545ed, check/17-18-26-arm-path-map-flip |
 
 ## E. Arrange and Motion
@@ -87,7 +87,7 @@ Key: ⬜ open · ↩️ sent back · ✅ ticked
 | 30 | Perform turns the accent pink (from the global palette) and hides the part header. | PILOT_06-perform | ✅ 12-06, b2d4545ed, check/11-30-31-32-scene-perform |
 | 31 | A big ring record button. The take bar stays pinned while the controls scroll. | PILOT_06-perform | ✅ 12-06, b2d4545ed, check/11-30-31-32-scene-perform |
 | 32 | Chips with icons (Mic, Voice file, Face, Joystick, moods). Joystick is off by default, and there is no extra Blink button. | PILOT_06-perform, PILOT_07-perform-lower | ✅ 12-06, b2d4545ed, check/11-30-31-32-scene-perform |
-| 33 | "Alive by itself" items are lit chips, not tick boxes. The panel ends with a "Use it" row (Export, Sprite sheet). | PILOT_07-perform-lower | ↩️ 12-06, b2d4545ed: lit chips pass; Use it has Export only, no Sprite sheet (check/33-34-BACK-...) |
+| 33 | "Alive by itself" items are lit chips, not tick boxes. The panel ends with a "Use it" row (Export, Sprite sheet). | PILOT_07-perform-lower | ✅ 12-06, 87ed33938: Use it has Export and Sprite sheet; Alive by itself chips lit (check/33-use-it-sprite-sheet) |
 | 34 | Mood chips carry their eyelid icons; the weather row is "Breeze", a slider, and its value ("still", or a number with an arrow). (Corrected 12-06: the pilot has no words at the slider's ends; the first wording was the auditor's error.) | PILOT_08-perform-mood | ✅ 12-06, b2d4545ed, check/33-34-BACK-... (the slider half was a wrong criterion, not a phone gap) |
 | 35 | Recording a take works: red ring, timeline, lanes, play, undo. | PILOT_06-perform | ✅ 12-05, c5048bb75, PHONE_08-recording-in-scene |
 
@@ -107,7 +107,7 @@ Key: ⬜ open · ↩️ sent back · ✅ ticked
 | 40 | Export: a three-way switch (Joy Creator file / One frame / Video), with tick boxes only for what goes in. | PILOT_13-export | ↩️ 12-06, 77f8beaf5: the character export has the three-way switch, but a scene's export is still a four-row list with no What goes ticks (check/40-BACK-scene-export-is-a-list) |
 | 41 | Export and the other dialogs use the house dialog kit with Joybot. | PILOT_13-export | ✅ 12-05, c5048bb75, PAIR_13-export |
 | 42 | Layers: fold arrows, a thumbnail for every group, part tags (LEFT ARM, HEAD, BODY), hidden layers dimmed, the pilot's row height. | PILOT_16-layers | ✅ 12-06, 77f8beaf5, check/42-layers |
-| 43 | Dragging stays smooth: 99% of frames under 17 ms and fewer than 5% janky, measured with gfxinfo on the Note 9. Re-measured at the final check. | (feel) | ✅ re-measured 12-06, 43c4aee55 (with HERO-1): pad p99 13 ms 0% janky; figure drag p99 14 ms 0.26% janky |
+| 43 | Dragging stays smooth: 99% of frames under 17 ms and fewer than 5% janky, measured with gfxinfo on the Note 9. Re-measured at the final check. | (feel) | ✅ re-measured 12-06, 87ed33938 (with the new frost): pad and figure drags, 1154 frames, p50 10 ms, p99 17 ms, 1.73% janky |
 
 ## Tick log
 
@@ -126,6 +126,9 @@ Key: ⬜ open · ↩️ sent back · ✅ ticked
 | 2026-12-06 | 8, 27, 28, 29, 42 | ✅ | 77f8beaf5 | 8 re-run with my exact steps: dot stays grey; Export leaves it grey |
 | 2026-12-06 | 40 | ↩️ | 77f8beaf5 | Scene export is still a list |
 | 2026-12-06 | 5 | ↩️ (more) | 77f8beaf5 | Scene picked from the strip shows the character, not the scene |
+| 2026-12-06 | 5, 15, 19, 25, 33 | ✅ | 87ed33938 | Lane H and D3 fixes seen side by side on the Note 9 |
+| 2026-12-06 | 43 | ✅ re-measured | 87ed33938 | p99 17 ms, 1.73% janky with the new frost |
+| 2026-12-06 | 16, 21, 22, 23, 24 | ↩️ | 87ed33938 | Card details still short of the pilot; reasons on each row |
 
 ---
 

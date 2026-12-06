@@ -2248,7 +2248,27 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         if (b != null && b.length >= 4 && b[2] - b[0] > 1 && b[3] - b[1] > 1)
             box = cc.joycreator.avatar.ui.StageHint.focus(new float[]{(float) b[0], (float) b[1], (float) b[2], (float) b[3]}, n.role, stageIndex);
         stage.setFocus(box);
-        glStage.setSpot(character.json.optJSONObject("root"), n != null && stage.look() == 0 && !showLayers ? n.id : null);
+        java.util.List<String> lit = null;                                                      // the whole feature stays lit (both eyes), as the pilot's selIds
+        if (n != null && stage.look() == 0 && !showLayers) {
+            lit = new java.util.ArrayList<>();
+            for (CharacterDoc.Node m : featureMates(n)) lit.add(m.id);
+        }
+        glStage.setSpot(character.json.optJSONObject("root"), lit);
+    }
+
+    /** The parts the pilot takes in hand with this one: for a face feature, every part of it in the nearest folder holding another; else itself. */
+    private java.util.List<CharacterDoc.Node> featureMates(CharacterDoc.Node n) {
+        String g = cc.joycreator.avatar.ui.StageHint.group(n.role);
+        if (g != null) {
+            java.util.Map<String, CharacterDoc.Node> up = new java.util.HashMap<>();
+            character.walk((q, d, p) -> { if (p != null) up.put(q.id, p); });
+            for (CharacterDoc.Node a = up.get(n.id); a != null; a = up.get(a.id)) {
+                java.util.List<CharacterDoc.Node> mates = new java.util.ArrayList<>();
+                collectGroup(a, g, mates);
+                if (mates.size() >= 2) return mates;
+            }
+        }
+        return java.util.Collections.singletonList(n);
     }
 
     /**
@@ -2256,24 +2276,16 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
      * pick one eye, so both stay in view): every part of that feature inside the nearest folder that holds another of them.
      */
     private double[] featureBounds(CharacterDoc.Node n, cc.joycreator.avatar.ui.PoseRenderer r) {
-        String g = cc.joycreator.avatar.ui.StageHint.group(n.role);
         double[] own = r.restBounds(n);
-        if (g == null) return own;
-        java.util.Map<String, CharacterDoc.Node> up = new java.util.HashMap<>();
-        character.walk((q, d, p) -> { if (p != null) up.put(q.id, p); });
-        for (CharacterDoc.Node a = up.get(n.id); a != null; a = up.get(a.id)) {
-            java.util.List<CharacterDoc.Node> mates = new java.util.ArrayList<>();
-            collectGroup(a, g, mates);
-            if (mates.size() < 2) continue;
-            double[] u = null;
-            for (CharacterDoc.Node m : mates) {
-                double[] q = r.restBounds(m);
-                if (q == null || q.length < 4 || q[2] - q[0] <= 1 || q[3] - q[1] <= 1) continue;
-                u = u == null ? q.clone() : new double[]{Math.min(u[0], q[0]), Math.min(u[1], q[1]), Math.max(u[2], q[2]), Math.max(u[3], q[3])};
-            }
-            return u != null ? u : own;
+        java.util.List<CharacterDoc.Node> mates = featureMates(n);
+        if (mates.size() < 2) return own;
+        double[] u = null;
+        for (CharacterDoc.Node m : mates) {
+            double[] q = r.restBounds(m);
+            if (q == null || q.length < 4 || q[2] - q[0] <= 1 || q[3] - q[1] <= 1) continue;
+            u = u == null ? q.clone() : new double[]{Math.min(u[0], q[0]), Math.min(u[1], q[1]), Math.max(u[2], q[2]), Math.max(u[3], q[3])};
         }
-        return own;
+        return u != null ? u : own;
     }
 
     private static void collectGroup(CharacterDoc.Node a, String g, java.util.List<CharacterDoc.Node> out) {

@@ -147,13 +147,17 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
 
     /** Spotlight on the drawings of {@code nodeId} (every drawing under it; a mirror lights what it mirrors), or off with null. */
     public void setSpot(JSONObject root, String nodeId) {
+        setSpot(root, nodeId == null ? null : java.util.Collections.singletonList(nodeId));
+    }
+
+    /** Spotlight on the drawings of several parts at once (a face feature: both eyes, as the pilot's selIds), or off with null. */
+    public void setSpot(JSONObject root, java.util.Collection<String> nodeIds) {
         java.util.Set<String> ids = null;
-        if (root != null && nodeId != null) {
-            JSONObject n = findNode(root, nodeId);
-            if (n != null) {
-                ids = new java.util.HashSet<>();
-                artUnder(root, n, ids, 0);
-            }
+        if (root != null && nodeIds != null) for (String id : nodeIds) {
+            JSONObject n = id == null ? null : findNode(root, id);
+            if (n == null) continue;
+            if (ids == null) ids = new java.util.HashSet<>();
+            artUnder(root, n, ids, 0);
         }
         java.util.Set<String> was = spot;
         if (ids == null ? was == null : ids.equals(was)) return;

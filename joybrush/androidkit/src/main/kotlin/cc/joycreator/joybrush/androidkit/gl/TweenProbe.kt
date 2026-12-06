@@ -151,14 +151,23 @@ internal object TweenProbe {
                 "A plain tick still showed the in-between at (${Tiles.tx(k)},${Tiles.ty(k)})"
             }
             check(engine.tweenHeldTextures == heldWhileShown) { "The next loop's in-between was freed" }
+            val rendersBefore = engine.tweenRenders
             engine.setFramePreviews(half.frames); engine.setTweenPreviews(half.tweens)
-            check(engine.tweenHeldTextures == heldWhileShown) { "The loop re-rendered a kept in-between" }
+            check(engine.tweenRenders == rendersBefore && engine.tweenHeldTextures == heldWhileShown) {
+                "The loop drew a kept in-between again (renders ${engine.tweenRenders - rendersBefore}, held ${engine.tweenHeldTextures})"
+            }
             for (k in keys) check(FrameDuplicatePixels.same(shown[k], engine.readShownTile(layerId, celA, k))) {
                 "The reused in-between differs at (${Tiles.tx(k)},${Tiles.ty(k)})"
             }
             val quarter = stepAt(1)
-            engine.setFramePreviews(quarter.frames); engine.setTweenPreviews(quarter.tweens)
-            check(engine.tweenHeldTextures > heldWhileShown) { "A second in-between was not kept" }
+            check(quarter.tweens[boardId]?.fraction == 0.25) { "Tick 1 is not a quarter: ${quarter.tweens[boardId]}" }
+            engine.setFramePreviews(quarter.frames)
+            val saidQuarter = engine.setTweenPreviews(quarter.tweens)
+            check(saidQuarter.isEmpty()) { "The quarter in-between was refused: $saidQuarter" }
+            val quarterChanged = keys.count { !FrameDuplicatePixels.same(plainA[it], engine.readShownTile(layerId, celA, it)) }
+            check(engine.tweenHeldTextures > heldWhileShown) {
+                "A second in-between was not kept (held ${engine.tweenHeldTextures}, quarter changed $quarterChanged tiles)"
+            }
             untouched(phase); checkGl(phase)
             rows.put(JSONObject().put("phase", phase).put("heldAfterTwo", engine.tweenHeldTextures))
 

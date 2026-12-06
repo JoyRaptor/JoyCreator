@@ -66,6 +66,10 @@ internal class TweenPreviews<U : Any>(
     /** Texture names held by kept in-betweens (a context-loss test expects none afterwards). */
     val heldTextures: Int get() = cache.values().sumOf { it.textures.size }
 
+    /** In-betweens drawn so far (a probe proves a loop reuses them instead of drawing again). */
+    var renders = 0
+        private set
+
     /**
      * Show [samples] (board id to its in-between) on [doc]. Returns the layers whose shown tiles changed, and the
      * sentences of boards refused for the first time.
@@ -135,6 +139,7 @@ internal class TweenPreviews<U : Any>(
     }
 
     private fun render(doc: JbDocument, boardId: String, sample: TweenFrameSample): Overlay {
+        renders++
         val scene = TweenScene.buildLive(doc, boardId, sample,
             lines = { layerId, cel -> lines.lines(LinePlane(layerId, cel)) }, brush = lines::brush)
         val out = LinkedHashMap<Pair<String, String>, Map<Long, Int?>>()

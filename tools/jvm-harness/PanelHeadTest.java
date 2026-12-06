@@ -171,5 +171,9 @@ public class PanelHeadTest {
         check(ph.contains("headMap.setTrailing(layersButton)") && ph.contains("headMap.setRail(buildStageRow())") && ph.contains("R.drawable.av_ic_layers"), "the room's head: Layers (its picture) at the path's end, the four-way row under it");
         check(body(room, "private LinearLayout buildStageRow(").contains("track.setColor(Studio.RAISED)") && body(room, "private LinearLayout buildStageRow(").contains("px(36)"), "the four-way row is the pilot's raised track, 36 dp ways");
         check(room.contains("panel.addView(buildPanelHead()"), "the head sits on top of the panel for every stage");
+        // item 26: Flip elbow is the small round arrow on the stage, not a pin name
+        String pins = read(UI + "PinsLayer.java"), stage = read(UI + "StageView.java");
+        check(pins.contains("f.glyph = StageView.Dot.TURN_OVER") && !pins.contains("f.label = \"Flip "), "item 26: the elbow's flip dot is the round arrow, with no name pill");
+        check(stage.contains("if (d.glyph == Dot.TURN_OVER) drawTurnOver(") && body(stage, "private void drawTurnOver(").contains("drawArc("), "item 26: the stage draws the turning arrow");
     }
 }

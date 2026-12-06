@@ -114,7 +114,30 @@ public final class StageView extends View {
         public String label;                // the number, or null
         public int color;
         public boolean small;
+        /** Drawn as a picture instead of a dot: {@link #TURN_OVER} = the pilot's small round arrow (a limb's Flip elbow / knee). */
+        public int glyph;
         public Object tag;
+
+        public static final int TURN_OVER = 1;
+    }
+
+    /** The pilot's flip pin (al-cards.js flip, 'Flip elbow'): a dark round button with a light ring and a turning arrow, ON = cyan. */
+    private void drawTurnOver(Canvas c, float x, float y, int color, float dp) {
+        float r = 9f * dp / fitS, sw = 1.6f * dp / fitS;
+        dotPaint.setStyle(Paint.Style.FILL);
+        dotPaint.setColor(color == Studio.ARMED ? Studio.ARMED : Studio.SURFACE);
+        c.drawCircle(x, y, r, dotPaint);
+        dotPaint.setStyle(Paint.Style.STROKE);
+        dotPaint.setStrokeWidth(sw);
+        dotPaint.setColor(color == Studio.ARMED ? Studio.GROUND : Studio.INK);
+        c.drawCircle(x, y, r, dotPaint);
+        float a = r * 0.5f;                                                   // the arrow: most of a circle, its head at the top
+        dotPaint.setStrokeCap(Paint.Cap.ROUND);
+        c.drawArc(new android.graphics.RectF(x - a, y - a, x + a, y + a), -60, 290, false, dotPaint);
+        float hx = x + a * (float) Math.cos(Math.toRadians(-60)), hy = y + a * (float) Math.sin(Math.toRadians(-60));
+        c.drawLine(hx, hy, hx - a * 0.75f, hy - a * 0.05f, dotPaint);
+        c.drawLine(hx, hy, hx + a * 0.05f, hy + a * 0.75f, dotPaint);
+        dotPaint.setStrokeCap(Paint.Cap.BUTT);
     }
 
     /** What the landmarks screen shows and does on the stage; null puts the stage back to normal. */
@@ -193,7 +216,8 @@ public final class StageView extends View {
             float x = d == dragging ? dragX : d.x, y = d == dragging ? dragY : d.y;
             float r = (d.small ? 4.5f : 7f) * dp / fitS;
             dotPaint.setColor(d.color);
-            if ("behind".equals(d.state)) {
+            if (d.glyph == Dot.TURN_OVER) drawTurnOver(c, x, y, d.color, dp);
+            else if ("behind".equals(d.state)) {
                 dotPaint.setStyle(Paint.Style.STROKE);
                 dotPaint.setStrokeWidth(2 * dp / fitS);
                 c.drawCircle(x, y, r, dotPaint);

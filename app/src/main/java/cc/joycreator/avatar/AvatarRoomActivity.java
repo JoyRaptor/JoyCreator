@@ -352,6 +352,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                 character = d;
                 characterPath = null;
                 unsaved = false;
+                // its own mark, not the last character's: undoing every step on it must not mark a changed one fresh (lane Q)
+                fresh = d != null && d.json.optBoolean(cc.joycreator.avatar.file.FreshMark.KEY, false);
                 showCharacter();
                 inputs.recorder.setTake(take);
                 applyPanels();
@@ -511,10 +513,10 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         LinearLayout.LayoutParams ul = new LinearLayout.LayoutParams(ib, ib);
         ul.leftMargin = px(6);
         undoButton = topButton("undo", getString(R.string.avatar_hover_undo_none));
-        undoButton.setOnClickListener(v -> { if (sceneRoom != null && sceneRoom.isOpen()) sceneRoom.undo(false); else if (edit != null && edit.undo()) rebindCards(); });
+        undoButton.setOnClickListener(v -> { if (sceneHistory()) sceneRoom.undo(false); else if (edit != null && edit.undo()) rebindCards(); });
         bar.addView(undoButton, ul);
         redoButton = topButton("redo", getString(R.string.avatar_hover_redo_none));
-        redoButton.setOnClickListener(v -> { if (sceneRoom != null && sceneRoom.isOpen()) sceneRoom.undo(true); else if (edit != null && edit.redo()) rebindCards(); });
+        redoButton.setOnClickListener(v -> { if (sceneHistory()) sceneRoom.undo(true); else if (edit != null && edit.redo()) rebindCards(); });
         bar.addView(redoButton, ul);
         // the export mark: Studio's own vector in the Avatar colour (spec A2)
         android.widget.ImageView export = new android.widget.ImageView(this);
@@ -2366,6 +2368,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         applyPanels();
         refreshPins();
         if (sceneRoom != null && sceneRoom.isOpen() && sceneRoom.stage() != idx) sceneRoom.setStage(idx);
+        if (edit != null) paintUndo();                               // in a scene, Perform walks the character's history, the rest the scene's
     }
 
     /**
@@ -3505,8 +3508,17 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         android.view.Choreographer.getInstance().postFrameCallback(frameLoop);
     }
 
+    /**
+     * Whose history Undo and Redo walk: the scene's own while it is being arranged, the character's while one is in hand on Perform
+     * (the pilot, al-scene-ui.js arranging()). Lane Q, 12-06: on Perform in a scene, Never still off then Undo walked the scene's
+     * history, the character's step was never in it, and the change was autosaved with no way back.
+     */
+    private boolean sceneHistory() {
+        return sceneRoom != null && sceneRoom.isOpen() && !(stageIndex == 3 && sceneRoom.hand() != null);
+    }
+
     private void paintUndo() {
-        boolean inScene = sceneRoom != null && sceneRoom.isOpen();              // a scene in hand has its own history
+        boolean inScene = sceneHistory();
         String u = inScene ? sceneRoom.undoLabel() : edit.undoName(), r = inScene ? sceneRoom.redoLabel() : edit.redoName();
         paintHistoryButton(undoButton, u == null ? getString(R.string.avatar_hover_undo_none) : getString(R.string.avatar_hover_undo, u), u != null);
         paintHistoryButton(redoButton, r == null ? getString(R.string.avatar_hover_redo_none) : getString(R.string.avatar_hover_redo, r), r != null);

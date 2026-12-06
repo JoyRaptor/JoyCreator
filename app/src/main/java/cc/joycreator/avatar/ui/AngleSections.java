@@ -3,11 +3,14 @@ package cc.joycreator.avatar.ui;
 import android.content.Context;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import androidx.appcompat.widget.TooltipCompat;
 
 import com.fadcam.R;
+import com.fadcam.ui.faditor.Studio;
 
 import cc.joycreator.avatar.file.AngleOps;
 import cc.joycreator.avatar.file.BodyAngles;
@@ -67,6 +70,25 @@ final class AngleSections {
         col.addView(MotionSections.label(c, c.getString(R.string.avatar_angles_label), dp));
         LinearLayout padRow = new LinearLayout(c);
         padRow.setGravity(Gravity.CENTER_VERTICAL);
+        AnglePad pad = pad(c, set, cur, host);
+        padRow.addView(pad);
+        LinearLayout side = new LinearLayout(c);
+        side.setOrientation(LinearLayout.VERTICAL);
+        side.setPadding(Math.round(12 * dp), 0, 0, 0);
+        side.addView(WalkSections.tick(c, c.getString(R.string.avatar_angles_move_dots), moveDots, c.getString(R.string.avatar_hover_angles_move_dots), dp, on -> {
+            moveDots = on;
+            host.again();
+        }));
+        View mirror = mirrorChip(c, set, host, dp);
+        if (mirror != null) side.addView(mirror);
+        padRow.addView(side, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        col.addView(padRow);
+        angleTools(c, col, set, cur, host, dp);
+    }
+
+    /** The angles pad of a turning set: a dot per drawing, the one on show solid; a tap shows that drawing. */
+    private static AnglePad pad(Context c, CharacterDoc.Node set, String cur, Host host) {
+        final String sid = set.id;
         AnglePad pad = new AnglePad(c);
         List<AnglePad.Spot> spots = new ArrayList<>();
         for (JSONObject k : AngleOps.angles(set.json)) {
@@ -93,19 +115,40 @@ final class AngleSections {
         String padHover = c.getString(R.string.avatar_hover_angles_pad);
         TooltipCompat.setTooltipText(pad, padHover);
         pad.setContentDescription(padHover);
-        padRow.addView(pad);
-        LinearLayout side = new LinearLayout(c);
-        side.setOrientation(LinearLayout.VERTICAL);
-        side.setPadding(Math.round(12 * dp), 0, 0, 0);
-        side.addView(WalkSections.tick(c, c.getString(R.string.avatar_angles_move_dots), moveDots, c.getString(R.string.avatar_hover_angles_move_dots), dp, on -> {
-            moveDots = on;
-            host.again();
-        }));
-        View mirror = mirrorChip(c, set, host, dp);
-        if (mirror != null) side.addView(mirror);
-        padRow.addView(side, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        col.addView(padRow);
-        angleTools(c, col, set, cur, host, dp);
+        return pad;
+    }
+
+    /**
+     * The eye's card head (the pilot's backToHead): the angle on show named in a small badge, with the small turn pad beside it,
+     * so the eye can be set up at each angle without going back to the head. Nothing for a head with one drawing.
+     */
+    static void badgeAndPad(Context c, LinearLayout col, CharacterDoc.Node set, String trying, Host host, float dp) {
+        if (!applies(set)) return;
+        final String cur = shown(set, trying);
+        JSONObject kid = AngleOps.kid(set.json, cur);
+        String name = kid == null ? "" : kid.optString("name").isEmpty() ? cur : kid.optString("name");
+        LinearLayout row = new LinearLayout(c);
+        row.setGravity(Gravity.TOP);
+        row.setPadding(0, Math.round(4 * dp), 0, Math.round(4 * dp));
+        TextView badge = new TextView(c);
+        badge.setText(name.toUpperCase(java.util.Locale.ROOT));
+        badge.setTextSize(10);
+        badge.setTextColor(Studio.INK_DIM);
+        com.fadcam.ui.type.Type.mono(badge, com.fadcam.ui.type.Type.MEDIUM);
+        badge.setLetterSpacing(0.06f);
+        badge.setPadding(Math.round(7 * dp), Math.round(4 * dp), Math.round(7 * dp), Math.round(4 * dp));
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(Studio.RAISED);
+        bg.setCornerRadius(999 * dp);
+        badge.setBackground(bg);
+        badge.setContentDescription(c.getString(R.string.avatar_hover_angle_badge, name));
+        TooltipCompat.setTooltipText(badge, c.getString(R.string.avatar_hover_angle_badge, name));
+        row.addView(badge, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        row.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1f));
+        AnglePad pad = pad(c, set, cur, host);
+        pad.setSmall(true);
+        row.addView(pad);
+        col.addView(row);
     }
 
     /** Mirror the other side, or Remove the mirrored (the body's card has its own, so not on a torso). */

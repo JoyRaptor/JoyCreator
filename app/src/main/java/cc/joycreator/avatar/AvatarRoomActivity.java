@@ -128,6 +128,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private String[] voiceVis;
     private long voiceStart;
     private double testMouth;                                          // Try: talk, on Set up
+    private final double[] testLid = new double[3];                    // Try: relaxed, angry / sad, cheery on the eye card (Set up)
     private String testVis;                                            // Try a sound, on Set up
     private cc.joycreator.avatar.ui.LandmarksScreen landmarks;
     private cc.joycreator.avatar.ui.SolverStage glStage;
@@ -1566,7 +1567,23 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     @Override
     public void removeLids() {
+        testLid[0] = testLid[1] = testLid[2] = 0;                      // (the pilot lets the Try sliders go with the lids)
         edit.apply(getString(R.string.avatar_step_remove_lids), d -> cc.joycreator.avatar.file.Lids.remove(d.json.getJSONObject("root")));
+    }
+
+    /** Try: relaxed / angry-sad / cheery (the pilot's app.test.lidUp, lidTilt, lidLow): the lids on show on Set up, no undo step. */
+    @Override
+    public void tryLids(double up, double tilt, double low) {
+        if (tilt != 0 && up < 0.25 && tilt != testLid[1]) up = 0.3;      // the pilot: a tilt brings the lid down a little so it shows
+        testLid[0] = up;
+        testLid[1] = tilt;
+        testLid[2] = low;
+        glStage.requestRender();
+    }
+
+    @Override
+    public double[] lidTry() {
+        return testLid.clone();
     }
 
     @Override
@@ -2280,6 +2297,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             pushShapes();
         }
         testMouth = 0;
+        testLid[0] = testLid[1] = testLid[2] = 0;
         clearTried();
         if (parts != null) parts.scrollTo(0, 0);                    // a new stage opens at the top of its card
         if (performPanel != null) performPanel.toTop();
@@ -2650,7 +2668,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     public android.view.View facePinsSection(CharacterDoc.Node node) {
         String r = node == null || node.role == null ? "" : node.role;
         if (node == null || r.startsWith("arm") || r.startsWith("leg") || r.startsWith("hand") || r.startsWith("foot")) return null;
-        return new cc.joycreator.avatar.face.FacePinsSection(this, this);
+        return new cc.joycreator.avatar.face.FacePinsSection(this, this, node.id);
     }
 
     @Override
@@ -3345,10 +3363,13 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         }
         if (stageIndex < 2) {                                   // building: the still pose, nothing moving (but Try: talk)
             stage.setSignals(null);
-            if (testMouth > 0.001) {
+            if (testMouth > 0.001 || testLid[0] != 0 || testLid[1] != 0 || testLid[2] != 0) {
                 java.util.Map<String, Object> m = new java.util.HashMap<>();
-                m.put("mouth", testMouth);
+                if (testMouth > 0.001) m.put("mouth", testMouth);
                 if (testVis != null) m.put("vis", testVis);
+                m.put("lidUp", testLid[0]);
+                m.put("lidTilt", testLid[1]);
+                m.put("lidLow", testLid[2]);
                 glStage.frame(cc.joycreator.avatar.ui.SignalMap.toSignals(m, inputs.time(), 0), true, dt, stage.viewScale(), stage.viewX(), stage.viewY());
                 return;
             }

@@ -33,10 +33,10 @@ final class EyeSections {
         for (CharacterDoc.Node k : n.kids) pupils(k, out);
     }
 
-    static void add(Context c, LinearLayout col, CharacterDoc doc, MotionSections.Host host, float dp) {
+    static void add(Context c, LinearLayout col, CharacterDoc doc, MotionSections.Host host, List<CharacterDoc.Node> eyesHere, float dp) {
         JSONObject st = doc.json.optJSONObject("settings");
         if (st == null) return;
-        lids(c, col, doc, host, dp);                                       // the eye card is Eyelids, as the pilot's (audit item 24)
+        lids(c, col, doc, host, eyesHere, dp);                                       // the eye card is Eyelids, as the pilot's (audit item 24)
     }
 
     /** Looking and Blinking: the pilot's eyes card keeps them for Motion ('motion' sections), so they are on an eye's Motion card. */
@@ -71,13 +71,13 @@ final class EyeSections {
         col.addView(MotionSections.scroll(c, row));
     }
 
-    private static void eyes(CharacterDoc.Node n, List<CharacterDoc.Node> out) {
+    static void collectEyes(CharacterDoc.Node n, List<CharacterDoc.Node> out) {
         if (("eyeL".equals(n.role) || "eyeR".equals(n.role)) && !"art".equals(n.type) && !n.hidden) out.add(n);
-        for (CharacterDoc.Node k : n.kids) eyes(k, out);
+        for (CharacterDoc.Node k : n.kids) collectEyes(k, out);
     }
 
     /** The pilot's Eyelids block: add them, invisible or drawn, how far they reach, blink by closing them, tilt one eye the other way, remove. */
-    private static void lids(Context c, LinearLayout col, CharacterDoc doc, MotionSections.Host host, float dp) {
+    private static void lids(Context c, LinearLayout col, CharacterDoc doc, MotionSections.Host host, List<CharacterDoc.Node> eyesHere, float dp) {
         col.addView(MotionSections.label(c, "Eyelids", dp));
         final String mode = Lids.mode(doc.json.optJSONObject("root"));
         if (mode == null) {
@@ -96,6 +96,17 @@ final class EyeSections {
                     if ("drawn".equals(v) && !white) JoyToast.warn(c, c.getString(com.fadcam.R.string.avatar_drawn_lids_need_white), android.widget.Toast.LENGTH_SHORT).show();
                     else if (!v.equals(mode)) host.addLids(v);
                 }));
+        final double[] tr = host.lidTry();                                          // the pilot's Try sliders: the lids move on the stage, no undo step
+        col.addView(MotionSections.slider(c, c.getString(com.fadcam.R.string.avatar_try_relaxed), 0, 1, 0.02, tr[0], v -> Math.round(v * 100) + "%",
+                c.getString(com.fadcam.R.string.avatar_hover_try_relaxed), v -> {
+                }, v -> host.tryLids(v, host.lidTry()[1], host.lidTry()[2]), dp));
+        col.addView(MotionSections.slider(c, c.getString(com.fadcam.R.string.avatar_try_angry_sad), -1, 1, 0.05, tr[1],
+                v -> v > 0.05 ? c.getString(com.fadcam.R.string.avatar_try_angry) : v < -0.05 ? c.getString(com.fadcam.R.string.avatar_try_sad) : c.getString(com.fadcam.R.string.avatar_try_level),
+                c.getString(com.fadcam.R.string.avatar_hover_try_tilt), v -> {
+                }, v -> host.tryLids(host.lidTry()[0], v, host.lidTry()[2]), dp));
+        col.addView(MotionSections.slider(c, c.getString(com.fadcam.R.string.avatar_try_cheery), 0, 1, 0.02, tr[2], v -> Math.round(v * 100) + "%",
+                c.getString(com.fadcam.R.string.avatar_hover_try_cheery), v -> {
+                }, v -> host.tryLids(host.lidTry()[0], host.lidTry()[1], v), dp));
         col.addView(MotionSections.slider(c, "Tilt reach", 0, 45, 1, Lids.tilt(root), v -> String.format(Locale.US, "%d\u00b0", Math.round(v)), "How far the lid can tilt",
                 v -> host.setLidReach(false, Math.round(v)), dp));
         col.addView(MotionSections.slider(c, "Cheek reach", 0, 150, 1, Lids.cheekPct(root), v -> Math.round(v) + "%", "How far the lower lid can rise",
@@ -104,15 +115,18 @@ final class EyeSections {
         col.addView(WalkSections.tick(c, "Blink by closing the lids", st != null && st.optBoolean("blinkLids", false), "Off: a blink swaps to the blink drawing",
                 dp, v -> host.setValue(null, "settings.blinkLids", v, "Blink by closing the lids")));
         LinearLayout row = new LinearLayout(c);
-        List<CharacterDoc.Node> eyes = new ArrayList<>();
-        eyes(doc.root, eyes);
-        for (CharacterDoc.Node e : eyes) {
+        List<CharacterDoc.Node> eyes = eyesHere;                                   // the eyes of the angle on show, as the pilot's: one chip each
+        if (eyes == null) {                                                         // a head with no angles to tell apart: every eye, one chip per side
+            eyes = new ArrayList<>();
+            collectEyes(doc.root, eyes);
+        }
+        for (CharacterDoc.Node e : AngleFeatures.onePerRole(eyes)) {
             boolean has = false;
             for (CharacterDoc.Node k : e.kids) if (k.json.optJSONObject("lid") != null) has = true;
             if (has) row.addView(MotionSections.chip(c, ("eyeR".equals(e.role) ? "Right eye" : "Left eye") + ": tilt the other way", e.json.optBoolean("lidFlip", false),
                     "If this eye tilts the wrong way at this angle, turn it over", dp, v -> host.flipLids(e.id)));
         }
-        row.addView(MotionSections.chip(c, "Remove eyelids", false, "Take the made eyelids off again", dp, v -> host.removeLids()));
+        row.addView(RoomChip.make(c, "Remove eyelids", false, "Take the made eyelids off again", v -> host.removeLids(), com.fadcam.R.drawable.av_ic_trash));
         col.addView(MotionSections.scroll(c, row));
     }
 }

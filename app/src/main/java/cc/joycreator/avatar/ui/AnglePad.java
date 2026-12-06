@@ -47,6 +47,7 @@ public final class AnglePad extends View {
     private Listener listener;
     private String shown;
     private boolean moveDots;
+    private boolean small;                                    // the pilot's .pad.sm (80 dp): the eye's card, beside its angle name
     private Spot dragging;
     private float downX, downY;
 
@@ -57,6 +58,12 @@ public final class AnglePad extends View {
         line.setColor(Studio.PRESSED);
         line.setStyle(Paint.Style.STROKE);
         line.setStrokeWidth(Math.max(1f, dp));
+    }
+
+    /** The small pad (80 dp, 12 dp corners) the feature cards carry beside the angle's name. */
+    public void setSmall(boolean on) {
+        small = on;
+        requestLayout();
     }
 
     public void set(List<Spot> s, String shownId, boolean move, Listener l) {
@@ -79,13 +86,13 @@ public final class AnglePad extends View {
 
     @Override
     protected void onMeasure(int w, int h) {
-        int s = Math.round(132 * dp);
+        int s = Math.round((small ? 80 : 132) * dp);
         setMeasuredDimension(s, s);
     }
 
     @Override
     protected void onDraw(Canvas c) {
-        float w = getWidth(), h = getHeight(), r = 14 * dp;
+        float w = getWidth(), h = getHeight(), r = (small ? 12 : 14) * dp;
         c.drawRoundRect(new RectF(0, 0, w, h), r, r, fill);
         c.drawLine(w / 2, 10 * dp, w / 2, h - 10 * dp, line);
         c.drawLine(10 * dp, h / 2, w - 10 * dp, h / 2, line);

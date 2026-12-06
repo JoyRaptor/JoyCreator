@@ -101,8 +101,8 @@ public final class LimbSections {
                 c.getString(com.fadcam.R.string.avatar_hover_guess_pins_again, limb), dp, v -> host.guessFan(sid)));     // beside Resting pose, as the pilot's (item 23)
         col.addView(MotionSections.scroll(c, nav));
         LinearLayout tryRow = new LinearLayout(c);
-        tryRow.addView(MotionSections.chip(c, c.getString(com.fadcam.R.string.avatar_try_this_drawing), false,
-                c.getString(com.fadcam.R.string.avatar_hover_try_this_drawing, low(pn[2])), dp, v -> host.tryOnly(sid, cid)));
+        tryRow.addView(RoomChip.go(RoomChip.make(c, c.getString(com.fadcam.R.string.avatar_try_this_drawing), false,
+                c.getString(com.fadcam.R.string.avatar_hover_try_this_drawing, low(pn[2])), v -> host.tryOnly(sid, cid), com.fadcam.R.drawable.av_ic_play)));     // the pilot: go-coloured, with its play icon
         col.addView(MotionSections.scroll(c, tryRow));
         // (This drawing and the body is Arrange's, as the pilot's: PartsView.arrange)
 
@@ -118,9 +118,9 @@ public final class LimbSections {
         act.addView(MotionSections.chip(c, "Move the whole " + limb, host.movingWhole(), "On: drag the round dot on the picture to slide this limb, pins and all, to where it joins the body",
                 dp, v -> host.moveWhole(!host.movingWhole())));
         if (LimbOps.removable(set.json))
-            act.addView(MotionSections.chip(c, "Remove", false, "Take this limb away. Undo brings it back.", dp, v -> host.limbEdit("Remove a limb", sid, (d, s) -> {
+            act.addView(RoomChip.make(c, "Remove", false, "Take this limb away. Undo brings it back.", v -> host.limbEdit("Remove a limb", sid, (d, s) -> {
                 LimbOps.remove(d, sid);
-            })));
+            }), com.fadcam.R.drawable.av_ic_trash));
         col.addView(MotionSections.scroll(c, act));
 
         col.addView(MotionSections.label(c, leg ? "On its foot" : "In its hand", dp));

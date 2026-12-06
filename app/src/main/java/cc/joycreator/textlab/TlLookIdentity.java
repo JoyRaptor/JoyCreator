@@ -12,9 +12,24 @@ import org.json.JSONObject;
  */
 final class TlLookIdentity {
 
+    /** "name", {@code TlLookFiles.REPLACES} and where a copy came from. */
+    private static final String[] KEYS = {"name", "replaces", "from"};
+
     private TlLookIdentity() {}
 
     /** Make {@code look}'s identity what {@code file}'s is; everything else of {@code look} stays. */
     static void keep(@NonNull JSONObject look, @NonNull JSONObject file) {
+        for (String key : KEYS) {
+            Object v = file.opt(key);
+            if (v == null) {
+                look.remove(key);
+                continue;
+            }
+            try {
+                look.put(key, v);
+            } catch (org.json.JSONException e) {
+                throw new IllegalStateException(e);   // a value just read from a look goes back into one
+            }
+        }
     }
 }

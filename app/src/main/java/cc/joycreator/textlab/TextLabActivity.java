@@ -720,7 +720,10 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
 
     private void restore(TlUndo.Step s) {
         try {
-            choose(new JSONObject(s.look), s.words, false);
+            JSONObject l = new JSONObject(s.look);
+            // a step from before "Save as" or a rename holds the old name: undo takes back edits, not those
+            if (editing != null && editing.from == TextLookShelf.From.MINE) TlLookIdentity.keep(l, editing.look);
+            choose(l, s.words, false);
         } catch (Exception e) {
             Log.w(TAG, "undo step not read", e);
         }
@@ -858,7 +861,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         final String snap = look.toString(), ws = words;
         TextLabPreviews.get(this).save(look, ws, name, s -> afterSave(new TlLookFiles.Done(
                 s.where != null && s.where.startsWith("Supplies") ? s.where : null,
-                s.where == null ? s.problem : null), then, snap, ws));
+                s.where == null ? s.problem : null, s.wrote), then, snap, ws));
     }
 
     /** A save ended: {@code wroteLook} / {@code wroteWords} are what went into the file, so only they count as saved. */
@@ -873,8 +876,9 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         if (d.rel != null && then == null) {
             // the room edits the file just written from this moment: until the shelf has re-read the folder, a
             // second Save after "Save as" would otherwise write over the look it was copied from
-            editSaved(d.rel, wroteLook);
+            editSaved(d.rel, d.wrote != null ? d.wrote.toString() : wroteLook);
             pendingKey = "folder:" + d.rel;
+            followFile();
         }
         changed();
         keepDraft();   // nothing unsaved: this room's draft goes
@@ -883,12 +887,24 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         if (then != null) then.run();
     }
 
+    /** The look on screen, and the one counted as saved, take the name and origin of the file now being edited. */
+    private void followFile() {
+        if (editing == null || editing.from != TextLookShelf.From.MINE || look == null) return;
+        try {
+            TlLookIdentity.keep(look, editing.look);
+            JSONObject s = new JSONObject(savedLook);
+            TlLookIdentity.keep(s, editing.look);
+            savedLook = s.toString();
+        } catch (Exception e) {
+            Log.w(TAG, "saved look not followed", e);
+        }
+    }
+
     /** The person's own look now at {@code rel} in the folder is the one being edited. */
     private void editSaved(@NonNull String rel, @NonNull String wroteLook) {
-        String name = FileKind.baseOf(Placement.nameOf(rel));
         try {
             JSONObject l = new JSONObject(wroteLook);
-            l.put("name", name);
+            String name = l.optString("name", FileKind.baseOf(Placement.nameOf(rel)));
             editing = new TextLookShelf.Item("folder:" + rel, name, "My looks", TextLookShelf.From.MINE, l, rel);
         } catch (Exception e) {
             Log.w(TAG, "saved look not followed", e);

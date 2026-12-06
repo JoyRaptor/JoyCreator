@@ -46,10 +46,17 @@ public final class TlLookFiles {
     /** What happened, in words for the person; {@code rel} is the look's path when there is one now. */
     public static final class Done {
         @Nullable public final String rel, problem;
+        /** After a save: the look as it went into the file. */
+        @Nullable final JSONObject wrote;
 
         Done(@Nullable String rel, @Nullable String problem) {
+            this(rel, problem, null);
+        }
+
+        Done(@Nullable String rel, @Nullable String problem, @Nullable JSONObject wrote) {
             this.rel = rel;
             this.problem = problem;
+            this.wrote = wrote;
         }
 
         public boolean ok() {
@@ -99,6 +106,8 @@ public final class TlLookFiles {
             out.put("sample", words);
             String rel;
             if (editing.from == TextLookShelf.From.MINE) {
+                // the file keeps its own name, whatever an older copy of the look on screen calls itself
+                TlLookIdentity.keep(out, editing.look);
                 rel = editing.path;
             } else if (editing.from == TextLookShelf.From.BUILT_IN) {
                 out.put(REPLACES, look.optString("id", editing.look.optString("id")));
@@ -111,7 +120,7 @@ public final class TlLookFiles {
             }
             write(jf, rel, out);
             TextLabPreviews.get(c).remake(Collections.singletonList(rel));
-            return new Done(rel, null);
+            return new Done(rel, null, out);
         } catch (Exception e) {
             Log.w(TAG, "look not saved", e);
             return new Done(null, cc.joycreator.joybrush.android.chrome.PlainWords.forPerson(c.getString(com.fadcam.R.string.textlab_not_saved, e.getMessage())));

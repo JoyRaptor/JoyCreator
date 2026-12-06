@@ -58,7 +58,7 @@ saved setting and the maths exist but nothing on screen uses them: no toggle, pl
 - [x] Piece 3 (screen): `BoardRuntimeController` wakes every tween tick and sends samples through
       `Host.previewTweens`; frame menu row "Tween to next frame" / "Stop the tween" (`FrameTweenToggle`: one undo
       step, a 1-tick frame is held for 2 in the same change, a sentence says so); strip cells of tweening frames are
-      cyan with a cyan "�n" and a hover label. The row is a menu text toggle, not a tick box (follow-up).
+      cyan with a cyan "×n" and a hover label. The row is a menu text toggle, not a tick box (follow-up).
 - [x] Piece 4 (export): `TweenExportRenderer` (board export and the Studio handoff) draws plain frames exactly as
       before and in-betweens from tiles the engine redraws for that sample (`tweenExportTiles`), same compositor as
       the screen. Play-all export (`SceneAnimExportRunner`) still exports tweens plain (follow-up).
@@ -67,6 +67,20 @@ saved setting and the maths exist but nothing on screen uses them: no toggle, pl
 - Cloud on `6d7c84284`: jb-core 3134/0 failed, jb-androidkit 1481/0, jb-android 740/0 (run alone: in one run with
   the other suites Gradle's configuration cache fails before any test, a tooling fault); APK built.
 - Refused plainly with a sentence (plays the frames): turned/scaled watercolour washes, captured lines, tile boards.
+
+## Resume note (12-06, "Tween live fix", stopped early: owner asked to save cloud credits)
+- Work branch `claude/tween-fix-20261206` (pushed; NOT on joy-creator): the old branch's probe commit, a cloud
+  emulator script `tools/cloud/emulator/scripts/tween_probe.sh`, and probe wording that says why kept in-betweens
+  were dropped. This card's broken "×" (saved as cp1252) is fixed on joy-creator.
+- **The bug reproduces on the cloud emulator** (no phone needed): runs 47708204950 and 47709453430 fail at
+  "The loop drew a kept in-between again (renders 1, held 3, dropped because: not dropped)". So the kept half-way
+  in-between is NOT cleared by `TweenPreviews.show`'s document/revision reset; `cache.get` misses (or the entry is
+  evicted) after export + a plain tick, and it is drawn again. Run 1's Note 9 failure ("a second in-between was not
+  kept") is very likely the same fault. Ruled out: lines revision change, document object change, engine clear paths.
+- Next: log cache hits/misses/evictions in `TweenPreviews.show` (or write a JVM test with a fake `Gpu` replaying the
+  probe's order: show half, renderOnce, hide, show half, show quarter), fix, rerun `tween_probe` on the emulator,
+  then the Note 9 probe and the owner's hands-on look; then land the branch.
+- Phone check owed: Note 9 `tweenProbe` after the fix.
 
 ## Specs, handoffs and evidence
 - [JB-5.40 tweens spec](../joybrush/specs/JB-5.40_tweens.md) (decisions T1-T9).

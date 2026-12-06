@@ -305,6 +305,7 @@ public final class PartsView extends ScrollView {
 
     public void show(CharacterDoc doc, String inHandId, int stage) {
         showCard(doc, inHandId, stage);
+        ChipIcons.applyTo(column);                                     // the pilot's icon on every chip that has one there (audit item 16)
         CardColumns.evenLabels(column);                                // one label column width per card (audit item 25)
         MapHeader head = host.panelHead();
         if (head != null) {                                            // the panel's head: which part, and this card's sections as shortcuts

@@ -42,7 +42,11 @@ public class StageHintTest {
         System.out.println((order ? "ok   " : "FAIL ") + "closes in: limb grows " + arm + ", arrange " + arr + ", eye " + eye);
         if (!order) fails++;
         String room = new String(Files.readAllBytes(Paths.get("app/src/main/java/cc/joycreator/avatar/AvatarRoomActivity.java")), "UTF-8");
-        for (String t : new String[]{"StageHint.key(", "StageHint.focus(", "stage.setFocus(", "glStage.setSpot("}) {
+        eq("an eye picks the eyes", StageHint.group("eyeR"), "eyes");
+        eq("a pupil picks the eyes", StageHint.group("pupil"), "eyes");
+        eq("a brow picks the brows", StageHint.group("browL"), "brows");
+        eq("an arm is no face feature", String.valueOf(StageHint.group("armL")), "null");
+        for (String t : new String[]{"StageHint.key(", "StageHint.focus(", "stage.setFocus(", "glStage.setSpot(", "StageHint.group("}) {
             boolean has = room.contains(t);
             System.out.println((has ? "ok   " : "FAIL ") + "room uses " + t);
             if (!has) fails++;

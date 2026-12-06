@@ -31,13 +31,13 @@ its session not running may be taken over: say so in Messages first.
 | Who (session, account / harness) | Job | Branch / worktree | Files held | Since |
 |---|---|---|---|---|
 | "Fix puppet Dangle pin tipping" (Claude Opus 5.5, new-account project thread, 12-06) | [ANI-1](jobs/ANI-1_puppets_and_sprites.md): a lone Dangle pin with one other pin turns the whole figure sideways. Fix in the dangle bake, harness test, Note 9 check | `claude/dangle-tipping-20261206` | `ui/faditor/avatar/DangleSim.java`, `avatar/PuppetRigSolver.java`, `puppet/PuppetDangleBake.java`, their harness tests | 12-06 |
-| "Replace the leftover FadCam screens" (Claude Opus 5.5, new-account project thread, 12-06) | [FREE-1](jobs/FREE-1_fadcam_inventory.md): every ordinary door (bottom bar Records and Studio, notifications, shortcut, Storage settings) opens Library / Recently deleted instead of the classic FadCam Records, Studio list and Trash; the "Classic ..." rows stay | `claude/free1-classic-doors-20261206` | `MainActivity` (tab switch only), new `ui/ClassicTabs`, `ui/library/LibraryFragment` (leaveFor), `ui/StorageSettingsFragment` (one row), FREE-1 card | 12-06 |
 | SHOW-1 Play build (PAUSED 12-06, nobody working) | [SHOW-1](jobs/SHOW-1_play_build.md): Flogger keep rule (Detect did not start in the shrunk Play build) builds and passes the bundle check in the cloud; **Note 9 check owed, then land**. Resume note on the card in the branch. Owner still owes S1 app ID, key backup, Play account, upload-key password | `claude/show1-detect-20261206` (the fix); throwaway `claude/show1-detect-smoke3-20261206` (never merge) | none held | 12-06 |
 
 ### Released 12-06 (old account; kept so their branches can be found; delete a line once its work is picked up)
 
 | Old session | Job | Branch / worktree | Last refreshed |
 |---|---|---|---|
+| Replace the leftover FadCam screens (new account; stopped 12-06 to save credits) | [FREE-1](jobs/FREE-1_fadcam_inventory.md): classic doors re-pointed to Library / Recently deleted, NOT landed; resume note on the card | `claude/free1-classic-doors-20261206` | 12-06 |
 | Tween live fix (new account, stopped 12-06 to save credits) | [TWEEN-LIVE](jobs/TWEEN-LIVE_play_and_export_tweens.md): see its 12-06 resume note | `claude/tween-fix-20261206` | 12-06 |
 | Avatar solid | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | `claude/ecstatic-proskuriakova-e4c831` + `claude/ava-solid-*` | 12-05 evening |
 | Avatar Studio feature roadmap | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | `claude/avatarlab-20261118` (`C:/Temp/avatarlab-20261118`) | 11-23 |

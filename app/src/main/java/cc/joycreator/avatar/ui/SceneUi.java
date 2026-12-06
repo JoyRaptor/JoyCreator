@@ -184,6 +184,7 @@ public final class SceneUi extends FrameLayout {
     /** The scene in hand (or none): scenes plug into the same frame, chair and strip. */
     public void attachRoom(SceneRoom r) {
         room = r;
+        if (r != null) r.onPictureKept(() -> sync(true));            // the scene's own picture changed: its card shows it
         refreshScenes();
     }
 
@@ -226,6 +227,7 @@ public final class SceneUi extends FrameLayout {
         final android.content.Context cx = getContext();
         com.fadcam.joyfolder.android.JoyFolderHome.io().execute(() -> {
             final java.util.List<cc.joycreator.avatar.ui.SceneStore.Entry> l = cc.joycreator.avatar.ui.SceneStore.list(cx);
+            for (cc.joycreator.avatar.ui.SceneStore.Entry e : l) SceneThumbs.get(cx, e);      // (read here, not on the main thread)
             post(() -> {
                 sceneList = l;
                 sync(true);
@@ -435,15 +437,15 @@ public final class SceneUi extends FrameLayout {
             for (cc.joycreator.avatar.ui.SceneStore.Entry e : sceneList) {
                 final String path = e.path;
                 boolean on = inScene() && path.equals(room.pathNow());
-                card(cards, null, e.name, getContext().getString(R.string.avatar_sc_scene_hover, e.name), on, 0, side,
+                card(cards, SceneThumbs.get(getContext(), e), e.name, getContext().getString(R.string.avatar_sc_scene_hover, e.name), on, 0, side,
                         () -> room.open(path), () -> room.host().stageChosen(0), true);
             }
             add(cards, getContext().getString(R.string.avatar_sc_new_hover), idx, side, this::newScene);
         } else if (idx == 1 && inScene()) {                  // Character: who is in the scene
             for (org.json.JSONObject it : room.scene().cast()) {
                 final String id = it.optString("id");
-                card(cards, null, it.optString("name"), getContext().getString(R.string.avatar_sc_item_hover, it.optString("name")), id.equals(room.selected()), 1, side,
-                        () -> room.select(id), () -> room.host().stageChosen(1), true);
+                card(cards, room.castPic(id, () -> sync(true)), it.optString("name"), getContext().getString(R.string.avatar_sc_item_hover, it.optString("name")), id.equals(room.selected()), 1, side,
+                        () -> room.select(id), () -> room.host().stageChosen(1), false);
             }
             add(cards, getContext().getString(R.string.avatar_sc_add_hover), idx, side, room::addCharacterSheet);
             if (room.anyTake() || room.playingAll()) {
@@ -493,31 +495,37 @@ public final class SceneUi extends FrameLayout {
 
     /** A new scene: which set it stands on, then it opens, named for its number, and is kept at once. */
     public void newScene() {
-        final String[] names = new String[SETS + 1];
-        for (int i = 0; i < SETS; i++) names[i] = cc.joycreator.avatar.scene.Scene.SET_NAMES[i];
-        names[SETS] = getContext().getString(R.string.avatar_sc_set_none);
-        com.fadcam.ui.faditor.StudioDialog.builder(getContext()).setTitle(R.string.avatar_sc_new_title).setItems(names, (d, i) -> {
-            String key = i < SETS ? cc.joycreator.avatar.scene.Scene.SET_KEYS[i] : "plain";
-            room.create(key, getContext().getString(R.string.avatar_sc_new) + " " + (sceneList.size() + 1));
-        }).setNegativeButton(android.R.string.cancel, null).show();
+        ScenePickers.newScene(getContext(), !inScene(), key -> room.create(key, getContext().getString(R.string.avatar_sc_new) + " " + (sceneList.size() + 1)));
     }
 
-    private static final int SETS = 4;
+    /** The Scenes sheet (the scene's own card in Set up): the empty scene, yours with their pictures, a new one. */
+    public void scenesSheet() {
+        ScenePickers.scenes(getContext(), sceneList, inScene() ? room.pathNow() : null, () -> {
+            if (inScene()) room.close(true);
+        }, p -> room.open(p), this::newScene);
+    }
 
     private void card(LinearLayout row, Bitmap pic, String label, String hover, boolean on, int idx, boolean side, Runnable choose, Runnable setUp, boolean plain) {
         FrameLayout c = new FrameLayout(getContext());
         GradientDrawable bg = new GradientDrawable();
         bg.setCornerRadius(px(8));
-        bg.setColor(plain ? Studio.SURFACE : Studio.RAISED);
-        if (on) bg.setStroke(px(2), Studio.ARMED);
-        c.setBackground(bg);
+        bg.setColor(Studio.RAISED);
+        c.setBackground(plain && pic == null ? ScenePickers.plainGround(getContext(), 8) : bg);   // (no picture yet: the plain dark stage)
         c.setClipToOutline(true);
         if (pic != null) {
             ImageView iv = new ImageView(getContext());
             iv.setImageBitmap(pic);
-            iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            iv.setPadding(0, px(3), 0, px(14));
+            iv.setScaleType(plain ? ImageView.ScaleType.CENTER_CROP : ImageView.ScaleType.FIT_CENTER);   // a scene covers its card, a character stands in it
+            if (!plain) iv.setPadding(0, px(3), 0, px(14));
             c.addView(iv, new LayoutParams(-1, -1));
+        }
+        if (on) {                                                       // the ring over the picture (.sdc.on: inset 2 dp cyan)
+            View ring = new View(getContext());
+            GradientDrawable rg = new GradientDrawable();
+            rg.setCornerRadius(px(8));
+            rg.setStroke(px(2), Studio.ARMED);
+            ring.setBackground(rg);
+            c.addView(ring, new LayoutParams(-1, -1));
         }
         TextView t = new TextView(getContext());
         t.setText(label);

@@ -55,3 +55,21 @@ Front-and-back camera settings: **Save as: One picture / Two files**. Two files 
 (`dualcam/service/SecondCameraFile`, the dual-stream webcam encoder), named so Studio offers them as a linked pair.
 Left: phone proof; remote phone as another angle (design page); more than two angles. Also 12-04: record on motion or
 on sound on the camera screen ([result](../cloud-jobs/results/capture-detect-20261204.md)).
+
+## 12-05 (detect-restyle lane): Smart Detection restyle pass 2, and a short Note 9 turn
+
+- [x] Restyle: flat zinc gallery cards; the paper look (torn cards, clips, tape, string) is the side menu tick **Pinboard look**,
+      off by default (it was on in test builds). On/off settings are tick boxes (`forensics/ui/view/DetectTickBox`), house inks
+      on the monitor and screens, flat export pills, hover labels on menu rows. Check: `python -B tools/check_detect_restyle.py`
+      (34 findings on the old code). Cloud tests run 47582805199 pass; emulator run 47568647558; pictures
+      [`screens/detect-20261205/`](../screens/detect-20261205/). Not seen on a phone.
+- [ ] Record on sound (Note 9, partly): waits paused with "Waiting for a sound.", starts on a sound, saves one video. It never
+      paused at the default sensitivity 80: the room measured about -44 dB (median), above the -50 dB pause line. A second run at
+      sensitivity 30 was cut off when the phone was picked up and unplugged. Open question: should On sound have its own
+      sensitivity, or learn the room's level when you press record?
+- [ ] Record on motion, Detect moments and loud moments as timeline marks, front and back as two files: not run.
+- [ ] Put back on the Note 9 when it returns: stop a recording if one is running; Capture "When to record" to **Always**;
+      Motion Lab sensitivity to **80**.
+- Seen in passing: the pill at the top of the camera screen ("Recording 0:03") keeps counting while an On sound take waits.
+- Naming still open: "Motion Lab" keeps its name.
+

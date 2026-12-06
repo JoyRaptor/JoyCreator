@@ -128,10 +128,11 @@ final class SceneCards {
         }
         label(out, s(R.string.avatar_sc_add_label));
         LinearLayout add = new LinearLayout(c);
-        add.addView(chip(s(R.string.avatar_sc_character), taken == null, s(R.string.avatar_sc_add_hover), () -> addCharacter(sc)));   // (lit: the first thing to do)
-        add.addView(chip(s(R.string.avatar_sc_pic_obj), false, s(R.string.avatar_sc_pic_obj_hover), () -> room.pick("obj")));
-        add.addView(chip(s(R.string.avatar_sc_pic_back), false, s(R.string.avatar_sc_pic_back_hover), () -> room.pick("back")));
-        add.addView(chip(s(R.string.avatar_sc_pic_front), false, s(R.string.avatar_sc_pic_front_hover), () -> room.pick("front")));
+        // the pilot's icons (al-scene-ui.js setupCard): person, image, layers, layers (lane D's RoomChip.icon)
+        add.addView(RoomChip.icon(chip(s(R.string.avatar_sc_character), taken == null, s(R.string.avatar_sc_add_hover), () -> addCharacter(sc)), R.drawable.av_ic_person));   // (lit: the first thing to do)
+        add.addView(RoomChip.icon(chip(s(R.string.avatar_sc_pic_obj), false, s(R.string.avatar_sc_pic_obj_hover), () -> room.pick("obj")), R.drawable.av_ic_image));
+        add.addView(RoomChip.icon(chip(s(R.string.avatar_sc_pic_back), false, s(R.string.avatar_sc_pic_back_hover), () -> room.pick("back")), R.drawable.av_ic_layers));
+        add.addView(RoomChip.icon(chip(s(R.string.avatar_sc_pic_front), false, s(R.string.avatar_sc_pic_front_hover), () -> room.pick("front")), R.drawable.av_ic_layers));
         out.addView(scrolled(add));
         label(out, s(R.string.avatar_sc_set_label));
         out.addView(scrolled(setRow(sc)));
@@ -402,6 +403,10 @@ final class SceneCards {
 
     private TextView chip(String t, boolean on, String hover, Runnable fn) {
         TextView v = RoomChip.make(c, t, on, hover, x -> fn.run());       // the room's chip (Studio's 32 dp pill, fully round)
+        // the same words carry the pilot's icon wherever they are (al-scene-ui.js: Another one plus, Remove and Delete trash, Name it note)
+        if (t.equals(s(R.string.avatar_sc_another))) RoomChip.icon(v, R.drawable.av_ic_plus);
+        else if (t.equals(s(R.string.avatar_sc_remove)) || t.equals(s(R.string.avatar_sc_delete))) RoomChip.icon(v, R.drawable.av_ic_trash);
+        else if (t.equals(s(R.string.avatar_sc_rename))) RoomChip.icon(v, R.drawable.av_ic_note);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, px(32));
         lp.rightMargin = px(6);
         v.setLayoutParams(lp);

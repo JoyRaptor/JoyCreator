@@ -49,7 +49,7 @@
     <string name="avatar_sc_done">Done</string>
     <!-- scenes proper (row 3) -->
     <string name="avatar_sc_untitled">Untitled scene</string>
-    <string name="avatar_sc_set_label">The set behind everything</string>
+    <string name="avatar_sc_set_label">The set</string>
     <string name="avatar_sc_set_hover">Put %1$s behind the scene</string>
     <string name="avatar_sc_set_none">Plain</string>
     <string name="avatar_sc_set_none_hover">No set: the plain dark stage</string>

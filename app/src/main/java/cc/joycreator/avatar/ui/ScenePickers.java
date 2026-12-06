@@ -267,7 +267,7 @@ final class ScenePickers {
                 String u = d == null ? "" : d.json.optString("uid", "");
                 if (!u.isEmpty()) mine.add(new Who(e.name, u, null, e.path, e.modified));
             }
-            MAIN.post(() -> fill.accept(mine));
+            if (!mine.isEmpty()) MAIN.post(() -> fill.accept(mine));     // (none of yours: the cards shown stay, their pictures keep coming)
         });
     }
 

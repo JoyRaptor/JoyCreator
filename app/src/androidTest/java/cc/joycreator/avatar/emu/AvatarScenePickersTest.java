@@ -110,6 +110,21 @@ public class AvatarScenePickersTest {
         shot(out, "2-strip-character-card");
         check("Topps's card on the strip", (card) != null);
         check("Topps's card on the strip shows his picture", (picOf(card)) != null);
+        // 36: in a scene the round buttons stand below the picture (the pilot pushes the picture up clear of them), the chips have icons
+        View fb = byDesc(root, "Show the frame");
+        if (fb == null) fb = byDesc(root, "The frame is on");
+        String over = overPicture(a, chair) + overPicture(a, fb);
+        check("the chair and the frame button stand off the scene's picture" + over, over.isEmpty());
+        boolean wasOpen = byText(root, "Shots") != null;
+        if (!wasOpen) Emu.tap(chair);
+        Emu.sleep(1200);
+        shot(out, "2b-scene-chair-open");
+        for (String k : new String[]{"Scene", "Character", "Shots"}) {
+            View chip = byText(root, k);
+            check("the chair's " + k + " chip has its icon", chip instanceof TextView && ((TextView) chip).getCompoundDrawablesRelative()[0] != null);
+        }
+        if (!wasOpen) Emu.tap(chair);
+        Emu.sleep(800);
         // 39: Set up of the scene
         Emu.tap(mustText(root, "Set up"));
         Emu.sleep(2500);
@@ -142,6 +157,13 @@ public class AvatarScenePickersTest {
         check("the sheet has the pilot's title", (node("Add a character")) != null);
         check("Topps's card", (node("Bring Topps into the scene")) != null);
         check("Pip's card", (node("Bring Pip into the scene")) != null);
+        boolean drawn = false;                                          // the cards carry the characters' pictures (drawn off the main thread)
+        for (int i = 0; i < 40 && !drawn; i++) {
+            drawn = colourIn("Bring Topps into the scene") && colourIn("Bring Pip into the scene");
+            if (!drawn) Emu.sleep(500);
+        }
+        shot(out, "4b-add-a-character-pictures");
+        check("Topps's and Pip's cards show their pictures", drawn);
         Emu.ins().getUiAutomation().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK);
         Emu.sleep(800);
         // the Scenes sheet from the scene's own card
@@ -188,6 +210,58 @@ public class AvatarScenePickersTest {
             }
         });
         return r[0];
+    }
+
+    /** "" when {@code v} does not overlap the scene's picture on the glass (SceneRoom.picRect, in SceneUi's pixels); else how. */
+    private static String overPicture(AvatarRoomActivity a, View v) throws Exception {
+        if (v == null) return " (button not found)";
+        final Object room = field(a, "sceneRoom"), ui = field(a, "sceneUi");
+        java.lang.reflect.Field f = room.getClass().getDeclaredField("picRect");
+        f.setAccessible(true);
+        final String[] r = {""};
+        Emu.ins().runOnMainSync(() -> {
+            try {
+                float[] p = (float[]) f.get(room);
+                if (p == null) {
+                    r[0] = " (no picture rectangle)";
+                    return;
+                }
+                int[] u = new int[2], b = new int[2];
+                ((View) ui).getLocationOnScreen(u);
+                v.getLocationOnScreen(b);
+                android.graphics.RectF pic = new android.graphics.RectF(p[0] + u[0], p[1] + u[1], p[2] + u[0], p[3] + u[1]);
+                android.graphics.RectF btn = new android.graphics.RectF(b[0] + 1, b[1] + 1, b[0] + v.getWidth() - 1, b[1] + v.getHeight() - 1);
+                if (android.graphics.RectF.intersects(pic, btn)) r[0] = " (" + v.getContentDescription().toString().split(":")[0] + " " + btn.toShortString() + " over picture " + pic.toShortString() + ")";
+            } catch (IllegalAccessException e) {
+                throw new RuntimeException(e);
+            }
+        });
+        return r[0];
+    }
+
+    /**
+     * True when the card labelled {@code text} shows colour in its upper part (a character's picture), not only the card's grey
+     * ground: over 3% of its pixels are clearly coloured. Read off the screen, since the sheet is its own window.
+     */
+    private static boolean colourIn(String text) {
+        android.view.accessibility.AccessibilityNodeInfo n = node(text);
+        while (n != null && !n.isClickable()) n = n.getParent();
+        if (n == null) return false;
+        android.graphics.Rect r = new android.graphics.Rect();
+        n.getBoundsInScreen(r);
+        Bitmap s = Emu.screen();
+        if (s == null || r.isEmpty()) return false;
+        int x0 = Math.max(0, r.left), y0 = Math.max(0, r.top), x1 = Math.min(s.getWidth(), r.right), y1 = Math.min(s.getHeight(), r.top + r.height() * 6 / 10);
+        int coloured = 0, all = 0;
+        for (int y = y0; y < y1; y += 2)
+            for (int x = x0; x < x1; x += 2) {
+                int p = s.getPixel(x, y), rr = (p >> 16) & 255, gg = (p >> 8) & 255, bb = p & 255;
+                if (Math.max(rr, Math.max(gg, bb)) - Math.min(rr, Math.min(gg, bb)) > 60) coloured++;
+                all++;
+            }
+        s.recycle();
+        Log.i(Emu.TAG, "SCENEPICKERS colour in " + text + ": " + coloured + " of " + all);
+        return all > 0 && coloured * 100 > all * 3;
     }
 
     private static TextView titleSaying(View root, String text) {

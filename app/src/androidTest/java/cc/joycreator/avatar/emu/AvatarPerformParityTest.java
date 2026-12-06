@@ -141,9 +141,9 @@ public class AvatarPerformParityTest {
 
             // 33: the panel ends with Use it: Export and Sprite sheet; the sheet bakes into the Joy folder
             ui(() -> {
-                check("Use it row", byText(panel, room.getString(R.string.avatar_use_it)) != null, "no Use it");
-                check("Use it: Export", byHover(panel, room.getString(R.string.avatar_hover_use_export)) != null, "no Export");
-                check("Use it: Sprite sheet", byHover(panel, room.getString(R.string.avatar_hover_use_sprite_sheet)) != null, "no Sprite sheet");
+                check("Use it row", byText(panel, str("avatar_use_it")) != null, "no Use it");
+                check("Use it: Export", byHover(panel, str("avatar_hover_use_export")) != null, "no Export");
+                check("Use it: Sprite sheet", byHover(panel, str("avatar_hover_use_sprite_sheet")) != null, "no Sprite sheet");
             });
             bakeSheet();
         } finally {
@@ -170,18 +170,40 @@ public class AvatarPerformParityTest {
         final String ref = rel;
         final Object[] got = {null, null};
         final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
-        ui(() -> cc.joycreator.avatar.perform.TakeSheet.bake(room, ref, "Topps", null, (pic, plan) -> {
-            got[0] = pic;
-            got[1] = plan;
+        Class<?> sheet, doneType;                                                 // (by name: the same test runs on code without it, and fails)
+        try {
+            sheet = Class.forName("cc.joycreator.avatar.perform.TakeSheet");
+            doneType = Class.forName("cc.joycreator.avatar.perform.TakeSheet$Done");
+        } catch (ClassNotFoundException e) {
+            check("sprite sheet bake exists", false, "no TakeSheet");
+            return;
+        }
+        Object cb = java.lang.reflect.Proxy.newProxyInstance(doneType.getClassLoader(), new Class<?>[]{doneType}, (proxy, m, args) -> {
+            if (!"done".equals(m.getName())) return null;
+            got[0] = args[0];
+            got[1] = args[1];
             done.countDown();
-        }));
+            return null;
+        });
+        java.lang.reflect.Method bake = null;
+        for (java.lang.reflect.Method m : sheet.getMethods()) if (m.getName().equals("bake")) bake = m;
+        final java.lang.reflect.Method bk = bake;
+        ui(() -> {
+            try {
+                bk.invoke(null, room, ref, "Topps", null, cb);
+            } catch (Exception e) {
+                log.append("bake threw ").append(e).append('\n');
+                done.countDown();
+            }
+        });
         done.await(90, java.util.concurrent.TimeUnit.SECONDS);
         check("sprite sheet baked and saved", got[0] != null, "pic " + got[0]);
         if (got[0] == null) return;
-        cc.joycreator.avatar.perform.TakeSheet.Plan plan = (cc.joycreator.avatar.perform.TakeSheet.Plan) got[1];
-        log.append("sheet ").append(got[0]).append(": ").append(plan.n).append(" frames at ").append(plan.fps).append(", ")
-                .append(plan.cols()).append('x').append(plan.rows()).append('\n');
-        check("idle sheet is the pilot's 2.5 s at 12 a second", plan.n == 30 && plan.fps == 12 && plan.cols() == 6 && plan.rows() == 5, plan.n + "@" + plan.fps);
+        Object plan = got[1];
+        int n = (int) plan.getClass().getField("n").get(plan), fps = (int) plan.getClass().getField("fps").get(plan);
+        int cols = (int) plan.getClass().getMethod("cols").invoke(plan), rows = (int) plan.getClass().getMethod("rows").invoke(plan);
+        log.append("sheet ").append(got[0]).append(": ").append(n).append(" frames at ").append(fps).append(", ").append(cols).append('x').append(rows).append('\n');
+        check("idle sheet is the pilot's 2.5 s at 12 a second", n == 30 && fps == 12 && cols == 6 && rows == 5, n + "@" + fps);
         byte[] png = com.fadcam.joyfolder.android.JoyFolderHome.open(room).readAll((String) got[0]);
         android.graphics.Bitmap b = android.graphics.BitmapFactory.decodeByteArray(png, 0, png.length);
         check("sheet is cols x rows cells of 256", b != null && b.getWidth() == 6 * 256 && b.getHeight() == 5 * 256, b == null ? "unreadable" : b.getWidth() + "x" + b.getHeight());
@@ -190,6 +212,12 @@ public class AvatarPerformParityTest {
             Emu.save(b, new File(out, "3-sheet.png"));
             b.recycle();
         }
+    }
+
+    /** A string by name ("\u0000" when this code has none, so nothing matches it). */
+    private String str(String name) {
+        int id = room.getResources().getIdentifier(name, "string", room.getPackageName());
+        return id == 0 ? "\u0000" : room.getString(id);
     }
 
     private boolean breathe() {

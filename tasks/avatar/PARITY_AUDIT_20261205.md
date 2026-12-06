@@ -1,6 +1,6 @@
 # Avatar Studio: ship checklist, pilot vs phone (started 2026-12-05)
 
-**Status: 23 of 43 ticked** (6 sent back, 14 open; last check 2026-12-06 on b2d4545ed).
+**Status: 28 of 43 ticked** (7 sent back, 8 open; last check 2026-12-06 on 77f8beaf5).
 
 **The rule:** an item is ticked only by the checker, the auditor session that did not build it. The checker ticks
 only after seeing the item on the Note 9, side by side with the pilot screenshot named on the item. A passing test
@@ -34,7 +34,7 @@ Key: ⬜ open · ↩️ sent back · ✅ ticked
 | 2 | Lobby: Open on a scene opens that scene in the Avatar room. Android's "Open with" picker never appears. | (lobby: phone only) | ✅ 12-06, 43c4aee55, check/02-lobby-open-scene |
 | 3 | Lobby: the Avatar door shows the real picture of the last character or scene, not a placeholder. | (lobby: phone only) | ✅ 12-06, 43c4aee55, check/03-door-picture |
 | 4 | Lobby: New starts a new avatar, not Topps. | (lobby: phone only) | ✅ 12-06, 43c4aee55, check/04-lobby-new |
-| 5 | A new scene arrives with the open character in it. Perform works straight away; no "comes next" text anywhere. | PILOT_12-scene-meadow | ↩️ 12-06, b2d4545ed (was ✅ on 43c4aee55): a new scene made while Set up is zoomed on a part stays on that zoom; the set never shows (check/05-BACK-new-scene-stuck-on-setup-zoom) |
+| 5 | A new scene arrives with the open character in it. Perform works straight away; no "comes next" text anywhere. | PILOT_12-scene-meadow | ↩️ 12-06, b2d4545ed (was ✅ on 43c4aee55): a new scene made while Set up is zoomed on a part stays on that zoom; the set never shows (check/05-BACK-new-scene-stuck-on-setup-zoom); also on 77f8beaf5: picking New scene 3 from the strip shows Topps alone on black under a "New scene 3 · Topps" title (check/05-BACK-scene-from-strip-shows-character) |
 
 ## B. Every screen
 
@@ -42,7 +42,7 @@ Key: ⬜ open · ↩️ sent back · ✅ ticked
 |---|---|---|---|
 | 6 | Top bar: menu, unsaved dot with the character's name, undo, redo, Export, and the round Joybot button. | PILOT_06-perform | ✅ 12-06, 43c4aee55, check/06-09-10-topbar-grid-fit |
 | 7 | The Joybot button opens Joybot's sheet as in the pilot. | PILOT_15-joybot-sheet | ✅ 12-06, b2d4545ed, check/07-joybot-tips |
-| 8 | The unsaved dot turns on only after a real edit; opening Export does not turn it on. | PILOT_13-export | ⬜ |
+| 8 | The unsaved dot turns on only after a real edit; opening Export does not turn it on. | PILOT_13-export | ✅ 12-06, 77f8beaf5, check/08-dot-stays-grey |
 | 9 | Stage has the faint grid and the dashed ground line. | PILOT_04-arrange | ✅ 12-06, 43c4aee55, check/06-09-10-topbar-grid-fit |
 | 10 | The figure fits with the pilot's margins; the scene/character strip never covers the feet. | PILOT_06-perform | ✅ 12-06, 43c4aee55, check/06-09-10-topbar-grid-fit |
 | 11 | In a scene, the 16:9 frame sits on Joy Creator's doodle backdrop. | PILOT_12-scene-meadow | ✅ 12-06, b2d4545ed, check/11-30-31-32-scene-perform |
@@ -76,9 +76,9 @@ Key: ⬜ open · ↩️ sent back · ✅ ticked
 
 | # | Same as the pilot means | Pilot picture | State |
 |---|---|---|---|
-| 27 | Arrange: a drawn box with square corner handles, all inside the stage and none under the top bar. A round turn handle below, and the Turns-about pin. | PILOT_04-arrange | ⬜ |
-| 28 | Arrange: the stance row sits on the stage with little character pictures. Back one / Forward one / Very back / Very front have icons. | PILOT_04-arrange | ⬜ |
-| 29 | Motion: the stage zooms out to the whole figure on the ground line, with Back to Arrange and Hold this pose on the stage. No Set up selection box. | PILOT_05-motion | ⬜ |
+| 27 | Arrange: a drawn box with square corner handles, all inside the stage and none under the top bar. A round turn handle below, and the Turns-about pin. | PILOT_04-arrange | ✅ 12-06, 77f8beaf5, check/27-28-arrange-box-stances-order |
+| 28 | Arrange: the stance row sits on the stage with little character pictures. Back one / Forward one / Very back / Very front have icons. | PILOT_04-arrange | ✅ 12-06, 77f8beaf5, check/27-28-arrange-box-stances-order |
+| 29 | Motion: the stage zooms out to the whole figure on the ground line, with Back to Arrange and Hold this pose on the stage. No Set up selection box. | PILOT_05-motion | ✅ 12-06, 77f8beaf5, check/29-motion-stage |
 
 ## F. Perform
 
@@ -104,9 +104,9 @@ Key: ⬜ open · ↩️ sent back · ✅ ticked
 
 | # | Same as the pilot means | Pilot picture | State |
 |---|---|---|---|
-| 40 | Export: a three-way switch (Joy Creator file / One frame / Video), with tick boxes only for what goes in. | PILOT_13-export | ⬜ |
+| 40 | Export: a three-way switch (Joy Creator file / One frame / Video), with tick boxes only for what goes in. | PILOT_13-export | ↩️ 12-06, 77f8beaf5: the character export has the three-way switch, but a scene's export is still a four-row list with no What goes ticks (check/40-BACK-scene-export-is-a-list) |
 | 41 | Export and the other dialogs use the house dialog kit with Joybot. | PILOT_13-export | ✅ 12-05, c5048bb75, PAIR_13-export |
-| 42 | Layers: fold arrows, a thumbnail for every group, part tags (LEFT ARM, HEAD, BODY), hidden layers dimmed, the pilot's row height. | PILOT_16-layers | ⬜ |
+| 42 | Layers: fold arrows, a thumbnail for every group, part tags (LEFT ARM, HEAD, BODY), hidden layers dimmed, the pilot's row height. | PILOT_16-layers | ✅ 12-06, 77f8beaf5, check/42-layers |
 | 43 | Dragging stays smooth: 99% of frames under 17 ms and fewer than 5% janky, measured with gfxinfo on the Note 9. Re-measured at the final check. | (feel) | ✅ re-measured 12-06, 43c4aee55 (with HERO-1): pad p99 13 ms 0% janky; figure drag p99 14 ms 0.26% janky |
 
 ## Tick log
@@ -123,6 +123,9 @@ Key: ⬜ open · ↩️ sent back · ✅ ticked
 | 2026-12-06 | 5, 19 | ↩️ regressed | b2d4545ed | 5: new scene stuck on the Set up zoom; 19: panel prints through the menu and Joybot sheet |
 | 2026-12-06 | 15, 33, 34 | ↩️ | b2d4545ed | 15: chip press-scale; 33: no Sprite sheet; 34: no slider end words |
 | 2026-12-06 | 34 | ✅ corrected | b2d4545ed | My criterion was wrong: the pilot's Breeze row has no end words (al-perform.js breeze()); phone matches |
+| 2026-12-06 | 8, 27, 28, 29, 42 | ✅ | 77f8beaf5 | 8 re-run with my exact steps: dot stays grey; Export leaves it grey |
+| 2026-12-06 | 40 | ↩️ | 77f8beaf5 | Scene export is still a list |
+| 2026-12-06 | 5 | ↩️ (more) | 77f8beaf5 | Scene picked from the strip shows the character, not the scene |
 
 ---
 

@@ -274,7 +274,7 @@ public final class RoomMenu {
      */
     static android.graphics.drawable.Drawable sheetGround(Context c, float dp) {
         int user = com.fadcam.ui.faditor.tools.DrawerFill.fill(c) >>> 24;
-        int a = Math.max(user, Math.round(RoomLook.SHEET_ALPHA * 255));
+        int a = Math.max(user, Math.round((blurs(c) ? RoomLook.SHEET_ALPHA : RoomLook.SHEET_ALPHA_NO_BLUR) * 255));
         GradientDrawable bg = new GradientDrawable();
         bg.setColor((a << 24) | (Studio.PANEL & 0xFFFFFF));
         float r = 18 * dp;
@@ -283,8 +283,15 @@ public final class RoomMenu {
         return bg;
     }
 
+    /** Whether a window over the room can blur what is behind it (Android 12 and later, with the device's blur on). */
+    static boolean blurs(Context c) {
+        if (android.os.Build.VERSION.SDK_INT < 31) return false;
+        WindowManager wm = c.getSystemService(WindowManager.class);
+        return wm != null && wm.isCrossWindowBlurEnabled();
+    }
+
     static void blurBehind(Window w) {
-        if (android.os.Build.VERSION.SDK_INT >= 31) {
+        if (blurs(w.getContext())) {
             w.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
             w.getAttributes().setBlurBehindRadius(Math.round(18 * w.getContext().getResources().getDisplayMetrics().density));
             w.setAttributes(w.getAttributes());

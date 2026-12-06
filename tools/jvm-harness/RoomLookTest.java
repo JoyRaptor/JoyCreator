@@ -81,6 +81,9 @@ public class RoomLookTest {
         wired(d + "draw/StageGroundGl.java", "RoomLook.GRID_DP", "RoomLook.GRID_ALPHA");
         wired(d + "ui/StageView.java", "StageFit.box(", "StageFit.fit(", "drawLiveAids(");
         wired(d + "ui/MenuShelf.java", "RoomLook.CARD_W_DP", "RoomLook.CARD_H_DP", "RoomLook.CARD_RADIUS_DP", "t.ofDrawing(d.root");
+        // emulator pair, 12-05: without the pilot's 18 px blur (the Note 9 is API 29) the 72% ground let the panel's words read through
+        wired(d + "ui/RoomMenu.java", "RoomLook.SHEET_ALPHA_NO_BLUR", "isCrossWindowBlurEnabled()");
+        wired(d + "ui/RoomLook.java", "SHEET_ALPHA_NO_BLUR = 0.9");
         wired(d + "ui/RoomMenu.java", "RoomLook.SHEET_ALPHA", "MenuShelf.create(", "MenuShelf.character(", "avatar_new_scene_card", "host.newScene()", "createSheet(c, host)",
                 "mineNames.contains(");
         wired(d + "AvatarRoomActivity.java", "stageAidsFrame();", "sceneUi.coveredBottom()", "walker.groundLine()", "glStage.rings()");

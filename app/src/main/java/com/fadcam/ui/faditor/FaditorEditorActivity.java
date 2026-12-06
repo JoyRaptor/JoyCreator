@@ -12188,13 +12188,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // the background (the service exports an edit-immune snapshot, so returning
         // to a live editor is safe); otherwise it just dismisses the overlay.
         // Cancelling stays on the explicit Cancel button only.
-        findViewById(R.id.export_btn_back).setOnClickListener(v -> {
-            if (isExportRunning()) {
-                minimizeExportToBackground();
-            } else {
-                hideExportProgress();
-            }
-        });
+        findViewById(R.id.export_btn_back).setOnClickListener(v -> exportScreenBack());
 
         // Tapping the thin progress stripe re-opens the minimized export overlay.
         if (exportProgressStripe != null) {
@@ -12409,8 +12403,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         if (cancelBtn != null) cancelBtn.setVisibility(View.GONE);
                         if (exportBtnDone != null) exportBtnDone.setVisibility(View.VISIBLE);
 
-                        View backBtn = findViewById(R.id.export_btn_back);
-                        if (backBtn != null) backBtn.setVisibility(View.INVISIBLE);
+                        // The back arrow stays: it closes the finished screen back to the editor (Note 9, 12-05: made
+                        // invisible here, it took no taps, and a tap where it had been did nothing).
 
                         // Export is done — the running-indicator stripe no longer applies.
                         hideExportProgressStripe();
@@ -12571,6 +12565,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     chatPane.finish();
                     return;
                 }
+                // The export screen covers the whole editor: Back closes it, as its arrow does, before anything
+                // hidden under it (Note 9, 12-05: Back went to the drawers underneath and "press again to exit").
+                if (exportScreenBack()) return;
                 // The Stage 2 all-tools drawer closes on back before anything else.
                 if (toolsDrawer != null && toolsDrawer.isShowing()) {
                     toolsDrawer.dismiss();
@@ -15869,6 +15866,21 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         reacquirePreviewIfReleased();
         JoyToast.done(this, R.string.studio_toast_exporting_in_background_edits_won_t, Toast.LENGTH_LONG).show();
+    }
+
+    /**
+     * Back on the export screen, from its arrow or the phone's Back: a running export goes to the background (it is
+     * never cancelled here, Cancel stays its own button); a finished or stopped one closes back to the editor. False
+     * when no export screen is up, so Back goes on to the editor.
+     */
+    private boolean exportScreenBack() {
+        if (exportProgressOverlay == null || exportProgressOverlay.getVisibility() != View.VISIBLE) return false;
+        if (isExportRunning()) {
+            minimizeExportToBackground();
+        } else {
+            hideExportProgress();
+        }
+        return true;
     }
 
     /** Re-open the export overlay from the minimized state, keeping live progress. */

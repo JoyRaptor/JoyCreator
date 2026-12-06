@@ -228,6 +228,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         JoyFolderHome.io().execute(() -> {
             String path = door.kind == RoomDoor.Kind.FOLDER ? door.where : cc.joycreator.avatar.file.ClassicImport.open(this, door);
             CharacterDoc d = path == null ? null : CharacterStore.read(this, path);
+            final boolean asShipped = cc.joycreator.avatar.file.FreshMark.of(this, d);   // lane F, checklist 8
             main.post(() -> {
                 if (isFinishing()) return;
                 if (d == null) {
@@ -235,6 +236,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                     return;
                 }
                 adopt(d, path, false);
+                fresh = asShipped;                                 // never changed: the faint dot, as the pilot's demo
                 showCharacter();
                 if (door.kind != RoomDoor.Kind.FOLDER) setLayersShown(true);    // a classic character's parts are its layers: show them
                 String scene = i.getStringExtra(RoomDoor.EXTRA_SCENE_PATH);     // the lobby's door: the character, back in the scene it was left in
@@ -3577,6 +3579,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
      * moment its turn comes: two saves of a never-saved character make one file, not two. {@code done} gets the path, or null.
      */
     private void saveDoc(final CharacterDoc d, final String startPath, final java.util.function.Consumer<String> done) {
+        cc.joycreator.avatar.file.FreshMark.set(d.json, d == character && fresh);   // never changed: opens faint again (checklist 8)
         JoyFolderHome.io().execute(() -> {
             String rel = ledger.run(d, startPath, (doc, path) -> CharacterStore.save(this, doc, path));
             main.post(() -> done.accept(rel));
@@ -3652,6 +3655,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     public void openFromFolder(CharacterStore.Entry entry) {
         JoyFolderHome.io().execute(() -> {
             CharacterDoc d = CharacterStore.read(this, entry.path);
+            final boolean asShipped = cc.joycreator.avatar.file.FreshMark.of(this, d);   // lane F, checklist 8
             main.post(() -> {
                 if (isFinishing()) return;
                 if (d == null) {
@@ -3659,6 +3663,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                     return;
                 }
                 adopt(d, entry.path, false);
+                fresh = asShipped;                                 // never changed: the faint dot, as the pilot's demo
                 showCharacter();
             });
         });

@@ -808,6 +808,10 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private void applyPanels() {
         if (layers == null || parts == null || performPanel == null) return;
         if (panelHeader != null) panelHeader.setVisibility(stageIndex == 3 ? View.GONE : View.VISIBLE);   // Perform: the take bar takes its place, as the pilot's
+        if (stageIndex == 3 && showLayers) {                             // Perform has no Parts | Layers switch: however the room got here (a
+            setLayersShown(false);                                       // character opened from the Menu while on Perform), show Perform's
+            return;                                                      // controls, never the Layers list with no way back (setLayersShown runs this again)
+        }
         boolean matching = landmarks != null && landmarks.isOpen();
         boolean inScene = sceneRoom != null && sceneRoom.isOpen();         // a scene in hand has its own cards
         boolean perform = !showLayers && !matching && (inScene ? stageIndex == 3 && sceneRoom.hand() != null : stageIndex >= 2);

@@ -24,6 +24,9 @@ import java.util.stream.Stream;
  *       {@code JoyBanner.Kind}): the app maps them by name.</li>
  *   <li>TextLab's {@code TlSheet} builds no stock {@code Dialog}.</li>
  *   <li>The typing sheets put Joybot on their edge ({@code KitSheet.perch}).</li>
+ *   <li>Every sheet rises above the keyboard: the start-up hook resizes the sheet's window for the keyboard
+ *       ({@code KitSheet.liftAboveKeyboard}). Note 9, 12-05: the name sheet kept its window's "pan" and the keyboard
+ *       covered its field and its OK.</li>
  * </ol>
  * Run: bash tools/jvm-harness/run-dialogkit.sh  (argument: the repository root, default ".")
  */
@@ -102,6 +105,27 @@ public class DialogKitRoutingTest {
                 "app/src/main/java/com/fadcam/ui/InputActionBottomSheetFragment.java"}) {
             check(read(f).contains("KitSheet.perch("), f.substring(f.lastIndexOf('/') + 1) + " perches Joybot");
         }
+
+        // 7. Every sheet rises above the keyboard (Note 9, 12-05: the name sheet's OK sat under it).
+        String kitSheet = read("app/src/main/java/com/fadcam/ui/dialogkit/KitSheet.java");
+        int hook = kitSheet.indexOf("onFragmentStarted(");
+        check(hook >= 0 && kitSheet.indexOf("liftAboveKeyboard(", hook) > hook, "the start-up hook lifts every sheet above the keyboard");
+        Matcher lift = Pattern.compile("static void liftAboveKeyboard\\([^)]*\\)\\s*\\{(.*?)\\n    \\}", Pattern.DOTALL).matcher(kitSheet);
+        String liftBody = lift.find() ? lift.group(1) : "";
+        check(liftBody.contains("SOFT_INPUT_ADJUST_RESIZE") && liftBody.contains("SOFT_INPUT_MASK_ADJUST"),
+                "liftAboveKeyboard resizes the window for the keyboard and keeps its keyboard-state bits");
+        // Resize alone did nothing on the Note 9: the sheet's window is laid out full screen with LAYOUT_STABLE, which
+        // hands the sheet the keyboard-less ("stable") space. The flag has to go for the keyboard's height to arrive.
+        check(liftBody.contains("~View.SYSTEM_UI_FLAG_LAYOUT_STABLE"), "liftAboveKeyboard drops LAYOUT_STABLE so the keyboard's height reaches the sheet");
+
+        // 8. The banner (owner, 12-05, a Studio shot: "Joybot is clipped", and it sat in an odd place). Joybot rises
+        // out of the banner's row, so the row must not clip to its padding (clipChildren(false) alone still clips at
+        // the padding: Note 9 layout bounds put the cut 8 dp below the row's top). And it sits where a toast sits:
+        // bottom centre, not pinned to the right edge.
+        String banner = read("app/src/main/java/com/fadcam/ui/dialogkit/JoyBanner.java");
+        check(banner.contains("row.setClipToPadding(false)"), "the banner's row lets Joybot rise out of it (no clip at its padding)");
+        check(banner.contains("Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL") && !banner.contains("Gravity.BOTTOM | Gravity.END"),
+                "the banner sits bottom centre, where a toast sits");
 
         // Positive control: the enum reader finds a missing name (a test that cannot fail proves nothing).
         Set<String> fake = enumNames("public enum DialogKind { YES_NO (\"talk\"), DELETE (\"x\"); }", "public enum DialogKind");

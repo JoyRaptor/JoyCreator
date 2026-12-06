@@ -81,6 +81,7 @@ public final class JoyBanner {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setClipChildren(false);
+        row.setClipToPadding(false);    // Joybot rises above the row; a row clips at its padding even without clipChildren
         row.setPadding(Math.round(14 * d), Math.round(8 * d), Math.round(8 * d), Math.round(8 * d));
 
         if (kind.act != null) {
@@ -104,8 +105,7 @@ public final class JoyBanner {
         int maxW = Math.round(300 * d) + card.getPaddingLeft() + card.getPaddingRight();
         int screenW = a.getResources().getDisplayMetrics().widthPixels;
         FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(Math.min(maxW, screenW - Math.round(28 * d)),
-                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.END);
-        clp.rightMargin = Math.round(14 * d);
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);   // where a toast sits
         clp.bottomMargin = Math.round((24 + Math.max(0f, liftDp)) * d);
         layer.addView(card, clp);
         ViewCompat.setOnApplyWindowInsetsListener(layer, (v, w) -> {

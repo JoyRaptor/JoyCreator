@@ -184,7 +184,13 @@ public final class SceneUi extends FrameLayout {
     /** The scene in hand (or none): scenes plug into the same frame, chair and strip. */
     public void attachRoom(SceneRoom r) {
         room = r;
-        if (r != null) r.onPictureKept(() -> sync(true));            // the scene's own picture changed: its card shows it
+        if (r != null) {
+            r.onPictureKept(() -> {                                   // the scene's own picture changed: its cards show it
+                sync(true);
+                r.refresh();
+            });
+            r.onScenesSheet(this::scenesSheet);
+        }
         refreshScenes();
     }
 

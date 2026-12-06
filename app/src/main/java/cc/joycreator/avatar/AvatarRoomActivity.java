@@ -321,6 +321,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             @Override
             public void historyChanged() {
                 paintUndo();
+                paintTopName();                                      // (a scene renamed: its name in the bar and the panel)
             }
 
             @Override
@@ -576,7 +577,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         // in a scene: the scene's name, and who is in hand after a dot (the pilot's "Meadow · Topps")
         String scene = inScene && sceneRoom.scene() != null ? sceneRoom.scene().name() : null;
         topName.setText(scene == null ? characterName() : sceneRoom.hand() != null ? scene + " · " + characterName() : scene);
-        if (pathName != null && scene == null) pathName.setText(characterName());   // (the panel's title follows a rename)
+        if (pathName != null) cc.joycreator.avatar.ui.SceneTitle.paint(pathName, partsTab, layersTab, scene, characterName());   // the scene's name after the chair, or the character's (lane E, item 39)
         String s = getString(R.string.avatar_hover_rename_character);
         TooltipCompat.setTooltipText(topNameBox, s);
         topNameBox.setContentDescription(characterName() + ". " + s);

@@ -1360,6 +1360,17 @@ public final class SceneRoom {
         });
     }
 
+    private Runnable scenesSheet;
+
+    /** The Scenes sheet (the scene's own card in Set up opens it); SceneUi, which knows the folder's scenes, hands it over. */
+    public void onScenesSheet(Runnable r) {
+        scenesSheet = r;
+    }
+
+    void scenesSheet() {
+        if (scenesSheet != null) scenesSheet.run();
+    }
+
     public void addCharacterSheet() {
         if (scene != null) new SceneCards(this, c).addCharacter(scene);
     }

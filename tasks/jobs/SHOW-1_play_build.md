@@ -2,6 +2,28 @@
 
 **Milestone:** M4 (launch week 1)  ·  **State:** 🟡 Smart Detection switch landed; upload bundle not yet signed  ·  **Owner:** side session for the 12-05 orchestrator (Claude Sonnet 5.5)  ·  **Checked:** 2026-12-05 in the cloud and on the Note 9
 
+## 12-06: Detect does not start in the shrunk Play build (PAUSED, resume here)
+
+Found 12-05 (old account): in the R8-shrunk release build Smart Detection fails with
+`EfficientDetLite1: Failed to initialize ... IllegalStateException: no caller found on the stack for FluentLogger`
+(MediaPipe `Graph.<clinit>`; the avatar's face tracking shares it). The debug build is fine.
+
+Fix: `-keep class com.google.common.flogger.** { *; }` in `app/proguard-rules.pro`, on branch
+`claude/show1-detect-20261206` (rebased on `joy-creator` @ ddb6b720; also adds cloud variant `playReleaseDex` and
+`tools/cloud/apk_split.py` / `apk_merge.py`). **Not on `joy-creator` yet.**
+
+| Check | Result |
+|---|---|
+| Play bundle with the fix (run 47708004924) | ✅ `RESULT: OK`, 21 of 21 libraries 16 KB aligned |
+| Smoke copy built (run 47708002515, unsigned arm64 release APK, app ID `cc.joycreator.app.smoke`, throwaway branch `claude/show1-detect-smoke3-20261206`, never merge) | ✅ built; artifact kept until about 12-09 |
+| Detect starts on the Note 9 | ⏳ **owed** (paused 12-06 for cloud credits) |
+
+Next: fetch that APK (or rerun `cloud-build.ps1 run claude/show1-detect-smoke3-20261206 playReleaseApk` if expired),
+`zipalign -P 16`, sign with the debug key, install under the phone lock beside the others (never uninstall), Capture >
+On motion > Start; expect `EfficientDet detector available: true` and no `Failed to initialize` / `FluentLogger`.
+Check avatar face tracking for the same error. If it passes, land the branch on `joy-creator` and tick this card. If
+not, the rule is not enough: try `-dontoptimize`-style rules scoped to flogger/mediapipe.
+
 ## 12-05: the Smart Detection switch is on `joy-creator`
 
 The switch built on 11-14 (`claude/mediapipe-detector-20261114`) applied cleanly: MediaPipe's `ObjectDetector`

@@ -159,7 +159,7 @@ public class AvatarBodyMapTest {
                 x = (v[0] + v[2]) / 2;
                 y = (v[1] + v[3]) / 2;
             }
-            return new float[]{(x + 14) * map.getWidth() / 128f, (y + 4) * map.getHeight() / 136f};
+            return new float[]{x * map.getWidth() / 104f, y * map.getHeight() / 124f};      // (the pilot's small map: viewBox 0 0 104 124)
         }
         throw new AssertionError("no zone " + zone);
     }

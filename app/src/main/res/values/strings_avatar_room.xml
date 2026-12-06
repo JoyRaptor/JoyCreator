@@ -648,4 +648,12 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="avatar_hover_see_flipped">Show the mirrored side while building</string>
     <string name="avatar_limbs">Limbs</string>
     <string name="avatar_hover_ground_card">Everything about walking is on one card: the bar under the feet on the body map</string>
+    <!-- lane D3: card leads (audit items 22-25) -->
+    <string name="avatar_hover_guess_pins_again">Work out every pin of this %1$s from the art again</string>
+    <string name="avatar_try_this_drawing">Try this drawing</string>
+    <string name="avatar_hover_try_this_drawing">Bring it to life with ONLY this drawing, to see how it bends as the %1$s moves</string>
+    <string name="avatar_trying_only">Trying only this drawing. Change stage to let it go.</string>
+    <string name="avatar_on_this_angle">On this angle</string>
+    <string name="avatar_face_parts">Face parts</string>
+    <string name="avatar_hover_open_feature">Open %1$s</string>
 </resources>

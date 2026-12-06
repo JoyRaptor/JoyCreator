@@ -451,7 +451,9 @@ public final class PartsView extends ScrollView {
         if (EyeSections.isEye(node) && host.motion() != null) EyeSections.add(getContext(), column, doc, host.motion(), dp);   // an eye starts with its Eyelids
         boolean drawings = "set".equals(node.type) && !node.kids.isEmpty();
         if (drawings) drawings(doc, node);
-        LinearLayout own = MapHeader.partChips(getContext(), doc, node.id, thumbs, mapHost);   // its eyes, lids... (they were a row under the path)
+        boolean head = "head".equals(node.role) || "turn".equals(node.pickBy);
+        if (head) onThisAngle(doc, node);                                                   // the head: the face features in the angle on show (item 22)
+        LinearLayout own = head ? null : MapHeader.partChips(getContext(), doc, node.id, thumbs, mapHost);   // its eyes, lids... (they were a row under the path)
         if (own != null) {
             column.addView(label(getContext().getString(R.string.avatar_its_parts)));
             HorizontalScrollView ownScroll = RoomChip.fadeEdges(new HorizontalScrollView(getContext()));
@@ -475,6 +477,26 @@ public final class PartsView extends ScrollView {
         column.addView(whatScroll);
     }
 
+    /**
+     * The head card's "On this angle" (the pilot's headCard feats, {@link AngleFeatures}): a chip per face feature found in the
+     * drawing on show, with the picture of its first part; a tap takes that part in hand. "Face parts" for a head with one drawing.
+     */
+    private void onThisAngle(CharacterDoc doc, CharacterDoc.Node head) {
+        List<AngleFeatures.Feature> feats = AngleFeatures.in(AngleFeatures.view(doc, head, trying));
+        if (feats.isEmpty()) return;
+        boolean angles = "set".equals(head.type) && !head.kids.isEmpty();
+        column.addView(label(getContext().getString(angles ? R.string.avatar_on_this_angle : R.string.avatar_face_parts)));
+        LinearLayout row = new LinearLayout(getContext());
+        for (AngleFeatures.Feature f : feats) {
+            CharacterDoc.Node first = f.nodes.get(0);
+            TextView t = (TextView) chip(f.label, false, v -> host.inHand(first.id), getContext().getString(R.string.avatar_hover_open_feature, f.label));
+            row.addView(RoomChip.picture(t, thumbs.ofDrawing(first, 64)));
+        }
+        HorizontalScrollView hs = RoomChip.fadeEdges(new HorizontalScrollView(getContext()));
+        hs.addView(row);
+        column.addView(hs);
+    }
+
     /** The tools any part has after its own: eyes, features and mouths, pins, carried by, round and named shapes. */
     private void partTools(CharacterDoc doc, CharacterDoc.Node node) {
         if (FeatureSections.applies(node) && host.motion() != null) FeatureSections.add(getContext(), column, doc, node, host.motion(), dp);
@@ -482,7 +504,7 @@ public final class PartsView extends ScrollView {
         column.addView(body(getContext().getString(R.string.avatar_pins_hint)));
         // pins guessed from the pixels, one tap to guess again
         LinearLayout guess = new LinearLayout(getContext());
-        if ("reach".equals(node.pickBy))
+        if ("reach".equals(node.pickBy) && !LimbSections.applies(node))           // (a limb has Guess pins again beside Resting pose: item 23)
             guess.addView(chip(getContext().getString(R.string.avatar_guess_pins), false, v -> host.guessPins(node.id, "fan"), getContext().getString(R.string.avatar_hover_guess_fan)));
         if ("mouth".equals(node.role))
             guess.addView(chip(getContext().getString(R.string.avatar_guess_hinge), false, v -> host.guessPins(node.id, "mouth"), getContext().getString(R.string.avatar_hover_guess_mouth)));
@@ -506,6 +528,13 @@ public final class PartsView extends ScrollView {
     private void drawings(CharacterDoc doc, CharacterDoc.Node node) {
         final boolean turns = "turn".equals(node.pickBy);
         if (turns) AngleSections.add(getContext(), column, node, trying, angleHost, dp);        // row 6: a head starts with Its angles
+        if (!turns) drawingStrip(doc, node);                  // (a head's drawings are the pad's dots, as the pilot's: no strip)
+        if (!turns) AngleSections.add(getContext(), column, node, trying, angleHost, dp);      // row 6: the angles pad and this angle's tools
+        drawingsRest(doc, node);
+    }
+
+    /** Its drawings: a tile per drawing; a tap tries it on the picture without changing the file. */
+    private void drawingStrip(CharacterDoc doc, CharacterDoc.Node node) {
         column.addView(label(getContext().getString(R.string.avatar_its_drawings)));
         HorizontalScrollView scroll = RoomChip.fadeEdges(new HorizontalScrollView(getContext()));
         scroll.setHorizontalScrollBarEnabled(false);
@@ -525,7 +554,11 @@ public final class PartsView extends ScrollView {
         scroll.addView(row);
         column.addView(scroll);
         column.addView(body(getContext().getString(R.string.avatar_try_note)));
-        if (!turns) AngleSections.add(getContext(), column, node, trying, angleHost, dp);      // row 6: the angles pad and this angle's tools
+    }
+
+    /** After the drawings: a limb's pose tools, its looks, a mouth's sounds, the landmarks. */
+    private void drawingsRest(CharacterDoc doc, CharacterDoc.Node node) {
+        final boolean limbSet = LimbSections.applies(node);
         if (limbSet && host.motion() instanceof LimbSections.Host)
             LimbSections.setUp(getContext(), column, doc, node, trying, (LimbSections.Host) host.motion(), more, dp);
         ArrangeSections.looks(getContext(), column, doc, node, trying, more, dp);
@@ -603,6 +636,12 @@ public final class PartsView extends ScrollView {
         });
         if (parent[0] == null) return;
         StanceCard.add(getContext(), column, doc, host.stances(), dp);
+        if (LimbSections.applies(node)) {                                          // This drawing and the body: Arrange's, as the pilot's ('fit')
+            JSONObject cur = null;
+            for (JSONObject k : cc.joycreator.avatar.file.LimbOps.drawings(node.json)) if (k.optString("id").equals(trying)) cur = k;
+            if (cur == null) cur = cc.joycreator.avatar.file.LimbOps.resting(node.json);
+            if (cur != null) ArrangeSections.drawingAndBody(getContext(), column, doc, node, cur, more, dp);
+        }
         final List<String> drawn = host.drawOrder();
         final String poseId = host.stances().poseEditing();
         cc.joycreator.avatar.file.Stack.Read stackRead = drawn.isEmpty() ? null : cc.joycreator.avatar.file.Stack.read(doc.json, drawn, node.id);

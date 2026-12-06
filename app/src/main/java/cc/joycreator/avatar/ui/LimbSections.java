@@ -49,6 +49,14 @@ public final class LimbSections {
 
         /** Look at this drawing of the limb (null: put it back). */
         void tryKid(String setId, String kidId);
+
+        /** Guess pins again: every pin of this limb worked out from the art again, as one step (the pilot's arm row, item 23). */
+        default void guessFan(String setId) {
+        }
+
+        /** Try this drawing: the character comes alive with ONLY this drawing of the limb, to see how it bends (the pilot's lockForce). */
+        default void tryOnly(String setId, String kidId) {
+        }
     }
 
     static boolean applies(CharacterDoc.Node n) {
@@ -89,8 +97,14 @@ public final class LimbSections {
         final boolean flipped = cur.optJSONObject("limb") != null && cur.optJSONObject("limb").optBoolean("flip", false);
         nav.addView(MotionSections.chip(c, "Flip " + low(pn[1]), flipped, "Bend this drawing the other way",
                 dp, v -> host.limbEdit("Flip " + low(pn[1]), sid, (d, s) -> LimbOps.flip(LimbOps.find(s, cid)))));
+        nav.addView(MotionSections.chip(c, c.getString(com.fadcam.R.string.avatar_guess_pins), false,
+                c.getString(com.fadcam.R.string.avatar_hover_guess_pins_again, limb), dp, v -> host.guessFan(sid)));     // beside Resting pose, as the pilot's (item 23)
         col.addView(MotionSections.scroll(c, nav));
-        if (more != null) ArrangeSections.drawingAndBody(c, col, doc, set, cur, more, dp);          // row 9
+        LinearLayout tryRow = new LinearLayout(c);
+        tryRow.addView(MotionSections.chip(c, c.getString(com.fadcam.R.string.avatar_try_this_drawing), false,
+                c.getString(com.fadcam.R.string.avatar_hover_try_this_drawing, low(pn[2])), dp, v -> host.tryOnly(sid, cid)));
+        col.addView(MotionSections.scroll(c, tryRow));
+        // (This drawing and the body is Arrange's, as the pilot's: PartsView.arrange)
 
         col.addView(MotionSections.label(c, "This " + limb, dp));
         LinearLayout act = new LinearLayout(c);

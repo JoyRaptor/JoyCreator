@@ -61,7 +61,7 @@ public class AvatarLaneDShotsTest {
             open(arm);
             shot("17-arm-setup");
             bottom("17-arm-setup");
-            String eye = idOf("eyeR");
+            String eye = idInView("eyeL");                                       // an eye of the angle on show (the first eyeR in the file is a profile's)
             open(eye != null ? eye : idOf("eyeL"));
             shot("18-eye-setup");
             bottom("18-eye-setup");
@@ -124,6 +124,29 @@ public class AvatarLaneDShotsTest {
         }
         ui(() -> call("openPart", id));
         Emu.sleep(2000);
+    }
+
+    /** The first part with {@code role} inside the head's resting angle (the drawing on show at rest), or null. */
+    private String idInView(String role) {
+        String[] found = {null};
+        ui(() -> {
+            CharacterDoc ch = (CharacterDoc) get("character");
+            if (ch == null) return;
+            ch.walk((n, depth, p) -> {
+                if (found[0] != null || !"head".equals(n.role) || n.json.optJSONObject("pick") == null) return;
+                CharacterDoc.Node rest = ch.find(n.json.optJSONObject("pick").optString("rest"));
+                if (rest != null) ch.walk((q, d2, p2) -> {
+                    if (found[0] == null && role.equals(q.role) && under(rest, q)) found[0] = q.id;
+                });
+            });
+        });
+        return found[0];
+    }
+
+    private static boolean under(CharacterDoc.Node a, CharacterDoc.Node q) {
+        if (a == q) return true;
+        for (CharacterDoc.Node k : a.kids) if (under(k, q)) return true;
+        return false;
     }
 
     private String idOf(String role) {

@@ -25,8 +25,8 @@ import static org.junit.Assert.assertTrue;
  * Parity checklist item 11 (12-05, lane G): in a scene the stage sits on Joy Creator's doodle backdrop, as the pilot's
  * (al-scene-draw.js: R.clip is the frame when it is on and the scene alive, otherwise the scene's own stage, and Studio's canvas
  * texture is round it either way). The phone painted the doodle only with the frame on in Perform, and the frame is off at first,
- * so a scene floated on black. This opens a new meadow scene and reads the screen in the margin round the scene's picture, in
- * Set up and in Perform (frame off): the doodle's grey lines must be there. Black there = FAIL. Pictures: pictures/scene-doodle/.
+ * so a scene floated on black. This opens a new meadow scene and reads the screen in the band under the scene's picture, after
+ * asking for Set up and for Perform (frame off): the doodle's grey lines must be there. Black there = FAIL. Pictures: pictures/scene-doodle/.
  */
 @RunWith(AndroidJUnit4.class)
 public class AvatarSceneDoodleTest {
@@ -64,12 +64,12 @@ public class AvatarSceneDoodleTest {
             }
             if (room != null) Emu.ins().runOnMainSync(() -> room.finish());
         }
-        // the doodle is grey line art on black: a few percent of the margin is lit; black (the fault) is none
-        assertTrue("Set up: the margin round the scene is black, no doodle (" + setUp + ")\n" + log, setUp > 0.02f);
-        assertTrue("Perform, frame off: the margin round the scene is black, no doodle (" + perform + ")\n" + log, perform > 0.02f);
+        // the doodle is grey line art on black: about a quarter of the band is over 24 at this cut (measured on the art); black is none
+        assertTrue("Set up: the margin round the scene is black, no doodle (" + setUp + ")\n" + log, setUp > 0.05f);
+        assertTrue("Perform, frame off: the margin round the scene is black, no doodle (" + perform + ")\n" + log, perform > 0.05f);
     }
 
-    /** The part of the margin left of and under the scene's picture that is lit (any channel over 40), from a screenshot. */
+    /** The part of the band under the scene's picture that is lit (any channel over 24), from a screenshot. */
     private float margin(SceneRoom scenes, File out, String name) throws Exception {
         double[][] v = {null};
         int[] at = new int[2];
@@ -94,14 +94,11 @@ public class AvatarSceneDoodleTest {
         Emu.save(s, new File(out, name + ".png"));
         double[] V = v[0];
         int x0 = at[0], y0 = at[1];
-        int left = (int) Math.round(V[1]), top = (int) Math.round(V[2]);
         int bottom = (int) Math.round(V[2] + SceneGeometry.H * V[0]);
         int lit = 0, all = 0;
-        // left of the picture, beside it
-        for (int y = Math.max(0, top); y < Math.min(size[1], bottom); y += 2)
-            for (int x = 2; x < left - 2; x += 2) { all++; if (bright(s, x0 + x, y0 + y)) lit++; }
-        // under the picture, its left half (the round stage buttons stand at the right)
-        for (int y = bottom + 3; y < size[1] - 3; y += 2)
+        // under the picture, its left half (the round stage buttons stand at the right; beside the picture the set's backdrop
+        // reaches past the stage's edge, so only the band under it is margin for sure)
+        for (int y = bottom + 6; y < size[1] - 6; y += 2)
             for (int x = 2; x < size[0] / 2; x += 2) { all++; if (bright(s, x0 + x, y0 + y)) lit++; }
         s.recycle();
         float f = all == 0 ? 0 : lit / (float) all;
@@ -113,7 +110,7 @@ public class AvatarSceneDoodleTest {
     private static boolean bright(Bitmap s, int x, int y) {
         if (x < 0 || y < 0 || x >= s.getWidth() || y >= s.getHeight()) return false;
         int c = s.getPixel(x, y);
-        return Color.red(c) > 40 || Color.green(c) > 40 || Color.blue(c) > 40;
+        return Color.red(c) > 24 || Color.green(c) > 24 || Color.blue(c) > 24;
     }
 
     private static Object field(Object o, String name) throws Exception {

@@ -1,6 +1,6 @@
 # Avatar Studio: ship checklist, pilot vs phone (started 2026-12-05)
 
-**Status: 3 of 43 ticked.** Avatar goes to the owner's Note 20 only when all 43 are ticked (owner's rule, 12-05).
+**Status: 14 of 43 ticked** (3 sent back, 26 open; last check 2026-12-06 on 43c4aee55). Avatar goes to the owner's Note 20 only when all 43 are ticked (owner's rule, 12-05).
 
 **The rule:** an item is ticked only by the checker, the auditor session that did not build it. The checker ticks
 only after seeing the item on the Note 9, side by side with the pilot screenshot named on the item. A passing test
@@ -30,26 +30,26 @@ Key: ⬜ open · ↩️ sent back · ✅ ticked
 
 | # | Same as the pilot means | Pilot picture | State |
 |---|---|---|---|
-| 1 | Tapping any zone of the body map (Body included) opens that part's card. No crash on any zone. | PILOT_02-character-setup | ⬜ |
-| 2 | Lobby: Open on a scene opens that scene in the Avatar room. Android's "Open with" picker never appears. | (lobby: phone only) | ⬜ |
-| 3 | Lobby: the Avatar door shows the real picture of the last character or scene, not a placeholder. | (lobby: phone only) | ⬜ |
-| 4 | Lobby: New starts a new avatar, not Topps. | (lobby: phone only) | ⬜ |
-| 5 | A new scene arrives with the open character in it. Perform works straight away; no "comes next" text anywhere. | PILOT_12-scene-meadow | ⬜ |
+| 1 | Tapping any zone of the body map (Body included) opens that part's card. No crash on any zone. | PILOT_02-character-setup | ✅ 12-06, 43c4aee55, check/01-body-tap-ok, 01-every-map-zone |
+| 2 | Lobby: Open on a scene opens that scene in the Avatar room. Android's "Open with" picker never appears. | (lobby: phone only) | ✅ 12-06, 43c4aee55, check/02-lobby-open-scene |
+| 3 | Lobby: the Avatar door shows the real picture of the last character or scene, not a placeholder. | (lobby: phone only) | ✅ 12-06, 43c4aee55, check/03-door-picture |
+| 4 | Lobby: New starts a new avatar, not Topps. | (lobby: phone only) | ✅ 12-06, 43c4aee55, check/04-lobby-new |
+| 5 | A new scene arrives with the open character in it. Perform works straight away; no "comes next" text anywhere. | PILOT_12-scene-meadow | ✅ 12-06, 43c4aee55, check/05-new-scene-character |
 
 ## B. Every screen
 
 | # | Same as the pilot means | Pilot picture | State |
 |---|---|---|---|
-| 6 | Top bar: menu, unsaved dot with the character's name, undo, redo, Export, and the round Joybot button. | PILOT_06-perform | ⬜ |
+| 6 | Top bar: menu, unsaved dot with the character's name, undo, redo, Export, and the round Joybot button. | PILOT_06-perform | ✅ 12-06, 43c4aee55, check/06-09-10-topbar-grid-fit |
 | 7 | The Joybot button opens Joybot's sheet as in the pilot. | PILOT_15-joybot-sheet | ⬜ |
 | 8 | The unsaved dot turns on only after a real edit; opening Export does not turn it on. | PILOT_13-export | ⬜ |
-| 9 | Stage has the faint grid and the dashed ground line. | PILOT_04-arrange | ⬜ |
-| 10 | The figure fits with the pilot's margins; the scene/character strip never covers the feet. | PILOT_06-perform | ⬜ |
+| 9 | Stage has the faint grid and the dashed ground line. | PILOT_04-arrange | ✅ 12-06, 43c4aee55, check/06-09-10-topbar-grid-fit |
+| 10 | The figure fits with the pilot's margins; the scene/character strip never covers the feet. | PILOT_06-perform | ✅ 12-06, 43c4aee55, check/06-09-10-topbar-grid-fit |
 | 11 | In a scene, the 16:9 frame sits on Joy Creator's doodle backdrop. | PILOT_12-scene-meadow | ⬜ |
-| 12 | Round drag rings on the hands and feet in Motion and Perform. | PILOT_05-motion | ⬜ |
-| 13 | Picking a part zooms onto it and dims the rest; eyes get their rim. | PILOT_18-eye-setup | ⬜ |
-| 14 | The hint is the glass pill at the top left, with that part's own line (bold part name and sentence). | PILOT_03-head-setup, PILOT_18-eye-setup | ⬜ |
-| 15 | Motion as in the pilot: the path pill slides in and out, the stage zoom is eased, chips scale when pressed and tab changes crossfade. Judged live on both, not only from stills. | PILOT_03-head-setup (live) | ⬜ |
+| 12 | Round drag rings on the hands and feet in Motion and Perform. | PILOT_05-motion | ↩️ 12-06, 43c4aee55: rings in Set up/Motion/Perform, but none in a scene (check/12-rings-BACK-none-in-scene) |
+| 13 | Picking a part zooms onto it and dims the rest; eyes get their rim. | PILOT_18-eye-setup | ↩️ 12-06, 43c4aee55: zoom + dim work, but picking an eye dims the eyes too and they get no rim (check/13-eye-BACK-dimmed-no-rim) |
+| 14 | The hint is the glass pill at the top left, with that part's own line (bold part name and sentence). | PILOT_03-head-setup, PILOT_18-eye-setup | ✅ 12-06, 43c4aee55, check/14-hint-pill |
+| 15 | Motion as in the pilot: the path pill slides in and out, the stage zoom is eased, chips scale when pressed and tab changes crossfade. Judged live on both, not only from stills. | PILOT_03-head-setup (live) | ↩️ 12-06, 43c4aee55: eased zoom, hint and tab crossfades pass; path slide waits on 17, chip press-scale not seen (check/15-motion-frames-20fps) |
 | 16 | Every chip and button that has an icon in the pilot has it on the phone. Lid previews are drawn lids, not white boxes. | PILOT_03-head-setup, PILOT_17-arm-setup | ⬜ |
 | 17 | The path is the slanted gradient pill for where you are, with the parent shown as a dim tab. The angle shown in the path is right (no "Left Profile" on a frontal head). | PILOT_03-head-setup | ⬜ |
 | 18 | The body map's words can be tapped (at least 32 dp), not only its lines; the zone in hand is lit cyan. | PILOT_02-character-setup | ⬜ |
@@ -58,8 +58,8 @@ Key: ⬜ open · ↩️ sent back · ✅ ticked
 
 | # | Same as the pilot means | Pilot picture | State |
 |---|---|---|---|
-| 19 | The menu can be read: its text never prints over the panel behind it (see-through rule kept, with its own fill or blur). Title "Avatar Studio" with Open / Save / Export icons. | PILOT_01-menu | ⬜ |
-| 20 | Picture cards: Create new avatar (gradient), then each character once with its picture, then Create new scene. The four "Create new avatar: ..." rows are folded under the one Create card. | PILOT_01-menu | ⬜ |
+| 19 | The menu can be read: its text never prints over the panel behind it (see-through rule kept, with its own fill or blur). Title "Avatar Studio" with Open / Save / Export icons. | PILOT_01-menu | ✅ 12-06, 43c4aee55, check/19-20-menu |
+| 20 | Picture cards: Create new avatar (gradient), then each character once with its picture, then Create new scene. The four "Create new avatar: ..." rows are folded under the one Create card. | PILOT_01-menu | ✅ 12-06, 43c4aee55, check/19-20-menu |
 
 ## D. Set up cards
 
@@ -107,13 +107,18 @@ Key: ⬜ open · ↩️ sent back · ✅ ticked
 | 40 | Export: a three-way switch (Joy Creator file / One frame / Video), with tick boxes only for what goes in. | PILOT_13-export | ⬜ |
 | 41 | Export and the other dialogs use the house dialog kit with Joybot. | PILOT_13-export | ✅ 12-05, c5048bb75, PAIR_13-export |
 | 42 | Layers: fold arrows, a thumbnail for every group, part tags (LEFT ARM, HEAD, BODY), hidden layers dimmed, the pilot's row height. | PILOT_16-layers | ⬜ |
-| 43 | Dragging stays smooth: 99% of frames under 17 ms and fewer than 5% janky, measured with gfxinfo on the Note 9. Re-measured at the final check. | (feel) | ✅ 12-05, c5048bb75 (p50 10 ms, p99 17 ms, 1.5% janky) |
+| 43 | Dragging stays smooth: 99% of frames under 17 ms and fewer than 5% janky, measured with gfxinfo on the Note 9. Re-measured at the final check. | (feel) | ✅ re-measured 12-06, 43c4aee55 (with HERO-1): pad p99 13 ms 0% janky; figure drag p99 14 ms 0.26% janky |
 
 ## Tick log
 
 | Date | Item | Result | Commit | Pair / reason |
 |---|---|---|---|---|
 | 2026-12-05 | 35, 41, 43 | ✅ | c5048bb75 | Found already right during the audit |
+| 2026-12-06 | 1, 2, 3, 4, 5, 6, 9, 10, 14, 19, 20 | ✅ | 43c4aee55 | Note 9 pairs in `check/` |
+| 2026-12-06 | 43 | ✅ re-measured | 43c4aee55 | HERO-1 second draw included; pad p99 13 ms, figure drag p99 14 ms |
+| 2026-12-06 | 12 | ↩️ | 43c4aee55 | No hand/foot rings when the character is in a scene |
+| 2026-12-06 | 13 | ↩️ | 43c4aee55 | Eye pick dims the eyes with the rest; no rim |
+| 2026-12-06 | 15 | ↩️ | 43c4aee55 | Path slide can't be judged until 17; chip press-scale not seen |
 
 ---
 

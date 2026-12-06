@@ -1,6 +1,6 @@
 # Avatar Studio: ship checklist, pilot vs phone (started 2026-12-05)
 
-**Status: 22 of 43 ticked** (7 sent back, 14 open; last check 2026-12-06 on b2d4545ed).
+**Status: 23 of 43 ticked** (6 sent back, 14 open; last check 2026-12-06 on b2d4545ed).
 
 **The rule:** an item is ticked only by the checker, the auditor session that did not build it. The checker ticks
 only after seeing the item on the Note 9, side by side with the pilot screenshot named on the item. A passing test
@@ -88,7 +88,7 @@ Key: ⬜ open · ↩️ sent back · ✅ ticked
 | 31 | A big ring record button. The take bar stays pinned while the controls scroll. | PILOT_06-perform | ✅ 12-06, b2d4545ed, check/11-30-31-32-scene-perform |
 | 32 | Chips with icons (Mic, Voice file, Face, Joystick, moods). Joystick is off by default, and there is no extra Blink button. | PILOT_06-perform, PILOT_07-perform-lower | ✅ 12-06, b2d4545ed, check/11-30-31-32-scene-perform |
 | 33 | "Alive by itself" items are lit chips, not tick boxes. The panel ends with a "Use it" row (Export, Sprite sheet). | PILOT_07-perform-lower | ↩️ 12-06, b2d4545ed: lit chips pass; Use it has Export only, no Sprite sheet (check/33-34-BACK-...) |
-| 34 | Mood chips carry their eyelid icons; the weather slider has its words at both ends. | PILOT_08-perform-mood | ↩️ 12-06, b2d4545ed: eyelid icons pass; the Breeze slider has no words at its ends (check/33-34-BACK-...) |
+| 34 | Mood chips carry their eyelid icons; the weather row is "Breeze", a slider, and its value ("still", or a number with an arrow). (Corrected 12-06: the pilot has no words at the slider's ends; the first wording was the auditor's error.) | PILOT_08-perform-mood | ✅ 12-06, b2d4545ed, check/33-34-BACK-... (the slider half was a wrong criterion, not a phone gap) |
 | 35 | Recording a take works: red ring, timeline, lanes, play, undo. | PILOT_06-perform | ✅ 12-05, c5048bb75, PHONE_08-recording-in-scene |
 
 ## G. Scenes
@@ -122,6 +122,7 @@ Key: ⬜ open · ↩️ sent back · ✅ ticked
 | 2026-12-06 | 7, 11, 17, 18, 26, 30, 31, 32, 37, 38 | ✅ | b2d4545ed | Note 9 pairs in `check/` |
 | 2026-12-06 | 5, 19 | ↩️ regressed | b2d4545ed | 5: new scene stuck on the Set up zoom; 19: panel prints through the menu and Joybot sheet |
 | 2026-12-06 | 15, 33, 34 | ↩️ | b2d4545ed | 15: chip press-scale; 33: no Sprite sheet; 34: no slider end words |
+| 2026-12-06 | 34 | ✅ corrected | b2d4545ed | My criterion was wrong: the pilot's Breeze row has no end words (al-perform.js breeze()); phone matches |
 
 ---
 
@@ -324,7 +325,7 @@ Each: what the pilot does, what the phone does, the fix. Picture names are in `t
   (`PHONE_13-export.jpg` vs `PHONE_16-layers.jpg`): check what marks the file changed.
 - The eye's "Turns about" pin sits between the eyes over the face (`PHONE_18-eye-setup.jpg`); check the eye's pivot.
 - "Flip elbow" shows as a pin label rather than the pilot's small round arrow.
-- Weather's slider has no words at its ends; mood chips have no eyelid icons.
+- Mood chips have no eyelid icons. (A line here first said the weather slider lacked words at its ends; the pilot has none either. Corrected 12-06.)
 
 ### What is already right (keep it)
 - The angle pad, moods, buttons, weather, stance switch, colour sets, follows and walk settings all work.

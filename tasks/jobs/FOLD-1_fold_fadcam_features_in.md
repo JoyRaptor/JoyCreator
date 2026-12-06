@@ -65,11 +65,13 @@ on sound on the camera screen ([result](../cloud-jobs/results/capture-detect-202
       [`screens/detect-20261205/`](../screens/detect-20261205/). Not seen on a phone.
 - [ ] Record on sound (Note 9, partly): waits paused with "Waiting for a sound.", starts on a sound, saves one video. It never
       paused at the default sensitivity 80: the room measured about -44 dB (median), above the -50 dB pause line. A second run at
-      sensitivity 30 was cut off when the phone was picked up and unplugged. Open question: should On sound have its own
-      sensitivity, or learn the room's level when you press record?
+      sensitivity 30 ran on after the phone was picked up and unplugged: the phone log shows it pausing on quiet and
+      resuming on sound (three pairs, 20:10 to 20:12). Open question: should On sound have its own sensitivity, or learn
+      the room's level when you press record?
 - [ ] Record on motion, Detect moments and loud moments as timeline marks, front and back as two files: not run.
-- [ ] Put back on the Note 9 when it returns: stop a recording if one is running; Capture "When to record" to **Always**;
-      Motion Lab sensitivity to **80**.
+- [x] Note 9 put back (12-05 20:24): no recording running, Capture "When to record" **Always**, Motion Lab sensitivity
+      **80** (checked in the stored settings). The two test videos ("Camera 2026-12-05 19.38" and "19.50") were moved to the
+      app's Trash, not erased; the second one ran while the phone was being carried.
 - Seen in passing: the pill at the top of the camera screen ("Recording 0:03") keeps counting while an On sound take waits.
 - Naming still open: "Motion Lab" keeps its name.
 

@@ -4266,9 +4266,9 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     }
 
     @Override
-    public boolean spriteSheetShown() {                         // a scene's character in hand has no file of its own to bake from
-        return sceneRoom == null || !sceneRoom.isOpen();
-    }
+    public boolean spriteSheetShown() {                         // always, as the pilot's Use it row (checklist 33): spriteSheet() saves the
+        return true;                                            // character first, so one with no file yet gets one; hiding it in a scene
+    }                                                           // also left it hidden after the scene closed (the panel was not rebuilt)
 
     @Override
     public void spriteSheet() {                                 // Perform's Use it row (audit item 33): saved first, so the bake reads the current file

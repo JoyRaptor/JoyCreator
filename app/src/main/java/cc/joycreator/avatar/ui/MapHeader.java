@@ -107,6 +107,48 @@ public final class MapHeader extends LinearLayout {
         LayoutParams lp = new LayoutParams(px(32), px(TAB_H_DP));
         lp.leftMargin = px(8);
         pathRow.addView(v, lp);
+        trailing = v;
+    }
+
+    private View trailing;
+
+    /** The scene in hand (null = none): its name for the head, and the arguments of the latest {@link #show} to come back to. */
+    private String sceneName;
+    private CharacterDoc lastDoc;
+    private String lastInHand, lastPose;
+    private Host lastHost;
+
+    /**
+     * A scene in hand (lane I, checklist item 39, PILOT_14): the head is the scene's own, not the character's: no body map, no path
+     * of parts, no Layers button, no card shortcuts; one violet tab with the director's chair and the scene's name (the pilot's
+     * scene tab, al-scene-room.js {@code stages.path}). Null puts the character's head back as it was.
+     */
+    public void scene(String name) {
+        boolean was = sceneName != null;
+        if (name == null && !was) return;
+        if (name != null && was && name.equals(sceneName)) return;
+        sceneName = name;
+        if (name == null) {
+            map.setVisibility(railOnly ? GONE : VISIBLE);
+            if (trailing != null) trailing.setVisibility(VISIBLE);
+            if (lastDoc != null) show(lastDoc, lastInHand, lastPose, lastHost);
+            jumpScroll.setVisibility(!railOnly && jumpsWanted ? VISIBLE : GONE);
+            return;
+        }
+        map.setVisibility(GONE);
+        if (trailing != null) trailing.setVisibility(GONE);
+        jumpScroll.setVisibility(GONE);
+        shownPath = new ArrayList<>();
+        tabs.removeAllViews();
+        LinearLayout tab = (LinearLayout) tab(null, name, true, 0, null, null);
+        ImageView chair = new ImageView(getContext());
+        chair.setImageResource(R.drawable.av_scene_chair);
+        chair.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        LayoutParams lp = new LayoutParams(px(20), px(20));
+        lp.rightMargin = px(6);
+        tab.addView(chair, 0, lp);
+        tabs.addView(tab);
+        RoomAnim.crumbIn(tab);
     }
 
     /** Perform's head is the four-way row only; the card's shortcuts (whether it asked for them) come back when it ends. */
@@ -117,10 +159,10 @@ public final class MapHeader extends LinearLayout {
      * the Layers button and the card's shortcuts are put away, and come back as they were.
      */
     public void railOnly(boolean on) {
-        map.setVisibility(on ? GONE : VISIBLE);
+        map.setVisibility(on || sceneName != null ? GONE : VISIBLE);
         pathRow.setVisibility(on ? GONE : VISIBLE);
         railOnly = on;
-        jumpScroll.setVisibility(!on && jumpsWanted ? VISIBLE : GONE);      // (the card's latest shortcuts, not the ones from before Perform)
+        jumpScroll.setVisibility(!on && jumpsWanted && sceneName == null ? VISIBLE : GONE);      // (the card's latest shortcuts, not the ones from before Perform)
     }
 
     public void setRail(View rail) {
@@ -161,7 +203,7 @@ public final class MapHeader extends LinearLayout {
             }
         }
         jumpsWanted = jumpRow.getChildCount() > 0;
-        jumpScroll.setVisibility(jumpsWanted && !railOnly ? VISIBLE : GONE);
+        jumpScroll.setVisibility(jumpsWanted && !railOnly && sceneName == null ? VISIBLE : GONE);
         jumpScroll.scrollTo(0, 0);
     }
 
@@ -228,6 +270,11 @@ public final class MapHeader extends LinearLayout {
 
     public void show(CharacterDoc doc, String inHand, String poseEditing, Host host) {
         if (doc == null) return;
+        lastDoc = doc;
+        lastInHand = inHand;
+        lastPose = poseEditing;
+        lastHost = host;
+        if (sceneName != null) return;                                  // a scene in hand: its head stays (item 39), the character's comes back with {@link #scene}(null)
         thumbs.use(doc);
         final Map<String, String> zoneNode = new HashMap<>();
         doc.walk((n, depth, p) -> {

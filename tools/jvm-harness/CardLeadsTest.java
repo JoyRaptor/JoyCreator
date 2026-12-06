@@ -117,6 +117,9 @@ public class CardLeadsTest {
         check(body(motion, "static void add(").contains("EyeSections.motion("), "item 24: Looking and Blinking are on the eye's Motion card");
         check(body(eye, "private static void lids(").contains("RoomSeg.make(c, \"The lids are\""), "item 25: The lids are is a labelled choice in the label column, not a section");
         check(cols.contains("RoomSeg.TRACK"), "item 25: one label column takes the choice rows too");
+        String ar = body(parts, "private void arrange(");
+        int ob = ar.lastIndexOf("avatar_in_front_or_behind"), vb = ar.indexOf("avatar_very_back"), cb = ar.indexOf("column.addView(bs)"), mk = ar.lastIndexOf("ArrangeSections.masks(");
+        check(ob >= 0 && vb > ob && cb > vb && mk > cb, "item 25: Back one / Forward one / Very back / Very front sit under In front or behind, before Masks (the auditor, Note 9)");
         int what = su.indexOf("avatar_what_it_is"), tone = su.indexOf("ToneSections.add");
         check(what > tone && tone > 0, "item 25: What is this / Rename / Remove at the bottom");
     }

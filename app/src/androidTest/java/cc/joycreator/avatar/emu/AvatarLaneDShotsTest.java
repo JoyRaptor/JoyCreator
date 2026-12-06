@@ -61,6 +61,12 @@ public class AvatarLaneDShotsTest {
             open(arm);
             shot("17-arm-setup");
             bottom("17-arm-setup");
+            ui(() -> call("selectStage", 1));                                     // Arrange: the order chips under In front or behind (item 25)
+            Emu.sleep(2000);
+            shot("25-arm-arrange");
+            bottom("25-arm-arrange");
+            ui(() -> call("selectStage", 0));
+            Emu.sleep(1500);
             String eye = idInView("eyeL");                                       // an eye of the angle on show (the first eyeR in the file is a profile's)
             open(eye != null ? eye : idOf("eyeL"));
             shot("18-eye-setup");

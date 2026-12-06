@@ -663,10 +663,8 @@ public final class PartsView extends ScrollView {
         }
         scroll.addView(row);
         column.addView(scroll);
-        LinearLayout buttons = new LinearLayout(getContext());
+        LinearLayout buttons = new LinearLayout(getContext());                  // the order chips under In front or behind, before Size and Masks (item 25)
         buttons.setPadding(0, px(8), 0, 0);
-        fitSection(node);
-        ArrangeSections.masks(getContext(), column, doc, node, more, dp);
         buttons.addView(chip(getContext().getString(R.string.avatar_very_back), false, v -> host.restack(node.id, Integer.MIN_VALUE), getContext().getString(R.string.avatar_hover_very_back), R.drawable.av_ic_tile_bottom));
         buttons.addView(chip(getContext().getString(R.string.avatar_back_one), false, v -> host.restack(node.id, -1), getContext().getString(R.string.avatar_hover_back_one), R.drawable.av_ic_tile_under));
         buttons.addView(chip(getContext().getString(R.string.avatar_forward_one), false, v -> host.restack(node.id, 1), getContext().getString(R.string.avatar_hover_forward_one), R.drawable.av_ic_tile_over));
@@ -675,6 +673,8 @@ public final class PartsView extends ScrollView {
         bs.setHorizontalScrollBarEnabled(false);
         bs.addView(buttons);
         column.addView(bs);
+        fitSection(node);
+        ArrangeSections.masks(getContext(), column, doc, node, more, dp);
         reshapeSection(doc, node, poseId);
     }
 

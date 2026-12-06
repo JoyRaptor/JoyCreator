@@ -1,6 +1,6 @@
 # FREE-1: Every FadCam-derived part: rebuild, replace or cut
 
-**Milestone:** M3  ·  **State:** 🟡 inventory done 10-28 → [`audits/fadcam_inventory_20261028.md`](../audits/fadcam_inventory_20261028.md); first clean rebuild landed 12-05; S19/S20 answered  ·  **Owner:** lead  ·  **Checked:** 2026-12-05
+**Milestone:** M3  ·  **State:** 🟡 inventory done 10-28 → [`audits/fadcam_inventory_20261028.md`](../audits/fadcam_inventory_20261028.md); first clean rebuild landed 12-05 (d02bf8502; Note 9 look owed); S19/S20 answered  ·  **Owner:** lead  ·  **Checked:** 2026-12-05
 
 ## Why it matters
 The owner wants Joy Creator completely and legally free of FadCam: take the ideas, not the code, and
@@ -74,7 +74,8 @@ Addendum at the end of [fadcam_inventory_20261028.md](../audits/fadcam_inventory
 - **Changed on purpose:** no five-second wait before "Got it"; plain native text, no web view; a plain heading instead of the four joke paragraphs, no rain or rocket; a check that cannot reach GitHub now says it failed (it used to say "up to date"); the second "Pro" feed (the same address) is gone. Kept: the Play build never checks or fetches; the "Show intro" and automatic-check settings are read as before; no stored data changes.
 - **Cut:** eight FadCam pictures and animations nothing loaded (store badges, a FadCam Remote demo picture, six animation files).
 - **Proof:** `run-updates.sh` failed first (13 of 43) then passed 73/73; all Studio suites 150/150 in the cloud; `updates_screens` on the phone and tablet emulators: page, scroll, both prompts, close buttons, "Got it" as only screen and over the running app, no crash. Not seen: a real newer release (none is published), "Visit GitHub" opening a browser.
-- **Share:** same method as 10-28 (it reproduces 436,804 / 160,576 at `d28d73ba3`): before 152,236 of 549,989 app lines (27.7%), after 150,815 (27.4%). The fall from 31.6% (11-23) is mostly new Joy Creator code.
+- **Landed** on `joy-creator` at `d02bf8502` after a rebase over 12-05 main: studio suites 153/153 and the phone emulator script re-run on that merge (no crash, same screens). **Note 9 check not done**: the phone was in use by other sessions all evening; APK `build\cloud\joycreator-defaultDebug-d02bf8502`. Check: Settings hub "What's new", About "Check for updates".
+- **Share:** same method as 10-28 (it reproduces 436,804 / 160,576 at `d28d73ba3`): before 152,236 of 549,989 app lines (27.7%), after 150,815 (27.4%); on the landed merge 150,781 of 552,420 (27.3%). The fall from 31.6% (11-23) is mostly new Joy Creator code.
 
 ### Still FadCam's, and why this pass did not take it (lines still the fork's, 12-05, rounded)
 

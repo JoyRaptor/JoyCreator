@@ -110,7 +110,8 @@ public class AvatarSceneUndoTest {
             assertEquals("Undo turns it on again", true, neverStill());
 
             // 3. the change kept by the autosave first, then Undo: still taken back, and kept again without it
-            ui(chip::performClick);
+            TextView again = chip(app.getString(com.fadcam.R.string.avatar_never_still));   // (Undo rebuilds the cards: the chip as shown now)
+            ui(again::performClick);
             Emu.sleep(4000);                                                     // (the autosave runs 1.5 s after a change)
             String[] kept = dot();
             log.append("off and autosaved: Never still ").append(neverStill()).append(", dot ").append(kept[0]).append(" / ").append(kept[1]).append('\n');

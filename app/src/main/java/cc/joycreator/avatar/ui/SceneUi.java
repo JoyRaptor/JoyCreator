@@ -853,6 +853,8 @@ public final class SceneUi extends FrameLayout {
         }
 
         void set(RectF r, String s, String l) {
+            // item 43: set every frame; the same frame line again is no redraw
+            if (java.util.Objects.equals(r, rect) && java.util.Objects.equals(s, safe) && java.util.Objects.equals(l, label)) return;
             rect = r;
             safe = s;
             label = l;

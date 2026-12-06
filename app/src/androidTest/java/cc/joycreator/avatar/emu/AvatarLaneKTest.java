@@ -251,11 +251,11 @@ public class AvatarLaneKTest {
         return null;
     }
 
-    /** The rings the scene's overlay drew on its last frame; -1 when the overlay keeps no such count (old code). */
+    /** The rings the scene's GPU stage drew on its last frame (item 43 moved them there from the overlay); -1 when it keeps no such count. */
     private int ringsDrawn() {
         try {
             Object scenes = get("sceneRoom");
-            Field t = scenes.getClass().getDeclaredField("touch");
+            Field t = scenes.getClass().getDeclaredField("gl");
             t.setAccessible(true);
             Object touch = t.get(scenes);
             Field n = touch.getClass().getDeclaredField("ringsDrawn");

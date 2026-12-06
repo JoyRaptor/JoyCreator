@@ -56,6 +56,7 @@ public class AvatarStillFramesTest {
             ui(() -> call("selectStage", 3));
             Emu.sleep(5000);                                                    // (the view settles; the hint pill and chips paint)
             count("Perform, alone, Never still on");
+            rings("Perform, alone", "glStage", "43-perform-alone");
             ui(() -> call("toggleHold"));                                        // Pause: frozen, then Set up (as the pilot)
             Emu.sleep(5000);                                                    // (the toast comes and goes in its own window)
             boolean[] held = {false};
@@ -77,6 +78,7 @@ public class AvatarStillFramesTest {
             ui(() -> call("selectStage", 3));
             Emu.sleep(5000);
             count("a scene, Perform");
+            rings("a scene, Perform", "sceneRoom.gl", "43-scene-perform");
         } finally {
             close();
         }
@@ -112,6 +114,38 @@ public class AvatarStillFramesTest {
         log.append(line).append('\n');
         Log.i(Emu.TAG, "STILL " + line);
         check(what + ": fewer than " + MAX_DRAWS + " window draws in 3 s", draws[0] < MAX_DRAWS, draws[0] + " draws");
+    }
+
+    /** The quiet rings on hands and feet are still drawn (now by the GPU stage), and a picture for the item 12 pair. */
+    private void rings(String what, String where, String picture) throws Exception {
+        int[] n = {-1};
+        ui(() -> {
+            try {
+                Object o = where.startsWith("sceneRoom.") ? field(get("sceneRoom"), "gl") : get(where);
+                n[0] = (int) field(o, "ringsDrawn");
+            } catch (Exception e) {
+                log.append("no ring count on ").append(where).append(": ").append(e).append('\n');
+            }
+        });
+        log.append(what).append(": rings drawn ").append(n[0]).append('\n');
+        check(what + ": rings on the hands and feet (at least 2)", n[0] >= 2, "rings drawn " + n[0]);
+        android.graphics.Bitmap b = Emu.screen();
+        if (b != null) {
+            Emu.save(b, new File(out, picture + ".png"));
+            b.recycle();
+        }
+    }
+
+    private static Object field(Object o, String name) throws Exception {
+        for (Class<?> c = o.getClass(); c != null; c = c.getSuperclass()) {
+            try {
+                Field f = c.getDeclaredField(name);
+                f.setAccessible(true);
+                return f.get(o);
+            } catch (NoSuchFieldException ignored) {
+            }
+        }
+        throw new NoSuchFieldException(name);
     }
 
     /** The dirty views with no dirty child (the ones that invalidated), and views asking for a layout, counted by name. */

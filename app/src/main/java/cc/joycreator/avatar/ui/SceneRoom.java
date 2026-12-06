@@ -523,7 +523,19 @@ public final class SceneRoom {
             rebuild();
         }
         touch.v = V;
-        touch.invalidate();
+        gl.setRingsFor(live ? hand : null);      // Motion and Perform: the pilot's quiet rings on the one in hand, drawn on the GPU stage (item 43)
+        if (touchLook.changed(touchNow(V))) touch.invalidate();     // item 43: only when the selection box it draws moved
+    }
+
+    private final Changes touchLook = new Changes();
+
+    /** What the overlay draws (the box round the one picked and where it stands), as numbers. */
+    private double[] touchNow(double[] V) {
+        double[] b = sel == null || stage == 3 ? null : boxes.get(sel);
+        JSONObject it = b == null ? null : scene.item(sel);
+        return new double[]{V[0], V[1], V[2], stage, sel == null ? 0 : sel.hashCode(),
+                b == null ? 0 : b[0], b == null ? 0 : b[1], b == null ? 0 : b[2], b == null ? 0 : b[3],
+                it == null ? 0 : it.optDouble("x"), it == null ? 0 : it.optDouble("y")};
     }
 
     private void pane(List<SceneStage.Layer> out, JSONObject it, double dpar, double[] V, boolean back) {
@@ -769,8 +781,6 @@ public final class SceneRoom {
 
         @Override
         protected void onDraw(Canvas cv) {
-            if (scene != null && v != null && alive()) drawRings(cv);
-            else ringsDrawn = 0;
             if (scene == null || sel == null || v == null || stage == 3) return;
             double[] b = boxes.get(sel);
             if (b == null) return;
@@ -788,24 +798,6 @@ public final class SceneRoom {
             }
         }
 
-        /** Rings drawn on the last frame (what the checks read). */
-        int ringsDrawn;
-
-        /** Motion and Perform: the pilot's quiet rings on the hands, feet and pins of the one in hand (1.5 dp, white at 34%). */
-        private void drawRings(Canvas cv) {
-            double[] bv = bodyView(hand);
-            java.util.List<float[]> r = bv == null ? null : gl.rings(hand);
-            ringsDrawn = 0;
-            if (r == null) return;
-            p.setPathEffect(null);
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(1.5f * dp);
-            p.setColor(0x57FFFFFF);
-            for (float[] q : r) {
-                cv.drawCircle((float) (q[0] * bv[0] + bv[1]), (float) (q[1] * bv[0] + bv[2]), q[2] * dp, p);
-                ringsDrawn++;
-            }
-        }
     }
 
 

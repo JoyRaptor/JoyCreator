@@ -67,6 +67,7 @@ public final class StageView extends View {
         factory = f == null ? RestPose::new : f;
         if (pose != null) pose.release();
         pose = doc == null ? null : factory.apply(doc);
+        lastSignals = null;
         invalidate();
     }
 
@@ -76,6 +77,7 @@ public final class StageView extends View {
         } else {
             if (pose != null) pose.release();
             pose = d == null ? null : factory.apply(d);
+            lastSignals = null;
         }
         doc = d;
         invalidate();
@@ -89,9 +91,14 @@ public final class StageView extends View {
 
     /** The live signals for this frame (the take's lane names); the stage draws them as far as its drawing can. */
     public void setSignals(java.util.Map<String, Object> signals) {
+        if (signals == lastSignals) return;                     // item 43: called every frame; the same signals again change nothing
+        lastSignals = signals;
         if (pose != null) pose.setSignals(signals);
-        invalidate();
+        // the GPU stage draws the moving character: this overlay redraws only for what it draws from the pose itself
+        if (!glBacked || marks != null || (selected != null && selectionShown)) invalidate();
     }
+
+    private java.util.Map<String, Object> lastSignals;
 
     public void setSelectionShown(boolean on) {
         if (selectionShown == on) return;
@@ -759,6 +766,7 @@ public final class StageView extends View {
 
     /** Where the view is now relative to the fitted one: scale (1 = fitted), and the pan in pixels. */
     public void setView(float zoomTo, float panXTo, float panYTo) {
+        if (zoomTo == zoom && panXTo == panX && panYTo == panY) return;     // item 43: the frame's camera sets it every frame
         zoom = zoomTo;
         panX = panXTo;
         panY = panYTo;

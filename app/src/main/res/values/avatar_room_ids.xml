@@ -7,4 +7,7 @@
     <!-- Avatar room motion (RoomAnim.pill): a pill's last fill, and its colour change still running -->
     <item name="avatar_anim_fill" type="id"/>
     <item name="avatar_anim_run" type="id"/>
+    <!-- RoomAnim.pill (item 43): the pill it last set, its ink and radius, so a repaint that changes nothing touches nothing -->
+    <item name="avatar_anim_bg" type="id"/>
+    <item name="avatar_anim_ink" type="id"/>
 </resources>

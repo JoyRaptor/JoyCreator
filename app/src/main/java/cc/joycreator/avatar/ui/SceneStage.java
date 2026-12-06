@@ -76,6 +76,11 @@ public final class SceneStage extends GLSurfaceView implements GLSurfaceView.Ren
     private Map<String, Bitmap> pendingPics;
     private volatile Map<String, double[]> boxes = new HashMap<>();
     private volatile Failure failure;
+    // item 43 (lane O): the one in hand's quiet rings, drawn here over the scene, not by a view over it (its sway redrew the window)
+    private final cc.joycreator.avatar.draw.RingsGl ringsGl = new cc.joycreator.avatar.draw.RingsGl();
+    private volatile String ringsFor;
+    /** Rings drawn on the last frame (what the checks read). */
+    public volatile int ringsDrawn;
 
     // owned by the GL thread
     private CharacterGl gl;
@@ -176,6 +181,7 @@ public final class SceneStage extends GLSurfaceView implements GLSurfaceView.Ren
         if (gl != null) gl.release();
         gl = new CharacterGl();
         backdrop.release();
+        ringsGl.release();
         broken = false;
     }
 
@@ -249,7 +255,15 @@ public final class SceneStage extends GLSurfaceView implements GLSurfaceView.Ren
                 }
             }
             if (nb.size() != boxes.size()) boxes = nb;
-            takeGrab();
+            float[] circles = new float[0];
+            String rf = ringsFor;
+            if (rf != null) for (Layer l : layers) {
+                Actor a = l.actor != null && l.actor.equals(rf) && l.view != null ? actors.get(rf) : null;
+                if (a != null) circles = cc.joycreator.avatar.draw.RingPlace.place(a.rings, l.view[0], l.view[1], l.view[2], getResources().getDisplayMetrics().density);
+            }
+            takeGrab();                                                  // (the picture taken has no rings: they are drawn after it)
+            ringsGl.draw(width, height, getResources().getDisplayMetrics().density, circles);
+            ringsDrawn = circles.length / 3;
         } catch (RuntimeException e) {
             Log.w(TAG, "the scene's GPU drawing stopped", e);
             broken = true;
@@ -268,6 +282,13 @@ public final class SceneStage extends GLSurfaceView implements GLSurfaceView.Ren
     public List<float[]> rings(String id) {
         Actor a = actors.get(id);
         return a == null ? new ArrayList<>() : a.rings;
+    }
+
+    /** Motion and Perform: the quiet rings on the hands, feet and pins of this cast member (the one in hand), or none: null. */
+    public void setRingsFor(String id) {
+        if (java.util.Objects.equals(id, ringsFor)) return;
+        ringsFor = id;
+        requestRender();
     }
 
     public Map<String, double[]> tips(String id) {

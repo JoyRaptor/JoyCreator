@@ -387,6 +387,7 @@ public final class TimelineMarksPopup {
         row.setTag(point.id);
         row.setOnClickListener(v -> { centerRow(rows.indexOfChild(row), true); host.seek(clamp(point.timeMs)); });
         time.setOnClickListener(v -> row.performClick());
+        band.setTooltipText(band.getContext().getString(com.fadcam.R.string.hover_sweep_timelinemarkspopup_band));
         band.setOnClickListener(v -> row.performClick());
         row.setOnLongClickListener(v -> { centerRow(rows.indexOfChild(row), true); editPoint(point); return true; });
         band.setOnLongClickListener(v -> { centerRow(rows.indexOfChild(row), true); editPoint(point); return true; });

@@ -1152,6 +1152,7 @@ public class FadRecHomeFragment extends HomeFragment {
             caption.setLayoutParams(cp);
             tile.addView(caption);
 
+            tile.setTooltipText(tile.getContext().getString(com.fadcam.R.string.hover_sweep_fadrechomefragment_tile));
             tile.setOnClickListener(v -> {
                 sharedPreferencesManager.sharedPreferences.edit()
                         .putString(com.fadcam.Constants.PREF_FADREC_LIVE_VIZ_STYLE, s.id)

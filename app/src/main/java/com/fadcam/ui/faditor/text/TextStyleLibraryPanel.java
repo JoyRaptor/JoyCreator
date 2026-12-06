@@ -50,6 +50,7 @@ public class TextStyleLibraryPanel extends LinearLayout {
                 return com.fadcam.ui.faditor.PartThumbs.square(big, new android.graphics.Rect(0, 0, big.getWidth(), big.getHeight()));
             });
             com.fadcam.ui.faditor.tools.TextOverlayDrawer.Kit.pressable(button);
+            button.setTooltipText(button.getContext().getString(com.fadcam.R.string.hover_sweep_textstylelibrarypanel_button));
             button.setOnClickListener(v -> {
                 if (callback != null) callback.onTextStyleSelected(style);
             });

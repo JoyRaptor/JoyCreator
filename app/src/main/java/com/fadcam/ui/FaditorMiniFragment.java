@@ -828,6 +828,7 @@ public class FaditorMiniFragment extends BaseFragment {
 
         if (selectionMode) {
             // In selection mode, tap toggles checkbox
+            row.setTooltipText(row.getContext().getString(com.fadcam.R.string.hover_sweep_faditorminifragment_row));
             row.setOnClickListener(v -> {
                 cb.setChecked(!cb.isChecked());
             });

@@ -324,6 +324,7 @@ public class TorchToolFragment extends BaseFragment {
         chip.addView(label);
 
         chip.setTag(pattern);
+        chip.setTooltipText(chip.getContext().getString(com.fadcam.R.string.hover_sweep_torchtoolfragment_chip));
         chip.setOnClickListener(v -> {
             // Only change pattern if not already the current pattern (avoid re-triggering same pattern)
             if (torchManager.getCurrentPattern() != pattern) {

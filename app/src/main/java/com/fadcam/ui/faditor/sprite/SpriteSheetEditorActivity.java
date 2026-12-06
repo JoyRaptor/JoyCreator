@@ -744,6 +744,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                         @NonNull String icon, int colour) {
         TextView b = segBtn(icon);
         b.setTag(colour);
+        b.setTooltipText(b.getContext().getString(com.fadcam.R.string.hover_sweep_spritesheeteditoractivity_b));
         b.setOnClickListener(v -> showSection(id));
         navBtns.put(id, b);
         parent.addView(b);
@@ -1315,6 +1316,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         boolean open = openGroups.contains(key);
         body.setVisibility(open ? View.VISIBLE : View.GONE);
         caret.setRotation(open ? 0f : -90f);
+        head.setTooltipText(head.getContext().getString(com.fadcam.R.string.hover_sweep_spritesheeteditoractivity_head));
         head.setOnClickListener(v -> {
             boolean nowOpen = !openGroups.contains(key);
             if (nowOpen) openGroups.add(key); else openGroups.remove(key);
@@ -2962,6 +2964,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         if (idx[0] < 0) idx[0] = 0;
         wrap.setText(wrap.getContext().getString(com.fadcam.R.string.jw_playback_tap_to_change, types[idx[0]]));
         wrap.setTextColor(SpriteTheme.SELECTED);
+        wrap.setTooltipText(wrap.getContext().getString(com.fadcam.R.string.hover_sweep_spritesheeteditoractivity_wrap));
         wrap.setOnClickListener(v -> {
             idx[0] = (idx[0] + 1) % types.length;
             wrap.setText(wrap.getContext().getString(com.fadcam.R.string.jw_playback_tap_to_change, types[idx[0]]));

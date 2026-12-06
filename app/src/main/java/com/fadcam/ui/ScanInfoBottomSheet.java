@@ -280,6 +280,7 @@ public class ScanInfoBottomSheet extends BottomSheetDialogFragment {
             copyIcon.setGravity(android.view.Gravity.CENTER);
             valueRow.addView(copyIcon);
 
+            valueRow.setTooltipText(valueRow.getContext().getString(com.fadcam.R.string.hover_sweep_scaninfobottomsheet_valuerow));
             valueRow.setOnClickListener(v -> {
                 ClipboardManager cm = (ClipboardManager) requireContext().getSystemService(Context.CLIPBOARD_SERVICE);
                 cm.setPrimaryClip(ClipData.newPlainText("Scanned Value", value));

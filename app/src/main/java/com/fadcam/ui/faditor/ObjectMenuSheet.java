@@ -541,6 +541,7 @@ public final class ObjectMenuSheet extends LinearLayout {
             btn.setSingleLine(true);
             btn.setEllipsize(android.text.TextUtils.TruncateAt.END);
             btn.setBackgroundResource(selectableBg());
+            btn.setTooltipText(btn.getContext().getString(com.fadcam.R.string.hover_sweep_objectmenusheet_btn));
             btn.setOnClickListener(v -> a.run.run());
             actionsBox.addView(btn);
         }

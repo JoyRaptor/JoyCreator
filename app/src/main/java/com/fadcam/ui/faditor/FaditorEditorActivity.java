@@ -21129,6 +21129,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             applyAbs.accept(absMs + frameMs);
         });
         // Tap the timestamp box → type an exact value
+        tsBox.setTooltipText(tsBox.getContext().getString(com.fadcam.R.string.hover_sweep_time_box));
         tsBox.setOnClickListener(v -> {
             com.fadcam.ui.faditor.transcript.TranscriptWord w = transcriptView.getWord(index);
             if (w == null) return;
@@ -21602,6 +21603,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
                 lp.rightMargin = (int)(6*density);
                 tv.setLayoutParams(lp);
+                tv.setTooltipText(tv.getContext().getString(com.fadcam.R.string.hover_sweep_word_case));
                 tv.setOnClickListener(v -> applyWordSyncCase(c));
                 left.addView(tv);
             }
@@ -25278,6 +25280,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         kCopy.setTextSize(13);
         int cp = (int) (8 * d);
         kCopy.setPadding(0, cp / 2, 0, cp);
+        kCopy.setTooltipText(kCopy.getContext().getString(com.fadcam.R.string.studio_text_copy_example));
         kCopy.setOnClickListener(v -> copyToClipboard(
                 "00:00.000 -> 00:00.320 Ten\n00:00.320 -> 00:00.610 rows,\n00:00.610 -> 00:00.910 ten toes,"));
         col.addView(kCopy);
@@ -25298,6 +25301,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         sCopy.setTextColor(Studio.VIDEO);
         sCopy.setTextSize(13);
         sCopy.setPadding(0, cp / 2, 0, 0);
+        sCopy.setTooltipText(sCopy.getContext().getString(com.fadcam.R.string.studio_text_copy_example));
         sCopy.setOnClickListener(v -> copyToClipboard(
                 "[00:00] And whereas thou sawest the feet and toes, part of potters' clay, and part of iron\n[00:08] And he said unto him, Well, thou good servant"));
         col.addView(sCopy);
@@ -26518,6 +26522,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         styleDrawerChip(boxToggle, d);
         boxToggle.setText(R.string.studio_text_backing_box);
         boxToggle.setAlpha(cur0.pill ? 1f : 0.45f);
+        boxToggle.setTooltipText(boxToggle.getContext().getString(com.fadcam.R.string.studio_text_backing_box));
         boxToggle.setOnClickListener(v -> {
             boolean now = !currentCaptionStyle().pill;
             tweakCaptionStyle(st -> {
@@ -26561,6 +26566,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final TextView colorRow = new TextView(this);
         styleDrawerChip(colorRow, d);
         colorRow.setText(R.string.studio_caption_box_colour_opacity);
+        colorRow.setTooltipText(colorRow.getContext().getString(com.fadcam.R.string.studio_caption_box_colour_opacity));
         colorRow.setOnClickListener(v -> com.fadcam.ui.faditor.tools.ColorPickerDialog.show(
                 this, "Box", currentCaptionStyle().pillColor, false,
                 c -> { if (c != null) tweakCaptionStyle(st -> { st.pillColor = c; st.pill = true; }); },
@@ -26580,6 +26586,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         .setView(root)
                         .setPositiveButton(R.string.studio_ui_done, null)
                         .create();
+        hideRow.setTooltipText(hideRow.getContext().getString(com.fadcam.R.string.studio_text_hide_this_track));
         hideRow.setOnClickListener(v -> {
             setActiveCaptionBindingEnabled(false);
             dlg.dismiss();
@@ -31093,6 +31100,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             card.setTranslationY(-8 * d);
             card.animate().alpha(1f).translationY(0f).setDuration(220).start();
 
+            gotIt.setTooltipText(gotIt.getContext().getString(com.fadcam.R.string.faditor_coachmark_got_it));
             gotIt.setOnClickListener(v -> dismissGestureCoachMark());
             card.setContentDescription(card.getContext().getString(com.fadcam.R.string.hover_sweep_gesture_tip_hide));
             card.setOnClickListener(v -> dismissGestureCoachMark());
@@ -41503,6 +41511,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         importRow.setTextSize(15);
         importRow.setMinHeight(Math.round(46 * d));
         importRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        importRow.setTooltipText(importRow.getContext().getString(com.fadcam.R.string.faditor_font_import));
         importRow.setOnClickListener(v -> {
             pendingFontImportCallback = onPick::accept;
             fontImportLauncher.launch(new String[]{"*/*"});
@@ -48521,6 +48530,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
             lp.rightMargin = pad / 2;
             sourceChip.setLayoutParams(lp);
+            sourceChip.setTooltipText(sourceChip.getContext().getString(com.fadcam.R.string.faditor_transcript_source));
             sourceChip.setOnClickListener(v -> showTranscriptPicker());
             transcriptVersionBar.addView(sourceChip);
         }
@@ -51005,6 +51015,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         btnStart.setPadding((int)(12*d), (int)(8*d), (int)(12*d), (int)(8*d));
         btnStart.setBackgroundColor(Studio.alpha(Studio.ARMED, 0x66));
         btnStart.setGravity(Gravity.CENTER);
+        btnStart.setTooltipText(btnStart.getContext().getString(com.fadcam.R.string.studio_text_insert));
         btnStart.setOnClickListener(v -> {
             if (selectedAsset != null && project != null) {
                 insertAssetAtIndex(selectedAsset, 0);
@@ -51035,6 +51046,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         btnEnd.setPadding((int)(12*d), (int)(8*d), (int)(12*d), (int)(8*d));
         btnEnd.setBackgroundColor(Studio.alpha(Studio.ARMED, 0x66));
         btnEnd.setGravity(Gravity.CENTER);
+        btnEnd.setTooltipText(btnEnd.getContext().getString(com.fadcam.R.string.studio_text_insert_2));
         btnEnd.setOnClickListener(v -> {
             if (selectedAsset != null && project != null) {
                 int lastIdx = project.getTimeline().getClips().size();
@@ -51913,11 +51925,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
         };
 
+        browse.setTooltipText(browse.getContext().getString(com.fadcam.R.string.studio_text_browse_files));
         browse.setOnClickListener(v -> {
             dlg.dismiss();
             imagePickerLauncher.launch(openDocumentIntent("image/*"));
         });
+        btnCancel.setTooltipText(btnCancel.getContext().getString(android.R.string.cancel));
         btnCancel.setOnClickListener(v -> dlg.dismiss());
+        btnAdd.setTooltipText(btnAdd.getContext().getString(com.fadcam.R.string.studio_text_add_0));
         btnAdd.setOnClickListener(v -> {
             if (selectedInOrder.isEmpty()) return;
             java.util.List<com.fadcam.ui.faditor.assetbrowser.AssetItem> toAdd = new java.util.ArrayList<>(selectedInOrder);
@@ -52999,6 +53014,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         okLp.topMargin = (int) (18 * dp);
         okLp.bottomMargin = (int) (8 * dp);
         okButton.setLayoutParams(okLp);
+        okButton.setTooltipText(okButton.getContext().getString(android.R.string.ok));
         okButton.setOnClickListener(v -> {
             if (cbDontAsk.isChecked()) {
                 prefsManager.setFaditorAskToTranscribeEnabled(false);

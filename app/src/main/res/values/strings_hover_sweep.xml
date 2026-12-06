@@ -5,4 +5,26 @@
     <string name="hover_sweep_share_close">Close without sharing</string>
     <string name="hover_sweep_gesture_tip_hide">Got it, hide this tip</string>
     <string name="hover_sweep_volume_mute">Mute or unmute the sound</string>
+    <string name="hover_sweep_fadrechomefragment_tile">Open this item</string>
+    <string name="hover_sweep_debuglogbottomsheetfragment_row">Turn this option on or off</string>
+    <string name="hover_sweep_faditorminifragment_row">Open this project</string>
+    <string name="hover_sweep_inputactionbottomsheetfragment_row">Choose this action</string>
+    <string name="hover_sweep_prefsbackupbottomsheetfragment_row">Choose this backup option</string>
+    <string name="hover_sweep_scaninfobottomsheet_valuerow">Show more about this value</string>
+    <string name="hover_sweep_objectmenusheet_btn">Run this action</string>
+    <string name="hover_sweep_assetbrowserpanel_panel">Empty space in the asset browser</string>
+    <string name="hover_sweep_lutlibrarypanel_button">Use this look</string>
+    <string name="hover_sweep_timelinemarkspopup_band">Jump to this marker</string>
+    <string name="hover_sweep_sequenceimportdialog_t">Choose this option</string>
+    <string name="hover_sweep_spritepalettepanel_t">Choose this option</string>
+    <string name="hover_sweep_spritepalettepanel_box">Pick this colour</string>
+    <string name="hover_sweep_spritesheeteditoractivity_b">Open this section</string>
+    <string name="hover_sweep_spritesheeteditoractivity_head">Open or close this section</string>
+    <string name="hover_sweep_spritesheeteditoractivity_wrap">Open this item</string>
+    <string name="hover_sweep_textstylelibrarypanel_button">Use this text style</string>
+    <string name="hover_sweep_blendpickerpopover_t">Choose this blend mode</string>
+    <string name="hover_sweep_faditortoolsadapter_done">Open this tool</string>
+    <string name="hover_sweep_torchtoolfragment_chip">Use this light pattern</string>
+    <string name="hover_sweep_time_box">Type the exact time</string>
+    <string name="hover_sweep_word_case">Change the capitals of the words</string>
 </resources>

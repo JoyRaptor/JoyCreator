@@ -11273,7 +11273,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * slide). Returns -1 when unknown (caller fills the preview).
      */
     /** The generated black spacer's filename — a gap, never content. See firstAspectBearingClip. */
-    private static final String GAP_IMAGE_NAME = "faditor_gap_black.png";
+    private static final String GAP_IMAGE_NAME = com.fadcam.ui.faditor.model.NoFilmCanvas.SPACER_FILE;
 
     /**
      * The first clip whose shape may define the canvas — never a generated black spacer.
@@ -11287,8 +11287,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * canvasPreset on disk read "original" the whole time, which is why nothing looked wrong
      * in the project file.
      *
-     * <p>Skips gap spacers and keeps looking. Falls back to the first clip when a project is
-     * nothing BUT spacers, so behaviour is unchanged for every project without one.</p>
+     * <p>Skips gap spacers and keeps looking. A project that is nothing BUT spacers (no film: a blank audio
+     * project with a picture layer over the automatic black) has none, and returns null: its canvas is
+     * {@link com.fadcam.ui.faditor.model.NoFilmCanvas}, the export's own answer. It used to fall back to the
+     * 16x16 spacer, so it previewed square and exported 9:16 (DOOR-4 limit, 12-05).</p>
      */
     @Nullable
     private Clip firstAspectBearingClip() {
@@ -11298,10 +11300,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
             Clip c = tl.getClip(i);
             if (c == null) continue;
             android.net.Uri u = c.getSourceUri();
-            if (u != null && String.valueOf(u).endsWith(GAP_IMAGE_NAME)) continue;
+            if (u != null && com.fadcam.ui.faditor.model.NoFilmCanvas.isSpacer(String.valueOf(u))) continue;
             return c;
         }
-        return n > 0 ? tl.getClip(0) : null;
+        return null;
     }
 
     private float resolveCanvasAspect() {
@@ -11327,7 +11329,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         if (project.getTimeline().getClipCount() > 0) {
             Clip c = firstAspectBearingClip();
-            if (c == null) return 16f / 9f;
+            // No film (only the black spacer): the export's portrait canvas, so preview and file agree.
+            if (c == null) return com.fadcam.ui.faditor.model.NoFilmCanvas.aspect();
             com.fadcam.ui.faditor.model.GeneratedSource gs = c.getGeneratedSource();
             if (gs != null && gs.width > 0 && gs.height > 0) {
                 return (float) gs.width / gs.height;

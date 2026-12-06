@@ -5377,8 +5377,10 @@ public class ExportManager {
         }
         for (Clip c : timeline.getClips()) {
             if (!c.isImageClip()) continue;
-            // Image clips don't have source dims; use a reasonable portrait default.
-            return new int[]{1080, 1920};
+            // Image clips don't have source dims; use a reasonable portrait default (the same one the preview uses
+            // for a project with no film, NoFilmCanvas, so the two agree).
+            return new int[]{com.fadcam.ui.faditor.model.NoFilmCanvas.WIDTH,
+                    com.fadcam.ui.faditor.model.NoFilmCanvas.HEIGHT};
         }
         return null;
     }

@@ -98,7 +98,7 @@ public class AvatarSceneRoomTest {
             assertNotNull("the + Character chip in Arrange", addCh);
             Emu.tap(addCh);
             Emu.sleep(1500);
-            assertNotNull("who comes in sheet", node("Who comes in?"));
+            assertNotNull("who comes in sheet", node("Add a character"));
             shot(out, "7-who-comes-in");
             assertTrue("Topps", click("Topps"));
             Emu.sleep(3500);

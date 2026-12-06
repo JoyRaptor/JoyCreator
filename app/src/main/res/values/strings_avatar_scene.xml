@@ -77,7 +77,7 @@
     <string name="avatar_sc_remove_hover">Take it out of the scene. You can undo this.</string>
     <string name="avatar_sc_character">Character</string>
     <string name="avatar_sc_add_hover">Bring a character into the scene</string>
-    <string name="avatar_sc_add_title">Who comes in?</string>
+    <string name="avatar_sc_add_title">Add a character</string>
     <string name="avatar_sc_add_one_hover">Bring %1$s into the scene</string>
     <string name="avatar_sc_add_looking">Finding your own characters</string>
     <string name="avatar_sc_wind">Wind</string>
@@ -118,4 +118,5 @@
     <string name="avatar_sc_new_set_hover">Start on the %1$s set</string>
     <string name="avatar_sc_new_note">Pick a set to start on. Everything can be changed after: your own backdrop, more characters, objects, the frame.</string>
     <string name="avatar_sc_new_note_walks">Pick a set to start on. The character you are on walks in with you. Everything can be changed after: your own backdrop, more characters, objects, the frame.</string>
+    <string name="avatar_sc_add_note">The same character can be in a scene more than once. Change a character later and every scene it is in follows.</string>
 </resources>

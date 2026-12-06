@@ -190,4 +190,85 @@ final class ScenePickers {
                 .setNegativeButton(android.R.string.cancel, null).show();
     }
 
+    /** One character the add sheet offers: its name, and either its file's uid (yours) or a stock key ("topps", "pip"). */
+    static final class Who {
+        final String name, uid, stock, path;
+        final long modified;
+
+        Who(String name, String uid, String stock, String path, long modified) {
+            this.name = name;
+            this.uid = uid;
+            this.stock = stock;
+            this.path = path;
+            this.modified = modified;
+        }
+    }
+
+    /** The built-in characters with their asset files (stock key, name, asset). */
+    private static String[][] builtIn(Context c) {
+        return new String[][]{{"topps", c.getString(R.string.avatar_topps), CharacterAssets.TOPPS}, {"pip", c.getString(R.string.avatar_pip), CharacterAssets.PIP}};
+    }
+
+    /**
+     * Who the add sheet shows, in the pilot's order (yours first, then the built-in ones), each once: a character of yours with a
+     * built-in one's name stands in for it (the Menu's rule). Pure, so the rule is checked on its own.
+     */
+    static List<Who> dedupe(List<Who> mine, List<Who> stock) {
+        List<Who> out = new ArrayList<>();
+        java.util.Set<String> names = new java.util.HashSet<>();
+        java.util.Set<String> uids = new java.util.HashSet<>();
+        for (Who w : mine) {
+            if (w.uid != null && !uids.add(w.uid)) continue;             // (one file listed twice is one character)
+            names.add(w.name.trim().toLowerCase(Locale.ROOT));
+            out.add(w);
+        }
+        for (Who w : stock) if (!names.contains(w.name.trim().toLowerCase(Locale.ROOT))) out.add(w);
+        return out;
+    }
+
+    /**
+     * "Add a character": the built-in characters at once, your own joining when the folder has listed them (read off the main thread:
+     * the folder thread may be busy writing the scene). {@code put} gets the chosen one.
+     */
+    static void addCharacter(Context c, java.util.function.Consumer<Who> put) {
+        final LinearLayout row = new LinearLayout(c);
+        final android.app.Dialog[] shown = new android.app.Dialog[1];
+        final List<Who> stock = new ArrayList<>();
+        for (String[] b : builtIn(c)) stock.add(new Who(b[1], null, b[0], null, 0));
+        final java.util.function.Consumer<List<Who>> fill = mine -> {
+            row.removeAllViews();
+            for (Who w : dedupe(mine, stock)) {
+                String asset = null;
+                for (String[] b : builtIn(c)) if (b[0].equals(w.stock)) asset = b[2];
+                final String fa = asset;
+                java.util.function.Supplier<CharacterDoc> load = fa != null ? () -> {
+                    try {
+                        return CharacterAssets.load(c, fa);
+                    } catch (Exception e) {
+                        return null;
+                    }
+                } : () -> CharacterStore.read(c, w.path);
+                String key = fa != null ? "asset:" + fa : "file:" + w.path + "@" + w.modified;
+                row.addView(MenuShelf.character(c, w.name, fa != null ? c.getString(R.string.avatar_card_built_in) : null, false,
+                        c.getString(R.string.avatar_sc_add_one_hover, w.name), key, load, v -> {
+                            if (shown[0] != null) shown[0].dismiss();
+                            put.accept(w);
+                        }));
+            }
+        };
+        fill.accept(new ArrayList<>());
+        shown[0] = com.fadcam.ui.faditor.StudioDialog.builder(c).setTitle(R.string.avatar_sc_add_title)
+                .setView(body(c, row, c.getString(R.string.avatar_sc_add_note)))
+                .setNegativeButton(android.R.string.cancel, null).show();
+        com.fadcam.joyfolder.android.JoyFolderHome.io().execute(() -> {
+            final List<Who> mine = new ArrayList<>();
+            for (CharacterStore.Entry e : CharacterStore.list(c)) {
+                CharacterDoc d = CharacterStore.read(c, e.path);
+                String u = d == null ? "" : d.json.optString("uid", "");
+                if (!u.isEmpty()) mine.add(new Who(e.name, u, null, e.path, e.modified));
+            }
+            if (!mine.isEmpty()) MAIN.post(() -> fill.accept(mine));     // (none of yours: the cards shown stay, their pictures keep coming)
+        });
+    }
+
 }

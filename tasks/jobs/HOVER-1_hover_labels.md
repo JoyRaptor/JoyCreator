@@ -30,3 +30,9 @@ home, lab, records sidebars and the mini-app sheet. All six now have a name (str
 - **Hover label seen:** a long press on the lobby's search icon shows "Search everything" (`tasks/screens/hover1-20261123/longpress_search.png`). Android shows the same label for a hover; the Note 9 (Android 10) cannot be given an injected hover (`input motionevent` does not exist there), so a real mouse or S Pen look is still owed.
 - One more long press in the lobby's top right opened Recently deleted (which purges items older than 30 days by design, toast "5 old items were deleted for good") on the Note 9 sandbox: nothing of mine was deleted, but I did not know which control I had hit. Shot `longpress_export.png`.
 - **Owed:** tick-box screenshots on a few screens; a hover look with a real mouse; other rooms' labels by long press.
+
+## 12-05 sweep finished (code-built buttons)
+- Batch 1 (`2cf74d17d`, on joy-creator): swatches, TextLab export, forensics bars, share scrim, gesture tip, volume icon, colour picker.
+- Batch 2 (this commit): the remaining 36 views, text buttons get a plain English label string; rows and containers get a tooltip so TalkBack still reads their child text.
+- Coverage: `python -B tools/check_hover_code.py` failed on 36 before the batch and passes at 0 now. It fails on any new click-listened view built in code with no name or tooltip.
+- Owed: Note 9 long-press sample in each room (phone unplugged 12-05; the owner approved this step, the landing does not wait on it); plain Dialog and PopupWindow menus; custom-drawn canvas views (JoyBrush).

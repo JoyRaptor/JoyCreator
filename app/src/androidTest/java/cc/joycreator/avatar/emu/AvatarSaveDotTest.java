@@ -74,6 +74,93 @@ public class AvatarSaveDotTest {
         }
     }
 
+    /**
+     * The auditor's case (43c4aee55): Topps opened from the menu with no edit showed the dot lit. A copy Export wrote, and an
+     * older unmarked copy of the shipped Topps, both open with the faint fresh dot; a character that was edited and saved does not.
+     */
+    @Test
+    public void openingAnUnchangedCharacterFromTheMenuKeepsItFaint() throws Exception {
+        Context app = Emu.ins().getTargetContext();
+        File out = Emu.dir("save-dot-menu");
+        StringBuilder log = new StringBuilder("save dot, opened from the menu\n");
+        try {
+            AvatarSendToStudioTest.chooseFolder(app, out, log);
+            app.startActivity(new Intent(app, AvatarRoomActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            Emu.sleep(4000);
+            room = Emu.resumed(AvatarRoomActivity.class, 60_000);
+            Emu.sleep(5000);
+            String[] fresh = dot();
+            log.append("fresh Topps: ").append(fresh[0]).append(" / ").append(fresh[1]).append('\n');
+
+            ui(() -> call("openExport"));                                        // Export writes Topps to the folder to work from
+            Emu.sleep(4000);
+            Emu.ins().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+            Emu.sleep(1500);
+            String exported = (String) field(room, "characterPath");
+            log.append("Export wrote ").append(exported).append('\n');
+            assertNotNull("Export wrote Topps into the folder", exported);
+
+            String[] reopened = openFromMenu(exported);
+            log.append("Export's copy opened from the menu: ").append(reopened[0]).append(" / ").append(reopened[1]).append('\n');
+            Emu.save(Emu.screen(), new File(out, "1-opened-from-menu.png"));
+            assertEquals("Topps opened from the menu with no edit keeps the faint fresh dot (words)", fresh[0], reopened[0]);
+            assertEquals("Topps opened from the menu with no edit keeps the faint fresh dot (colour)", fresh[1], reopened[1]);
+
+            String[] older = new String[1];                                      // a copy an older Export wrote, without the mark
+            JoyRun.io(() -> {
+                try {
+                    older[0] = cc.joycreator.avatar.file.CharacterStore.save(app,
+                            cc.joycreator.avatar.file.CharacterAssets.load(app, cc.joycreator.avatar.file.CharacterAssets.TOPPS), null);
+                } catch (Exception e) {
+                    log.append("older copy: ").append(e).append('\n');
+                }
+            });
+            assertNotNull("an unmarked copy of Topps is in the folder", older[0]);
+            String[] olderOpened = openFromMenu(older[0]);
+            log.append("unmarked copy opened: ").append(olderOpened[0]).append(" / ").append(olderOpened[1]).append('\n');
+            assertEquals("an unchanged older copy of Topps opens faint too", fresh[1], olderOpened[1]);
+
+            ui(() -> room.setSetting("blinkAuto", false, "a test edit"));        // edited and saved: not fresh any more
+            Emu.sleep(600);
+            ui(() -> room.saveNow());
+            Emu.sleep(3000);
+            String saved = (String) field(room, "characterPath");
+            String[] editedOpened = openFromMenu(saved);
+            log.append("edited copy opened: ").append(editedOpened[0]).append(" / ").append(editedOpened[1]).append('\n');
+            assertNotEquals("an edited, saved character does not open as fresh", fresh[1], editedOpened[1]);
+        } finally {
+            Log.i(Emu.TAG, log.toString());
+            try (java.io.FileWriter w = new java.io.FileWriter(new File(out, "dot.txt"))) {
+                w.write(log.toString());
+            }
+            if (room != null) Emu.ins().runOnMainSync(() -> room.finish());
+        }
+    }
+
+    /** Opens Pip first (another character on the stage), then the file at {@code path} as the menu's folder list does. */
+    private String[] openFromMenu(String path) throws Exception {
+        ui(() -> room.openBuiltIn(cc.joycreator.avatar.file.CharacterAssets.PIP));
+        Emu.sleep(2500);
+        cc.joycreator.avatar.file.CharacterStore.Entry[] e = {null};
+        JoyRun.io(() -> {
+            for (cc.joycreator.avatar.file.CharacterStore.Entry x : cc.joycreator.avatar.file.CharacterStore.list(Emu.ins().getTargetContext()))
+                if (x.path.equals(path)) e[0] = x;
+        });
+        assertNotNull("the menu lists " + path, e[0]);
+        ui(() -> room.openFromFolder(e[0]));
+        Emu.sleep(3500);
+        return dot();
+    }
+
+    /** Runs {@code r} on a plain thread and waits (folder reads stay off the main thread). */
+    private static final class JoyRun {
+        static void io(Runnable r) throws InterruptedException {
+            Thread t = new Thread(r);
+            t.start();
+            t.join(30_000);
+        }
+    }
+
     /** {words, fill colour} of the dot by the name. */
     private String[] dot() throws Exception {
         String[] got = new String[2];

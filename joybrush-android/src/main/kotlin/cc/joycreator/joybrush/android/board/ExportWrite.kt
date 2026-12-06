@@ -36,6 +36,11 @@ object ExportWrite {
         }
     }
 
+    /**
+     * Makes the picture with [encode] (FAILING-FIRST STUB: does not yet remove the empty file on a refusal).
+     */
+    fun prepare(encode: () -> ByteArray, remove: () -> Boolean): ByteArray = encode()
+
     private fun cutOff(gone: Boolean, why: String?): String =
         (if (gone) "the file did not arrive whole, so it was removed rather than left cut off"
         else "the file did not arrive whole and could not be removed; delete it and export again") +

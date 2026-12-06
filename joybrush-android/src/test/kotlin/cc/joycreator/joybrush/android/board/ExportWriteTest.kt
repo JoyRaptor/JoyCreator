@@ -79,4 +79,35 @@ class ExportWriteTest {
             assertEquals("the export destination could not be opened", e.message)
         }
     }
+
+    // Note 9, 12-05: the save screen makes the file before the picture is made. A refused export (a blank
+    // drawing has nothing to export) left an empty 0-byte file in Downloads under the chosen name.
+    @Test
+    fun aRefusedExportRemovesTheEmptyFileTheSaveScreenMade() {
+        var removed = false
+        try {
+            ExportWrite.prepare({ throw JbArchiveException("nothing is drawn yet, so there is nothing to export") },
+                { removed = true; true })
+            fail("the refusal must still reach the person")
+        } catch (e: JbArchiveException) {
+            assertEquals("the refusal's own words, unchanged", "nothing is drawn yet, so there is nothing to export", e.message)
+        }
+        assertTrue("the empty file the save screen made is removed", removed)
+    }
+
+    @Test
+    fun aRefusalStillReachesThePersonWhenTheFileCannotBeRemoved() {
+        try {
+            ExportWrite.prepare({ throw JbArchiveException("nothing to export") }, { throw SecurityException("no") })
+            fail()
+        } catch (e: JbArchiveException) {
+            assertEquals("nothing to export", e.message)
+        }
+    }
+
+    @Test
+    fun aPictureThatIsMadeIsHandedOnAndNothingRemoved() {
+        val made = ExportWrite.prepare({ picture }, { fail("nothing to remove"); true })
+        assertArrayEquals(picture, made)
+    }
 }

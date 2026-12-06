@@ -89,7 +89,10 @@ public class AvatarSceneRoomTest {
             Emu.sleep(1500);
             assertNotNull("Set up shows the set's picture cards", byDesc(root, "Put Night behind"));
             shot(out, "5-set-up");
-            Emu.tap(byDesc(root, "Put Night behind"));
+            final View night = byDesc(root, "Put Night behind");     // (below the panel's fold on a phone: bring it into view first, as a finger scrolls)
+            Emu.ins().runOnMainSync(() -> night.requestRectangleOnScreen(new android.graphics.Rect(0, 0, night.getWidth(), night.getHeight()), true));
+            Emu.sleep(600);
+            Emu.tap(night);
             Emu.sleep(1500);
             shot(out, "6-night");
             Emu.tap(mustText(root, "Arrange"));

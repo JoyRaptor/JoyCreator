@@ -81,6 +81,7 @@ public final class SceneUi extends FrameLayout {
     private Bitmap texture;
     private boolean menuOpen, lastSide, lastPerf;
     private String stripSig = "";
+    private final Runnable picDrawn = () -> sync(true);   // one asker, so a waiting card is not queued again on every sync
     private final FramePlan.Glide glide = new FramePlan.Glide();
     private FramePlan.Rect frameNow;                  // dp, the frame as the strip leaves it
     // the plain stage's camera: a shot and its animation
@@ -447,8 +448,8 @@ public final class SceneUi extends FrameLayout {
         } else if (idx == 1 && inScene()) {                  // Character: who is in the scene
             for (org.json.JSONObject it : room.scene().cast()) {
                 final String id = it.optString("id");
-                card(cards, null, it.optString("name"), getContext().getString(R.string.avatar_sc_item_hover, it.optString("name")), id.equals(room.selected()), 1, side,
-                        () -> room.select(id), () -> room.host().stageChosen(1), true);
+                card(cards, room.castPic(id, picDrawn), it.optString("name"), getContext().getString(R.string.avatar_sc_item_hover, it.optString("name")), id.equals(room.selected()), 1, side,
+                        () -> room.select(id), () -> room.host().stageChosen(1), false);
             }
             add(cards, getContext().getString(R.string.avatar_sc_add_hover), idx, side, room::addCharacterSheet);
             if (room.anyTake() || room.playingAll()) {
@@ -505,16 +506,23 @@ public final class SceneUi extends FrameLayout {
         FrameLayout c = new FrameLayout(getContext());
         GradientDrawable bg = new GradientDrawable();
         bg.setCornerRadius(px(8));
-        bg.setColor(plain ? Studio.SURFACE : Studio.RAISED);
-        if (on) bg.setStroke(px(2), Studio.ARMED);
-        c.setBackground(bg);
+        bg.setColor(Studio.RAISED);
+        c.setBackground(plain && pic == null ? ScenePickers.plainGround(getContext(), 8) : bg);   // (no picture yet: the plain dark stage)
         c.setClipToOutline(true);
         if (pic != null) {
             ImageView iv = new ImageView(getContext());
             iv.setImageBitmap(pic);
-            iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            iv.setPadding(0, px(3), 0, px(14));
+            iv.setScaleType(plain ? ImageView.ScaleType.CENTER_CROP : ImageView.ScaleType.FIT_CENTER);   // a scene covers its card, a character stands in it
+            if (!plain) iv.setPadding(0, px(3), 0, px(14));
             c.addView(iv, new LayoutParams(-1, -1));
+        }
+        if (on) {                                                       // the ring over the picture (.sdc.on: inset 2 dp cyan)
+            View ring = new View(getContext());
+            GradientDrawable rg = new GradientDrawable();
+            rg.setCornerRadius(px(8));
+            rg.setStroke(px(2), Studio.ARMED);
+            ring.setBackground(rg);
+            c.addView(ring, new LayoutParams(-1, -1));
         }
         TextView t = new TextView(getContext());
         t.setText(label);

@@ -400,6 +400,8 @@ public final class SceneRoom {
                 }
                 loading.removeAll(mineIds);
                 docs.putAll(got);
+                // Whoever asked for a picture before its file was in (the strip's card, a row in "In this scene") hears now.
+                for (String id : got.keySet()) if (picWaiters.containsKey(id)) castPic(id, null);
                 if (hand != null && got.containsKey(hand)) {          // the one in hand changed to the shelf's newer copy: the performer takes that one
                     String h = hand;
                     hand = null;
@@ -868,17 +870,7 @@ public final class SceneRoom {
                 y = cc.joycreator.avatar.scene.StageEdge.apart(y, used[si], n[si]);
                 if (n[si] < used[si].length) used[si][n[si]++] = y;
                 tabSide.put(id, side);
-                Bitmap pic = thumbs.get(id);
-                if (pic == null && thumbing.add(id)) {
-                    final String tid = id;
-                    final CharacterDoc td = d;
-                    JoyFolderHome.io().execute(() -> {
-                        final Bitmap bm = SceneTabs.thumb(td, 96);
-                        main.post(() -> {
-                            if (bm != null) thumbs.put(tid, bm);
-                        });
-                    });
-                }
+                Bitmap pic = castPic(id, null);
                 JSONObject st = d.json.optJSONObject("settings");
                 JSONObject wk = st == null ? null : st.optJSONObject("walk"), hv = st == null ? null : st.optJSONObject("hover");
                 boolean walks = (wk != null && wk.optBoolean("on", true)) || (hv != null && hv.optBoolean("on", true));
@@ -1324,6 +1316,40 @@ public final class SceneRoom {
     public void setTexture(Bitmap b) {
         gl.setTexture(b);
     }
+
+    /**
+     * A small picture of a cast member standing (its tab, its strip card, its row in "In this scene"), or null while it is drawn
+     * (off the main thread; {@code ready} runs when it is there) or when the character has none yet.
+     */
+    Bitmap castPic(String id, Runnable ready) {
+        Bitmap pic = thumbs.get(id);
+        if (pic != null) return pic;
+        final CharacterDoc d = docs.get(id);
+        if (ready != null) {                                             // every asker hears when it is there (the tabs ask each frame with none)
+            java.util.List<Runnable> w = picWaiters.get(id);
+            if (w == null) picWaiters.put(id, w = new ArrayList<>());
+            if (!w.contains(ready)) w.add(ready);
+        }
+        if (d != null && thumbing.add(id)) {
+            final String tid = id;
+            final long asked = android.os.SystemClock.uptimeMillis();
+            ScenePickers.PAINT.execute(() -> {                          // (not the folder thread: a new scene's first save would hold it up)
+                final long began = android.os.SystemClock.uptimeMillis();
+                final Bitmap bm = SceneTabs.thumb(d, 96);
+                main.post(() -> {
+                    java.util.List<Runnable> w = picWaiters.remove(tid);
+                    android.util.Log.i("SceneHand", "cast picture " + tid + (bm == null ? ": none" : ": drawn") + " (waited " + (began - asked) + " ms, drew in "
+                            + (android.os.SystemClock.uptimeMillis() - began) + " ms), telling " + (w == null ? 0 : w.size()));
+                    if (bm == null) return;                                 // (none: asked once, as the tabs always did)
+                    thumbs.put(tid, bm);
+                    if (w != null) for (Runnable r : w) r.run();
+                });
+            });
+        } else if (d == null && ready != null) android.util.Log.i("SceneHand", "cast picture " + id + " asked before its file is in");
+        return null;
+    }
+
+    private final Map<String, java.util.List<Runnable>> picWaiters = new HashMap<>();
 
     public void addCharacterSheet() {
         if (scene != null) new SceneCards(this, c).addCharacter(scene);

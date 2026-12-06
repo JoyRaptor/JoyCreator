@@ -578,6 +578,11 @@ public final class StageView extends View {
         invalidate();
     }
 
+    /** Pixels the hint pill takes at the top (a scene's frame area starts below it, as the pilot's frame.area). */
+    public float coverTop() {
+        return topRoom;
+    }
+
     /** The dashed ground line (stage y), or null; and the quiet rings on hands, feet and pins ({x, y, radius dp}), or null. */
     public void setLiveAids(Double ground, java.util.List<float[]> ringsNow) {
         boolean same = (ground == null ? groundY == null : groundY != null && Math.abs(ground - groundY) < 0.01) && ringsNow == rings;

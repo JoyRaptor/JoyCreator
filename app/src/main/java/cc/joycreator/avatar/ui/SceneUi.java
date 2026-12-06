@@ -311,6 +311,9 @@ public final class SceneUi extends FrameLayout {
         menu.setLayoutParams(mp);
     }
 
+    /** The chair's chips' icons, the pilot's al-scene-strip.js ICONS (sc image, ch person, sh cam). */
+    static final int[] ICONS = {R.drawable.av_ic_image, R.drawable.av_ic_person, R.drawable.av_ic_cam};
+
     private void buildMenu(boolean perf) {
         menu.removeAllViews();
         menu.setVisibility(menuOpen && perf ? VISIBLE : GONE);
@@ -323,6 +326,8 @@ public final class SceneUi extends FrameLayout {
             boolean on = i == 0 ? prefs.sc : i == 1 ? prefs.ch : prefs.sh && prefs.frame;
             String name = getContext().getString(names[i]);
             TextView chip = chip(name, on);
+            RoomChip.icon(chip, ICONS[i]);                           // the pilot's ICONS: image, person, cam (lane D's API)
+            chip.setSelected(on);                                    // (ON: the icon cut out to the ground, as the words)
             String hover = getContext().getString(on ? R.string.avatar_sc_chip_hide : R.string.avatar_sc_chip_show, name.toLowerCase(), getContext().getString(tips[i]));
             TooltipCompat.setTooltipText(chip, hover);
             chip.setContentDescription(hover);
@@ -790,25 +795,38 @@ public final class SceneUi extends FrameLayout {
             room.setTexture(texture);
             sceneTex = true;
         }
-        FramePlan.Rect area = FramePlan.area(w, h, 8, 8, 52, 28);
+        FramePlan.Rect area = FramePlan.area(w, h, 8, Math.max(8, host.stage().coverTop() / dp + 2), 52, 28);   // below the hint pill (the pilot's frame.area)
         float[] ap = {(float) (area.x * dp), (float) (area.y * dp), (float) (area.right() * dp), (float) (area.bottom() * dp)};
-        if (!(prefs.frame && perf)) {
+        if (!room.alive()) {                                          // held still: the whole stage in its room
             overlay.set(null, null, null);
-            room.tick(dt, getWidth(), getHeight(), null, ap, null);
+            room.tick(dt, getWidth(), getHeight(), null, ap, null, null);
             return;
         }
+        // alive: the scene sits where the frame is, pushed clear of the strip and the round buttons, whether the frame line is shown
+        // or not (the pilot's rule; before, a frame-off scene filled the stage and the chair, its chips and 16:9 sat on the picture)
         double ar = SceneGeometry.aspect(sc.shape());
         boolean side = FramePlan.side(ar, area, prefs.air);
         if (side != lastSide && Math.abs(ar - 1) < 0.001) sync(true);
         double from = Double.NaN;
         if (strip.getVisibility() == VISIBLE && strip.getWidth() > 0) from = side ? strip.getLeft() / dp : strip.getTop() / dp;
+        boolean band = buttons.getVisibility() == VISIBLE;
+        if (band && buttons.getWidth() > 0) {                         // the buttons where they really stand (they ride a fixed height
+            double b = side ? buttons.getLeft() / dp : buttons.getTop() / dp;   // over the strip's foot, not BAND over its top)
+            from = Double.isNaN(from) ? b : Math.min(from, b);
+            band = false;
+        }
         FramePlan.Rect fit = FramePlan.fit(area, ar, prefs.air);
-        double[] d = FramePlan.push(fit, area, w, h, side, from, buttons.getVisibility() == VISIBLE);
+        double[] d = FramePlan.push(fit, area, w, h, side, from, band);
         double[] g = glide.to(d[0], d[1], dt);
         frameNow = new FramePlan.Rect(fit.x + g[0], fit.y + g[1], fit.w, fit.h);
         float[] rp = {(float) (frameNow.x * dp), (float) (frameNow.y * dp), (float) (frameNow.right() * dp), (float) (frameNow.bottom() * dp)};
+        if (!(prefs.frame && perf)) {                                 // no frame line, no shot camera: only the place
+            overlay.set(null, null, null);
+            room.tick(dt, getWidth(), getHeight(), null, ap, null, rp);
+            return;
+        }
         overlay.set(new RectF(rp[0], rp[1], rp[2], rp[3]), sc.safe(), sc.shape() + "  " + room.shotLabel().toUpperCase());
-        room.tick(dt, getWidth(), getHeight(), rp, ap, rp);
+        room.tick(dt, getWidth(), getHeight(), rp, ap, rp, rp);
     }
 
     private String shotName() {

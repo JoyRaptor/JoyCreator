@@ -471,8 +471,11 @@ public final class SceneRoom {
      * @param glassW the stage's width and height in px
      * @param frame the picture's rectangle in px when the frame is on and the scene is alive; null otherwise
      * @param area the room the picture has in px (the stage less its tools), for a scene held still
+     * @param place where the frame would be in px (the strip's and round buttons' push included), shown or not: an alive scene
+     *              sits there either way, so the buttons stand below the picture, never on it (the pilot's al-scene-draw F0,
+     *              "it stays put whether the frame line is shown or not"); null = no such room (fall back to {@code area})
      */
-    public void tick(double dt, int glassW, int glassH, float[] frame, float[] area, float[] picture) {
+    public void tick(double dt, int glassW, int glassH, float[] frame, float[] area, float[] picture, float[] place) {
         if (scene == null) return;
         t += dt;
         frameDt = dt;
@@ -481,10 +484,11 @@ public final class SceneRoom {
         boolean live = alive();
         frameRect = frame;
         areaRect = area;
-        if (live && frame != null) {
-            f = (frame[2] - frame[0]) / fr[2];
-            cx = (frame[0] + frame[2]) / 2;
-            cy = (frame[1] + frame[3]) / 2;
+        float[] at = frame != null ? frame : place;
+        if (live && at != null) {
+            f = (at[2] - at[0]) / fr[2];
+            cx = (at[0] + at[2]) / 2;
+            cy = (at[1] + at[3]) / 2;
         } else {
             f = Math.min((area[2] - area[0]) / (SceneGeometry.W + 150.0), (area[3] - area[1]) / (SceneGeometry.H + 110.0));
             cx = (area[0] + area[2]) / 2;

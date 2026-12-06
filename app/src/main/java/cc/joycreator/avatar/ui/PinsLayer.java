@@ -3,6 +3,8 @@ package cc.joycreator.avatar.ui;
 import cc.joycreator.avatar.file.CharacterDoc;
 import cc.joycreator.avatar.file.LimbOps;
 
+import com.fadcam.ui.faditor.Studio;
+
 import org.json.JSONObject;
 
 import java.util.ArrayList;
@@ -138,9 +140,9 @@ public final class PinsLayer implements StageView.LandmarkLayer {
                     double[] at = ap(m, b.optDouble("x"), b.optDouble("y"));
                     f.x = (float) at[0] - 6;
                     f.y = (float) at[1] - 28;
-                    f.color = limb.optBoolean("flip", false) ? CYAN : 0xFF9CA3AF;
+                    f.color = limb.optBoolean("flip", false) ? Studio.ARMED : 0xFF9CA3AF;
                     f.small = true;
-                    f.label = "Flip " + pn[1].toLowerCase(java.util.Locale.US);
+                    f.glyph = StageView.Dot.TURN_OVER;                         // the pilot's small round arrow, no name pill (item 26)
                     f.tag = new Pin(new String[]{n.id, k.id, "flip"}, m);
                     out.add(f);
                 }

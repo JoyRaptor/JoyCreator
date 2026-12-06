@@ -182,6 +182,11 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private int editStamp;                                            // counts the edits, so a save knows whether more came while it ran
     /** What is on the stage differs from what is in the folder. Nothing edits yet, so this stays false. */
     private boolean unsaved;
+    /**
+     * Lane F (checklist item 8): a character that came on the stage never saved and has not been edited since. Its dot stays the
+     * pilot's faint "fresh" dot even when Export writes it to a file to work from: only a real edit turns the dot on.
+     */
+    private boolean fresh;
     /** Perform is where Topps opens (spec A1): ready to play. */
     private int stageIndex = 3;
 
@@ -713,16 +718,18 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     }
 
     private void paintSaveDot() {
-        boolean saved = characterPath != null && !unsaved;
-        // the pilot's dot: the room's own gradient = saved; amber = changes not kept yet; faint grey = never saved
+        // the pilot's dot (al-app.js saveState): faint grey = fresh, nothing changed yet (a file Export wrote to work from
+        // does not count); the room's own gradient = saved; amber = changes not kept yet
+        boolean faint = !unsaved && (fresh || characterPath == null);
+        boolean saved = !faint && characterPath != null && !unsaved;
         GradientDrawable g = saved
                 ? new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{Studio.ROOM_AVATAR, Studio.ROOM_AVATAR_DEEP})
                 : new GradientDrawable();
         g.setShape(GradientDrawable.OVAL);
-        if (!saved) g.setColor(characterPath == null && !unsaved ? Studio.INK_FAINT : Studio.CAREFUL);
+        if (!saved) g.setColor(faint ? Studio.INK_FAINT : Studio.CAREFUL);
         saveDot.setBackground(g);
         paintTopName();
-        String s = getString(saved ? R.string.avatar_hover_saved : R.string.avatar_hover_not_saved);
+        String s = getString(faint ? R.string.avatar_hover_fresh : saved ? R.string.avatar_hover_saved : R.string.avatar_hover_not_saved);
         TooltipCompat.setTooltipText(saveDot, s);
         saveDot.setContentDescription(s);
     }
@@ -2313,6 +2320,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         paintTopName();                                         // (a rename, or its undo)
         if (fromEdit) {
             unsaved = true;
+            fresh = false;
             editStamp++;
             paintSaveDot();
             main.removeCallbacks(autosave);
@@ -3421,6 +3429,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             done.accept(null);
             return;
         }
+        fresh = false;                                          // (as Menu, Save)
         saveCurrent(rel -> {
             if (!isFinishing()) {
                 if (rel == null) JoyToast.error(this, R.string.avatar_cannot_save, Toast.LENGTH_SHORT).show();
@@ -3513,6 +3522,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         character = next;
         characterPath = path;
         unsaved = isUnsaved;
+        fresh = path == null && !isUnsaved;
         ledger.adopt(next, path);
     }
 
@@ -4222,6 +4232,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     @Override
     public void saveNow() {
+        fresh = false;                                          // a Save asked for is kept as saved, edit or not
         saveCurrent(rel -> {
             if (isFinishing()) return;
             if (rel == null) JoyToast.error(this, R.string.avatar_cannot_save, Toast.LENGTH_LONG).show();

@@ -581,4 +581,6 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="avatar_hover_new_scene_card">Create new scene: pick the set it stands on</string>
     <string name="avatar_menu_hint_update">repainted .psd, rigging kept</string>
     <string name="avatar_menu_hint_add">named by part</string>
+    <!-- lane F: Arrange, Motion, Export, Layers, the save dot (checklist 8, 27-29, 40, 42) -->
+    <string name="avatar_hover_fresh">Nothing has been changed yet, so there is nothing to keep</string>
 </resources>

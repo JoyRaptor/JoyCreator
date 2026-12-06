@@ -790,7 +790,7 @@ public final class SceneUi extends FrameLayout {
             room.setTexture(texture);
             sceneTex = true;
         }
-        FramePlan.Rect area = FramePlan.area(w, h, 8, Math.max(8, host.stage().coverTop() / dp + 2), 52, 28);   // below the hint pill (the pilot's frame.area)
+        FramePlan.Rect area = FramePlan.area(w, h, 8, 8, 52, 28);
         float[] ap = {(float) (area.x * dp), (float) (area.y * dp), (float) (area.right() * dp), (float) (area.bottom() * dp)};
         if (!room.alive()) {                                          // held still: the whole stage in its room
             overlay.set(null, null, null);

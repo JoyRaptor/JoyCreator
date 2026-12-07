@@ -58,6 +58,23 @@ class WaterCullTest {
         assertTrue(area(parts) * 3 < 624L * 1280, "under a third of the page")
     }
 
+    /**
+     * The seam (Note 9, 2026-12-06): measurements come frames apart, each frame runs several steps, and a thin film moves a
+     * cell a step. A ring of one block let the film cross into blocks that were not drawn, where it stopped dead on a straight
+     * line. The ring now grows by a cell for every step since the measurement.
+     */
+    @Test fun theRingGrowsWithTheStepsSinceTheMeasurement() {
+        val c = WaterCull(bw, bh)
+        repeat(WaterCull.HOLD) { c.reading(measure(row(20))) }
+        assertEquals(1, c.ringBlocks(0)); assertEquals(2, c.ringBlocks(1)); assertEquals(2, c.ringBlocks(16)); assertEquals(5, c.ringBlocks(64))
+        // 64 steps later the water may be 64 cells (4 blocks) further down or up; every cell it can reach is drawn.
+        val parts = assertNotNull(c.parts(whole, reach = 64))
+        for (dy in -64..64 + 15) assertTrue(covers(parts, 300, 20 * 16 + dy), "a cell $dy from the band's top")
+        assertTrue(!covers(parts, 300, 1200), "the far end of the page is still left out")
+        // Without the reach, only a block round the band: the film 40 cells out would not be drawn.
+        assertTrue(!covers(assertNotNull(c.parts(whole)), 300, 20 * 16 + 16 + 40 + 64))
+    }
+
     @Test fun theBrushMakesItsBlocksLiveAtOnce() {
         val c = WaterCull(bw, bh)
         repeat(WaterCull.HOLD) { c.reading(measure(row(10))) }

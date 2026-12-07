@@ -20,6 +20,17 @@ Owner, 2026-10-31: larger brushes felt far too slow, wants 10-20x. He was on Pal
   too, but that is not proven. Next: repeat the bench on a current main build and watch y = 1536; look at the wet-sheet window
   or tile edge at 3 x 512.
 
+## 12-07: the seam's cause and fix (branch `claude/wash-seam-fix`)
+- **Cause:** the wet sheet only works the water out in the blocks that held water at the last measurement plus a ring one
+  block (16 cells) wide (`WaterCull`, `cullWater`). Measurements come about every 8 frames, each frame runs several steps, and a
+  thin film moves a cell a step, so it crossed the ring into blocks that were not worked out and stopped dead there, on the
+  straight edge of the drawn squares. Coming back into the set, those blocks woke with stale water: the "next wash starts on
+  the same line".
+- **Fix:** the ring grows by one cell for every step run since the measurement was asked for (`WaterCull.parts(reach)`;
+  `MediaLayerEngine` keeps the step count of each measurement and drops a measurement asked for before a reset). Same cells,
+  same look; only more of the dry edge is worked out while water spreads. JVM test `theRingGrowsWithTheStepsSinceTheMeasurement`.
+- Needs: Note 9 repeat of the bench (wet brushes 256 px tilted, symmetry on), watch y = 1536 px; frame times vs before.
+
 ## Found
 - Oil stepped every 0.3 mm at any size. A size-scaled step is on `engine/media-speed` (`PasteBrush.stepScale`).
 - Oil collapses once behind: a whole stroke can land in 3 frames. A per-frame budget is on the branch (`PasteSpacing.behind`).

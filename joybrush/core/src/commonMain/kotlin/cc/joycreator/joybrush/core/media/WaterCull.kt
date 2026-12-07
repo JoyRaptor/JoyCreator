@@ -18,7 +18,10 @@ import kotlin.math.min
  * keeps, in the half being written, what it held two steps before. That is the same as its current half only once the
  * block has been drawn at rest for at least two steps. So a block leaves the drawn set only after [HOLD] measurements in a
  * row found it dry, and measurements are taken steps apart; until then it is drawn like any other. Water cannot reach a
- * block that is not drawn: it moves under half a cell a step, and the ring is a whole block wide.
+ * block that is not drawn: the passes move water (and dampness) at most one cell a step (four neighbours), so the ring is
+ * a whole block wide PLUS one cell for every step run since the measurement was taken ([parts]' reach). A ring of one
+ * block alone was too narrow: measurements come every 8 frames or so with several steps each, a thin film crept past the
+ * ring into blocks that were not drawn, and the wash stopped dead on a straight line there (Note 9, 2026-12-06).
  *
  * Pure: tested on the JVM. Blocks are counted from the grid's origin, rows from the bottom, as the measurement's.
  */
@@ -76,15 +79,18 @@ class WaterCull(val bw: Int, val bh: Int, val block: Int = 16) {
      * The rectangles (cells: x0, y0, x1, y1) a step over [cells] draws, or null for all of it: when nothing has been
      * measured yet, or when leaving the rest out would save under a sixth of the work.
      * [coarse]: the side of the squares the live blocks are gathered into, in blocks, so the rectangles are few.
+     * [reach]: how many steps the water will have run, by the end of this step's job, since the newest measurement was
+     * taken: water may have spread that many cells past what it found, so the ring grows by that much.
      */
-    fun parts(cells: IntArray, coarse: Int = 4): List<IntArray>? {
+    fun parts(cells: IntArray, coarse: Int = 4, reach: Int = 0): List<IntArray>? {
         if (readings == 0) return null
+        val grow = ringBlocks(reach)
         val cw = (bw + coarse - 1) / coarse; val ch = (bh + coarse - 1) / coarse
         val on = BooleanArray(cw * ch)
         // A live block and the ring of blocks round it, gathered into the coarse squares they touch.
         for (by in 0 until bh) for (bx in 0 until bw) {
             if (life[by * bw + bx] <= 0) continue
-            for (ny in max(0, by - 1)..min(bh - 1, by + 1)) for (nx in max(0, bx - 1)..min(bw - 1, bx + 1)) on[(ny / coarse) * cw + nx / coarse] = true
+            for (ny in max(0, by - grow)..min(bh - 1, by + grow)) for (nx in max(0, bx - grow)..min(bw - 1, bx + grow)) on[(ny / coarse) * cw + nx / coarse] = true
         }
         // Runs along each row of squares, then runs that repeat on the next row joined into one rectangle.
         val side = block * coarse
@@ -114,6 +120,9 @@ class WaterCull(val bw: Int, val bh: Int, val block: Int = 16) {
         val drawn = clipped.sumOf { (it[2] - it[0]).toLong() * (it[3] - it[1]) }
         return if (drawn * 6 > whole * 5) null else clipped
     }
+
+    /** The ring's width in blocks for water that may have run [reach] steps (a cell each) past the measurement: at least one. */
+    fun ringBlocks(reach: Int): Int = 1 + (max(0, reach) + block - 1) / block
 
     companion object {
         /** A block is drawn until this many measurements in a row found it dry. */

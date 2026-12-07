@@ -2,6 +2,10 @@
 
 **Milestone:** M2  ·  **State:** 🟡 partly built (Studio to JoyBrush landed 12-05)  ·  **Owner:** open; each flow with the owning wing's lead  ·  **Checked:** 2026-12-05
 
+## 12-06 evening: Note 9 check (owed-checks session)
+
+- 🟡 Studio › Add › Add image › "Paint on this frame in JoyBrush" opens JoyBrush on the frame; the phone's Back returns to the same Studio project with nothing changed. A robot swipe pans the canvas instead of painting, so a painted stroke coming back as a layer still needs the pen (owner try).
+
 ## Why it matters
 "Interconnected, interwoven": a drawing should become a video clip, a look should go on a timeline, a
 character should be usable everywhere, and the Library should show all of it. Today some of these exist,

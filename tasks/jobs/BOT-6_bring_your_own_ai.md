@@ -2,6 +2,10 @@
 
 **Milestone:** M1 (the owner wants Joy Creator to lead here, not follow)  ·  **State:** 🔨 tools half and talk half built (talk: OpenCode and Hermes; Claude Code and Codex wait on their makers), real-harness runs next  ·  **Owner:** "JoyBot UX vision and capabilities" (Claude, account C)  ·  **Checked:** 2026-12-05
 
+## 12-06 evening: Note 9 check (owed-checks session)
+
+- ✅ Talk half on the Note 9 (today's fixes on top of `joy-creator`), with `fake_computer_ai.py` over USB (`adb reverse tcp:4096`): "talk to OpenCode" › USB cable › "Knocking on OpenCode's door…" › "OpenCode answered"; the cyan "Talking to OpenCode on your computer" bar shows; a message reached the script with Joybot's preface and the answer came back as an "OpenCode:" bubble; × Joybot ends it ("OpenCode stays set up"). Not tried: the door half (Connect my computer with tools), Wi-Fi, a real OpenCode or Hermes.
+
 ## Why it matters (for the user)
 People already pay $20 a month for Claude or ChatGPT. With this, they plug that subscription into Joy
 Creator in a minute: their Claude Code or Codex gets every Joybot tool (edit the video, change a VisLab look,

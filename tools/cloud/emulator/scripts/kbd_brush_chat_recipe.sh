@@ -455,7 +455,17 @@ class H(BaseHTTPRequestHandler):
         results = [str(m.get("content")) for m in msgs if m.get("role") == "tool"]
         print("POST", self.path, "messages", len(msgs), "tool results", [r[:300] for r in results], flush=True)
         call, text = None, ""
-        if not results:
+        users = [k for k, m in enumerate(msgs) if m.get("role") == "user"]
+        asked = str(msgs[users[-1]].get("content")) if users else ""
+        if "faster" in asked:
+            mine = [str(m.get("content")) for m in msgs[users[-1]:] if m.get("role") == "tool"]
+            ids = [i for r in results for i in UUID.findall(r)]
+            if not mine:
+                call = ("set_clip_speed", {"clipId": ids[0], "speed": 1.5})
+            else:
+                print("set_clip_speed said", mine[-1][:200], flush=True)
+                text = "Done, it is faster."
+        elif not results:
             state["tried"] = []
             call = ("get_project_state", {})
         elif any("Silence detection complete" in r for r in results):
@@ -563,25 +573,30 @@ ask() {
     local xy
     xy=$(box_point id:chat_input)
     adb shell input tap $xy; settle 2
-    adb shell input text "find%sthe%ssilences%sin%smy%sclip"; settle 2
+    adb shell input text "${1:-find%sthe%ssilences}"; settle 2
     tap_text "id/chat_send" >/dev/null 2>&1; settle 3
     close_kbd
     settle 20
 }
-for side in 0 1; do
-    s=$([ $side = 0 ] && echo up || echo side)
-    if [ $side = 1 ]; then
-        chat_open && { tap_text "id/chat_back" >/dev/null 2>&1; settle 5; }
-        rot 1; open_chat
-    fi
-    ask
-    shot "r117_answer_$s"; list_ui "r117_answer_$s"
-    # the card sits at the foot of the conversation
-    tap_text "Save as a recipe" >/dev/null 2>&1 || say "row117_$s: no 'Save as a recipe' card on screen"
-    settle 4
-    chat_open || typing "row117_$s" 0
-    close_kbd; tap_text "=Cancel" >/dev/null 2>&1; settle 3
-done
+SIDE=${SIDE:-0}
+s=$([ $SIDE = 0 ] && echo up || echo side)
+if [ $SIDE = 1 ]; then
+    chat_open && { tap_text "id/chat_back" >/dev/null 2>&1; settle 5; }
+    rot 1; open_chat
+fi
+ask
+shot "r117_answer_$s"
+# the card sits at the foot of the conversation
+tap_text "Save as a recipe" >/dev/null 2>&1 || say "row117_$s: no 'Save as a recipe' card on screen"
+settle 4
+chat_open || typing "row117_$s" 0
+close_kbd; tap_text "=Cancel" >/dev/null 2>&1; settle 3
+# a request that CHANGES the project with an ordinary tool: is the card offered then?
+if [ $SIDE = 0 ]; then
+    ask "make%smy%sclip%sfaster"
+    shot r117_after_change
+    list_ui r117_after_change
+fi
 rot 0
 cat "$OUT/fake_ai.log" | cut -c1-600
 adb logcat -d -s JoybotAgent:I | tail -40 > "$OUT/agent_log.txt"

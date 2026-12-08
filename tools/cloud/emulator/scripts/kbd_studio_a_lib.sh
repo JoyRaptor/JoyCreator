@@ -27,6 +27,7 @@ PY
             for i in 1 2 3 4 5 6 7 8 9 10 11 12; do input swipe 300 600 800 1600 700; input swipe 800 1600 300 600 700; done; wait"
         settle 3
     fi
+    adb shell chmod 644 /data/local/tmp/kbd_clip.mp4 /data/local/tmp/kbd_tone.wav
     adb shell ls -l /data/local/tmp/kbd_clip.mp4
 }
 

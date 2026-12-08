@@ -574,6 +574,7 @@ ask() {
     xy=$(box_point id:chat_input)
     adb shell input tap $xy; settle 2
     adb shell input text "${1:-find%sthe%ssilences}"; settle 2
+    close_kbd            # sideways, Send is behind the full-screen typing view until the keyboard goes
     tap_text "id/chat_send" >/dev/null 2>&1; settle 3
     close_kbd
     settle 20

@@ -138,6 +138,8 @@ public class FullscreenPreviewActivity extends AppCompatActivity {
     private TextView tvFullscreenZzz1;
     private TextView tvFullscreenZzz2;
     private TextView tvFullscreenZzz3;
+    /** Joybot asleep in the preview area, in place of FadCam's mascot (FREE-1, owner 12-08). */
+    @Nullable private com.fadcam.ui.lobby.CameraJoybot cameraJoybot;
 
     // Recording-tile views (from included layout)
     private TextView tileAfToggle;
@@ -457,6 +459,9 @@ public class FullscreenPreviewActivity extends AppCompatActivity {
         tvFullscreenZzz1 = findViewById(R.id.tv_fullscreen_zzz_1);
         tvFullscreenZzz2 = findViewById(R.id.tv_fullscreen_zzz_2);
         tvFullscreenZzz3 = findViewById(R.id.tv_fullscreen_zzz_3);
+        // FREE-1 (owner 12-08): Joybot sleeps here instead of FadCam's mascot; its moon, sun and letters go with it.
+        cameraJoybot = com.fadcam.ui.lobby.CameraJoybot.replace(ivFullscreenPreviewAvatar, ivFullscreenPreviewEyeOverlay,
+                zzzFullscreenBadgeGroup, ivFullscreenSleepAmbiance, ivFullscreenWakeSun);
     }
 
     private void setupCaptureShotButton() {
@@ -719,7 +724,7 @@ public class FullscreenPreviewActivity extends AppCompatActivity {
                         } else {
                             isPreviewOpenAnimating = false;
                         }
-                    }, 480L);
+                    }, cameraJoybot != null ? com.fadcam.ui.lobby.CameraJoybot.WAKE_MS : 480L);   // Joybot's start needs a beat
                 } else {
                     if (textureView != null) textureView.setAlpha(1f);
                     updatePreviewHintVisibility();
@@ -805,7 +810,7 @@ public class FullscreenPreviewActivity extends AppCompatActivity {
                         } else {
                             isPreviewOpenAnimating = false;
                         }
-                    }, 480L);
+                    }, cameraJoybot != null ? com.fadcam.ui.lobby.CameraJoybot.WAKE_MS : 480L);   // Joybot's start needs a beat
                 }
                 
                 ServiceStartPolicy.startRecordingAction(this, intent);
@@ -1970,6 +1975,7 @@ public class FullscreenPreviewActivity extends AppCompatActivity {
      */
     private void applyFullscreenAvatarState(boolean enabled, boolean animate) {
         if (ivFullscreenPreviewAvatar == null) return;
+        if (cameraJoybot != null) { cameraJoybot.show(enabled, animate); return; }
 
         if (enabled) {
             // Awake state: sun rises, moon fades out, show blinking

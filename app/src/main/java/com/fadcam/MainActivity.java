@@ -1137,8 +1137,9 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
 
             // Handle widget intent to open shortcuts
             if (intent.getBooleanExtra("open_shortcuts_widgets", false)) {
-                // Navigate to Settings tab and then open Shortcuts & Widgets screen
-                switchFragment(4, false); // Settings tab
+                // The Settings hub, then Shortcuts & Widgets over it (FREE-1, 12-08: this used to put the classic
+                // FadCam Settings tab underneath, so Back landed there).
+                com.fadcam.ui.settingshub.SettingsHubFragment.open(this, false);
                 new Handler(Looper.getMainLooper()).postDelayed(() -> {
                     try {
                         com.fadcam.ui.ShortcutsSettingsFragment frag = new com.fadcam.ui.ShortcutsSettingsFragment();
@@ -1146,7 +1147,7 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
                     } catch (Exception e) {
                         FLog.e("WidgetIntent", "Failed to open shortcuts fragment", e);
                     }
-                }, 100);
+                }, 250);
             }
         }
     }

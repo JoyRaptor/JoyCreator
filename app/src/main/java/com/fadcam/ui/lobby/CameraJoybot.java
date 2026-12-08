@@ -1,0 +1,121 @@
+package com.fadcam.ui.lobby;
+
+import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * Joybot asleep where the camera preview rests (FREE-1, owner 12-08).
+ *
+ * <p>FadCam put its own mascot there: asleep with "zzz" letters under a moon, and a tap woke it and opened the camera.
+ * Owner: "We have the Joybot ... he has a sleeping animation, and tapping him can wake him up too ... completely replace
+ * all of the FadCam mascots with our own." So the old mascot's pictures, moon, sun and letters are hidden, and the real,
+ * animated Joybot sits there instead: asleep (his own sleeping act and his "zzz…"), and when the camera opens he wakes
+ * with a start ("oopsies!") just before the picture irises open. The screens keep their own timing and tap handling;
+ * this view takes no touches, so a tap still reaches the preview area's own click (which turns the camera on).</p>
+ *
+ * <p>Used by the Capture screen ({@code HomeFragment}) and the fullscreen preview ({@code FullscreenPreviewActivity}):
+ * each one's {@code apply…AvatarState(enabled, animate)} hands its call here instead of to the old pictures.</p>
+ */
+public final class CameraJoybot {
+
+    /** His size where the old 120 dp mascot sat: a little bigger, he is a full character, not a badge. */
+    public static final int SIZE_DP = 150;
+
+    /** How long the screen lets him wake ("oopsies!") before the camera opens over him; the old mascot had 480 ms. */
+    public static final long WAKE_MS = 850L;
+
+    private static final ExecutorService IO = Executors.newSingleThreadExecutor();
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+
+    private final JoybotView bot;
+    /** The last state asked for, played once his director is ready: true = awake. */
+    private boolean wantAwake = false;
+    private boolean ready = false;
+
+    private CameraJoybot(@NonNull JoybotView bot) {
+        this.bot = bot;
+    }
+
+    /**
+     * Put Joybot where {@code oldMascot} is, and hide every view of the old mascot (its picture, its eye overlay, its
+     * letters, its moon and sun). Returns null if the old mascot has no parent to sit in (nothing changes then).
+     */
+    @Nullable
+    public static CameraJoybot replace(@Nullable View oldMascot, @Nullable View... oldParts) {
+        if (oldMascot == null || !(oldMascot.getParent() instanceof ViewGroup)) return null;
+        ViewGroup seat = (ViewGroup) oldMascot.getParent();
+        Context c = seat.getContext();
+        hide(oldMascot);
+        if (oldParts != null) for (View v : oldParts) hide(v);
+
+        JoybotView bot = new JoybotView(c);
+        bot.setClickable(false);
+        bot.setFocusable(false);
+        bot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        int px = Math.round(SIZE_DP * c.getResources().getDisplayMetrics().density);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(px, px, Gravity.CENTER);
+        seat.addView(bot, lp);
+        if (seat instanceof FrameLayout) {
+            seat.setClipChildren(false);
+            seat.setClipToPadding(false);
+        }
+        CameraJoybot cj = new CameraJoybot(bot);
+        cj.dress();
+        return cj;
+    }
+
+    /** The old mascot's view stays in the layout (other code still holds it) but never shows again. */
+    private static void hide(@Nullable View v) {
+        if (v == null) return;
+        v.animate().cancel();
+        v.setVisibility(View.GONE);
+        v.setAlpha(0f);
+    }
+
+    /** His animations open off the main thread; until then the screen shows nothing in his place (never a still). */
+    private void dress() {
+        final Context app = bot.getContext().getApplicationContext();
+        IO.execute(() -> {
+            final JoybotActs acts = JoybotActs.get(app);
+            MAIN.post(() -> {
+                if (acts == null) return;
+                bot.setDirector(new JoybotDirector(bot, acts));
+                JoybotDirector.noteRoom(bot, "camera");
+                bot.markArrived();                       // his calm thruster rings on the seat
+                ready = true;
+                show(wantAwake, false);
+            });
+        });
+    }
+
+    @NonNull public JoybotView view() { return bot; }
+
+    /**
+     * Awake ({@code awake}) or asleep. {@code animate}: the screen is changing now (the camera opening or closing), so he
+     * acts it out (a start and "oopsies!" on waking, "zzz…" as he nods off); otherwise he just is that way.
+     */
+    public void show(boolean awake, boolean animate) {
+        wantAwake = awake;
+        if (!ready) return;
+        boolean asleep = JoybotDirector.asleep(bot);
+        if (awake) {
+            if (!asleep) return;
+            if (animate) JoybotDirector.tapped(bot);     // wakes with a start and a word
+            else JoybotDirector.moment(bot, "wake");
+        } else {
+            if (asleep) return;
+            JoybotDirector.trick(bot, "sleep");          // his sleeping act and "zzz…"
+        }
+    }
+}

@@ -68,13 +68,18 @@ public final class CameraJoybot {
         int px = Math.round(SIZE_DP * c.getResources().getDisplayMetrics().density);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(px, px, Gravity.CENTER);
         seat.addView(bot, lp);
-        if (seat instanceof FrameLayout) {
-            seat.setClipChildren(false);
-            seat.setClipToPadding(false);
-        }
+        // His acts reach past his box (a startled jump, his rings, a word over his head): neither his seat nor the
+        // preview area around it may cut him off. The preview card's own rounded edge still bounds him.
+        unclip(seat);
+        if (seat.getParent() instanceof ViewGroup) unclip((ViewGroup) seat.getParent());
         CameraJoybot cj = new CameraJoybot(bot);
         cj.dress();
         return cj;
+    }
+
+    private static void unclip(@NonNull ViewGroup g) {
+        g.setClipChildren(false);
+        g.setClipToPadding(false);
     }
 
     /** Hand a hold on him to the nearest view around him that takes holds (the preview card). */

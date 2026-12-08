@@ -4,12 +4,16 @@
 
 > **Owner, 2026-12-06:** the "Avatar only until 12-11" pause is **lifted** (new account, full speed on all of Joy Creator). Any "after 11 Dec" / "after 12-11" in this card or in its side branch's resume note no longer applies: resume now. The session that held this job is gone and its BOARD claim was released; claim it afresh. Where it stopped: [move triage](../audits/MOVE_TRIAGE_20261206.md).
 
-## 12-07: preview/export mismatch fixed, NOT landed yet (branch `claude/stu7-trails-fix-20261207`, pushed)
+## 12-08: video trails LANDED on joy-creator
+
+- **Note 9 (real GPU, full speed), 12-08:** `MotionFootageTrailTest` plain 0.07%, crop 0.38%, loop 0.07% off the trail export (8.28-8.59% off one frame); `MotionFootageTransitionTest` passes. Phone 26.6 -> 28.1 C. Owner look owed.
+- **Next:** speed in true layer order (branch `claude/stu7-order-speed-20261208`, emulator-proven) needs its Note 9 pass; then puppet/avatar trail parity, per-piece transitions, two PiPs, loops in true order.
+
+## 12-07: preview/export mismatch fixed (branch `claude/stu7-trails-fix-20261207`)
 
 - **Cause:** one playing frame got an empty trail plan, `FootageTrailRings` threw "Empty trail", and the preview's indexed footage route switched itself off for the session, so the playing preview drew the one-frame blur. Also fixed: the preview dropped its trail whenever the flow was late or frames were far apart (one rule now, `FootageTrailPlan.keeps`, used by both hosts); skipped preview frames are weighed by the time they cover (`smearPeriodUs`, max 100 ms); a paused frame keeps the trail it just played instead of the one-frame blur.
 - **Proof:** PC `footagetrail` 70 checks, 9 planted faults (incl. the old empty rule); `motionlayer` 36/36; Studio CI 175/175; cloud emulator all 15/15 (run 47982161223), foottrail preview 2.17% off the trail export vs 8.15% off one frame (47982185013), planted fault fails 8.58% (47983851789). **Note 9, full speed, real GPU: preview 0.07% off the trail export, 8.28% off one frame.** (Emulator test plays at 1/40 speed: its software GPU draws ~1 frame a second.)
 - **12-08: loop and crop now tested (`MotionFootageTrailTest`, 3 cases).** Emulator run 48102845318 on `8e6636fcc`: plain trail preview 0.0% off the trail export (8.23% off one frame), 4:3 crop 0.31% (8.55%), NORMAL loop 1.2 s into its second pass 0.0% (8.23%); all three draw the full 8-frame trail. The emulator test now plays at 1/80 speed and compares frames as shown on black (the preview's crop bars are transparent in its own buffer). Avatar emulator fails one test, `hisFaceTakeDrivesToppsInTheRoom`, the same as joy-creator since 12-06: not this branch.
-- **Next exact action:** the Note 9 dropped off USB and Wi-Fi on 12-08 (owner asked to plug it in). When it is back: claim the lock, install the test APK from cloud build 48102903148 (`app-default-debug-androidTest.apk`; the app on the phone is the same code), run `MotionFootageTrailTest` (plain, crop, loop at full speed) and `MotionFootageTransitionTest` via `am instrument`; then rebase on joy-creator, land, STATE + ROADMAP rows, remove BOARD claim.
 
 ## 12-06 evening: Note 9 check (owed-checks session)
 

@@ -21,8 +21,8 @@ import java.util.concurrent.Executors;
  * Owner: "We have the Joybot ... he has a sleeping animation, and tapping him can wake him up too ... completely replace
  * all of the FadCam mascots with our own." So the old mascot's pictures, moon, sun and letters are hidden, and the real,
  * animated Joybot sits there instead: asleep (his own sleeping act and his "zzz…"), and when the camera opens he wakes
- * with a start ("oopsies!") just before the picture irises open. The screens keep their own timing and tap handling;
- * this view takes no touches, so a tap still reaches the preview area's own click (which turns the camera on).</p>
+ * with a start ("oopsies!") just before the picture irises open. The screens keep their own timing; a hold on him is
+ * passed to the preview card (which turns the camera on, as before), and a tap on him is his own, as in the lobby.</p>
  *
  * <p>Used by the Capture screen ({@code HomeFragment}) and the fullscreen preview ({@code FullscreenPreviewActivity}):
  * each one's {@code apply…AvatarState(enabled, animate)} hands its call here instead of to the old pictures.</p>
@@ -60,8 +60,10 @@ public final class CameraJoybot {
         if (oldParts != null) for (View v : oldParts) hide(v);
 
         JoybotView bot = new JoybotView(c);
-        bot.setClickable(false);
-        bot.setFocusable(false);
+        // A tap on him is his own (asleep: he wakes with a start; awake: one of his tricks), as in the lobby. A hold
+        // still belongs to the preview area around him: it wakes the camera, as it always did.
+        bot.setOnClickListener(v -> JoybotDirector.tapped(bot));
+        bot.setOnLongClickListener(v -> holdAround(v));
         bot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         int px = Math.round(SIZE_DP * c.getResources().getDisplayMetrics().density);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(px, px, Gravity.CENTER);
@@ -73,6 +75,15 @@ public final class CameraJoybot {
         CameraJoybot cj = new CameraJoybot(bot);
         cj.dress();
         return cj;
+    }
+
+    /** Hand a hold on him to the nearest view around him that takes holds (the preview card). */
+    private static boolean holdAround(@NonNull View bot) {
+        for (android.view.ViewParent p = bot.getParent(); p instanceof View; p = p.getParent()) {
+            View v = (View) p;
+            if (v.isLongClickable()) return v.performLongClick();
+        }
+        return false;
     }
 
     /** The old mascot's view stays in the layout (other code still holds it) but never shows again. */
@@ -100,6 +111,19 @@ public final class CameraJoybot {
     }
 
     @NonNull public JoybotView view() { return bot; }
+
+    /**
+     * Let every touch go past him to the screen underneath: for a screen that reads holds and taps itself over its
+     * whole area (the fullscreen preview), where a tap of his own would swallow them. Returns this.
+     */
+    @NonNull
+    public CameraJoybot passTouches() {
+        bot.setOnClickListener(null);
+        bot.setOnLongClickListener(null);
+        bot.setClickable(false);
+        bot.setLongClickable(false);
+        return this;
+    }
 
     /**
      * Awake ({@code awake}) or asleep. {@code animate}: the screen is changing now (the camera opening or closing), so he

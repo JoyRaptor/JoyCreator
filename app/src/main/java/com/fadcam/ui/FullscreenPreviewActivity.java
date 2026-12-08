@@ -462,6 +462,8 @@ public class FullscreenPreviewActivity extends AppCompatActivity {
         // FREE-1 (owner 12-08): Joybot sleeps here instead of FadCam's mascot; its moon, sun and letters go with it.
         cameraJoybot = com.fadcam.ui.lobby.CameraJoybot.replace(ivFullscreenPreviewAvatar, ivFullscreenPreviewEyeOverlay,
                 zzzFullscreenBadgeGroup, ivFullscreenSleepAmbiance, ivFullscreenWakeSun);
+        // This screen reads holds and taps over its whole area itself, so he lets them all through.
+        if (cameraJoybot != null) cameraJoybot.passTouches();
     }
 
     private void setupCaptureShotButton() {

@@ -112,6 +112,7 @@ public class NotificationSettingsFragment extends Fragment implements com.fadcam
             if (bottomSheet != null) {
                 com.fadcam.ui.dialogkit.KitSheet.skin(bottomSheet);
             }
+            com.fadcam.ui.dialogkit.KitSheet.liftAboveKeyboard(dialog);
             if (dialog.getWindow() != null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
                 dialog.getWindow().setNavigationBarColor(android.graphics.Color.BLACK);
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {

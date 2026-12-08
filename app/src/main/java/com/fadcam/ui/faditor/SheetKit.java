@@ -112,6 +112,7 @@ public final class SheetKit {
                 sheet.setBackground(sheetBackground(sheet.getContext()));
                 if (extra != null) extra.onReady(sheet);
             }
+            com.fadcam.ui.dialogkit.KitSheet.liftAboveKeyboard(dialog);   // not a fragment: the start-up hook misses it
         });
     }
 

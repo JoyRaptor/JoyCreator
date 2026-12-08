@@ -16,7 +16,9 @@ stubs = {
         public Context getApplicationContext(){return this;}
         public android.content.ContentResolver getContentResolver(){return null;}
         public android.content.res.AssetManager getAssets(){return new android.content.res.AssetManager();}
-        public java.io.File getCacheDir(){return new java.io.File("cache");}
+        public static long usable=-1;
+        public java.io.File getCacheDir(){return new java.io.File("cache"){
+            public long getUsableSpace(){return usable>=0?usable:super.getUsableSpace();}};}
         public java.io.File getNoBackupFilesDir(){return new java.io.File("model");}
     """,
     "android.content.ContentResolver": """public android.database.Cursor query(android.net.Uri u,String[] cols,

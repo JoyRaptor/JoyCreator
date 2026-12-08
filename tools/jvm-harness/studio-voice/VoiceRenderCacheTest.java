@@ -70,6 +70,20 @@ public class VoiceRenderCacheTest {
             int lag = bestLag(out, src, 2000 * 48, 5000 * 48, 480);
             System.out.println("trim 2.0-7.0 s: " + out.length + " samples, lag " + lag + " samples");
             check(Math.abs(lag) <= 1, "cleaned audio must stay on the source clock, lag " + lag);
+            // Low storage: a phone with less room than the cleaner's work file refuses before any work,
+            // leaves no work file or half-written result behind, and reports an error (the editor then
+            // keeps the clip on its original sound).
+            File baked = new File(project, "audio_baked");
+            int bakedBefore = baked.list().length;
+            Context.usable = 8L << 20;
+            Exception refused = null;
+            try { render(noisy, 500, 7500); } catch (java.lang.reflect.InvocationTargetException e) {
+                refused = (Exception) e.getCause(); }
+            Context.usable = -1;
+            check(refused != null && refused.getMessage().contains("free space"), "low storage must refuse, got " + refused);
+            String[] work = app.getCacheDir().list((dir, name) -> name.startsWith("voice-clean-"));
+            check(work.length == 0 && baked.list().length == bakedBefore, "low storage left files behind");
+            System.out.println("low storage (8 MB free): refused before work, nothing left behind");
         }
     }
 

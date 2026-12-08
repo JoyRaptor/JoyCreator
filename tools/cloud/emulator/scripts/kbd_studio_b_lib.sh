@@ -130,6 +130,39 @@ open_project() {
     return 0
 }
 
+# tool <id>: the bottom tool bar scrolls sideways; swipe until the tool is there, then tap it
+tool() {
+    local i hit y w
+    for i in 1 2 3 4 5 6 7 8 9 10; do
+        dump
+        hit=$(python3 "$HERE_LIB/uia.py" find /tmp/ui.xml "$1" | head -1)
+        if [ -n "$hit" ]; then tap_text "$1"; settle 4; return 0; fi
+        # swipe along the tool bar: take the height of whatever tool is on screen
+        y=$(python3 - /tmp/ui.xml <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+for n in ET.parse(sys.argv[1]).getroot().iter("node"):
+    if "id/tool_" in n.get("resource-id", ""):
+        a = list(map(int, re.findall(r"[0-9]+", n.get("bounds"))))
+        if a[3] > a[1]:
+            print((a[1] + a[3]) // 2)
+            break
+PY
+)
+        w=$(python3 - /tmp/ui.xml <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+n = ET.parse(sys.argv[1]).getroot().find("node")
+print(re.findall(r"[0-9]+", n.get("bounds"))[2])
+PY
+)
+        swipe $(( ${w:-1080} * 8 / 10 )) "${y:-2112}" $(( ${w:-1080} * 2 / 10 )) "${y:-2112}" 500
+        settle 1
+    done
+    echo "TOOL NOT FOUND: $1"; see "notool_$1"; return 1
+}
+dtap() { adb shell "input tap $1 $2; input tap $1 $2"; }
+# turned: rotate to landscape with the app already on screen, and say what the display really did
+turned() { rot 1; echo "rotation: $(adb shell dumpsys window | grep -o 'mCurrentRotation=[A-Z0-9_]*' | head -1)"; }
+
 finish_script() {
     adb logcat -d -s AndroidRuntime:E > "$OUT/crash_logcat.txt"
     cat "$OUT/real.txt" 2>/dev/null

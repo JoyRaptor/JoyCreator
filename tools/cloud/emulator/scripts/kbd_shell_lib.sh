@@ -14,9 +14,14 @@ has() { dump; python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "$1" | grep -qv '^0$'
 
 # scroll_tap <needle> [swipes]: swipe up until it is on screen, then tap it
 scroll_tap() {
-    local i
+    local i xy
     for i in $(seq 0 "${2:-9}"); do
-        if has "$1"; then tap_text "$1"; settle 3; return 0; fi
+        dump
+        xy=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "$1" 0)
+        # MAXY: a target under a bottom dock is not tappable yet, keep scrolling
+        if [ -n "$xy" ] && [ "${xy#* }" -le "${MAXY:-2125}" ]; then
+            adb shell input tap $xy; echo "tap '$1' at $xy"; settle 3; return 0
+        fi
         swipe 540 1500 540 800 500; settle 1.5
     done
     say "scroll_tap: '$1' not found"
@@ -78,7 +83,7 @@ check() {
 
 fresh_main() { adb shell am force-stop "$PKG"; settle 2; adb shell am start -n "$PKG/com.fadcam.MainActivity" "$@" >/dev/null; settle 7; }
 # hub <part of the row's words>: Settings, then that row
-hub() { fresh_main --es open_overlay settings; scroll_tap "$1" 14; settle 2; }
+hub() { fresh_main --es open_overlay settings; MAXY=1780 scroll_tap "$1" 14; settle 2; }
 
 # seed_recordings <n>: short real videos in the app's own camera folder
 seed_recordings() {

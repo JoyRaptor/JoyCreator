@@ -1273,6 +1273,15 @@ public class TextOverlayItem implements LinkFollower, MotionBlurItem {
     }
 
     /**
+     * A TEXT (not an image) with its own effects, which the editor must draw through the GL composite
+     * (TextOverlayLayer.textFxPipFor) so the preview shows what TextFxGlEffect exports. Kept apart from
+     * {@link #wantsGlExport()} on purpose: widening that would make the export draw the text twice.
+     */
+    public boolean wantsGlPreviewTextFx() {
+        return !isImage() && !isHidden() && hasActiveFx();
+    }
+
+    /**
      * True when this IMAGE overlay carries an ACTIVE chroma key, which only a shader can apply.
      *
      * <p>A key with its switch off is inert — {@code ChromaKey.isActive} is false — so an image that

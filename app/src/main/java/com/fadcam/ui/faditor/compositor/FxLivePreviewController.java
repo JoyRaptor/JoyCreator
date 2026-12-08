@@ -450,6 +450,14 @@ public final class FxLivePreviewController {
                 if (sp.hasActiveFx()) { objectFx = true; break; }
             }
         }
+        // A TEXT's own effects route too (STU-C6): its picture comes from TextOverlayLayer.textFxPipFor and its plain
+        // view hands over. Without this a project whose only effect is on a text never switched the chain on, so the
+        // words showed plain while the export darkened them (Note 9, 12-07).
+        if (!objectFx) {
+            for (com.fadcam.ui.faditor.model.TextOverlayItem t : timeline.getTextOverlays()) {
+                if (t.wantsGlPreviewTextFx()) { objectFx = true; break; }
+            }
+        }
         // A project that STACKS overlay videos routes too, even with no grade and no effect
         // anywhere. This chain is the only tier that can show more than one live PiP — the
         // sibling View path has one TextureView, so it plays the top clip and reduces the rest
@@ -1167,7 +1175,7 @@ public final class FxLivePreviewController {
                 }
                 continue;
             }
-            if (o != null && (glImageIds.contains(o.getId()) || movingStill)) {
+            if (o != null && (glImageIds.contains(o.getId()) || movingStill || o.wantsGlPreviewTextFx())) {
                 FxPreviewTextureView.Pip p = host.imagePipFor(o, size[0], size[1]);
                 if (p == null) continue;   // not decoded yet: absent until ready, as a still PiP is
                 // SPEC E mesh: enrich the flat Pip with a stamp snapshot (deep spec copy +

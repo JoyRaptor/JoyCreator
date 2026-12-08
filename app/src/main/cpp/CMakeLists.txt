@@ -65,3 +65,12 @@ if (NOT ${CMAKE_BUILD_TYPE} STREQUAL "Debug")
 endif ()
 
 target_link_libraries(whisper_jni ${LOG_LIB} android ggml)
+
+# Studio Voice speech cleaner (STU-VOICE): FFmpeg's arnndn maths with every buffer zeroed, because the
+# bundled FFmpegKit 6.0 arnndn reads unset stack memory and fails on the Note 9. Plain C, no -ffast-math.
+add_library(studio_voice SHARED
+    ${CMAKE_SOURCE_DIR}/studio_voice_rnn.c
+    ${CMAKE_SOURCE_DIR}/studio_voice_jni.c
+)
+target_compile_options(studio_voice PRIVATE -O2 -Wall -Wextra)
+target_link_libraries(studio_voice m)

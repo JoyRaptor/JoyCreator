@@ -1,6 +1,56 @@
 # STU-4: Studio sweep leftovers
 
-**Milestone:** M1  ·  **State:** 🟡 11-10: the 10-28 red items fixed and built, partly phone-checked (see "Fixed 11-10"); was 🔨 re-checked 10-28 (code scout + Note 9 agent pass 4): most items already fixed; three new bugs found  ·  **Owner:** lead  ·  **Checked:** 2026-11-14
+**Milestone:** M1  ·  **State:** 🟡 11-10: the 10-28 red items fixed and built, partly phone-checked (see "Fixed 11-10"); was 🔨 re-checked 10-28 (code scout + Note 9 agent pass 4): most items already fixed; three new bugs found  ·  **Owner:** lead  ·  **Checked:** 2026-12-07
+
+## 12-07/08 night: second Note 9 pass (scrub landed, text effect fixed, 12-04 checks)
+Build: local `assembleDefaultDebug` of this branch, installed on the Note 9. Every row was checked on the phone.
+
+| Item | Result | How proven |
+|---|---|---|
+| Sound-only scrub moves the clock and the sound | ✅ fixed, landed bac3a862b | `run-soundscrub` failed first; cloud studio 180/180; Note 9: scrub to 2.708 s shows 00:02, Play runs from there to the end and stops (AudioTrack frame count), scrub while playing stops playback |
+| 11-28 text effect in the preview (STU-C6) | 🔴 was not working on the phone → ✅ fixed (1bd55aba5 + f61d78f3d) | "Untitled 8" (white text, Exposure -3): before, the preview showed the words white (brightest grey 255) paused, playing and on open, while the export is 32. Cause: nothing called `textFxPipFor`; the live composite switched on only for clip and sprite effects, and its plan asked only `wantsGlExport` items (image-only by design). Then the text drawer's slider did not re-run the composite while paused. Fix: `TextOverlayItem.wantsGlPreviewTextFx` turns the composite on and lets the text into the plan; the text FX tab calls `requestGlPreviewResync`. `run-textfxroute` failed 3/4, then the resync rule 1/5, before. Note 9 after: opens at 32 (= export); paused slider to 0 or +3 gives 255, back to -3 gives 32 at once; cloud studio 181/181 |
+| Envelope Clear (12-04) | ✅ | "Restore video test" audio drawer: Clear → row "Flat gain", log `Recorded: Clear envelope`; Undo → "10 pts"; Redo → "Flat gain"; envelope restored after |
+| Fine-gesture fade undo (12-04) | ✅ | one drag of the audio In slider = one `Recorded: Fade in`; Undo reverts it |
+| Caption eye is one undo step (12-04) | ✅ | one tap = one `Recorded: Show or hide caption track`; the eye icon flips; Undo flips it back |
+| Two-line caption motion (12-04: summary no longer cut off) | ✅ | text drawer motion row reads in full: "Type · 25% in / 0% out of this box" (fits on one line in the scrolling row); the motion change was undone |
+| Corner pin | ⬜ not proven | dragging a corner square of the Starguy sprite scaled the whole box (stayed rectangular) and recorded "Distort sprite"; the Free-corner mode was not found in the time. Undone. Needs the corner set to Free first |
+| Transition types, hearing ducking | ⬜ not run this pass | |
+
+**Resume (12-08 00:20):** `joy-creator` = `claude/stu4-fixes-20261207` = 0da42f09e, pushed and checked; phone lock released; nothing dirty. Next, all agent-provable, phone pass before landing:
+1. Corner pin (STU-1): find how a sprite corner is set to Free (the corner square drag only scales; read `SpriteGlPose` / the flipped-handles code), then compare preview against a one-frame export on a rotated, off-centre sprite with and without an effect.
+2. Hear ducking: audio-only export of "Restore video test" with and without its 17-key envelope; the ratio of their levels over time is the envelope, so dips should sit under the voice.
+3. Transition types: two different clips (Browse Device, a video, Duplicate, Transitions); each type drawn in the preview, a frame at the blend in export.
+4. STU-5 phone checks (PreviewClock 2x clip plus transition, 0.5x clip, loop then caption, picture-only project, ripple line, D10 gapless seek).
+Agent test projects used: "Untitled 8" (left at Exposure -3, as found), "Restore video test" (envelope restored, every change undone).
+
+## 12-07 night: Note 9 pass of the 12-07 fixes (phone pass now comes before landing)
+A local debug build of 421a9d35d (`./gradlew --offline assembleDefaultDebug` in the worktree) went onto the Note 9 at 22:42. Agent test projects only ("Untitled audio 10", "Untitled 14", "QA 1028 audio").
+
+| Check | Result | Proof |
+|---|---|---|
+| Sound-only clip draws | ✅ proven | blank audio project, add a 15 s sound: clip and waveform drawn at once; still drawn after Close & Save and reopen |
+| F1 tap on a cut handle | ✅ proven | "Untitled 14": split at 5.288 s (pieces 5.2 s / 0.7 s), select the left piece, playhead on the cut, tap its right handle: clock stays 00:05, pill 00:05.180, preview unchanged, undo count stays 6 |
+| Single frame from the busy project | ✅ proven | frame at 10 s (past the first item): 640x360 (was 96x96 before 7151ff74f), "Untitled 14 16.png". Frame at 1 s (picture, puppet, sprite, mesh, sound): 640x360, full width, no black sides, "Untitled 14 17.png" |
+| Share-in progress line | ✅ proven | 3.1 GB file shared in: "This is a large file" choice, then "Saving... 213 MB of 3.1 GB" counting up to 1.5 GB in 4 s of screenshots, then "Saved in your Joy Creator folder". Test file deleted after |
+| No-film 9:16 preview | ✅ proven | "QA 1028 audio" (black spacer + sound): preview frame 500x883 px (0.566 = 9:16); single frame from it 1080x1920 (0.5625): preview and file agree |
+
+Found on the phone:
+- 🟡 **sound-only ruler off at rest**: the ruler's 0 s sat at the left edge while the playhead in the middle read 00:00.000 (ruler under it said about 5 s); right after a scrub. Cause: `centerPlayhead()` never ran with no spine clip (`onSizeChanged` checked `!segments.isEmpty()`, `setAudioClips` did not centre). Fixed with `run-soundcenter` (failed first); Note 9 23:09 with the fix build: "Untitled audio 10" opens with 0 s under the playhead (2 s mark 187 px right of it, as in a picture project).
+- ✅ **sound-only scrub fixed and Note 9 proven (bac3a862b, landed)**: dragging the timeline moved the ruler and pill but not the clock or the sound (`updatePlayheadFromX` told the editor only with a spine clip). Now `onSoundOnlyPlayheadScrubbed(ms)` stops sound-only playback, moves the clock and seeks the sound players. `run-soundscrub` failed first; cloud studio suite 180/180. Note 9: scrub to 2.708 s shows 00:02; Play then runs from there (AudioTrack 537034 frames, about 12.2 s, to the 15 s end) and stops; scrubbing while playing stops playback and the clock follows.
+
+## 12-07 STU-4 fixes session (branch `claude/stu4-fixes-20261207`, landed on `joy-creator`): resume here
+| Bug | Fixed? | How proven |
+|---|---|---|
+| Sound-only project: the clip is not drawn until a picture is added (also F3: an added sound drawn as an empty row) | ✅ fixed (945eca2d2): every add-sound path rebuilds the sound rows (`showAddedAudio`) | `run-audiorows` failed on 5 paths before; cloud emulator run 47974706959: the sound clip and waveform drawn at once in a blank audio project (pre-fix run 47966084024: empty row). Note 9 repro of the empty row before the fix; Note 9 check with the fix owed (APK download too slow on 12-07) |
+| A single frame saved past the first item came out 96x96 (found 12-07) | ✅ fixed (7151ff74f): the lead filler carries a canvas-size Presentation | `run-leadfiller` failed before; Note 9 before: 96x96 at T=10 s. After: device check owed (emulator export step did not run) |
+| F1 tap on a cut's trim handle: clock double, preview to frame 0 | ✅ fixed (274c9b45a): a tap returns before rebuilding the player; the clock counts from the clip under the playhead | `run-trimtap` failed before; cloud emulator run 47976777909: split at 2.564, tap the left piece's right handle: clock stays 00:02, undo count unchanged |
+| Black sides on a one-frame export (12-05) | ❓ not reproduced on today's build | Note 9, "Untitled 14" (agent test project), each 12-05 ingredient added and a frame saved at 1 s, 640x360, full width every time: Hip + Head + lone Dangle pins, a keyed mesh warp on the picture (export route `Presentation, SpriteBlendGlEffect, ImageBlendGlEffect`), a flipped corner-pinned sprite, the 7:33 sound, the black clip. The 12-05 frames show the figure tipped the way the lone-Dangle bake did, fixed 12-06 (5a99af60e); that may be the cause, not proven. Not tried: follow-voice keys made through the Puppet drawer, Invert. Edit the internal copy (`files/faditor/projects/<id>/project.json` via run-as), the folder file is overwritten |
+| Lobby resize crash | ✅ emulator 47974706959: four window sizes, no crash, app still running | |
+| FILE-1 big share-in progress line | ❓ not caught: the emulator copies 1+ GB in under a second; needs a Note 9 look with a big file | |
+| No-film 9:16 preview | ⬜ emulator seed step failed; 12-06 Note 9 already saw the tall frame | |
+| Envelope Clear, two-line caption motion, sideways Lanes pills | ⬜ not run (phone time went to black sides; Lanes needs rotation, owner only) | |
+
+Tests: cloud `studio` suite 178 passed, 0 failed @ 5a9fdcaef. Emulator scripts: `stu4_fixes` (F1 + single frame), `studio_bugs` (now answers the waveform question and uses a bigger share file). Phone lock released.
 
 ## 12-06 evening: Note 9 check (owed-checks session)
 

@@ -43,6 +43,29 @@ public class StudioVoiceRecipeTest {
         assertEquals(StudioVoiceRecipe.Strength.GENTLE,StudioVoiceRecipe.assessLevels(levels));
     }
 
+    // The neural cleaner runs between the two FFmpeg passes (FFmpegKit's arnndn fails on the phone),
+    // so no pass may contain arnndn, and pass 2 must remove its 480-sample delay plus afftdn's 1200.
+    @Test public void twoPassGraphsKeepTheNeuralStepOutOfFfmpeg() {
+        String prepare = StudioVoiceRecipe.prepareGraph("stereo", 1000, 5000, 250);
+        assertEquals("[0:a:0]atrim=duration=4.250,asetpts=PTS-STARTPTS,aresample=48000,apad=pad_len=2400[out]", prepare);
+        String finish = StudioVoiceRecipe.finishGraph("stereo", 48000, StudioVoiceRecipe.Strength.STRONG, 1000, 5000, 250);
+        assertFalse(prepare.contains("arnndn") || finish.contains("arnndn"));
+        assertTrue(finish, finish.startsWith("[0:a]afftdn=nr=5:nf=-40,atrim=start_sample=13680:end_sample=205680,"));
+        assertTrue(finish, finish.endsWith("[prefix][span]concat=n=2:v=0:a=1[out]"));
+        assertEquals(2, StudioVoiceRecipe.cleanChannels("stereo"));
+        assertEquals(1f, StudioVoiceRecipe.mix(StudioVoiceRecipe.Strength.STRONG), 0);
+        assertEquals(0.75f, StudioVoiceRecipe.mix(StudioVoiceRecipe.Strength.GENTLE), 0);
+    }
+
+    @Test public void surroundCleansTheCentreAndTakesTheOtherChannelsFromTheSource() {
+        assertTrue(StudioVoiceRecipe.prepareGraph("5.1", 0, 3000, 0).contains(",pan=mono|c0=FC,"));
+        assertEquals(1, StudioVoiceRecipe.cleanChannels("5.1(side)"));
+        String finish = StudioVoiceRecipe.finishGraph("5.1(side)", 44100, StudioVoiceRecipe.Strength.GENTLE, 0, 3000, 0);
+        assertTrue(finish, finish.contains("[1:a:0]atrim=duration=3.000"));
+        assertTrue(finish, finish.contains("afftdn=nr=3:nf=-45"));
+        assertTrue(finish, finish.endsWith("map=0.FL-FL|0.FR-FR|1.0-FC|0.LFE-LFE|0.SL-SL|0.SR-SR[out]"));
+    }
+
     @Test public void denseCleanSpeechWithShortRoomToneStaysOriginal() {
         double[] levels = {-120,-119,-51,-50,-49,-44,-41,-38,-35,-33,-30,-29,-27,-25,-23,-21,-20,-19,-18,-16};
         assertEquals(StudioVoiceRecipe.Strength.ORIGINAL, StudioVoiceRecipe.assessLevels(levels));

@@ -3361,6 +3361,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 userDragging = false;
                 Clip clip = project != null ? project.getTimeline().getClip(segmentIndex) : null;
                 if (clip == null) return;
+                if (preTrimInMs < 0) {
+                    // STU-4 F1: a TAP on a trim handle (no drag: onTrimChanged never ran) changes
+                    // nothing. It used to rebuild the player anyway, which drops the preview to the
+                    // clip's first frame, and re-write the in/out points from rounded fractions.
+                    return;
+                }
                 long duration = clip.getSourceDurationMs();
                 long newIn = (long)(startFraction * duration);
                 long newOut = (long)(endFraction * duration);
@@ -3404,13 +3410,22 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 // parked the editor's whole notion of the playhead at the clip's START
                 // after every trim, which then read back as a jump on the next play.
                 // Clamped into the new trimmed range in case the edge was dragged past it.
-                long trimSegStartMs = editorTimeline.getSegmentStartTimeMs(selectedClipIndex);
+                // STU-4 F1: measured from the clip UNDER the playhead, the one the clock adds its
+                // start to (getAbsolutePlayheadMs). At a cut that is the later piece, while the
+                // trimmed (selected) piece is the earlier one: measuring from the selected piece's
+                // start counted the cut's time twice (00:05 for a cut at 2.584).
+                Clip clockClip = clipUnderPlayhead();
+                int clockIdx = clockClip != null
+                        ? project.getTimeline().getClips().indexOf(clockClip) : -1;
+                if (clockIdx < 0) { clockClip = clip; clockIdx = segmentIndex; }
+                long trimSegStartMs = editorTimeline.getSegmentStartTimeMs(clockIdx);
                 long trimLocalEffMs = Math.max(0,
                         editorTimeline.getPlayheadPositionMs() - trimSegStartMs);
-                long trimSrcOffMs = clip.getSpeedMultiplier() > 0
-                        ? (long) (trimLocalEffMs * clip.getSpeedMultiplier())
+                long trimSrcOffMs = clockClip.getSpeedMultiplier() > 0
+                        ? (long) (trimLocalEffMs * clockClip.getSpeedMultiplier())
                         : trimLocalEffMs;
-                trimSrcOffMs = Math.max(0, Math.min(trimSrcOffMs, newOut - newIn));
+                trimSrcOffMs = Math.max(0, Math.min(trimSrcOffMs,
+                        clockClip.getOutPointMs() - clockClip.getInPointMs()));
                 updateCurrentTimeDisplay(trimSrcOffMs);
                 refreshTotalTimeDisplay();
                 saveProjectNow();
@@ -3783,6 +3798,24 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         }
                     }
                 }
+            }
+
+            @Override
+            public void onSoundOnlyPlayheadScrubbed(long timelineMs) {
+                // STU-4 (Note 9, 12-07): a project with only sounds has no clip to seek in, so onPlayheadSeeked never
+                // runs. A scrub stops playback (as any seek does: the audio clock would fight the finger), moves the
+                // clock and the overlay time, and brings the sound players to the moment (their seek is debounced).
+                if (project == null || !project.getTimeline().isEmpty()) return;
+                if (markerPlaybackRequested || audioTailActive) {
+                    markerPlaybackRequested = false;
+                    audioTailActive = false;
+                    pauseAudioPlayer();
+                    updatePlayPauseButton(false);
+                }
+                lastPlayheadAbsoluteMs = timelineMs;
+                timeCurrent.setText(TimeFormatter.formatAuto(timelineMs));
+                setTextOverlayPlayhead(timelineMs);
+                seekAudioPlayersTo(timelineMs);
             }
 
             @Override
@@ -11638,8 +11671,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     float prevVolume = srcClip != null ? srcClip.getVolumeLevel() : 1.0f;
 
                     project.getTimeline().addAudioClip(audioClip);
-                    editorTimeline.setAudioClips(project.getTimeline().getAudioClips());
-                    selectAndRevealNewObject(audioClip.getId());   // SPEC_U §3
+                    showAddedAudio(audioClip);   // SPEC_U §3 + STU-4: drawn at once
                     // AV4: first-ever audio add → offer eager/lazy waveform analysis (once).
                     maybeAskWaveformAnalysisTiming();
 
@@ -36861,6 +36893,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 // Re-attach when refilled, normalise to null when emptied — setFx does both.
                 item.setFx(textFx);
                 refreshAfterMarqueeBatchDelete();
+                // A text's effects are drawn by the GL composite's plan (textFxPipFor), rebuilt on a playhead tick that
+                // never comes while paused: re-run it, as the image host does, or the paused picture keeps the old value.
+                requestGlPreviewResync();
                 scheduleAutoSave();
             }
             @Override public void recordUndo(@NonNull String label, @NonNull Runnable redo,
@@ -48729,7 +48764,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 "Import timestamped text…",
                 "Delete version…"
         };
-        StudioDialog.builder(this)
+        android.app.Dialog menu = StudioDialog.builder(this)
                 .setCustomTitle(buildTranscriptRenameTitle(versions.get(index)))
                 .setItems(items, (d, which) -> {
                     switch (which) {
@@ -48746,6 +48781,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     }
                 })
                 .show();
+        // The title's pencil turns into a text box; a menu with no view of its own is marked "no keyboard".
+        if (menu.getWindow() != null) {
+            menu.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
+        }
     }
 
     /**
@@ -49631,6 +49670,21 @@ public class FaditorEditorActivity extends AppCompatActivity {
         cut.run();
         JoyToast.done(this, getString(R.string.faditor_silence_result, gaps, savedMs / 1000f),
                 Toast.LENGTH_LONG).show();
+    }
+
+    /**
+     * After a sound joins the timeline: the timeline's sound list AND its sound rows, then select it.
+     *
+     * <p>The clip is drawn from the rows ({@code setLayerTracks}, fed by {@link #syncTimelineOverlays}), not from
+     * the list. The add paths used to update the list alone, so the length grew and Play made sound while the clip
+     * stayed undrawn and untappable until something else rebuilt the rows (a picture added, a lane toggled, a
+     * reopen); in a sound-only project nothing did (STU-4 / F3, Note 9 12-05 and 12-06). Selecting comes after the
+     * rows exist, or the selection has no row to land on.</p>
+     */
+    private void showAddedAudio(@NonNull com.fadcam.ui.faditor.model.AudioClip ac) {
+        editorTimeline.setAudioClips(project.getTimeline().getAudioClips());
+        syncTimelineOverlays();
+        selectAndRevealNewObject(ac.getId());
     }
 
     /** Refresh after audio clips were swapped for others (as splitAudioAtPlayhead does). */
@@ -50864,8 +50918,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // One undo step, through the same door a voiceover uses (before 11-24 a picked audio
         // file had no step at all).
         undoManager.recordAction(new EditActions.AddAudioClipAction(project.getTimeline(), ac, null, false, 1f));
-        editorTimeline.setAudioClips(project.getTimeline().getAudioClips());
-        selectAndRevealNewObject(ac.getId());   // SPEC_U §3
+        showAddedAudio(ac);   // SPEC_U §3 + STU-4: drawn at once
         // AV4: first-ever audio add → offer eager/lazy waveform analysis (once).
         maybeAskWaveformAnalysisTiming();
 
@@ -51454,8 +51507,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 ac.setLabel(item.displayName);
                 project.getTimeline().addAudioClip(ac);
                 undoManager.recordAction(new EditActions.AddAudioClipAction(project.getTimeline(), ac, null, false, 1f));
-                editorTimeline.setAudioClips(project.getTimeline().getAudioClips());
-                selectAndRevealNewObject(ac.getId());   // SPEC_U §3
+                showAddedAudio(ac);   // SPEC_U §3 + STU-4: drawn at once
                 refreshTotalTimeDisplay();
                 saveProjectNow();
                 JoyToast.done(this, R.string.faditor_asset_added, Toast.LENGTH_SHORT).show();
@@ -51580,8 +51632,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 ac.setLabel(item.displayName);
                 project.getTimeline().addAudioClip(ac);
                 undoManager.recordAction(new EditActions.AddAudioClipAction(project.getTimeline(), ac, null, false, 1f));
-                editorTimeline.setAudioClips(project.getTimeline().getAudioClips());
-                selectAndRevealNewObject(ac.getId());   // SPEC_U §3
+                showAddedAudio(ac);   // SPEC_U §3 + STU-4: drawn at once
                 refreshTotalTimeDisplay();
                 saveProjectNow();
                 return;
@@ -52514,8 +52565,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         ac.setLabel("Voiceover");
         ac.setOffsetMs(startMs);
         project.getTimeline().addAudioClip(ac);
-        editorTimeline.setAudioClips(project.getTimeline().getAudioClips());
-        selectAndRevealNewObject(ac.getId());   // SPEC_U §3
+        showAddedAudio(ac);   // SPEC_U §3 + STU-4: drawn at once
         // Waveform will be generated lazily; create a silent placeholder so the clip is visible
         // One-undo whole clip: AddAudioClipAction is the existing door for audio adds
         undoManager.recordAction(new EditActions.AddAudioClipAction(project.getTimeline(), ac, null, false, 1f));

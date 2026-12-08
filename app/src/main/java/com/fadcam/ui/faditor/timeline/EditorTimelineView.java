@@ -1847,6 +1847,11 @@ public class EditorTimelineView extends View {
         /** Called when playhead is seeked. isDragging=true means user is actively dragging,
          *  so don't load new clips yet; isDragging=false means this is a discrete seek or drag end. */
         void onPlayheadSeeked(int segmentIndex, float fractionInSegment, boolean isDragging);
+        /**
+         * STU-4: the playhead was scrubbed in a project with only sounds (no spine clip, so there is no segment for
+         * {@link #onPlayheadSeeked}). {@code timelineMs} is the absolute moment under the playhead.
+         */
+        default void onSoundOnlyPlayheadScrubbed(long timelineMs) {}
         void onPlayheadDragFinished();
         void onSegmentReordered(int fromIndex, int toIndex);
         void onReorderModeChanged(boolean entering);
@@ -2418,6 +2423,9 @@ public class EditorTimelineView extends View {
         audioClips.clear();
         audioClips.addAll(clips);
         computeRects();
+        // STU-4 (Note 9, 12-07): with no spine the sounds are the only content, and nothing else scrolls the playhead's
+        // moment under the centre line, so the ruler's 0 s sat at the left edge while the playhead read 0.
+        if (segments.isEmpty() && getWidth() > 0) centerPlayhead();
         requestLayout();
         invalidate();
         // AV4 eager analysis: when the user chose "analyze at import", prime the quad-band tape
@@ -3156,8 +3164,8 @@ public class EditorTimelineView extends View {
         super.onSizeChanged(w, h, oldw, oldh);
         computeRects();
 
-        // Center timeline on current playhead position when view size changes
-        if (!segments.isEmpty()) {
+        // Center timeline on current playhead position when view size changes (a sound-only project too, STU-4)
+        if (!segments.isEmpty() || !audioClips.isEmpty()) {
             centerPlayhead();
         }
     }
@@ -11114,7 +11122,13 @@ if (sd.clip.hasVolumeKeyframes()) {
         playheadPositionMs = newPlayheadMs;
         
         if (VLOG) FLog.d(TAG, "updatePlayheadFromX: playheadPositionMs=" + playheadPositionMs + "ms");
-        
+
+        // STU-4 (Note 9, 12-07): with only sounds there is no segment to seek in, and the editor never heard of the
+        // scrub (the clock stayed 00:00 and the sound did not move). Tell it the moment instead.
+        if (listener != null && segments.isEmpty() && !audioClips.isEmpty()) {
+            listener.onSoundOnlyPlayheadScrubbed(playheadPositionMs);
+        }
+
         if (listener != null && !segments.isEmpty()) {
             // Find which segment's RECTANGLE this X falls into (visually, not time-based)
             // This is the key: we use rect-based detection, not time-based

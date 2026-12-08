@@ -28,6 +28,7 @@ public final class DialogStage extends ViewGroup {
     private final float botDp;
     @Nullable private Runnable outside;
     private Insets insets = Insets.NONE;
+    private int covered;    // what the keyboard hides from the bottom, which Android 10 leaves out of the insets
 
     public DialogStage(@NonNull Context c, @NonNull JoyDialogCard card, @Nullable DialogJoybot joybot,
                        @NonNull DialogKind.Seat seat, float botDp) {
@@ -47,16 +48,23 @@ public final class DialogStage extends ViewGroup {
             requestLayout();
             return WindowInsetsCompat.CONSUMED;
         });
+        KeyboardCover.watch(this, px -> {
+            covered = px;
+            requestLayout();
+        });
     }
 
     /** What a tap beside the card does (cancel), or null to ignore it. */
     public void setOutside(@Nullable Runnable r) { outside = r; }
 
+    /** How much of the window's bottom the card must stay clear of: the bars, or the keyboard when it is up. */
+    private int bottomInset() { return Math.max(insets.bottom, covered); }
+
     private float[] placement() {
         float w = (getWidth() > 0 ? getWidth() : getMeasuredWidth()) / d;
         float h = (getHeight() > 0 ? getHeight() : getMeasuredHeight()) / d;
         float usableW = w - (insets.left + insets.right) / d;
-        float usableH = h - (insets.top + insets.bottom) / d;
+        float usableH = h - (insets.top + bottomInset()) / d;
         return DialogGeometry.cardPlacement(usableW, usableH);
     }
 
@@ -64,10 +72,10 @@ public final class DialogStage extends ViewGroup {
     protected void onMeasure(int wSpec, int hSpec) {
         int w = MeasureSpec.getSize(wSpec), h = MeasureSpec.getSize(hSpec);
         setMeasuredDimension(w, h);
-        float[] p = DialogGeometry.cardPlacement((w - insets.left - insets.right) / d, (h - insets.top - insets.bottom) / d);
+        float[] p = DialogGeometry.cardPlacement((w - insets.left - insets.right) / d, (h - insets.top - bottomInset()) / d);
         int edgeX = card.getPaddingLeft() + card.getPaddingRight();
         int cw = Math.round(p[1] * d) + edgeX;
-        int roomH = h - insets.top - insets.bottom - Math.round(bottomGap(p[2]) * d) - Math.round(24 * d);
+        int roomH = h - insets.top - bottomInset() - Math.round(bottomGap(p[2]) * d) - Math.round(24 * d);
         card.measure(MeasureSpec.makeMeasureSpec(cw, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(Math.max(0, roomH), MeasureSpec.AT_MOST));
         if (joybot != null) {
             int s = Math.round(botDp * d);
@@ -86,7 +94,7 @@ public final class DialogStage extends ViewGroup {
     protected void onLayout(boolean changed, int l, int t, int r, int b) {
         float[] p = placement();
         int cardL = insets.left + Math.round(p[0] * d) - card.getPaddingLeft();
-        int wallBottom = (b - t) - insets.bottom - Math.round(bottomGap(p[2]) * d);
+        int wallBottom = (b - t) - bottomInset() - Math.round(bottomGap(p[2]) * d);
         int cardB = wallBottom + card.getPaddingBottom();
         int cardT = cardB - card.getMeasuredHeight();
         card.layout(cardL, cardT, cardL + card.getMeasuredWidth(), cardB);

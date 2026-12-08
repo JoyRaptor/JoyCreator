@@ -1,12 +1,27 @@
 # UI-DIALOGS: one look for every pop-up, with Joybot built in
 
-**Milestone:** M1  ·  **State:** 🟡 kit landed 12-04; every room, JoyBrush (bridge) and the app-shell sheets draw through it (12-05); emulator-checked, not phone-checked, not owner-seen  ·  **Owner:** "Dialog kit" side session of the 12-04 orchestrator (until handed off)  ·  **Checked:** 2026-12-05 against `origin/joy-creator`
+**Milestone:** M1  ·  **State:** 🟡 kit in every room; typing in pop-ups and the keyboard lift fixed 12-08 (Note 9 + cloud emulator); owner's look owed  ·  **Owner:** unclaimed  ·  **Checked:** 2026-12-08 against `origin/joy-creator`
 
 > **Owner, 2026-12-06:** the "Avatar only until 12-11" pause is **lifted** (new account, full speed on all of Joy Creator). Any "after 11 Dec" / "after 12-11" in this card or in its side branch's resume note no longer applies: resume now. The session that held this job is gone and its BOARD claim was released; claim it afresh. Where it stopped: [move triage](../audits/MOVE_TRIAGE_20261206.md).
 
 ## 12-06 evening: Note 9 check (owed-checks session)
 
-- ⏳ Not landed, not proven. On the Note 9 the keyboard does not open at all from robot taps in the Rename project sheet or the Export sheet, on this branch and on an older build alike (the puppet name field does open it), so the lift could not be seen. Needs a pen or finger check on the phone.
+- ⏳ Not landed, not proven. On the Note 9 the keyboard does not open at all from robot taps in the Rename project sheet or the Export sheet, on this branch and on an older build alike (the puppet name field does open it), so the lift could not be seen. Needs a pen or finger check on the phone. (Explained and fixed on 12-07, below.)
+
+## 12-07/08: typing in pop-ups, and the keyboard lift (done)
+
+- ✅ **Kit pop-ups could not open the keyboard at all** (every one with a box, since 12-04). The card replaces AlertDialog's layout, so AlertDialog marked the window "no keyboard" (`FLAG_ALT_FOCUSABLE_IM`). This was the 12-06 "robot taps do not open the keyboard". `JoyDialog` takes the mark off; the transcript version menu's rename had the same mark.
+- ✅ **Nothing actually lifted on Android 10.** Window dump: the layout insets never include the keyboard (bottom 95), only the visible area does (651). So the parked 12-06 lift did nothing. New `ui/dialogkit/KeyboardCover` measures the visible area; `DialogStage` (pop-ups) and `KitSheet.liftAboveKeyboard` (sheets: fragments by the start-up hook, others through `SheetKit.install` or their own call) use it.
+- ✅ Banner Joybot no longer clipped, sits bottom centre (from the parked branch).
+- Proof: pictures in [screens/dialog-keyboard-20261207](../screens/dialog-keyboard-20261207/); the list of all 122 boxes by container in [POPUP_TEXTBOXES_20261207](../audits/POPUP_TEXTBOXES_20261207.md); `DialogKitRoutingTest` 45/45 (the new checks failed first); cloud tests all pass on ca91cf56c; emulator script `dialog_keyboard` (+ `dialog_keyboard_real`).
+- Note 9 (Samsung keyboard): the name pop-up, the four-box form and the name, number, rename, confirm and Studio sheets all open the keyboard and sit above it, upright. Sideways that phone's keyboard floats; Android tells the app nothing about a floating keyboard, so it can lie over a card's title (buttons were clear; drag it aside).
+- Left: Studio's own panels and on-picture text, SpriteLab and Avatar bars, the stock pop-ups and the real rename-project / library-rename routes were not typed into one by one; Android 12+ not seen; owner's look.
+
+## 12-08 resume note: real-route pass started, stopped by the usage limit
+
+- Asked by the lead: drive every real box in [POPUP_TEXTBOXES_20261207](../audits/POPUP_TEXTBOXES_20261207.md) with the keyboard up, fix failures, put a pass/fail table here. **No route is marked pass yet; no app code changed.**
+- Five helpers (groups studio_a, studio_b, shell, brush_chat, labs) were stopped mid-run. Branches `claude/kbd-routes-*-20261208` (if pushed) and `.claude/worktrees/agent-*` hold their emulator scripts. Brief and any partial `results.tsv` and shots: this session's temp scratchpad, folder `routes/` (may be cleared by a reboot).
+- Next: finish those scripts (`cloud-build.ps1 emulator <branch> <script> phone 47976104033`), read every shot, fix, Note 9 sample, then land the table.
 
 ## Why it matters (for the user)
 Every question, warning and progress box in Joy Creator looks like one studio and has Joybot in it, doing something that
@@ -23,6 +38,7 @@ four house looks and stock Android, and Joybot is in none of them.
 - [ ] STATE.md row (§7.5 visual system) with proof level and help mapping; roadmap row updated.
 
 ## Where it stands
+- **12-05/06 pause, superseded** by the 12-07/08 section above (parked branch `claude/dialogkit-keyboard-lift` landed with it). Still open from then: the tilt pad shows through the brush-settings glass (UI-JBRAND); real paint, pressure and tilt need the owner's S Pen.
 - **12-05, "Dialog kit" round 3, branch `claude/adoring-varahamihira-751009`: JoyBrush bridge (step 7) and app-shell sheets (step 3).**
   - **JoyBrush bridge.** JoyBrush cannot reach Joybot, so it has `chrome/JbPopups` (`note`, `ask` → `JbAsk`, `JbShown`) and the app installs `ui/dialogkit/JoyBrushPopups` at start-up. Messages become `JoyBanner`s (black action pill kept: Undo, Paste); questions become kit pop-ups with a kind (`JbAsk.Kind` names a `DialogKind`). A message's kind is read from its sentence (`JbNoteKind.guess`: failed + file → file error, "not … yet" → limit, "first" → select first, saved/copied → done), so the engine files held by other lanes were not touched. Routed: the room's `toast()`, canvas notices and refusals, board refusals, the select bar's notes (one guarded line in `SelectToast.show`, agreed with Select parity; notes with an action keep it), the hover label, the folder-copy notice, the "drawing didn't open" pop-up, Library (rename, delete, menu), board menus, confirms and forms (Remove is a danger pop-up), Unibrush tip texture, save-as and stabilizer. Words pass `PlainWords` first: no technical error reaches the person.
   - **Sheets.** Every slide-up sheet wears the kit's card (`KitSheet` + `KitSheetWall`: the solid wall, graffiti fading out, tab, soft shadow, 20 dp top corners). A start-up hook skins every `BottomSheetDialogFragment`; the 25 sheets that painted their own gradient now call `KitSheet.skin`; Studio's `SheetKit.sheetBackground` returns the wall (old flat look kept as `flatSheetBackground`). Always the solid card: a sheet moves under the finger and the glass is a still picture. The typing and asking sheets (name, number, reset, confirm) get Joybot perched above their top edge at the right (`KitSheet.perch`), never over words; he hides when the sheet is too tall to leave room. TextLab's `TlSheet` menus, asks and name box are kit pop-ups.

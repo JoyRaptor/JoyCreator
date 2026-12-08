@@ -41,7 +41,22 @@ Owner, 2026-10-31: larger brushes felt far too slow, wants 10-20x. He was on Pal
   Busy p50 (ms, scribble runs 1-3 / fastC runs 1-3): Wash 69.9 57.2 61.1 / 54.2 71.8 108.0; Round 73.1 55.3 60.6 / 54.6
   18.4 68.0; Mop 68.4 54.6 55.1 / 61.3 67.5 61.3; Granulating 71.5 56.9 50.2 / 61.4 46.8 23.5. Same range as 12-06
   (55-87 ms, run-to-run noise as before); 0 refusals. Phone 28.4 -> 32.2 C over the session, no throttling seen.
-  Not checked: the owner's own painting by pen. Not landed (lead's call).
+  Not checked: the owner's own painting by pen. Landed on `joy-creator` 12-07 (840bc8991).
+- **12-08 Note 9, 22 media brushes, pre-fix (88f320f3d) vs today's main (840bc8991), cloud builds** (wash seam check session):
+  cloud tests on 840bc8991 pass (jb-core 3140, jb-androidkit 1487, jb-android 755). One pass of all 22 brushes (scribble +
+  fastC) on each build: no crash, no refusal, level within run noise (paste and dry brushes swing both ways; Knife 2 and
+  Scraper flicks one-frame strokes in both). Wet scribbles looked 10-15 ms worse at p95 on main in the first pair, so a
+  wet-only re-run in the other order (main twice, then pre-fix twice): medians of 3 runs, busy p50 main / pre-fix (ms):
+  All-round 50.2/66.7, Round 50.4/50.7, Wash 58.1/53.3, Dry brush 52.5/51.1, Water 48.2/49.8, Thirsty 49.9/51.3; p95 Wash
+  76.5/65.3, Water 73.6/63.2, Round 76.8/67.4, the rest level. A single build's own p95 spans 15-20 ms (Wash pre-fix 61-81),
+  so this is level; at most a few ms of extra water work in the slowest frames of a spreading wash. Phone 30.7 -> 33.7 C.
+- **Seam repro on a plain pre-fix main: NOT reproduced** (12-08, Wash + Round 256 px, tilt 0.2/0.35, 2-way symmetry, wet
+  sheet, 20 s settle, 2 runs, a shot every 3 s; same on main). A straight-line scorer (tool strip left out) gives the 12-06
+  seam shots 5.1 and 7.6 at y = 1535 and 0.8 for the 12-07 fix shot; both builds today stay at 1.0-1.6 near y = 1536 and no
+  straight line anywhere. The strokes were dark and reached past y = 1536, so the thin pale film that showed it on 12-06 did
+  not form there. So the seam has only ever been seen on the media-speed-3 builds (12-06), never proven on main; the fix's
+  cause is sound (the ring is the same code on main) and the 12-07 bench shows it gone. Next if wanted: pale colour
+  (`jb_bench_colors`), strokes ending above y = 1536.
 
 ## Found
 - Oil stepped every 0.3 mm at any size. A size-scaled step is on `engine/media-speed` (`PasteBrush.stepScale`).

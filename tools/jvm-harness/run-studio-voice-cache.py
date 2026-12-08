@@ -16,7 +16,9 @@ stubs = {
         public Context getApplicationContext(){return this;}
         public android.content.ContentResolver getContentResolver(){return null;}
         public android.content.res.AssetManager getAssets(){return new android.content.res.AssetManager();}
-        public java.io.File getCacheDir(){return new java.io.File("cache");}
+        public static long usable=-1;
+        public java.io.File getCacheDir(){return new java.io.File("cache"){
+            public long getUsableSpace(){return usable>=0?usable:super.getUsableSpace();}};}
         public java.io.File getNoBackupFilesDir(){return new java.io.File("model");}
     """,
     "android.content.ContentResolver": """public android.database.Cursor query(android.net.Uri u,String[] cols,
@@ -83,7 +85,8 @@ with tempfile.TemporaryDirectory() as temp:
         files.append(str(path))
     subprocess.run(["javac","-encoding","UTF-8","-d",str(work/"classes"),*files,
                     str(audio/"StudioVoiceRender.java"),str(audio/"StudioVoiceRecipe.java"),
-                    str(Path(__file__).parent/"studio-voice/VoiceRenderCacheTest.java")],check=True)
+                    str(Path(__file__).parent/"studio-voice/VoiceRenderCacheTest.java"),
+                    str(Path(__file__).parent/"studio-voice/StudioVoiceDenoiser.java")],check=True)
     # Speech-like bursts with a digital-silence floor. A long span exercises the full confirmation pass.
     with wave.open(str(work/"quiet.wav"),"wb") as wav:
         wav.setparams((1,2,8000,0,"NONE","not compressed"))

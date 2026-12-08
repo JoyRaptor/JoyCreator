@@ -59,8 +59,11 @@ if tap_text "Blank audio project" >/dev/null 2>&1; then
     fi
     tap_text "sound_only" >/dev/null 2>&1 || shot sound_not_found
     settle 6
-    tap_text "Eagerly" >/dev/null 2>&1; tap 789 1218; settle 8
+    # the "Analyze audio waveforms" question comes up a little after the sound lands: answer it when it does
+    for i in 1 2 3 4 5 6; do tap_text "Eagerly" >/dev/null 2>&1 && break; settle 2; done
+    settle 6
     show sound_only_timeline
+    dump sound_only_timeline
     # drag the timeline (a scrub) and look again: the ruler and playhead should move over the sound
     swipe 800 1750 300 1750 600; settle 2
     show sound_only_after_scrub
@@ -74,7 +77,11 @@ adb shell pm disable-user --user 0 com.android.documentsui >/dev/null 2>&1 || tr
 
 # ── 3. A big shared-in file ──────────────────────────────────────────────────
 adb shell mkdir -p /sdcard/Documents/JoyCreatorTest
-adb shell "dd if=/dev/urandom of=/sdcard/Download/big_share.mp4 bs=1048576 count=600" 2>&1 | tail -1
+# as big as the emulator's card allows (the copy of 600 MB was over before the first look): up to 3 GB
+FREE_MB=$(adb shell df -m /sdcard | tail -1 | awk '{print $4}' | tr -dc 0-9)
+BIG_MB=$(( FREE_MB > 1200 ? (FREE_MB - 600 > 3000 ? 3000 : FREE_MB - 600) : 600 ))
+echo "card free ${FREE_MB} MB; share-in file ${BIG_MB} MB"
+ADB_TIMEOUT=300 adb shell "dd if=/dev/zero of=/sdcard/Download/big_share.mp4 bs=1048576 count=$BIG_MB" 2>&1 | tail -1
 share() {
     adb shell am start -a android.intent.action.SEND -t video/mp4 \
         --eu android.intent.extra.STREAM file:///sdcard/Download/big_share.mp4 \
@@ -105,7 +112,7 @@ show share_card
 python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -14
 tap_text "Copy into my folder" >/dev/null 2>&1 || echo "no Copy button"
 for i in 1 2 3 4 5 6 7 8; do
-    sleep 1
+    [ "$i" = 1 ] && show share_copying_first
     dump "share_copying_$i"
     python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -i -E "sav|MB|GB| of " | head -4 | sed "s/^/   $i: /"
     [ "$i" = 2 ] && show share_copying

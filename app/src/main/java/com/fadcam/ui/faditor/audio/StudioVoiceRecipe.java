@@ -60,27 +60,43 @@ final class StudioVoiceRecipe {
         return "5.1".equals(layout) || "5.1(side)".equals(layout);
     }
 
-    static String graph(String layout, int rate, Strength strength, String modelPath,
-                        long startMs, long endMs, long prerollMs) {
+    /** Neural mix: the whole cleaned signal for STRONG, a quarter of the original kept for GENTLE. */
+    static float mix(Strength strength) { return strength == Strength.STRONG ? 1f : 0.75f; }
+
+    /** Channels the speech cleaner runs on: both for stereo, the centre alone for 5.1, else one. */
+    static int cleanChannels(String layout) { return "stereo".equals(layout) ? 2 : 1; }
+
+    /**
+     * Pass 1 (FFmpeg, input 0 = the source after -ss): the dialogue at 48 kHz, padded, written as raw
+     * float for {@link StudioVoiceDenoiser}. The cleaner runs between pass 1 and pass 2.
+     */
+    static String prepareGraph(String layout, long startMs, long endMs, long prerollMs) {
+        return "[0:a:0]atrim=duration=" + seconds(endMs - startMs + prerollMs) + ",asetpts=PTS-STARTPTS"
+                + (surround(layout) ? ",pan=mono|c0=FC" : "") + ",aresample=48000,apad=pad_len=2400[out]";
+    }
+
+    /**
+     * Pass 2 (FFmpeg): input 0 is the cleaned raw float from pass 1; for 5.1, input 1 is the source
+     * after the same -ss, for the channels that are not cleaned.
+     */
+    static String finishGraph(String layout, int rate, Strength strength,
+                              long startMs, long endMs, long prerollMs) {
         long duration = endMs - startMs;
-        // FFmpeg's arnndn introduces 480 samples and afftdn 1200 at 48 kHz.
-        // Pad BEFORE filtering, then discard both the delay and any real preroll.
+        // The cleaner delays by 480 samples and afftdn by 1200 at 48 kHz. Pass 1 padded the end;
+        // discard both delays and any real preroll here.
         long trim = 1680 + prerollMs * 48;
-        boolean strong = strength == Strength.STRONG;
-        String process = "aresample=48000,apad=pad_len=2400,arnndn=m=" + modelPath
-                + (strong ? ":mix=1,afftdn=nr=5:nf=-40" : ":mix=0.75,afftdn=nr=3:nf=-45")
+        String process = "[0:a]afftdn=" + (strength == Strength.STRONG ? "nr=5:nf=-40" : "nr=3:nf=-45")
                 + ",atrim=start_sample=" + trim + ":end_sample=" + (trim + duration * 48)
                 + ",asetpts=PTS-STARTPTS";
-        String input = "[0:a:0]atrim=duration=" + seconds(duration + prerollMs) + ",asetpts=PTS-STARTPTS";
         String signal;
         if (surround(layout)) {
             String backs = layout.equals("5.1") ? "0.BL-BL|0.BR-BR" : "0.SL-SL|0.SR-SR";
-            signal = input + ",asplit=2[bed][dialogue];[dialogue]pan=mono|c0=FC," + process
-                    + ",aresample=" + rate + "[voice];[bed]atrim=start=" + seconds(prerollMs)
+            signal = process + ",aresample=" + rate + "[voice];[1:a:0]atrim=duration="
+                    + seconds(duration + prerollMs) + ",asetpts=PTS-STARTPTS,atrim=start=" + seconds(prerollMs)
                     + ",asetpts=PTS-STARTPTS[rest];[rest][voice]join=inputs=2:channel_layout=" + layout
                     + ":map=0.FL-FL|0.FR-FR|1.0-FC|0.LFE-LFE|" + backs;
         } else {
-            signal = input + "," + process;
+            signal = process;
         }
         if (startMs == 0) return signal + "[out]";
         // A finite silence source uses bounded memory even on a trim hours into a recording.

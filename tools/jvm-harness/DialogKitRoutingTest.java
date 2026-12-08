@@ -24,6 +24,9 @@ import java.util.stream.Stream;
  *       {@code JoyBanner.Kind}): the app maps them by name.</li>
  *   <li>TextLab's {@code TlSheet} builds no stock {@code Dialog}.</li>
  *   <li>The typing sheets put Joybot on their edge ({@code KitSheet.perch}).</li>
+ *   <li>Every sheet rises above the keyboard: the start-up hook resizes the sheet's window for the keyboard
+ *       ({@code KitSheet.liftAboveKeyboard}). Note 9, 12-05: the name sheet kept its window's "pan" and the keyboard
+ *       covered its field and its OK.</li>
  * </ol>
  * Run: bash tools/jvm-harness/run-dialogkit.sh  (argument: the repository root, default ".")
  */
@@ -102,6 +105,51 @@ public class DialogKitRoutingTest {
                 "app/src/main/java/com/fadcam/ui/InputActionBottomSheetFragment.java"}) {
             check(read(f).contains("KitSheet.perch("), f.substring(f.lastIndexOf('/') + 1) + " perches Joybot");
         }
+
+        // 7. Every sheet rises above the keyboard (Note 9, 12-05: the name sheet's OK sat under it).
+        String kitSheet = read("app/src/main/java/com/fadcam/ui/dialogkit/KitSheet.java");
+        int hook = kitSheet.indexOf("onFragmentStarted(");
+        check(hook >= 0 && kitSheet.indexOf("liftAboveKeyboard(", hook) > hook, "the start-up hook lifts every sheet above the keyboard");
+        Matcher lift = Pattern.compile("static void liftAboveKeyboard\\([^)]*\\)\\s*\\{(.*?)\\n    \\}", Pattern.DOTALL).matcher(kitSheet);
+        String liftBody = lift.find() ? lift.group(1) : "";
+        check(liftBody.contains("SOFT_INPUT_ADJUST_RESIZE") && liftBody.contains("SOFT_INPUT_MASK_ADJUST"),
+                "liftAboveKeyboard resizes the window for the keyboard and keeps its keyboard-state bits");
+        // Resize alone did nothing on the Note 9: Android 10 leaves the keyboard out of a full-screen window's insets
+        // (window dump, 12-07), so the lift measures the visible area (KeyboardCover), for sheets and pop-ups alike.
+        check(liftBody.contains("KeyboardCover.watch("), "liftAboveKeyboard raises the sheet by what the keyboard hides");
+        check(read("app/src/main/java/com/fadcam/ui/dialogkit/KeyboardCover.java").contains("getWindowVisibleDisplayFrame("),
+                "the keyboard is measured from the visible area, not from insets");
+        check(read("app/src/main/java/com/fadcam/ui/dialogkit/DialogStage.java").contains("KeyboardCover.watch("),
+                "a pop-up's card and Joybot stay above the keyboard");
+
+        // 8. The banner (owner, 12-05, a Studio shot: "Joybot is clipped", and it sat in an odd place). Joybot rises
+        // out of the banner's row, so the row must not clip to its padding (clipChildren(false) alone still clips at
+        // the padding: Note 9 layout bounds put the cut 8 dp below the row's top). And it sits where a toast sits:
+        // bottom centre, not pinned to the right edge.
+        String banner = read("app/src/main/java/com/fadcam/ui/dialogkit/JoyBanner.java");
+        check(banner.contains("row.setClipToPadding(false)"), "the banner's row lets Joybot rise out of it (no clip at its padding)");
+        check(banner.contains("Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL") && !banner.contains("Gravity.BOTTOM | Gravity.END"),
+                "the banner sits bottom centre, where a toast sits");
+
+        // 9. Typing in a kit pop-up (Note 9, 12-07: the cursor sat in "Name this mark" and no keyboard came). The card
+        // replaces AlertDialog's own layout, so AlertDialog never sees the text box, marks the window "no keyboard"
+        // (FLAG_ALT_FOCUSABLE_IM) and the card has to take that mark off again after super.onCreate.
+        String joy = read("app/src/main/java/com/fadcam/ui/dialogkit/JoyDialog.java");
+        int sup = joy.indexOf("super.onCreate(saved)");
+        check(sup >= 0 && joy.indexOf("clearFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM)", sup) > sup,
+                "a kit pop-up lets the keyboard open (the \"no keyboard\" window flag is cleared)");
+        // The transcript version menu renames in its title: a stock pop-up with no custom view, so the same flag.
+        String studio = read("app/src/main/java/com/fadcam/ui/faditor/FaditorEditorActivity.java");
+        int menu = studio.indexOf("private void showTranscriptVersionMenu(");
+        check(menu >= 0 && studio.indexOf("FLAG_ALT_FOCUSABLE_IM", menu) > menu
+                        && studio.indexOf("FLAG_ALT_FOCUSABLE_IM", menu) < studio.indexOf("private ", menu + 30),
+                "the transcript rename box in the version menu can open the keyboard");
+        // 10. Slide-up sheets that are not fragments miss the start-up hook, so they ask for the lift themselves.
+        int inst = sheetKit.indexOf("static void install(");
+        check(inst >= 0 && sheetKit.substring(inst, Math.min(sheetKit.length(), inst + 700)).contains("KitSheet.liftAboveKeyboard("),
+                "every SheetKit sheet (VisLab's name boxes, the Library) lifts above the keyboard");
+        check(read("app/src/main/java/com/fadcam/ui/NotificationSettingsFragment.java").contains("KitSheet.liftAboveKeyboard("),
+                "the custom notification sheet lifts above the keyboard");
 
         // Positive control: the enum reader finds a missing name (a test that cannot fail proves nothing).
         Set<String> fake = enumNames("public enum DialogKind { YES_NO (\"talk\"), DELETE (\"x\"); }", "public enum DialogKind");

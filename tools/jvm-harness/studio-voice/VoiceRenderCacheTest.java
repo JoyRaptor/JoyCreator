@@ -61,6 +61,56 @@ public class VoiceRenderCacheTest {
             last = FFmpegKitConfig.decodes;
             check(clean.equals(render(noisy,0,8000)) && FFmpegKitConfig.decodes == last, "reuse encoded rain");
             System.out.println("rain: processed eight seconds and reused the audio cache on repeat");
+            // A trim that starts mid-recording: silent prefix up to the in-point, then cleaned audio on the
+            // source clock. Cross-correlate the cleaned span against the source span.
+            File trimmed = render(noisy, 2000, 7000);
+            check(trimmed != null, "trimmed rain should produce processed audio");
+            float[] out = decode(trimmed), src = decode(noisy);
+            check(Math.abs(out.length - 7000 * 48) <= 48 * 50, "trimmed length " + out.length);
+            int lag = bestLag(out, src, 2000 * 48, 5000 * 48, 480);
+            System.out.println("trim 2.0-7.0 s: " + out.length + " samples, lag " + lag + " samples");
+            check(Math.abs(lag) <= 1, "cleaned audio must stay on the source clock, lag " + lag);
+            // Low storage: a phone with less room than the cleaner's work file refuses before any work,
+            // leaves no work file or half-written result behind, and reports an error (the editor then
+            // keeps the clip on its original sound).
+            File baked = new File(project, "audio_baked");
+            int bakedBefore = baked.list().length;
+            Context.usable = 8L << 20;
+            Exception refused = null;
+            try { render(noisy, 500, 7500); } catch (java.lang.reflect.InvocationTargetException e) {
+                refused = (Exception) e.getCause(); }
+            Context.usable = -1;
+            check(refused != null && refused.getMessage().contains("free space"), "low storage must refuse, got " + refused);
+            String[] work = app.getCacheDir().list((dir, name) -> name.startsWith("voice-clean-"));
+            check(work.length == 0 && baked.list().length == bakedBefore, "low storage left files behind");
+            System.out.println("low storage (8 MB free): refused before work, nothing left behind");
         }
+    }
+
+    static float[] decode(File f) throws Exception {
+        File pcm = new File(f.getName() + ".f32");
+        Process p = new ProcessBuilder("ffmpeg","-v","error","-y","-i",f.getPath(),"-ac","1","-ar","48000",
+                "-f","f32le",pcm.getPath()).inheritIO().start();
+        check(p.waitFor() == 0, "decode " + f);
+        java.nio.FloatBuffer b = java.nio.ByteBuffer.wrap(Files.readAllBytes(pcm.toPath()))
+                .order(java.nio.ByteOrder.LITTLE_ENDIAN).asFloatBuffer();
+        float[] v = new float[b.remaining()];
+        b.get(v);
+        return v;
+    }
+
+    static int bestLag(float[] out, float[] src, int from, int length, int range) {
+        int best = 0;
+        double bestScore = -1;
+        for (int lag = -range; lag <= range; lag++) {
+            double dot = 0, a = 0, b = 0;
+            for (int i = from; i < from + length && i < out.length && i + lag < src.length; i++) {
+                if (i + lag < 0) continue;
+                dot += out[i] * src[i + lag]; a += out[i] * out[i]; b += src[i + lag] * src[i + lag];
+            }
+            double score = dot / Math.sqrt(a * b + 1e-20);
+            if (score > bestScore) { bestScore = score; best = lag; }
+        }
+        return best;
     }
 }

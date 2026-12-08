@@ -2,6 +2,20 @@
 
 **Milestone:** M1  ·  **State:** 🟡 11-10: the 10-28 red items fixed and built, partly phone-checked (see "Fixed 11-10"); was 🔨 re-checked 10-28 (code scout + Note 9 agent pass 4): most items already fixed; three new bugs found  ·  **Owner:** lead  ·  **Checked:** 2026-12-07
 
+## 12-07/08 night: second Note 9 pass (scrub landed, text effect fixed, 12-04 checks)
+Build: local `assembleDefaultDebug` of this branch, installed on the Note 9. Every row was checked on the phone.
+
+| Item | Result | How proven |
+|---|---|---|
+| Sound-only scrub moves the clock and the sound | ✅ fixed, landed bac3a862b | `run-soundscrub` failed first; cloud studio 180/180; Note 9: scrub to 2.708 s shows 00:02, Play runs from there to the end and stops (AudioTrack frame count), scrub while playing stops playback |
+| 11-28 text effect in the preview (STU-C6) | 🔴 was not working on the phone → ✅ fixed (1bd55aba5 + f61d78f3d) | "Untitled 8" (white text, Exposure -3): before, the preview showed the words white (brightest grey 255) paused, playing and on open, while the export is 32. Cause: nothing called `textFxPipFor`; the live composite switched on only for clip and sprite effects, and its plan asked only `wantsGlExport` items (image-only by design). Then the text drawer's slider did not re-run the composite while paused. Fix: `TextOverlayItem.wantsGlPreviewTextFx` turns the composite on and lets the text into the plan; the text FX tab calls `requestGlPreviewResync`. `run-textfxroute` failed 3/4, then the resync rule 1/5, before. Note 9 after: opens at 32 (= export); paused slider to 0 or +3 gives 255, back to -3 gives 32 at once; cloud studio 181/181 |
+| Envelope Clear (12-04) | ✅ | "Restore video test" audio drawer: Clear → row "Flat gain", log `Recorded: Clear envelope`; Undo → "10 pts"; Redo → "Flat gain"; envelope restored after |
+| Fine-gesture fade undo (12-04) | ✅ | one drag of the audio In slider = one `Recorded: Fade in`; Undo reverts it |
+| Caption eye is one undo step (12-04) | ✅ | one tap = one `Recorded: Show or hide caption track`; the eye icon flips; Undo flips it back |
+| Two-line caption motion (12-04: summary no longer cut off) | ✅ | text drawer motion row reads in full: "Type · 25% in / 0% out of this box" (fits on one line in the scrolling row); the motion change was undone |
+| Corner pin | ⬜ not proven | dragging a corner square of the Starguy sprite scaled the whole box (stayed rectangular) and recorded "Distort sprite"; the Free-corner mode was not found in the time. Undone. Needs the corner set to Free first |
+| Transition types, hearing ducking | ⬜ not run this pass | |
+
 ## 12-07 night: Note 9 pass of the 12-07 fixes (phone pass now comes before landing)
 A local debug build of 421a9d35d (`./gradlew --offline assembleDefaultDebug` in the worktree) went onto the Note 9 at 22:42. Agent test projects only ("Untitled audio 10", "Untitled 14", "QA 1028 audio").
 
@@ -15,7 +29,7 @@ A local debug build of 421a9d35d (`./gradlew --offline assembleDefaultDebug` in 
 
 Found on the phone:
 - 🟡 **sound-only ruler off at rest**: the ruler's 0 s sat at the left edge while the playhead in the middle read 00:00.000 (ruler under it said about 5 s); right after a scrub. Cause: `centerPlayhead()` never ran with no spine clip (`onSizeChanged` checked `!segments.isEmpty()`, `setAudioClips` did not centre). Fixed with `run-soundcenter` (failed first); Note 9 23:09 with the fix build: "Untitled audio 10" opens with 0 s under the playhead (2 s mark 187 px right of it, as in a picture project).
-- 🔴 **sound-only scrub moves nothing in the player**: dragging the timeline moves the ruler and pill, but the clock stays 00:00 and the sound does not seek. `updatePlayheadFromX` tells the editor only when there is a spine clip (`listener != null && !segments.isEmpty()`). Not fixed: it needs a sound-only seek path in the editor. Follow-up.
+- ✅ **sound-only scrub fixed and Note 9 proven (bac3a862b, landed)**: dragging the timeline moved the ruler and pill but not the clock or the sound (`updatePlayheadFromX` told the editor only with a spine clip). Now `onSoundOnlyPlayheadScrubbed(ms)` stops sound-only playback, moves the clock and seeks the sound players. `run-soundscrub` failed first; cloud studio suite 180/180. Note 9: scrub to 2.708 s shows 00:02; Play then runs from there (AudioTrack 537034 frames, about 12.2 s, to the 15 s end) and stops; scrubbing while playing stops playback and the clock follows.
 
 ## 12-07 STU-4 fixes session (branch `claude/stu4-fixes-20261207`, landed on `joy-creator`): resume here
 | Bug | Fixed? | How proven |

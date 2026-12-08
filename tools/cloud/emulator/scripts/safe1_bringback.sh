@@ -17,7 +17,7 @@ adb shell "run-as $PKG mkdir -p $P/backups"
 adb shell "run-as $PKG cp /data/local/tmp/old.json $P/backups/replaced-20261208-101500-000.json" && echo "kept copy placed"
 
 adb shell am start -n "$PKG/com.fadcam.MainActivity" --es open_overlay library >/dev/null; settle 12
-shot library; hold_text "Joy Creator demo" || echo "NO demo card"; settle 4; shot item_sheet; list item_sheet 20
+shot library; adb shell input swipe 276 495 276 495 1200; settle 5; shot item_sheet; list item_sheet 20
 tap_text "Bring back an earlier copy" || { swipe 540 1800 540 900 400; settle 2; tap_text "Bring back an earlier copy"; }
 settle 4; shot copies; list copies 20
 tap_text "Replaced by another save"; settle 4; shot confirm; list confirm 20

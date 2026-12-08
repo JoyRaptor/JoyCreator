@@ -62,15 +62,6 @@
     <string name="textlab_pack_file_not_opened">file tidak bisa dibuka</string>
     <string name="textlab_pack_not_readable">tidak bisa dibaca</string>
     <string name="textlab_pack_choose_folder">pilih dulu folder Joy Creator-mu (Penyiapan)</string>
-    <string name="textlab_pack_kind_text_look">tampilan judul</string>
-    <string name="textlab_pack_kind_vis_look">tampilan VisLab</string>
-    <string name="textlab_pack_kind_vis_part">bagian VisLab</string>
-    <string name="textlab_pack_kind_brush">kuas</string>
-    <string name="textlab_pack_kind_paper">kertas</string>
-    <string name="textlab_pack_kind_palette">palet</string>
-    <string name="textlab_pack_kind_font">font</string>
-    <string name="textlab_pack_kind_grade">gradasi warna</string>
-    <string name="textlab_pack_kind_caption_style">gaya teks</string>
     <string name="textlab_looks_own_folder">folder milik aplikasi (folder Joy Creator tidak bisa diakses)</string>
     <string name="textlab_could_not_open">TextLab tidak bisa dibuka.</string>
     <string name="textlab_back">Kembali</string>

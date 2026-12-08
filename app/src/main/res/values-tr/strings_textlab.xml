@@ -62,15 +62,6 @@
     <string name="textlab_pack_file_not_opened">dosya açılamadı</string>
     <string name="textlab_pack_not_readable">okunamadı</string>
     <string name="textlab_pack_choose_folder">önce Joy Creator klasörünü seç (Kurulum)</string>
-    <string name="textlab_pack_kind_text_look">başlık görünümleri</string>
-    <string name="textlab_pack_kind_vis_look">VisLab görünümleri</string>
-    <string name="textlab_pack_kind_vis_part">VisLab parçaları</string>
-    <string name="textlab_pack_kind_brush">fırçalar</string>
-    <string name="textlab_pack_kind_paper">kâğıtlar</string>
-    <string name="textlab_pack_kind_palette">paletler</string>
-    <string name="textlab_pack_kind_font">yazı tipleri</string>
-    <string name="textlab_pack_kind_grade">renk düzenlemeleri</string>
-    <string name="textlab_pack_kind_caption_style">altyazı stilleri</string>
     <string name="textlab_looks_own_folder">uygulamanın kendi klasörü (Joy Creator klasörüne ulaşılamadı)</string>
     <string name="textlab_could_not_open">TextLab açılamadı.</string>
     <string name="textlab_back">Geri</string>

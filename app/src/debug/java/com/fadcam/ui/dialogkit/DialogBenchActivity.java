@@ -218,6 +218,53 @@ public final class DialogBenchActivity extends AppCompatActivity {
                         .show(getSupportFragmentManager(), "bench_pick");
                 break;
             }
+            // Typing shapes (the keyboard checks, tools/cloud/emulator/scripts/dialog_keyboard.sh).
+            case "form": {   // the tallest kit pop-up with boxes, like Joybot's AI settings
+                LinearLayout col = new LinearLayout(a);
+                col.setOrientation(LinearLayout.VERTICAL);
+                for (String h : new String[] {"Key", "Model", "Picture model", "Address"}) {
+                    EditText f = new EditText(a);
+                    f.setHint(h);
+                    f.setSingleLine(true);
+                    f.setTextColor(Color.WHITE);
+                    col.addView(f);
+                }
+                StudioDialog.builder(a).eyebrow("Joybot").setTitle("Connect your AI").setView(col)
+                        .setNegativeButton("Cancel", null).setPositiveButton("Save", null).show();
+                break;
+            }
+            case "sheet_number":
+                com.fadcam.ui.picker.NumberInputBottomSheetFragment.newInstance("Video bitrate", 1, 200, 16, "Mbps",
+                        4, 100, "Low", "High", "bench_number").show(getSupportFragmentManager(), "bench_number");
+                break;
+            case "sheet_rename":
+                com.fadcam.ui.InputActionBottomSheetFragment.newInput("Rename", "Beach walk", "Name",
+                        "Rename", "Give it a new name", R.drawable.ic_rename).show(getSupportFragmentManager(), "bench_rename");
+                break;
+            case "sheet_confirm":
+                com.fadcam.ui.InputActionBottomSheetFragment.newReset("Delete all recordings?", "DELETE")
+                        .show(getSupportFragmentManager(), "bench_confirm");
+                break;
+            case "sheet_studio": {   // a SheetKit sheet that is not a fragment (VisLab's name boxes, Library rename)
+                com.google.android.material.bottomsheet.BottomSheetDialog bs =
+                        new com.google.android.material.bottomsheet.BottomSheetDialog(a, R.style.CustomBottomSheetDialogTheme);
+                com.fadcam.ui.faditor.SheetKit.install(bs, null);
+                LinearLayout col = new LinearLayout(a);
+                col.setOrientation(LinearLayout.VERTICAL);
+                int pad = Math.round(16 * a.getResources().getDisplayMetrics().density);
+                col.setPadding(pad, pad, pad, pad);
+                EditText f = new EditText(a);
+                f.setText("Neon rain");
+                f.setSingleLine(true);
+                f.setTextColor(Color.WHITE);
+                col.addView(f);
+                android.widget.Button ok = new android.widget.Button(a);
+                ok.setText("Save");
+                col.addView(ok);
+                bs.setContentView(col);
+                bs.show();
+                break;
+            }
             case "yes_no":
             default:
                 StudioDialog.builder(a).eyebrow("Studio").setTitle("Split the clip here?")

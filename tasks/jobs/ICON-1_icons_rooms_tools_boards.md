@@ -156,3 +156,7 @@ Claude's in `icons`), and [icons-build/preview.html](../design/icons-build/previ
 - Then add each pick to [icons-build/picks.json](../design/icons-build/picks.json) as `"svg"` (a whole `<svg viewBox=...>`
   in `currentColor`, black = hole) under the same drawable name, run `icons_to_android.py`, check the preview, cloud
   build, land. Keep the old drawing selectable where he says so (e.g. `ic_room_vislab_kaleido`).
+
+## 12-08 phone-check sweep (cloud emulator; the Note 9 was not reachable, so nothing here is a phone pass)
+
+- emulator screenshot pass, lobby and rooms: icons drawn, nothing missing or broken seen (run 48100627388, [shots](../screens/phone-sweep-20261208/rooms_1.jpg)). Not a phone look.

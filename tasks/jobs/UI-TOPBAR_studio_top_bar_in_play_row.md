@@ -28,3 +28,8 @@ On a tablet and on a phone held sideways the top bar was a full-width strip with
 - **Fixed:** the title ran into the time ("Untitled audio00:00"). The time now has a 10 dp gap from the title and the title a 4 dp margin each side; the title still ends at its width limit.
 - **Shots retaken on a real project** (the demo project: clips, a visualiser layer, audio; every sheet closed), in `tasks/screens/uitopbar-20261128/`: `phone_portrait.jpg` (bar unchanged), `phone_landscape.jpg`, `tablet_portrait.jpg`, `tablet_landscape.jpg`: in all but the upright phone the timeline and picture have the bar's height back and Back, pin and title lead the play row, Export and Joybot end it.
 - **Long name** ("My_very_long_project_name_test"): `phone_landscape_long_name.jpg`, `tablet_portrait_long_name.jpg`: the title is cut short and there is a gap before 00:00, so it no longer overruns the time. **Honest note:** the cut leaves "My_very_" with no visible "..." at this size; whether the three dots show was not confirmed, and the cut looks shorter than needed on the wide emulator phone (the width limit is read from the screen's dp width): a follow-up for a fresh session. Still owed: the Note 9 sideways look.
+
+## 12-08 phone-check sweep (cloud emulator; the Note 9 was not reachable, so nothing here is a phone pass)
+
+- ✅ emulator, phone held sideways: Back, pin and title at the start of the play row, Export and Joybot at its end, nothing overlapping (run 48100627388, [shot](../screens/phone-sweep-20261208/studio_sideways.jpg)).
+- Seen, not new (same as the 11-28 picture): sideways, the video is a small strip until the handle is dragged. Note 9 still owed.

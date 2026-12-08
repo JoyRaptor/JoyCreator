@@ -97,3 +97,8 @@ No crash anywhere in the run (0 FATAL in the log). Note: the drawing's Library p
 ## 12-06 resume note: share-in progress line
 Branch `claude/studio-fixes-20261206` (pushed, NOT landed; thread "Fix the open Studio bugs", 12-06, wrapped up early to save credits).
 - ✅ built, not phone-checked: the big share-in's progress ("clip.mp4: X of Y") now shows: `ShareInActivity.showBody` makes the hidden line visible. Test `run-shareinprogress.sh` (failed before). Owed: Note 9 re-run of the 12-05 repro, then land.
+
+## 12-08 phone-check sweep (cloud emulator; the Note 9 was not reachable, so nothing here is a phone pass)
+
+- ✅ emulator: 22 loose recordings among 30 other files get the offer, **Make Recordings folder** moves all 22 and nothing else.
+- ✅ emulator: with the Joy Creator folder moved away, a recording is kept inside the app and the notice says so (run 48103306806, [shots](../screens/phone-sweep-20261208/file1.jpg)).

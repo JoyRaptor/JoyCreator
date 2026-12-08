@@ -21,7 +21,7 @@ adb shell am force-stop "$PKG"; settle 2
 start_tl
 last=-1; same=0
 limit=${WARM_UNTIL:-450}
-while [ $(( $(date +%s) - T0 )) -lt "$limit" ]; do
+while [ "$limit" -gt 0 ] && [ $(( $(date +%s) - T0 )) -lt "$limit" ]; do
     settle 20
     n=$(made)
     if [ "$n" = "$last" ]; then same=$((same + 1)); else same=0; fi
@@ -39,7 +39,7 @@ open_item() {
 if [ "$ROW" = 87 ]; then
     open_item "Save as a new look"
     patient "=Save"; go "=Save" 5
-    for i in $(seq 1 12); do
+    for i in $(seq 1 40); do
         adb logcat -d -s TextLab | grep -q "TextLab.*saved " && break
         settle 5
     done
@@ -52,12 +52,13 @@ else
 fi
 
 n="row0$ROW"
-for t in 1 2 3 4; do
-    settle 8
+# no tap at all: the pop-up raises the keyboard itself, and a tap on a stale position closes it
+for t in 1 2 3 4 5 6 7 8 9 10; do
+    settle 4
     shot "${n}_t$t"
-    echo "$n t$t $(adb shell dumpsys input_method | grep -o 'mInputShown=[a-z]*' | head -1) box=$(box_point) pictures=$(made)" | tee -a "$OUT/real.txt"
-    if [ "$t" = 1 ] && ! kbd_up; then judge "$ROW" up; fi
+    echo "$n t$t $(adb shell dumpsys input_method | grep -o 'mInputShown=[a-z]*' | head -1) pictures=$(made)" | tee -a "$OUT/real.txt"
     [ $(( $(date +%s) - T0 )) -gt 560 ] && break
 done
 dump "${n}_end"
+echo "$n end box=$(box_point)" | tee -a "$OUT/real.txt"
 finish

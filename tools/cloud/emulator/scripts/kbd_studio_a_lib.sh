@@ -51,7 +51,7 @@ clip = {"id": "kbd-clip", "sourceUri": "project://clip.mp4", "inPointMs": 0, "ou
         "captionsEnabled": True, "captionStyleId": "pop", "captionCenterX": 0.5, "captionCenterY": 0.82,
         "captionSizeFraction": 0.06, "fx": {"cards": [{"id": "invert", "slot": 0}], "nextSlot": 1}}
 audio = {"id": "kbd-audio", "sourceUri": "project://tone.wav", "inPointMs": 0, "outPointMs": 15000, "sourceDurationMs": 20000,
-         "offsetMs": 0, "volumeLevel": 1.0, "label": "Tone", "transcripts": [tr("av1", "Voice", "vosk")],
+         "offsetMs": 1500, "volumeLevel": 1.0, "label": "Tone", "transcripts": [tr("av1", "Voice", "vosk")],
          "activeTranscript": 0, "captionsEnabled": True, "captionStyleId": "pop", "captionCenterX": 0.5,
          "captionCenterY": 0.3, "captionSizeFraction": 0.05}
 text = {"id": "kbd-text", "text": "HELLO", "colorInt": -1, "centerX": 0.5, "centerY": 0.35, "sizeFraction": 0.12,

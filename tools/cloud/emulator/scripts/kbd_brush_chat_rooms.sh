@@ -39,26 +39,35 @@ settle 3
 big_heap
 adb logcat -c
 
-fresh; launch_app; settle 12; turn_to $SIDE
-for k in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 2; done
-room lobby "lobby_bot"
-# row 118 inside this room
-tap_text "id/chat_settings" >/dev/null 2>&1; settle 5
-typing "row118_lobby_$s" 1
-close_kbd
+ROOMS=${ROOMS:-"lobby spritelab textlab vislab avatar"}
+want() { case " $ROOMS " in *" $1 "*) return 0 ;; esac; return 1; }
 
-fresh
-probe --es do seed; settle 10; turn_to $SIDE
-room spritelab "=Joybot"
-
-fresh -n "$PKG/cc.joycreator.textlab.TextLabActivity"
-room textlab "Joybot, your helper"
-
-fresh -n "$PKG/com.fadcam.vislab.room.VisLabActivity"
-room vislab "=Joybot"
-
-fresh -n "$PKG/cc.joycreator.avatar.AvatarRoomActivity"
-room avatar "Joybot"
+if want lobby; then
+    fresh; launch_app; settle 12; turn_to $SIDE
+    for k in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 2; done
+    room lobby "lobby_bot"
+    # row 118 inside this room
+    tap_text "id/chat_settings" >/dev/null 2>&1; settle 5
+    typing "row118_lobby_$s" 1
+    close_kbd
+fi
+if want spritelab; then
+    fresh
+    probe --es do seed; settle 10; turn_to $SIDE
+    room spritelab "=Joybot"
+fi
+if want avatar; then
+    fresh -n "$PKG/cc.joycreator.avatar.AvatarRoomActivity"
+    room avatar "Joybot"
+fi
+if want textlab; then
+    fresh -n "$PKG/cc.joycreator.textlab.TextLabActivity"
+    room textlab "Joybot, your helper"
+fi
+if want vislab; then
+    fresh -n "$PKG/com.fadcam.vislab.room.VisLabActivity"
+    room vislab "=Joybot"
+fi
 
 rot 0
 finish_script

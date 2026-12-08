@@ -10,13 +10,33 @@ chat_open() { dump; python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "id/chat_input"
 open_chat() { chat_open && return 0; tap_text "btn_ai_assistant" >/dev/null 2>&1; settle 10; }
 close_chat() { close_kbd; chat_open && { tap_text "id/chat_back" >/dev/null 2>&1; settle 5; }; }
 
+# These pop-ups often never go quiet enough for uiautomator: try harder, and fall back to the row's place on screen
+# (read off an earlier screenshot of the same 1080x2220 phone).
+dump() {
+    local i
+    for i in $(seq 1 10); do
+        rm -f /tmp/ui.xml
+        adb shell rm -f /sdcard/ui.xml
+        adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+        adb exec-out cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null
+        grep -q "<node" /tmp/ui.xml 2>/dev/null && break
+        sleep 2
+    done
+    [ -n "${1:-}" ] && cp /tmp/ui.xml "$OUT/ui_$1.xml"
+}
+tap_row() {   # tap_row <needle> <x upright> <y upright> <x side> <y side>
+    tap_text "$1" && return
+    if [ $side = 0 ]; then tap $2 $3; else tap $4 $5; fi
+    echo "tapped '$1' by its place"
+}
+
 for side in 0 1; do
     s=$([ $side = 0 ] && echo up || echo side)
     rot $side; settle 3
     open_chat
     tap_text "id/chat_ai_apps" >/dev/null 2>&1; settle 5
     shot "r116_list_$s"
-    tap_text "Add your own" || say "row116_$s: row not found"; settle 5
+    tap_row "Add your own" 540 1888 1060 827; settle 5
     shot "r116_form_$s"; list_ui "r116_form_$s"
     typing "row116_$s" last
     close_kbd
@@ -25,7 +45,7 @@ for side in 0 1; do
     open_chat
     tap_text "id/chat_model_label" >/dev/null 2>&1; settle 5
     shot "r119_switch_$s"
-    tap_text "Find and star more models" || say "row119_$s: row not found"; settle 6
+    tap_row "Find and star more models" 540 1892 1060 832; settle 6
     shot "r119_picker_$s"
     typing "row119_$s" 0
     close_kbd; tap_text "=Close" >/dev/null 2>&1 || key 4; settle 3

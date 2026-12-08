@@ -13,6 +13,8 @@ open_lab() {
     adb shell am force-stop "$PKG"; settle 2
     adb shell am start -n "$PKG/com.fadcam.ui.faditor.sprite.SpriteSheetEditorActivity" --es sprite_editor_project_id emu-sprite-fx-0001 --es sprite_editor_sheet_id emu-stars >/dev/null
     settle 9
+    # the launcher in between turns the screen upright again: turn it once the room is in front
+    [ "$SIDE" = side ] && { rot 0; rot 1; }
 }
 # reach <needle>: scroll the bench (bottom half upright, right half sideways) until it shows
 reach() {
@@ -66,7 +68,8 @@ reach "Rename / retime"; go "Rename / retime" && judge 112 "$SIDE" && leave
 
 open_lab
 go "Out — export" 4
-reach "SHEETS IN THIS PROJECT"; go "SHEETS IN THIS PROJECT" 3
+reach "=  SHEETS IN THIS PROJECT"; go "=  SHEETS IN THIS PROJECT" 3
+swipe 540 1850 540 1500 400; settle 2
 shot out_sheets; list_ui out_sheets 90
 if ! reach "=Rename"; then
     go "=Stars" 3 1

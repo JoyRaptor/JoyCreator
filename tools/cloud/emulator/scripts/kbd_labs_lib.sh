@@ -10,7 +10,7 @@ rot() { adb shell settings put system user_rotation "$1"; settle 6; }
 dump() {
     local i
     rm -f /tmp/ui.xml
-    for i in 1 2 3; do
+    for i in 1 2 3 4 5 6; do
         adb shell rm -f /sdcard/ui.xml
         adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
         adb exec-out cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null

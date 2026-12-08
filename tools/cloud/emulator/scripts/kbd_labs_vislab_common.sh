@@ -5,7 +5,9 @@ through_intro; settle 3
 open_vis() {   # open_vis <built-in look id>
     adb shell am force-stop "$PKG"; settle 2
     adb shell am start -n "$PKG/com.fadcam.vislab.room.VisLabActivity" --es vislab_look "$1" --ez vislab_still true >/dev/null
-    settle 18
+    settle 15
+    # the launcher in between turns the screen upright again: turn it once the room is in front
+    [ "$SIDE" = side ] && { rot 0; rot 1; }
     go "Open the editor" 6
 }
 reach() {
@@ -15,6 +17,8 @@ reach() {
 pick_layer() {
     reach "Edit $1" 4 && go "Edit $1" 3
 }
+PART=${PART:-0}
+if [ "$PART" != 2 ]; then
 open_vis smoke-words
 shot editor; list_ui editor 90
 # row 89: the words layer's "Your words"
@@ -24,6 +28,8 @@ reach "=Your words" 8 && go "=Your words" 4 && judge 89 "$SIDE" && leave
 open_vis smoke-words
 reach "Save as a part" 8 && go "Save as a part" 4 && judge 90 "$SIDE" && leave
 
+fi
+if [ "$PART" != 1 ]; then
 open_vis smoke-words
 reach "=Duplicate" && go "=Duplicate" 4 && judge 91 "$SIDE" && leave
 
@@ -51,4 +57,5 @@ reach "Words in a look" && go "Words in a look" 6 && {
     shot textlook_list; list_ui textlook_list 30
     go "·" 6 && judge 93 "$SIDE" && leave
 }
+fi
 finish

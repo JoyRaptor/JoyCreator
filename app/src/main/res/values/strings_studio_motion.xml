@@ -48,8 +48,8 @@
     <string name="studio_motion_look_both_hint">A streak with ghosts along it</string>
     <string name="studio_motion_copies_fewer">Fewer copies</string>
     <string name="studio_motion_copies_more">More copies</string>
-    <string name="studio_motion_trail_footage">Filmed video blurs up to one frame: shorten the shutter, or this clip stays sharp.</string>
-    <string name="studio_motion_trail_layer_footage">Filmed video under this layer blurs up to one frame; everything else gets the full trail.</string>
+    <string name="studio_motion_trail_footage">On filmed video the trail always streams behind the motion. Big video keeps fewer frames of it, so a long trail on 4K is shorter.</string>
+    <string name="studio_motion_trail_layer_footage">Filmed video under this layer streams its trail behind the motion; big video keeps fewer frames of it.</string>
     <string name="studio_motion_trail_puppet">Puppets blur up to two frames for now: the rest of the trail is left off.</string>
     <string name="studio_motion_key_prev">%1$s: go to the previous key</string>
     <string name="studio_motion_key_next">%1$s: go to the next key</string>

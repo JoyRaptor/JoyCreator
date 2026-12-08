@@ -24,6 +24,10 @@ public final class FootageTrailPlanTest {
         mixKeepsTheSharpFrame();
         fencesAndSeeksStopTheTrail();
         theBudgetCapsAndSaysSo();
+        bothHostsDrawTheRings();
+        skippedFramesLeaveNoHole();
+        bothHostsKeepTheirFramesByOneRule();
+        everyPlanHasWeight();
         System.out.println("FootageTrailPlanTest: " + assertions + " assertions");
     }
 
@@ -51,7 +55,12 @@ public final class FootageTrailPlanTest {
 
     static void oneFrameShuttersAreNotTrails() {
         check(!FootageTrailPlan.wants(Controls.NATURAL), "a camera shutter is not a footage trail");
-        check(!FootageTrailPlan.wants(new Controls(720, Timing.TRAILING, 0, 100)), "two frames is still a shutter");
+        check(!FootageTrailPlan.wants(new Controls(360, Timing.CENTERED, 0, 100)), "one frame is the one-frame route");
+        check(FootageTrailPlan.wants(new Controls(720, Timing.TRAILING, 0, 100)),
+                "two frames on filmed video is a trail: the one-frame route reaches one frame back only");
+        var two = FootageTrailPlan.of(new Controls(720, Timing.CENTERED, 0, 100), C, P, history(8), 16, MotionBreaks.none());
+        check(two.oldestAge() == 1 && Math.abs(weight(two, 0, true) - 0.5) < 1e-9,
+                "a two-frame shutter is this frame's smear and the one before, equally: " + two.taps());
         check(FootageTrailPlan.wants(trail(4, 0, Look.SMEAR, 4, 100)), "four frames is a trail");
         var p = FootageTrailPlan.of(Controls.NATURAL, C, P, history(8), 16, MotionBreaks.none());
         check(p.taps().size() == 1 && !p.taps().get(0).smeared() && p.oldestAge() == 0, "no trail: the sharp frame alone");
@@ -122,6 +131,8 @@ public final class FootageTrailPlanTest {
         for (int i = 2; i < gap.length; i++) gap[i] -= 20 * P;  // a jump in the source
         var g = FootageTrailPlan.of(trail(8, 0, Look.SMEAR, 4, 100), C, P, gap, 16, MotionBreaks.none());
         check(g.oldestAge() == 2, "frames far outside the window are not used: oldest " + g.oldestAge());
+        check(weight(g, 2, true) <= 3.001 * weight(g, 0, true),
+                "the frame after the jump stands for at most the longest gap the flow pairs: " + g.taps());
     }
 
     static void theBudgetCapsAndSaysSo() {
@@ -133,6 +144,115 @@ public final class FootageTrailPlanTest {
         var p = FootageTrailPlan.of(trail(16, 0, Look.SMEAR, 4, 100), C, P, history(40), 5, MotionBreaks.none());
         check(p.capped() && p.oldestAge() == 5, "a ring of five draws five frames back and says capped");
         check(Math.abs(sum(p) - 1) < 1e-9, "capped weights add to 1");
+    }
+
+    /**
+     * The preview and the export draw the same rings (FootageTrailRings), sized from the SOURCE
+     * picture in both, so a trail is as long in the preview as in the file.
+     */
+    static void bothHostsDrawTheRings() {
+        String rings = read("app/src/main/java/com/fadcam/ui/faditor/motion/flow/FootageTrailRings.java");
+        check(rings.contains("FootageTrailPlan.of(") && rings.contains("FootageTrailPlan.capacity(sourceWidth, sourceHeight"),
+                "the rings draw the plan, with a budget from the source picture");
+        String export = read("app/src/main/java/com/fadcam/ui/faditor/export/HighFootageExportEffect.java");
+        check(export.contains("new FootageTrailRings(") && export.contains("FootageTrailPlan.wants("),
+                "the export draws footage trails through the rings");
+        String preview = read("app/src/main/java/com/fadcam/ui/faditor/compositor/FxPreviewTextureView.java");
+        check(preview.contains("new FootageTrailRings(") && preview.contains("FootageTrailPlan.wants(")
+                        && preview.contains("footageStage[4], footageStage[5]"),
+                "the playing preview draws footage trails through the rings, sized from the source");
+    }
+
+    /**
+     * 12-07: the playing preview skips frames when it is busy (the cloud emulator drew 1.8 s for
+     * a 1.2 s request). A frame kept after a skipped one covers both frames' time, so it weighs
+     * twice, and the trail still reaches as far back.
+     */
+    static void skippedFramesLeaveNoHole() {
+        long[] gappy = {C - P, C - 3 * P, C - 4 * P, C - 5 * P, C - 6 * P, C - 7 * P, C - 8 * P};
+        var p = FootageTrailPlan.of(trail(8, 0, Look.SMEAR, 4, 100), C, P, gappy, 16, MotionBreaks.none());
+        check(Math.abs(sum(p) - 1) < 1e-9, "weights still add to 1: " + sum(p));
+        check(Math.abs(weight(p, 1, true) - 2 * weight(p, 0, true)) < 1e-9,
+                "the frame after a skipped one covers two frames, so weighs twice: " + p.taps());
+        check(Math.abs(weight(p, 0, true) - 1.0 / 8) < 1e-9,
+                "every frame's share is the time it covers out of eight frames: " + p.taps());
+        check(p.oldestAge() == 6, "the trail reaches as far back as with no skipped frame: " + p.oldestAge());
+        var even = FootageTrailPlan.of(trail(8, 0, Look.SMEAR, 4, 100), C, P, history(20), 16, MotionBreaks.none());
+        check(Math.abs(weight(even, 3, true) - 1.0 / 8) < 1e-9, "with no skipped frame nothing changes");
+        check(FootageTrailPlan.smearPeriodUs(C - 3 * P, C, 1.0) == 3 * P,
+                "a frame's own smear is gathered over the time since the frame drawn before it");
+        check(FootageTrailPlan.smearPeriodUs(C - 2 * P, C, 2.0) == P, "at double speed, half the editor time");
+        check(FootageTrailPlan.smearPeriodUs(Long.MIN_VALUE, C, 1.0) == 0
+                && FootageTrailPlan.smearPeriodUs(C, C, 1.0) == 0, "no frame before: nothing to gather");
+    }
+
+    /**
+     * 12-07 cloud emulator: one preview frame got an empty sum ("Empty trail"), and the exception
+     * turned the preview's whole quality route off, so it drew a one-frame blur from then on.
+     * Every plan must have weight, whatever the history.
+     */
+    static void everyPlanHasWeight() {
+        long[][] histories = {
+            {}, {C - P}, {C - 500_000}, {C - 4_000_000, C - 4_033_333}, history(40),
+            {C - 101_000, C - 202_000, C - 303_000}, {C + P}, {C - 1}, {C}
+        };
+        long[] fences = {Long.MIN_VALUE, C, C - 1, C - P / 4, C - P / 2, C - P, C - 3 * P};
+        long[] periods = {1, P / 3, P, 2 * P, 400_000};
+        int plans = 0;
+        for (Look look : Look.values()) for (int frames : new int[]{2, 3, 8, 32})
+            for (int fade : new int[]{0, 60, 100}) for (long[] h : histories) for (long f : fences)
+                for (long period : periods) {
+                    var breaks = f == Long.MIN_VALUE ? MotionBreaks.none() : new MotionBreaks.Builder().add(f).build();
+                    var p = FootageTrailPlan.of(trail(frames, fade, look, 4, 100), C, period, h, 16, breaks);
+                    double total = sum(p);
+                    if (!(total > 0.999 && total < 1.001)) {
+                        check(false, "no weight: " + look + " " + frames + " fade " + fade + " period " + period
+                                + " fence " + f + " history " + java.util.Arrays.toString(h) + ": " + p.taps());
+                    }
+                    plans++;
+                }
+        check(plans > 1000, "checked " + plans + " plans");
+        long[] stall = {C - 400_000, C - 433_333, C - 466_666};
+        var s = FootageTrailPlan.of(trail(16, 0, Look.SMEAR, 4, 100), C, P, stall, 16, MotionBreaks.none());
+        check(Math.abs(sum(s) - 1) < 1e-9 && weight(s, 0, true) > 0,
+                "after a long stall this frame still draws (its smear stands for at most 100 ms): " + s.taps());
+    }
+
+    /** One rule ends the earlier frames in both hosts: time running backwards, never a gap. */
+    static void bothHostsKeepTheirFramesByOneRule() {
+        check(FootageTrailPlan.keeps(C - P, C), "the next frame follows on");
+        check(FootageTrailPlan.keeps(C - 500_000, C), "a gap does not end the trail: the plan picks frames by time");
+        check(!FootageTrailPlan.keeps(C, C - P), "time running backwards (a seek back, a loop) ends it");
+        check(!FootageTrailPlan.keeps(C, C), "the same frame again is not a later one");
+        check(FootageTrailPlan.keeps(Long.MIN_VALUE, C), "nothing kept yet");
+        String export = read("app/src/main/java/com/fadcam/ui/faditor/export/HighFootageExportEffect.java");
+        check(export.contains("FootageTrailPlan.keeps(") && export.contains("FootageTrailPlan.smearPeriodUs("),
+                "the export ends its trail and steps its frames by the plan's rule");
+        String preview = read("app/src/main/java/com/fadcam/ui/faditor/compositor/FxPreviewTextureView.java");
+        check(preview.contains("FootageTrailPlan.keeps(") && preview.contains("FootageTrailPlan.smearPeriodUs("),
+                "the playing preview ends its trail and gathers its frames by the plan's rule");
+        int history = preview.indexOf("private void clearHighFootageHistory() {");
+        int end = history < 0 ? -1 : preview.indexOf("}", history);
+        check(history > 0 && !preview.substring(history, end).contains("clearFootageTrail"),
+                "dropping the one-frame route's history (a late flow) keeps the trail");
+        int jump = preview.indexOf("pts - newestFootagePts > FAST_FOOTAGE_MAX_GAP_US");
+        int after = jump < 0 ? -1 : preview.indexOf("highFootageGeometry = source;", jump);
+        check(jump > 0 && after > jump && !preview.substring(jump, after).contains("clearFootageTrail"),
+                "a gap the flow cannot pair, or a late flow, does not end the trail (the export's never does)");
+        int paused = preview.indexOf("if (pause.paused()) {");
+        int restCall = paused < 0 ? -1 : preview.indexOf("drawRestingTrail(", paused);
+        int oneFrame = paused < 0 ? -1 : preview.indexOf("drawPausedHighFootage(", paused);
+        check(paused > 0 && restCall > paused && restCall < oneFrame,
+                "paused where the trail last drew, the preview draws that trail again before any one-frame blur");
+    }
+
+    static String read(String path) {
+        try {
+            return new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(path)),
+                    java.nio.charset.StandardCharsets.UTF_8);
+        } catch (java.io.IOException e) {
+            return "";
+        }
     }
 
     static void check(boolean ok, String what) {

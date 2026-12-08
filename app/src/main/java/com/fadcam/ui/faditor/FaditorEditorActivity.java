@@ -11638,8 +11638,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     float prevVolume = srcClip != null ? srcClip.getVolumeLevel() : 1.0f;
 
                     project.getTimeline().addAudioClip(audioClip);
-                    editorTimeline.setAudioClips(project.getTimeline().getAudioClips());
-                    selectAndRevealNewObject(audioClip.getId());   // SPEC_U §3
+                    showAddedAudio(audioClip);   // SPEC_U §3 + STU-4: drawn at once
                     // AV4: first-ever audio add → offer eager/lazy waveform analysis (once).
                     maybeAskWaveformAnalysisTiming();
 
@@ -49633,6 +49632,21 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 Toast.LENGTH_LONG).show();
     }
 
+    /**
+     * After a sound joins the timeline: the timeline's sound list AND its sound rows, then select it.
+     *
+     * <p>The clip is drawn from the rows ({@code setLayerTracks}, fed by {@link #syncTimelineOverlays}), not from
+     * the list. The add paths used to update the list alone, so the length grew and Play made sound while the clip
+     * stayed undrawn and untappable until something else rebuilt the rows (a picture added, a lane toggled, a
+     * reopen); in a sound-only project nothing did (STU-4 / F3, Note 9 12-05 and 12-06). Selecting comes after the
+     * rows exist, or the selection has no row to land on.</p>
+     */
+    private void showAddedAudio(@NonNull com.fadcam.ui.faditor.model.AudioClip ac) {
+        editorTimeline.setAudioClips(project.getTimeline().getAudioClips());
+        syncTimelineOverlays();
+        selectAndRevealNewObject(ac.getId());
+    }
+
     /** Refresh after audio clips were swapped for others (as splitAudioAtPlayhead does). */
     private void afterAudioClipsReplaced(@NonNull String selectId) {
         editorTimeline.setAudioClips(project.getTimeline().getAudioClips());
@@ -50864,8 +50878,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // One undo step, through the same door a voiceover uses (before 11-24 a picked audio
         // file had no step at all).
         undoManager.recordAction(new EditActions.AddAudioClipAction(project.getTimeline(), ac, null, false, 1f));
-        editorTimeline.setAudioClips(project.getTimeline().getAudioClips());
-        selectAndRevealNewObject(ac.getId());   // SPEC_U §3
+        showAddedAudio(ac);   // SPEC_U §3 + STU-4: drawn at once
         // AV4: first-ever audio add → offer eager/lazy waveform analysis (once).
         maybeAskWaveformAnalysisTiming();
 
@@ -51454,8 +51467,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 ac.setLabel(item.displayName);
                 project.getTimeline().addAudioClip(ac);
                 undoManager.recordAction(new EditActions.AddAudioClipAction(project.getTimeline(), ac, null, false, 1f));
-                editorTimeline.setAudioClips(project.getTimeline().getAudioClips());
-                selectAndRevealNewObject(ac.getId());   // SPEC_U §3
+                showAddedAudio(ac);   // SPEC_U §3 + STU-4: drawn at once
                 refreshTotalTimeDisplay();
                 saveProjectNow();
                 JoyToast.done(this, R.string.faditor_asset_added, Toast.LENGTH_SHORT).show();
@@ -51580,8 +51592,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 ac.setLabel(item.displayName);
                 project.getTimeline().addAudioClip(ac);
                 undoManager.recordAction(new EditActions.AddAudioClipAction(project.getTimeline(), ac, null, false, 1f));
-                editorTimeline.setAudioClips(project.getTimeline().getAudioClips());
-                selectAndRevealNewObject(ac.getId());   // SPEC_U §3
+                showAddedAudio(ac);   // SPEC_U §3 + STU-4: drawn at once
                 refreshTotalTimeDisplay();
                 saveProjectNow();
                 return;
@@ -52514,8 +52525,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         ac.setLabel("Voiceover");
         ac.setOffsetMs(startMs);
         project.getTimeline().addAudioClip(ac);
-        editorTimeline.setAudioClips(project.getTimeline().getAudioClips());
-        selectAndRevealNewObject(ac.getId());   // SPEC_U §3
+        showAddedAudio(ac);   // SPEC_U §3 + STU-4: drawn at once
         // Waveform will be generated lazily; create a silent placeholder so the clip is visible
         // One-undo whole clip: AddAudioClipAction is the existing door for audio adds
         undoManager.recordAction(new EditActions.AddAudioClipAction(project.getTimeline(), ac, null, false, 1f));

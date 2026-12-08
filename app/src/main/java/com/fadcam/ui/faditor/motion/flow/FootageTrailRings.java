@@ -39,6 +39,7 @@ public final class FootageTrailRings {
     private GlProgram program;
     private int width, height, capacity;
     private boolean released, capped;
+    private int lastOldestAge;
 
     public FootageTrailRings(AssetManager assets) { this.assets = assets; }
 
@@ -81,6 +82,7 @@ public final class FootageTrailRings {
         requireOpen();
         var plan = FootageTrailPlan.of(c, editorUs, periodUs, history(editorUs), capacity, breaks);
         capped = plan.capped();
+        lastOldestAge = plan.oldestAge();
         int n = plan.taps().size();
         int[] textures = new int[n];
         double[] weights = new double[n];
@@ -98,6 +100,12 @@ public final class FootageTrailRings {
         Ring a = smeared.size > 0 ? smeared : sharp;
         return a.size > 0 && a.count > 0 && a.times[a.head] == editorUs;
     }
+
+    /** How far back the last {@link #draw} reached, in frames (diagnostics). */
+    public int lastOldestAge() { return lastOldestAge; }
+
+    /** Frames the first needed ring holds now, this one included (diagnostics). */
+    public int kept() { return smeared.size > 0 ? smeared.count : sharp.count; }
 
     /** Did the last {@link #draw} want more earlier frames than the budget holds? */
     public boolean capped() { return capped; }

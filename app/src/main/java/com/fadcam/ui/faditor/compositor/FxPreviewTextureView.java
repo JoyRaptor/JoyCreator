@@ -1980,6 +1980,8 @@ public class FxPreviewTextureView extends TextureView
     @Nullable private HighFootageGatherGl highFootageGather;
     /** STU-7 video trails: the playing preview's earlier frames (the export keeps its own). */
     @Nullable private FootageTrailRings footageTrail;
+    /** Debug only: which footage route drew the last frame, logged with a motion readback. */
+    private String footageRouteForReadback = "none";
     /** Debug only: draw the one-frame blur under a footage trail (the emulator's planted fault). */
     private volatile boolean footageTrailOff;
     /**
@@ -2227,6 +2229,8 @@ public class FxPreviewTextureView extends TextureView
             if (com.fadcam.BuildConfig.DEBUG && capture != null && motionFrame != null
                     && !degraded && capture.accepts(motionFrame.editorTimeUs())) {
                 motionReadback = null;
+                FLog.i(TAG, "MOTION_READBACK editorUs=" + motionFrame.editorTimeUs()
+                        + " footage=" + footageRouteForReadback);
                 capture.capture(targets[cur][1], vw, vh, motionFrame.editorTimeUs());
             }
 
@@ -2277,7 +2281,7 @@ public class FxPreviewTextureView extends TextureView
                 footageStage[1] / (float) height,
                 (footageStage[0] + footageStage[2]) / (float) width,
                 (footageStage[1] + footageStage[3]) / (float) height);
-        if (indexed == null) return 0;
+        if (indexed == null) { footageRouteForReadback = "no-index"; return 0; }
         indexed.observe(frame);
         long ptsUs = frame.decodedPtsUs();
         var neighbours = indexed.neighbours(frame);
@@ -2304,6 +2308,8 @@ public class FxPreviewTextureView extends TextureView
             if (footageFlow != null) footageFlow.reset();
             return 2;
         }
+        footageRouteForReadback = "fast canPair=" + canPair + " highFailed=" + highFootageFailed
+                + " paused=" + footagePause.paused();
         if (fastFootageFailed) return 0;
         try {
             if (footageFlow == null) {
@@ -2347,6 +2353,7 @@ public class FxPreviewTextureView extends TextureView
                 clearHighFootageHistory();
                 releaseHighFootageTargets(true);
                 if (drawRestingTrail(exposure, frame, source)) return true;
+                footageRouteForReadback = "paused-one-frame canPair=" + canPair;
                 return canPair && drawPausedHighFootage(exposure, indexed, frame, source, width, height,
                         pause, sourceCuts);
             }
@@ -2379,6 +2386,7 @@ public class FxPreviewTextureView extends TextureView
             if (FootageTrailPlan.wants(at) && !footageTrailOff) {
                 return drawFootageTrail(exposure, indexed, frame, source, at, pair, uploaded, width, height);
             }
+            footageRouteForReadback = "high-one-frame angle=" + at.angle() + " trailOff=" + footageTrailOff;
             if (uploaded == null || frame.periodUs() <= 0) return false;
             var taps = at.schedule(frame.editorTimeUs(), frame.periodUs(),
                     HighFootageGatherGl.MAX_TAPS, exposure.fences(), sourceCuts);
@@ -2449,6 +2457,8 @@ public class FxPreviewTextureView extends TextureView
         if (sharpFbo != 0) copyFootage(targets[0][0], sharpFbo, width, height);
         if (frame.periodUs() > 0) footageTrailPeriodUs = frame.periodUs();
         footageTrail.draw(at, editorUs, frame.periodUs(), exposure.fences(), targets[0][0], targets[2][1]);
+        footageRouteForReadback = "trail periodUs=" + frame.periodUs() + " oldest=" + footageTrail.lastOldestAge()
+                + " kept=" + footageTrail.kept() + " smearDrawn=" + (smearFbo != 0 && uploaded != null);
         return true;
     }
 
@@ -2467,6 +2477,7 @@ public class FxPreviewTextureView extends TextureView
                 || footageTrailPeriodUs <= 0 || !source.equals(footageTrailSource)
                 || !footageTrail.holds(editorUs)) return false;
         footageTrail.draw(at, editorUs, footageTrailPeriodUs, exposure.fences(), targets[0][0], targets[2][1]);
+        footageRouteForReadback = "resting-trail oldest=" + footageTrail.lastOldestAge();
         return true;
     }
 

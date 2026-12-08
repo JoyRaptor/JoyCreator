@@ -23,29 +23,49 @@ final class KeyboardCover {
 
     private KeyboardCover() {}
 
-    /** Reports {@code view}'s covered height whenever the window lays out again and it has changed. */
+    /**
+     * Reports {@code view}'s covered height whenever the window lays out again, or pans to the cursor, and it has
+     * changed. A pan is no layout, so every frame also looks at where the window sits (cheap; the cursor's blink
+     * alone keeps frames coming while someone types).
+     */
     static void watch(@NonNull View view, @NonNull Sink sink) {
         final Rect seen = new Rect();
         final int[] at = new int[2];
+        final int[] window = new int[2];
         final int[] last = {0};
+        final int[] rest = {0};          // the window's top when not panned: the lowest it has been seen
+        final int[] measuredAt = {0};
         final ViewTreeObserver.OnGlobalLayoutListener measure = () -> {
             if (view.getHeight() == 0) return;
             view.getWindowVisibleDisplayFrame(seen);
             view.getLocationOnScreen(at);
-            int px = Math.max(0, at[1] + view.getHeight() - seen.bottom);
+            view.getRootView().getLocationOnScreen(window);
+            rest[0] = Math.max(rest[0], window[1]);
+            measuredAt[0] = window[1];
+            int px = DialogGeometry.coveredPx(at[1], window[1], rest[0], view.getHeight(), seen.bottom);
             if (px == last[0]) return;
             last[0] = px;
             sink.covered(px);
         };
+        final ViewTreeObserver.OnPreDrawListener moved = () -> {
+            view.getRootView().getLocationOnScreen(window);
+            if (window[1] != measuredAt[0]) measure.onGlobalLayout();
+            return true;
+        };
         view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override public void onViewAttachedToWindow(@NonNull View v) {
                 v.getViewTreeObserver().addOnGlobalLayoutListener(measure);
+                v.getViewTreeObserver().addOnPreDrawListener(moved);
             }
 
             @Override public void onViewDetachedFromWindow(@NonNull View v) {
                 v.getViewTreeObserver().removeOnGlobalLayoutListener(measure);
+                v.getViewTreeObserver().removeOnPreDrawListener(moved);
             }
         });
-        if (view.isAttachedToWindow()) view.getViewTreeObserver().addOnGlobalLayoutListener(measure);
+        if (view.isAttachedToWindow()) {
+            view.getViewTreeObserver().addOnGlobalLayoutListener(measure);
+            view.getViewTreeObserver().addOnPreDrawListener(moved);
+        }
     }
 }

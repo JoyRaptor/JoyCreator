@@ -1990,6 +1990,8 @@ public class FxPreviewTextureView extends TextureView
     @Nullable private LiveFlowGl.SourceGeometry footageTrailSource;
     private long footageTrailEpoch;
     private long footageTrailNewestPts = Long.MIN_VALUE;
+    /** The frame step the trail was last drawn with: a paused frame's own may be unknown. */
+    private long footageTrailPeriodUs;
     @Nullable private FlowPairTexturesGl highFootageFlow;
     @Nullable private FlowPairTexturesGl pausedFootageAfter;
     @Nullable private PausedFootageColorWorker pausedColorWorker;
@@ -2344,6 +2346,7 @@ public class FxPreviewTextureView extends TextureView
             if (pause.paused()) {
                 clearHighFootageHistory();
                 releaseHighFootageTargets(true);
+                if (drawRestingTrail(exposure, frame, source)) return true;
                 return canPair && drawPausedHighFootage(exposure, indexed, frame, source, width, height,
                         pause, sourceCuts);
             }
@@ -2444,7 +2447,26 @@ public class FxPreviewTextureView extends TextureView
         }
         int sharpFbo = footageTrail.sharpTarget();
         if (sharpFbo != 0) copyFootage(targets[0][0], sharpFbo, width, height);
+        if (frame.periodUs() > 0) footageTrailPeriodUs = frame.periodUs();
         footageTrail.draw(at, editorUs, frame.periodUs(), exposure.fences(), targets[0][0], targets[2][1]);
+        return true;
+    }
+
+    /**
+     * Paused on the frame the trail last drew (playback stopped or was paused there): the rings
+     * still hold the frames leading up to it, so draw the same trail again rather than the
+     * one-frame paused blur, until the exact frame at rest (the export's own) arrives. Without
+     * this, pausing showed a short smear that then jumped to the long trail.
+     */
+    private boolean drawRestingTrail(FastFootageExposure exposure, PreviewMotionClock.Frame frame,
+                                     LiveFlowGl.SourceGeometry source)
+            throws java.io.IOException, androidx.media3.common.util.GlUtil.GlException {
+        long editorUs = frame.editorTimeUs();
+        var at = exposure.input().shutterAt(editorUs);
+        if (!FootageTrailPlan.wants(at) || footageTrailOff || footageTrail == null
+                || footageTrailPeriodUs <= 0 || !source.equals(footageTrailSource)
+                || !footageTrail.holds(editorUs)) return false;
+        footageTrail.draw(at, editorUs, footageTrailPeriodUs, exposure.fences(), targets[0][0], targets[2][1]);
         return true;
     }
 
@@ -2470,6 +2492,7 @@ public class FxPreviewTextureView extends TextureView
         if (footageTrail != null) footageTrail.clear();
         footageTrailSource = null;
         footageTrailNewestPts = Long.MIN_VALUE;
+        footageTrailPeriodUs = 0;
     }
 
     private boolean drawPausedHighFootage(FastFootageExposure exposure, PreviewIndexedFlow indexed,

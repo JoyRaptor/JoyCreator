@@ -206,6 +206,11 @@ public final class FootageTrailPlanTest {
         int after = jump < 0 ? -1 : preview.indexOf("highFootageGeometry = source;", jump);
         check(jump > 0 && after > jump && !preview.substring(jump, after).contains("clearFootageTrail"),
                 "a gap the flow cannot pair, or a late flow, does not end the trail (the export's never does)");
+        int paused = preview.indexOf("if (pause.paused()) {");
+        int restCall = paused < 0 ? -1 : preview.indexOf("drawRestingTrail(", paused);
+        int oneFrame = paused < 0 ? -1 : preview.indexOf("drawPausedHighFootage(", paused);
+        check(paused > 0 && restCall > paused && restCall < oneFrame,
+                "paused where the trail last drew, the preview draws that trail again before any one-frame blur");
     }
 
     static String read(String path) {

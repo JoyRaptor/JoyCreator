@@ -93,6 +93,12 @@ public final class FootageTrailRings {
         sum(textures, weights, destinationFbo);
     }
 
+    /** Is the newest frame kept the one at {@code editorUs} (so {@link #draw} can run again)? */
+    public boolean holds(long editorUs) {
+        Ring a = smeared.size > 0 ? smeared : sharp;
+        return a.size > 0 && a.count > 0 && a.times[a.head] == editorUs;
+    }
+
     /** Did the last {@link #draw} want more earlier frames than the budget holds? */
     public boolean capped() { return capped; }
 

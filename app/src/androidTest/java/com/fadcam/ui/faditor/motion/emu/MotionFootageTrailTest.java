@@ -14,6 +14,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.fadcam.R;
 import com.fadcam.ui.faditor.FaditorEditorActivity;
+import com.fadcam.ui.faditor.compositor.FxPreviewTextureView;
+import com.fadcam.ui.faditor.compositor.MotionPreviewReadback;
 import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.motion.MotionShutter;
@@ -78,18 +80,28 @@ public final class MotionFootageTrailTest {
         FaditorProject p = project(film, TRAIL, true);
         assertTrue("the project saves", new ProjectStorage(app).save(p));
         for (File old : app.getCacheDir().listFiles((d, n) -> n.startsWith("motion_preview_"))) old.delete();
+        // The readback is armed after a warm-up play (below), not from the intent: on the cloud
+        // emulator's software GPU the first trail frame (program and frame stores) took longer
+        // than the 1.5 s of playback, so the only frame read back was the paused one at the end.
         Intent it = new Intent(app, FaditorEditorActivity.class)
-                .putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, p.getId())
-                .putExtra("studio_debug_motion_readback_us", CAPTURE_US);
+                .putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, p.getId());
         if ("trail-preview".equals(MotionEmu.fault())) it.putExtra("studio_debug_footage_trail_off", true);
         File captured = null;
         try (ActivityScenario<FaditorEditorActivity> sc = ActivityScenario.launch(it)) {
             AtomicReference<FaditorEditorActivity> ed = new AtomicReference<>();
             sc.onActivity(ed::set);
             Thread.sleep(4000);
+            MotionEmu.ins().runOnMainSync(() -> MotionOrderParityTest.seek(ed.get(), 0));
+            Thread.sleep(2000);
+            MotionEmu.ins().runOnMainSync(() -> ed.get().findViewById(R.id.btn_play_pause).performClick());
+            Thread.sleep(5000);   // warm-up: plays to the end, so every trail program is built
             MotionEmu.ins().runOnMainSync(() -> MotionOrderParityTest.seek(ed.get(), 300));
             Thread.sleep(3000);
-            MotionEmu.ins().runOnMainSync(() -> ed.get().findViewById(R.id.btn_play_pause).performClick());
+            MotionEmu.ins().runOnMainSync(() -> {
+                FxPreviewTextureView v = ed.get().findViewById(R.id.fx_preview_view);
+                v.requestMotionReadback(new MotionPreviewReadback(app, CAPTURE_US));
+                ed.get().findViewById(R.id.btn_play_pause).performClick();
+            });
             for (int i = 0; i < 40 && captured == null; i++) {
                 Thread.sleep(500);
                 File[] found = app.getCacheDir().listFiles((d, n) -> n.startsWith("motion_preview_") && n.endsWith(".png"));

@@ -135,8 +135,8 @@ function Get-RunId {
 function Resolve-Pushed([string] $ref) {
     # The commit GitHub would build for this branch or full commit id, or "" if it is neither.
     if ($ref -match '^[0-9a-fA-F]{40}$') { return $ref.ToLower() }
-    $line = & git ls-remote origin "refs/heads/$ref" | Select-Object -First 1
-    if ($line) { return ($line -split "\s+")[0] }
+    $lines = @(& git ls-remote origin "refs/heads/$ref")   # not piped to -First 1: that kills git and leaves exit code 255
+    if ($lines) { return ($lines[0] -split "\s+")[0] }
     return ""
 }
 
@@ -344,7 +344,7 @@ function Get-CachedDebug([string] $id, $a) {
         $whole = $true
         $helper = Join-Path $PSScriptRoot "cloud\apk_delta.py"
         if ((Test-Path $helper) -and (Get-Command python -ErrorAction SilentlyContinue)) {
-            $bases = Get-BaseApks
+            $bases = @(Get-BaseApks)   # @(): a single path must not become a string, or @bases splats its letters
             $env:JC_GH_TOKEN = Get-GitHubToken
             try { & python -I $helper $Repo $a.id $tmp @bases | Out-Host; $code = $LASTEXITCODE }
             finally { Remove-Item Env:JC_GH_TOKEN }

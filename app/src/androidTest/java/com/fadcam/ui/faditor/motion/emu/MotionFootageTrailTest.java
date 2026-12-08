@@ -105,7 +105,7 @@ public final class MotionFootageTrailTest {
             });
             Thread.sleep(300);
             MotionEmu.ins().runOnMainSync(() -> slowPlayback(ed.get()));
-            for (int i = 0; i < 40 && captured == null; i++) {
+            for (int i = 0; i < 240 && captured == null; i++) {
                 Thread.sleep(500);
                 File[] found = app.getCacheDir().listFiles((d, n) -> n.startsWith("motion_preview_") && n.endsWith(".png"));
                 if (found != null && found.length > 0) captured = found[0];
@@ -131,17 +131,18 @@ public final class MotionFootageTrailTest {
     }
 
     /**
-     * Plays the preview at a fifth of real time (the player only; editor time is unchanged).
-     * The emulator's software GPU draws a few frames a second while playing, so at full speed
-     * the preview keeps frames 200-300 ms apart and a trail has nothing to reach back to (12-07
-     * run: "oldest=0 kept=3"). Slowed, it draws each frame, as a real phone's GPU does at full
-     * speed; the Note 9 check plays at full speed.
+     * Plays the preview at 1/40 of real time (the player only; editor time is unchanged).
+     * The emulator's software GPU draws about one frame a second while playing, so at full
+     * speed the preview keeps frames far apart and a trail has nothing to reach back to (12-07
+     * runs: "oldest=0 kept=3" at full speed, two sharp copies at a fifth). Slowed, it draws each
+     * frame with its flow ready, as a real phone's GPU does at full speed; the Note 9 check
+     * plays at full speed.
      */
     private static void slowPlayback(FaditorEditorActivity a) {
         try {
             java.lang.reflect.Field f = FaditorEditorActivity.class.getDeclaredField("playerManager");
             f.setAccessible(true);
-            ((com.fadcam.ui.faditor.player.FaditorPlayerManager) f.get(a)).setPlaybackSpeed(0.2f, true);
+            ((com.fadcam.ui.faditor.player.FaditorPlayerManager) f.get(a)).setPlaybackSpeed(0.025f, true);
         } catch (ReflectiveOperationException e) {
             throw new AssertionError("could not slow the preview", e);
         }

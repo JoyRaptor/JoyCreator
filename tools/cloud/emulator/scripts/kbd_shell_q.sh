@@ -9,10 +9,10 @@ tap_text "Remove this recording"; settle 5
 fresh_main --es open_overlay trash
 tap 1017 2100; settle 3
 scroll_tap "Classic" 3; settle 4
-tap 273 555; settle 3
-shot trash_tapped; list_ui trash_tapped
-tap 520 2058; settle 3
-if [ -z "$(box_point)" ]; then hold 273 555 1200; settle 3; shot trash_held; tap 520 2058; settle 3; fi
+# a tap opens the player; holding the card selects it
+hold 273 555 1200; settle 3
+shot trash_held; list_ui trash_held
+tap_text "btn_trash_delete_selected" || tap_text "=DELETE" || tap 520 2058; settle 3
 shot row068_sheet
 check row068
 finish

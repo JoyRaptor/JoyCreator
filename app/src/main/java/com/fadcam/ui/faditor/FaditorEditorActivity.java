@@ -36893,6 +36893,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 // Re-attach when refilled, normalise to null when emptied — setFx does both.
                 item.setFx(textFx);
                 refreshAfterMarqueeBatchDelete();
+                // A text's effects are drawn by the GL composite's plan (textFxPipFor), rebuilt on a playhead tick that
+                // never comes while paused: re-run it, as the image host does, or the paused picture keeps the old value.
+                requestGlPreviewResync();
                 scheduleAutoSave();
             }
             @Override public void recordUndo(@NonNull String label, @NonNull Runnable redo,

@@ -10,13 +10,16 @@ Rules checked:
   - TextOverlayItem.wantsGlPreviewTextFx is "not an image, not hidden, has active effects";
   - sync() switches the composite on for a text whose effects need it;
   - the plan's picture branch lets such a text through to host.imagePipFor (which ends in textFxPipFor);
-  - wantsGlExport still keeps texts out (hasExportFx is image-only), so the export does not draw the text twice.
+  - wantsGlExport still keeps texts out (hasExportFx is image-only), so the export does not draw the text twice;
+  - the text drawer's Effects tab re-runs the composite on a change (requestGlPreviewResync), or a paused picture keeps
+    the old value (Note 9, 12-07: Exposure moved to +3 while paused, the words stayed at -3's 32 until play).
 """
 import re
 import sys
 
 ITEM = "app/src/main/java/com/fadcam/ui/faditor/model/TextOverlayItem.java"
 CTRL = "app/src/main/java/com/fadcam/ui/faditor/compositor/FxLivePreviewController.java"
+EDITOR = "app/src/main/java/com/fadcam/ui/faditor/FaditorEditorActivity.java"
 
 
 def body_of(src: str, signature: str) -> str:
@@ -60,9 +63,17 @@ def main() -> int:
     elif "wantsGlPreviewTextFx()" not in gate.group(1):
         bad.append("the plan never asks host.imagePipFor for a text with effects: " + gate.group(1))
 
+    editor = open(EDITOR, encoding="utf-8").read()
+    tab = body_of(editor, "private View buildTextFxTab(")
+    changed = body_of(tab, "public void onFxChanged()")
+    if not changed:
+        bad.append("could not find the text drawer's onFxChanged")
+    elif "requestGlPreviewResync()" not in changed:
+        bad.append("the text drawer's onFxChanged never re-runs the GL composite: a paused picture goes stale")
+
     for b in bad:
         print("FAIL:", b)
-    print("text fx route: %d checks, %d failed" % (4, len(bad)))
+    print("text fx route: %d checks, %d failed" % (5, len(bad)))
     return 1 if bad else 0
 
 

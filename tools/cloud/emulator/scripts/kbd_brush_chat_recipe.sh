@@ -492,8 +492,44 @@ open_chat() { chat_open && return 0; tap_text "btn_ai_assistant" >/dev/null 2>&1
 
 through_intro
 settle 3
-adb shell am force-stop "$PKG"
-adb shell am start -n "$PKG/com.fadcam.ui.faditor.FaditorEditorActivity" --es faditor_video_uri file:///sdcard/Download/kbd_silence.mp4 >/dev/null
+# A project whose clip has sound. The emulator's APK cannot probe a new video (FFmpegKit has no x86_64 library and the
+# app dies), so the demo project's saved file is given the 7 s clip (tone, quiet, tone) as its one clip.
+tap_text "demo project" >/dev/null 2>&1; settle 20
+adb shell am force-stop "$PKG"; settle 2
+PJ=$(adb shell "ls -t /data/data/$PKG/files/faditor/projects/*/project.json" | head -1 | tr -d '\r')
+PROJ=$(basename "$(dirname "$PJ")")
+echo "project=$PROJ file=$PJ"
+adb exec-out cat "$PJ" > /tmp/project.json
+cp /tmp/project.json "$OUT/project_before.json"
+python3 - /tmp/project.json <<'PY'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+
+def find(o):
+    if isinstance(o, dict):
+        if isinstance(o.get("timeline"), dict) and "clips" in o["timeline"]:
+            return o["timeline"]
+        for v in o.values():
+            t = find(v)
+            if t:
+                return t
+    return None
+
+tl = find(d)
+c = tl["clips"][0]
+print("clip keys", sorted(c))
+for k in list(c):
+    if "image" in k.lower() or "solid" in k.lower():
+        del c[k]
+c.update({"sourceUri": "file:///sdcard/Download/kbd_silence.mp4", "inPointMs": 0, "outPointMs": 7000, "sourceDurationMs": 7000})
+tl["clips"] = [c]
+json.dump(d, open(p, "w"))
+PY
+cp /tmp/project.json "$OUT/project_after.json"
+adb push /tmp/project.json "$PJ" >/dev/null
+adb shell "rm -f $PJ.bak; chmod 666 $PJ"
+adb shell am start -n "$PKG/com.fadcam.ui.faditor.FaditorEditorActivity" --es faditor_project_id "$PROJ" >/dev/null
 settle 15
 for k in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 2; done
 shot studio_with_clip

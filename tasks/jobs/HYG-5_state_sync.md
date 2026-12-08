@@ -80,3 +80,8 @@ Still open: the whole-product pass, inherited "~" rows, and the many "Help: pend
   standing pictures only (the code now uses the real solver by default); the live pill is said to be in every room
   (it is attached to the main screens only); "low-bandwidth export" is the Draft (fast) chip or Quality Low;
   motion detect Sensitivity and Post-roll are on the Motion Lab screen. Not checked on a device.
+
+**2026-12-06 pass (Claude Opus 5.5, thread "Refresh feature list and store assets", docs only, no phone):**
+- [x] Commits of 12-05 evening and 12-06 read (Avatar ship checklist lanes C to P, HERO-1, TWEEN-LIVE, Smart Detection, hover sweep, lobby idle): STATE already had rows for all but the Avatar checklist; `avatar.room` now records 42 of 43 ticked on the Note 9 by the checker, the new Use it / Export / Sprite sheet / Layers tree / tips / frost, and item 43 still open.
+- [x] The four stale wordings from the 12-05 help sweep fixed, each checked in the code: Avatar characters in Studio move (`CharacterPosers` defaults to `SolverPoser`); the small-file export is Quality Low or the Draft chip (`ExportProfilePlan`); the live pill is attached in `MainActivity` only; motion Sensitivity and Post-roll are in Settings › Motion Lab. TextLab's last row no longer says the room is planned.
+- [ ] Still open: the whole-product pass, the inherited "~" rows, re-checking every 🔴 / 🟡 row.

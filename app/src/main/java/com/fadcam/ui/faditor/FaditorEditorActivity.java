@@ -11273,7 +11273,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * slide). Returns -1 when unknown (caller fills the preview).
      */
     /** The generated black spacer's filename — a gap, never content. See firstAspectBearingClip. */
-    private static final String GAP_IMAGE_NAME = "faditor_gap_black.png";
+    private static final String GAP_IMAGE_NAME = com.fadcam.ui.faditor.model.NoFilmCanvas.SPACER_FILE;
 
     /**
      * The first clip whose shape may define the canvas — never a generated black spacer.
@@ -11287,8 +11287,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * canvasPreset on disk read "original" the whole time, which is why nothing looked wrong
      * in the project file.
      *
-     * <p>Skips gap spacers and keeps looking. Falls back to the first clip when a project is
-     * nothing BUT spacers, so behaviour is unchanged for every project without one.</p>
+     * <p>Skips gap spacers and keeps looking. A project that is nothing BUT spacers (no film: a blank audio
+     * project with a picture layer over the automatic black) has none, and returns null: its canvas is
+     * {@link com.fadcam.ui.faditor.model.NoFilmCanvas}, the export's own answer. It used to fall back to the
+     * 16x16 spacer, so it previewed square and exported 9:16 (DOOR-4 limit, 12-05).</p>
      */
     @Nullable
     private Clip firstAspectBearingClip() {
@@ -11298,10 +11300,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
             Clip c = tl.getClip(i);
             if (c == null) continue;
             android.net.Uri u = c.getSourceUri();
-            if (u != null && String.valueOf(u).endsWith(GAP_IMAGE_NAME)) continue;
+            if (u != null && com.fadcam.ui.faditor.model.NoFilmCanvas.isSpacer(String.valueOf(u))) continue;
             return c;
         }
-        return n > 0 ? tl.getClip(0) : null;
+        return null;
     }
 
     private float resolveCanvasAspect() {
@@ -11327,7 +11329,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         if (project.getTimeline().getClipCount() > 0) {
             Clip c = firstAspectBearingClip();
-            if (c == null) return 16f / 9f;
+            // No film (only the black spacer): the export's portrait canvas, so preview and file agree.
+            if (c == null) return com.fadcam.ui.faditor.model.NoFilmCanvas.aspect();
             com.fadcam.ui.faditor.model.GeneratedSource gs = c.getGeneratedSource();
             if (gs != null && gs.width > 0 && gs.height > 0) {
                 return (float) gs.width / gs.height;
@@ -12188,13 +12191,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // the background (the service exports an edit-immune snapshot, so returning
         // to a live editor is safe); otherwise it just dismisses the overlay.
         // Cancelling stays on the explicit Cancel button only.
-        findViewById(R.id.export_btn_back).setOnClickListener(v -> {
-            if (isExportRunning()) {
-                minimizeExportToBackground();
-            } else {
-                hideExportProgress();
-            }
-        });
+        findViewById(R.id.export_btn_back).setOnClickListener(v -> exportScreenBack());
 
         // Tapping the thin progress stripe re-opens the minimized export overlay.
         if (exportProgressStripe != null) {
@@ -12409,8 +12406,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         if (cancelBtn != null) cancelBtn.setVisibility(View.GONE);
                         if (exportBtnDone != null) exportBtnDone.setVisibility(View.VISIBLE);
 
-                        View backBtn = findViewById(R.id.export_btn_back);
-                        if (backBtn != null) backBtn.setVisibility(View.INVISIBLE);
+                        // The back arrow stays: it closes the finished screen back to the editor (Note 9, 12-05: made
+                        // invisible here, it took no taps, and a tap where it had been did nothing).
 
                         // Export is done — the running-indicator stripe no longer applies.
                         hideExportProgressStripe();
@@ -12571,6 +12568,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     chatPane.finish();
                     return;
                 }
+                // The export screen covers the whole editor: Back closes it, as its arrow does, before anything
+                // hidden under it (Note 9, 12-05: Back went to the drawers underneath and "press again to exit").
+                if (exportScreenBack()) return;
                 // The Stage 2 all-tools drawer closes on back before anything else.
                 if (toolsDrawer != null && toolsDrawer.isShowing()) {
                     toolsDrawer.dismiss();
@@ -15869,6 +15869,21 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         reacquirePreviewIfReleased();
         JoyToast.done(this, R.string.studio_toast_exporting_in_background_edits_won_t, Toast.LENGTH_LONG).show();
+    }
+
+    /**
+     * Back on the export screen, from its arrow or the phone's Back: a running export goes to the background (it is
+     * never cancelled here, Cancel stays its own button); a finished or stopped one closes back to the editor. False
+     * when no export screen is up, so Back goes on to the editor.
+     */
+    private boolean exportScreenBack() {
+        if (exportProgressOverlay == null || exportProgressOverlay.getVisibility() != View.VISIBLE) return false;
+        if (isExportRunning()) {
+            minimizeExportToBackground();
+        } else {
+            hideExportProgress();
+        }
+        return true;
     }
 
     /** Re-open the export overlay from the minimized state, keeping live progress. */

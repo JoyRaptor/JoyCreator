@@ -4,6 +4,10 @@
 
 > **Owner, 2026-12-06:** the "Avatar only until 12-11" pause is **lifted** (new account, full speed on all of Joy Creator). Any "after 11 Dec" / "after 12-11" in this card or in its side branch's resume note no longer applies: resume now. The session that held this job is gone and its BOARD claim was released; claim it afresh. Where it stopped: [move triage](../audits/MOVE_TRIAGE_20261206.md).
 
+## 12-06 evening: Note 9 check (owed-checks session)
+
+- ⏳ Not landed, not proven. On the Note 9 the keyboard does not open at all from robot taps in the Rename project sheet or the Export sheet, on this branch and on an older build alike (the puppet name field does open it), so the lift could not be seen. Needs a pen or finger check on the phone.
+
 ## Why it matters (for the user)
 Every question, warning and progress box in Joy Creator looks like one studio and has Joybot in it, doing something that
 fits the moment (binning the clip, taking notes while you type, joining film while it exports). Today they are a mix of

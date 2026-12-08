@@ -2,6 +2,10 @@
 
 **Milestone:** M3  ·  **State:** 🟡 inventory done 10-28 → [`audits/fadcam_inventory_20261028.md`](../audits/fadcam_inventory_20261028.md); first clean rebuild landed 12-05 (d02bf8502; Note 9 look owed); S19/S20 answered  ·  **Owner:** lead  ·  **Checked:** 2026-12-05
 
+## 12-06 evening: Note 9 check (owed-checks session)
+
+- ✅ Classic doors landed on `joy-creator`. Note 9: Capture bar Records → Library on Recordings, Studio → Library on Projects, Settings › Storage Location › Recently deleted → Recently deleted; leaving the editor also lands in the Library. Library options › Classic Records not re-tried on the phone (the cloud run opened Classic Studio list).
+
 ## Why it matters
 The owner wants Joy Creator completely and legally free of FadCam: take the ideas, not the code, and
 rebuild every feature he values with full parity so the tie can be cut. FadCam is licensed under the
@@ -90,3 +94,9 @@ Addendum at the end of [fadcam_inventory_20261028.md](../audits/fadcam_inventory
 | Dual camera | 3,000 | Owner: keep or cut |
 | Wear watch | 2,400 | Owner: cut for launch? |
 | Classes nothing calls | about 4,500 | S10 (owner's yes) |
+
+## 2026-12-06: classic doors re-pointed (branch `claude/free1-classic-doors-20261206`, NOT landed): resume note
+
+- **Built (75e871beb):** the ordinary ways in no longer open the classic FadCam screens. The Capture screen's bottom bar (Records, Studio), a swipe across the tabs, the recording-saved notification, the Records shortcut and the Capture stats card now open the Library on Recordings or Projects. The classic Studio list's "view in Recordings" opens Exports. Storage settings' "Recently deleted" row now opens Recently deleted (it used to open the classic Trash). The Library's "Classic Records" and "Classic Studio list" rows still reach the old screens (`MainActivity.openClassicTab`), and so does Recently deleted's "Classic trash" (owner ruling f). The classic Records is no longer built hidden at every start. Code: new `ui/ClassicTabs` (pure), `MainActivity` (bar listener, `switchFragment`, `openRecordsTab`, `openClassicTab`), `LibraryFragment.leaveFor`, `StorageSettingsFragment`.
+- **Proof so far:** `run-classictabs.sh` passes 14/14, and 2 fail without the classic-door check. Cloud emulator run 47709119801 (script `classic_doors`): the APK compiles, nothing crashed, and the log shows "classic tab 1 replaced by the Library" for the notification and shortcut doors. "Classic Studio list" from the Library's options opened the classic list, so that door works. **Not settled:** the screen dumps after the bar taps, the notification, the shortcut and the Storage row show the screen underneath (Capture or the lobby), not the Library. Either the overlay is missing from uiautomator dumps or the Library did not show. The screenshots could not be downloaded from the cloud session (artifact host blocked), so look at `build\cloud\emulator-47709119801\phone\` on the PC first. The bar taps on Records/Studio logged no "replaced" line, because the bar listener opens the Library itself and never calls `switchFragment`.
+- **Left:** (1) read those screenshots; if the Library is missing, fix it and re-run `classic_doors`. (2) Note 9 check: Capture bar Records and Studio, Settings > Where recordings are saved > Recently deleted, and Library options > Classic Records. (3) Land it on joy-creator, add a STATE row, update the roadmap row. Still open from before: restyling the classic screens themselves is not planned. They stay reachable only behind the "Classic" rows until S10.

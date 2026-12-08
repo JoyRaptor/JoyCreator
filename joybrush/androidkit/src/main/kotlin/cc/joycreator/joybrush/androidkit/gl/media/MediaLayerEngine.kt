@@ -1467,7 +1467,13 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
     private fun culler(): cc.joycreator.joybrush.core.media.WaterCull? =
         if (!cullWater || atlas != null || wf != 1 || w < 16 || h < 16) null
         else cull ?: cc.joycreator.joybrush.core.media.WaterCull(w / 16, h / 16).also { cull = it }
-    private fun forgetCull() { cull?.reset(); waterPhase = -1; lastWaterParts = null }
+    private fun forgetCull() { cull?.reset(); waterPhase = -1; lastWaterParts = null; cullGen++ }
+    /** [forgetCull]s so far: a measurement asked for before the last one describes water that is no longer there. */
+    private var cullGen = 0
+    private var actGen = 0
+    /** [waterSteps] when the newest measurement the culler took was asked for, and when the one on its way was. */
+    private var measuredAtSteps = 0L
+    private var actSteps = 0L
 
     /** What the newest measurement found ([cullWater]): WaterCull.RUNNING, DAMP or DRY; -1 before one. */
     var waterPhase = -1; private set
@@ -1733,7 +1739,10 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
             WaterBlocks.plan(cellsI, hrI, wf, blockSide, skip + it.dry(cellsI))
         }
         // Only where the water is ([cullWater]); a job that dries everything at once draws all of it.
-        val parts = if (host != null || evapOverride != null) null else culler()?.parts(cellsI)?.map {
+        // The newest measurement is [waterSteps] - [measuredAtSteps] steps old, and this job runs [ran] more: water may have
+        // spread a cell a step past what it found (the seam, Note 9 2026-12-06).
+        val reach = (waterSteps - measuredAtSteps + ran).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+        val parts = if (host != null || evapOverride != null) null else culler()?.parts(cellsI, reach = reach)?.map {
             floatArrayOf(it[0].toFloat(), it[1].toFloat(), it[2].toFloat(), it[3].toFloat())
         }
         lastWaterParts = parts
@@ -2201,6 +2210,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         GLES30.glReadPixels(0, 0, aw, ah, GLES30.GL_RGBA, GLES30.GL_FLOAT, 0)
         GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, 0)
         actFence = GLES30.glFenceSync(GLES30.GL_SYNC_GPU_COMMANDS_COMPLETE, 0)
+        actSteps = waterSteps; actGen = cullGen
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
         return true
     }
@@ -2223,7 +2233,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         GLES30.glBindBuffer(GLES30.GL_PIXEL_PACK_BUFFER, 0)
         if (mapped == null) return null
         lastActivity = out; activitySeq++
-        culler()?.let { waterPhase = it.reading(out, WetConstants().minMm.toFloat()) }
+        if (actGen == cullGen) culler()?.let { waterPhase = it.reading(out, WetConstants().minMm.toFloat()); measuredAtSteps = actSteps }
         return out
     }
 

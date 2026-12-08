@@ -2,6 +2,10 @@
 
 **Milestone:** M1  ·  **State:** 🟡 built 9-13 to 9-16; little phone proof since  ·  **Owner:** open (the "Puppeteering UI design research" session is stale: last real work 9-17; start fresh from this card)  ·  **Checked:** 2026-10-27
 
+## 12-06 evening: Note 9 check (owed-checks session)
+
+- ✅ Lone Dangle fix landed on `joy-creator`. Note 9 (combined test build of the parked fixes): one Pin on the chest, a lone Dangle on the tail tip of a stick figure: the figure stays upright at 0:00 and while playing. Not seen: a live take where the tail swings and settles; replay after reopening.
+
 ## Why it matters
 Animating characters is one of the studio's headline wings, and the largest built-but-unproven block in
 the app. Puppet code has barely changed since 9-17, so this card is still accurate.
@@ -60,6 +64,21 @@ of the figure > Dangle, tap the tip of a tail that has no bone. Not fixed here.
 - Follow voice: after the first press nothing on screen changed for more than 6 seconds before the keys appeared (not
   timed closely).
 - Not tried: export of any of this, replay of a Dangle after reopening the project, flipped titles.
+
+## 12-06 lone Dangle tipping: FIXED on a side branch, not landed yet (resume here)
+Branch `claude/dangle-tipping-20261206` (not merged into `joy-creator`; the owner asked to wrap up for cloud credits).
+- **Cause:** the dangle bake started every chain hanging straight down from its anchor and gravity held it there. A tail
+  drawn sideways was dropped under the middle pin at 0:00; with one ordinary pin, two handles can only show that as the
+  whole figure turning onto its side (with two pins, the legs got dragged round).
+- **Fix:** puppet dangle chains now rest in their DRAWN shape (`DangleSim.Params.holdRestShape`, set by
+  `PuppetDangleBake`): left alone nothing moves; when the anchor moves the tail lags, swings past and settles back.
+  Gravity becomes how hard it pulls back. The avatar preview keeps the old hanging behaviour (flag off by default).
+- **Proof so far:** puppet harness all green (new checks for the exact Note 9 case, the two-pin case, lag/swing/settle);
+  cloud Studio tests passed (run 47708841182); debug APK built (run 47708838456). Cloud emulator before/after runs with
+  the new script `dangle_lone` both completed (47708973961 on joy-creator, 47708977336 on the branch) but their
+  screenshots were NOT looked at yet (fetch with `cloud-build.ps1`, compare `closed_at_zero`). Artifacts expire after a few days.
+- **Owed:** the Note 9 check (repro above; expect the figure upright at 0:00, then a short live take: tail swings and
+  settles), then land on `joy-creator`, flip STATE row `avatar.dangle-lone-pin` and roadmap row 19 / ANI-1.
 
 ## Specs, handoffs and evidence
 - [SPEC_20260915_PUPPET_UI.md](../SPEC_20260915_PUPPET_UI.md), [SPEC_20260904_PUPPET_ARCHITECTURE.md](../SPEC_20260904_PUPPET_ARCHITECTURE.md), [PUPPET_FINISH_LEDGER.md](../PUPPET_FINISH_LEDGER.md)

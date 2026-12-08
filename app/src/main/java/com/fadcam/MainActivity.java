@@ -710,6 +710,12 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
             }
             
             if (targetPosition != -1) {
+                // Records and the Studio list open the Library over this screen (ClassicTabs):
+                // the bar keeps showing where you are, so the tap is not marked as a switch.
+                if (com.fadcam.ui.ClassicTabs.isClassic(targetPosition)) {
+                    openLibraryFor(targetPosition);
+                    return false;
+                }
                 // Always use instant switch with fade animation
                 switchFragment(targetPosition, true);
             }
@@ -2110,16 +2116,9 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
     }
 
     private void scheduleTabPrewarm() {
-        View container = findViewById(R.id.fragment_container);
-        if (container == null) {
-            return;
-        }
-        container.postDelayed(() -> {
-            if (isFinishing() || isDestroyed()) {
-                return;
-            }
-            prewarmFragmentIfMissing(1);
-        }, 400L);
+        // Tab 1 (the classic Records) used to be built hidden 400 ms after every start. Only the
+        // Library's "Classic Records" row opens it now (FREE-1, 12-06), so that was work for a
+        // screen nobody lands on. prewarmFragmentIfMissing stays for a tab that earns it again.
     }
 
     private void prewarmFragmentIfMissing(int position) {
@@ -2156,7 +2155,16 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
      */
     public void switchFragment(int position, boolean animate) {
         FLog.d("FragmentNav", "switchFragment: Called with position=" + position + ", animate=" + animate + ", current=" + currentFragmentPosition);
-        
+
+        // FREE-1 (12-06): every ordinary door to the classic FadCam Records and Studio list (a
+        // swipe, the recording-saved notification, the shortcut, Joybot) lands on the Library.
+        // Only openClassicTab, behind the Library's own "Classic ..." rows, still goes there.
+        if (com.fadcam.ui.ClassicTabs.replaced(position, currentFragmentPosition, classicDoorOpen)) {
+            FLog.d("FragmentNav", "switchFragment: classic tab " + position + " replaced by the Library");
+            openLibraryFor(position);
+            return;
+        }
+
         if (position == currentFragmentPosition) {
             FLog.d("FragmentNav", "switchFragment: Already showing position " + position + ", returning");
             return; // Already showing this fragment
@@ -2331,8 +2339,28 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
      * step after finishing an export and had nowhere to go before.</p>
      */
     public void openRecordsTab() {
-        if (bottomNavigationView != null) {
-            bottomNavigationView.setSelectedItemId(R.id.navigation_records);
+        // FREE-1 (12-06): the export just made is in the Library's Exports, not the classic Records.
+        com.fadcam.ui.library.LibraryFragment.open(this, com.fadcam.ui.library.LibraryKind.EXPORTS, false);
+    }
+
+    /** The Library over this screen, on the chip that replaces a classic tab (Recordings or Projects). */
+    private void openLibraryFor(int classicTab) {
+        com.fadcam.ui.library.LibraryFragment.open(this, com.fadcam.ui.ClassicTabs.replacementKind(classicTab), false);
+    }
+
+    /** True only while {@link #openClassicTab} runs: the one way past {@link com.fadcam.ui.ClassicTabs}. */
+    private boolean classicDoorOpen;
+
+    /**
+     * The classic FadCam Records (1) or Studio list (3), on purpose: the Library's "Classic Records" and
+     * "Classic Studio list" rows (owner ruling f keeps them one tap away). Every other door opens the Library.
+     */
+    public void openClassicTab(int position) {
+        classicDoorOpen = true;
+        try {
+            switchFragment(position, true);
+        } finally {
+            classicDoorOpen = false;
         }
     }
 

@@ -68,21 +68,19 @@ saved setting and the maths exist but nothing on screen uses them: no toggle, pl
   the other suites Gradle's configuration cache fails before any test, a tooling fault); APK built.
 - Refused plainly with a sentence (plays the frames): turned/scaled watercolour washes, captured lines, tile boards.
 
-## Resume note (paused 12-06 by the orchestrator: budget to Avatar until 12-11)
-- Landed on `joy-creator` at `98b6aa100`: pieces 1-4 and the docs (cloud: jb-core 3139, jb-androidkit 1487,
-  jb-android 755, none failed).
-- Branch `claude/tween-live-970f80` adds (NOT on joy-creator yet) `dd29d81d2`: the probe reports why a second
-  in-between is missing and proves a loop reuses instead of redrawing (`TweenPreviews.renders`). APK built in the
-  cloud (run 47606576569); its download was stopped by the pause.
-- Note 9 run 1 (`c2cc4db62`, 12-05, 30 °C, 1293 saved files unchanged): PASS for the on-screen in-between
-  (4 of 28 tiles changed), export = screen exactly (10 tiles), plain tick hides it, document/lines/undo untouched.
-  FAIL at "a second in-between was not kept" (tick 1 after tick 2): either refused (sentence not captured then) or
-  drawn empty. The cache logic is fine (read); the document object is stable, so not a cache reset.
-- Next: `cloud-build.ps1 fetch 47606576569`, write a receipt, Home under the lock, then
-  `run_native_probe.py <fresh dir> tweenProbe --receipt ... --install --lane "Tween live"`; read the failure, fix,
-  rerun until the real-edit oracle phase passes; then land `dd29d81d2` + fix, owner hands-on look, card/STATE/roadmap.
-- Also owed: unexpected-exception refusals should show a plain sentence (not the exception text), a tick box for
-  the menu row, Play-all export.
+## Resume note (12-06, "Tween live fix", stopped early: owner asked to save cloud credits)
+- Work branch `claude/tween-fix-20261206` (pushed; NOT on joy-creator): the old branch's probe commit, a cloud
+  emulator script `tools/cloud/emulator/scripts/tween_probe.sh`, and probe wording that says why kept in-betweens
+  were dropped. This card's broken "×" (saved as cp1252) is fixed on joy-creator.
+- **The bug reproduces on the cloud emulator** (no phone needed): runs 47708204950 and 47709453430 fail at
+  "The loop drew a kept in-between again (renders 1, held 3, dropped because: not dropped)". So the kept half-way
+  in-between is NOT cleared by `TweenPreviews.show`'s document/revision reset; `cache.get` misses (or the entry is
+  evicted) after export + a plain tick, and it is drawn again. Run 1's Note 9 failure ("a second in-between was not
+  kept") is very likely the same fault. Ruled out: lines revision change, document object change, engine clear paths.
+- Next: log cache hits/misses/evictions in `TweenPreviews.show` (or write a JVM test with a fake `Gpu` replaying the
+  probe's order: show half, renderOnce, hide, show half, show quarter), fix, rerun `tween_probe` on the emulator,
+  then the Note 9 probe and the owner's hands-on look; then land the branch.
+- Phone check owed: Note 9 `tweenProbe` after the fix.
 
 ## Specs, handoffs and evidence
 - [JB-5.40 tweens spec](../joybrush/specs/JB-5.40_tweens.md) (decisions T1-T9).

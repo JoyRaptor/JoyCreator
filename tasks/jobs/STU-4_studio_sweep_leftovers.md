@@ -2,6 +2,10 @@
 
 **Milestone:** M1  ·  **State:** 🟡 11-10: the 10-28 red items fixed and built, partly phone-checked (see "Fixed 11-10"); was 🔨 re-checked 10-28 (code scout + Note 9 agent pass 4): most items already fixed; three new bugs found  ·  **Owner:** lead  ·  **Checked:** 2026-11-14
 
+## 12-06 evening: Note 9 check (owed-checks session)
+
+- 🟡 `claude/studio-fixes-20261206` landed on `joy-creator` (all cloud suites green). Note 9: a sound-only project now draws its ruler and playhead, but **the sound clip itself is still not drawn** (no waveform, nothing to tap) until a picture is added; then it shows. The no-film preview is the tall 9:16 frame. Not tried on the phone: lobby resize (needs a window resize) and the big share-in progress line.
+
 ## Why it matters
 Small rough edges the device sweeps found. Each one is the kind of thing that makes an app feel unfinished.
 
@@ -310,3 +314,10 @@ voiceover lane jumps the film under it too (one rule: a jump is a jump of the wh
   hand-built rows in the audio and puppet tabs, `GradientRampEditorView` checkbox, `LinkTool` chip face.
 - Seen on the way, not looked into: a blank audio project holding only one picture layer reads 00:00 on the cloud
   emulator and shows no ruler.
+
+## 12-06 resume note (sound-only timeline, black sides)
+Branch `claude/studio-fixes-20261206` (pushed, NOT landed; thread "Fix the open Studio bugs", 12-06, wrapped up early to save credits).
+- ✅ built, not phone-checked: **a sound-only project draws its timeline** (ruler, sound rows, playhead). `EditorTimelineView` measured itself by the spine alone and returned early with no clip; new `timeline/DrawnSpan` gives the span (spine, or the last sound's end when there is no spine). Projects with a spine are measured exactly as before. Test `run-drawnspan.sh` (failed 7 of 14 before). Cloud debug build of `bc800f4` green.
+- 🔴 **black sides on a one-frame export: cause still not found.** Read so far: the base video arrives at the canvas Presentation already 9:16 (overlays are right, only the picture is pillarboxed), so suspect the decoded frame size/rotation on that path (possibly the motion-blur `recordedAvatarRun` / `FootageFrameProcessor` route, since the narrowed projects without follow-voice keys passed). Next: pull "Untitled 14" from the Note 9 (project JSON, the video's size and rotation, logcat of a single-frame export: `single-frame:` line).
+- Owed on the Note 9: the sound-only timeline (scrub, Play), then land.
+- Emulator script `tools/cloud/emulator/scripts/studio_bugs.sh` shows all of these; it prints small pictures into the job log (`IMG <name> <base64 jpeg>`) for sessions that cannot download artifacts.

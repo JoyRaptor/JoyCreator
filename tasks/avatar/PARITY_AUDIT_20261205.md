@@ -137,6 +137,7 @@ Key: ⬜ open · ↩️ sent back · ✅ ticked
 | 2026-12-06 | 13 | ↩️ | 14eab7508 | Pin and label cover the other eye; zoom looser than the pilot (the lead expected this) |
 | 2026-12-06 | 13, 39 | ✅ | 42ed622b8 | Lanes L and M seen side by side on the Note 9 |
 | 2026-12-06 | 43 | ↩️ | 42ed622b8 | Final re-measure: character alone in Perform slows to 22 ms after ~15 s idle |
+| 2026-12-06 | 43 | owed | 3271567a | Lane O/P fixes and the scene undo fix landed; Note 9 re-measure still owed |
 
 ---
 

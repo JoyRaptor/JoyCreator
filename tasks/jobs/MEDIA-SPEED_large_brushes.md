@@ -4,6 +4,45 @@
 
 Owner, 2026-10-31: larger brushes felt far too slow, wants 10-20x. He was on Palette knife 1 and large watercolour, Note 9.
 
+## 12-06 evening: media speed 3 on the Note 9 (owed-checks session): NOT landed, and a seam found
+
+- **Paint-only copy (`claude/media-speed-3`, 0238cd04a) vs base (`claude/media-speed-3-base`, ddb6b72):** alternating installs
+  base, new, base, new; Wash, Round, Mop, Granulating wash at 256 px tilted (0.2, 0.35), scribble + fastC, 3 runs each; Oil round
+  and Palette knife 1 at 256 px, 2 runs. 0 refusals anywhere. Second pair (busy p50 base -> new): Granulating 65.0 -> 55.9,
+  Mop 65.4 -> 61.2, Round 64.8 -> 68.8, Wash 67.4 -> 87.1 ms (slower). Oil and knife swing by 2-3x between runs of the same
+  build. The first base run logged no strokes. Run-to-run noise (about 5-20 ms) swamps the expected 1 ms: **no real gain shown, not
+  landed.** The probe build was not run.
+- **BUG: a straight horizontal seam in watercolour washes** (owner saw it from across the room, 12-06 about 19:05; caught at
+  19:07-19:08 in the bench, symmetry on, wet brushes at 256 px tilted). A pale wash stops dead on a straight horizontal line at
+  about y = 1536 px on the 1080x2220 screen (3 x 512), and in the next frame another pale wash starts on the same line.
+  Pictures: [`screens/watercolour-seam-20261206/`](../screens/watercolour-seam-20261206/) (`s04_seam_zoom.jpg`, `s05_seam_zoom.jpg`).
+  Caught on the unlanded media-speed-3 build; the owner's sighting was around the base (ddb6b72) run, so it is probably on main
+  too, but that is not proven. Next: repeat the bench on a current main build and watch y = 1536; look at the wet-sheet window
+  or tile edge at 3 x 512.
+
+## 12-07: the seam's cause and fix (branch `claude/wash-seam-fix`)
+- **Cause:** the wet sheet only works the water out in the blocks that held water at the last measurement plus a ring one
+  block (16 cells) wide (`WaterCull`, `cullWater`). Measurements come about every 8 frames, each frame runs several steps, and a
+  thin film moves a cell a step, so it crossed the ring into blocks that were not worked out and stopped dead there, on the
+  straight edge of the drawn squares. Coming back into the set, those blocks woke with stale water: the "next wash starts on
+  the same line".
+- **Fix:** the ring grows by one cell for every step run since the measurement was asked for (`WaterCull.parts(reach)`;
+  `MediaLayerEngine` keeps the step count of each measurement and drops a measurement asked for before a reset). Same cells,
+  same look; only more of the dry edge is worked out while water spreads. JVM test `theRingGrowsWithTheStepsSinceTheMeasurement`.
+- Needs: Note 9 repeat of the bench (wet brushes 256 px tilted, symmetry on), watch y = 1536 px; frame times vs before.
+- **12-07 Note 9 result: the seam is gone.** Cloud debug build of 30d11bb9e (compiled cleanly, no fix needed). The 12-06
+  evening bench repeated: Wash, Round, Mop, Granulating wash at 256 px, tilt (0.2, 0.35), scribble + fastC, 2-way symmetry,
+  wet sheet on; once with 3 runs each, once with a 20 s settle after each stroke so the water spreads and dries on screen.
+  Screenshots every 3 s (100 frames). A straight-edge scan (row step averaged over the width, sign agreeing across 60 px
+  segments) scores the 12-06 seam pictures 4.7-6.8 at y = 1535; every frame today scores 0.4-0.9 in y = 1500-1570, and the
+  highest anywhere (2.4-3.2) are the curved tops of the strokes, not straight lines. By eye the pale washes cross y = 1536
+  with soft irregular edges. Pictures: [`screens/watercolour-seam-20261207/`](../screens/watercolour-seam-20261207/)
+  (`wash_dry_zoom.jpg`, `granulating_dry_zoom.jpg`, `round_wet_zoom.jpg`: y = 1350-1750; `wash_dry_full.jpg`).
+  Busy p50 (ms, scribble runs 1-3 / fastC runs 1-3): Wash 69.9 57.2 61.1 / 54.2 71.8 108.0; Round 73.1 55.3 60.6 / 54.6
+  18.4 68.0; Mop 68.4 54.6 55.1 / 61.3 67.5 61.3; Granulating 71.5 56.9 50.2 / 61.4 46.8 23.5. Same range as 12-06
+  (55-87 ms, run-to-run noise as before); 0 refusals. Phone 28.4 -> 32.2 C over the session, no throttling seen.
+  Not checked: the owner's own painting by pen. Not landed (lead's call).
+
 ## Found
 - Oil stepped every 0.3 mm at any size. A size-scaled step is on `engine/media-speed` (`PasteBrush.stepScale`).
 - Oil collapses once behind: a whole stroke can land in 3 frames. A per-frame budget is on the branch (`PasteSpacing.behind`).

@@ -2,6 +2,10 @@
 
 **Milestone:** M3 (alongside M1/M2)  ·  **State:** 🔨 Remote Studio restyled and locked (11-15); Smart Detection restyle next  ·  **Owner:** open (lead assigns per piece)  ·  **Checked:** 2026-11-15
 
+## 12-06 evening: Note 9 check (owed-checks session)
+
+- ✅ The two agent-made test videos ("Camera 2026-12-05 19.38" and "19.50") erased from Recently deleted (owner's 12-06 ruling: agent-made test videos may be erased). Smart Detection's new look seen on the Note 9 (flat chips, empty Story Board). Capture → On motion starts and waits ("Recording paused") with the detector loaded (Play smoke copy). Still not run: a recording actually started by motion, Detect marks on the timeline, front and back as two files (each needs a moving subject or a dual-camera setup). Capture is back on **Always**.
+
 ## Why it matters
 The owner, 10-28: "we were actually going to rebrand a lot of those features and fold it in, because multi-camera and
 the ability to discover objects in a scene can be really useful." FadCam's best mechanics become Joy Creator features

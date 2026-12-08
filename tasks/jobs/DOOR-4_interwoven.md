@@ -2,6 +2,10 @@
 
 **Milestone:** M2  ·  **State:** 🟡 partly built (Studio to JoyBrush landed 12-05)  ·  **Owner:** open; each flow with the owning wing's lead  ·  **Checked:** 2026-12-05
 
+## 12-06 evening: Note 9 check (owed-checks session)
+
+- 🟡 Studio › Add › Add image › "Paint on this frame in JoyBrush" opens JoyBrush on the frame; the phone's Back returns to the same Studio project with nothing changed. A robot swipe pans the canvas instead of painting, so a painted stroke coming back as a layer still needs the pen (owner try).
+
 ## Why it matters
 "Interconnected, interwoven": a drawing should become a video clip, a look should go on a timeline, a
 character should be usable everywhere, and the Library should show all of it. Today some of these exist,
@@ -85,3 +89,7 @@ a bigger picture with paper round it. Back to Studio now always sends the drawin
   path; a follow-up for the Studio lane. With a video the canvas and the export agree.
 - The board export icon's Send to Studio (an image/animation board) does not carry the way back; the whole drawing does.
 - The one-time "how it goes back" line was not caught in the emulator's pictures (taken a few seconds late).
+
+## 12-06 resume note: video-less preview vs export shape
+Branch `claude/studio-fixes-20261206` (pushed, NOT landed; thread "Fix the open Studio bugs", 12-06, wrapped up early to save credits).
+- ✅ built, not checked on a screen: a project with no film (only the black spacer) previews 9:16 like its export (`model/NoFilmCanvas`, used by `FaditorEditorActivity.resolveCanvasAspect` and `ExportManager.inferSourceDims`; the preview used to measure the 16x16 spacer and draw a square). Test `run-nofilmcanvas.sh` (failed before). Not changed: an image-only project with real photos still exports 1080x1920 while the preview takes the photo's shape (worth a look). Owed: emulator/Note 9 look, then land.

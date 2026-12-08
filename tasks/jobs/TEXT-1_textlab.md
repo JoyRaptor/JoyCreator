@@ -628,12 +628,15 @@ The two 12-05 Note 9 faults and the small ones seen beside them. Each: a test th
 | `run-textlabroom.sh` ran only on the PC; it had in fact stopped compiling (TlLookFiles needs BuildConfig and JoyBrush's PlainWords), hidden by its output filter | org.json stand-in when the runner has no jar, `stubs-textlabroom/` for the two missing classes, a missing test class fails the run; joins `run-studio-all.sh` (so `cloud-build.ps1 test <ref> studio` runs it) | 40 of 40 on the PC; first cloud run found the compile fault |
 
 Cloud: Studio suites 181 of 181 on `b16ab1ce3`; 182 of 182 with the room's checks on the commit that fixed them.
-**Note 9: not done.** 12-08 11:45 the Note 9 was not attached to the PC (no USB device, its Wi-Fi address did not answer,
-a fresh adb server saw nothing). Owed before landing, with the build of the branch's last commit: the lobby card
-(label, playing sheet), the Studio round trip (Titan > Edit in TextLab > Gold Crown > Use on the title: Gold Crown lit,
-the saved project's key and name Gold Crown), the wrong-name-on-Save recheck (12-05 fix), the pack screen with a
-one-look pack, and whether Joybot stands over "Delete" in the room's menu (that menu is the pop-up kit's MENU kind:
-a fix there belongs to the UI-DIALOGS lane, which holds `ui/dialogkit/`).
+**Note 9, 12-08 afternoon** (build of `dbcebc6dd`, screenshots in `tasks/screens/textlab-phone/finish-20261208/`):
+
+| Check | Result |
+|---|---|
+| Lobby card for a TextLab look | ✅ "TEST Card 1208b, TEXTLAB LOOK", its sheet playing a frame at a time (`after_lobby_card.png`; `before_lobby_card_other_build.png` = another lane's build: VISLAB LOOK, whole sheet) |
+| Wrong name on Save (12-05 fix) recheck | ✅ both ways: Save as then Save, and rename, undo, Save keep the right name (`save_1..3`) |
+| Pack screen with a one-look pack | ✅ "1 title look" (`pack_one_look.png`) |
+| Joybot over "Delete" in the room's menu | ✅ he stands beside the menu, no word covered (`menu_joybot_beside_not_over.png`); nothing for UI-DIALOGS |
+| Studio round trip Titan > Edit in TextLab > Gold Crown > Use on the title | 🟡 the title wears Gold Crown and, reopened, the Look row lights Royal (Gold Crown) (`studio_4`), but the row that was open during the trip kept Titan lit (`studio_3`). Fixed in `b79bd8b49`: `TextLookRow.Host.openInTextLab(back)` runs the row's `refresh()` once the look is back, and `refresh()` re-lights the chip. Cloud 182 of 182 on it. **Recheck on the Note 9 owed:** 17:05 the orchestrator paused all Note 9 use (a sign-in prompt only the owner may answer) |
 
 Not done here, on purpose: **look quality.** Fire toward the photograph, water with splashes, neon electrode ends and
 blacked-out joins, the drafts below the bar: shader art, which the owner gives to a Fable 5.2 look specialist

@@ -9,28 +9,19 @@ settle 3
 big_heap
 adb logcat -c
 
-for side in 1 0; do
-    s=$([ $side = 0 ] && echo wide || echo tall)
-    adb shell am force-stop "$PKG"; settle 1
-    probe --es do watch
-    adb shell am start -n "$PKG/cc.joycreator.textlab.TextLabActivity" >/dev/null
-    settle 20
-    turn_to $side
-    settle 8
-    xy=""
-    for k in 1 2 3; do
-        tap_text "Joybot, your helper" >/dev/null 2>&1 || probe --es do joybot
-        settle 12
-        xy=$(box_point id:chat_input)
-        [ -n "$xy" ] && break
-    done
-    shot "chat_textlab_$s"
-    if typing "row115_textlab_$s" id:chat_input; then
-        settle 10
-        note_kbd "row115_textlab_${s}_later"
-        close_kbd
-    fi
-done
+# TextLab only stands upright, and its moving preview never lets the screen reader answer: tap the button and the
+# chat box by their places on the 1800x2560 tablet (read off screenshots of the same screen).
+adb shell am force-stop "$PKG"; settle 1
+adb shell am start -n "$PKG/cc.joycreator.textlab.TextLabActivity" >/dev/null
+settle 20
+turn_to 1
+settle 8
+tap 1744 100; settle 15
+shot chat_textlab_tall
+tap 500 2386; settle 6; note_kbd row115_textlab_tall
+settle 12; note_kbd row115_textlab_tall_later
+adb shell dumpsys window | grep -i -m6 'InputMethod' > "$OUT/ime_window.txt"
+close_kbd
 
 rot 0
 finish_script

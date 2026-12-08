@@ -8,10 +8,14 @@ adb shell pm enable com.android.documentsui >/dev/null 2>&1
 settle 10
 grant_folder() {  # in the system folder picker: Documents > JoyCreatorTest > Allow
     settle 5; see picker_open
+    # this emulator's picker shows only Downloads until internal storage is switched on
+    tap_text "More options" >/dev/null 2>&1; settle 2
+    tap_text "Show internal storage" >/dev/null 2>&1 || key 4; settle 3
     tap_text "Show roots" >/dev/null 2>&1; settle 2
-    dump
-    if ! python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "=Documents" | grep -qv '^0$'; then see picker_roots; fi
-    tap_text "=Documents" >/dev/null 2>&1; settle 3
+    see picker_roots
+    tap_text "Android SDK" >/dev/null 2>&1 || tap_text "sdk_gphone" >/dev/null 2>&1 || tap_text "Internal storage" >/dev/null 2>&1; settle 3
+    see picker_storage
+    tap_text "=Documents" >/dev/null 2>&1 || { swipe 540 1700 540 700 400; settle 2; tap_text "=Documents" >/dev/null 2>&1; }; settle 3
     tap_text "JoyCreatorTest" >/dev/null 2>&1; settle 3
     see picker_in_folder
     tap_text "ALLOW ACCESS TO" >/dev/null 2>&1 || tap_text "Allow access to" >/dev/null 2>&1; settle 3

@@ -63,6 +63,11 @@ public abstract class BaseTransparentEditorActivity extends AppCompatActivity {
         getWindow().setNavigationBarColor(0);
         getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         setContentView(getLayoutResourceId());
+        setupTransparentWindow();
+        View content = findViewById(android.R.id.content);
+        applySafeAreaInsets(content);
+        // Without this nothing in the editor is wired: no keyboard, dead tick, white colour dots (12-08).
+        onEditorViewCreated(content);
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
@@ -72,6 +77,19 @@ public abstract class BaseTransparentEditorActivity extends AppCompatActivity {
         });
     }
     
+    /** The drawing canvas floats over every app, this editor included: it steps aside while the editor shows. */
+    @Override
+    protected void onStart() {
+        super.onStart();
+        LocalBroadcastManager.getInstance(this).sendBroadcast(new Intent(ACTION_EDITOR_STARTED));
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        LocalBroadcastManager.getInstance(this).sendBroadcast(new Intent(ACTION_EDITOR_FINISHED));
+    }
+
     /**
      * Setup edge-to-edge layout - make content draw behind system bars
      * but respect their space (system bars have alpha, content beneath is visible)

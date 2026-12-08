@@ -51,7 +51,10 @@ recording). Screens: `tasks/screens/stu-voice-native-20261208/`.
 | Cancel mid-render (3 min clip, cancelled at 38 %, inside the cleaner stage) | ✅ clip keeps its original sound, undo count unchanged, no bake written, the 72 MB working file deleted (`04_`, `05_`) |
 | Errors in the log | ✅ none (no UnsatisfiedLinkError, no crash) |
 | Cloud `studio` suite (run 47967648717) | ✅ 175 passed, 0 failed |
-| Not tried | backgrounding mid-render, 5.1, low storage, a real recording heard by a person |
+| Switch away mid-render (Home at about 15 %, 50 s away, 3 min clip) | ✅ the render keeps going in the background, slower (81 % after 50 s; Android throttles background apps), finishes 4 s after coming back, applied as one undo step, no work file left, result scores the same (gap 32.7 dB) (`06_`, `07_`) |
+| 5.1 clip (12 s, labelled 5.1: tones on FL/FR/LFE/BL/BR, rainy voice on the centre) | ✅ result is a 48 kHz 5.1 FLAC; FL, FR, LFE, BL, BR **sample-for-sample identical** to the source; centre rain gap 9.8 → 36.4 dB (`08_`) |
+| Low storage | ✅ by test, not on the phone: the Note 9 has 222 GB free and is shared by six sessions, so filling it is not safe. The desktop harness (`run-studio-voice-cache.py`) now reports 8 MB free to the production renderer: it refuses before any work, leaves no work file or result behind, and the editor then shows "Could not clean this audio. The original is still available." The test fails when the space check is removed |
+| Not tried | a real recording heard by a person |
 
 Seen on the way (not this job): on this build a blank audio project drew no timeline until a black clip was added;
 `945eca2d2` (STU-4) fixes that and was not in the tested build.
@@ -61,8 +64,7 @@ Superseded: branch `origin/claude/studio-voice-phone-fix-20261206` (padded model
 **Resume note (12-08).** Landed on `joy-creator`. Code: `StudioVoiceDenoiser.java`, `StudioVoiceRender.java`
 (two passes), `StudioVoiceRecipe.java` (`prepareGraph` / `finishGraph`), `cpp/studio_voice_rnn.c` +
 `studio_voice_jni.c`, CMake target `studio_voice`. Desktop harness stands the cleaner in with desktop `arnndn`
-(`tools/jvm-harness/studio-voice/StudioVoiceDenoiser.java`). Owed: the owner listening to his own noisy recording
-on the Note 20; backgrounding, 5.1 and low-storage checks.
+(`tools/jvm-harness/studio-voice/StudioVoiceDenoiser.java`). 12-08 later: switch-away and 5.1 passed on the Note 9, low storage passed in the harness (see the table). Owed: only the owner listening to his own noisy recording on the Note 20.
 
 ## 12-06 evening: Note 9 check (owed-checks session) (superseded by 12-08 above)
 

@@ -1097,7 +1097,7 @@ public final class ChatPane extends android.content.ContextWrapper {
             addBotMessage(com.fadcam.ui.faditor.ai.joybot.LobbyGuide.greeting(did, AiService.ready(this, apiKey)));
         } else if (!AiService.ready(this, apiKey)) {
             // Offline is not a lesser Joybot: everything the buttons do runs on the phone.
-            addBotMessage(com.fadcam.ui.faditor.ai.joybot.Greeting.offline(did));
+            addBotMessage(com.fadcam.ui.faditor.ai.joybot.Greeting.offline(did, room == IdeaEngine.Room.STUDIO));
         } else {
             // The owner's 9-09 words (BOT-A10): who he is talking to, and that costs are the provider's alone.
             String account = null;

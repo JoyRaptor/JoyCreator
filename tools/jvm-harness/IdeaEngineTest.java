@@ -1379,9 +1379,17 @@ public class IdeaEngineTest {
 
         // ── Greeting: the owner's 9-09 empty-state words (BOT-A10, 11-14) ──
         {
-            String off = com.fadcam.ui.faditor.ai.joybot.Greeting.offline("Did you know x.");
+            String off = com.fadcam.ui.faditor.ai.joybot.Greeting.offline("Did you know x.", true);
             check("greeting: offline says free and no account", off.contains("free and with no account"), off);
             check("greeting: offline says how to get more", off.contains("Connect an AI"), off);
+            check("greeting: Studio offers its on-phone editing", off.contains("add captions"), off);
+            // 12-08: VisLab and TextLab promised captions and transcribing with no such buttons below
+            String other = com.fadcam.ui.faditor.ai.joybot.Greeting.offline("Did you know x.", false);
+            check("greeting: outside Studio no video-editing promise",
+                    !other.contains("caption") && !other.contains("transcribe") && !other.contains("slides"), other);
+            check("greeting: outside Studio says what works offline", other.contains("how do I"), other);
+            check("greeting: outside Studio still free, and how to get more",
+                    other.contains("free and with no account") && other.contains("Connect an AI"), other);
             String paid = com.fadcam.ui.faditor.ai.joybot.Greeting.connected("Did you know x.", "My OpenAI", "openai/gpt-5");
             check("greeting: connected names the account and model", paid.contains("Connected to My OpenAI (gpt-5)"), paid);
             check("greeting: never a markup, never sees the bill", paid.contains("never adds a markup and never sees your bill"), paid);

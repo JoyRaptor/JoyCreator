@@ -19,6 +19,7 @@ class TweenFrameCache<K : Any, V : Any>(
 
     /** What is held now, oldest use first (for counting; do not release these). */
     fun values(): List<V> = entries.values.toList()
+    fun keys(): List<K> = entries.keys.toList()
 
     fun get(key: K): V? {
         val value = entries.remove(key) ?: return null

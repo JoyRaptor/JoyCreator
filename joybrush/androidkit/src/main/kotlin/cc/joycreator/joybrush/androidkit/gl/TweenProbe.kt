@@ -154,7 +154,7 @@ internal object TweenProbe {
             val rendersBefore = engine.tweenRenders
             engine.setFramePreviews(half.frames); engine.setTweenPreviews(half.tweens)
             check(engine.tweenRenders == rendersBefore && engine.tweenHeldTextures == heldWhileShown) {
-                "The loop drew a kept in-between again (renders ${engine.tweenRenders - rendersBefore}, held ${engine.tweenHeldTextures}, dropped because: ${engine.tweenLastReset.ifEmpty { "not dropped" }})"
+                "The loop drew a kept in-between again (renders ${engine.tweenRenders - rendersBefore}, held ${engine.tweenHeldTextures} of $heldWhileShown, dropped because: ${engine.tweenLastReset.ifEmpty { "not dropped" }})"
             }
             for (k in keys) check(FrameDuplicatePixels.same(shown[k], engine.readShownTile(layerId, celA, k))) {
                 "The reused in-between differs at (${Tiles.tx(k)},${Tiles.ty(k)})"

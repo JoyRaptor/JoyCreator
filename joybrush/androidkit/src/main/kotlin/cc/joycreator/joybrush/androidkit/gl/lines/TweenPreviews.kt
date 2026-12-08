@@ -74,6 +74,9 @@ internal class TweenPreviews<U : Any>(
     var lastReset = ""
         private set
 
+    /** Probe trace: every cache event since the last [clear] (miss, put, evict, clear with its caller). */
+    val trace = ArrayList<String>()
+
     /**
      * Show [samples] (board id to its in-between) on [doc]. Returns the layers whose shown tiles changed, and the
      * sentences of boards refused for the first time.
@@ -94,7 +97,8 @@ internal class TweenPreviews<U : Any>(
         for ((key, entry) in keys.zip(samples.entries)) {
             if (key.boardId in refused) continue
             val overlay = cache.get(key) ?: try {
-                render(doc, entry.key, entry.value).also { cache.put(key, it) }
+                trace += "miss ${key.fraction} (size ${cache.size}, held ${cache.heldBytes}, keys ${cache.keys()})"
+                render(doc, entry.key, entry.value).also { trace += "put ${key.fraction} ${it.textures} -> ${cache.put(key, it)}" }
             } catch (e: Exception) {
                 refused += key.boardId
                 said += e.message ?: "This tween cannot be drawn yet; the clip plays its frames"
@@ -138,6 +142,7 @@ internal class TweenPreviews<U : Any>(
 
     /** Stop: nothing shown, every in-between freed. Returns the layers that showed one. */
     fun clear(): Set<String> {
+        if (trace.size < 200) trace += "clear by " + Throwable().stackTrace.drop(1).take(3).joinToString(" < ") { it.methodName + ":" + it.lineNumber }
         val had = shown.keys.mapTo(HashSet()) { it.first }
         shown = emptyMap()
         cache.clear()

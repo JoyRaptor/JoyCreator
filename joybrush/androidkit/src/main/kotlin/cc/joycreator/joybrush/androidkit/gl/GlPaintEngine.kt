@@ -3135,7 +3135,7 @@ class GlPaintEngine(
     /** Probe only: in-between textures kept now (the shown one and the cache). */
     internal val tweenHeldTextures: Int get() = tweenPreviews.heldTextures
     internal val tweenRenders: Int get() = tweenPreviews.renders
-    internal val tweenLastReset: String get() = tweenPreviews.lastReset
+    internal val tweenLastReset: String get() = tweenPreviews.lastReset + " trace " + tweenPreviews.trace.joinToString(" | ")
     /** Probe only: the tile the screen shows for this cel now, in-between included (what [buildProjection] reads). */
     internal fun readShownTile(layerId: String, celId: String, key: Long): ByteArray? {
         val layer = layers[layerId] ?: return null

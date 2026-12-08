@@ -118,6 +118,8 @@ public class DualCameraRecordingService extends Service {
     // ── State ──────────────────────────────────────────────────────────
 
     private volatile DualCameraState state = DualCameraState.DISABLED;
+    /** Set once the second camera is asked for in a start; see the first camera's onDisconnected. */
+    private volatile boolean secondCameraAsked;
     private DualCameraConfig config;
     private long recordingStartTime;
     private long pauseStartedAt;
@@ -364,6 +366,7 @@ public class DualCameraRecordingService extends Service {
         // ── Load config ───────────────────────────────────────────────
         config = prefs.getDualCameraConfig();
         state = DualCameraState.INITIALIZING;
+        secondCameraAsked = false;
         isStopping = false;
         camerasOpened = 0;
 
@@ -868,7 +871,11 @@ public class DualCameraRecordingService extends Service {
                     FLog.w(TAG, "Primary camera disconnected: " + camera.getId());
                     camera.close();
                     primaryCameraDevice = null;
-                    transitionToError("Primary camera disconnected");
+                    // A phone that runs one camera at a time drops the first when the second opens.
+                    boolean oneAtATime = secondCameraAsked && state == DualCameraState.INITIALIZING;
+                    transitionToError(oneAtATime
+                            ? getString(R.string.dual_not_at_once)
+                            : "Primary camera disconnected");
                 }
 
                 @Override
@@ -902,10 +909,11 @@ public class DualCameraRecordingService extends Service {
                 return;
             }
 
+            secondCameraAsked = true;
             cameraManager.openCamera(secondaryId, new CameraDevice.StateCallback() {
                 @Override
                 public void onOpened(@NonNull CameraDevice camera) {
-                    if (isStopping) {
+                    if (isStopping || state == DualCameraState.ERROR) { // the person has been told
                         camera.close();
                         return;
                     }

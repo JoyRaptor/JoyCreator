@@ -160,7 +160,7 @@ public final class MotionFootageTrailTest {
                 ed.get().findViewById(R.id.btn_play_pause).performClick();
                 slowPlayback(ed.get());
             });
-            for (int i = 0; i < 240 && captured == null; i++) {
+            for (int i = 0; i < 400 && captured == null; i++) {
                 Thread.sleep(500);
                 MotionEmu.ins().runOnMainSync(() -> slowPlayback(ed.get()));   // a loop wrap may reset it
                 File[] found = app.getCacheDir().listFiles((d, n) -> n.startsWith("motion_preview_") && n.endsWith(".png"));
@@ -187,7 +187,7 @@ public final class MotionFootageTrailTest {
     }
 
     /**
-     * Plays the preview at 1/40 of real time (the player only; editor time is unchanged).
+     * Plays the preview at 1/80 of real time (the player only; editor time is unchanged).
      * The emulator's software GPU draws about one frame a second while playing, so at full
      * speed the preview keeps frames far apart and a trail has nothing to reach back to (12-07
      * runs: "oldest=0 kept=3" at full speed, two sharp copies at a fifth). Slowed, it draws each
@@ -199,7 +199,7 @@ public final class MotionFootageTrailTest {
         try {
             java.lang.reflect.Field f = FaditorEditorActivity.class.getDeclaredField("playerManager");
             f.setAccessible(true);
-            ((com.fadcam.ui.faditor.player.FaditorPlayerManager) f.get(a)).setPlaybackSpeed(0.025f, true);
+            ((com.fadcam.ui.faditor.player.FaditorPlayerManager) f.get(a)).setPlaybackSpeed(0.0125f, true);
         } catch (ReflectiveOperationException e) {
             throw new AssertionError("could not slow the preview", e);
         }
@@ -244,8 +244,18 @@ public final class MotionFootageTrailTest {
         return hit;
     }
 
+    /**
+     * Scaled down and laid on black, as the screen shows it: the preview's own buffer keeps a
+     * crop's side bars transparent (the present draws them black), the export writes them black.
+     * Compared with their transparency, a 4:3 crop read 19% apart where the picture was ~3%.
+     */
     private static Bitmap small(Bitmap b) {
-        return Bitmap.createScaledBitmap(b.copy(Bitmap.Config.ARGB_8888, false), CW, CH, true);
+        Bitmap scaled = Bitmap.createScaledBitmap(b.copy(Bitmap.Config.ARGB_8888, false), CW, CH, true);
+        Bitmap shown = Bitmap.createBitmap(CW, CH, Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas canvas = new android.graphics.Canvas(shown);
+        canvas.drawColor(android.graphics.Color.BLACK);
+        canvas.drawBitmap(scaled, 0, 0, null);
+        return shown;
     }
 
     private static double pct(double share) { return Math.round(share * 10000) / 100.0; }

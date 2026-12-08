@@ -95,7 +95,9 @@ public final class PackOpenActivity extends Activity {
         for (Map.Entry<String, Integer> c : counts.entrySet()) {
             if (c.getKey().equals("later")) continue;
             if (what.length() > 0) what.append(", ");
-            what.append(c.getValue()).append(' ').append(c.getKey());
+            // "Brushes: 1" reads right for one and for many, in every language ("1 brushes" did not).
+            String kind = c.getKey();
+            what.append(Character.toUpperCase(kind.charAt(0))).append(kind.substring(1)).append(": ").append(c.getValue());
         }
         StringBuilder msg = new StringBuilder();
         if (!p.author.isEmpty()) msg.append(p.version.isEmpty() ? getString(R.string.textlab_pack_by, p.author)

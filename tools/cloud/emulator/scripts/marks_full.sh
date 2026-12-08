@@ -16,7 +16,7 @@ open_marks() {
     dump popup; grep -q "Marks &amp; regions" /tmp/ui.xml || { tap_text " mark"; settle 3; }
 }
 close_marks() { tap_text "Close bookmarks and regions" >/dev/null 2>&1 || key KEYCODE_BACK; settle 2; }
-mp4s() { adb shell "find /sdcard /data/data/$PKG -name '*.mp4' 2>/dev/null" | tr -d '\r' | sort; }
+mp4s() { adb shell "find /sdcard/ /data/data/$PKG/ -name '*.mp4' 2>/dev/null" | tr -d '\r' | sort; }
 
 through_intro
 settle 3

@@ -3,7 +3,7 @@
 # (emulator.yml turns them on for scripts named capture_*). The mic is silent (-noaudio), so On sound is not tried here.
 . "$HERE_LIB/lib_app.sh"
 
-videos() { adb shell "find /sdcard /data/data/$PKG -name '*.mp4' 2>/dev/null" | tr -d '\r' | sort; }
+videos() { adb shell "find /sdcard/ /data/data/$PKG/ -name '*.mp4' 2>/dev/null" | tr -d '\r' | sort; }
 new_videos() { videos > /tmp/after.txt; comm -13 /tmp/before.txt /tmp/after.txt; }
 cap_log() { adb logcat -d -v time | grep -E "Motion|DualCam|SecondCamera|RecordingService|SoundTrigger|CaptureTrigger" | grep -v -E "^\s*$" ; }
 

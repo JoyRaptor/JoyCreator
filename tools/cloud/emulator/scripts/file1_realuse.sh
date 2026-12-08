@@ -28,7 +28,7 @@ echo "== top of the folder after:"; adb shell "ls -p $F | grep -c -v / ; ls -p $
 echo "######## B: the folder is gone when recording starts"
 adb shell am force-stop "$PKG"; settle 2
 adb shell mv $F /sdcard/Documents/JoyCreatorMoved
-adb shell "find /sdcard /data/data/$PKG -name '*.mp4' 2>/dev/null" | tr -d '\r' | sort > /tmp/before.txt
+adb shell "find /sdcard/ /data/data/$PKG/ -name '*.mp4' 2>/dev/null" | tr -d '\r' | sort > /tmp/before.txt
 adb logcat -c
 adb shell am start -n "$PKG/com.fadcam.MainActivity" --ei navigate_to_tab 0 >/dev/null; settle 10
 for k in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 2; done
@@ -37,7 +37,7 @@ tap_text "buttonStartStop" || echo "NO start button"
 settle 3; shot recording_started; list recording_started 40
 settle 10; tap_text "buttonStartStop" || echo "NO stop button"
 settle 12; shot recording_stopped
-adb shell "find /sdcard /data/data/$PKG -name '*.mp4' 2>/dev/null" | tr -d '\r' | sort > /tmp/after.txt
+adb shell "find /sdcard/ /data/data/$PKG/ -name '*.mp4' 2>/dev/null" | tr -d '\r' | sort > /tmp/after.txt
 echo "== new recordings:"; comm -13 /tmp/before.txt /tmp/after.txt
 adb logcat -d | grep -i -E "effectiveStorageMode|keeping|inside the app|unreachable|joy.?folder" | head -15
 adb logcat -d -s AndroidRuntime:E | tail -30

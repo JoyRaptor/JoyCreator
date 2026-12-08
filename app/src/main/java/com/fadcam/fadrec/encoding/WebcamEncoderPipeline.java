@@ -295,13 +295,29 @@ public class WebcamEncoderPipeline {
             format.setInteger(MediaFormat.KEY_BIT_RATE, Math.max(500_000, bitrate));
             format.setInteger(MediaFormat.KEY_FRAME_RATE, framerate);
             format.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, VIDEO_IFRAME_INTERVAL);
+            // A profile without a level is refused by OMX encoders (Android 10 and older: error -38),
+            // so the pair goes together, and an encoder that still refuses gets the plain request.
             format.setInteger(MediaFormat.KEY_PROFILE,
                     MediaCodecInfo.CodecProfileLevel.AVCProfileBaseline);
+            format.setInteger(MediaFormat.KEY_LEVEL, MediaCodecInfo.CodecProfileLevel.AVCLevel31);
             format.setInteger(MediaFormat.KEY_BITRATE_MODE,
                     MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_VBR);
 
             videoEncoder = MediaCodec.createEncoderByType(VIDEO_MIME_TYPE);
-            videoEncoder.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
+            try {
+                videoEncoder.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
+            } catch (Exception refused) {
+                FLog.w(TAG, "Encoder refused the full webcam format, trying the plain one", refused);
+                videoEncoder.release();
+                MediaFormat plain = MediaFormat.createVideoFormat(VIDEO_MIME_TYPE, width, height);
+                plain.setInteger(MediaFormat.KEY_COLOR_FORMAT,
+                        MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
+                plain.setInteger(MediaFormat.KEY_BIT_RATE, Math.max(500_000, bitrate));
+                plain.setInteger(MediaFormat.KEY_FRAME_RATE, framerate);
+                plain.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, VIDEO_IFRAME_INTERVAL);
+                videoEncoder = MediaCodec.createEncoderByType(VIDEO_MIME_TYPE);
+                videoEncoder.configure(plain, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
+            }
             encoderInputSurface = videoEncoder.createInputSurface();
             FLog.d(TAG, "Webcam video encoder initialized: " + width + "x" + height);
         } catch (Exception e) {

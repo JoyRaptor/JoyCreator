@@ -176,3 +176,7 @@ First-pass drawings exist only on the options page (12-04, `64b170440`): 12 tip-
 ## Files and traps
 - `tasks/design/JOYBRUSH-UI-options.html` (first pass); `joybrush-android/src/main/res/drawable/` (delivery).
 - ICON-1 is the icons lane for rooms and tools: share one style; message it through `tasks/BOARD.md`.
+
+## 12-08 phone-check sweep (cloud emulator; the Note 9 was not reachable, so nothing here is a phone pass)
+
+- emulator screenshot pass of the JoyBrush tools and shelf ([shots](../screens/phone-sweep-20261208/rooms_1.jpg)): several previews on the **Unibrush** shelf are blank (Taper, Fade, Texture, Round, Chisel, Living). It may be the emulator's graphics; **check on the Note 9**.

@@ -36,3 +36,8 @@ home, lab, records sidebars and the mini-app sheet. All six now have a name (str
 - Batch 2 (this commit): the remaining 36 views, text buttons get a plain English label string; rows and containers get a tooltip so TalkBack still reads their child text.
 - Coverage: `python -B tools/check_hover_code.py` failed on 36 before the batch and passes at 0 now. It fails on any new click-listened view built in code with no name or tooltip.
 - Owed: Note 9 long-press sample in each room (phone unplugged 12-05; the owner approved this step, the landing does not wait on it); plain Dialog and PopupWindow menus; custom-drawn canvas views (JoyBrush).
+
+## 12-08 phone-check sweep (cloud emulator; the Note 9 was not reachable, so nothing here is a phone pass)
+
+- ✅ emulator: press-and-hold shows the label in the lobby, Studio, VisLab, TextLab, JoyBrush, Library, Capture, Avatar and Joybot's chat (run 48100626380, [shots](../screens/phone-sweep-20261208/hover_1.jpg)).
+- Seen: JoyBrush's Opacity control shows no label on a hold (it is a drag control); Studio's magnet opens its settings on a hold, as its label says. S Pen or mouse hover is still owed on a phone.

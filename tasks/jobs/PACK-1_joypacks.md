@@ -186,3 +186,8 @@ Where a `.joypack` and what is inside it live in the person's Joy Creator folder
 7. **Size limits** (already in `PackInstaller`): 300 MB and 5,000 files per pack; a pack is read whole before anything is written.
 
 Not decided here (owner or later job): the pack manager screen (list, remove, update; after launch), pack signing and the shop, JoyBrush's brush shelf reading `Supplies/Packs/`.
+
+## 12-08 phone-check sweep (cloud emulator; the Note 9 was not reachable, so nothing here is a phone pass)
+
+- ✅ emulator: a `.joypack` with one brush opens, Install, its files land in `Supplies/Packs/`, it is listed in Joy packs, Remove shows **Put back** (run 48100619871, [shots](../screens/phone-sweep-20261208/pack.jpg)).
+- Fixed on `claude/eloquent-visvesvaraya-098a94` (not landed): the install card said "1 brushes"; it now says "Brushes: 1". Note 9 still owed.

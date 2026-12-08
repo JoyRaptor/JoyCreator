@@ -81,3 +81,8 @@ screen (S17) was already built 11-23. One new fix: a VisLab look deleted while t
 folder's Trash when it is back (`JoyFolder.trashCopy`, `run-vislab-home.sh` 31, failed first). Details and the owed
 phone check: the report's "Third pass" section. Left: the phone sitting, J6 (engine lane), and VL3, SP5 and X1
 (still parked).
+
+## 12-08 phone-check sweep (cloud emulator; the Note 9 was not reachable, so nothing here is a phone pass)
+
+- ✅ emulator, owed item (0): Library, **Bring back an earlier copy**, pick, confirm: the project returns to the copy, opens in Studio, and the version it replaced is kept (run 48113801288, [shots](../screens/phone-sweep-20261208/safe1_bringback.jpg)). The kept copy was placed by the test.
+- ⬜ item (5), TextLab save with the folder away: not possible on the emulator (each look preview takes 60 to 100 s and touches stall). Items (1) to (4) and (6) not run. Note 9 owed.

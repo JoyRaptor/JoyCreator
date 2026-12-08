@@ -8,7 +8,9 @@ seek() { local i; for i in 1 2 3 4; do has "$1" && return 0; swipe_up_sheet; don
 export_open() {
     adb shell am force-stop "$PKG"
     adb shell "run-as $PKG rm files/faditor/projects/$PID_KBD/tone.wav"
-    adb shell am start -n "$EDITOR" --es faditor_project_id "$PID_KBD" >/dev/null; settle 10
+    settle 2
+    adb shell am start -n "$EDITOR" --es faditor_project_id "$PID_KBD" >/dev/null; settle 6
+    adb shell settings put system user_rotation 0; settle 1; adb shell settings put system user_rotation "$ROT"; settle 5
     got_it
     go "=OK" 2; has "=Done" && go "=Done" 2
     go "btn_export" 5

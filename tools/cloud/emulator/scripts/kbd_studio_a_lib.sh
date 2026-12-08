@@ -136,7 +136,7 @@ typing() {
     shot "$1_before"
     adb shell input tap $xy
     settle 6
-    note "$1: $(kbd_state) box=$xy"
+    note "$1: $(kbd_state) box=$xy $(adb shell dumpsys input | grep -m1 -o 'SurfaceOrientation: [0-9]' | tr -d '\r')"
     shot "$1"
     return 0
 }

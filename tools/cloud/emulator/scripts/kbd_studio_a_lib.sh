@@ -130,10 +130,12 @@ note() { echo "$1" | tee -a "$OUT/real.txt"; }
 typing() {
     local xy
     xy=$(box_point "${2:-0}")
+    [ -z "$xy" ] && { settle 3; xy=$(box_point "${2:-0}"); }
+    [ -z "$xy" ] && { settle 3; xy=$(box_point "${2:-0}"); }
     if [ -z "$xy" ]; then note "$1: NO TEXT BOX FOUND"; look "$1_nobox"; return 1; fi
     shot "$1_before"
     adb shell input tap $xy
-    settle 3
+    settle 6
     note "$1: $(kbd_state) box=$xy"
     shot "$1"
     return 0

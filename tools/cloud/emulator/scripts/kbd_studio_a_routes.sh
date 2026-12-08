@@ -33,9 +33,27 @@ cap_open() { tl_hold cc; got_it; has "Save as my style" || has "=Fit"; }
 r11() { cap_open && seek_drawer "Save as my style" && go "Save as my style" 3; }
 r12() { cap_open && seek_drawer "Import style from text" && go "Import style from text" 3; }
 r09() { cap_open && go "=Fit" 3 && go "Words per caption" 3; }
-r10() { cap_open && go "=Fit" 3 && go "Max lines" 3; }
-r07() { cap_open && { hold_text "=Captions" 1200; settle 3; has "Rename"; }; }
-r08() { tl_tap sound 2; got_it; tool tool_captions; settle 2; hold_text "=Captions" 1200; settle 3; has "Rename"; }
+r10() { cap_open && go "=Fit" 3 && { tap_text "=Max lines" 1; settle 3; }; }
+r07() { cap_open && { hold_pill; settle 3; has "Rename"; }; }
+r08() { tl_tap sound 2; got_it; tool tool_captions; settle 2; hold_pill; settle 3; has "Rename"; }
+# hold the first track pill in the caption drawer's head (its name is its description)
+hold_pill() {
+    local xy
+    dump >/dev/null
+    xy=$(python3 - /tmp/ui.xml <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+root = ET.parse(sys.argv[1]).getroot()
+for n in root.iter("node"):
+    if n.get("content-desc") in ("Captions", "Voice") and n.get("clickable") == "true":
+        x0, y0, x1, y1 = map(int, re.findall(r"\d+", n.get("bounds")))
+        if y0 < 110:
+            print((x0 + x1) // 2 - 30, (y0 + y1) // 2)
+            break
+PY
+)
+    [ -n "$xy" ] || return 1
+    hold $xy 1200
+}
 seek_drawer() { has "$1" && return 0; return 1; }
 
 # ── transcript panel ──

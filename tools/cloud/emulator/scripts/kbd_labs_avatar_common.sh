@@ -21,6 +21,24 @@ head_in_hand() {
 # confirm: close the keyboard if it is up and press the pop-up's OK
 confirm() { close_kbd; go "=OK" 4; }
 
+# row 97 (the name a part card asks for: a new shape) needs a part that takes shapes: the body
+row97() {
+    open_room
+    go "=Set up" 4
+    go "Every layer of the file" 4; go "Body: take it in hand" 4; go "Back to the card" 3
+    shot body_card; list_ui body_card 60
+    for i in $(seq 1 20); do
+        has "A new pose of this part" && break
+        has "Add pins around it" && go "Add pins around it" 4
+        has "A new pose of this part" && break
+        if [ "$SIDE" = side ]; then swipe 1800 900 1800 500 500; else swipe 540 2000 540 1550 500; fi
+        settle 1
+    done
+    go "A new pose of this part" 4 && judge 97 "$SIDE" && leave
+}
+
+[ "$PART" = e ] && row97
+
 if [ "$PART" = a ]; then
     open_room
     shot room; list_ui room 40
@@ -36,9 +54,7 @@ if [ "$PART" = a ]; then
         reach "Give this colour set another name" && go "Give this colour set another name" 4 && judge 96 "$SIDE" && leave
     }
 
-    open_room
-    go "=Set up" 4; head_in_hand
-    reach "A new pose of this part" && go "A new pose of this part" 4 && judge 97 "$SIDE" && leave
+    row97
 
     open_room
     go "=Set up" 4; head_in_hand
@@ -46,45 +62,42 @@ if [ "$PART" = a ]; then
 fi
 
 if [ "$PART" = b ]; then
+    adb shell mkdir -p /sdcard/Documents/JoyCreatorTest
+    adb shell am force-stop "$PKG"; settle 2; launch_app; settle 10
+    choose_folder || echo "choose_folder stopped early" | tee -a "$OUT/real.txt"
+
     open_room
     go "=Arrange" 4
     go "The stance" 3
     head_in_hand
-    shot arrange_card; list_ui arrange_card 60
     reach "Give this stance a new name" && go "Give this stance a new name" 4 && judge 99 "$SIDE" && leave
 
     open_room
-    go "Export: keep it" 6
+    go "Export: keep it" 12
     shot export_sheet; list_ui export_sheet 60
     for i in 1 2 3 4 5 6; do
+        kbd_up && break
         [ -n "$(box_point -1)" ] && break
         swipe $(($(screen_w) / 2)) $(($(screen_h) * 6 / 10)) $(($(screen_w) / 2)) $(($(screen_h) * 3 / 10)) 400; settle 2
     done
     shot export_name_row
-    judge 103 "$SIDE" -1 && leave
+    judge 103 "$SIDE" -1 && { settle 3; shot row103_later; leave; }
 
-    # row 100 needs a character of one's own in the menu: choose a Joy Creator folder, rename Topps and keep it
-    SAVED="$SIDE"
-    rot 0
-    adb shell mkdir -p /sdcard/Documents/JoyCreatorTest
-    adb shell am force-stop "$PKG"; settle 2; launch_app; settle 10
-    choose_folder || echo "choose_folder stopped early" | tee -a "$OUT/real.txt"
+    # row 100 needs a character of one's own in the menu: rename Topps and keep it
     open_room
     go "Tap to rename this character" 4 && { box=$(box_point); adb shell input tap $box; settle 2; adb shell input text Two; settle 1; confirm; }
     settle 5
     go "Menu: your characters" 5
-    shot menu_before; list_ui menu_before 50
-    if ! has ": open"; then echo "100: no cards" >> "$OUT/real.txt"; fi
     tap_text "Save" >/dev/null 2>&1; settle 6
-    shot menu_after_save; list_ui menu_after_save 50
     if ! has "Create new scene"; then go "Menu: your characters" 5; fi
+    shot menu; list_ui menu 50
     dump
     xy=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "Two: open")
     [ -z "$xy" ] && xy=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "Topps: open" 1)
     if [ -n "$xy" ]; then
         hold $xy 1200; settle 4
-        shot card_menu; list_ui card_menu 30
-        go "=Rename" 4 && judge 100 "$SAVED" && leave
+        shot card_menu
+        go "=Rename" 4 && judge 100 "$SIDE" && leave
     else
         echo "100: no saved character card" | tee -a "$OUT/real.txt"
     fi
@@ -97,8 +110,11 @@ if [ "$PART" = c ]; then
     go "=Set up" 4
     shot scene_setup; list_ui scene_setup 70
     reach "=Name it" && go "=Name it" 4 && judge 101 "$SIDE" && leave
+    # row 102: one's own shots can be named on the empty stage (inside a scene they only offer Remove)
+    open_room
+    has "Leave" && go "=Leave" 4
     go "=Perform" 4
-    shot scene_perform; list_ui scene_perform 70
+    shot empty_perform; list_ui empty_perform 40
     has "Keep the view the camera has now" || { go "The director" 4; go "=Shots" 5; }
     shot shots; list_ui shots 70
     go "Keep the view the camera has now" 5

@@ -4,6 +4,12 @@
 
 > **Owner, 2026-12-06:** the "Avatar only until 12-11" pause is **lifted** (new account, full speed on all of Joy Creator). Any "after 11 Dec" / "after 12-11" in this card or in its side branch's resume note no longer applies: resume now. The session that held this job is gone and its BOARD claim was released; claim it afresh. Where it stopped: [move triage](../audits/MOVE_TRIAGE_20261206.md).
 
+## 12-07: preview/export mismatch fixed, NOT landed yet (branch `claude/stu7-trails-fix-20261207`, pushed)
+
+- **Cause:** one playing frame got an empty trail plan, `FootageTrailRings` threw "Empty trail", and the preview's indexed footage route switched itself off for the session, so the playing preview drew the one-frame blur. Also fixed: the preview dropped its trail whenever the flow was late or frames were far apart (one rule now, `FootageTrailPlan.keeps`, used by both hosts); skipped preview frames are weighed by the time they cover (`smearPeriodUs`, max 100 ms); a paused frame keeps the trail it just played instead of the one-frame blur.
+- **Proof:** PC `footagetrail` 70 checks, 9 planted faults (incl. the old empty rule); `motionlayer` 36/36; Studio CI 175/175; cloud emulator all 15/15 (run 47982161223), foottrail preview 2.17% off the trail export vs 8.15% off one frame (47982185013), planted fault fails 8.58% (47983851789). **Note 9, full speed, real GPU: preview 0.07% off the trail export, 8.28% off one frame.** (Emulator test plays at 1/40 speed: its software GPU draws ~1 frame a second.)
+- **Next exact action:** Note 9 `MotionFootageTransitionTest` (APKs in `build/cloud/joycreator-defaultDebugTest-a84b7a43d/`, already installed on the Note 9 with the test APK); loop and crop trail cases have no test yet; then rebase on joy-creator, land, STATE + ROADMAP rows, remove BOARD claim.
+
 ## 12-06 evening: Note 9 check (owed-checks session)
 
 - ❌ Not landed. The trails branch's full cloud emulator run (47708045454, `claude/land-stu7-trails-20261206`) fails 1 of 15: "the playing preview draws the trail the export draws: footage-trail preview vs trail export 8.85%, vs one-frame export 2.18%" with no planted fault. The preview does not show the long trail the export draws, so no phone check was spent on it. Next: make the preview draw the trail, re-run `stu7-motion-emulator` all.

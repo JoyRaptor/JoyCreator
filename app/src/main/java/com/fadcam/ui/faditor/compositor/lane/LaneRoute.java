@@ -33,6 +33,10 @@ import java.util.List;
 public final class LaneRoute {
     /** The reason for any change of clock inside the piece; the C4 capture tools match it. */
     public static final String TIME_MAPPED = "transition, loop, cut or retime";
+    // A spine clip's SPEED is no longer one (12-08): export retimes it before the lanes draw
+    // (SpeedChangeEffect, then the lane composite on editor time, as every overlay effect), the
+    // preview draws the player's frame at the playhead; MotionOrderParityTest's 2x case proves
+    // both, on the right frame. A sped PiP is still refused (plainPip): not proven yet.
 
     private LaneRoute() {}
 
@@ -68,7 +72,7 @@ public final class LaneRoute {
         if (clip == null) return "no spine clip";
         // Any transition in the project, not just this piece's (preview cannot tell pieces yet).
         if (timeline.hasTransitions() || piece.transition() || piece.loopBefore() || piece.cut()
-                || clip.hasLoopExtension() || clip.hasRemovedSpans() || clip.getSpeedMultiplier() != 1f) {
+                || clip.hasLoopExtension() || clip.hasRemovedSpans()) {
             return TIME_MAPPED;
         }
         if (timeline.hasWaveformOverlays()) return "waveforms";

@@ -90,6 +90,42 @@ PY
 }
 r20() { move_tab && go "Type a time" 3; }
 r01() { go "=Keyboard check" 3; }
+
+# ── title drawer, the look rows ──
+tap_drawer_effects() {
+    local xy
+    dump >/dev/null
+    xy=$(python3 - /tmp/ui.xml <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+root = ET.parse(sys.argv[1]).getroot()
+for n in root.iter("node"):
+    if n.get("content-desc") == "Effects" and n.get("clickable") == "true":
+        x0, y0, x1, y1 = map(int, re.findall(r"\d+", n.get("bounds")))
+        if 110 < y0 < 300:
+            print((x0 + x1) // 2, (y0 + y1) // 2)
+            break
+PY
+)
+    [ -n "$xy" ] || return 1
+    adb shell input tap $xy; settle 3
+}
+# a second sound lane and a cross-fade between the two (replaces the project the next "fresh" copies)
+xf_seed() {
+    python3 - /tmp/kbd_project.json /tmp/kbd_xf.json <<'PY'
+import copy, json, sys
+d = json.load(open(sys.argv[1]))
+tl = d["timeline"]
+b = copy.deepcopy(tl["audioClips"][0])
+b.update(id="kbd-audio-2", label="Tone two", layerId="kbd-lane-2", offsetMs=0)
+for k in ("transcripts", "activeTranscript"):
+    b.pop(k, None)
+b["captionsEnabled"] = False
+tl["audioClips"].append(b)
+tl["audioCrossfades"] = [{"id": "kbd-xf", "lowerLaneId": "kbd-lane-2", "startMs": 1000, "endMs": 4000, "toLaneAbove": True}]
+json.dump(d, open(sys.argv[2], "w"))
+PY
+    adb push /tmp/kbd_xf.json /data/local/tmp/kbd_project.json >/dev/null
+}
 r17() { go "time_current" 3; }
 r21() { tool tool_canvas && { has "Custom" || swipe_up_sheet; } && go "Custom" 3; }
 r22() { tool tool_filter && { has "Save as preset" || swipe_up_sheet; } && go "Save as preset" 3; }

@@ -203,7 +203,8 @@ jobs:
           ram-size: 4096M
           disable-animations: true
           emulator-boot-timeout: 600
-          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
+          # Capture checks (scripts named capture_*) get the emulator's own camera, whose test picture moves.
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim ${{ startsWith(inputs.script, 'capture_') && '-camera-back emulated -camera-front emulated' || '' }}
           script: bash tools/cloud/emulator/run.sh
 
       - name: Upload screenshots and logs (kept 3 days)

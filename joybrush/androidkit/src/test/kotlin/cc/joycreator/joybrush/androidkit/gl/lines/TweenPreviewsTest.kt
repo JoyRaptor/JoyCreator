@@ -47,9 +47,13 @@ class TweenPreviewsTest {
         val free = ArrayDeque<Int>()
         var next = 1
         val live = HashSet<Int>()
+        /** Runs inside each line render: the engine's replay once stopped playback here. */
+        var onRender: () -> Unit = {}
         override fun sharedCel(layerId: String): String? = "shared"
-        override fun render(layerId: String, record: StrokeRecord): Set<Long> =
-            record.samples.map { Tiles.key((it.x / 100f).toInt(), 0) }.toSet()
+        override fun render(layerId: String, record: StrokeRecord): Set<Long> {
+            onRender()
+            return record.samples.map { Tiles.key((it.x / 100f).toInt(), 0) }.toSet()
+        }
         override fun tilesOf(unit: Set<Long>): Set<Long> = unit
         override fun discard(unit: Set<Long>) {}
         override fun compose(layerId: String, plane: LinePlane, tile: TweenOverlayPlan.Tile,
@@ -107,5 +111,20 @@ class TweenPreviewsTest {
         tweens.clear()
         assertEquals(0, tweens.heldTextures)
         assertEquals(emptySet(), gpu.live, "stop frees every in-between")
+    }
+
+    /**
+     * The Note 9 fault (12-05; emulator trace 12-07): the engine's replay stopped playback from inside the render it lent
+     * a tween, so every kept in-between was wiped each time a new one was drawn and the loop drew them all again. A stop
+     * during a draw must be caught and said, never leave an orphan in-between behind.
+     */
+    @Test
+    fun aStopDuringADrawIsCaughtAndKeepsNothing() {
+        val (tweens, gpu) = setup()
+        gpu.onRender = { tweens.clear() }
+        val (_, said) = tweens.show(doc, at(2))
+        assertEquals(listOf("Playback stopped while an in-between was being drawn"), said)
+        assertEquals(0, tweens.heldTextures)
+        assertEquals(emptySet(), gpu.live, "the orphaned in-between was freed")
     }
 }

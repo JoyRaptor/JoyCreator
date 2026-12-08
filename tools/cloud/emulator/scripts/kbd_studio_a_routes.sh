@@ -29,6 +29,14 @@ r18() { solid_open && go "Set this colour" 3; }
 # ── title drawer ──
 text_drawer() { tl_hold text; got_it; has "Tap to name this item"; }
 r24() { text_drawer && go "Tap to name this item" 3; }
+# the drawer opens as a short peek: its MORE handle opens the rest, where the shadow direction number is
+r13() {
+    text_drawer || return 1
+    if [ "$ROT" = 0 ]; then adb shell input tap 540 441; settle 4; fi
+    shot more_$ROT
+    if [ "$ROT" = 1 ]; then swipe 1900 800 1900 250 900; settle 3; shot more_scrolled_$ROT; fi
+    go "=0°" 3
+}
 
 # ── captions ──
 cap_open() { tl_hold cc; got_it; has "Save as my style" || has "=Fit"; }

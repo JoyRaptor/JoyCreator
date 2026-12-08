@@ -49,11 +49,11 @@ root = ET.parse(sys.argv[1]).getroot()
 for n in root.iter("node"):
     if n.get("resource-id", "").endswith("/transcript_view"):
         x0, y0, x1, y1 = map(int, re.findall(r"\d+", n.get("bounds")))
-        print(*({"rail": (x0 + 18, y0 + 70), "word": (x0 + 90, y0 + 40)}[sys.argv[2]]))
+        print(*({"rail": (x0 + 18, y0 + 70), "word": (x0 + 90, y0 + 40), "label": (x0 + 190, y0 + 55)}[sys.argv[2]]))
         break
 PY
 }
-r14() { tx_open || return 1; local r w; r=$(tx_xy rail); w=$(tx_xy word); adb shell "input tap $r & sleep 0.12; input tap $r"; settle 2; shot tx_collapsed_$ROT; adb shell input tap $w; settle 3; has "Rename paragraph"; }
+r14() { tx_open || return 1; local r w; r=$(tx_xy rail); w=$(tx_xy label);adb shell "input tap $r & sleep 0.12; input tap $r"; settle 2; shot tx_collapsed_$ROT; adb shell input tap $w; settle 3; has "Rename paragraph"; }
 r15() { tx_open || return 1; adb shell input tap $(tx_xy rail); settle 1; go "=Speaker" 3; }
 r06() { tx_open || return 1; local w; w=$(tx_xy word); hold $w 900; settle 4; got_it; go "word_scrub_timestamp" 3; }
 version_menu() { tx_open && { dump >/dev/null; hold_text "● " 1200; settle 3; has "Import timestamped"; }; }

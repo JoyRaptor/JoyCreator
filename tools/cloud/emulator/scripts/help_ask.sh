@@ -22,7 +22,7 @@ ask() {   # ask <tag> <question>
 
 through_intro
 settle 3
-for k in $(adb shell ime list -s | tr -d ''); do adb shell ime disable "$k"; done
+for k in $(adb shell ime list -s | tr -d '\r'); do adb shell ime disable "$k"; done
 adb shell am force-stop "$PKG"; settle 2
 start_room com.fadcam.ui.faditor.ai.ChatAssistantActivity --es chat_room LOBBY
 shot chat_open

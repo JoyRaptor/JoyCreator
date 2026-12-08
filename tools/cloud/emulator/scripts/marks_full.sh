@@ -20,7 +20,7 @@ launch_app; settle 8
 tap_text "demo project" >/dev/null 2>&1; settle 22
 for k in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 2; done
 shot opened
-PID=$(adb shell "run-as $PKG ls -t files/faditor/projects" | head -1 | tr -d '')
+PID=$(adb shell "run-as $PKG ls -t files/faditor/projects" | head -1 | tr -d '\r')
 URI=$(adb shell "run-as $PKG cat files/faditor/projects/$PID/project.json" | grep -o '"[a-zA-Z]*[Uu]ri[a-zA-Z]*": *"[^"]*"' | tee "$OUT/uris.txt" | head -1 | sed 's/.*": *"//; s/"$//; s#\/#/#g')
 echo "project $PID first source: $URI"
 dump; read -r tl tt tr tb <<<"$(box)"

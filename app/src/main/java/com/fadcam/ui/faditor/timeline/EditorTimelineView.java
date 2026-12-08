@@ -2418,6 +2418,9 @@ public class EditorTimelineView extends View {
         audioClips.clear();
         audioClips.addAll(clips);
         computeRects();
+        // STU-4 (Note 9, 12-07): with no spine the sounds are the only content, and nothing else scrolls the playhead's
+        // moment under the centre line, so the ruler's 0 s sat at the left edge while the playhead read 0.
+        if (segments.isEmpty() && getWidth() > 0) centerPlayhead();
         requestLayout();
         invalidate();
         // AV4 eager analysis: when the user chose "analyze at import", prime the quad-band tape
@@ -3156,8 +3159,8 @@ public class EditorTimelineView extends View {
         super.onSizeChanged(w, h, oldw, oldh);
         computeRects();
 
-        // Center timeline on current playhead position when view size changes
-        if (!segments.isEmpty()) {
+        // Center timeline on current playhead position when view size changes (a sound-only project too, STU-4)
+        if (!segments.isEmpty() || !audioClips.isEmpty()) {
             centerPlayhead();
         }
     }

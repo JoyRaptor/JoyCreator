@@ -79,3 +79,9 @@ on sound on the camera screen ([result](../cloud-jobs/results/capture-detect-202
 - Seen in passing: the pill at the top of the camera screen ("Recording 0:03") keeps counting while an On sound take waits.
 - Naming still open: "Motion Lab" keeps its name.
 
+## 12-08 phone-check sweep (cloud emulator; the Note 9 was not reachable, so nothing here is a phone pass)
+
+- ✅ emulator: **On motion** starts the recording from the emulated camera's moving picture ("MotionLab armed", then START_RECORDING) and saves one video (runs 48098383738, 48102768133). [shots](../screens/phone-sweep-20261208/motion.jpg), [frames](../screens/phone-sweep-20261208/recordings_frames.jpg)
+- ❌ then fixed, **not landed**: **Two files** made no second file. The second camera's encoder was refused (a profile with no level, ACodec error -38) and the app fell back to one picture. Fix on `claude/eloquent-visvesvaraya-098a94` (8077ecf3f: level added, plain-format retry). Retest: both videos saved (main 1080x1920 with sound, second upright and silent), run 48102768133. Whether the Note 9 refused it too is not known. **Phone pass owed before it lands.** The screen-recording webcam file uses the same code.
+- ✅ emulator: **Loud moments** and **Moments Detect found** list with pictures, add named marks, and one Undo takes the Detect batch back (run 48109540039, [shots](../screens/phone-sweep-20261208/marks_moments.jpg)). The Detect rows were seeded by the test: **the detector finding a real person or pet is not proven** (the emulated camera has no real subject).
+- Phone still owed: motion from a real moving subject (try a video playing on the PC screen in front of the camera), the detector on that video, loud marks from a real recording, two files with the real front camera (mirroring, lip sync). The new Detect look was already seen on the Note 9 on 12-06.

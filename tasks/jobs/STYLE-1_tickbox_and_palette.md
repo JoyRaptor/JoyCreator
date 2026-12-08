@@ -44,3 +44,7 @@ Left, with reason:
 - **Switches:** none of them builds a Switch, MaterialSwitch, SwitchCompat or CheckBox. The files that still do are the legacy `JoybotSwitch` pages already on this card (`AnnotationService`, `FadRecHomeFragment`, `DebugLogBottomSheetFragment`, `RemoteFragment`, the three sidebars, `SpriteSheetEditorActivity`'s converted rows): the owner's call, unchanged.
 - **Colours:** `tools/check_palette_hex.py` passes. The remaining typed hex in the new files is picture content (the swatches' sample sky, grass and sun, the transition glyphs' two scene colours, the path's default white stroke), not UI accent, so rule B does not apply. The editor swatch lists named above are user-pickable colours, already on this card.
 - Result: nothing to fix. The check should be repeated when the path options screen and the Detect moments screen get built.
+
+## 12-08 phone-check sweep (cloud emulator; the Note 9 was not reachable, so nothing here is a phone pass)
+
+- emulator screenshot pass ([shots](../screens/phone-sweep-20261208/rooms_1.jpg)): cyan knock-out tick boxes seen in Studio's Snapping sheet ([shot](../screens/phone-sweep-20261208/hover_1.jpg)); Settings draws. Not a phone look.

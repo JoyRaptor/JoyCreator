@@ -124,3 +124,7 @@ five builder notes). In `joybrush-android/src/main/res/drawable/`, masters in `a
 - Blur costs: frosted glass needs API 31+; older Android gets the solid fallback with the art fading at the edge (locked in UI-DIALOGS).
 - Drawers stay see-through, never opaque (standing ruling); the darkness slider's "pure black" end is the user's own choice.
 - Media brushes: a chrome change must not drop media tiles mid-stroke. Run all 22 brushes against same-hour main after any change near the canvas window.
+
+## 12-08 phone-check sweep (cloud emulator; the Note 9 was not reachable, so nothing here is a phone pass)
+
+- emulator screenshot pass of canvas, shelf and Joybot panel ([shots](../screens/phone-sweep-20261208/rooms_1.jpg)): draws on brand; see ART-1 for the blank Unibrush previews. Note 9 still owed.

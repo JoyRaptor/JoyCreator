@@ -50,3 +50,8 @@ Built by a Codex session on 10-23/24 in the main folder and **never committed**.
 - Added: a mouse or pen resting on a ruler mark names it (`markers/MarkTip`). The chip covered a timeline row; it now
   sits just above the timeline (`markers/ChipPlace`). Tests: `tools/jvm-harness/run-marks.sh`.
 - Still owed on a phone: the checks listed above (loop timing, region export, rename, reopen, undo).
+
+## 12-08 phone-check sweep (cloud emulator; the Note 9 was not reachable, so nothing here is a phone pass)
+
+- ✅ emulator, after the 12-04 changes: bookmark, rename, Undo twice and Redo twice, region (Set In, then End region here), **Loop** keeps playback inside the region (without a loop it ran on to 19 s), reopen keeps marks and loop (runs 48103306515, 48109540039; [marks](../screens/phone-sweep-20261208/marks_1.jpg), [more](../screens/phone-sweep-20261208/marks_2.jpg), [loop](../screens/phone-sweep-20261208/marks_loop.jpg)).
+- ⬜ **Region export** cannot run on the emulator (FFmpegKit has no emulator build; the loudness pass before export stops the app there). Phone owed, with `add_marker` through the bridge.

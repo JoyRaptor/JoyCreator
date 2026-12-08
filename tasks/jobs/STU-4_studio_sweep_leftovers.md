@@ -1,6 +1,20 @@
 # STU-4: Studio sweep leftovers
 
-**Milestone:** M1  ·  **State:** 🟡 11-10: the 10-28 red items fixed and built, partly phone-checked (see "Fixed 11-10"); was 🔨 re-checked 10-28 (code scout + Note 9 agent pass 4): most items already fixed; three new bugs found  ·  **Owner:** lead  ·  **Checked:** 2026-11-14
+**Milestone:** M1  ·  **State:** 🟡 11-10: the 10-28 red items fixed and built, partly phone-checked (see "Fixed 11-10"); was 🔨 re-checked 10-28 (code scout + Note 9 agent pass 4): most items already fixed; three new bugs found  ·  **Owner:** lead  ·  **Checked:** 2026-12-07
+
+## 12-07 STU-4 fixes session (branch `claude/stu4-fixes-20261207`, landed on `joy-creator`): resume here
+| Bug | Fixed? | How proven |
+|---|---|---|
+| Sound-only project: the clip is not drawn until a picture is added (also F3: an added sound drawn as an empty row) | ✅ fixed (945eca2d2): every add-sound path rebuilds the sound rows (`showAddedAudio`) | `run-audiorows` failed on 5 paths before; cloud emulator run 47974706959: the sound clip and waveform drawn at once in a blank audio project (pre-fix run 47966084024: empty row). Note 9 repro of the empty row before the fix; Note 9 check with the fix owed (APK download too slow on 12-07) |
+| A single frame saved past the first item came out 96x96 (found 12-07) | ✅ fixed (7151ff74f): the lead filler carries a canvas-size Presentation | `run-leadfiller` failed before; Note 9 before: 96x96 at T=10 s. After: device check owed (emulator export step did not run) |
+| F1 tap on a cut's trim handle: clock double, preview to frame 0 | ✅ fixed (274c9b45a): a tap returns before rebuilding the player; the clock counts from the clip under the playhead | `run-trimtap` failed before; cloud emulator run 47976777909: split at 2.564, tap the left piece's right handle: clock stays 00:02, undo count unchanged |
+| Black sides on a one-frame export (12-05) | ❓ not reproduced on today's build | Note 9, "Untitled 14" (agent test project), each 12-05 ingredient added and a frame saved at 1 s, 640x360, full width every time: Hip + Head + lone Dangle pins, a keyed mesh warp on the picture (export route `Presentation, SpriteBlendGlEffect, ImageBlendGlEffect`), a flipped corner-pinned sprite, the 7:33 sound, the black clip. The 12-05 frames show the figure tipped the way the lone-Dangle bake did, fixed 12-06 (5a99af60e); that may be the cause, not proven. Not tried: follow-voice keys made through the Puppet drawer, Invert. Edit the internal copy (`files/faditor/projects/<id>/project.json` via run-as), the folder file is overwritten |
+| Lobby resize crash | ✅ emulator 47974706959: four window sizes, no crash, app still running | |
+| FILE-1 big share-in progress line | ❓ not caught: the emulator copies 1+ GB in under a second; needs a Note 9 look with a big file | |
+| No-film 9:16 preview | ⬜ emulator seed step failed; 12-06 Note 9 already saw the tall frame | |
+| Envelope Clear, two-line caption motion, sideways Lanes pills | ⬜ not run (phone time went to black sides; Lanes needs rotation, owner only) | |
+
+Tests: cloud `studio` suite 178 passed, 0 failed @ 5a9fdcaef. Emulator scripts: `stu4_fixes` (F1 + single frame), `studio_bugs` (now answers the waveform question and uses a bigger share file). Phone lock released.
 
 ## 12-06 evening: Note 9 check (owed-checks session)
 

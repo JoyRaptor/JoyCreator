@@ -2,11 +2,7 @@
 # timeline marks (Detect rows seeded for this clip: it proves the marks path, not the detector), undo/redo, rename,
 # a region with Loop, region export, and reopen. Sourced by run.sh.
 . "$HERE_LIB/lib_app.sh"
-which ffmpeg >/dev/null || sudo apt-get install -y -q ffmpeg >/dev/null 2>&1
-ffmpeg -v error -y -f lavfi -i "testsrc=size=640x360:rate=30:duration=30" \
-  -f lavfi -i "aevalsrc='0.01*sin(2*PI*300*t)+0.8*sin(2*PI*900*t)*(between(t,5,5.4)+between(t,12,12.4)+between(t,20,20.4))':d=30" \
-  -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest /tmp/marks_test.mp4
-
+# (FFmpegKit has no emulator build, so a made video cannot be opened here: the demo project is used.)
 list() { dump "$1"; echo "-- $1"; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -${2:-45}; }
 box() { grep -o 'resource-id="[^"]*editor_timeline_view"[^>]*bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' /tmp/ui.xml | grep -o 'bounds="[^"]*"' | grep -o '[0-9]\+' | tr '\n' ' '; }
 # open_marks: hold the time chip on the ruler; fall back to the floating "N marks" chip
@@ -20,12 +16,13 @@ mp4s() { adb shell "find /sdcard/ /data/data/$PKG/ -name '*.mp4' 2>/dev/null" | 
 
 through_intro
 settle 3
-adb push /tmp/marks_test.mp4 /sdcard/Movies/marks_test.mp4 >/dev/null
-URI=file:///sdcard/Movies/marks_test.mp4
-adb shell am force-stop "$PKG"; settle 2
-adb shell am start -n "$PKG/com.fadcam.ui.faditor.FaditorEditorActivity" -d "$URI" >/dev/null; settle 18
+launch_app; settle 8
+tap_text "demo project" >/dev/null 2>&1; settle 22
 for k in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 2; done
 shot opened
+PID=$(adb shell "run-as $PKG ls -t files/faditor/projects" | head -1 | tr -d '')
+URI=$(adb shell "run-as $PKG cat files/faditor/projects/$PID/project.json" | grep -o '"[a-zA-Z]*[Uu]ri[a-zA-Z]*": *"[^"]*"' | tee "$OUT/uris.txt" | head -1 | sed 's/.*": *"//; s/"$//; s#\/#/#g')
+echo "project $PID first source: $URI"
 dump; read -r tl tt tr tb <<<"$(box)"
 cx=$(( (tl + tr) / 2 ))
 echo "timeline $tl $tt $tr $tb"
@@ -78,7 +75,7 @@ shot before_export; tap_text "Export ·" || tap_text "Export"; settle 6; shot ex
 tap_text "=Export" >/dev/null 2>&1; settle 40; shot export_after
 mp4s > /tmp/after.txt
 echo "== new files"; comm -13 /tmp/before.txt /tmp/after.txt | tee "$OUT/export_files.txt"
-n=0; while read -r f; do n=$((n+1)); adb pull "$f" "$OUT/region_$n.mp4" >/dev/null && ffprobe -v error -show_entries format=duration -of compact "$OUT/region_$n.mp4"; done < "$OUT/export_files.txt"
+n=0; while read -r f; do n=$((n+1)); adb pull "$f" "$OUT/region_$n.mp4" >/dev/null && ls -l "$OUT/region_$n.mp4"; done < "$OUT/export_files.txt"
 
 echo "######## reopen keeps the marks"
 adb shell "run-as $PKG sh -c 'ls files/faditor/projects/*'" | head -20
@@ -92,7 +89,7 @@ echo "######## Detect moments (rows seeded for this clip)"
 DB="/data/data/$PKG/databases/digital_forensics.db"
 NOW=$(( $(date +%s) * 1000 ))
 {
-    echo "INSERT OR REPLACE INTO media_asset (media_uid,current_uri,display_name,size_bytes,duration_ms,first_seen_at,last_seen_at,link_status) VALUES ('mm','$URI','marks_test.mp4',1000,30000,$NOW,$NOW,'LINKED');"
+    echo "INSERT OR REPLACE INTO media_asset (media_uid,current_uri,display_name,size_bytes,duration_ms,first_seen_at,last_seen_at,link_status) VALUES ('mm','$URI','demo',1000,30000,$NOW,$NOW,'LINKED');"
     n=0
     for spec in "PERSON person 0.91 8000" "PET dog 0.70 16000"; do
         n=$((n+1)); set -- $spec

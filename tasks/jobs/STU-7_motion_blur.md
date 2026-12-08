@@ -7,7 +7,8 @@
 ## 12-08: video trails LANDED on joy-creator
 
 - **Note 9 (real GPU, full speed), 12-08:** `MotionFootageTrailTest` plain 0.07%, crop 0.38%, loop 0.07% off the trail export (8.28-8.59% off one frame); `MotionFootageTransitionTest` passes. Phone 26.6 -> 28.1 C. Owner look owed.
-- **Next:** speed in true layer order (branch `claude/stu7-order-speed-20261208`, emulator-proven) needs its Note 9 pass; then puppet/avatar trail parity, per-piece transitions, two PiPs, loops in true order.
+- **Step 2, speed LANDED 12-08:** `LaneRoute.pieceFallback` no longer refuses a sped spine clip (a sped PiP still falls back). Emulator `MotionOrderParityTest` 2x case: failed first (run 48109805735, true = old export), passes on the fix (48117475366: preview 0.0%, orders differ 9%, 2x@0.5 s = 1x@1 s), planted old-order fails (48117483196); PC `lane` failed first; Studio CI 181/181; **Note 9: preview 0.53% off the true-order export, old order 9.53%.**
+- **Next:** puppet/avatar trail parity on the phone; per-piece transitions, two PiPs, loops and sped PiP in true order. The Note 9 has the speed branch build (no trails) installed; install current joy-creator before the next check.
 
 ## 12-07: preview/export mismatch fixed (branch `claude/stu7-trails-fix-20261207`)
 

@@ -36,15 +36,15 @@ python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -40
 
 # ── F1 ───────────────────────────────────────────────────────────────────────
 # a slow drag on the ruler (no fling) moves the playhead about 2.6 s on a 1080-wide phone
-swipe 800 1240 545 1240 1800; settle 2
+swipe 800 1940 545 1940 2500; settle 2
 shot cut_scrubbed
 clock cut_scrubbed
-tap_text "=Split" >/dev/null 2>&1 || tap_text "Split" >/dev/null 2>&1 || echo "no Split tool in sight"
+tap 950 2150   # Split, in the clip tool row (emulator 12-07 layout: ruler y 1852, clip row y 1940)
 settle 3
 shot cut_split
 clock cut_split
 # the left piece's right handle sits just left of the playhead line (x 540) on the clip row
-tap 530 1537; settle 3
+tap 530 1940; settle 3
 shot cut_handle_tapped
 clock cut_handle_tapped
 settle 3
@@ -55,7 +55,10 @@ clock cut_handle_tapped_later
 adb logcat -c
 tap 953 48; settle 3      # the export arrow, top right
 dump export_dialog
-tap_text "Export single frame" >/dev/null 2>&1 || echo "no single-frame box"
+if ! tap_text "Export single frame" >/dev/null 2>&1; then
+    swipe 540 1700 540 900 600; settle 2
+    tap_text "Export single frame" >/dev/null 2>&1 || echo "no single-frame box"
+fi
 settle 2
 dump export_single
 # the frame-time field shows mm:ss.s; put 00:04 in it (inside the second piece)

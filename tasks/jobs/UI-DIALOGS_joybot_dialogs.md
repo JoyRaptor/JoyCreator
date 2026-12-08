@@ -14,7 +14,8 @@
 - ✅ **Nothing actually lifted on Android 10.** Window dump: the layout insets never include the keyboard (bottom 95), only the visible area does (651). So the parked 12-06 lift did nothing. New `ui/dialogkit/KeyboardCover` measures the visible area; `DialogStage` (pop-ups) and `KitSheet.liftAboveKeyboard` (sheets: fragments by the start-up hook, others through `SheetKit.install` or their own call) use it.
 - ✅ Banner Joybot no longer clipped, sits bottom centre (from the parked branch).
 - Proof: pictures in [screens/dialog-keyboard-20261207](../screens/dialog-keyboard-20261207/); the list of all 122 boxes by container in [POPUP_TEXTBOXES_20261207](../audits/POPUP_TEXTBOXES_20261207.md); `DialogKitRoutingTest` 45/45 (the new checks failed first); cloud tests all pass on ca91cf56c; emulator script `dialog_keyboard` (+ `dialog_keyboard_real`).
-- Left: Studio's own panels, SpriteLab and Avatar bars and the stock pop-ups were not driven one by one; Android 12+ not seen; owner's look.
+- Note 9 (Samsung keyboard): the name pop-up, the four-box form and the name, number, rename, confirm and Studio sheets all open the keyboard and sit above it, upright. Sideways that phone's keyboard floats; Android tells the app nothing about a floating keyboard, so it can lie over a card's title (buttons were clear; drag it aside).
+- Left: Studio's own panels and on-picture text, SpriteLab and Avatar bars, the stock pop-ups and the real rename-project / library-rename routes were not typed into one by one; Android 12+ not seen; owner's look.
 
 ## Why it matters (for the user)
 Every question, warning and progress box in Joy Creator looks like one studio and has Joybot in it, doing something that

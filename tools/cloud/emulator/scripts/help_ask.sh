@@ -10,22 +10,23 @@ for n in ET.parse('/tmp/ui.xml').iter('node'):
 PY
 }
 start_room() { local a="$1"; shift; adb shell am start -n "$PKG/$a" "$@" >/dev/null 2>&1; settle 10; }
-ask() {   # ask <tag> <question>: send only once the box holds the whole question (the emulator keyboard lags behind input)
-    tap_text "chat_input" >/dev/null 2>&1; settle 1
-    adb shell input text "$(echo "$2" | sed 's/ /%s/g')"
-    local i; for i in 1 2 3 4 5 6; do settle 2; dump; grep -qF "text=\"$2\"" /tmp/ui.xml && break; done
-    grep -qF "text=\"$2\"" /tmp/ui.xml || echo "TYPING INCOMPLETE [$1]"
-    tap_text "chat_send" >/dev/null 2>&1; settle 5
+# The emulator keyboard drops letters, so it is switched off and the text goes straight into the box; the two taps are
+# found once (a layout dump takes a minute here while Joybot moves) and reused.
+ask() {   # ask <tag> <question>
+    adb shell input tap $IX $IY; settle 1
+    adb shell input text "$(echo "$2" | sed 's/ /%s/g')"; settle 3
+    adb shell input tap $SX $IY; settle 6
     echo "######## Q[$1]: $2"
-    texts | tail -9
     shot "q_$1"
 }
 
 through_intro
 settle 3
+for k in $(adb shell ime list -s | tr -d ''); do adb shell ime disable "$k"; done
 adb shell am force-stop "$PKG"; settle 2
 start_room com.fadcam.ui.faditor.ai.ChatAssistantActivity --es chat_room LOBBY
-shot chat_open; texts | head -30
+shot chat_open
+IX=400; IY=2061; SX=1023
 ask motion "how do I record only on motion"
 ask merge "how do I merge sprite sheets"
 ask pack "how do I remove a joy pack"
@@ -40,5 +41,8 @@ ask paper "how do I flag a paper"
 ask drag "how do I make the brush bigger"
 ask psd "how do I export a psd"
 ask beside "can the chat sit beside my work"
+ask solid "how do I add a solid colour clip"
+ask scene "how do I make an avatar scene"
+texts | tail -60
 adb logcat -d -s AndroidRuntime:E | tail -30
 echo "script done"

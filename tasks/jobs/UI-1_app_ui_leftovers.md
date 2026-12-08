@@ -90,3 +90,11 @@ Phone-free pass over every open line above; nothing new was built because the re
 - Seven sentences written in code still said "Faditor" ("Edit in Faditor", three clipboard labels, the slide prompt people paste into an AI); renamed. The slide runtime's `Faditor.register` object keeps its name.
 - Menu switch: revoking the overlay permission while the app is open now turns it off on return (before, only a rebuilt screen noticed).
 - `tools/jvm-harness/run-app-names.sh` guards both (in the Studio suite). Phone check of the revoked case still owed.
+
+## 12-08 (FREE-1 / UI-1 session, cloud emulator; Note 9 not reachable)
+- **Mode popup:** in code it is already the house look (s_panel card, solid cyan disc with the check knocked out); it lives only on the classic Settings tab, which nothing ordinary opens now (the widget's Shortcuts link was its last door, re-pointed to the Settings hub). Not looked at on a phone.
+- **Update sheets:** rebuilt clean 12-05 (`cc/joycreator/updates`), both prompts seen on the cloud emulators then (FREE-1 card). Nothing left here but a phone look.
+- **Revoked-overlay Menu switch:** emulator run with the permission taken away shows the switch off (`screens/free1-20261208/`), but it was never on in that run, so it proves nothing new; still owed on a phone (turn it on, revoke, come back).
+- **Translated screen:** the emulator script could not reach Appearance > Language (the hub did not scroll in the run); still owed.
+- **Fullscreen preview:** FadCam's mascot there is replaced by Joybot (FREE-1, `CameraJoybot`); the green Start and orange Zoom tints are on/off state and stay. Not seen on a phone (needs the real camera).
+- **Retired:** the avatar eye-colour preference's row and the "Header logo" row (they only dressed FadCam's mascot).

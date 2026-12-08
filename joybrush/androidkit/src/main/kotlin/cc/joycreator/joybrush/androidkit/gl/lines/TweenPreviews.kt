@@ -58,6 +58,8 @@ internal class TweenPreviews<U : Any>(
     private var stampDoc: JbDocument? = null
     private var stampRevision = Long.MIN_VALUE
     private val refused = HashSet<String>()
+    /** Grows on every [clear]: an in-between drawn across a clear belongs to nothing and is not kept. */
+    private var clears = 0L
 
     /** What the projection shows now, by (layer, source cel). */
     var shown: Map<Pair<String, String>, Map<Long, Int?>> = emptyMap()
@@ -138,6 +140,7 @@ internal class TweenPreviews<U : Any>(
 
     /** Stop: nothing shown, every in-between freed. Returns the layers that showed one. */
     fun clear(): Set<String> {
+        clears++
         val had = shown.keys.mapTo(HashSet()) { it.first }
         shown = emptyMap()
         cache.clear()
@@ -147,6 +150,18 @@ internal class TweenPreviews<U : Any>(
     }
 
     private fun render(doc: JbDocument, boardId: String, sample: TweenFrameSample): Overlay {
+        val before = clears
+        val overlay = renderUnguarded(doc, boardId, sample)
+        // The engine once stopped playback from inside the replay it lent a tween, wiping every kept in-between each
+        // time a new one was drawn (Note 9 probe, 12-05). A stop during a draw is a fault: say so, keep nothing.
+        if (clears != before) {
+            overlay.textures.forEach(gpu::release)
+            throw IllegalStateException("Playback stopped while an in-between was being drawn")
+        }
+        return overlay
+    }
+
+    private fun renderUnguarded(doc: JbDocument, boardId: String, sample: TweenFrameSample): Overlay {
         renders++
         val scene = TweenScene.buildLive(doc, boardId, sample,
             lines = { layerId, cel -> lines.lines(LinePlane(layerId, cel)) }, brush = lines::brush)

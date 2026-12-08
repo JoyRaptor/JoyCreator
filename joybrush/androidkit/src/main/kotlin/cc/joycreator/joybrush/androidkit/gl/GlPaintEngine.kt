@@ -6328,7 +6328,10 @@ class GlPaintEngine(
         cancelStroke()
         tilePreviewRect=null
         if(clipMovePreview != null) setClipMovePreview(null,null)
-        if (framePreviews.isNotEmpty()) setFramePreviews(emptyMap())
+        // A tween in-between replays into scratch while the clip plays: it must not stop playback, which frees every kept
+        // in-between (TWEEN-LIVE: each new in-between wiped the one before). The stroke plan is only read by a commit,
+        // which a tween render never reaches.
+        if (framePreviews.isNotEmpty() && !tweenReplay) setFramePreviews(emptyMap())
         strokeTravel.reset()
         strokeLayer = storeOf(layerId) ?: error("no layer $layerId")
         strokePlan = strokeLayer?.plan

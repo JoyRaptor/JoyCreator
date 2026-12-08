@@ -3361,6 +3361,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 userDragging = false;
                 Clip clip = project != null ? project.getTimeline().getClip(segmentIndex) : null;
                 if (clip == null) return;
+                if (preTrimInMs < 0) {
+                    // STU-4 F1: a TAP on a trim handle (no drag: onTrimChanged never ran) changes
+                    // nothing. It used to rebuild the player anyway, which drops the preview to the
+                    // clip's first frame, and re-write the in/out points from rounded fractions.
+                    return;
+                }
                 long duration = clip.getSourceDurationMs();
                 long newIn = (long)(startFraction * duration);
                 long newOut = (long)(endFraction * duration);
@@ -3404,13 +3410,22 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 // parked the editor's whole notion of the playhead at the clip's START
                 // after every trim, which then read back as a jump on the next play.
                 // Clamped into the new trimmed range in case the edge was dragged past it.
-                long trimSegStartMs = editorTimeline.getSegmentStartTimeMs(selectedClipIndex);
+                // STU-4 F1: measured from the clip UNDER the playhead, the one the clock adds its
+                // start to (getAbsolutePlayheadMs). At a cut that is the later piece, while the
+                // trimmed (selected) piece is the earlier one: measuring from the selected piece's
+                // start counted the cut's time twice (00:05 for a cut at 2.584).
+                Clip clockClip = clipUnderPlayhead();
+                int clockIdx = clockClip != null
+                        ? project.getTimeline().getClips().indexOf(clockClip) : -1;
+                if (clockIdx < 0) { clockClip = clip; clockIdx = segmentIndex; }
+                long trimSegStartMs = editorTimeline.getSegmentStartTimeMs(clockIdx);
                 long trimLocalEffMs = Math.max(0,
                         editorTimeline.getPlayheadPositionMs() - trimSegStartMs);
-                long trimSrcOffMs = clip.getSpeedMultiplier() > 0
-                        ? (long) (trimLocalEffMs * clip.getSpeedMultiplier())
+                long trimSrcOffMs = clockClip.getSpeedMultiplier() > 0
+                        ? (long) (trimLocalEffMs * clockClip.getSpeedMultiplier())
                         : trimLocalEffMs;
-                trimSrcOffMs = Math.max(0, Math.min(trimSrcOffMs, newOut - newIn));
+                trimSrcOffMs = Math.max(0, Math.min(trimSrcOffMs,
+                        clockClip.getOutPointMs() - clockClip.getInPointMs()));
                 updateCurrentTimeDisplay(trimSrcOffMs);
                 refreshTotalTimeDisplay();
                 saveProjectNow();

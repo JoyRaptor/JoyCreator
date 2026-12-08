@@ -19,11 +19,13 @@ run_one() {  # <out dir> [fault]
   if [ -n "$fault" ]; then
     local pat
     case "$fault" in
-      nofade)    pat='s/: c.fadeWeight((mid - openUs) \/ (centerUs - openUs));/: 1.0;/' ;;
+      nofade)    pat='s/: c.fadeWeight((mid - openUs) \/ (centerUs - openUs)) \* cover;/: cover;/' ;;
       noseek)    pat='s/if (t >= newer || t < window.firstValidUs()) break;/if (t < window.firstValidUs()) break;/' ;;
       nocap)     pat='s/if (times.size() - 1 >= capacity) { capped = true; break; }//' ;;
       nomix)     pat='s/double mix = c.mixPercent() \/ 100.0;/double mix = 1.0;/' ;;
       copysmear) pat='s/if (c.look() != MotionShutter.Look.COPIES) {/if (true) {/' ;;
+      nocover)   pat='s/c.fadeWeight((mid - openUs) \/ (centerUs - openUs)) \* cover;/c.fadeWeight((mid - openUs) \/ (centerUs - openUs));/' ;;
+      gapends)   pat='s/return priorUs == Long.MIN_VALUE || currentUs > priorUs;/return priorUs == Long.MIN_VALUE || (currentUs > priorUs \&\& currentUs - priorUs <= 100_000L);/' ;;
       nofence)   pat='s/double from = Math.max(openUs, window.openUs());/double from = openUs;/;s/ || t < window.firstValidUs()//' ;;
       *) echo "unknown fault $fault"; return 2 ;;
     esac
@@ -40,7 +42,7 @@ run_one() {  # <out dir> [fault]
 
 OUT=tools/jvm-harness/out-footagetrail
 run_one "$OUT" || { echo "FAIL FootageTrailPlanTest"; exit 1; }
-for f in nofade noseek nocap nomix copysmear nofence; do
+for f in nofade noseek nocap nomix copysmear nofence nocover gapends; do
   if run_one "$OUT-$f" "$f" > "$OUT-$f.log" 2>&1; then
     echo "NEGATIVE CONTROL PASSED (should fail): $f"; exit 1
   fi

@@ -195,8 +195,12 @@ record HighFootageExportEffect(Uri uri, long startUs, long endUs, FootageSpans.S
             if (smearFbo != 0 && !drawn) copy.drawCopy(centre.texture().texId, smearFbo);
             int sharpFbo = trail.sharpTarget();
             if (sharpFbo != 0) copy.drawCopy(centre.texture().texId, sharpFbo);
-            long periodUs = periodUs(previous, centre);
-            if (prior != null && (previous == null || periodUs <= 0)) trail.dropOlder();   // a cut or a jump
+            // A source cut (renderHigh let go of the frame before) or time running backwards ends
+            // the earlier frames; FootageTrailPlan.keeps is the rule the playing preview uses too.
+            if (prior != null && (previous == null
+                    || !FootageTrailPlan.keeps(prior.sourceUs(), centre.sourceUs()))) trail.dropOlder();
+            long periodUs = FootageTrailPlan.smearPeriodUs(prior == null ? Long.MIN_VALUE : prior.sourceUs(),
+                    centre.sourceUs(), speed());
             try {
                 trail.draw(at, editorUs, periodUs, fences, centre.texture().texId, destination.fboId);
             } catch (IOException problem) {
@@ -209,11 +213,10 @@ record HighFootageExportEffect(Uri uri, long startUs, long endUs, FootageSpans.S
             }
         }
 
-        /** Editor time between two staged frames, or 0 when they do not follow on (none, a jump). */
+        /** Editor time between two staged frames the flow can pair, or 0 (none, a jump too far to pair). */
         private long periodUs(Staged prior, Staged current) {
-            if (prior == null || current.sourceUs() <= prior.sourceUs()
-                    || current.sourceUs() - prior.sourceUs() > IndexedFootageMedia.MAX_GAP_US) return 0;
-            return Math.round((current.sourceUs() - prior.sourceUs()) / speed());
+            if (prior == null || current.sourceUs() - prior.sourceUs() > IndexedFootageMedia.MAX_GAP_US) return 0;
+            return FootageTrailPlan.smearPeriodUs(prior.sourceUs(), current.sourceUs(), speed());
         }
 
         /**

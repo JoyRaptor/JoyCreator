@@ -1982,6 +1982,14 @@ public class FxPreviewTextureView extends TextureView
     @Nullable private FootageTrailRings footageTrail;
     /** Debug only: draw the one-frame blur under a footage trail (the emulator's planted fault). */
     private volatile boolean footageTrailOff;
+    /**
+     * What the trail's earlier frames follow on from: the source, the clock run and the newest
+     * frame kept. Its own, not the one-frame route's history, which is also dropped whenever the
+     * flow is only late or frames are far apart; the trail ends only where the export's does.
+     */
+    @Nullable private LiveFlowGl.SourceGeometry footageTrailSource;
+    private long footageTrailEpoch;
+    private long footageTrailNewestPts = Long.MIN_VALUE;
     @Nullable private FlowPairTexturesGl highFootageFlow;
     @Nullable private FlowPairTexturesGl pausedFootageAfter;
     @Nullable private PausedFootageColorWorker pausedColorWorker;
@@ -2351,7 +2359,6 @@ public class FxPreviewTextureView extends TextureView
                     || (newestFootagePts != Long.MIN_VALUE
                     && (pts < newestFootagePts || pts - newestFootagePts > FAST_FOOTAGE_MAX_GAP_US))) {
                 clearHighFootageHistory();
-                clearFootageTrail();   // another source, a seek or a jump: the earlier frames are elsewhere
             }
             highFootageGeometry = source;
             highFootageEpoch = frame.continuityEpoch();
@@ -2405,13 +2412,26 @@ public class FxPreviewTextureView extends TextureView
         if (footageTrail == null) footageTrail = new FootageTrailRings(getContext().getAssets());
         var input = exposure.input();
         long editorUs = frame.editorTimeUs();
+        long pts = frame.decodedPtsUs();
+        // Another source, another clock run (a seek) or time running backwards: the earlier
+        // frames are elsewhere. The same rule as the export (FootageTrailPlan.keeps).
+        if (!source.equals(footageTrailSource) || footageTrailEpoch != frame.continuityEpoch()
+                || (pts != footageTrailNewestPts && !FootageTrailPlan.keeps(footageTrailNewestPts, pts))) {
+            clearFootageTrail();
+        }
+        footageTrailSource = source;
+        footageTrailEpoch = frame.continuityEpoch();
+        footageTrailNewestPts = pts;
         int smearFbo = footageTrail.begin(at, input.keys().maxAngle(input.shutter()), editorUs, width, height,
                 footageStage[4], footageStage[5]);
         if (smearFbo != 0) {
             boolean drawn = false;
-            if (uploaded != null && frame.periodUs() > 0
-                    && indexed.ready(frame, previousFootagePts, frame.decodedPtsUs()) == pair) {
-                var taps = FootageTrailPlan.ringShutter(at).schedule(editorUs, frame.periodUs(),
+            // Gathered over the time since the frame drawn before it, as the export's: a frame
+            // the preview skipped leaves no hole in the streak.
+            long smearUs = FootageTrailPlan.smearPeriodUs(previousFootagePts, pts, input.speed());
+            if (uploaded != null && smearUs > 0
+                    && indexed.ready(frame, previousFootagePts, pts) == pair) {
+                var taps = FootageTrailPlan.ringShutter(at).schedule(editorUs, smearUs,
                         HighFootageGatherGl.MAX_TAPS, exposure.fences(), MotionBreaks.none());
                 var staged = new HighFootageGatherGl.Frame(
                         highFootageTargets[1 - newestFootageSlot][0], targets[0][0], 0,
@@ -2448,6 +2468,8 @@ public class FxPreviewTextureView extends TextureView
 
     private void clearFootageTrail() {
         if (footageTrail != null) footageTrail.clear();
+        footageTrailSource = null;
+        footageTrailNewestPts = Long.MIN_VALUE;
     }
 
     private boolean drawPausedHighFootage(FastFootageExposure exposure, PreviewIndexedFlow indexed,

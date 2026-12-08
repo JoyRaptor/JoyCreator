@@ -106,9 +106,12 @@ public final class FootageTrailPlan {
         double[] sharp = new double[times.size()];
         if (c.look() != MotionShutter.Look.COPIES) {
             for (int age = 0; age < times.size(); age++) {
-                // A smeared frame covers (t - period, t]: it belongs while most of that is inside.
-                double mid = times.get(age) - periodUs / 2.0;
-                smear[age] = mid < from ? 0 : c.fadeWeight((mid - openUs) / (centerUs - openUs));
+                // A smeared frame covers the time since the frame kept before it (coverUs): it
+                // belongs while most of that is inside, and weighs as much time as it covers, so
+                // a frame the preview never drew leaves no hole and no extra weight.
+                long cover = coverUs(times, age, historyUs, periodUs);
+                double mid = times.get(age) - cover / 2.0;
+                smear[age] = mid < from ? 0 : c.fadeWeight((mid - openUs) / (centerUs - openUs)) * cover;
             }
             normalise(smear, c.look() == MotionShutter.Look.BOTH ? 0.5 : 1.0);
         }
@@ -133,6 +136,39 @@ public final class FootageTrailPlan {
             if (s > 0) taps.add(new Tap(age, false, s));
         }
         return new Plan(Collections.unmodifiableList(taps), capped);
+    }
+
+    /**
+     * The time a smeared frame covers: back to the frame kept before it in the ring, which is
+     * what its host gathered it over ({@link #smearPeriodUs}). One period for the oldest frame
+     * kept, or when the frame before it is not later in time (a seek).
+     */
+    private static long coverUs(List<Long> times, int age, long[] historyUs, long periodUs) {
+        long t = times.get(age);
+        long older = age + 1 < times.size() ? times.get(age + 1)
+                : age < historyUs.length ? historyUs[age] : Long.MIN_VALUE;
+        return older != Long.MIN_VALUE && older < t ? t - older : periodUs;
+    }
+
+    /**
+     * Do the frames a ring keeps still lead up to the frame at {@code currentUs}, the frame
+     * before it being {@code priorUs} (both on the source's clock)? Only time running backwards
+     * (a seek back, a loop) ends them. A gap does not: frames a busy preview never drew are
+     * simply not in the ring, and {@link #of} picks the earlier frames by time. The ONE rule
+     * both hosts use to drop their earlier frames.
+     */
+    public static boolean keeps(long priorUs, long currentUs) {
+        return priorUs == Long.MIN_VALUE || currentUs > priorUs;
+    }
+
+    /**
+     * The time a frame's own smear is gathered over: from the frame kept before it
+     * ({@code priorUs}) to it ({@code currentUs}), on the source's clock, as editor time at
+     * {@code speed}. 0 when there is none to gather from.
+     */
+    public static long smearPeriodUs(long priorUs, long currentUs, double speed) {
+        if (priorUs == Long.MIN_VALUE || currentUs <= priorUs || !(speed > 0)) return 0;
+        return Math.round((currentUs - priorUs) / speed);
     }
 
     private static Plan sharpOnly() {

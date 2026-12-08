@@ -25,6 +25,8 @@ public final class FootageTrailPlanTest {
         fencesAndSeeksStopTheTrail();
         theBudgetCapsAndSaysSo();
         bothHostsDrawTheRings();
+        skippedFramesLeaveNoHole();
+        bothHostsKeepTheirFramesByOneRule();
         System.out.println("FootageTrailPlanTest: " + assertions + " assertions");
     }
 
@@ -127,7 +129,9 @@ public final class FootageTrailPlanTest {
         long[] gap = history(10);
         for (int i = 2; i < gap.length; i++) gap[i] -= 20 * P;  // a jump in the source
         var g = FootageTrailPlan.of(trail(8, 0, Look.SMEAR, 4, 100), C, P, gap, 16, MotionBreaks.none());
-        check(g.oldestAge() == 2, "frames far outside the window are not used: oldest " + g.oldestAge());
+        // 12-07: the frame after the jump covers the jump (21 frames), mostly outside the window,
+        // so neither it nor the frames before the jump are used.
+        check(g.oldestAge() == 1, "frames far outside the window are not used: oldest " + g.oldestAge());
     }
 
     static void theBudgetCapsAndSaysSo() {
@@ -156,6 +160,52 @@ public final class FootageTrailPlanTest {
         check(preview.contains("new FootageTrailRings(") && preview.contains("FootageTrailPlan.wants(")
                         && preview.contains("footageStage[4], footageStage[5]"),
                 "the playing preview draws footage trails through the rings, sized from the source");
+    }
+
+    /**
+     * 12-07: the playing preview skips frames when it is busy (the cloud emulator drew 1.8 s for
+     * a 1.2 s request). A frame kept after a skipped one covers both frames' time, so it weighs
+     * twice, and the trail still reaches as far back.
+     */
+    static void skippedFramesLeaveNoHole() {
+        long[] gappy = {C - P, C - 3 * P, C - 4 * P, C - 5 * P, C - 6 * P, C - 7 * P, C - 8 * P};
+        var p = FootageTrailPlan.of(trail(8, 0, Look.SMEAR, 4, 100), C, P, gappy, 16, MotionBreaks.none());
+        check(Math.abs(sum(p) - 1) < 1e-9, "weights still add to 1: " + sum(p));
+        check(Math.abs(weight(p, 1, true) - 2 * weight(p, 0, true)) < 1e-9,
+                "the frame after a skipped one covers two frames, so weighs twice: " + p.taps());
+        check(Math.abs(weight(p, 0, true) - 1.0 / 8) < 1e-9,
+                "every frame's share is the time it covers out of eight frames: " + p.taps());
+        check(p.oldestAge() == 6, "the trail reaches as far back as with no skipped frame: " + p.oldestAge());
+        var even = FootageTrailPlan.of(trail(8, 0, Look.SMEAR, 4, 100), C, P, history(20), 16, MotionBreaks.none());
+        check(Math.abs(weight(even, 3, true) - 1.0 / 8) < 1e-9, "with no skipped frame nothing changes");
+        check(FootageTrailPlan.smearPeriodUs(C - 3 * P, C, 1.0) == 3 * P,
+                "a frame's own smear is gathered over the time since the frame drawn before it");
+        check(FootageTrailPlan.smearPeriodUs(C - 2 * P, C, 2.0) == P, "at double speed, half the editor time");
+        check(FootageTrailPlan.smearPeriodUs(Long.MIN_VALUE, C, 1.0) == 0
+                && FootageTrailPlan.smearPeriodUs(C, C, 1.0) == 0, "no frame before: nothing to gather");
+    }
+
+    /** One rule ends the earlier frames in both hosts: time running backwards, never a gap. */
+    static void bothHostsKeepTheirFramesByOneRule() {
+        check(FootageTrailPlan.keeps(C - P, C), "the next frame follows on");
+        check(FootageTrailPlan.keeps(C - 500_000, C), "a gap does not end the trail: the plan picks frames by time");
+        check(!FootageTrailPlan.keeps(C, C - P), "time running backwards (a seek back, a loop) ends it");
+        check(!FootageTrailPlan.keeps(C, C), "the same frame again is not a later one");
+        check(FootageTrailPlan.keeps(Long.MIN_VALUE, C), "nothing kept yet");
+        String export = read("app/src/main/java/com/fadcam/ui/faditor/export/HighFootageExportEffect.java");
+        check(export.contains("FootageTrailPlan.keeps(") && export.contains("FootageTrailPlan.smearPeriodUs("),
+                "the export ends its trail and steps its frames by the plan's rule");
+        String preview = read("app/src/main/java/com/fadcam/ui/faditor/compositor/FxPreviewTextureView.java");
+        check(preview.contains("FootageTrailPlan.keeps(") && preview.contains("FootageTrailPlan.smearPeriodUs("),
+                "the playing preview ends its trail and gathers its frames by the plan's rule");
+        int history = preview.indexOf("private void clearHighFootageHistory() {");
+        int end = history < 0 ? -1 : preview.indexOf("}", history);
+        check(history > 0 && !preview.substring(history, end).contains("clearFootageTrail"),
+                "dropping the one-frame route's history (a late flow) keeps the trail");
+        int jump = preview.indexOf("pts - newestFootagePts > FAST_FOOTAGE_MAX_GAP_US");
+        int after = jump < 0 ? -1 : preview.indexOf("highFootageGeometry = source;", jump);
+        check(jump > 0 && after > jump && !preview.substring(jump, after).contains("clearFootageTrail"),
+                "a gap the flow cannot pair, or a late flow, does not end the trail (the export's never does)");
     }
 
     static String read(String path) {

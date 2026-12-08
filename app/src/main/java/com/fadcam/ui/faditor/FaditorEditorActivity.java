@@ -48729,7 +48729,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 "Import timestamped text…",
                 "Delete version…"
         };
-        StudioDialog.builder(this)
+        android.app.Dialog menu = StudioDialog.builder(this)
                 .setCustomTitle(buildTranscriptRenameTitle(versions.get(index)))
                 .setItems(items, (d, which) -> {
                     switch (which) {
@@ -48746,6 +48746,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     }
                 })
                 .show();
+        // The title's pencil turns into a text box; a menu with no view of its own is marked "no keyboard".
+        if (menu.getWindow() != null) {
+            menu.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
+        }
     }
 
     /**

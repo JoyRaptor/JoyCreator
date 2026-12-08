@@ -4,6 +4,7 @@
 # (R2-PACK-01), pack cache folders that never collide (R2-PACK-02), a failed read keeping the last good copy
 # (R2-PACK-03). The REAL classes on temporary folders; plain javac, no Gradle. Compiled against android.jar (never
 # run: the tests touch only plain files); the log class is the harness stand-in.
+# TEXT-1 12-05 faults: a TextLab look's lobby card (PartCard) and the Studio round trip's look identity (TlTitleBack).
 # Usage:  bash tools/jvm-harness/run-labs-audit.sh
 set -u
 cd "$(dirname "$0")/../.." || exit 1
@@ -33,12 +34,13 @@ javac -nowarn -encoding UTF-8 -proc:none -d "$OUT" -cp "$CP" -implicit:class \
   app/src/main/java/cc/joycreator/textlab/StopStream.java \
   app/src/main/java/cc/joycreator/textlab/ExportStopped.java \
   app/src/main/java/cc/joycreator/textlab/TlJoybotStep.java \
-  app/src/main/java/cc/joycreator/textlab/TlLookIdentity.java \
+  app/src/main/java/cc/joycreator/textlab/TlLookIdentity.java   app/src/main/java/cc/joycreator/textlab/TlTitleBack.java   app/src/main/java/com/fadcam/ui/lobby/PartCard.java   tools/jvm-harness/labs-audit/cc/joycreator/textlab/TextLabCardsTest.java \
   tools/jvm-harness/labs-audit/cc/joycreator/textlab/TextLabAuditTest.java \
   tools/jvm-harness/labs-audit/com/fadcam/joyfolder/studio/PackAuditTest.java || exit 1
 RUNARGS=$(mktemp)
 printf -- '-cp "%s;%s"\n' "$OUT" "$CP" > "$RUNARGS"
 rc=0
 echo "TextLab:"; java @"$RUNARGS" cc.joycreator.textlab.TextLabAuditTest || rc=1
+echo "TextLab cards and round trip:"; java @"$RUNARGS" cc.joycreator.textlab.TextLabCardsTest || rc=1
 echo "Packs:"; java @"$RUNARGS" com.fadcam.joyfolder.studio.PackAuditTest || rc=1
 exit $rc

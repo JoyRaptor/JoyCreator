@@ -22,14 +22,11 @@ ask() {   # ask <tag> <question>
 
 through_intro
 settle 3
-for k in $(adb shell ime list -s | tr -d '\r'); do adb shell ime disable "$k"; done
+for p in $(adb shell pm list packages | grep -i inputmethod | sed 's/package://' | tr -d ''); do adb shell pm disable-user --user 0 "$p"; done
 adb shell am force-stop "$PKG"; settle 2
 start_room com.fadcam.ui.faditor.ai.ChatAssistantActivity --es chat_room LOBBY
 shot chat_open
 IX=400; IY=2061; SX=1023
-ask motion "how do I record only on motion"
-ask merge "how do I merge sprite sheets"
-ask pack "how do I remove a joy pack"
 ask pill "what is the little pill at the top"
 ask icon "how do I change the app icon"
 ask avatar "how do I export my avatar"

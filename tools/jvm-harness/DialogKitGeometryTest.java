@@ -145,6 +145,13 @@ public class DialogKitGeometryTest {
             if (k.hasJoybot()) check(k.act != null && !k.act.isEmpty(), k + ": has an act");
         }
 
+        // Typing: Android pans a window to the cursor before we measure (cloud emulator, 12-08: the watch-screen
+        // rename sheet, 3 of 3 first opens). A view that reads as 384 px higher is not 384 px less covered.
+        check(DialogGeometry.coveredPx(0, 0, 0, 2220, 1568) == 652, "keyboard cover, window at rest");
+        check(DialogGeometry.coveredPx(-384, -384, 0, 2220, 1568) == 652, "keyboard cover ignores the pan");
+        check(DialogGeometry.coveredPx(47, 47, 47, 2078, 1568) == 557, "keyboard cover, window below the status bar");
+        check(DialogGeometry.coveredPx(-337, -337, 47, 2078, 1568) == 557, "pan ignored below the status bar too");
+        check(DialogGeometry.coveredPx(0, 0, 0, 1500, 1568) == 0, "nothing covered, nothing reported");
         System.out.println((fails == 0 ? "OK  " : "FAILED  ") + (checks - fails) + "/" + checks + " checks");
         if (fails > 0) System.exit(1);
     }

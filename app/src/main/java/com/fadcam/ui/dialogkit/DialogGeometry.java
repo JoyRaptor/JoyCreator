@@ -216,4 +216,13 @@ public final class DialogGeometry {
 
     /** The move-in itself, comparable to the owner's 34 dp: the beside-row's start less the page's 12 dp. */
     public static float menuRowIn(float s) { return menuWordsStart(s) - 12f; }
+
+    /**
+     * Pixels of a view's bottom that the keyboard and bars hide, all values on screen. Android pans a window to keep
+     * the cursor in sight, which moves {@code viewTop} and {@code windowTop} up together; the answer is for the
+     * window back at {@code restTop}, or the sheet would rise by too little and stay panned.
+     */
+    public static int coveredPx(int viewTop, int windowTop, int restTop, int height, int visibleBottom) {
+        return Math.max(0, viewTop + Math.max(0, restTop - windowTop) + height - visibleBottom);
+    }
 }

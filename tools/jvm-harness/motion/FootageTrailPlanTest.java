@@ -27,6 +27,7 @@ public final class FootageTrailPlanTest {
         bothHostsDrawTheRings();
         skippedFramesLeaveNoHole();
         bothHostsKeepTheirFramesByOneRule();
+        everyPlanHasWeight();
         System.out.println("FootageTrailPlanTest: " + assertions + " assertions");
     }
 
@@ -129,9 +130,9 @@ public final class FootageTrailPlanTest {
         long[] gap = history(10);
         for (int i = 2; i < gap.length; i++) gap[i] -= 20 * P;  // a jump in the source
         var g = FootageTrailPlan.of(trail(8, 0, Look.SMEAR, 4, 100), C, P, gap, 16, MotionBreaks.none());
-        // 12-07: the frame after the jump covers the jump (21 frames), mostly outside the window,
-        // so neither it nor the frames before the jump are used.
-        check(g.oldestAge() == 1, "frames far outside the window are not used: oldest " + g.oldestAge());
+        check(g.oldestAge() == 2, "frames far outside the window are not used: oldest " + g.oldestAge());
+        check(weight(g, 2, true) <= 3.001 * weight(g, 0, true),
+                "the frame after the jump stands for at most the longest gap the flow pairs: " + g.taps());
     }
 
     static void theBudgetCapsAndSaysSo() {
@@ -183,6 +184,38 @@ public final class FootageTrailPlanTest {
         check(FootageTrailPlan.smearPeriodUs(C - 2 * P, C, 2.0) == P, "at double speed, half the editor time");
         check(FootageTrailPlan.smearPeriodUs(Long.MIN_VALUE, C, 1.0) == 0
                 && FootageTrailPlan.smearPeriodUs(C, C, 1.0) == 0, "no frame before: nothing to gather");
+    }
+
+    /**
+     * 12-07 cloud emulator: one preview frame got an empty sum ("Empty trail"), and the exception
+     * turned the preview's whole quality route off, so it drew a one-frame blur from then on.
+     * Every plan must have weight, whatever the history.
+     */
+    static void everyPlanHasWeight() {
+        long[][] histories = {
+            {}, {C - P}, {C - 500_000}, {C - 4_000_000, C - 4_033_333}, history(40),
+            {C - 101_000, C - 202_000, C - 303_000}, {C + P}, {C - 1}, {C}
+        };
+        long[] fences = {Long.MIN_VALUE, C, C - 1, C - P / 4, C - P / 2, C - P, C - 3 * P};
+        long[] periods = {1, P / 3, P, 2 * P, 400_000};
+        int plans = 0;
+        for (Look look : Look.values()) for (int frames : new int[]{2, 3, 8, 32})
+            for (int fade : new int[]{0, 60, 100}) for (long[] h : histories) for (long f : fences)
+                for (long period : periods) {
+                    var breaks = f == Long.MIN_VALUE ? MotionBreaks.none() : new MotionBreaks.Builder().add(f).build();
+                    var p = FootageTrailPlan.of(trail(frames, fade, look, 4, 100), C, period, h, 16, breaks);
+                    double total = sum(p);
+                    if (!(total > 0.999 && total < 1.001)) {
+                        check(false, "no weight: " + look + " " + frames + " fade " + fade + " period " + period
+                                + " fence " + f + " history " + java.util.Arrays.toString(h) + ": " + p.taps());
+                    }
+                    plans++;
+                }
+        check(plans > 1000, "checked " + plans + " plans");
+        long[] stall = {C - 400_000, C - 433_333, C - 466_666};
+        var s = FootageTrailPlan.of(trail(16, 0, Look.SMEAR, 4, 100), C, P, stall, 16, MotionBreaks.none());
+        check(Math.abs(sum(s) - 1) < 1e-9 && weight(s, 0, true) > 0,
+                "after a long stall this frame still draws (its smear stands for at most 100 ms): " + s.taps());
     }
 
     /** One rule ends the earlier frames in both hosts: time running backwards, never a gap. */

@@ -26,6 +26,12 @@ public final class FootageTrailPlan {
 
     /** GPU memory the earlier frames may take, all rings together. */
     public static final long BUDGET_BYTES = 96L << 20;
+    /**
+     * The longest time one smeared frame covers: frames further apart are never paired by the
+     * flow (IndexedFootageMedia.MAX_GAP_US), so a frame after a longer stall or jump stands for
+     * this much and leaves the rest of the gap empty.
+     */
+    public static final long MAX_COVER_US = 100_000L;
     /** Never more frames than a long trail can reach (32 frames). */
     public static final int MAX_FRAMES = MotionShutter.MAX_TRAIL_ANGLE / 360;
 
@@ -106,12 +112,14 @@ public final class FootageTrailPlan {
         double[] sharp = new double[times.size()];
         if (c.look() != MotionShutter.Look.COPIES) {
             for (int age = 0; age < times.size(); age++) {
-                // A smeared frame covers the time since the frame kept before it (coverUs): it
-                // belongs while most of that is inside, and weighs as much time as it covers, so
-                // a frame the preview never drew leaves no hole and no extra weight.
-                long cover = coverUs(times, age, historyUs, periodUs);
-                double mid = times.get(age) - cover / 2.0;
-                smear[age] = mid < from ? 0 : c.fadeWeight((mid - openUs) / (centerUs - openUs)) * cover;
+                // A smeared frame covers the time since the frame kept before it (coverUs), so a
+                // frame the preview never drew leaves no hole and no extra weight.
+                // Weighed by the part of that inside the window, so this frame always counts.
+                long t = times.get(age);
+                double start = Math.max(from, t - coverUs(times, age, historyUs, periodUs));
+                double inside = t - start;
+                double mid = (t + start) / 2.0;
+                smear[age] = inside <= 0 ? 0 : c.fadeWeight((mid - openUs) / (centerUs - openUs)) * inside;
             }
             normalise(smear, c.look() == MotionShutter.Look.BOTH ? 0.5 : 1.0);
         }
@@ -135,6 +143,8 @@ public final class FootageTrailPlan {
             if (smear[age] > 0) taps.add(new Tap(age, true, smear[age] * mix));
             if (s > 0) taps.add(new Tap(age, false, s));
         }
+        // Never an empty sum (a frame on the window's open edge): the sharp frame stands in.
+        if (taps.isEmpty()) return sharpOnly();
         return new Plan(Collections.unmodifiableList(taps), capped);
     }
 
@@ -147,7 +157,8 @@ public final class FootageTrailPlan {
         long t = times.get(age);
         long older = age + 1 < times.size() ? times.get(age + 1)
                 : age < historyUs.length ? historyUs[age] : Long.MIN_VALUE;
-        return older != Long.MIN_VALUE && older < t ? t - older : periodUs;
+        long cover = older != Long.MIN_VALUE && older < t ? t - older : periodUs;
+        return Math.min(cover, MAX_COVER_US);
     }
 
     /**

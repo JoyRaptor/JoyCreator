@@ -32,7 +32,7 @@ PY
 # 1. sideways from the start
 open_project kbd-b-main
 turned
-tool tool_transcript; settle 3
+{ tool tool_transcript || tool tool_transcript; }; settle 3
 see side_panel
 measure side_panel
 tap_text "transcript_search_btn"; settle 3
@@ -43,7 +43,7 @@ measure side_search
 # 2. upright first, then turned
 rot 0
 open_project kbd-b-main
-tool tool_transcript; settle 3
+{ tool tool_transcript || tool tool_transcript; }; settle 3
 measure up_panel
 tap_text "transcript_search_btn"; settle 3
 close_kbd

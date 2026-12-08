@@ -8,6 +8,7 @@ rot $SIDE
 adb shell am force-stop "$PKG"
 adb shell am start -n "$PKG/cc.joycreator.joybrush.android.library.DrawingsActivity" >/dev/null; settle 8
 tap_text "New drawing" >/dev/null 2>&1; settle 12
+turn_to $SIDE
 shot "boards_canvas_$s"
 
 if [ $SIDE = 0 ]; then
@@ -72,7 +73,7 @@ cancel
 # row 51: export, A range of frames
 tap_text "Add a frame" >/dev/null 2>&1; settle 3
 list_ui "r51_board_$s"
-tap_text "=Export" >/dev/null 2>&1 || tap_text "Export" >/dev/null 2>&1; settle 4
+tap_text "Export: the whole animation" >/dev/null 2>&1; settle 4
 shot "r51_sheet_$s"; list_ui "r51_sheet_$s"
 tap_text "range of frames" >/dev/null 2>&1; settle 4
 shot "r51_range_$s"; list_ui "r51_range_$s"

@@ -15,6 +15,33 @@ rot() { adb shell settings put system accelerometer_rotation 0; adb shell settin
 list_ui() { dump "$1"; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -70 > "$OUT/list_$1.txt"; }
 say() { echo "$*"; echo "$*" >> "$OUT/real.txt"; }
 
+# A moving Joybot can make uiautomator give up, which would leave the LAST dump in place: remove it first and retry.
+dump() {
+    local i
+    for i in 1 2 3 4; do
+        rm -f /tmp/ui.xml
+        adb shell rm -f /sdcard/ui.xml
+        adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+        adb exec-out cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null
+        grep -q "<node" /tmp/ui.xml 2>/dev/null && break
+        sleep 1
+    done
+    [ -n "${1:-}" ] && cp /tmp/ui.xml "$OUT/ui_$1.xml"
+}
+# turn_to <0|1>: really turn (setting the same value again does nothing after an app restart)
+turn_to() { rot $((1 - $1)); rot "$1"; }
+# big_heap: this emulator image allows an app 16 MB, so TextLab and Avatar die of memory. Give it what a phone has.
+big_heap() {
+    adb shell "setprop dalvik.vm.heapgrowthlimit 384m; setprop dalvik.vm.heapsize 512m; setprop sys.boot_completed 0; stop; start"
+    local i
+    for i in $(seq 1 60); do
+        [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
+        sleep 3
+    done
+    settle 15
+    adb shell wm dismiss-keyguard; key 82; settle 3
+}
+
 kbd_up() { adb shell dumpsys input_method | grep -q 'mInputShown=true'; }
 close_kbd() { kbd_up && { key 4; settle 2; }; }
 

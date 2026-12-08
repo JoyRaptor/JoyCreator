@@ -30,6 +30,7 @@ its session not running may be taken over: say so in Messages first.
 
 | Who (session, account / harness) | Job | Branch / worktree | Files held | Since |
 |---|---|---|---|---|
+| "Tween live fix 2" (Claude Opus 5.5, side session, 12-07) | [TWEEN-LIVE](jobs/TWEEN-LIVE_play_and_export_tweens.md) (JoyBrush L8): fix the dropped kept in-betweens, cloud tests, Note 9 probe, land | `claude/tween-live-fix-20261207` (`.claude/worktrees/compassionate-lamport-720115`) | `androidkit/gl/lines/TweenPreviews*`, `androidkit/gl/TweenProbe.kt`, the tween section of `GlPaintEngine`, `tools/cloud/emulator/scripts/tween_probe.sh`, the TWEEN-LIVE card; Note 9 lock only while driving | 12-07 |
 | SHOW-1 Play build (PAUSED 12-06, nobody working) | [SHOW-1](jobs/SHOW-1_play_build.md): Flogger keep rule (Detect did not start in the shrunk Play build) builds and passes the bundle check in the cloud; **Note 9 check owed, then land**. Resume note on the card in the branch. Owner still owes S1 app ID, key backup, Play account, upload-key password | `claude/show1-detect-20261206` (the fix); throwaway `claude/show1-detect-smoke3-20261206` (never merge) | none held | 12-06 |
 
 ### Released 12-06 (old account; kept so their branches can be found; delete a line once its work is picked up)
@@ -37,7 +38,6 @@ its session not running may be taken over: say so in Messages first.
 | Old session | Job | Branch / worktree | Last refreshed |
 |---|---|---|---|
 | Replace the leftover FadCam screens (new account; stopped 12-06 to save credits) | [FREE-1](jobs/FREE-1_fadcam_inventory.md): classic doors re-pointed to Library / Recently deleted, NOT landed; resume note on the card | `claude/free1-classic-doors-20261206` | 12-06 |
-| Tween live fix (new account, stopped 12-06 to save credits) | [TWEEN-LIVE](jobs/TWEEN-LIVE_play_and_export_tweens.md): see its 12-06 resume note | `claude/tween-fix-20261206` | 12-06 |
 | Avatar solid | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | `claude/ecstatic-proskuriakova-e4c831` + `claude/ava-solid-*` | 12-05 evening |
 | Avatar Studio feature roadmap | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | `claude/avatarlab-20261118` (`C:/Temp/avatarlab-20261118`) | 11-23 |
 | Project lead (old account) | Roadmap; folding in overnight work; M1 finish list | `lead/fold-overnight-20261028` (`C:/Temp/jc-lead-roadmap`), `lead/docs-20261028` (`C:/Temp/jc-lead-docs`) | 10-28 |

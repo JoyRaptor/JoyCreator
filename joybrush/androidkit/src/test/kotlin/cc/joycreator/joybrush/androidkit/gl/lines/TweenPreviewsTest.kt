@@ -1,0 +1,111 @@
+package cc.joycreator.joybrush.androidkit.gl.lines
+
+import cc.joycreator.joybrush.androidkit.lines.LinePlane
+import cc.joycreator.joybrush.core.anim.TweenFrameSample
+import cc.joycreator.joybrush.core.brush.BrushPreset
+import cc.joycreator.joybrush.core.brush.Param
+import cc.joycreator.joybrush.core.doc.Board
+import cc.joycreator.joybrush.core.doc.BoardKind
+import cc.joycreator.joybrush.core.doc.Cel
+import cc.joycreator.joybrush.core.doc.Frame
+import cc.joycreator.joybrush.core.doc.JbDocument
+import cc.joycreator.joybrush.core.doc.Layer
+import cc.joycreator.joybrush.core.doc.LayerKind
+import cc.joycreator.joybrush.core.doc.RectPx
+import cc.joycreator.joybrush.core.doc.RegionFrames
+import cc.joycreator.joybrush.core.input.PenSample
+import cc.joycreator.joybrush.core.paint.Tiles
+import cc.joycreator.joybrush.core.stroke.StrokeRecord
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * TWEEN-LIVE: the kept in-betweens across a loop, without a GPU. Replays the Note 9 probe's order (show the half-way
+ * in-between, export one, a plain tick, the loop shows half-way again, then a quarter) with a fake GPU that recycles
+ * texture names through a free pool, as the engine's recycleLayerTex does.
+ */
+class TweenPreviewsTest {
+    private fun columns(r: StrokeRecord): Set<Long> = r.samples.map { Tiles.key((it.x / 100f).toInt(), 0) }.toSet()
+
+    private val ink = BrushPreset(id = "ink", name = "Ink", size = Param(8f))
+    private val frames = listOf(Frame("a", holdFrames = 4, tween = true), Frame("b"))
+    private val doc = JbDocument(
+        id = "doc", name = "Doc",
+        boards = listOf(Board(id = "anim", name = "Anim", kind = BoardKind.ANIMATION, rect = RectPx(0, 0, 1024, 256),
+            frames = frames, currentFrameId = "a")),
+        layers = listOf(Layer(id = "L", name = "L", kind = LayerKind.PAINT, sharedCelId = "shared",
+            cels = listOf(Cel("shared"), Cel("La"), Cel("Lb")),
+            regions = listOf(RegionFrames("anim", mapOf("a" to "La", "b" to "Lb"))))),
+    )
+
+    private fun line(x: Float) = StrokeRecord("l", "ink", 1L, 0f, 1f,
+        listOf(PenSample(x, 10f, 0.0), PenSample(x + 5f, 10f, 8.0)), seq = 1L)
+
+    /** A fake GPU: compose hands out names from a free pool first (release puts them back), like the engine. */
+    private class FakeGpu : TweenPreviews.Gpu<Set<Long>> {
+        val free = ArrayDeque<Int>()
+        var next = 1
+        val live = HashSet<Int>()
+        override fun sharedCel(layerId: String): String? = "shared"
+        override fun render(layerId: String, record: StrokeRecord): Set<Long> =
+            record.samples.map { Tiles.key((it.x / 100f).toInt(), 0) }.toSet()
+        override fun tilesOf(unit: Set<Long>): Set<Long> = unit
+        override fun discard(unit: Set<Long>) {}
+        override fun compose(layerId: String, plane: LinePlane, tile: TweenOverlayPlan.Tile,
+                             unitOf: (StrokeRecord) -> Set<Long>?): Int? {
+            if (tile.lines.none { tile.key in (unitOf(it) ?: emptySet()) }) return null
+            val tex = free.removeFirstOrNull() ?: next++
+            check(live.add(tex)) { "texture $tex handed out twice" }
+            return tex
+        }
+        override fun release(texture: Int) {
+            check(live.remove(texture)) { "texture $texture released twice or never made" }
+            free.addLast(texture)
+        }
+    }
+
+    private fun setup(): Pair<TweenPreviews<Set<Long>>, FakeGpu> {
+        val lines = NativeLines { r, _ -> columns(r) }
+        lines.addBrushes(mapOf("ink" to ink))
+        lines.put(LinePlane("L", "La"), "l", line(10f))
+        lines.put(LinePlane("L", "Lb"), "l", line(810f))
+        val gpu = FakeGpu()
+        return TweenPreviews(lines, TweenPreviews.BUDGET_BYTES, 256L * 256 * 4, gpu) to gpu
+    }
+
+    private fun at(tick: Long) = mapOf("anim" to TweenFrameSample.atTick(frames, tick))
+
+    @Test
+    fun theLoopReusesAKeptInBetweenAndASecondOneIsKeptBesideIt() {
+        val (tweens, gpu) = setup()
+        val half = at(2)
+        assertEquals(0.5, half.getValue("anim").fraction)
+        tweens.show(doc, half)
+        val held = tweens.heldTextures
+        assertTrue(held > 0, "the half-way in-between was rendered and kept")
+        val shown = tweens.shown
+
+        // Export draws its own copy and frees it; the kept one is untouched.
+        tweens.renderOnce(doc, "anim", half.getValue("anim")) { }
+        assertEquals(held, tweens.heldTextures)
+
+        // A plain tick hides it but keeps it; the loop shows it again without drawing it.
+        tweens.hide()
+        val renders = tweens.renders
+        tweens.show(doc, half)
+        assertEquals(renders, tweens.renders, "the loop drew a kept in-between again")
+        assertEquals(shown, tweens.shown, "the reused in-between is the one shown before")
+
+        // A quarter is kept beside it.
+        val quarter = at(1)
+        assertEquals(0.25, quarter.getValue("anim").fraction)
+        val (_, said) = tweens.show(doc, quarter)
+        assertEquals(emptyList(), said)
+        assertTrue(tweens.heldTextures > held, "a second in-between is kept (held ${tweens.heldTextures})")
+
+        tweens.clear()
+        assertEquals(0, tweens.heldTextures)
+        assertEquals(emptySet(), gpu.live, "stop frees every in-between")
+    }
+}

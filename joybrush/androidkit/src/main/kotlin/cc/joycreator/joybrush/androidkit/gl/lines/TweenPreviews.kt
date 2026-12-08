@@ -58,6 +58,8 @@ internal class TweenPreviews<U : Any>(
     private var stampDoc: JbDocument? = null
     private var stampRevision = Long.MIN_VALUE
     private val refused = HashSet<String>()
+    /** Grows on every [clear]: an in-between drawn across a clear belongs to nothing and is not kept. */
+    private var clears = 0L
 
     /** What the projection shows now, by (layer, source cel). */
     var shown: Map<Pair<String, String>, Map<Long, Int?>> = emptyMap()
@@ -66,12 +68,24 @@ internal class TweenPreviews<U : Any>(
     /** Texture names held by kept in-betweens (a context-loss test expects none afterwards). */
     val heldTextures: Int get() = cache.values().sumOf { it.textures.size }
 
+    /** In-betweens drawn so far (a probe proves a loop reuses them instead of drawing again). */
+    var renders = 0
+        private set
+
+    /** Why the kept in-betweens were last dropped by [show] (a probe says it when a loop draws one again). */
+    var lastReset = ""
+        private set
+
     /**
      * Show [samples] (board id to its in-between) on [doc]. Returns the layers whose shown tiles changed, and the
      * sentences of boards refused for the first time.
      */
     fun show(doc: JbDocument, samples: Map<String, TweenFrameSample>): Pair<Set<String>, List<String>> {
         if (doc !== stampDoc || lines.revision != stampRevision) {
+            if (stampDoc != null) lastReset = when {
+                doc !== stampDoc -> "the document object changed (equal: ${doc == stampDoc})"
+                else -> "the lines changed (revision $stampRevision to ${lines.revision})"
+            }
             clear()
             stampDoc = doc; stampRevision = lines.revision
         }
@@ -126,6 +140,7 @@ internal class TweenPreviews<U : Any>(
 
     /** Stop: nothing shown, every in-between freed. Returns the layers that showed one. */
     fun clear(): Set<String> {
+        clears++
         val had = shown.keys.mapTo(HashSet()) { it.first }
         shown = emptyMap()
         cache.clear()
@@ -135,6 +150,19 @@ internal class TweenPreviews<U : Any>(
     }
 
     private fun render(doc: JbDocument, boardId: String, sample: TweenFrameSample): Overlay {
+        val before = clears
+        val overlay = renderUnguarded(doc, boardId, sample)
+        // The engine once stopped playback from inside the replay it lent a tween, wiping every kept in-between each
+        // time a new one was drawn (Note 9 probe, 12-05). A stop during a draw is a fault: say so, keep nothing.
+        if (clears != before) {
+            overlay.textures.forEach(gpu::release)
+            throw IllegalStateException("Playback stopped while an in-between was being drawn")
+        }
+        return overlay
+    }
+
+    private fun renderUnguarded(doc: JbDocument, boardId: String, sample: TweenFrameSample): Overlay {
+        renders++
         val scene = TweenScene.buildLive(doc, boardId, sample,
             lines = { layerId, cel -> lines.lines(LinePlane(layerId, cel)) }, brush = lines::brush)
         val out = LinkedHashMap<Pair<String, String>, Map<Long, Int?>>()

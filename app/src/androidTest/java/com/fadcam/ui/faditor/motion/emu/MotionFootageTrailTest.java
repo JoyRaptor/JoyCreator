@@ -77,7 +77,64 @@ public final class MotionFootageTrailTest {
         assertTrue("the export's eight-frame trail is not the one-frame blur: " + line, trailVsOne > 0.005);
 
         // The playing preview at the same editor time.
-        FaditorProject p = project(film, TRAIL, true);
+        previewParity(app, dir, "", film, c -> { }, 300, CAPTURE_US);
+    }
+
+    /**
+     * A cropped clip (4:3 out of the 16:9 film): the trail is gathered on the whole frame and
+     * cropped after, in both routes, so the preview still matches the export.
+     */
+    @Test public void aCroppedFootageTrailMatchesItsExport() throws Exception {
+        Context app = MotionEmu.ins().getTargetContext();
+        File film = new File(app.getCacheDir(), "motion-emu-trail-slide.mp4");
+        MotionFootageTransitionTest.film(film);
+        File dir = MotionEmu.dir("footage-trail-crop");
+        java.util.function.Consumer<Clip> crop = c -> c.setCropPreset("4:3");
+        exportHasTrail(app, dir, film, crop, CAPTURE_US / 1000 + 1);
+        previewParity(app, dir, "crop ", film, crop, 300, CAPTURE_US);
+    }
+
+    /**
+     * A NORMAL loop after the clip: its second pass replays the film with its own clock and
+     * fences, so the trail restarts at the loop seam and, 1.2 s into the pass, reaches its
+     * eight frames again, in the preview as in the export.
+     */
+    @Test public void aLoopedFootageTrailMatchesItsExport() throws Exception {
+        Context app = MotionEmu.ins().getTargetContext();
+        File film = new File(app.getCacheDir(), "motion-emu-trail-slide.mp4");
+        MotionFootageTransitionTest.film(film);
+        File dir = MotionEmu.dir("footage-trail-loop");
+        java.util.function.Consumer<Clip> loop = c -> {
+            c.setLoopMode(Clip.LOOP_MODE_NORMAL);
+            c.setLoopAfterMs(1900);
+        };
+        long passUs = 1_900_000 + CAPTURE_US;   // 1.2 s into the loop's second pass
+        exportHasTrail(app, dir, film, loop, passUs / 1000 + 1);
+        previewParity(app, dir, "loop ", film, loop, 1_900 + 300, passUs);
+    }
+
+    /** The export of {@code variant} at {@code ms} has a trail longer than one frame. */
+    private static void exportHasTrail(Context app, File dir, File film, java.util.function.Consumer<Clip> variant,
+                                       long ms) throws Exception {
+        Bitmap trail = MotionFootageTransitionTest.render(app, project(film, TRAIL, true, variant), ms);
+        Bitmap one = MotionFootageTransitionTest.render(app, project(film, 360, true, variant), ms);
+        MotionEmu.save(trail, new File(dir, "export-trail.png"));
+        MotionEmu.save(one, new File(dir, "export-one-frame.png"));
+        double trailVsOne = MotionFootageTransitionTest.differs(trail, one);
+        String line = dir.getName() + " export at " + ms + " ms: trail vs one frame differ on " + pct(trailVsOne) + "%";
+        MotionEmu.log(line);
+        assertTrue("the export draws the long trail: " + line, trailVsOne > 0.005);
+    }
+
+    /**
+     * Plays {@code variant} in the real editor from {@code seekMs} and reads back the first
+     * playing preview frame at or after {@code captureUs}; it must match the trail export at
+     * that editor time (under 3%) and be nearer it than the one-frame export.
+     */
+    private static void previewParity(Context app, File dir, String label, File film,
+                                      java.util.function.Consumer<Clip> variant, long seekMs, long captureUs)
+            throws Exception {
+        FaditorProject p = project(film, TRAIL, true, variant);
         assertTrue("the project saves", new ProjectStorage(app).save(p));
         for (File old : app.getCacheDir().listFiles((d, n) -> n.startsWith("motion_preview_"))) old.delete();
         // The readback is armed after a warm-up play (below), not from the intent: on the cloud
@@ -94,36 +151,35 @@ public final class MotionFootageTrailTest {
             MotionEmu.ins().runOnMainSync(() -> MotionOrderParityTest.seek(ed.get(), 0));
             Thread.sleep(2000);
             MotionEmu.ins().runOnMainSync(() -> ed.get().findViewById(R.id.btn_play_pause).performClick());
-            Thread.sleep(5000);   // warm-up: plays to the end, so every trail program is built
-            MotionEmu.ins().runOnMainSync(() -> MotionOrderParityTest.seek(ed.get(), 300));
+            Thread.sleep(6000);   // warm-up: plays to the end, so every trail program is built
+            MotionEmu.ins().runOnMainSync(() -> MotionOrderParityTest.seek(ed.get(), seekMs));
             Thread.sleep(3000);
             MotionEmu.ins().runOnMainSync(() -> {
                 FxPreviewTextureView v = ed.get().findViewById(R.id.fx_preview_view);
-                v.requestMotionReadback(new MotionPreviewReadback(app, CAPTURE_US));
+                v.requestMotionReadback(new MotionPreviewReadback(app, captureUs));
                 ed.get().findViewById(R.id.btn_play_pause).performClick();
                 slowPlayback(ed.get());
             });
-            Thread.sleep(300);
-            MotionEmu.ins().runOnMainSync(() -> slowPlayback(ed.get()));
             for (int i = 0; i < 240 && captured == null; i++) {
                 Thread.sleep(500);
+                MotionEmu.ins().runOnMainSync(() -> slowPlayback(ed.get()));   // a loop wrap may reset it
                 File[] found = app.getCacheDir().listFiles((d, n) -> n.startsWith("motion_preview_") && n.endsWith(".png"));
                 if (found != null && found.length > 0) captured = found[0];
             }
             Thread.sleep(500);   // the PNG is written on its own thread; let it finish
         }
-        assertNotNull("the playing preview was read back at or after " + CAPTURE_US + " us", captured);
+        assertNotNull("the playing preview was read back at or after " + captureUs + " us", captured);
         long previewUs = Long.parseLong(captured.getName().replace("motion_preview_", "").replace(".png", ""));
         Bitmap preview = small(BitmapFactory.decodeFile(captured.getPath()));
         long at = previewUs / 1000 + 1;
-        Bitmap trailAt = small(MotionFootageTransitionTest.render(app, project(film, TRAIL, true), at));
-        Bitmap oneAt = small(MotionFootageTransitionTest.render(app, project(film, 360, true), at));
+        Bitmap trailAt = small(MotionFootageTransitionTest.render(app, project(film, TRAIL, true, variant), at));
+        Bitmap oneAt = small(MotionFootageTransitionTest.render(app, project(film, 360, true, variant), at));
         MotionEmu.save(preview, new File(dir, "preview-playing.png"));
         MotionEmu.save(trailAt, new File(dir, "export-trail-at-preview.png"));
         MotionEmu.save(oneAt, new File(dir, "export-one-frame-at-preview.png"));
         double mismatch = MotionFootageTransitionTest.differs(preview, trailAt);
         double againstOne = MotionFootageTransitionTest.differs(preview, oneAt);
-        String parity = "footage-trail preview at " + previewUs + " us: vs trail export " + pct(mismatch)
+        String parity = "footage-trail " + label + "preview at " + previewUs + " us: vs trail export " + pct(mismatch)
                 + "%, vs one-frame export " + pct(againstOne) + "% (fault " + MotionEmu.fault() + ")";
         MotionEmu.log(parity);
         assertTrue("the playing preview draws the trail the export draws: " + parity,
@@ -139,6 +195,7 @@ public final class MotionFootageTrailTest {
      * plays at full speed.
      */
     private static void slowPlayback(FaditorEditorActivity a) {
+        if (!onEmulator()) return;   // a real phone's GPU draws every frame at full speed
         try {
             java.lang.reflect.Field f = FaditorEditorActivity.class.getDeclaredField("playerManager");
             f.setAccessible(true);
@@ -148,13 +205,24 @@ public final class MotionFootageTrailTest {
         }
     }
 
+    private static boolean onEmulator() {
+        return android.os.Build.HARDWARE.contains("ranchu") || android.os.Build.HARDWARE.contains("goldfish")
+                || android.os.Build.FINGERPRINT.contains("generic");
+    }
+
     private static FaditorProject project(File film, int angle, boolean blur) {
+        return project(film, angle, blur, c -> { });
+    }
+
+    private static FaditorProject project(File film, int angle, boolean blur,
+                                          java.util.function.Consumer<Clip> variant) {
         FaditorProject p = new FaditorProject("motion-emu-trail-" + angle + (blur ? "" : "-sharp"));
         Clip c = new Clip(Uri.fromFile(film), 2000);
         c.setOutPointMs(1900);
         c.setAudioMuted(true);
         c.setRigidMotionBlurEnabled(true);
         c.setRigidMotionShutter(new MotionShutter.Controls(angle, MotionShutter.Timing.TRAILING, 0, 100));
+        variant.accept(c);
         p.getTimeline().addClip(c);
         p.setMotionBlurEnabled(blur);
         return p;

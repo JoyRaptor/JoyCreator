@@ -53,7 +53,7 @@ seed_projects() {
     local i
     for i in 1 2 3 4 5 6 7 8; do adb shell input keyevent 3; sleep 1; done
     wait $rec
-    adb shell ls -l /data/local/tmp/kb_v.mp4
+    adb shell chmod 644 /data/local/tmp/kb_v.mp4
     make_test_png /tmp/kb_pic.png
     python3 - <<'PY'
 import json, math, struct, wave

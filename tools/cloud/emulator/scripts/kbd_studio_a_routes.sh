@@ -109,6 +109,16 @@ PY
 r20() { move_tab && go "Type a time" 3; }
 r01() { go "=Keyboard check" 3; }
 
+# the object menu: only a cross-fade opens it; with it open, tapping the title on the timeline moves the menu to the
+# title, whose time readout is the box (needs xf_seed before)
+r19() {
+    adb shell input tap 788 2016; settle 3; shot xf_open_$ROT
+    adb shell input tap 700 1578; settle 3
+    has "Type a time to jump" || { swipe 540 2175 540 1300 700; settle 2; }
+    shot xf_retarget_$ROT
+    go "Type a time to jump" 3
+}
+
 # ── title drawer, the look rows ──
 tap_drawer_effects() {
     local xy

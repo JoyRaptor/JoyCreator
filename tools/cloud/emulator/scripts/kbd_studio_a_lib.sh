@@ -140,11 +140,9 @@ typing() {
 }
 
 # tool <resource id>: tap a button of the bottom tool row, sliding the row along until it is in sight
-tool() {
-    local i xy
-    for i in 1 2 3 4 5 6 7 8; do
-        dump >/dev/null
-        xy=$(python3 - /tmp/ui.xml "$1" <<'PY'
+tool_xy() {
+    dump >/dev/null
+    python3 - /tmp/ui.xml "$1" <<'PY'
 import re, sys, xml.etree.ElementTree as ET
 try:
     root = ET.parse(sys.argv[1]).getroot()
@@ -157,9 +155,17 @@ for n in root.iter("node"):
             print((x0 + x1) // 2, (y0 + y1) // 2)
         break
 PY
-)
-        if [ -n "$xy" ]; then adb shell input tap $xy; echo "tool $1 at $xy"; settle 3; return 0; fi
-        if [ "$ROT" = 1 ]; then swipe 1700 866 600 866 600; else swipe 900 2112 300 2112 600; fi
+}
+tool() {
+    local i xy
+    for i in 1 2 3 4 5 6 7 8 9 10; do
+        xy=$(tool_xy "$1")
+        if [ -n "$xy" ]; then
+            settle 2; xy=$(tool_xy "$1")      # look again: the row may still have been coasting
+            if [ -n "$xy" ]; then adb shell input tap $xy; echo "tool $1 at $xy"; settle 3; return 0; fi
+        fi
+        # a slow slide does not fling
+        if [ "$ROT" = 1 ]; then swipe 1700 866 900 866 1500; else swipe 850 2112 350 2112 1500; fi
         settle 1
     done
     echo "MISSING tool $1"; return 1

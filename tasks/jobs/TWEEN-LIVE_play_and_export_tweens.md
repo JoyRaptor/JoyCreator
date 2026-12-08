@@ -78,6 +78,12 @@ saved setting and the maths exist but nothing on screen uses them: no toggle, pl
 - Probe now also exports GIF, PNG frames and sprite sheet through `BoardExport.stage` (5 exposures, 3 in-betweens each,
   identical across formats). Emulator run 47969121424 passed; **Note 9 passed all phases** 12-08 (run 55f62396, exact
   RGBA8 vs a real edit on 28 tiles, 1335 saved files unchanged): [evidence](../joybrush/evidence/tween-live-20261208/).
+- 12-08 later, proven by an agent and landed (no app code changed): **controls on screen** (cloud emulator run 48101894230,
+  `tools/cloud/emulator/scripts/tween_controls.sh`): the frame menu's "Tween to next frame" makes frame 1 tween with a
+  hold of 2 in one step, its cell reads "Tween to the next frame. Frame 1..." and is cyan with a cyan x2 when not the
+  current frame (the current frame stays pink by design), the row then reads "Stop the tween", one Undo puts both frames
+  back ([screens](../joybrush/evidence/tween-live-20261208/)). **Lifetime**: `TweenPreviewsTest` now also proves an edit
+  and another drawing free the kept in-betweens (stop, release and context loss were already covered); jb-androidkit 1491/0.
 - Landed 12-08 with STATE / roadmap rows. Left: owner hands-on look; tick box for the menu row; Play-all export of
   tweens; unexpected-exception refusals in plain words.
 

@@ -543,11 +543,15 @@ set_box() {   # set_box <index> <text>: replace what the box holds
     adb shell input tap $xy; settle 2
     adb shell input keyevent KEYCODE_MOVE_END
     adb shell "i=0; while [ \$i -lt 45 ]; do input keyevent KEYCODE_DEL; i=\$((i+1)); done"
-    adb shell input text "$2"; settle 2
+    shift
+    local piece
+    for piece in "$@"; do adb shell input text "$piece"; settle 1; done
+    settle 2
     close_kbd
 }
 set_box 1 "test-model"
-set_box last "http://127.0.0.1:8765/v1"
+# in pieces: typed in one go the emulator keyboard drops what follows a dot
+set_box last "http://localhost" ":" "8765" "/v1"
 shot settings_filled; list_ui settings_filled
 tap_text "=Save" >/dev/null 2>&1 || tap_text "=OK" >/dev/null 2>&1; settle 6
 shot settings_saved; list_ui settings_saved

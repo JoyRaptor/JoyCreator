@@ -36,7 +36,8 @@ for side in 0 1; do
     open_chat
     tap_text "id/chat_ai_apps" >/dev/null 2>&1; settle 5
     shot "r116_list_$s"
-    tap_row "Add your own" 540 1888 1060 827; settle 5
+    # by its place: the screen reader reports this card's rows where they were while it was still arriving
+    if [ $side = 0 ]; then tap 540 1888; else tap 1060 827; fi; settle 5
     shot "r116_form_$s"; list_ui "r116_form_$s"
     typing "row116_$s" last
     close_kbd

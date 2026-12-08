@@ -39541,7 +39541,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
 
             @Override
-            public void openInTextLab() {
+            public void openInTextLab(@NonNull Runnable back) {
                 cc.joycreator.textlab.TitleLook cur = o.getTextLook();
                 if (cur == null) return;
                 final cc.joycreator.textlab.TitleLook before = cur.copy();
@@ -39549,6 +39549,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     // the look as edited in TextLab (or another look picked there): TlTitleBack decides what it wears
                     apply(before, cc.joycreator.textlab.TlTitleBack.after(before, json, key, name), "Look edited in TextLab");
                     if (overlayLayer != null) overlayLayer.refreshLookSizes();
+                    back.run();
                 });
             }
 

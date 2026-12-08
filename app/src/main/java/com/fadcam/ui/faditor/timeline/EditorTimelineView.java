@@ -1847,6 +1847,11 @@ public class EditorTimelineView extends View {
         /** Called when playhead is seeked. isDragging=true means user is actively dragging,
          *  so don't load new clips yet; isDragging=false means this is a discrete seek or drag end. */
         void onPlayheadSeeked(int segmentIndex, float fractionInSegment, boolean isDragging);
+        /**
+         * STU-4: the playhead was scrubbed in a project with only sounds (no spine clip, so there is no segment for
+         * {@link #onPlayheadSeeked}). {@code timelineMs} is the absolute moment under the playhead.
+         */
+        default void onSoundOnlyPlayheadScrubbed(long timelineMs) {}
         void onPlayheadDragFinished();
         void onSegmentReordered(int fromIndex, int toIndex);
         void onReorderModeChanged(boolean entering);
@@ -11117,7 +11122,13 @@ if (sd.clip.hasVolumeKeyframes()) {
         playheadPositionMs = newPlayheadMs;
         
         if (VLOG) FLog.d(TAG, "updatePlayheadFromX: playheadPositionMs=" + playheadPositionMs + "ms");
-        
+
+        // STU-4 (Note 9, 12-07): with only sounds there is no segment to seek in, and the editor never heard of the
+        // scrub (the clock stayed 00:00 and the sound did not move). Tell it the moment instead.
+        if (listener != null && segments.isEmpty() && !audioClips.isEmpty()) {
+            listener.onSoundOnlyPlayheadScrubbed(playheadPositionMs);
+        }
+
         if (listener != null && !segments.isEmpty()) {
             // Find which segment's RECTANGLE this X falls into (visually, not time-based)
             // This is the key: we use rect-based detection, not time-based

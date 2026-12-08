@@ -3801,6 +3801,24 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
 
             @Override
+            public void onSoundOnlyPlayheadScrubbed(long timelineMs) {
+                // STU-4 (Note 9, 12-07): a project with only sounds has no clip to seek in, so onPlayheadSeeked never
+                // runs. A scrub stops playback (as any seek does: the audio clock would fight the finger), moves the
+                // clock and the overlay time, and brings the sound players to the moment (their seek is debounced).
+                if (project == null || !project.getTimeline().isEmpty()) return;
+                if (markerPlaybackRequested || audioTailActive) {
+                    markerPlaybackRequested = false;
+                    audioTailActive = false;
+                    pauseAudioPlayer();
+                    updatePlayPauseButton(false);
+                }
+                lastPlayheadAbsoluteMs = timelineMs;
+                timeCurrent.setText(TimeFormatter.formatAuto(timelineMs));
+                setTextOverlayPlayhead(timelineMs);
+                seekAudioPlayersTo(timelineMs);
+            }
+
+            @Override
             public void onPlayheadDragFinished() {
                 // Was this actually a drag? userDragging is set only by the real drag path
                 // (onPlayheadDragStarted), so a plain tap arrives here with it FALSE. Read it

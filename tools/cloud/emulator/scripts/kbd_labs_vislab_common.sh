@@ -22,19 +22,23 @@ if [ "$PART" != 2 ]; then
 open_vis smoke-words
 shot editor; list_ui editor 90
 # row 89: the words layer's "Your words"
-pick_layer "Words" || pick_layer "Smoke"
+go "Edit Smoke" 3
 reach "=Your words" 8 && go "=Your words" 4 && judge 89 "$SIDE" && leave
 
+[ "$PART" = 3 ] || {
 open_vis smoke-words
 reach "Save as a part" 8 && go "Save as a part" 4 && judge 90 "$SIDE" && leave
+}
 
 fi
 if [ "$PART" != 1 ]; then
+[ "$PART" = 3 ] || {
 open_vis smoke-words
 reach "=Duplicate" && go "=Duplicate" 4 && judge 91 "$SIDE" && leave
 
 open_vis smoke-words
 reach "=Rename" && go "=Rename" 4 && judge 92 "$SIDE" && leave
+}
 
 open_vis trap-halo
 shot editor_trap; list_ui editor_trap 90
@@ -47,7 +51,7 @@ rows = [n for n in ET.parse(sys.argv[1]).getroot().iter("node") if n.get("conten
 rows = [n for n in rows if n.get("content-desc") != "Edit"]
 if rows:
     x0, y0, x1, y1 = map(int, re.findall(r"\d+", rows[-1].get("bounds")))
-    print((x0 + x1) // 3, (y0 + y1) // 2)
+    print(x0 + (x1 - x0) // 3, (y0 + y1) // 2)
 PY
 )
     [ -n "$xy" ] && { adb shell input tap $xy; settle 3; }

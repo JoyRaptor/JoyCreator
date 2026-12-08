@@ -80,6 +80,13 @@ PY
 judge() {
     local row="$1" side="$2" xy name
     name="row$(printf '%03d' "$row")_$side"
+    # sideways, a box that raised the keyboard by itself is already in Android's full-screen typing view: tapping
+    # where the tree says the box is would hit a key
+    if [ "$side" = side ] && kbd_up; then
+        echo "$name: keyboard already up mInputShown=true" | tee -a "$OUT/real.txt"
+        shot "$name"
+        return 0
+    fi
     xy=$(box_point "${3:-0}")
     if [ -z "$xy" ]; then
         echo "$name: NO TEXT BOX FOUND" | tee -a "$OUT/real.txt"

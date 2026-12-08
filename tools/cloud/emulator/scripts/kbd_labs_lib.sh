@@ -6,6 +6,43 @@ adb shell settings put system user_rotation 0
 adb logcat -c
 
 rot() { adb shell settings put system user_rotation "$1"; settle 6; }
+# lib.sh's dump keeps the previous tree when uiautomator gives up on a moving screen: start empty and try again.
+dump() {
+    local i
+    rm -f /tmp/ui.xml
+    for i in 1 2 3; do
+        adb shell rm -f /sdcard/ui.xml
+        adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+        adb exec-out cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null
+        grep -q "<node" /tmp/ui.xml 2>/dev/null && break
+        echo "dump: try $i gave nothing" >&2
+    done
+    [ -n "${1:-}" ] && cp /tmp/ui.xml "$OUT/ui_$1.xml"
+    return 0
+}
+has() { dump; python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "$1" | grep -qv '^0$'; }
+# go <needle> [settle] [n]: tap it, or say so and keep a picture and the list
+go() {
+    if tap_text "$1" "${3:-0}"; then settle "${2:-3}"; return 0; fi
+    local f
+    f=$(echo "$1" | tr -c 'A-Za-z0-9' _ | cut -c1-20)
+    echo "MISSING: $1" | tee -a "$OUT/real.txt"
+    shot "missing_$f"; list_ui "missing_$f"
+    return 1
+}
+# find_down <needle> <x> <y0> <y1> [tries]: swipe a panel up until the node is on screen
+find_down() {
+    local i
+    for i in $(seq 1 "${5:-10}"); do
+        has "$1" && return 0
+        swipe "$2" "$3" "$2" "$4" 400
+        settle 1
+    done
+    return 1
+}
+# screen size as the app sees it now (turned or not)
+screen_w() { [ "$SIDE" = side ] && echo 2220 || echo 1080; }
+screen_h() { [ "$SIDE" = side ] && echo 1080 || echo 2220; }
 list_ui() {
     dump "$1"
     python3 "$HERE_LIB/uia.py" list /tmp/ui.xml > "$OUT/list_$1.txt"

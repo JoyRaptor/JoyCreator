@@ -627,7 +627,7 @@ The two 12-05 Note 9 faults and the small ones seen beside them. Each: a test th
 | The pack screen said "1 title looks" | pack counts are plurals `textlab_pack_count_*` (one / other); the old noun strings are gone from the 12 languages (they read English until translated; `tools/check_strings.py` OK) | read in code; phone owed |
 | `run-textlabroom.sh` ran only on the PC; it had in fact stopped compiling (TlLookFiles needs BuildConfig and JoyBrush's PlainWords), hidden by its output filter | org.json stand-in when the runner has no jar, `stubs-textlabroom/` for the two missing classes, a missing test class fails the run; joins `run-studio-all.sh` (so `cloud-build.ps1 test <ref> studio` runs it) | 40 of 40 on the PC; first cloud run found the compile fault |
 
-Cloud: Studio suites 181 of 181 on `b16ab1ce3`; the run with the room's checks is on the last commit (see the roadmap row).
+Cloud: Studio suites 181 of 181 on `b16ab1ce3`; 182 of 182 with the room's checks on the commit that fixed them.
 **Note 9: not done.** 12-08 11:45 the Note 9 was not attached to the PC (no USB device, its Wi-Fi address did not answer,
 a fresh adb server saw nothing). Owed before landing, with the build of the branch's last commit: the lobby card
 (label, playing sheet), the Studio round trip (Titan > Edit in TextLab > Gold Crown > Use on the title: Gold Crown lit,

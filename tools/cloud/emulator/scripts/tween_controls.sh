@@ -33,12 +33,17 @@ dump 04_tween_on; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -iE "held|t
 
 frame_menu
 shot 05_menu_again
+dump 05_menu_again
 if python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "Stop the tween" | grep -qv '^0$'; then
     echo "RESULT menu: row reads Stop the tween"
 else
     echo "RESULT menu: Stop the tween missing"
 fi
 key 4; settle 2
+# Frame 2 current: frame 1 is no longer pink (current), so its cell shows the tween colour (cyan) and a cyan x2.
+tap_text "Frame 2." >/dev/null; settle 2
+shot 05b_tweening_cell_not_current
+tap_text "Frame 1." >/dev/null; settle 2
 
 tap_text "Undo (or tap" >/dev/null; settle 3
 shot 06_after_undo

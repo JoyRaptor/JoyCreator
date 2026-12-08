@@ -83,7 +83,8 @@ with tempfile.TemporaryDirectory() as temp:
         files.append(str(path))
     subprocess.run(["javac","-encoding","UTF-8","-d",str(work/"classes"),*files,
                     str(audio/"StudioVoiceRender.java"),str(audio/"StudioVoiceRecipe.java"),
-                    str(Path(__file__).parent/"studio-voice/VoiceRenderCacheTest.java")],check=True)
+                    str(Path(__file__).parent/"studio-voice/VoiceRenderCacheTest.java"),
+                    str(Path(__file__).parent/"studio-voice/StudioVoiceDenoiser.java")],check=True)
     # Speech-like bursts with a digital-silence floor. A long span exercises the full confirmation pass.
     with wave.open(str(work/"quiet.wav"),"wb") as wav:
         wav.setparams((1,2,8000,0,"NONE","not compressed"))

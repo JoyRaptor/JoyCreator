@@ -2,6 +2,15 @@
 
 **Milestone:** M1  ·  **State:** 🟡 11-10: the 10-28 red items fixed and built, partly phone-checked (see "Fixed 11-10"); was 🔨 re-checked 10-28 (code scout + Note 9 agent pass 4): most items already fixed; three new bugs found  ·  **Owner:** lead  ·  **Checked:** 2026-12-07
 
+## 12-08: transcript search squeezed sideways (reproduced, NOT fixed), branch `claude/transcript-side-20261208`
+Emulator run 48121123442 (`transcript_side.sh`, phone sideways, keyboard closed): `transcript_panel` measures 85 x 219 dp,
+exactly `player_container` (px 1958,184-2125,616). Cause: the panel is a child of `player_container` (layout
+`activity_faditor_editor.xml` ~727, `match_parent` height, width set in `showTranscriptPanel` to 60% of the screen),
+so it is clipped to the preview box, and the sideways layout makes that box a narrow strip at the right edge.
+Next: let the panel take the editor's own width/height sideways (or clip it to the window, not the preview), keep
+the upright drawer unchanged; the script's upright half failed to find `tool_transcript` (tool bar swipe), fix that
+too. Then studio suite, re-run `transcript_side`, Note 9 pass before landing.
+
 ## 12-07/08 night: second Note 9 pass (scrub landed, text effect fixed, 12-04 checks)
 Build: local `assembleDefaultDebug` of this branch, installed on the Note 9. Every row was checked on the phone.
 

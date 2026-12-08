@@ -101,7 +101,10 @@ public final class MotionFootageTrailTest {
                 FxPreviewTextureView v = ed.get().findViewById(R.id.fx_preview_view);
                 v.requestMotionReadback(new MotionPreviewReadback(app, CAPTURE_US));
                 ed.get().findViewById(R.id.btn_play_pause).performClick();
+                slowPlayback(ed.get());
             });
+            Thread.sleep(300);
+            MotionEmu.ins().runOnMainSync(() -> slowPlayback(ed.get()));
             for (int i = 0; i < 40 && captured == null; i++) {
                 Thread.sleep(500);
                 File[] found = app.getCacheDir().listFiles((d, n) -> n.startsWith("motion_preview_") && n.endsWith(".png"));
@@ -125,6 +128,23 @@ public final class MotionFootageTrailTest {
         MotionEmu.log(parity);
         assertTrue("the playing preview draws the trail the export draws: " + parity,
                 mismatch < 0.03 && mismatch < againstOne);
+    }
+
+    /**
+     * Plays the preview at a fifth of real time (the player only; editor time is unchanged).
+     * The emulator's software GPU draws a few frames a second while playing, so at full speed
+     * the preview keeps frames 200-300 ms apart and a trail has nothing to reach back to (12-07
+     * run: "oldest=0 kept=3"). Slowed, it draws each frame, as a real phone's GPU does at full
+     * speed; the Note 9 check plays at full speed.
+     */
+    private static void slowPlayback(FaditorEditorActivity a) {
+        try {
+            java.lang.reflect.Field f = FaditorEditorActivity.class.getDeclaredField("playerManager");
+            f.setAccessible(true);
+            ((com.fadcam.ui.faditor.player.FaditorPlayerManager) f.get(a)).setPlaybackSpeed(0.2f, true);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError("could not slow the preview", e);
+        }
     }
 
     private static FaditorProject project(File film, int angle, boolean blur) {

@@ -69,8 +69,10 @@ class TweenPreviewsTest {
         }
     }
 
+    private lateinit var lines: NativeLines
+
     private fun setup(): Pair<TweenPreviews<Set<Long>>, FakeGpu> {
-        val lines = NativeLines { r, _ -> columns(r) }
+        lines = NativeLines { r, _ -> columns(r) }
         lines.addBrushes(mapOf("ink" to ink))
         lines.put(LinePlane("L", "La"), "l", line(10f))
         lines.put(LinePlane("L", "Lb"), "l", line(810f))
@@ -126,5 +128,30 @@ class TweenPreviewsTest {
         assertEquals(listOf("Playback stopped while an in-between was being drawn"), said)
         assertEquals(0, tweens.heldTextures)
         assertEquals(emptySet(), gpu.live, "the orphaned in-between was freed")
+    }
+
+    /** Lifetime: an edit to the lines frees every kept in-between before the new one is drawn (nothing stale, nothing leaked). */
+    @Test
+    fun anEditFreesTheKeptInBetweens() {
+        val (tweens, gpu) = setup()
+        tweens.show(doc, at(2)); tweens.show(doc, at(1))
+        val before = tweens.renders
+        lines.put(LinePlane("L", "Lb"), "l", line(610f))       // the person moved frame B's line
+        tweens.show(doc, at(2))
+        assertEquals(before + 1, tweens.renders, "the in-between is drawn again from the edited lines")
+        assertEquals(tweens.heldTextures, gpu.live.size, "only the new in-between holds textures")
+        assertTrue(tweens.lastReset.startsWith("the lines changed"))
+    }
+
+    /** Lifetime: another drawing (a new or reopened document) frees every kept in-between. */
+    @Test
+    fun aNewDocumentFreesTheKeptInBetweens() {
+        val (tweens, gpu) = setup()
+        tweens.show(doc, at(2)); tweens.show(doc, at(1))
+        tweens.show(doc.copy(id = "other"), at(2))
+        assertEquals(tweens.heldTextures, gpu.live.size, "the old drawing's in-betweens were freed")
+        assertTrue(tweens.lastReset.startsWith("the document object changed"))
+        tweens.clear()
+        assertEquals(emptySet(), gpu.live)
     }
 }

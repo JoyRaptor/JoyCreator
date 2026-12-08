@@ -16,6 +16,13 @@ Build: local `assembleDefaultDebug` of this branch, installed on the Note 9. Eve
 | Corner pin | ⬜ not proven | dragging a corner square of the Starguy sprite scaled the whole box (stayed rectangular) and recorded "Distort sprite"; the Free-corner mode was not found in the time. Undone. Needs the corner set to Free first |
 | Transition types, hearing ducking | ⬜ not run this pass | |
 
+**Resume (12-08 00:20):** `joy-creator` = `claude/stu4-fixes-20261207` = 0da42f09e, pushed and checked; phone lock released; nothing dirty. Next, all agent-provable, phone pass before landing:
+1. Corner pin (STU-1): find how a sprite corner is set to Free (the corner square drag only scales; read `SpriteGlPose` / the flipped-handles code), then compare preview against a one-frame export on a rotated, off-centre sprite with and without an effect.
+2. Hear ducking: audio-only export of "Restore video test" with and without its 17-key envelope; the ratio of their levels over time is the envelope, so dips should sit under the voice.
+3. Transition types: two different clips (Browse Device, a video, Duplicate, Transitions); each type drawn in the preview, a frame at the blend in export.
+4. STU-5 phone checks (PreviewClock 2x clip plus transition, 0.5x clip, loop then caption, picture-only project, ripple line, D10 gapless seek).
+Agent test projects used: "Untitled 8" (left at Exposure -3, as found), "Restore video test" (envelope restored, every change undone).
+
 ## 12-07 night: Note 9 pass of the 12-07 fixes (phone pass now comes before landing)
 A local debug build of 421a9d35d (`./gradlew --offline assembleDefaultDebug` in the worktree) went onto the Note 9 at 22:42. Agent test projects only ("Untitled audio 10", "Untitled 14", "QA 1028 audio").
 

@@ -1,5 +1,5 @@
 # Look at the seeded projects and the doors of each Studio panel (pictures and control lists).
-. "$HERE_LIB/kbd_studio_b_lib.sh"
+. "$HERE_LIB/scripts/kbd_studio_b_lib.sh"
 seed_projects
 open_project kbd-b-main
 see main

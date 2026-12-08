@@ -17,6 +17,12 @@
 - Note 9 (Samsung keyboard): the name pop-up, the four-box form and the name, number, rename, confirm and Studio sheets all open the keyboard and sit above it, upright. Sideways that phone's keyboard floats; Android tells the app nothing about a floating keyboard, so it can lie over a card's title (buttons were clear; drag it aside).
 - Left: Studio's own panels and on-picture text, SpriteLab and Avatar bars, the stock pop-ups and the real rename-project / library-rename routes were not typed into one by one; Android 12+ not seen; owner's look.
 
+## 12-08 resume note: real-route pass started, stopped by the usage limit
+
+- Asked by the lead: drive every real box in [POPUP_TEXTBOXES_20261207](../audits/POPUP_TEXTBOXES_20261207.md) with the keyboard up, fix failures, put a pass/fail table here. **No route is marked pass yet; no app code changed.**
+- Five helpers (groups studio_a, studio_b, shell, brush_chat, labs) were stopped mid-run. Branches `claude/kbd-routes-*-20261208` (if pushed) and `.claude/worktrees/agent-*` hold their emulator scripts. Brief and any partial `results.tsv` and shots: this session's temp scratchpad, folder `routes/` (may be cleared by a reboot).
+- Next: finish those scripts (`cloud-build.ps1 emulator <branch> <script> phone 47976104033`), read every shot, fix, Note 9 sample, then land the table.
+
 ## Why it matters (for the user)
 Every question, warning and progress box in Joy Creator looks like one studio and has Joybot in it, doing something that
 fits the moment (binning the clip, taking notes while you type, joining film while it exports). Today they are a mix of

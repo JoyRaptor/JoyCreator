@@ -3,6 +3,13 @@ package cc.joycreator.joybrush.androidkit.gl
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.opengl.GLES30
+import cc.joycreator.joybrush.androidkit.io.BoardExport
+import cc.joycreator.joybrush.androidkit.io.BoardExportRequest
+import cc.joycreator.joybrush.androidkit.io.JbContents
+import cc.joycreator.joybrush.androidkit.io.TweenExportRenderer
+import cc.joycreator.joybrush.core.anim.TweenFrameSample
+import cc.joycreator.joybrush.core.chrome.BoardExportLayout as ExportLayout
+import cc.joycreator.joybrush.core.export.AnimExport
 import cc.joycreator.joybrush.androidkit.lines.LineEdit
 import cc.joycreator.joybrush.androidkit.lines.LinePlane
 import cc.joycreator.joybrush.core.anim.FrameTweenToggle
@@ -171,6 +178,76 @@ internal object TweenProbe {
             untouched(phase); checkGl(phase)
             rows.put(JSONObject().put("phase", phase).put("heldAfterTwo", engine.tweenHeldTextures))
 
+            phase = "export_files_carry_in_betweens"
+            // The app's own export path (BoardExport.stage with the TweenExportRenderer, as BoardExportCoordinator calls
+            // it): GIF, PNG frames and sprite sheet of the clip must each hold every in-between tick, drawn by the engine.
+            val heldBeforeExport = engine.tweenHeldTextures
+            val layer = doc.layers.single()
+            val celTiles = LinkedHashMap<Triple<String, String, String>, ByteArray>()
+            val cels = layer.cels.map { cel ->
+                val names = ArrayList<String>()
+                for (k in engine.celTileKeys(layerId, cel.id)) engine.readCelTile(layerId, cel.id, k)?.let { bytes ->
+                    val name = DocOps.key(Tiles.tx(k), Tiles.ty(k))
+                    celTiles[Triple(layerId, cel.id, name)] = bytes; names += name
+                }
+                cel.copy(tiles = names)
+            }
+            val contents = JbContents(doc.copy(layers = listOf(layer.copy(cels = cels))), celTiles, emptyMap())
+            val exposures = AnimExport.plan(board, "probe").frameCount
+            check(exposures == 5) { "A 4-tick tween and a 1-tick frame make $exposures exposures, not 5" }
+            val pixelsByFormat = LinkedHashMap<String, Map<Long, ByteArray>>()
+            val fileCounts = JSONObject()
+            for (format in listOf(ExportLayout.Format.GIF, ExportLayout.Format.PNG_FRAMES, ExportLayout.Format.SPRITE_SHEET)) {
+                val drawn = LinkedHashMap<Long, ByteArray>() // tick offset in frame A's hold to the exported picture
+                val tweenTiles = TweenExportRenderer({ s ->
+                    engine.tweenExportTiles(boardId, board.frames, s).entries.associate { (k, v) ->
+                        Triple(k.first, k.second, DocOps.key(Tiles.tx(k.third), Tiles.ty(k.third))) to v }
+                })
+                val recording: (JbContents, TweenFrameSample, RectPx, Boolean) -> ByteArray =
+                    { c, s, r, p -> tweenTiles(c, s, r, p).also { if (s.frameId == frameA) drawn[s.tickOffset] = it } }
+                val request = BoardExportRequest(doc.id, boardId, BoardKind.ANIMATION, ExportLayout.Scope.ANIMATION, format,
+                    null, null, null, board.frames.map { it.id }, emptyList(), false)
+                BoardExport.stage(contents, request, context.cacheDir, tweenRenderer = recording).use { staged ->
+                    val files = staged.files.map { it.file }
+                    fileCounts.put(format.name, files.size)
+                    check(drawn.keys == setOf(0L, 1L, 2L, 3L)) { "${format.label} drew frame A's ticks ${drawn.keys}, not 0-3" }
+                    check(drawn.values.distinctBy { it.contentHashCode() }.size == 4) {
+                        "${format.label}: an in-between equals frame A or another in-between"
+                    }
+                    when (format) {
+                        ExportLayout.Format.GIF -> {
+                            val pictures = gifImageCount(files.single().readBytes())
+                            check(pictures == exposures) { "The GIF holds $pictures pictures, not $exposures" }
+                        }
+                        ExportLayout.Format.PNG_FRAMES -> {
+                            val pngs = files.filter { it.name.endsWith(".png") }.sortedBy { it.name }
+                            check(pngs.size == exposures) { "PNG frames wrote ${pngs.size} files, not $exposures" }
+                            check(pngs.take(4).map { it.readBytes().contentHashCode() }.distinct().size == 4) {
+                                "A PNG in-between file equals frame A or another in-between"
+                            }
+                        }
+                        else -> {
+                            val sheet = files.single { it.name.endsWith(".png") }
+                            val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                            android.graphics.BitmapFactory.decodeFile(sheet.path, bounds)
+                            check(bounds.outWidth.toLong() * bounds.outHeight >= exposures.toLong() * rect.w * rect.h) {
+                                "The sprite sheet (${bounds.outWidth}x${bounds.outHeight}) cannot hold $exposures cells"
+                            }
+                            check(files.any { it.name.endsWith(".json") }) { "The sprite sheet has no sidecar" }
+                        }
+                    }
+                }
+                pixelsByFormat[format.name] = drawn
+            }
+            val formats = pixelsByFormat.values.toList()
+            for (tick in 0L..3L) check(formats.all { it.getValue(tick).contentEquals(formats[0].getValue(tick)) }) {
+                "Tick $tick differs between GIF, PNG frames and sprite sheet"
+            }
+            check(engine.tweenHeldTextures == heldBeforeExport) { "Export changed the kept in-betweens" }
+            untouched(phase); checkGl(phase)
+            rows.put(JSONObject().put("phase", phase).put("exposures", exposures).put("files", fileCounts)
+                .put("inBetweensPerFormat", 3))
+
             phase = "stop_frees"
             engine.setFramePreviews(emptyMap())
             check(engine.tweenHeldTextures == 0) { "Stop left ${engine.tweenHeldTextures} textures" }
@@ -192,5 +269,27 @@ internal object TweenProbe {
                 .put("failure", failure.javaClass.simpleName + ": " + (failure.message ?: "no message"))
         }
         return report.put("checks", rows)
+    }
+
+    /** Pictures in a GIF: its image descriptors, found by walking the blocks (never by searching bytes). */
+    private fun gifImageCount(gif: ByteArray): Int {
+        fun u(i: Int) = gif[i].toInt() and 0xFF
+        var at = 13
+        if (u(10) and 0x80 != 0) at += 3 * (1 shl ((u(10) and 7) + 1))
+        fun skipSubBlocks() { while (u(at) != 0) at += u(at) + 1; at++ }
+        var images = 0
+        while (at < gif.size) when (u(at)) {
+            0x21 -> { at += 2; skipSubBlocks() }
+            0x2C -> {
+                images++
+                val flags = u(at + 9); at += 10
+                if (flags and 0x80 != 0) at += 3 * (1 shl ((flags and 7) + 1))
+                at++ // LZW minimum code size
+                skipSubBlocks()
+            }
+            0x3B -> return images
+            else -> error("Bad GIF block ${u(at)} at $at")
+        }
+        error("The GIF has no trailer")
     }
 }

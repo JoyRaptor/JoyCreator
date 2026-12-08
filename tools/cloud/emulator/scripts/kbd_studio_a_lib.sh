@@ -138,3 +138,61 @@ typing() {
     shot "$1"
     return 0
 }
+
+# tool <resource id>: tap a button of the bottom tool row, sliding the row along until it is in sight
+tool() {
+    local i xy
+    for i in 1 2 3 4 5 6 7 8; do
+        dump >/dev/null
+        xy=$(python3 - /tmp/ui.xml "$1" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+try:
+    root = ET.parse(sys.argv[1]).getroot()
+except Exception:
+    sys.exit(0)
+for n in root.iter("node"):
+    if n.get("resource-id", "").endswith("/" + sys.argv[2]):
+        x0, y0, x1, y1 = map(int, re.findall(r"\d+", n.get("bounds")))
+        if x1 - x0 > 60:
+            print((x0 + x1) // 2, (y0 + y1) // 2)
+        break
+PY
+)
+        if [ -n "$xy" ]; then adb shell input tap $xy; echo "tool $1 at $xy"; settle 3; return 0; fi
+        if [ "$ROT" = 1 ]; then swipe 1700 866 600 866 600; else swipe 900 2112 300 2112 600; fi
+        settle 1
+    done
+    echo "MISSING tool $1"; return 1
+}
+# Places on the timeline (canvas-drawn, no nodes): text, cc, clip, sound
+tl_xy() {
+    if [ "$ROT" = 1 ]; then
+        case "$1" in text) echo "1300 336";; cc) echo "1300 408";; clip) echo "1300 525";; sound) echo "1300 690";; esac
+    else
+        case "$1" in text) echo "700 1615";; cc) echo "700 1688";; clip) echo "800 1805";; sound) echo "800 1945";; esac
+    fi
+}
+tl_tap() { adb shell input tap $(tl_xy "$1"); settle "${2:-2}"; }
+tl_double() { local xy; xy=$(tl_xy "$1"); adb shell "input tap $xy & sleep 0.12; input tap $xy"; settle 4; }
+tl_hold() { local xy; xy=$(tl_xy "$1"); hold $xy 900; settle 4; }
+
+# run_rows "<rot list>" <row>...: each row upright and/or sideways from a freshly opened project. Route functions are
+# r<row>, and may set BOXN (which text box to tap). A route that returns non-zero leaves a picture and its screen list.
+run_rows() {
+    local sides="$1"; shift
+    local row side s
+    for row in "$@"; do
+        for side in $sides; do
+            s=up; [ "$side" = 1 ] && s=side
+            ROT=$side; BOXN=0
+            echo "--- row $row $s"
+            fresh "$side"
+            if "r$row"; then
+                typing "row${row}_$s" "$BOXN"
+            else
+                note "row${row}_$s: ROUTE STOPPED"; look "row${row}_${s}_stopped"
+            fi
+        done
+    done
+}
+ROT=0

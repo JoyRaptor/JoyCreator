@@ -1,6 +1,6 @@
 # TWEEN-LIVE: tweens you can see play and export (JoyBrush L8)
 
-**Milestone:** M1  ·  **State:** 🔨  ·  **Owner:** "Tween live" (Claude Opus 5.5, side session of the 12-04 orchestrator)  ·  **Checked:** 2026-12-05 against `d1ab71992`
+**Milestone:** M1  ·  **State:** 🟡 (phone-proven, owner look owed)  ·  **Owner:** "Tween live" (Claude Opus 5.5, side session of the 12-04 orchestrator)  ·  **Checked:** 2026-12-05 against `d1ab71992`
 
 > **Owner, 2026-12-06:** the "Avatar only until 12-11" pause is **lifted** (new account, full speed on all of Joy Creator). Any "after 11 Dec" / "after 12-11" in this card or in its side branch's resume note no longer applies: resume now. The session that held this job is gone and its BOARD claim was released; claim it afresh. Where it stopped: [move triage](../audits/MOVE_TRIAGE_20261206.md).
 
@@ -17,8 +17,8 @@ saved setting and the maths exist but nothing on screen uses them: no toggle, pl
 - [ ] GIF, PNG frames and sprite sheet exports of a tween clip carry the same in-betweens as playback.
 - [ ] In-between textures are freed on stop, on any edit, on a new document and when the graphics context is lost;
       a memory budget caps them.
-- [ ] Note 9: a tween played (screen recording / screenshots of in-betweens) and exported (GIF frames checked).
-- [ ] STATE.md row, JoyBrush ROADMAP rows L8 and TWEEN-LIVE, main ROADMAP row updated.
+- [x] Note 9: a tween played and exported (12-08 `tweenProbe`: screen, loop, second in-between, GIF / PNG frames / sprite sheet; evidence below). Owner hands-on look still owed.
+- [x] STATE.md row, JoyBrush ROADMAP rows L8 and TWEEN-LIVE, main ROADMAP row updated (12-08).
 
 ## Where it stands
 - Core (on `joy-creator`): `Frame.tween` saved (doc v14), `RegionDocumentOps.setTween`/`setHold` keep tween only with
@@ -62,13 +62,13 @@ saved setting and the maths exist but nothing on screen uses them: no toggle, pl
 - [x] Piece 4 (export): `TweenExportRenderer` (board export and the Studio handoff) draws plain frames exactly as
       before and in-betweens from tiles the engine redraws for that sample (`tweenExportTiles`), same compositor as
       the screen. Play-all export (`SceneAnimExportRunner`) still exports tweens plain (follow-up).
-- [ ] Piece 5: Note 9 `tweenProbe` (in-between on screen = export = a real edit, exact RGBA8; loop reuse; stop frees;
+- [x] Piece 5 (12-08, passed): Note 9 `tweenProbe` (in-between on screen = export = a real edit, exact RGBA8; loop reuse; stop frees;
       document, lines and undo untouched) and a hands-on look; docs.
 - Cloud on `6d7c84284`: jb-core 3134/0 failed, jb-androidkit 1481/0, jb-android 740/0 (run alone: in one run with
   the other suites Gradle's configuration cache fails before any test, a tooling fault); APK built.
 - Refused plainly with a sentence (plays the frames): turned/scaled watercolour washes, captured lines, tile boards.
 
-## Resume note (12-08, "Tween live fix 2": FIXED and PROVEN, landing + docs left)
+## Resume note (12-08, "Tween live fix 2": fix LANDED on joy-creator, Note 9 passed)
 - Root cause: the line replay a tween borrows starts in `GlPaintEngine.beginStrokeBuffer`, which stopped playback
   (`setFramePreviews(empty)`) and so freed every kept in-between inside every render (emulator trace: clear by
   clearTweenPreviews < setFramePreviews < beginStrokeBuffer). Fix: a tween replay leaves playback alone; `TweenPreviews`
@@ -78,9 +78,8 @@ saved setting and the maths exist but nothing on screen uses them: no toggle, pl
 - Probe now also exports GIF, PNG frames and sprite sheet through `BoardExport.stage` (5 exposures, 3 in-betweens each,
   identical across formats). Emulator run 47969121424 passed; **Note 9 passed all phases** 12-08 (run 55f62396, exact
   RGBA8 vs a real edit on 28 tiles, 1335 saved files unchanged): [evidence](../joybrush/evidence/tween-live-20261208/).
-- Left: merge the branch into joy-creator; tick piece 5; STATE.md rows (lines ~114, ~550), JoyBrush ROADMAP L8 and
-  TWEEN-LIVE rows, main ROADMAP row; drop the BOARD claim; owner hands-on look. Still owed after: tick box for the menu
-  row, Play-all export of tweens.
+- Landed 12-08 with STATE / roadmap rows. Left: owner hands-on look; tick box for the menu row; Play-all export of
+  tweens; unexpected-exception refusals in plain words.
 
 ## Specs, handoffs and evidence
 - [JB-5.40 tweens spec](../joybrush/specs/JB-5.40_tweens.md) (decisions T1-T9).

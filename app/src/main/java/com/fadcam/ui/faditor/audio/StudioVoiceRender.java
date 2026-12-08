@@ -27,7 +27,8 @@ import java.util.concurrent.Executors;
 public final class StudioVoiceRender {
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
     private static final String MODEL_HASH = "70bb6685eb0c2a1d18e2918dca3fbfbd39317010b1802eb1b6ea73a92f3fdec0";
-    private static final String VERSION = "studio-voice-v1";
+    // v3: cleaned by StudioVoiceDenoiser. Never reuse v1/v2 bakes, which FFmpegKit's arnndn left only quieter.
+    private static final String VERSION = "studio-voice-v3";
     private static File model;
 
     public interface Listener {
@@ -92,7 +93,7 @@ public final class StudioVoiceRender {
                 run(new String[]{"-nostdin","-v","error","-y","-ss",StudioVoiceRecipe.seconds(start + offset),
                         "-i",input(app, source),"-map","0:a:0","-t",StudioVoiceRecipe.seconds(window),
                         "-af",surround ? "pan=mono|c0=FC" : "anull","-ac",Integer.toString(probeChannels),"-ar","8000",
-                        "-f","s16le",sample.getPath()}, cancel, null, 0);
+                        "-f","s16le",sample.getPath()}, cancel, null, 0, 0, 0);
                 if (sample.length() == 0 || sample.length() > 192000L * probeChannels) throw new IOException("Invalid audio sample");
                 byte[] data = new byte[(int)sample.length()];
                 try (DataInputStream in = new DataInputStream(new FileInputStream(sample))) { in.readFully(data); }
@@ -111,15 +112,34 @@ public final class StudioVoiceRender {
         } finally { sample.delete(); }
         cancel.throwIfCanceled();
         File weights = installModel(app);
-        File tmp = File.createTempFile("voice-render-", ".part", dir);
         long preroll = Math.min(start, 250);
+        int cleanChannels = StudioVoiceRecipe.cleanChannels(layout);
+        // Raw 48 kHz float for the cleaner: span plus preroll plus pass 1's 50 ms of padding.
+        long rawBytes = (span + preroll + 50) * 48L * 4 * cleanChannels;
+        if (app.getCacheDir().getUsableSpace() < rawBytes + (64L << 20))
+            throw new IOException("Not enough free space for voice cleanup");
+        File raw = File.createTempFile("voice-clean-", ".f32", app.getCacheDir());
+        File tmp = File.createTempFile("voice-render-", ".part", dir);
         try {
-            String graph = StudioVoiceRecipe.graph(layout, rate, strength, weights.getPath(), start, end, preroll);
-            run(new String[]{"-nostdin","-v","error","-y","-ss",StudioVoiceRecipe.seconds(start-preroll),
-                    "-i",input(app,source),"-filter_complex_threads","1","-filter_complex",graph,"-map","[out]",
+            String from = StudioVoiceRecipe.seconds(start - preroll);
+            run(new String[]{"-nostdin","-v","error","-y","-ss",from,"-i",input(app,source),
+                    "-filter_complex_threads","1","-filter_complex",
+                    StudioVoiceRecipe.prepareGraph(layout, start, end, preroll),"-map","[out]",
+                    "-c:a","pcm_f32le","-f","f32le",raw.getPath()},cancel,listener,end,0,30);
+            cancel.throwIfCanceled();
+            StudioVoiceDenoiser.processFile(raw, cleanChannels, weights, StudioVoiceRecipe.mix(strength), cancel,
+                    (done, total) -> listener.progress(30 + (int) (30 * done / Math.max(1, total))));
+            cancel.throwIfCanceled();
+            String graph = StudioVoiceRecipe.finishGraph(layout, rate, strength, start, end, preroll);
+            java.util.List<String> args = new java.util.ArrayList<>(java.util.Arrays.asList(
+                    "-nostdin","-v","error","-y","-f","f32le","-ar","48000","-ac",Integer.toString(cleanChannels),
+                    "-i",raw.getPath()));
+            if (surround) args.addAll(java.util.Arrays.asList("-ss",from,"-i",input(app,source)));
+            args.addAll(java.util.Arrays.asList("-filter_complex_threads","1","-filter_complex",graph,"-map","[out]",
                     "-ar",Integer.toString(rate),"-c:a",surround ? "flac" : "aac",
                     surround ? "-compression_level" : "-b:a",surround ? "2" : "192k",
-                    "-f",surround ? "flac" : "mp4",tmp.getPath()},cancel,listener,end);
+                    "-f",surround ? "flac" : "mp4",tmp.getPath()));
+            run(args.toArray(new String[0]),cancel,listener,end,60,99);
             cancel.throwIfCanceled();
             if (!valid(tmp, channels, end)) throw new IOException("Incomplete processed audio");
             try (RandomAccessFile file = new RandomAccessFile(tmp,"rw")) { file.getFD().sync(); }
@@ -128,7 +148,7 @@ public final class StudioVoiceRender {
                 throw new IOException("Recording changed during voice cleanup");
             if (!tmp.renameTo(out)) throw new IOException("Cannot publish processed audio");
             return out;
-        } finally { tmp.delete(); }
+        } finally { tmp.delete(); raw.delete(); }
     }
 
     private static StudioVoiceRecipe.Strength confirmQuiet(Context app, Uri source, long start, long span,
@@ -144,7 +164,7 @@ public final class StudioVoiceRender {
                     + "measure_overall=RMS_level,ametadata=mode=print:key=lavfi.astats.Overall.RMS_level:file="
                     + levels.getPath();
             run(new String[]{"-nostdin","-v","error","-ss",StudioVoiceRecipe.seconds(start),"-i",
-                    input(app,source),"-map","0:a:0","-af",filter,"-f","null","-"},cancel,null,0);
+                    input(app,source),"-map","0:a:0","-af",filter,"-f","null","-"},cancel,null,0,0,0);
             StudioVoiceRecipe.Strength decision = StudioVoiceRecipe.Strength.ORIGINAL;
             double[] window = new double[40];
             int count = 0, total = 0;
@@ -173,10 +193,13 @@ public final class StudioVoiceRender {
         } finally { levels.delete(); }
     }
 
-    private static void run(String[] args, CancellationSignal cancel, Listener listener, long end) throws IOException {
+    /** Reports progress from {@code from} to {@code to} percent as FFmpeg's clock reaches {@code end}. */
+    private static void run(String[] args, CancellationSignal cancel, Listener listener, long end, int from, int to)
+            throws IOException {
         cancel.throwIfCanceled();
         FFmpegSession session = FFmpegSession.create(args, null, null, stats -> {
-            if (listener != null && end > 0) listener.progress((int)Math.min(99,100 * stats.getTime() / end));
+            if (listener != null && end > 0)
+                listener.progress(from + (int)Math.min(to - from, (to - from) * stats.getTime() / end));
             if (cancel.isCanceled()) FFmpegKit.cancel(stats.getSessionId());
         });
         cancel.setOnCancelListener(() -> FFmpegKit.cancel(session.getSessionId()));

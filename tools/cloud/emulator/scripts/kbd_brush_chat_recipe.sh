@@ -492,6 +492,8 @@ open_chat() { chat_open && return 0; tap_text "btn_ai_assistant" >/dev/null 2>&1
 
 through_intro
 settle 3
+big_heap
+launch_app; settle 10
 # A project whose clip has sound. The emulator's APK cannot probe a new video (FFmpegKit has no x86_64 library and the
 # app dies), so the demo project's saved file is given the 7 s clip (tone, quiet, tone) as its one clip.
 tap_text "demo project" >/dev/null 2>&1; settle 20
@@ -543,15 +545,14 @@ set_box() {   # set_box <index> <text>: replace what the box holds
     adb shell input tap $xy; settle 2
     adb shell input keyevent KEYCODE_MOVE_END
     adb shell "i=0; while [ \$i -lt 45 ]; do input keyevent KEYCODE_DEL; i=\$((i+1)); done"
-    shift
-    local piece
-    for piece in "$@"; do adb shell input text "$piece"; settle 1; done
+    # one letter at a time: typed in one go, the emulator keyboard drops letters
+    local c k
+    for ((k = 0; k < ${#2}; k++)); do c=${2:k:1}; adb shell input text "$c"; sleep 0.3; done
     settle 2
     close_kbd
 }
 set_box 1 "test-model"
-# in pieces: typed in one go the emulator keyboard drops what follows a dot
-set_box last "http://localhost" ":" "8765" "/v1"
+set_box last "http://localhost:8765/v1"
 shot settings_filled; list_ui settings_filled
 tap_text "=Save" >/dev/null 2>&1 || tap_text "=OK" >/dev/null 2>&1; settle 6
 shot settings_saved; list_ui settings_saved

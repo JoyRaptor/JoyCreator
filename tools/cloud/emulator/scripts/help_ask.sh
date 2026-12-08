@@ -10,12 +10,14 @@ for n in ET.parse('/tmp/ui.xml').iter('node'):
 PY
 }
 start_room() { local a="$1"; shift; adb shell am start -n "$PKG/$a" "$@" >/dev/null 2>&1; settle 10; }
-ask() {   # ask <tag> <question>
+ask() {   # ask <tag> <question>: send only once the box holds the whole question (the emulator keyboard lags behind input)
     tap_text "chat_input" >/dev/null 2>&1; settle 1
-    adb shell input text "$(echo "$2" | sed 's/ /%s/g')"; settle 1
+    adb shell input text "$(echo "$2" | sed 's/ /%s/g')"
+    local i; for i in 1 2 3 4 5 6; do settle 2; dump; grep -qF "text=\"$2\"" /tmp/ui.xml && break; done
+    grep -qF "text=\"$2\"" /tmp/ui.xml || echo "TYPING INCOMPLETE [$1]"
     tap_text "chat_send" >/dev/null 2>&1; settle 5
     echo "######## Q[$1]: $2"
-    texts | awk -v q="$2" 'index($0,q){seen=1;next} seen' | head -12
+    texts | tail -9
     shot "q_$1"
 }
 
@@ -38,25 +40,5 @@ ask paper "how do I flag a paper"
 ask drag "how do I make the brush bigger"
 ask psd "how do I export a psd"
 ask beside "can the chat sit beside my work"
-ask solid "how do I add a solid colour clip"
-ask scene "how do I make an avatar scene"
-key KEYCODE_BACK; settle 2; key KEYCODE_BACK; settle 3
-
-echo "######## Idea buttons room by room"
-room() {   # room <name> <needle for Joybot's button>
-    shot "room_$1"
-    if tap_text "$2" >/dev/null 2>&1; then settle 9; shot "room_$1_joybot"; echo "-- $1:"; texts | tail -14
-    else echo "-- $1: NO Joybot button"; dump "room_$1"; fi
-    adb shell am force-stop "$PKG"; settle 2
-}
-launch_app; settle 10; room lobby "lobby_bot"
-launch_app; settle 10; tap_text "demo project" >/dev/null 2>&1; settle 18; for k in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 2; done; room studio "btn_ai_assistant"
-start_room com.fadcam.vislab.room.VisLabActivity --ez vislab_still true; for k in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 2; done; room vislab "Joybot"
-start_room cc.joycreator.textlab.TextLabActivity; room textlab "Joybot"
-start_room cc.joycreator.joybrush.android.JoyBrushActivity; for k in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 2; done; room joybrush "Joybot"
-adb shell am start -n "$PKG/com.fadcam.MainActivity" -a com.fadcam.ACTION_SHOW_RECORDS >/dev/null; settle 10; room library_classic "action_joybot"
-adb shell am start -n "$PKG/com.fadcam.MainActivity" --es open_overlay library >/dev/null; settle 10; room library "Joybot"
-adb shell am start -n "$PKG/com.fadcam.MainActivity" --ei navigate_to_tab 0 >/dev/null; settle 10; room capture "Joybot"
-start_room cc.joycreator.avatar.AvatarRoomActivity; room avatar "Joybot"
 adb logcat -d -s AndroidRuntime:E | tail -30
 echo "script done"

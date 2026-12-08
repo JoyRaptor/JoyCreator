@@ -114,9 +114,13 @@ public class DialogKitRoutingTest {
         String liftBody = lift.find() ? lift.group(1) : "";
         check(liftBody.contains("SOFT_INPUT_ADJUST_RESIZE") && liftBody.contains("SOFT_INPUT_MASK_ADJUST"),
                 "liftAboveKeyboard resizes the window for the keyboard and keeps its keyboard-state bits");
-        // Resize alone did nothing on the Note 9: the sheet's window is laid out full screen with LAYOUT_STABLE, which
-        // hands the sheet the keyboard-less ("stable") space. The flag has to go for the keyboard's height to arrive.
-        check(liftBody.contains("~View.SYSTEM_UI_FLAG_LAYOUT_STABLE"), "liftAboveKeyboard drops LAYOUT_STABLE so the keyboard's height reaches the sheet");
+        // Resize alone did nothing on the Note 9: Android 10 leaves the keyboard out of a full-screen window's insets
+        // (window dump, 12-07), so the lift measures the visible area (KeyboardCover), for sheets and pop-ups alike.
+        check(liftBody.contains("KeyboardCover.watch("), "liftAboveKeyboard raises the sheet by what the keyboard hides");
+        check(read("app/src/main/java/com/fadcam/ui/dialogkit/KeyboardCover.java").contains("getWindowVisibleDisplayFrame("),
+                "the keyboard is measured from the visible area, not from insets");
+        check(read("app/src/main/java/com/fadcam/ui/dialogkit/DialogStage.java").contains("KeyboardCover.watch("),
+                "a pop-up's card and Joybot stay above the keyboard");
 
         // 8. The banner (owner, 12-05, a Studio shot: "Joybot is clipped", and it sat in an odd place). Joybot rises
         // out of the banner's row, so the row must not clip to its padding (clipChildren(false) alone still clips at

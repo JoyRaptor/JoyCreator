@@ -62,29 +62,26 @@ rot 0
 # ── TextLab (upright only) ──
 adb shell am force-stop "$PKG"
 adb shell am start -n "$PKG/cc.joycreator.textlab.TextLabActivity" >/dev/null
-settle 12
-list_ui textlab; shot textlab_open
+settle 15
 typing textlab_words
+settle 5; shot textlab_words_later
 close_kbd
-tap_text "Save as" >/dev/null 2>&1; settle 3
-typing textlab_save_as
-close_kbd; key 4; settle 2
 
-# ── Studio ──
+# ── Studio (a picture of its own moving keeps uiautomator from settling: fixed points on the 1080x2220 phone) ──
 adb shell am force-stop "$PKG"
-if seed_picture_project; then
-    list_ui studio
-    tap_text "Untitled" >/dev/null 2>&1 || tap_text "project name" >/dev/null 2>&1; settle 3
-    typing studio_rename_project
-    close_kbd; key 4; settle 2
-    tap_text "=Add" >/dev/null 2>&1; settle 3
-    tap_text "Add text" >/dev/null 2>&1 || tap_text "=Text" >/dev/null 2>&1; settle 4
-    list_ui studio_text; shot studio_text_added
-    typing studio_picture_text
-    note_kbd studio_picture_text_after
-    for side in 1; do rot $side; note_kbd studio_picture_text_side; done
-    rot 0
-fi
+through_intro
+settle 3
+tap_text "Start one" >/dev/null 2>&1 || tap_text "New" >/dev/null 2>&1; settle 4
+tap_text "Blank audio project" >/dev/null 2>&1; settle 10
+tap_text "Untitled" >/dev/null 2>&1; settle 4
+shot studio_rename_closed
+adb shell input tap 450 1780; settle 5; note_kbd studio_rename_project
+close_kbd; key 4; settle 2
+tap_text "=Add" >/dev/null 2>&1; settle 3
+list_ui studio_add; shot studio_add_menu
+tap_text "Add text" >/dev/null 2>&1 || tap_text "=Text" >/dev/null 2>&1; settle 5
+shot studio_text_added; list_ui studio_text
+note_kbd studio_picture_text
 adb logcat -d -s AndroidRuntime:E > "$OUT/logcat.txt"
 cat "$OUT/real.txt"
 grep -q "FATAL EXCEPTION" "$OUT/logcat.txt" && { echo "CRASH: see logcat.txt"; exit 1; }

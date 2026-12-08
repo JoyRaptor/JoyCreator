@@ -98,11 +98,9 @@ public final class KitSheet {
     /**
      * The sheet rises above the keyboard instead of sliding under it. A sheet's window starts on "pan", which moves
      * it only far enough to show the cursor: on the Note 9 (12-05) the name sheet's field was cut in half and its
-     * OK sat under the keys. Resizing makes the sheet sit on top of the keyboard, buttons and all. A sheet that
-     * chose its own way (resize already, or "nothing") keeps it; the keyboard's show/hide bits are kept.
-     * The sheet's window is laid out full screen with LAYOUT_STABLE, and "stable" space leaves the keyboard out, so
-     * resize alone moved nothing on the Note 9: the flag goes. Without a keyboard stable and real space are the same
-     * (status bar and navigation bar), so nothing else moves.
+     * OK sat under the keys. Asking to resize is not enough on Android 10 ({@link KeyboardCover}), so the sheet's
+     * floor (Material's coordinator) is raised by what the keyboard hides, and the sheet is opened fully so its
+     * buttons are not left below the fold. A sheet that chose "nothing" keeps it.
      */
     public static void liftAboveKeyboard(@Nullable Dialog dialog) {
         android.view.Window w = dialog != null ? dialog.getWindow() : null;
@@ -114,8 +112,23 @@ public final class KitSheet {
             w.setSoftInputMode((mode & ~android.view.WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST)
                     | android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         }
-        View decor = w.getDecorView();
-        decor.setSystemUiVisibility(decor.getSystemUiVisibility() & ~View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+        View floor = dialog.findViewById(com.google.android.material.R.id.coordinator);
+        if (floor == null || !(floor.getParent() instanceof View)
+                || floor.getTag(com.fadcam.R.id.dialogkit_sheet) != null) return;
+        floor.setTag(com.fadcam.R.id.dialogkit_sheet, Boolean.TRUE);
+        View frame = (View) floor.getParent();
+        KeyboardCover.watch(frame, px -> {
+            if (!(floor.getLayoutParams() instanceof android.view.ViewGroup.MarginLayoutParams)) return;
+            android.view.ViewGroup.MarginLayoutParams lp = (android.view.ViewGroup.MarginLayoutParams) floor.getLayoutParams();
+            int up = Math.max(0, px - frame.getPaddingBottom());     // the bars are already padded for
+            if (lp.bottomMargin == up) return;
+            lp.bottomMargin = up;
+            floor.post(() -> floor.setLayoutParams(lp));
+            if (up > 0 && dialog instanceof BottomSheetDialog) {
+                ((BottomSheetDialog) dialog).getBehavior().setState(
+                        com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);
+            }
+        });
     }
 
     /** True when the sheet wears the kit's wall (for tests and the emulator bench). */

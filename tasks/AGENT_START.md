@@ -57,6 +57,12 @@ git -C "C:/+Projects/JoyCreator" worktree add C:/Temp/<topic>-<yyyymmdd> -b <har
 
 ## Building
 
+- **Phone builds are small downloads now (12-08): use `cloud-build.ps1`, not a local Gradle build.** `fetch` (and `run`)
+  downloads only what changed since the last debug build on this PC (usually a few MB, not 295) and rebuilds the full
+  APK, papers and all, byte for byte as GitHub made it. All worktrees share it (`C:\Temp\jc-cloud-cache`, newest three):
+  a build one session fetched costs the next one a second. A commit that is already built or building is reused
+  (`start`, `run` and `emulator`), so do not wait on a second copy; `$env:CLOUD_BUILD_FRESH = "1"` forces a new one.
+  A killed `fetch` carries on where it stopped. You need this tool from `joy-creator` of 12-08 or later: rebase first.
 - **Build in the cloud** (the default since 11-14): push your branch, then `.\tools\cloud-build.ps1 run <branch>` (or `start`, `wait`, `fetch` as separate steps; run `wait` in the background). It builds on GitHub's free runners (about 16 GB of RAM, no queue on this PC), and `fetch` puts the APK in your worktree's `build\cloud\<name>\`; install it with `.\tools\phone.ps1 install build\cloud\<name>\<apk>`. Play bundles: variant `playRelease`, then `cloud-build.ps1 sign` signs it on this PC. Nothing is ever signed on GitHub, and the logs there are public. Builds are kept 3 days.
 - **Test in the cloud too** (the default since 11-15): push, then `.\tools\cloud-build.ps1 test <branch> [suites]` (run it
   in the background). Suites: `all` (default) or any of `jb-core`, `jb-androidkit`, `jb-android` (JoyBrush core,

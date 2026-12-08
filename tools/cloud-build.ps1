@@ -5,6 +5,7 @@
 #                                                   or defaultDebugTest (the debug APK plus its instrumented-test APK, for a real phone)
 #   .\tools\cloud-build.ps1 wait  [runId]           polls every 30 s until the run ends (run it in the background)
 #   .\tools\cloud-build.ps1 fetch [runId]           downloads the APK/AAB into build\cloud\<artifact>\ of this worktree
+#                                                   (debug builds: only the changed parts, shared by all worktrees)
 #   .\tools\cloud-build.ps1 sign  [aab]             release only: signs the bundle with the Play upload key, on this PC
 #   .\tools\cloud-build.ps1 run   <ref> [variant]   start + wait + fetch in one go
 #   .\tools\cloud-build.ps1 test  <ref> [suites]    runs tests on GitHub and prints a short summary (run it in the background);
@@ -21,6 +22,7 @@
 #                                                   tests: all (default), draw, room, studio or a test class; fault: none, shift or rest; device: pixel_4
 #                                                   (default) or pixel_tablet, add :landscape or :portrait to turn it (pixel_4:landscape).
 #                                                   Exit code 0 = the tests passed.
+# A debug build or emulator APK of a commit that is already built (or building) is reused; CLOUD_BUILD_FRESH=1 forces one.
 # runId defaults to the last run started from this worktree (build\cloud\last-run.json); "latest" = the newest run anyone started.
 #
 # Then:  .\tools\phone.ps1 install build\cloud\<artifact>\app-default-arm64-v8a-debug.apk   (under the phone lock)
@@ -130,6 +132,33 @@ function Get-RunId {
     throw "no run id given and no build\cloud\last-run.json here: start one first"
 }
 
+function Resolve-Pushed([string] $ref) {
+    # The commit GitHub would build for this branch or full commit id, or "" if it is neither.
+    if ($ref -match '^[0-9a-fA-F]{40}$') { return $ref.ToLower() }
+    $line = & git ls-remote origin "refs/heads/$ref" | Select-Object -First 1
+    if ($line) { return ($line -split "\s+")[0] }
+    return ""
+}
+
+function Find-Artifact([string] $name) {
+    # A copy GitHub still holds, with at least an hour left to fetch it.
+    (Api GET "/actions/artifacts?name=$name&per_page=10").artifacts |
+        Where-Object { -not $_.expired -and ([DateTime]$_.expires_at) -gt (Get-Date).AddHours(1) } | Select-Object -First 1
+}
+
+function Find-Build([string] $sha, [string] $variant) {
+    # This commit's build if somebody already has it or is making it.
+    $name = "joycreator-$variant-$($sha.Substring(0, 9))"
+    $mark = Join-Path $cacheDir "$name\.complete"
+    if (Test-Path $mark) { return @{ id = (Get-Content $mark -Raw | ConvertFrom-Json).run_id; how = "already built and on this PC" } }
+    $a = Find-Artifact $name
+    if ($a) { return @{ id = $a.workflow_run.id; how = "already built on GitHub" } }
+    $run = (Api GET "/actions/workflows/$Workflow/runs?event=workflow_dispatch&per_page=40").workflow_runs |
+        Where-Object { $_.status -ne "completed" -and "$($_.display_title)".StartsWith("build $variant @ $sha ") } |
+        Select-Object -First 1
+    if ($run) { return @{ id = $run.id; how = "already building for another session" } }
+}
+
 function Start-Build([string] $ref, [string] $variant, [string] $suites = "", [hashtable] $extra = $null) {
     if (-not $ref) { throw "usage: start <ref> [variant]" }
     if (-not $variant) { $variant = "defaultDebug" }
@@ -150,10 +179,32 @@ function Start-Build([string] $ref, [string] $variant, [string] $suites = "", [h
         Write-Host "WARNING: your $ref is not the same as origin/$ref; the cloud builds origin's. Push first if you meant yours."
     }
     $rid = "cb-" + [Guid]::NewGuid().ToString("N").Substring(0, 8)
+    $asked = $ref
+    $debugApp = $null -eq $extra -and $variant -in @("defaultDebug", "defaultDebugTest")
+    if ($debugApp) {
+        $sha = Resolve-Pushed $ref
+        if ($sha) {
+            $ref = $sha   # build exactly this commit, and let the next session find this run by it
+            if (-not $env:CLOUD_BUILD_FRESH) {
+                $old = Find-Build $sha $variant
+                if ($old) {
+                    Save-State ([ordered]@{ run_id = $old.id; ref = $asked; variant = $variant; sha = $sha; started = (Get-Date).ToString("s") })
+                    Write-Host "$($old.how) (run $($old.id), $variant @ $asked = $($sha.Substring(0, 9))). CLOUD_BUILD_FRESH=1 forces a new build."
+                    return $old.id
+                }
+            }
+        }
+    }
     $inputs = @{ ref = $ref; variant = $variant; request_id = $rid }
+    if ($debugApp) { $inputs.pack = "delta" }
     if ($variant -eq "tests") { $inputs.suites = $(if ($suites) { $suites } else { "all" }) }
     if ($null -ne $extra) { $inputs = @{ ref = $ref; request_id = $rid }; foreach ($k in $extra.Keys) { $inputs[$k] = $extra[$k] } }
-    Api POST "/actions/workflows/$Workflow/dispatches" @{ ref = $WorkflowRef; inputs = $inputs } | Out-Null
+    try { Api POST "/actions/workflows/$Workflow/dispatches" @{ ref = $WorkflowRef; inputs = $inputs } | Out-Null }
+    catch {
+        if (-not $inputs.ContainsKey("pack") -or "$_" -notmatch "422") { throw }
+        $inputs.Remove("pack")   # a workflow older than the part-by-part download
+        Api POST "/actions/workflows/$Workflow/dispatches" @{ ref = $WorkflowRef; inputs = $inputs } | Out-Null
+    }
     # Find our run by the tag in its name (it takes a few seconds to appear).
     for ($i = 0; $i -lt 24; $i++) {
         Start-Sleep -Seconds 5
@@ -191,17 +242,8 @@ function Wait-Build([string] $id) {
     }
 }
 
-function Get-Build([string] $id, $art = $null, [string] $root = "") {
-    if ($art) { $a = $art }
-    else {
-        $arts = Api GET "/actions/runs/$id/artifacts"
-        $a = $arts.artifacts | Select-Object -First 1
-    }
-    if (-not $a) { throw "run $id has no artifact (did it succeed? artifacts are kept 3 days)" }
-    if (-not $root) { $root = $outDir }
-    New-Item -ItemType Directory -Force $root | Out-Null
-    $zip = Join-Path $root "$($a.name).zip"
-    $dest = Join-Path $root $a.name
+function Get-ArtifactZip($a, [string] $zip, [string] $dest) {
+    # The whole artifact: used for everything but the debug app, and when the part-by-part fetch cannot be used.
     $plain = New-Client $null   # the storage link is pre-signed: no login goes with it
     # Big downloads get cut off ("connection was forcibly closed"), most of all when this PC's line is busy: keep
     # resuming where it stopped for as long as each try gets further; give up after 5 tries in a row that get nowhere.
@@ -249,6 +291,107 @@ function Get-Build([string] $id, $art = $null, [string] $root = "") {
     try { [IO.Compression.ZipFile]::ExtractToDirectory($zip, $dest) }
     catch { Remove-Item $zip -ErrorAction SilentlyContinue; throw "the download was damaged and is deleted; run fetch again" }
     Remove-Item $zip
+}
+
+# One copy of each debug build for the whole PC: no commit is downloaded twice, and the parts a new build shares with
+# an old one (papers, native libraries, assets: most of it) are copied from disk instead of downloaded.
+$cacheDir = if ($env:JOY_CLOUD_CACHE) { $env:JOY_CLOUD_CACHE } else { "C:\Temp\jc-cloud-cache" }
+
+function Find-CachedByRun([string] $id) {
+    foreach ($m in Get-ChildItem (Join-Path $cacheDir "*\.complete") -Force -ErrorAction SilentlyContinue) {
+        $o = Get-Content $m.FullName -Raw | ConvertFrom-Json
+        if ("$($o.run_id)" -eq "$id") { return $m.Directory.Name }
+    }
+}
+
+function Get-BaseApks {
+    # Any debug APK already on this PC will do as a source of unchanged parts; the newest few share the most.
+    $found = @(Get-ChildItem (Join-Path $cacheDir "*\app-default-arm64-v8a-debug.apk") -ErrorAction SilentlyContinue)
+    if (-not $found) {   # first use on this PC: look through the worktrees (takes a few seconds)
+        $places = @()
+        foreach ($l in (& git worktree list --porcelain)) {
+            if ($l -like "worktree *") {
+                $w = $l.Substring(9)
+                $places += "$w\build\cloud\*\app-default-arm64-v8a-debug.apk"
+                $places += "$w\app\build\outputs\apk\default\debug\app-default-arm64-v8a-debug.apk"
+            }
+        }
+        $found = @(Get-ChildItem $places -ErrorAction SilentlyContinue)
+    }
+    @($found | Sort-Object LastWriteTime -Descending | Select-Object -First 4 | ForEach-Object { $_.FullName })
+}
+
+function Get-CachedDebug([string] $id, $a) {
+    # Returns the cache folder holding this build, fetching it first if no session on this PC has it yet.
+    New-Item -ItemType Directory -Force $cacheDir | Out-Null
+    $final = Join-Path $cacheDir $a.name
+    $mark = Join-Path $final ".complete"
+    $lock = $null
+    $said = $false
+    while (-not $lock) {   # one download per build; the lock goes away by itself if that process dies
+        try { $lock = [IO.File]::Open("$final.lock", "OpenOrCreate", "ReadWrite", "None") }
+        catch {
+            if (-not $said) { Write-Host "another session is fetching this same build: waiting for it"; $said = $true }
+            Start-Sleep -Seconds 5
+        }
+    }
+    try {
+        if ((Test-Path $mark) -and (-not $env:CLOUD_BUILD_FRESH -or (Get-Content $mark -Raw | ConvertFrom-Json).artifact -eq $a.id)) {
+            Write-Host "already on this PC: nothing to download"
+            return $final
+        }
+        $tmp = "$final.tmp"
+        $whole = $true
+        $helper = Join-Path $PSScriptRoot "cloud\apk_delta.py"
+        if ((Test-Path $helper) -and (Get-Command python -ErrorAction SilentlyContinue)) {
+            $bases = Get-BaseApks
+            $env:JC_GH_TOKEN = Get-GitHubToken
+            try { & python -I $helper $Repo $a.id $tmp @bases | Out-Host; $code = $LASTEXITCODE }
+            finally { Remove-Item Env:JC_GH_TOKEN }
+            if ($code -eq 0) { $whole = $false }
+            elseif ($code -ne 3) { throw "the download stopped; run fetch again and it carries on where it was" }
+        }
+        if ($whole) {
+            Get-ArtifactZip $a "$final.zip" $tmp
+            Remove-Item (Join-Path $tmp "*.map") -ErrorAction SilentlyContinue
+        }
+        Get-ChildItem $tmp -Filter *debug*.apk | ForEach-Object { Resign-Debug $_.FullName }
+        (@{ run_id = $id; artifact = $a.id } | ConvertTo-Json) | Set-Content -Encoding utf8 (Join-Path $tmp ".complete")
+        if (Test-Path $final) { Remove-Item -Recurse -Force $final }
+        Move-Item $tmp $final
+        # Keep the newest three builds (about 1 GB).
+        Get-ChildItem $cacheDir -Directory -Filter "joycreator-*" | Where-Object { $_.Name -notlike "*.tmp" } |
+            Sort-Object LastWriteTime -Descending | Select-Object -Skip 3 |
+            ForEach-Object { Remove-Item -Recurse -Force $_.FullName -ErrorAction SilentlyContinue }
+        Get-ChildItem $cacheDir -Filter "*.tmp" | Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-1) } |
+            ForEach-Object { Remove-Item -Recurse -Force $_.FullName -ErrorAction SilentlyContinue }
+        return $final
+    } finally { $lock.Dispose() }
+}
+
+function Get-Build([string] $id, $art = $null, [string] $root = "") {
+    if ($art) { $a = $art }
+    else {
+        $arts = Api GET "/actions/runs/$id/artifacts"
+        $a = $arts.artifacts | Select-Object -First 1
+        if (-not $a) { $name = Find-CachedByRun $id; if ($name) { $a = @{ name = $name; id = 0 } } }
+    }
+    if (-not $a) { throw "run $id has no artifact (did it succeed? artifacts are kept 3 days)" }
+    if (-not $root) { $root = $outDir }
+    New-Item -ItemType Directory -Force $root | Out-Null
+    $dest = Join-Path $root $a.name
+    $started = Get-Date
+    $isDebugApp = $a.name -match '^joycreator-defaultDebug(Test)?-'
+    if ($isDebugApp) {
+        $from = Get-CachedDebug $id $a
+        if (Test-Path $dest) { Remove-Item -Recurse -Force $dest }
+        New-Item -ItemType Directory -Force $dest | Out-Null
+        Get-ChildItem $from -File | Where-Object { $_.Name -ne ".complete" -and $_.Extension -ne ".idsig" } |
+            Copy-Item -Destination $dest
+    } else {
+        Get-ArtifactZip $a (Join-Path $root "$($a.name).zip") $dest
+    }
+    Write-Host ("fetch took {0:N0} s" -f ((Get-Date) - $started).TotalSeconds)
     # Each app download is ~180 MB and they piled up to 50 GB across worktrees (12-05: disk full). Keep only the
     # newest download's app files; older ones are rebuildable from their commit. Screenshots and logs stay.
     Get-ChildItem $root -Directory | Where-Object { $_.FullName -ne $dest } | ForEach-Object {
@@ -258,8 +401,8 @@ function Get-Build([string] $id, $art = $null, [string] $root = "") {
     Write-Host "fetched $($a.name) into build\cloud\$($a.name):"
     Get-ChildItem $dest | ForEach-Object { Write-Host ("  {0}  {1:N1} MB" -f $_.Name, ($_.Length / 1MB)) }
     $apk = Get-ChildItem $dest -Filter *.apk | Select-Object -First 1
-    # Every debug APK (a defaultDebugTest build also has the test APK, which must carry the app's key).
-    Get-ChildItem $dest -Filter *debug*.apk | ForEach-Object { Resign-Debug $_.FullName }
+    # The debug app was re-signed in the cache; anything else with a debug APK is re-signed here.
+    if (-not $isDebugApp) { Get-ChildItem $dest -Filter *debug*.apk | ForEach-Object { Resign-Debug $_.FullName } }
     if ($apk) { Write-Host "install: .\tools\phone.ps1 install build\cloud\$($a.name)\$($apk.Name)" }
     $aab = Get-ChildItem $dest -Filter *.aab | Select-Object -First 1
     if ($aab) { Write-Host "unsigned bundle; sign it here: .\tools\cloud-build.ps1 sign build\cloud\$($a.name)\$($aab.Name)" }
@@ -356,6 +499,17 @@ function Start-Emulator([string] $ref, [string] $script, [string] $profiles, [st
     if ($profiles -notin @("phone", "tablet", "both")) { throw "profiles: phone, tablet or both" }
     $rid = "em-" + [Guid]::NewGuid().ToString("N").Substring(0, 8)
     $wf = "emulator.yml"
+    if (-not $apkRun -and -not $env:CLOUD_BUILD_FRESH) {
+        $sha = Resolve-Pushed $ref
+        if ($sha) {
+            $a = Find-Artifact "emu-apk-$($sha.Substring(0, 9))"
+            if ($a) {
+                $apkRun = "$($a.workflow_run.id)"
+                Write-Host "this commit's emulator APK exists (run $apkRun): no build needed"
+                $ref = $sha
+            }
+        }
+    }
     Api POST "/actions/workflows/$wf/dispatches" @{ ref = $WorkflowRef; inputs = @{ ref = $ref; script = $script; profiles = $profiles; apk_run = $apkRun; request_id = $rid } } | Out-Null
     for ($i = 0; $i -lt 24; $i++) {
         Start-Sleep -Seconds 5
@@ -433,5 +587,5 @@ switch ($Cmd) {
         try { Get-Build $id } catch { Write-Host "no pictures to fetch: $($_.Exception.Message)" }
         if (-not $ok) { exit 1 }
     }
-    default { Get-Content $PSCommandPath -TotalCount 23 | ForEach-Object { $_ -replace '^# ?', '' } }
+    default { Get-Content $PSCommandPath -TotalCount 25 | ForEach-Object { $_ -replace '^# ?', '' } }
 }

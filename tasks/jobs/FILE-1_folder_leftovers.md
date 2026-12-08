@@ -32,6 +32,9 @@ the Space screen. Live spec: [`SPEC_20261013_FILE_MANAGEMENT.md`](../SPEC_202610
 - [ ] Test leftovers on the Note 9, safe to delete: `/sdcard/Joy Creator (first test)`, the project
       "Restore video test" (a copy), `Camera 2026-10-13 23.51.mp4`, `z1.png`.
 
+## 12-07 Note 9 (STU-4 fixes session, local build of `421a9d35d`)
+- ✅ Big share-in progress line: a 3.1 GB file shared in shows "This is a large file", then "Saving... 213 MB of 3.1 GB" counting up (1.5 GB after 4 s), then "Saved in your Joy Creator folder". Fixed by bc800f476 (the line was written into a hidden view). Test file deleted after.
+
 ## 12-05 Note 9 ("Phone sweep" session, cloud build of `c5048bb75`)
 Screens in `tasks/screens/phone-sweep-20261205/`.
 

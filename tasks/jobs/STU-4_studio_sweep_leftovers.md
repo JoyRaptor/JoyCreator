@@ -2,6 +2,21 @@
 
 **Milestone:** M1  ·  **State:** 🟡 11-10: the 10-28 red items fixed and built, partly phone-checked (see "Fixed 11-10"); was 🔨 re-checked 10-28 (code scout + Note 9 agent pass 4): most items already fixed; three new bugs found  ·  **Owner:** lead  ·  **Checked:** 2026-12-07
 
+## 12-07 night: Note 9 pass of the 12-07 fixes (phone pass now comes before landing)
+A local debug build of 421a9d35d (`./gradlew --offline assembleDefaultDebug` in the worktree) went onto the Note 9 at 22:42. Agent test projects only ("Untitled audio 10", "Untitled 14", "QA 1028 audio").
+
+| Check | Result | Proof |
+|---|---|---|
+| Sound-only clip draws | ✅ proven | blank audio project, add a 15 s sound: clip and waveform drawn at once; still drawn after Close & Save and reopen |
+| F1 tap on a cut handle | ✅ proven | "Untitled 14": split at 5.288 s (pieces 5.2 s / 0.7 s), select the left piece, playhead on the cut, tap its right handle: clock stays 00:05, pill 00:05.180, preview unchanged, undo count stays 6 |
+| Single frame from the busy project | ✅ proven | frame at 10 s (past the first item): 640x360 (was 96x96 before 7151ff74f), "Untitled 14 16.png". Frame at 1 s (picture, puppet, sprite, mesh, sound): 640x360, full width, no black sides, "Untitled 14 17.png" |
+| Share-in progress line | ✅ proven | 3.1 GB file shared in: "This is a large file" choice, then "Saving... 213 MB of 3.1 GB" counting up to 1.5 GB in 4 s of screenshots, then "Saved in your Joy Creator folder". Test file deleted after |
+| No-film 9:16 preview | ✅ proven | "QA 1028 audio" (black spacer + sound): preview frame 500x883 px (0.566 = 9:16); single frame from it 1080x1920 (0.5625): preview and file agree |
+
+Found on the phone:
+- 🟡 **sound-only ruler off at rest**: the ruler's 0 s sat at the left edge while the playhead in the middle read 00:00.000 (ruler under it said about 5 s); right after a scrub. Cause: `centerPlayhead()` never ran with no spine clip (`onSizeChanged` checked `!segments.isEmpty()`, `setAudioClips` did not centre). Fixed with `run-soundcenter` (failed first); Note 9 23:09 with the fix build: "Untitled audio 10" opens with 0 s under the playhead (2 s mark 187 px right of it, as in a picture project).
+- 🔴 **sound-only scrub moves nothing in the player**: dragging the timeline moves the ruler and pill, but the clock stays 00:00 and the sound does not seek. `updatePlayheadFromX` tells the editor only when there is a spine clip (`listener != null && !segments.isEmpty()`). Not fixed: it needs a sound-only seek path in the editor. Follow-up.
+
 ## 12-07 STU-4 fixes session (branch `claude/stu4-fixes-20261207`, landed on `joy-creator`): resume here
 | Bug | Fixed? | How proven |
 |---|---|---|

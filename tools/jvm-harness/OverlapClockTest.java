@@ -209,7 +209,6 @@ public class OverlapClockTest {
         check(com.fadcam.ui.faditor.model.OverlapMigration.off(mig), "back to the older clock");
         eq(mid.getStartMs(), 12_000, "back: layers return to where they were");
         eq(song.getOffsetMs(), 19_000, "back: sounds too");
-        check(!com.fadcam.ui.faditor.model.OverlapMigration.ENABLED, "the migration stays off until the timeline draws overlaps");
 
         // 11. Step 4, source: the timeline draws and seeks from each clip's own start (overlapping blocks overlap),
         //     and the editor's own lengths and loop playheads come from the timeline, not a running sum.
@@ -284,6 +283,39 @@ public class OverlapClockTest {
         com.fadcam.ui.faditor.model.OverlapMigration.on(back);
         eq(backTitle.getStartMs(), 19_000, "step 7: on, off, on lands the title where one switch put it");
         eq(back.getTotalDurationMs(), 23_000, "step 7: and the length with it");
+
+        // 14. Step 8 (the flip, 12-08): the last independent clip-start sums read the one rule, and the new clock is on.
+        //     A struck word on clip 2 jumps at clip 2's overlapped start; with the older clock, where it always did.
+        Timeline cutOn = three(true);
+        java.util.List<long[]> span = new java.util.ArrayList<>();
+        span.add(new long[]{3_000, 4_000});
+        cutOn.getClip(1).setRemovedSpans(span);
+        com.fadcam.ui.faditor.model.CutJumps jOn = com.fadcam.ui.faditor.model.CutJumps.of(cutOn);
+        eq(jOn.count(), 1, "step 8: one jump on the overlapped clock");
+        eq(jOn.count() > 0 ? jOn.startMs(0) : -1, 12_000, "step 8: the jump starts at clip 2's overlapped start + 3 s");
+        eq(TimeMap.of(cutOn).editorToFileMs(14_000), 13_000, "step 8: the export takes the jump away at the same moment");
+        Timeline cutOff = three(false);
+        cutOff.getClip(1).setRemovedSpans(span);
+        com.fadcam.ui.faditor.model.CutJumps jOff = com.fadcam.ui.faditor.model.CutJumps.of(cutOff);
+        eq(jOff.count() > 0 ? jOff.startMs(0) : -1, 13_000, "step 8: the older clock's jump is unchanged");
+        // A word struck inside the blend stays (no jump under a transition): the blend on the new clock is 9-10 s.
+        Timeline blendCut = three(true);
+        java.util.List<long[]> blendSpan = new java.util.ArrayList<>();
+        blendSpan.add(new long[]{200, 800});
+        blendCut.getClip(1).setRemovedSpans(blendSpan);
+        eq(com.fadcam.ui.faditor.model.CutJumps.of(blendCut).count(), 0, "step 8: no jump under the overlapped blend");
+        String mpe = read("app/src/main/java/com/fadcam/ui/faditor/compositor/MasterPlaybackEngine.java");
+        String src = read("app/src/main/java/com/fadcam/ui/faditor/ai/actions/SourcesActions.java");
+        String agent = read("app/src/main/java/com/fadcam/ui/faditor/ai/joybot/JoybotAgent.java");
+        String facts = read("app/src/main/java/com/fadcam/ui/faditor/ai/joybot/ProjectFactsReader.java");
+        check(fx.contains("TimeMap m = TimeMap.of(tl);"), "step 8: the live preview's caption clip reads TimeMap");
+        check(mpe.contains("timeline.getClipStartMs(clipIdx)"), "step 8: the gapless clock reads the timeline's start");
+        check(!src.contains("segStart += eff;") && !src.contains("cumul += eff;") && src.contains("tl.getVideoTrackDurationMs()"),
+                "step 8: Joybot's add-a-source reads the timeline's starts");
+        check(!aiExec.contains("at += c.getVisualDurationMs();"), "step 8: Joybot's tools read the timeline's starts");
+        check(!agent.contains("clipAt += c.getVisualDurationMs();"), "step 8: Joybot's project summary reads the timeline's starts");
+        check(!facts.contains("at += Math.max(0, c.getVisualDurationMs());"), "step 8: the project facts read the timeline's starts");
+        check(read("app/src/main/java/com/fadcam/ui/faditor/model/OverlapMigration.java").contains("public static final boolean ENABLED = true;"), "step 8: the new clock is on");
 
         System.out.println("OverlapClockTest: " + pass + " pass, " + fail + " fail");
         if (fail > 0) System.exit(1);

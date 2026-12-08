@@ -1669,14 +1669,13 @@ public final class JoybotAgent {
                 if (s.room == IdeaEngine.Room.STUDIO && s.playheadMs >= 0) {
                     sb.append("Playhead: ").append(s.playheadMs).append("ms (").append(clock(s.playheadMs)).append(")\n");
                 }
-                long clipAt = 0;
                 for (int i = 0; i < tl.getClipCount(); i++) {
                     com.fadcam.ui.faditor.model.Clip c = tl.getClip(i);
+                    long clipAt = tl.getClipStartMs(i);
                     sb.append("Clip ").append(i).append(" id=").append(c.getId()).append(" \"")
                             .append(ProjectFactsReader.nameOf(c)).append("\" ")
                             .append(c.isGeneratedSlide() ? "slide" : c.isImageClip() ? "picture" : "video")
                             .append(" from ").append(clipAt).append("ms for ").append(c.getVisualDurationMs()).append("ms");
-                    clipAt += c.getVisualDurationMs();
                     if (c.isAudioMuted()) sb.append(" muted");
                     sb.append(fades(c.getMasterFadeInMs(), c.getMasterFadeOutMs()));
                     if (c.getSpeedMultiplier() != 1f) sb.append(" speed=").append(c.getSpeedMultiplier());

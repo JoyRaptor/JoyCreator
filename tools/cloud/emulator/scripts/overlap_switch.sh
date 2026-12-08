@@ -70,18 +70,22 @@ tap_text "Overlap switch" >/dev/null 2>&1; settle 12
 shot overlap_reopened
 dump overlap_reopened
 python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -i -E "00:1|00:0|/ " | head -10
-tap_text "=Settings" || tap_text "Settings" || true
+# Settings is in the bottom tool row once nothing is selected (Back deselects the clip the editor opens with).
+key 4; settle 2
+read -r W H <<<"$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1 | tr x ' ')"
+for k in 1 2 3 4 5 6; do
+  tap_text "tool_settings" >/dev/null && break
+  swipe $(( W * 8 / 10 )) $(( H - 90 )) $(( W * 2 / 10 )) $(( H - 90 )) 300; settle 1
+done
 settle 3
-dump overlap_settings
-if python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -q "Clips overlap at transitions"; then
-  echo "PASS Settings shows 'Clips overlap at transitions'"
-else
-  # it may sit lower in the sheet
-  swipe 540 1600 540 600 400; settle 2
-  dump overlap_settings2
-  python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -q "Clips overlap at transitions" \
-    && echo "PASS Settings shows 'Clips overlap at transitions'" || echo "FAIL no overlap tick box in Settings"
-fi
+for k in 1 2 3 4; do
+  dump overlap_settings
+  if python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -q "Clips overlap at transitions"; then
+    echo "PASS Settings shows 'Clips overlap at transitions'"; break
+  fi
+  [ "$k" = 4 ] && echo "FAIL no overlap tick box in Settings"
+  swipe $(( W / 2 )) $(( H * 8 / 10 )) $(( W / 2 )) $(( H * 3 / 10 )) 400; settle 2
+done
 shot overlap_settings
 adb logcat -d | grep -E "FATAL|AndroidRuntime" | tail -20
 echo "script done"

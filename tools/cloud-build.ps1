@@ -346,7 +346,7 @@ function Get-CachedDebug([string] $id, $a) {
         if ((Test-Path $helper) -and (Get-Command python -ErrorAction SilentlyContinue)) {
             $bases = @(Get-BaseApks)   # @(): a single path must not become a string, or @bases splats its letters
             $env:JC_GH_TOKEN = Get-GitHubToken
-            try { & python -I $helper $Repo $a.id $tmp @bases | Out-Host; $code = $LASTEXITCODE }
+            try { & python -I -B $helper $Repo $a.id $tmp @bases | Out-Host; $code = $LASTEXITCODE }
             finally { Remove-Item Env:JC_GH_TOKEN }
             if ($code -eq 0) { $whole = $false }
             elseif ($code -ne 3) { throw "the download stopped; run fetch again and it carries on where it was" }

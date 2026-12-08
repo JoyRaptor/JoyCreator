@@ -612,10 +612,32 @@ light throttling (status 1) at the end. Test looks and the test pack were remove
 Owner's files: a look saved with **Save as** and then saved again, or renamed and then undone and saved, before this
 fix may carry the wrong name inside. Renaming it once puts it right.
 
-Open (seen, not fixed): the lobby labels a TextLab look "VisLab look" and shows its whole frame sheet; Studio's Look row
+Open (seen, not fixed; all but the menu fixed 12-08 on a branch, see below): the lobby labels a TextLab look "VisLab look" and shows its whole frame sheet; Studio's Look row
 keeps the old highlight after Edit in TextLab (both from the phone sweep); in the room's menu Joybot stands over
 "Delete"; the pack screen says "1 title looks"; `run-textlabroom.sh` only runs on the PC (its class path is the PC's
 Gradle cache), so the cloud does not run it.
+
+## 12-08 Finish pass (branch `claude/textlab-text1-20261208`, Claude Opus 5.5 side session)
+The two 12-05 Note 9 faults and the small ones seen beside them. Each: a test that fails on the old code first.
+
+| Fault | Fixed in | Proof so far |
+|---|---|---|
+| A TextLab look on the lobby's Recent work row said "VISLAB LOOK" and showed its whole 5x4 frame sheet | `ui/lobby/PartCard` (what a recents part is; which preview sheet its card plays), `LobbyFragment` (`Kind.TEXT_LOOK`, `loadSheetInto`: the sheet decoded at cell size and played by the Library's `SheetDrawable`, first frame when the phone's animations are off). The label is `lobbyv2_kind_text_look` = `%1$s LOOK` filled from `lobby_room_textlab`, so renaming the wing (S24) stays one line | `TextLabCardsTest` (labs-audit): 5 of 15 failed on the old code, 15 of 15 now. Cloud emulator, same script on both: base `85369b355` "Card Check, VISLAB LOOK" and the whole sheet (run 48104825652); fix "Card Check, TEXTLAB LOOK", one frame (run 48104825311; that emulator has animations off, so it holds frame 1 as designed) |
+| After Edit in TextLab, picking another look in the room and Use on the title, Studio's Look row still lit the old look; the project kept the old look's key and name | `TlTitleBack.after` (new; the editor's hand-back moved out of `FaditorEditorActivity` into it): a look picked from the shelf in the room brings its key and name; the light the person set stays; a pinned progress (it belonged to the old look) goes, as when a look is picked on the Look row. `TlTitleEdit.Back` carries the key and name; the room passes `editing` | same test (the key, name and progress checks failed first) |
+| The pack screen said "1 title looks" | pack counts are plurals `textlab_pack_count_*` (one / other); the old noun strings are gone from the 12 languages (they read English until translated; `tools/check_strings.py` OK) | read in code; phone owed |
+| `run-textlabroom.sh` ran only on the PC; it had in fact stopped compiling (TlLookFiles needs BuildConfig and JoyBrush's PlainWords), hidden by its output filter | org.json stand-in when the runner has no jar, `stubs-textlabroom/` for the two missing classes, a missing test class fails the run; joins `run-studio-all.sh` (so `cloud-build.ps1 test <ref> studio` runs it) | 40 of 40 on the PC; first cloud run found the compile fault |
+
+Cloud: Studio suites 181 of 181 on `b16ab1ce3`; the run with the room's checks is on the last commit (see the roadmap row).
+**Note 9: not done.** 12-08 11:45 the Note 9 was not attached to the PC (no USB device, its Wi-Fi address did not answer,
+a fresh adb server saw nothing). Owed before landing, with the build of the branch's last commit: the lobby card
+(label, playing sheet), the Studio round trip (Titan > Edit in TextLab > Gold Crown > Use on the title: Gold Crown lit,
+the saved project's key and name Gold Crown), the wrong-name-on-Save recheck (12-05 fix), the pack screen with a
+one-look pack, and whether Joybot stands over "Delete" in the room's menu (that menu is the pop-up kit's MENU kind:
+a fix there belongs to the UI-DIALOGS lane, which holds `ui/dialogkit/`).
+
+Not done here, on purpose: **look quality.** Fire toward the photograph, water with splashes, neon electrode ends and
+blacked-out joins, the drafts below the bar: shader art, which the owner gives to a Fable 5.2 look specialist
+("stunning and award winning"); fonts wait for his yes; the wing's name (S24) is his.
 
 ## Specs, handoffs and evidence
 - Design conversation and owner rulings: this card, `tasks/lessons.md` 2026-11-11.

@@ -22,7 +22,7 @@ ask() {   # ask <tag> <question>
 
 through_intro
 settle 3
-for p in $(adb shell pm list packages | grep -i inputmethod | sed 's/package://' | tr -d ''); do adb shell pm disable-user --user 0 "$p"; done
+for p in $(adb shell pm list packages | grep -i inputmethod | sed 's/package://' | tr -d '\r'); do adb shell pm disable-user --user 0 "$p"; done
 adb shell am force-stop "$PKG"; settle 2
 start_room com.fadcam.ui.faditor.ai.ChatAssistantActivity --es chat_room LOBBY
 shot chat_open

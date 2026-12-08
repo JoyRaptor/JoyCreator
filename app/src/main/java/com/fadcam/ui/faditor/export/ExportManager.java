@@ -4544,7 +4544,7 @@ public class ExportManager {
                                 frameDirective.noteItem(timelineCursorMs,
                                         extItem.durationUs / 1000,
                                         extEditorStartMs, extEditorLenMs);
-                                emitLeadFillerIfNeeded(frameDirective, items);
+                                emitLeadFillerIfNeeded(frameDirective, items, outW, outH);
                             }
                             items.add(extItem);
                             timelineCursorMs += extItem.durationUs / 1000;
@@ -4617,7 +4617,7 @@ public class ExportManager {
                 if (frameDirective != null) {
                     frameDirective.noteItem(timelineCursorMs, mainItem.durationUs / 1000,
                             mainEditorStartMs, mainEditorLenMs);
-                    emitLeadFillerIfNeeded(frameDirective, items);
+                    emitLeadFillerIfNeeded(frameDirective, items, outW, outH);
                 }
                 items.add(mainItem);
                 timelineCursorMs += mainItem.durationUs / 1000;
@@ -4677,7 +4677,7 @@ public class ExportManager {
                                     transItem.durationUs / 1000,
                                     transEditorStartMs, transEditorLenMs,
                                     effTailTimelineMs);
-                            emitLeadFillerIfNeeded(frameDirective, items);
+                            emitLeadFillerIfNeeded(frameDirective, items, outW, outH);
                         }
                         items.add(transItem);
                         timelineCursorMs += transItem.durationUs / 1000;
@@ -4734,7 +4734,7 @@ public class ExportManager {
                                 frameDirective.noteItem(timelineCursorMs,
                                         extItem.durationUs / 1000,
                                         extEditorStartMs, extEditorLenMs);
-                                emitLeadFillerIfNeeded(frameDirective, items);
+                                emitLeadFillerIfNeeded(frameDirective, items, outW, outH);
                             }
                             items.add(extItem);
                             timelineCursorMs += extItem.durationUs / 1000;
@@ -4842,7 +4842,7 @@ public class ExportManager {
                     frameDirective.noteItem(timelineCursorMs, fillItem.durationUs / 1000,
                             editorCursorMs, Math.max(1L, tailMs));
                     frameDirective.markTailFiller();
-                    emitLeadFillerIfNeeded(frameDirective, items);
+                    emitLeadFillerIfNeeded(frameDirective, items, outW, outH);
                 }
                 items.add(fillItem);
                 FLog.i(TAG, "buildComposition: project runs to " + projectTotalMs
@@ -4966,13 +4966,16 @@ public class ExportManager {
      * a clamp pass, so presentationTimeUs inside the covering item is exactly what a full
      * export produces (the §2d effect-clock contract). Idempotent per pass.
      *
-     * <p>The filler deliberately carries NO effects: its frames are pure padding and must
-     * not spend the overlay pipeline (unlike the tail filler, whose frames ARE the
-     * product). Throws rather than continuing without it — a missing pad would silently
+     * <p>The filler carries no overlay effects: its frames are pure padding and must not
+     * spend the overlay pipeline (unlike the tail filler, whose frames ARE the product).
+     * It does carry one canvas-size Presentation (STU-4, Note 9 12-07): Media3 sizes the
+     * whole output from the first item, and a bare 16x16 filler made the saved frame
+     * 96x96. Throws rather than continuing without it — a missing pad would silently
      * shift the covering item's clock and return the wrong frame.</p>
      */
     private void emitLeadFillerIfNeeded(@NonNull FrameExportDirective frameDirective,
-                                        @NonNull List<EditedMediaItem> items) {
+                                        @NonNull List<EditedMediaItem> items,
+                                        int outW, int outH) {
         if (!frameDirective.isClampPass() || frameDirective.leadFillerEmitted
                 || frameDirective.leadFillerMs <= 0L) {
             return;
@@ -4990,6 +4993,11 @@ public class ExportManager {
         EditedMediaItem.Builder eb = new EditedMediaItem.Builder(mediaItem);
         eb.setFrameRate(30);
         eb.setRemoveAudio(true);
+        if (outW > 0 && outH > 0) {   // the output takes the first item's size: make it the canvas's
+            eb.setEffects(new Effects(com.google.common.collect.ImmutableList.of(),
+                    com.google.common.collect.ImmutableList.of(Presentation.createForWidthAndHeight(
+                            outW, outH, Presentation.LAYOUT_SCALE_TO_FIT))));
+        }
         items.add(eb.build());
         frameDirective.leadFillerEmitted = true;
         FLog.i(TAG, "single-frame: lead filler " + frameDirective.leadFillerMs

@@ -1,0 +1,8 @@
+{
+  "Source": "da5c8c522",
+  "Path": "C:\\+Projects\\JoyCreator\\.claude\\worktrees\\compassionate-lamport-720115\\build\\cloud\\joycreator-defaultDebug-da5c8c522\\app-default-arm64-v8a-debug.apk",
+  "Bytes": 365312270,
+  "Sha256": "a3b0b7985ddc8213afcb7d717dce27ec3493f1637938d44c33771535d6f513e6",
+  "exitCode": 0,
+  "scope": "Cloud run 47970889351 defaultDebug, re-signed with this PC's debug key"
+}

@@ -1,0 +1,1 @@
+Note 9 (SM-N960U, API 29) tweenProbe run 55f623961f6643b389adc84b2683db23 on da5c8c522 (APK sha256 a3b0b798...): passed, 1335 saved files unchanged, 35.9 to 36.0 C. Full host receipt (lists saved file paths) kept off the repo.

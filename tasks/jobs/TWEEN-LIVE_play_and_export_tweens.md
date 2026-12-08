@@ -68,19 +68,19 @@ saved setting and the maths exist but nothing on screen uses them: no toggle, pl
   the other suites Gradle's configuration cache fails before any test, a tooling fault); APK built.
 - Refused plainly with a sentence (plays the frames): turned/scaled watercolour washes, captured lines, tile boards.
 
-## Resume note (12-06, "Tween live fix", stopped early: owner asked to save cloud credits)
-- Work branch `claude/tween-fix-20261206` (pushed; NOT on joy-creator): the old branch's probe commit, a cloud
-  emulator script `tools/cloud/emulator/scripts/tween_probe.sh`, and probe wording that says why kept in-betweens
-  were dropped. This card's broken "×" (saved as cp1252) is fixed on joy-creator.
-- **The bug reproduces on the cloud emulator** (no phone needed): runs 47708204950 and 47709453430 fail at
-  "The loop drew a kept in-between again (renders 1, held 3, dropped because: not dropped)". So the kept half-way
-  in-between is NOT cleared by `TweenPreviews.show`'s document/revision reset; `cache.get` misses (or the entry is
-  evicted) after export + a plain tick, and it is drawn again. Run 1's Note 9 failure ("a second in-between was not
-  kept") is very likely the same fault. Ruled out: lines revision change, document object change, engine clear paths.
-- Next: log cache hits/misses/evictions in `TweenPreviews.show` (or write a JVM test with a fake `Gpu` replaying the
-  probe's order: show half, renderOnce, hide, show half, show quarter), fix, rerun `tween_probe` on the emulator,
-  then the Note 9 probe and the owner's hands-on look; then land the branch.
-- Phone check owed: Note 9 `tweenProbe` after the fix.
+## Resume note (12-08, "Tween live fix 2": FIXED and PROVEN, landing + docs left)
+- Root cause: the line replay a tween borrows starts in `GlPaintEngine.beginStrokeBuffer`, which stopped playback
+  (`setFramePreviews(empty)`) and so freed every kept in-between inside every render (emulator trace: clear by
+  clearTweenPreviews < setFramePreviews < beginStrokeBuffer). Fix: a tween replay leaves playback alone; `TweenPreviews`
+  refuses with a sentence any in-between drawn across a stop. Branch `claude/tween-live-fix-20261207` (NOT on joy-creator yet).
+- Tests: `TweenPreviewsTest` (loop order + stop-during-draw); the latter failed on the old code (run 47968481155).
+  Cloud on `da5c8c522`: jb-core 3140/0, jb-androidkit 1489/0, jb-android 755/0.
+- Probe now also exports GIF, PNG frames and sprite sheet through `BoardExport.stage` (5 exposures, 3 in-betweens each,
+  identical across formats). Emulator run 47969121424 passed; **Note 9 passed all phases** 12-08 (run 55f62396, exact
+  RGBA8 vs a real edit on 28 tiles, 1335 saved files unchanged): [evidence](../joybrush/evidence/tween-live-20261208/).
+- Left: merge the branch into joy-creator; tick piece 5; STATE.md rows (lines ~114, ~550), JoyBrush ROADMAP L8 and
+  TWEEN-LIVE rows, main ROADMAP row; drop the BOARD claim; owner hands-on look. Still owed after: tick box for the menu
+  row, Play-all export of tweens.
 
 ## Specs, handoffs and evidence
 - [JB-5.40 tweens spec](../joybrush/specs/JB-5.40_tweens.md) (decisions T1-T9).

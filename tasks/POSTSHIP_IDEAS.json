@@ -935,7 +935,7 @@
   "size": 3,
   "source": "tasks/FUTURE_PLANS.md 1.2 S26; tasks/INBOX.md 09-10",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P105",
@@ -953,7 +953,7 @@
   "size": 2,
   "source": "tasks/audits/launch_triage_20261114.md L20",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P107",

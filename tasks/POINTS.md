@@ -15,11 +15,11 @@ the job cards, `tasks/joybrush/ROADMAP.md`, `tasks/VISLAB_ROADMAP.md`, `tasks/TE
 PROGRESS / PARITY files and `tasks/BOARD.md`. Where a card's old checklist and the roadmap row disagreed, the newer
 roadmap row won.
 
-**Total open: 739 points**
+**Total open: 736 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 71 |
+| Studio | 68 |
 | JoyBrush | 216 |
 | VisLab | 26 |
 | TextLab | 39 |
@@ -30,19 +30,19 @@ roadmap row won.
 | Library/files/safety | 47 |
 | App-wide UI | 60 |
 | Play build | 10 |
-| **Total** | **739** |
+| **Total** | **736** |
 
-**Owner (needs the owner): 75 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 668.
+**Owner (needs the owner): 76 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 660.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (71)
+## Studio (68)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| STU-1a | Corner pin on text and sprites: find Free corner, drag it on a phone, export matches preview | 3 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
-| STU-1b | Hear audio ducking on a real voice lane (export and listen); check the 24.41 s fade readout | 2 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
+| STU-1f | Owner listens to the ducked export of "Restore video test": does the music dip under the voice and come back | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
+| STU-1g | Text with a per-letter Neon flicker entrance: at the clip start the paused preview draws the whole text, the export draws the entrance (Note 9 12-09); decide which is right and make them agree | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-1c | Phone pass over every transition type, the 47 shader ones included | 2 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-1d | Rest of the STU-C6 phone checks | 2 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-1e | Check whether mesh warp is shown to users (restored plan, unchecked) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
@@ -396,3 +396,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 - 2026-12-09 STU-5i paused preview inside a dissolve differs from the export's blend frame (found by STU-7): +2
 - 2026-12-09 STU-7 video trails (12-08) and sped spine clip in true order (12-08) landed earlier; neither had a row: 0
 - 2026-12-09 FLD-b two-files encoder fix landed (emulator-proven: both files save; the Note 9 cannot run both cameras, it now says so plainly): -2; BOT2-e VisLab/TextLab Joybot wording fix landed (seen on screen; Note 9 greeting is the AI-connected one): -2
+- 2026-12-09 STU-1a corner pin proven on the Note 9 (text, picture, flipped rotated sprite; one-frame export matches the preview): -3
+- 2026-12-09 STU-1b ducking: the export follows the duck envelope to 0.1 dB (measured on the Note 9 export); fade readout explained: -2; STU-1f owner listen: +1
+- 2026-12-09 STU-1g Neon flicker entrance differs between paused preview and export at the clip start: +1

@@ -15,12 +15,12 @@ the job cards, `tasks/joybrush/ROADMAP.md`, `tasks/VISLAB_ROADMAP.md`, `tasks/TE
 PROGRESS / PARITY files and `tasks/BOARD.md`. Where a card's old checklist and the roadmap row disagreed, the newer
 roadmap row won.
 
-**Total open: 736 points**
+**Total open: 734 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 68 |
-| JoyBrush | 216 |
+| JoyBrush | 214 |
 | VisLab | 26 |
 | TextLab | 39 |
 | Avatar/puppets/SpriteLab | 81 |
@@ -30,7 +30,7 @@ roadmap row won.
 | Library/files/safety | 47 |
 | App-wide UI | 60 |
 | Play build | 10 |
-| **Total** | **736** |
+| **Total** | **734** |
 
 **Owner (needs the owner): 76 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 660.
@@ -75,7 +75,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CJ-1 | Phone check: trim several selected objects at the playhead, one Undo (cloud run 47244480322) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
 | CJ-2 | Phone check: low-bandwidth export plays on old players (cloud run 47245324580) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
 
-## JoyBrush (216)
+## JoyBrush (214)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -130,7 +130,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | JBR-d | Chat inside Joybot's panel in JoyBrush | 3 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | worker |
 | JBR-e | Help mapping for the on-brand surfaces | 1 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | worker |
 | ART-a | Owner look at the JoyBrush art on a phone | 1 | [ART-1](jobs/ART-1_fable_joybrush_art.md) | owner |
-| ART-b | Unibrush shelf previews blank on the emulator: check and fix on the Note 9 | 2 | [ART-1](jobs/ART-1_fable_joybrush_art.md) | worker |
 | ART-c | Selection row's brush icon | 1 | [ART-1](jobs/ART-1_fable_joybrush_art.md) | worker |
 | WC-a | Owner draws editable watercolour lines with the S Pen and judges the wash | 1 | [WC-COMPLETE](jobs/WC-COMPLETE_watercolour_line_finish.md) | owner |
 | WC-b | Kill recovery of an unsaved watercolour line on an animation frame; break-test `wcReopenProbe` | 2 | [WC-COMPLETE](jobs/WC-COMPLETE_watercolour_line_finish.md) | worker |
@@ -399,3 +398,4 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 - 2026-12-09 STU-1a corner pin proven on the Note 9 (text, picture, flipped rotated sprite; one-frame export matches the preview): -3
 - 2026-12-09 STU-1b ducking: the export follows the duck envelope to 0.1 dB (measured on the Note 9 export); fade readout explained: -2; STU-1f owner listen: +1
 - 2026-12-09 STU-1g Neon flicker entrance differs between paused preview and export at the clip start: +1
+- 2026-12-09 ART-b Unibrush shelf previews all draw on the Note 9 (blank only on the emulator's software GPU): -2

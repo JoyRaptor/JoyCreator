@@ -59,6 +59,24 @@ a slice needs it (Claude claims it here first, so Codex can see it is taken).
 
 (newest first: what landed, SHA, what was proven, what was not)
 
+### 12-09: W1-P055 live motion blur on the puppet (underway; design first)
+
+**Design (the cheapest way that still reads as blur).** No second solve, no new shader, no extra pass. The stage already poses the
+character once a frame (`SolverStage.onDrawFrame`). While the setting is on and the puppet moves fast, the same drawing
+(`CharacterGl`, the SAME program, so no Note 9 driver cost) is laid 1 to 3 more times beneath the true pose, faintly, at poses
+part-way back to the previous frame's pose (each vertex blended between the two frames: `PuppetBlur.toward`), oldest first, the true
+pose on top at full strength. At rest, or when nothing moves more than 4 px a frame, `PuppetBlur.plan` says none and the room draws
+exactly what it did before: zero cost.
+- Decision (pure Java, `draw/PuppetBlur`, unit-tested): speed = the largest sampled vertex move between two frames, in screen px;
+  ghosts = ceil(speed / 10 px), capped at 3, fading in over 8 px above the 4 px threshold; shed by itself: a frame over 22 ms
+  (under 50 fps) gets at most 1 ghost, over 34 ms (under 30 fps) none. A stall or a pose jump is a long gap, so none.
+- Setting: Menu tick "Motion blur on the puppet" (`avatar_puppet_blur`), **off by default**, stored in `avatar_room` prefs.
+- Known limits (by design, to stay cheap): a piece with a mask is left out of the faint poses (its mask is of the true pose); ghosts
+  are whole drawings at low alpha, not a true average, so a part drawn over another shows a little through in a smear; the hero
+  clip and Studio's own motion blur (STU-7, true accumulation at export) are untouched. Preview only; the export never changes.
+- Phone proof owed: Note 9 frame rate and CPU time per frame, off vs on, `AvatarPuppetBlurTimingTest` (logs `puppet blur: ...`);
+  the owner's look. If the Note 9 numbers show it costs frames, it stays off by default (it is anyway).
+
 - 12-09, Avatar wave 1 worker (Claude Sonnet 5.5): **P054 shareable character file and P048 lip calibration built, cloud-proven, not phone-proven.** Branch `claude/ava-wave1-p048-p054`. Share: Menu icon and card hold menu; `file/CharacterShare` packs one file with every picture inside; Open from the picker now gives an imported character a new uid. Lip match: Perform chip, `perform/LipCalibrator` + `LipProfile`, `SpectralVisemeAnalyzer.setCentroids` (standard bands unchanged when none). Proof: `run-avatar-share.sh` 19 and `run-avatar-lipcal.sh` 18, each caught its planted faults (no inlining, same uid, centroids ignored, no refusal, no hold-off, quiet counted); cloud Studio suite green; emulator `AvatarShareLipTest` passes (Topps: 146 of 146 pictures inside the 2.9 MB file; sheet opens) and fails with `-e fault rest`. **Not proven:** a real voice; the Note 9 (queue entry `30-ava-wave1-share-and-lipmatch`, phone was held by another worker); receiving a file by tapping it in a chat.
 
 - 12-05, the Avatar solid lead (docs pass from the helpers' notes): **Avatar Studio made solid on the cloud emulator, not on a phone.** Every SHA below is on `origin/joy-creator`. Proof is cloud JVM and emulator runs; each check named "failed first" was shown failing on the old code (or a planted fault) before its pass counted. **Nothing of today has been tried on a phone: the Note 9 run is still owed** (lock via `tools/phone.ps1`, never the Note 20, `am start`, never monkey).

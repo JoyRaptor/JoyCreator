@@ -23,7 +23,7 @@ meant to keep.
 
 ## What is left
 - [x] Parity list (12-09, below).
-- [ ] Gaps built: auto-empty now also runs at app start, at most every 6 h, through the same two calls the screens make (`ui/trash/TrashSweep.java`, 12-09, compiled; phone check owed). Still: file sizes on cards, Evidence chip, DELETE-typed confirm (owner call), Home stats after restore.
+- [ ] Gaps built: auto-empty now also runs at app start, at most every 6 h, through the same two calls the screens make (`ui/trash/TrashSweep.java`, 12-09, compiled; phone check owed). Card meta shows each file's size again (TrashText.meta, 12-09). Still: Evidence chip, DELETE-typed confirm (owner call), Home stats after restore.
 - [ ] Rewrite with the restore-old-trash test first (break test must fail first).
 
 ## Files and traps

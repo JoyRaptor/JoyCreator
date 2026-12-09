@@ -14257,7 +14257,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             // into a layer the chain lays over the picture. A shader transition or a dissolve
             // hands over the frame itself.
             dissolveFrame = painted && incoming != null
-                    ? paintTransitionLayer(incoming, transition, progress, previewWidth(), previewHeight())
+                    ? paintTransitionLayer(incoming, transition, progress, incoming.getWidth(), incoming.getHeight())
                     : incoming;
             dissolveProgress = painted ? 1f : progress;
             dissolveTransition = transition;
@@ -33174,7 +33174,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
     /**
      * STU-5k: what {@link #transitionPreviewOverlay} would paint for this transition (the incoming
-     * frame revealed, pushed, ... on transparent), as a w x h layer for the GL chain.
+     * frame revealed, pushed, ... on transparent), as a w x h layer for the GL chain. Painted at the
+     * frame's own size, so the chain fits it exactly as it fits a dissolve's frame.
      */
     @Nullable
     private Bitmap paintTransitionLayer(@NonNull Bitmap frame, @NonNull Transition t, float progress, int w, int h) {

@@ -56,7 +56,9 @@ object BoardExport {
 
     fun stage(contents: JbContents, request: BoardExportRequest, cache: File,
         onWarning: (String) -> Unit = {}, onFrame: (Int, Int) -> Unit = { _, _ -> },
-        tweenRenderer: ((JbContents, TweenFrameSample, RectPx, Boolean) -> ByteArray)?): StagedBoardExport {
+        tweenRenderer: ((JbContents, TweenFrameSample, RectPx, Boolean) -> ByteArray)?,
+        /** Play all (TWEEN-LIVE): every clip's in-between tiles from the live engine; null exports tweens plain. */
+        sceneTweenTiles: SceneTweenTiles? = null): StagedBoardExport {
         val doc = contents.doc
         // Refuse before the cache exists. Only a tween renderer can draw what the region renderer cannot; with none, the
         // whole export is refused here (each branch below checks again for its own content).
@@ -84,7 +86,7 @@ object BoardExport {
                     if(request.sceneSignature != BoardExportRequest.sceneSignature(doc)) throw JbArchiveException("The clips changed; choose Play all export again")
                     val plan=cc.joycreator.joybrush.core.export.SceneAnimExportPlan.build(doc,request.fullLoop)
                     if(plan.capped) onWarning("Full loop is capped at 600 frames")
-                    SceneAnimExportRunner.write(contents,plan,request.format == Export.Format.GIF,request.includePaper,sink,onWarning,onFrame)
+                    SceneAnimExportRunner.write(contents,plan,request.format == Export.Format.GIF,request.includePaper,sink,onWarning,onFrame,sceneTweenTiles)
                 }
                 request.scope == Export.Scope.ALL_IMAGES -> {
                     RegionRenderer.unsupportedContentReason(doc)?.let { throw JbArchiveException(it) }

@@ -3312,7 +3312,8 @@ class JoyBrushActivity : Activity() {
                         }
                         is SaveDest.BoardExport -> dest.warnings = cc.joycreator.joybrush.android.board.BoardExportCoordinator.write(
                             contentResolver,dest.uri,cc.joycreator.joybrush.androidkit.io.ExportPicture.asShown(contents),dest.target,cacheDir,
-                            tweenTiles = tweenTilesFor(contents, dest.target.boardId))
+                            tweenTiles = tweenTilesFor(contents, dest.target.boardId),
+                            sceneTweenTiles = if (dest.target.scene) sceneTweenTilesFor(contents) else null)
                         is SaveDest.BoardHandoff -> {
                             val prepared=cc.joycreator.joybrush.androidkit.io.BoardExport.stage(cc.joycreator.joybrush.androidkit.io.ExportPicture.asShown(contents),
                                 dest.target.copy(format=if(dest.image) cc.joycreator.joybrush.core.chrome.BoardExportLayout.Format.PNG
@@ -3926,6 +3927,16 @@ class JoyBrushActivity : Activity() {
         if (!cc.joycreator.joybrush.core.anim.TweenPlayback.hasTween(board)) return null
         val frames = board.frames
         return { sample -> canvas.tweenExportTiles(boardId, frames, sample) }
+    }
+
+    /** TWEEN-LIVE Play all: every tweening clip's in-betweens from the live engine; null when no clip tweens. */
+    private fun sceneTweenTilesFor(contents: cc.joycreator.joybrush.androidkit.io.JbContents): cc.joycreator.joybrush.androidkit.io.SceneTweenTiles? {
+        val clips = contents.doc.boards.filter { cc.joycreator.joybrush.core.anim.TweenPlayback.hasTween(it) }.associate { it.id to it.frames }
+        if (clips.isEmpty()) return null
+        return { boardId, sample ->
+            val frames = clips[boardId] ?: throw cc.joycreator.joybrush.androidkit.io.JbArchiveException("The clips changed; choose Play all export again")
+            canvas.tweenExportTiles(boardId, frames, sample)
+        }
     }
 
     private fun exportBytes(shown: JbContents, t: PngTarget, onWarning: (String) -> Unit = {}): ByteArray {

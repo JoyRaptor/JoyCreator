@@ -82,6 +82,53 @@ class SceneAnimExportTest {
         assertEquals(walk.currentFrameId,d.boards.first { it.id==walk.id }.currentFrameId)
         assertEquals("timing.csv",files.last().name)
     }
+    /** TWEEN-LIVE (TWN-c): Play all carries a clip's in-betweens, drawn from the engine's redrawn tiles, as the screen plays them. */
+    private fun tweenScene(): Pair<JbContents, Triple<String,String,String>> {
+        val base=JbDocument(id="d",name="D",boards=listOf(Board("page","Page",BoardKind.CANVAS,RectPx(0,0,512,512))),
+            layers=listOf(Layer("paint","Paint",LayerKind.PAINT,cels=listOf(Cel("shared")))))
+        var k=0
+        var doc=RegionDocumentOps.create(base,"Clip",RectPx(0,0,256,256)) { "t-${++k}" }.doc
+        val clip=doc.boards.last().id
+        doc=RegionDocumentOps.addFrame(doc,clip,NewFrame.BLANK) { "t-${++k}" }.doc
+        val first=doc.boards.last().frames.first().id
+        doc=RegionDocumentOps.setTween(RegionDocumentOps.setHold(doc,clip,first,4),clip,first,true)
+        val cel=doc.layers.single().regions.single().frameCel.getValue(first)
+        val key=Triple("paint",cel,DocOps.key(0,0))
+        val red=ByteArray(256*256*4).also { a -> for(i in a.indices step 4) { a[i]=255.toByte(); a[i+3]=255.toByte() } }
+        return JbContents(doc,mapOf(key to red),emptyMap()) to key
+    }
+    private fun pngFrames(c: JbContents, tiles: SceneTweenTiles?, warnings: MutableList<String> = arrayListOf()): List<AnimFile> {
+        val files=ArrayList<AnimFile>()
+        SceneAnimExportRunner.write(c,SceneAnimExportPlan.build(c.doc),false,false,AnimFileSink { n,m,b -> files += AnimFile(n,m,b) },
+            onWarning={ warnings.add(it) },tweenTiles=tiles)
+        return files.filter { it.name.endsWith(".png") }
+    }
+    @Test fun playAllCarriesEveryInBetweenOfATweeningClip() {
+        val (c,key)=tweenScene()
+        val asked=ArrayList<Double>()
+        val blue=ByteArray(256*256*4).also { a -> for(i in a.indices step 4) { a[i+2]=255.toByte(); a[i+3]=255.toByte() } }
+        val frames=pngFrames(c,{ _,s -> asked += s.fraction; mapOf(key to blue) })
+        assertEquals(5,frames.size)
+        assertEquals(listOf(0.25,0.5,0.75),asked,"one engine redraw per in-between, never for the frame itself")
+        val rgb=frames.map { ImageIO.read(ByteArrayInputStream(it.bytes)).getRGB(10,10) }
+        assertEquals(0xffff0000.toInt(),rgb[0],"tick 0 is the frame itself")
+        assertEquals(List(3) { 0xff0000ff.toInt() },rgb.subList(1,4),"ticks 1-3 are the in-betweens")
+        assertEquals(0,rgb[4],"the blank next frame")
+    }
+    @Test fun playAllWithoutTheEngineSaysTweensExportPlain() {
+        val (c,_)=tweenScene()
+        val warnings=arrayListOf<String>()
+        val rgb=pngFrames(c,null,warnings).map { ImageIO.read(ByteArrayInputStream(it.bytes)).getRGB(10,10) }
+        assertEquals(List(4) { 0xffff0000.toInt() },rgb.subList(0,4))
+        assertTrue(warnings.any { "plain frames" in it })
+    }
+    @Test fun aGifKeepsEachInBetweenAsItsOwnPicture() {
+        val (c,key)=tweenScene()
+        var gif: ByteArray?=null
+        SceneAnimExportRunner.write(c,SceneAnimExportPlan.build(c.doc),true,false,AnimFileSink { _,_,b -> gif=b },
+            tweenTiles={ _,_ -> mapOf(key to null) })
+        assertEquals(5,delaysCs(gif!!).size,"frame, three in-betweens, blank: none merged as a repeat")
+    }
     @Test fun gifLoopFlagFollowsClipEnd() {
         val b=Board("clip","Clip",BoardKind.ANIMATION,RectPx(0,0,1,1),frames=listOf(Frame("f")),currentFrameId="f")
         val layer=Layer("l","Layer",LayerKind.PAINT,cels=listOf(Cel("c")),animatedIn=b.id,frameCel=mapOf("f" to "c"))

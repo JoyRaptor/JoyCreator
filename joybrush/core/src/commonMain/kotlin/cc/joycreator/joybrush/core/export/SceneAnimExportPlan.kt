@@ -8,7 +8,11 @@ import kotlin.math.roundToLong
 
 /** Scene sampling follows the same clocks as Play all; it never retimes the source drawings. */
 data class SceneAnimExportPlan(val rect: RectPx, val fps: Float, val previews: List<Map<String,String>>,
-    val capped: Boolean, val fullLoop: Boolean, val loops: Boolean = fullLoop) {
+    val capped: Boolean, val fullLoop: Boolean, val loops: Boolean = fullLoop,
+    /** TWEEN-LIVE: per output frame, the clips showing an in-between there (board id to sample); empty with no tweens. */
+    val tweens: List<Map<String,TweenFrameSample>> = emptyList()) {
+    /** The in-betweens shown at output frame [i] (none for a scene without tweens). */
+    fun tweensAt(i: Int): Map<String,TweenFrameSample> = tweens.getOrNull(i) ?: emptyMap()
     fun delayMsAt(i: Int): Int = (((i+1)*1000.0/fps).roundToInt()-(i*1000.0/fps).roundToInt()).coerceAtLeast(1)
     companion object {
         const val MAX_FRAMES = 600
@@ -46,8 +50,14 @@ data class SceneAnimExportPlan(val rect: RectPx, val fps: Float, val previews: L
             val count=if(fullLoop) length.coerceAtMost(MAX_FRAMES.toLong()).toInt() else length.toInt()
             val rect=clips.map { it.rect }.reduce(AnimationBoardOps::union)
             val scheduler=ClipPlaybackScheduler(clips)
-            val frames=List(count) { scheduler.framesAt(it*1000.0/fps) }
-            return SceneAnimExportPlan(rect,fps,frames,capped,fullLoop,fullLoop && looping.isNotEmpty())
+            val loops=fullLoop && looping.isNotEmpty()
+            if(clips.none(TweenPlayback::hasTween)) {
+                val frames=List(count) { scheduler.framesAt(it*1000.0/fps) }
+                return SceneAnimExportPlan(rect,fps,frames,capped,fullLoop,loops)
+            }
+            // Tween clips sample the same player step the screen's Play all uses, so export shows what playback shows.
+            val steps=List(count) { scheduler.step(it*1000.0/fps) }
+            return SceneAnimExportPlan(rect,fps,steps.map { it.frames },capped,fullLoop,loops,steps.map { it.tweens })
         }
     }
 }

@@ -190,10 +190,13 @@ class BoardExportCoordinator(private val activity: Activity,
         fun write(resolver: ContentResolver, uri: Uri, contents: JbContents, request: BoardExportRequest, cache: File,
             progress: (Int,Int) -> Unit = { _, _ -> },
             /** TWEEN-LIVE: the live engine's in-between tiles for this board; null exports no tweens (a tween clip is refused). */
-            tweenTiles: ((cc.joycreator.joybrush.core.anim.TweenFrameSample) -> Map<Triple<String,String,String>,ByteArray?>)? = null): List<String> {
+            tweenTiles: ((cc.joycreator.joybrush.core.anim.TweenFrameSample) -> Map<Triple<String,String,String>,ByteArray?>)? = null,
+            /** Play all: every clip's in-between tiles; null exports a scene's tweens as plain frames. */
+            sceneTweenTiles: cc.joycreator.joybrush.androidkit.io.SceneTweenTiles? = null): List<String> {
             val warnings=linkedSetOf<String>()
             val tween=tweenTiles?.let { TweenExportRenderer(it) { w -> warnings.add(w) } }
-            BoardExport.stage(contents,request,cache,onWarning = { warnings.add(it) },onFrame = progress,tweenRenderer = tween).use { staged ->
+            BoardExport.stage(contents,request,cache,onWarning = { warnings.add(it) },onFrame = progress,tweenRenderer = tween,
+                sceneTweenTiles = sceneTweenTiles).use { staged ->
                 if(!request.folder) {
                     require(staged.files.size == 1)
                     val output = resolver.openOutputStream(uri,"wt") ?: throw JbArchiveException("the export destination could not be opened")

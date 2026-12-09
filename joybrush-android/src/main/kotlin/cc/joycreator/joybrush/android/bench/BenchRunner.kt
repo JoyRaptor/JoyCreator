@@ -197,6 +197,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
     private var selectBench: SelectBench? = null
     private var selectBrushModeBench: SelectBrushModeBench? = null
     private var selectPaintBench: SelectPaintBench? = null
+    private var fillBench: FillBench? = null
     /** Null for ordinary/non-Select work; a request captures the exact Select session's read-only guard. */
     internal val selectCopyGuard: (() -> Boolean)? get() =
         selectBench?.acceptsCopyResult ?: selectBrushModeBench?.acceptsCopyResult
@@ -206,7 +207,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         val selectStopped = selectBench?.abort() == true
         val a10Stopped = selectBrushModeBench?.abort() == true
         val paintStopped = selectPaintBench?.abort() == true
-        if (selectStopped || a10Stopped || paintStopped) onDone()
+        val fillStopped = fillBench?.abort() == true
+        if (selectStopped || a10Stopped || paintStopped || fillStopped) onDone()
     }
 
     fun start() {
@@ -289,6 +291,11 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         if ("matrix" in spec.cases) { MatrixBench(canvas, spec, onDone).start(); return }
         if ("select" in spec.cases) {
             selectBench = SelectBench(canvas, spec.selectRunId, onDone).also { it.start() }
+            return
+        }
+        if ("fillBench" in spec.cases) {
+            // FILL: the paint bucket and the Fill pen on a fresh drawing (synthetic pen events, pixels read back).
+            fillBench = FillBench(canvas, spec.selectRunId, onDone).also { it.start() }
             return
         }
         if ("selectPaint" in spec.cases) {

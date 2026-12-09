@@ -102,3 +102,53 @@ Branch `claude/studio-fixes-20261206` (pushed, NOT landed; thread "Fix the open 
 
 - ✅ emulator: 22 loose recordings among 30 other files get the offer, **Make Recordings folder** moves all 22 and nothing else.
 - ✅ emulator: with the Joy Creator folder moved away, a recording is kept inside the app and the notice says so (run 48103306806, [shots](../screens/phone-sweep-20261208/file1.jpg)).
+
+## 12-09 Library: project tags (W1-P082), a supplies and presets row (W1-P085), FILE-d second half
+Branch `claude/library-tags-20261209` (not landed; front door + files lane, agent worktree). No phone.
+
+**Project tags, where they live and why.** One readable `Tags.json` at the top of the Joy Creator folder,
+written only by the Library (`ProjectTags`, `ProjectTagsFile`). Not a field in each `.joyproject`: that file is
+rewritten by StudioMirror from the app's working copy a few seconds after every Studio save, and the Studio's
+model does not carry a field it does not know, so a tag set from the Library while the project is open in the
+Studio would be wiped by its next save. A file only the Library writes cannot race the Studio.
+- Shape: `{"about": "...", "projects": [{"name": "Beach day", "tags": ["holiday"], "id": "..."}]}`. A project is
+  found by **id** (a rename in the Studio or a file manager keeps its tags); a line typed by hand with no id is
+  found by **name** (case and accents ignored) and gets the id the first time the app writes it. Also accepted by
+  hand: `"projects": {"Beach day": ["holiday"]}`, a single tag as a string, a bare number, trailing commas,
+  comments. Junk entries are skipped.
+- **A broken hand edit is never destroyed:** if Tags.json is not JSON, the next tag change first puts the broken
+  file in the Trash byte for byte (Recently deleted brings it back), then writes the new one.
+- **Rename:** a Library rename updates the project's line so the file stays readable (the id keeps the tags
+  attached even when renamed elsewhere). **Trash:** the line is kept on purpose; it matches nothing while the
+  project is in the Trash, and Put back brings the tags back with it. A Trash that is emptied leaves an inert
+  line (harmless; pruning it is a later nicety).
+- Space never offers Tags.json in "Move unused to Trash"; the Library never lists it as a document.
+- **In the app:** hold a project, **Add tags** (or "Tags: holiday, kids"): every tag in use as one chip row, ON
+  (solid cyan, icon cut out) where this project has it; one tap puts a tag on or takes it off and is saved at
+  once (a second tap is the undo; the Library has no undo stack to join). A field adds a new tag. Under the
+  Projects chip a **tag row** (All, then each tag with its count) filters the list; search also finds tags. Every
+  chip and button has a hover label. No folder chosen: it says tags are kept in the folder and changes nothing.
+
+**Supplies and presets row.** Already shown before this: the person's own supplies in the folder (brushes,
+papers, palettes with real previews; TextLab looks with their moving sheet; fonts), and each installed pack as
+one card with no size. Filled now: the chip reads **Supplies and presets**; a shelf row under it (Brushes, Papers,
+Palettes, Looks, Grades, Caption styles, Fonts, Packs; only shelves that hold anything); **every preset inside an
+installed pack is a card of its own**, "in Film titles", with the pack's own moving previews linked and never
+remade (nothing writes inside a pack); pack presets open but cannot be renamed or trashed one by one (the pack
+folder contract); a supply with no picture shows its shelf's icon instead of the font glyph (`SupplyGroup`).
+
+**FILE-d second half.** A pack's card shows its real size (every file inside it, hidden work left out;
+`PackContents`, bounded at 2,000 files and 6 levels). A project's sheet says how many voiceovers it has and what
+they take up ("2 voiceovers · 3.1 MB"; `ProjectVoiceovers`: the Studio's "Voiceover" label or its
+`voiceover_<time>.wav` file).
+
+**Proof.** `bash tools/jvm-harness/run-librarytags.sh`: **69 pass** (tags model, hand-edited files, Tags.json on a
+real folder on disk including the broken-file-to-Trash path, tag filter and counts, shelves, pack contents and
+size, voiceover rule). Each of six deliberate breaks made it fail first: name fallback ignoring ids (1 fail), no
+Trash copy of a broken file (2), search not reading tags (1), hidden pack files counted (2), no trailing-comma
+forgiveness (3+), a no-op change writing anyway (1). Existing `tools/library-tests/run.sh` and
+`run-libraryclassifier.sh`: see below. Cloud debug build and emulator run: see below.
+**Not proven:** anything on the Note 9; the look against the house style by the owner; TextLab/VisLab saving a
+pack preset opened from the Library (the rooms already list pack looks and save the person's own copy, not
+re-checked here); Tags.json written through the real SAF folder (emulator script `library_tags.sh` covers it
+if its run passes).

@@ -135,8 +135,12 @@ public final class FolderReader {
             it.folderPath = f.path;
             it.parentName = pack.name;
             it.inPack = true;
-            Uri doc = saf.documentUri(f.path);
-            it.uri = doc == null ? null : doc.toString();
+            try {
+                Uri doc = saf.documentUri(f.path);
+                it.uri = doc == null ? null : doc.toString();
+            } catch (Exception e) {
+                it.uri = null;   // listed without a link: it still shows, it just cannot be shared or previewed
+            }
             if (fk == FileKind.IMAGE) it.thumb = it.uri;
             into.add(it);
         }

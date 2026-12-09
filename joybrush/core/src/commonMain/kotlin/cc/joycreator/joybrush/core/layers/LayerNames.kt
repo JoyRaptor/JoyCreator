@@ -156,10 +156,12 @@ object LayerBudget {
      * low-memory [thresholdBytes], so painting never pushes the phone into killing apps. [haveBytes] is what the window
      * already holds (making the water on a dry window needs only the difference).
      */
-    fun windowFits(availBytes: Long, thresholdBytes: Long, wet: Boolean, haveBytes: Long = 0L): Boolean {
-        val need = (if (wet) MEDIA_WINDOW_WET_BYTES else MEDIA_WINDOW_DRY_BYTES) - haveBytes
-        return need <= 0L || availBytes - 2 * thresholdBytes >= need
-    }
+    fun windowFits(availBytes: Long, thresholdBytes: Long, wet: Boolean, haveBytes: Long = 0L): Boolean =
+        fits(availBytes, thresholdBytes, (if (wet) MEDIA_WINDOW_WET_BYTES else MEDIA_WINDOW_DRY_BYTES) - haveBytes)
+
+    /** The same rule for a known size: [needBytes] more can be made, leaving twice the low-memory threshold free. */
+    fun fits(availBytes: Long, thresholdBytes: Long, needBytes: Long): Boolean =
+        needBytes <= 0L || availBytes - 2 * thresholdBytes >= needBytes
 
     // Sentences an artist reads: no megabytes, no "memory", and something they can do (the owner's bar, 2026-11-09).
     fun windowRefusal(wet: Boolean): String =

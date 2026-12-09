@@ -64,7 +64,11 @@ settle 4
 both_ways lobby_project
 # What the lobby's hero and card read for a picture-only project: its saved clips and layers (first 3000 bytes).
 echo "-- seeded project.json"
-adb shell run-as "$PKG" sh -c 'for f in $(find files -name project.json); do echo "== $f"; head -c 3000 "$f"; echo; done' 2>&1 | head -80
+for f in $(adb shell run-as "$PKG" find files -name project.json 2>/dev/null | tr -d '\r'); do
+    echo "== $f"
+    adb shell run-as "$PKG" cat "$f" 2>&1 | head -c 3000; echo
+    adb shell run-as "$PKG" ls -la "$(dirname "$f")" 2>&1 | head -20
+done
 
 # The New row's two new chips open their rooms (DR2-c): tap each by its spoken label, shot, come back.
 for label in "Start a new drawing" "Make a new music visual"; do

@@ -1406,10 +1406,13 @@ public final class HelpBook {
                     "studio", null, "sprites"),
             new Topic("pack_manage", "remove a pack|remove a joy pack|delete a pack|delete a joy pack|uninstall a pack"
                     + "|uninstall a joy pack|update a pack|update a joy pack|installed packs|packs have i installed"
-                    + "|manage packs|manage my packs|pack manager",
-                    "In the Library tap Sort, view and more (the sliders button), then Joy packs: your packs with "
-                            + "version, contents and size. Remove moves one to Recently deleted, with Put back right there. To "
-                            + "update, open the newer .joypack file and tap Update.",
+                    + "|manage packs|manage my packs|pack manager|update from a file|how big is a pack|pack size"
+                    + "|what is in a pack|what is in my pack|see my packs|see my joy packs",
+                    "In the Library tap Sort, view and more (the sliders button), then Joy packs: your packs, each with "
+                            + "its version, what it holds (like 3 fonts) and its size, and its cover picture when it has one. "
+                            + "Remove moves one to Recently deleted, with Put back right there. To update, tap Update from a "
+                            + "file, pick the newer .joypack and tap Update; the same button adds a new pack too. With no "
+                            + "packs yet, the page says how to get one.",
                     "library", null),
             new Topic("app_icon", "app icon|launcher icon|home screen icon|change the icon|shortcut icon|disguise the app"
                     + "|disguise icon|fadcam icons",

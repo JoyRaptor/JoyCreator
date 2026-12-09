@@ -22,6 +22,11 @@ class FillBench(private val canvas: JbCanvasView, private val runId: String, pri
     private val g = SelectGestures(canvas)
     private val editableBefore = canvas.editableLines
     private val presetBefore = canvas.preset
+    // A symmetry guide left from the last drawing would copy the loop across the page; this bench measures ONE shape.
+    private val symmetryBefore = canvas.symmetryGuide
+    // The words the canvas refuses with, kept for the step's report (the runner's own logger still hears them).
+    private val refusedBefore = canvas.onRefused
+    private var lastRefusal: String? = null
     private val steps = ArrayDeque<Pair<String, (() -> Unit) -> Unit>>()
     private var passed = 0
     private var failed = 0
@@ -36,7 +41,10 @@ class FillBench(private val canvas: JbCanvasView, private val runId: String, pri
         if (!active) return
         active = false
         ui.removeCallbacksAndMessages(null)
-        try { g.cancel() } finally { canvas.editableLines = editableBefore; presetBefore?.let { canvas.preset = it } }
+        try { g.cancel() } finally {
+            canvas.editableLines = editableBefore; presetBefore?.let { canvas.preset = it }
+            canvas.symmetryGuide = symmetryBefore; canvas.onRefused = refusedBefore
+        }
     }
 
     // The ring (bucket) and the loop (fill pen), as fractions of the canvas.
@@ -52,7 +60,12 @@ class FillBench(private val canvas: JbCanvasView, private val runId: String, pri
                 if (ink != null) canvas.preset = ink
                 canvas.editableLines = false
                 canvas.colorArgb = 0xFF2050C0.toInt()
-                report("setup", ink != null && !canvas.editableLines, JSONObject().put("brushId", ink?.id))
+                canvas.onRefused = { m -> lastRefusal = m; refusedBefore?.invoke(m) }
+                val guide = canvas.symmetryGuide
+                canvas.symmetryGuide = null
+                report("setup", ink != null && !canvas.editableLines, JSONObject().put("brushId", ink?.id)
+                    .put("zoom", canvas.view.zoom.toDouble()).put("viewW", w.toInt()).put("viewH", h.toInt())
+                    .put("symmetryWasOn", guide?.let { "${it.count} copies" } ?: "off"))
                 next()
             }
         }
@@ -122,6 +135,7 @@ class FillBench(private val canvas: JbCanvasView, private val runId: String, pri
             if (pen == null) { report("fillPen", false, JSONObject().put("why", "no Fill pen in the library")); next(); return@step }
             canvas.preset = pen
             canvas.colorArgb = 0xFFC8501E.toInt()
+            lastRefusal = null
             undoDepth { d0 ->
                 g.stroke(circle(loop, 0.14f, 0.06f), 900, pen = true, settleMs = 900) {
                     waitFor(600, 5000, { false }) {
@@ -129,7 +143,8 @@ class FillBench(private val canvas: JbCanvasView, private val runId: String, pri
                             alpha(loop.first, loop.second) { inside ->
                                 alpha(loop.first + 0.30f, loop.second) { outside ->
                                     report("fillPen", d1 == d0 + 1 && inside > 0 && outside == 0,
-                                        JSONObject().put("brushId", pen.id).put("steps", d1 - d0).put("alphaInside", inside).put("alphaOutside", outside))
+                                        JSONObject().put("brushId", pen.id).put("steps", d1 - d0).put("alphaInside", inside).put("alphaOutside", outside)
+                                            .put("zoom", canvas.view.zoom.toDouble()).put("refused", lastRefusal ?: "no"))
                                     next()
                                 }
                             }

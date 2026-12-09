@@ -59,6 +59,10 @@ public class FloorFanTest {
         check("a word at the right edge fans up and to the left", meanR < rightX);
         check("a word at the left edge fans up and to the right (the left-hand mirror)", meanL > leftX);
         check("left and right are mirror images", Math.abs((meanL - leftX) + (meanR - rightX)) < 2f);
+        // Away from the edges (no slide), the lean alone must point the arc toward the middle.
+        float[] r7 = FanGeometry.layout(3, w * 0.7f, ay, w, h, d), l3 = FanGeometry.layout(3, w * 0.3f, ay, w, h, d);
+        check("right of centre leans left, left of centre leans right (no edge to push it)",
+                r7[2] < w * 0.7f - 10 * d && l3[2] > w * 0.3f + 10 * d);
 
         float[] one = FanGeometry.layout(1, w / 2f, ay, w, h, d);
         check("one child sits straight up", one.length == 2 && Math.abs(one[0] - w / 2f) < 1f);

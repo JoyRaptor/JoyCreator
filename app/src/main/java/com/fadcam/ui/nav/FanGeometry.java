@@ -24,7 +24,7 @@ public final class FanGeometry {
     /** A child's footprint: its disc and its label under it. */
     public static final float ITEM_W_DP = 60f, ITEM_H_DP = 60f;
     public static final float MARGIN_DP = 8f;
-    /** Released this close to where the hold began: nothing picked (changed your mind). */
+    /** Every child stays at least this far above the thumb, so letting go on the word itself picks nothing. */
     public static final float DEAD_DP = 44f;
     /** A child is picked within this distance of its centre. */
     public static final float HIT_DP = 44f;
@@ -80,8 +80,7 @@ public final class FanGeometry {
      * or out where no child is (letting go there cancels).
      */
     public static int hit(@NonNull float[] centres, float ax, float ay, float x, float y, float density) {
-        float dead = DEAD_DP * density;
-        if (dist2(x, y, ax, ay) < dead * dead) return -1;
+        // No separate dead zone is needed: every child sits a full radius from the word, far outside its pick distance.
         float best = HIT_DP * density;
         best *= best;
         int pick = -1;

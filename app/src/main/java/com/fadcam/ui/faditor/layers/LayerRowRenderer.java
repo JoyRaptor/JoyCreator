@@ -3548,7 +3548,7 @@ public final class LayerRowRenderer {
     // Position IS the readout (§2.1a): knob sits above trim when fade=0, inwards by fade length.
 
     /** Whether this item has a fade host at all (even at 0). Used to suppress veil/knob on wrong kinds. */
-    private boolean hasFadeHost(@NonNull TimedItem item) {
+    public boolean hasFadeHost(@NonNull TimedItem item) {
         if (item.getAudioClip() != null) return true;
         // §2.5: text AND image overlays share the imageFade fields (text opacity, same model).
         if (item.getTextOverlay() != null) return true;

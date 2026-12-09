@@ -36,6 +36,18 @@ public class BatchTrimTest {
         check("end cut never moves a short object's end later", tinyE.afterEnd <= 1050 && tinyE.afterStart == 1000);
         check("anyChanged", BatchTrim.anyChanged(s) && !BatchTrim.anyChanged(
                 BatchTrim.plan(new long[]{5000}, new long[]{6000}, 1000, Edge.END)));
+        // W1-P012: trim every object by the same amount.
+        List<Change> bs = BatchTrim.planBy(new long[]{0, 2000, 1000, 500}, new long[]{4000, 2400, OPEN, 560}, 1000, Edge.START);
+        check("by-amount start moves each start the same", bs.get(0).afterStart == 1000 && bs.get(0).afterEnd == 4000);
+        check("by-amount start stops at the minimum length", bs.get(1).afterStart == 2300 && bs.get(1).afterEnd == 2400);
+        check("by-amount start on open end keeps it open", bs.get(2).afterStart == 2000 && bs.get(2).afterEnd == OPEN);
+        check("by-amount start leaves an already-short object", !bs.get(3).changed());
+        List<Change> be = BatchTrim.planBy(new long[]{0, 2000, 1000}, new long[]{4000, 2400, OPEN}, 1000, Edge.END);
+        check("by-amount end pulls each end in the same", be.get(0).afterEnd == 3000 && be.get(0).afterStart == 0);
+        check("by-amount end stops at the minimum length", be.get(1).afterEnd == 2100);
+        check("by-amount end leaves an open end alone", !be.get(2).changed());
+        check("by-amount zero changes nothing", !BatchTrim.anyChanged(
+                BatchTrim.planBy(new long[]{0}, new long[]{4000}, 0, Edge.START)));
         System.out.println(passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }

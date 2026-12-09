@@ -202,14 +202,12 @@ final class SourcesActions {
         int insertIndex = computeInsertIndexAtTimelineMs(tl, at);
 
         // If the point is mid-clip, split first (editor: split only strictly inside a non-still clip).
-        long segStart = 0;
         int hitIdx = -1;
         long hitStart = 0;
         for (int i = 0; i < tl.getClipCount(); i++) {
-            Clip c = tl.getClip(i);
-            long eff = c.getVisualDurationMs();
+            long segStart = tl.getClipStartMs(i);
+            long eff = tl.getClip(i).getVisualDurationMs();
             if (at >= segStart && at < segStart + eff) { hitIdx = i; hitStart = segStart; break; }
-            segStart += eff;
         }
         if (hitIdx >= 0) {
             Clip cur = tl.getClip(hitIdx);
@@ -483,20 +481,16 @@ final class SourcesActions {
     /** Editor: computeInsertIndexAtTimelineMs. */
     private static int computeInsertIndexAtTimelineMs(@NonNull Timeline tl, long ms) {
         if (tl.getClipCount() == 0) return 0;
-        long cumul = 0;
         for (int i = 0; i < tl.getClipCount(); i++) {
             long eff = tl.getClip(i).getVisualDurationMs();
-            if (ms <= cumul + eff / 2) return i;
-            cumul += eff;
+            if (ms <= tl.getClipStartMs(i) + eff / 2) return i;
         }
         return tl.getClipCount();
     }
 
     /** The end of the line: where a clip goes when no atMs is given. */
     private static long spineEnd(@NonNull Timeline tl) {
-        long end = 0;
-        for (int i = 0; i < tl.getClipCount(); i++) end += tl.getClip(i).getVisualDurationMs();
-        return end;
+        return tl.getVideoTrackDurationMs();
     }
 
     /** Editor: topLayerZIndex. */

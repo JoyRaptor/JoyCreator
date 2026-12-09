@@ -909,22 +909,19 @@ public class TranscriptPanelView extends View {
                     }
                 } else if (!longPressFired && !scrolling) {
                     // D4 — tap a collapsed paragraph's label to rename it → chapter
-                    int idx = wordAt(e.getX(), e.getY() + scrollY);
-                    if (idx >= 0 && transcript != null && paragraphData != null && listener != null) {
-                        int para = paragraphData.paragraphOf(idx);
-                        if (para >= 0 && collapsedParagraphs.contains(para)) {
-                            String cur = transcript.getChapterTitle(para);
-                            if (cur == null) cur = "";
-                            listener.onParagraphRenameRequested(para, cur);
-                            lastTapIndex = -1;
-                            lastTapTime = 0;
-                            return true;
-                        }
+                    int para = collapsedParagraphAt(e.getY() + scrollY);
+                    if (para >= 0 && transcript != null && listener != null) {
+                        String cur = transcript.getChapterTitle(para);
+                        if (cur == null) cur = "";
+                        listener.onParagraphRenameRequested(para, cur);
+                        lastTapIndex = -1;
+                        lastTapTime = 0;
+                        return true;
                     }
                     // Tap → highlight THIS word immediately (it stays put under the
                     // finger; no scroll) and seek the player to it.
                     // Double-tap → toggle a forced caption line break after the word.
-                    idx = wordAt(e.getX(), e.getY() + scrollY);
+                    int idx = wordAt(e.getX(), e.getY() + scrollY);
                     if (idx >= 0 && transcript != null && listener != null) {
                         long now = System.currentTimeMillis();
                         boolean outside = isOutsideClipWindow(idx);
@@ -1185,6 +1182,19 @@ public class TranscriptPanelView extends View {
         TranscriptWord w = transcript.words.get(idx);
         long span = Math.max(0L, w.endMs - w.startMs);
         return w.startMs + Math.min(25L, span / 3L);
+    }
+
+    /** The collapsed paragraph whose label row is at {@code contentY}, or -1. wordAt skips these. */
+    private int collapsedParagraphAt(float contentY) {
+        if (paragraphData == null) return -1;
+        for (int p : collapsedParagraphs) {
+            int first = paragraphData.paragraphs.get(p)[0];
+            if (first >= 0 && first < wordY.length
+                    && contentY >= wordY[first] && contentY <= wordY[first] + lineHeight) {
+                return p;
+            }
+        }
+        return -1;
     }
 
     private int wordAt(float x, float contentY) {

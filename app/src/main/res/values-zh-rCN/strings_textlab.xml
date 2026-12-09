@@ -62,15 +62,6 @@
     <string name="textlab_pack_file_not_opened">文件打不开</string>
     <string name="textlab_pack_not_readable">读不了</string>
     <string name="textlab_pack_choose_folder">请先选择你的 Joy Creator 文件夹（设置）</string>
-    <string name="textlab_pack_kind_text_look">标题样式</string>
-    <string name="textlab_pack_kind_vis_look">VisLab 样式</string>
-    <string name="textlab_pack_kind_vis_part">VisLab 部件</string>
-    <string name="textlab_pack_kind_brush">画笔</string>
-    <string name="textlab_pack_kind_paper">纸张</string>
-    <string name="textlab_pack_kind_palette">调色板</string>
-    <string name="textlab_pack_kind_font">字体</string>
-    <string name="textlab_pack_kind_grade">调色方案</string>
-    <string name="textlab_pack_kind_caption_style">字幕样式</string>
     <string name="textlab_looks_own_folder">应用自己的文件夹（访问不到 Joy Creator 文件夹）</string>
     <string name="textlab_could_not_open">TextLab 打不开。</string>
     <string name="textlab_back">返回</string>

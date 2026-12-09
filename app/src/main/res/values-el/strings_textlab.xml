@@ -62,15 +62,6 @@
     <string name="textlab_pack_file_not_opened">το αρχείο δεν άνοιξε</string>
     <string name="textlab_pack_not_readable">δεν διαβάστηκε</string>
     <string name="textlab_pack_choose_folder">διάλεξε πρώτα τον φάκελο Joy Creator (Ρύθμιση)</string>
-    <string name="textlab_pack_kind_text_look">στιλ τίτλων</string>
-    <string name="textlab_pack_kind_vis_look">στιλ VisLab</string>
-    <string name="textlab_pack_kind_vis_part">μέρη VisLab</string>
-    <string name="textlab_pack_kind_brush">πινέλα</string>
-    <string name="textlab_pack_kind_paper">χαρτιά</string>
-    <string name="textlab_pack_kind_palette">παλέτες</string>
-    <string name="textlab_pack_kind_font">γραμματοσειρές</string>
-    <string name="textlab_pack_kind_grade">χρωματικές διορθώσεις</string>
-    <string name="textlab_pack_kind_caption_style">στιλ υποτίτλων</string>
     <string name="textlab_looks_own_folder">ο δικός φάκελος της εφαρμογής (ο φάκελος Joy Creator δεν ήταν προσβάσιμος)</string>
     <string name="textlab_could_not_open">Το TextLab δεν μπόρεσε να ανοίξει.</string>
     <string name="textlab_back">Πίσω</string>

@@ -1,6 +1,6 @@
 # UI-DIALOGS: one look for every pop-up, with Joybot built in
 
-**Milestone:** M1  ·  **State:** 🟡 kit in every room; typing in pop-ups and the keyboard lift fixed 12-08 (Note 9 + cloud emulator); owner's look owed  ·  **Owner:** unclaimed  ·  **Checked:** 2026-12-08 against `origin/joy-creator`
+**Milestone:** M1  ·  **State:** 🟡 kit in every room; typing in pop-ups and the keyboard lift fixed 12-08, all 122 real text boxes driven (table below); owner's look owed  ·  **Owner:** unclaimed  ·  **Checked:** 2026-12-08 against `origin/joy-creator`
 
 > **Owner, 2026-12-06:** the "Avatar only until 12-11" pause is **lifted** (new account, full speed on all of Joy Creator). Any "after 11 Dec" / "after 12-11" in this card or in its side branch's resume note no longer applies: resume now. The session that held this job is gone and its BOARD claim was released; claim it afresh. Where it stopped: [move triage](../audits/MOVE_TRIAGE_20261206.md).
 
@@ -17,11 +17,147 @@
 - Note 9 (Samsung keyboard): the name pop-up, the four-box form and the name, number, rename, confirm and Studio sheets all open the keyboard and sit above it, upright. Sideways that phone's keyboard floats; Android tells the app nothing about a floating keyboard, so it can lie over a card's title (buttons were clear; drag it aside).
 - Left: Studio's own panels and on-picture text, SpriteLab and Avatar bars, the stock pop-ups and the real rename-project / library-rename routes were not typed into one by one; Android 12+ not seen; owner's look.
 
-## 12-08 resume note: real-route pass started, stopped by the usage limit
+## 12-08: every real route driven with the keyboard up
 
-- Asked by the lead: drive every real box in [POPUP_TEXTBOXES_20261207](../audits/POPUP_TEXTBOXES_20261207.md) with the keyboard up, fix failures, put a pass/fail table here. **No route is marked pass yet; no app code changed.**
-- Five helpers (groups studio_a, studio_b, shell, brush_chat, labs) were stopped mid-run. Branches `claude/kbd-routes-*-20261208` (if pushed) and `.claude/worktrees/agent-*` hold their emulator scripts. Brief and any partial `results.tsv` and shots: this session's temp scratchpad, folder `routes/` (may be cleared by a reboot).
-- Next: finish those scripts (`cloud-build.ps1 emulator <branch> <script> phone 47976104033`), read every shot, fix, Note 9 sample, then land the table.
+Rows are those of [the inventory](../audits/POPUP_TEXTBOXES_20261207.md). Upright: 117 pass, 4 not reached, 1 not seen (12-08 later, all five taken up again below). Sideways: 109 pass, 1 fail, 4 not reached, 8 not applicable.
+Driven on the cloud emulator (phone shape); the Note 9 (Samsung keyboard, upright) sampled rows 13, 24, 74, 86, 115, 118.
+Not driven separately: row 5's To box, row 18's trim start and end, row 36's H/S/B numbers, row 33's Every Nth and Ramp.
+Shots are in `tasks/screens/dialog-keyboard-20261207/routes/`.
+
+**Three real faults fixed:** a sheet stayed low when Android had already scrolled to the cursor (rows 60, 62, 65, 72, 74, 75);
+the screen annotation text editor never opened the keyboard (122); AI settings kept Save and Cancel under it (118).
+
+**12-08 later, leftovers on the Note 9 (build d55caa26e):** rows 14, 64, 71 and 87 pass (14 and 87 needed fixes: the collapsed-label tap, and the keyboard staying up after a pop-up closed over TextLab); row 67 is not reachable by anyone (dead code). Upright is now 122 of 122 reached or explained.
+
+**Still open (not keyboard-lift faults):** row 37 and rows 15, 16, 34 in the narrow sideways transcript panel;
+export and new-project crash on the x86 emulator (FFmpegKit); Screen recording's Video Splitting switch does not save;
+wrong titles on player custom sheets (78, 81, 82); unreadable titles on annotation pop-ups (120, 121); no "Save as a recipe"
+card after an ordinary Joybot change (`JoybotAgent.java` near line 1150).
+
+| # | Route | Upright | Sideways | Shots | Note |
+|---|---|---|---|---|---|
+| 1 | Rename project (tap title) | PASS | PASS | `row001_up.jpg` `row001_side.jpg` |  |
+| 2 | Custom crop ratio (Crop > Custom) | PASS | PASS | `row002_up.jpg` `row002_side.jpg` |  |
+| 3 | Export: file name | PASS | PASS | `row003_up.jpg` `row003_side.jpg` | export crashes this emulator when a sound is present, so the sound was removed for 3 to 5 |
+| 4 | Export: single-frame time | PASS | PASS | `row004_up.jpg` `row004_side.jpg` |  |
+| 5 | Export: range From box | PASS | PASS | `row005_up.jpg` `row005_side.jpg` |  |
+| 6 | Word Sync exact start time (hold word > tap time) | PASS | PASS | `row006_up.jpg` `row006_side.jpg` |  |
+| 7 | Caption track name, video clip (hold track) | PASS | PASS | `row007_up.jpg` `row007_side.jpg` |  |
+| 8 | Caption track name, sound (hold track) | PASS | PASS | `row008_up.jpg` `row008_side.jpg` |  |
+| 9 | Caption words per line (Fit > Words) | PASS | PASS | `row009_up.jpg` `row009_side.jpg` |  |
+| 10 | Caption max lines (Fit > Max lines) | PASS | PASS | `row010_up.jpg` `row010_side.jpg` |  |
+| 11 | Save caption style | PASS | PASS | `row011_up.jpg` `row011_side.jpg` |  |
+| 12 | Import caption style | PASS | PASS | `row012_up.jpg` `row012_side.jpg` |  |
+| 13 | Text shadow angle (title drawer > degrees) | PASS | PASS | `row013_up.jpg` `row013_side.jpg` `note9_row013.jpg` | Note 9 3 of 3; the earlier emulator fail was on the old build |
+| 14 | Rename paragraph (transcript rail) | PASS (fixed) | NOT REACHED | `row014_up.jpg` `note9_row014.jpg` `note9_row014_renamed.jpg` | the dead tap was `wordAt` skipping collapsed paragraphs; a collapsed label row now opens the box. Emulator run 48226323438 and Note 9: keyboard up, Cancel/OK above it, the new name shows in the label |
+| 15 | Speaker name (rail > person button) | PASS | NOT REACHED | `row015_up.jpg` `row015_side.jpg` | sideways the transcript panel is too narrow to reach it |
+| 16 | Import timestamped text (hold version chip > Import) | PASS | NOT REACHED | `row016_up.jpg` `row016_side.jpg` | sideways the transcript panel is too narrow to reach it |
+| 17 | Jump to time (time readout) | PASS | PASS | `row017_up.jpg` `row017_side.jpg` |  |
+| 18 | Type a time (solid colour length) | PASS | PASS | `row018_up.jpg` `row018_side.jpg` |  |
+| 19 | Jump to time, object menu (via cross-fade) | PASS | PASS | `row019_up.jpg` `row019_side.jpg` |  |
+| 20 | Jump to time, sound drawer Move readout | PASS | PASS | `row020_up.jpg` `row020_side.jpg` |  |
+| 21 | Custom canvas resolution (Canvas > Custom) | PASS | PASS | `row021_up.jpg` `row021_side.jpg` |  |
+| 22 | Save filter preset | PASS | PASS | `row022_up.jpg` `row022_side.jpg` |  |
+| 23 | Save FX look (Adjust > Save look) | PASS | PASS | `row023_up.jpg` `row023_side.jpg` |  |
+| 24 | Rename drawer item (title drawer name) | PASS | PASS | `row024_up.jpg` `row024_side.jpg` `note9_row024.jpg` | Note 9 3 of 3; same |
+| 25 | Audio level (audio drawer > value) | PASS | PASS | `row025_up.jpg` `row025_side.jpg` |  |
+| 26 | Audio pan | PASS | PASS | `row026_up.jpg` `row026_side.jpg` |  |
+| 27 | Audio fade seconds | PASS | PASS | `row027_up.jpg` `row027_side.jpg` |  |
+| 28 | Type a property value (picture drawer > Pos X) | PASS | PASS | `row028_up.jpg` `row028_side.jpg` |  |
+| 29 | Mask angle (Mask tab > rotation number) | PASS | PASS | `row029_up.jpg` `row029_side.jpg` |  |
+| 30 | Rename a file (asset browser pin > folder > tap item name) | PASS | PASS | `row030_up.jpg` `row030_side.jpg` |  |
+| 31 | Edit bookmark (marks popup > pencil) | PASS | PASS | `row031_up.jpg` `row031_side.jpg` |  |
+| 32 | Image-sequence import (Sprites > gear > from folder) | PASS | PASS | `row032_up.jpg` `row032_side.jpg` |  |
+| 33 | Sequence palette number (imported sequence > dope sheet > Set xN) | PASS | PASS | `row033_up.jpg` `row033_side.jpg` |  |
+| 34 | Transcript version rename (hold chip > pencil) | PASS | NOT REACHED | `row034_up.jpg` `row034_side.jpg` | sideways the transcript panel is too narrow to reach it |
+| 35 | Slide code editor (double-tap slide) | PASS | PASS | `row035_up.jpg` `row035_side.jpg` |  |
+| 36 | Colour picker: type opacity | PASS | PASS | `row036_up.jpg` `row036_side.jpg` |  |
+| 37 | Transcript search | PASS | FAIL | `row037_up.jpg` `row037_side.jpg` | sideways the search box is off screen even without the keyboard (layout) |
+| 38 | Move drawer: go to time | PASS | PASS | `row038_up.jpg` `row038_side.jpg` |  |
+| 39 | Word Sync: edit the word (hold a word in transcript) | PASS | PASS | `row039_up.jpg` `row039_side.jpg` |  |
+| 40 | Puppet pin name | PASS | PASS | `row040_up.jpg` `row040_side.jpg` |  |
+| 41 | On-picture text (tap words / Text tool) | PASS | PASS | `row041_up.jpg` `row041_side.jpg` | very low words only just clear; a taller keyboard could cover them |
+| 42 | JoyBrush Ask Joybot box | PASS | PASS | `row042_up.jpg` `row042_side.jpg` |  |
+| 43 | JoyBrush layer name | PASS | PASS | `row043_up.jpg` `row043_side.jpg` |  |
+| 44 | Board size | PASS | PASS | `row044_up.jpg` `row044_side.jpg` |  |
+| 45 | Board number setting (Columns) | PASS | PASS | `row045_up.jpg` `row045_side.jpg` |  |
+| 46 | Board name | PASS | PASS | `row046_up.jpg` `row046_side.jpg` |  |
+| 47 | Cell size | PASS | PASS | `row047_up.jpg` `row047_side.jpg` |  |
+| 48 | Frame hold ticks | PASS | PASS | `row048_up.jpg` `row048_side.jpg` |  |
+| 49 | Board position | PASS | PASS | `row049_up.jpg` `row049_side.jpg` |  |
+| 50 | New board (name, cols, rows) | PASS | PASS | `row050_up.jpg` `row050_side.jpg` |  |
+| 51 | Export frame range | PASS | PASS | `row051_up.jpg` `row051_side.jpg` |  |
+| 52 | Save as new brush | PASS | PASS | `row052_up.jpg` `row052_side.jpg` |  |
+| 53 | Rename drawing | PASS | PASS | `row053_up.jpg` `row053_side.jpg` |  |
+| 54 | Library search | PASS | PASS | `row054_up.jpg` `row054_side.jpg` |  |
+| 55 | Rename library item (a project) | PASS | PASS | `row055_up.jpg` `row055_side.jpg` |  |
+| 56 | Settings search | PASS | PASS | `row056_up.jpg` `row056_side.jpg` |  |
+| 57 | Debug log search | PASS | PASS | `row057_up.jpg` `row057_side.jpg` |  |
+| 58 | Custom notification title and text | PASS | PASS | `row058_up.jpg` `row058_side.jpg` |  |
+| 59 | Battery info two numbers | PASS | PASS | `row059_up.jpg` `row059_side.jpg` |  |
+| 60 | Rename recording | PASS (fixed) | PASS | `row060_up.jpg` `row060_side.jpg` `rows060_065_072_074_after.jpg` | sheet stayed low on some opens; 14 of 14 opens good after |
+| 61 | Remote access password | PASS | PASS | `row061_up.jpg` `row061_side.jpg` |  |
+| 62 | Rename app shortcut | PASS (fixed) | PASS | `row062_up.jpg` `row062_side.jpg` `rows062_075_after.jpg` | same; 12 of 12 opens good after |
+| 63 | Custom watermark text | PASS | PASS | `row063_up.jpg` `row063_side.jpg` |  |
+| 64 | Torch custom timer | PASS | n/a | `note9_row064.jpg` | Note 9, torch on, Auto-off Timer > Custom Duration > Seconds: keyboard up, box and Apply above it |
+| 65 | Rename recording (watch screen) | PASS (fixed) | PASS | `row065_up.jpg` `row065_side.jpg` `rows060_065_072_074_after.jpg` | sheet stayed low on some opens; 14 of 14 opens good after |
+| 66 | Delete all videos (type DELETE) | PASS | PASS | `row066_up.jpg` `row066_side.jpg` |  |
+| 67 | Delete all, options sheet | NOT REACHABLE (dead code) | n/a | `row067_up.jpg` | `RecordsOptionsBottomSheet` is never created anywhere in the app (no Java, Kotlin or layout names it), so no user can open it; if it is ever wired in, re-check |
+| 68 | Delete from trash (type DELETE) | PASS | PASS | `row068_up.jpg` `row068_side.jpg` |  |
+| 69 | Empty trash (type DELETE) | PASS | PASS | `row069_up.jpg` `row069_side.jpg` |  |
+| 70 | Reset all preferences (type DELETE) | PASS | PASS | `row070_up.jpg` `row070_side.jpg` |  |
+| 71 | Dual camera PiP margin | PASS | n/a | `note9_row071.jpg` | Note 9: Recording > Camera video > Camera > Dual (PiP) > PiP Margin: keyboard up, OK and Cancel above it (camera setting put back to Back) |
+| 72 | Screen-record bitrate | PASS (fixed) | PASS | `row072_up.jpg` `row072_side.jpg` `rows060_065_072_074_after.jpg` | sheet stayed low on some opens; 14 of 14 opens good after |
+| 73 | Screen-record split size | PASS | PASS | `row073_up.jpg` `row073_side.jpg` |  |
+| 74 | Audio bitrate | PASS (fixed) | PASS | `row074_up.jpg` `row074_side.jpg` `rows060_065_072_074_after.jpg` `note9_row074.jpg` | same; Note 9 3 of 3 |
+| 75 | Motion Lab custom value | PASS (fixed) | PASS | `row075_up.jpg` `row075_side.jpg` `rows062_075_after.jpg` | same; 12 of 12 opens good after |
+| 76 | Video bitrate custom | PASS | PASS | `row076_up.jpg` `row076_side.jpg` |  |
+| 77 | Video split size custom | PASS | PASS | `row077_up.jpg` `row077_side.jpg` |  |
+| 78 | Player settings: hide-controls delay | PASS | PASS | `row078_up.jpg` `row078_side.jpg` |  |
+| 79 | Player settings: background timer | PASS | PASS | `row079_up.jpg` `row079_side.jpg` |  |
+| 80 | Player settings: seek amount | PASS | PASS | `row080_up.jpg` `row080_side.jpg` |  |
+| 81 | In-player: background timer | PASS | PASS | `row081_up.jpg` `row081_side.jpg` |  |
+| 82 | In-player: hide-controls delay | PASS | PASS | `row082_up.jpg` `row082_side.jpg` |  |
+| 83 | In-player: seek amount | PASS | PASS | `row083_up.jpg` `row083_side.jpg` |  |
+| 84 | Name new multi-clip project | PASS | PASS | `row084_up.jpg` `row084_side.jpg` |  |
+| 85 | TextLab: the words box | PASS | n/a | `row085_up.jpg` |  |
+| 86 | TextLab: save as a new look | PASS | n/a | `row086_up.jpg` `note9_row086.jpg` | Note 9; the emulator screen froze on TextLab |
+| 87 | TextLab: rename look | PASS (fixed) | n/a | `note9_row087.jpg` `note9_row087_keyboard_left_up_before.jpg` `note9_row087_cancel_after.jpg` | Note 9: title tap and the menu's Rename both open it with the keyboard up and the box above it. Found: after Cancel the keyboard stayed up over TextLab (its words box keeps focus); pop-ups now hide their keyboard when they close, and Cancel leaves it closed |
+| 88 | TextLab: colour hex box | PASS | n/a | `row088_up.jpg` |  |
+| 89 | VisLab: your own words | PASS | PASS | `row089_up.jpg` `row089_side.jpg` |  |
+| 90 | VisLab: save as a part | PASS | PASS | `row090_up.jpg` `row090_side.jpg` |  |
+| 91 | VisLab: duplicate look | PASS | PASS | `row091_up.jpg` `row091_side.jpg` |  |
+| 92 | VisLab: rename look | PASS | PASS | `row092_up.jpg` `row092_side.jpg` |  |
+| 93 | VisLab: words in a TextLab look | PASS | PASS | `row093_up.jpg` `row093_side.jpg` |  |
+| 94 | Avatar: rename character (top bar) | PASS | PASS | `row094_up.jpg` `row094_side.jpg` |  |
+| 95 | Avatar: new colour set name | PASS | PASS | `row095_up.jpg` `row095_side.jpg` |  |
+| 96 | Avatar: rename colour set | PASS | PASS | `row096_up.jpg` `row096_side.jpg` |  |
+| 97 | Avatar: shape name | PASS | PASS | `row097_up.jpg` `row097_side.jpg` |  |
+| 98 | Avatar: rename part | PASS | PASS | `row098_up.jpg` `row098_side.jpg` |  |
+| 99 | Avatar: stance name | PASS | PASS | `row099_up.jpg` `row099_side.jpg` |  |
+| 100 | Avatar: rename character from the menu | PASS | PASS | `row100_up.jpg` `row100_side.jpg` |  |
+| 101 | Avatar: rename scene | PASS | PASS | `row101_up.jpg` `row101_side.jpg` |  |
+| 102 | Avatar: shot name | PASS | PASS | `row102_up.jpg` `row102_side.jpg` |  |
+| 103 | Avatar: export file name | PASS | PASS | `row103_up.jpg` `row103_side.jpg` |  |
+| 104 | Avatar classic: rig name | PASS | PASS | `row104_up.jpg` `row104_side.jpg` |  |
+| 105 | Avatar classic: new part name | PASS | PASS | `row105_up.jpg` `row105_side.jpg` |  |
+| 106 | SpriteLab: sheet name | PASS | PASS | `row106_up.jpg` `row106_side.jpg` |  |
+| 107 | SpriteLab: cell name | PASS | PASS | `row107_up.jpg` `row107_side.jpg` |  |
+| 108 | SpriteLab: new tag | PASS | PASS | `row108_up.jpg` `row108_side.jpg` |  |
+| 109 | SpriteLab: name many cells | PASS | PASS | `row109_up.jpg` `row109_side.jpg` |  |
+| 110 | SpriteLab: name this sequence | PASS | PASS | `row110_up.jpg` `row110_side.jpg` |  |
+| 111 | SpriteLab: name this animation | PASS | PASS | `row111_up.jpg` `row111_side.jpg` |  |
+| 112 | SpriteLab: edit clip | PASS | PASS | `row112_up.jpg` `row112_side.jpg` |  |
+| 113 | SpriteLab: rename sheet | PASS | PASS | `row113_up.jpg` `row113_side.jpg` |  |
+| 114 | SpriteLab: type a value | PASS | PASS | `row114_up.jpg` `row114_side.jpg` |  |
+| 115 | Chat message box | PASS | PASS | `row115_up.jpg` `row115_side.jpg` `row115_avatar_up.jpg` `row115_tablet_avatar_tall.jpg` `row115_tablet_studio_tall.jpg` `note9_row115.jpg` | Note 9 good in Studio |
+| 116 | Add own AI app | PASS | PASS | `row116_up.jpg` `row116_side.jpg` |  |
+| 117 | Save recipe name | PASS | PASS | `row117_up.jpg` `row117_side.jpg` |  |
+| 118 | AI settings | PASS (fixed) | PASS | `row118_up.jpg` `row118_side.jpg` `row118_after.jpg` `note9_row118.jpg` | Cancel and Save were under the keyboard; Note 9 good |
+| 119 | Model picker search | PASS | PASS | `row119_up.jpg` `row119_side.jpg` |  |
+| 120 | Annotation: rename layer and page | PASS | PASS | `row120_up.jpg` `row120_side.jpg` |  |
+| 121 | Annotation: project name and description | PASS | PASS | `row121_up.jpg` `row121_side.jpg` |  |
+| 122 | Annotation: text editor | PASS (fixed) | n/a | `row122_up.jpg` `row122_after.jpg` | no keyboard at all, editor never wired up; emulator only |
 
 ## Why it matters (for the user)
 Every question, warning and progress box in Joy Creator looks like one studio and has Joybot in it, doing something that

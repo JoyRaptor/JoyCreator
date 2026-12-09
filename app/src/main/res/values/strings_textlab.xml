@@ -63,16 +63,43 @@
     <string name="textlab_pack_file_not_opened">the file could not be opened</string>
     <string name="textlab_pack_not_readable">it could not be read</string>
     <string name="textlab_pack_choose_folder">choose your Joy Creator folder first (Setup)</string>
-    <string name="textlab_pack_kind_text_look">title looks</string>
-    <string name="textlab_pack_kind_vis_look">VisLab looks</string>
-    <string name="textlab_pack_kind_vis_part">VisLab parts</string>
-    <string name="textlab_pack_kind_brush">brushes</string>
-    <string name="textlab_pack_kind_paper">papers</string>
-    <string name="textlab_pack_kind_palette">palettes</string>
-    <string name="textlab_pack_kind_font">fonts</string>
-    <string name="textlab_pack_kind_grade">colour grades</string>
-    <string name="textlab_pack_kind_caption_style">caption styles</string>
-
+    <!-- a pack's contents, counted ("1 title look", "3 fonts"); 12-05 Note 9 said "1 title looks" -->
+    <plurals name="textlab_pack_count_text_look">
+        <item quantity="one">%d title look</item>
+        <item quantity="other">%d title looks</item>
+    </plurals>
+    <plurals name="textlab_pack_count_vis_look">
+        <item quantity="one">%d VisLab look</item>
+        <item quantity="other">%d VisLab looks</item>
+    </plurals>
+    <plurals name="textlab_pack_count_vis_part">
+        <item quantity="one">%d VisLab part</item>
+        <item quantity="other">%d VisLab parts</item>
+    </plurals>
+    <plurals name="textlab_pack_count_brush">
+        <item quantity="one">%d brush</item>
+        <item quantity="other">%d brushes</item>
+    </plurals>
+    <plurals name="textlab_pack_count_paper">
+        <item quantity="one">%d paper</item>
+        <item quantity="other">%d papers</item>
+    </plurals>
+    <plurals name="textlab_pack_count_palette">
+        <item quantity="one">%d palette</item>
+        <item quantity="other">%d palettes</item>
+    </plurals>
+    <plurals name="textlab_pack_count_font">
+        <item quantity="one">%d font</item>
+        <item quantity="other">%d fonts</item>
+    </plurals>
+    <plurals name="textlab_pack_count_grade">
+        <item quantity="one">%d colour grade</item>
+        <item quantity="other">%d colour grades</item>
+    </plurals>
+    <plurals name="textlab_pack_count_caption_style">
+        <item quantity="one">%d caption style</item>
+        <item quantity="other">%d caption styles</item>
+    </plurals>
     <string name="textlab_looks_own_folder">the app\'s own folder (the Joy Creator folder could not be reached)</string>
 
     <string name="textlab_could_not_open">TextLab could not open.</string>

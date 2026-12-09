@@ -62,15 +62,6 @@
     <string name="textlab_pack_file_not_opened">تعذّر فتح الملف</string>
     <string name="textlab_pack_not_readable">تعذّرت قراءته</string>
     <string name="textlab_pack_choose_folder">اختر مجلد Joy Creator أولًا (في الإعداد)</string>
-    <string name="textlab_pack_kind_text_look">مظاهر العناوين</string>
-    <string name="textlab_pack_kind_vis_look">مظاهر VisLab</string>
-    <string name="textlab_pack_kind_vis_part">أجزاء VisLab</string>
-    <string name="textlab_pack_kind_brush">فُرش</string>
-    <string name="textlab_pack_kind_paper">أوراق</string>
-    <string name="textlab_pack_kind_palette">لوحات ألوان</string>
-    <string name="textlab_pack_kind_font">خطوط</string>
-    <string name="textlab_pack_kind_grade">تدرجات لونية</string>
-    <string name="textlab_pack_kind_caption_style">أنماط ترجمة</string>
     <string name="textlab_looks_own_folder">مجلد التطبيق نفسه (تعذّر الوصول إلى مجلد Joy Creator)</string>
     <string name="textlab_could_not_open">تعذّر فتح TextLab.</string>
     <string name="textlab_back">رجوع</string>

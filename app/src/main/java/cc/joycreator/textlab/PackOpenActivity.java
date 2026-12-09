@@ -90,14 +90,12 @@ public final class PackOpenActivity extends Activity {
             return;
         }
         Map<String, Integer> counts = new LinkedHashMap<>();
-        for (JoyPack.Entry e : p.contents) counts.merge(e.known() ? plain(this, e.socket) : "later", 1, Integer::sum);
+        for (JoyPack.Entry e : p.contents) counts.merge(e.known() ? e.socket : "later", 1, Integer::sum);
         StringBuilder what = new StringBuilder();
         for (Map.Entry<String, Integer> c : counts.entrySet()) {
             if (c.getKey().equals("later")) continue;
             if (what.length() > 0) what.append(", ");
-            // "Brushes: 1" reads right for one and for many, in every language ("1 brushes" did not).
-            String kind = c.getKey();
-            what.append(Character.toUpperCase(kind.charAt(0))).append(kind.substring(1)).append(": ").append(c.getValue());
+            what.append(counted(this, c.getKey(), c.getValue()));
         }
         StringBuilder msg = new StringBuilder();
         if (!p.author.isEmpty()) msg.append(p.version.isEmpty() ? getString(R.string.textlab_pack_by, p.author)
@@ -168,19 +166,19 @@ public final class PackOpenActivity extends Activity {
                 .setOnCancelListener(d -> finish()).show();
     }
 
-    /** A socket in the person's words. */
-    private static String plain(android.content.Context c, String socket) {
+    /** So many of a socket, in the person's words ("1 title look", "3 fonts"). */
+    private static String counted(android.content.Context c, String socket, int n) {
         switch (socket) {
-            case "text-look": return c.getString(R.string.textlab_pack_kind_text_look);
-            case "vis-look": return c.getString(R.string.textlab_pack_kind_vis_look);
-            case "vis-part": return c.getString(R.string.textlab_pack_kind_vis_part);
-            case "brush": return c.getString(R.string.textlab_pack_kind_brush);
-            case "paper": return c.getString(R.string.textlab_pack_kind_paper);
-            case "palette": return c.getString(R.string.textlab_pack_kind_palette);
-            case "font": return c.getString(R.string.textlab_pack_kind_font);
-            case "grade": return c.getString(R.string.textlab_pack_kind_grade);
-            case "caption-style": return c.getString(R.string.textlab_pack_kind_caption_style);
-            default: return socket;
+            case "text-look": return c.getResources().getQuantityString(R.plurals.textlab_pack_count_text_look, n, n);
+            case "vis-look": return c.getResources().getQuantityString(R.plurals.textlab_pack_count_vis_look, n, n);
+            case "vis-part": return c.getResources().getQuantityString(R.plurals.textlab_pack_count_vis_part, n, n);
+            case "brush": return c.getResources().getQuantityString(R.plurals.textlab_pack_count_brush, n, n);
+            case "paper": return c.getResources().getQuantityString(R.plurals.textlab_pack_count_paper, n, n);
+            case "palette": return c.getResources().getQuantityString(R.plurals.textlab_pack_count_palette, n, n);
+            case "font": return c.getResources().getQuantityString(R.plurals.textlab_pack_count_font, n, n);
+            case "grade": return c.getResources().getQuantityString(R.plurals.textlab_pack_count_grade, n, n);
+            case "caption-style": return c.getResources().getQuantityString(R.plurals.textlab_pack_count_caption_style, n, n);
+            default: return n + " " + socket;
         }
     }
 }

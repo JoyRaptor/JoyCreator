@@ -65,6 +65,8 @@
     <string name="lobbyv2_kind_sheet">SPRITE SHEET</string>
     <string name="lobbyv2_kind_character">CHARACTER</string>
     <string name="lobbyv2_kind_look">VISLAB LOOK</string>
+    <!-- %1$s = the TextLab wing's name in capitals (lobby_room_textlab), so renaming the wing is one line -->
+    <string name="lobbyv2_kind_text_look">%1$s LOOK</string>
     <!-- %1$s: what kind of thing; %2$s: how long ago -->
     <string name="lobbyv2_card_meta">%1$s · %2$s</string>
 

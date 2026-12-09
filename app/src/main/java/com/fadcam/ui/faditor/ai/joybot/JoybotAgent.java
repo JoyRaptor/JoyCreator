@@ -1660,8 +1660,12 @@ public final class JoybotAgent {
             try {
                 // JoybotStorage: with the editor on screen this is the project open there, edits
                 // made since the chat closed included.
-                com.fadcam.ui.faditor.model.FaditorProject p = new JoybotStorage(app).load(pid);
+                JoybotStorage st = new JoybotStorage(app);
+                com.fadcam.ui.faditor.model.FaditorProject p = st.load(pid);
                 if (p == null) return sb.append("The project could not be read.\n").toString();
+                // BOT-3: what the model is shown now is what its next changing step is checked against,
+                // so a move made while Joybot was thinking (before any step ran) is caught too.
+                seenShape = RevisionGuard.digest(st.toJson(p));
                 com.fadcam.ui.faditor.model.Timeline tl = p.getTimeline();
                 sb.append("Project \"").append(p.getName()).append("\": ").append(tl.getClipCount())
                         .append(" clips, ").append(clock(tl.getTotalDurationMs()))

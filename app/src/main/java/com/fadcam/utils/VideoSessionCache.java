@@ -49,8 +49,11 @@ public class VideoSessionCache {
     }
 
     /** Let go of the thumbnails held in memory (the disk copies stay and are read back when needed). */
-    public static synchronized void trimMemory() {
-        if (sThumbnailCache != null) sThumbnailCache.evictAll();
+    public static synchronized int trimMemory() {
+        if (sThumbnailCache == null) return 0;
+        int n = sThumbnailCache.size();
+        sThumbnailCache.evictAll();
+        return n;
     }
     
     // Session-level cache shared across all fragments

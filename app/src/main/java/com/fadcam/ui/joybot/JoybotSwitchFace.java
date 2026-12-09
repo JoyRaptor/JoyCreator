@@ -48,8 +48,10 @@ public final class JoybotSwitchFace extends View {
     private static final LruCache<String, Bitmap> MASKS = new LruCache<>(24);
 
     /** Let go of the cached face masks; a switch cuts its own again the next time it is drawn. */
-    public static void trimMemory() {
+    public static int trimMemory() {
+        int n = MASKS.size();
         MASKS.evictAll();
+        return n;
     }
 
     private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);

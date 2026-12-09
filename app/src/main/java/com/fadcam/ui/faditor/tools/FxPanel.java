@@ -707,6 +707,8 @@ public final class FxPanel {
         LinearLayout row = new LinearLayout(ctx);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
+        // W1-P008: the one slider row is [icon][name][slider][value][◇], as in the PiP drawer.
+        row.addView(PipDrawerTabs.rowIcon(ctx, param.label));
         row.addView(label(ctx, param.label, d));
 
         FineSeekBar bar = slider(ctx, min, max);
@@ -1048,6 +1050,7 @@ public final class FxPanel {
         LinearLayout row = new LinearLayout(ctx);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
+        row.addView(PipDrawerTabs.rowIcon(ctx, labelText));   // W1-P008 icon column
         row.addView(label(ctx, labelText, d));
 
         SeekBar bar = slider(ctx, min, max);

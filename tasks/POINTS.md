@@ -291,8 +291,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FR1-f | Rebuild the remaining FadCam-derived screens (27.4% of app lines still the fork's; Home recorder first; cards: REB-CAM, REB-REC, REB-REMOTE, REB-TRASH) | 13 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-g | Licence position: letter to the FadCam author, trademark search | 2 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
 | FR1-h | Classic Records / Trash / Studio list stay as FadCam-looking compare copies behind the Classic rows: restyle or retire them? | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | owner |
-| FR1-j | Recently deleted has no app lock of its own (the Library's lock covers the Library door only) | 1 | [REB-REC](jobs/REB-REC_records_and_player_rebuild.md) | worker |
-| FR1-k | The app-lock PIN dialog still shows FadCam's "FADSEC Lab" logo with a red-eyed mascot (`screens/free1-20261208/lock_20_pin.png`): Joy Creator look and Joybot instead | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
+| FR1-j | Recently deleted already had its own lock (TrashLock) but asked again right after the Library was unlocked: it now keeps the same one-unlock-per-session rule (built 12-09); phone check | 1 | [REB-REC](jobs/REB-REC_records_and_player_rebuild.md) | worker |
+| FR1-k | The app-lock PIN dialog showed FadCam's "FADSEC Lab" logo, red-eyed mascot and red dots (`screens/free1-20261208/lock_20_pin.png`): now the lobby's neon wordmark and shared cyan/greys (built 12-09, 090da75a7); phone look | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR2-a | S1: confirm the permanent app id `cc.joycreator.app` | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | FR2-b | Remaining recording-fallback names; old-folder mover proven on the Play app | 3 | [FREE-2](jobs/FREE-2_names_and_ids.md) | worker |
 | FR2-c | Watermark and package-name decisions | 1 | [FREE-2](jobs/FREE-2_names_and_ids.md) | owner |

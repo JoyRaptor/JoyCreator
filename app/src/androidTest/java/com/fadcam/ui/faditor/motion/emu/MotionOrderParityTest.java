@@ -449,6 +449,52 @@ public final class MotionOrderParityTest {
 
     private static double pct(double share) { return Math.round(share * 10000) / 100.0; }
 
+    /**
+     * STU-7g, styled titles: the order project plus a white title with an outline, a glow and a shadow on the
+     * lane beneath the Invert layer. True order inverts it with the green picture; the paused preview draws
+     * the true-order export.
+     *
+     * <p>Fails first on the rule that refused true order for a title with an outline, glow or shadow
+     * ("title ..."): the true-order export then equalled the old one.</p>
+     */
+    @Test public void aStyledTitleDrawsInTrueOrder() throws Exception {
+        Context app = MotionEmu.ins().getTargetContext();
+        parity("order-parity", 1f, MS, false);   // writes the film and pictures
+        File film = new File(app.getCacheDir(), "motion-emu-order-slide.mp4");
+        File green = new File(app.getCacheDir(), "motion-emu-order-green.png");
+        File magenta = new File(app.getCacheDir(), "motion-emu-order-magenta.png");
+        File dir = MotionEmu.dir("order-parity-styled-title");
+        FaditorProject p = styledTitleProject(film, green, magenta, true);
+        Bitmap export = small(MotionFootageTransitionTest.render(app, p, MS));
+        Bitmap old = small(MotionFootageTransitionTest.render(app, styledTitleProject(film, green, magenta, false), MS));
+        Bitmap preview = pausedPreview(app, p, MS);
+        MotionEmu.save(export, new File(dir, "export-true.png"));
+        MotionEmu.save(old, new File(dir, "export-legacy.png"));
+        MotionEmu.save(preview, new File(dir, "preview.png"));
+        double orders = MotionFootageTransitionTest.differs(export, old);
+        double off = MotionFootageTransitionTest.differs(preview, export);
+        String line = "order-parity-styled-title at " + MS + " ms: true vs old export differ on " + pct(orders)
+                + "%; preview vs true export " + pct(off) + "% (fault " + MotionEmu.fault() + ")";
+        MotionEmu.log(line);
+        assertTrue("a styled title: the export draws true order (it differs from the old order): " + line,
+                orders > 0.03);
+        assertTrue("a styled title: the paused preview draws the true-order export: " + line, off < 0.03);
+    }
+
+    private static FaditorProject styledTitleProject(File film, File green, File magenta, boolean trueOrder) {
+        FaditorProject p = project(film, green, magenta, trueOrder, 1f, false);
+        p.setName("motion-emu-order-styled-title-" + (trueOrder ? "true" : "old"));
+        TextOverlayItem title = new TextOverlayItem("Hi", Color.WHITE, 0.5f, 0.78f, 0.14f, 0f);
+        title.setLayerId("below");
+        title.setTimeRange(0, 1900);
+        title.setStrokeWidthPx(8f);
+        title.setGlowRadiusPx(20f);
+        title.setShadowRadiusPx(10f);
+        title.setShadowDistancePx(15f);
+        p.getTimeline().addTextOverlay(title);
+        return p;
+    }
+
     private static void solid(File out, int colour) throws Exception {
         Bitmap b = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888);
         new Canvas(b).drawColor(colour);

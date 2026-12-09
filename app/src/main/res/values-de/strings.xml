@@ -1252,6 +1252,7 @@ Empfohlen: 192000 bps, 48000 Hz für die meisten Benutzer.</string>
     <string name="timer_off">Aus</string>
     <string name="timer_off_short">Aus</string>
     <string name="timer_30_seconds">30 Sekunden</string>
+    <string name="watermark_interval_seconds">%1$.1f Sekunden</string>
     <string name="timer_1_minute">1 Minute</string>
     <string name="timer_5_minutes">5 Minuten</string>
     <string name="timer_15_minutes">15 Minuten</string>

@@ -660,7 +660,7 @@ public class WatermarkSettingsFragment extends Fragment implements com.fadcam.ui
         if(valueLocationInterval==null) return;
         long intervalMs = prefs.getWatermarkUpdateInterval();
         double seconds = intervalMs / 1000.0;
-        valueLocationInterval.setText(String.format("%.1f seconds", seconds));
+        valueLocationInterval.setText(getString(R.string.watermark_interval_seconds, seconds));
     }
 
     private String buildTimezoneLabel(java.util.TimeZone tz, String format) {

@@ -1011,10 +1011,11 @@ final class Frame {
     }
 
     private Meshes.Grid gridOf(JSONObject n, String img, int dense) {
-        String key = id(n) + "|" + sv.pics.ver(img) + "|" + J.z(n, "x") + "," + J.z(n, "y") + "|" + dense;
+        String detail = MeshDetail.of(sv.ch);
+        String key = id(n) + "|" + sv.pics.ver(img) + "|" + J.z(n, "x") + "," + J.z(n, "y") + "|" + dense + "|" + detail;
         Meshes.Grid g = sv.grids.get(key);
         if (g != null) return g;
-        g = Meshes.grid(J.z(n, "x"), J.z(n, "y"), sv.pics.w(img), sv.pics.h(img), dense);
+        g = Meshes.grid(J.z(n, "x"), J.z(n, "y"), sv.pics.w(img), sv.pics.h(img), dense, detail);
         if (sv.grids.size() > 900) sv.grids.clear();
         sv.grids.put(key, g);
         return g;

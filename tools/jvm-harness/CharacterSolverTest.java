@@ -66,8 +66,41 @@ public class CharacterSolverTest {
         fault("gadget: the hand no longer rides the hose arm", gadget, new JSONObject(read("tasks/avatar/golden/gadget.golden.json")), ch -> findKid(ch, "hands").remove("ride"));
         fault("squares: the mirrored angle points at C instead of B", squares, gS, ch -> findKid(ch, "kD").put("of", "kC"));
 
+        meshDetail(topps);
+
         System.out.println((fail == 0 ? "PASSED " : "FAILED ") + pass + " checks, " + fail + " failures");
         System.exit(fail == 0 ? 0 : 1);
+    }
+
+    /** P050: the character's own mesh detail setting changes how many vertices its bending parts are drawn with, and only that. */
+    static void meshDetail(String chText) throws Exception {
+        int none = vertices(chText, null), std = vertices(chText, "standard"), coarse = vertices(chText, "coarse"), fine = vertices(chText, "fine"), typo = vertices(chText, "ultra");
+        report(new String[] {none == std ? "OK" : "FAIL", "mesh detail: absent draws what standard draws (" + none + " vs " + std + " vertices)"});
+        report(new String[] {typo == std ? "OK" : "FAIL", "mesh detail: an unknown word is standard (" + typo + ")"});
+        report(new String[] {coarse < std ? "OK" : "FAIL", "mesh detail: coarse draws fewer vertices than standard (" + coarse + " < " + std + ")"});
+        report(new String[] {fine > std ? "OK" : "FAIL", "mesh detail: fine draws more vertices than standard (" + fine + " > " + std + ")"});
+        int[] still = cc.joycreator.avatar.solve.MeshDetail.cells(300, 400, 0, "fine");
+        report(new String[] {still[0] == 1 && still[1] == 1 ? "OK" : "FAIL", "mesh detail: a still drawing stays one cell at any detail"});
+        int[] st = cc.joycreator.avatar.solve.MeshDetail.cells(320, 480, 1, "standard"), st2 = cc.joycreator.avatar.solve.MeshDetail.cells(320, 480, 2, "standard");
+        report(new String[] {st[0] == 20 && st[1] == 20 && st2[0] == 36 && st2[1] == 46 ? "OK" : "FAIL", "mesh detail: standard is the pilot's own 20x20 and 36x46 cells"});
+    }
+
+    /** Total vertices the character's pieces are drawn with after a few frames, with settings.meshDetail set to {@code detail} (null: not set). */
+    static int vertices(String chText, String detail) throws Exception {
+        JSONObject ch = new JSONObject(chText);
+        if (detail != null) {
+            JSONObject st = ch.optJSONObject("settings");
+            if (st == null) ch.put("settings", st = new JSONObject());
+            st.put("meshDetail", detail);
+        }
+        CharacterSolver sv = new CharacterSolver(ch, new PngPics(ch));
+        CharacterSolver.Opt opt = new CharacterSolver.Opt(); opt.live = true; opt.dt = 1 / 30.0;
+        Signals S = new Signals();
+        SolveOut o = null;
+        for (int i = 0; i < 4; i++) { S.t = i / 30.0; o = sv.eval(S, opt); }
+        int total = 0;
+        for (Item it : o.items) total += it.v.length / 2;
+        return total;
     }
 
     interface Edit { void on(JSONObject ch) throws Exception; }

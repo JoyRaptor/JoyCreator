@@ -287,6 +287,105 @@ public class ExportService extends Service {
         } catch (Exception ignored) {}
     }
 
+    // ── STU-1n: an export whose process died ─────────────────────────
+
+    /**
+     * STU-1n: the ledger's "an export started" mark, set before any work so a death at any point
+     * after it is caught. {@code projectId} is null on the request (the snapshot is unread yet) and
+     * filled in when the export itself starts. Committed, not applied: the process this runs in is
+     * the one that may die.
+     */
+    private void recordExportStarted(@Nullable String projectId) {
+        try {
+            getSharedPreferences("faditor_export", MODE_PRIVATE).edit()
+                    .putLong("running_started_at", System.currentTimeMillis())
+                    .putString("running_project_id", projectId)
+                    .commit();
+        } catch (Exception e) {
+            FLog.w(TAG, "recordExportStarted failed", e);
+        }
+    }
+
+    /**
+     * STU-1n: is the export process still there to finish an export? Its process must be alive;
+     * below Android 14 its ongoing notice must be up too (from 14 on a person may swipe that notice
+     * away while the export carries on, so there the process alone decides). Callers allow
+     * {@link ExportLiveness#GRACE_MS} of "no" before believing it.
+     */
+    public static boolean isAlive(@NonNull Context context) {
+        boolean process = false;
+        try {
+            android.app.ActivityManager am =
+                    (android.app.ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+            java.util.List<android.app.ActivityManager.RunningAppProcessInfo> procs =
+                    am == null ? null : am.getRunningAppProcesses();
+            if (procs == null) return true;   // cannot tell: never call an export dead on a guess
+            String name = context.getPackageName() + ":export";
+            for (android.app.ActivityManager.RunningAppProcessInfo p : procs) {
+                if (name.equals(p.processName)) { process = true; break; }
+            }
+        } catch (Exception e) {
+            FLog.w(TAG, "isAlive process check failed", e);
+            return true;
+        }
+        if (!process) return false;
+        return Build.VERSION.SDK_INT >= 34 || isRunning(context);
+    }
+
+    /**
+     * The ledger, read fresh from disk: it is written by the {@code :export} process, and a plain
+     * read in another process can serve a copy cached before the export started.
+     */
+    @SuppressWarnings("deprecation")
+    @NonNull
+    private static android.content.SharedPreferences freshLedger(@NonNull Context context) {
+        return context.getSharedPreferences("faditor_export", Context.MODE_MULTI_PROCESS);
+    }
+
+    /** STU-1n: what the last export started really is (see {@link ExportLiveness#verdict}). */
+    @NonNull
+    public static ExportLiveness.Verdict lastExportVerdict(@NonNull Context context) {
+        try {
+            android.content.SharedPreferences prefs = freshLedger(context);
+            return ExportLiveness.verdict(prefs.getLong("running_started_at", 0L),
+                    prefs.getLong("last_export_time", 0L), isAlive(context));
+        } catch (Exception e) {
+            FLog.w(TAG, "lastExportVerdict failed", e);
+            return ExportLiveness.Verdict.ENDED;
+        }
+    }
+
+    /** STU-1n: the project of the export that died, or null when none died (or it is unknown). */
+    @Nullable
+    public static String diedExportProjectId(@NonNull Context context) {
+        if (lastExportVerdict(context) != ExportLiveness.Verdict.DIED) return null;
+        try {
+            return freshLedger(context).getString("running_project_id", null);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /**
+     * STU-1n: the death has been told to the person; write it into the ledger as the export's end
+     * (already seen), so no other screen tells it again.
+     */
+    public static void recordDiedExportSeen(@NonNull Context context) {
+        try {
+            long now = System.currentTimeMillis();
+            freshLedger(context).edit()
+                    .putString("last_export_status", "died")
+                    .putString("last_export_path", null)
+                    .putString("last_export_error", null)
+                    .putString("last_export_error_class", ExportFailureCause.PROCESS_DIED_CLASS)
+                    .putLong("last_export_time", now)
+                    .putLong("last_export_consumed", now)
+                    .commit();
+        } catch (Exception e) {
+            FLog.w(TAG, "recordDiedExportSeen failed", e);
+        }
+    }
+
     // ── Service lifecycle ────────────────────────────────────────────
 
     @Override
@@ -316,6 +415,7 @@ public class ExportService extends Service {
             // startForeground() within seconds, whatever happens next (an unreadable snapshot, a
             // refusal for space). So the notification goes up first, on every start request.
             if (!isExporting) ensureForeground();
+            if (!isExporting) recordExportStarted(null);   // STU-1n: a death from here on is caught
             String loudName = intent.getStringExtra("extra_loudness_target");
             if (loudName == null) {
                 loudName = getSharedPreferences("faditor_export", MODE_PRIVATE).getString("pending_loudness_target", "OFF");
@@ -487,6 +587,7 @@ public class ExportService extends Service {
         terminal = false;
         finalizing = false;
         runningProjectId = project.getId();
+        recordExportStarted(runningProjectId);   // STU-1n (a queued one too: it starts now)
         // Show initial foreground notification. C2: guarded. A queued export starts while the
         // service is still foreground (see leaveForegroundUnlessQueued), so this only updates
         // the notice; if Android refuses anyway, say so in plain words instead of crashing.
@@ -1143,6 +1244,9 @@ public class ExportService extends Service {
         }
         terminal = true;
         exportGeneration++;   // anything still preparing stands down (E8)
+        // STU-1n: a cancel is an ending too, so the ledger never mistakes it for a dead export.
+        // The editor's announcer shows only "error" and "completed", so this one stays silent.
+        recordTerminalResult("cancelled", null, null, null);
         if (exportManager != null && exportManager.isExporting()) {
             exportManager.cancel();
             isExporting = false;

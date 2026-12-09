@@ -22,7 +22,6 @@ public record RigidTitleRaster(String text, float fontPx, int width, int height,
         if (item.isImage() || item.isLinked() || item.isProxy() || item.hasMesh()
                 || item.hasCornerPin() || item.hasTextLook() || item.isTimer() || item.isGeneratedSlide()
                 || item.hasStyleSpans() || item.hasActiveFx() || item.wantsGlExport()
-                || item.getStrokeWidthPx() > 0f || item.getGlowRadiusPx() > 0f || item.getShadowRadiusPx() > 0f
                 || item.getImageFadeInMs() != 0 || item.getImageFadeOutMs() != 0
                 || CaptionAnimator.parsePreset(item.getTextAnimPreset()) != CaptionAnimator.Preset.NONE) {
             return false;
@@ -41,11 +40,27 @@ public record RigidTitleRaster(String text, float fontPx, int width, int height,
         float fontPx = Math.max(1f, item.animatedSizeFraction(timeMs) * layoutH);
         float[] size = new float[2];
         TextBoxRenderer.measure(item, text, fontPx, size);
-        float pad = Math.max(4f, fontPx);
+        // STU-7g: room for the outline, glow and shadow too (each a share of the font size, as
+        // TextBoxRenderer draws them), so a styled title is never clipped at the raster's edge.
+        float pad = Math.max(4f, fontPx + decorReachPx(item, timeMs, fontPx));
         int width = (int) Math.ceil(size[0] + 2f * pad);
         int height = (int) Math.ceil(size[1] + 2f * pad);
         return new RigidTitleRaster(text, fontPx, width, height,
                 (width - size[0]) * 0.5f, (height - size[1]) * 0.5f);
+    }
+
+    /** How far outside the glyphs the outline, glow and shadow can reach, px. */
+    static float decorReachPx(TextOverlayItem item, long timeMs, float fontPx) {
+        float stroke = TextOverlayItem.decorRadiusPx(item.animatedStrokeWidthPx(timeMs), fontPx);
+        float glow = TextOverlayItem.decorRadiusPx(item.animatedGlowRadiusPx(timeMs), fontPx);
+        float shadow = 0f;
+        if (item.getShadowRadiusPx() > 0f || item.getShadowDistancePx() > 0f) {
+            float radius = item.animatedShadowRadiusPx(timeMs) > 0f
+                    ? TextOverlayItem.decorRadiusPx(item.animatedShadowRadiusPx(timeMs), fontPx) : fontPx * 0.10f;
+            float distance = TextOverlayItem.decorRadiusPx(item.animatedShadowDistancePx(timeMs), fontPx);
+            shadow = radius + distance;
+        }
+        return stroke + Math.max(glow, shadow);
     }
 
     public boolean fits() {

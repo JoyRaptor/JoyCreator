@@ -402,6 +402,7 @@ public class TorchToolFragment extends BaseFragment {
     private void showScreenLight() {
         screenLightDialog = new Dialog(requireContext(), android.R.style.Theme_Black_NoTitleBar_Fullscreen);
         screenLightDialog.setContentView(R.layout.overlay_torch_screen_light);
+        com.fadcam.ui.faditor.util.HoverLabels.watch(screenLightDialog);
 
         WindowManager.LayoutParams lp = screenLightDialog.getWindow().getAttributes();
         screenLightDialog.getWindow().setLayout(

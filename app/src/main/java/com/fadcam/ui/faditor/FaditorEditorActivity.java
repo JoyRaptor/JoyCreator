@@ -2696,6 +2696,13 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 }
                 return;
             }
+            // STU-1n: this project's export died while the editor was away (or closed): say it
+            // did not finish and offer Retry, instead of nothing at all.
+            String died = ExportService.diedExportProjectId(this);
+            if (died != null && project != null && died.equals(project.getId())) {
+                onExportProcessDied();
+                return;
+            }
             android.content.SharedPreferences prefs =
                     getSharedPreferences("faditor_export", MODE_PRIVATE);
             long resultTime = prefs.getLong("last_export_time", 0L);
@@ -8037,6 +8044,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * with whatever transform state it had (the leftover jank of the 2026-07-18 report).
      */
     private void resyncPlayerForTransitionChange() {
+        // STU-1o (Note 9 12-09): a transition is length now (clips overlap by its blend), and the
+        // total kept reading 00:05 after one was removed from a 0:06 project. Every add, remove,
+        // change, undo and redo of a transition comes through here, so the total follows them all.
+        refreshTotalTimeDisplay();
         if (playerManager == null) return;
         if (playerManager.isGapless()) {
             Clip sel = getSelectedClip();
@@ -16517,13 +16528,73 @@ public class FaditorEditorActivity extends AppCompatActivity {
         exportProgressStripe.setProgress(0f);
         exportProgressStripe.setVisibility(View.VISIBLE);
         exportProgressStripe.startAnimating();
+        startExportDeathWatch();
     }
 
     /** Hides the stripe and stops its animator so it doesn't keep drawing in the background. */
     private void hideExportProgressStripe() {
+        stopExportDeathWatch();
         if (exportProgressStripe == null) return;
         exportProgressStripe.stopAnimating();
         exportProgressStripe.setVisibility(View.GONE);
+    }
+
+    // ── STU-1n: an export whose process died ─────────────────────────
+    //
+    // The export runs in its own process and reports by broadcast. When that process dies outright
+    // (Kaleidoscope on the Note 9, 12-09) nothing is broadcast, and "Exporting... 33%" stayed up for
+    // good. While the export's progress shows, this looks every two seconds; gone for
+    // ExportLiveness.GRACE_MS with no ending in the ledger means it died, and the person gets the
+    // usual failure dialog with Retry.
+
+    private static final long EXPORT_DEATH_WATCH_MS = 2000L;
+    private final com.fadcam.ui.faditor.export.ExportLiveness exportLiveness =
+            new com.fadcam.ui.faditor.export.ExportLiveness();
+    private final Runnable exportDeathWatch = new Runnable() {
+        @Override
+        public void run() {
+            if (exportProgressStripe == null
+                    || exportProgressStripe.getVisibility() != View.VISIBLE) return;
+            boolean alive = (exportStartedLocallyAtMs > 0
+                    && System.currentTimeMillis() - exportStartedLocallyAtMs < EXPORT_START_GRACE_MS)
+                    || (exportManager != null && exportManager.isExporting())
+                    || ExportService.isAlive(FaditorEditorActivity.this);
+            if (!exportLiveness.goneFor(alive, android.os.SystemClock.elapsedRealtime())) {
+                exportProgressStripe.postDelayed(this, EXPORT_DEATH_WATCH_MS);
+                return;
+            }
+            exportLiveness.reset();
+            if (ExportService.lastExportVerdict(FaditorEditorActivity.this)
+                    == com.fadcam.ui.faditor.export.ExportLiveness.Verdict.DIED) {
+                onExportProcessDied();
+            } else {
+                // It ended and the broadcast was missed: the ledger has the ending.
+                hideExportProgress();
+                checkRunningExportState();
+            }
+        }
+    };
+
+    private void startExportDeathWatch() {
+        if (exportProgressStripe == null) return;
+        exportLiveness.reset();
+        exportProgressStripe.removeCallbacks(exportDeathWatch);
+        exportProgressStripe.postDelayed(exportDeathWatch, EXPORT_DEATH_WATCH_MS);
+    }
+
+    private void stopExportDeathWatch() {
+        if (exportProgressStripe != null) exportProgressStripe.removeCallbacks(exportDeathWatch);
+        exportLiveness.reset();
+    }
+
+    /** The export's process died without a word: say it did not finish and offer Retry. */
+    private void onExportProcessDied() {
+        FLog.w(TAG, "Export process died without reporting (STU-1n)");
+        ExportService.recordDiedExportSeen(this);
+        exportStartedLocallyAtMs = 0L;
+        restorePreviewAfterExport();
+        exportUiOnError(com.fadcam.ui.faditor.export.ExportFailureCause.PROCESS_DIED.userMessage,
+                com.fadcam.ui.faditor.export.ExportFailureCause.PROCESS_DIED_CLASS);
     }
 
     // ── Navigation ───────────────────────────────────────────────────
@@ -37266,6 +37337,22 @@ public class FaditorEditorActivity extends AppCompatActivity {
             @Override public void jumpToNextKey() {
                 puppetJumpKey(true);
             }
+
+            @Override @Nullable public String keyEasing() {
+                return com.fadcam.ui.faditor.puppet.PuppetKeys.easingAt(puppetSpec(), puppetKeyTimeNow());
+            }
+
+            @Override public boolean keyEasingOverridden() {
+                return com.fadcam.ui.faditor.puppet.PuppetKeys.easingOverriddenAt(puppetSpec(), puppetKeyTimeNow());
+            }
+
+            @Override public void setKeyEasing(@NonNull String easingName) {
+                puppetKeyEasingEdit(easingName);
+            }
+
+            @Override public void keyEasingAutomatic() {
+                puppetKeyEasingEdit(null);
+            }
         };
     }
 
@@ -38152,6 +38239,26 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (!changed) return;
         final com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec after = spec.copy();
         undoManager.recordAction(new EditActions.LambdaAction(label,
+                () -> { target.setMesh(after.copy()); repaintPuppetPicture(); },
+                () -> { target.setMesh(before.copy()); repaintPuppetPicture(); }));
+        repaintPuppetPicture();
+        scheduleAutoSave();
+    }
+
+    /** P053: pick the easing of the key under the playhead by hand ({@code null} = back to automatic), as one undo step. */
+    private void puppetKeyEasingEdit(@Nullable String easingName) {
+        com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec spec = puppetSpec();
+        com.fadcam.ui.faditor.model.TextOverlayItem target = puppetItem;
+        if (spec == null || target == null) return;
+        final com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec before = spec.copy();
+        long t = puppetKeyTimeNow();
+        boolean changed = easingName == null
+                ? com.fadcam.ui.faditor.puppet.PuppetKeys.easingBackToAutomatic(spec, t)
+                : com.fadcam.ui.faditor.puppet.PuppetKeys.setEasing(spec, t, easingName);
+        if (!changed) return;
+        final com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec after = spec.copy();
+        undoManager.recordAction(new EditActions.LambdaAction(
+                getString(easingName == null ? com.fadcam.R.string.puppet_ease_undo_auto : com.fadcam.R.string.puppet_ease_undo_pick),
                 () -> { target.setMesh(after.copy()); repaintPuppetPicture(); },
                 () -> { target.setMesh(before.copy()); repaintPuppetPicture(); }));
         repaintPuppetPicture();
@@ -46108,6 +46215,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         syncTimelineOverlays();
         if (editorTimeline != null) editorTimeline.setTransitions(project.getTimeline().getTransitions());
+        refreshTotalTimeDisplay();   // STU-1o: the blend's length is the project's length
     }
 
     /** The timeline drag let go: one length edit from where it started, and one undo step (none before). */

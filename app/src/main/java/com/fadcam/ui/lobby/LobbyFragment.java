@@ -2705,8 +2705,10 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
     private static final ExecutorService THUMB_IO = Executors.newFixedThreadPool(2);
 
     /** Let go of the lobby's picture cache when the app goes to the background; cards reload their own. */
-    public static void trimMemory() {
+    public static int trimMemory() {
+        int n = THUMBS.size();
         THUMBS.evictAll();
+        return n;
     }
 
     private void loadThumbInto(@NonNull ImageView target, @Nullable String uriString) {

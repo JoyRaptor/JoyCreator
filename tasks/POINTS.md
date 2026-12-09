@@ -18,26 +18,26 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 844 points**
+**Total open: 835 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 58 |
 | JoyBrush | 202 |
-| VisLab | 26 |
+| VisLab | 24 |
 | TextLab | 22 |
 | Avatar/puppets/SpriteLab | 71 |
 | Joybot | 77 |
 | Lobby/first-run | 33 |
 | FadCam freedom | 51 |
 | Library/files/safety | 45 |
-| App-wide UI | 57 |
+| App-wide UI | 53 |
 | Play build | 10 |
-| Wave 1 (owner picks, after the current list) | 192 |
-| **Total** | **844** |
+| Wave 1 (owner picks, after the current list) | 189 |
+| **Total** | **835** |
 
 **Owner (needs the owner): 79 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 765.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 756.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -150,12 +150,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SET-a | S8 + brush set: Proto Pencil 2 verdict, which brushes stay, the Unibrush name | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | SET-b | A brush with a loaded texture | 3 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 
-## VisLab (26)
+## VisLab (24)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | VL-a | Owner tries R1-R16 and signs off | 3 | [VisLab roadmap](VISLAB_ROADMAP.md) | owner |
-| VL-b | Note 9 before/after for the GPU export of looks (V2) | 2 | [VisLab roadmap](VISLAB_ROADMAP.md) | worker |
 | VL-c | V3 / V4 speed and V1 forced timeout on the phone with the merged build | 2 | [VisLab roadmap](VISLAB_ROADMAP.md) | worker |
 | VL-d | Phone checks of the 12-04 builds: a look's own key knobs, performing avatars in a look | 2 | [VisLab roadmap](VISLAB_ROADMAP.md) | worker |
 | VL-e | Sprite particles wired (a GIF is just a sprite sheet) | 5 | [VisLab roadmap](VISLAB_ROADMAP.md) | worker |
@@ -311,7 +310,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | HYG5-b | Re-prove inherited "~" rows; fix stale rows | 3 | [HYG-5](jobs/HYG-5_state_sync.md) | worker |
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## App-wide UI (57)
+## App-wide UI (53)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -326,10 +325,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ICON-b | Draw the missing icons (Setup, Remote, Detect, Space, Recently deleted) | 3 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | worker |
 | ICON-c | Owner look at the icons on a phone | 1 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | owner |
 | UI1-a | Update sheets seen on a phone (mode popup passed on the Tab S8 12-09) | 1 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | worker |
-| UI1-c | Home recorder landscape layout: storage card fixed 12-09; built 12-09 (f0cb6ab83): the When-to-record pills share a narrow card and wrap instead of running off ("On m"), the start button wraps long words instead of cutting their front, the camera title hyphenates (`tab_g10_capture_screen_german.png` was the fault). Tablet look queued, German look owed | 3 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | worker |
 | UI1-d | About "View source" link call | 1 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | owner |
 | UI1-g | More German leftovers (Tab S8 12-09). Built 12-09 (e7997c5a9): Lobby pictures / Sharp / Hand-off rows translated in all 12 languages, French security strings, German Privacy Black Screen, Watermark preview date in the app's language. Still: the Security screen and Tab Lock sheet showed English on the tablet although German strings exist (does that screen ignore the app language?), and the theme name shows its raw id (`SettingsStatus.java:149`) | 2 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | worker |
-| UI1-h | A grey dim stays over the screen after the app-lock dialogs close (not seen on the 12-09 queue run: Library black after unlocking, top-strip brightness 7/255; once more before closing) | 1 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | worker |
 | STY-a | Owner's call on the Joybot-thumb switch | 1 | [STYLE-1](jobs/STYLE-1_tickbox_and_palette.md) | owner |
 | STY-b | JoyBrush board and selection colours; Avatar leftovers; Note 9 look | 3 | [STYLE-1](jobs/STYLE-1_tickbox_and_palette.md) | worker |
 | HOV-a | Note 9 long-press label sample in each room; real mouse / S Pen hover | 2 | [HOVER-1](jobs/HOVER-1_hover_labels.md) | worker |
@@ -351,7 +348,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (192)
+## Wave 1 (189)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -405,7 +402,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P072 | Joybot: Before and after pictures on results. Joybot's result cards show a small before and after picture. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P072 | worker |
 | W1-P085 | Library & files: A Library row for presets. Supplies and presets show up in the Library like everything else. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P085 | worker |
 | W1-P086 | Library & files: Look pictures travel with the look. A VisLab look's sprite pictures live in your folder, so a new phone or reinstall brings them back. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P086 | worker |
-| W1-P104 | App-wide: Uses less memory in the background. The app frees memory when you switch away, so the phone stays cool and quick. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P104 | worker |
 
 ## Deferred (not counted)
 
@@ -486,6 +482,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-09 ANI-e Studio Add asset's Sprite row opens the Sprites palette (test Fold, today's main): -2; Wave 1 subtotal re-added by script (rows sum 238, the table said 240; total unchanged)
 - 2026-12-09 W1-P092 pack manager (cover, contents, size, Update from a file, empty state) -5, PACK-c help topic in on-screen words and "Brushes: 1" confirmed -1, W1-P091 storage ring in palette colours with spoken numbers -2: cloud emulator run 48385039485 + host tests (not phone-seen); HYG3-b tracked debug logs removed, two root pictures moved to tasks/archive/root-pictures/: -1
 - 2026-12-09 W1-P082 project tags (hold a project > Add tags; tag chips filter the Library; Tags.json at the top of the folder, hand-editable): cloud emulator runs 48398312771 + 48401662614 seen, 69 host checks with six planted faults: -3. W1-P085 presets shelf built on the same branch, not yet seen on a screen: stays open
+- 2026-12-09 UI1-c sideways Capture on the Tab S8 (queue 41-free1ui1, 11_capture_landscape): When-to-record pills stacked as whole words, start button whole: -3; UI1-h grey dim not seen in two queue runs after unlocking (Library top-strip 7 and 14.8 of 255, the dim read 43): -1
 - 2026-12-09 Studio wave 1 UI built and landed (51d571cd2), cloud studio suite 196/196, each row left at 1 for its Note 9 check: W1-P008 5 -> 1, W1-P009 2 -> 1, W1-P023 5 -> 1, W1-P024 2 -> 1: -10; W1-P025 closed as superseded (VisLab parts build visualisers; web-code slides now drop on as objects via P023): -3; W1-P006 picked from the unwaved Studio ideas, built, a real-transcript try owed: +1
 - 2026-12-09 JB paint engine: ATL-c atlas memory admission counts real sizes (d0462c628): -3; ATL-g ledger C2 Undo/Redo off when the sheet let go (1566577de): -1; OIL-c 33-brush heap window check passed on the Note 9, hover outline left to the owner's pen: -1; L3 blank pencil preview was fixed 11-14 (ledger F1, Note 9 picture): -2; new ATL-i catchUp probe mismatch: +2; found and fixed the same day: Scraper's empty drawer preview (ee011cf9f) +1 -1
 - 2026-12-09 STU-4e wide screen with many tracks keeps the tool row (FitBelowSiblingsLayout + weighted timeline; emulator stu4e_wide_tracks: tool row 0 px -> whole row on screen; c6820a7e6): -2; STU-5h marks follow the overlap migration (MarkerClockShift, harness 21/0, cloud 191/0; 8d80c56cf; Note 9 look owed after the rush): -1; W1-P015 PiP fade handles fade its sound in the export (harness 26/0; 20b9072da): 3 -> 2: -1
@@ -494,5 +491,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-09 DR2-e search palette (swipe down or magnifier: rooms, settings, your work, actions) and hold-to-fan floor words landed, live strip now hears AI and transcribe: cloud emulator runs 48389485659 + 48412910091 (palette rows readable over a dimmed lobby), 57 host checks with planted faults: -6; 2 left for the strip pills and a real phone
 - 2026-12-09 STU-1n a dead export process now reads "did not finish" with Retry in the editor and on the Library pill (ExportDeathTest, fails first): -2; STU-1o transition add/remove/change and undo/redo refresh the editor's total (TransitionTotalTest, fails first): -1; STU-1p their Note 9 look, owed after the rush: +1
 - 2026-12-09 STU-7g part: titles with an outline, glow or shadow draw in true order (emulator failed first, Studio CI 195/195); row re-scored for the rest: -1
+- 2026-12-09 W1-P104 memory freed on switching away, measured on the Z Fold 4 (347 -> 253 MB total after Home; the trim ran at level 20; most of the drop is the system releasing the screen surface, our caches held little on the home screen): -3
+- 2026-12-09 VL-b Note 9 before/after of the GPU export of looks (V2): 56.5 s and 57.1 s against 68 s on the 11-01 old route, every frame on the GPU route: -2. (Play build re-added by script: SH1-c is open and has no closing bar, so a script that skipped it showed 7; the rows sum 10.)
 - 2026-12-09 BOT4-b deeper JoyBrush landed (undo/redo, guides incl. radial symmetry, paper, Select move/scale/rotate/recolour/group/delete, trace to editable lines, Send to Studio; plus cut_out_picture): cloud emulator bridge check 38/38 in the real app: -5; BOT4-i real-phone look at it: +1
 - 2026-12-09 BOT2-b landed (Joybot sends only the help that fits the question: about 4,000 characters a request instead of 56,749; `help_topic` reads one topic in full): HelpPickTest 32 + 7, bench 71/71 in cloud run 48418209149. -3.

@@ -239,7 +239,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BOT3-c | Revision guard for VisLab and JoyBrush | 3 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker |
 | BOT3-d | Read the request-size log | 1 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker |
 | BOT4-a | Phone checks of the new reach (naming, Capture, routes, recipes) | 2 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
-| BOT4-b | Deeper JoyBrush: Select, symmetry, paper, undo/redo by voice | 5 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
+| BOT4-b | Deeper JoyBrush: Select, symmetry, paper, undo/redo by voice | 5 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker (underway 12-09, Joybot lane) |
 | BOT4-c | Cross-wing jobs (sheet to animation to video; JoyBrush region to picture) | 5 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
 | BOT4-d | Placed and free pictures | 5 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
 | BOT4-e | Sprite background bake and export | 3 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |

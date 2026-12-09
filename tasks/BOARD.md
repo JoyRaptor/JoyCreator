@@ -30,6 +30,7 @@ its session not running may be taken over: say so in Messages first.
 
 | Who (session, account / harness) | Job | Branch / worktree | Files held | Since |
 |---|---|---|---|---|
+| Joybot lane 12-09 (Claude Code, Opus 5.5; session competent-perlman) | Joybot rows of POINTS (BOT-1..7, FX-1), then W1-P065/P071/P072, P108-P113. Now: BOT4-b deeper JoyBrush | `claude/competent-perlman-8b5305` | `app/.../ai/actions/JoyBrushActions.java`, `joybrush-android/.../JoybotHands.kt`, `JoybotSetup.kt`, the `joybotEnv` block + `startSendToStudio` in `JoyBrushActivity.kt` | 12-09 |
 | SHOW-1 Play build (PAUSED 12-06, nobody working) | [SHOW-1](jobs/SHOW-1_play_build.md): Flogger keep rule (Detect did not start in the shrunk Play build) builds and passes the bundle check in the cloud; **Note 9 check owed, then land**. Resume note on the card in the branch. Owner still owes S1 app ID, key backup, Play account, upload-key password | `claude/show1-detect-20261206` (the fix); throwaway `claude/show1-detect-smoke3-20261206` (never merge) | none held | 12-06 |
 
 ### Released 12-06 (old account; kept so their branches can be found; delete a line once its work is picked up)

@@ -12590,9 +12590,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         b.setNeutralButton(R.string.studio_ui_details, (dlg, w) -> {
                             StudioDialog.builder(FaditorEditorActivity.this)
                                     .setTitle(R.string.studio_ui_export_error_details)
-                                    .setMessage(report + "
-
-" + getString(R.string.studio_ui_send_report_note))
+                                    .setMessage(report + "\n\n" + getString(R.string.studio_ui_send_report_note))
                                     .setNeutralButton(R.string.studio_ui_send_report, (d3, w3) -> sendExportFailureReport(report))
                                     .setPositiveButton(R.string.studio_ui_copy, (d2, w2) -> {
                                         android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);

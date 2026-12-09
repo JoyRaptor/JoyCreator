@@ -206,6 +206,53 @@ public final class MotionOrderParityTest {
         assertTrue("two PiPs: the paused preview draws the true-order export: " + line, off < 0.03 && box < 0.03);
     }
 
+    /**
+     * STU-7f, loops: the order project's clip looped once after itself (a normal loop, 1.9 s more), its
+     * pictures and Invert layer covering both passes. Inside the repeat (2.9 s, the film's 1 s frame again) the
+     * true-order export differs from the old one, and the paused preview draws the true-order export.
+     *
+     * <p>Fails first on the rule that refused true order for a looped clip ("transition, loop, cut or
+     * retime"): the true-order export then equalled the old one.</p>
+     */
+    @Test public void aLoopedClipDrawsTrueOrderInItsRepeat() throws Exception {
+        Context app = MotionEmu.ins().getTargetContext();
+        parity("order-parity", 1f, MS, false);   // writes the film and pictures
+        File film = new File(app.getCacheDir(), "motion-emu-order-slide.mp4");
+        File green = new File(app.getCacheDir(), "motion-emu-order-green.png");
+        File magenta = new File(app.getCacheDir(), "motion-emu-order-magenta.png");
+        File dir = MotionEmu.dir("order-parity-loop");
+        long at = 1900 + MS;
+        FaditorProject p = loopProject(film, green, magenta, true);
+        Bitmap export = small(MotionFootageTransitionTest.render(app, p, at));
+        Bitmap old = small(MotionFootageTransitionTest.render(app, loopProject(film, green, magenta, false), at));
+        Bitmap body = small(MotionFootageTransitionTest.render(app, loopProject(film, green, magenta, true), MS));
+        Bitmap preview = pausedPreview(app, p, at);
+        MotionEmu.save(export, new File(dir, "export-true-repeat.png"));
+        MotionEmu.save(old, new File(dir, "export-legacy-repeat.png"));
+        MotionEmu.save(preview, new File(dir, "preview-repeat.png"));
+        double orders = MotionFootageTransitionTest.differs(export, old);
+        double repeat = MotionFootageTransitionTest.differs(export, body);
+        double off = MotionFootageTransitionTest.differs(preview, export);
+        String line = "order-parity-loop at " + at + " ms: true vs old export differ on " + pct(orders)
+                + "%; repeat vs body (1 s) " + pct(repeat) + "%; preview vs true export " + pct(off)
+                + "% (fault " + MotionEmu.fault() + ")";
+        MotionEmu.log(line);
+        assertTrue("a loop's repeat: the export draws true order (it differs from the old order): " + line, orders > 0.03);
+        assertTrue("a normal loop's repeat shows the body's frame: " + line, repeat < 0.03);
+        assertTrue("a loop's repeat: the paused preview draws the true-order export: " + line, off < 0.03);
+    }
+
+    private static FaditorProject loopProject(File film, File green, File magenta, boolean trueOrder) {
+        FaditorProject p = project(film, green, magenta, trueOrder, 1f, false);
+        p.setName("motion-emu-order-loop-" + (trueOrder ? "true" : "old"));
+        Clip c = p.getTimeline().getClips().get(0);
+        c.setLoopMode(Clip.LOOP_MODE_NORMAL);
+        c.setLoopAfterMs(1900);
+        for (TextOverlayItem t : p.getTimeline().getTextOverlays()) t.setTimeRange(0, 3800);
+        for (AdjustmentLayer l : p.getTimeline().getAdjustmentLayers()) l.setDurationMs(3800);
+        return p;
+    }
+
     private static FaditorProject twoPipProject(File film, File green, File magenta, boolean trueOrder) {
         FaditorProject p = project(film, green, magenta, trueOrder, 1f, false);
         p.setName("motion-emu-order-two-pips-" + (trueOrder ? "true" : "old"));

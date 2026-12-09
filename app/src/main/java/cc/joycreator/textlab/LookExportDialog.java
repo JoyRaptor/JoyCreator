@@ -103,6 +103,7 @@ final class LookExportDialog {
         dialog.setOnDismissListener(d -> {
             if (running != null) running.stop();
         });
+        com.fadcam.ui.faditor.util.HoverLabels.watch(dialog);
         dialog.show();
     }
 

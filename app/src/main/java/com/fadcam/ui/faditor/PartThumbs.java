@@ -41,6 +41,11 @@ public final class PartThumbs {
 
     private PartThumbs() {}
 
+    /** Let go of the small pictures held in memory; a row draws its own again when it is next shown. */
+    public static void trimMemory() {
+        CACHE.evictAll();
+    }
+
     /** Put the picture left of the text in {@code row}, once it is ready. {@code key} names the part for the cache. */
     public static void startOf(@NonNull TextView row, @NonNull String key, @NonNull Callable<Bitmap> loader) {
         int px = (int) (DP * row.getResources().getDisplayMetrics().density);

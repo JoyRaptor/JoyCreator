@@ -120,6 +120,7 @@ final class TlPiecesDialog {
             d.getWindow().setBackgroundDrawable(new ColorDrawable(0));
             d.getWindow().setLayout(dp(a, 320), ViewGroup.LayoutParams.WRAP_CONTENT);
         }
+        com.fadcam.ui.faditor.util.HoverLabels.watch(d);
         d.show();
     }
 

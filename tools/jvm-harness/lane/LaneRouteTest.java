@@ -236,7 +236,8 @@ public final class LaneRouteTest {
 
     static Fixture outlinedTitle() {
         Fixture f = base();
-        f.timeline.getTextOverlays().get(0).setStrokeWidthPx(3f);
+        // An outline, glow or shadow draws in true order since STU-7g (12-09); a per-letter animation still does not.
+        f.timeline.getTextOverlays().get(0).setTextAnimPreset("NEON_FLICKER");
         return f;
     }
 

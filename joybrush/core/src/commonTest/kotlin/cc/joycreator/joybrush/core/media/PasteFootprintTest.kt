@@ -89,6 +89,9 @@ class PasteFootprintTest {
         val sup = PasteFootprint.supportBounds(st, br, layerScale, ppm) ?: error("$what: no support bounds")
         val rect = PasteFootprint.docBounds(st, br, layerScale, ppm)
         val old = PasteFootprint.legacyBounds(st, br, ppm)
+        // The bands the atlas path draws instead of the rect (MEDIA-SPEED 12-09): inside it, and holding every supported point it holds.
+        val bands = PasteFootprint.bands(st, br, layerScale, ppm, 8)
+        for (bd in bands) assertTrue(bd[0] >= rect[0] - 1e-9 && bd[1] >= rect[1] - 1e-9 && bd[2] <= rect[2] + 1e-9 && bd[3] <= rect[3] + 1e-9, "$what: a band leaves the rect")
         // (2a) never larger than the old square, on every side and in area.
         assertTrue(rect[0] >= old[0] - 1e-9 && rect[1] >= old[1] - 1e-9 && rect[2] <= old[2] + 1e-9 && rect[3] <= old[3] + 1e-9, "$what: rect leaves the old square")
         assertTrue((rect[2] - rect[0]) * (rect[3] - rect[1]) <= (old[2] - old[0]) * (old[3] - old[1]) + 1e-6, "$what: area grew")
@@ -119,6 +122,7 @@ class PasteFootprintTest {
                     val inOld = x >= old[0] && x <= old[2] && y >= old[1] && y <= old[3]
                     if (!inOld) outLegacy++
                     else if (!(x >= rect[0] && x <= rect[2] && y >= rect[1] && y <= rect[3])) fail("$what: supported point ($x, $y) in old square but outside the new rect ${rect.toList()}")
+                    else if (bands.none { x >= it[0] && x <= it[2] && y >= it[1] && y <= it[3] }) fail("$what: supported point ($x, $y) in the rect but in none of its ${bands.size} bands")
                     else inside++
                 }
                 v += dv
@@ -192,6 +196,50 @@ class PasteFootprintTest {
                 // never covered: only the unclamped box is asserted here, the clamped one is never larger.)
             }
         }
+    }
+
+    /**
+     * MEDIA-SPEED (12-09): a knife on its edge turned 45 degrees is a thin diagonal line in a big square; its bands must hold far
+     * fewer pixels than the square, a knife square to the page and a round brush stay one band, and the band check above can
+     * fail (a band cut short loses supported samples).
+     */
+    @Test fun aTurnedKnifeEdgeIsCutIntoBandsThatHoldMuchLess() {
+        val br = PasteBrushes.ALL.getValue("Palette knife 2")
+        val c = cos(PI / 4); val s = sin(PI / 4)
+        val st = PasteStep(800.0, 800.0, 0.0, 1.0, -1.0, 0.0, 0.6, 44.0, 44.0, 0.5, 0.126,
+            bladeDirX = c, bladeDirY = s, bladeLen = 44.0, bladeHalf = 0.6, travelX = -s, travelY = c, bladeH0 = 0.1, bladeTan = 0.0)
+        val rect = PasteFootprint.docBounds(st, br.copy(bladeLenMm = 44.0), 1.0, ppm)
+        val bands = PasteFootprint.bands(st, br.copy(bladeLenMm = 44.0), 1.0, ppm, 8)
+        fun area(r: DoubleArray) = (r[2] - r[0]) * (r[3] - r[1])
+        assertTrue(bands.size >= 6, "a long thin diagonal blade takes most of the eight bands (${bands.size})")
+        val sum = bands.sumOf { area(it) }
+        assertTrue(sum < area(rect) / 4, "eight bands hold under a quarter of the square (${sum.toInt()} of ${area(rect).toInt()} px)")
+        val r = check(st, br.copy(bladeLenMm = 44.0), 1.0, "knife 45 deg", du = 0.05, dv = 0.1)
+        assertTrue(r.inside > 1000, "non-vacuous: ${r.inside}")
+        // Square to the page: its box is its footprint, one band.
+        val flat = st.copy(bladeDirX = 1.0, bladeDirY = 0.0, travelX = 0.0, travelY = 1.0)
+        assertEquals(1, PasteFootprint.bands(flat, br.copy(bladeLenMm = 44.0), 1.0, ppm, 8).size)
+        // A round brush fills its box: one band.
+        val oil = PasteBrushes.ALL.getValue("Oil round")
+        for (o in stroke(oil, 0.7, 0.6, 0.3, 1.0)) assertEquals(1, PasteFootprint.bands(o, oil, 1.0, ppm, 8).size)
+        // Off: one band whatever the shape.
+        assertEquals(1, PasteFootprint.bands(st, br.copy(bladeLenMm = 44.0), 1.0, ppm, 1).size)
+        // Control: bands each cut 3 px short across lose supported samples.
+        val px = 1.0 / ppm
+        var lost = 0
+        var u = -1.0
+        while (u <= 1.0) {
+            var v = -0.5
+            while (v <= 44.5) {
+                if (bladeCovers(st, br, px, v, u)) {
+                    val x = st.x + ppm * (u * -st.bladeDirY + v * st.bladeDirX); val y = st.y + ppm * (u * st.bladeDirX + v * st.bladeDirY)
+                    if (bands.none { x >= it[0] + 3 && x <= it[2] - 3 && y >= it[1] && y <= it[3] }) lost++
+                }
+                v += 0.1
+            }
+            u += 0.05
+        }
+        assertTrue(lost > 100, "bands cut 3 px short must lose support samples (lost $lost)")
     }
 
     @Test fun controlAShrunkBoxIsDetected() {

@@ -1150,6 +1150,8 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
     // brackets) would measure the brackets. The canvas times all of a frame's steps at once (paste.frame).
     /** Codex audit round 4, OIL-STEP: CPU time the paste steps spent asking the page table for their 5x5 tiles (bench report). */
     @JvmField var pasteNbrNs = 0L
+    /** Paste steps drawn band by band ([pasteBands]); the parity probe checks it is not zero. */
+    @JvmField var pasteBandedSteps = 0L
 
     fun pasteStep(st: PasteStep, b: PasteBrush, paper: MediaPaperGl, pxPerMm: Double, seed: Int) {
         finishWaterJob()   // it reads or writes what a water job does
@@ -1161,6 +1163,14 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         val nxt = brush[1 - bc]
         val square = layerRect(PasteFootprint.legacyBounds(st, b, pxPerMm), 2.0)
         val rect = if (legacyRect) square else layerRect(PasteFootprint.docBounds(st, b, scale.toDouble(), pxPerMm), 2.0)
+        // MEDIA-SPEED 12-09: in free placement a box that is mostly empty (a knife's edge turned on the page) is shaded and copied
+        // band by band ([PasteFootprint.bands]): the same pixels, fewer of the ones the shader only hands back. Such a step is
+        // never paired: the pair before it is settled first.
+        val bands = if (free && !legacyRect && rect != null && square != null && pasteBands > 1)
+            PasteFootprint.bands(st, b, scale.toDouble(), pxPerMm, pasteBands).takeIf { it.size > 1 }
+                ?.mapNotNull { layerRect(it, 2.0) }?.takeIf { it.size > 1 }
+        else null
+        if (bands != null) { pasteSettle(); pasteBandedSteps++ }
         // Paired steps ([pastePairs]): a B step reads state[1], where the A step before it left its box; first everything it
         // reads beyond that box is brought over from state[0] (which still holds the canvas there).
         val held = pasteHeld
@@ -1225,9 +1235,11 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
             du.tex("u_pasteNoise", pasteNoise)
             // Window: the square, trimmed by the scissor to the footprint box. Free placement: the box itself, slot by slot
             // (the same pixels: no varying is interpolated across the quad any more).
-            stepPart("JB.media.paste.dab") { quad(if (free) rect else square) }
+            stepPart("JB.media.paste.dab") { if (bands != null) for (r in bands) quad(r) else quad(if (free) rect else square) }
             if (tight) GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
             when {
+                // Bands: each goes back to state[0] (nothing is held for a pair).
+                bands != null -> stepPart("JB.media.paste.copy") { for (r in bands) copyRect(state[1], pFbo0, r) }
                 // B: its box is in state[0] now; what is left of A's box in state[1] comes back, and state[0] is all of it.
                 pairB -> { stepPart("JB.media.paste.copy") { for (r in rectMinus(held!!, rect)) copyRect(state[1], pFbo0, r) }; pasteHeld = null }
                 // A: its box stays in state[1] for the next step to read.
@@ -2457,6 +2469,12 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         @Volatile @JvmStatic var coarseWaterDefault = false
         /** The bench's `jb_paste_detail`. */
         @Volatile @JvmStatic var pasteDetail = false
+        /**
+         * Most bands a paste step's box is cut into in free atlas placement ([PasteFootprint.bands]; MEDIA-SPEED 12-09: a turned
+         * knife edge shaded and copied a square around a thin line). The same pixels, bit for bit. The bench's `jb_paste_bands`;
+         * 1 = the whole box, as before.
+         */
+        @Volatile @JvmStatic var pasteBands = 8
         /** The bench's `jb_atlas_rows` A/B: MediaAtlasGl.rowPasses (2 shipped, 0 = one pass). */
         @JvmStatic var atlasRowPasses: Int
             get() = MediaAtlasGl.rowPasses

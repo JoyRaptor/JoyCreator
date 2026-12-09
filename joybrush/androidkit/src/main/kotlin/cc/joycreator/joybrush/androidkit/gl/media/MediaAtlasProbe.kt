@@ -179,6 +179,24 @@ internal object MediaAtlasProbe {
                 }
                 compare("palette knife", frames)
             }
+            // 4c) MEDIA-SPEED 12-09: knives on their edge, turned with the pen, whose steps the atlas engines draw band by band
+            // (MediaLayerEngine.pasteBands): the window draws each box whole, so any band that missed a pixel shows here. Blades
+            // shortened to 10 mm so the edge stays inside the interior.
+            for ((label, name) in listOf("palette knife 2 bands" to "Palette knife 2", "scraper bands" to "Scraper")) {
+                val brush = (PasteBrushes.ALL[name] ?: continue).copy(bladeLenMm = 10.0)
+                engines.forEach { it.reloadBrush(opaquePaint(doubleArrayOf(0.85, 0.75, 0.2)), brush, 13) }
+                val paste = engines.map { PasteStroke(brush, ppm, 1.0) }
+                val splines = paste.map { p -> MediaSpline(sink = p::add) }
+                val pts = samples(36, 330f, 410f, 14f, 0.3)
+                var frames = 0
+                for (chunk in pts.chunked(4)) {
+                    frames++
+                    for ((i, e) in engines.withIndex()) { for (s in chunk) splines[i].add(s); for (step in paste[i].take()) e.pasteStep(step, brush, paper, ppm, 13); e.pasteSettle() }
+                }
+                compare(label, frames)
+            }
+            // Free placement (scrambled, banded, parked) is where bands are drawn; the identity atlas keeps its window edge.
+            report.put("pasteBandedSteps", engines[2].pasteBandedSteps)
             // 5) the eraser across everything, both seams
             run {
                 var frames = 0
@@ -222,7 +240,8 @@ internal object MediaAtlasProbe {
                 .put("bandedVsWindowPixels", bandedBad).put("catchUpVsWindowPixels", catchUpBad)
                 .put("brokenDetectedPixels", brokenSeen).put("nonvacuous", !vacuous)
             report.put("glError", GLES30.glGetError())
-            report.put("pass", atlasBad == 0L && scrambledBad == 0L && pasteBad == 0L && bandedBad == 0L && catchUpBad == 0L && parkedBad == 0L && brokenSeen > 0L && !vacuous)
+            report.put("pass", atlasBad == 0L && scrambledBad == 0L && pasteBad == 0L && bandedBad == 0L && catchUpBad == 0L && parkedBad == 0L && brokenSeen > 0L && !vacuous &&
+                (MediaLayerEngine.pasteBands < 2 || engines[2].pasteBandedSteps > 0L))
         } catch (e: Throwable) {
             report.put("pass", false).put("error", e.toString()).put("at", e.stackTrace.take(8).joinToString(" < ") { "${it.fileName}:${it.lineNumber}" })
         } finally {

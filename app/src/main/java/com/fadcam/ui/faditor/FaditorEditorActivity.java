@@ -2218,7 +2218,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         JoyToast.error(this, R.string.studio_toast_could_not_read_that_file, Toast.LENGTH_SHORT).show();
                         return;
                     }
-                    importSlideHtml(html, "external-file");
+                    importSlideHtml(html, "external-file", slideFileImportAsObject);
                 });
 
         // ── True fullscreen: hide status bar and nav bar ────────────
@@ -28440,6 +28440,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
 
             @Override
+            public void onChooseRecordParts(@NonNull com.fadcam.ui.faditor.sprite.SpriteOverlayItem item) {
+                chooseRecordParts();
+            }
+
+            @Override
             public boolean isRecordingPerformance(
                     @NonNull com.fadcam.ui.faditor.sprite.SpriteOverlayItem item) {
                 return perfRecordBus != null && item == perfRecordItem;
@@ -28632,7 +28637,43 @@ public class FaditorEditorActivity extends AppCompatActivity {
     @Nullable private com.fadcam.ui.faditor.sprite.SpriteOverlayItem perfRecordItem;
     @Nullable private com.fadcam.ui.faditor.avatar.AvatarParamTrack perfRecordTrack;
     @Nullable private com.fadcam.ui.faditor.avatar.AvatarParamTrack perfRecordBefore;
+    /** FACE-1: the take is written as a pass: only the stretch recorded, only {@link #perfLanes}; the rest is kept. */
+    @Nullable private com.fadcam.ui.faditor.avatar.face.FacePass perfRecordPass;
+    /** The parts a take records (hold Record to choose); all of them by default. */
+    @NonNull private final java.util.Set<String> perfLanes = new java.util.LinkedHashSet<>(PERF_LANES);
+    private static final java.util.List<String> PERF_LANES = java.util.Arrays.asList(
+            com.fadcam.ui.faditor.avatar.face.FaceSignals.LANE_HEAD, com.fadcam.ui.faditor.avatar.face.FaceSignals.LANE_MOUTH,
+            com.fadcam.ui.faditor.avatar.face.FaceSignals.LANE_MOOD, com.fadcam.ui.faditor.avatar.face.FaceSignals.LANE_BLINK,
+            com.fadcam.ui.faditor.avatar.face.FaceSignals.LANE_LEAN);
     private static final int RC_PERF_CAMERA = 4022;
+
+    /** Hold Record: tick the parts a take records; the parts left unticked keep what the take has. */
+    private void chooseRecordParts() {
+        final int[] names = {R.string.face_pass_head, R.string.face_pass_mouth, R.string.face_pass_mood,
+                R.string.face_pass_blink, R.string.face_pass_lean};
+        CharSequence[] labels = new CharSequence[names.length];
+        final boolean[] on = new boolean[names.length];
+        for (int i = 0; i < names.length; i++) {
+            labels[i] = getString(names[i]);
+            on[i] = perfLanes.contains(PERF_LANES.get(i));
+        }
+        StudioDialog.builder(this)
+                .setTitle(R.string.face_pass_title)
+                .setMessage(R.string.face_pass_message)
+                .setMultiChoiceItems(labels, on, (d, which, checked) -> on[which] = checked)
+                .setPositiveButton(android.R.string.ok, (d, w) -> {
+                    java.util.Set<String> next = new java.util.LinkedHashSet<>();
+                    for (int i = 0; i < on.length; i++) if (on[i]) next.add(PERF_LANES.get(i));
+                    if (next.isEmpty()) {
+                        JoyToast.warn(this, R.string.face_pass_none, Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    perfLanes.clear();
+                    perfLanes.addAll(next);
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
 
     /** Per-frame sampler: bus snapshot → track at item-local playhead ms. The
      *  item's live track IS the growing one, so the replay renderer shows the
@@ -28652,6 +28693,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             long localMs = perfRecordItem.toLocalMs(lastPlayheadAbsoluteMs);
             if (p != null && localMs >= 0) {
                 perfRecordTrack.add(localMs, p);
+                if (perfRecordPass != null) perfRecordPass.add(localMs, p);
                 if (spriteOverlayView != null) spriteOverlayView.invalidate();
             }
             if (spriteOverlayView != null) spriteOverlayView.postOnAnimation(this);
@@ -28698,6 +28740,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
         perfRecordItem = item;
         perfRecordBefore = item.getAvatarTrack();
         perfRecordTrack = new com.fadcam.ui.faditor.avatar.AvatarParamTrack();
+        // Every part ticked: a whole-take pass (breathing and the rig's own drivers too), so recording the whole item is
+        // the old whole take; recording part of it keeps the rest of the old take.
+        java.util.Set<String> lanes = new java.util.HashSet<>(perfLanes);
+        boolean everything = lanes.containsAll(PERF_LANES);
+        if (everything) lanes.add(com.fadcam.ui.faditor.avatar.face.FaceSignals.LANE_POINTS);
+        perfRecordPass = new com.fadcam.ui.faditor.avatar.face.FacePass(perfRecordBefore, lanes, everything);
         item.setAvatarTrack(perfRecordTrack); // live feedback via the replay renderer
         if (spriteOverlayView != null) spriteOverlayView.resetAvatarPuppet(item.getId());
         perfRecordBus = new com.fadcam.ui.faditor.avatar.TrackingDriverBus();
@@ -28720,10 +28768,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (playerManager != null && playerManager.isPlaying()) playerManager.pause();
         final com.fadcam.ui.faditor.sprite.SpriteOverlayItem item = perfRecordItem;
         final com.fadcam.ui.faditor.avatar.AvatarParamTrack before = perfRecordBefore;
-        final com.fadcam.ui.faditor.avatar.AvatarParamTrack after = perfRecordTrack;
+        final com.fadcam.ui.faditor.avatar.face.FacePass pass = perfRecordPass;
+        // FACE-1: the pass written into the old take (only the stretch recorded, only the parts chosen).
+        final com.fadcam.ui.faditor.avatar.AvatarParamTrack after =
+                pass == null || pass.isEmpty() ? perfRecordTrack : pass.finish();
         perfRecordItem = null;
         perfRecordTrack = null;
         perfRecordBefore = null;
+        perfRecordPass = null;
         if (item == null) return;
         if (after == null || after.isEmpty()) {
             item.setAvatarTrack(before); // nothing captured — keep the prior take
@@ -28902,8 +28954,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
             public void onSpriteDoubleTapped(
                     @NonNull com.fadcam.ui.faditor.sprite.SpriteOverlayItem item) {
                 // Double-tap = the sprite's drawer and its frames palette, the same route as
-                // the timeline double-tap.
-                showSpriteDrawer(item, true);
+                // the timeline double-tap; again closes it (W1-P009).
+                doubleTapDrawer("sprite:" + item.getId(), () -> showSpriteDrawer(item, true));
             }
 
             @Override
@@ -29891,7 +29943,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         v.setBendVisible(o.hasMesh());
         // Double-tap keeps meaning what it has always meant on a selected object: open its
         // editor. For an image that is the image drawer (showTextOverlayEditor routes it).
-        v.setOnDoubleTap(() -> showTextOverlayEditor(o));
+        v.setOnDoubleTap(() -> doubleTapDrawer("text:" + o.getId(), () -> showTextOverlayEditor(o)));
         // Hold opens it too, as it does for a visualiser. Set after setHost, which clears the hook.
         v.setOnBodyHold(() -> showTextOverlayEditor(o));
         // And a tap on the selected picture brings its drawer back once it was closed.
@@ -30039,7 +30091,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         v.setBendAvailable(true);
         // As for images: the net shows when the text is already bent, else it waits on the ring.
         v.setBendVisible(o.hasMesh());
-        v.setOnDoubleTap(() -> showTextOverlayEditor(o, true));
+        v.setOnDoubleTap(() -> doubleTapDrawer("text:" + o.getId(), () -> showTextOverlayEditor(o, true)));
         v.setOnBodyHold(() -> showTextOverlayEditor(o, true));
         v.setOnBodyTap(() -> reopenOverlayDrawerOnTap(o));
         v.bringToFront();
@@ -30140,7 +30192,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // And the bend is offered too, on the same rule: both surfaces draw it.
         v.setBendAvailable(true);
         v.setBendVisible(false);
-        v.setOnDoubleTap(() -> showSpriteDrawer(sp, true));
+        v.setOnDoubleTap(() -> doubleTapDrawer("sprite:" + sp.getId(), () -> showSpriteDrawer(sp, true)));
         v.bringToFront();
         v.refresh();
     }
@@ -30210,7 +30262,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         v.setRotateKnobBelow(true);
         // Double-tap and hold open the visualiser's drawer, as a picture's double-tap opens its own.
         // Set AFTER setHost, which clears a body-hold hook so none outlives the object it was for.
-        v.setOnDoubleTap(() -> showVisualizerStylePicker(wf));
+        v.setOnDoubleTap(() -> doubleTapDrawer("viz:" + wf.getId(), () -> showVisualizerStylePicker(wf)));
         v.setOnBodyHold(() -> showVisualizerStylePicker(wf));
         v.bringToFront();
         v.refresh();
@@ -30313,7 +30365,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // SPEC H — PiP stays bend-free: no pin/mesh render path in either surface.
         v.setBendAvailable(false);
         v.setBendVisible(false);
-        v.setOnDoubleTap(() -> showObjectMenuSheetForPipClip(clip));   // the full drawer
+        v.setOnDoubleTap(() -> doubleTapDrawer("pip:" + clip.getId(),
+                () -> showObjectMenuSheetForPipClip(clip)));   // the full drawer
         v.bringToFront();
         v.refresh();
     }
@@ -31255,8 +31308,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
             @Override
             public void onDoubleTapped() {
                 // Grammar: double-tap = type editor — works even while the handles
-                // consume in-box touches (JoyRaptor 2026-07-19 fix).
-                showTextOverlayEditor(o, true);
+                // consume in-box touches (JoyRaptor 2026-07-19 fix). Again closes it (W1-P009).
+                doubleTapDrawer("text:" + o.getId(), () -> showTextOverlayEditor(o, true));
             }
 
             @Override
@@ -31647,7 +31700,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
             @Override
             public void onDoubleTapped() {
-                showSpriteDrawer(s, true); // grammar: double-tap = the object's drawer
+                // grammar: double-tap = the object's drawer; again closes it (W1-P009)
+                doubleTapDrawer("sprite:" + s.getId(), () -> showSpriteDrawer(s, true));
             }
 
             @Override
@@ -31820,7 +31874,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                                 .DEFAULT_SCALE, t);
             }
 
-            @Override public void onDoubleTapped() { showObjectMenuSheetForPipClip(c); }
+            @Override public void onDoubleTapped() {
+                doubleTapDrawer("pip:" + c.getId(), () -> showObjectMenuSheetForPipClip(c));
+            }
 
             @Override
             public boolean frame(long timeMs, @NonNull android.graphics.RectF outRect) {
@@ -34335,6 +34391,41 @@ public class FaditorEditorActivity extends AppCompatActivity {
     @Nullable private com.fadcam.ui.faditor.tools.ObjectDrawer objectDrawer;
     /** The open drawer's height, px; 0 when closed. */
     private int objectDrawerHeightPx;
+
+    /** W1-P009: a second double-tap on the picture closes the drawer the first one opened. */
+    private final com.fadcam.ui.faditor.tools.DoubleTapDrawer drawerDoubleTap =
+            new com.fadcam.ui.faditor.tools.DoubleTapDrawer();
+    private final com.fadcam.ui.faditor.tools.DoubleTapDrawer.Panel objectDrawerPanel =
+            new com.fadcam.ui.faditor.tools.DoubleTapDrawer.Panel() {
+        @Override public boolean isShowing() { return objectDrawer != null && objectDrawer.isShowing(); }
+        @Override public int closeCount() { return objectDrawer != null ? objectDrawer.closeCount() : 0; }
+        @Override public void hide() { if (objectDrawer != null) objectDrawer.hide(); }
+    };
+    /** The caption keyframe drawer is its own panel; it cannot count its closes, so a constant does. */
+    private final com.fadcam.ui.faditor.tools.DoubleTapDrawer.Panel captionKeyframePanel =
+            new com.fadcam.ui.faditor.tools.DoubleTapDrawer.Panel() {
+        @Override public boolean isShowing() {
+            View d = findViewById(R.id.caption_keyframe_drawer);
+            return d != null && d.getVisibility() == View.VISIBLE;
+        }
+        @Override public int closeCount() { return 0; }
+        @Override public void hide() {
+            View d = findViewById(R.id.caption_keyframe_drawer);
+            if (d != null) d.setVisibility(View.GONE);
+        }
+    };
+
+    /** A double-tap on the picture's object {@code key}: open its drawer, or close it if this object's double-tap opened it. */
+    private void doubleTapDrawer(@NonNull String key, @NonNull Runnable open) {
+        drawerDoubleTap.doubleTap(key, android.os.SystemClock.uptimeMillis() - lastLayerSelectionChangeAt,
+                () -> objectDrawerPanel, open);
+    }
+
+    /** The same for a caption on the picture, whose drawer is the caption keyframe drawer. */
+    private void doubleTapCaptionDrawer(@NonNull String key, @NonNull Runnable open) {
+        drawerDoubleTap.doubleTap(key, android.os.SystemClock.uptimeMillis() - lastLayerSelectionChangeAt,
+                () -> captionKeyframePanel, open);
+    }
 
     /**
      * Keep the canvas's own pills (Bend, Done) clear of an open drawer: tell the transform
@@ -44680,13 +44771,15 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     @Override
                     public void onDoubleTapped() {
                         // JoyRaptor 2026-07-16: double-tap the caption → its advanced UI
-                        // (style bar + the Caption Keyframes drawer).
-                        activeCaptionIsAudio = false;
-                        if (captionStyleBar != null) {
-                            captionStyleBarRequested = true;
-        captionStyleBar.setVisibility(View.VISIBLE);
-                        }
-                        openCaptionKeyframeDrawer();
+                        // (style bar + the Caption Keyframes drawer). Again closes the drawer (W1-P009).
+                        doubleTapCaptionDrawer("caption:video", () -> {
+                            activeCaptionIsAudio = false;
+                            if (captionStyleBar != null) {
+                                captionStyleBarRequested = true;
+                                captionStyleBar.setVisibility(View.VISIBLE);
+                            }
+                            openCaptionKeyframeDrawer();
+                        });
                     }
 
                     @Override
@@ -44778,12 +44871,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     }
                     @Override
                     public void onDoubleTapped() {
-                        activeCaptionIsAudio = true;
-                        if (captionStyleBar != null) {
-                            captionStyleBarRequested = true;
-        captionStyleBar.setVisibility(View.VISIBLE);
-                        }
-                        openCaptionKeyframeDrawer();
+                        doubleTapCaptionDrawer("caption:audio", () -> {
+                            activeCaptionIsAudio = true;
+                            if (captionStyleBar != null) {
+                                captionStyleBarRequested = true;
+                                captionStyleBar.setVisibility(View.VISIBLE);
+                            }
+                            openCaptionKeyframeDrawer();
+                        });
                     }
                     @Override
                     public void onLongPressed() {
@@ -44967,9 +45062,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             selectCaptionBinding(cc != null ? cc : clip, null, bindingIdx);
                         }
                         @Override public void onDoubleTapped() {
-                            Clip cc = findClipById(clip.getId());
-                            selectCaptionBinding(cc != null ? cc : clip, null, bindingIdx);
-                            openCaptionKeyframeDrawer();
+                            doubleTapCaptionDrawer("caption:" + clip.getId() + ":" + bindingIdx, () -> {
+                                Clip cc = findClipById(clip.getId());
+                                selectCaptionBinding(cc != null ? cc : clip, null, bindingIdx);
+                                openCaptionKeyframeDrawer();
+                            });
                         }
                         @Override public void onLongPressed() {
                             // Select first so the sheet edits THIS track, then offer the box
@@ -45079,9 +45176,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             selectCaptionBinding(null, ac2 != null ? ac2 : clip, bindingIdx);
                         }
                         @Override public void onDoubleTapped() {
-                            AudioClip ac2 = findAudioClipById(clip.getId());
-                            selectCaptionBinding(null, ac2 != null ? ac2 : clip, bindingIdx);
-                            openCaptionKeyframeDrawer();
+                            doubleTapCaptionDrawer("caption:" + clip.getId() + ":" + bindingIdx, () -> {
+                                AudioClip ac2 = findAudioClipById(clip.getId());
+                                selectCaptionBinding(null, ac2 != null ? ac2 : clip, bindingIdx);
+                                openCaptionKeyframeDrawer();
+                            });
                         }
                         @Override public void onLongPressed() {
                             AudioClip ac2 = findAudioClipById(clip.getId());
@@ -52702,12 +52801,13 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
 
             @Override
-            public void onPasteHtml() {
-                importSlideHtmlFromClipboard();
+            public void onPasteHtml(boolean asObject) {
+                importSlideHtmlFromClipboard(asObject);
             }
 
             @Override
-            public void onImportFile() {
+            public void onImportFile(boolean asObject) {
+                slideFileImportAsObject = asObject;
                 slideHtmlImportLauncher.launch(
                         new String[]{"text/html", "text/plain", "application/octet-stream", "*/*"});
             }
@@ -52732,7 +52832,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
         JoyToast.done(this, R.string.studio_slide_prompt_copied, Toast.LENGTH_LONG).show();
     }
 
-    private void importSlideHtmlFromClipboard() {
+    /** The import sheet's "place it as" choice, carried across the file picker (W1-P023). */
+    private boolean slideFileImportAsObject;
+
+    private void importSlideHtmlFromClipboard(boolean asObject) {
         android.content.ClipboardManager cm =
                 (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         CharSequence text = null;
@@ -52745,7 +52848,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             JoyToast.selectFirst(this, R.string.studio_toast_clipboard_is_empty_copy_the_chatbot, Toast.LENGTH_SHORT).show();
             return;
         }
-        importSlideHtml(text.toString(), "external-paste");
+        importSlideHtml(text.toString(), "external-paste", asObject);
     }
 
     /**
@@ -52754,7 +52857,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * EditScript path the in-app {@code generate_slide} tool uses. The render
      * itself happens in the background (and again at export if needed).
      */
-    private void importSlideHtml(@NonNull String raw, @NonNull String sourceLabel) {
+    private void importSlideHtml(@NonNull String raw, @NonNull String sourceLabel, boolean asObject) {
         String html = com.fadcam.ui.faditor.slides.SlideContract.stripFences(raw);
         String reason = com.fadcam.ui.faditor.slides.SlideContract.validate(html);
         if (reason != null) {
@@ -52781,10 +52884,15 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     .contentHash(html, dims[0], dims[1], durationMs);
             int insertIndex = Math.max(0, Math.min(selectedClipIndex + 1,
                     project.getTimeline().getClipCount()));
+            long startMs = editorTimeline != null ? editorTimeline.getPlayheadPositionMs()
+                    : Math.max(0, lastPlayheadAbsoluteMs);
 
             org.json.JSONObject opObj = new org.json.JSONObject();
             opObj.put("type", "ADD_GENERATED_SLIDE");
-            opObj.put("mode", com.fadcam.ui.faditor.slides.SlideContract.MODE_FULLSCREEN);
+            opObj.put("mode", asObject
+                    ? com.fadcam.ui.faditor.slides.SlideContract.MODE_OVERLAY
+                    : com.fadcam.ui.faditor.slides.SlideContract.MODE_FULLSCREEN);
+            if (asObject) opObj.put("startMs", startMs);
             opObj.put("title_or_text", "Imported slide");
             opObj.put("durationMsHint", durationMs);
             opObj.put("clipId", clipId);
@@ -52806,6 +52914,13 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     applier.apply(project, script);
             if (!result.success) {
                 JoyToast.error(this, getString(R.string.studio_fmt_slide_import_failed_1_s, result.error), Toast.LENGTH_LONG).show();
+                return;
+            }
+
+            if (asObject) {
+                finishSlideObjectImport(applier.getLastGeneratedClipId());
+                FLog.d(TAG, "Imported external slide as an object at " + startMs
+                        + "ms duration=" + durationMs + "ms source=" + sourceLabel);
                 return;
             }
 
@@ -52832,6 +52947,42 @@ public class FaditorEditorActivity extends AppCompatActivity {
             // TODO(strings)
             JoyToast.error(this, R.string.studio_toast_slide_import_failed, Toast.LENGTH_SHORT).show();
         }
+    }
+
+    /**
+     * W1-P023: the EditScript has added the slide as an overlay object at the playhead.
+     * Seat it like any new object (a free lane, top-most first, anchored to the clip it was
+     * born over), make it one undo step, then select and reveal it so it can be moved and
+     * keyed straight away. The PNG sequence renders in the background, as for AI slides.
+     */
+    private void finishSlideObjectImport(@Nullable String id) {
+        Timeline tl = project.getTimeline();
+        com.fadcam.ui.faditor.model.TextOverlayItem item = null;
+        if (id != null) {
+            for (com.fadcam.ui.faditor.model.TextOverlayItem o : tl.getTextOverlays()) {
+                if (id.equals(o.getId())) { item = o; break; }
+            }
+        }
+        if (item == null) {
+            JoyToast.error(this, R.string.studio_toast_slide_import_failed, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final com.fadcam.ui.faditor.model.TextOverlayItem added = item;
+        assignTextOverlayToFreeLane(added);
+        tl.attachOverlayToHostUnderStart(added);
+        undoManager.recordAction(new EditActions.LambdaAction(
+                getString(R.string.studio_slide_object_undo),
+                () -> project.getTimeline().addTextOverlay(added),
+                () -> project.getTimeline().removeTextOverlay(added)));
+        overlayLayer.setData(com.fadcam.ui.faditor.compositor.LayerPreviewController
+                .visibleTextOverlaysAboveVideo(tl), overlayLayerCallback());
+        syncTimelineOverlays();
+        if (editorTimeline != null) editorTimeline.invalidate();
+        refreshTotalTimeDisplay();
+        saveProjectNow();
+        renderSlidesInBackground();
+        selectAndRevealNewObject(added.getId());
+        JoyToast.done(this, R.string.studio_slide_object_added, Toast.LENGTH_SHORT).show();
     }
 
     /**

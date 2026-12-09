@@ -6825,24 +6825,29 @@ public class ExportManager {
                 processors.add(new ResamplingAudioProcessor(clipSampleRate, projectSampleRate));
                 FLog.d(TAG, "A6: PiP clip " + c.getId() + " resampled " + clipSampleRate + " → " + projectSampleRate + " Hz");
             }
-            if (c.hasVolumeKeyframes()) {
-                @SuppressWarnings("unchecked")
-                List<Clip.VolumeKeyframe> kfs = (List<Clip.VolumeKeyframe>) c.getVolumeKeyframes();
-                long[] times = new long[kfs.size()];
-                float[] vols = new float[kfs.size()];
-                for (int i = 0; i < kfs.size(); i++) {
-                    times[i] = kfs.get(i).timeMs;
-                    vols[i] = kfs.get(i).volume;
-                }
+            // W1-P015: the fade handles ramp the sound too (they already faded the picture),
+            // multiplied with the curve and offset for a cut piece the same way.
+            if (c.hasVolumeKeyframes() || c.hasMasterFade()
+                    || Math.abs(volume - 1.0f) >= 0.01f) {
                 // B1.Q: raw MULTIPLIERS now — the base rides via setVolume below,
                 VolumeAudioProcessor vp = new VolumeAudioProcessor();
                 vp.setVolume(volume);
-                vp.setVolumeEnvelope(times, vols);
+                if (c.hasVolumeKeyframes()) {
+                    @SuppressWarnings("unchecked")
+                    List<Clip.VolumeKeyframe> kfs = (List<Clip.VolumeKeyframe>) c.getVolumeKeyframes();
+                    long[] times = new long[kfs.size()];
+                    float[] vols = new float[kfs.size()];
+                    for (int i = 0; i < kfs.size(); i++) {
+                        times[i] = kfs.get(i).timeMs;
+                        vols[i] = kfs.get(i).volume;
+                    }
+                    vp.setVolumeEnvelope(times, vols);
+                }
+                if (c.hasMasterFade()) {
+                    vp.setFade(c.getMasterFadeInMs(), c.getMasterFadeOutMs(),
+                            Math.max(0, c.getTrimmedDurationMs()));
+                }
                 if (kr[0] > pipEditorStart) vp.setEnvelopeStartMs(kr[0] - pipEditorStart);
-                processors.add(vp);
-            } else if (Math.abs(volume - 1.0f) >= 0.01f) {
-                VolumeAudioProcessor vp = new VolumeAudioProcessor();
-                vp.setVolume(volume);
                 processors.add(vp);
             }
             // C1.E: FX chain on PiP audio too — one factory everywhere, one snapshot.

@@ -131,6 +131,12 @@ public final class FaceStage {
             float sp = FacePoints.spread(xyz);
             if (!Float.isNaN(sp)) raw.put(FaceCalibration.FACE_SPREAD, sp);
         }
+        float[] lifts = FacePoints.cornerLifts(cal.restPoints(), pts);
+        if (lifts != null) {                   // the mouth corners against the neutral's points: a one-sided smile
+            raw = new HashMap<>(raw);
+            raw.put(FacePoints.LIFT_LEFT, lifts[0]);
+            raw.put(FacePoints.LIFT_RIGHT, lifts[1]);
+        }
         double dt = Double.isNaN(lastT) ? 0 : Math.max(0, Math.min(0.5, t - lastT));
         lastT = t;
         FaceCalibration c = cal;

@@ -134,4 +134,17 @@
     <string name="settingshub_classic">پخوانی تنظیمات</string>
     <string name="settingshub_classic_desc">د تنظیماتو پخوانی پاڼه، تر هغه ساتل کېږي چې دا نوې پاڼه جوړه شي</string>
     <string name="settingshub_classic_names">پخوانی, زوړ, میراثي, مخکینی, fadcam, کوچنۍ اپونه</string>
+    <!-- UI1-g: hand-off animation and lobby pictures rows -->
+    <string name="settingshub_handoff">د لیږد حرکت</string>
+    <string name="settingshub_handoff_desc">Joybot ستا کار له یوې خونې بلې ته وړي. بند: خونې سمدلاسه پرانیستل کیږي.</string>
+    <string name="settingshub_handoff_names">لیږد، حرکت، انیمیشن، وړل، لیږل، د خونو تر منځ تګ، انتقال، joybot، hand-off، handoff</string>
+    <string name="settingshub_lobby_pictures">د لابي انځورونه</string>
+    <string name="settingshub_lobby_pictures_desc">هغه څه چې په لابي کې لوی کارت له هرې خونې څخه ښیي.</string>
+    <string name="settingshub_lobby_pictures_names">لابي، کارت، مخکتنه، متحرک انځور، کلیپ، ویډیو، انیمیشن، حرکت، ثابت، تیز، کلاسیک</string>
+    <string name="settingshub_lobby_pictures_sharp">تیز</string>
+    <string name="settingshub_lobby_pictures_sharp_hint">ستا د وروستي کار لنډ او نرم کلیپ په بشپړ تیزوالي</string>
+    <string name="settingshub_lobby_pictures_classic">کلاسیک</string>
+    <string name="settingshub_lobby_pictures_classic_hint">پخوانی کوچني متحرک انځورونه او ورو ښوییدنه</string>
+    <string name="settingshub_lobby_pictures_still">ثابت</string>
+    <string name="settingshub_lobby_pictures_still_hint">ستا د وروستي کار یو انځور چې هیڅکله نه حرکت کوي</string>
 </resources>

@@ -326,7 +326,9 @@ public class FaceEngineTest {
         check(shapes.sampleAt(50).get(FaceSignals.VIS) == 1f,
                 "on playback a sheet mouth steps from shape to shape (never flashes the shapes between)");
 
+        studioPasses();
         facePins();
+        oneSidedSmile();
         lids();
         leanTilt();
         near();
@@ -412,6 +414,96 @@ public class FaceEngineTest {
         check(Math.abs(g(o, FaceSignals.pointX(corner)) - so[0]) < 0.002f, "face pins: a watched point is put out with the face");
         for (int i = 0; i < 40; i++) o = st.process(null, null, t += 1 / 15.0);
         check(Math.abs(g(o, FaceSignals.pointX(corner))) < 0.002f, "face pins: a lost face lets its pins settle back to rest");
+    }
+
+    // ── Studio's Record in passes (FACE-1, 12-09): it used to replace the whole take ──
+
+    static void studioPasses() {
+        AvatarParamTrack old = new AvatarParamTrack();
+        for (long t = 0; t <= 4000; t += 100) {
+            Map<String, Float> s = new HashMap<>();
+            s.put(FaceSignals.YAW, 0.5f); s.put(FaceSignals.MOUTH, 0.2f); s.put("breath", 0.3f);
+            old.add(t, s);
+        }
+        java.util.List<String> all = java.util.Arrays.asList(FaceSignals.LANES);
+        FacePass whole = new FacePass(old, all, true);
+        for (long t = 1000; t <= 2000; t += 100) {
+            Map<String, Float> s = new HashMap<>();
+            s.put(FaceSignals.YAW, -0.5f); s.put(FaceSignals.MOUTH, 0.9f); s.put("breath", 0.7f);
+            whole.add(t, s);
+        }
+        AvatarParamTrack w = whole.finish();
+        check(Math.abs(w.sampleAt(1500).get("breath") - 0.7f) < 1e-4f && Math.abs(w.sampleAt(1500).get(FaceSignals.YAW) + 0.5f) < 1e-4f,
+                "Studio passes: every part ticked writes the whole take where it ran, breathing and the rig's own drivers too");
+        check(Math.abs(w.sampleAt(3500).get(FaceSignals.YAW) - 0.5f) < 1e-4f && Math.abs(w.sampleAt(3500).get("breath") - 0.3f) < 1e-4f,
+                "Studio passes: the take after the stretch recorded is kept (it was replaced before)");
+        FacePass mouth = new FacePass(old, java.util.Collections.singletonList(FaceSignals.LANE_MOUTH), false);
+        for (long t = 1000; t <= 2000; t += 100) {
+            Map<String, Float> s = new HashMap<>();
+            s.put(FaceSignals.YAW, -0.5f); s.put(FaceSignals.MOUTH, 0.9f); s.put("breath", 0.7f);
+            mouth.add(t, s);
+        }
+        AvatarParamTrack m = mouth.finish();
+        check(Math.abs(m.sampleAt(1500).get(FaceSignals.MOUTH) - 0.9f) < 1e-4f && Math.abs(m.sampleAt(1500).get(FaceSignals.YAW) - 0.5f) < 1e-4f
+                        && Math.abs(m.sampleAt(1500).get("breath") - 0.3f) < 1e-4f,
+                "Studio passes: a mouth-only pass changes the mouth and keeps the head and the breathing");
+    }
+
+    // ── a one-sided smile (the owner's round 2, 11-22): the tracker read a half smile on both corners almost alike ──
+
+    /** The raw face as the stage builds it from points: the lids' gaps and the face's size added (kept with a neutral). */
+    static Map<String, Float> withPoints(Map<String, Float> raw, float[] xyz) {
+        Map<String, Float> m = new HashMap<>(raw);
+        float[] gaps = com.fadcam.ui.faditor.avatar.face.FacePoints.eyeGaps(com.fadcam.ui.faditor.avatar.face.FacePoints.normalize(xyz));
+        m.put(com.fadcam.ui.faditor.avatar.face.FacePoints.GAP_LEFT, gaps[0]);
+        m.put(com.fadcam.ui.faditor.avatar.face.FacePoints.GAP_RIGHT, gaps[1]);
+        m.put(FaceCalibration.FACE_SPREAD, com.fadcam.ui.faditor.avatar.face.FacePoints.spread(xyz));
+        return m;
+    }
+
+    /** One frame through a fresh stage on {@code cal}: the face signals it puts out. */
+    static Map<String, Float> staged(FaceCalibration cal, Map<String, Float> raw, float[] xyz) {
+        return new FaceStage(cal, new FaceTuning()).process(raw, xyz, 0);
+    }
+
+    static void oneSidedSmile() {
+        float[] base = cloud();
+        Map<String, Float> rest = face();
+        FaceCalibration.Capture cap = new FaceCalibration.Capture(FaceCalibration.none(), 4);
+        for (int i = 0; i < 4; i++) cap.add(withPoints(rest, base), com.fadcam.ui.faditor.avatar.face.FacePoints.normalize(base));
+        FaceCalibration cal = cap.result();
+        // the tracker's half smile: both corners read almost alike
+        Map<String, Float> half = face("mouthSmileLeft", 0.45f, "mouthSmileRight", 0.42f);
+        float[] rightUp = base.clone();
+        rightUp[61 * 3 + 1] -= 0.006f;                     // only the person's right corner rises (the picture's left)
+        Map<String, Float> o = staged(cal, half, rightUp);
+        check(g(o, FaceSignals.SMILE_L) > 0.75f && g(o, FaceSignals.SMILE_R) < 0.2f,
+                "one-sided smile: a half smile on the right corner smiles the character's left (a reflection), not both sides ("
+                        + String.format("%.2f / %.2f", g(o, FaceSignals.SMILE_L), g(o, FaceSignals.SMILE_R)) + ")");
+        Map<String, Float> turned = staged(cal, half, posed(rightUp, 22, 10, -12, 1.1, 0.03, -0.02));
+        check(g(turned, FaceSignals.SMILE_L) > 0.75f && g(turned, FaceSignals.SMILE_R) < 0.2f,
+                "one-sided smile: still one-sided with the head turned, nodding and tilted");
+        float[] leftUp = base.clone();
+        leftUp[291 * 3 + 1] -= 0.006f;
+        Map<String, Float> other = staged(cal, half, leftUp);
+        check(g(other, FaceSignals.SMILE_R) > 0.75f && g(other, FaceSignals.SMILE_L) < 0.2f,
+                "one-sided smile: the left corner smiles the character's right");
+
+        Map<String, Float> plain = FaceMapper.map(half, cal, new FaceTuning());
+        float[] bothUp = base.clone();
+        bothUp[61 * 3 + 1] -= 0.006f;
+        bothUp[291 * 3 + 1] -= 0.0052f;                    // a full smile, a little uneven as faces are
+        Map<String, Float> full = staged(cal, half, bothUp);
+        check(Math.abs(g(full, FaceSignals.SMILE_L) - g(plain, FaceSignals.SMILE_L)) < 0.01f
+                        && Math.abs(g(full, FaceSignals.SMILE_R) - g(plain, FaceSignals.SMILE_R)) < 0.01f,
+                "one-sided smile: a full smile stays even (corners risen nearly alike leave the tracker's two sides)");
+        Map<String, Float> still = staged(cal, half, posed(base, 25, -10, 15, 1.2, 0.05, 0.03));
+        check(Math.abs(g(still, FaceSignals.SMILE_L) - g(plain, FaceSignals.SMILE_L)) < 0.01f
+                        && Math.abs(g(still, FaceSignals.SMILE_R) - g(plain, FaceSignals.SMILE_R)) < 0.01f,
+                "one-sided smile: turning the head moves no corner, so the smile is the tracker's");
+        Map<String, Float> none = staged(cal, half, null);
+        check(Math.abs(g(none, FaceSignals.SMILE_L) - g(plain, FaceSignals.SMILE_L)) < 0.01f,
+                "one-sided smile: with no points the tracker's smile is used as before");
     }
 
     // ── the lids (the owner, 11-22): eyes held shut showed a third closed, blinks barely registered ──
@@ -524,7 +616,8 @@ public class FaceEngineTest {
         double a = Math.toRadians(tiltDeg), ca = Math.cos(a), sa = Math.sin(a);
         float emx = 0.5f, emy = 0.30f + earDy, half = 0.05f;
         // ears: the person's left ear (7) on the picture's right; tipped about their middle (y in width units for the turn)
-        float[][] ears = {{ShoulderStage.EAR_L, half}, {ShoulderStage.EAR_R, -half}};
+        float[][] ears = {{ShoulderStage.EAR_L, half}, {ShoulderStage.EAR_R, -half},
+                {ShoulderStage.EYE_L, half * 0.4f}, {ShoulderStage.EYE_R, -half * 0.4f}};
         for (float[] e : ears) {
             int i = (int) e[0];
             p[i * 3] = (float) (emx + e[1] * ca);
@@ -565,6 +658,21 @@ public class FaceEngineTest {
         check(g(rightM, R) > 0.95f && g(rightM, L) < 0.02f, "shoulders: Mirror off swaps the side");
         Map<String, Float> tilt = settle(body(0, 0, 22, 0, 1, 0, 0.95f), false);
         check(g(tilt, L) < 0.02f && g(tilt, R) < 0.02f, "shoulders: tilting the head toward a shoulder is no shrug");
+        // SHR-b (12-09): with one ear hidden (behind the head, out of the picture) that ear stood for both
+        boolean oneEarOk = true;
+        for (int ear : new int[]{ShoulderStage.EAR_L, ShoulderStage.EAR_R}) {
+            for (float deg : new float[]{30f, -30f}) {
+                float[] tipped = body(0, 0, deg, 0, 1, 0, 0.95f);
+                tipped[ear * 3 + 2] = 0.1f;
+                Map<String, Float> o1 = settle(tipped, false);
+                if (g(o1, L) > 0.02f || g(o1, R) > 0.02f) oneEarOk = false;
+            }
+        }
+        check(oneEarOk, "shoulders: a head tilt with one ear hidden is no shrug (that ear used to stand for both)");
+        float[] oneEarShrug = body(0.1f, 0, 0, 0, 1, 0, 0.95f);
+        oneEarShrug[ShoulderStage.EAR_R * 3 + 2] = 0.1f;
+        Map<String, Float> o2 = settle(oneEarShrug, false);
+        check(g(o2, L) > 0.95f && g(o2, R) < 0.02f, "shoulders: with one ear hidden, a one-sided shrug still lifts only its side");
         Map<String, Float> nod = settle(body(0, 0, 0, 0.01f, 1, 0, 0.95f), false);
         check(g(nod, L) < 0.02f && g(nod, R) < 0.02f, "shoulders: a nod is no shrug");
         Map<String, Float> near = settle(body(0, 0, 0, 0, 1.35f, 0.06f, 0.95f), false);

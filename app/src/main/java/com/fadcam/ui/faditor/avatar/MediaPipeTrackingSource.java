@@ -741,7 +741,7 @@ public final class MediaPipeTrackingSource implements TrackingSource, LifecycleO
      * z in width units and y turned into width units by {@code tall} (the upright height over width).
      */
     @Nullable
-    private static float[] points(@NonNull FaceLandmarkerResult result, int rotation, float tall) {
+    static float[] points(@NonNull FaceLandmarkerResult result, int rotation, float tall) {
         if (result.faceLandmarks().isEmpty()) return null;
         List<com.google.mediapipe.tasks.components.containers.NormalizedLandmark> pts =
                 result.faceLandmarks().get(0);

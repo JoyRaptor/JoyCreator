@@ -34,7 +34,7 @@ import java.util.concurrent.Executors;
  *
  * <p>It samples {@value #STEP_MS} ms apart in the item's own time (lined up one to one with the video where the two sit
  * on the timeline, plus the nudge); {@code Acting.resample} puts the samples on the take's frames. The old rig's
- * point-at-video ({@link VideoFaceSweeper}) is left as it is.</p>
+ * point-at-video ({@link VideoFaceSweeper}) reads through the same face stage since 12-09.</p>
  */
 public final class VideoActingReader {
 

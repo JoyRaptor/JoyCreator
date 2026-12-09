@@ -134,4 +134,17 @@
     <string name="settingshub_classic">Impostazioni classiche</string>
     <string name="settingshub_classic_desc">La vecchia schermata delle impostazioni, tenuta finché questa non si assesta</string>
     <string name="settingshub_classic_names">classiche, vecchie, precedenti, fadcam, mini app</string>
+    <!-- UI1-g: hand-off animation and lobby pictures rows -->
+    <string name="settingshub_handoff">Animazione di passaggio</string>
+    <string name="settingshub_handoff_desc">Joybot porta il tuo lavoro da una stanza all\'altra. Disattivata: le stanze si aprono subito.</string>
+    <string name="settingshub_handoff_names">passaggio, animazione, portare, inviare, cambiare stanza, transizione, joybot, movimento, hand-off, handoff</string>
+    <string name="settingshub_lobby_pictures">Immagini della lobby</string>
+    <string name="settingshub_lobby_pictures_desc">Cosa riproduce la grande scheda della lobby per ogni stanza.</string>
+    <string name="settingshub_lobby_pictures_names">lobby, ingresso, scheda, anteprima, immagine in movimento, clip, video, animazione, movimento, fissa, nitida, classica</string>
+    <string name="settingshub_lobby_pictures_sharp">Nitida</string>
+    <string name="settingshub_lobby_pictures_sharp_hint">Una breve clip fluida del tuo lavoro più recente, a piena nitidezza</string>
+    <string name="settingshub_lobby_pictures_classic">Classica</string>
+    <string name="settingshub_lobby_pictures_classic_hint">Le piccole immagini in movimento di prima e la lenta deriva</string>
+    <string name="settingshub_lobby_pictures_still">Fissa</string>
+    <string name="settingshub_lobby_pictures_still_hint">Un\'immagine del tuo lavoro più recente che non si muove mai</string>
 </resources>

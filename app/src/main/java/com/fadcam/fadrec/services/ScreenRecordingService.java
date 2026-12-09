@@ -1119,7 +1119,8 @@ public class ScreenRecordingService extends Service {
             String screenName = safRecordingUri != null
                     ? new java.io.File(safRecordingUri.getPath()).getName()
                     : (RecordingStoragePaths.JoyKind.SCREEN.label + " webcam");
-            boolean joy = com.fadcam.utils.RecordingStoragePaths.isJoyFolder(this, customUriString);
+            boolean joy = com.fadcam.utils.RecordingStoragePaths.isJoyFolder(this, customUriString)
+                    || com.fadcam.utils.RecordingStoragePaths.JoyKind.ofName(screenName) != null;
             String webcamName = com.fadcam.fadrec.encoding.WebcamSegments.siblingName(
                     screenName.lastIndexOf('.') > 0 ? screenName
                             : screenName + "." + Constants.RECORDING_FILE_EXTENSION, joy);
@@ -1156,13 +1157,13 @@ public class ScreenRecordingService extends Service {
         if (pipeline == null || screenName == null) return;
         try {
             if (folder != null) {
-                String name = com.fadcam.fadrec.encoding.WebcamSegments.siblingName(screenName, false);
+                String name = com.fadcam.fadrec.encoding.WebcamSegments.siblingName(screenName, com.fadcam.utils.RecordingStoragePaths.JoyKind.ofName(screenName) != null);
                 pipeline.rollToNext(new File(folder, name).getAbsolutePath(), null, null);
                 return;
             }
             if (tree == null) return;
             boolean joy = com.fadcam.utils.RecordingStoragePaths.isJoyFolder(this,
-                    sharedPreferencesManager.getCustomStorageUri());
+                    sharedPreferencesManager.getCustomStorageUri()) || com.fadcam.utils.RecordingStoragePaths.JoyKind.ofName(screenName) != null;
             androidx.documentfile.provider.DocumentFile f = tree.createFile(
                     "video/" + Constants.RECORDING_FILE_EXTENSION,
                     com.fadcam.fadrec.encoding.WebcamSegments.siblingName(screenName, joy));

@@ -44,7 +44,9 @@ seed_picture_project || echo "seed did not finish (shots above say where)"
 # out (JoyFolderSetupActivity). Off again, as run.sh left it, so the app returns to the lobby.
 adb shell pm disable-user --user 0 com.android.documentsui >/dev/null 2>&1 || true
 # Back out of the editor (and the Library it was opened from) until the lobby's own words are on screen.
-in_lobby() { dump back_step; python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "carry on with" | grep -qv '^0$'; }
+# The Library opens over the lobby, so the lobby's words stay in the tree; the Library's sort button means "not yet".
+in_lobby() { dump back_step; python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "carry on with" | grep -qv '^0$' \
+    && python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "library_sort" | grep -qx '0'; }
 for step in 1 2 3 4 5 6 7 8; do
     in_lobby && break
     echo "back step $step: $(adb shell dumpsys activity activities | grep -m1 -E 'mResumedActivity|topResumedActivity' | tr -d '\r')"

@@ -98,6 +98,8 @@ public final class JoybotAgent {
      */
     private static final java.util.Map<String, java.util.Set<String>> LAST_FAMILIES =
             new java.util.concurrent.ConcurrentHashMap<>();
+    /** Each conversation's help topics to carry into its next request ({@link HelpPick#carry}), keyed the same way. */
+    private static final java.util.Map<String, List<String>> LAST_HELP = new java.util.concurrent.ConcurrentHashMap<>();
     private static final int TRANSCRIPT_PREVIEW = 900;
 
     /**
@@ -679,6 +681,18 @@ public final class JoybotAgent {
         @Nullable String lastAfter;
         /** RevisionGuard digest of the project as this request last saw or left it (null = not looked yet). */
         @Nullable String seenShape;
+
+        /** Whether this request's work has a shape to guard: a Studio project, or JoyBrush's / VisLab's own work. */
+        boolean guarded() {
+            return ask.projectId != null || RoomShape.guarded(ask.situation.room);
+        }
+
+        /** The shape now: the project's structure, or the room's ([RoomShape]); after one of Joybot's own steps, settled. */
+        @Nullable
+        String shapeNow(boolean afterOwnStep) {
+            if (ask.projectId != null) return RevisionGuard.digest(liveSnapshot(app, ask.projectId));
+            return afterOwnStep ? RoomShape.settled(app, ask.situation.room) : RoomShape.now(app, ask.situation.room);
+        }
         /**
          * The model this request talks to now. Starts as the person's pick; if that model is busy or
          * gone on OpenRouter, the rest of the request falls back ONCE to the free router (gap F9) —
@@ -714,6 +728,8 @@ public final class JoybotAgent {
         final java.util.Set<String> families = new java.util.LinkedHashSet<>();
         /** This request's OWN families (its words + more_tools), which the next message in the chat keeps. */
         final java.util.Set<String> ownFamilies = new java.util.LinkedHashSet<>();
+        /** The help topics this request's instructions carry (BOT2-b, {@link HelpPick}). */
+        final List<String> helpTopics = new ArrayList<>();
 
         void go() throws Exception {
             if (NetCheck.State.NONE == NetCheck.of(app)) {   // no Wi-Fi, no mobile data: no point waiting for a timeout (BOT-1, 10-28)
@@ -734,6 +750,11 @@ public final class JoybotAgent {
             }
             families.addAll(ToolRouter.followUp(ownFamilies, before));
             LAST_FAMILIES.put(ask.key(), ownFamilies);
+            // BOT2-b: only the help that fits these words (and the last message's) rides along, not the whole book.
+            List<String> helpBefore;
+            synchronized (history) { helpBefore = history.isEmpty() ? null : LAST_HELP.get(ask.key()); }
+            helpTopics.addAll(HelpPick.choose(ask.text, ask.situation.room, helpBefore));
+            LAST_HELP.put(ask.key(), HelpPick.carry(ask.text, helpBefore));
             AIChatState.liveAsk = ask.text;
             AIChatState.liveReplyBefore = lastReply();
             JSONObject retained = new JSONObject().put("role", "user").put("content", ask.imageDataUrl == null
@@ -1048,13 +1069,14 @@ public final class JoybotAgent {
             }
             // BOT-3: the person moved things since Joybot last looked, so its times and positions
             // may be stale. Hold this one step and make it read again first.
-            if (ask.projectId != null && !AgentTools.isRead(name) && !RevisionGuard.exempt(name)
-                    && RevisionGuard.moved(seenShape,
-                            RevisionGuard.digest(liveSnapshot(app, ask.projectId)))) {
+            // BOT3-c: JoyBrush's drawing and VisLab's look are guarded the same way (RoomShape).
+            if (guarded() && !AgentTools.isRead(name) && !RevisionGuard.exempt(name)
+                    && RevisionGuard.moved(seenShape, shapeNow(false))) {
+                String refusal = ask.projectId != null ? RevisionGuard.REFUSAL : RoomShape.refusal(ask.situation.room);
                 toolRan = true;
-                lastError = RevisionGuard.REFUSAL;
-                lastResult = RevisionGuard.REFUSAL;
-                ledger.ran(name, targetOf(args), RevisionGuard.REFUSAL, false);
+                lastError = refusal;
+                lastResult = refusal;
+                ledger.ran(name, targetOf(args), refusal, false);
                 return name + " → " + lastResult;
             }
             toolRan = true;
@@ -1131,7 +1153,7 @@ public final class JoybotAgent {
                     && com.fadcam.ui.faditor.ai.actions.AppActions.changes() != appChangesBefore) {
                 out.changes.add(new Change(name, shortOf(result.split("\n", 2)[0]), new ArrayList<String>(), null));
             }
-            if (ask.projectId != null) seenShape = RevisionGuard.digest(liveSnapshot(app, ask.projectId));
+            if (guarded()) seenShape = shapeNow(true);
             cardWaiting = result != null && result.startsWith("@@PROPOSAL:");
             if (cardWaiting) {
                 // The card is for the person; the model saw the raw sentinel and told them "Your
@@ -1482,6 +1504,7 @@ public final class JoybotAgent {
                             sys = sys.replace(com.fadcam.ui.faditor.ai.AIToolExecutor.getToolDescriptions(),
                                     NATIVE_NOTE);
                         }
+                        sys = HelpPick.swap(sys, helpTopics);
                         out.put(new JSONObject().put("role", "system").put("content", sys + "\n"
                                 + PromptBudget.trimContext(context(), budget().contextChars)));
                         continue;
@@ -1649,6 +1672,8 @@ public final class JoybotAgent {
             if (s.room == IdeaEngine.Room.TEXTLAB) sb.append(textLabNow());
             String pid = ask.projectId;
             if (pid == null) {
+                // BOT3-c: what the model is shown now is what its next changing step is checked against
+                if (RoomShape.guarded(s.room)) seenShape = RoomShape.now(app, s.room);
                 sb.append("No project is open.\n");
                 if (s.lastProjectName != null) {
                     sb.append("The last project the person had open is “").append(s.lastProjectName)

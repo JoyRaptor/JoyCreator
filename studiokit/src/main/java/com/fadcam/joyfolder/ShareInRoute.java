@@ -1,0 +1,77 @@
+package com.fadcam.joyfolder;
+
+import java.util.Locale;
+
+/**
+ * Which door a file shared into Joy Creator goes through, and where in the folder it lands (DR4-c).
+ *
+ * <p>Pictures, clips and sounds keep exactly the behaviour they always had (beside the open project, else
+ * the Assets folder, else the top). A drawing is new work: it lands where Joy Brush keeps its own copies
+ * (the top, by its readable name) so the Joy Brush Library lists it. A look (VisLab, TextLab, grade, caption,
+ * waveform, LUT) is a supply: it lands in {@code Supplies/Looks/}, which the Library lists under Supplies.
+ * A {@code .joypack} is not filed at all: it goes to the pack screen, which shows what it holds.</p>
+ *
+ * <p>Pure Java so the rules are tested on a plain JVM (tools/joyfolder-tests).</p>
+ */
+public final class ShareInRoute {
+
+    private ShareInRoute() {}
+
+    public enum Home {
+        /** A picture, clip or sound: the old share-in, unchanged. */
+        MEDIA,
+        /** A {@code .joybrush} drawing. */
+        DRAWING,
+        /** A look file: {@code .vis.json}, {@code .text.json}, {@code .grade.json} and the other look endings. */
+        LOOK,
+        /** A {@code .joypack}: the pack screen installs it. */
+        PACK,
+        /** A kind of file Joy Creator keeps nowhere here (a PDF, a zip that is no pack, a random binary). */
+        UNSUPPORTED
+    }
+
+    /** Which home a shared file has, from its display name and the type its sender declared (either may be null). */
+    public static Home of(String displayName, String mime) {
+        String name = displayName == null ? "" : displayName.trim();
+        String lower = name.toLowerCase(Locale.ROOT);
+        if (lower.endsWith(".joypack") && lower.length() > ".joypack".length()) return Home.PACK;
+        FileKind kind = FileKind.of(name);
+        if (kind == FileKind.DRAWING) return Home.DRAWING;
+        if (kind == FileKind.LOOK) return Home.LOOK;
+        String m = mime == null ? "" : mime.toLowerCase(Locale.ROOT);
+        if (m.startsWith("image/") || m.startsWith("video/") || m.startsWith("audio/")) return Home.MEDIA;
+        if (kind == FileKind.IMAGE || kind == FileKind.VIDEO || kind == FileKind.AUDIO) return Home.MEDIA;
+        // Nothing declared and nothing in the name: the old share-in took it, so it still does.
+        if (m.isEmpty() && kind == FileKind.OTHER) return Home.MEDIA;
+        return Home.UNSUPPORTED;
+    }
+
+    /** Which placement rule files this home. Null for homes that are not filed (PACK, UNSUPPORTED). */
+    public static Placement.What placementOf(Home h) {
+        switch (h) {
+            case MEDIA:   return Placement.What.SHARE_IN;
+            case DRAWING: return Placement.What.NEW_WORK;
+            case LOOK:    return Placement.What.SUPPLY;
+            default:      return null;
+        }
+    }
+
+    /** The supply or work kind that rule needs ({@link Placement#dirFor}'s last choice), or null. */
+    public static FileKind kindOf(Home h) {
+        switch (h) {
+            case DRAWING: return FileKind.DRAWING;
+            case LOOK:    return FileKind.LOOK;
+            default:      return null;
+        }
+    }
+
+    /**
+     * The folder a file of this home lands in, given the open work (media only) and the folder's roles. The name
+     * is the readable share-in name ({@link ReadableNames#forShareIn}); a clash is told apart by the folder
+     * ({@link JoyFolder#freeName}: "Dino 2.joybrush"). Null for homes that are not filed.
+     */
+    public static String dirFor(Home h, String workRel, FolderRoles roles) {
+        Placement.What what = placementOf(h);
+        return what == null ? null : Placement.dirFor(what, h == Home.MEDIA ? workRel : null, null, kindOf(h), roles).dir;
+    }
+}

@@ -923,10 +923,14 @@ public final class VisRenderer {
             LivingLayers.State st = living.get(L.source);
             if (!(st instanceof LivingLayers.Particles) || ((LivingLayers.Particles) st).cur == null) return;
             LivingLayers.Particles ps = (LivingLayers.Particles) st;
-            GlProgram p = program(t.vert, t.frag);
+            // Look = Sprite builds its own variant of the program (PSPRITE in both stages), so
+            // the other looks' program stays exactly as it was: no extra size on the Note 9.
+            boolean sprite = ParticleSpriteFrames.isSpriteLook(L.knobs.value(t, "look", 0f));
+            GlProgram p = sprite ? program(t.vert, t.frag, PSPRITE, PSPRITE) : program(t.vert, t.frag);
             int unit = useDrawn(p, L, px, drawOpacity);
             tex(p, "uState0", ps.cur.texs[0], unit++);
-            tex(p, "uState1", ps.cur.texs[1], unit);
+            tex(p, "uState1", ps.cur.texs[1], unit++);
+            if (sprite) particleSheet(p, L, unit);
             GLES30.glDrawArraysInstanced(GLES30.GL_TRIANGLES, 0, 6, ps.n);
         } else if (VisType.DRAW_SLIME.equals(draw)) {
             LivingLayers.State st = living.get(L.source);
@@ -958,6 +962,46 @@ public final class VisRenderer {
         GLES30.glUniform1f(p.u("uOpacity"), opacity);
         GLES30.glUniform1f(p.u("uSoft"), soft);
         drawFullscreen();
+    }
+
+    /** The Particles program's sprite variant (Look = Sprite): particles.vert / .frag PSPRITE. */
+    private static final String PSPRITE = "#define PSPRITE 1\n";
+    private final float[] sprOrder = new float[ParticleSpriteFrames.MAX_ORDER];
+
+    /**
+     * A Particles layer drawing its sprite sheet: the whole atlas on {@code unit}, the play order
+     * and the grid as uniforms; each particle works out its own frame from its age in the shader
+     * (ParticleSpriteFrames' maths). No sheet chosen = the built-in record, as a Sprite layer.
+     */
+    private void particleSheet(@NonNull GlProgram p, @NonNull CompiledScene.Layer L, int unit) {
+        SpriteLayers.Sheet sh = sprites.sheet(L, spriteSource);
+        tex(p, "uSheet", sh.tex, unit);
+        SpriteAtlas a = sh.atlas;
+        VisType t = L.type;
+        int n = 0;
+        float fps = 0f, mode = 0f, cols = 1f, aspect = 1f;
+        float stepX = 0f, stepY = 0f, gutX = 0.5f, gutY = 0.5f, cellW = 0f, cellH = 0f;
+        if (a != null) {
+            n = ParticleSpriteFrames.packOrder(a.order, sprOrder);
+            fps = ParticleSpriteFrames.packedFps(a.order.length, a.fps, L.knobs.value(t, "spriteFps", 0f));
+            mode = ParticleSpriteFrames.mode(Math.round(L.knobs.value(t, "spritePlay", 0f)), a.pingpong);
+            float bw = a.bitmap.getWidth(), bh = a.bitmap.getHeight();
+            cols = a.cols;
+            aspect = a.aspect();
+            stepX = (a.cellW + 2f * a.gutter) / bw;
+            stepY = (a.cellH + 2f * a.gutter) / bh;
+            gutX = a.gutter / bw;
+            gutY = a.gutter / bh;
+            cellW = a.cellW / bw;
+            cellH = a.cellH / bh;
+        }
+        int l;
+        if ((l = p.u("uSprA")) >= 0) GLES30.glUniform4f(l, n, fps, mode, L.knobs.value(t, "spriteLife", 0f) > 0.5f ? 1f : 0f);
+        if ((l = p.u("uSprB")) >= 0) GLES30.glUniform4f(l, L.knobs.value(t, "spriteTurn", 0f) > 0.5f ? 1f : 0f,
+                Math.max(0f, Math.min(1f, L.knobs.value(t, "spriteTint", 0f))), cols, aspect);
+        if ((l = p.u("uSprGrid")) >= 0) GLES30.glUniform4f(l, stepX, stepY, gutX, gutY);
+        if ((l = p.u("uSprCell")) >= 0) GLES30.glUniform2f(l, cellW, cellH);
+        if ((l = p.u("uSprOrder[0]")) >= 0 && n > 0) GLES30.glUniform4fv(l, (n + 3) / 4, sprOrder, 0);
     }
 
     private int instances(@NonNull CompiledScene.Layer L) {
@@ -1070,13 +1114,19 @@ public final class VisRenderer {
 
     /** {@code defines}: lines put ahead of the fragment shader to build a smaller variant of it. */
     GlProgram program(@NonNull String vert, @NonNull String frag, @NonNull String defines) {
-        String key = vert + "|" + frag + (defines.isEmpty() ? "" : "|" + defines);
+        return program(vert, frag, "", defines);
+    }
+
+    /** As above, with lines ahead of the vertex shader too ({@code vertDefines}). */
+    GlProgram program(@NonNull String vert, @NonNull String frag, @NonNull String vertDefines, @NonNull String defines) {
+        String key = vert + "|" + frag + (defines.isEmpty() ? "" : "|" + defines)
+                + (vertDefines.isEmpty() ? "" : "|v:" + vertDefines);
         GlProgram p = programs.get(key);
         if (p != null) return p;
         String bad = brokenPrograms.get(key);
         if (bad != null) throw new IllegalStateException(bad);
         try {
-            p = GlProgram.link(key, lib.assemble(vert), lib.assemble(frag, defines));
+            p = GlProgram.link(key, lib.assemble(vert, vertDefines), lib.assemble(frag, defines));
         } catch (RuntimeException e) {
             brokenPrograms.put(key, String.valueOf(e.getMessage()));
             throw e;

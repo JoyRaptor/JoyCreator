@@ -401,7 +401,7 @@ final class KnobPanel extends LinearLayout {
         }
         layerColours(c, s, L);
         if (VisType.DRAW_IMAGE.equals(t.draw)) pictureRow(c, t, L);
-        if (VisType.DRAW_SPRITE.equals(t.draw)) spriteSheet(c, L);
+        if (VisType.DRAW_SPRITE.equals(t.draw) || spriteParticles(t, L)) spriteSheet(c, L);
         buildKnobs(t, knobsOf(L));
         String group = null;
         for (VisKnob k : types.layer.knobs) {
@@ -732,6 +732,13 @@ final class KnobPanel extends LinearLayout {
         }
         row.addView(pills, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
         body.addView(row);
+    }
+
+    /** A Particles layer whose Look is Sprite: it keeps a sheet as a Sprite layer does. */
+    private static boolean spriteParticles(@NonNull VisType t, @NonNull JsonObject L) {
+        if (!VisType.DRAW_PARTICLES.equals(t.draw)) return false;
+        VisKnob look = t.knob("look");
+        return look != null && com.fadcam.vislab.gl.ParticleSpriteFrames.isSpriteLook(base(knobsOf(L), look));
     }
 
     private void spriteSheet(@NonNull Context c, @NonNull JsonObject L) {

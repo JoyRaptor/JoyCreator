@@ -23,7 +23,8 @@ import java.util.Set;
 /**
  * The GPU side of Sprite layers: one sheet texture and one {@link SpriteClock} per layer. The
  * sheet comes from the host's {@link VisRenderer.SpriteSource}, once per sheet and clip (the
- * layer's {@code sheet} and {@code clip}); a different one swaps it. GL thread only.
+ * layer's {@code sheet} and {@code clip}); a different one swaps it. Particles layers whose Look is
+ * Sprite keep their sheet here too ({@link #sheet}). GL thread only.
  */
 final class SpriteLayers {
 
@@ -42,22 +43,21 @@ final class SpriteLayers {
         final SpriteClock clock = new SpriteClock();
     }
 
+    /** A Particles layer's sheet (Look = Sprite): the whole atlas, each particle picks its frame. */
+    static final class Sheet {
+        int tex;
+        @Nullable SpriteAtlas atlas;
+    }
+
     private final IdentityHashMap<Object, Slot> slots = new IdentityHashMap<>();
     private final Frame frame = new Frame();
+    private final Sheet sheetOut = new Sheet();
 
     /** The frame layer {@code L} shows at {@code time} of the look's clock. */
     @NonNull
     Frame frame(@NonNull CompiledScene.Layer L, @Nullable VisRenderer.SpriteSource src,
                 @NonNull Features f, double time, @Nullable VisRenderer.HitCounter hits) {
-        Slot s = slots.get(L.source);
-        if (s == null) {
-            s = new Slot();
-            slots.put(L.source, s);
-        }
-        JsonElement sheet = L.source.get("sheet");
-        JsonElement c = L.source.get("clip");
-        String clip = c != null && c.isJsonPrimitive() ? c.getAsString() : "";
-        if (s.tex == 0 || s.sheet != sheet || !clip.equals(s.clip)) load(s, src, sheet, clip);
+        Slot s = slot(L, src);
         SpriteAtlas a = s.atlas;
         frame.tex = s.tex;
         if (a == null) {
@@ -78,6 +78,34 @@ final class SpriteLayers {
         a.rect(a.order[Math.max(0, Math.min(a.order.length - 1, at))], frame.rect);
         frame.aspect = a.aspect();
         return frame;
+    }
+
+    /**
+     * Layer {@code L}'s sheet as one texture, loaded exactly as a Sprite layer's is (its
+     * {@code sheet} and {@code clip}; none = the built-in record). No clock: a Particles layer
+     * times each particle's frame from its own age, in the shader.
+     */
+    @NonNull
+    Sheet sheet(@NonNull CompiledScene.Layer L, @Nullable VisRenderer.SpriteSource src) {
+        Slot s = slot(L, src);
+        sheetOut.tex = s.tex;
+        sheetOut.atlas = s.atlas;
+        return sheetOut;
+    }
+
+    /** The layer's slot, its sheet (re)loaded when the layer now names another sheet or clip. */
+    @NonNull
+    private Slot slot(@NonNull CompiledScene.Layer L, @Nullable VisRenderer.SpriteSource src) {
+        Slot s = slots.get(L.source);
+        if (s == null) {
+            s = new Slot();
+            slots.put(L.source, s);
+        }
+        JsonElement sheet = L.source.get("sheet");
+        JsonElement c = L.source.get("clip");
+        String clip = c != null && c.isJsonPrimitive() ? c.getAsString() : "";
+        if (s.tex == 0 || s.sheet != sheet || !clip.equals(s.clip)) load(s, src, sheet, clip);
+        return s;
     }
 
     private void load(@NonNull Slot s, @Nullable VisRenderer.SpriteSource src,

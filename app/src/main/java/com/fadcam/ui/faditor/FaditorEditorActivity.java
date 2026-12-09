@@ -6341,12 +6341,23 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
             markerState.points.clear(); markerState.points.addAll(reconciled);
         }
+        // STU-5h: the project moved onto the overlap clock as it loaded (OverlapMigration); the marks were left at
+        // their old times, up to a blend late after each transition. They follow the footage once, both sidecars
+        // and the project are saved now, so the next open neither migrates nor moves them again.
+        java.util.Map<String, Long>[] clockChange = project.getTimeline().takeClockChange();
+        boolean marksFollowedClock = clockChange != null
+                && com.fadcam.ui.faditor.markers.MarkerClockShift.apply(markerState, clockChange[0], clockChange[1]);
         regionDraft.clear();
         refreshRegionChip();
         markerState.normalize(markerDurationMs());
         java.util.List<Long> canonicalOffsets = new java.util.ArrayList<>();
         for (com.fadcam.ui.faditor.markers.MarkerWorkspace.Point p : markerState.sortedPoints()) canonicalOffsets.add(p.timeMs);
         project.setBookmarksMs(canonicalOffsets);
+        if (marksFollowedClock) {
+            com.fadcam.ui.faditor.markers.MarkerWorkspaceStore.save(markerDir, markerState);
+            com.fadcam.ui.faditor.project.BookmarkStore.save(markerDir, canonicalOffsets);
+            saveProjectNow();
+        }
         editorTimeline.setMarkerFrameRate(projectFps());
         editorTimeline.setMarkerWorkspace(markerState);
         editorTimeline.setMarkerInteractionListener(new EditorTimelineView.MarkerInteractionListener() {
@@ -12462,6 +12473,24 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     });
     }
 
+    /**
+     * W1-P018: hand the report shown in the details dialog to Android's share sheet. Nothing leaves without the
+     * person tapping Send and then choosing where it goes (mail, a chat, a note); the app never uploads it itself.
+     * Exactly the text the dialog shows is what is sent.
+     */
+    private void sendExportFailureReport(@NonNull String report) {
+        try {
+            android.content.Intent send = new android.content.Intent(android.content.Intent.ACTION_SEND);
+            send.setType("text/plain");
+            send.putExtra(android.content.Intent.EXTRA_SUBJECT, getString(R.string.studio_ui_send_report_subject));
+            send.putExtra(android.content.Intent.EXTRA_TEXT, report);
+            startActivity(android.content.Intent.createChooser(send, getString(R.string.studio_ui_send_report)));
+        } catch (Exception e) {
+            FLog.e(TAG, "Could not open the share sheet for the failure report: " + e);
+            JoyToast.error(this, R.string.studio_ui_send_report_failed, android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+
     private void exportUiOnError(@Nullable String errorMessage) {
         exportUiOnError(errorMessage, null);
     }
@@ -12561,7 +12590,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         b.setNeutralButton(R.string.studio_ui_details, (dlg, w) -> {
                             StudioDialog.builder(FaditorEditorActivity.this)
                                     .setTitle(R.string.studio_ui_export_error_details)
-                                    .setMessage(report)
+                                    .setMessage(report + "\n\n" + getString(R.string.studio_ui_send_report_note))
+                                    .setNeutralButton(R.string.studio_ui_send_report, (d3, w3) -> sendExportFailureReport(report))
                                     .setPositiveButton(R.string.studio_ui_copy, (d2, w2) -> {
                                         android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
                                         if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("Export error", report));
@@ -45936,6 +45966,15 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final String before = captureEditorUndoSnapshot();
         if (overlap) com.fadcam.ui.faditor.model.OverlapMigration.on(tl);
         else com.fadcam.ui.faditor.model.OverlapMigration.off(tl);
+        // STU-5h: the marks move with the footage too, inside this same step (the snapshot holds the marks, so one
+        // Undo puts them back with the clips).
+        java.util.Map<String, Long>[] clockChange = tl.takeClockChange();
+        if (clockChange != null && markerState != null && project.getId().equals(markerProjectId)) {
+            com.fadcam.ui.faditor.markers.MarkerWorkspace.State movedMarks = markerState.copy();
+            if (com.fadcam.ui.faditor.markers.MarkerClockShift.apply(movedMarks, clockChange[0], clockChange[1])) {
+                applyMarkerState(movedMarks);
+            }
+        }
         undoManager.recordSnapshotStep(getString(R.string.studio_settings_overlap_title), before);
         if (editorTimeline != null) {
             editorTimeline.setTimeline(tl, selectedClipIndex);

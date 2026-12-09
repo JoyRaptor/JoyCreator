@@ -1482,6 +1482,9 @@ public final class JoybotAgent {
                             sys = sys.replace(com.fadcam.ui.faditor.ai.AIToolExecutor.getToolDescriptions(),
                                     NATIVE_NOTE);
                         }
+                        // BOT2-b: the help that fits this request, not the whole book (~56,000
+                        // characters). A chat restored with an older book keeps it as it was.
+                        sys = sys.replace(HelpBook.forModel(), HelpBook.forModel(helpQuestion()));
                         out.put(new JSONObject().put("role", "system").put("content", sys + "\n"
                                 + PromptBudget.trimContext(context(), budget().contextChars)));
                         continue;
@@ -1578,6 +1581,26 @@ public final class JoybotAgent {
         }
 
         /** A message the person wrote (a request starts here), not a tool result or a nudge. */
+        /**
+         * What the help is chosen for: this request's words and the person's message before it, so
+         * a follow-up ("and where is that?") still gets the topic it follows.
+         */
+        @NonNull
+        private String helpQuestion() {
+            StringBuilder q = new StringBuilder(ask.text);
+            synchronized (history) {
+                int found = 0;
+                for (int i = history.size() - 1; i >= 0 && found < 2; i--) {
+                    JSONObject m = history.get(i);
+                    if (!isPersonMessage(m)) continue;
+                    found++;
+                    String c = m.optString("content", "");
+                    if (!c.equals(ask.text)) q.append('\n').append(c);
+                }
+            }
+            return q.toString();
+        }
+
         private boolean isPersonMessage(@NonNull JSONObject m) {
             if (!"user".equals(m.optString("role"))) return false;
             String c = m.optString("content", "");

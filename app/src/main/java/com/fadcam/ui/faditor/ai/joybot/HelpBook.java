@@ -1508,10 +1508,81 @@ public final class HelpBook {
                 || t.startsWith("what can you do") || t.startsWith("help me find");
     }
 
+    /** BOT2-b: at most this many help answers go with one request... */
+    public static final int FIT_TOPICS = 8;
+    /** ...and at most about this many characters of them. */
+    public static final int FIT_CHARS = 6000;
+
+    private static final String MODEL_HEADER = "HOW THE APP IS LAID OUT (use these exact names when explaining):\n";
+    private static final java.util.Set<String> COMMON = new java.util.HashSet<>(java.util.Arrays.asList(
+            "the", "and", "for", "you", "your", "with", "this", "that", "then", "tap", "taps", "open", "opens",
+            "from", "into", "what", "how", "can", "does", "are", "there", "here", "where", "make", "want", "have",
+            "has", "its", "it's", "one", "all", "any", "not", "but", "out", "use", "get", "put", "like", "just",
+            "when", "will", "would", "could", "should", "please", "joybot", "app", "joy", "creator", "me", "my"));
+
+    /**
+     * BOT2-b: only the help answers that fit {@code question}, for one request. The whole book is
+     * about 56,000 characters; sent on every request it crowded small models and cost every
+     * person on a paid model. A topic fits when one of its question keys is in the words
+     * (weighted by the key's length, as {@link #find} weighs them), or when at least two of the
+     * question's own words appear in its answer. Best first, book order among equals, at most
+     * {@link #FIT_TOPICS} and about {@link #FIT_CHARS}. With nothing fitting, the model is told
+     * to say so rather than invent a button.
+     */
+    @NonNull
+    public static String forModel(@Nullable String question) {
+        String q = question == null ? "" : " " + question.toLowerCase(Locale.US)
+                .replaceAll("[“”\"?!.,]", " ").replaceAll("\\s+", " ") + " ";
+        java.util.Set<String> words = new java.util.HashSet<>();
+        for (String w : q.split("[^a-z0-9']+")) if (w.length() >= 3 && !COMMON.contains(w)) words.add(w);
+
+        List<Topic> shownTopics = new ArrayList<>();
+        for (Topic t : TOPICS) if (shown(t)) shownTopics.add(t);
+        final int[] score = new int[shownTopics.size()];
+        List<Integer> order = new ArrayList<>();
+        for (int i = 0; i < shownTopics.size(); i++) {
+            Topic t = shownTopics.get(i);
+            int s = 0;
+            for (String k : t.keys) {
+                boolean hit = k.length() <= 3 ? q.contains(" " + k) : q.contains(k);
+                if (hit) s = Math.max(s, 10 * k.length());
+            }
+            if (s == 0) {
+                java.util.Set<String> answerWords = new java.util.HashSet<>(
+                        java.util.Arrays.asList(t.answer.toLowerCase(Locale.US).split("[^a-z0-9']+")));
+                int shared = 0;
+                for (String w : words) if (answerWords.contains(w)) shared++;
+                if (shared >= 2) s = shared;
+            }
+            score[i] = s;
+            if (s > 0) order.add(i);
+        }
+        java.util.Collections.sort(order, (a, b) -> score[a] != score[b] ? Integer.compare(score[b], score[a])
+                : Integer.compare(a, b));
+
+        StringBuilder b = new StringBuilder(MODEL_HEADER);
+        List<String> seen = new ArrayList<>();
+        int chars = 0;
+        for (int i : order) {
+            String a = shownTopics.get(i).answer;
+            if (seen.contains(a)) continue;
+            if (seen.size() >= FIT_TOPICS || (!seen.isEmpty() && chars + a.length() > FIT_CHARS)) break;
+            seen.add(a);
+            chars += a.length();
+            b.append("- ").append(a).append('\n');
+        }
+        b.append(seen.isEmpty()
+                ? "(No help answer fits this request.)"
+                : "(Only the help that fits this request is listed.)");
+        b.append(" If you are not sure where a button is, say so and suggest asking \"how do I ...\";"
+                + " never invent a button or a menu.\n");
+        return b.toString();
+    }
+
     /** A compact index for the model, so its "how do I" answers name the real buttons. */
     @NonNull
     public static String forModel() {
-        StringBuilder b = new StringBuilder("HOW THE APP IS LAID OUT (use these exact names when explaining):\n");
+        StringBuilder b = new StringBuilder(MODEL_HEADER);
         List<String> seen = new ArrayList<>();
         for (Topic t : TOPICS) {
             if (!shown(t) || seen.contains(t.answer)) continue;

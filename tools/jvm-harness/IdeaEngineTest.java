@@ -666,9 +666,34 @@ public class IdeaEngineTest {
                     t == null ? "null" : t.id);
             check("help A6: nor in the model's index",
                     !com.fadcam.ui.faditor.ai.joybot.HelpBook.forModel().contains("tap Screenshot"), "");
+            check("help BOT2-b: a fitting request leaves the hidden answer out too",
+                    !com.fadcam.ui.faditor.ai.joybot.HelpBook.forModel("how do I take a screenshot").contains("tap Screenshot"), "");
             com.fadcam.launch.LaunchList.set(null);
             eq("help A6: back when not listed", "capture_screenshot",
                     com.fadcam.ui.faditor.ai.joybot.HelpBook.find("how do I take a screenshot").id);
+            {
+                // BOT2-b: each request carries only the help that fits it, not the whole book.
+                String all = com.fadcam.ui.faditor.ai.joybot.HelpBook.forModel();
+                String pill = com.fadcam.ui.faditor.ai.joybot.HelpBook.forModel("what is the little pill at the top");
+                String bgKey = com.fadcam.ui.faditor.ai.joybot.HelpBook.forModel("how do I remove the background of my sheet");
+                String none = com.fadcam.ui.faditor.ai.joybot.HelpBook.forModel("zzqx");
+                String edit = com.fadcam.ui.faditor.ai.joybot.HelpBook.forModel("cut the silences out of this clip");
+                check("help BOT2-b: the whole book is big (the cost this fixes)", all.length() > 20000, all.length() + " chars");
+                check("help BOT2-b: a fitting request is far smaller than the book",
+                        pill.length() < all.length() / 4 && pill.length() <= com.fadcam.ui.faditor.ai.joybot.HelpBook.FIT_CHARS + 600,
+                        pill.length() + " of " + all.length());
+                check("help BOT2-b: the pill question carries the pill answer", pill.contains("small pill at the top"), pill);
+                check("help BOT2-b: the sheet background question carries the Bg key answer", bgKey.contains("tap Bg key"), bgKey);
+                check("help BOT2-b: and not an unrelated answer", !bgKey.contains("small pill at the top"), "");
+                check("help BOT2-b: nothing fitting says so (no invented buttons)",
+                        none.contains("No help answer fits") && none.contains("never invent"), none);
+                check("help BOT2-b: same header the stored prompt starts with", pill.startsWith(all.substring(0, all.indexOf('\n') + 1)), "");
+                check("help BOT2-b: an edit order finds its help by words", edit.contains("silence") || edit.contains("Silence"), edit);
+                int lines = 0;
+                for (String l : com.fadcam.ui.faditor.ai.joybot.HelpBook.forModel("how do I export add text sprite sound record").split("\n"))
+                    if (l.startsWith("- ")) lines++;
+                check("help BOT2-b: never more than FIT_TOPICS answers", lines <= com.fadcam.ui.faditor.ai.joybot.HelpBook.FIT_TOPICS, lines + "");
+            }
             // Help gaps from STATE (cloud job 20, 12-03): every feature landed this week answers a question.
             String[][] gapHelp = {
                     {"how do I export just from the playhead to the end", "export_range"},

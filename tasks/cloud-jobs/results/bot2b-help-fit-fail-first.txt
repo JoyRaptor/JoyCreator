@@ -1,0 +1,5 @@
+FAIL  help BOT2-b: a fitting request is far smaller than the book   56808 of 56808
+FAIL  help BOT2-b: and not an unrelated answer   
+FAIL  help BOT2-b: nothing fitting says so (no invented buttons)   HOW THE APP IS LAID OUT (use these exact names when explaining):
+FAIL  help BOT2-b: never more than FIT_TOPICS answers   233
+2033 passed, 4 failed

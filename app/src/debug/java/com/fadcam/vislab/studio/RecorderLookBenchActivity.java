@@ -31,13 +31,13 @@ public final class RecorderLookBenchActivity extends Activity {
         if (look == null) look = "northern-lights";
         final String id = look;
         final int seconds = getIntent().getIntExtra("seconds", 8);
-        new Thread(() -> run(id, seconds), "recorder-look-bench").start();
+        final int bw = getIntent().getIntExtra("w", 1080), bh = getIntent().getIntExtra("h", Math.round(1920 * 0.18f));
+        new Thread(() -> run(id, seconds, bw, bh), "recorder-look-bench").start();
     }
 
-    private void run(String lookId, int seconds) {
+    private void run(String lookId, int seconds, int w, int h) {
         final int rate = 48000;
         final RecorderLook rl = new RecorderLook(this, lookId, rate);
-        final int w = 1080, h = Math.round(1920 * 0.18f);
         File dir = new File(getFilesDir(), "recorder-look-bench");
         if (dir.isDirectory()) for (File f : dir.listFiles()) f.delete();
         dir.mkdirs();

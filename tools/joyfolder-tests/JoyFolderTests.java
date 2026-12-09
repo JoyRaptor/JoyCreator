@@ -916,6 +916,12 @@ public final class JoyFolderTests {
         eq("couldn't read the shared file", SpaceErrors.plain(new IOException("couldn't read the shared file")));
         eq("an unknown problem", SpaceErrors.plain(new IOException()));
         eq("an unknown problem", SpaceErrors.plain(null));
+        // a refused read says so in plain words, never the system's "has no access to content://..." (12-09)
+        String refused = SpaceErrors.plain(new SecurityException("com.fadcam.beta has no access to content://media/external/images/media/1"));
+        check(refused.startsWith("the app it came from didn't let Joy Creator read it"), "refused read in plain words: " + refused);
+        check(!refused.contains("content://"), "no link on screen");
+        check(SpaceErrors.isRefusedRead(new RuntimeException("wrapper", new SecurityException("x"))), "refused read through a cause chain");
+        check(!SpaceErrors.isRefusedRead(new IOException("couldn't read the shared file")), "an ordinary failure is not a refused read");
     }
 
     /** FILE-1, Space's "Move unused to Trash": a file now in use is left alone; one failure does not stop or hide the rest. */

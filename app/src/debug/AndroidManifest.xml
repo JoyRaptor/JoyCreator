@@ -20,6 +20,15 @@
             android:showWhenLocked="true"
             android:turnScreenOn="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- W1-P042: a VisLab look driven as the screen recorder drives it, on the real GPU, no recording needed;
+             adb shell am start -n com.fadcam.beta/com.fadcam.vislab.studio.RecorderLookBenchActivity -e look northern-lights
+             results: adb logcat -s RecorderLookBench -->
+        <activity
+            android:name="com.fadcam.vislab.studio.RecorderLookBenchActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <!-- Joybot benchmark, live runs with the app's own saved key (tools/jvm-harness/joybot-bench, -\-phone) -->
         <activity
             android:name="com.fadcam.ui.faditor.ai.joybot.JoybotBenchActivity"

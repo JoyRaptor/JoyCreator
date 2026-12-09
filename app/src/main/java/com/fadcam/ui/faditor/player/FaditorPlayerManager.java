@@ -206,10 +206,17 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
         releasePlayer();
     }
 
+    /**
+     * Drop the gapless engine and give the screen back to the legacy player. The engine's
+     * {@code prepareTimeline} took the PlayerView ({@code view.setPlayer(enginePlayer)}); without
+     * handing it back, an edit that ends gapless playback (a transition, 2026-12-09 Note 9) left
+     * the screen on the released engine's last frame while the legacy player played unseen.
+     */
     private void releaseGaplessEngine() {
         if (gaplessEngine != null) {
             gaplessEngine.releasePlayer();
             gaplessEngine = null;
+            if (playerView != null && player != null) playerView.setPlayer(player);
         }
     }
 
@@ -223,8 +230,7 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
         gaplessEngine = new MasterPlaybackEngine(context, gaplessResolver, gaplessSeamListener);
         configureEngine(gaplessEngine);
         if (!gaplessEngine.prepareTimeline(gaplessTimeline, playerView)) {
-            gaplessEngine.releasePlayer();
-            gaplessEngine = null;
+            releaseGaplessEngine();
             return;
         }
         attachRegisteredListenersToEngine();
@@ -344,8 +350,7 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
         boolean ok = playerView != null
                 && gaplessEngine.prepareTimeline(timeline, playerView);
         if (!ok) {
-            gaplessEngine.releasePlayer();
-            gaplessEngine = null;
+            releaseGaplessEngine();
             FLog.w(TAG, "Gapless prepare failed; using legacy path");
         } else {
             // The gapless engine owns the PlayerView surface now. Pause/park the legacy
@@ -416,8 +421,7 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
         }
         if (!MasterPlaybackEngine.isEligible(gaplessTimeline, gaplessResolver)) {
             if (gaplessEngine != null) {
-                gaplessEngine.releasePlayer();
-                gaplessEngine = null;
+                releaseGaplessEngine();
                 FLog.i(TAG, "Project no longer gapless-eligible; reverting to legacy path");
             }
             return;
@@ -429,8 +433,7 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
         configureEngine(gaplessEngine);
         boolean ok = gaplessEngine.prepareTimeline(gaplessTimeline, playerView);
         if (!ok) {
-            gaplessEngine.releasePlayer();
-            gaplessEngine = null;
+            releaseGaplessEngine();
             return;
         }
         attachRegisteredListenersToEngine();
@@ -697,8 +700,7 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
                 if (player != null) player.pause();
                 return;
             }
-            gaplessEngine.releasePlayer();
-            gaplessEngine = null;
+            releaseGaplessEngine();
         }
         if (player == null && currentClip != null) {
             loadClip(currentClip);

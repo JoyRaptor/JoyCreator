@@ -580,6 +580,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
 
     /** What the pen's buttons do (R42). The screen loads the person's own map; until it does, the defaults. */
     var penButtons: PenButtonMap = PenButtonMap.DEFAULT
+    /** W1-P030: a pen-button tap the canvas does not do itself (anything but the eyedropper). Main thread. */
+    var onPenButtonTap: ((PenAction) -> Unit)? = null
 
     /** The colour a new stroke starts with: the override if there is one, else the brush's. */
     val strokeColor: Int get() = colorArgb ?: brush.argb
@@ -2113,9 +2115,12 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 buttonDown = false
                 penUpAt = SystemClock.uptimeMillis()
                 val quick = SystemClock.uptimeMillis() - buttonDownAt <= Eyedropper.PEN_BUTTON_TAP_MS
-                if (quick && !buttonMoved &&
-                    penButtons.tapActionFor(PenButton.bit(PenButton.BIT_STYLUS_PRIMARY)) == PenAction.EYEDROPPER) {
-                    sampleAt(ev.x, ev.y) { argb -> take(argb) }
+                if (quick && !buttonMoved) {
+                    when (val tap = penButtons.tapActionFor(PenButton.bit(PenButton.BIT_STYLUS_PRIMARY))) {
+                        PenAction.EYEDROPPER -> sampleAt(ev.x, ev.y) { argb -> take(argb) }
+                        PenAction.NONE -> Unit
+                        else -> onPenButtonTap?.invoke(tap) // W1-P030: Undo, Redo, knife lay/scrape, colour pair
+                    }
                 }
             } else if (action == MotionEvent.ACTION_CANCEL) {
                 buttonDown = false

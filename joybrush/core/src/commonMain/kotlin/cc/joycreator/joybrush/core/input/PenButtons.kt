@@ -105,7 +105,9 @@ enum class PenAction(val style: Style) {
     REDO(Style.TAP),
     TOGGLE_CHROME(Style.TAP),
     BRUSH_PREV(Style.TAP),
-    BRUSH_NEXT(Style.TAP);
+    BRUSH_NEXT(Style.TAP),
+    KNIFE_MODE(Style.TAP), // W1-P030: a palette knife in hand switches between laying paint and scraping it
+    SWAP_COLOURS(Style.TAP); // W1-P030: the colour pair swaps, so the second colour loads into the brush
 
     enum class Style { HOLD, TAP, EITHER }
 }
@@ -401,6 +403,9 @@ class PenButtonMap private constructor(
          * naming it is a compile error here, which is the "no action without a test" rule enforced
          * by the compiler instead of by discipline.
          */
+        /** The words a settings screen shows for [action] (the same words a refusal uses). */
+        fun nameOf(action: PenAction): String = label(action)
+
         private fun label(action: PenAction): String = when (action) {
             PenAction.NONE -> "None"
             PenAction.LASSO -> "Lasso"
@@ -412,6 +417,8 @@ class PenButtonMap private constructor(
             PenAction.TOGGLE_CHROME -> "Toggle the panels"
             PenAction.BRUSH_PREV -> "Previous brush"
             PenAction.BRUSH_NEXT -> "Next brush"
+            PenAction.KNIFE_MODE -> "Knife: lay or scrape"
+            PenAction.SWAP_COLOURS -> "Swap the colour pair"
         }
     }
 }

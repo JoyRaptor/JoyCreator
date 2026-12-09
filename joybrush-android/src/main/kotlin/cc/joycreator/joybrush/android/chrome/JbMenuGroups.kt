@@ -11,7 +11,7 @@ object JbMenuGroups {
     /** The groups in the spec's order. [glyph] is the placeholder until ART-1's `ic_jb_group_<id>` arrives. */
     enum class Group(val id: String, val title: String, val glyph: String, val about: String) {
         BRUSH("brush", "Brush", "B", "This brush's settings, and whether it makes lines"),
-        PEN("pen", "Pen", "P", "Stabilizer and smoothing: how the pen's line is steadied"),
+        PEN("pen", "Pen", "P", "Stabilizer, the pen button's tap and smoothing"),
         TILT("tilt", "Tilt", "T", "The tilt pad, and tipping the paper with the phone"),
         PAINT("paint", "Paint physics", "Pp", "How paint behaves: washes, drying, paper grain and fibres, water detail"),
         FILES("files", "Files", "F", "Save a copy, open, recent drawings, export"),
@@ -27,6 +27,7 @@ object JbMenuGroups {
         "brush.settings" to Group.BRUSH,
         "brush.lines" to Group.BRUSH,
         "pen.stabilizer" to Group.PEN,
+        "pen.button" to Group.PEN, // W1-P030
         "pen.smoothing" to Group.PEN,
         "tilt.pad" to Group.TILT,
         "tilt.phone" to Group.TILT,

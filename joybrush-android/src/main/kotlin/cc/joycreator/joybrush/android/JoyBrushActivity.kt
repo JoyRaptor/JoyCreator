@@ -646,6 +646,8 @@ class JoyBrushActivity : Activity() {
         val fillPreview=cc.joycreator.joybrush.android.board.FillPenPreview(this,canvas.view)
         root.addView(fillPreview,FrameLayout.LayoutParams(MATCH,MATCH))
         canvas.onFillPreview={ fillPreview.state=it }
+        canvas.penButtons = penTricks.map
+        canvas.onPenButtonTap = { penTricks.run(it) }
         // The eyedropper's ring is drawn over the canvas and is exactly its size, so the canvas's own coordinates are the ring's.
         root.addView(ring, FrameLayout.LayoutParams(MATCH, MATCH))
         // The pinned reference floats over the drawing, full-bleed like it, under the chrome. It is a view, never a layer.
@@ -1612,6 +1614,11 @@ class JoyBrushActivity : Activity() {
                     controller.openStabilizer()
                 })
             }
+            // W1-P030: what a tap of the S Pen's side button does.
+            box.addView(menuRow("Pen button: ${cc.joycreator.joybrush.core.input.PenButtonMap.nameOf(penTricks.tapAction)}…",
+                "Pen button: choose what a tap of the S Pen's side button does (eyedropper, undo, redo, knife lay or scrape, swap the colour pair)") {
+                choosePenButton()
+            })
             // Smoothing lives here now: set once, rarely touched.
             val smoothHead = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             val smoothValue = drawerText("${Math.round(canvas.smoothing * 100)}%", 12f).apply { typeface = cc.joycreator.joybrush.android.chrome.JbType.mono(context) }
@@ -2019,6 +2026,20 @@ class JoyBrushActivity : Activity() {
         hsv[1] = maxOf(hsv[1], 0.55f)
         hsv[2] = if (hsv[2] > 0.6f) 0.45f else 0.85f
         return android.graphics.Color.HSVToColor(hsv)
+    }
+
+    /** W1-P030: the side button's tap, one of [PenButtonTricks.CHOICES]; the one in force is ticked. Saved at once. */
+    private fun choosePenButton() {
+        val choices = cc.joycreator.joybrush.android.chrome.PenButtonTricks.CHOICES
+        val now = penTricks.tapAction
+        val labels = choices.map { a -> cc.joycreator.joybrush.core.input.PenButtonMap.nameOf(a) + if (a == now) "  ✓" else "" }
+        popovers.close()
+        cc.joycreator.joybrush.android.chrome.JbPopups.ask(this, cc.joycreator.joybrush.android.chrome.JbAsk.Kind.MENU)
+            .title("Tap the pen's side button to…").items(labels) { i ->
+                penTricks.setTap(choices[i])
+                canvas.penButtons = penTricks.map
+                toast("Pen button: ${cc.joycreator.joybrush.core.input.PenButtonMap.nameOf(choices[i])}")
+            }.negative("Cancel").show()
     }
 
     private fun menuRow(text: String, label: String, dot: Int? = null, icon: Int? = null, on: Boolean = false,
@@ -4092,6 +4113,26 @@ class JoyBrushActivity : Activity() {
     /** JB-2.06b: the strip's paint bucket is the tool in the hand: a tap on the canvas fills the closed shape there. */
     private var fillInHand = false
     private val restingFingers = cc.joycreator.joybrush.android.select.RestingFingers()
+
+    /** W1-P030: the S Pen side button's tap, chosen under Joybot → Pen → Pen button. */
+    private val penTricks by lazy {
+        cc.joycreator.joybrush.android.chrome.PenButtonTricks(this, object : cc.joycreator.joybrush.android.chrome.PenButtonTricks.Host {
+            override fun undo() = canvas.undo()
+            override fun redo() = canvas.redo()
+            override fun brushId() = canvas.preset?.id
+            override fun brushIds() = brushes.mapTo(HashSet()) { it.id }
+            override fun chooseBrush(id: String) { brushes.firstOrNull { it.id == id }?.let { chooseDrawerBrush(it, settings = false) } }
+            override fun swapColours() {
+                val first = canvas.strokeColor
+                val second = canvas.secondaryColorArgb ?: 0xFFFFFFFF.toInt()
+                canvas.colorArgb = second
+                canvas.secondaryColorArgb = first
+                refreshColour()
+                toast("Colours swapped")
+            }
+            override fun say(words: String) = toast(words)
+        })
+    }
     private fun leaveFill() {
         if (!fillInHand) return
         fillInHand = false

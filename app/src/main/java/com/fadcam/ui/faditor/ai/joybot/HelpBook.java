@@ -1103,6 +1103,17 @@ public final class HelpBook {
                             + "Chosen colour, Size button (Number or Wedge), Strip + layers backing (Very dark, Glass, "
                             + "Invisible or Pure black) and Edge. Each changes at once.",
                     "joybrush", null),
+            new Topic("joybrush_peek", "peek|see the drawing behind the settings|settings cover my drawing"
+                    + "|sheet fades|brush settings see through|slider fades the panel",
+                    "In JoyBrush, hold any slider in a brush's settings (or Unibrush) and the panel fades away except "
+                            + "that row, so you see the drawing while you set it. Let go and the panel comes back.",
+                    "joybrush", null),
+            new Topic("joybrush_pen_button", "pen button|s pen button|side button|pen side button|button on the pen"
+                    + "|knife scrape|switch knife|swap colours|swap colors|colour pair",
+                    "In JoyBrush, tap Joybot, Pen, then Pen button to choose what a tap of the S Pen's side button "
+                            + "does: Eyedropper (the start), Undo, Redo, Knife: lay or scrape (a palette knife switches to "
+                            + "the Scraper and back) or Swap the colour pair.",
+                    "joybrush", null),
             new Topic("joybrush_brush_drag", "brush size|drag the brush button|resize the brush|bigger brush|smaller brush|eyedropper"
                     + "|pick a colour from the drawing|pick a color from the drawing|unibrush lines",
                     "In JoyBrush, drag the brush button on the tool strip up or down to change size. Slide sideways "

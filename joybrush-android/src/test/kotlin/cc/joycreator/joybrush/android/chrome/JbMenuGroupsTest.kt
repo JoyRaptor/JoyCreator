@@ -22,7 +22,7 @@ class JbMenuGroupsTest {
     @Test fun everyGroupHasSomethingAndTheTiltPadLeftPen() {
         for (g in Group.values()) assertTrue(g.title, JbMenuGroups.rowsOf(g).isNotEmpty())
         assertEquals(Group.TILT, JbMenuGroups.ROWS["tilt.pad"])
-        assertEquals(listOf("pen.stabilizer", "pen.smoothing"), JbMenuGroups.rowsOf(Group.PEN))
+        assertEquals(listOf("pen.stabilizer", "pen.button", "pen.smoothing"), JbMenuGroups.rowsOf(Group.PEN))
     }
 
     @Test fun everyOldMoreRowHasOneHome() {

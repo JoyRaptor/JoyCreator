@@ -456,6 +456,7 @@ class PenButtonsTest {
             listOf(
                 "NONE", "LASSO", "ERASE", "PAN", "EYEDROPPER",
                 "UNDO", "REDO", "TOGGLE_CHROME", "BRUSH_PREV", "BRUSH_NEXT",
+                "KNIFE_MODE", "SWAP_COLOURS",
             ),
             PenAction.entries.map { it.name },
         )

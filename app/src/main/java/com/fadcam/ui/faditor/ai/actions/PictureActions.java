@@ -1,0 +1,122 @@
+package com.fadcam.ui.faditor.ai.actions;
+
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.net.Uri;
+
+import androidx.annotation.NonNull;
+
+import com.fadcam.ui.faditor.ai.actions.ActionSpec.Effect;
+import com.fadcam.ui.faditor.ai.joybot.CutOut;
+import com.fadcam.ui.faditor.ai.joybot.JoybotPictures;
+import com.fadcam.ui.library.LibraryItem;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Pictures as ingredients (owner, 12-09): Joybot's tools that work ON a picture so our rooms can use it. First: the cut-out,
+ * which takes a picture's plain background away ({@link CutOut}) and keeps the result as a NEW see-through PNG beside it in
+ * the Joy Creator folder (the original is never touched, so there is nothing to undo). Honest by measurement: a result that
+ * took almost nothing or almost everything is refused in words, not saved as if it worked.
+ */
+final class PictureActions {
+    private PictureActions() { }
+
+    private static final String FAMILY = "pictures";
+    /** Larger pictures are read at a lower size first, so a phone never holds a 50-megapixel array. */
+    private static final int MAX_SIDE = 2048;
+
+    static void register(@NonNull ActionRegistry<AppCtx> r) {
+        r.add(ActionSpec.of("cut_out_picture", "Cut a picture out of its background")
+                .help("Takes the plain background off a picture from the Library and saves the subject as a NEW see-through"
+                        + " PNG beside it (\"<name> cut out.png\"); the original stays. Works on a plain or nearly plain"
+                        + " background (a generated picture asked for on a flat colour, a drawing on paper, a logo on white);"
+                        + " a busy photo background is refused honestly. item: its name or key from list_library."
+                        + " background: #RRGGBB to cut that colour instead of the edge's colour. tolerance 0-1 (default 0.12):"
+                        + " raise it for an uneven background. keep_specks=true keeps small separate bits."
+                        + " To make art from a generated picture: ask the picture model for a plain flat background, cut it out,"
+                        + " then trace it (joybrush_trace) or place it.")
+                .wing("APP", FAMILY).effect(Effect.EDIT)
+                .where("Library › a picture")
+                .text("item", true, "The picture's name, or its key from list_library")
+                .color("background", false, "#RRGGBB to cut instead of the colour round the edge")
+                .number("tolerance", false, "0-1, how close to the background a colour may be (default 0.12)", 0.0, 1.0)
+                .flag("keep_specks", false, "true keeps small separate bits")
+                .build(), PictureActions::cutOut);
+    }
+
+    @NonNull
+    private static ActionResult cutOut(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
+        String ref = a.str("item");
+        if (ref == null) throw new ActionError("Which picture? Give its name or its key from list_library.");
+        List<LibraryItem> all = LibraryActions.readLibrary(ctx.app);
+        LibraryItem it = LibraryActions.find(ctx.app, all, ref.trim());
+        if (!it.isImage() || it.uri == null || it.uri.isEmpty()) {
+            throw new ActionError("“" + it.name + "” isn't a picture. Cut-outs work on pictures (PNG, JPEG, WebP).");
+        }
+        Bitmap bmp = read(ctx, Uri.parse(it.uri));
+        int w = bmp.getWidth(), h = bmp.getHeight();
+        int[] px = new int[w * h];
+        bmp.getPixels(px, 0, w, 0, 0, w, h);
+        bmp.recycle();
+        Double tol = a.num("tolerance");
+        Integer bg = a.color("background");
+        CutOut.Result res = CutOut.cut(px, w, h, tol == null ? 0.12 : tol, bg == null ? null : bg & 0xFFFFFF,
+                Boolean.TRUE.equals(a.bool("keep_specks")));
+        String bgHex = String.format(Locale.US, "#%06X", res.background);
+        int pct = (int) Math.round(res.cutFraction * 100);
+        if (res.cutFraction < 0.03) {
+            throw new ActionError("Nothing came off: almost none of “" + it.name + "” is close to " + bgHex
+                    + " round the edge. The background may be busy (a photo), or try a higher tolerance or name the background colour.");
+        }
+        if (res.cutFraction > 0.985) {
+            throw new ActionError("That would take away the whole picture (" + pct + "% matched " + bgHex
+                    + "). Try a lower tolerance, or name the background colour.");
+        }
+        Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        out.setPixels(res.argb, 0, w, 0, 0, w, h);
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        out.compress(Bitmap.CompressFormat.PNG, 100, bytes);
+        out.recycle();
+        String base = it.name.replaceAll("(?i)\\.(png|jpe?g|webp|gif|bmp|heic)$", "");
+        JoybotPictures.Saved saved;
+        try {
+            saved = JoybotPictures.saveBytes(ctx.app, ctx.projectId, bytes.toByteArray(), "image/png", base + " cut out");
+        } catch (JoybotPictures.Problem p) {
+            throw new ActionError(p.getMessage());
+        }
+        return ActionResult.changed("Cut out: " + pct + "% of the picture was background (" + bgHex + ")"
+                + (res.specks > 0 ? ", plus " + res.specks + " stray speck" + (res.specks == 1 ? "" : "s") : "")
+                + ". Kept as " + saved.where() + "; the original is unchanged. " + w + "×" + h + " px.",
+                new java.util.ArrayList<>());
+    }
+
+    @NonNull
+    private static Bitmap read(@NonNull AppCtx ctx, @NonNull Uri uri) throws ActionError {
+        try {
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            try (InputStream in = ctx.app.getContentResolver().openInputStream(uri)) {
+                BitmapFactory.decodeStream(in, null, bounds);
+            }
+            int sample = 1;
+            while (Math.max(bounds.outWidth, bounds.outHeight) / sample > MAX_SIDE) sample *= 2;
+            BitmapFactory.Options o = new BitmapFactory.Options();
+            o.inSampleSize = sample;
+            o.inPreferredConfig = Bitmap.Config.ARGB_8888;
+            Bitmap b;
+            try (InputStream in = ctx.app.getContentResolver().openInputStream(uri)) {
+                b = BitmapFactory.decodeStream(in, null, o);
+            }
+            if (b == null) throw new ActionError("I couldn't read that picture.");
+            return b;
+        } catch (ActionError e) {
+            throw e;
+        } catch (Exception e) {
+            throw new ActionError("I couldn't open that picture: " + e.getMessage());
+        }
+    }
+}

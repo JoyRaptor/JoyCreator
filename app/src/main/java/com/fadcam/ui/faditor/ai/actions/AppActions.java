@@ -48,6 +48,7 @@ public final class AppActions {
         add(r, "capture", CaptureActions::register);
         add(r, "create", CreateActions::register);
         add(r, "joybot", JoybotActions::register);
+        add(r, "pictures", PictureActions::register);
         return r;
     }
 

@@ -140,11 +140,11 @@ public final class MotionTimingTest {
     }
 
     /**
-     * STU-7i experiment 2: the live preview's ADDED cost against the 5 ms gate (§8: P95 at 720p), at 720p and at this
-     * test's 1080p frame, the picture scaled with the frame. Variants, all with the exact light curves: today's 24-tap
-     * program; the source copied to linear light once ("linear", no curve per tap); a 16-tap program; both. "sharp"
-     * is the frame without blur, so added = variant - sharp. Each variant's picture is read back against today's:
-     * "maxdiff" is the largest channel difference in 8-bit levels.
+     * STU-7i: the live preview's ADDED cost against the 5 ms gate (§8: P95 at 720p), at 720p and at this test's 1080p
+     * frame, the picture scaled with the frame, for preview budgets of 24, 16 (today's) and 12 taps, each in its own
+     * program size. "sharp" is the frame without blur, so added = variant - sharp; variants are timed interleaved.
+     * Each picture is read back against the 24-tap one: "maxdiff" is the largest channel difference in 8-bit levels.
+     * (12-09 also tried a linear-light source copy and gamma-2 curves: no gain, and gamma 2 drifted 12 levels.)
      */
     private static void previewVariants(Case[] cases, int source) throws Exception {
         int[][] frames = {{720, 1280}, {W, H}};
@@ -161,13 +161,12 @@ public final class MotionTimingTest {
             GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0,
                     GLES20.GL_TEXTURE_2D, target, 0);
             GLES20.glViewport(0, 0, w, h);
-            String[] names = {"exact24", "linear24", "exact16", "exact12"};
+            String[] names = {"taps24", "taps16", "taps12"};
             RigidTextureShutterPass[] passes = {
-                    new RigidTextureShutterPass(RigidTextureShutterPass.Source.PICTURE, false, false, 0),
-                    new RigidTextureShutterPass(RigidTextureShutterPass.Source.PICTURE, false, true, 0),
-                    new RigidTextureShutterPass(RigidTextureShutterPass.Source.PICTURE, false, false, 16),
-                    new RigidTextureShutterPass(RigidTextureShutterPass.Source.PICTURE, false, false, 12)};
-            int[] taps = {24, 24, 16, 12};
+                    new RigidTextureShutterPass(RigidTextureShutterPass.Source.PICTURE),
+                    new RigidTextureShutterPass(RigidTextureShutterPass.Source.PICTURE),
+                    new RigidTextureShutterPass(RigidTextureShutterPass.Source.PICTURE)};
+            int[] taps = {24, 16, 12};
             for (Case c : cases) {
                 if (!c.name().startsWith("PREVIEW")) continue;
                 ItemMotionSampler scaled = t -> {
@@ -218,7 +217,7 @@ public final class MotionTimingTest {
                     MotionEmu.log(String.format(java.util.Locale.ROOT,
                             "variant3 %dx%d %-8s %-26s median %6.2f ms p90 %6.2f ms added %5.2f ms (sharp %4.2f) maxdiff %3d%s",
                             w, h, names[v], c.name(), ms, p90, ms - sharpMs, sharpMs, maxDiff,
-                            passes[v].linearHalfFloat || v != 1 ? "" : " (8-bit copy)"));
+                            ""));
                 }
             }
             for (RigidTextureShutterPass p : passes) p.release();

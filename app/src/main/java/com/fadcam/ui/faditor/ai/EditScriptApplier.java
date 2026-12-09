@@ -251,6 +251,7 @@ public class EditScriptApplier {
             case REORDER_CLIPS: return validateReorderClips(project, op);
             case INSERT_BROLL_CUTAWAY: return validateInsertBrollCutaway(project, op);
             case ADD_VISUALIZER: return validateAddVisualizer(op);
+            case RECUT_AUDIO_CLIP: return validateRecutAudioClip(project, op);
             default: return "Unknown operation type: " + op.type;
         }
     }
@@ -331,6 +332,7 @@ public class EditScriptApplier {
             case REORDER_CLIPS: applyReorderClips(project, op); break;
             case INSERT_BROLL_CUTAWAY: applyInsertBrollCutaway(project, op); break;
             case ADD_VISUALIZER: applyAddVisualizer(project, op); break;
+            case RECUT_AUDIO_CLIP: applyRecutAudioClip(project, op); break;
         }
     }
 
@@ -1156,6 +1158,78 @@ public class EditScriptApplier {
             if (o.getId().equals(id)) return o;
         }
         return null;
+    }
+
+    // ── RECUT_AUDIO_CLIP (W1-P006) ──────────────────────────────────
+    // {"type":"RECUT_AUDIO_CLIP","audioClipId":"a1","pieces":[[startMs,endMs],...]}
+    // Pieces are in the SOURCE file's time, in play order. The clip is replaced by one copy per
+    // piece (same file, volume, lane and settings), laid end to end from where it started. The
+    // first keeps the fade-in, the last the fade-out; the joins inside play without fades.
+
+    @Nullable
+    private com.fadcam.ui.faditor.model.AudioClip findAudioClipById(@NonNull FaditorProject project,
+                                                                    @Nullable String id) {
+        if (id == null) return null;
+        for (com.fadcam.ui.faditor.model.AudioClip ac : project.getTimeline().getAudioClips()) {
+            if (ac != null && id.equals(ac.getId())) return ac;
+        }
+        return null;
+    }
+
+    @Nullable
+    private java.util.List<long[]> recutPieces(@NonNull EditScript.EditOp op) {
+        if (!op.params.has("pieces") || !op.params.get("pieces").isJsonArray()) return null;
+        java.util.List<long[]> out = new java.util.ArrayList<>();
+        for (com.google.gson.JsonElement e : op.params.getAsJsonArray("pieces")) {
+            if (e.isJsonArray() && e.getAsJsonArray().size() >= 2) {
+                out.add(new long[]{e.getAsJsonArray().get(0).getAsLong(),
+                        e.getAsJsonArray().get(1).getAsLong()});
+            } else if (e.isJsonObject() && e.getAsJsonObject().has("startMs")
+                    && e.getAsJsonObject().has("endMs")) {
+                out.add(new long[]{e.getAsJsonObject().get("startMs").getAsLong(),
+                        e.getAsJsonObject().get("endMs").getAsLong()});
+            } else {
+                out.add(null);   // AudioRecut.check names the malformed piece
+            }
+        }
+        return out;
+    }
+
+    @Nullable
+    private String validateRecutAudioClip(@NonNull FaditorProject project,
+                                          @NonNull EditScript.EditOp op) {
+        com.fadcam.ui.faditor.model.AudioClip ac =
+                findAudioClipById(project, getParamString(op, "audioClipId"));
+        if (ac == null) return "audio clip not found: " + getParamString(op, "audioClipId");
+        return AudioRecut.check(ac.getInPointMs(), ac.getOutPointMs(), recutPieces(op));
+    }
+
+    private void applyRecutAudioClip(@NonNull FaditorProject project,
+                                     @NonNull EditScript.EditOp op) {
+        com.fadcam.ui.faditor.model.AudioClip ac =
+                findAudioClipById(project, getParamString(op, "audioClipId"));
+        java.util.List<long[]> pieces = recutPieces(op);
+        if (ac == null || pieces == null) return;
+        if (AudioRecut.isWholeClip(ac.getInPointMs(), ac.getOutPointMs(), pieces)) return;
+        Timeline tl = project.getTimeline();
+        int index = tl.getAudioClips().indexOf(ac);
+        if (index < 0) return;
+        long fadeIn = ac.getFadeInMs(), fadeOut = ac.getFadeOutMs();
+        java.util.List<com.fadcam.ui.faditor.model.AudioClip> made = new java.util.ArrayList<>();
+        long at = ac.getOffsetMs();
+        for (int i = 0; i < pieces.size(); i++) {
+            long[] p = pieces.get(i);
+            com.fadcam.ui.faditor.model.AudioClip piece = new com.fadcam.ui.faditor.model.AudioClip(ac);
+            piece.setInPointMs(p[0]);
+            piece.setOutPointMs(p[1]);
+            piece.setOffsetMs(at);
+            piece.setFadeInMs(i == 0 ? fadeIn : 0);
+            piece.setFadeOutMs(i == pieces.size() - 1 ? fadeOut : 0);
+            at += piece.getTrimmedDurationMs();
+            made.add(piece);
+        }
+        tl.removeAudioClip(index);
+        for (com.fadcam.ui.faditor.model.AudioClip piece : made) tl.addAudioClip(piece, false);
     }
 
     @Nullable

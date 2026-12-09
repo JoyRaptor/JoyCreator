@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Words burned into recordings and photos when a watermark is chosen (FREE-2 / FR2-d, 2026-12-09). -->
+<resources>
+    <string name="watermark_captured_by">Captured by Joy Creator</string>
+    <string name="watermark_recorded_by">Recorded by Joy Creator</string>
+</resources>

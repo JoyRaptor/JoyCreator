@@ -65,8 +65,9 @@ public final class MotionFootageTransitionTest {
         File dir = MotionEmu.dir("footage-transition");
 
         // Editor times: clip 0 body, its tail under the blend, clip 1's head under the blend,
-        // clip 1's body. The overlap is [1500, 2300) ms.
-        long[] times = {900, 1700, 2100, 3000};
+        // clip 1's body. New projects overlap the clips at a transition (STU-5 choice A, on since 12-08):
+        // clip 1 starts at 1500 ms and the blend is [1500, 1900) ms (it was [1500, 2300) on the older clock).
+        long[] times = {900, 1600, 1800, 2700};
         boolean[] blend = {false, true, true, false};
         String[] names = {"clip0-body", "blend-outgoing", "blend-incoming", "clip1-body"};
         for (int i = 0; i < times.length; i++) {

@@ -51,10 +51,11 @@ public final class CutJumps {
         long[] clipStart = new long[n + 1];
         long cursor = 0L;
         for (int i = 0; i < n; i++) {
-            clipStart[i] = cursor;
+            clipStart[i] = cursor - timeline.overlapBeforeClipMs(i);
             cursor += timeline.getClip(i).getVisualDurationMs();
         }
-        clipStart[n] = cursor;
+        clipStart[n] = cursor - timeline.overlapBeforeClipMs(n);
+        boolean overlap = timeline.isClipsOverlapAtTransitions();
 
         for (int i = 0; i < n; i++) {
             Clip c = timeline.getClip(i);
@@ -95,7 +96,9 @@ public final class CutJumps {
             long tMs = TimeMap.effectiveTransitionMs(timeline, t, s);
             if (tMs <= 0L) continue;
             long p = clipStart[s + 1];
-            blocked.add(new long[]{p - tMs, p + tMs});
+            // Older clock: the outgoing tail sits before P and the incoming head after it. Overlapped (choice A): both
+            // play at once in [P, P + T).
+            blocked.add(overlap ? new long[]{p, p + tMs} : new long[]{p - tMs, p + tMs});
         }
         List<long[]> kept = new ArrayList<>();
         for (long[] r : raw) subtract(r[0], r[1], blocked, kept);

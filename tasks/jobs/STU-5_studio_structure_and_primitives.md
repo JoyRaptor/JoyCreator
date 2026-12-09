@@ -198,3 +198,29 @@ tests below pin that too (4000 random timelines, flag off = unchanged).
   MotionTimelineBreaksTest, AnchorShiftTest), and an emulator script: two clips, a 1 s transition, a title after the
   seam: length 1 s shorter, title on its frame in preview and export. Owner look: one screenshot of the overlap
   on the timeline. Owner decision still open: captions of the outgoing clip (end with the clip or at the blend).
+### Choice A: the flip (12-08, STU-4 fixes session), branch `claude/stu5-overlap-flip-20261208`, NOT landed (cloud + emulator green; Note 9 owed)
+Waits for the Note 9 (unreachable 12-08: no USB device, Wi-Fi times out). Phone pass first, then land.
+- [x] 8a. The last own sums read the one rule: `FxLivePreviewController.clipAt/clipStartMs` (`TimeMap`; inside a
+  blend the outgoing clip's captions run to its own end, as the export draws them, until the owner decides),
+  `MasterPlaybackEngine.getCurrentTimelineMs` (`getClipStartMs`), `CutJumps` (overlapped starts; the blocked
+  stretch is the blend itself, `[P, P + T)`), Joybot's readers (`SourcesActions`, `AIToolExecutor` x2,
+  `JoybotAgent`, `ProjectFactsReader`).
+- [x] 8b. `OverlapMigration.ENABLED = true`: new projects start overlapped, older ones move once on open, the
+  Settings tick box keeps the older clock (saved as false, stays off).
+- **Tests:** `OverlapClockTest` step 8 failed 8 of 90 first, now 89/0; `WorkLossStorageTest` 61/0 (the two rows that
+  changed on purpose: off is written as false, the order's v15 stamp is measured on an older-clock project);
+  TimeMapTest 826, PreviewClockTest 25, CutJumpsTest 1233, FootageSpansTest 52, anchor 24, RippleCheck 38,
+  RippleAnswer 29, all unchanged (they build `new Timeline()`, which stays on the older clock). The STU-7 emulator
+  test `MotionFootageTransitionTest` now reads the blend at [1500, 1900) ms. Emulator script `overlap_switch.sh`:
+  an older project (two 6 s pictures, 1 s dissolve, title at 8-10 s) opens 1 s shorter with the title at 7-9 s,
+  Close & Save writes the flag, Settings shows the tick box.
+- **Proven 12-08:** cloud Studio suite 181/181 on ba416fe83 (one more on-purpose change: `TitleStyleSaveTest` measures
+  title stamps on an older-clock project). Cloud emulator run 48111153847 (`overlap_switch`, phone profile): the older
+  project opens reading 00:11 (was 12 s), saved `clipsOverlapAtTransitions` true at schema 16, title 7000-9000 ms,
+  Settings shows "Clips overlap at transitions" ticked. Pictures: `build/cloud/emulator-48111153847/` (local).
+- **Resume:** Note 9 owed before landing: open a two-clip project with a transition (length 1 blend shorter, the
+  overlap drawn on the timeline, a title after the seam on its frame in preview and in a one-frame export), untick
+  the Settings box (length back, title back), Undo. Then fast-forward `joy-creator` to the branch.
+- **Not covered:** markers (their own store, absolute editor times) do not move with the migration: a marker after
+  a transition in an older project lands up to the blend's length late. Owner look: one screenshot of the overlap
+  on the timeline. Owner decision still open: captions of the outgoing clip.

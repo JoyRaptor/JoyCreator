@@ -16,6 +16,12 @@ Build: local `assembleDefaultDebug` of this branch, installed on the Note 9. Eve
 | Corner pin | ⬜ not proven | dragging a corner square of the Starguy sprite scaled the whole box (stayed rectangular) and recorded "Distort sprite"; the Free-corner mode was not found in the time. Undone. Needs the corner set to Free first |
 | Transition types, hearing ducking | ⬜ not run this pass | |
 
+**Resume (12-08 afternoon):** the Note 9 was unreachable all session (no USB device on adb; its Wi-Fi address
+times out), so corner pin, ducking, transition types and the STU-5 phone checks were not run. Found for corner pin:
+long-press a corner square to open the ring, then the right-hand card (Free) makes that corner move alone (the plain
+drag only scales). The overlap switch (STU-5 choice A) is built and green on cloud + emulator on
+`claude/stu5-overlap-flip-20261208`, waiting for its Note 9 pass (STU-5 card). `joy-creator` unchanged by this pass.
+
 **Resume (12-08 00:20):** `joy-creator` = `claude/stu4-fixes-20261207` = 0da42f09e, pushed and checked; phone lock released; nothing dirty. Next, all agent-provable, phone pass before landing:
 1. Corner pin (STU-1): find how a sprite corner is set to Free (the corner square drag only scales; read `SpriteGlPose` / the flipped-handles code), then compare preview against a one-frame export on a rotated, off-centre sprite with and without an effect.
 2. Hear ducking: audio-only export of "Restore video test" with and without its 17-key envelope; the ratio of their levels over time is the envelope, so dips should sit under the voice.

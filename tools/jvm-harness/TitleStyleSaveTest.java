@@ -26,6 +26,9 @@ public class TitleStyleSaveTest {
     static FaditorProject project(TextOverlayItem t) {
         FaditorProject p = new FaditorProject("Styles");
         Timeline tl = p.getTimeline();
+        // The older clock: a new project on the overlap clock stamps v16 (STU-5 choice A), and this test measures
+        // the stamps titles need.
+        tl.setClipsOverlapAtTransitions(false);
         tl.addTextOverlay(t);
         return p;
     }

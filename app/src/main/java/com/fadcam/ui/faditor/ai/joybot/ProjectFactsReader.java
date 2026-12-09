@@ -48,16 +48,14 @@ public final class ProjectFactsReader {
         if (tl == null) return f;
         f.totalMs = tl.getTotalDurationMs();
 
-        long at = 0;
         for (int i = 0; i < tl.getClipCount(); i++) {
             Clip c = tl.getClip(i);
             if (c == null) continue;
             ProjectFacts.ClipFacts cf = new ProjectFacts.ClipFacts();
             cf.id = c.getId();
             cf.name = nameOf(c);
-            cf.startMs = at;
+            cf.startMs = tl.getClipStartMs(i);
             cf.durationMs = c.hasLoopExtension() ? c.getVisualDurationMs() : c.getTrimmedDurationMs();
-            at += Math.max(0, c.getVisualDurationMs());
             cf.muted = c.isAudioMuted();
             cf.still = c.isImageClip();
             cf.slide = c.isGeneratedSlide();

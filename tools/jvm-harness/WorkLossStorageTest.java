@@ -54,16 +54,27 @@ public class WorkLossStorageTest {
         return new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
     }
 
-    /** STU-5 choice A: the overlap clock is saved, protected by the v16 stamp, and absent on older projects. */
+    /**
+     * STU-5 choice A: the overlap clock is saved, protected by the v16 stamp. Since the flip (12-08) a project switched
+     * to the older clock says false and stays there; one saved before the choice (no key) moves onto the new clock.
+     */
     static void overlapClockRoundTrips() {
         ProjectStorage storage = storage();
         FaditorProject project = video("Overlap");
+        check(project.getTimeline().isClipsOverlapAtTransitions(), "a new project starts on the overlap clock");
         project.getTimeline().setClipsOverlapAtTransitions(false);
         String legacy = storage.toJson(project);
-        check(!legacy.contains("clipsOverlapAtTransitions"), "older-clock projects write no overlap flag");
-        check(!storage.fromJson(legacy).getTimeline().isClipsOverlapAtTransitions()
-                        || com.fadcam.ui.faditor.model.OverlapMigration.ENABLED,
-                "an older project opens on the older clock (until the migration is on)");
+        com.google.gson.JsonObject legacyObj = JsonParser.parseString(legacy).getAsJsonObject();
+        com.google.gson.JsonObject legacyTl = legacyObj.getAsJsonObject("timeline");
+        check(legacyTl.has("clipsOverlapAtTransitions") && !legacyTl.get("clipsOverlapAtTransitions").getAsBoolean(),
+                "an older-clock project says so (false)");
+        check(!storage.fromJson(legacy).getTimeline().isClipsOverlapAtTransitions(),
+                "a project switched to the older clock stays there on reopening");
+        legacyTl.remove("clipsOverlapAtTransitions");
+        String beforeChoice = legacyObj.toString();
+        check(!beforeChoice.contains("clipsOverlapAtTransitions")
+                        && storage.fromJson(beforeChoice).getTimeline().isClipsOverlapAtTransitions(),
+                "a project saved before the choice opens on the new clock");
         project.getTimeline().setClipsOverlapAtTransitions(true);
         String on = storage.toJson(project);
         check(storage.fromJson(on).getTimeline().isClipsOverlapAtTransitions(), "the overlap clock survives reopening");
@@ -77,6 +88,8 @@ public class WorkLossStorageTest {
     static void trueLayerOrderRoundTrips() {
         ProjectStorage storage = storage();
         FaditorProject project = video("Ordered");
+        // The older clock, so the order's own v15 stamp is what is measured (the overlap clock stamps v16).
+        project.getTimeline().setClipsOverlapAtTransitions(false);
         String legacy = storage.toJson(project);
         check(!storage.fromJson(legacy).isTrueLayerOrder(), "old JSON opens without true order");
         check(!legacy.contains("\"layerOrder\""), "legacy projects do not write an order flag");

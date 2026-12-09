@@ -264,7 +264,7 @@ internal object TweenProbe {
                 val request = BoardExportRequest(doc.id, boardId, BoardKind.ANIMATION, ExportLayout.Scope.ANIMATION, format,
                     board.currentFrameId, null, null, board.frames.map { it.id }, emptyList(), false,
                     scene = true, sceneSignature = BoardExportRequest.sceneSignature(doc))
-                BoardExport.stage(contents, request, context.cacheDir, tweenRenderer = null, sceneTweenTiles = sceneTiles).use { staged ->
+                BoardExport.stage(contents, request, context.cacheDir, tweenRenderer = null, sceneTweens = sceneTiles).use { staged ->
                     val files = staged.files.map { it.file }
                     if (format == ExportLayout.Format.GIF) {
                         val pictures = gifImageCount(files.single().readBytes())

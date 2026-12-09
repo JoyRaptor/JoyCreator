@@ -100,4 +100,8 @@
     <string name="studio_ui_paste_srt_webvtt_or_mm_ss">Вставь SRT, WebVTT или строки с метками [мм:сс]</string>
     <string name="studio_ui_m_ss">м:сс</string>
     <string name="studio_ui_rename_transcript">Переименовать расшифровку</string>
+    <string name="studio_ui_send_report">Отправить отчёт</string>
+    <string name="studio_ui_send_report_subject">Отчёт о проблеме экспорта Joy Creator</string>
+    <string name="studio_ui_send_report_note">Передаётся только текст выше, и только после того, как вы выберете, куда. Приложение само ничего не загружает.</string>
+    <string name="studio_ui_send_report_failed">Не удалось открыть меню «Поделиться». Используйте «Копировать».</string>
 </resources>

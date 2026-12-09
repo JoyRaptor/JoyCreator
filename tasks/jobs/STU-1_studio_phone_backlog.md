@@ -194,9 +194,9 @@ nobody has driven on a phone. Built-but-unproven is where one-star reviews come 
 - [x] An export whose process dies left "Exporting" up forever (STU-1n): the main process now watches the `:export`
   process while an export runs (`ExportDeathWatch`, two missed looks 3 s apart) and, once it is gone, writes the failure
   to the export ledger and sends the normal error broadcast, so the editor offers Retry and the pill and lobby say
-  "Export failed" (5e4c5c751; `run-exportdeath.sh` 13/0, fails first 5). Owed after the rush: the emulator script
-  `livepill_exportdeath.sh` (it found the editor closing on the export sheet, fixed: a missing FFmpeg library no longer
-  crashes it) or a phone look.
+  "Export failed" (5e4c5c751; `run-exportdeath.sh` 13/0, fails first 5). Cloud emulator run 48414606604
+  (`livepill_exportdeath.sh`) 7/7: Retry in the editor, "Export failed" pill in the lobby. On the way it found the editor
+  closing on the export sheet when FFmpeg's native library is missing (fixed 12eca284e). Real-phone look owed after the rush.
 - [x] After removing a transition the editor total read 00:05 for a 0:06 project (STU-1o): every transition change passes
   the player resync, which now refreshes the total (df8d22140; `OverlapClockTest`). Phone look owed after the rush.
 - Cloud Studio suite 188/0 at 4df1eebdd.

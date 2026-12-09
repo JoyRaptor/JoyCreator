@@ -1442,20 +1442,34 @@ public final class HelpBook {
     /** The best topic for a question, or null. */
     @Nullable
     public static Topic find(@NonNull String question) {
-        String q = " " + question.toLowerCase(Locale.US).replaceAll("[“”\"?!.,]", " ")
-                .replaceAll("\\s+", " ") + " ";
+        String q = normalise(question);
         Topic best = null;
         int bestLen = 0;
         for (Topic t : TOPICS) {
             if (!shown(t)) continue;
-            for (String k : t.keys) {
-                // Short keys only at a word start: "ums" must not match "drums".
-                boolean hit = k.length() <= 3 ? q.contains(" " + k) : q.contains(k);
-                if (hit && k.length() > bestLen) {
-                    best = t;
-                    bestLen = k.length();
-                }
+            int s = score(t, q);
+            if (s > bestLen) {
+                best = t;
+                bestLen = s;
             }
+        }
+        return best;
+    }
+
+    /** The question as {@link #score} reads it: lower case, padded, punctuation as spaces. */
+    @NonNull
+    static String normalise(@NonNull String question) {
+        return " " + question.toLowerCase(Locale.US).replaceAll("[“”\"?!.,]", " ")
+                .replaceAll("\\s+", " ") + " ";
+    }
+
+    /** How well a topic fits a {@link #normalise normalised} question: its longest matching key, 0 for none. */
+    static int score(@NonNull Topic t, @NonNull String q) {
+        int best = 0;
+        for (String k : t.keys) {
+            // Short keys only at a word start: "ums" must not match "drums".
+            boolean hit = k.length() <= 3 ? q.contains(" " + k) : q.contains(k);
+            if (hit && k.length() > best) best = k.length();
         }
         return best;
     }

@@ -163,6 +163,8 @@ public final class VisRenderer {
     private final IdentityHashMap<Object, LivingLayers.State> living = new IdentityHashMap<>();
     private final IdentityHashMap<Object, String> brokenLayers = new IdentityHashMap<>();
     private final IdentityHashMap<Object, int[]> imageTex = new IdentityHashMap<>();   // {tex, w, h}
+    /** Particles born off a picture: each layer's birthplaces (TX-i). */
+    private final ShapeEmitters shapes = new ShapeEmitters();
     private final IdentityHashMap<Object, Object> imageRef = new IdentityHashMap<>();
     /** The clock time each moving picture's texture was last filled at (R12), per layer. */
     private final IdentityHashMap<Object, Double> movingAt = new IdentityHashMap<>();
@@ -332,6 +334,15 @@ public final class VisRenderer {
      */
     public void setLayerImages(@Nullable String[] pairs) {
         layerImages = pairs;
+    }
+
+    /**
+     * GL thread: the birthplaces texture for a Particles layer born off a picture (Born from 9 or 10: its
+     * picture's outline and inside), or an empty one for any other emitter.
+     */
+    int shapeTexture(@NonNull CompiledScene.Layer L) {
+        if (L.knobs.value(L.type, "emitter", 1f) < 8.5f) return shapes.empty();
+        return shapes.texture(L.source, imageRefOf(L), images);
     }
 
     /** The picture reference layer {@code L} shows this frame: Studio's (R9), else its own. */
@@ -518,6 +529,7 @@ public final class VisRenderer {
         brokenPrograms.clear();
         living.clear();
         imageTex.clear();
+        shapes.contextLost();
         imageRef.clear();
         movingAt.clear();
         movingGen.clear();
@@ -540,6 +552,7 @@ public final class VisRenderer {
         living.clear();
         for (int[] t : imageTex.values()) GLES30.glDeleteTextures(1, new int[]{t[0]}, 0);
         imageTex.clear();
+        shapes.free();
         imageRef.clear();
         movingAt.clear();
         movingGen.clear();
@@ -749,6 +762,7 @@ public final class VisRenderer {
                     ii.remove();
                 }
                 sprites.prune(alive);
+                shapes.prune(alive);
                 // Word feeds (typed text, or the song's words in a font) no layer shows any more.
                 java.util.Set<String> texts = new java.util.HashSet<>();
                 java.util.Set<String> fonts = new java.util.HashSet<>();

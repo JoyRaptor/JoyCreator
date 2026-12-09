@@ -153,12 +153,12 @@
     "particles": {
       "label": "Particles", "family": "particles", "draw": "particles",
       "sim": "particles_sim.frag", "vert": "particles.vert", "frag": "particles.frag",
-      "about": "Sparks, embers, dust, stars, bokeh, warp speed, smoke flow, strange attractors.",
+      "about": "Sparks, embers, dust, stars, bokeh, warp speed, smoke flow, strange attractors; or thrown off the outline of a picture (a logo, your words).",
       "params": [
-        {"id": "emitter", "label": "Born from", "slot": "0x", "enum": ["Point", "Ring", "Line", "Whole frame", "Sphere (3D)", "Spectrum line", "Spectrum ring", "Frame edge", "Disc"], "def": 1, "group": "Born from"},
+        {"id": "emitter", "label": "Born from", "slot": "0x", "enum": ["Point", "Ring", "Line", "Whole frame", "Sphere (3D)", "Spectrum line", "Spectrum ring", "Frame edge", "Disc", "Picture outline", "Picture (filled)"], "def": 1, "group": "Born from"},
         {"id": "ex", "label": "Across", "slot": "0y", "min": -1.6, "max": 1.6, "def": 0, "group": "Born from"},
         {"id": "ey", "label": "Up", "slot": "0z", "min": -1, "max": 1, "def": 0, "group": "Born from"},
-        {"id": "esize", "label": "Source size", "slot": "0w", "min": 0, "max": 1.5, "def": 0.35, "group": "Born from", "showFor": {"emitter": [0,1,2,4,5,6,8]}},
+        {"id": "esize", "label": "Source size", "slot": "0w", "min": 0, "max": 1.5, "def": 0.35, "group": "Born from", "showFor": {"emitter": [0,1,2,4,5,6,8,9,10]}},
         {"id": "count", "label": "How many", "min": 256, "max": 131072, "def": 20000, "step": 256, "log": true, "group": "Born from"},
         {"id": "rate", "label": "Flow rate", "min": 0, "max": 4, "def": 1, "group": "Born from"},
         {"id": "burst", "label": "Kick burst", "min": 0, "max": 0.5, "def": 0.05, "group": "Born from", "music": true},

@@ -29063,13 +29063,17 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
 
             @Override
-            public float overlayVolumeFor(@NonNull Clip clip) {
+            public float overlayVolumeFor(@NonNull Clip clip, long timelineMs) {
                 // SPEC_PIP_AUDIO: one authority shared with the export audio sequence.
                 // 0 for every PiP that has not opted in — the default, and exactly the
                 // silence this view hardcoded before.
                 if (project == null) return 0f;
+                if (!clip.isOverlayAudioEnabled() || clip.isAudioMuted()) return 0f;
+                // W1-P015: the curve and the fade handles at the playhead, on the PiP's own
+                // clock (timeline ms minus its start), as the export reads them.
                 return com.fadcam.ui.faditor.compositor.LayerPreviewController
-                        .effectiveOverlayVolume(project.getTimeline(), clip);
+                        .effectiveOverlayVolumeAt(clip, project.getTimeline().getLayers(),
+                                Math.max(0L, timelineMs - clip.getOverlayStartMs()));
             }
 
             @Override

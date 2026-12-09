@@ -106,6 +106,7 @@ public final class SheetKit {
      * Replaces the per-sheet {@code setOnShowListener} that each file carried a copy of.
      */
     public static void install(@NonNull Dialog dialog, @Nullable Ready extra) {
+        com.fadcam.ui.faditor.util.HoverLabels.watch(dialog);   // a sheet is its own window: its named buttons get hover labels
         dialog.setOnShowListener(d -> {
             View sheet = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
             if (sheet != null) {

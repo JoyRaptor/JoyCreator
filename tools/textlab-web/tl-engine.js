@@ -159,6 +159,7 @@
       const rivets = wants ? lay.letters.map((l) => (l.piece.pic ? TL.rivetsOf(l.piece.pic, level, gap) : [])) : null;
       const pts = TL.emitterPoints(lay.letters, rivets);
       this.emit = this.glw.pointTexture(pts.w, pts.h, pts.data, this.emit);
+      this.emitOwner = this.glw.pointTexture(pts.w, pts.h, pts.owner, this.emitOwner);
       this.rivetCount = pts.rivets;
       this.emitDirty = false;
     }
@@ -184,6 +185,17 @@
       this.glw.pass(this.sphere);
       this.glw.mips(this.sphere);
       this.sphereDirty = false;
+    }
+
+    // W1-P044: the look's motion as the particle shader's uniforms (its tlPose() is pose() below).
+    setMotion(p) {
+      const m = this.look.motion || {}, a = m.in || {}, idle = m.idle || {};
+      const ease = { linear: 1, inout: 2, back: 3, bounce: 4, spring: 5 }[a.ease] || 0;
+      p.set('uMotOn', 1)
+        .set('uMotIn', [a.each === undefined ? 0.06 : a.each, a.time === undefined ? 0.4 : a.time, a.from === 'end' ? 1 : a.from === 'middle' ? 2 : 0, ease])
+        .set('uMotFrom', [a.x || 0, a.y || 0, a.scale === undefined ? 1 : a.scale, a.turn || 0])
+        .set('uMotIdle', [idle.speed === undefined ? 1 : idle.speed, idle.phase === undefined ? 0.6 : idle.phase, idle.bob || 0, idle.pulse || 0])
+        .set('uMotSway', idle.sway || 0);
     }
 
     // Where letter i is at look-time t: how it arrives, then how it idles.
@@ -356,7 +368,8 @@
       for (const ps of look.particles || []) {
         const PU = this.uniformsFrom(this.parts.particleKnobs, (name, k) => (ps.p && name in ps.p ? ps.p[name] : 'c' in k ? k.c : k.v));
         const pp = glw.program('particle.vert', 'particle.frag').use().setAll(U).setAll(PU);
-        pp.tex('uEmit', this.emit, 0).tex('uFieldTex', field.tex, 1).tex('uMatcap', this.sphere.tex, 2);
+        pp.tex('uEmit', this.emit, 0).tex('uFieldTex', field.tex, 1).tex('uMatcap', this.sphere.tex, 2).tex('uEmitOwner', this.emitOwner, 3);
+        this.setMotion(pp);
         glw.bind(T.scene);
         const many = ps.p && ps.p.from === 4 ? this.rivetCount : Math.round(ps.count || 200);     // an ordered list draws exactly its points
         if (many > 0) gl.drawArrays(gl.TRIANGLES, 0, 6 * many);

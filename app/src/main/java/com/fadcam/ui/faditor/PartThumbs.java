@@ -42,8 +42,10 @@ public final class PartThumbs {
     private PartThumbs() {}
 
     /** Let go of the small pictures held in memory; a row draws its own again when it is next shown. */
-    public static void trimMemory() {
+    public static int trimMemory() {
+        int n = CACHE.size();
         CACHE.evictAll();
+        return n;
     }
 
     /** Put the picture left of the text in {@code row}, once it is ready. {@code key} names the part for the cache. */

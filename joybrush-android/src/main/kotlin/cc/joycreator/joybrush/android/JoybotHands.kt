@@ -10,6 +10,7 @@ import cc.joycreator.joybrush.core.chrome.ToolMemory
 import cc.joycreator.joybrush.core.doc.BoardKind
 import cc.joycreator.joybrush.core.doc.NewFrame
 import cc.joycreator.joybrush.core.doc.RegionDocumentOps
+import cc.joycreator.joybrush.core.guide.GuideSettings
 import cc.joycreator.joybrush.core.layers.LayerState
 import java.util.Locale
 import java.util.UUID
@@ -31,6 +32,34 @@ interface JoybotEnv {
     fun colourChanged()
     fun selectedBoardId(): String?
     fun drawingName(): String?
+
+    // BOT4-b (12-09): the rest of the top bar. Defaults say "not here" so another screen can lend hands without them.
+    /** Whether the top bar's Undo / Redo would do anything now (guide edits count, as on the buttons). */
+    fun canUndo(): Boolean = false
+    fun canRedo(): Boolean = false
+    /** The guides on now, and putting new ones on exactly as the Guides menu does (one Undo step, remembered). */
+    fun guides(): GuideSettings = GuideSettings.NONE
+    fun setGuides(next: GuideSettings) { throw HandsException("Guides can't be changed here.") }
+    /** The screen's own placement for a guide launch name (perspective-2, ruler, isometric), or null. */
+    fun launchGuide(name: String): GuideSettings? = null
+    /** The paper was changed through the canvas: autosave clock, sheet previews. */
+    fun paperChanged() {}
+    /** Starts "Send to Studio" for the whole drawing as the Export menu does; null = started, else why not. */
+    fun sendToStudio(): String? = "Send to Studio isn't available here."
+    /** The Select tool (its row's own one-step actions), or null before the screen made it. */
+    fun selectTool(): cc.joycreator.joybrush.androidkit.select.SelectTool? = null
+    /** A fresh line id (Duplicate), as the Select row makes them. */
+    fun newLineId(): String = UUID.randomUUID().toString()
+    /** "Make editable lines" on the paint inside [loop] (document px); false when Select isn't ready. [report] answers later. */
+    fun traceToLines(loop: List<cc.joycreator.joybrush.core.shape.Pt>, keepPaint: Boolean, report: (String, Boolean) -> Unit): Boolean = false
+    /** Whether the brush in hand can keep its strokes as editable lines (its "Editable lines" switch can be on). */
+    fun brushCanMakeLines(): Boolean = false
+    /** A PNG of [region] (document px; null = the painted part) as the Export menu draws it; [done] answers on any thread. */
+    fun regionPicture(region: cc.joycreator.joybrush.core.doc.RectPx?, paper: Boolean, done: (ByteArray?, String?) -> Unit) {
+        done(null, "Pictures of the drawing can't be made here.")
+    }
+    /** Select's own Paste for a picture Joybot made into paint; null = it went down, else why not. */
+    fun pastePicture(clip: cc.joycreator.joybrush.androidkit.select.PaintClip): String? = "Pictures can't be put on this canvas."
 }
 
 /** Joybot said something the person's screen could not do; [message] is the sentence to say back. */
@@ -64,6 +93,43 @@ object JoybotHands {
 
     @JvmStatic @Throws(HandsException::class) fun describe(): String = onUi { e -> describe(e) }
 
+    /**
+     * The drawing's STRUCTURE for Joybot's revision guard (BOT3-c): which drawing, page size, layers in order, boards and
+     * frames in order, and how many editable lines the painted-on layer holds — what layer numbers, frame numbers and
+     * "last N lines" depend on. Paint, colours and opacity are left out (a brush stroke doesn't make Joybot's numbers wrong).
+     * Null when JoyBrush isn't open or ready (then nothing is checked). A read only: no undo group, no settle wait.
+     */
+    @JvmStatic
+    fun shape(): String? {
+        val out = AtomicReference<String?>(null)
+        val latch = CountDownLatch(1)
+        val run = Runnable {
+            try {
+                val e = env
+                if (e != null && e.ready()) {
+                    val c = e.canvas
+                    val sb = StringBuilder(256)
+                    sb.append(e.drawingName()).append('|').append(c.pageWidth).append('x').append(c.pageHeight).append("|L")
+                    for (l in c.layers.layers) sb.append(l.id).append(',')
+                    sb.append("|B")
+                    for (b in c.boardDocument?.boards.orEmpty()) {
+                        sb.append(b.id).append(':')
+                        for (f in b.frames) sb.append(f.id).append(',')
+                        sb.append(';')
+                    }
+                    sb.append("|n").append(c.layers.activeId).append('=').append(e.selectTool()?.benchActiveLines()?.size ?: -1)
+                    out.set(sb.toString())
+                }
+            } catch (t: Throwable) {
+                out.set(null)
+            } finally {
+                latch.countDown()
+            }
+        }
+        if (Looper.myLooper() == Looper.getMainLooper()) run.run() else ui.post(run)
+        return if (latch.await(5, TimeUnit.SECONDS)) out.get() else null
+    }
+
     /** Layer commands, one per line. [token] is the request: its changes are one Undo. */
     @JvmStatic @Throws(HandsException::class) fun layers(lines: List<String>, token: String?): String = onUi(token) { e -> layerLines(e, lines) }
 
@@ -75,7 +141,195 @@ object JoybotHands {
 
     /** Shapes, one per line: "line 10,10 90,90", "rect x,y w,h", "ellipse cx,cy rx,ry", "polyline x,y x,y …", "polygon …". Percent of the page. */
     @JvmStatic @Throws(HandsException::class)
-    fun draw(shapes: List<String>, layer: String?, token: String?): String = onUi(token) { e -> drawShapes(e, shapes, layer) }
+    fun draw(shapes: List<String>, layer: String?, token: String?): String = draw(shapes, layer, false, token)
+
+    /** [asLines]: keep the strokes as editable lines (P111), whatever the brush's own switch says; refused when the brush can't. */
+    @JvmStatic @Throws(HandsException::class)
+    fun draw(shapes: List<String>, layer: String?, asLines: Boolean, token: String?): String = onUi(token) { e ->
+        val c = e.canvas
+        if (!asLines) return@onUi drawShapes(e, shapes, layer)
+        if (c.editableLines) return@onUi drawShapes(e, shapes, layer) + " They are editable lines."   // the brush's own line switch is on
+        if (!e.brushCanMakeLines()) {
+            val liners = e.brushes().filter { BrushLinePreferences.canSwitch(it) }.take(6).joinToString { it.name }
+            throw HandsException("The brush in hand paints pixels and can't make editable lines. Pick a line brush first (joybrush_brush)" +
+                (if (liners.isNotEmpty()) ", for example: $liners" else "") + ", then draw again.")
+        }
+        c.editableLines = true
+        try { drawShapes(e, shapes, layer) + " They are editable lines." } finally { c.editableLines = false }
+    }
+
+    /**
+     * Undo or Redo [steps] presses (1-20), each the top bar's own button, waiting for each to settle. Stops early when there is
+     * nothing left and says so. Never grouped: it walks the history the buttons walk.
+     */
+    @JvmStatic @Throws(HandsException::class)
+    fun history(undo: Boolean, steps: Int): String {
+        val want = steps.coerceIn(1, 20)
+        var done = 0
+        for (i in 0 until want) {
+            val pressed = onUi(group = false) { e ->
+                if (e.canvas.strokeInProgress) throw HandsException("A stroke is in progress; lift the pen first.")
+                if (if (undo) e.canUndo() else e.canRedo()) { if (undo) e.canvas.undo() else e.canvas.redo(); true } else false
+            }
+            if (!pressed) break
+            done++
+        }
+        val word = if (undo) "Undo" else "Redo"
+        return when {
+            done == 0 -> "Nothing to ${word.lowercase(Locale.US)}."
+            done < want -> "Pressed $word $done time${if (done == 1) "" else "s"}; there was nothing more to ${word.lowercase(Locale.US)}."
+            else -> "Pressed $word $done time${if (done == 1) "" else "s"}."
+        }
+    }
+
+    /** Guide lines ([JoybotSetup.guides]): symmetry, radial, grid, perspective, ruler, off, clear. One Undo step. */
+    @JvmStatic @Throws(HandsException::class)
+    fun guides(lines: List<String>): String = onUi(group = false) { e ->
+        val c = e.canvas
+        val (next, said) = JoybotSetup.guides(e.guides(), lines, c.pageWidth, c.pageHeight) { e.launchGuide(it) }
+        e.setGuides(next)
+        "Guides: " + said.joinToString(", ") + ". " + JoybotSetup.guidesInWords(e.guides())
+    }
+
+    /** Paper lines ([JoybotSetup.paper]). The change is one Undo step, as a visit to the Paper sheet is. */
+    @JvmStatic @Throws(HandsException::class)
+    fun paper(lines: List<String>, token: String?): String = onUi(token) { e ->
+        val c = e.canvas
+        if (c.strokeInProgress) throw HandsException("A stroke is in progress; lift the pen first.")
+        val cat = cc.joycreator.joybrush.androidkit.io.PaperResources.catalogue
+        val before = c.documentPaper
+        val (next, said) = JoybotSetup.paper(before, lines, cat)
+        c.applyDocumentPaper(next)
+        c.commitPaperVisit(before)
+        e.paperChanged()
+        "Paper now: " + said.joinToString(", ") + "."
+    }
+
+    /** The paper on now and the choices, in words. */
+    @JvmStatic @Throws(HandsException::class)
+    fun paperChoices(): String = onUi(group = false) { e ->
+        JoybotSetup.paperInWords(e.canvas.documentPaper, cc.joycreator.joybrush.androidkit.io.PaperResources.catalogue)
+    }
+
+    /** Sends the whole drawing to Studio as one picture, the Export menu's own way (Studio asks where it goes). */
+    @JvmStatic @Throws(HandsException::class)
+    fun sendToStudio(): String = onUi(group = false) { e ->
+        e.sendToStudio()?.let { throw HandsException(it) }
+        "Sending the whole drawing to Studio as a picture; Studio opens and asks where it goes."
+    }
+
+    /**
+     * Select commands, one per line, on the editable LINES of the layer being painted on (the Select tool's own actions, each
+     * the one step its row button makes; the whole request is one Undo). See [JoybotSelect].
+     */
+    @JvmStatic @Throws(HandsException::class)
+    fun select(lines: List<String>, token: String?): String = onUi(token) { e ->
+        if (e.canvas.strokeInProgress) throw HandsException("A stroke is in progress; lift the pen first.")
+        val tool = e.selectTool() ?: throw HandsException("The Select tool isn't ready yet; try again in a moment.")
+        JoybotSelect.run(tool, lines, e.canvas.pageWidth, e.canvas.pageHeight, e.brushes(), e::newLineId)
+    }
+
+    /** A picture of the drawing for another room (BOT4-c). PNG bytes and the drawing's name for the file. */
+    class Picture(val png: ByteArray, val name: String, val widthPx: Int, val heightPx: Int)
+
+    /**
+     * The drawing, or [box] of it ("x,y w,h", percent of the page; null or "all" = the painted part), as the PNG the
+     * Export menu makes (transparent unless [paper]). Waits for the snapshot; changes nothing.
+     */
+    @JvmStatic @Throws(HandsException::class)
+    fun picture(box: String?, paper: Boolean): Picture {
+        val answer = AtomicReference<Pair<ByteArray?, String?>?>(null)
+        val done = CountDownLatch(1)
+        val size = IntArray(2)
+        var name = "Drawing"
+        onUi(group = false) { e ->
+            val c = e.canvas
+            if (c.strokeInProgress) throw HandsException("A stroke is in progress; lift the pen first.")
+            name = e.drawingName() ?: "Drawing"
+            val region = if (box.isNullOrBlank() || box.trim().equals("all", true)) null else {
+                val n = Regex("-?\\d+(?:\\.\\d+)?").findAll(box).map { it.value.toDouble() }.toList()
+                if (n.size < 4) throw HandsException("Give the region as x,y width,height (percent of the page), or all.")
+                val w = c.pageWidth; val h = c.pageHeight
+                val x0 = (n[0] / 100 * w).toInt().coerceIn(0, w); val y0 = (n[1] / 100 * h).toInt().coerceIn(0, h)
+                val x1 = ((n[0] + n[2]) / 100 * w).toInt().coerceIn(0, w); val y1 = ((n[1] + n[3]) / 100 * h).toInt().coerceIn(0, h)
+                if (x1 - x0 < 2 || y1 - y0 < 2) throw HandsException("That region is empty or off the page.")
+                cc.joycreator.joybrush.core.doc.RectPx(x0, y0, x1 - x0, y1 - y0)
+            }
+            if (region != null) { size[0] = region.w; size[1] = region.h }
+            e.regionPicture(region, paper) { png, why -> answer.set(png to why); done.countDown() }
+        }
+        if (!done.await(60, TimeUnit.SECONDS)) throw HandsException("Making the picture is taking long; try a smaller region.")
+        val (png, why) = answer.get() ?: throw HandsException("The picture didn't come back.")
+        if (png == null) throw HandsException(why ?: "The picture could not be made.")
+        return Picture(png, name, size[0], size[1])
+    }
+
+    /**
+     * A picture (from the Library) into the drawing (BOT4-c): on a NEW layer named [name], fitted inside [box] ("x,y w,h",
+     * percent of the page; null = the whole page) without stretching, never enlarged, put down by Select's own Paste: it
+     * stays selected, so joybrush_select can move or scale it, and "none" settles it. The layer and the paste are one Undo.
+     */
+    @JvmStatic @Throws(HandsException::class)
+    fun placePicture(picture: android.graphics.Bitmap, name: String, box: String?, token: String?): String = onUi(token) { e ->
+        val c = e.canvas
+        if (c.strokeInProgress) throw HandsException("A stroke is in progress; lift the pen first.")
+        val pw = c.pageWidth; val ph = c.pageHeight
+        val region = if (box.isNullOrBlank() || box.trim().equals("all", true)) null else {
+            val n = Regex("-?\\d+(?:\\.\\d+)?").findAll(box).map { it.value.toDouble() }.toList()
+            if (n.size < 4) throw HandsException("Give the place as x,y width,height (percent of the page), or all.")
+            val x0 = (n[0] / 100 * pw).toInt().coerceIn(0, pw); val y0 = (n[1] / 100 * ph).toInt().coerceIn(0, ph)
+            val x1 = ((n[0] + n[2]) / 100 * pw).toInt().coerceIn(0, pw); val y1 = ((n[1] + n[3]) / 100 * ph).toInt().coerceIn(0, ph)
+            if (x1 - x0 < 2 || y1 - y0 < 2) throw HandsException("That place is empty or off the page.")
+            cc.joycreator.joybrush.core.doc.RectPx(x0, y0, x1 - x0, y1 - y0)
+        }
+        val at = JoybotPaste.place(picture.width, picture.height, pw, ph, region)
+        val sized = if (at.w == picture.width && at.h == picture.height) picture
+            else android.graphics.Bitmap.createScaledBitmap(picture, at.w, at.h, true)
+        val px = IntArray(at.w * at.h)
+        sized.getPixels(px, 0, at.w, 0, 0, at.w, at.h)
+        if (sized !== picture) sized.recycle()
+        val clip = JoybotPaste.clip(px, at.w, at.h, at) ?: throw HandsException("That picture is completely see-through; there is nothing to put down.")
+        if (!c.addLayer()) throw HandsException("No room for another layer.")
+        c.renameLayer(c.activeLayerId, name)
+        e.pastePicture(clip)?.let { throw HandsException(it) }
+        val pct = { v: Int, of: Int -> Math.round(v * 100f / of) }
+        "Put the picture on a new layer “$name”, ${at.w}×${at.h} px at ${pct(at.x, pw)},${pct(at.y, ph)}% of the page" +
+            (if (at.w < picture.width) " (made smaller to fit)" else "") +
+            ". It is still selected: joybrush_select can move or scale it; \"none\" settles it."
+    }
+
+    /**
+     * Trace to editable lines: the paint inside [box] ("x,y w,h", percent of the page; null or "all" = the whole page) on the
+     * layer being painted on becomes editable lines drawn with the brush in hand (a line brush), as Select's "Make editable
+     * lines" does: the lines replace the paint unless [keepPaint]; one Undo step. Waits for the tracer and says what came of it.
+     */
+    @JvmStatic @Throws(HandsException::class)
+    fun trace(box: String?, keepPaint: Boolean): String {
+        val answer = AtomicReference<Pair<String, Boolean>?>(null)
+        val done = CountDownLatch(1)
+        onUi(group = false) { e ->
+            val c = e.canvas
+            if (c.strokeInProgress) throw HandsException("A stroke is in progress; lift the pen first.")
+            val w = c.pageWidth.toDouble(); val h = c.pageHeight.toDouble()
+            val n = Regex("-?\\d+(?:\\.\\d+)?").findAll(box.orEmpty()).map { it.value.toDouble() }.toList()
+            val (x, y, bw, bh) = when {
+                box.isNullOrBlank() || box.trim().equals("all", true) -> listOf(0.0, 0.0, w, h)
+                n.size >= 4 -> listOf(n[0] / 100 * w, n[1] / 100 * h, n[2] / 100 * w, n[3] / 100 * h)
+                else -> throw HandsException("Give the region as x,y width,height (percent of the page), or all.")
+            }
+            if (bw <= 0 || bh <= 0) throw HandsException("The region needs a width and a height.")
+            val loop = listOf(cc.joycreator.joybrush.core.shape.Pt(x, y), cc.joycreator.joybrush.core.shape.Pt(x + bw, y),
+                cc.joycreator.joybrush.core.shape.Pt(x + bw, y + bh), cc.joycreator.joybrush.core.shape.Pt(x, y + bh))
+            if (!e.traceToLines(loop, keepPaint) { said, _ -> answer.set(said to true); done.countDown() }) {
+                throw HandsException("The Select tool isn't ready yet; try again in a moment.")
+            }
+        }
+        if (!done.await(60, TimeUnit.SECONDS)) throw HandsException("Tracing is taking long; look at the drawing in a moment.")
+        val (said, _) = answer.get() ?: throw HandsException("Tracing didn't answer.")
+        if (!said.startsWith("Made ")) throw HandsException(said)
+        return "$said from the paint" + (if (keepPaint) " (the paint stays under them)" else " (they replace the paint; one Undo brings it back)") +
+            ". They are selected: joybrush_select can move, recolour or smooth them now."
+    }
 
     /** True when a line of [lines] deletes something (the person's yes is owed first). */
     @JvmStatic
@@ -167,7 +421,12 @@ object JoybotHands {
         val cur = t.current
         val brush = e.brushes().firstOrNull { it.id == cur?.brushId }
         sb.append("In hand: ").append(brush?.name ?: "no brush").append(", size ").append(cur?.sizePx?.let { Math.round(it) } ?: 0).append(" px, ")
-            .append(Math.round((cur?.opacity ?: 1f) * 100)).append("% opacity, colour ").append(hex(c.strokeColor)).append('.')
+            .append(Math.round((cur?.opacity ?: 1f) * 100)).append("% opacity, colour ").append(hex(c.strokeColor)).append(".\n")
+        sb.append(JoybotSetup.guidesInWords(e.guides())).append('\n')
+        val p = c.documentPaper
+        val cat = cc.joycreator.joybrush.androidkit.io.PaperResources.catalogue
+        sb.append("Paper: ").append(p.lookId?.let { id -> cat.looks.firstOrNull { it.id == id }?.name } ?: "flat ${p.color}").append(".\n")
+        sb.append("Undo ").append(if (e.canUndo()) "available" else "empty").append(", redo ").append(if (e.canRedo()) "available" else "empty").append('.')
         return sb.toString()
     }
 
@@ -369,7 +628,8 @@ object JoybotHands {
                     if (m.size > 1) throw HandsException("Several brushes match “$brush”: ${m.joinToString { it.name }}.")
                     m.firstOrNull()
                 }
-                ?: throw HandsException("No brush is called “$brush”. Brushes: ${all.joinToString { it.name }}.")
+                ?: throw HandsException("No brush is called “$brush”. Brushes (“lines” = can draw editable lines): " +
+                    all.joinToString { if (BrushLinePreferences.canSwitch(it)) "${it.name} (lines)" else it.name } + ".")
             tools = tools.pick(hit)
             said.add("brush ${hit.name}")
         }
@@ -391,15 +651,43 @@ object JoybotHands {
         if (!layer.isNullOrBlank()) c.selectLayer(resolve(c, layer).id)
         val done = ArrayList<String>()
         val w = c.pageWidth.toFloat(); val h = c.pageHeight.toFloat()
+        var strokes = 0
         for (raw in shapes) {
             val line = raw.trim()
             if (line.isEmpty()) continue
-            val pts = shapePoints(line, w, h)
-            if (!c.drawStrokeAsPen(pts)) throw HandsException(refusals.lastOrNull() ?: "The stroke didn't start (is the layer locked or hidden?).")
-            if (refusals.isNotEmpty()) throw HandsException(refusals.last())
+            for (pts in shapeStrokes(line, w, h)) {
+                if (!c.drawStrokeAsPen(pts)) throw HandsException(refusals.lastOrNull() ?: "The stroke didn't start (is the layer locked or hidden?).")
+                if (refusals.isNotEmpty()) throw HandsException(refusals.last())
+                strokes++
+            }
             done.add(line.substringBefore(' '))
         }
-        return "Drew ${done.size} stroke${if (done.size == 1) "" else "s"} (${done.joinToString(", ")}) on “${c.layers.active.name}”."
+        return "Drew $strokes stroke${if (strokes == 1) "" else "s"} (${done.joinToString(", ")}) on “${c.layers.active.name}”."
+    }
+
+    /**
+     * One shape line as strokes. Vector shapes (P111) come from [JoybotPaths] in percent of the page and are scaled here:
+     * `svg <path data>` (several strokes when the path has several parts), `star cx,cy r points [inner]`,
+     * `ngon cx,cy r sides`, `arc cx,cy r start end` (degrees clockwise from 3 o'clock).
+     */
+    private fun shapeStrokes(line: String, w: Float, h: Float): List<List<Pair<Float, Float>>> {
+        val kind = line.substringBefore(' ').lowercase(Locale.US)
+        val rest = line.substringAfter(' ', "")
+        val n = numbers(rest)
+        fun scaled(p: List<Pair<Float, Float>>) = densify(p.map { (x, y) -> x / 100f * w to y / 100f * h })
+        // a circle-like shape stays round on a non-square page: its radius is percent of the page WIDTH both ways
+        fun ry(r: Float) = r * w / h
+        try {
+            return when (kind) {
+                "svg" -> JoybotPaths.svg(rest).map { scaled(it) }
+                "star" -> { need(n, 4, kind); listOf(scaled(JoybotPaths.star(n[0], n[1], n[2], n[3].toInt(), n.getOrElse(4) { 0.45f }, ry(n[2])))) }
+                "ngon", "regular" -> { need(n, 4, kind); listOf(scaled(JoybotPaths.regular(n[0], n[1], n[2], n[3].toInt(), ry(n[2])))) }
+                "arc" -> { need(n, 5, kind); listOf(scaled(JoybotPaths.arc(n[0], n[1], n[2], n[3], n[4], ry(n[2])))) }
+                else -> listOf(shapePoints(line, w, h))
+            }
+        } catch (x: JoybotPaths.PathError) {
+            throw HandsException(x.message ?: "I couldn't read that shape.")
+        }
     }
 
     private fun numbers(s: String): List<Float> =
@@ -430,7 +718,7 @@ object JoybotHands {
                 val p = (0 until n.size / 2).map { px(n[2 * it]) to py(n[2 * it + 1]) }
                 if (kind == "polygon") p + p[0] else p
             }
-            else -> throw HandsException("I can draw: line, rect, ellipse (circle), polyline, polygon. Not “$kind”.")
+            else -> throw HandsException("I can draw: line, rect, ellipse (circle), polyline, polygon, star, ngon, arc, svg (path data). Not “$kind”.")
         }
         return densify(corners)
     }

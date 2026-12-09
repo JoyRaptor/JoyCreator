@@ -14277,6 +14277,35 @@ public class FaditorEditorActivity extends AppCompatActivity {
             hideTransitionPreview();
             return;
         }
+        // STU-5i/5k: the GL chain owns the picture (an adjustment layer, say). playerView is held
+        // hidden there, so its alpha lands on nothing, and the overlay views would paint the
+        // incoming clip RAW over the layers above. The chain blends it in itself with the export's
+        // own shader for this transition, before those layers. Shader transitions only while
+        // paused: playing, they run their own live two-decoder blend.
+        boolean colourFade = transition.type == Transition.Type.FADE_IN_FROM_BLACK
+                || transition.type == Transition.Type.FADE_IN_FROM_WHITE
+                || transition.type == Transition.Type.FADE_OUT_TO_BLACK
+                || transition.type == Transition.Type.FADE_OUT_TO_WHITE;
+        if (fxLivePreview != null && fxLivePreview.isRouted() && !colourFade
+                && (!transition.isGlShader() || transitionExactFrames)) {
+            transitionPreviewOverlay.setVisibility(View.GONE);
+            if (glTransitionPreviewView != null) glTransitionPreviewView.clear();
+            if (playerView != null) playerView.setAlpha(1f);
+            Bitmap incoming = decodeTransitionFrame(next, transitionNextSourceMs(transition, next, progress),
+                    previewWidth(), previewHeight());
+            boolean painted = !transition.isGlShader() && transition.type != Transition.Type.CROSS_DISSOLVE;
+            // A wipe, push, radial...: the editor's own painter draws it (it matches the export),
+            // into a layer the chain lays over the picture. A shader transition or a dissolve
+            // hands over the frame itself.
+            dissolveFrame = painted && incoming != null
+                    ? paintTransitionLayer(incoming, transition, progress, incoming.getWidth(), incoming.getHeight())
+                    : incoming;
+            dissolveProgress = painted ? 1f : progress;
+            dissolveTransition = transition;
+            syncAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs));
+            return;
+        }
+        clearDissolveFrame();
         int color = transitionColor(transition);
         if (transition.isGlShader()) {
             transitionPreviewOverlay.setVisibility(View.GONE);
@@ -14315,18 +14344,6 @@ public class FaditorEditorActivity extends AppCompatActivity {
             transitionPreviewOverlay.renderColor(Color.TRANSPARENT, 0f);
             Bitmap frame = decodeTransitionFrame(next, transitionNextSourceMs(transition, next, progress),
                     previewWidth(), previewHeight());
-            if (fxLivePreview != null && fxLivePreview.isRouted()) {
-                // STU-5i: the GL chain owns the picture. playerView is held hidden there, so its
-                // alpha lands on nothing, and the overlay would paint the incoming clip RAW over
-                // the layers above. The chain mixes it in itself, before those layers.
-                transitionPreviewOverlay.setVisibility(View.GONE);
-                if (playerView != null) playerView.setAlpha(1f);
-                dissolveFrame = frame;
-                dissolveProgress = progress;
-                syncAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs));
-                return;
-            }
-            clearDissolveFrame();
             if (frame != null) {
                 transitionPreviewOverlay.renderBitmap(frame, transition, progress);
             }
@@ -14598,6 +14615,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (dissolveFrame == null) return;
         dissolveFrame = null;
         dissolveProgress = 0f;
+        dissolveTransition = null;
         if (fxLivePreview != null && fxLivePreview.isRouted()) {
             syncAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs));
         }
@@ -33310,6 +33328,29 @@ public class FaditorEditorActivity extends AppCompatActivity {
      */
     @Nullable private Bitmap dissolveFrame;
     private float dissolveProgress;
+    /** STU-5k: the transition {@link #dissolveFrame} belongs to; the chain runs its export shader. */
+    @Nullable private Transition dissolveTransition;
+    /** STU-5k: an off-screen copy of the transition painter, for the chain's painted layer. */
+    @Nullable private com.fadcam.ui.faditor.player.TransitionPreviewOverlayView transitionLayerPainter;
+
+    /**
+     * STU-5k: what {@link #transitionPreviewOverlay} would paint for this transition (the incoming
+     * frame revealed, pushed, ... on transparent), as a w x h layer for the GL chain. Painted at the
+     * frame's own size, so the chain fits it exactly as it fits a dissolve's frame.
+     */
+    @Nullable
+    private Bitmap paintTransitionLayer(@NonNull Bitmap frame, @NonNull Transition t, float progress, int w, int h) {
+        if (w <= 0 || h <= 0) return null;
+        if (transitionLayerPainter == null) transitionLayerPainter = new com.fadcam.ui.faditor.player.TransitionPreviewOverlayView(this);
+        com.fadcam.ui.faditor.player.TransitionPreviewOverlayView painter = transitionLayerPainter;
+        painter.renderBitmap(frame, t, progress);
+        painter.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        painter.layout(0, 0, w, h);
+        Bitmap layer = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        painter.draw(new android.graphics.Canvas(layer));
+        return layer;
+    }
     /** STU-5i: a paused (scrub) transition decodes the exact frame, as the export draws it. */
     private boolean transitionExactFrames;
 
@@ -33425,6 +33466,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         }
                         @Override public float dissolveMix() {
                             return dissolveProgress;
+                        }
+                        @Override public Transition dissolveTransition() {
+                            return dissolveTransition;
                         }
                         @Override public float clipPictureAlphaAt(long absoluteMs) {
                             // segmentRelativeForAbsolute is the documented inverse of

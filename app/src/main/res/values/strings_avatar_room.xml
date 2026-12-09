@@ -446,6 +446,8 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="avatar_pictures_added">Added %1$d. They are in Extras: pick one and say what it is.</string>
     <string name="avatar_add_pictures_none">There is no character to add pictures to yet.</string>
     <string name="avatar_long_card">One long card per part</string>
+    <string name="avatar_puppet_blur">Motion blur on the puppet</string>
+    <string name="avatar_hover_puppet_blur">On: fast moves leave a faint smear, as a camera would see them. It stops by itself when the phone is struggling. Off: the puppet is always sharp.</string>
     <string name="avatar_hover_long_card">On: Set up and Arrange show everything about a part on one card, Motion included. Off: one stage at a time.</string>
     <!-- Set up, head angles (PARITY row 6) -->
     <string name="avatar_angles_label">Its angles</string>

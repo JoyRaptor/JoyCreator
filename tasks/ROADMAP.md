@@ -197,10 +197,8 @@ and MarkNames (`47239968202`, `MarkStep` already says "3 of 7, Verse (start)"). 
 | Run | What the user gets | Belongs to |
 |---|---|---|
 | `47243940307` | Joybot stops and re-reads when the project changed under it (BOT-3) | BOT-3 |
-| `47245440438` | Avatar Perform: "Turn right round" slider and finer turn pads (PARITY 36) | AVA-1 |
 | `47239981611` | One live pill in every room for a running recording or export (SHELL-20) | FILE-1 |
 | `47178348122` | SpriteLab key eyedropper samples the pixel actually under the finger after reorder/nudge | ANI-1 |
-| `47179100287` | Library: a sprite clip loops its frames on its card | ANI-1 |
 
 ### M2 One front door: the lobby and first run (the owner's biggest worry)
 

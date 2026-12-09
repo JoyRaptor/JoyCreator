@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 960 points** (the current list 720 + wave 1 240)
+**Total open: 958 points** (the current list 718 + wave 1 240)
 
 | Wing | Points |
 |---|---|
@@ -26,7 +26,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | JoyBrush | 214 |
 | VisLab | 26 |
 | TextLab | 35 |
-| Avatar/puppets/SpriteLab | 85 |
+| Avatar/puppets/SpriteLab | 83 |
 | Joybot | 84 |
 | Lobby/first-run | 39 |
 | FadCam freedom | 54 |
@@ -34,10 +34,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 55 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 240 |
-| **Total** | **960** |
+| **Total** | **958** |
 
 **Owner (needs the owner): 77 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 643.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 641.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -187,7 +187,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-k | Hand-drawn ink as letters | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | TX-m | Long-run heat check | 2 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | worker |
 
-## Avatar/puppets/SpriteLab (85)
+## Avatar/puppets/SpriteLab (83)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -217,9 +217,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ANI-c | Finish ledger C5 / C6 | 3 | [ANI-1](jobs/ANI-1_puppets_and_sprites.md) | worker |
 | ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | ANI-e | Sprites get a row in Add asset | 2 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | worker |
-| CJ-4 | Phone check: "Turn right round" slider and finer turn pads (cloud run 47245440438) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
 | CJ-6 | Phone check: SpriteLab key eyedropper after reorder/nudge (cloud run 47178348122) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
-| CJ-7 | Phone check: Library sprite clip loops on its card (cloud run 47179100287) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
 | AVA-p | Stage side buttons differ from the pilot's (pilot: fit, grid, flip; phone: focus, spotlight, hand, pause/layers): decide each, match or keep | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-q | Side-by-side pass still owed on Layers, arm and eye Set up, the chair/new-scene sheet (menu, export, Joybot sheet, meadow scene done 12-09: menu and Joybot sheet match); each gap becomes a row | 3 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-r | Scene picture sits flush to the left edge: the phone's side-button column pushes it clear (FramePlan.clear, by design) but the pilot keeps an 8 dp margin; give the push the 8 dp back or shrink a little (read at SceneUi.tickScene, PILOT_12 vs 10-scene-meadow) | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
@@ -480,3 +478,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-09 UI1-a revoked-overlay Menu switch (Tab S8: shows OFF once the permission is gone) and German screens (Note 9 queue: translated, nothing clipped, back to English) proved: -1; UI1-e untranslated mode chips found in German: +1
 - 2026-12-09 CJ-9 Models for each step (Planning, Quick steps, Looking) on the Note 9, routing host-tested: -1
 - 2026-12-09 FR2-d watermark words in 12 languages (Tab S8: Watermark preview reads "Aufgenommen mit Joy Creator"): -2; UI1-e German mode chips and "Alle" fixed and seen on the Tab S8: -1; UI1-f German leftovers found: +1; UI1-a mode popup seen (update sheets still owed)
+- 12-09 cloud-verify: CJ-4 (Avatar Turn right round slider) and CJ-7 (Library sprite clip loops on its card) proved on the test Fold, -2.

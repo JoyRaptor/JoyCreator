@@ -154,3 +154,7 @@ Pictures and numbers: `tasks/screens/spritelab-scrub-20261205/`.
 - Icon-only SpriteLab buttons now have a spoken name (their hover label), for TalkBack and test scripts.
 - **Proof:** `run-spritescrub.sh` 27 checks (14 fail on the old code), in the cloud Studio suite (150/150, run 47552547638). Cloud emulator `sprite_scrub`, real touch events: fixed 7/7 (run 47556462207), old 4/7 (run 47556495664). Note 9 old build: up/down 1 → 1, right stuck after one step (the owner's report reproduced).
 - **Note 9, fixed build (12-05):** opens on Grid and slicing with the wallpaper. Real touch events on cols: up 4 → 12, down → 7, right → 13, left → 9, right with a 1.5 s hold → 17; rows up 4 → 8, down → 4. Same numbers as the emulator; the panel never scrolled. Seven undos walked back exactly seven drags (Starguy restored to 4 × 4). Owner's try on the Note 20 owed.
+
+## 12-09: 12-03 cloud job proved (cloud-verify)
+
+- A sprite clip of separate pictures loops its frames on its Library card (cloud run 47179100287): passed on the test Fold 12-09. Evidence: [cloud-verify-20261208](../cloud-jobs/results/cloud-verify-20261208.md#test-fold-pass-5-12-09-1020-1045-build-45272e864). The key eyedropper (47178348122) still needs a phone pass on a grid sheet.

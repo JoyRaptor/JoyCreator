@@ -71,6 +71,7 @@ public class OnboardingHumanFragment extends Fragment implements com.fadcam.ui.s
             later.setOnClickListener(b -> card.setVisibility(View.GONE));
         }
 
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(continueButton, getString(R.string.hover_intro_continue));
         continueButton.setOnClickListener(view -> {
             if (getActivity() instanceof OnboardingActivity) {
                 ((OnboardingActivity) getActivity()).finishOnboarding();
@@ -90,7 +91,8 @@ public class OnboardingHumanFragment extends Fragment implements com.fadcam.ui.s
             row.setFocusable(false);
             row.setBackground(null);
             // The tick box gave each line its indent; without it the words met the screen edge (Note 9, 11-13).
-            int pad = Math.round(20 * row.getResources().getDisplayMetrics().density);
+            // 16dp inside the row's own 16dp margin = 32dp: the same left edge as the card and "Let me in".
+            int pad = Math.round(16 *row.getResources().getDisplayMetrics().density);
             row.setPaddingRelative(pad, row.getPaddingTop(), pad, row.getPaddingBottom());
         }
     }

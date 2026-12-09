@@ -61,6 +61,13 @@ for i in 1 2 3 4; do
     swipe 500 1700 500 600 400; settle 2
 done
 settle 5
+# The settings list is not always visible to the UI dump (it is drawn in its own layer): if the row was not found,
+# open What's New by its own screen, as updates_screens.sh does, and say so.
+if ! front | grep -q "WhatsNewScreen"; then
+    echo "What's new row not reachable by text: opening the screen directly"
+    adb shell am start -n "$PKG/cc.joycreator.updates.WhatsNewScreen" >/dev/null
+    settle 5
+fi
 page whats_new
 swipe 500 1500 500 500 400; settle 2
 shot whats_new_scrolled

@@ -28872,8 +28872,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
             public void onSpriteDoubleTapped(
                     @NonNull com.fadcam.ui.faditor.sprite.SpriteOverlayItem item) {
                 // Double-tap = the sprite's drawer and its frames palette, the same route as
-                // the timeline double-tap.
-                showSpriteDrawer(item, true);
+                // the timeline double-tap; again closes it (W1-P009).
+                doubleTapDrawer("sprite:" + item.getId(), () -> showSpriteDrawer(item, true));
             }
 
             @Override
@@ -29861,7 +29861,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         v.setBendVisible(o.hasMesh());
         // Double-tap keeps meaning what it has always meant on a selected object: open its
         // editor. For an image that is the image drawer (showTextOverlayEditor routes it).
-        v.setOnDoubleTap(() -> showTextOverlayEditor(o));
+        v.setOnDoubleTap(() -> doubleTapDrawer("text:" + o.getId(), () -> showTextOverlayEditor(o)));
         // Hold opens it too, as it does for a visualiser. Set after setHost, which clears the hook.
         v.setOnBodyHold(() -> showTextOverlayEditor(o));
         // And a tap on the selected picture brings its drawer back once it was closed.
@@ -30009,7 +30009,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         v.setBendAvailable(true);
         // As for images: the net shows when the text is already bent, else it waits on the ring.
         v.setBendVisible(o.hasMesh());
-        v.setOnDoubleTap(() -> showTextOverlayEditor(o, true));
+        v.setOnDoubleTap(() -> doubleTapDrawer("text:" + o.getId(), () -> showTextOverlayEditor(o, true)));
         v.setOnBodyHold(() -> showTextOverlayEditor(o, true));
         v.setOnBodyTap(() -> reopenOverlayDrawerOnTap(o));
         v.bringToFront();
@@ -30110,7 +30110,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // And the bend is offered too, on the same rule: both surfaces draw it.
         v.setBendAvailable(true);
         v.setBendVisible(false);
-        v.setOnDoubleTap(() -> showSpriteDrawer(sp, true));
+        v.setOnDoubleTap(() -> doubleTapDrawer("sprite:" + sp.getId(), () -> showSpriteDrawer(sp, true)));
         v.bringToFront();
         v.refresh();
     }
@@ -30180,7 +30180,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         v.setRotateKnobBelow(true);
         // Double-tap and hold open the visualiser's drawer, as a picture's double-tap opens its own.
         // Set AFTER setHost, which clears a body-hold hook so none outlives the object it was for.
-        v.setOnDoubleTap(() -> showVisualizerStylePicker(wf));
+        v.setOnDoubleTap(() -> doubleTapDrawer("viz:" + wf.getId(), () -> showVisualizerStylePicker(wf)));
         v.setOnBodyHold(() -> showVisualizerStylePicker(wf));
         v.bringToFront();
         v.refresh();
@@ -30283,7 +30283,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
         // SPEC H — PiP stays bend-free: no pin/mesh render path in either surface.
         v.setBendAvailable(false);
         v.setBendVisible(false);
-        v.setOnDoubleTap(() -> showObjectMenuSheetForPipClip(clip));   // the full drawer
+        v.setOnDoubleTap(() -> doubleTapDrawer("pip:" + clip.getId(),
+                () -> showObjectMenuSheetForPipClip(clip)));   // the full drawer
         v.bringToFront();
         v.refresh();
     }
@@ -31225,8 +31226,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
             @Override
             public void onDoubleTapped() {
                 // Grammar: double-tap = type editor — works even while the handles
-                // consume in-box touches (JoyRaptor 2026-07-19 fix).
-                showTextOverlayEditor(o, true);
+                // consume in-box touches (JoyRaptor 2026-07-19 fix). Again closes it (W1-P009).
+                doubleTapDrawer("text:" + o.getId(), () -> showTextOverlayEditor(o, true));
             }
 
             @Override
@@ -31617,7 +31618,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
             @Override
             public void onDoubleTapped() {
-                showSpriteDrawer(s, true); // grammar: double-tap = the object's drawer
+                // grammar: double-tap = the object's drawer; again closes it (W1-P009)
+                doubleTapDrawer("sprite:" + s.getId(), () -> showSpriteDrawer(s, true));
             }
 
             @Override
@@ -31790,7 +31792,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                                 .DEFAULT_SCALE, t);
             }
 
-            @Override public void onDoubleTapped() { showObjectMenuSheetForPipClip(c); }
+            @Override public void onDoubleTapped() {
+                doubleTapDrawer("pip:" + c.getId(), () -> showObjectMenuSheetForPipClip(c));
+            }
 
             @Override
             public boolean frame(long timeMs, @NonNull android.graphics.RectF outRect) {
@@ -34305,6 +34309,41 @@ public class FaditorEditorActivity extends AppCompatActivity {
     @Nullable private com.fadcam.ui.faditor.tools.ObjectDrawer objectDrawer;
     /** The open drawer's height, px; 0 when closed. */
     private int objectDrawerHeightPx;
+
+    /** W1-P009: a second double-tap on the picture closes the drawer the first one opened. */
+    private final com.fadcam.ui.faditor.tools.DoubleTapDrawer drawerDoubleTap =
+            new com.fadcam.ui.faditor.tools.DoubleTapDrawer();
+    private final com.fadcam.ui.faditor.tools.DoubleTapDrawer.Panel objectDrawerPanel =
+            new com.fadcam.ui.faditor.tools.DoubleTapDrawer.Panel() {
+        @Override public boolean isShowing() { return objectDrawer != null && objectDrawer.isShowing(); }
+        @Override public int closeCount() { return objectDrawer != null ? objectDrawer.closeCount() : 0; }
+        @Override public void hide() { if (objectDrawer != null) objectDrawer.hide(); }
+    };
+    /** The caption keyframe drawer is its own panel; it cannot count its closes, so a constant does. */
+    private final com.fadcam.ui.faditor.tools.DoubleTapDrawer.Panel captionKeyframePanel =
+            new com.fadcam.ui.faditor.tools.DoubleTapDrawer.Panel() {
+        @Override public boolean isShowing() {
+            View d = findViewById(R.id.caption_keyframe_drawer);
+            return d != null && d.getVisibility() == View.VISIBLE;
+        }
+        @Override public int closeCount() { return 0; }
+        @Override public void hide() {
+            View d = findViewById(R.id.caption_keyframe_drawer);
+            if (d != null) d.setVisibility(View.GONE);
+        }
+    };
+
+    /** A double-tap on the picture's object {@code key}: open its drawer, or close it if this object's double-tap opened it. */
+    private void doubleTapDrawer(@NonNull String key, @NonNull Runnable open) {
+        drawerDoubleTap.doubleTap(key, android.os.SystemClock.uptimeMillis() - lastLayerSelectionChangeAt,
+                () -> objectDrawerPanel, open);
+    }
+
+    /** The same for a caption on the picture, whose drawer is the caption keyframe drawer. */
+    private void doubleTapCaptionDrawer(@NonNull String key, @NonNull Runnable open) {
+        drawerDoubleTap.doubleTap(key, android.os.SystemClock.uptimeMillis() - lastLayerSelectionChangeAt,
+                () -> captionKeyframePanel, open);
+    }
 
     /**
      * Keep the canvas's own pills (Bend, Done) clear of an open drawer: tell the transform
@@ -44650,13 +44689,15 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     @Override
                     public void onDoubleTapped() {
                         // JoyRaptor 2026-07-16: double-tap the caption → its advanced UI
-                        // (style bar + the Caption Keyframes drawer).
-                        activeCaptionIsAudio = false;
-                        if (captionStyleBar != null) {
-                            captionStyleBarRequested = true;
-        captionStyleBar.setVisibility(View.VISIBLE);
-                        }
-                        openCaptionKeyframeDrawer();
+                        // (style bar + the Caption Keyframes drawer). Again closes the drawer (W1-P009).
+                        doubleTapCaptionDrawer("caption:video", () -> {
+                            activeCaptionIsAudio = false;
+                            if (captionStyleBar != null) {
+                                captionStyleBarRequested = true;
+                                captionStyleBar.setVisibility(View.VISIBLE);
+                            }
+                            openCaptionKeyframeDrawer();
+                        });
                     }
 
                     @Override
@@ -44748,12 +44789,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     }
                     @Override
                     public void onDoubleTapped() {
-                        activeCaptionIsAudio = true;
-                        if (captionStyleBar != null) {
-                            captionStyleBarRequested = true;
-        captionStyleBar.setVisibility(View.VISIBLE);
-                        }
-                        openCaptionKeyframeDrawer();
+                        doubleTapCaptionDrawer("caption:audio", () -> {
+                            activeCaptionIsAudio = true;
+                            if (captionStyleBar != null) {
+                                captionStyleBarRequested = true;
+                                captionStyleBar.setVisibility(View.VISIBLE);
+                            }
+                            openCaptionKeyframeDrawer();
+                        });
                     }
                     @Override
                     public void onLongPressed() {
@@ -44937,9 +44980,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             selectCaptionBinding(cc != null ? cc : clip, null, bindingIdx);
                         }
                         @Override public void onDoubleTapped() {
-                            Clip cc = findClipById(clip.getId());
-                            selectCaptionBinding(cc != null ? cc : clip, null, bindingIdx);
-                            openCaptionKeyframeDrawer();
+                            doubleTapCaptionDrawer("caption:" + clip.getId() + ":" + bindingIdx, () -> {
+                                Clip cc = findClipById(clip.getId());
+                                selectCaptionBinding(cc != null ? cc : clip, null, bindingIdx);
+                                openCaptionKeyframeDrawer();
+                            });
                         }
                         @Override public void onLongPressed() {
                             // Select first so the sheet edits THIS track, then offer the box
@@ -45049,9 +45094,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
                             selectCaptionBinding(null, ac2 != null ? ac2 : clip, bindingIdx);
                         }
                         @Override public void onDoubleTapped() {
-                            AudioClip ac2 = findAudioClipById(clip.getId());
-                            selectCaptionBinding(null, ac2 != null ? ac2 : clip, bindingIdx);
-                            openCaptionKeyframeDrawer();
+                            doubleTapCaptionDrawer("caption:" + clip.getId() + ":" + bindingIdx, () -> {
+                                AudioClip ac2 = findAudioClipById(clip.getId());
+                                selectCaptionBinding(null, ac2 != null ? ac2 : clip, bindingIdx);
+                                openCaptionKeyframeDrawer();
+                            });
                         }
                         @Override public void onLongPressed() {
                             AudioClip ac2 = findAudioClipById(clip.getId());

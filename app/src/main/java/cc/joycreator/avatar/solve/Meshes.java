@@ -26,9 +26,9 @@ final class Meshes {
     }
 
     /** One drawing's grid: 1 cell for a still drawing, finer for one that bends (dense 1), finest for a limb or pins (dense 2). */
-    static Grid grid(double nx0, double ny0, int iw, int ih, int dense) {
-        double cellPx = dense == 2 ? 9 : 16, cap = dense == 2 ? 46 : 20;
-        int nx = dense != 0 ? (int) Limbs.clamp(Math.round(iw / cellPx), 3, cap) : 1, ny = dense != 0 ? (int) Limbs.clamp(Math.round(ih / cellPx), 3, cap) : 1;
+    static Grid grid(double nx0, double ny0, int iw, int ih, int dense, String detail) {
+        int[] cells = MeshDetail.cells(iw, ih, dense, detail);   // (standard detail is the pilot's own 16 / 9 px cells, capped 20 / 46)
+        int nx = cells[0], ny = cells[1];
         Grid g = new Grid();
         g.v = new float[(nx + 1) * (ny + 1) * 2];
         g.uv = new float[g.v.length];

@@ -32,6 +32,11 @@ final class TrashText {
     @NonNull
     static CharSequence meta(@NonNull Context c, @NonNull TrashEntry e, @NonNull TrashExpiry x) {
         String tag = c.getString(LibraryKindStyle.tag(e.look));
+        // REB-TRASH parity: the classic Trash showed each file's size; unknown sizes (-1) stay out.
+        if (e.look.size > 0) {
+            tag = c.getString(R.string.library_meta, tag,
+                    android.text.format.Formatter.formatShortFileSize(c, e.look.size));
+        }
         String left = left(c, x);
         SpannableStringBuilder s = new SpannableStringBuilder(c.getString(R.string.library_meta, tag, left));
         if (x.nearing) {

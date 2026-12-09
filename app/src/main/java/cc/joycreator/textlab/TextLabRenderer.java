@@ -89,6 +89,11 @@ public final class TextLabRenderer {
     @Nullable private JSONObject look;
     private final Map<String, Object> over = new HashMap<>();
     private String text = "TEXT";
+    /** TX-k: the person's drawing as the letters (its coverage), or null for the words; and its piece, per font. */
+    @Nullable private int[] inkCov;
+    private int inkW, inkH;
+    @Nullable private TlText.Piece inkPiece;
+    @Nullable private String inkFont;
     /** The stage behind the words (the look's own unless set). */
     public double stage = 1;
     /** Where the light is, -1..1 each way. An input: the caller decides (a sensor live, a fixed value in export). */
@@ -166,6 +171,8 @@ public final class TextLabRenderer {
     private TlGl.Target shapedField;
     private TlGl.Target[] heat, bloom;
     private int emit;
+    /** Each emitter point's letter (W1-P044): particles go with their letter's motion. */
+    private int emitOwner;
     private int photo;
     private double photoAspect;
 
@@ -206,6 +213,32 @@ public final class TextLabRenderer {
             text = t;
             dirty = true;
         }
+    }
+
+    /**
+     * TX-k: the person's drawing (hand lettering, a signature, a doodle) dressed by the look instead of the words; null
+     * goes back to the words. Ink on paper and a drawing on a see-through layer both work ({@link TlInk#coverage}).
+     */
+    public void setInk(@Nullable Bitmap b) {
+        if (b == null && inkCov == null) return;
+        if (b == null) {
+            inkCov = null;
+        } else {
+            int w = b.getWidth(), h = b.getHeight();
+            int[] px = new int[w * h];
+            b.getPixels(px, 0, w, 0, 0, w, h);
+            inkCov = TlInk.coverage(px, w, h);
+            inkW = w;
+            inkH = h;
+        }
+        dropInk();
+        dirty = true;
+    }
+
+    private void dropInk() {
+        if (inkPiece != null) TlGl.deleteTexture(inkPiece.tex);
+        inkPiece = null;
+        inkFont = null;
     }
 
     /** The largest picture, px; the field keeps its own shape inside it. */
@@ -258,6 +291,37 @@ public final class TextLabRenderer {
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0 + 5);
         photo = TlGl.bitmapTexture(bmp, photo);
         photoAspect = (double) bmp.getWidth() / bmp.getHeight();
+    }
+
+    /** P046: the sphere made from a photo of a shiny ball (0: the look's own baked sphere). */
+    private int matcapPhoto;
+
+    /**
+     * P046: the letters wear the material in a photo of a shiny ball (a bauble, a marble, a ball bearing): the ball is
+     * found and becomes the look's material sphere. Null goes back to the look's own. False when no photo could be read.
+     */
+    public boolean setMaterial(@Nullable Bitmap b) {
+        TlGl.deleteTexture(matcapPhoto);
+        matcapPhoto = 0;
+        if (b == null) return true;
+        int w = b.getWidth(), h = b.getHeight();
+        int[] px = new int[w * h];
+        b.getPixels(px, 0, w, 0, 0, w, h);
+        TlMatcap.Circle c = TlMatcap.find(px, w, h);
+        if (c == null) return false;
+        int n = TlMatcap.SIZE;
+        Bitmap ball = Bitmap.createBitmap(TlMatcap.sphere(px, w, h, c, n), n, n, Bitmap.Config.ARGB_8888);
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE0 + 1);
+        matcapPhoto = TlGl.bitmapTexture(ball, 0);
+        ball.recycle();
+        GLES30.glGenerateMipmap(GLES30.GL_TEXTURE_2D);   // a satin or rough surface reads the blurrier copies
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR_MIPMAP_LINEAR);
+        return true;
+    }
+
+    /** The material sphere the looks read: the photo's when one is set, else the look's own. */
+    private int matcapTex() {
+        return matcapPhoto != 0 ? matcapPhoto : sphere.tex();
     }
 
     /** No picture behind the words (a renderer shared by many looks must not show one look's picture on another). */
@@ -395,7 +459,16 @@ public final class TextLabRenderer {
         double[] margin = {0.7, 0.7, 0.7, 0.7};
         JSONArray m = look.optJSONArray("margin");
         if (m != null && m.length() == 4) for (int i = 0; i < 4; i++) margin[i] = m.optDouble(i);
-        lay = glyphs.layout(text, font, margin);
+        TlText.Layout inkLay = null;
+        if (inkCov != null) {
+            if (inkPiece == null || !font.key().equals(inkFont)) {
+                dropInk();
+                inkPiece = glyphs.inkPiece(inkCov, inkW, inkH, font);
+                inkFont = font.key();
+            }
+            if (inkPiece != null) inkLay = glyphs.layoutInk(inkPiece, font, margin);
+        }
+        lay = inkLay != null ? inkLay : glyphs.layout(text, font, margin);
         em = Math.min(maxW / lay.fieldW, maxH / lay.fieldH);
         // a title in Studio asks for its letter size; the picture is then as wide as the words need (capped)
         if (emPx > 0) em = Math.min(emPx, Math.min(emCap / lay.fieldW, emCap / lay.fieldH));
@@ -458,6 +531,7 @@ public final class TextLabRenderer {
         }
         TlGlyphs.Emit e = TlGlyphs.emitterPoints(lay.letters, rivets);
         emit = glw.pointTexture(TlGlyphs.Emit.W, TlGlyphs.Emit.H, e.data, emit);
+        emitOwner = glw.pointTexture(TlGlyphs.Emit.W, TlGlyphs.Emit.H, e.owner, emitOwner);
         rivetCount = e.rivets;
         emitDirty = false;
     }
@@ -557,6 +631,24 @@ public final class TextLabRenderer {
             case "out":
             default: return 1 - Math.pow(1 - k, 3);
         }
+    }
+
+    /** W1-P044: the look's motion as the particle shader's uniforms (its tlPose() is pose() below). */
+    private void setMotion(@NonNull TlProgram p) {
+        JSONObject m = look.optJSONObject("motion");
+        if (m == null) m = new JSONObject();
+        JSONObject a = m.optJSONObject("in"), idle = m.optJSONObject("idle");
+        if (a == null) a = new JSONObject();
+        if (idle == null) idle = new JSONObject();
+        String from = a.optString("from", "");
+        String e = a.has("ease") ? a.optString("ease") : "out";
+        int ei = "linear".equals(e) ? 1 : "inout".equals(e) ? 2 : "back".equals(e) ? 3 : "bounce".equals(e) ? 4 : "spring".equals(e) ? 5 : 0;
+        p.set("uMotOn", 1);
+        p.set("uMotIn", new double[]{a.optDouble("each", 0.06), a.optDouble("time", 0.4),
+                "end".equals(from) ? 1 : "middle".equals(from) ? 2 : 0, ei});
+        p.set("uMotFrom", new double[]{a.optDouble("x", 0), a.optDouble("y", 0), a.optDouble("scale", 1), a.optDouble("turn", 0)});
+        p.set("uMotIdle", new double[]{idle.optDouble("speed", 1), idle.optDouble("phase", 0.6), idle.optDouble("bob", 0), idle.optDouble("pulse", 0)});
+        p.set("uMotSway", idle.optDouble("sway", 0));
     }
 
     private static final class Pose {
@@ -857,7 +949,7 @@ public final class TextLabRenderer {
         long kind = Math.round(knob("detailKind"));
         if (defines.contains("DETAIL") && (kind == 9 || kind == 10)) shadeDefs.add("DETAIL_KIND " + kind);
         TlProgram sh = glw.program("quad.vert", "shade.frag", shadeDefs).use().setAll(U);
-        sh.tex("uFieldTex", fieldNow.tex(), 0).tex("uMatcap", sphere.tex(), 1).tex("uBack", back.tex(), 2).tex("uHeat", heatNow.tex(), 3);
+        sh.tex("uFieldTex", fieldNow.tex(), 0).tex("uMatcap", matcapTex(), 1).tex("uBack", back.tex(), 2).tex("uHeat", heatNow.tex(), 3);
         if (split) sh.tex("uMarch", march.tex(), 6);
         glw.pass(scene);
 
@@ -876,7 +968,8 @@ public final class TextLabRenderer {
             Map<String, Object> PU = uniformsFrom(particleKnobs,
                     (name, k) -> pp0 != null && pp0.has(name) ? pp0.opt(name) : k.has("c") ? k.opt("c") : k.opt("v"));
             TlProgram pp = glw.program("particle.vert", "particle.frag", none).use().setAll(U).setAll(PU);
-            pp.tex("uEmit", emit, 0).tex("uFieldTex", fieldNow.tex(), 1).tex("uMatcap", sphere.tex(), 2);
+            pp.tex("uEmit", emit, 0).tex("uFieldTex", fieldNow.tex(), 1).tex("uMatcap", matcapTex(), 2).tex("uEmitOwner", emitOwner, 3);
+            setMotion(pp);
             glw.bind(scene);
             double count = ps.optDouble("count", 200);
             if (count == 0 || Double.isNaN(count)) count = 200;
@@ -1035,7 +1128,11 @@ public final class TextLabRenderer {
         glw.free(sphere);
         glw.free(black);
         TlGl.deleteTexture(emit);
+        TlGl.deleteTexture(emitOwner);
+        dropInk();
         TlGl.deleteTexture(photo);
+        TlGl.deleteTexture(matcapPhoto);
+        matcapPhoto = 0;
         glyphs.release();
         glw.release();
         readBuf = null;

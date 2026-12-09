@@ -65,6 +65,11 @@ uniform float uFlowNow;     // the words laid end to end so far (text heights): 
 #else
 #define ST LETTERS
 #endif
+// Letters arrive (W1-P040): 0 all at once, 1 typewriter, 2 fade, 3 rise, 4 beam, 5 wipe, 6 flicker. Chosen by
+// the host's define only, so "all at once" compiles none of it.
+#ifndef LETTER_IN
+#define LETTER_IN 0
+#endif
 
 const float SLOTS = 48.0;
 const float SLOT_W = 16.0;   // a slot is 16 text heights wide
@@ -207,10 +212,56 @@ float flick(int i) {
     return mix(1.0, step(0.42, hash11(floor(since * 30.0) + uWordB[i].y * 3.1)), FLICKER);
 }
 
+#if LETTER_IN > 0
+uniform sampler2D uLetterEdges;   // per atlas slot (row): the first letter's left edge, then every letter's right edge, across the box; 2 = unused
+
+// Studio's letter animations (CaptionAnimator: typewriter, fade, rise, beam, mask wipe, neon flicker), each letter
+// in turn as the singing reaches it: formed just as it is sung. Moves uv for this letter; returns how much of it shows.
+float arrive(int i, inout vec2 uv) {
+    int row = int(uWord[i].x + 0.5);
+    float e0 = texelFetch(uLetterEdges, ivec2(0, row), 0).r;
+    if (e0 > 1.5) return 1.0;
+    float a = e0, b = e0, last = e0, k = 0.0, n = 0.0;
+    for (int j = 1; j < 32; j++) {
+        float e = texelFetch(uLetterEdges, ivec2(j, row), 0).r;
+        if (e > 1.5) break;
+        if (uv.x >= last || j == 1) { a = last; b = e; k = float(j - 1); }
+        last = e;
+        n = float(j);
+    }
+    float since = -uWord[i].y, dur = max(uWordB[i].w, 0.05);
+    float at = ((a + b) * 0.5 - e0) / max(last - e0, 1e-4);          // where the letter sits along the word, 0..1
+    float p = clamp((since - (at * dur * 0.9 - 0.25)) / 0.35, 0.0, 1.0);
+    float e = 1.0 - pow(1.0 - p, 3.0);
+#if LETTER_IN == 1
+    return step(1e-4, p);
+#elif LETTER_IN == 2
+    return p;
+#elif LETTER_IN == 3
+    uv.y += (1.0 - e) * 0.7;                                          // comes up from below its line and settles
+    return smoothstep(0.0, 0.4, p);
+#elif LETTER_IN == 4
+    float c = (a + b) * 0.5;                                          // starts 200% tall and 5% wide, as if written in by a beam
+    uv.x = c + (uv.x - c) / mix(0.05, 1.0, e);
+    uv.y = 0.5 + (uv.y - 0.5) / mix(2.0, 1.0, e);
+    return smoothstep(0.0, 0.25, p) * step(a - 0.004, uv.x) * step(uv.x, b + 0.004);
+#elif LETTER_IN == 5
+    return smoothstep(0.0, 0.004, mix(a, b, e) - uv.x);              // uncovered left to right
+#else
+    if (p >= 1.0) return 1.0;                                         // strikes like a tube: stutters, then holds
+    return p <= 0.0 ? 0.0 : mix(0.08, 1.0, step(0.6 * (1.0 - p), hash11(floor(since * 30.0) + k * 7.3 + uWordB[i].z * 13.0)));
+#endif
+}
+#endif
+
 // Light for word i at uv: the letters (brighter once sung), the glow, and how much of the pixel
 // the letters cover. sz: the word's text height on screen, scene units.
 vec3 lit(int i, vec2 uv, float fade, float sz, float grey, inout float cover) {
     if (fade <= 0.001) return vec3(0.0);
+#if LETTER_IN > 0
+    fade *= arrive(i, uv);
+    if (fade <= 0.001) return vec3(0.0);
+#endif
     float glow;
     float a = letters(i, uv, lodFor(sz), glow);
     float sung;

@@ -1,4 +1,4 @@
-﻿// Name: Power Kaleido
+// Name: Power Kaleido
 // Author: Boundless
 // License: MIT
 #define PI 3.14159265358979

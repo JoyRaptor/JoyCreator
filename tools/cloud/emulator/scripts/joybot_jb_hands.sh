@@ -3,10 +3,14 @@
 # Each answer is printed and saved (mcp_*.json); shots show the canvas between steps. No live AI model is involved.
 . "$HERE_LIB/lib_app.sh"
 adb shell mkdir -p /sdcard/Documents/JoyCreatorTest
-through_intro
+# the system file picker must be awake before the folder step, or it opens blank (as folder_trash.sh / pack_brush.sh)
+adb shell pm enable com.android.documentsui >/dev/null 2>&1; settle 15
+launch_app; settle 10
+for label in "Start creating" "Continue" "Skip" "Not now"; do tap_text "$label" >/dev/null 2>&1 && settle 3; done
 settle 3
 choose_folder || echo "choose_folder stopped early"
 settle 3
+shot lobby_after_folder
 # a picture for the cut-out: a red disc with a soft rim on a plain off-white sheet, put in the Joy Creator folder
 python3 - /tmp/cutout_test_disc.png <<'PNG'
 import struct, sys, zlib

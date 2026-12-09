@@ -162,7 +162,7 @@ public class GlTransitionPreviewView extends GLSurfaceView {
             toBitmap = to;
             this.transition = transition;
             this.progress = Math.max(0f, Math.min(1f, progress));
-            String id = transition.glTransitionId == null ? "CrossZoom" : transition.glTransitionId;
+            String id = TransitionParams.shaderId(transition);   // the shader the export draws (12-09)
             if (!id.equals(transitionId)) {
                 transitionId = id;
                 reloadProgram();
@@ -286,6 +286,7 @@ public class GlTransitionPreviewView extends GLSurfaceView {
                 GLES20.glUniform1i(GLES20.glGetUniformLocation(program, "uToTex"), 1);
                 GLES20.glUniform1f(GLES20.glGetUniformLocation(program, "progress"), progress);
                 GLES20.glUniform1f(GLES20.glGetUniformLocation(program, "ratio"), width / (float) height);
+                setParams(program);
                 int position = GLES20.glGetAttribLocation(program, "aFramePosition");
                 GLES20.glEnableVertexAttribArray(position);
                 GLES20.glVertexAttribPointer(position, 2, GLES20.GL_FLOAT, false, 8,
@@ -373,6 +374,7 @@ public class GlTransitionPreviewView extends GLSurfaceView {
                 setLegUniforms(liveProgram, "uToFit", "uToCrop", toGeom);
                 GLES20.glUniform1f(GLES20.glGetUniformLocation(liveProgram, "progress"), progress);
                 GLES20.glUniform1f(GLES20.glGetUniformLocation(liveProgram, "ratio"), width / (float) height);
+                setParams(liveProgram);
                 int position = GLES20.glGetAttribLocation(liveProgram, "aFramePosition");
                 GLES20.glEnableVertexAttribArray(position);
                 GLES20.glVertexAttribPointer(position, 2, GLES20.GL_FLOAT, false, 8,
@@ -382,6 +384,20 @@ public class GlTransitionPreviewView extends GLSurfaceView {
                 return true;
             } catch (Exception ignored) {
                 return false;
+            }
+        }
+
+        /**
+         * The shader's settings, as the export sets them (TransitionParams). Before 12-09 the preview set
+         * none, so every setting drew at 0 (Fade White as a crossfade, Radial with a hard edge).
+         */
+        private void setParams(int prog) {
+            Transition t = transition;
+            if (t == null) return;
+            for (java.util.Map.Entry<String, Float> e : TransitionParams.values(t,
+                    GlTransitionShaderLoader::getExternalParams).entrySet()) {
+                int loc = GLES20.glGetUniformLocation(prog, e.getKey());
+                if (loc >= 0) GLES20.glUniform1f(loc, e.getValue());
             }
         }
 

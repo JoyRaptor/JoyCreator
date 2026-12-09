@@ -161,9 +161,9 @@ public class Transition {
             case RADIAL:     return "Radial";
             case CROSS_DISSOLVE: return "cross_dissolve";
             case FADE_IN_FROM_BLACK:
-            case FADE_OUT_TO_BLACK: return "HSVfade";
+            case FADE_OUT_TO_BLACK: return "FadeBlack";      // a dip through black, as the tile shows (was HSVfade, 12-09)
             case FADE_IN_FROM_WHITE:
-            case FADE_OUT_TO_WHITE: return "Overexposure";
+            case FADE_OUT_TO_WHITE: return "FadeWhite";      // a dip through white (was Overexposure)
             case LINEAR_MIRROR_WIPE: return "StereoViewer";
             case TV_CHANNEL: return "FilmBurn";
             case GL_SHADER: return null;  // caller must set glTransitionId

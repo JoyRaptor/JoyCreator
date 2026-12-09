@@ -131,7 +131,7 @@ public class GlTransitionShaderProgram extends BaseGlShaderProgram {
                     overlay.getOverlaySettings(presentationTimeUs).getAlphaScale());
             setFloatsUniform("uFromFit", fromFit);
             setFloatUniform("progress", progress);
-            if ("GridFlip".equals(transition.glTransitionId)) {
+            if ("GridFlip".equals(TransitionParams.shaderId(transition))) {
                 setFloatsUniform("bgcolor", new float[]{0f, 0f, 0f, 1f});
             }
             setParamUniforms();
@@ -182,32 +182,11 @@ public class GlTransitionShaderProgram extends BaseGlShaderProgram {
     }
 
     private void setParamUniforms() throws VideoFrameProcessingException {
-        GLTransitionCatalog.Entry entry = GLTransitionCatalog.find(transition.glTransitionId);
-        if (entry == null) {
-            // External (user-supplied) shader: not in the catalog, so apply the default param values
-            // parsed from its own `// = N` comments (overridable per-transition). Without this its
-            // params would default to 0 and the effect would barely render.
-            if (transition.glTransitionId != null) {
-                Map<String, Float> ext =
-                        GlTransitionShaderLoader.getExternalParams(transition.glTransitionId);
-                Map<String, Float> overrides = transition.paramOverrides;
-                for (Map.Entry<String, Float> e : ext.entrySet()) {
-                    float value = e.getValue();
-                    if (overrides != null && overrides.containsKey(e.getKey())) {
-                        value = overrides.get(e.getKey());
-                    }
-                    setFloatUniform(e.getKey(), value);
-                }
-            }
-            return;
-        }
-        for (GLTransitionCatalog.Param param : entry.params) {
-            float value = param.defaultValue;
-            Map<String, Float> overrides = transition.paramOverrides;
-            if (overrides != null && overrides.containsKey(param.name)) {
-                value = overrides.get(param.name);
-            }
-            setFloatUniform(param.name, clamp(value, param.minValue, param.maxValue));
+        // By the shader actually drawn (a built-in type has no glTransitionId), defaults + overrides,
+        // the catalog's kept in range; a user-added shader's from its own comments. See TransitionParams.
+        for (Map.Entry<String, Float> e : TransitionParams.values(transition,
+                GlTransitionShaderLoader::getExternalParams).entrySet()) {
+            setFloatUniform(e.getKey(), e.getValue());
         }
     }
 

@@ -4009,20 +4009,7 @@ class JoyBrushActivity : Activity() {
 
     /** JBX-20: the PNG just made, flattened onto white (JPEG/WebP-lossy keep no transparency) and re-encoded. File thread. */
     private fun flatPicture(png: ByteArray, format: cc.joycreator.joybrush.androidkit.io.PictureFormat): ByteArray {
-        val src = android.graphics.BitmapFactory.decodeByteArray(png, 0, png.size)
-            ?: throw cc.joycreator.joybrush.androidkit.io.JbArchiveException("the picture could not be prepared as ${format.label}")
-        try {
-            val px = IntArray(src.width * src.height)
-            src.getPixels(px, 0, src.width, 0, 0, src.width, src.height)
-            val flat = cc.joycreator.joybrush.androidkit.io.PictureFormat.flattenOnto(px, android.graphics.Color.WHITE)
-            val out = android.graphics.Bitmap.createBitmap(flat, src.width, src.height, android.graphics.Bitmap.Config.ARGB_8888)
-            try {
-                val kind = if (format == cc.joycreator.joybrush.androidkit.io.PictureFormat.JPEG) android.graphics.Bitmap.CompressFormat.JPEG
-                    else if (android.os.Build.VERSION.SDK_INT >= 30) android.graphics.Bitmap.CompressFormat.WEBP_LOSSY
-                    else @Suppress("DEPRECATION") android.graphics.Bitmap.CompressFormat.WEBP
-                return java.io.ByteArrayOutputStream().also { if (!out.compress(kind, 92, it)) throw cc.joycreator.joybrush.androidkit.io.JbArchiveException("the ${format.label} file could not be written") }.toByteArray()
-            } finally { out.recycle() }
-        } finally { src.recycle() }
+        return cc.joycreator.joybrush.androidkit.io.AndroidStillEncoder.reencode(png, format)
     }
 
     private fun pngOptions(anchor: View, boardId: String? = boardController?.selectedBoardId) {

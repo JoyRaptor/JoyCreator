@@ -6718,6 +6718,12 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
                     }
                     if (storageProgressRing != null) {
                         storageProgressRing.setProgress(availableFraction);
+                        // W1-P091: the ring says its plain numbers when touched, held (hover label) or read aloud
+                        String ringSays = getString(R.string.desc_storage_ring, availableSpace,
+                                String.format(numberFormatLocale, "%.2f GB", gbTotal),
+                                com.fadcam.ui.faditor.StorageGauge.percent(availableFraction));
+                        storageProgressRing.setContentDescription(ringSays);
+                        androidx.appcompat.widget.TooltipCompat.setTooltipText(storageProgressRing, ringSays);
                     }
                     applyStorageIndicatorStylePreference();
 

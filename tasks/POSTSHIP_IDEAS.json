@@ -49,7 +49,9 @@
   "title": "AI suggestions for sound clips",
   "detail": "Joybot's suggestion tools (that already work on video) also work on audio-only clips.",
   "size": 3,
-  "source": "tasks/ROADMAP.md After launch, Restored 10-28"
+  "source": "tasks/ROADMAP.md After launch, Restored 10-28",
+  "wave": 1,
+  "status": "underway"
  },
  {
   "id": "P007",
@@ -115,7 +117,7 @@
   "size": 5,
   "source": "tasks/FUTURE_PLANS.md 1.2 S20; tasks/PLAYHEAD_KINEMASTER_20260719.md; tasks/audits/launch_triage_20261114.md STU-F4",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P014",
@@ -229,11 +231,11 @@
   "id": "P025",
   "wing": "Studio",
   "title": "Custom visualisers from web code",
-  "detail": "Make your own visualiser from HTML or video templates (may be replaced by VisLab parts; keep or close).",
+  "detail": "Make your own visualiser from HTML or video templates. Closed 12-09 as superseded: VisLab parts build visualisers, and your own web-code slide now drops on the picture as an object (P023).",
   "size": 3,
   "source": "tasks/FUTURE_PLANS.md 1.2 S24; tasks/audits/launch_triage_20261114.md VL-13",
   "wave": 1,
-  "status": "underway"
+  "status": "done"
  },
  {
   "id": "P026",
@@ -434,7 +436,8 @@
   "title": "Materials from a photo",
   "detail": "Snap a photo of a shiny ball and letters take on that material.",
   "size": 5,
-  "source": "tasks/jobs/TEXT-1_textlab.md (later list)"
+  "source": "tasks/jobs/TEXT-1_textlab.md (later list)",
+   "status": "underway"
  },
  {
   "id": "P047",

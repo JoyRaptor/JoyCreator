@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- W1-P023: an AI-made slide dropped on top of the video as an object you move and key. -->
+<resources>
+    <string name="studio_slideimport_place_as">Place it as</string>
+    <string name="studio_slideimport_as_clip">A full-screen clip</string>
+    <string name="studio_slideimport_as_object">An object on top (move and key it)</string>
+    <string name="studio_slide_object_added">Slide added on top. Preparing it in the background…</string>
+    <string name="studio_slide_object_undo">Add slide object</string>
+</resources>

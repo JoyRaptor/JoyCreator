@@ -45,6 +45,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         if (spec.atlas != null) canvas.mediaAtlasEnabled = atlasBefore
         cc.joycreator.joybrush.core.media.PasteSpacing.fixed = null
         cc.joycreator.joybrush.core.media.PasteHeap.every = cc.joycreator.joybrush.core.media.PasteHeap.EVERY
+        cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.pasteBands = 8
         if (spec.coarseWater != null) cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.coarseWaterDefault = coarseBefore
         if (spec.atlasRows != null) cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.atlasRowPasses = rowsBefore
         if (spec.waterJobs != null) canvas.mediaWaterJobs = jobsBefore
@@ -73,6 +74,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                val pasteSpacing: Double? = null,
                /** `jb_paste_heap_every`: a heaping brush draws its heap on one step in this many (PasteHeap.every; shipped 5). */
                val pasteHeapEvery: Int? = null,
+               /** `jb_paste_bands`: most bands a paste step is cut into in the atlas (MediaLayerEngine.pasteBands; shipped 8, 1 = whole box). */
+               val pasteBands: Int? = null,
                /** Coarse water on or off for this run (`jb_coarse_water`); none = as shipped. */
                val coarseWater: Boolean? = null,
                /** A paste step's passes timed one by one (`jb_paste_detail`). */
@@ -235,6 +238,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         spec.atlas?.let { canvas.mediaAtlasEnabled = it; Log.i(TAG, "media atlas: $it") }
         spec.pasteSpacing?.let { cc.joycreator.joybrush.core.media.PasteSpacing.fixed = it; Log.i(TAG, "paste spacing: $it") }
         spec.pasteHeapEvery?.let { cc.joycreator.joybrush.core.media.PasteHeap.every = it; Log.i(TAG, "paste heap every: $it") }
+        spec.pasteBands?.let { cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.pasteBands = it; Log.i(TAG, "paste bands: $it") }
         spec.pasteEnds?.let { Log.i(TAG, "paste ends: ${it.id}") }
         if (spec.pasteCover != null || spec.pasteCarry != null) Log.i(TAG, "paste cover: ${spec.pasteCover} carry: ${spec.pasteCarry}")
         spec.coarseWater?.let { cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.coarseWaterDefault = it; Log.i(TAG, "coarse water: $it") }
@@ -1287,6 +1291,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                 atlas = if (intent.hasExtra("jb_media_atlas")) intent.getBooleanExtra("jb_media_atlas", false) else null,
                 pasteSpacing = intent.getStringExtra("jb_paste_spacing")?.toDoubleOrNull(),
                 pasteHeapEvery = intent.getIntExtra("jb_paste_heap_every", 0).takeIf { it > 0 },
+                pasteBands = intent.getIntExtra("jb_paste_bands", 0).takeIf { it > 0 },
                 coarseWater = if (intent.hasExtra("jb_coarse_water")) intent.getBooleanExtra("jb_coarse_water", true) else null,
                 pasteDetail = intent.getBooleanExtra("jb_paste_detail", false),
                 atlasRows = if (intent.hasExtra("jb_atlas_rows")) intent.getIntExtra("jb_atlas_rows", 0) else null,

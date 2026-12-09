@@ -139,6 +139,8 @@ public class SpaceActivity extends AppCompatActivity {
                     if (r.biggest.size() >= 8) break;
                     FileKind kind = FileKind.of(Placement.nameOf(it.path));
                     if (kind == FileKind.PROJECT || kind == FileKind.DRAWING) continue;   // the work itself
+                    // the person's project tags: tiny, never "unused", never offered for Trash (W1-P082)
+                    if (com.fadcam.ui.library.ProjectTagsFile.isTagsFile(it.path)) continue;
                     r.biggest.add(it);
                     boolean u = saf != null && used.contains(StudioMirror.usageKey(saf.documentUri(it.path).toString()));
                     r.biggestUsed.add(u);

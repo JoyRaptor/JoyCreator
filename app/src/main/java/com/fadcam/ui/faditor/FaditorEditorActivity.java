@@ -37090,6 +37090,22 @@ public class FaditorEditorActivity extends AppCompatActivity {
             @Override public void jumpToNextKey() {
                 puppetJumpKey(true);
             }
+
+            @Override @Nullable public String keyEasing() {
+                return com.fadcam.ui.faditor.puppet.PuppetKeys.easingAt(puppetSpec(), puppetKeyTimeNow());
+            }
+
+            @Override public boolean keyEasingOverridden() {
+                return com.fadcam.ui.faditor.puppet.PuppetKeys.easingOverriddenAt(puppetSpec(), puppetKeyTimeNow());
+            }
+
+            @Override public void setKeyEasing(@NonNull String easingName) {
+                puppetKeyEasingEdit(easingName);
+            }
+
+            @Override public void keyEasingAutomatic() {
+                puppetKeyEasingEdit(null);
+            }
         };
     }
 
@@ -37976,6 +37992,26 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (!changed) return;
         final com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec after = spec.copy();
         undoManager.recordAction(new EditActions.LambdaAction(label,
+                () -> { target.setMesh(after.copy()); repaintPuppetPicture(); },
+                () -> { target.setMesh(before.copy()); repaintPuppetPicture(); }));
+        repaintPuppetPicture();
+        scheduleAutoSave();
+    }
+
+    /** P053: pick the easing of the key under the playhead by hand ({@code null} = back to automatic), as one undo step. */
+    private void puppetKeyEasingEdit(@Nullable String easingName) {
+        com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec spec = puppetSpec();
+        com.fadcam.ui.faditor.model.TextOverlayItem target = puppetItem;
+        if (spec == null || target == null) return;
+        final com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec before = spec.copy();
+        long t = puppetKeyTimeNow();
+        boolean changed = easingName == null
+                ? com.fadcam.ui.faditor.puppet.PuppetKeys.easingBackToAutomatic(spec, t)
+                : com.fadcam.ui.faditor.puppet.PuppetKeys.setEasing(spec, t, easingName);
+        if (!changed) return;
+        final com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec after = spec.copy();
+        undoManager.recordAction(new EditActions.LambdaAction(
+                getString(easingName == null ? com.fadcam.R.string.puppet_ease_undo_auto : com.fadcam.R.string.puppet_ease_undo_pick),
                 () -> { target.setMesh(after.copy()); repaintPuppetPicture(); },
                 () -> { target.setMesh(before.copy()); repaintPuppetPicture(); }));
         repaintPuppetPicture();

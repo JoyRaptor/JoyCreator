@@ -37,6 +37,9 @@ if on_slice; then result "an up-swipe on the bench leaves the pane alone" 1; els
 read -r HX HY <<< "$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "GRID & SLICING")"
 [ -n "${HY:-}" ] || { adb shell input swipe "$HX" 600 "$HX" 900 250; settle 1; dump; read -r HX HY <<< "$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "GRID & SLICING")"; }
 HY=${HY:-1500}
+# The sideways swipes go through the blank bench under the last row of controls (about 83% down), which is empty on
+# every pane; the Play pane has a preview thumbnail at the header's height that keeps drags for itself.
+H=${SIZE#*x}; HY=$((H * 83 / 100))
 
 # 2. Swipe LEFT: the next pane, so the Slice group is gone.
 adb shell input swipe "$L" "$HY" "$R" "$HY" 250; settle 2; shot after_left

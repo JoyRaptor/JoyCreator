@@ -147,7 +147,8 @@ object JoybotHands {
     @JvmStatic @Throws(HandsException::class)
     fun draw(shapes: List<String>, layer: String?, asLines: Boolean, token: String?): String = onUi(token) { e ->
         val c = e.canvas
-        if (!asLines || c.editableLines) return@onUi drawShapes(e, shapes, layer)
+        if (!asLines) return@onUi drawShapes(e, shapes, layer)
+        if (c.editableLines) return@onUi drawShapes(e, shapes, layer) + " They are editable lines."   // the brush's own line switch is on
         if (!e.brushCanMakeLines()) {
             val liners = e.brushes().filter { BrushLinePreferences.canSwitch(it) }.take(6).joinToString { it.name }
             throw HandsException("The brush in hand paints pixels and can't make editable lines. Pick a line brush first (joybrush_brush)" +

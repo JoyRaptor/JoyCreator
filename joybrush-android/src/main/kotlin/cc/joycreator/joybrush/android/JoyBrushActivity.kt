@@ -2391,9 +2391,10 @@ class JoyBrushActivity : Activity() {
         }
         /** BOT4-c: the picture the Export menu would make, cut to [region] (null = the painted part), off the file thread. */
         override fun regionPicture(region: cc.joycreator.joybrush.core.doc.RectPx?, paper: Boolean, done: (ByteArray?, String?) -> Unit) {
-            canvas.snapshotPicture({ shown ->
+            canvas.snapshotPicture({ snap ->
                 fileIo.execute {
                     try {
+                        val shown = cc.joycreator.joybrush.androidkit.io.ExportPicture.asShown(snap)   // lines as they look, as Export does
                         val r = region ?: cc.joycreator.joybrush.androidkit.io.ExportPicture.wholeDrawing(shown)
                         done(CanvasPng.encodeRegion(shown, r, paper), null)
                     } catch (_: OutOfMemoryError) {

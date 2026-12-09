@@ -337,6 +337,8 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
     // ── Preview Avatar (replaces bubble + CCTV icon) ──────────────────────────
     private ImageView ivPreviewAvatar;
     private ImageView ivPreviewEyeOverlay;
+    /** Joybot asleep in the preview area, in place of FadCam's mascot (FREE-1, owner 12-08). */
+    @Nullable private com.fadcam.ui.lobby.CameraJoybot cameraJoybot;
     private View zzzHomeBadgeGroup;
     private View tvHomeZ1, tvHomeZ2, tvHomeZ3;
     private ValueAnimator homeBreathingAnimator;
@@ -1026,7 +1028,7 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
                                 performIrisOpenReveal();
                             }
                         }, 2500);
-                    }, 480);
+                    }, cameraJoybot != null ? com.fadcam.ui.lobby.CameraJoybot.WAKE_MS : 480);   // Joybot's start needs a beat to be seen
                 } else if (!livePreviewShowing && !avatarCurrentlyVisible) {
                     // Preview → Avatar: mirror of the iris-open animation.
                     //
@@ -9727,26 +9729,16 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
      * Safe to call repeatedly (e.g. on resume) — only mutates when the pref changes.
      */
     private void applyHeaderLogoStyle() {
-        if (ivAppTitle == null || sharedPreferencesManager == null) return;
-        String style = sharedPreferencesManager.sharedPreferences.getString(
-                Constants.PREF_HEADER_LOGO_STYLE, Constants.HEADER_LOGO_DEFAULT);
-
-        if (Constants.HEADER_LOGO_AVATAR.equals(style)) {
-            // Show the avatar idle drawable (respects eye color) and start blink loop.
-            ivAppTitle.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
-            ivAppTitle.setImageResource(resolveHomeDrawable(RES_IDLE));
-            startHeaderBlinkLoop();
-        } else {
-            // The Joy Creator wordmark, not FadCam's.
-            //
-            // Only this ImageView changes. R.drawable.menu_icon_unknown is ALSO the
-            // watermark burned into exported video, the icon in Appearance settings and
-            // the stamp on saved photos — replacing the drawable itself would reach into
-            // files people have already made. The header is a header; it gets the header.
-            stopHeaderBlinkLoop();
-            ivAppTitle.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
-            ivAppTitle.setImageResource(R.drawable.lobby_banner);
-        }
+        if (ivAppTitle == null) return;
+        // The Joy Creator wordmark, always. FREE-1 (owner 12-08): FadCam's mascot is retired everywhere, so the old
+        // "Avatar" header style (and its Appearance row) is gone; a saved "avatar" choice shows the banner too.
+        //
+        // Only this ImageView changes. R.drawable.menu_icon_unknown is ALSO the watermark burned into exported video,
+        // the icon in Appearance settings and the stamp on saved photos: replacing the drawable itself would reach into
+        // files people have already made. The header is a header; it gets the header.
+        stopHeaderBlinkLoop();
+        ivAppTitle.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        ivAppTitle.setImageResource(R.drawable.lobby_banner);
     }
 
     /** Starts a random blink loop on the header logo avatar. */
@@ -9987,6 +9979,9 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
         tvHomeZ1 = view.findViewById(R.id.tv_home_zzz_1);
         tvHomeZ2 = view.findViewById(R.id.tv_home_zzz_2);
         tvHomeZ3 = view.findViewById(R.id.tv_home_zzz_3);
+        // FREE-1 (owner 12-08): Joybot sleeps here instead of FadCam's mascot; its moon, sun and letters go with it.
+        cameraJoybot = com.fadcam.ui.lobby.CameraJoybot.replace(ivPreviewAvatar, ivPreviewEyeOverlay, zzzHomeBadgeGroup,
+                view.findViewById(R.id.iv_sleep_ambiance), ivWakeSun);
 
         // Compact overlay handling removed: we now use PickerBottomSheetFragment for
         // controls.
@@ -10033,6 +10028,7 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
     private void applyHomeAvatarState(boolean enabled, boolean animate) {
         if (ivPreviewAvatar == null) return;
         homeAvatarLastEnabled = enabled;
+        if (cameraJoybot != null) { cameraJoybot.show(enabled, animate); return; }
 
         if (enabled) {
             stopHomeBlinkLoop();

@@ -11,7 +11,7 @@ import java.util.List;
  * <p>Only an object the playhead is inside (start &lt; playhead &lt; end) is touched; one wholly
  * before or after it is left alone. An open-ended object ({@link Long#MAX_VALUE}) keeps its open
  * end on a front cut and gets a real end on a back cut. No object is cut shorter than
- * {@link #MIN_MS}.</p>
+ * {@link #MIN_MS}, and a cut never moves an edge outward (an object already shorter is left as it is).</p>
  */
 public final class BatchTrim {
     public enum Edge { START, END }
@@ -44,9 +44,9 @@ public final class BatchTrim {
             long ns = s, ne = e;
             if (playheadMs > s && playheadMs < e) {
                 if (edge == Edge.START) {
-                    ns = e == Long.MAX_VALUE ? playheadMs : Math.min(playheadMs, e - MIN_MS);
+                    ns = e == Long.MAX_VALUE ? playheadMs : Math.max(s, Math.min(playheadMs, e - MIN_MS));
                 } else {
-                    ne = Math.max(playheadMs, s + MIN_MS);
+                    ne = Math.min(e, Math.max(playheadMs, s + MIN_MS));
                 }
             }
             out.add(new Change(i, s, e, ns, ne));

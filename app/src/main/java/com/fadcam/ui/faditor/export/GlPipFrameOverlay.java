@@ -120,7 +120,7 @@ final class GlPipFrameOverlay {
         float opacity = RigidPipMotion.opacity(clip, timelineMs);
         if (opacity <= 0.001f) return getTransparentTexture();
 
-        long sourceMs = clip.getInPointMs() + (timelineMs - start);
+        long sourceMs = clip.overlaySourceMsAt(timelineMs);
         // Surface path — update decoder to this source time
         boolean ok = surfaceReader.updateTo(sourceMs * 1000L);
         if (!ok) {

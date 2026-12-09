@@ -255,6 +255,8 @@ public final class LibraryThumbs {
             if (bmps.size() < 2) return;
             picture.post(() -> {
                 if (!tag.equals(picture.getTag())) return;
+                // The still may still be loading; cancel it so it cannot land on top of the loop.
+                Glide.with(c).clear(picture);
                 ClipDrawable d = new ClipDrawable(bmps, delay);
                 picture.setImageDrawable(d);
                 glyph.setVisibility(View.INVISIBLE);

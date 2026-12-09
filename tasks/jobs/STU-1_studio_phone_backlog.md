@@ -162,3 +162,8 @@ nobody has driven on a phone. Built-but-unproven is where one-star reviews come 
 - **New find (STU-1g):** "hello 2" has a per-letter Neon flicker entrance. At 0 s the paused preview draws the whole text bright, while the export draws the entrance state (the "e" faint). Not the corner pin; logged for a decision.
 - Still owed: transition types (the "Agent overlap test" project has the same picture on both sides of its dissolve, so a pass needs two different clips), the rest of STU-C6.
 - Evidence: `tasks/screens/stu1-corner-duck-note9-20261209/`.
+
+## 12-09: 12-03 cloud jobs proved (cloud-verify)
+
+- [x] Trim selected at the playhead (STU-F4, run 47244480322): Note 9, 5 objects cut, one Undo restores. Fixed on the way: text titles were selected but skipped; a playhead past a short object's end left it untouched. [cloud-verify-20261208](../cloud-jobs/results/cloud-verify-20261208.md)
+- [x] Draft/Low export is H.264 Baseline (run 47245324580): ffprobe profile=Baseline 720x1280 on a Note 9 export.

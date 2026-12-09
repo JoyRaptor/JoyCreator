@@ -20,6 +20,7 @@ import androidx.appcompat.widget.TooltipCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 
 import com.fadcam.Constants;
 import com.fadcam.R;
@@ -28,7 +29,8 @@ import com.fadcam.ui.faditor.Studio;
 import com.fadcam.ui.faditor.export.ExportService;
 
 /**
- * The one persistent strip (SHELL-20): a small pill at the top of every room that shows a running
+ * The one persistent strip (SHELL-20): a small pill at the top of the main shell's screens (Home,
+ * Library, Records, Settings; the separate room activities do not carry it yet) that shows a running
  * recording or export (and any job a later feature reports to {@link #JOBS}), so leaving the
  * editor does not hide what is still going.
  *
@@ -178,8 +180,16 @@ public final class LiveStrip {
                 Constants.BROADCAST_ON_SCREEN_RECORDING_PAUSED, Constants.BROADCAST_ON_SCREEN_RECORDING_STOPPED}) {
             f.addAction(a);
         }
+        // FadRec's screen recorder sends its start/pause/stop locally only, never app-wide.
+        IntentFilter local = new IntentFilter();
+        for (String a : new String[] {
+                Constants.BROADCAST_ON_SCREEN_RECORDING_STARTED, Constants.BROADCAST_ON_SCREEN_RECORDING_RESUMED,
+                Constants.BROADCAST_ON_SCREEN_RECORDING_PAUSED, Constants.BROADCAST_ON_SCREEN_RECORDING_STOPPED}) {
+            local.addAction(a);
+        }
         try {
             ContextCompat.registerReceiver(context, receiver, f, ContextCompat.RECEIVER_NOT_EXPORTED);
+            LocalBroadcastManager.getInstance(context).registerReceiver(receiver, local);
             receiving = true;
         } catch (Exception ignored) {
             // No strip is better than a crash at launch.
@@ -193,6 +203,7 @@ public final class LiveStrip {
         ui.removeCallbacksAndMessages(null);
         if (receiving) {
             try { context.unregisterReceiver(receiver); } catch (Exception ignored) { }
+            LocalBroadcastManager.getInstance(context).unregisterReceiver(receiver);
             receiving = false;
         }
         if (holder.getParent() instanceof ViewGroup) ((ViewGroup) holder.getParent()).removeView(holder);
@@ -227,8 +238,8 @@ public final class LiveStrip {
         // Only a finished pill takes touches; a running one lets the room underneath have them.
         pill.setClickable(finished);
         pill.setContentDescription(text);
-        TooltipCompat.setTooltipText(pill, context.getString(
-                finished ? R.string.livestrip_hover_done : R.string.livestrip_hover_running));
+        // A hover label makes a view take every touch, so only the finished (tappable) pill has one.
+        TooltipCompat.setTooltipText(pill, finished ? context.getString(R.string.livestrip_hover_done) : null);
         if (pill.getVisibility() != View.VISIBLE) {
             pill.setVisibility(View.VISIBLE);
             ui.removeCallbacks(tick);

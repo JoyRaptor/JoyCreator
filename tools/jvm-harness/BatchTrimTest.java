@@ -29,6 +29,11 @@ public class BatchTrimTest {
         check("end cut leaves object starting at the playhead", !BatchTrim.plan(new long[]{3000}, new long[]{5000}, 3000, Edge.END).get(0).changed());
         check("minimum length kept", BatchTrim.plan(new long[]{0}, new long[]{3000}, 2950, Edge.START).get(0).afterStart == 2900);
         check("end cut keeps minimum length", BatchTrim.plan(new long[]{2950}, new long[]{4000}, 3000, Edge.END).get(0).afterEnd == 3050);
+        // An object already shorter than the minimum is never stretched past its own edges.
+        BatchTrim.Change tinyS = BatchTrim.plan(new long[]{1000}, new long[]{1050}, 1020, Edge.START).get(0);
+        check("start cut never moves a short object's start earlier", tinyS.afterStart >= 1000 && tinyS.afterEnd == 1050);
+        BatchTrim.Change tinyE = BatchTrim.plan(new long[]{1000}, new long[]{1050}, 1020, Edge.END).get(0);
+        check("end cut never moves a short object's end later", tinyE.afterEnd <= 1050 && tinyE.afterStart == 1000);
         check("anyChanged", BatchTrim.anyChanged(s) && !BatchTrim.anyChanged(
                 BatchTrim.plan(new long[]{5000}, new long[]{6000}, 1000, Edge.END)));
         System.out.println(passed + " passed, " + failed + " failed");

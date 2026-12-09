@@ -85,6 +85,10 @@ public class LibraryFragment extends BaseFragment {
     }
 
     private final LibraryFilter filter = new LibraryFilter();
+    /** Joy packs > Update from a file: the picked .joypack goes to the same install question as opening one from a file manager. */
+    private final androidx.activity.result.ActivityResultLauncher<String[]> packPicker = registerForActivityResult(
+            new androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+            uri -> { if (uri != null) PackManagerSheet.openFile(requireContext(), uri); });
     private NewProjectFlow newProject;
     private int gridFloor;
     /** The Recordings sub-filter (which recorder), or null for all recordings. */
@@ -500,7 +504,7 @@ public class LibraryFragment extends BaseFragment {
             @Override public void onClassicStudio() { leaveFor(TAB_STUDIO); }
             @Override public void onPastePicture() { pastePicture(); }
             @Override public void onDemoProject() { com.fadcam.ui.studio.DemoProject.open(requireActivity()); }
-            @Override public void onPacks() { PackManagerSheet.show(requireContext()); }
+            @Override public void onPacks() { PackManagerSheet.show(requireContext(), () -> packPicker.launch(new String[]{"*/*"})); }
         });
     }
 

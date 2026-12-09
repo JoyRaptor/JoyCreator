@@ -214,7 +214,15 @@
     <string name="hover_library_packs_row">See the Joy packs you installed, remove one, or put it back</string>
     <string name="packs_title">Joy packs</string>
     <string name="packs_subtitle">Packs you installed. Removing one moves its folder to Recently Deleted; your own saved copies are never touched.</string>
-    <string name="packs_none">No packs installed yet. Open a .joypack file to add one.</string>
+    <string name="packs_none">No packs installed yet. A pack is a .joypack file with new looks, fonts, brushes or papers in it. When someone sends you one, or you download one, tap Update from a file above and pick it.</string>
+    <string name="desc_storage_ring">%1$s free of %2$s, %3$d percent</string>
+    <string name="packs_file_row">Update from a file</string>
+    <string name="packs_file_desc">Pick a .joypack. A pack you already have is updated; a new one is added.</string>
+    <string name="hover_packs_file_row">Pick a .joypack file to add a new pack or update one you have</string>
+    <string name="packs_total">%1$d installed  ·  %2$s</string>
+    <string name="packs_holds_list">%1$s  ·  %2$s</string>
+    <string name="packs_holds_nothing">Nothing usable in it yet  ·  %1$s</string>
+    <string name="hover_packs_cover">A picture of this pack</string>
     <string name="packs_by_version">By %1$s  ·  version %2$s</string>
     <string name="packs_version">Version %1$s</string>
     <string name="packs_state_newer">Needs a newer Joy Creator. Update the app to use it.</string>

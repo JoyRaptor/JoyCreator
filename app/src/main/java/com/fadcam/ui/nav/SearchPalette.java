@@ -151,7 +151,7 @@ public final class SearchPalette {
             // see-through layers alone they still read across the first rows (emulator run 48394779136). The
             // palette itself keeps the drawer fill; only what is behind it dims.
             w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-            w.setDimAmount(0.6f);
+            w.setDimAmount(0.8f);   // 0.6 still showed STUDIO faintly behind the first row (run 48400178853)
             w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
                     | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
             // Frost: the same see-through fill, plus a blur of the lobby behind it where the phone can.

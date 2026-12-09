@@ -227,7 +227,7 @@ public final class StudioVis {
         cc.joycreator.textlab.StudioTextLab.NestedExport child = new cc.joycreator.textlab.StudioTextLab.NestedExport(key,
                 () -> !ticket.begin() || (cancelled != null && cancelled.getAsBoolean()));
         mainLane.gl.handler().post(() -> {
-            if (!ticket.begin()) return;   // the export gave up on this frame
+            android.util.Log.w("VisStudio", "THROWAWAY: stalling this look frame 65 s"); android.os.SystemClock.sleep(65_000); if (!ticket.begin()) return;   // the export gave up on this frame
             Drawn d = draw(mainLane, key, r, child, null);
             ticket.finish(d.bitmap, d.broke);
         });
@@ -262,7 +262,7 @@ public final class StudioVis {
                 () -> !ticket.begin() || (cancelled != null && cancelled.getAsBoolean()));
         boolean[] cannot = new boolean[1];
         boolean posted = lane.gl.handler().post(() -> {
-            if (!ticket.begin()) return;
+            android.util.Log.w("VisStudio", "THROWAWAY: stalling this look frame 65 s"); android.os.SystemClock.sleep(65_000); if (!ticket.begin()) return;
             Drawn d = draw(lane, key, r, child, new Object());
             cannot[0] = d.texture == null && !d.broke;
             ticket.finish(d.texture, d.broke);

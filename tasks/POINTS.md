@@ -15,7 +15,7 @@ the job cards, `tasks/joybrush/ROADMAP.md`, `tasks/VISLAB_ROADMAP.md`, `tasks/TE
 PROGRESS / PARITY files and `tasks/BOARD.md`. Where a card's old checklist and the roadmap row disagreed, the newer
 roadmap row won.
 
-**Total open: 741 points**
+**Total open: 731 points**
 
 | Wing | Points |
 |---|---|
@@ -26,14 +26,14 @@ roadmap row won.
 | Avatar/puppets/SpriteLab | 88 |
 | Joybot | 85 |
 | Lobby/first-run | 39 |
-| FadCam freedom | 65 |
+| FadCam freedom | 57 |
 | Library/files/safety | 47 |
-| App-wide UI | 60 |
+| App-wide UI | 58 |
 | Play build | 10 |
-| **Total** | **741** |
+| **Total** | **731** |
 
-**Owner (needs the owner): 76 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 660.
+**Owner (needs the owner): 77 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 654.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -285,17 +285,16 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Video-less project: preview vs export size | 2 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (65)
+## FadCam freedom (57)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| FR1-a | Library item sheet: Save to gallery and Open in Studio checks | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-b | A job card per rebuild / replace verdict | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
-| FR1-c | Restyle or replace classic Records, Trash and the Studio list | 8 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-d | S10: OK to remove 11 unused FadCam classes and 4 drawables | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | FR1-e | Remove them in one pass | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-f | Rebuild the remaining FadCam-derived screens (27.4% of app lines still the fork's; Home recorder first) | 13 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-g | Licence position: letter to the FadCam author, trademark search | 2 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
+| FR1-h | Classic Records / Trash / Studio list stay as FadCam-looking compare copies behind the Classic rows: restyle or retire them? | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | owner |
 | FR2-a | S1: confirm the permanent app id `cc.joycreator.app` | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | FR2-b | Remaining recording-fallback names; old-folder mover proven on the Play app | 3 | [FREE-2](jobs/FREE-2_names_and_ids.md) | worker |
 | FR2-c | Watermark and package-name decisions | 1 | [FREE-2](jobs/FREE-2_names_and_ids.md) | owner |
@@ -330,7 +329,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | HYG5-b | Re-prove inherited "~" rows; fix stale rows | 3 | [HYG-5](jobs/HYG-5_state_sync.md) | worker |
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## App-wide UI (60)
+## App-wide UI (58)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -345,7 +344,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ICON-b | Draw the missing icons (Setup, Remote, Detect, Space, Recently deleted) | 3 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | worker |
 | ICON-c | Owner look at the icons on a phone | 1 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | owner |
 | UI1-a | Update sheets, mode popup, translated screen, revoked-overlay switch on a phone | 2 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | worker |
-| UI1-b | Small fullscreen-preview faults | 2 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | worker |
 | UI1-c | Home recorder landscape layout (still the old structure) | 3 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | worker |
 | UI1-d | About "View source" link call | 1 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | owner |
 | STY-a | Owner's call on the Joybot-thumb switch | 1 | [STYLE-1](jobs/STYLE-1_tickbox_and_palette.md) | owner |
@@ -403,3 +401,5 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 - 2026-12-09 STU-1g Neon flicker entrance differs between paused preview and export at the clip start: +1
 - 2026-12-09 ART-b Unibrush shelf previews all draw on the Note 9 (blank only on the emulator's software GPU): -2
 - 2026-12-09 Avatar parity pass 1 (Note 9 vs PILOT 02/04/05/06): +9 (AVA-n Arrange empty card, AVA-o, AVA-p, AVA-q); AVA-n fixed and proved on the Note 9 (Arrange starts on the body, shot check/44): -2, net +7
+- 2026-12-09 FREE-1 camera Joybot (owner ask 12-08: replace FadCam's sleeping mascot): +3, built and Note 9 proved (sleeps, tap wakes him, hold opens the camera, fullscreen too): -3
+- 2026-12-09 FR1-a Library sheet Save to gallery + Open in Studio, Note 9 proved: -1; FR1-c classic screens replaced by Library / Recently deleted (no route left to the old ones but the deliberate Classic rows): -8, owner call on the compare copies FR1-h: +1; UI1-b fullscreen preview (Joybot, hold works when zoomed in), Note 9 proved: -2

@@ -1,6 +1,6 @@
 # FREE-1: Every FadCam-derived part: rebuild, replace or cut
 
-**Milestone:** M3  ·  **State:** 🟡 inventory done 10-28 → [`audits/fadcam_inventory_20261028.md`](../audits/fadcam_inventory_20261028.md); first clean rebuild landed 12-05 (d02bf8502; Note 9 look owed); S19/S20 answered  ·  **Owner:** lead  ·  **Checked:** 2026-12-08
+**Milestone:** M3  ·  **State:** 🟡 inventory done 10-28 → [`audits/fadcam_inventory_20261028.md`](../audits/fadcam_inventory_20261028.md); first clean rebuild landed 12-05 (d02bf8502; Note 9 look owed); S19/S20 answered  ·  **Owner:** lead  ·  **Checked:** 2026-12-09
 
 ## 12-06 evening: Note 9 check (owed-checks session)
 
@@ -111,7 +111,12 @@ Addendum at the end of [fadcam_inventory_20261028.md](../audits/fadcam_inventory
 - **Proof so far:** `run-classictabs.sh` passes 14/14, and 2 fail without the classic-door check. Cloud emulator run 47709119801 (script `classic_doors`): the APK compiles, nothing crashed, and the log shows "classic tab 1 replaced by the Library" for the notification and shortcut doors. "Classic Studio list" from the Library's options opened the classic list, so that door works. **Not settled:** the screen dumps after the bar taps, the notification, the shortcut and the Storage row show the screen underneath (Capture or the lobby), not the Library. Either the overlay is missing from uiautomator dumps or the Library did not show. The screenshots could not be downloaded from the cloud session (artifact host blocked), so look at `build\cloud\emulator-47709119801\phone\` on the PC first. The bar taps on Records/Studio logged no "replaced" line, because the bar listener opens the Library itself and never calls `switchFragment`.
 - **Left:** (1) read those screenshots; if the Library is missing, fix it and re-run `classic_doors`. (2) Note 9 check: Capture bar Records and Studio, Settings > Where recordings are saved > Recently deleted, and Library options > Classic Records. (3) Land it on joy-creator, add a STATE row, update the roadmap row. Still open from before: restyling the classic screens themselves is not planned. They stay reachable only behind the "Classic" rows until S10.
 
-### Resume note (12-08, usage limit)
+### 12-09: Note 9 pass and landing
+- Landed on joy-creator after a Note 9 agent pass on 8d5d86fbd (shots `screens/free1-20261208/n9_*`): Joybot asleep on the Capture preview, a tap wakes him ("oops"), a hold opens the camera and closing it puts him back to sleep; fullscreen preview Joybot asleep and hold-to-wake (also when zoomed in, fixed this pass); Appearance shows only Theme / Language / App icon; Library sheet Save to gallery (copy lands in Download/Joy Creator) and Open in Studio (opens a 16.6 s project) pass.
+- [x] FR1-a Library sheet checks. [x] FR1-c replaced by Library / Recently deleted; the classic copies stay behind the Classic rows (owner call FR1-h: restyle or retire).
+- Left: owner look at the camera Joybot; S10 removals list (below); a job card per rebuild/replace verdict.
+
+### Resume note (12-08, usage limit; superseded by 12-09)
 - Branch `claude/serene-mclaren-9c12d2` is pushed and NOT landed: the Note 9 was never on adb (no USB; Wi-Fi reconnect found nothing), and the brief says phone pass before landing.
 - Clip fix confirmed on emulator run 48117181080 (Joybot whole, "oopsies!" over his head); after shots replaced. Its one crash is FFmpegKit with no x86 library (emulator only).
 - Next: claim the phone (`tools/phone.ps1 claim`), install `build/cloud/joycreator-defaultDebug-a79c37a60` arm64 APK, check Capture Joybot (asleep, tap, hold opens camera), fullscreen preview, Appearance rows gone, Library Save to gallery + Open in Studio; release; then land on joy-creator.

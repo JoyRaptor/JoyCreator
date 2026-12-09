@@ -102,6 +102,6 @@
     <string name="studio_ui_rename_transcript">Rinomina trascrizione</string>
     <string name="studio_ui_send_report">Invia rapporto</string>
     <string name="studio_ui_send_report_subject">Rapporto problema di esportazione Joy Creator</string>
-    <string name="studio_ui_send_report_note">Viene condiviso solo il testo qui sopra, e solo dopo che scegli la destinazione. L'app non carica nulla da sola.</string>
+    <string name="studio_ui_send_report_note">Viene condiviso solo il testo qui sopra, e solo dopo che scegli la destinazione. L\'app non carica nulla da sola.</string>
     <string name="studio_ui_send_report_failed">Impossibile aprire la condivisione. Usa Copia.</string>
 </resources>

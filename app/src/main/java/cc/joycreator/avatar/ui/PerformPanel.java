@@ -474,7 +474,7 @@ public final class PerformPanel extends LinearLayout {
         column.addView(label(c.getString(R.string.avatar_quick_moves)));
         ChipWrap moves = new ChipWrap(c, px(6));
         waveId = Behaviours.waveButton(doc.json);
-        for (String key : Behaviours.available(doc.json, Behaviours.canJump(host.stick()))) {
+        for (String key : Behaviours.available(doc.json, Behaviours.canJump(jumpActs()))) {
             boolean w = Behaviours.WAVE.equals(key), j = Behaviours.JUMP.equals(key);
             TextView chip = chip(c, c.getString(w ? R.string.avatar_move_wave : j ? R.string.avatar_move_jump : R.string.avatar_move_laugh),
                     c.getString(w ? R.string.avatar_hover_move_wave : j ? R.string.avatar_hover_move_jump : R.string.avatar_hover_move_laugh),
@@ -698,6 +698,13 @@ public final class PerformPanel extends LinearLayout {
     /** Where the head is now (from the signals), so the pad's knob follows a take that is playing. */
     public void showHead(double x, double y) {
         if (pad != null) pad.setHead(x, y);
+    }
+
+    /** The keys of the joystick's acts (empty with no joystick). */
+    private java.util.List<String> jumpActs() {
+        java.util.List<String> keys = new ArrayList<>();
+        if (host.stick() != null) for (cc.joycreator.avatar.perform.Stick.Act a : host.stick().acts()) keys.add(a.key);
+        return keys;
     }
 
     /** One tap on a behaviour button: it happens now, and a pass being recorded keeps what it drives. */

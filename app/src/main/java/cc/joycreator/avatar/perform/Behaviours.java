@@ -40,11 +40,9 @@ public final class Behaviours {
         return l;
     }
 
-    /** True when the joystick offers a jump (the character travels). */
-    public static boolean canJump(Stick stick) {
-        if (stick == null) return false;
-        for (Stick.Act a : stick.acts()) if (JUMP.equals(a.key)) return true;
-        return false;
+    /** True when the joystick's acts (their keys, from {@code Stick.acts()}) include a jump, i.e. the character travels. */
+    public static boolean canJump(java.util.Collection<String> actKeys) {
+        return actKeys != null && actKeys.contains(JUMP);
     }
 
     /** The id of the button that waves (its id or its name says "wave"), or null. */

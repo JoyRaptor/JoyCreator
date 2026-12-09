@@ -77,12 +77,15 @@ public class BehavioursTest {
         ok(Behaviours.waveButton(null) == null, "no character, no wave button");
         Walker w0 = new Walker(doc, new Inputs());
         w0.reset();
-        ok(Behaviours.canJump(new Stick(doc, new Inputs(), w0, new Stick.Later() {
+        Stick st0 = new Stick(doc, new Inputs(), w0, new Stick.Later() {
             public void after(long t, Runnable r) {}
 
             public void cancel(Object tag) {}
-        })) == w0.travels(), "the jump is offered exactly where the walker travels");
-        ok(!Behaviours.canJump(null), "no joystick, no jump");
+        });
+        java.util.List<String> keys0 = new java.util.ArrayList<>();
+        for (Stick.Act a0 : st0.acts()) keys0.add(a0.key);
+        ok(Behaviours.canJump(keys0) == w0.travels(), "the jump is offered exactly where the walker travels");
+        ok(!Behaviours.canJump((java.util.Collection<String>) null), "no joystick, no jump");
 
         // a laugh: the mouth opens, the face goes cheery, it ends by itself and the old mood comes back
         Inputs in = rig(doc);

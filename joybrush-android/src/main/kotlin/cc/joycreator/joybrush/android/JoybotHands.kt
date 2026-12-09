@@ -46,6 +46,13 @@ interface JoybotEnv {
     fun paperChanged() {}
     /** Starts "Send to Studio" for the whole drawing as the Export menu does; null = started, else why not. */
     fun sendToStudio(): String? = "Send to Studio isn't available here."
+    /**
+     * Starts the board export sheet's own "Send to Studio" / "Open in SpriteLab" for one board (an animation goes as a sprite
+     * sheet with its frames and speed); [board] = its name, null = the board open now or the only animation. Answers what was
+     * sent, or throws why not.
+     */
+    @Throws(HandsException::class)
+    fun sendBoard(board: String?, spriteLab: Boolean): String = throw HandsException("Boards can't be sent from here.")
     /** The Select tool (its row's own one-step actions), or null before the screen made it. */
     fun selectTool(): cc.joycreator.joybrush.androidkit.select.SelectTool? = null
     /** A fresh line id (Duplicate), as the Select row makes them. */
@@ -216,6 +223,13 @@ object JoybotHands {
     fun sendToStudio(): String = onUi(group = false) { e ->
         e.sendToStudio()?.let { throw HandsException(it) }
         "Sending the whole drawing to Studio as a picture; Studio opens and asks where it goes."
+    }
+
+    /** BOT4-c: one board (an animation as a sprite sheet) to Studio or SpriteLab, the board export sheet's own way. */
+    @JvmStatic @Throws(HandsException::class)
+    fun sendBoard(board: String?, spriteLab: Boolean): String = onUi(group = false) { e ->
+        if (e.canvas.strokeInProgress) throw HandsException("A stroke is in progress; lift the pen first.")
+        e.sendBoard(board, spriteLab)
     }
 
     /**

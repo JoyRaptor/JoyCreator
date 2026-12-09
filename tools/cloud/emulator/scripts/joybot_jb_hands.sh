@@ -166,9 +166,19 @@ call("list_library", {"query": "cutout_test"}, name="library_find")
 call("cut_out_picture", {"item": "cutout_test_disc"}, expect=["Cut out", "the original is unchanged"], name="cut_out")
 call("list_library", {"query": "cut out"}, expect="cut out", name="library_has_cutout")
 call("cut_out_picture", {"item": "cutout_test_disc", "tolerance": 1.0}, expect="whole picture", name="cut_out_refused")
-call("joybrush_send_to_studio", {}, expect="Studio", name="sent")
-time.sleep(12)
+# 5. BOT4-c: an animation made by Joybot goes to Studio as a sprite sheet (the board export sheet's own Send to Studio).
+#    Plain joybrush_send_to_studio passed in earlier runs (48384129954, 48396032277); only one room hand-off fits at the end.
+call("joybrush_frames", {"lines": ["new board Walk"]}, expect="Walk", name="anim_board")
+call("joybrush_draw", {"shapes": ["circle 30,50 8"]}, name="anim_f1")
+call("joybrush_frames", {"lines": ["add blank"]}, name="anim_add")
+call("joybrush_draw", {"shapes": ["circle 60,50 8"]}, name="anim_f2")
+call("joybrush_send_board", {"board": "no such board zz"}, expect="No board is called", name="board_refused")
+call("joybrush_send_board", {"board": "Walk", "to": "the moon"}, expect="studio or spritelab", name="board_bad_room")
+call("joybrush_send_board", {"board": "Walk"}, expect=["sprite sheet", "2 frames"], name="board_sent")
+time.sleep(15)
 shot("after_send")
+top = subprocess.run(["adb", "shell", "dumpsys activity activities | grep -m1 -E \"mResumedActivity|topResumedActivity\""], capture_output=True, text=True, timeout=40).stdout
+results.append(("PASS" if (top.strip() and "JoyBrush" not in top) else "FAIL") + " JoyBrush handed the board over to Studio: " + top.strip()[-90:])
 with open(f"{out}/result.txt", "w") as f: f.write("\n".join(results) + "\n")
 print("SUMMARY: %d PASS, %d FAIL" % (sum(r.startswith("PASS") for r in results), sum(r.startswith("FAIL") for r in results)))
 PY

@@ -93,7 +93,7 @@ Phone-free pass over every open line above; nothing new was built because the re
 
 ## 12-09 (Note 9 agent pass, landed)
 - Fullscreen preview: Joybot asleep in place of the mascot; a hold now wakes the camera even when the preview is zoomed in (it was ignored at 1.2x with nothing to pan, `zoomHoldsPan()`), shots `screens/free1-20261208/n9_after_fullscreen_*`. POINTS UI1-b closed.
-- Still owed on a phone: revoked-overlay switch, translated screen (UI1-a). **Queued 12-09** in the overnight phone queue as `C:\Temp\phone-queue\pending-free1ui1-overlay-and-german.ps1` (restores the overlay app-op and English). Next session: read `C:\Temp\phone-queueesults-free1ui1-overlay-and-germanesult.txt` + shots; on PASS/good LOOKs close UI1-a in POINTS (-2) and tick here.
+- Still owed on a phone: revoked-overlay switch, translated screen (UI1-a). **Queued 12-09** in the overnight phone queue as `C:\Temp\phone-queue\pending\10-free1ui1-overlay-and-german.ps1` (restores the overlay app-op and English). Next session: read `C:\Temp\phone-queueesults-free1ui1-overlay-and-germanesult.txt` + shots; on PASS/good LOOKs close UI1-a in POINTS (-2) and tick here.
 
 ## 12-08 (FREE-1 / UI-1 session, cloud emulator; Note 9 not reachable)
 - **Mode popup:** in code it is already the house look (s_panel card, solid cyan disc with the check knocked out); it lives only on the classic Settings tab, which nothing ordinary opens now (the widget's Shortcuts link was its last door, re-pointed to the Settings hub). Not looked at on a phone.

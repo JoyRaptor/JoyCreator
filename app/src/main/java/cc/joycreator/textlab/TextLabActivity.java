@@ -1028,6 +1028,10 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         List<TlSheet.Row> rows = TlSheet.rows();
         rows.add(new TlSheet.Row(getString(R.string.textlab_more_background), getString(R.string.textlab_more_background_tip), false, this::pickStage));
         rows.add(new TlSheet.Row(getString(R.string.textlab_more_font), getString(R.string.textlab_more_font_tip), false, this::pickFont));
+        // P043: a script face's joined letters stay joined (each line one piece); shown ticked while on
+        JSONObject fo = look.optJSONObject("font");
+        boolean welded = fo != null && fo.optBoolean("weld", false);
+        rows.add(new TlSheet.Row(getString(R.string.textlab_more_weld), getString(R.string.textlab_more_weld_tip), welded, () -> setWeld(!welded)));
         rows.add(new TlSheet.Row(getString(R.string.textlab_more_picture), getString(R.string.textlab_more_picture_tip),
                 false, () -> startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("image/*")
                 .addCategory(Intent.CATEGORY_OPENABLE), PICK_PICTURE)));
@@ -1150,6 +1154,21 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         } catch (Exception e) {
             return;
         }
+        stage.show(look, words.isEmpty() ? " " : words);
+    }
+
+    /** P043: join the letters (each line one piece) or part them again; one undo step. */
+    private void setWeld(boolean on) {
+        beginChange(getString(R.string.textlab_more_weld));
+        try {
+            JSONObject f = look.optJSONObject("font");
+            if (f == null) look.put("font", f = new JSONObject());
+            if (on) f.put("weld", true);
+            else f.remove("weld");
+        } catch (Exception e) {
+            return;
+        }
+        changed();
         stage.show(look, words.isEmpty() ? " " : words);
     }
 

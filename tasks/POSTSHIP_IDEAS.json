@@ -405,7 +405,8 @@
   "title": "Weld mode for script fonts",
   "detail": "A whole word acts as one piece so joined-up script letters stay joined.",
   "size": 3,
-  "source": "tasks/jobs/TEXT-1_textlab.md (later list); tasks/audits/UNBUILT_ASKS_20261202.md TextLab row 78"
+  "source": "tasks/jobs/TEXT-1_textlab.md (later list); tasks/audits/UNBUILT_ASKS_20261202.md TextLab row 78",
+   "status": "underway"
  },
  {
   "id": "P044",

@@ -14,6 +14,7 @@ import org.json.JSONObject;
 
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -329,7 +330,8 @@ final class TlGlyphs {
         double[] widths = new double[lines.length];
         double boxW = 0.5;
         for (int li = 0; li < lines.length; li++) {
-            List<String> cs = chars(lines[li]);
+            // P043 weld: the whole line is one piece, so a script face's joined letters stay joined
+            List<String> cs = font.weld && !lines[li].isEmpty() ? Collections.singletonList(lines[li]) : chars(lines[li]);
             double[] xs = new double[cs.size()];
             StringBuilder acc = new StringBuilder();
             for (int i = 0; i < cs.size(); i++) {

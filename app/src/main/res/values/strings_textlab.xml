@@ -205,6 +205,8 @@
     <string name="textlab_more_ink_off">Words instead of the drawing</string>
     <string name="textlab_more_ink_off_tip">Go back to the typed words (undo brings the drawing back)</string>
     <string name="textlab_ink">Drawing</string>
+    <string name="textlab_more_weld">Join the letters</string>
+    <string name="textlab_more_weld_tip">For script and handwriting fonts: each line is shaped as one piece, so joined letters stay joined (the letters then arrive together)</string>
     <string name="textlab_ink_none">No drawing found in that picture.</string>
 
     <string name="textlab_font_not_font">That isn\'t a font file (a .ttf or .otf).</string>

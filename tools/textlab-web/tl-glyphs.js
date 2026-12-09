@@ -220,7 +220,8 @@
       const pitch = cap + (font.leading === undefined ? 0.42 : font.leading);
       const track = font.tracking || 0;
       const rows = lines.map((line) => {
-        const chars = Array.from(line), xs = [];
+        // P043 weld: the whole line is one piece, so a script face's joined letters stay joined
+        const chars = font.weld && line.length ? [line] : Array.from(line), xs = [];
         let acc = '';
         for (let i = 0; i < chars.length; i++) { xs.push(this.measure(font, acc).width / px + track * i); acc += chars[i]; }
         return { chars, xs, width: this.measure(font, acc).width / px + track * Math.max(chars.length - 1, 0) };

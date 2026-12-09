@@ -488,9 +488,9 @@ public class WatermarkSettingsFragment extends Fragment implements com.fadcam.ui
         // Build FadCam preview text — [FADCAM_ICON] triggers ImageSpan in adapter
         String fadcamBase = null;
         if ("timestamp_fadcam".equals(v)) {
-            fadcamBase = "Captured by Joy Creator - " + formatted;
+            fadcamBase = getString(R.string.watermark_captured_by) + " - " + formatted;
         } else if ("badge_fadcam".equals(v)) {
-            fadcamBase = "Captured by Joy Creator";
+            fadcamBase = getString(R.string.watermark_captured_by);
         } else if ("timestamp".equals(v)) {
             fadcamBase = formatted;
         }
@@ -498,9 +498,9 @@ public class WatermarkSettingsFragment extends Fragment implements com.fadcam.ui
         // Build FadRec preview text — [ICON] triggers ImageSpan in adapter
         String fadrecBase = null;
         if ("timestamp_fadcam".equals(v)) {
-            fadrecBase = "Recorded by Joy Creator - " + formatted;
+            fadrecBase = getString(R.string.watermark_recorded_by) + " - " + formatted;
         } else if ("badge_fadcam".equals(v)) {
-            fadrecBase = "Recorded by Joy Creator";
+            fadrecBase = getString(R.string.watermark_recorded_by);
         } else if ("timestamp".equals(v)) {
             fadrecBase = formatted;
         }

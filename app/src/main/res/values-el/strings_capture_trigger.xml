@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Greek translation of values/strings_capture_trigger.xml (UI-1, 2026-12-09). Keys match English. -->
+<resources>
+    <string name="capture_trigger_title">Πότε να γίνεται εγγραφή</string>
+    <string name="capture_trigger_always">Πάντα</string>
+    <string name="capture_trigger_motion">Με κίνηση</string>
+    <string name="capture_trigger_sound">Με ήχο</string>
+    <string name="capture_trigger_always_hint">Εγγραφή όλη την ώρα</string>
+    <string name="capture_trigger_motion_hint">Εγγραφή μόνο όσο κάτι κινείται</string>
+    <string name="capture_trigger_sound_hint">Εγγραφή μόνο όσο ακούγεται κάτι</string>
+    <string name="capture_trigger_next_take">Αυτό αλλάζει την επόμενη εγγραφή σου.</string>
+    <string name="capture_trigger_sound_waiting">Αναμονή για ήχο.</string>
+    <string name="capture_trigger_sound_no_mic">Η εγγραφή με ήχο χρειάζεται το μικρόφωνο, οπότε αυτή γράφει όλη την ώρα.</string>
+</resources>

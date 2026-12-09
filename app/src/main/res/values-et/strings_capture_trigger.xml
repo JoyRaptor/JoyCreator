@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Estonian translation of values/strings_capture_trigger.xml (UI-1, 2026-12-09). Keys match English. -->
+<resources>
+    <string name="capture_trigger_title">Millal salvestada</string>
+    <string name="capture_trigger_always">Alati</string>
+    <string name="capture_trigger_motion">Liikumisel</string>
+    <string name="capture_trigger_sound">Heli korral</string>
+    <string name="capture_trigger_always_hint">Salvesta kogu aeg</string>
+    <string name="capture_trigger_motion_hint">Salvesta ainult siis, kui midagi liigub</string>
+    <string name="capture_trigger_sound_hint">Salvesta ainult siis, kui midagi on kuulda</string>
+    <string name="capture_trigger_next_take">See muudab sinu järgmist salvestust.</string>
+    <string name="capture_trigger_sound_waiting">Ootan heli.</string>
+    <string name="capture_trigger_sound_no_mic">Heli korral salvestamiseks on vaja mikrofoni, seega see salvestab kogu aeg.</string>
+</resources>

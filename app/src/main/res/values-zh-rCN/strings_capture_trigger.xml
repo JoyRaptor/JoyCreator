@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Simplified Chinese translation of values/strings_capture_trigger.xml (UI-1, 2026-12-09). Keys match English. -->
+<resources>
+    <string name="capture_trigger_title">何时录制</string>
+    <string name="capture_trigger_always">始终</string>
+    <string name="capture_trigger_motion">有动静时</string>
+    <string name="capture_trigger_sound">有声音时</string>
+    <string name="capture_trigger_always_hint">全程录制</string>
+    <string name="capture_trigger_motion_hint">仅在有物体移动时录制</string>
+    <string name="capture_trigger_sound_hint">仅在听到声音时录制</string>
+    <string name="capture_trigger_next_take">这会影响你的下一次录制。</string>
+    <string name="capture_trigger_sound_waiting">正在等待声音。</string>
+    <string name="capture_trigger_sound_no_mic">声音触发录制需要麦克风，所以这次会全程录制。</string>
+</resources>

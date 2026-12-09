@@ -196,15 +196,11 @@ and MarkNames (`47239968202`, `MarkStep` already says "3 of 7, Verse (start)"). 
 
 | Run | What the user gets | Belongs to |
 |---|---|---|
-| `47190667556` | JoyBrush exports layers as a Photoshop `.psd` (JBX-19) | JoyBrush roadmap |
 | `47243940307` | Joybot stops and re-reads when the project changed under it (BOT-3) | BOT-3 |
 | `47245440438` | Avatar Perform: "Turn right round" slider and finer turn pads (PARITY 36) | AVA-1 |
 | `47239981611` | One live pill in every room for a running recording or export (SHELL-20) | FILE-1 |
-| `47241152686` | Brush import says plainly that a picture is not a brush file | JoyBrush roadmap |
 | `47178348122` | SpriteLab key eyedropper samples the pixel actually under the finger after reorder/nudge | ANI-1 |
 | `47179100287` | Library: a sprite clip loops its frames on its card | ANI-1 |
-| `47167592379` | JoyBrush: moving the symmetry line is one Undo step (JBX-04) | JoyBrush roadmap |
-| `47164196223` | Joybot: a model for each kind of step (BOT-4) | BOT-4 |
 
 ### M2 One front door: the lobby and first run (the owner's biggest worry)
 

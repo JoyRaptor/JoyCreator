@@ -23,7 +23,7 @@
   "size": 8,
   "source": "tasks/ROADMAP.md After launch",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P004",
@@ -41,7 +41,7 @@
   "size": 3,
   "source": "tasks/ROADMAP.md After launch, Restored 10-28; tasks/audits/launch_triage_20261114.md STU-G7",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P006",
@@ -105,7 +105,7 @@
   "size": 3,
   "source": "tasks/FUTURE_PLANS.md 1.2 S16 and 2.12 D-18; tasks/audits/launch_triage_20261114.md STU-F4",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P013",
@@ -145,7 +145,7 @@
   "size": 3,
   "source": "tasks/FUTURE_PLANS.md 1.2 S19; tasks/audits/launch_triage_20261114.md STU-G8",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P017",

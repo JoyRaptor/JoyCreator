@@ -147,7 +147,9 @@ object JoybotHands {
         val c = e.canvas
         if (!asLines || c.editableLines) return@onUi drawShapes(e, shapes, layer)
         if (!e.brushCanMakeLines()) {
-            throw HandsException("The brush in hand paints pixels and can't make editable lines. Pick a line brush first (joybrush_brush), then draw again.")
+            val liners = e.brushes().filter { BrushLinePreferences.canSwitch(it) }.take(6).joinToString { it.name }
+            throw HandsException("The brush in hand paints pixels and can't make editable lines. Pick a line brush first (joybrush_brush)" +
+                (if (liners.isNotEmpty()) ", for example: $liners" else "") + ", then draw again.")
         }
         c.editableLines = true
         try { drawShapes(e, shapes, layer) + " They are editable lines." } finally { c.editableLines = false }
@@ -589,7 +591,8 @@ object JoybotHands {
                     if (m.size > 1) throw HandsException("Several brushes match “$brush”: ${m.joinToString { it.name }}.")
                     m.firstOrNull()
                 }
-                ?: throw HandsException("No brush is called “$brush”. Brushes: ${all.joinToString { it.name }}.")
+                ?: throw HandsException("No brush is called “$brush”. Brushes (“lines” = can draw editable lines): " +
+                    all.joinToString { if (BrushLinePreferences.canSwitch(it)) "${it.name} (lines)" else it.name } + ".")
             tools = tools.pick(hit)
             said.add("brush ${hit.name}")
         }

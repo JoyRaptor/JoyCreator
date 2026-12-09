@@ -129,7 +129,8 @@ call("joybrush_layers", {"lines": ["add Logo"]}, expect="Logo", name="logo_layer
 LOGO = ["star 50,40 18 5 0.45", "ngon 50,40 26 6", "arc 50,40 32 200 340",
         "svg M 30 75 C 40 65 60 65 70 75 M 35 82 L 65 82"]
 # a brush that paints pixels must refuse lines=true in words; try the line-ish brushes until one makes editable lines
-brushes = []
+brushes = [m.group(1).strip() for m in re.finditer(r"([A-Z][\w' -]*?) \(lines\)", listing)][:3]
+if not brushes: results.append("FAIL the brush list marks no brush as able to draw lines")
 for want in ["Ink", "Liner", "Pen", "Marker", "Pencil", "Line"]:
     for m in re.finditer(r"([A-Z][\w' -]*" + want + r"[\w' -]*)", listing):
         b = m.group(1).strip()

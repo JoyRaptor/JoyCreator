@@ -18,37 +18,38 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 962 points** (the current list 722 + wave 1 240)
+**Total open: 920 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 71 |
+| Studio | 66 |
 | JoyBrush | 214 |
 | VisLab | 26 |
-| TextLab | 35 |
-| Avatar/puppets/SpriteLab | 85 |
+| TextLab | 22 |
+| Avatar/puppets/SpriteLab | 82 |
 | Joybot | 84 |
 | Lobby/first-run | 39 |
-| FadCam freedom | 56 |
+| FadCam freedom | 54 |
 | Library/files/safety | 47 |
 | App-wide UI | 55 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 240 |
-| **Total** | **962** |
+| **Total** | **950** |
 
-**Owner (needs the owner): 77 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 645.
+**Owner (needs the owner): 78 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 872.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (71)
+## Studio (66)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | STU-1f | Owner listens to the ducked export of "Restore video test": does the music dip under the voice and come back | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1g | Text with a per-letter Neon flicker entrance: at the clip start the paused preview draws the whole text, the export draws the entrance (Note 9 12-09); decide which is right and make them agree | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
-| STU-1h | Built-in transition types drew their shader with every setting at 0 (Fade White exported as a Crossfade; Radial hard-edged) and Fade Black never went through black; fix e1b227bf6 on `claude/stu-land-20261208`, Note 9 pass owed | 3 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
-| STU-1c | Phone pass over every transition type, the 47 shader ones included | 2 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
+| STU-1m | Push and Wipe (all four directions) squeeze the whole picture into the moving strip rather than sliding it / revealing it in place (Note 9 exports 12-09; the original author meant it, "sampled to fill"). Owner: keep the squeeze, or add a true slide and reveal beside it | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
+| STU-1n | An export whose process dies (Kaleidoscope did, 12-09) leaves "Exporting... 33%" and the Library's Exporting pill up forever; it should say the export failed and offer to try again | 2 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
+| STU-1o | After removing a transition the editor's total read 00:05 while the project is 0:06 (Library, after reopening); the total looks stale until reopen (Note 9 12-09, seen once) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-1d | Rest of the STU-C6 phone checks | 2 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-1e | Check whether mesh warp is shown to users (restored plan, unchecked) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-2 | Joybot title slide: Undo / Redo keeps the preview right; volume or colour undo leaves the playhead | 2 | [STU-2](jobs/STU-2_slide_preview_after_undo.md) | worker |
@@ -59,21 +60,20 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-4c | Check `OverlayNavUtil.dismiss` (Library to Trash close path) still pops the wrong level | 1 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
 | STU-4d | Sprite warp net attached to its sprite: Note 9 look of the 12-04 fix | 1 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
 | STU-4e | Wide screen with many tracks: the timeline fills the window and pushes the tool row off the bottom (Note 9 wm size, 12-08) | 2 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
-| STU-5a | Phone checks: preview timing, snapping, ripple line, picture-only length | 2 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
+| STU-5a | Phone checks left: preview timing, snapping feel, and the moved text block redrawing at once after a drag trim (1f53ecd19; ripple line and picture-only length proved on the Tab S8 12-09) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5c | Time-authority edge cases (D9 rounding, D11, E5) | 3 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5d | Paths and text on a path: switch on and finish after the owner's picks | 5 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5e | Export speed: the one-pass GPU stage ("one tap, fast") | 8 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5f | S23: pick path designs A to E; ripple pick | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | STU-5g | S22: overlapping transitions, where do the outgoing clip's captions end | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | STU-5h | Timeline markers move with the overlap migration (an older project's marker after a transition lands up to one blend late) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
-| STU-5i | Paused inside a dissolve, the preview's whole frame differs from the export's blend frame (emulator 64.55%, Note 9 60.65%; found by STU-7 `MotionOrderParityTest`, 12-09) | 2 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
-| STU-5j | A paused PiP in the preview shows the nearest keyframe, not the exact frame (any speed; 2.2% off on the Note 9, 18.3% on the emulator, in the PiP box; found by STU-7 12-09) | 2 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
+| STU-5k | Shader transitions (GL glTransitionPreviewView) blend raw clip frames in their own view, so while an adjustment layer owns the picture they likely skip it as the dissolve did (STU-5i); check with the parity test and route them through the chain | 2 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-6a | Effect playback frame times (Steamed Glass first) and fix any slow ones | 3 | [STU-6](jobs/STU-6_effect_swatches_and_textlab_generators.md) | worker |
 | STU-6b | Owner look at the effect swatches and the twelve new effects | 1 | [STU-6](jobs/STU-6_effect_swatches_and_textlab_generators.md) | owner |
 | STU-7c | Motion blur 20-shot blind A/B, help topic, Joybot tip, STATE row | 3 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7d | Owner looks #1 and #2 at motion blur defaults | 2 | [STU-7](jobs/STU-7_motion_blur.md) | owner |
-| STU-7i | Motion blur live preview over the 5 ms gate on the Note 9 (24-tap program 15-20 ms at 1080x1920; the 11-tap one was 4.6-6 ms): make it cheaper | 3 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7f | True layer order: two PiPs, loops (sped PiP done 12-09) | 2 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
+| STU-7j | Motion blur live preview at 1080p: the editor's GL chain renders at the source's size, so the 16-tap blur adds 4.8-8.1 ms there (the gate is 720p); lower the chain's resolution under load (plan §8) | 2 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7g | True layer order: waveforms, animated titles and sprites live | 3 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7h | Owner look at true layer order | 1 | [STU-7](jobs/STU-7_motion_blur.md) | owner |
 | UI-TOPBAR | Note 9 sideways look of the top bar in the play row; side drawers on a tablet | 2 | [UI-TOPBAR](jobs/UI-TOPBAR_studio_top_bar_in_play_row.md) | worker |
@@ -172,7 +172,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | VL-i | Move a look's sprite pictures into the folder (survive reinstall) | 3 | [SAFE-1](jobs/SAFE-1_work_loss.md) | worker |
 | VL-j | VisLab element packs (`vis-element` shader pieces) | 5 | [PACK-1](jobs/PACK-1_joypacks.md) | worker |
 
-## TextLab (35)
+## TextLab (22)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -182,12 +182,10 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-f | Look quality: fire toward the photograph, water with splashes | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | TX-g | Fonts: owner's yes on open-licence display faces | 1 | [TEXT-1](jobs/TEXT-1_textlab.md) | owner |
 | TX-h | Bundle the chosen fonts | 2 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
-| TX-i | TextLab emitter as a VisLab layer | 8 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | TX-j | JoyBrush text tool | 8 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
-| TX-k | Hand-drawn ink as letters | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
-| TX-m | Long-run heat check | 2 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | worker |
+| TX-n | Water look draws in 50 ms in the app on the Note 9 (33 ms target): T13 sped it to 32 ms in the look book only; port T13 to TextLabRenderer | 2 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 
-## Avatar/puppets/SpriteLab (85)
+## Avatar/puppets/SpriteLab (82)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -217,9 +215,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ANI-c | Finish ledger C5 / C6 | 3 | [ANI-1](jobs/ANI-1_puppets_and_sprites.md) | worker |
 | ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | ANI-e | Sprites get a row in Add asset | 2 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | worker |
-| CJ-4 | Phone check: "Turn right round" slider and finer turn pads (cloud run 47245440438) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
-| CJ-6 | Phone check: SpriteLab key eyedropper after reorder/nudge (cloud run 47178348122) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
-| CJ-7 | Phone check: Library sprite clip loops on its card (cloud run 47179100287) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
 | AVA-p | Stage side buttons differ from the pilot's (pilot: fit, grid, flip; phone: focus, spotlight, hand, pause/layers): decide each, match or keep | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-q | Side-by-side pass still owed on Layers, arm and eye Set up, the chair/new-scene sheet (menu, export, Joybot sheet, meadow scene done 12-09: menu and Joybot sheet match); each gap becomes a row | 3 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-r | Scene picture sits flush to the left edge: the phone's side-button column pushes it clear (FramePlan.clear, by design) but the pilot keeps an 8 dp margin; give the push the 8 dp back or shrink a little (read at SceneUi.tickScene, PILOT_12 vs 10-scene-meadow) | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
@@ -285,7 +280,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Video-less project: preview vs export size | 2 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (56)
+## FadCam freedom (54)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -298,7 +293,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FR2-a | S1: confirm the permanent app id `cc.joycreator.app` | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | FR2-b | Remaining recording-fallback names; old-folder mover proven on the Play app | 3 | [FREE-2](jobs/FREE-2_names_and_ids.md) | worker |
 | FR2-c | Watermark and package-name decisions | 1 | [FREE-2](jobs/FREE-2_names_and_ids.md) | owner |
-| FR2-d | Watermark text and translations | 2 | [FREE-2](jobs/FREE-2_names_and_ids.md) | worker |
 | FLD-a | Note 9: motion-started take, Detect / loud marks, front and back as two files | 2 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-c | Does On sound need its own sensitivity | 2 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-d | Story Board: design page and build | 8 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
@@ -342,9 +336,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ICON-a | Wire icons into the remaining screens | 3 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | worker |
 | ICON-b | Draw the missing icons (Setup, Remote, Detect, Space, Recently deleted) | 3 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | worker |
 | ICON-c | Owner look at the icons on a phone | 1 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | owner |
-| UI1-a | Update sheets and mode popup seen on a phone | 1 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | worker |
-| UI1-c | Home recorder landscape layout (still the old structure; on the Tab S8 the storage card stacks its numbers one character per line, `screens/free1-20261208/tab_landscape_capture_storage_card_squeezed.png`) | 3 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | worker |
-| UI1-e | German: the Capture screen's Always / On motion / On sound chips and Settings' "All" chip stay English (`n9_german_german_capture.png`, `n9_german_german_settings.png`) | 1 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | worker |
+| UI1-a | Update sheets seen on a phone (mode popup passed on the Tab S8 12-09) | 1 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | worker |
+| UI1-c | Home recorder landscape layout (still the old structure; on the Tab S8 the storage card stacks its numbers one character per line, `screens/free1-20261208/tab_landscape_capture_storage_card_squeezed.png` (fixed 12-09); still: the mode chips row is cut off ("On m"), and in German the start button text is cut at its front and the title breaks mid-word, `tab_g10_capture_screen_german.png`) | 3 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | worker |
+| UI1-f | German leftovers: Watermark's "5,0 seconds" stays English; after picking a language its sheet stays open in the old language with the old tick (`tab_g11_watermark_german.png`, `tab_g6_after_pick_german.png`) | 1 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | worker |
 | UI1-d | About "View source" link call | 1 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | owner |
 | STY-a | Owner's call on the Joybot-thumb switch | 1 | [STYLE-1](jobs/STYLE-1_tickbox_and_palette.md) | owner |
 | STY-b | JoyBrush board and selection colours; Avatar leftovers; Note 9 look | 3 | [STYLE-1](jobs/STYLE-1_tickbox_and_palette.md) | worker |
@@ -367,7 +361,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (240)
+## Wave 1 (221)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -406,11 +400,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P033 | JoyBrush: Owner's brush wish list. The brushes you named: dry brushing, charcoal pencil with edge shading, wet bristles, dip pen, flat oil, palette roller, light wash and more, from Krita and Infinite Painter. | 8 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P033 | worker |
 | W1-P037 | JoyBrush: A text tool in JoyBrush. Type words in JoyBrush and give them a TextLab look, or use hand-drawn ink as letters. | 8 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P037 | worker |
 | W1-P038 | VisLab: Element packs from other people. Add new looks and parts made by others as packs, tested and switched off until you turn them on. | 8 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P038 | worker |
-| W1-P039 | VisLab: Sparks off logos and words. A particle emitter layer that throws sparks or fire off a logo or words. | 8 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P039 | worker |
-| W1-P040 | VisLab: Studio's letter animations as VisLab styles. Studio's per-letter text animations become letter styles in VisLab. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P040 | worker |
-| W1-P041 | VisLab: Word pace knob. Set how fast the words in a Words layer change. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P041 | worker |
 | W1-P042 | VisLab: Recorder visualiser uses VisLab looks. The visualiser while recording uses the same looks as VisLab and Studio: one style library. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P042 | worker |
-| W1-P044 | TextLab: Particles follow each letter's motion. When letters move, the sparks, smoke and drops coming off them move with them. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P044 | worker |
 | W1-P045 | TextLab: Vines, fur and things that grow along letters. Living elements that grow along the letters (more kinds than today). | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P045 | worker |
 | W1-P047 | TextLab: Free display fonts included. A set of open-licence display fonts bundled for titles. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P047 | worker |
 | W1-P048 | Avatar & puppets: Lip calibration. Say a few sounds (Ah, Eh, Ee...) so the mouth matches your voice better. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P048 | worker |
@@ -431,7 +421,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P091 | Capture & recording: Storage ring widget back. The round storage gauge returns, in Joy Creator colours. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P091 | worker |
 | W1-P092 | Packs & store: Pack manager. A screen to see, remove and update your installed packs. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P092 | worker |
 | W1-P104 | App-wide: Uses less memory in the background. The app frees memory when you switch away, so the phone stays cool and quick. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P104 | worker |
-| W1-P106 | App-wide: Automatic checks for labels and words. A check that stops new buttons going in without hover labels or with untranslatable words. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P106 | worker |
 
 ## Deferred (not counted)
 
@@ -480,3 +469,16 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-09 AVA-r re-read in code: the frame is pushed clear of the side buttons by design, only the left margin differs: 2 -> 1: -1
 - 2026-12-09 UI1-a revoked-overlay Menu switch (Tab S8: shows OFF once the permission is gone) and German screens (Note 9 queue: translated, nothing clipped, back to English) proved: -1; UI1-e untranslated mode chips found in German: +1
 - 2026-12-09 CJ-9 Models for each step (Planning, Quick steps, Looking) on the Note 9, routing host-tested: -1
+- 2026-12-09 FR2-d watermark words in 12 languages (Tab S8: Watermark preview reads "Aufgenommen mit Joy Creator"): -2; UI1-e German mode chips and "Alle" fixed and seen on the Tab S8: -1; UI1-f German leftovers found: +1; UI1-a mode popup seen (update sheets still owed)
+- 12-09 cloud-verify: CJ-4 (Avatar Turn right round slider) and CJ-7 (Library sprite clip loops on its card) proved on the test Fold, -2.
+- 2026-12-09 STU-5i paused dissolve now mixed inside the GL chain, before the layers above (emulator 64.55% -> 1.24%), and STU-5j paused PiP shows its exact frame (18.31% -> 1.69%); Studio CI 184/184: -4
+- 2026-12-09 STU-5k shader transitions likely skip the adjustment layers the same way (found by STU-5i): +2
+- 12-09 cloud-verify: CJ-6 (SpriteLab key eyedropper after a swap) proved on the test Fold, -1.
+- 2026-12-09 STU-1h built-in transition types (settings at 0, Fade Black/White dips) proved on the Note 9 (e1b227bf6): -3; STU-1c every transition type exported on the Note 9, 9 built-in + 36 shader: -2
+- 2026-12-09 found on that pass and fixed, Note 9 proved: STU-1k Kaleidoscope export aborted the export process (byte-order mark in its shader; 4df1eebdd) +2 -2; STU-1l Push/Wipe Up and Down entered from the wrong edge (4df1eebdd) +1 -1
+- 2026-12-09 STU-1j found on the Tab S8 and fixed: a drag trim never rippled (no Moved/Left line, Undo then shifted the text) (6491e3af2) +2 -2; STU-5a ripple line and picture-only length proved on the Tab S8: 2 -> 1: -1
+- 2026-12-09 new: STU-1m owner pick, Push/Wipe squeeze or slide: +1; STU-1n a dead export process leaves "Exporting" up forever: +2; STU-1o editor total stale after removing a transition: +1
+- 2026-12-09 W1-P106 label and word gate (tools/check_ui_gate.py, workflow ui-gate.yml) ran green on GitHub: -2
+- 2026-12-09 STU-7i live preview blur runs a 16-tap program, Note 9 720p added 3.1-3.8 ms (was 5.4-6.9): -3
+- 2026-12-09 STU-7j the chain renders at 1080p for phone video, past the gate's 720p (found by STU-7i): +2
+- 2026-12-09 TEXT-1: TX-i = W1-P039 sparks off a picture (one item that had two rows) -16, W1-P040 letters arrive -3, W1-P041 word pace -1 (tablet queue 52), W1-P044 particles follow letters -5 (Note 9 queue 48), TX-k drawing as letters -5 (tablet 54), TX-m heat run (max 31.3 C, no throttling) -2; TX-n Water 50 ms on the Note 9 found by the heat run: +2; P043 weld mode built (not counted)

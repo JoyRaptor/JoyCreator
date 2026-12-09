@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Greek translation of values/strings_watermark.xml (FR2-d, 2026-12-09). Keys match English. -->
+<resources>
+    <string name="watermark_captured_by">Τραβήχτηκε με το Joy Creator</string>
+    <string name="watermark_recorded_by">Εγγράφηκε με το Joy Creator</string>
+</resources>

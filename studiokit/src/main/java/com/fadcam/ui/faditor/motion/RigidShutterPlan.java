@@ -14,8 +14,10 @@ public record RigidShutterPlan(SweptBounds bounds, List<Tap> taps, Trail trail) 
         this(bounds, taps, null);
     }
 
-    /** The tap counts the smooth pass is built for; a plan uses the smallest that is enough. */
-    public static final int[] TAP_PROGRAMS = {12, 24, 48, 64};
+    /** The tap counts the smooth pass is built for; a plan uses the smallest that is enough. 16 is the live
+     * preview's (STU-7i: program size is the cost on the Note 9); unused taps weigh nothing, so a plan
+     * that fits a smaller program draws the same picture in it. */
+    public static final int[] TAP_PROGRAMS = {12, 16, 24, 48, 64};
 
     /** Most taps a smooth plan carries (the largest program). */
     public static final int MAX_TAPS = 64;

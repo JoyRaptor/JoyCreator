@@ -136,6 +136,15 @@ public final class FxLivePreviewController {
         @Nullable default android.graphics.Bitmap baseStillAtPlayhead() { return null; }
 
         /**
+         * STU-5i: inside a cross-dissolve, the incoming clip's frame (null outside one). The
+         * host may recycle it later; the controller hands the GL chain its own copy.
+         */
+        @Nullable default android.graphics.Bitmap dissolveIncoming() { return null; }
+
+        /** STU-5i: how far the dissolve {@link #dissolveIncoming} belongs to has gone, 0..1. */
+        default float dissolveMix() { return 0f; }
+
+        /**
          * True while the GL chain is drawing that bitmap, so the host can hide whatever View was
          * showing the image — otherwise the ungraded {@code ImageView} sits ON TOP of the graded
          * result and the fix is invisible.
@@ -334,6 +343,9 @@ public final class FxLivePreviewController {
     private final Surface[] pipSurfaces = new Surface[FxPreviewTextureView.MAX_LIVE_PIPS];
     /** True while the decoder is rendering into {@link #view} rather than the PlayerView. */
     private boolean routed;
+    /** STU-5i: the host's dissolve frame last seen, and the copy the view owns. */
+    @Nullable private android.graphics.Bitmap dissolveSource;
+    @Nullable private android.graphics.Bitmap dissolveCopy;
     /**
      * The player {@link #routed} describes. A decoder error releases the player and a later clip
      * builds a NEW one wired to the PlayerView; without this the stale flag would match, routing
@@ -612,6 +624,7 @@ public final class FxLivePreviewController {
         // the PiPs, the adjustment layers, the image overlays and the captions - the owner's
         // ruling, and the exact slot ExportManager gives OpacityExportEffect.
         view.setPictureAlpha(host.clipPictureAlphaAt(playheadMs));
+        syncDissolve();
 
         // THE SPINE CANVAS TRANSFORM, from the PLAYHEAD clip — never the selection, same trap
         // the crop above names. The host resolves it through Clip.spinePoseAt, which is the ONE
@@ -2354,8 +2367,39 @@ public final class FxLivePreviewController {
      * Give the video back and hide the GL view. Idempotent — the common case is a project with no
      * adjustment layers at all, where this runs on every tick and must cost nothing.
      */
+    /** True while the GL chain owns the picture (the player's own view is held hidden). */
+    public boolean isRouted() {
+        return routed;
+    }
+
+    /**
+     * STU-5i: a cross-dissolve while this chain owns the picture. The player's alpha would land
+     * on nothing, so the chain mixes the incoming clip into the base picture itself, before the
+     * layers above (the export's order). The view gets a private copy of the host's frame: the
+     * host's cache recycles its frames, and a bitmap the GL thread uploads must never be.
+     */
+    private void syncDissolve() {
+        android.graphics.Bitmap in = host.dissolveIncoming();
+        if (in != null && in.isRecycled()) in = null;
+        if (in != dissolveSource) {
+            dissolveSource = in;
+            dissolveCopy = null;
+            if (in != null) {
+                try {
+                    dissolveCopy = in.copy(android.graphics.Bitmap.Config.ARGB_8888, false);
+                } catch (RuntimeException | OutOfMemoryError e) {
+                    com.fadcam.FLog.w(TAG, "dissolve frame copy failed: " + e);
+                }
+            }
+        }
+        view.setDissolveIncoming(dissolveCopy, dissolveCopy == null ? 0f : host.dissolveMix());
+    }
+
     public void stop() {
         clearMotionClock();
+        dissolveSource = null;
+        dissolveCopy = null;
+        view.setDissolveIncoming(null, 0f);
         if (view.getVisibility() != View.GONE) view.setVisibility(View.GONE);
         // BEFORE the routed early-return: a project with an image clip and no live FX never
         // routes, and leaving the ImageView hidden there would blank the picture entirely.

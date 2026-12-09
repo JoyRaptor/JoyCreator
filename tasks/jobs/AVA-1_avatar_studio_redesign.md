@@ -919,3 +919,7 @@ Not fixed here.
 - Done: scene undo fix (lane Q) landed on joy-creator 3271567a; AvatarSceneUndoTest and AvatarStillFramesTest pass on the cloud emulator. Lane O and P fixes for item 43 were already on joy-creator (ddb6b72).
 - Left: checklist item 43 (smooth dragging, character alone in Perform after ~15 s idle) needs its Note 9 re-measure on a build of 3271567a or later, plus a Note 9 look at scene undo (scene, Perform, Never still off, Undo brings it back, Redo offered, dot unchanged). If both pass, Avatar is 43 of 43 and goes to the owner's Note 20 for his hands-on pass (he installs or asks; never an agent unasked).
 - Known, unrelated: the emulator "all" run fails only AvatarFaceReplayTest (Puff puff checks), on joy-creator too.
+
+## 12-09: 12-03 cloud job proved (cloud-verify)
+
+- Turn right round slider (cloud run 47245440438) passed on the test Fold 12-09; the extra turn pads stay host-tested only. Evidence: [cloud-verify-20261208](../cloud-jobs/results/cloud-verify-20261208.md#test-fold-pass-5-12-09-1020-1045-build-45272e864).

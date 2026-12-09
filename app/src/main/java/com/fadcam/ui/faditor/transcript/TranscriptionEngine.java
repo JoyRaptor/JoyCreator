@@ -359,7 +359,7 @@ public class TranscriptionEngine {
         HttpURLConnection conn = (HttpURLConnection) new URL(type.url).openConnection();
         conn.setInstanceFollowRedirects(true);
         // Hugging Face's CDN rejects the default Java user-agent on some edges.
-        conn.setRequestProperty("User-Agent", "FadCam/1.0");
+        conn.setRequestProperty("User-Agent", "JoyCreator/1.0");
         conn.setConnectTimeout(30000);
         conn.setReadTimeout(30000);
         conn.connect();

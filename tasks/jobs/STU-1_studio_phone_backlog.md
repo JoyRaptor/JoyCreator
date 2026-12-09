@@ -166,8 +166,34 @@ nobody has driven on a phone. Built-but-unproven is where one-star reviews come 
 ## 12-09 (later): preview freeze fixed; transition types found broken (stu4-phonecheck)
 
 - [x] **Preview froze after adding a transition** (also after deleting a clip and undoing): the picture shrank into the top-left corner and never updated, even while playing. The edit took the project off gapless playback, and the screen stayed on the released player. Fixed in 919f80dfb (`FaditorPlayerManager.releaseGaplessEngine` hands the screen back); harness `playerhandback` failed 3/5 first. **Note 9 PASS** after the fix: Crossfade added, the blend at 2.93 s draws a mix and 5.44 s draws the next clip; the picture fills its frame.
-- **Transition types (STU-1h, open):** one export per type of "Agent transitions test" (two 3 s clips), frames across the seam. Crossfade, Wipe and Radial blend; **Fade White exported pixel-for-pixel as a Crossfade** and **Fade Black was a hue blend that never reaches black**. Cause: the export looked shader settings up by `glTransitionId` (only "More effects" sets it), so built-in types drew every setting at 0; the preview set none. Fix e1b227bf6 (`TransitionParams`, FadeBlack/FadeWhite dip shaders, harness `transparams` 9/36 first) waits for its Note 9 pass with the 36 "More effects" shaders.
+- [x] **Transition types (STU-1h, proved later on 12-09, see below):** one export per type of "Agent transitions test" (two 3 s clips), frames across the seam. Crossfade, Wipe and Radial blend; **Fade White exported pixel-for-pixel as a Crossfade** and **Fade Black was a hue blend that never reaches black**. Cause: the export looked shader settings up by `glTransitionId` (only "More effects" sets it), so built-in types drew every setting at 0; the preview set none. Fix e1b227bf6 (`TransitionParams`, FadeBlack/FadeWhite dip shaders, harness `transparams` 9/36 first) waits for its Note 9 pass with the 36 "More effects" shaders.
 - The paused preview inside a dissolve shows the outgoing clip while the export blends there: that is STU-5i, already logged.
+
+## 12-09 (afternoon): every transition type exported on the Note 9; three bugs found and fixed (stu4-phonecheck)
+
+- [x] **Built-in types (STU-1h)** at e1b227bf6: Fade Black dips through black, Fade White through white, Radial has its
+  soft edge, Crossfade unchanged; Wipe, Mirror Wipe, Push, Glitch and TV Channel each distinct. One export per type of
+  "Agent transitions test", frames 1.6-3.4 s.
+- [x] **All 36 "More effects" shaders (STU-1c)** exported and drew across the seam (state-aware tap script; one file per
+  type). Radial Wipe = Radial and Split Viewer = Mirror Wipe (same shaders). Two bugs:
+  - **Kaleidoscope never finished exporting** (33% forever): `powerKaleido.glsl` began with a byte-order mark; in the
+    export template it landed outside a comment, the driver refused it and its error log (echoing the raw byte) aborted
+    the export process in `glGetShaderInfoLog`. The loader now keeps only ASCII; mark removed. `GlslAsciiTest` 4 fails
+    first, 44/44 now. Note 9: Kaleidoscope exports (4df1eebdd).
+  - **Push/Wipe Up and Down entered from the wrong edge** (Up from the top). The shaders assumed y grows down; GL's grows
+    up. Up and Down bodies swapped. `TransitionDirectionTest` reads each split: 4 fails first, 8/8 now. Note 9: Push Up
+    enters at the bottom, Wipe Down from the top (4df1eebdd).
+  - Not changed, owner pick (STU-1m): Push and Wipe squeeze the whole picture into the moving strip ("sampled to fill",
+    on purpose) rather than sliding it or revealing it in place.
+- [x] **Drag trims never rippled (STU-1j, found on the Tab S8):** a handle drag writes in/out live, and the structural
+  bracket opened after, so the ripple check saw no change: no "Moved/Left" line, and an Undo of the trim then shifted the
+  text after the clip (5.4 s to 6.6 s). The bracket now opens on the pre-drag points (6491e3af2). Tab S8: "Moved 1 layer
+  with the clips - 1.1 s shorter / Leave them", the text saved 1.1 s earlier, one Undo puts clip and text back.
+  `TrimBracketTest` fails first. The text block kept its old place on screen until reopen: lanes now re-sync after the
+  bracket (1f53ecd19, phone look owed under STU-5a).
+- Seen, open: an export whose process dies leaves "Exporting" up forever (STU-1n); after removing a transition the editor
+  total read 00:05 for a 0:06 project (STU-1o).
+- Cloud Studio suite 188/0 at 4df1eebdd.
 
 ## 12-09: 12-03 cloud jobs proved (cloud-verify)
 

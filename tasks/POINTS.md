@@ -15,7 +15,7 @@ the job cards, `tasks/joybrush/ROADMAP.md`, `tasks/VISLAB_ROADMAP.md`, `tasks/TE
 PROGRESS / PARITY files and `tasks/BOARD.md`. Where a card's old checklist and the roadmap row disagreed, the newer
 roadmap row won.
 
-**Total open: 756 points**
+**Total open: 754 points**
 
 | Wing | Points |
 |---|---|
@@ -23,14 +23,14 @@ roadmap row won.
 | JoyBrush | 216 |
 | VisLab | 26 |
 | TextLab | 39 |
-| Avatar/puppets/SpriteLab | 90 |
+| Avatar/puppets/SpriteLab | 88 |
 | Joybot | 87 |
 | Lobby/first-run | 39 |
 | FadCam freedom | 67 |
 | Library/files/safety | 47 |
 | App-wide UI | 60 |
 | Play build | 10 |
-| **Total** | **756** |
+| **Total** | **754** |
 
 **Owner (needs the owner): 75 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 672.
@@ -187,7 +187,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-l | Speed: Diamond still 40 ms in the phone app (bar 33 ms) | 3 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | worker |
 | TX-m | Long-run heat check | 2 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | worker |
 
-## Avatar/puppets/SpriteLab (90)
+## Avatar/puppets/SpriteLab (88)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -222,7 +222,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CJ-5 | Phone check: Show-off loop with a voice meter (cloud run 47246415752) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
 | CJ-6 | Phone check: SpriteLab key eyedropper after reorder/nudge (cloud run 47178348122) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
 | CJ-7 | Phone check: Library sprite clip loops on its card (cloud run 47179100287) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
-| AVA-n | Arrange opens on an empty card ("Pick a part above") with nothing taken; the pilot starts on the Body (Fit it by hand, In front or behind) | 2 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-o | Motion with nothing taken shows only Ground and walking; the pilot shows the body's Your face / Breathing / Shrug / Turning chips and cards | 3 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-p | Stage side buttons differ from the pilot's (pilot: fit, grid, flip; phone: focus, spotlight, hand, pause/layers): decide each, match or keep | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-q | Side-by-side pass not yet done on menu, scenes, export, layers, arm/eye Set up and the Joybot sheet (fresh Note 9 shots vs PILOT_09-18); each gap becomes a row | 3 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
@@ -399,3 +398,4 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 - 2026-12-08 TX-a TEXT-1 finish landed after its Note 9 pass (lobby card, Studio Look row, pack count, Joybot by the menu): -2; TX-b wrong name on Save rechecked on the Note 9, the Library card part stays: -1
 - 2026-12-08 DLG-d row 14 dead tap fixed (collapsed paragraph label opens its rename box), Note 9 proved: -2
 - 2026-12-09 Avatar parity pass 1 (Note 9 vs PILOT 02/04/05/06): +9 (AVA-n Arrange empty card, AVA-o Motion body cards, AVA-p side buttons, AVA-q remaining screens)
+- 2026-12-09 AVA-n Arrange starts on the body (Note 9 proved, shot check/44): -2

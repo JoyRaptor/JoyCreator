@@ -4,6 +4,13 @@
 
 > **Owner, 2026-12-06:** the "Avatar only until 12-11" pause is **lifted** (new account, full speed on all of Joy Creator). Any "after 11 Dec" / "after 12-11" in this card or in its side branch's resume note no longer applies: resume now. The session that held this job is gone and its BOARD claim was released; claim it afresh. Where it stopped: [move triage](../audits/MOVE_TRIAGE_20261206.md).
 
+## 12-09: transitions per piece and character blur parity LANDED
+
+- **Step 2, transitions per piece:** a project with a transition draws in True layer order everywhere except the blend itself (the export's transition piece, the outgoing clip's last T ms; `TimeMap.inTransitionPiece`, which holds on both clocks). It used to fall back to the old order for the whole project. The preview asks the same window (`LaneRoute.Piece.preview(clip, inTransitionPiece)`). Emulator `MotionOrderParityTest` dissolve case: failed first (run 48226658292, true export = old export at 3 s), passes on the fix end to end (48231495294) and on the overlapped clock now that STU-5b is on (48281120553): preview 0.0% off the true-order export past the blend, orders differ 9%; inside the blend both draw the old order (pictures 0.0% apart). Planted old-order preview fails all three cases (48226948849). PC `lane`: piece cases, both clocks, planted whole-project preview fails. Studio CI 183/183. **Note 9:** past the blend the preview is 0.12% off the true-order export (old order 9.12%), inside it the pictures match (0.0%); on the old app build the same test fails (true = old export).
+- **Found, not fixed (new POINTS row STU-5i):** paused inside a dissolve, the preview's whole frame differs from the export's blend frame (emulator 64.55%, Note 9 60.65%); the pictures' order agrees. Same route before this change.
+- **Puppets/avatars, phone parity (STU-7a):** `MotionCharacterBlurTest` on the Note 9 passes (Natural 2.9%, Heavy 3.7%, Streak 12.2% off sharp) and its four pictures match the emulator look book pixel for pixel (0.00%).
+- **Next:** STU-7b Note 9 re-time (`MotionTimingTest` against the §8 gates); then two PiPs, loops and sped PiP in true order (STU-7f).
+
 ## 12-08: video trails LANDED on joy-creator
 
 - **Note 9 (real GPU, full speed), 12-08:** `MotionFootageTrailTest` plain 0.07%, crop 0.38%, loop 0.07% off the trail export (8.28-8.59% off one frame); `MotionFootageTransitionTest` passes. Phone 26.6 -> 28.1 C. Owner look owed.

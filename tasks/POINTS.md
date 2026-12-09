@@ -15,11 +15,11 @@ the job cards, `tasks/joybrush/ROADMAP.md`, `tasks/VISLAB_ROADMAP.md`, `tasks/TE
 PROGRESS / PARITY files and `tasks/BOARD.md`. Where a card's old checklist and the roadmap row disagreed, the newer
 roadmap row won.
 
-**Total open: 747 points**
+**Total open: 743 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 75 |
+| Studio | 71 |
 | JoyBrush | 216 |
 | VisLab | 26 |
 | TextLab | 39 |
@@ -30,14 +30,14 @@ roadmap row won.
 | Library/files/safety | 47 |
 | App-wide UI | 60 |
 | Play build | 10 |
-| **Total** | **747** |
+| **Total** | **743** |
 
 **Owner (needs the owner): 75 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 672.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 668.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (75)
+## Studio (71)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -61,13 +61,12 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-5f | S23: pick path designs A to E; ripple pick | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | STU-5g | S22: overlapping transitions, where do the outgoing clip's captions end | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | STU-5h | Timeline markers move with the overlap migration (an older project's marker after a transition lands up to one blend late) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
+| STU-5i | Paused inside a dissolve, the preview's whole frame differs from the export's blend frame (emulator 64.55%, Note 9 60.65%; found by STU-7 `MotionOrderParityTest`, 12-09) | 2 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-6a | Effect playback frame times (Steamed Glass first) and fix any slow ones | 3 | [STU-6](jobs/STU-6_effect_swatches_and_textlab_generators.md) | worker |
 | STU-6b | Owner look at the effect swatches and the twelve new effects | 1 | [STU-6](jobs/STU-6_effect_swatches_and_textlab_generators.md) | owner |
-| STU-7a | Motion blur on puppets and avatars: phone parity | 3 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7b | Motion blur Note 9 re-time against the performance gates | 2 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7c | Motion blur 20-shot blind A/B, help topic, Joybot tip, STATE row | 3 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7d | Owner looks #1 and #2 at motion blur defaults | 2 | [STU-7](jobs/STU-7_motion_blur.md) | owner |
-| STU-7e | True layer order: per-piece transitions | 3 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7f | True layer order: two PiPs, loops, sped PiP | 3 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7g | True layer order: waveforms, animated titles and sprites live | 3 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7h | Owner look at true layer order | 1 | [STU-7](jobs/STU-7_motion_blur.md) | owner |
@@ -394,3 +393,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 - 2026-12-08 DLG-d: the sideways transcript drawer half landed (Note 9 agent pass); row stays for the row 14 dead tap
 - 2026-12-08 TX-a TEXT-1 finish landed after its Note 9 pass (lobby card, Studio Look row, pack count, Joybot by the menu): -2; TX-b wrong name on Save rechecked on the Note 9, the Library card part stays: -1
 - 2026-12-08 DLG-d row 14 dead tap fixed (collapsed paragraph label opens its rename box), Note 9 proved: -2
+- 2026-12-09 STU-7e true layer order per-piece transitions landed after its Note 9 pass (only the blend keeps the old order): -3
+- 2026-12-09 STU-7a motion blur on characters: Note 9 pictures match the emulator 0.00%: -3
+- 2026-12-09 STU-5i paused preview inside a dissolve differs from the export's blend frame (found by STU-7): +2
+- 2026-12-09 STU-7 video trails (12-08) and sped spine clip in true order (12-08) landed earlier; neither had a row: 0

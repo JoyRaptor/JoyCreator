@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Simplified Chinese translation of values/strings_watermark.xml (FR2-d, 2026-12-09). Keys match English. -->
+<resources>
+    <string name="watermark_captured_by">由 Joy Creator 拍摄</string>
+    <string name="watermark_recorded_by">由 Joy Creator 录制</string>
+</resources>

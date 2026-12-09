@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- French translation of values/strings_watermark.xml (FR2-d, 2026-12-09). Keys match English. -->
+<resources>
+    <string name="watermark_captured_by">Filmé avec Joy Creator</string>
+    <string name="watermark_recorded_by">Enregistré avec Joy Creator</string>
+</resources>

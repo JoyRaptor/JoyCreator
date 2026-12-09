@@ -1,5 +1,7 @@
 package com.fadcam.forensics.service;
 
+import com.fadcam.R;
+
 import com.fadcam.Log;
 import com.fadcam.FLog;
 import android.content.Context;
@@ -649,7 +651,7 @@ public class DigitalForensicsEventRecorder {
     @NonNull
     private String formatWatermark(long captureEpochMs, long timelineMs) {
         String date = new SimpleDateFormat("dd/MMM/yyyy hh:mm:ss a", Locale.ENGLISH).format(new Date(Math.max(0L, captureEpochMs)));
-        return "Captured by Joy Creator - " + date;
+        return appContext.getString(R.string.watermark_captured_by) + " - " + date;
     }
 
     @NonNull

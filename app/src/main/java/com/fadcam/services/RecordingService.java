@@ -3100,10 +3100,10 @@ public class RecordingService extends Service {
         String finalText;
         switch (watermarkOption) {
             case "timestamp_fadcam":
-                finalText = "Captured by Joy Creator - " + getCurrentTimestamp() + getTimezoneSuffix() + locationText + customTextLine;
+                finalText = RecordingService.this.getString(R.string.watermark_captured_by) + " - " + getCurrentTimestamp() + getTimezoneSuffix() + locationText + customTextLine;
                 break;
             case "badge_fadcam":
-                finalText = "Captured by Joy Creator" + customTextLine;
+                finalText = RecordingService.this.getString(R.string.watermark_captured_by) + customTextLine;
                 break;
             case "timestamp":
                 finalText = getCurrentTimestamp() + getTimezoneSuffix() + locationText + customTextLine;
@@ -3112,7 +3112,7 @@ public class RecordingService extends Service {
                 finalText = "";
                 break;
             default:
-                finalText = "Captured by Joy Creator - " + getCurrentTimestamp() + getTimezoneSuffix() + locationText + customTextLine;
+                finalText = RecordingService.this.getString(R.string.watermark_captured_by) + " - " + getCurrentTimestamp() + getTimezoneSuffix() + locationText + customTextLine;
         }
         if (!finalText.isEmpty()) {
             finalText += getExtendedSensorData();
@@ -3139,10 +3139,10 @@ public class RecordingService extends Service {
                 String finalText;
                 switch (watermarkOption) {
                     case "timestamp_fadcam":
-                        finalText = "Captured by Joy Creator - " + getCurrentTimestamp() + getTimezoneSuffix() + locationText + customTextLine;
+                        finalText = RecordingService.this.getString(R.string.watermark_captured_by) + " - " + getCurrentTimestamp() + getTimezoneSuffix() + locationText + customTextLine;
                         break;
                     case "badge_fadcam":
-                        finalText = "Captured by Joy Creator" + customTextLine;
+                        finalText = RecordingService.this.getString(R.string.watermark_captured_by) + customTextLine;
                         break;
                     case "timestamp":
                         finalText = getCurrentTimestamp() + getTimezoneSuffix() + locationText + customTextLine;
@@ -3151,7 +3151,7 @@ public class RecordingService extends Service {
                         finalText = "";
                         break;
                     default:
-                        finalText = "Captured by Joy Creator - " + getCurrentTimestamp() + getTimezoneSuffix() + locationText + customTextLine;
+                        finalText = RecordingService.this.getString(R.string.watermark_captured_by) + " - " + getCurrentTimestamp() + getTimezoneSuffix() + locationText + customTextLine;
                 }
                 if (!finalText.isEmpty()) {
                     // Watermark text built; logging omitted (fires every second during recording)

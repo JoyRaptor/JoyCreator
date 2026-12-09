@@ -130,12 +130,117 @@ public final class MotionTimingTest {
                                 : plan.trail().program() + "-tap program, " + plan.taps().size() + " taps"));
             }
             pass.release();
+            previewVariants(cases, source);
         } finally {
             EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT);
             EGL14.eglDestroySurface(display, surface);
             EGL14.eglDestroyContext(display, context);
             EGL14.eglTerminate(display);
         }
+    }
+
+    /**
+     * STU-7i: the live preview's ADDED cost against the 5 ms gate (§8: P95 at 720p), at 720p and at this test's 1080p
+     * frame, the picture scaled with the frame, for preview budgets of 24, 16 (today's) and 12 taps, each in its own
+     * program size. "sharp" is the frame without blur, so added = variant - sharp; variants are timed interleaved.
+     * Each picture is read back against the 24-tap one: "maxdiff" is the largest channel difference in 8-bit levels.
+     * (12-09 also tried a linear-light source copy and gamma-2 curves: no gain, and gamma 2 drifted 12 levels.)
+     */
+    private static void previewVariants(Case[] cases, int source) throws Exception {
+        int[][] frames = {{720, 1280}, {W, H}};
+        for (int[] fr : frames) {
+            int w = fr[0], h = fr[1];
+            double k = w / (double) W;
+            Bitmap back = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            back.eraseColor(Color.DKGRAY);
+            int backdrop = texture(back);
+            int target = texture(Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888));
+            int[] f = new int[1];
+            GLES20.glGenFramebuffers(1, f, 0);
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, f[0]);
+            GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0,
+                    GLES20.GL_TEXTURE_2D, target, 0);
+            GLES20.glViewport(0, 0, w, h);
+            String[] names = {"taps24", "taps16", "taps12"};
+            RigidTextureShutterPass[] passes = {
+                    new RigidTextureShutterPass(RigidTextureShutterPass.Source.PICTURE),
+                    new RigidTextureShutterPass(RigidTextureShutterPass.Source.PICTURE),
+                    new RigidTextureShutterPass(RigidTextureShutterPass.Source.PICTURE)};
+            int[] taps = {24, 16, 12};
+            for (Case c : cases) {
+                if (!c.name().startsWith("PREVIEW")) continue;
+                ItemMotionSampler scaled = t -> {
+                    ItemMotionSampler.Affine a = c.sampler().at(t);
+                    return new ItemMotionSampler.Affine(a.xx() * k, a.xy() * k, a.yx() * k, a.yy() * k,
+                            a.tx() * k, a.ty() * k);
+                };
+                // Interleaved: every round draws each variant once, in a rotating order, so a GPU clock that
+                // moves during the run moves every variant alike (12-09: run back to back, the order decided it).
+                RigidShutterPlan[] plans = new RigidShutterPlan[passes.length + 1];
+                plans[0] = RigidShutterPlan.sharp(scaled, NOW, w, h);
+                for (int v = 0; v < passes.length; v++) {
+                    plans[v + 1] = RigidTextureShutterPass.planPreview(c.controls(), scaled, NOW, PERIOD,
+                            MotionBreaks.none(), w, h, taps[v]);
+                }
+                int n = plans.length;
+                for (int v = 0; v < n; v++) {
+                    if (plans[v] == null) continue;
+                    for (int i = 0; i < 5; i++) passes[Math.max(0, v - 1)].draw(source, w, h, plans[v], backdrop, 1f);
+                }
+                GLES20.glFinish();
+                long[][] ns = new long[n][RUNS];
+                for (int r = 0; r < RUNS; r++) {
+                    for (int j = 0; j < n; j++) {
+                        int v = (j + r) % n;
+                        if (plans[v] == null) continue;
+                        long t0 = SystemClock.elapsedRealtimeNanos();
+                        passes[Math.max(0, v - 1)].draw(source, w, h, plans[v], backdrop, 1f);
+                        GLES20.glFinish();
+                        ns[v][r] = SystemClock.elapsedRealtimeNanos() - t0;
+                    }
+                }
+                for (long[] a : ns) java.util.Arrays.sort(a);
+                double sharpMs = ns[0][RUNS / 2] / 1e6;
+                java.nio.ByteBuffer reference = null;
+                for (int v = 0; v < passes.length; v++) {
+                    RigidShutterPlan plan = plans[v + 1];
+                    if (plan == null) continue;
+                    double ms = ns[v + 1][RUNS / 2] / 1e6, p90 = ns[v + 1][RUNS * 9 / 10] / 1e6;
+                    passes[v].draw(source, w, h, plan, backdrop, 1f);
+                    java.nio.ByteBuffer px = java.nio.ByteBuffer.allocateDirect(w * h * 4);
+                    GLES20.glReadPixels(0, 0, w, h, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, px);
+                    int maxDiff = 0;
+                    if (reference == null) reference = px;
+                    else for (int i = 0; i < w * h * 4; i++) {
+                        maxDiff = Math.max(maxDiff, Math.abs((px.get(i) & 0xff) - (reference.get(i) & 0xff)));
+                    }
+                    MotionEmu.log(String.format(java.util.Locale.ROOT,
+                            "variant3 %dx%d %-8s %-26s median %6.2f ms p90 %6.2f ms added %5.2f ms (sharp %4.2f) maxdiff %3d%s",
+                            w, h, names[v], c.name(), ms, p90, ms - sharpMs, sharpMs, maxDiff,
+                            ""));
+                }
+            }
+            for (RigidTextureShutterPass p : passes) p.release();
+        }
+    }
+
+    private static double lastP90;
+
+    /** Median ms of {@code RUNS} draws after 5 warm-ups; {@link #lastP90} keeps the p90. */
+    private static double time(RigidTextureShutterPass pass, int source, int w, int h, RigidShutterPlan plan,
+                               int backdrop) throws Exception {
+        for (int i = 0; i < 5; i++) pass.draw(source, w, h, plan, backdrop, 1f);
+        GLES20.glFinish();
+        long[] ns = new long[RUNS];
+        for (int i = 0; i < RUNS; i++) {
+            long t0 = SystemClock.elapsedRealtimeNanos();
+            pass.draw(source, w, h, plan, backdrop, 1f);
+            GLES20.glFinish();
+            ns[i] = SystemClock.elapsedRealtimeNanos() - t0;
+        }
+        java.util.Arrays.sort(ns);
+        lastP90 = ns[RUNS * 9 / 10] / 1e6;
+        return ns[RUNS / 2] / 1e6;
     }
 
     private static int texture(Bitmap b) {

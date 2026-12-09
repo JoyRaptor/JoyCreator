@@ -303,17 +303,21 @@ public class AppearanceSettingsFragment extends Fragment implements com.fadcam.u
                                 )
                             ) {
                                 saveLanguagePreference(code);
-                                if (getActivity() instanceof MainActivity) {
-                                    // Let the picker sheet close first (it dismisses ~160 ms after the pick).
-                                    // Recreating at once saved the open sheet and brought it back in the old
-                                    // language with the old tick.
-                                    final MainActivity host = (MainActivity) requireActivity();
-                                    new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
-                                        () -> {
-                                            if (!host.isFinishing() && !host.isDestroyed()) host.applyLanguage(code);
-                                        },
-                                        320
-                                    );
+                                // UI1-f (12-09): restart only after the sheet has closed (it closes 160 ms after
+                                // the tap). Restarting while it was open saved it, and it came back in the old
+                                // language with the old tick. Same wait as the theme picker above.
+                                View root = getView();
+                                if (root != null) {
+                                    root.postDelayed(() -> {
+                                        if (!isAdded()) return;
+                                        // Come back to this screen after the restart, like a theme change
+                                        // (without reopening the sheet).
+                                        sharedPreferencesManager.sharedPreferences.edit()
+                                                .putBoolean("reopen_appearance_after_theme", true).apply();
+                                        if (getActivity() instanceof MainActivity) {
+                                            ((MainActivity) requireActivity()).applyLanguage(code);
+                                        }
+                                    }, 260);
                                 }
                             }
                             String[] langs = getResources().getStringArray(

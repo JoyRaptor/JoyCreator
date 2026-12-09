@@ -10,7 +10,16 @@
 - SH1-d (storage without all-files access): checked by reading only: the Play manifest removes `MANAGE_EXTERNAL_STORAGE`
   (`app/src/play/AndroidManifest.xml`). **Owed after the rush:** a Note 9 pass of the Joy Creator folder pick and a save/open
   on the installed Play build.
-- W1-P018 is built on `claude/play-show1-p018` (Send button on the export-failure details); see the roadmap row for state.
+- W1-P018 landed (a64973415): Send button on the export-failure details; the Play bundle compiles in the cloud. Phone check
+  of the dialog owed after the rush (needs a failing export).
+- **SH1-c, the 200 MB check: 🔴 over the limit.** Play bundle from `joy-creator` @ 12-09 (run 48389068961, `check_play_bundle.py` passed):
+  `app-play-release.aab` **293.6 MB**; base module 292.8 MB, so an arm64 phone's download is about 290 MB against Play's 200 MB.
+  Where it goes (compressed): `joybrush/assets` **210.9 MB** (149 MB png + 62 MB jpg: the 40 full-size papers and brush
+  art), arm64 native libraries 32.4 MB, code 14.0 MB, MediaPipe models 8.3 MB, resources 6.7 MB, Joybot 5.4 MB, models 4.5 MB,
+  everything else under 3 MB each. The 11-14 bundle was 106 MB: the papers grew it. Options (owner picks the papers, S21):
+  trim the papers by the proposed 205.7 -> 29.1 MB conversion ([paper wrap-up](../design/PAPER-size-options.html)), or move
+  `joybrush/assets` into a Play Asset Delivery install-time/fast-follow pack (not counted in the 200 MB base). Nothing changed
+  in the app for this; the row stays open as a decision plus a build.
 
 ## 12-06: Detect does not start in the shrunk Play build (FIXED, landed 12-06)
 

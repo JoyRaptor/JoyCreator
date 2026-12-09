@@ -281,13 +281,13 @@ public class AIToolExecutor {
                 summarize each, mark KEEP/DROP, and rank kept chunks. Returns a
                 proposal for the user to confirm; applies NOTHING. To apply after
                 the user confirms, call apply_narrative_proposal (for video clips — it builds
-                the splits+reorder reliably; audio clips will receive an error explaining why reordering the video spine has no meaning for audio) rather than hand-writing apply_edit_script.
+                the splits+reorder reliably, or recut a sound clip in place) rather than hand-writing apply_edit_script.
                 args: {"clipId":"..."} (clipId may be a video clip or an audio clip; with no clipId the first clip of either kind that has a transcript is used)
-            29. apply_narrative_proposal — Apply a CONFIRMED narrative proposal for a VIDEO clip. Pass the
+            29. apply_narrative_proposal — Apply a CONFIRMED narrative proposal for a video or sound clip. Pass the
                 same chunk list analyze_narrative_structure returned (optionally edited by
                 the user's KEEP/DROP/order changes). Builds and atomically applies the
                 SPLIT×N + REORDER_CLIPS script with matching ids; other clips on the
-                timeline are preserved. Only call AFTER the user confirms. Audio clips return an error: this operation splits and reorders the video spine (SPLIT_CLIP_AT_TIME / REORDER_CLIPS), which has no meaning for an audio clip on the separate audio track.
+                timeline are preserved. Only call AFTER the user confirms. For a sound clip it applies one RECUT_AUDIO_CLIP instead: the kept chunks, in the proposed order, end to end from where the clip started.
                 args: {"clipId":"...","chunks":[{"startMs":0,"endMs":47000,"keep":true,
                 "order":1}, ...]} (clipId must be a video clip; audio clip ids are rejected with a reason)
             30. apply_broll_proposal — Apply CONFIRMED b-roll cutaways. Pass the accepted
@@ -1053,12 +1053,11 @@ public class AIToolExecutor {
         // separate track with their own offsetMs/in-point and are not split/reordered
         // by this EditScript. Refuse with a reason rather than silently acting on the
         // wrong (video) clip.
+        // W1-P006: a sound clip used to be refused here. It now gets the same proposal as video,
+        // through its own validated op (RECUT_AUDIO_CLIP): kept chunks, in the proposed order,
+        // laid end to end where the clip started.
         if (findAudioClip(proj, hostId) != null) {
-            com.fadcam.ui.faditor.model.AudioClip ac = findAudioClip(proj, hostId);
-            return "Error: apply_narrative_proposal operates on the video timeline (SPLIT_CLIP_AT_TIME / REORDER_CLIPS), which has no meaning for an audio clip id=" + hostId
-                    + " (\"" + (ac.getLabel() == null ? "Audio" : ac.getLabel()) + "\" at offsetMs=" + ac.getOffsetMs()
-                    + ", trim [" + ac.getInPointMs() + "," + ac.getOutPointMs() + "])."
-                    + " Audio clips are not split or reordered by this tool; trim or reposition the audio clip directly if you need to restructure it.";
+            return applyNarrativeToAudio(proj, findAudioClip(proj, hostId), args.optJSONArray("chunks"));
         }
         Clip clip = findClip(proj, hostId);
         if (clip == null) return "Error: clip not found: " + clipId;
@@ -1169,6 +1168,54 @@ public class AIToolExecutor {
             AIChatState.signalModified(projectId);
             return "Restructured the recording: split into " + n + " chunks, kept " + keptCount
                     + " in the proposed order (" + result.appliedCount + " ops applied).";
+        } catch (Exception e) {
+            return "Error building narrative script: " + e.getMessage();
+        }
+    }
+
+    /** W1-P006: the narrative proposal for a sound clip, as one RECUT_AUDIO_CLIP op. */
+    private String applyNarrativeToAudio(@NonNull FaditorProject proj,
+                                         @NonNull com.fadcam.ui.faditor.model.AudioClip ac,
+                                         @Nullable JSONArray chunks) {
+        if (chunks == null || chunks.length() == 0) return "Error: 'chunks' array is required";
+        java.util.List<long[]> kept = new java.util.ArrayList<>();   // {start, end, order, index}
+        int total = 0;
+        for (int i = 0; i < chunks.length(); i++) {
+            JSONObject c = chunks.optJSONObject(i);
+            if (c == null) continue;
+            total++;
+            if (!c.optBoolean("keep", true)) continue;
+            long order = c.has("order") && !c.isNull("order") ? c.optInt("order", Integer.MAX_VALUE)
+                    : Integer.MAX_VALUE;
+            long s = Math.max(ac.getInPointMs(), c.optLong("startMs", -1));
+            long e = Math.min(ac.getOutPointMs(), c.optLong("endMs", -1));
+            kept.add(new long[]{s, e, order, i});
+        }
+        if (total == 0) return "Error: no usable chunks";
+        if (kept.isEmpty()) return "Error: proposal drops every chunk — refusing to empty the clip.";
+        // Proposed order first; chunks with no order keep their place in the recording.
+        kept.sort((a, b) -> a[2] != b[2] ? Long.compare(a[2], b[2]) : Long.compare(a[0], b[0]));
+        try {
+            JSONArray pieces = new JSONArray();
+            for (long[] k : kept) pieces.put(new JSONArray().put(k[0]).put(k[1]));
+            JSONObject op = new JSONObject();
+            op.put("type", "RECUT_AUDIO_CLIP");
+            op.put("audioClipId", ac.getId());
+            op.put("pieces", pieces);
+            JSONObject scriptObj = new JSONObject();
+            scriptObj.put("version", 1);
+            scriptObj.put("description", "Apply narrative proposal to a sound clip (" + kept.size()
+                    + " of " + total + " chunks kept)");
+            scriptObj.put("operations", new JSONArray().put(op));
+            EditScript script = EditScript.fromJson(scriptObj.toString());
+            EditScriptApplier applier = new EditScriptApplier();
+            applier.setContext(context);
+            EditScriptApplier.Result result = applier.apply(proj, script);
+            if (!result.success) return "Apply failed: " + result.error;
+            storage.save(proj);
+            AIChatState.signalModified(projectId);
+            return "Restructured the sound clip: kept " + kept.size() + " of " + total
+                    + " chunks in the proposed order, end to end from where it started.";
         } catch (Exception e) {
             return "Error building narrative script: " + e.getMessage();
         }

@@ -192,6 +192,9 @@ public class FxPreviewTextureView extends TextureView
             + "uniform float uPipAlpha;\n"
             + "uniform float uPipRotation;\n"
             + "uniform float uPipBlend;\n"
+            // 1 = the picture's colour is PREMULTIPLIED (a Canvas drawn into a Surface or a GLUtils upload
+            // of the export's text frame), 0 = straight colour. Unset reads 0, the old maths.
+            + "uniform float uPipPremul;\n"
             + "uniform float uPipMaskOn;\n"
             // ONE SLOT PER PACKED SHAPE. __MASKN__ is substituted with this object's shape
             // count by pipFragment, so a single-mask object compiles the identical shader it
@@ -266,7 +269,10 @@ public class FxPreviewTextureView extends TextureView
             + "      float luma = dot(mc, vec3(0.299, 0.587, 0.114)) * mt.a;\n"
             + "      cover *= clamp(luma, 0.0, 1.0);\n"
             + "    }\n"
-            + "    vec3 blended = blendPix(base.rgb, src.rgb, uPipBlend);\n"
+            // STU-1g: premultiplied colour mixed in by its alpha again came out darker than the ink (faint
+            // letters of an entrance and every soft glow nearly black in the export, light on screen).
+            + "    vec3 srcRgb = uPipPremul > 0.5 ? src.rgb / max(src.a, 0.001) : src.rgb;\n"
+            + "    vec3 blended = blendPix(base.rgb, srcRgb, uPipBlend);\n"
             + "    float amt = clamp(uPipAlpha * src.a * cover, 0.0, 1.0);\n"
             + "    gl_FragColor = vec4(mix(base.rgb, blended, amt), base.a);\n"
             + "  }\n"
@@ -502,6 +508,8 @@ public class FxPreviewTextureView extends TextureView
      */
     public static final class Pip {
         final float cx, cy, halfW, halfH, rotationDeg, alpha;
+        /** The picture's colour is premultiplied by its alpha (see {@code uPipPremul}); set by {@link #premultipliedPicture}. */
+        boolean premultiplied;
         /** Playhead seconds, for time-driven object effects. */
         final float timeSec;
         /** Blend mode index and mask packing, so the composite matches the export's. */
@@ -820,6 +828,17 @@ public class FxPreviewTextureView extends TextureView
             return build(cx, cy, halfW, halfH, rot, alpha, stack, editorMs, spec, blendMode,
                     frameW, frameH, clipId, still, liveSlot,
                     /* extras= */ false, /* revealFrac= */ 1f);
+        }
+
+        /**
+         * Mark this Pip's picture as premultiplied colour, as a Canvas leaves it: the export's text frames
+         * (STU-1g). The composite then unpremultiplies before mixing by alpha, instead of darkening every
+         * translucent pixel (an entrance's faint letters, glows, soft edges) a second time.
+         */
+        @NonNull
+        public Pip premultipliedPicture() {
+            premultiplied = true;
+            return this;
         }
 
         /**

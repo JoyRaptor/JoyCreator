@@ -98,6 +98,8 @@ public final class JoybotAgent {
      */
     private static final java.util.Map<String, java.util.Set<String>> LAST_FAMILIES =
             new java.util.concurrent.ConcurrentHashMap<>();
+    /** Each conversation's help topics to carry into its next request ({@link HelpPick#carry}), keyed the same way. */
+    private static final java.util.Map<String, List<String>> LAST_HELP = new java.util.concurrent.ConcurrentHashMap<>();
     private static final int TRANSCRIPT_PREVIEW = 900;
 
     /**
@@ -726,6 +728,8 @@ public final class JoybotAgent {
         final java.util.Set<String> families = new java.util.LinkedHashSet<>();
         /** This request's OWN families (its words + more_tools), which the next message in the chat keeps. */
         final java.util.Set<String> ownFamilies = new java.util.LinkedHashSet<>();
+        /** The help topics this request's instructions carry (BOT2-b, {@link HelpPick}). */
+        final List<String> helpTopics = new ArrayList<>();
 
         void go() throws Exception {
             if (NetCheck.State.NONE == NetCheck.of(app)) {   // no Wi-Fi, no mobile data: no point waiting for a timeout (BOT-1, 10-28)
@@ -746,6 +750,11 @@ public final class JoybotAgent {
             }
             families.addAll(ToolRouter.followUp(ownFamilies, before));
             LAST_FAMILIES.put(ask.key(), ownFamilies);
+            // BOT2-b: only the help that fits these words (and the last message's) rides along, not the whole book.
+            List<String> helpBefore;
+            synchronized (history) { helpBefore = history.isEmpty() ? null : LAST_HELP.get(ask.key()); }
+            helpTopics.addAll(HelpPick.choose(ask.text, ask.situation.room, helpBefore));
+            LAST_HELP.put(ask.key(), HelpPick.carry(ask.text, helpBefore));
             AIChatState.liveAsk = ask.text;
             AIChatState.liveReplyBefore = lastReply();
             JSONObject retained = new JSONObject().put("role", "user").put("content", ask.imageDataUrl == null
@@ -1495,6 +1504,7 @@ public final class JoybotAgent {
                             sys = sys.replace(com.fadcam.ui.faditor.ai.AIToolExecutor.getToolDescriptions(),
                                     NATIVE_NOTE);
                         }
+                        sys = HelpPick.swap(sys, helpTopics);
                         out.put(new JSONObject().put("role", "system").put("content", sys + "\n"
                                 + PromptBudget.trimContext(context(), budget().contextChars)));
                         continue;

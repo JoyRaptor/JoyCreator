@@ -49,6 +49,7 @@ public final class AppActions {
         add(r, "create", CreateActions::register);
         add(r, "joybot", JoybotActions::register);
         add(r, "pictures", PictureActions::register);
+        add(r, "help", HelpActions::register);
         return r;
     }
 

@@ -101,6 +101,7 @@ for s in $SUITES; do
             harness joybot-ideas "passed, .* failed" bash tools/jvm-harness/run-ideas.sh
             harness joybot-spriteframes "passed, .* failed" bash tools/jvm-harness/run-spriteframes.sh
             [ -f tools/jvm-harness/run-cutout.sh ] && harness joybot-cutout "passed, .* failed" bash tools/jvm-harness/run-cutout.sh
+            [ -f tools/jvm-harness/run-helppick.sh ] && harness joybot-helppick "passed, .* failed" bash tools/jvm-harness/run-helppick.sh
             # The bench exits 0 whatever its tasks did: its last line is the grade ("fake 74/74 passed (100%)").
             harness joybot-bench "FAKE run|passed \(" bash tools/jvm-harness/run-joybot-bench.sh
             grep -E "^FAIL " "$LOGS/joybot-bench.log" | sed 's/^/- `joybot-bench` /' >> "$LIST" || true

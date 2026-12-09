@@ -32,7 +32,7 @@ import com.fadcam.R;
  * applies without re-recording anything. The tint and the face mix redraw it, but those change
  * only during a tap's 220ms.
  */
-final class JoybotSwitchFace extends View {
+public final class JoybotSwitchFace extends View {
 
     // Joybot's BODY box on the shared canvas, as fractions (JoybotView's numbers). The smile's
     // sparks sit above it.

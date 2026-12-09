@@ -1,0 +1,42 @@
+TX-l 2026-12-09, Note 9, TextLabDebugActivity bench (--es look <id> --es text WORDS --ei burst 4), 1280x720, frames sent back to back; each look ~14 s; battery temp in tenths of a degree C
+Foil Balloon  20.0 ms a frame (cpu 3.4) (avg of 7 bursts of 4) | temp 324
+Banner  11.3 ms a frame (cpu 4.4) (avg of 11 bursts of 4) | temp 323
+Blaze  30.9 ms a frame (cpu 3.8) (avg of 4 bursts of 4) | temp 323
+Candy  16.5 ms a frame (cpu 6.8) (avg of 8 bursts of 4) | temp 324
+Carved Stone  24.0 ms a frame (cpu 5.6) (avg of 6 bursts of 4) | temp 324
+Chrome '84  18.4 ms a frame (cpu 5.9) (avg of 7 bursts of 4) | temp 324
+Crystal Ice  28.9 ms a frame (cpu 8.6) (avg of 5 bursts of 4) | temp 324
+Dark Steel  18.4 ms a frame (cpu 5.3) (avg of 7 bursts of 4) | temp 325
+Diamond  25.1 ms a frame (cpu 7.1) (avg of 5 bursts of 4) | temp 325
+Dust  20.8 ms a frame (cpu 4.9) (avg of 6 bursts of 4) | temp 327
+Ember Fade  23.4 ms a frame (cpu 6.6) (avg of 6 bursts of 4) | temp 327
+Fizz  22.6 ms a frame (cpu 7.0) (avg of 6 bursts of 4) | temp 328
+Fogged Glass  12.9 ms a frame (cpu 4.1) (avg of 10 bursts of 4) | temp 328
+Gold Crown  21.0 ms a frame (cpu 5.2) (avg of 6 bursts of 4) | temp 329
+Handwritten  10.0 ms a frame (cpu 3.9) (avg of 12 bursts of 4) | temp 329
+Hologram  19.4 ms a frame (cpu 6.0) (avg of 7 bursts of 4) | temp 330
+Ice  19.6 ms a frame (cpu 4.5) (avg of 7 bursts of 4) | temp 330
+Ink Bleed  12.4 ms a frame (cpu 2.7) (avg of 10 bursts of 4) | temp 331
+Jelly  16.7 ms a frame (cpu 5.9) (avg of 8 bursts of 4) | temp 331
+Liquid Chrome  21.6 ms a frame (cpu 5.0) (avg of 6 bursts of 4) | temp 332
+Magma  22.7 ms a frame (cpu 4.2) (avg of 6 bursts of 4) | temp 332
+Marquee  11.2 ms a frame (cpu 3.9) (avg of 11 bursts of 4) | temp 333
+Neon Bar  19.0 ms a frame (cpu 7.8) (avg of 7 bursts of 4) | temp 333
+Neon Outline  21.9 ms a frame (cpu 6.2) (avg of 6 bursts of 4) | temp 333
+Neon Sign  13.6 ms a frame (cpu 4.0) (avg of 9 bursts of 4) | temp 333
+Overgrown  23.4 ms a frame (cpu 8.0) (avg of 6 bursts of 4) | temp 334
+Paper Cut  17.8 ms a frame (cpu 6.7) (avg of 7 bursts of 4) | temp 334
+Phantom  20.9 ms a frame (cpu 6.6) (avg of 6 bursts of 4) | temp 335
+Retro Pop  20.2 ms a frame (cpu 5.7) (avg of 6 bursts of 4) | temp 335
+Rusted  26.3 ms a frame (cpu 7.8) (avg of 5 bursts of 4) | temp 335
+Sequins  20.3 ms a frame (cpu 5.5) (avg of 7 bursts of 4) | temp 335
+Shag  22.3 ms a frame (cpu 6.3) (avg of 6 bursts of 4) | temp 336
+Shatter  21.2 ms a frame (cpu 5.5) (avg of 6 bursts of 4) | temp 336
+Slime  18.9 ms a frame (cpu 5.7) (avg of 7 bursts of 4) | temp 337
+Spirit Flame  18.4 ms a frame (cpu 5.6) (avg of 7 bursts of 4) | temp 337
+Stained Glass  22.3 ms a frame (cpu 7.3) (avg of 6 bursts of 4) | temp 338
+Steel Plate  21.8 ms a frame (cpu 6.9) (avg of 6 bursts of 4) | temp 339
+Stitched  15.9 ms a frame (cpu 4.4) (avg of 8 bursts of 4) | temp 339
+Toon Fire  21.7 ms a frame (cpu 7.9) (avg of 6 bursts of 4) | temp 340
+Voltage  22.4 ms a frame (cpu 8.5) (avg of 6 bursts of 4) | temp 340
+Water  31.7 ms a frame (cpu 6.9) (avg of 4 bursts of 4) | temp 340

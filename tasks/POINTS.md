@@ -18,14 +18,14 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line.
 
-**Total open: 727 points**
+**Total open: 724 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 71 |
 | JoyBrush | 214 |
 | VisLab | 26 |
-| TextLab | 38 |
+| TextLab | 35 |
 | Avatar/puppets/SpriteLab | 86 |
 | Joybot | 85 |
 | Lobby/first-run | 39 |
@@ -33,10 +33,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Library/files/safety | 47 |
 | App-wide UI | 55 |
 | Play build | 10 |
-| **Total** | **727** |
+| **Total** | **724** |
 
 **Owner (needs the owner): 77 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 650.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 647.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -171,7 +171,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | VL-i | Move a look's sprite pictures into the folder (survive reinstall) | 3 | [SAFE-1](jobs/SAFE-1_work_loss.md) | worker |
 | VL-j | VisLab element packs (`vis-element` shader pieces) | 5 | [PACK-1](jobs/PACK-1_joypacks.md) | worker |
 
-## TextLab (38)
+## TextLab (35)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -184,7 +184,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-i | TextLab emitter as a VisLab layer | 8 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | TX-j | JoyBrush text tool | 8 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | TX-k | Hand-drawn ink as letters | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
-| TX-l | Speed: Diamond still 40 ms in the phone app (bar 33 ms) | 3 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | worker |
 | TX-m | Long-run heat check | 2 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | worker |
 
 ## Avatar/puppets/SpriteLab (86)
@@ -407,3 +406,4 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 - 2026-12-09 TX-b the Library card's own Export (picture made, 0.8 s) and Rename (card and its moving preview follow the name) for a TextLab look, Note 9 agent pass: -1
 - 2026-12-09 STU-1i Studio preview froze after adding a transition (or a delete/undo that ends gapless playback): found +2, fixed 919f80dfb and proven live on the Note 9 (blend and the clip after it draw, picture fills its frame): -2
 - 2026-12-09 STU-1h built-in transition types draw their shader with every setting at 0; Fade Black never black (Note 9 pass found): +3
+- 2026-12-09 TX-l TextLab speed re-measured on the Note 9: all 41 looks under 33 ms in the phone engine (slowest Water 31.7, Blaze 30.9; Diamond 25.1, was 40), frames back to back: -3

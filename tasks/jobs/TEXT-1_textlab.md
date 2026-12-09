@@ -683,3 +683,5 @@ blacked-out joins, the drafts below the bar: shader art, which the owner gives t
 
 - Look files are plain JSON; the web page reads them from the app's assets, so a look seen on the
   computer is the file the phone ships.
+
+**12-09 TX-l speed, Note 9:** every look measured in the phone engine with frames sent back to back (`TextLabDebugActivity --ei burst 4`, 1280x720): all 41 under 33 ms. Slowest: Water 31.7, Blaze 30.9, Crystal Ice 28.9, Rusted 26.3, Diamond 25.1 (the 40 ms of the old row was the check screen waiting on every frame). Battery 32.4 to 34.0 C over the 10-minute run. [Numbers](../screens/textlab-phone/speed-20261209/all-looks.txt). Points -3. The long heat run (TX-m) is still open.

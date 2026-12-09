@@ -26,6 +26,7 @@ public final class MarkerWorkspaceStore {
     private static final String FILE_NAME = "timeline-marks.json";
     private static final int SCHEMA_VERSION = 1;
     private static final int MAX_BYTES = 8 * 1024 * 1024;
+    private static final String CLOCK_KEY = "clipsOverlapAtTransitions";
 
     private MarkerWorkspaceStore() { }
 
@@ -176,6 +177,8 @@ public final class MarkerWorkspaceStore {
         }
         state.activeRegionId = root.isNull("activeRegionId") ? null : root.getString("activeRegionId");
         state.loopEnabled = root.getBoolean("loopEnabled");
+        // STU-5h: additive v1 field; absent in files written before it (null = not recorded).
+        state.overlapClock = root.has(CLOCK_KEY) && !root.isNull(CLOCK_KEY) ? root.getBoolean(CLOCK_KEY) : null;
         state.originalJson = json;
         state.normalize(-1L);
         return state;
@@ -231,6 +234,7 @@ public final class MarkerWorkspaceStore {
         root.put("regions", regions);
         root.put("activeRegionId", state.activeRegionId == null ? JSONObject.NULL : state.activeRegionId);
         root.put("loopEnabled", state.loopEnabled);
+        if (state.overlapClock != null) root.put(CLOCK_KEY, state.overlapClock.booleanValue());
         return root.toString();
     }
 

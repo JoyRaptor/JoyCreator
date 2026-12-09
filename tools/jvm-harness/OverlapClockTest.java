@@ -289,6 +289,47 @@ public class OverlapClockTest {
         lenT.removeTransition(0);
         check(lenT.getTotalDurationMs() > withBlend, "STU-1o: removing an overlapping blend makes the project longer ("
                 + withBlend + " -> " + lenT.getTotalDurationMs() + ")");
+
+        // STU-5h: bookmarks and regions (their own file, absolute times) move with the clock change like a layer.
+        //   Clips 10 s, 8 s, 6 s with a 1 s blend at the first seam: clip 2 starts at 10 s end to end, 9 s overlapping.
+        Timeline mk = three(false);
+        com.fadcam.ui.faditor.model.OverlapMigration.on(mk);
+        com.fadcam.ui.faditor.markers.MarkerWorkspace.State marks = new com.fadcam.ui.faditor.markers.MarkerWorkspace.State();
+        marks.points.add(new com.fadcam.ui.faditor.markers.MarkerWorkspace.Point("before the blend", 5_000, 0));
+        marks.points.add(new com.fadcam.ui.faditor.markers.MarkerWorkspace.Point("in clip 2", 12_000, 1));
+        marks.regions.add(new com.fadcam.ui.faditor.markers.MarkerWorkspace.Region("across", 8_000, 20_000, 2));
+        com.fadcam.ui.faditor.markers.MarkerWorkspace.State moved =
+                com.fadcam.ui.faditor.markers.MarkerClock.onClockOf(marks, mk, true);
+        check(moved != null, "STU-5h: an older project's marks move when it opens on the new clock");
+        if (moved != null) {
+            eq(moved.points.get(0).timeMs, 5_000, "STU-5h: a bookmark before the blend stays");
+            eq(moved.points.get(1).timeMs, 11_000, "STU-5h: a bookmark in clip 2 moves with it (was a blend late)");
+            eq(moved.regions.get(0).inMs, 8_000, "STU-5h: a region's in point in clip 1 stays");
+            eq(moved.regions.get(0).outMs, 19_000, "STU-5h: its out point in clip 3 moves with the footage");
+            check(Boolean.TRUE.equals(moved.overlapClock), "STU-5h: the file now records the clock");
+            eq(marks.points.get(1).timeMs, 12_000, "STU-5h: the loaded state itself is not changed");
+            check(com.fadcam.ui.faditor.markers.MarkerClock.onClockOf(moved, mk, true) == null,
+                    "STU-5h: once recorded, opening again moves nothing (never twice)");
+            com.fadcam.ui.faditor.model.OverlapMigration.off(mk);
+            com.fadcam.ui.faditor.markers.MarkerWorkspace.State back =
+                    com.fadcam.ui.faditor.markers.MarkerClock.onClockOf(moved, mk, false);
+            check(back != null && back.points.get(1).timeMs == 12_000 && back.regions.get(0).outMs == 20_000
+                    && Boolean.FALSE.equals(back.overlapClock), "STU-5h: switching back to the older clock puts them back");
+        }
+        Timeline fresh = three(true);
+        com.fadcam.ui.faditor.markers.MarkerWorkspace.State same =
+                com.fadcam.ui.faditor.markers.MarkerClock.onClockOf(marks, fresh, false);
+        check(same != null && same.points.get(1).timeMs == 12_000 && Boolean.TRUE.equals(same.overlapClock),
+                "STU-5h: an unrecorded file on a project already on the new clock only records it");
+        String mstore = read("app/src/main/java/com/fadcam/ui/faditor/markers/MarkerWorkspaceStore.java");
+        check(mstore.contains("root.put(CLOCK_KEY, state.overlapClock.booleanValue())")
+                && mstore.contains("state.overlapClock = root.has(CLOCK_KEY)"), "STU-5h: the marks file saves and reads the clock");
+        String ps = read("app/src/main/java/com/fadcam/ui/faditor/project/ProjectStorage.java");
+        check(ps.contains("setMovedOntoOverlapOnLoad("), "STU-5h: the load says when it moved the project");
+        check(act.contains("MarkerClock.onClockOf(\n                markerState, project.getTimeline(), project.getTimeline().isMovedOntoOverlapOnLoad())")
+                || act.contains("MarkerClock.onClockOf(\r\n                markerState, project.getTimeline(), project.getTimeline().isMovedOntoOverlapOnLoad())"),
+                "STU-5h: the editor moves the marks as it wires them");
+        check(overlapSwitch.contains("moveMarksToProjectClock()"), "STU-5h: the Settings switch moves them too");
         check(store.contains("timelineJson.addProperty(\"clipsOverlapAtTransitions\", false);"),
                 "step 7: once the new clock is the default, off is written as false");
         check(store.contains("hasValue(obj.getAsJsonObject(\"timeline\"), \"clipsOverlapAtTransitions\"))) {"),

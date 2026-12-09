@@ -4803,7 +4803,9 @@ public class ProjectStorage {
             if (com.fadcam.ui.faditor.model.OverlapMigration.ENABLED
                     && !(obj.has("timeline") && obj.get("timeline").isJsonObject()
                         && hasValue(obj.getAsJsonObject("timeline"), "clipsOverlapAtTransitions"))) {
-                com.fadcam.ui.faditor.model.OverlapMigration.on(project.getTimeline());
+                // STU-5h: the marks file (outside project.json) moves with it when the editor wires it.
+                project.getTimeline().setMovedOntoOverlapOnLoad(
+                        com.fadcam.ui.faditor.model.OverlapMigration.on(project.getTimeline()));
             }
 
             return project;

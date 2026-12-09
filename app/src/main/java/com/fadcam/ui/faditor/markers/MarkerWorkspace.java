@@ -61,6 +61,11 @@ public final class MarkerWorkspace {
         public final List<Region> regions = new ArrayList<>();
         public String activeRegionId;
         public boolean loopEnabled;
+        /**
+         * The project clock these times were written on (STU-5h): true = clips overlap at a transition, false = clips
+         * end to end, null = a file from before this was recorded. See {@link MarkerClock}.
+         */
+        public Boolean overlapClock;
 
         // Carry persistence safety through undo copies. The UI must not turn an unreadable or
         // future-format sidecar into a new empty v1 document merely by opening/closing the popup.
@@ -73,6 +78,7 @@ public final class MarkerWorkspace {
             for (Region region : regions) if (region != null) result.regions.add(region.copy());
             result.activeRegionId = activeRegionId;
             result.loopEnabled = loopEnabled;
+            result.overlapClock = overlapClock;
             result.storageReadOnly = storageReadOnly;
             result.originalJson = originalJson;
             return result;

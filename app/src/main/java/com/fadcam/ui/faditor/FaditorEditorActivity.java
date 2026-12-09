@@ -6341,12 +6341,22 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
             markerState.points.clear(); markerState.points.addAll(reconciled);
         }
+        // STU-5h: marks written on the other clock (an older project moved onto overlapping clips as it opened) move with
+        // their footage; a bookmark after a transition landed up to one blend late. Saved once, with the clock recorded.
+        com.fadcam.ui.faditor.markers.MarkerWorkspace.State onClock = com.fadcam.ui.faditor.markers.MarkerClock.onClockOf(
+                markerState, project.getTimeline(), project.getTimeline().isMovedOntoOverlapOnLoad());
         regionDraft.clear();
         refreshRegionChip();
+        if (onClock != null) markerState = onClock;
         markerState.normalize(markerDurationMs());
         java.util.List<Long> canonicalOffsets = new java.util.ArrayList<>();
         for (com.fadcam.ui.faditor.markers.MarkerWorkspace.Point p : markerState.sortedPoints()) canonicalOffsets.add(p.timeMs);
         project.setBookmarksMs(canonicalOffsets);
+        if (onClock != null && !markerState.storageReadOnly) {
+            // legacy list first, so the sidecar stays the newer file (a newer legacy list would be re-read over it)
+            com.fadcam.ui.faditor.project.BookmarkStore.save(markerDir, canonicalOffsets);
+            com.fadcam.ui.faditor.markers.MarkerWorkspaceStore.save(markerDir, markerState);
+        }
         editorTimeline.setMarkerFrameRate(projectFps());
         editorTimeline.setMarkerWorkspace(markerState);
         editorTimeline.setMarkerInteractionListener(new EditorTimelineView.MarkerInteractionListener() {
@@ -45944,10 +45954,20 @@ public class FaditorEditorActivity extends AppCompatActivity {
             editorTimeline.setTimeline(tl, selectedClipIndex);
             editorTimeline.setTransitions(tl.getTransitions());
         }
+        moveMarksToProjectClock();   // part of the same snapshot step: the undo snapshot carries the marks
         syncTimelineOverlays();
         resyncPlayerForTransitionChange();
         refreshTotalTimeDisplay();   // the length changes by every blend (Note 9 12-08: read 00:11 beside 12 s)
         saveProjectNow();
+    }
+
+    /** STU-5h: bookmarks and regions follow a clock switch (their own file; no undo step of their own). */
+    private void moveMarksToProjectClock() {
+        if (project == null) return;
+        if (markerState == null || !project.getId().equals(markerProjectId)) { wireBookmarks(); return; }
+        com.fadcam.ui.faditor.markers.MarkerWorkspace.State next =
+                com.fadcam.ui.faditor.markers.MarkerClock.onClockOf(markerState, project.getTimeline(), false);
+        if (next != null) applyMarkerState(next);
     }
 
     /** The blend's length when the current timeline drag started (-1 when none is under way). */

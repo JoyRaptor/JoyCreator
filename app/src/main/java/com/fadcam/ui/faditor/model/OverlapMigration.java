@@ -38,6 +38,28 @@ public final class OverlapMigration {
         return change(tl, false);
     }
 
+    /**
+     * STU-5h: where times kept outside the timeline (bookmarks, region ends: their own sidecar file) land when they
+     * were written on the other clock. Each moves with the footage under it, by the same rule as a layer's start, so a
+     * bookmark after a transition stays on its frame instead of landing up to one blend late. Returns new times; the
+     * timeline itself is left as it was.
+     */
+    @NonNull
+    public static long[] moveTimes(@NonNull Timeline tl, boolean writtenOnOverlap, @NonNull long[] times) {
+        long[] out = times.clone();
+        boolean now = tl.isClipsOverlapAtTransitions();
+        if (now == writtenOnOverlap) return out;
+        Map<String, Long> before;
+        tl.setClipsOverlapAtTransitions(writtenOnOverlap);
+        try {
+            before = tl.captureClipStarts();
+        } finally {
+            tl.setClipsOverlapAtTransitions(now);
+        }
+        for (int i = 0; i < out.length; i++) out[i] = Math.max(0L, out[i] + tl.rippleDeltaAt(out[i], before));
+        return out;
+    }
+
     private static boolean change(@NonNull Timeline tl, boolean overlap) {
         if (tl.isClipsOverlapAtTransitions() == overlap) return false;
         Map<String, Long> before = tl.captureClipStarts();

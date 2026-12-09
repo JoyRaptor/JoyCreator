@@ -1837,6 +1837,11 @@ public class Timeline {
 
     public void setClipsOverlapAtTransitions(boolean on) { this.clipsOverlapAtTransitions = on; }
 
+    /** True when this load moved an older project onto the overlapping clock (never saved; STU-5h marks follow it). */
+    private transient boolean movedOntoOverlapOnLoad;
+    public boolean isMovedOntoOverlapOnLoad() { return movedOntoOverlapOnLoad; }
+    public void setMovedOntoOverlapOnLoad(boolean moved) { this.movedOntoOverlapOnLoad = moved; }
+
     /**
      * How much earlier master clip {@code index} starts because of the transitions before it: the export's own
      * effective length of each ({@link TimeMap#effectiveTransitionMs}), added up over the seams before the clip.
@@ -2713,6 +2718,11 @@ public class Timeline {
      * from a caller, and one that hands over a plain {@code HashMap} would otherwise silently pick
      * whichever clip happened to hash last.</p>
      */
+    /** The same travel for a bare time (a bookmark or a region end, kept outside the timeline). */
+    public long rippleDeltaAt(long timeMs, @NonNull Map<String, Long> beforeStarts) {
+        return unanchoredDeltaAt(timeMs, beforeStarts, captureClipStarts());
+    }
+
     private long unanchoredDeltaAt(long startMs,
                                    @NonNull Map<String, Long> beforeStarts,
                                    @NonNull Map<String, Long> after) {

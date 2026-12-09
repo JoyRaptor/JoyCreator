@@ -37,14 +37,18 @@ public final class LaneRoute {
     // (SpeedChangeEffect, then the lane composite on editor time, as every overlay effect), the
     // preview draws the player's frame at the playhead; MotionOrderParityTest's 2x case proves
     // both, on the right frame. A sped PiP is still refused (plainPip): not proven yet.
+    // A TRANSITION is refused only for its own piece (12-08), not for the whole project.
 
     private LaneRoute() {}
 
-    /** The spine piece being drawn. The preview has only the playhead clip; export knows the piece. */
+    /**
+     * The spine piece being drawn. Export knows the piece; the preview has the playhead clip and
+     * whether the playhead is inside a transition piece ({@code TimeMap.inTransitionPiece}).
+     */
     public record Piece(@Nullable Clip clip, boolean transition, boolean loopBefore, boolean cut) {
         @NonNull
-        public static Piece preview(@Nullable Clip playheadClip) {
-            return new Piece(playheadClip, false, false, false);
+        public static Piece preview(@Nullable Clip playheadClip, boolean inTransitionPiece) {
+            return new Piece(playheadClip, inTransitionPiece, false, false);
         }
 
         @NonNull
@@ -70,8 +74,10 @@ public final class LaneRoute {
     public static String pieceFallback(@NonNull Timeline timeline, @NonNull Piece piece) {
         Clip clip = piece.clip();
         if (clip == null) return "no spine clip";
-        // Any transition in the project, not just this piece's (preview cannot tell pieces yet).
-        if (timeline.hasTransitions() || piece.transition() || piece.loopBefore() || piece.cut()
+        // Only the blend itself (12-08): the preview tells the export's transition piece by the
+        // same editor window (TimeMap.inTransitionPiece); MotionOrderParityTest's dissolve case
+        // proves both sides of it. A whole project with any transition used to fall back.
+        if (piece.transition() || piece.loopBefore() || piece.cut()
                 || clip.hasLoopExtension() || clip.hasRemovedSpans()) {
             return TIME_MAPPED;
         }

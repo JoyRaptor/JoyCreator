@@ -180,3 +180,5 @@ First-pass drawings exist only on the options page (12-04, `64b170440`): 12 tip-
 ## 12-08 phone-check sweep (cloud emulator; the Note 9 was not reachable, so nothing here is a phone pass)
 
 - emulator screenshot pass of the JoyBrush tools and shelf ([shots](../screens/phone-sweep-20261208/rooms_1.jpg)): several previews on the **Unibrush** shelf are blank (Taper, Fade, Texture, Round, Chisel, Living). It may be the emulator's graphics; **check on the Note 9**.
+
+**12-09 Note 9:** the Unibrush shelf draws every preview (Soft, Hard, Calligraphy, Taper, Fade, Texture, Round, Chisel, Living): [shot](../screens/phone-sweep-20261208/note9_unibrush_shelf.png). The blank ones on the emulator were its software GPU. Watercolour shelf: Water and Thirsty rows are blank by design of the brush ([shot](../screens/phone-sweep-20261208/note9_watercolour_shelf.png)); flag to the owner only if he expects a stroke there.

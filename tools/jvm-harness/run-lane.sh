@@ -44,6 +44,7 @@ expect_failure 'matching lane order cannot certify legacy pixels' LanePlanTest -
 expect_failure 'unsupported producer forces whole-frame preview fallback' LanePlanTest --ignore-preview-domain
 expect_failure 'direct authored mesh stays in the True Layer Order plan' LanePlanTest --reject-ordered-mesh
 expect_failure 'two PiPs: export refuses true order' LaneRouteTest --export-takes-stacked-pips
+expect_failure 'a transition elsewhere: preview ordered' LaneRouteTest --preview-whole-project-transitions
 java @"$RUNARGS" LanePlanTest || exit 1
 java @"$RUNARGS" LaneRouteTest || exit 1
 

@@ -20,11 +20,17 @@ public final class Greeting {
         return m.endsWith(":free") || m.equals("openrouter/free");
     }
 
-    /** No AI connected. {@code did} is the "Did you know…" sentence. */
+    /**
+     * No AI connected. {@code did} is the "Did you know…" sentence. {@code videoRoom}: only the Studio has the
+     * on-phone editing buttons, so only there are they promised.
+     */
     @NonNull
-    public static String offline(@NonNull String did) {
-        return "Hi, I'm Joybot. " + did + "\n\nRight here on the phone, free and with no account, I can transcribe, "
-                + "add captions, cut the ums and silences, add transitions and make slides — tap a button below. "
+    public static String offline(@NonNull String did, boolean videoRoom) {
+        return "Hi, I'm Joybot. " + did + "\n\nRight here on the phone, free and with no account, I can "
+                + (videoRoom
+                        ? "transcribe, add captions, cut the ums and silences, add transitions and make slides — "
+                                + "tap a button below. "
+                        : "answer “how do I…” questions about the app. ")
                 + "Connect an AI (there's a free one) and I can take on anything you can describe: tap "
                 + "“Connect an AI” and I'll walk you through it.";
     }

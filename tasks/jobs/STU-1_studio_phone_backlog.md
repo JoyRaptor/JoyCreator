@@ -26,9 +26,9 @@ nobody has driven on a phone. Built-but-unproven is where one-star reviews come 
   keyframed or music-linked values at the first frame. Keyframes themselves not re-tried on the phone;
   owner has not checked.
 - [ ] **Bend on text** and **corner-pinned text with an effect** (export must match the preview).
-- [ ] **Corner pin on sprites**, and sprites on the transform surface: nobody has dragged one on a phone.
+- [x] **Corner pin on sprites**, and sprites on the transform surface: **12-09 Note 9 agent PASS** (flipped, rotated sprite; Free corner; export matches the preview). See the 12-09 section.
 - [x] **Single-frame export** (JPG/PNG): agent-checked 10-28, both formats land in the folder.
-- [ ] **Audio ducking:** "Duck under…" from the lane menu, then export and listen. 10-28: on music-only lanes it says "no speech found" (by design); a voice lane is needed for a real test. The fade-in readout showed 24.41 s for a short drag: check.
+- [x] **Audio ducking** (12-09: export measured to follow the envelope; the owner's listen is POINTS STU-1f): "Duck under…" from the lane menu, then export and listen. 10-28: on music-only lanes it says "no speech found" (by design); a voice lane is needed for a real test. The fade-in readout showed 24.41 s for a short drag: check.
 - [ ] **VisLab in Studio:** the effects and Echo Trails were agent-tested 10-27; the owner wants to look (S12).
 - [ ] **Transitions:** the owner wants to check them himself (S12). Prepare a test project with every transition type. 10-28: test project "Untitled audio 5" on the Note 9 has 9 transitions (Glitch, Push Left, Mirror Wipe, Wipe Left, Fade to White, Fade to Black, Crossfade, Radial, TV Channel); the 47 shader ones under "More effects" not yet placed.
 
@@ -155,3 +155,10 @@ nobody has driven on a phone. Built-but-unproven is where one-star reviews come 
 - Next: install that branch's APK on the Note 9 under the lock, repeat export > arrow > Back for the after
   pictures (before pictures were taken in the worktree's build/ folder, untracked), then land, STATE/ROADMAP rows.
 - Emulator cannot export (no x86 FFmpegKit), so the phone is the only after-check.
+
+## 12-09: corner pin and ducking on the Note 9 (stu4-phonecheck)
+- **Corner pin: PASS** on three kinds of layer in "Restore video test": long-press a corner square (about half a second) to open the role ring, pick **Free**, drag. The text "hello 2", the star-grid picture and the Starguy sprite (flipped and rotated: the ring calls the on-screen top-right corner "bottom-right") all distort in the preview, and a one-frame PNG export matches each in shape and place. Undo restores every one.
+- **Ducking: the export follows the envelope.** Solo the ducked lane, export audio only, compare with the source x lane volume: -12.1 dB where the envelope is at 25%, -0.1 dB at 100%, median error 0.1 dB. The owner's listen is POINTS STU-1f. There is no button that clears an envelope from the volume bar (the stopwatch only switches key mode); the 12-04 "envelope Clear" lives elsewhere.
+- **New find (STU-1g):** "hello 2" has a per-letter Neon flicker entrance. At 0 s the paused preview draws the whole text bright, while the export draws the entrance state (the "e" faint). Not the corner pin; logged for a decision.
+- Still owed: transition types (the "Agent overlap test" project has the same picture on both sides of its dissolve, so a pass needs two different clips), the rest of STU-C6.
+- Evidence: `tasks/screens/stu1-corner-duck-note9-20261209/`.

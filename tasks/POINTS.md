@@ -15,34 +15,34 @@ the job cards, `tasks/joybrush/ROADMAP.md`, `tasks/VISLAB_ROADMAP.md`, `tasks/TE
 PROGRESS / PARITY files and `tasks/BOARD.md`. Where a card's old checklist and the roadmap row disagreed, the newer
 roadmap row won.
 
-**Total open: 754 points**
+**Total open: 741 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 75 |
-| JoyBrush | 216 |
+| Studio | 68 |
+| JoyBrush | 214 |
 | VisLab | 26 |
 | TextLab | 39 |
 | Avatar/puppets/SpriteLab | 88 |
-| Joybot | 87 |
+| Joybot | 85 |
 | Lobby/first-run | 39 |
-| FadCam freedom | 67 |
+| FadCam freedom | 65 |
 | Library/files/safety | 47 |
 | App-wide UI | 60 |
 | Play build | 10 |
-| **Total** | **754** |
+| **Total** | **741** |
 
-**Owner (needs the owner): 75 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 672.
+**Owner (needs the owner): 76 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 660.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (75)
+## Studio (68)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| STU-1a | Corner pin on text and sprites: find Free corner, drag it on a phone, export matches preview | 3 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
-| STU-1b | Hear audio ducking on a real voice lane (export and listen); check the 24.41 s fade readout | 2 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
+| STU-1f | Owner listens to the ducked export of "Restore video test": does the music dip under the voice and come back | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
+| STU-1g | Text with a per-letter Neon flicker entrance: at the clip start the paused preview draws the whole text, the export draws the entrance (Note 9 12-09); decide which is right and make them agree | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-1c | Phone pass over every transition type, the 47 shader ones included | 2 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-1d | Rest of the STU-C6 phone checks | 2 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-1e | Check whether mesh warp is shown to users (restored plan, unchecked) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
@@ -61,13 +61,12 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-5f | S23: pick path designs A to E; ripple pick | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | STU-5g | S22: overlapping transitions, where do the outgoing clip's captions end | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | STU-5h | Timeline markers move with the overlap migration (an older project's marker after a transition lands up to one blend late) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
+| STU-5i | Paused inside a dissolve, the preview's whole frame differs from the export's blend frame (emulator 64.55%, Note 9 60.65%; found by STU-7 `MotionOrderParityTest`, 12-09) | 2 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-6a | Effect playback frame times (Steamed Glass first) and fix any slow ones | 3 | [STU-6](jobs/STU-6_effect_swatches_and_textlab_generators.md) | worker |
 | STU-6b | Owner look at the effect swatches and the twelve new effects | 1 | [STU-6](jobs/STU-6_effect_swatches_and_textlab_generators.md) | owner |
-| STU-7a | Motion blur on puppets and avatars: phone parity | 3 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7b | Motion blur Note 9 re-time against the performance gates | 2 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7c | Motion blur 20-shot blind A/B, help topic, Joybot tip, STATE row | 3 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7d | Owner looks #1 and #2 at motion blur defaults | 2 | [STU-7](jobs/STU-7_motion_blur.md) | owner |
-| STU-7e | True layer order: per-piece transitions | 3 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7f | True layer order: two PiPs, loops, sped PiP | 3 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7g | True layer order: waveforms, animated titles and sprites live | 3 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7h | Owner look at true layer order | 1 | [STU-7](jobs/STU-7_motion_blur.md) | owner |
@@ -76,7 +75,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CJ-1 | Phone check: trim several selected objects at the playhead, one Undo (cloud run 47244480322) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
 | CJ-2 | Phone check: low-bandwidth export plays on old players (cloud run 47245324580) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
 
-## JoyBrush (216)
+## JoyBrush (214)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -131,7 +130,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | JBR-d | Chat inside Joybot's panel in JoyBrush | 3 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | worker |
 | JBR-e | Help mapping for the on-brand surfaces | 1 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | worker |
 | ART-a | Owner look at the JoyBrush art on a phone | 1 | [ART-1](jobs/ART-1_fable_joybrush_art.md) | owner |
-| ART-b | Unibrush shelf previews blank on the emulator: check and fix on the Note 9 | 2 | [ART-1](jobs/ART-1_fable_joybrush_art.md) | worker |
 | ART-c | Selection row's brush icon | 1 | [ART-1](jobs/ART-1_fable_joybrush_art.md) | worker |
 | WC-a | Owner draws editable watercolour lines with the S Pen and judges the wash | 1 | [WC-COMPLETE](jobs/WC-COMPLETE_watercolour_line_finish.md) | owner |
 | WC-b | Kill recovery of an unsaved watercolour line on an animation frame; break-test `wcReopenProbe` | 2 | [WC-COMPLETE](jobs/WC-COMPLETE_watercolour_line_finish.md) | worker |
@@ -226,7 +224,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AVA-p | Stage side buttons differ from the pilot's (pilot: fit, grid, flip; phone: focus, spotlight, hand, pause/layers): decide each, match or keep | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-q | Side-by-side pass not yet done on menu, scenes, export, layers, arm/eye Set up and the Joybot sheet (fresh Note 9 shots vs PILOT_09-18); each gap becomes a row | 3 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 
-## Joybot (87)
+## Joybot (85)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -237,7 +235,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BOT2-b | Send the AI only the help that fits the question (about 56,000 characters today) | 3 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
 | BOT2-c | Each room's idea buttons on a phone | 2 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
 | BOT2-d | Joybot buttons in the Avatar room, Capture and the Library | 3 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
-| BOT2-e | Land the VisLab/TextLab wording fix (Joybot promised video-editing buttons); Flatten hint wording; Capture entry points in STATE | 2 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
 | BOT2-f | Mouse / S Pen hover look | 1 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
 | BOT3-a | Live free-model benchmark | 2 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker |
 | BOT3-b | Phone checks with a live model | 2 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker |
@@ -288,7 +285,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Video-less project: preview vs export size | 2 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (67)
+## FadCam freedom (65)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -304,7 +301,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FR2-c | Watermark and package-name decisions | 1 | [FREE-2](jobs/FREE-2_names_and_ids.md) | owner |
 | FR2-d | Watermark text and translations | 2 | [FREE-2](jobs/FREE-2_names_and_ids.md) | worker |
 | FLD-a | Note 9: motion-started take, Detect / loud marks, front and back as two files | 2 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
-| FLD-b | Land the "Two files" encoder fix after its Note 9 pass | 2 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-c | Does On sound need its own sensitivity | 2 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-d | Story Board: design page and build | 8 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-e | Multi-camera (a remote phone as a second camera): design page and build | 8 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
@@ -397,5 +393,13 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 - 2026-12-08 DLG-d: the sideways transcript drawer half landed (Note 9 agent pass); row stays for the row 14 dead tap
 - 2026-12-08 TX-a TEXT-1 finish landed after its Note 9 pass (lobby card, Studio Look row, pack count, Joybot by the menu): -2; TX-b wrong name on Save rechecked on the Note 9, the Library card part stays: -1
 - 2026-12-08 DLG-d row 14 dead tap fixed (collapsed paragraph label opens its rename box), Note 9 proved: -2
-- 2026-12-09 Avatar parity pass 1 (Note 9 vs PILOT 02/04/05/06): +9 (AVA-n Arrange empty card, AVA-o Motion body cards, AVA-p side buttons, AVA-q remaining screens)
-- 2026-12-09 AVA-n Arrange starts on the body (Note 9 proved, shot check/44): -2
+- 2026-12-09 STU-7e true layer order per-piece transitions landed after its Note 9 pass (only the blend keeps the old order): -3
+- 2026-12-09 STU-7a motion blur on characters: Note 9 pictures match the emulator 0.00%: -3
+- 2026-12-09 STU-5i paused preview inside a dissolve differs from the export's blend frame (found by STU-7): +2
+- 2026-12-09 STU-7 video trails (12-08) and sped spine clip in true order (12-08) landed earlier; neither had a row: 0
+- 2026-12-09 FLD-b two-files encoder fix landed (emulator-proven: both files save; the Note 9 cannot run both cameras, it now says so plainly): -2; BOT2-e VisLab/TextLab Joybot wording fix landed (seen on screen; Note 9 greeting is the AI-connected one): -2
+- 2026-12-09 STU-1a corner pin proven on the Note 9 (text, picture, flipped rotated sprite; one-frame export matches the preview): -3
+- 2026-12-09 STU-1b ducking: the export follows the duck envelope to 0.1 dB (measured on the Note 9 export); fade readout explained: -2; STU-1f owner listen: +1
+- 2026-12-09 STU-1g Neon flicker entrance differs between paused preview and export at the clip start: +1
+- 2026-12-09 ART-b Unibrush shelf previews all draw on the Note 9 (blank only on the emulator's software GPU): -2
+- 2026-12-09 Avatar parity pass 1 (Note 9 vs PILOT 02/04/05/06): +9 (AVA-n Arrange empty card, AVA-o, AVA-p, AVA-q); AVA-n fixed and proved on the Note 9 (Arrange starts on the body, shot check/44): -2, net +7

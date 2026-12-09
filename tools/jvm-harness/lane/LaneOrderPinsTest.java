@@ -80,7 +80,7 @@ public final class LaneOrderPinsTest {
         t.addSpriteOverlay(character);
         List<SpriteSheet> sheets = List.of(new SpriteSheet("sheet1", "Sheet", "content://test/sheet.png"));
         LanePlan plan = LanePlan.of(t);
-        String preview = LaneRoute.fallback(t, plan, LaneRoute.Piece.preview(spine), true, sheets);
+        String preview = LaneRoute.fallback(t, plan, LaneRoute.Piece.preview(spine, false), true, sheets);
         String export = LaneRoute.fallback(t, plan, LaneRoute.Piece.export(spine, false, false, false), true, sheets);
         check(export != null && export.startsWith("sprite "), "a recorded character keeps the legacy route, got " + export);
         check(Objects.equals(preview, export), "preview and export refuse it for the same reason");

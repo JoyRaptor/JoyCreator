@@ -118,6 +118,10 @@ public class DualCameraRecordingService extends Service {
     // ── State ──────────────────────────────────────────────────────────
 
     private volatile DualCameraState state = DualCameraState.DISABLED;
+    /** Set once the second camera is asked for in a start; see the first camera's onDisconnected. */
+    private volatile boolean secondCameraAsked;
+    /** The start has failed and the person was told; a late "camera opened" must not report a second error. */
+    private volatile boolean startFailed;
     private DualCameraConfig config;
     private long recordingStartTime;
     private long pauseStartedAt;
@@ -364,6 +368,8 @@ public class DualCameraRecordingService extends Service {
         // ── Load config ───────────────────────────────────────────────
         config = prefs.getDualCameraConfig();
         state = DualCameraState.INITIALIZING;
+        secondCameraAsked = false;
+        startFailed = false;
         isStopping = false;
         camerasOpened = 0;
 
@@ -868,7 +874,11 @@ public class DualCameraRecordingService extends Service {
                     FLog.w(TAG, "Primary camera disconnected: " + camera.getId());
                     camera.close();
                     primaryCameraDevice = null;
-                    transitionToError("Primary camera disconnected");
+                    // A phone that runs one camera at a time drops the first when the second opens.
+                    boolean oneAtATime = secondCameraAsked && state == DualCameraState.INITIALIZING;
+                    transitionToError(oneAtATime
+                            ? getString(R.string.dual_not_at_once)
+                            : "Primary camera disconnected");
                 }
 
                 @Override
@@ -902,10 +912,11 @@ public class DualCameraRecordingService extends Service {
                 return;
             }
 
+            secondCameraAsked = true;
             cameraManager.openCamera(secondaryId, new CameraDevice.StateCallback() {
                 @Override
                 public void onOpened(@NonNull CameraDevice camera) {
-                    if (isStopping) {
+                    if (isStopping || startFailed) { // the person has already been told why
                         camera.close();
                         return;
                     }
@@ -1587,6 +1598,7 @@ public class DualCameraRecordingService extends Service {
         DualCameraState previousState = state;
         FLog.e(TAG, "Dual camera error: " + reason);
         state = DualCameraState.ERROR;
+        startFailed = true;
         broadcastError(reason);
         if (previousState == DualCameraState.RECORDING || previousState == DualCameraState.PAUSED) {
             broadcastRecordingComplete(false);

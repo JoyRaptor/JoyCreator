@@ -4758,6 +4758,33 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         }
     }
 
+    /** SEL-g phone proof (debug only): a paint lift on a frame/board layer leaves its place while it floats; fresh engine. */
+    fun runPaintLiftRegionProbe(ready: (String) -> Unit) {
+        if (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE == 0) {
+            ready("{\"passed\":false,\"failure\":\"Paint lift probe is debug only\"}")
+            return
+        }
+        val paper = documentPaperState
+        onGl {
+            val probe = GlPaintEngine()
+            val value = try {
+                probe.init()
+                probe.setDocumentPaper(paper)
+                probe.addLayer("lift-probe")
+                cc.joycreator.joybrush.androidkit.gl.PaintLiftRegionProbe.run(context, probe, "lift-probe")
+            } catch (error: Exception) {
+                org.json.JSONObject().put("passed", false).put("failure", error.message ?: error.javaClass.simpleName)
+            } finally {
+                try { probe.release() } catch (_: Exception) { }
+            }
+            val error = android.opengl.GLES30.glGetError()
+            value.put("engineReleaseGlError", error)
+            if (error != android.opengl.GLES30.GL_NO_ERROR) value.put("passed", false)
+            val report = value.toString()
+            post { ready(report) }
+        }
+    }
+
     /** Debug-only ordinary frame oracle; it owns a fresh engine, never this View's artwork. */
     fun runNativeFrameDuplicateProbe(ready: (String) -> Unit) {
         if (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE == 0) {

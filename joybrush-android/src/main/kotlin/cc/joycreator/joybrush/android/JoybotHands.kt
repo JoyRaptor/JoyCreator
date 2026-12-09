@@ -85,6 +85,43 @@ object JoybotHands {
 
     @JvmStatic @Throws(HandsException::class) fun describe(): String = onUi { e -> describe(e) }
 
+    /**
+     * The drawing's STRUCTURE for Joybot's revision guard (BOT3-c): which drawing, page size, layers in order, boards and
+     * frames in order, and how many editable lines the painted-on layer holds — what layer numbers, frame numbers and
+     * "last N lines" depend on. Paint, colours and opacity are left out (a brush stroke doesn't make Joybot's numbers wrong).
+     * Null when JoyBrush isn't open or ready (then nothing is checked). A read only: no undo group, no settle wait.
+     */
+    @JvmStatic
+    fun shape(): String? {
+        val out = AtomicReference<String?>(null)
+        val latch = CountDownLatch(1)
+        val run = Runnable {
+            try {
+                val e = env
+                if (e != null && e.ready()) {
+                    val c = e.canvas
+                    val sb = StringBuilder(256)
+                    sb.append(e.drawingName()).append('|').append(c.pageWidth).append('x').append(c.pageHeight).append("|L")
+                    for (l in c.layers.layers) sb.append(l.id).append(',')
+                    sb.append("|B")
+                    for (b in c.boardDocument?.boards.orEmpty()) {
+                        sb.append(b.id).append(':')
+                        for (f in b.frames) sb.append(f.id).append(',')
+                        sb.append(';')
+                    }
+                    sb.append("|n").append(c.layers.activeId).append('=').append(e.selectTool()?.benchActiveLines()?.size ?: -1)
+                    out.set(sb.toString())
+                }
+            } catch (t: Throwable) {
+                out.set(null)
+            } finally {
+                latch.countDown()
+            }
+        }
+        if (Looper.myLooper() == Looper.getMainLooper()) run.run() else ui.post(run)
+        return if (latch.await(5, TimeUnit.SECONDS)) out.get() else null
+    }
+
     /** Layer commands, one per line. [token] is the request: its changes are one Undo. */
     @JvmStatic @Throws(HandsException::class) fun layers(lines: List<String>, token: String?): String = onUi(token) { e -> layerLines(e, lines) }
 

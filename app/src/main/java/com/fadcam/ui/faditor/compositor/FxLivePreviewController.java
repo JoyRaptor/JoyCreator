@@ -835,6 +835,7 @@ public final class FxLivePreviewController {
                         span.editorEndUs(), speed, clip.blurShutter(), clip.blurKeys(),
                         clip.getSourceUri(), span.sourceStartUs(), span.sourceEndUs()));
         view.setMotionClockActive(motionClock.anchor() != null);
+        view.setMotionPlaying(player.isPlaying());
     }
 
     /**
@@ -898,6 +899,7 @@ public final class FxLivePreviewController {
         view.setFastFootageInput(null);
         view.setSpineShutter(null);
         view.setMotionClockActive(false);
+        view.setMotionPlaying(false);
         motionClock.clear();
     }
 

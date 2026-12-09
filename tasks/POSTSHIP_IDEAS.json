@@ -69,7 +69,7 @@
   "size": 5,
   "source": "tasks/FUTURE_PLANS.md 1.2 S11; tasks/audits/launch_triage_20261114.md STU-F2",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P009",
@@ -79,7 +79,7 @@
   "size": 2,
   "source": "tasks/FUTURE_PLANS.md 1.2 S12; tasks/audits/launch_triage_20261114.md STU-F2",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P010",
@@ -213,7 +213,7 @@
   "size": 5,
   "source": "tasks/FUTURE_PLANS.md 2.12 D-22; tasks/SPEC_20260828_SLIDE_OBJECT.md",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P024",
@@ -223,7 +223,7 @@
   "size": 2,
   "source": "tasks/FUTURE_PLANS.md 1.2 S18; tasks/ORPHANS.md",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P025",
@@ -233,7 +233,7 @@
   "size": 3,
   "source": "tasks/FUTURE_PLANS.md 1.2 S24; tasks/audits/launch_triage_20261114.md VL-13",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P026",

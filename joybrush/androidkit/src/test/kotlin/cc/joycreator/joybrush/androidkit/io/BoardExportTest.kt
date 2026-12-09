@@ -43,6 +43,31 @@ class BoardExportTest {
         assertEquals(0xFF00FF00.toInt(),ImageIO.read(staged.files.single().file).getRGB(1,0))
         staged.close(); assertTrue(sentinel.exists()); assertFalse(staged.directory.exists()); assertEquals(doc.id,art.doc.id)
     }
+    // P028: JPEG and WebP of one picture. The encoder is a fake here (no Android bitmaps on the JVM); what is checked is
+    // the file name, the mime, that it is handed the very PNG the PNG export writes, and that it is asked for the right type.
+    @Test fun jpegAndWebpBoardExportsKeepNameMimeAndTheSamePicture() = inCache { cache ->
+        val doc = base(); val art = contents(doc)
+        val png = BoardExport.stage(art,request(doc,doc.boards.single(),Export.Scope.BOARD,Export.Format.PNG),cache).use { it.files.single().file.readBytes() }
+        for ((format,type) in listOf(Export.Format.JPEG to PictureFormat.JPEG,Export.Format.WEBP to PictureFormat.WEBP)) {
+            var handed: Pair<ByteArray,PictureFormat>? = null
+            val stills = StillEncoder { bytes,kind -> handed = bytes to kind; byteArrayOf(1,2,3) }
+            BoardExport.stage(art,request(doc,doc.boards.single(),Export.Scope.BOARD,format),cache,{},{ _,_ -> },null,null,stills).use { out ->
+                val file = out.files.single()
+                assertTrue(file.file.name.endsWith(type.extension)); assertEquals(type.mime,file.mime)
+                assertContentEquals(byteArrayOf(1,2,3),file.file.readBytes())
+            }
+            assertEquals(type,handed?.second); assertContentEquals(png,handed?.first)
+        }
+        assertEquals(PictureFormat.JPEG,Export.Format.JPEG.pictureFormat()); assertEquals(PictureFormat.WEBP,Export.Format.WEBP.pictureFormat())
+        assertEquals(PictureFormat.PNG,Export.Format.PNG.pictureFormat()); assertNull(Export.Format.STUDIO.pictureFormat()); assertNull(Export.Format.GIF.pictureFormat())
+    }
+    @Test fun pngBoardExportNeverTouchesTheStillEncoderAndStaysPng() = inCache { cache ->
+        val doc = base()
+        BoardExport.stage(contents(doc),request(doc,doc.boards.single(),Export.Scope.BOARD,Export.Format.PNG),cache,{},{ _,_ -> },null,null,
+            StillEncoder { bytes,kind -> assertEquals(PictureFormat.PNG,kind); assertTrue(kind.keepsTransparency); bytes }).use { out ->
+            assertEquals("image/png",out.files.single().mime); assertTrue(out.files.single().file.name.endsWith(".png"))
+        }
+    }
     @Test fun duplicateImageNamesHaveDistinctFiles() = inCache { cache ->
         val original = base(); val doc = BoardDocumentOps.createImage(original,original.boards.single().name,RectPx(1,0,1,1),::ids).doc
         BoardExport.stage(contents(doc),request(doc,doc.boards.first(),Export.Scope.ALL_IMAGES,Export.Format.PNG),cache).use { out ->

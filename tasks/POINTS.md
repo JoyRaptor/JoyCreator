@@ -18,13 +18,13 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 844 points**
+**Total open: 841 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 58 |
+| Studio | 57 |
 | JoyBrush | 202 |
-| VisLab | 26 |
+| VisLab | 24 |
 | TextLab | 22 |
 | Avatar/puppets/SpriteLab | 71 |
 | Joybot | 84 |
@@ -34,19 +34,18 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 53 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 189 |
-| **Total** | **844** |
+| **Total** | **841** |
 
 **Owner (needs the owner): 79 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 765.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 762.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (58)
+## Studio (57)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | STU-1f | Owner listens to the ducked export of "Restore video test": does the music dip under the voice and come back | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
-| STU-1g | Text with a per-letter Neon flicker entrance: at the clip start the paused preview draws the whole text, the export draws the entrance (Note 9 12-09); decide which is right and make them agree | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-1m | Push and Wipe (all four directions) squeeze the whole picture into the moving strip rather than sliding it / revealing it in place (Note 9 exports 12-09; the original author meant it, "sampled to fill"). Owner: keep the squeeze, or add a true slide and reveal beside it | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1p | Owed after the rush: Note 9 look of STU-1n/1o (kill the export process mid-export: editor says it did not finish with Retry, the Library pill says "Export did not finish"; remove a transition and the total follows) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-1d | Rest of the STU-C6 phone checks | 2 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
@@ -150,12 +149,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SET-a | S8 + brush set: Proto Pencil 2 verdict, which brushes stay, the Unibrush name | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | SET-b | A brush with a loaded texture | 3 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 
-## VisLab (26)
+## VisLab (24)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | VL-a | Owner tries R1-R16 and signs off | 3 | [VisLab roadmap](VISLAB_ROADMAP.md) | owner |
-| VL-b | Note 9 before/after for the GPU export of looks (V2) | 2 | [VisLab roadmap](VISLAB_ROADMAP.md) | worker |
 | VL-c | V3 / V4 speed and V1 forced timeout on the phone with the merged build | 2 | [VisLab roadmap](VISLAB_ROADMAP.md) | worker |
 | VL-d | Phone checks of the 12-04 builds: a look's own key knobs, performing avatars in a look | 2 | [VisLab roadmap](VISLAB_ROADMAP.md) | worker |
 | VL-e | Sprite particles wired (a GIF is just a sprite sheet) | 5 | [VisLab roadmap](VISLAB_ROADMAP.md) | worker |
@@ -369,7 +367,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P012 | Studio: Fade or trim many clips at once. Select several clips and fade or trim them together by the same amount, as one undo. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P012 | worker |
 | W1-P013 | Studio: Playhead rework. The playhead behaves like KineMaster's: bookmarks light it up, smoother scrubbing, a 10-point checklist. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P013 | worker |
 | W1-P014 | Studio: A serious audio editor. Start from sound alone: an audio spine, audio lanes in their own colour on the mini-map, tools for audio-first people. | 13 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P014 | worker |
-| W1-P015 | Studio: Picture-in-picture sound fixes. Hear every picture-in-picture clip's sound in preview, with volume fades in the export and loops reflected (export fades done 12-09, 20b9072da; preview sound and loops left) | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P015 | worker |
+| W1-P015 | Studio: Picture-in-picture sound fixes. Hear every picture-in-picture clip's sound in preview (export fades 20b9072da, preview follows volume keys and fades b51f480ad, first key no longer applied twice in the export c4fc87dc4, all 12-09; left: hearing PiPs past the two live players, and loops) | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P015 | worker |
 | W1-P016 | Studio: Rich text inside captions. Style single words inside a caption (bold reference, plain body). | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P016 | worker |
 | W1-P019 | Studio: True surround sound export. Export 5.1 surround sound, not just stereo. | 8 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P019 | worker |
 | W1-P020 | Studio: Sound mixer: effects per object, routing, stems. A proper mixer: effects on each sound, send sounds to groups, and export separate stems. | 8 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P020 | worker |
@@ -494,3 +492,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-09 STU-1n a dead export process now reads "did not finish" with Retry in the editor and on the Library pill (ExportDeathTest, fails first): -2; STU-1o transition add/remove/change and undo/redo refresh the editor's total (TransitionTotalTest, fails first): -1; STU-1p their Note 9 look, owed after the rush: +1
 - 2026-12-09 STU-7g part: titles with an outline, glow or shadow draw in true order (emulator failed first, Studio CI 195/195); row re-scored for the rest: -1
 - 2026-12-09 W1-P104 memory freed on switching away, measured on the Z Fold 4 (347 -> 253 MB total after Home; the trim ran at level 20; most of the drop is the system releasing the screen surface, our caches held little on the home screen): -3
+- 2026-12-09 VL-b Note 9 before/after of the GPU export of looks (V2): 56.5 s and 57.1 s against 68 s on the 11-01 old route, every frame on the GPU route: -2. (Play build re-added by script: SH1-c is open and has no closing bar, so a script that skipped it showed 7; the rows sum 10.)
+- 2026-12-09 W1-P015 preview sound follows each PiP's volume keys and fade handles (pipsound 13/15 fail -> 15/15; b51f480ad); export applied a PiP's first volume key twice (50% played 25%, 0% dropped the sound; pipkeytwice 2/11 fail -> 11/11, cloud 205/0; c4fc87dc4): stays 2 (PiPs past the two live players still silent in preview). P014/P019/P020 marked underway in POSTSHIP_IDEAS; P021 done
+- 2026-12-09 STU-1g both surfaces drew the same entrance; the export's GL text route darkened the faint letters and glow (premultiplied colour mixed in twice), fixed (72f3f67d8): emulator preview vs export 8-12% -> 0.7-2.1% (TextEntranceParityTest, fails first), motion emulator 20/20, Studio CI 190/190; Note 9 look not taken: -1

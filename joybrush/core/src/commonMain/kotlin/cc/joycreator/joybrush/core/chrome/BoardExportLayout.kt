@@ -7,8 +7,18 @@ import kotlin.math.*
 /** K6's reusable presentation model. No exporter, range validation, clock or document store. */
 object BoardExportLayout {
     enum class Scope(val label: String) { ANIMATION("Animation"), RANGE("A range of frames"), FRAME("This frame"), BOARD("This board"), ALL_IMAGES("All image boards") }
-    enum class Format(val label: String) { GIF("GIF"), PNG_FRAMES("PNG frames"), SPRITE_SHEET("Sprite sheet"), STUDIO("Send to Studio"), PNG("PNG"), SPRITE_LAB("Open in SpriteLab") }
+    enum class Format(val label: String) { GIF("GIF"), PNG_FRAMES("PNG frames"), SPRITE_SHEET("Sprite sheet"), STUDIO("Send to Studio"), PNG("PNG"), SPRITE_LAB("Open in SpriteLab"),
+        JPEG("JPEG"), WEBP("WebP") }
     val chipFormats = listOf(Format.GIF, Format.PNG_FRAMES, Format.SPRITE_SHEET, Format.STUDIO)
+    /** The file types that hold ONE picture (P028): PNG, and the flattened JPEG and WebP beside it. */
+    val stillFormats = listOf(Format.PNG, Format.JPEG, Format.WEBP)
+    /** The scopes that are exactly one picture: JPEG and WebP only go there. */
+    val stillScopes = setOf(Scope.BOARD, Scope.FRAME)
+    /** The sentence for a JPEG/WebP chip that is greyed because the scope is not one picture; null for any other case. */
+    private fun whyNotStill(format: Format, scope: Scope): String? =
+        if ((format == Format.JPEG || format == Format.WEBP) && scope !in stillScopes)
+            "${format.label} holds one picture. Choose \"This board\" or \"This frame\" for it; \"${scope.label}\" is saved as PNG."
+        else null
     data class Choice(val boardId: String, val scope: Scope, val format: Format,
         val currentFrameId: String, val rangeStartId: String, val rangeEndId: String)
     data class Input(val sheet: Chrome.Rect, val density: Float, val boardId: String, val name: String,
@@ -49,7 +59,8 @@ object BoardExportLayout {
                 "This export is bigger than this phone can hold in memory. Choose a shorter range or fewer frames, or make the board smaller."
             !i.exportEnabled -> "This board is bigger than this phone can export. Make the board smaller and try again."
             i.scope !in i.availableScopes -> "\"${i.scope.label}\" can't be exported from this board."
-            else -> "${i.format.label} isn't available for \"${i.scope.label}\"; choose another file type."
+            else -> whyNotStill(i.format, i.scope)
+                ?: "${i.format.label} isn't available for \"${i.scope.label}\"; choose another file type."
         }
     }
 
@@ -64,7 +75,7 @@ object BoardExportLayout {
         }
         Format.entries.firstOrNull { controlId == "export-format-${it.name.lowercase()}" }?.let { format ->
             return if (format in i.availableFormats) null
-            else "${format.label} isn't available for \"${i.scope.label}\"; choose another file type."
+            else whyNotStill(format, i.scope) ?: "${format.label} isn't available for \"${i.scope.label}\"; choose another file type."
         }
         return null
     }

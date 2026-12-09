@@ -45,6 +45,18 @@ public final class StepRouter {
         return id != null && (FREE_ROUTER.equals(id) || id.endsWith(":free"));
     }
 
+    /**
+     * The kind of step a round of a request is. A picture always looks; the first round plans (the
+     * person's Planning model, BOT-4); a later round with nothing failed or waiting only wraps up;
+     * anything else acts.
+     */
+    @NonNull
+    public static Step stepOf(boolean picture, int round, boolean wrapReady) {
+        if (picture) return Step.LOOK;
+        if (round == 0) return Step.PLAN;
+        return wrapReady ? Step.WRAP : Step.ACT;
+    }
+
     /** The role of a step: a picture always wins, only a seeing model can do it. */
     @NonNull
     public static Role roleOf(int round, boolean picture) {

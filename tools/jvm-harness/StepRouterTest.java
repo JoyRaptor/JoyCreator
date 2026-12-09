@@ -54,6 +54,14 @@ public class StepRouterTest {
         eq("wrap step is a quick role", Role.QUICK, StepRouter.roleFor(Step.WRAP));
         eq("look step is the looking role", Role.LOOK, StepRouter.roleFor(Step.LOOK));
 
+        // which kind of step each round is (the agent asks this every round)
+        eq("first round plans", Step.PLAN, StepRouter.stepOf(false, 0, false));
+        eq("first round plans even if it could wrap", Step.PLAN, StepRouter.stepOf(false, 0, true));
+        eq("later round acts", Step.ACT, StepRouter.stepOf(false, 2, false));
+        eq("later round with nothing owed wraps", Step.WRAP, StepRouter.stepOf(false, 2, true));
+        eq("a picture looks on the first round", Step.LOOK, StepRouter.stepOf(true, 0, false));
+        eq("a picture looks later", Step.LOOK, StepRouter.stepOf(true, 3, true));
+
         // the sheet's one-line summary
         eq("summary none", "One model for every step", StepRouter.summary(null, "", null));
         eq("summary one", "1 step uses a model of your choice", StepRouter.summary("x", null, null));

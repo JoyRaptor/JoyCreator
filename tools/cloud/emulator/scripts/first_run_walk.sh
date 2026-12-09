@@ -8,7 +8,9 @@ page() { # page <name>: a shot plus the text nodes on it, and which activity is 
     echo "front: $(front)"
 }
 
-# the system picker must be on: the folder step is walked for real below
+# A fresh emulator has no Documents folder, and the picker cannot hand out the top of the storage: make the one
+# the walk picks (Documents > JoyCreatorTest). The system picker must be on: the folder step is walked for real below.
+adb shell mkdir -p /sdcard/Documents/JoyCreatorTest >/dev/null 2>&1 || true
 adb shell pm enable com.android.documentsui >/dev/null 2>&1 || true
 launch_app
 settle 9

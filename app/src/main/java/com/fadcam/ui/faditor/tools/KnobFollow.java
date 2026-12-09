@@ -70,7 +70,8 @@ public final class KnobFollow {
     public static Keys bake(@NonNull Sampler s, long startMs, long endMs,
                             float from, float to, float tolerance) {
         if (endMs == Long.MAX_VALUE || endMs <= startMs) endMs = startMs + OPEN_END_MS;
-        int n = (int) Math.min(5000, (endMs - startMs) / STEP_MS + 1);
+        // Steps strictly inside the span, then the end itself as the last sample.
+        int n = (int) Math.max(1, Math.min(5000, (endMs - startMs + STEP_MS - 1) / STEP_MS));
         long[] ts = new long[n + 1];
         float[] raw = new float[n + 1];
         float lo = Float.MAX_VALUE, hi = -Float.MAX_VALUE;

@@ -644,9 +644,12 @@
         if (path === 0 && values.travel > 0.5) { back = Math.max(lead, back); lead = 1.5; }
         back += values.back || 0;   // Look behind: keep the sung words longer
         const u = feed.uniforms(now, lead, back);
+        const letterIn = Math.round(values.letterIn || 0);   // Letters arrive (W1-P040): Studio's letter animations
         common.tex = { uWords: feed.texture(gl) };
+        if (letterIn > 0) common.tex.uLetterEdges = feed.edgeTexture(gl);
         common.uniforms = u;
-        const defs = '#define WPATH ' + path + '\n#define BEHAVIOUR ' + beh + '\n#define LETTER_STYLE ' + Math.round(values.letters || 0) + '\n';
+        const defs = '#define WPATH ' + path + '\n#define BEHAVIOUR ' + beh + '\n#define LETTER_STYLE ' + Math.round(values.letters || 0)
+          + '\n#define LETTER_IN ' + letterIn + '\n';
         this._use(this.program('fullscreen.vert', type.frag, defs), common);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       } else if (draw === 'instanced') {

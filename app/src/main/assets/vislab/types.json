@@ -722,11 +722,12 @@
     },
     "words": {
       "label": "Words", "family": "media", "draw": "words", "frag": "words.frag",
-      "about": "The words of the song or the voice as art, in three parts that mix freely: a Path (ribbon, spiral, ring, tunnel, street, flight, centre, scatter, rising), a Behaviour (karaoke, pop, neon flicker, smoke, burst, sparkle) and Letters (glow, neon tube, outline, stars, sparks, constellation). Never a caption line.",
+      "about": "The words of the song or the voice as art, in three parts that mix freely: a Path (ribbon, spiral, ring, tunnel, street, flight, centre, scatter, rising), a Behaviour (karaoke, pop, neon flicker, smoke, burst, sparkle) and Letters (glow, neon tube, outline, stars, sparks, constellation). Letters arrive gives each letter its own entrance as it is sung, as Studio titles do (typewriter, fade, rise, beam, wipe, flicker). Never a caption line.",
       "params": [
         {"id": "path", "label": "Path", "slot": "0x", "enum": ["Ribbon", "Spiral", "Ring", "Tunnel", "Street", "Flight", "Centre", "Scatter", "Rising"], "def": 0},
         {"id": "behaviour", "label": "Behaviour", "slot": "7x", "enum": ["Karaoke", "Pop", "Neon flicker", "Smoke", "Burst", "Sparkle"], "def": 0},
         {"id": "letters", "label": "Letters", "slot": "4x", "enum": ["Glow", "Neon tube", "Outline", "Stars", "Sparks", "Constellation"], "def": 0},
+        {"id": "letterIn", "label": "Letters arrive", "enum": ["All at once", "Typewriter", "Fade", "Rise", "Beam", "Wipe", "Flicker"], "def": 0},
         {"id": "size", "label": "Text size", "slot": "0y", "min": 0.04, "max": 0.6, "def": 0.16},
         {"id": "brightness", "label": "Brightness", "slot": "0z", "min": 0, "max": 3, "def": 1.2},
         {"id": "palShift", "label": "Colour shift", "slot": "0w", "min": 0, "max": 1, "def": 0},

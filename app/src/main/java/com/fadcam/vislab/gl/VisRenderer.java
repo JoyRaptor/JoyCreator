@@ -924,11 +924,14 @@ public final class VisRenderer {
             back += L.knobs.value(t, "back", 0f);   // Look behind: keep the sung words longer
             feed.update(now, lead, back);
             // One small program per scene and letter style: all of them in one ran at 5 fps.
+            // Letters arrive (W1-P040): Studio's letter animations, one small program each; 0 = none of it compiled
+            int letterIn = Math.round(L.knobs.value(t, "letterIn", 0f));
             String defs = "#define WPATH " + path + "\n#define BEHAVIOUR " + beh + "\n#define LETTER_STYLE "
-                    + Math.round(L.knobs.value(t, "letters", 0f)) + "\n";
+                    + Math.round(L.knobs.value(t, "letters", 0f)) + "\n#define LETTER_IN " + letterIn + "\n";
             GlProgram p = program("fullscreen.vert", t.frag, defs);
             int unit = useDrawn(p, L, px, drawOpacity);
-            tex(p, "uWords", feed.texture(), unit);
+            tex(p, "uWords", feed.texture(), unit++);
+            if (letterIn > 0) tex(p, "uLetterEdges", feed.edgeTexture(), unit);
             GLES30.glUniform4fv(p.u("uWord"), com.fadcam.vislab.words.WordFeed.SLOTS, feed.u, 0);
             GLES30.glUniform4fv(p.u("uWordB"), com.fadcam.vislab.words.WordFeed.SLOTS, feed.ub, 0);
             GLES30.glUniform1f(p.u("uWordCount"), feed.count);

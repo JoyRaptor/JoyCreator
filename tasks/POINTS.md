@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 956 points**
+**Total open: 955 points**
 
 | Wing | Points |
 |---|---|
@@ -26,7 +26,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | JoyBrush | 214 |
 | VisLab | 26 |
 | TextLab | 35 |
-| Avatar/puppets/SpriteLab | 83 |
+| Avatar/puppets/SpriteLab | 82 |
 | Joybot | 84 |
 | Lobby/first-run | 39 |
 | FadCam freedom | 54 |
@@ -37,7 +37,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | **Total** | **956** |
 
 **Owner (needs the owner): 77 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 879.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 878.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -186,7 +186,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-k | Hand-drawn ink as letters | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | TX-m | Long-run heat check | 2 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | worker |
 
-## Avatar/puppets/SpriteLab (83)
+## Avatar/puppets/SpriteLab (82)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -216,7 +216,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ANI-c | Finish ledger C5 / C6 | 3 | [ANI-1](jobs/ANI-1_puppets_and_sprites.md) | worker |
 | ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | ANI-e | Sprites get a row in Add asset | 2 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | worker |
-| CJ-6 | Phone check: SpriteLab key eyedropper after reorder/nudge (cloud run 47178348122) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
 | AVA-p | Stage side buttons differ from the pilot's (pilot: fit, grid, flip; phone: focus, spotlight, hand, pause/layers): decide each, match or keep | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-q | Side-by-side pass still owed on Layers, arm and eye Set up, the chair/new-scene sheet (menu, export, Joybot sheet, meadow scene done 12-09: menu and Joybot sheet match); each gap becomes a row | 3 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-r | Scene picture sits flush to the left edge: the phone's side-button column pushes it clear (FramePlan.clear, by design) but the pilot keeps an 8 dp margin; give the push the 8 dp back or shrink a little (read at SceneUi.tickScene, PILOT_12 vs 10-scene-meadow) | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
@@ -480,3 +479,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 12-09 cloud-verify: CJ-4 (Avatar Turn right round slider) and CJ-7 (Library sprite clip loops on its card) proved on the test Fold, -2.
 - 2026-12-09 STU-5i paused dissolve now mixed inside the GL chain, before the layers above (emulator 64.55% -> 1.24%), and STU-5j paused PiP shows its exact frame (18.31% -> 1.69%); Studio CI 184/184: -4
 - 2026-12-09 STU-5k shader transitions likely skip the adjustment layers the same way (found by STU-5i): +2
+- 12-09 cloud-verify: CJ-6 (SpriteLab key eyedropper after a swap) proved on the test Fold, -1.

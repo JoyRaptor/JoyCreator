@@ -157,4 +157,4 @@ Pictures and numbers: `tasks/screens/spritelab-scrub-20261205/`.
 
 ## 12-09: 12-03 cloud job proved (cloud-verify)
 
-- A sprite clip of separate pictures loops its frames on its Library card (cloud run 47179100287): passed on the test Fold 12-09. Evidence: [cloud-verify-20261208](../cloud-jobs/results/cloud-verify-20261208.md#test-fold-pass-5-12-09-1020-1045-build-45272e864). The key eyedropper (47178348122) still needs a phone pass on a grid sheet.
+- A sprite clip of separate pictures loops its frames on its Library card (cloud run 47179100287): passed on the test Fold 12-09. Evidence: [cloud-verify-20261208](../cloud-jobs/results/cloud-verify-20261208.md#test-fold-pass-5-12-09-1020-1045-build-45272e864). The key eyedropper (47178348122) passed on the test Fold 12-09 too: on a 3 × 3 test grid, cells 0 and 2 swapped, the eyedropper on slot 0 stored the green now drawn there (FF28C83C), not the red that sits there in the source sheet. Evidence: [pass 6](../cloud-jobs/results/cloud-verify-20261208.md#test-fold-pass-6-12-09-1049-1056-build-45272e864).

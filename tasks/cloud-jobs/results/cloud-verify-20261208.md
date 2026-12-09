@@ -88,3 +88,9 @@ Side findings (for their lanes, not fixed here):
 - SpriteLab shows a sequence (separate pictures) sheet as frame 0 cut into grid cells, not as its frames; its top toolbar also overlaps the status bar on the Fold cover screen.
 - Home header on the Fold cover screen: the storage label ("6 GB free" / "of video left") is drawn over the Joy Creator logo.
 - Opening Topps adds a 3 MB "Topps" Avatar item to the Library even when every edit is undone (seen on the Note 9 too).
+
+## Test Fold pass 6 (12-09 10:49-10:56, build 45272e864)
+
+- **CJ-6 SpriteLab key eyedropper after a swap: PASS.** Pushed a 400 × 400 test picture (red, green, blue, yellow quarters) to Download/TESTgrid, opened it from Image project > Add > Sprite > New sprite sheet. SpriteLab sliced it 3 × 3, so cell 0 is pure red and cell 2 pure green. Swap mode, dragged cell 0 onto cell 2: saved cellOrder became [2,1,0,…] and slot 0 showed green. Bg key, tapped slot 0: the project stored bgKeyColor FF28C83C (the green, 40/200/60) at tolerance 0.08, not the red at that place in the source sheet. Screenshot: [cj6-key-after-swap.png](fold-20261209/cj6-key-after-swap.png).
+- Cleanup: cleared the key, reset the order, undid the added sheet in Image, deleted Download/TESTgrid; the project holds no key afterwards.
+- Side note: the grid view does not show the knock-out while keyed (cells stay full colour); only the stored value proved the pick. Not part of this job.

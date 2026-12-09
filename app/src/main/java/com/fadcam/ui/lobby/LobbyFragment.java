@@ -1307,9 +1307,10 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
                 loadThumbInto(heroArt, art, this::driftHero);   // the sheet's / character's own picture
             } else if (!projects.isEmpty() && r.id == ROOM_STUDIO) {
                 ProjectStorage.ProjectSummary p0 = projects.get(0);
-                loadThumbInto(heroArt, p0.videoUri, () -> playStudioHero(p0, p0.videoUri));
+                // the cover, never the generated black spacer: a picture-only project shows its picture (DR2-d)
+                loadThumbInto(heroArt, p0.coverUri, () -> playStudioHero(p0, p0.coverUri));
             } else if (!projects.isEmpty() && r.id != ROOM_CAPTURE) {
-                loadThumbInto(heroArt, projects.get(0).videoUri, this::driftHero);
+                loadThumbInto(heroArt, projects.get(0).coverUri, this::driftHero);
             }
         } else {
             // A room with nothing in it has no artwork to protect, and a flat black
@@ -1988,7 +1989,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
     private void loadRecentsAsync() {
         List<Recent> immediate = new ArrayList<>();
         for (ProjectStorage.ProjectSummary p : projects) {
-            immediate.add(new Recent(p.name, Kind.PROJECT, p.videoUri, p.lastModified,
+            immediate.add(new Recent(p.name, Kind.PROJECT, p.coverUri, p.lastModified,
                     G_STUDIO_A, G_STUDIO_B, p.id));
         }
         Room jb = roomById(ROOM_JOYBRUSH);

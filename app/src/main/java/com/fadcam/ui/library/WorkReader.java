@@ -44,7 +44,7 @@ final class WorkReader {
             it.fileKind = FileKind.PROJECT;
             it.searchAlias = p.name;   // the stored name, even when the card shows the video's file name
             it.projectId = p.id;
-            it.thumb = p.videoUri;
+            it.thumb = p.coverUri;   // never the generated black spacer (DR2-d, 12-09)
             ProjectFacts.Facts facts = ProjectFacts.known(p);
             if (facts != null) {
                 it.layers = facts.layers;

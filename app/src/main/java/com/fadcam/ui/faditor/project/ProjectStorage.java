@@ -946,23 +946,35 @@ public class ProjectStorage {
 
                 // Get video URI from first clip (for thumbnail in future)
                 String videoUri = null;
+                // DR2-d (12-09): the cover is the first clip that is not the generated black spacer, else the
+                // first picture layer (ProjectCover), so a blank audio project with a picture shows the picture.
+                List<String> clipUris = new ArrayList<>();
+                List<String> pictureUris = new ArrayList<>();
                 if (hasValue(json, "timeline")) {
                     JsonObject timeline = json.getAsJsonObject("timeline");
                     if (hasValue(timeline, "clips")) {
                         JsonArray clips = timeline.getAsJsonArray("clips");
-                        if (clips.size() > 0) {
-                            JsonObject firstClip = clips.get(0).getAsJsonObject();
-                            if (firstClip.has("sourceUri")) {
-                                // Resolve schema-v6 project://<relative> back to an absolute
-                                // file:// path so the thumbnail extractor can read it.
-                                videoUri = fromStorageUri(dir,
-                                        firstClip.get("sourceUri").getAsString()).toString();
-                            }
+                        for (int i = 0; i < clips.size(); i++) {
+                            JsonObject clip = clips.get(i).getAsJsonObject();
+                            if (!hasValue(clip, "sourceUri")) continue;
+                            // Resolve schema-v6 project://<relative> back to an absolute
+                            // file:// path so the thumbnail extractor can read it.
+                            String uri = fromStorageUri(dir, clip.get("sourceUri").getAsString()).toString();
+                            if (i == 0) videoUri = uri;
+                            clipUris.add(uri);
+                        }
+                    }
+                    if (hasValue(timeline, "textOverlays")) {
+                        for (JsonElement e : timeline.getAsJsonArray("textOverlays")) {
+                            if (!e.isJsonObject() || !hasValue(e.getAsJsonObject(), "imageUri")) continue;
+                            pictureUris.add(fromStorageUri(dir,
+                                    e.getAsJsonObject().get("imageUri").getAsString()).toString());
                         }
                     }
                 }
 
-                result.add(new ProjectSummary(id, name, createdAt, lastModified, videoUri));
+                result.add(new ProjectSummary(id, name, createdAt, lastModified, videoUri,
+                        ProjectCover.pick(clipUris, pictureUris)));
             } catch (Exception e) {
                 FLog.w(TAG, "Skipping corrupt project: " + dir.getName(), e);
             }
@@ -4832,14 +4844,28 @@ public class ProjectStorage {
         @Nullable
         public final String videoUri;
 
+        /**
+         * The picture that stands for the project on the lobby and in the Library (can be null): the first clip
+         * that is not the generated black spacer, else the first picture layer ({@link ProjectCover}).
+         */
+        @Nullable
+        public final String coverUri;
+
         public ProjectSummary(@NonNull String id, @NonNull String name,
                               long createdAt, long lastModified,
                               @Nullable String videoUri) {
+            this(id, name, createdAt, lastModified, videoUri, videoUri);
+        }
+
+        public ProjectSummary(@NonNull String id, @NonNull String name,
+                              long createdAt, long lastModified,
+                              @Nullable String videoUri, @Nullable String coverUri) {
             this.id = id;
             this.name = name;
             this.createdAt = createdAt;
             this.lastModified = lastModified;
             this.videoUri = videoUri;
+            this.coverUri = coverUri;
         }
     }
 }

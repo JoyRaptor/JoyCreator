@@ -117,3 +117,13 @@ Built:
 Phone upright: the only visible change is six chips instead of four in the New row (and the recents choice). The
 hero rule, the floor and every other phone path are untouched (all wide changes go through `wideLobby` /
 `LobbyWide`, and the chip cap and wordmark reserve do not bite at 548dp).
+
+**Later on 12-09 (picture-only project, cause found):** the emulator's seeded project (a blank audio project with one
+picture laid on it) showed a pure black hero and a black Recent card on phone and tablet (run 48416452869). Its
+saved file (dumped by `lobby_wide`, run 48425323231) has the editor's generated black spacer
+`faditor_gap_black.png` ("Blank (auto)") as clip 0, and the lobby and Library pictured a project by clip 0. New
+`ProjectCover` (plain Java): the first clip that is not the spacer, else the first picture layer, else nothing (the
+stand-in shows). `ProjectSummary.coverUri` carries it; the lobby hero, its Recent card and the Library card use it.
+`videoUri` is unchanged (the old mini list still opens the editor from it). Host test
+`tools/jvm-harness/run-projectcover.sh`: failed 5 of 9 with the spacer check removed, then 9/9. This is the likely
+cause of the Fold's "plain grey box" too (grey there, black here); not seen on the Fold.

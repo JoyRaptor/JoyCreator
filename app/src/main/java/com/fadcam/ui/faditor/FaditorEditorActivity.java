@@ -21270,10 +21270,32 @@ public class FaditorEditorActivity extends AppCompatActivity {
         hint.setPadding(0, (int) (8 * dp), 0, 0);
         col.addView(hint);
 
+        // W1-P016 rich text inside captions: this word bold in its caption ("bold reference, plain body").
+        LinearLayout boldRow = new LinearLayout(this);
+        boldRow.setOrientation(LinearLayout.HORIZONTAL);
+        boldRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        boldRow.setPadding(0, (int) (10 * dp), 0, 0);
+        TextView boldLabel = new TextView(this);
+        boldLabel.setText(R.string.studio_word_bold_in_captions);
+        boldLabel.setTextColor(Studio.INK_DIM);
+        boldLabel.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        boldRow.addView(boldLabel);
+        final com.google.android.material.checkbox.MaterialCheckBox boldBox = SheetKit.tickBox(this);
+        com.fadcam.ui.faditor.transcript.TranscriptWord editing = transcriptView.getWord(index);
+        boldBox.setChecked(editing != null && editing.bold);
+        boldBox.setContentDescription(getString(R.string.studio_word_bold_in_captions));
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(boldBox, getString(R.string.studio_word_bold_in_captions));
+        boldRow.addView(boldBox);
+        boldLabel.setOnClickListener(v -> boldBox.toggle());
+        col.addView(boldRow);
+
         StudioDialog.builder(this)
                 .setTitle(R.string.studio_ui_edit_word)
                 .setView(col)
                 .setPositiveButton(R.string.studio_ui_save, (d, w) -> {
+                    // editWord carries the old word's bold onto every word it becomes, so set it first.
+                    com.fadcam.ui.faditor.transcript.TranscriptWord cur = transcriptView.getWord(index);
+                    if (cur != null) cur.bold = boldBox.isChecked();
                     transcriptView.editWord(index, input.getText().toString());
                     syncRemovedSpansFromTranscript();
                     syncTimelineTranscript();
@@ -21562,7 +21584,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 com.fadcam.ui.faditor.transcript.TranscriptWord w = t.words.get(i);
                 long dur = Math.max(0, w.endMs - w.startMs);
                 long ns = Math.max(0, after[i]);
-                t.words.set(i, new com.fadcam.ui.faditor.transcript.TranscriptWord(w.text, ns, ns + dur, w.struck, w.forceLineBreakAfter));
+                t.words.set(i, new com.fadcam.ui.faditor.transcript.TranscriptWord(w.text, ns, ns + dur, w.struck, w.forceLineBreakAfter, w.bold));
             }
             long[] afterSnapshot = new long[t.words.size()];
             for (int i = 0; i < t.words.size(); i++) afterSnapshot[i] = t.words.get(i).startMs;
@@ -21577,7 +21599,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 if (idx < 0 || idx >= t.words.size()) continue;
                 com.fadcam.ui.faditor.transcript.TranscriptWord w = t.words.get(idx);
                 long srcStart = w.startMs + (long) (deltaMs * speed);
-                t.words.set(idx, new com.fadcam.ui.faditor.transcript.TranscriptWord(w.text, Math.max(0, srcStart), Math.max(0, srcStart) + Math.max(0, w.endMs - w.startMs), w.struck, w.forceLineBreakAfter));
+                t.words.set(idx, new com.fadcam.ui.faditor.transcript.TranscriptWord(w.text, Math.max(0, srcStart), Math.max(0, srcStart) + Math.max(0, w.endMs - w.startMs), w.struck, w.forceLineBreakAfter, w.bold));
             }
             long[] after = new long[t.words.size()];
             for (int i = 0; i < t.words.size(); i++) after[i] = t.words.get(i).startMs;
@@ -21881,7 +21903,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         com.fadcam.ui.faditor.transcript.TranscriptWord w = t.words.get(i);
                         long dur = Math.max(0, w.endMs - w.startMs);
                         long ns = Math.max(0, after[i]);
-                        t.words.set(i, new com.fadcam.ui.faditor.transcript.TranscriptWord(w.text, ns, ns + dur, w.struck, w.forceLineBreakAfter));
+                        t.words.set(i, new com.fadcam.ui.faditor.transcript.TranscriptWord(w.text, ns, ns + dur, w.struck, w.forceLineBreakAfter, w.bold));
                     }
                     refreshWordScrubChrome();
                     syncTimelineTranscript();
@@ -22054,7 +22076,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         java.util.List<com.fadcam.ui.faditor.transcript.TranscriptWord> out = new java.util.ArrayList<>(t.words.size());
         for (com.fadcam.ui.faditor.transcript.TranscriptWord w : t.words) {
             out.add(new com.fadcam.ui.faditor.transcript.TranscriptWord(w.text, w.startMs, w.endMs,
-                    w.struck, w.forceLineBreakAfter));
+                    w.struck, w.forceLineBreakAfter, w.bold));
         }
         return out;
     }
@@ -22071,7 +22093,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         t.words.clear();
         for (com.fadcam.ui.faditor.transcript.TranscriptWord w : words) {
             t.words.add(new com.fadcam.ui.faditor.transcript.TranscriptWord(w.text, w.startMs, w.endMs,
-                    w.struck, w.forceLineBreakAfter));
+                    w.struck, w.forceLineBreakAfter, w.bold));
         }
         if (transcriptView != null) transcriptView.refreshWordLayout();
         wordScrubGroupLength = 1;
@@ -22527,9 +22549,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
         else nt = com.fadcam.ui.faditor.transcript.WordSyncMode.transformtt(w.text);
         if (nt.equals(w.text)) return;
         // Edit the word's text (preserves timing) — one undo step.
-        com.fadcam.ui.faditor.transcript.TranscriptWord before = new com.fadcam.ui.faditor.transcript.TranscriptWord(w.text, w.startMs, w.endMs, w.struck, w.forceLineBreakAfter);
+        com.fadcam.ui.faditor.transcript.TranscriptWord before = new com.fadcam.ui.faditor.transcript.TranscriptWord(w.text, w.startMs, w.endMs, w.struck, w.forceLineBreakAfter, w.bold);
         String afterText = nt;
-        w = new com.fadcam.ui.faditor.transcript.TranscriptWord(afterText, w.startMs, w.endMs, w.struck, w.forceLineBreakAfter);
+        w = new com.fadcam.ui.faditor.transcript.TranscriptWord(afterText, w.startMs, w.endMs, w.struck, w.forceLineBreakAfter, w.bold);
         com.fadcam.ui.faditor.transcript.Transcript t = getWordSyncTranscript();
         if (t == null) return;
         t.words.set(idx, w);
@@ -28462,6 +28484,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
             @Override
             public void onActFromVideo(@NonNull com.fadcam.ui.faditor.sprite.SpriteOverlayItem item) {
                 openActFromVideo(item);
+            }
+
+            @Override
+            public void onAutoLipSync(@NonNull com.fadcam.ui.faditor.sprite.SpriteOverlayItem item) {
+                autoLipSync(item);
             }
 
             @Override
@@ -47603,7 +47630,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void readCharacterActing(@NonNull com.fadcam.ui.faditor.sprite.SpriteOverlayItem item,
                                      @NonNull cc.joycreator.avatar.studio.Acting.Plan plan, boolean shown) {
         if (project == null || actingRun != null) return;
-        if (!com.fadcam.ui.faditor.avatar.MediaPipeTrackingSource.isModelPresent(this)) {
+        // Lips from a sound need no face: only a plan that reads a video needs the face model.
+        if (!cc.joycreator.avatar.studio.AutoLips.soundsOnly(plan)
+                && !com.fadcam.ui.faditor.avatar.MediaPipeTrackingSource.isModelPresent(this)) {
             JoyToast.error(this, R.string.ava_act_could_not, Toast.LENGTH_LONG).show();
             return;
         }
@@ -47671,6 +47700,34 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     scheduleAutoSave();
                     if (shown) JoyToast.done(this, R.string.ava_act_done, Toast.LENGTH_SHORT).show();
                 });
+    }
+
+    /**
+     * W1-P003 automatic lip sync: find the voice under the character (its own voice first, else the sound that plays
+     * longest under it), tick lips from it, and read it. Keep as driver then re-reads it by itself whenever the voice
+     * or the character is moved or trimmed. One undo step, as any acting read.
+     */
+    private void autoLipSync(@NonNull com.fadcam.ui.faditor.sprite.SpriteOverlayItem item) {
+        if (project == null || !item.isCharacter()) return;
+        if (actingRun != null) {
+            JoyToast.warn(this, R.string.ava_auto_lips_busy, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.util.List<com.fadcam.ui.faditor.model.AudioClip> clips = project.getTimeline().getAudioClips();
+        cc.joycreator.avatar.studio.AutoLips.Sound[] sounds = new cc.joycreator.avatar.studio.AutoLips.Sound[clips.size()];
+        for (int i = 0; i < sounds.length; i++) {
+            com.fadcam.ui.faditor.model.AudioClip a = clips.get(i);
+            sounds[i] = new cc.joycreator.avatar.studio.AutoLips.Sound(a.getId(), a.getLabel(), a.getOffsetMs(),
+                    a.getTrimmedDurationMs(), a.isMuted());
+        }
+        String own = getString(R.string.ava_studio_character_voice, item.getName() == null ? "" : item.getName());
+        String voice = cc.joycreator.avatar.studio.AutoLips.pickVoice(sounds, item.getStartMs(), item.getEndMs(), own);
+        if (voice == null) {
+            JoyToast.warn(this, R.string.ava_auto_lips_no_voice, Toast.LENGTH_LONG).show();
+            return;
+        }
+        readCharacterActing(item, cc.joycreator.avatar.studio.AutoLips.lipsFrom(
+                cc.joycreator.avatar.studio.ActFromVideoSheet.planOf(item), voice), true);
     }
 
     /** Bake: the keyframes stay, the plan goes, and its picture-in-picture videos leave the timeline. One undo step. */

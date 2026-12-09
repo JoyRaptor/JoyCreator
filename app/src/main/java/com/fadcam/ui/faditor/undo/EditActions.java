@@ -999,7 +999,7 @@ public final class EditActions {
                 com.fadcam.ui.faditor.transcript.TranscriptWord w = transcript.words.get(i);
                 long dur = Math.max(0, w.endMs - w.startMs);
                 long ns = Math.max(0, starts[i]);
-                transcript.words.set(i, new com.fadcam.ui.faditor.transcript.TranscriptWord(w.text, ns, ns + dur, w.struck, w.forceLineBreakAfter));
+                transcript.words.set(i, new com.fadcam.ui.faditor.transcript.TranscriptWord(w.text, ns, ns + dur, w.struck, w.forceLineBreakAfter, w.bold));
             }
         }
 

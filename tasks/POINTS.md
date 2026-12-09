@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line.
 
-**Total open: 724 points**
+**Total open: 727 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 68 |
+| Studio | 71 |
 | JoyBrush | 214 |
 | VisLab | 26 |
 | TextLab | 38 |
@@ -33,19 +33,20 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Library/files/safety | 47 |
 | App-wide UI | 55 |
 | Play build | 10 |
-| **Total** | **724** |
+| **Total** | **727** |
 
 **Owner (needs the owner): 77 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 647.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 650.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (68)
+## Studio (71)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | STU-1f | Owner listens to the ducked export of "Restore video test": does the music dip under the voice and come back | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1g | Text with a per-letter Neon flicker entrance: at the clip start the paused preview draws the whole text, the export draws the entrance (Note 9 12-09); decide which is right and make them agree | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
+| STU-1h | Built-in transition types drew their shader with every setting at 0 (Fade White exported as a Crossfade; Radial hard-edged) and Fade Black never went through black; fix e1b227bf6 on `claude/stu-land-20261208`, Note 9 pass owed | 3 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-1c | Phone pass over every transition type, the 47 shader ones included | 2 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-1d | Rest of the STU-C6 phone checks | 2 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-1e | Check whether mesh warp is shown to users (restored plan, unchecked) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
@@ -404,3 +405,5 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 - 2026-12-09 STU-5j paused PiP preview shows the nearest keyframe (found by STU-7): +2
 - 2026-12-09 CJ-3 stance pictures + A new stance (Sitting, Sitting 2, undo) and CJ-5 Show-off loop with its voice meter, Note 9 agent pass: -2
 - 2026-12-09 TX-b the Library card's own Export (picture made, 0.8 s) and Rename (card and its moving preview follow the name) for a TextLab look, Note 9 agent pass: -1
+- 2026-12-09 STU-1i Studio preview froze after adding a transition (or a delete/undo that ends gapless playback): found +2, fixed 919f80dfb and proven live on the Note 9 (blend and the clip after it draw, picture fills its frame): -2
+- 2026-12-09 STU-1h built-in transition types draw their shader with every setting at 0; Fade Black never black (Note 9 pass found): +3

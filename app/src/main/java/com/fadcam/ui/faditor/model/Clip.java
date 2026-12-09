@@ -1409,6 +1409,18 @@ public class Clip implements AudioParams, MotionBlurItem {
         this.overlayStartMs = Math.max(0, overlayStartMs);
     }
 
+    /**
+     * The source position (ms) a floating overlay (PiP) shows at editor time {@code editorMs}: its
+     * in-point plus the time since it started, times its speed. The ONE mapping every PiP picture
+     * path uses (preview players and stills, both export frame readers), the same rate its sound
+     * already used ({@code buildOverlayAudioSequence}). Each path used to add the time at 1x, so a
+     * 2x PiP showed half-speed pictures over 2x sound and stopped halfway through its film (12-09).
+     */
+    public long overlaySourceMsAt(long editorMs) {
+        long into = Math.max(0L, editorMs - overlayStartMs);
+        return inPointMs + Math.round(into * (double) Math.max(0.1f, speedMultiplier));
+    }
+
     /** @see #overlayTransform */
     @Nullable
     public com.fadcam.ui.faditor.keyframe.KeyframeSet getOverlayTransform() {

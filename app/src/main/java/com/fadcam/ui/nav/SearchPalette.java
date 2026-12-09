@@ -109,8 +109,18 @@ public final class SearchPalette {
         column.setOrientation(LinearLayout.VERTICAL);
         column.setPadding(dp(14), dp(14), dp(14), dp(8));
         column.setClickable(true);                          // taps between rows do not close it
-        root.addView(column, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
+        // The rows sit on a second layer of the same see-through fill: the lobby still shows through
+        // (and follows the drawer slider), but its big marquee words no longer read through the row text.
+        // Seen on the emulator, 12-09: over the single fill, "STUDIO" crossed the Studio row.
+        GradientDrawable card = new GradientDrawable();
+        card.setCornerRadius(dp(18));
+        card.setColor(DrawerFill.fill(c));
+        card.setStroke(Math.max(1, dp(1)), Studio.alpha(Studio.LINE, 0xCC));
+        column.setBackground(card);
+        FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP);
+        clp.setMargins(dp(8), dp(6), dp(8), dp(8));
+        root.addView(column, clp);
 
         column.addView(buildField(), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)));
 

@@ -85,11 +85,17 @@ public class LibraryFragment extends BaseFragment {
     }
 
     private final LibraryFilter filter = new LibraryFilter();
+    /** Joy packs > Update from a file: the picked .joypack goes to the same install question as opening one from a file manager. */
+    private final androidx.activity.result.ActivityResultLauncher<String[]> packPicker = registerForActivityResult(
+            new androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+            uri -> { if (uri != null) PackManagerSheet.openFile(requireContext(), uri); });
     private final LibraryLock lock = new LibraryLock();
     private NewProjectFlow newProject;
     private int gridFloor;
     /** The Recordings sub-filter (which recorder), or null for all recordings. */
     private LibraryCapture.Source capture;
+    /** The second row's choice: a tag on Projects (W1-P082), a {@link SupplyGroup} name on Supplies (W1-P085); null = All. */
+    private String sub;
     private LibrarySource source;
     private LibraryAdapter adapter;
     private LibraryDock dock;
@@ -185,6 +191,11 @@ public class LibraryFragment extends BaseFragment {
             @Override public void onKind(@Nullable LibraryKind kind) { chooseKind(kind); }
             @Override public void onSource(@Nullable LibraryCapture.Source s) {
                 capture = s;
+                render();
+                list.scrollToPosition(0);
+            }
+            @Override public void onSub(@Nullable String key) {
+                sub = key;
                 render();
                 list.scrollToPosition(0);
             }
@@ -370,9 +381,19 @@ public class LibraryFragment extends BaseFragment {
     private void render() {
         if (adapter == null) return;
         boolean recordings = filter.kind() == LibraryKind.RECORDINGS;
+        boolean projects = filter.kind() == LibraryKind.PROJECTS, supplies = filter.kind() == LibraryKind.SUPPLIES;
         if (!recordings) capture = null;
+        if (!projects && !supplies) sub = null;
         final LibraryCapture.Source only = capture;
-        filter.setNarrowing(only == null ? null : it -> LibraryCapture.of(it) == only);
+        final String chosenSub = sub;
+        if (only != null) filter.setNarrowing(it -> LibraryCapture.of(it) == only);
+        else if (projects && chosenSub != null) filter.setNarrowing(it -> LibraryFilter.hasTag(it, chosenSub));
+        else if (supplies && chosenSub != null) filter.setNarrowing(it -> {
+            SupplyGroup g = SupplyGroup.of(it);
+            return g != null && g.name().equals(chosenSub);
+        });
+        else filter.setNarrowing(null);
+        dock.subs.show(projects ? tagChips() : supplies ? supplyChips() : null, sub);
         dock.sources.show(recordings);
         dock.sources.setSelected(only);
         if (recordings) {
@@ -396,7 +417,8 @@ public class LibraryFragment extends BaseFragment {
         dock.paintShared(filter.shared());
         // On the Projects chip, however it was chosen, New project shows and the grid's floor
         // rises by it, so the last cards still scroll clear.
-        int lift = dock.showNewProject(filter.kind() == LibraryKind.PROJECTS) + (recordings ? dock.sources.height() : 0);
+        int lift = dock.showNewProject(filter.kind() == LibraryKind.PROJECTS) + (recordings ? dock.sources.height() : 0)
+                + dock.subs.height();
         list.setPadding(list.getPaddingLeft(), list.getPaddingTop(), list.getPaddingRight(), gridFloor + lift);
 
         String n = getResources().getQuantityString(R.plurals.library_count, shown.size(), shown.size());
@@ -413,8 +435,79 @@ public class LibraryFragment extends BaseFragment {
         if (words != 0) notice.setText(words);
     }
 
+    /** The Projects chip's second row: All, then every tag in use with how many projects carry it. */
+    @Nullable
+    private List<LibrarySubChips.Spec> tagChips() {
+        Map<String, Integer> counts = filter.tagCounts(items);
+        if (sub != null && !containsFolded(counts.keySet(), sub)) counts.put(sub, 0);   // never strand a choice
+        if (counts.isEmpty()) return null;
+        int all = 0;
+        for (LibraryItem it : items) if (it.kind == LibraryKind.PROJECTS && filter.passesSharedAndSearch(it)) all++;
+        List<LibrarySubChips.Spec> out = new ArrayList<>();
+        out.add(new LibrarySubChips.Spec(null, "label", getString(R.string.library_tags_all), all,
+                getString(R.string.library_tags_all_tip, all)));
+        for (Map.Entry<String, Integer> e : counts.entrySet()) {
+            out.add(new LibrarySubChips.Spec(e.getKey(), "label", e.getKey(), e.getValue(),
+                    getResources().getQuantityString(R.plurals.library_tag_chip_tip, e.getValue(), e.getKey(), e.getValue())));
+        }
+        return out;
+    }
+
+    /** The Supplies chip's second row: All, then each shelf that holds anything (presets in packs included). */
+    @Nullable
+    private List<LibrarySubChips.Spec> supplyChips() {
+        Map<SupplyGroup, Integer> counts = new java.util.EnumMap<>(SupplyGroup.class);
+        int all = 0;
+        for (LibraryItem it : items) {
+            SupplyGroup g = SupplyGroup.of(it);
+            if (g == null || !filter.passesSharedAndSearch(it)) continue;
+            all++;
+            counts.merge(g, 1, Integer::sum);
+        }
+        List<LibrarySubChips.Spec> out = new ArrayList<>();
+        out.add(new LibrarySubChips.Spec(null, "category", getString(R.string.library_tags_all), all,
+                getString(R.string.library_supply_all_tip, all)));
+        for (SupplyGroup g : SupplyGroup.values()) {
+            Integer n = counts.get(g);
+            if ((n == null || n == 0) && !g.name().equals(sub)) continue;
+            int k = n == null ? 0 : n;
+            String label = getString(supplyLabel(g));
+            out.add(new LibrarySubChips.Spec(g.name(), g.glyph, label, k,
+                    getString(R.string.library_supply_chip_tip, label, k)));
+        }
+        return out.size() > 2 || sub != null ? out : null;   // one shelf alone needs no row
+    }
+
+    private static int supplyLabel(@NonNull SupplyGroup g) {
+        switch (g) {
+            case BRUSHES:  return R.string.library_supply_brushes;
+            case PAPERS:   return R.string.library_supply_papers;
+            case PALETTES: return R.string.library_supply_palettes;
+            case LOOKS:    return R.string.library_supply_looks;
+            case GRADES:   return R.string.library_supply_grades;
+            case CAPTIONS: return R.string.library_supply_captions;
+            case FONTS:    return R.string.library_supply_fonts;
+            case PACKS:    return R.string.library_supply_packs;
+            default:       return R.string.library_supply_other;
+        }
+    }
+
+    private static boolean containsFolded(@NonNull java.util.Collection<String> keys, @NonNull String tag) {
+        String f = LibraryFilter.fold(tag);
+        for (String k : keys) if (LibraryFilter.fold(k).equals(f)) return true;
+        return false;
+    }
+
+    /** Every tag on any project, each once: what the item sheet's Tags offers for picking. */
+    @NonNull
+    private List<String> allTags() {
+        Map<String, String> byFold = new java.util.TreeMap<>();
+        for (LibraryItem it : items) for (String t : it.tags) byFold.putIfAbsent(LibraryFilter.fold(t), t);
+        return new ArrayList<>(byFold.values());
+    }
+
     private void chooseKind(@Nullable LibraryKind kind) {
-        if (kind != filter.kind()) capture = null;   // a sub-filter belongs to the chip that offered it
+        if (kind != filter.kind()) { capture = null; sub = null; }   // a sub-filter belongs to the chip that offered it
         filter.setKind(kind);
         dock.chips.setSelected(kind);
         render();
@@ -436,7 +529,12 @@ public class LibraryFragment extends BaseFragment {
 
     private void menu(@NonNull LibraryItem it) {
         dock.hideKeyboard();
-        LibraryItemSheet.show(requireContext(), it, new LibraryItemSheet.Listener() {
+        LibraryItemSheet.show(requireContext(), it, allTags(), new LibraryItemSheet.Listener() {
+            @Override public void onTagsChanged(@NonNull ProjectTags tags) {
+                if (!isAdded()) return;
+                source.tagsChanged(tags);
+                reload();
+            }
             @Override public void onOpen(@NonNull LibraryItem item) {
                 if (isAdded() && !LibraryOpener.open(requireActivity(), item)) {
                     JoyToast.error(requireContext(), R.string.library_open_failed, Toast.LENGTH_SHORT).show();
@@ -503,7 +601,7 @@ public class LibraryFragment extends BaseFragment {
             @Override public void onClassicStudio() { leaveFor(TAB_STUDIO); }
             @Override public void onPastePicture() { pastePicture(); }
             @Override public void onDemoProject() { com.fadcam.ui.studio.DemoProject.open(requireActivity()); }
-            @Override public void onPacks() { PackManagerSheet.show(requireContext()); }
+            @Override public void onPacks() { PackManagerSheet.show(requireContext(), () -> packPicker.launch(new String[]{"*/*"})); }
         });
     }
 

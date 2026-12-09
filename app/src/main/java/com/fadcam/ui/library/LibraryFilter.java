@@ -77,9 +77,44 @@ public final class LibraryFilter {
         if (shared == Shared.ONLY && !it.sharedIn) return false;
         if (shared == Shared.HIDE && it.sharedIn) return false;
         if (words.length == 0) return true;
-        String hay = fold(it.name) + " " + fold(it.parentName) + " " + fold(it.searchAlias);
-        for (String w : words) if (!hay.contains(w)) return false;
+        StringBuilder hay = new StringBuilder(fold(it.name)).append(' ').append(fold(it.parentName))
+                .append(' ').append(fold(it.searchAlias));
+        for (String t : it.tags) hay.append(' ').append(fold(t));   // "holiday" finds the projects tagged so
+        String h = hay.toString();
+        for (String w : words) if (!h.contains(w)) return false;
         return true;
+    }
+
+    // ── tags (W1-P082) ──────────────────────────────────────────────────────────
+
+    /** True when the item carries {@code tag}; case and accents do not matter. */
+    public static boolean hasTag(LibraryItem it, String tag) {
+        if (tag == null) return true;
+        String f = fold(tag);
+        for (String t : it.tags) if (fold(t).equals(f)) return true;
+        return false;
+    }
+
+    /**
+     * The tag row's chips: every tag on a project that passes shared-in and search, with how many such
+     * projects carry it, in reading order. A tag nobody carries any more drops out of the row.
+     */
+    public java.util.LinkedHashMap<String, Integer> tagCounts(List<LibraryItem> all) {
+        Map<String, String> spelling = new java.util.HashMap<>();
+        Map<String, Integer> n = new java.util.HashMap<>();
+        for (LibraryItem it : all) {
+            if (it.kind != LibraryKind.PROJECTS || !passesSharedAndSearch(it)) continue;
+            for (String t : it.tags) {
+                String f = fold(t);
+                spelling.putIfAbsent(f, t);
+                n.merge(f, 1, Integer::sum);
+            }
+        }
+        List<String> keys = new ArrayList<>(spelling.keySet());
+        keys.sort((a, b) -> naturalCompare(spelling.get(a), spelling.get(b)));
+        java.util.LinkedHashMap<String, Integer> out = new java.util.LinkedHashMap<>();
+        for (String k : keys) out.put(spelling.get(k), n.get(k));
+        return out;
     }
 
     public boolean matches(LibraryItem it) {

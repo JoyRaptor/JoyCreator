@@ -78,8 +78,11 @@ public final class LaneRoute {
         // Only the blend itself (12-08): the preview tells the export's transition piece by the
         // same editor window (TimeMap.inTransitionPiece); MotionOrderParityTest's dissolve case
         // proves both sides of it. A whole project with any transition used to fall back.
-        if (piece.transition() || piece.loopBefore() || piece.cut()
-                || clip.hasLoopExtension() || clip.hasRemovedSpans()) {
+        // A NORMAL loop draws in true order too (STU-7f, 12-09): each repeat replays the source
+        // while the lanes stay on editor time, in both hosts; MotionOrderParityTest's loop case
+        // proves it. Ping-pong and still loops keep the legacy route until they have their own proof.
+        boolean otherLoop = clip.hasLoopExtension() && clip.getLoopMode() != Clip.LOOP_MODE_NORMAL;
+        if (piece.transition() || piece.cut() || otherLoop || clip.hasRemovedSpans()) {
             return TIME_MAPPED;
         }
         if (timeline.hasWaveformOverlays()) return "waveforms";
@@ -95,10 +98,11 @@ public final class LaneRoute {
                                       @NonNull List<SpriteSheet> sheets) {
         String policy = plan.projectExportFallback(trueLayerOrder);
         if (policy != null) return policy;
-        int pips = 0;
+        // Two or more PiPs draw in true order too (STU-7f, 12-09): the export binds one blend per
+        // PiP entry (LaneCompositeGlEffect) and the preview one rung per visible PiP
+        // (buildOrderedPreviewRungs); MotionOrderParityTest's two-PiP case proves both.
         for (LanePlan.Entry entry : plan.entries()) {
-            String reason = entry.kind == LanePlan.Kind.PIP && ++pips > 1
-                    ? "PiP " + entry.id + " stacked" : entryFallback(entry, sheets);
+            String reason = entryFallback(entry, sheets);
             if (reason != null) return reason;
         }
         return null;

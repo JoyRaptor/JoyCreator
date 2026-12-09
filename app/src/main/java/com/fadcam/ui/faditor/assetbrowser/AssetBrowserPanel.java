@@ -93,6 +93,10 @@ public class AssetBrowserPanel extends FrameLayout {
     private TextView btnTrash;
     /** "Move files no project uses to Trash": only in the no-project-uses filter, in the Joy Creator folder. */
     private TextView btnTidy;
+    /** W1-P024: pin the folder being shown; and the row of pinned folders under the header. */
+    private TextView btnPinDir;
+    private HorizontalScrollView pinnedScroll;
+    private LinearLayout pinnedRow;
 
     // Content
     private RecyclerView recyclerView;
@@ -255,8 +259,13 @@ public class AssetBrowserPanel extends FrameLayout {
         btnTidy.setOnClickListener(v -> offerTidy());
         btnTidy.setVisibility(GONE);
 
+        // W1-P024: pin the folder being shown (a star: its chip then sits under the header).
+        btnPinDir = createIconButton("star_border", Studio.DRAWER_DIM, 28, R.string.asset_browser_pin_folder);
+        btnPinDir.setOnClickListener(v -> togglePinCurrentDir());
+
         header.addView(folderIcon);
         header.addView(pathScroll);
+        header.addView(btnPinDir);
         header.addView(btnPrevDir);
         header.addView(btnNextDir);
         header.addView(btnChangeDir);
@@ -264,6 +273,19 @@ public class AssetBrowserPanel extends FrameLayout {
         header.addView(btnTidy);
         header.addView(btnTrash);
         panel.addView(header);
+
+        // W1-P024: the pinned folders, one chip each; hidden when there are none.
+        pinnedScroll = new HorizontalScrollView(getContext());
+        pinnedScroll.setHorizontalScrollBarEnabled(false);
+        pinnedScroll.setBackgroundColor(Studio.RAISED);
+        pinnedRow = new LinearLayout(getContext());
+        pinnedRow.setOrientation(LinearLayout.HORIZONTAL);
+        pinnedRow.setGravity(Gravity.CENTER_VERTICAL);
+        pinnedRow.setPadding((int)(8 * density), 0, (int)(8 * density), 0);
+        pinnedScroll.addView(pinnedRow);
+        pinnedScroll.setVisibility(GONE);
+        panel.addView(pinnedScroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         // Divider
         View divider = new View(getContext());
@@ -319,6 +341,12 @@ public class AssetBrowserPanel extends FrameLayout {
             @Override
             public void onItemRenameRequested(@NonNull AssetItem item) {
                 showRenameDialog(item);
+            }
+
+            @Override
+            public void onItemPinToggled(@NonNull AssetItem item) {
+                AssetPins.toggleFile(getContext(), item.uri.toString());
+                showFiltered();
             }
         });
         recyclerView.setAdapter(adapter);
@@ -526,6 +554,7 @@ public class AssetBrowserPanel extends FrameLayout {
     // ── Internal ────────────────────────────────────────────────
 
     private void loadAssets() {
+        refreshPins();
         if (project == null || project.getPinnedAssetDir() == null) {
             updatePathDisplay("");
             emptyText.setText(R.string.faditor_asset_browser_no_dir);
@@ -689,7 +718,53 @@ public class AssetBrowserPanel extends FrameLayout {
     }
 
     private void applyFilter() {
-        adapter.setItems(filteredItems());
+        // W1-P024: pinned files first, each group in its scanned order.
+        final java.util.Set<String> pinned = AssetPins.files(getContext());
+        adapter.setPinnedFiles(pinned);
+        adapter.setItems(PinOrder.pinnedFirst(filteredItems(), it -> pinned.contains(it.uri.toString())));
+    }
+
+    /** W1-P024: pin or unpin the folder being shown. */
+    private void togglePinCurrentDir() {
+        String dir = project != null ? project.getPinnedAssetDir() : null;
+        if (dir == null) return;
+        AssetPins.toggleFolder(getContext(), dir);
+        refreshPins();
+    }
+
+    /** W1-P024: the header star and the pinned-folder chips, for the folder being shown. */
+    private void refreshPins() {
+        if (btnPinDir == null || pinnedRow == null) return;
+        Context ctx = getContext();
+        String current = project != null ? project.getPinnedAssetDir() : null;
+        boolean pinned = current != null && AssetPins.isFolderPinned(ctx, current);
+        btnPinDir.setText(pinned ? "star" : "star_border");
+        btnPinDir.setTextColor(pinned ? Studio.GO : Studio.DRAWER_DIM);
+        btnPinDir.setEnabled(current != null);
+        btnPinDir.setAlpha(current != null ? 1f : 0.3f);
+        SheetKit.label(btnPinDir, ctx.getString(pinned ? R.string.asset_browser_unpin_folder
+                : R.string.asset_browser_pin_folder));
+
+        pinnedRow.removeAllViews();
+        List<String> folders = AssetPins.folders(ctx);
+        for (final String dir : folders) {
+            String name = PinOrder.shortName(AssetScanner.getDisplayPath(dir));
+            TextView chip = com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.chip(ctx, name);
+            com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.setChipOn(chip, dir.equals(current), Studio.GO);
+            SheetKit.label(chip, ctx.getString(R.string.asset_browser_open_pinned, name));
+            SheetKit.press(chip);
+            chip.setOnClickListener(v -> openPinnedDir(dir));
+            pinnedRow.addView(chip, com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.chipLp(ctx));
+        }
+        pinnedScroll.setVisibility(folders.isEmpty() ? GONE : VISIBLE);
+    }
+
+    /** W1-P024: show a pinned folder, as the history arrows would. */
+    private void openPinnedDir(@NonNull String dir) {
+        if (project == null || dir.equals(project.getPinnedAssetDir())) return;
+        project.setPinnedAssetDir(dir);
+        if (callback != null) callback.onNavigateDirectory(dir);
+        setProject(project);   // re-reads the history (the folder is now its last entry) and loads it
     }
 
     /** Apply the filter and swap the grid for the "nothing here" line when it comes up empty. */

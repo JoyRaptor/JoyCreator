@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- UI1-f (12-09): the watermark location interval in words, every language. -->
+<resources>
+    <plurals name="watermark_interval_seconds">
+        <item quantity="one">%1$s δευτερόλεπτο</item>
+        <item quantity="other">%1$s δευτερόλεπτα</item>
+    </plurals>
+    <plurals name="watermark_interval_minutes">
+        <item quantity="one">%1$s λεπτό</item>
+        <item quantity="other">%1$s λεπτά</item>
+    </plurals>
+    <plurals name="watermark_interval_hours">
+        <item quantity="one">%1$s ώρα</item>
+        <item quantity="other">%1$s ώρες</item>
+    </plurals>
+    <string name="watermark_interval_minimum">%1$s (ελάχιστο)</string>
+    <string name="watermark_interval_default">%1$s (προεπιλογή)</string>
+</resources>

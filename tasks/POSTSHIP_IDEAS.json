@@ -23,7 +23,7 @@
   "size": 8,
   "source": "tasks/ROADMAP.md After launch",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P004",
@@ -41,7 +41,7 @@
   "size": 3,
   "source": "tasks/ROADMAP.md After launch, Restored 10-28; tasks/audits/launch_triage_20261114.md STU-G7",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P006",
@@ -69,7 +69,7 @@
   "size": 5,
   "source": "tasks/FUTURE_PLANS.md 1.2 S11; tasks/audits/launch_triage_20261114.md STU-F2",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P009",
@@ -79,7 +79,7 @@
   "size": 2,
   "source": "tasks/FUTURE_PLANS.md 1.2 S12; tasks/audits/launch_triage_20261114.md STU-F2",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P010",
@@ -105,7 +105,7 @@
   "size": 3,
   "source": "tasks/FUTURE_PLANS.md 1.2 S16 and 2.12 D-18; tasks/audits/launch_triage_20261114.md STU-F4",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P013",
@@ -145,7 +145,7 @@
   "size": 3,
   "source": "tasks/FUTURE_PLANS.md 1.2 S19; tasks/audits/launch_triage_20261114.md STU-G8",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P017",
@@ -213,7 +213,7 @@
   "size": 5,
   "source": "tasks/FUTURE_PLANS.md 2.12 D-22; tasks/SPEC_20260828_SLIDE_OBJECT.md",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P024",
@@ -223,7 +223,7 @@
   "size": 2,
   "source": "tasks/FUTURE_PLANS.md 1.2 S18; tasks/ORPHANS.md",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P025",
@@ -233,7 +233,7 @@
   "size": 3,
   "source": "tasks/FUTURE_PLANS.md 1.2 S24; tasks/audits/launch_triage_20261114.md VL-13",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P026",
@@ -357,7 +357,7 @@
   "size": 8,
   "source": "tasks/VISLAB_TODO.md section F; tasks/FUTURE_PLANS.md 1.6 V1; tasks/STATE.md 5.5 (🔵); tasks/audits/launch_triage_20261114.md VL-09",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P039",
@@ -397,7 +397,7 @@
   "size": 5,
   "source": "tasks/FUTURE_PLANS.md 1.1 C5; tasks/VISLAB_BRIEF.md",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P043",
@@ -405,7 +405,8 @@
   "title": "Weld mode for script fonts",
   "detail": "A whole word acts as one piece so joined-up script letters stay joined.",
   "size": 3,
-  "source": "tasks/jobs/TEXT-1_textlab.md (later list); tasks/audits/UNBUILT_ASKS_20261202.md TextLab row 78"
+  "source": "tasks/jobs/TEXT-1_textlab.md (later list); tasks/audits/UNBUILT_ASKS_20261202.md TextLab row 78",
+   "status": "underway"
  },
  {
   "id": "P044",
@@ -527,7 +528,7 @@
   "id": "P056",
   "wing": "Avatar & puppets",
   "title": "Bring old avatars into the new room",
-  "detail": "Open characters made in the old Avatar screen in the new Avatar Studio.",
+  "detail": "Open characters made in the old Avatar screen in the new Avatar Studio. Partly built already (cloud job 23, 12-03): a classic character is copied once into the Joy Creator folder as a character file (resting picture per part, back first) and the classic one is never touched. What a pick would still add: carry the poses and pins over, and list project characters in the room's Menu.",
   "size": 3,
   "source": "tasks/avatar/AVA_PORT_MAP.md (a later job)"
  },
@@ -539,7 +540,7 @@
   "size": 2,
   "source": "tasks/FUTURE_PLANS.md 1.5 A3; tasks/audits/launch_triage_20261114.md AN-11",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P058",
@@ -547,7 +548,9 @@
   "title": "Onion-skin anchor frame",
   "detail": "Pin one chosen frame as a faint ghost while you line up the others.",
   "size": 2,
-  "source": "tasks/FUTURE_PLANS.md 1.5 A3; tasks/audits/launch_triage_20261114.md AN-11"
+  "source": "tasks/FUTURE_PLANS.md 1.5 A3; tasks/audits/launch_triage_20261114.md AN-11",
+  "wave": 1,
+  "status": "underway"
  },
  {
   "id": "P059",
@@ -555,7 +558,9 @@
   "title": "Sprite sheet from a video",
   "detail": "Pick frames from a clip, key out the background and pack them into a sheet.",
   "size": 5,
-  "source": "tasks/FUTURE_PLANS.md 1.5 A3; tasks/audits/launch_triage_20261114.md AN-11"
+  "source": "tasks/FUTURE_PLANS.md 1.5 A3; tasks/audits/launch_triage_20261114.md AN-11",
+  "wave": 1,
+  "status": "underway"
  },
  {
   "id": "P060",
@@ -571,7 +576,9 @@
   "title": "Undo history saved with the sheet",
   "detail": "Undo still works after you close and reopen a sprite project.",
   "size": 3,
-  "source": "tasks/INBOX.md 2026-09-10 (deliberately excluded for now)"
+  "source": "tasks/INBOX.md 2026-09-10 (deliberately excluded for now)",
+  "wave": 1,
+  "status": "underway"
  },
  {
   "id": "P062",
@@ -589,7 +596,7 @@
   "size": 3,
   "source": "tasks/audits/work_loss_20261110.md SP5 (parked)",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P064",

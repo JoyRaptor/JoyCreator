@@ -246,7 +246,7 @@ public final class MotionOrderParityTest {
     }
 
     /** Saves {@code p}, opens it in the real editor paused at {@code ms}; the preview once it holds still. */
-    private static Bitmap pausedPreview(Context app, FaditorProject p, long ms) throws Exception {
+    static Bitmap pausedPreview(Context app, FaditorProject p, long ms) throws Exception {
         assertTrue("the project saves", new ProjectStorage(app).save(p));
         Intent it = new Intent(app, FaditorEditorActivity.class)
                 .putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, p.getId());
@@ -345,7 +345,7 @@ public final class MotionOrderParityTest {
         return Bitmap.createBitmap(screen, at[0], at[1], size[0], size[1]);
     }
 
-    private static Bitmap small(Bitmap b) {
+    static Bitmap small(Bitmap b) {
         return Bitmap.createScaledBitmap(b.copy(Bitmap.Config.ARGB_8888, false), CW, CH, true);
     }
 

@@ -50,6 +50,8 @@ public final class OverlapMigration {
             tl.setRippleMode(mode);
         }
         tl.resyncAttachedVisualizers();
+        // STU-5h: the marks sidecar is not in the timeline; the editor moves them by this once (MarkerClockShift).
+        tl.noteClockChange(before, tl.captureClipStarts());
         return true;
     }
 }

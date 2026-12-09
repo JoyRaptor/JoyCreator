@@ -15,7 +15,7 @@ the job cards, `tasks/joybrush/ROADMAP.md`, `tasks/VISLAB_ROADMAP.md`, `tasks/TE
 PROGRESS / PARITY files and `tasks/BOARD.md`. Where a card's old checklist and the roadmap row disagreed, the newer
 roadmap row won.
 
-**Total open: 743 points**
+**Total open: 739 points**
 
 | Wing | Points |
 |---|---|
@@ -24,13 +24,13 @@ roadmap row won.
 | VisLab | 26 |
 | TextLab | 39 |
 | Avatar/puppets/SpriteLab | 81 |
-| Joybot | 87 |
+| Joybot | 85 |
 | Lobby/first-run | 39 |
-| FadCam freedom | 67 |
+| FadCam freedom | 65 |
 | Library/files/safety | 47 |
 | App-wide UI | 60 |
 | Play build | 10 |
-| **Total** | **743** |
+| **Total** | **739** |
 
 **Owner (needs the owner): 75 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 668.
@@ -222,7 +222,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CJ-6 | Phone check: SpriteLab key eyedropper after reorder/nudge (cloud run 47178348122) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
 | CJ-7 | Phone check: Library sprite clip loops on its card (cloud run 47179100287) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
 
-## Joybot (87)
+## Joybot (85)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -233,7 +233,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BOT2-b | Send the AI only the help that fits the question (about 56,000 characters today) | 3 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
 | BOT2-c | Each room's idea buttons on a phone | 2 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
 | BOT2-d | Joybot buttons in the Avatar room, Capture and the Library | 3 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
-| BOT2-e | Land the VisLab/TextLab wording fix (Joybot promised video-editing buttons); Flatten hint wording; Capture entry points in STATE | 2 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
 | BOT2-f | Mouse / S Pen hover look | 1 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
 | BOT3-a | Live free-model benchmark | 2 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker |
 | BOT3-b | Phone checks with a live model | 2 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker |
@@ -284,7 +283,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Video-less project: preview vs export size | 2 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (67)
+## FadCam freedom (65)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -300,7 +299,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FR2-c | Watermark and package-name decisions | 1 | [FREE-2](jobs/FREE-2_names_and_ids.md) | owner |
 | FR2-d | Watermark text and translations | 2 | [FREE-2](jobs/FREE-2_names_and_ids.md) | worker |
 | FLD-a | Note 9: motion-started take, Detect / loud marks, front and back as two files | 2 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
-| FLD-b | Land the "Two files" encoder fix after its Note 9 pass | 2 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-c | Does On sound need its own sensitivity | 2 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-d | Story Board: design page and build | 8 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-e | Multi-camera (a remote phone as a second camera): design page and build | 8 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
@@ -397,3 +395,4 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 - 2026-12-09 STU-7a motion blur on characters: Note 9 pictures match the emulator 0.00%: -3
 - 2026-12-09 STU-5i paused preview inside a dissolve differs from the export's blend frame (found by STU-7): +2
 - 2026-12-09 STU-7 video trails (12-08) and sped spine clip in true order (12-08) landed earlier; neither had a row: 0
+- 2026-12-09 FLD-b two-files encoder fix landed (emulator-proven: both files save; the Note 9 cannot run both cameras, it now says so plainly): -2; BOT2-e VisLab/TextLab Joybot wording fix landed (seen on screen; Note 9 greeting is the AI-connected one): -2

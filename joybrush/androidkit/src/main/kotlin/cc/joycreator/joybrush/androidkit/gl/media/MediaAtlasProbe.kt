@@ -239,9 +239,18 @@ internal object MediaAtlasProbe {
             report.put("atlasVsWindowPixels", atlasBad).put("scrambledVsWindowPixels", scrambledBad).put("pastePairsVsCopyPixels", pasteBad)
                 .put("bandedVsWindowPixels", bandedBad).put("catchUpVsWindowPixels", catchUpBad)
                 .put("brokenDetectedPixels", brokenSeen).put("nonvacuous", !vacuous)
+            // The admission's count (review E3) against what the GL says each engine holds (memoryReport leaves out the coarse
+            // water's mid-step pair and terrain, so coarse engines are not compared).
+            val ledger = org.json.JSONArray(); var ledgerBad = 0
+            for (e in engines) if (!e.coarseWater) {
+                val gl = JSONObject(e.memoryReport()).optLong("totalBytes", -1L); val counted = e.heldStoreBytes()
+                if (gl != counted) ledgerBad++
+                ledger.put(JSONObject().put("gl", gl).put("counted", counted).put("water", e.hasWater))
+            }
+            report.put("ledger", ledger).put("ledgerMismatches", ledgerBad)
             report.put("glError", GLES30.glGetError())
             report.put("pass", atlasBad == 0L && scrambledBad == 0L && pasteBad == 0L && bandedBad == 0L && catchUpBad == 0L && parkedBad == 0L && brokenSeen > 0L && !vacuous &&
-                (MediaLayerEngine.pasteBands < 2 || engines[2].pasteBandedSteps > 0L))
+                (MediaLayerEngine.pasteBands < 2 || engines[2].pasteBandedSteps > 0L) && ledgerBad == 0 && ledger.length() > 0)
         } catch (e: Throwable) {
             report.put("pass", false).put("error", e.toString()).put("at", e.stackTrace.take(8).joinToString(" < ") { "${it.fileName}:${it.lineNumber}" })
         } finally {

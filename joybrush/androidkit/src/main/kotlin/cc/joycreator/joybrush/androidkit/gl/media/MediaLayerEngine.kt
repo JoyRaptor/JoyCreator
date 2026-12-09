@@ -3,6 +3,7 @@ package cc.joycreator.joybrush.androidkit.gl.media
 import android.opengl.GLES30
 import cc.joycreator.joybrush.androidkit.gl.ShaderLibrary
 import cc.joycreator.joybrush.core.media.MediaAtlasDraw
+import cc.joycreator.joybrush.core.media.MediaAtlasMemory
 import cc.joycreator.joybrush.core.media.MediaAtlasPlacement
 import cc.joycreator.joybrush.core.media.MediaAtlasWater
 import cc.joycreator.joybrush.core.media.WaterParkPlan
@@ -424,6 +425,26 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
     /** Whether water targets exist: what [cc.joycreator.joybrush.core.layers.LayerBudget.windowFits] is told the window holds. */
     val hasWater: Boolean get() = wet != null
 
+    /** What [ensureWet] would make now, bakes included when not made yet (the admission before water, review E3). */
+    fun waterAddBytes(): Long = if (wet != null) 0L else
+        MediaAtlasMemory.waterBytes(w, h, wf, capInput) + (if (bakeTex == 0) MediaAtlasMemory.bakeBytes(w, h, fibres) else 0L)
+
+    /** What [wake] would make again ([w] x [h] are kept while asleep). */
+    fun wakeBytes(): Long = MediaAtlasMemory.dryBytes(w, h)
+
+    /** Every layer-shaped store this engine holds now, by its format: memoryReport's total without asking the GL. */
+    fun heldStoreBytes(): Long {
+        if (asleep || w == 0) return 0L
+        var b = MediaAtlasMemory.dryBytes(w, h)
+        if (delta != 0) b += MediaAtlasMemory.deltaBytes(w, h)
+        if (bakeTex != 0) b += MediaAtlasMemory.bakeBytes(w, h, fibres)
+        if (wet != null) b += MediaAtlasMemory.waterBytes(w, h, wf, capInputMade)
+        if (lookTex != 0) b += MediaAtlasMemory.lookBytes(w, h)
+        return b
+    }
+    /** [capInput] as it was when the input pairs were made (it decides their format). */
+    private var capInputMade = false
+
     /**
      * Releases the window's textures (the Lead's rule: the window is transient; the pen has been up and the water asleep
      * for a while, or the layer or screen changed). Everything worth keeping is in the stores already. [wake] makes them
@@ -513,6 +534,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         wetCopyFbo = IntArray(2) { if (it == 0) MediaTex.fbo(ws[0].w0, ws[0].w1, ws[0].flux, run) else MediaTex.fbo(ws[1].w0, ws[1].w1, ws[1].flux) }
         // Plane 1 holds two values (dS, the solubility weight): two half-float channels.
         // The second of each pair is (dS, solubility weight): two channels, unless the cap on a frame's dabs reads its third ([capInput]).
+        capInputMade = capInput
         inTex = IntArray(4) { if (it % 2 == 0 || capInput) MediaTex.make(ww, wh) else MediaTex.make(ww, wh, GLES30.GL_RG16F, GLES30.GL_RG, GLES30.GL_HALF_FLOAT) }
         inFbos = IntArray(2) { MediaTex.fbo(inTex[2 * it], inTex[2 * it + 1]) }
         for (f in wetCopyFbo) clearFbo(f)

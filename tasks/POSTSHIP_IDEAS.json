@@ -555,7 +555,8 @@
   "title": "Sprite sheet from a video",
   "detail": "Pick frames from a clip, key out the background and pack them into a sheet.",
   "size": 5,
-  "source": "tasks/FUTURE_PLANS.md 1.5 A3; tasks/audits/launch_triage_20261114.md AN-11"
+  "source": "tasks/FUTURE_PLANS.md 1.5 A3; tasks/audits/launch_triage_20261114.md AN-11",
+  "status": "underway"
  },
  {
   "id": "P060",
@@ -563,7 +564,8 @@
   "title": "Swipeable panes on the phone",
   "detail": "Swipe between SpriteLab's panes to fit everything on a phone.",
   "size": 3,
-  "source": "tasks/FUTURE_PLANS.md 1.5 A3; tasks/INBOX.md 09-11"
+  "source": "tasks/FUTURE_PLANS.md 1.5 A3; tasks/INBOX.md 09-11",
+  "status": "underway"
  },
  {
   "id": "P061",
@@ -589,7 +591,7 @@
   "size": 3,
   "source": "tasks/audits/work_loss_20261110.md SP5 (parked)",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P064",

@@ -329,7 +329,8 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                 @Override public View joybotButton() { return joybotButton; }
             });
         }
-        if (!joybotOpen) return;
+        // P063 (SP5): a Joybot job that finished while this room was away changed the file too, with no chat opened from here.
+        if (!joybotOpen) { reloadAfterJoybot(); return; }
         joybotOpen = false;
         long wrote = com.fadcam.ui.faditor.ai.joybot.JoybotStorage.writes() - joybotWritesAtOpen;
         com.fadcam.FLog.i("SpriteLab", "back from Joybot: " + wrote + " write(s)");
@@ -348,8 +349,11 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
     private void reloadAfterJoybot() {
         if (isNewSheet || project == null || sheet == null) return;
         FaditorProject reloaded = storage.load(project.getId());
-        if (reloaded == null || storage.toJson(reloaded).equals(storage.toJson(project))) {
-            com.fadcam.FLog.i("SpriteLab", "Joybot reload skipped: " + (reloaded == null ? "unreadable" : "file same as held copy"));
+        SheetReloadDecision.Verdict verdict = SheetReloadDecision.decide(isNewSheet, labDirty,
+                storage.toJson(project), reloaded == null ? null : storage.toJson(reloaded));
+        if (verdict != SheetReloadDecision.Verdict.RELOAD) {
+            // KEEP_MINE: unsaved edits here win; the next save keeps a copy of the file it replaces.
+            com.fadcam.FLog.i("SpriteLab", "Joybot reload skipped: " + verdict);
             return;
         }
         SpriteSheet fresh = reloaded.spriteSheetById(sheet.getId());
@@ -586,7 +590,9 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         root.addView(divider, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, (int) (9 * d)));
 
-        benchScroll = new ScrollView(this);
+        // P060: swipe sideways on the bench to turn to the next or previous pane (Slice, Play, Clips, Out).
+        benchScroll = new SwipePaneScroll(this, new String[]{"slice", "play", "clips", "out"},
+                () -> labSection, this::showSection, () -> scrubHeld || clipDragFrom >= 0);
         benchScroll.setVerticalScrollBarEnabled(false);
         benchBody = new LinearLayout(this);
         benchBody.setOrientation(LinearLayout.VERTICAL);

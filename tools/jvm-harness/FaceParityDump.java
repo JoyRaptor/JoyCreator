@@ -157,6 +157,8 @@ public class FaceParityDump {
                     : i < 28 ? FaceEngineTest.body(0, 0.03f, 18, 0.005f, 1.2f, 0.03f, 0.95f)
                     : i < 40 ? FaceEngineTest.body(0.1f, 0.1f, 0, 0, 1, 0, 0.2f)
                     : FaceEngineTest.body(0.045f, 0.1f, -10, 0, 0.9f, -0.04f, 0.95f);
+            // SHR-b: one ear hidden with the head tipped (the ears' middle from the eyes' slope)
+            if (i >= 50) bodies[i][com.fadcam.ui.faditor.avatar.face.ShoulderStage.EAR_L * 3 + 2] = 0.1f;
         }
         JsonArray sframes = new JsonArray();
         for (int pass = 0; pass < 3; pass++) {

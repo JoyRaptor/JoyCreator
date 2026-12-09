@@ -85,6 +85,7 @@ public class LibraryFragment extends BaseFragment {
     }
 
     private final LibraryFilter filter = new LibraryFilter();
+    private final LibraryLock lock = new LibraryLock();
     private NewProjectFlow newProject;
     private int gridFloor;
     /** The Recordings sub-filter (which recorder), or null for all recordings. */
@@ -235,6 +236,8 @@ public class LibraryFragment extends BaseFragment {
         previousSoftInputMode = w.getAttributes().softInputMode;
         w.setSoftInputMode((previousSoftInputMode & ~android.view.WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST)
                 | android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        // App lock first (12-09): recordings stay hidden until unlocked.
+        if (!lock.admit(this, this::reload)) return;
         // Read again on every return: a project edited, a drawing saved, a file shared in.
         reload();
     }
@@ -507,12 +510,11 @@ public class LibraryFragment extends BaseFragment {
     /** A picture copied in another app goes where a share goes; with none, say what to do instead. */
     private void pastePicture() {
         android.net.Uri u = ClipboardPicture.find(requireContext());
-        if (u == null) {
+        // A copied picture Android will not hand over (rare) reads to the person like an empty clipboard.
+        if (u == null || !ClipboardPicture.fileIt(requireActivity(), u)) {
             JoyToast.selectFirst(requireContext(), R.string.library_paste_nothing,
                     android.widget.Toast.LENGTH_LONG).show();
-            return;
         }
-        ClipboardPicture.fileIt(requireActivity(), u);
     }
 
     /** Out to a classic screen: the overlay closes and its tab shows. */

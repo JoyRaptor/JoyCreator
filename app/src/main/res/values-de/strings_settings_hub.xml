@@ -134,4 +134,17 @@
     <string name="settingshub_classic">Klassische Einstellungen</string>
     <string name="settingshub_classic_desc">Der bisherige Einstellungsbildschirm, bis sich dieser neue eingespielt hat</string>
     <string name="settingshub_classic_names">klassisch, alt, früher, bisherig, fadcam, mini-apps</string>
+    <!-- UI1-g: hand-off animation and lobby pictures rows -->
+    <string name="settingshub_handoff">Übergabe-Animation</string>
+    <string name="settingshub_handoff_desc">Joybot trägt deine Arbeit von einem Raum in den nächsten. Aus: Räume öffnen sich sofort.</string>
+    <string name="settingshub_handoff_names">übergabe, hand-off, handoff, animation, tragen, senden, zwischen räumen wechseln, übergang, joybot, bewegung</string>
+    <string name="settingshub_lobby_pictures">Lobby-Bilder</string>
+    <string name="settingshub_lobby_pictures_desc">Was die große Karte in der Lobby aus jedem Raum abspielt.</string>
+    <string name="settingshub_lobby_pictures_names">lobby, held, karte, vorschau, bewegtes bild, clip, video, animation, bewegung, standbild, scharf, klassisch</string>
+    <string name="settingshub_lobby_pictures_sharp">Scharf</string>
+    <string name="settingshub_lobby_pictures_sharp_hint">Ein kurzer, flüssiger Clip deiner neuesten Arbeit in voller Schärfe</string>
+    <string name="settingshub_lobby_pictures_classic">Klassisch</string>
+    <string name="settingshub_lobby_pictures_classic_hint">Die früheren kleinen bewegten Bilder und das langsame Gleiten</string>
+    <string name="settingshub_lobby_pictures_still">Standbild</string>
+    <string name="settingshub_lobby_pictures_still_hint">Ein Bild deiner neuesten Arbeit, das sich nie bewegt</string>
 </resources>

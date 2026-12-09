@@ -134,4 +134,17 @@
     <string name="settingshub_classic">Klassikalised seaded</string>
     <string name="settingshub_classic_desc">Eelmine seadete ekraan, hoitud seni, kuni see uus sisse elab</string>
     <string name="settingshub_classic_names">klassikaline, vana, pärand, eelmine, fadcam, miniäppid</string>
+    <!-- UI1-g: hand-off animation and lobby pictures rows -->
+    <string name="settingshub_handoff">Üleandmise animatsioon</string>
+    <string name="settingshub_handoff_desc">Joybot kannab sinu töö ühest toast teise. Väljas: toad avanevad kohe.</string>
+    <string name="settingshub_handoff_names">üleandmine, animatsioon, kandma, saatma, toast tuppa, üleminek, joybot, liikumine, hand-off, handoff</string>
+    <string name="settingshub_lobby_pictures">Fuajee pildid</string>
+    <string name="settingshub_lobby_pictures_desc">Mida fuajee suur kaart igast toast esitab.</string>
+    <string name="settingshub_lobby_pictures_names">fuajee, kaart, eelvaade, liikuv pilt, klipp, video, animatsioon, liikumine, liikumatu, terav, klassikaline</string>
+    <string name="settingshub_lobby_pictures_sharp">Terav</string>
+    <string name="settingshub_lobby_pictures_sharp_hint">Lühike sujuv klipp sinu viimasest tööst täies teravuses</string>
+    <string name="settingshub_lobby_pictures_classic">Klassikaline</string>
+    <string name="settingshub_lobby_pictures_classic_hint">Varasemad väikesed liikuvad pildid ja aeglane triiv</string>
+    <string name="settingshub_lobby_pictures_still">Liikumatu</string>
+    <string name="settingshub_lobby_pictures_still_hint">Pilt sinu viimasest tööst, mis ei liigu kunagi</string>
 </resources>

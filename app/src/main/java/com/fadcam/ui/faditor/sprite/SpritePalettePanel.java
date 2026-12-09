@@ -79,6 +79,9 @@ public class SpritePalettePanel extends FrameLayout {
          *  performance onto the item. Chip shows only when a rig is linked. */
         default void onRecordPerformance(@NonNull SpriteOverlayItem item) {}
 
+        /** FACE-1: hold Record to choose which parts of the face a take records (a pass). */
+        default void onChooseRecordParts(@NonNull SpriteOverlayItem item) {}
+
         /** True while {@code item} is the one being recorded (chip state). */
         default boolean isRecordingPerformance(@NonNull SpriteOverlayItem item) {
             return false;
@@ -729,6 +732,10 @@ public class SpritePalettePanel extends FrameLayout {
                 if (rec) tint(perf, SpriteTheme.LIVE);
                 else if (selected.hasAvatarPerformance()) tint(perf, SpriteTheme.ACCENT_OUT);
                 perf.setOnClickListener(v -> callback.onRecordPerformance(selected));
+                if (!rec) {
+                    describe(perf, R.string.face_pass_record_hover);
+                    perf.setOnLongClickListener(v -> { callback.onChooseRecordParts(selected); return true; });
+                }
                 toggles.addView(perf, chipLp());
                 TextView sweep = ichip("film", SpriteTheme.DIM);
                 describe(sweep, R.string.lane_a_sprite_sweep);

@@ -6341,12 +6341,23 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
             markerState.points.clear(); markerState.points.addAll(reconciled);
         }
+        // STU-5h: the project moved onto the overlap clock as it loaded (OverlapMigration); the marks were left at
+        // their old times, up to a blend late after each transition. They follow the footage once, both sidecars
+        // and the project are saved now, so the next open neither migrates nor moves them again.
+        java.util.Map<String, Long>[] clockChange = project.getTimeline().takeClockChange();
+        boolean marksFollowedClock = clockChange != null
+                && com.fadcam.ui.faditor.markers.MarkerClockShift.apply(markerState, clockChange[0], clockChange[1]);
         regionDraft.clear();
         refreshRegionChip();
         markerState.normalize(markerDurationMs());
         java.util.List<Long> canonicalOffsets = new java.util.ArrayList<>();
         for (com.fadcam.ui.faditor.markers.MarkerWorkspace.Point p : markerState.sortedPoints()) canonicalOffsets.add(p.timeMs);
         project.setBookmarksMs(canonicalOffsets);
+        if (marksFollowedClock) {
+            com.fadcam.ui.faditor.markers.MarkerWorkspaceStore.save(markerDir, markerState);
+            com.fadcam.ui.faditor.project.BookmarkStore.save(markerDir, canonicalOffsets);
+            saveProjectNow();
+        }
         editorTimeline.setMarkerFrameRate(projectFps());
         editorTimeline.setMarkerWorkspace(markerState);
         editorTimeline.setMarkerInteractionListener(new EditorTimelineView.MarkerInteractionListener() {
@@ -12462,6 +12473,24 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     });
     }
 
+    /**
+     * W1-P018: hand the report shown in the details dialog to Android's share sheet. Nothing leaves without the
+     * person tapping Send and then choosing where it goes (mail, a chat, a note); the app never uploads it itself.
+     * Exactly the text the dialog shows is what is sent.
+     */
+    private void sendExportFailureReport(@NonNull String report) {
+        try {
+            android.content.Intent send = new android.content.Intent(android.content.Intent.ACTION_SEND);
+            send.setType("text/plain");
+            send.putExtra(android.content.Intent.EXTRA_SUBJECT, getString(R.string.studio_ui_send_report_subject));
+            send.putExtra(android.content.Intent.EXTRA_TEXT, report);
+            startActivity(android.content.Intent.createChooser(send, getString(R.string.studio_ui_send_report)));
+        } catch (Exception e) {
+            FLog.e(TAG, "Could not open the share sheet for the failure report: " + e);
+            JoyToast.error(this, R.string.studio_ui_send_report_failed, android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+
     private void exportUiOnError(@Nullable String errorMessage) {
         exportUiOnError(errorMessage, null);
     }
@@ -12561,7 +12590,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         b.setNeutralButton(R.string.studio_ui_details, (dlg, w) -> {
                             StudioDialog.builder(FaditorEditorActivity.this)
                                     .setTitle(R.string.studio_ui_export_error_details)
-                                    .setMessage(report)
+                                    .setMessage(report + "\n\n" + getString(R.string.studio_ui_send_report_note))
+                                    .setNeutralButton(R.string.studio_ui_send_report, (d3, w3) -> sendExportFailureReport(report))
                                     .setPositiveButton(R.string.studio_ui_copy, (d2, w2) -> {
                                         android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
                                         if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("Export error", report));
@@ -28410,6 +28440,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
 
             @Override
+            public void onChooseRecordParts(@NonNull com.fadcam.ui.faditor.sprite.SpriteOverlayItem item) {
+                chooseRecordParts();
+            }
+
+            @Override
             public boolean isRecordingPerformance(
                     @NonNull com.fadcam.ui.faditor.sprite.SpriteOverlayItem item) {
                 return perfRecordBus != null && item == perfRecordItem;
@@ -28602,7 +28637,43 @@ public class FaditorEditorActivity extends AppCompatActivity {
     @Nullable private com.fadcam.ui.faditor.sprite.SpriteOverlayItem perfRecordItem;
     @Nullable private com.fadcam.ui.faditor.avatar.AvatarParamTrack perfRecordTrack;
     @Nullable private com.fadcam.ui.faditor.avatar.AvatarParamTrack perfRecordBefore;
+    /** FACE-1: the take is written as a pass: only the stretch recorded, only {@link #perfLanes}; the rest is kept. */
+    @Nullable private com.fadcam.ui.faditor.avatar.face.FacePass perfRecordPass;
+    /** The parts a take records (hold Record to choose); all of them by default. */
+    @NonNull private final java.util.Set<String> perfLanes = new java.util.LinkedHashSet<>(PERF_LANES);
+    private static final java.util.List<String> PERF_LANES = java.util.Arrays.asList(
+            com.fadcam.ui.faditor.avatar.face.FaceSignals.LANE_HEAD, com.fadcam.ui.faditor.avatar.face.FaceSignals.LANE_MOUTH,
+            com.fadcam.ui.faditor.avatar.face.FaceSignals.LANE_MOOD, com.fadcam.ui.faditor.avatar.face.FaceSignals.LANE_BLINK,
+            com.fadcam.ui.faditor.avatar.face.FaceSignals.LANE_LEAN);
     private static final int RC_PERF_CAMERA = 4022;
+
+    /** Hold Record: tick the parts a take records; the parts left unticked keep what the take has. */
+    private void chooseRecordParts() {
+        final int[] names = {R.string.face_pass_head, R.string.face_pass_mouth, R.string.face_pass_mood,
+                R.string.face_pass_blink, R.string.face_pass_lean};
+        CharSequence[] labels = new CharSequence[names.length];
+        final boolean[] on = new boolean[names.length];
+        for (int i = 0; i < names.length; i++) {
+            labels[i] = getString(names[i]);
+            on[i] = perfLanes.contains(PERF_LANES.get(i));
+        }
+        StudioDialog.builder(this)
+                .setTitle(R.string.face_pass_title)
+                .setMessage(R.string.face_pass_message)
+                .setMultiChoiceItems(labels, on, (d, which, checked) -> on[which] = checked)
+                .setPositiveButton(android.R.string.ok, (d, w) -> {
+                    java.util.Set<String> next = new java.util.LinkedHashSet<>();
+                    for (int i = 0; i < on.length; i++) if (on[i]) next.add(PERF_LANES.get(i));
+                    if (next.isEmpty()) {
+                        JoyToast.warn(this, R.string.face_pass_none, Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    perfLanes.clear();
+                    perfLanes.addAll(next);
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
 
     /** Per-frame sampler: bus snapshot → track at item-local playhead ms. The
      *  item's live track IS the growing one, so the replay renderer shows the
@@ -28622,6 +28693,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             long localMs = perfRecordItem.toLocalMs(lastPlayheadAbsoluteMs);
             if (p != null && localMs >= 0) {
                 perfRecordTrack.add(localMs, p);
+                if (perfRecordPass != null) perfRecordPass.add(localMs, p);
                 if (spriteOverlayView != null) spriteOverlayView.invalidate();
             }
             if (spriteOverlayView != null) spriteOverlayView.postOnAnimation(this);
@@ -28668,6 +28740,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
         perfRecordItem = item;
         perfRecordBefore = item.getAvatarTrack();
         perfRecordTrack = new com.fadcam.ui.faditor.avatar.AvatarParamTrack();
+        // Every part ticked: a whole-take pass (breathing and the rig's own drivers too), so recording the whole item is
+        // the old whole take; recording part of it keeps the rest of the old take.
+        java.util.Set<String> lanes = new java.util.HashSet<>(perfLanes);
+        boolean everything = lanes.containsAll(PERF_LANES);
+        if (everything) lanes.add(com.fadcam.ui.faditor.avatar.face.FaceSignals.LANE_POINTS);
+        perfRecordPass = new com.fadcam.ui.faditor.avatar.face.FacePass(perfRecordBefore, lanes, everything);
         item.setAvatarTrack(perfRecordTrack); // live feedback via the replay renderer
         if (spriteOverlayView != null) spriteOverlayView.resetAvatarPuppet(item.getId());
         perfRecordBus = new com.fadcam.ui.faditor.avatar.TrackingDriverBus();
@@ -28690,10 +28768,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (playerManager != null && playerManager.isPlaying()) playerManager.pause();
         final com.fadcam.ui.faditor.sprite.SpriteOverlayItem item = perfRecordItem;
         final com.fadcam.ui.faditor.avatar.AvatarParamTrack before = perfRecordBefore;
-        final com.fadcam.ui.faditor.avatar.AvatarParamTrack after = perfRecordTrack;
+        final com.fadcam.ui.faditor.avatar.face.FacePass pass = perfRecordPass;
+        // FACE-1: the pass written into the old take (only the stretch recorded, only the parts chosen).
+        final com.fadcam.ui.faditor.avatar.AvatarParamTrack after =
+                pass == null || pass.isEmpty() ? perfRecordTrack : pass.finish();
         perfRecordItem = null;
         perfRecordTrack = null;
         perfRecordBefore = null;
+        perfRecordPass = null;
         if (item == null) return;
         if (after == null || after.isEmpty()) {
             item.setAvatarTrack(before); // nothing captured — keep the prior take
@@ -45936,6 +46018,15 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final String before = captureEditorUndoSnapshot();
         if (overlap) com.fadcam.ui.faditor.model.OverlapMigration.on(tl);
         else com.fadcam.ui.faditor.model.OverlapMigration.off(tl);
+        // STU-5h: the marks move with the footage too, inside this same step (the snapshot holds the marks, so one
+        // Undo puts them back with the clips).
+        java.util.Map<String, Long>[] clockChange = tl.takeClockChange();
+        if (clockChange != null && markerState != null && project.getId().equals(markerProjectId)) {
+            com.fadcam.ui.faditor.markers.MarkerWorkspace.State movedMarks = markerState.copy();
+            if (com.fadcam.ui.faditor.markers.MarkerClockShift.apply(movedMarks, clockChange[0], clockChange[1])) {
+                applyMarkerState(movedMarks);
+            }
+        }
         undoManager.recordSnapshotStep(getString(R.string.studio_settings_overlap_title), before);
         if (editorTimeline != null) {
             editorTimeline.setTimeline(tl, selectedClipIndex);

@@ -365,6 +365,21 @@ public class SceneTest {
         double[] pu = FramePlan.push(clr, shortA, 411, 600, false, btnTop, false);
         ok(clr.h < wide.h && Math.abs(clr.w / clr.h - 16.0 / 9) < 1e-9 && clr.bottom() + pu[1] <= btnTop - FramePlan.GAP + 1e-9, "36 a wide frame the push cannot clear is made smaller, keeping its shape, and ends above the buttons");
         ok(FramePlan.clear(wide, shortA, 411, 600, false, 560, false) == wide && FramePlan.clear(wide, shortA, 411, 600, false, Double.NaN, false) == wide, "36 a frame that already clears them keeps its size");
+        // AVA-r (12-09): measured on the Note 9 shot PHONE_12 (12 px at 1.5 px/dp) and the pilot's PILOT_12 (16 px at 2 px/dp): both 8 dp from the left edge.
+        // SceneUi's own composition (area with its 8 dp margin, fit, clear, push) must never leave the picture closer to the edge than that.
+        boolean margin = true;
+        for (double ar : ars) {
+            for (double w : new double[]{360, 411, 480}) {
+                FramePlan.Rect mar0 = FramePlan.area(w, 640, plant.equals("flush") ? 0 : 8, 8, 52, 28);
+                boolean msd = FramePlan.side(ar, mar0, false);
+                for (double from : new double[]{Double.NaN, msd ? w - 92 : 640 - 85}) {
+                    FramePlan.Rect mfr = FramePlan.clear(FramePlan.fit(mar0, ar, false), mar0, w, 640, msd, from, true);
+                    double[] mdd = FramePlan.push(mfr, mar0, w, 640, msd, from, true);
+                    margin &= mfr.x + mdd[0] >= 8 - 1e-9;
+                }
+            }
+        }
+        ok(margin, "AVA-r the scene picture keeps the pilot's 8 dp from the left edge, whatever the shape, width or strip");
         FramePlan.Glide g = new FramePlan.Glide();
         double[] g0 = g.to(-40, 0, 1 / 30.0), g1 = g.to(-40, 0, 1 / 30.0);
         ok(g0[0] == -40, "9 the first frame lands where it should (no glide from nowhere)");
@@ -750,7 +765,7 @@ public class SceneTest {
     }
 
     public static void main(String[] a) throws Exception {
-        String[] plants = {"depth", "clamp", "undo", "follow", "lane", "filetake", "air", "shrink", "framefold", "shotkeep", "order", "s1", "s2", "s4", "studioframe", "stagewalk", "voicelen", "voicedrop", "s13", "s3", "watch", "camlane", "cuthold", "sway", "haze", "canvas", "edgepace", "edgelim", "edgeback", "waitside"};
+        String[] plants = {"depth", "clamp", "undo", "follow", "lane", "filetake", "air", "shrink", "framefold", "shotkeep", "order", "s1", "s2", "s4", "studioframe", "stagewalk", "voicelen", "voicedrop", "s13", "s3", "watch", "camlane", "cuthold", "sway", "haze", "canvas", "edgepace", "edgelim", "edgeback", "waitside", "flush"};
         plant = "";
         run();
         int cleanFail = fail, cleanPass = pass;

@@ -55,14 +55,25 @@ public final class ClipboardPicture {
         return at < 0 ? null : clip.getItemAt(at).getUri();
     }
 
-    /** File the picture the way a share does. */
-    public static void fileIt(@NonNull Activity a, @NonNull Uri picture) {
+    /**
+     * Intent action for a pasted picture handed to {@code ShareInActivity} inside this app. Not ACTION_SEND: Android
+     * turns a SEND's stream into a "grant read" request, and a link this app only borrowed from the clipboard cannot be
+     * granted on, so the start threw a SecurityException and closed the app (test Fold, 12-09). The share screen runs in
+     * this same app, which already holds the clipboard's read permission: nothing needs granting.
+     */
+    public static final String ACTION_PASTE_PICTURE = "cc.joycreator.action.PASTE_PICTURE";
+
+    /** File the picture the way a share does. False if Android refused to hand it over (nothing changed). */
+    public static boolean fileIt(@NonNull Activity a, @NonNull Uri picture) {
         Intent in = new Intent(a, com.fadcam.joyfolder.studio.ShareInActivity.class);
-        in.setAction(Intent.ACTION_SEND);
+        in.setAction(ACTION_PASTE_PICTURE);
         in.setType("image/*");
         in.putExtra(Intent.EXTRA_STREAM, picture);
-        in.setClipData(ClipData.newRawUri("picture", picture));
-        in.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        a.startActivity(in);
+        try {
+            a.startActivity(in);
+            return true;
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 }

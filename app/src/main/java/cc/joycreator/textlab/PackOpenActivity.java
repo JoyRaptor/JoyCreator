@@ -28,10 +28,39 @@ import java.util.Map;
  */
 public final class PackOpenActivity extends Activity {
 
+    /** P092: the pack manager's Update on a row asks for a file first; {@link #EXTRA_PACK_ID} says which pack it must be. */
+    public static final String ACTION_PICK_UPDATE = "com.fadcam.action.PICK_PACK_UPDATE";
+    public static final String EXTRA_PACK_ID = "pack_id";
+    private static final int REQ_PICK = 41;
+    @Nullable private String expectedId;
+
     @Override
     protected void onCreate(@Nullable Bundle state) {
         super.onCreate(state);
-        Uri uri = uriOf(getIntent());
+        expectedId = getIntent() == null ? null : getIntent().getStringExtra(EXTRA_PACK_ID);
+        if (getIntent() != null && ACTION_PICK_UPDATE.equals(getIntent().getAction())) {
+            if (state != null) return;   // turned while the picker was open: its result still arrives
+            Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+            try {
+                startActivityForResult(pick, REQ_PICK);
+            } catch (RuntimeException e) {
+                finish();
+            }
+            return;
+        }
+        begin(uriOf(getIntent()));
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, @Nullable Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request != REQ_PICK) return;
+        Uri picked = result == RESULT_OK && data != null ? data.getData() : null;
+        if (picked == null) finish();
+        else begin(picked);
+    }
+
+    private void begin(@Nullable Uri uri) {
         if (uri == null) {
             finish();
             return;
@@ -71,6 +100,7 @@ public final class PackOpenActivity extends Activity {
                 // Turned or closed while the pack was read: this screen is gone and cannot show a dialog.
                 if (isFinishing() || isDestroyed()) return;
                 if (got == null) say(getString(R.string.textlab_pack_not_openable, why));
+                else if (expectedId != null && !expectedId.equals(got.pack.id)) say(getString(R.string.packs_update_other_pack, got.pack.name));
                 else ask(got, change, haveVersion);
             });
         });

@@ -4,6 +4,29 @@
 
 > **Owner, 2026-12-06:** the "Avatar only until 12-11" pause is **lifted** (new account, full speed on all of Joy Creator). Any "after 11 Dec" / "after 12-11" in this card or in its side branch's resume note no longer applies: resume now. The session that held this job is gone and its BOARD claim was released; claim it afresh. Where it stopped: [move triage](../audits/MOVE_TRIAGE_20261206.md).
 
+## 12-09 (Sonnet 5.5, push session)
+
+- The Flogger keep rule is on `joy-creator` (`app/proguard-rules.pro`); the 12-06 Note 9 check passed. The "Next" paragraph below is history.
+- SH1-d (storage without all-files access): checked by reading only: the Play manifest removes `MANAGE_EXTERNAL_STORAGE`
+  (`app/src/play/AndroidManifest.xml`). **Owed after the rush:** a Note 9 pass of the Joy Creator folder pick and a save/open
+  on the installed Play build.
+- W1-P018 landed (a64973415): Send button on the export-failure details; the Play bundle compiles in the cloud. Phone check
+  of the dialog owed after the rush (needs a failing export).
+- **SH1-c, the 200 MB check: 🔴 over the limit.** Play bundle from `joy-creator` @ 12-09 (run 48389068961, `check_play_bundle.py` passed):
+  `app-play-release.aab` **293.6 MB**; base module 292.8 MB, so an arm64 phone's download is about 290 MB against Play's 200 MB.
+  Where it goes (compressed): `joybrush/assets` **210.9 MB** (149 MB png + 62 MB jpg: the 40 full-size papers and brush
+  art), arm64 native libraries 32.4 MB, code 14.0 MB, MediaPipe models 8.3 MB, resources 6.7 MB, Joybot 5.4 MB, models 4.5 MB,
+  everything else under 3 MB each. The 11-14 bundle was 106 MB: the papers grew it.
+- **Ship-time step (owner ruling, 12-09 via the orchestrator): trim papers (S21) + move the extras into a downloadable pack;
+  base under 200 MB.** Until ship every paper stays in the app at full polish so the owner sees them all on his phone; nothing
+  in the app changes for the size now. The extras pack is the start of a future packs store on the website. Trim proposal:
+  [paper wrap-up](../design/PAPER-size-options.html) (205.7 -> 29.1 MB).
+- A Play Asset Delivery attempt was built and **cancelled** (not landed): branch `claude/pad-assets-1209` (parked, never merge
+  as is) moved `joybrush/assets` into an install-time `:joyassets` pack, with the loader reading the jar first and Android assets
+  second (`PackagedAssets`), and `check_play_bundle.py` failing a base of 200 MB or more. The one cloud build died on a Maven
+  Central 429, so it never produced a bundle. Reusable at ship time for the extras pack; `check_play_bundle.py`'s limit check is
+  on that branch only.
+
 ## 12-06: Detect does not start in the shrunk Play build (FIXED, landed 12-06)
 
 Found 12-05 (old account): in the R8-shrunk release build Smart Detection fails with

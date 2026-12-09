@@ -133,4 +133,17 @@
     <string name="settingshub_classic">Pengaturan klasik</string>
     <string name="settingshub_classic_desc">Layar pengaturan sebelumnya, disimpan sampai yang ini terasa pas</string>
     <string name="settingshub_classic_names">klasik, lama, warisan, sebelumnya, fadcam, mini apps</string>
+    <!-- UI1-g: hand-off animation and lobby pictures rows -->
+    <string name="settingshub_handoff">Animasi serah terima</string>
+    <string name="settingshub_handoff_desc">Joybot membawa karyamu dari satu ruang ke ruang berikutnya. Mati: ruang langsung terbuka.</string>
+    <string name="settingshub_handoff_names">serah terima, animasi, membawa, mengirim, pindah ruang, transisi, joybot, gerak, hand-off, handoff</string>
+    <string name="settingshub_lobby_pictures">Gambar lobi</string>
+    <string name="settingshub_lobby_pictures_desc">Apa yang diputar kartu besar di lobi dari tiap ruang.</string>
+    <string name="settingshub_lobby_pictures_names">lobi, kartu, pratinjau, gambar bergerak, klip, video, animasi, gerak, diam, tajam, klasik</string>
+    <string name="settingshub_lobby_pictures_sharp">Tajam</string>
+    <string name="settingshub_lobby_pictures_sharp_hint">Klip singkat yang mulus dari karya terbarumu dengan ketajaman penuh</string>
+    <string name="settingshub_lobby_pictures_classic">Klasik</string>
+    <string name="settingshub_lobby_pictures_classic_hint">Gambar bergerak kecil yang lama dan gerakan melayang yang lambat</string>
+    <string name="settingshub_lobby_pictures_still">Diam</string>
+    <string name="settingshub_lobby_pictures_still_hint">Gambar karya terbarumu yang tidak pernah bergerak</string>
 </resources>

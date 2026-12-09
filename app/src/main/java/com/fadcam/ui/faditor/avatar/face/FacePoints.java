@@ -136,6 +136,22 @@ public final class FacePoints {
         return out;
     }
 
+    /** The raw face's names for the mouth corners' lift: "Left" is the picture's left (the person's right), as the eyes. */
+    public static final String LIFT_LEFT = "mouthCornerLiftLeft", LIFT_RIGHT = "mouthCornerLiftRight";
+    /** The mouth corners: the person's right (the picture's left), then their left. */
+    static final int[] MOUTH_CORNERS = {61, 291};
+
+    /**
+     * How far each mouth corner has risen from the neutral face, in the head's own frame (face-size units, + = up), so a
+     * turned or nodding head lifts neither. The tracker reads a half smile on both corners almost alike (the owner's
+     * Note 9, 11-22); the points do not. {picture's left corner (the person's right), picture's right}, or null.
+     */
+    @Nullable
+    public static float[] cornerLifts(@Nullable float[] rest, @Nullable float[] now) {
+        float[] off = offsets(rest, now, MOUTH_CORNERS, 1);
+        return off == null ? null : new float[]{-off[1], -off[3]};
+    }
+
     private static double dist(float[] p, int a, int b) {
         double dx = p[a * 3] - p[b * 3], dy = p[a * 3 + 1] - p[b * 3 + 1], dz = p[a * 3 + 2] - p[b * 3 + 2];
         return Math.sqrt(dx * dx + dy * dy + dz * dz);

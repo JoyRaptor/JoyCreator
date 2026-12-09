@@ -100,4 +100,8 @@
     <string name="studio_ui_paste_srt_webvtt_or_mm_ss">Colle du SRT, du WebVTT ou des lignes horodatées [mm:ss]</string>
     <string name="studio_ui_m_ss">m:ss</string>
     <string name="studio_ui_rename_transcript">Renommer la transcription</string>
+    <string name="studio_ui_send_report">Envoyer le rapport</string>
+    <string name="studio_ui_send_report_subject">Rapport de problème d\'export Joy Creator</string>
+    <string name="studio_ui_send_report_note">Seul le texte ci-dessus est partagé, et seulement après que vous avez choisi la destination. L\'appli ne téléverse rien d\'elle-même.</string>
+    <string name="studio_ui_send_report_failed">Impossible d\'ouvrir le partage. Utilisez Copier.</string>
 </resources>

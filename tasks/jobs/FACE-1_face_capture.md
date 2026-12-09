@@ -398,7 +398,8 @@ may be the tracker's view from below rather than a frown; changed afterwards (th
 - [x] Blinks from the lids: the owner on the Note 9 (pilot in Chrome), 11-22: "blinks look good now. winks work too now."
 - [x] The phone build with the lids (`54e968522`, cloud-built) installed on the Note 9 over the old app (11-22, 16:53, no uninstall); on the bench (Avatar Studio, 🙂 Face test) the owner: "Blinks look great". The later near and lean changes are not in that build yet.
 - [x] Face pins round 2 with his face on the Note 9 (11-22): Live, Pick with the frozen face, a mouth-corner pin pulling on a smile with the head turned, Strength, Remove, Plain map, Face pins in Set up. The owner: "All worked".
-- [ ] A one-sided smile from the mouth corners on the points, as the lids now are (the tracker reads both corners alike).
+- [x] A one-sided smile from the mouth corners on the points, as the lids now are (the tracker reads both corners alike).
+      Built 12-09 (below); a real half smile on the Note 9 is owed.
 - [x] Walking by your face (owner's idea, 11-22): built by the walk-stage session, landed `31b23d449` (Perform, Walking: "Walk with your face", three tick boxes; reads `leanX`, `near`, `face`). Not yet tried with a real face.
 - [ ] The camera's new signals in the pilot's links list (idea 3), and a fire emitter part if he wants one.
 - [ ] The AVA-1 lead adds the pilot hook, and the owner tries the pilot's face on the PC page.
@@ -406,12 +407,19 @@ may be the tracker's view from below rather than a frown; changed afterwards (th
       04fa621b6): the Face chip and face row, Walk with your face, Puff, Check directions, face pins in Set up, the
       mask; his take played into the real room on the cloud emulator (`AvatarFaceReplayTest`, run 46098593937). Not on a
       phone yet. The masked mouth and teeth layers (his 11-22 idea) are still not a rig part.
-- [ ] `VideoFaceSweeper` ("From video" in Studio) still writes the old raw values; move it onto the face stage so
-      a take from a clip and a live take speak the same names.
+- [x] `VideoFaceSweeper` ("From video" in Studio) still writes the old raw values; move it onto the face stage so
+      a take from a clip and a live take speak the same names. Built 12-09 (below).
 - [ ] Full-body tracking (owner's question 11-22): not built. MediaPipe Pose (33 points) and Hands as a separate
       mode with the phone on a stand; the bus already carries `pinTarget.<part>` for the limb solver. Its own job.
-- [ ] Studio's Record still replaces the whole take: give it passes through `FacePass` (one file, `FaditorEditorActivity`,
-      held by Studio sessions).
+- [x] Studio's Record still replaces the whole take: give it passes through `FacePass` (one file, `FaditorEditorActivity`,
+      held by Studio sessions). Built 12-09 (below).
+
+## 12-09 ("Tween finish + face capture", 24h push): three engine items built, PC-proven, phone owed
+| | What | Checked |
+|---|---|---|
+| 🟡 | **One-sided smile.** `FacePoints.cornerLifts` reads how far each mouth corner (61, 291) rose against the neutral on the points (head turn taken out, as the lids); `FaceStage` passes them on; `FaceMapper.oneSided` moves the tracker's smile toward the risen corner. A dead zone keeps a full smile even; no points, the tracker's smile as before. `al-face.js` line for line | `FaceEngineTest` 6 checks (right corner up smiles the character's left 1.00 / 0.00, still with the head turned, left corner, full smile even, a head turn alone changes nothing, no points). 4 new plants caught. Phone and pilot agree on every value |
+| 🟡 | **From video on the face stage.** `VideoFaceSweeper` reads every frame through `resultToRaw` + its own `FaceStage` with the face's points, as a live take does (its own neutral: the face in the clip). Old rigs get the same names a live Record gives them | compiles in the cloud build; a clip with a face on the Note 9 owed |
+| 🟡 | **Studio's Record in passes.** A take is a `FacePass` over the old one: only the stretch recorded is replaced (it used to replace the whole take), one Undo takes the pass back. **Hold Record** to tick which parts it records (Head and eyes, Mouth, Brows and mood, Blinks, Leaning); all ticked also writes the breathing and the rig's own drivers, so a full pass is the old take | `FaceEngineTest` 3 checks (`FacePass` with others on/off); the live UI on the Note 9 owed |
 
 ## Specs, handoffs and evidence
 - Earlier plan: [PLAN_AVATAR_STUDIO.md](../PLAN_AVATAR_STUDIO.md) (A2 tracking, D4 MediaPipe, A4 recorder).

@@ -1,0 +1,3 @@
+FAIL start cut never moves a short object's start earlier
+FAIL end cut never moves a short object's end later
+14 passed, 2 failed

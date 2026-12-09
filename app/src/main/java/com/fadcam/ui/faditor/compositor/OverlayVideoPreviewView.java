@@ -861,8 +861,13 @@ public class OverlayVideoPreviewView extends FrameLayout {
      * fetch as it settles rather than one per tick.</p>
      */
     private void syncPlayerTo(@NonNull ExoPlayer p, @NonNull Clip clip) {
-        long want = clip.getInPointMs() + Math.max(0, currentTimeMs - clip.getOverlayStartMs());
+        long want = clip.overlaySourceMsAt(currentTimeMs);
         long pos = p.getCurrentPosition();
+        // The player plays at the PiP's own speed, so it keeps step with the frame it should show.
+        float speed = Math.max(0.1f, clip.getSpeedMultiplier());
+        if (p.getPlaybackParameters().speed != speed) {
+            p.setPlaybackParameters(new androidx.media3.common.PlaybackParameters(speed));
+        }
         if (masterPlaying) {
             if (!p.isPlaying()) {
                 p.seekTo(want);
@@ -1054,7 +1059,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
             long end = start + Math.max(0, c.getTrimmedDurationMs());
             if (currentTimeMs < start || currentTimeMs > end) continue;
             visibleIds.add(c.getId());
-            long sourceMs = c.getInPointMs() + (currentTimeMs - start);
+            long sourceMs = c.overlaySourceMsAt(currentTimeMs);
             long bucket = (sourceMs / STILL_BUCKET_MS) * STILL_BUCKET_MS;
             StillFrame sf = stills.get(c.getId());
             if (sf == null) {

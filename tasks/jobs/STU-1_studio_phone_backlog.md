@@ -162,3 +162,14 @@ nobody has driven on a phone. Built-but-unproven is where one-star reviews come 
 - **New find (STU-1g):** "hello 2" has a per-letter Neon flicker entrance. At 0 s the paused preview draws the whole text bright, while the export draws the entrance state (the "e" faint). Not the corner pin; logged for a decision.
 - Still owed: transition types (the "Agent overlap test" project has the same picture on both sides of its dissolve, so a pass needs two different clips), the rest of STU-C6.
 - Evidence: `tasks/screens/stu1-corner-duck-note9-20261209/`.
+
+## 12-09 (later): preview freeze fixed; transition types found broken (stu4-phonecheck)
+
+- [x] **Preview froze after adding a transition** (also after deleting a clip and undoing): the picture shrank into the top-left corner and never updated, even while playing. The edit took the project off gapless playback, and the screen stayed on the released player. Fixed in 919f80dfb (`FaditorPlayerManager.releaseGaplessEngine` hands the screen back); harness `playerhandback` failed 3/5 first. **Note 9 PASS** after the fix: Crossfade added, the blend at 2.93 s draws a mix and 5.44 s draws the next clip; the picture fills its frame.
+- **Transition types (STU-1h, open):** one export per type of "Agent transitions test" (two 3 s clips), frames across the seam. Crossfade, Wipe and Radial blend; **Fade White exported pixel-for-pixel as a Crossfade** and **Fade Black was a hue blend that never reaches black**. Cause: the export looked shader settings up by `glTransitionId` (only "More effects" sets it), so built-in types drew every setting at 0; the preview set none. Fix e1b227bf6 (`TransitionParams`, FadeBlack/FadeWhite dip shaders, harness `transparams` 9/36 first) waits for its Note 9 pass with the 36 "More effects" shaders.
+- The paused preview inside a dissolve shows the outgoing clip while the export blends there: that is STU-5i, already logged.
+
+## 12-09: 12-03 cloud jobs proved (cloud-verify)
+
+- [x] Trim selected at the playhead (STU-F4, run 47244480322): Note 9, 5 objects cut, one Undo restores. Fixed on the way: text titles were selected but skipped; a playhead past a short object's end left it untouched. [cloud-verify-20261208](../cloud-jobs/results/cloud-verify-20261208.md)
+- [x] Draft/Low export is H.264 Baseline (run 47245324580): ffprobe profile=Baseline 720x1280 on a Note 9 export.

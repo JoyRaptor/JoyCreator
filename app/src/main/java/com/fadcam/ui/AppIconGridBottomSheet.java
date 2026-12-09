@@ -92,7 +92,7 @@ public class AppIconGridBottomSheet extends BottomSheetDialogFragment {
             getString(R.string.app_icon_weather),          // last
             getString(R.string.app_icon_notes),
             getString(R.string.app_icon_calculator),
-            "" // Black icon (no display name)
+            getString(R.string.app_icon_blank) // the blank disguise icon (no name on the home screen)
         };
 
         // Icon resources - rearranged to match the names array

@@ -640,6 +640,8 @@ Cloud: Studio suites 181 of 181 on `b16ab1ce3`; 182 of 182 with the room's check
 
 **Landed on `joy-creator` 12-08** after the Note 9 pass; cloud Studio tests 182 of 182 on the merge. Agent test files left on the Note 9: look "TEST Card 1208b", projects "Untitled audio 15" and "Untitled audio 16" (safe to bin). Points: TX-a -2, TX-b -1 (its Library-card part stays).
 
+**12-09 TX-b, Note 9 agent pass:** the Library card's own Export (export choices open; the picture `BAR - TEST Card 1208b.png` is made in 807 ms) and Rename (the card becomes "TEST Card Renamed", the toast says Renamed, and its moving preview follows the new name). Shots: [`txb-20261209/`](../screens/textlab-phone/txb-20261209/). The Library tags a look SUPPLY, as it tags every supply, VisLab looks included. That is correct and needs no change. Points -1. Agent test files on the Note 9: the look "TEST Card Renamed" and the picture "BAR - TEST Card 1208b" (safe to bin).
+
 Not done here, on purpose: **look quality.** Fire toward the photograph, water with splashes, neon electrode ends and
 blacked-out joins, the drafts below the bar: shader art, which the owner gives to a Fable 5.2 look specialist
 ("stunning and award winning"); fonts wait for his yes; the wing's name (S24) is his.
@@ -681,3 +683,5 @@ blacked-out joins, the drafts below the bar: shader art, which the owner gives t
 
 - Look files are plain JSON; the web page reads them from the app's assets, so a look seen on the
   computer is the file the phone ships.
+
+**12-09 TX-l speed, Note 9:** every look measured in the phone engine with frames sent back to back (`TextLabDebugActivity --ei burst 4`, 1280x720): all 41 under 33 ms. Slowest: Water 31.7, Blaze 30.9, Crystal Ice 28.9, Rusted 26.3, Diamond 25.1 (the 40 ms of the old row was the check screen waiting on every frame). Battery 32.4 to 34.0 C over the 10-minute run. [Numbers](../screens/textlab-phone/speed-20261209/all-looks.txt). Points -3. The long heat run (TX-m) is still open.

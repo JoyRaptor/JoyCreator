@@ -18038,7 +18038,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 .show();
     }
 
-    /** STU-F4 trim half: cut every selected picture, sprite and visualizer at the playhead. */
+    /** STU-F4 trim half: cut every selected picture, text, sprite and visualizer at the playhead. */
     private void showBatchTrimDialog(@NonNull java.util.List<
             com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit> items) {
         if (project == null) return;
@@ -18089,7 +18089,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
             com.fadcam.ui.faditor.layers.TimedItem it = h.item;
             if (it.isPayloadLocked()) continue;
             // Frame sequences also re-time their frames on a trim; that stays with the edge drag.
-            if ((it.getTextOverlay() != null && it.getTextOverlay().isImage())
+            // Text titles trim like pictures: the timeline's edge drag uses the same range call.
+            if (it.getTextOverlay() != null
                     || (it.getSprite() != null && !isSequenceSprite(it.getSprite()))
                     || it.getWaveform() != null) targets.add(it);
         }

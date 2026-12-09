@@ -771,9 +771,9 @@ public final class JoybotAgent {
                 // BOT-4: the person's own model for this kind of step, if they chose one.
                 String own = model;
                 boolean onOpenRouter = AiService.chatUrl(app).contains("openrouter.ai");
-                StepRouter.Step step = picture ? StepRouter.Step.LOOK
-                        : (round > 0 && !ledger.anyFailed() && lastError == null && !cardWaiting)
-                                ? StepRouter.Step.WRAP : StepRouter.Step.ACT;
+                // BOT-4: the first round works out the job, on the person's Planning model.
+                StepRouter.Step step = StepRouter.stepOf(picture, round,
+                        !ledger.anyFailed() && lastError == null && !cardWaiting);
                 // BOT-4: the model the person chose for this kind of step, if they chose one. After
                 // a fallback their own pick is kept: never switch them onto something dearer.
                 String chosen = fellBack ? null : ModelCatalog.stepModel(app, StepRouter.roleFor(step));
@@ -1660,8 +1660,12 @@ public final class JoybotAgent {
             try {
                 // JoybotStorage: with the editor on screen this is the project open there, edits
                 // made since the chat closed included.
-                com.fadcam.ui.faditor.model.FaditorProject p = new JoybotStorage(app).load(pid);
+                JoybotStorage st = new JoybotStorage(app);
+                com.fadcam.ui.faditor.model.FaditorProject p = st.load(pid);
                 if (p == null) return sb.append("The project could not be read.\n").toString();
+                // BOT-3: what the model is shown now is what its next changing step is checked against,
+                // so a move made while Joybot was thinking (before any step ran) is caught too.
+                seenShape = RevisionGuard.digest(st.toJson(p));
                 com.fadcam.ui.faditor.model.Timeline tl = p.getTimeline();
                 sb.append("Project \"").append(p.getName()).append("\": ").append(tl.getClipCount())
                         .append(" clips, ").append(clock(tl.getTotalDurationMs()))

@@ -137,7 +137,7 @@ final class PipFrameOverlay extends BitmapOverlay {
         // by construction, which is why it is safe to hand the reader a ceiling.
         int maxOutW = (int) Math.ceil(frameW * Math.max(0.01f, scale)) + 1;
         int maxOutH = (int) Math.ceil(frameH * Math.max(0.01f, scale)) + 1;
-        Bitmap frame = frameAt(clip.getInPointMs() + (timelineMs - start), maxOutW, maxOutH);
+        Bitmap frame = frameAt(clip.overlaySourceMsAt(timelineMs), maxOutW, maxOutH);
         if (frame == null) return transparent;
         // The one placement rule, shared with the GPU path and the editor (R2-FX-01).
         float[] size = com.fadcam.ui.faditor.model.PipPlacement.fitSize(

@@ -25,7 +25,7 @@ import java.util.Objects;
  * <p>Negative control {@code --export-takes-stacked-pips}: an export rule that still accepts a
  * second PiP must fail the two-PiP fixture. {@code --preview-whole-project-transitions}: a preview
  * that cannot tell the transition piece (any transition = the blend, the rule before 12-08) must
- * fail "a transition elsewhere".
+ * fail "a transition elsewhere". {@code --pip-at-1x}: a PiP clock without its speed must fail.
  */
 public final class LaneRouteTest {
     private static String mutant = "";
@@ -35,7 +35,8 @@ public final class LaneRouteTest {
         mutant = args.length == 0 ? "" : args[0];
         plainProjectIsOrderedInBoth();
         spedSpineClipIsOrderedInBoth();
-        agree("a sped PiP", spedPip(), 1);
+        spedPipIsOrderedInBoth();
+        pipPicturesKeepTheirSpeed();
         agree("two PiPs", twoPips(), 1);
         agree("a non-plain title", outlinedTitle(), 1);
         agree("a sequence atlas", sequenceAtlas(), 1);
@@ -103,6 +104,38 @@ public final class LaneRouteTest {
             check(!map.inTransitionPiece(5400), clock + "5400 ms (the folded head) is clip 1's piece");
         }
         check(!TimeMap.of(base().timeline).inTransitionPiece(4800), "no transition, no transition piece");
+    }
+
+    /** 12-09: a PiP at 2x draws in true order in both hosts (emulator: MotionOrderParityTest sped-PiP case). */
+    static void spedPipIsOrderedInBoth() {
+        Fixture f = spedPip();
+        check(preview(f, 1) == null, "sped PiP: preview ordered, got " + preview(f, 1));
+        check(export(f, 1) == null, "sped PiP: export ordered, got " + export(f, 1));
+    }
+
+    /**
+     * Every PiP picture path asks Clip.overlaySourceMsAt, the rate its sound uses: 1 s into a 2x PiP that
+     * starts at 3 s with its in-point at 500 ms shows source 2500 ms. Before 12-09 each path added the
+     * time at 1x (1500 ms). The four call sites are pinned by source, as ExportManager's block is.
+     */
+    static void pipPicturesKeepTheirSpeed() {
+        Clip pip = new Clip(null, 10_000);
+        pip.setLayerId("video");
+        pip.setInPointMs(500);
+        pip.setOverlayStartMs(3000);
+        pip.setSpeedMultiplier(mutant.equals("--pip-at-1x") ? 1f : 2f);
+        check(pip.overlaySourceMsAt(4000) == 2500, "a 2x PiP 1 s in shows source 2500 ms, got " + pip.overlaySourceMsAt(4000));
+        check(pip.overlaySourceMsAt(2000) == 500, "before its start a PiP holds its in-point");
+        for (String path : java.util.List.of("app/src/main/java/com/fadcam/ui/faditor/export/GlPipFrameOverlay.java",
+                "app/src/main/java/com/fadcam/ui/faditor/export/PipFrameOverlay.java",
+                "app/src/main/java/com/fadcam/ui/faditor/compositor/OverlayVideoPreviewView.java")) {
+            String src = read(path);
+            check(src.contains("overlaySourceMsAt(") && !src.contains("getInPointMs() + (")
+                    && !src.contains("getInPointMs() + Math.max(0, currentTimeMs"),
+                    path + " maps PiP time through Clip.overlaySourceMsAt");
+        }
+        check(read("app/src/main/java/com/fadcam/ui/faditor/compositor/OverlayVideoPreviewView.java")
+                .contains("setPlaybackParameters"), "the preview's PiP players play at the PiP's speed");
     }
 
     static Fixture spedPip() {

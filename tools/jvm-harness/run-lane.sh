@@ -45,6 +45,7 @@ expect_failure 'unsupported producer forces whole-frame preview fallback' LanePl
 expect_failure 'direct authored mesh stays in the True Layer Order plan' LanePlanTest --reject-ordered-mesh
 expect_failure 'two PiPs: export refuses true order' LaneRouteTest --export-takes-stacked-pips
 expect_failure 'a transition elsewhere: preview ordered' LaneRouteTest --preview-whole-project-transitions
+expect_failure 'a 2x PiP 1 s in shows source 2500 ms' LaneRouteTest --pip-at-1x
 java @"$RUNARGS" LanePlanTest || exit 1
 java @"$RUNARGS" LaneRouteTest || exit 1
 

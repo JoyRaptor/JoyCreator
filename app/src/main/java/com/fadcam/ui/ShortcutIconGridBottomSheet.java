@@ -77,7 +77,7 @@ public class ShortcutIconGridBottomSheet extends BottomSheetDialogFragment {
                 getString(R.string.app_icon_weather),
                 getString(R.string.app_icon_notes),
         getString(R.string.app_icon_calculator),
-        "" // Black icon has no display name
+        getString(R.string.app_icon_blank) // the blank disguise icon (no name on the home screen)
         };
 
     int[] allIconResources = {

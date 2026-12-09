@@ -15,34 +15,38 @@ the job cards, `tasks/joybrush/ROADMAP.md`, `tasks/VISLAB_ROADMAP.md`, `tasks/TE
 PROGRESS / PARITY files and `tasks/BOARD.md`. Where a card's old checklist and the roadmap row disagreed, the newer
 roadmap row won.
 
-**Total open: 741 points**
+After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
+"After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line.
+
+**Total open: 724 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 68 |
+| Studio | 71 |
 | JoyBrush | 214 |
 | VisLab | 26 |
-| TextLab | 39 |
-| Avatar/puppets/SpriteLab | 88 |
+| TextLab | 35 |
+| Avatar/puppets/SpriteLab | 86 |
 | Joybot | 85 |
 | Lobby/first-run | 39 |
-| FadCam freedom | 65 |
+| FadCam freedom | 56 |
 | Library/files/safety | 47 |
-| App-wide UI | 60 |
+| App-wide UI | 55 |
 | Play build | 10 |
-| **Total** | **741** |
+| **Total** | **724** |
 
-**Owner (needs the owner): 76 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 660.
+**Owner (needs the owner): 77 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 647.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (68)
+## Studio (71)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | STU-1f | Owner listens to the ducked export of "Restore video test": does the music dip under the voice and come back | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1g | Text with a per-letter Neon flicker entrance: at the clip start the paused preview draws the whole text, the export draws the entrance (Note 9 12-09); decide which is right and make them agree | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
+| STU-1h | Built-in transition types drew their shader with every setting at 0 (Fade White exported as a Crossfade; Radial hard-edged) and Fade Black never went through black; fix e1b227bf6 on `claude/stu-land-20261208`, Note 9 pass owed | 3 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-1c | Phone pass over every transition type, the 47 shader ones included | 2 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-1d | Rest of the STU-C6 phone checks | 2 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-1e | Check whether mesh warp is shown to users (restored plan, unchecked) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
@@ -62,18 +66,17 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-5g | S22: overlapping transitions, where do the outgoing clip's captions end | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | STU-5h | Timeline markers move with the overlap migration (an older project's marker after a transition lands up to one blend late) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5i | Paused inside a dissolve, the preview's whole frame differs from the export's blend frame (emulator 64.55%, Note 9 60.65%; found by STU-7 `MotionOrderParityTest`, 12-09) | 2 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
+| STU-5j | A paused PiP in the preview shows the nearest keyframe, not the exact frame (any speed; 2.2% off on the Note 9, 18.3% on the emulator, in the PiP box; found by STU-7 12-09) | 2 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-6a | Effect playback frame times (Steamed Glass first) and fix any slow ones | 3 | [STU-6](jobs/STU-6_effect_swatches_and_textlab_generators.md) | worker |
 | STU-6b | Owner look at the effect swatches and the twelve new effects | 1 | [STU-6](jobs/STU-6_effect_swatches_and_textlab_generators.md) | owner |
-| STU-7b | Motion blur Note 9 re-time against the performance gates | 2 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7c | Motion blur 20-shot blind A/B, help topic, Joybot tip, STATE row | 3 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7d | Owner looks #1 and #2 at motion blur defaults | 2 | [STU-7](jobs/STU-7_motion_blur.md) | owner |
-| STU-7f | True layer order: two PiPs, loops, sped PiP | 3 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
+| STU-7i | Motion blur live preview over the 5 ms gate on the Note 9 (24-tap program 15-20 ms at 1080x1920; the 11-tap one was 4.6-6 ms): make it cheaper | 3 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
+| STU-7f | True layer order: two PiPs, loops (sped PiP done 12-09) | 2 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7g | True layer order: waveforms, animated titles and sprites live | 3 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7h | Owner look at true layer order | 1 | [STU-7](jobs/STU-7_motion_blur.md) | owner |
 | UI-TOPBAR | Note 9 sideways look of the top bar in the play row; side drawers on a tablet | 2 | [UI-TOPBAR](jobs/UI-TOPBAR_studio_top_bar_in_play_row.md) | worker |
 | S12 | Owner tries the Studio transitions and VisLab's 16 effects in Studio, signs off or names bad ones | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
-| CJ-1 | Phone check: trim several selected objects at the playhead, one Undo (cloud run 47244480322) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
-| CJ-2 | Phone check: low-bandwidth export plays on old players (cloud run 47245324580) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
 
 ## JoyBrush (214)
 
@@ -168,11 +171,10 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | VL-i | Move a look's sprite pictures into the folder (survive reinstall) | 3 | [SAFE-1](jobs/SAFE-1_work_loss.md) | worker |
 | VL-j | VisLab element packs (`vis-element` shader pieces) | 5 | [PACK-1](jobs/PACK-1_joypacks.md) | worker |
 
-## TextLab (39)
+## TextLab (35)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| TX-b | Note 9 check: the Library card's own Export and Rename for a TextLab look | 1 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | worker |
 | TX-c | T12: owner's verdicts on the looks | 2 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | owner |
 | TX-d | S24: the wing's real name | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | TX-e | Owner's own phone try (room, door, Edit in TextLab, Joybot) | 1 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | owner |
@@ -182,10 +184,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-i | TextLab emitter as a VisLab layer | 8 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | TX-j | JoyBrush text tool | 8 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | TX-k | Hand-drawn ink as letters | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
-| TX-l | Speed: Diamond still 40 ms in the phone app (bar 33 ms) | 3 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | worker |
 | TX-m | Long-run heat check | 2 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | worker |
 
-## Avatar/puppets/SpriteLab (88)
+## Avatar/puppets/SpriteLab (86)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -215,9 +216,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ANI-c | Finish ledger C5 / C6 | 3 | [ANI-1](jobs/ANI-1_puppets_and_sprites.md) | worker |
 | ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | ANI-e | Sprites get a row in Add asset | 2 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | worker |
-| CJ-3 | Phone check: a picture on every stance button, "A new stance" (cloud run 47247426330) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
 | CJ-4 | Phone check: "Turn right round" slider and finer turn pads (cloud run 47245440438) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
-| CJ-5 | Phone check: Show-off loop with a voice meter (cloud run 47246415752) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
 | CJ-6 | Phone check: SpriteLab key eyedropper after reorder/nudge (cloud run 47178348122) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
 | CJ-7 | Phone check: Library sprite clip loops on its card (cloud run 47179100287) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
 | AVA-p | Stage side buttons differ from the pilot's (pilot: fit, grid, flip; phone: focus, spotlight, hand, pause/layers): decide each, match or keep | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
@@ -286,17 +285,16 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Video-less project: preview vs export size | 2 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (65)
+## FadCam freedom (56)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| FR1-a | Library item sheet: Save to gallery and Open in Studio checks | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-b | A job card per rebuild / replace verdict | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
-| FR1-c | Restyle or replace classic Records, Trash and the Studio list | 8 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-d | S10: OK to remove 11 unused FadCam classes and 4 drawables | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | FR1-e | Remove them in one pass | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-f | Rebuild the remaining FadCam-derived screens (27.4% of app lines still the fork's; Home recorder first) | 13 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-g | Licence position: letter to the FadCam author, trademark search | 2 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
+| FR1-h | Classic Records / Trash / Studio list stay as FadCam-looking compare copies behind the Classic rows: restyle or retire them? | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | owner |
 | FR2-a | S1: confirm the permanent app id `cc.joycreator.app` | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | FR2-b | Remaining recording-fallback names; old-folder mover proven on the Play app | 3 | [FREE-2](jobs/FREE-2_names_and_ids.md) | worker |
 | FR2-c | Watermark and package-name decisions | 1 | [FREE-2](jobs/FREE-2_names_and_ids.md) | owner |
@@ -308,7 +306,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-f | Annotation becomes a JoyBrush layer | 5 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-g | Dual-stream finish (webcam file rolls over on long recordings) | 3 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
-| CJ-10 | Phone check: launcher icon pickers offer only our art (cloud run 47245909617) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
 
 ## Library/files/safety (47)
 
@@ -331,7 +328,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | HYG5-b | Re-prove inherited "~" rows; fix stale rows | 3 | [HYG-5](jobs/HYG-5_state_sync.md) | worker |
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## App-wide UI (60)
+## App-wide UI (55)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -346,7 +343,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ICON-b | Draw the missing icons (Setup, Remote, Detect, Space, Recently deleted) | 3 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | worker |
 | ICON-c | Owner look at the icons on a phone | 1 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | owner |
 | UI1-a | Update sheets, mode popup, translated screen, revoked-overlay switch on a phone | 2 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | worker |
-| UI1-b | Small fullscreen-preview faults | 2 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | worker |
 | UI1-c | Home recorder landscape layout (still the old structure) | 3 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | worker |
 | UI1-d | About "View source" link call | 1 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | owner |
 | STY-a | Owner's call on the Joybot-thumb switch | 1 | [STYLE-1](jobs/STYLE-1_tickbox_and_palette.md) | owner |
@@ -359,9 +355,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | PERF-c | AUD-LAYOUT fix | 3 | [PERF-4](jobs/PERF-4_suite_audit.md) | worker |
 | PERF-b | Confirm AV-SAVE and AV-IDLE | 2 | [PERF-4](jobs/PERF-4_suite_audit.md) | worker |
 | OWN-24 | The 24 owner decisions owed beyond S1-S20 (FUTURE_PLANS 2.12) | 3 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
-| CJ-11 | Phone check: bars keep their inset when rotated or folded (cloud run 47036521129) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
-| CJ-12 | Phone check: Studio object drawer in the column on a wide window (cloud run 47245080622) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
-| CJ-13 | Phone check: puppet column opens short in landscape (cloud run 47246898264) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
 
 ## Play build (10)
 
@@ -404,5 +397,15 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 - 2026-12-09 STU-1g Neon flicker entrance differs between paused preview and export at the clip start: +1
 - 2026-12-09 ART-b Unibrush shelf previews all draw on the Note 9 (blank only on the emulator's software GPU): -2
 - 2026-12-09 Avatar parity pass 1 (Note 9 vs PILOT 02/04/05/06): +9 (AVA-n Arrange empty card, AVA-o, AVA-p, AVA-q); AVA-n fixed and proved on the Note 9 (Arrange starts on the body, shot check/44): -2, net +7
-- 2026-12-09 Avatar parity pass 2 (queue shots vs PILOT 01/12/13/15): menu and Joybot sheet match; +3 (AVA-r scene frame, AVA-s export sheet)
-- 2026-12-09 AVA-o Motion section shortcut chips landed, Note 9 proved (shot check/45): -3
+- 2026-12-09 FREE-1 camera Joybot (owner ask 12-08: replace FadCam's sleeping mascot): +3, built and Note 9 proved (sleeps, tap wakes him, hold opens the camera, fullscreen too): -3
+- 2026-12-09 FR1-a Library sheet Save to gallery + Open in Studio, Note 9 proved: -1; FR1-c classic screens replaced by Library / Recently deleted (no route left to the old ones but the deliberate Classic rows): -8, owner call on the compare copies FR1-h: +1; UI1-b fullscreen preview (Joybot, hold works when zoomed in), Note 9 proved: -2
+- 2026-12-09 CJ-1 trim selected (text titles now cut too), CJ-2 Baseline export (ffprobe), CJ-10 icon pickers proved on the Note 9; CJ-11 bars, CJ-12 drawer, CJ-13 puppet column proved on the cloud emulator: -6
+- 2026-12-09 STU-7f sped PiP part landed after its Note 9 pass (its picture played at 1x over sped sound); row now two PiPs + loops: -1
+- 2026-12-09 STU-7b Note 9 re-time done: -2; STU-7i the live preview misses the 5 ms gate (15-20 ms): +3
+- 2026-12-09 STU-5j paused PiP preview shows the nearest keyframe (found by STU-7): +2
+- 2026-12-09 CJ-3 stance pictures + A new stance (Sitting, Sitting 2, undo) and CJ-5 Show-off loop with its voice meter, Note 9 agent pass: -2
+- 2026-12-09 TX-b the Library card's own Export (picture made, 0.8 s) and Rename (card and its moving preview follow the name) for a TextLab look, Note 9 agent pass: -1
+- 2026-12-09 STU-1i Studio preview froze after adding a transition (or a delete/undo that ends gapless playback): found +2, fixed 919f80dfb and proven live on the Note 9 (blend and the clip after it draw, picture fills its frame): -2
+- 2026-12-09 STU-1h built-in transition types draw their shader with every setting at 0; Fade Black never black (Note 9 pass found): +3
+- 2026-12-09 TX-l TextLab speed re-measured on the Note 9: all 41 looks under 33 ms in the phone engine (slowest Water 31.7, Blaze 30.9; Diamond 25.1, was 40), frames back to back: -3
+- 2026-12-09 Avatar parity pass 2: menu and Joybot sheet match the pilot; +3 (AVA-r scene frame, AVA-s export sheet); AVA-o Motion section shortcut chips landed, Note 9 proved (shot check/45): -3, net 0

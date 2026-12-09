@@ -36,7 +36,8 @@ public final class LaneRoute {
     // A spine clip's SPEED is no longer one (12-08): export retimes it before the lanes draw
     // (SpeedChangeEffect, then the lane composite on editor time, as every overlay effect), the
     // preview draws the player's frame at the playhead; MotionOrderParityTest's 2x case proves
-    // both, on the right frame. A sped PiP is still refused (plainPip): not proven yet.
+    // both, on the right frame. A sped PiP draws in true order too (12-09): every PiP picture path maps
+    // its time through Clip.overlaySourceMsAt; MotionOrderParityTest's sped-PiP case proves it.
     // A TRANSITION is refused only for its own piece (12-08), not for the whole project.
 
     private LaneRoute() {}
@@ -136,10 +137,10 @@ public final class LaneRoute {
         }
     }
 
-    /** A video PiP with no effects, masks, matte, key, blend or change of clock. */
+    /** A video PiP with no effects, masks, matte, key, blend, loop or cut (a speed is fine). */
     private static boolean plainPip(@Nullable Clip clip) {
         if (clip == null || clip.isImageClip() || clip.hasActiveFx() || clip.hasLoopExtension()
-                || clip.hasRemovedSpans() || clip.getSpeedMultiplier() != 1f
+                || clip.hasRemovedSpans()
                 || BlendModes.modeCode(clip.getOverlayBlendMode()) != 0f) return false;
         var compositing = clip.getCompositing();
         return compositing == null || (!compositing.hasMasks() && compositing.mattePeerId == null

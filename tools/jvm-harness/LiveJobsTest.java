@@ -68,6 +68,26 @@ public class LiveJobsTest {
         check("progress or pause on a job that never started is ignored", z.lead(0) == null);
         check("elapsed text", LiveJobs.elapsed(65000).equals("1:05") && LiveJobs.elapsed(3725000).equals("1:02:05") && LiveJobs.elapsed(-5).equals("0:00"));
 
+        // SHELL-20 tap-through: a running job opens, a finished one is tapped away.
+        LiveJobs t = new LiveJobs();
+        check("tap on no pill does nothing", LiveJobs.tapFor(t.lead(0)) == LiveJobs.Tap.NONE);
+        t.start(Kind.EXPORT, 0);
+        check("tap on a running export opens it", LiveJobs.tapFor(t.lead(10)) == LiveJobs.Tap.OPEN);
+        t.start(Kind.RECORDING, 0); t.pause(Kind.RECORDING);
+        check("tap on a paused recording opens it", LiveJobs.tapFor(t.lead(10)) == LiveJobs.Tap.OPEN
+                && t.lead(10).kind == Kind.RECORDING);
+        t.dismiss(Kind.RECORDING); t.finish(Kind.EXPORT, 100);
+        check("tap on a finished export hides it", LiveJobs.tapFor(t.lead(200)) == LiveJobs.Tap.DISMISS);
+        t.start(Kind.AI, 300); t.fail(Kind.AI, 400);
+        check("tap on a failure hides it", LiveJobs.tapFor(t.lead(500)) == LiveJobs.Tap.DISMISS
+                && t.lead(500).state == LiveJobs.State.FAILED);
+
+        // Export progress arrives as a fraction 0..1 (float extra), not a percent.
+        check("fraction 0.42 reads 42%", LiveJobs.percentOf(0.42f) == 42);
+        check("fraction 0 and 1 read 0% and 100%", LiveJobs.percentOf(0f) == 0 && LiveJobs.percentOf(1f) == 100);
+        check("over 1 clamps to 100%", LiveJobs.percentOf(1.7f) == 100);
+        check("negative or NaN means unknown", LiveJobs.percentOf(-1f) == -1 && LiveJobs.percentOf(Float.NaN) == -1);
+
         System.out.println(bad == 0 ? "ALL PASS" : bad + " FAILED");
         System.exit(bad == 0 ? 0 : 1);
     }

@@ -15,4 +15,6 @@
     <string name="livestrip_failed_other">Something failed. Tap to dismiss</string>
     <string name="livestrip_more">+%1$d more</string>
     <string name="livestrip_hover_done">Finished. Tap to hide this</string>
+    <string name="livestrip_hover_open_export">Open the project being exported</string>
+    <string name="livestrip_hover_open_recording">Open Capture</string>
 </resources>

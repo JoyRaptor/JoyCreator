@@ -36,8 +36,8 @@ import com.fadcam.ui.faditor.export.ExportService;
  *
  * <p>Attach once from {@code MainActivity.onCreate}; detach from {@code onDestroy}. The decisions
  * (which job leads, how long "done" stays, failures stay until tapped) live in {@link LiveJobs},
- * which is host-tested. This class only listens, draws and ticks the clock. It never
- * intercepts touches while a job is running; a finished or failed pill is tapped away.</p>
+ * which is host-tested. This class only listens, draws and ticks the clock. A tap on a running
+ * pill opens the job (the exporting project, Capture); a finished or failed pill is tapped away.</p>
  */
 public final class LiveStrip {
 
@@ -65,11 +65,14 @@ public final class LiveStrip {
             String a = i.getAction();
             switch (a) {
                 case ExportService.ACTION_EXPORT_STARTED:
+                    rememberExport(i);
                     JOBS.start(LiveJobs.Kind.EXPORT, now);
                     break;
                 case ExportService.ACTION_EXPORT_PROGRESS:
+                    rememberExport(i);
                     JOBS.start(LiveJobs.Kind.EXPORT, now);
-                    JOBS.progress(LiveJobs.Kind.EXPORT, i.getIntExtra(ExportService.EXTRA_PROGRESS, -1));
+                    JOBS.progress(LiveJobs.Kind.EXPORT,
+                            LiveJobs.percentOf(i.getFloatExtra(ExportService.EXTRA_PROGRESS, -1f)));
                     break;
                 case ExportService.ACTION_EXPORT_COMPLETED:
                     JOBS.finish(LiveJobs.Kind.EXPORT, now);
@@ -102,6 +105,14 @@ public final class LiveStrip {
             }
         }
     };
+
+    /** The project the running export belongs to, so a tap on the pill can open it. */
+    @Nullable private static volatile String exportProjectId;
+
+    private static void rememberExport(Intent i) {
+        String id = i.getStringExtra(ExportService.EXTRA_PROJECT_ID);
+        if (id != null) exportProjectId = id;
+    }
 
     /** A late joiner (the app reopened mid-take) learns the state from the service's reply. */
     private static void onCameraState(Intent i, long now) {
@@ -211,8 +222,32 @@ public final class LiveStrip {
 
     private void onPillTapped() {
         LiveJobs.Job j = JOBS.lead(SystemClock.elapsedRealtime());
-        if (j != null && (j.state == LiveJobs.State.DONE || j.state == LiveJobs.State.FAILED)) {
-            JOBS.dismiss(j.kind);
+        switch (LiveJobs.tapFor(j)) {
+            case DISMISS:
+                JOBS.dismiss(j.kind);
+                break;
+            case OPEN:
+                open(j.kind);
+                break;
+            default:
+                break;
+        }
+    }
+
+    /** Go to where a running job lives: the exporting project, or Capture for a recording. */
+    private void open(@NonNull LiveJobs.Kind kind) {
+        try {
+            if (kind == LiveJobs.Kind.RECORDING && context instanceof com.fadcam.MainActivity) {
+                ((com.fadcam.MainActivity) context).openCapture();
+            } else if (kind == LiveJobs.Kind.EXPORT && exportProjectId != null) {
+                // Same as the export notice's tap (E9): the editor ON the project, or to the front.
+                Intent open = new Intent(context, com.fadcam.ui.faditor.FaditorEditorActivity.class);
+                open.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                open.putExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_PROJECT_ID, exportProjectId);
+                context.startActivity(open);
+            }
+        } catch (Exception ignored) {
+            // A tap that cannot open anything must never crash the screen underneath.
         }
     }
 
@@ -235,11 +270,14 @@ public final class LiveStrip {
                 : j.kind == LiveJobs.Kind.RECORDING ? Studio.LIVE : Studio.ARMED;
         GradientDrawable bg = (GradientDrawable) pill.getBackground();
         bg.setStroke((int) Math.max(1, context.getResources().getDisplayMetrics().density), accent);
-        // Only a finished pill takes touches; a running one lets the room underneath have them.
-        pill.setClickable(finished);
+        // The pill itself takes taps (finished: hide it; running: open the job, SHELL-20); the
+        // full-width holder around it stays touch-transparent, so the room keeps every other tap.
+        pill.setClickable(true);
         pill.setContentDescription(text);
-        // A hover label makes a view take every touch, so only the finished (tappable) pill has one.
-        TooltipCompat.setTooltipText(pill, finished ? context.getString(R.string.livestrip_hover_done) : null);
+        TooltipCompat.setTooltipText(pill, context.getString(finished
+                ? R.string.livestrip_hover_done
+                : j.kind == LiveJobs.Kind.RECORDING ? R.string.livestrip_hover_open_recording
+                : R.string.livestrip_hover_open_export));
         if (pill.getVisibility() != View.VISIBLE) {
             pill.setVisibility(View.VISIBLE);
             ui.removeCallbacks(tick);

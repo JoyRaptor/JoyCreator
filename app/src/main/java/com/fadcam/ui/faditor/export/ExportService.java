@@ -96,6 +96,8 @@ public class ExportService extends Service {
     public static final String EXTRA_ERROR_CLASS = "error_class";
     /** Path of the serialized project snapshot the Activity wrote for this export job. */
     public static final String EXTRA_PROJECT_SNAPSHOT_PATH = "project_snapshot_path";
+    /** String: id of the project being exported, on every export broadcast (SHELL-20 live pill). */
+    public static final String EXTRA_PROJECT_ID = "export_project_id";
     public static final String EXTRA_DEBUG_LANE_COMPOSITOR = "debug_lane_compositor";
     /**
      * Honour the project's layer order. Despite the historical name it ships in release (STU-7 S4):
@@ -250,6 +252,10 @@ public class ExportService extends Service {
     /** Package-scoped global broadcast — crosses the process boundary, never leaves the app. */
     private void sendExportBroadcast(@NonNull Intent broadcast) {
         broadcast.setPackage(getPackageName());
+        // SHELL-20: the live pill opens the exporting project when tapped.
+        if (runningProjectId != null && !broadcast.hasExtra(EXTRA_PROJECT_ID)) {
+            broadcast.putExtra(EXTRA_PROJECT_ID, runningProjectId);
+        }
         sendBroadcast(broadcast);
     }
 

@@ -2485,8 +2485,8 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
                     showHairline(0);
                     break;
                 case com.fadcam.ui.faditor.export.ExportService.ACTION_EXPORT_PROGRESS:
-                    showHairline(i.getIntExtra(
-                            com.fadcam.ui.faditor.export.ExportService.EXTRA_PROGRESS, 0));
+                    showHairline(Math.max(0, com.fadcam.ui.livestrip.LiveJobs.percentOf(i.getFloatExtra(
+                            com.fadcam.ui.faditor.export.ExportService.EXTRA_PROGRESS, 0f))));
                     break;
                 default:
                     // completed, error or cancelled — all of them mean "stop showing a bar".

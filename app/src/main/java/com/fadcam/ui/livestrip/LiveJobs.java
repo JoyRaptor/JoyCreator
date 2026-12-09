@@ -119,6 +119,29 @@ public final class LiveJobs {
         return best;
     }
 
+    /** What a tap on the pill does. */
+    public enum Tap { NONE, OPEN, DISMISS }
+
+    /**
+     * A running or paused job opens where it lives (the exporting project, Capture); a finished
+     * or failed one is tapped away. SHELL-20 asked for "tapping returns to the job".
+     */
+    @NonNull
+    public static Tap tapFor(@Nullable Job j) {
+        if (j == null) return Tap.NONE;
+        return j.state == State.RUNNING || j.state == State.PAUSED ? Tap.OPEN : Tap.DISMISS;
+    }
+
+    /**
+     * The export broadcasts send progress as a fraction 0..1 (a float extra). Reading it as an
+     * int always gave the default, so the pill never showed a percent and the lobby hairline
+     * never grew. Negative means unknown (-1); anything else clamps to 0..100.
+     */
+    public static int percentOf(float fraction) {
+        if (fraction < 0f || Float.isNaN(fraction)) return -1;
+        return Math.min(100, Math.round(fraction * 100f));
+    }
+
     public synchronized void addListener(@NonNull Listener l) { listeners.add(l); }
 
     public synchronized void removeListener(@NonNull Listener l) { listeners.remove(l); }

@@ -1,0 +1,6 @@
+FAIL  tap on a running export opens it
+FAIL  tap on a paused recording opens it
+FAIL  fraction 0.42 reads 42%
+FAIL  fraction 0 and 1 read 0% and 100%
+FAIL  over 1 clamps to 100%
+5 FAILED

@@ -14,6 +14,5 @@
     <string name="livestrip_failed_export">Export failed. Tap to dismiss</string>
     <string name="livestrip_failed_other">Something failed. Tap to dismiss</string>
     <string name="livestrip_more">+%1$d more</string>
-    <string name="livestrip_hover_running">Work in progress. It keeps going while you move around the app</string>
     <string name="livestrip_hover_done">Finished. Tap to hide this</string>
 </resources>

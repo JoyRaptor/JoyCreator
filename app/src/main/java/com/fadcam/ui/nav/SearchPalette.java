@@ -147,7 +147,11 @@ public final class SearchPalette {
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(0x00000000));
             w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-            w.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            // The lobby steps back behind the palette: its marquee words are big and bright, and through two
+            // see-through layers alone they still read across the first rows (emulator run 48394779136). The
+            // palette itself keeps the drawer fill; only what is behind it dims.
+            w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            w.setDimAmount(0.6f);
             w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
                     | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
             // Frost: the same see-through fill, plus a blur of the lobby behind it where the phone can.

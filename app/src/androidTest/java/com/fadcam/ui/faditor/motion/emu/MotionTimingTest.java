@@ -140,12 +140,14 @@ public final class MotionTimingTest {
     }
 
     /**
-     * STU-7i experiment: the live preview's cost against the 5 ms added-cost gate, at this test's frame and at the
-     * gate's 720p (the picture scaled with the frame), with the exact light curves or gamma 2 (no pow per tap), at
-     * 24 or 16 taps. One log line per variant and case: "variant WxH fast=.. taps=.. <case> median .. p90 ..".
+     * STU-7i experiment 2: the live preview's ADDED cost against the 5 ms gate (§8: P95 at 720p), at 720p and at this
+     * test's 1080p frame, the picture scaled with the frame. Variants, all with the exact light curves: today's 24-tap
+     * program; the source copied to linear light once ("linear", no curve per tap); a 16-tap program; both. "sharp"
+     * is the frame without blur, so added = variant - sharp. Each variant's picture is read back against today's:
+     * "maxdiff" is the largest channel difference in 8-bit levels.
      */
     private static void previewVariants(Case[] cases, int source) throws Exception {
-        int[][] frames = {{W, H}, {720, 1280}};
+        int[][] frames = {{720, 1280}, {W, H}};
         for (int[] fr : frames) {
             int w = fr[0], h = fr[1];
             double k = w / (double) W;
@@ -159,38 +161,64 @@ public final class MotionTimingTest {
             GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0,
                     GLES20.GL_TEXTURE_2D, target, 0);
             GLES20.glViewport(0, 0, w, h);
-            for (boolean fast : new boolean[] {false, true}) {
-                RigidTextureShutterPass pass = new RigidTextureShutterPass(RigidTextureShutterPass.Source.PICTURE, fast);
-                for (int taps : new int[] {24, 16}) {
-                    for (Case c : cases) {
-                        if (!c.name().startsWith("PREVIEW")) continue;
-                        ItemMotionSampler scaled = t -> {
-                            ItemMotionSampler.Affine a = c.sampler().at(t);
-                            return new ItemMotionSampler.Affine(a.xx() * k, a.xy() * k, a.yx() * k, a.yy() * k,
-                                    a.tx() * k, a.ty() * k);
-                        };
-                        RigidShutterPlan plan = RigidTextureShutterPass.planPreview(c.controls(), scaled, NOW, PERIOD,
-                                MotionBreaks.none(), w, h, taps);
-                        if (plan == null) continue;
-                        for (int i = 0; i < 5; i++) pass.draw(source, w, h, plan, backdrop, 1f);
-                        GLES20.glFinish();
-                        long[] ns = new long[RUNS];
-                        for (int i = 0; i < RUNS; i++) {
-                            long t0 = SystemClock.elapsedRealtimeNanos();
-                            pass.draw(source, w, h, plan, backdrop, 1f);
-                            GLES20.glFinish();
-                            ns[i] = SystemClock.elapsedRealtimeNanos() - t0;
-                        }
-                        java.util.Arrays.sort(ns);
-                        MotionEmu.log(String.format(java.util.Locale.ROOT,
-                                "variant %dx%d fast=%b taps=%d %-26s median %6.2f ms  p90 %6.2f ms  (%s)",
-                                w, h, fast, taps, c.name(), ns[RUNS / 2] / 1e6, ns[RUNS * 9 / 10] / 1e6,
-                                plan.trail() == null ? "camera" : plan.trail().program() + "-tap program"));
+            String[] names = {"exact24", "linear24", "exact16", "linear16"};
+            RigidTextureShutterPass[] passes = {
+                    new RigidTextureShutterPass(RigidTextureShutterPass.Source.PICTURE, false, false, 0),
+                    new RigidTextureShutterPass(RigidTextureShutterPass.Source.PICTURE, false, true, 0),
+                    new RigidTextureShutterPass(RigidTextureShutterPass.Source.PICTURE, false, false, 16),
+                    new RigidTextureShutterPass(RigidTextureShutterPass.Source.PICTURE, false, true, 16)};
+            int[] taps = {24, 24, 16, 16};
+            for (Case c : cases) {
+                if (!c.name().startsWith("PREVIEW")) continue;
+                ItemMotionSampler scaled = t -> {
+                    ItemMotionSampler.Affine a = c.sampler().at(t);
+                    return new ItemMotionSampler.Affine(a.xx() * k, a.xy() * k, a.yx() * k, a.yy() * k,
+                            a.tx() * k, a.ty() * k);
+                };
+                RigidShutterPlan sharp = RigidShutterPlan.sharp(scaled, NOW, w, h);
+                double sharpMs = time(passes[0], source, w, h, sharp, backdrop);
+                java.nio.ByteBuffer reference = null;
+                for (int v = 0; v < passes.length; v++) {
+                    RigidShutterPlan plan = RigidTextureShutterPass.planPreview(c.controls(), scaled, NOW, PERIOD,
+                            MotionBreaks.none(), w, h, taps[v]);
+                    if (plan == null) continue;
+                    double ms = time(passes[v], source, w, h, plan, backdrop);
+                    double p90 = lastP90;
+                    passes[v].draw(source, w, h, plan, backdrop, 1f);
+                    java.nio.ByteBuffer px = java.nio.ByteBuffer.allocateDirect(w * h * 4);
+                    GLES20.glReadPixels(0, 0, w, h, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, px);
+                    int maxDiff = 0;
+                    if (reference == null) reference = px;
+                    else for (int i = 0; i < w * h * 4; i++) {
+                        maxDiff = Math.max(maxDiff, Math.abs((px.get(i) & 0xff) - (reference.get(i) & 0xff)));
                     }
+                    MotionEmu.log(String.format(java.util.Locale.ROOT,
+                            "variant2 %dx%d %-8s %-26s median %6.2f ms p90 %6.2f ms added %5.2f ms maxdiff %3d%s",
+                            w, h, names[v], c.name(), ms, p90, ms - sharpMs, maxDiff,
+                            passes[v].linearHalfFloat || v % 2 == 0 ? "" : " (8-bit copy)"));
                 }
-                pass.release();
             }
+            for (RigidTextureShutterPass p : passes) p.release();
         }
+    }
+
+    private static double lastP90;
+
+    /** Median ms of {@code RUNS} draws after 5 warm-ups; {@link #lastP90} keeps the p90. */
+    private static double time(RigidTextureShutterPass pass, int source, int w, int h, RigidShutterPlan plan,
+                               int backdrop) throws Exception {
+        for (int i = 0; i < 5; i++) pass.draw(source, w, h, plan, backdrop, 1f);
+        GLES20.glFinish();
+        long[] ns = new long[RUNS];
+        for (int i = 0; i < RUNS; i++) {
+            long t0 = SystemClock.elapsedRealtimeNanos();
+            pass.draw(source, w, h, plan, backdrop, 1f);
+            GLES20.glFinish();
+            ns[i] = SystemClock.elapsedRealtimeNanos() - t0;
+        }
+        java.util.Arrays.sort(ns);
+        lastP90 = ns[RUNS * 9 / 10] / 1e6;
+        return ns[RUNS / 2] / 1e6;
     }
 
     private static int texture(Bitmap b) {

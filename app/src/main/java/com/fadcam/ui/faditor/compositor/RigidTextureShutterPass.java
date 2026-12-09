@@ -115,6 +115,17 @@ public final class RigidTextureShutterPass {
     private final boolean pip;
     /** Smooth programs convert light with x*x and sqrt instead of the exact curve (STU-7i experiment). */
     private final boolean fastTransfer;
+    /**
+     * STU-7i experiment: smooth programs read a premultiplied LINEAR copy of the source, made by one
+     * pass per draw, so no tap runs the exact transfer curve (the copy runs it once a pixel).
+     */
+    private final boolean linearSource;
+    /** STU-7i experiment: smooth plans of at most this many taps run a program this size (0 = off). */
+    private final int programCap;
+    private GlProgram linearProgram;
+    private int linearTex, linearFbo, linearW, linearH;
+    /** Half-float linear copy (false: the device lacks it and the copy is 8-bit, timing only). */
+    public boolean linearHalfFloat;
     private final float[] frame;
     private final float[] bounds = new float[4];
     private final float[][] rows = new float[SAMPLE_COUNT * 2][4];
@@ -124,8 +135,15 @@ public final class RigidTextureShutterPass {
     }
 
     public RigidTextureShutterPass(Source source, boolean fastTransfer) throws GlUtil.GlException {
+        this(source, fastTransfer, false, 0);
+    }
+
+    public RigidTextureShutterPass(Source source, boolean fastTransfer, boolean linearSource, int programCap)
+            throws GlUtil.GlException {
         this.source = source;
         this.fastTransfer = fastTransfer;
+        this.linearSource = linearSource;
+        this.programCap = programCap;
         pip = source == Source.PIP;
         overlay = !pip && source != Source.SPINE;
         frame = new float[overlay || pip ? 3 : 2];
@@ -186,9 +204,13 @@ public final class RigidTextureShutterPass {
             throws GlUtil.GlException {
         var trail = plan.trail();
         int n = trail.program();
+        if (programCap > 0 && plan.taps().size() <= programCap && programCap < n) n = programCap;
+        if (linearSource) textureId = linearCopy(textureId);
         GlProgram p = trailPrograms.get(n);
         if (p == null) {
-            p = new GlProgram(VERTEX_SHADER, fragmentShader(source, n, fastTransfer));
+            p = new GlProgram(VERTEX_SHADER, linearSource
+                    ? withSoftSampler(fragmentShaderText(source, n, true))
+                    : fragmentShader(source, n, fastTransfer));
             p.setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), 4);
             float[] identity = GlUtil.create4x4IdentityMatrix();
             p.setFloatsUniform("uTransformationMatrix", identity);
@@ -221,6 +243,88 @@ public final class RigidTextureShutterPass {
         GlUtil.checkGlError();
     }
 
+    /**
+     * STU-7i experiment: the source as premultiplied linear light, one pass at the frame's size
+     * (the source's own size would be cheaper still). Returns the copy's texture; the caller's
+     * framebuffer and viewport are restored.
+     */
+    private int linearCopy(int textureId) throws GlUtil.GlException {
+        int w = (int) frame[0], h = (int) frame[1];
+        int[] fbo = new int[1], vp = new int[4];
+        GLES20.glGetIntegerv(GLES20.GL_FRAMEBUFFER_BINDING, fbo, 0);
+        GLES20.glGetIntegerv(GLES20.GL_VIEWPORT, vp, 0);
+        if (linearProgram == null) {
+            linearProgram = new GlProgram(VERTEX_SHADER, linearCopyShader(source));
+            linearProgram.setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), 4);
+            float[] identity = GlUtil.create4x4IdentityMatrix();
+            linearProgram.setFloatsUniform("uTransformationMatrix", identity);
+            linearProgram.setFloatsUniform("uTexTransformationMatrix", identity);
+        }
+        if (linearTex == 0 || linearW != w || linearH != h) {
+            if (linearTex == 0) {
+                int[] t = new int[1];
+                GLES20.glGenTextures(1, t, 0);
+                linearTex = t[0];
+                GLES20.glGenFramebuffers(1, t, 0);
+                linearFbo = t[0];
+            }
+            String ext = GLES20.glGetString(GLES20.GL_EXTENSIONS);
+            boolean half = ext != null && ext.contains("GL_OES_texture_half_float")
+                    && ext.contains("GL_EXT_color_buffer_half_float");
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, linearTex);
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
+            GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, w, h, 0, GLES20.GL_RGBA,
+                    half ? 0x8D61 /* GL_HALF_FLOAT_OES */ : GLES20.GL_UNSIGNED_BYTE, null);
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, linearFbo);
+            GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0,
+                    GLES20.GL_TEXTURE_2D, linearTex, 0);
+            if (half && GLES20.glCheckFramebufferStatus(GLES20.GL_FRAMEBUFFER)
+                    != GLES20.GL_FRAMEBUFFER_COMPLETE) {
+                half = false;
+                GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, w, h, 0, GLES20.GL_RGBA,
+                        GLES20.GL_UNSIGNED_BYTE, null);
+            }
+            linearHalfFloat = half;
+            linearW = w;
+            linearH = h;
+        }
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, linearFbo);
+        GLES20.glViewport(0, 0, w, h);
+        linearProgram.use();
+        linearProgram.setSamplerTexIdUniform("uTexSampler", textureId, 0);
+        linearProgram.bindAttributesAndUniforms();
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, fbo[0]);
+        GLES20.glViewport(vp[0], vp[1], vp[2], vp[3]);
+        GlUtil.checkGlError();
+        return linearTex;
+    }
+
+    /** The linear copy: the same colour maths samplePose runs a tap, once a pixel, premultiplied. */
+    static String linearCopyShader(Source kind) {
+        boolean bitmap = kind == Source.PICTURE || kind == Source.PREMULTIPLIED_OVERLAY;
+        String text = fragmentShaderText(kind, 1, false);
+        int a = text.indexOf("vec3 toLinear(vec3 rgb) {");
+        int b = text.indexOf("vec4 samplePose(");
+        String curves = text.substring(a, b);
+        String body = bitmap
+                ? (kind == Source.PICTURE
+                    ? "  vec4 c = texture2D(uTexSampler, vTexSamplingCoord);\n  vec3 rgb = c.rgb;\n"
+                    : "  vec4 c = texture2D(uTexSampler, vTexSamplingCoord);\n"
+                        + "  vec3 rgb = clamp(c.rgb / max(c.a, 0.001), 0.0, 1.0);\n")
+                  + "  gl_FragColor = vec4(toLinear(rgb) * c.a, c.a);\n"
+                : "  vec4 c = texture2D(uTexSampler, vTexSamplingCoord);\n"
+                  + "  if (c.a <= 0.0) { gl_FragColor = vec4(0.0); return; }\n"
+                  + "  vec3 s = clamp(c.rgb / c.a, 0.0, 1.0);\n"
+                  + "  gl_FragColor = vec4(toLinear(s) * c.a, c.a);\n";
+        return "#version 100\n#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\n"
+                + "precision mediump float;\n#endif\nvarying vec2 vTexSamplingCoord;\n"
+                + "uniform sampler2D uTexSampler;\n" + curves + "void main() {\n" + body + "}\n";
+    }
+
     private static void rowsOf(RigidShutterPlan.Tap tap, float[] x, float[] y) {
         var inverse = tap.canvasToUv();
         x[0] = (float) inverse.xx();
@@ -234,6 +338,12 @@ public final class RigidTextureShutterPass {
 
     public void release() throws GlUtil.GlException {
         program.delete();
+        if (linearProgram != null) linearProgram.delete();
+        if (linearTex != 0) {
+            GLES20.glDeleteTextures(1, new int[]{linearTex}, 0);
+            GLES20.glDeleteFramebuffers(1, new int[]{linearFbo}, 0);
+            linearTex = 0;
+        }
         for (GlProgram p : trailPrograms.values()) p.delete();
         trailPrograms.clear();
     }
@@ -301,6 +411,10 @@ public final class RigidTextureShutterPass {
     }
 
     private static String fragmentShaderText(Source kind, int taps) {
+        return fragmentShaderText(kind, taps, false);
+    }
+
+    private static String fragmentShaderText(Source kind, int taps, boolean linear) {
         boolean pip = kind == Source.PIP;
         boolean overlay = !pip && kind != Source.SPINE;
         boolean bitmap = kind == Source.PICTURE || kind == Source.PREMULTIPLIED_OVERLAY;
@@ -353,7 +467,14 @@ public final class RigidTextureShutterPass {
                   if (any(lessThanEqual(uv, vec2(0.0))) || any(greaterThanEqual(uv, vec2(1.0))))
                     return vec4(0.0);
                 """);
-        if (bitmap) {
+        if (linear) {
+            // STU-7i experiment: uTexSampler holds premultiplied linear light (linearCopy).
+            source.append(bitmap
+                    ? "  return texture2D(uTexSampler, uv) * rowX.w;\n"
+                    : "  vec2 feather = max(vec2(length(rowX.xy), length(rowY.xy)), vec2(1e-5));\n"
+                        + "  vec2 coverage = smoothstep(vec2(0.0), feather, min(uv, 1.0 - uv));\n"
+                        + "  return texture2D(uTexSampler, vec2(uv.x, 1.0 - uv.y)) * coverage.x * coverage.y * rowX.w;\n");
+        } else if (bitmap) {
             source.append("""
                     // Match the existing normal blend's RGB and alpha for uploaded bitmaps.
                     vec4 sampleColor = texture2D(uTexSampler, uv);

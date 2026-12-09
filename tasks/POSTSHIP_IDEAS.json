@@ -265,7 +265,7 @@
   "size": 2,
   "source": "tasks/audits/launch_triage_20261114.md JBX-20; tasks/joybrush/reviews/EXPORT_FORMATS_AUDIT_20261124.md",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P029",
@@ -285,7 +285,7 @@
   "size": 2,
   "source": "tasks/audits/launch_triage_20261114.md JBX-39; memory oil-knife-owner-forensics",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P031",
@@ -295,7 +295,7 @@
   "size": 3,
   "source": "tasks/joybrush/research/R7_stylus_and_engine.md (nice-to-have)",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P032",
@@ -305,7 +305,7 @@
   "size": 3,
   "source": "tasks/joybrush/research/R7_stylus_and_engine.md (Android 14 note-taking, nice-to-have)",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P033",

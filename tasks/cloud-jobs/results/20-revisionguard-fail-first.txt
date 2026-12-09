@@ -1,0 +1,13 @@
+PASS digest of a readable project
+PASS same project with keys in another order: not moved
+PASS text, colour, name and lastModified changed: not moved
+FAIL an item retimed: moved
+FAIL an item re-stacked: moved
+FAIL an item added: moved
+FAIL an item removed: moved
+FAIL two items swapped in the list: moved
+PASS unreadable project gives no digest
+PASS unknown picture or unknown now: never held back
+PASS open_room, open_library_item, new_project_from are exempt; add_text is not
+PASS the refusal tells the model to read again
+7 passed, 5 failed

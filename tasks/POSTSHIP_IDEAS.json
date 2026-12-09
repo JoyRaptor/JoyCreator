@@ -407,8 +407,8 @@
   "title": "Weld mode for script fonts",
   "detail": "A whole word acts as one piece so joined-up script letters stay joined.",
   "size": 3,
-  "source": "tasks/jobs/TEXT-1_textlab.md (later list); tasks/audits/UNBUILT_ASKS_20261202.md TextLab row 78",
-   "status": "underway"
+  "source": "tasks/jobs/TEXT-1_textlab.md (later list); tasks/audits/UNBUILT_ASKS_20261202.md TextLab row 78",
+  "status": "underway"
  },
  {
   "id": "P044",
@@ -436,8 +436,8 @@
   "title": "Materials from a photo",
   "detail": "Snap a photo of a shiny ball and letters take on that material.",
   "size": 5,
-  "source": "tasks/jobs/TEXT-1_textlab.md (later list)",
-   "status": "underway"
+  "source": "tasks/jobs/TEXT-1_textlab.md (later list)",
+  "status": "underway"
  },
  {
   "id": "P047",
@@ -947,7 +947,7 @@
   "size": 3,
   "source": "tasks/FUTURE_PLANS.md 1.2 S26; tasks/INBOX.md 09-10",
   "wave": 1,
-  "status": "underway"
+  "status": "done"
  },
  {
   "id": "P105",

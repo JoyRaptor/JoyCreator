@@ -198,7 +198,7 @@ tests below pin that too (4000 random timelines, flag off = unchanged).
   MotionTimelineBreaksTest, AnchorShiftTest), and an emulator script: two clips, a 1 s transition, a title after the
   seam: length 1 s shorter, title on its frame in preview and export. Owner look: one screenshot of the overlap
   on the timeline. Owner decision still open: captions of the outgoing clip (end with the clip or at the blend).
-### Choice A: the flip (12-08, STU-4 fixes session), branch `claude/stu5-overlap-flip-20261208`, NOT landed (cloud + emulator green; Note 9 owed)
+### Choice A: the flip (12-08, STU-4 fixes session), branch `claude/stu5-overlap-flip-20261208`, LANDED 12-08 (Note 9 passed)
 Waits for the Note 9 (unreachable 12-08: no USB device, Wi-Fi times out). Phone pass first, then land.
 - [x] 8a. The last own sums read the one rule: `FxLivePreviewController.clipAt/clipStartMs` (`TimeMap`; inside a
   blend the outgoing clip's captions run to its own end, as the export draws them, until the owner decides),
@@ -221,6 +221,12 @@ Waits for the Note 9 (unreachable 12-08: no USB device, Wi-Fi times out). Phone 
 - **Resume:** Note 9 owed before landing: open a two-clip project with a transition (length 1 blend shorter, the
   overlap drawn on the timeline, a title after the seam on its frame in preview and in a one-frame export), untick
   the Settings box (length back, title back), Undo. Then fast-forward `joy-creator` to the branch.
+- **Note 9 12-08 (landed):** an older two-picture project (1 s dissolve, title at 8-10 s) opens reading 00:11, clip 2 drawn from 5 s with the
+  dissolve over 5-6 s, LATE TITLE in the preview at 7.98 s, saved schema 16 with `clipsOverlapAtTransitions` true and the title at 7000-9000.
+  Unticking Settings moved clip 2 back to 6 s and the title to 8-10 s, but the total still read 00:11: the switch did not refresh
+  the length. Fixed dd398595d (`refreshTotalTimeDisplay`; `OverlapClockTest` failed 1 of 90 first, now 90/0). Undo puts the overlap back
+  in one step ("Undid: Clips overlap at transitions"). Landed with the transcript fix by merge onto `joy-creator`. Not run on
+  the phone: the one-frame export of the title (emulator and cloud only).
 - **Not covered:** markers (their own store, absolute editor times) do not move with the migration: a marker after
   a transition in an older project lands up to the blend's length late. Owner look: one screenshot of the overlap
   on the timeline. Owner decision still open: captions of the outgoing clip.

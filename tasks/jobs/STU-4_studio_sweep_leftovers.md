@@ -2,7 +2,7 @@
 
 **Milestone:** M1  ·  **State:** 🟡 11-10: the 10-28 red items fixed and built, partly phone-checked (see "Fixed 11-10"); was 🔨 re-checked 10-28 (code scout + Note 9 agent pass 4): most items already fixed; three new bugs found  ·  **Owner:** lead  ·  **Checked:** 2026-12-07
 
-## 12-08: transcript search squeezed sideways: fixed on `claude/transcript-side-20261208`, NOT landed (Note 9 owed)
+## 12-08: transcript search squeezed sideways: fixed and LANDED 12-08 (Note 9 passed)
 Emulator run 48121123442 (`transcript_side.sh`, phone sideways, keyboard closed): `transcript_panel` measures 85 x 219 dp,
 exactly `player_container` (px 1958,184-2125,616). Cause: the panel is a child of `player_container` (layout
 `activity_faditor_editor.xml` ~727, `match_parent` height, width set in `showTranscriptPanel` to 60% of the screen),
@@ -17,7 +17,12 @@ puts it back in its own place among the overlays when inline; the editor places 
 pop-out or return. `run-transcripthome` failed 7/7 first; cloud studio 182/182. Emulator run 48162118450
 (`transcript_side`): sideways 212 x 549 dp, search box 106 dp; upright unchanged 260 x 553 dp; turned while open
 212 x 549 dp. The floating preview shows through the drawer (drawers are see-through by design).
-**Note 9 owed:** no rotation allowed, so a landscape-shaped `wm size` (reset after), open the transcript and search.
+**Note 9 12-08 (landed):** rotation is never changed, so `wm size 2220x1080` and back to the phone's own 1080x2220. "Restore video test"
+(many tracks, so the preview pops out): transcript opened upright, then the screen went wide with it open: the drawer stands on the
+right at 512 x 1050 px (about 195 x 400 dp, was 85 x 219 dp), words readable; search typed "cat" found 1/4 with all four highlighted,
+arrows and close in reach. Found in passing (not this fix): in the wide shape with that many tracks the timeline fills the window and
+the tool row is pushed off the bottom; and an installed app switcher asks for its overlay permission after each size change (left for
+the owner).
 
 ## 12-07/08 night: second Note 9 pass (scrub landed, text effect fixed, 12-04 checks)
 Build: local `assembleDefaultDebug` of this branch, installed on the Note 9. Every row was checked on the phone.

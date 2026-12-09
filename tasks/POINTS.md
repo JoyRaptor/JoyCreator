@@ -15,11 +15,11 @@ the job cards, `tasks/joybrush/ROADMAP.md`, `tasks/VISLAB_ROADMAP.md`, `tasks/TE
 PROGRESS / PARITY files and `tasks/BOARD.md`. Where a card's old checklist and the roadmap row disagreed, the newer
 roadmap row won.
 
-**Total open: 754 points**
+**Total open: 752 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 77 |
+| Studio | 75 |
 | JoyBrush | 216 |
 | VisLab | 26 |
 | TextLab | 42 |
@@ -30,14 +30,14 @@ roadmap row won.
 | Library/files/safety | 47 |
 | App-wide UI | 62 |
 | Play build | 10 |
-| **Total** | **754** |
+| **Total** | **752** |
 
 **Owner (needs the owner): 75 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 679.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 677.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (77)
+## Studio (75)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -53,13 +53,14 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-4b | One popover sheet face, puppet chip ink, hand-built rows in Audio/Puppet tabs (audit fixes 6-8) | 3 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
 | STU-4c | Check `OverlayNavUtil.dismiss` (Library to Trash close path) still pops the wrong level | 1 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
 | STU-4d | Sprite warp net attached to its sprite: Note 9 look of the 12-04 fix | 1 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
+| STU-4e | Wide screen with many tracks: the timeline fills the window and pushes the tool row off the bottom (Note 9 wm size, 12-08) | 2 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
 | STU-5a | Phone checks: preview timing, snapping, ripple line, picture-only length | 2 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
-| STU-5b | Transitions overlap: last clip-start sums, switch it on, emulator and phone proof | 5 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5c | Time-authority edge cases (D9 rounding, D11, E5) | 3 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5d | Paths and text on a path: switch on and finish after the owner's picks | 5 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5e | Export speed: the one-pass GPU stage ("one tap, fast") | 8 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5f | S23: pick path designs A to E; ripple pick | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | STU-5g | S22: overlapping transitions, where do the outgoing clip's captions end | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
+| STU-5h | Timeline markers move with the overlap migration (an older project's marker after a transition lands up to one blend late) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-6a | Effect playback frame times (Steamed Glass first) and fix any slow ones | 3 | [STU-6](jobs/STU-6_effect_swatches_and_textlab_generators.md) | worker |
 | STU-6b | Owner look at the effect swatches and the twelve new effects | 1 | [STU-6](jobs/STU-6_effect_swatches_and_textlab_generators.md) | owner |
 | STU-7a | Motion blur on puppets and avatars: phone parity | 3 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
@@ -389,3 +390,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 ## Changes
 
 - 2026-12-08 ledger created: 754 points
+- 2026-12-08 STU-5b transitions overlap switched on, landed, Note 9 agent pass: -5
+- 2026-12-08 STU-4e wide screen with many tracks pushes the tool row off (found on the Note 9): +2
+- 2026-12-08 STU-5h markers do not move with the overlap migration: +1
+- 2026-12-08 DLG-d: the sideways transcript drawer half landed (Note 9 agent pass); row stays for the row 14 dead tap

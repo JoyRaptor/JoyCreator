@@ -120,6 +120,22 @@ final class JoyBrushActions {
                 .param("lines", Type.STRING_LIST, false, "Lines like \"look Cold press\" or \"colour #F4EBD9\"; none = list")
                 .build(), JoyBrushActions::paper);
 
+        r.add(ActionSpec.of("joybrush_select", "Select and change lines")
+                .help("Selects editable LINES on the layer being painted on and changes them with the Select tool's own steps"
+                        + " (the whole request is one Undo). lines, one each, in order: pick with \"all\", \"last <n>\" (the newest"
+                        + " n lines, e.g. ones you just drew), \"inside x,y w,h\" (whole lines in a box, percent of the page),"
+                        + " \"same colour\" / \"same brush\" (add lines like the picked ones), \"invert\", \"none\"; then change"
+                        + " with \"move dx,dy\" (percent of the page), \"scale f\" or \"scale fx,fy\", \"rotate deg\" (clockwise),"
+                        + " \"flip\" / \"flip vertical\", \"recolour #RRGGBB\", \"brush <line brush>\", \"thicker [f]\","
+                        + " \"thinner [f]\", \"duplicate\", \"group\", \"ungroup\", \"lock\", \"unlock\", \"delete\". Paint (pixels)"
+                        + " can't be selected this way. Deleting needs the person's yes: ASK FIRST and wait; call again with"
+                        + " confirmed=true only after they say yes.")
+                .wing("APP", FAMILY).effect(Effect.EDIT)
+                .where("Joy Brush › Select")
+                .param("lines", Type.STRING_LIST, true, "Lines like \"all\", \"rotate 45\", \"recolour #FF0000\"")
+                .flag("confirmed", false, "true once the person said yes to a delete")
+                .build(), JoyBrushActions::select);
+
         r.add(ActionSpec.of("joybrush_send_to_studio", "Send the drawing to Studio")
                 .help("Sends the whole open drawing to Studio as one picture, as Export › Send to Studio does (a drawing that came"
                         + " from a Studio frame goes back into that project as a new layer). Studio opens and the person picks"
@@ -214,6 +230,19 @@ final class JoyBrushActions {
             }
         }
         return run(() -> JoybotHands.paper(lines, token()));
+    }
+
+    @NonNull
+    private static ActionResult select(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
+        List<String> lines = a.list("lines");
+        if (lines.isEmpty()) throw new ActionError("Give lines like \"all\" then \"rotate 45\".");
+        boolean deletes = !JoybotHands.deletes(lines).isEmpty();
+        for (String l : lines) if (l.trim().toLowerCase(java.util.Locale.US).startsWith("remove")) deletes = true;
+        if (deletes) {
+            VisLabLookFiles.askedFirst(a, "jb-select-delete:" + String.join("|", lines), "the selected lines",
+                    "Delete the selected lines? Undo brings them back.");
+        }
+        return run(() -> JoybotHands.select(lines, token()));
     }
 
     @NonNull

@@ -46,6 +46,10 @@ interface JoybotEnv {
     fun paperChanged() {}
     /** Starts "Send to Studio" for the whole drawing as the Export menu does; null = started, else why not. */
     fun sendToStudio(): String? = "Send to Studio isn't available here."
+    /** The Select tool (its row's own one-step actions), or null before the screen made it. */
+    fun selectTool(): cc.joycreator.joybrush.androidkit.select.SelectTool? = null
+    /** A fresh line id (Duplicate), as the Select row makes them. */
+    fun newLineId(): String = UUID.randomUUID().toString()
 }
 
 /** Joybot said something the person's screen could not do; [message] is the sentence to say back. */
@@ -150,6 +154,17 @@ object JoybotHands {
     fun sendToStudio(): String = onUi(group = false) { e ->
         e.sendToStudio()?.let { throw HandsException(it) }
         "Sending the whole drawing to Studio as a picture; Studio opens and asks where it goes."
+    }
+
+    /**
+     * Select commands, one per line, on the editable LINES of the layer being painted on (the Select tool's own actions, each
+     * the one step its row button makes; the whole request is one Undo). See [JoybotSelect].
+     */
+    @JvmStatic @Throws(HandsException::class)
+    fun select(lines: List<String>, token: String?): String = onUi(token) { e ->
+        if (e.canvas.strokeInProgress) throw HandsException("A stroke is in progress; lift the pen first.")
+        val tool = e.selectTool() ?: throw HandsException("The Select tool isn't ready yet; try again in a moment.")
+        JoybotSelect.run(tool, lines, e.canvas.pageWidth, e.canvas.pageHeight, e.brushes(), e::newLineId)
     }
 
     /** True when a line of [lines] deletes something (the person's yes is owed first). */

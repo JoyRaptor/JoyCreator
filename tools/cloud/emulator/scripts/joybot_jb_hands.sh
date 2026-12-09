@@ -1,0 +1,97 @@
+# BOT4-b: Joybot's JoyBrush hands in the real app, driven through Joybot's computer bridge (MCP over adb forward), the way a
+# connected AI calls them: guides (radial symmetry), undo / redo by voice, paper, draw, Select on lines, Send to Studio.
+# Each answer is printed and saved (mcp_*.json); shots show the canvas between steps. No live AI model is involved.
+. "$HERE_LIB/lib_app.sh"
+through_intro
+settle 3
+adb shell am start -n "$PKG/cc.joycreator.joybrush.android.JoyBrushActivity" >/dev/null
+settle 14
+for label in "Got it" "Not now" "Skip" "Continue"; do tap_text "$label" >/dev/null 2>&1 && settle 2; done
+shot joybrush_open
+# the bridge's own screen, told it is JoyBrush that is open; open the door (starts the foreground server)
+adb shell am start -n "$PKG/com.fadcam.ui.faditor.ai.bridge.BridgeActivity" --es room JOYBRUSH >/dev/null
+settle 5
+shot bridge_screen
+tap_text "Open the door" >/dev/null 2>&1 || { shot no_door_button; dump no_door; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -40; }
+settle 5
+shot door_open
+CODE=$(adb shell cat "/data/data/$PKG/shared_prefs/joy_bridge.xml" 2>/dev/null | sed -n 's/.*name="code">\([0-9]*\)<.*/\1/p' | head -1)
+echo "bridge code found: ${CODE:+yes}"
+[ -n "$CODE" ] || { echo "FAIL no bridge code"; adb shell ls "/data/data/$PKG/shared_prefs/" ; exit 1; }
+key KEYCODE_BACK; settle 4
+shot back_on_canvas
+adb forward tcp:7314 tcp:7314 >/dev/null
+python3 - "$CODE" "$OUT" <<'PY'
+import json, sys, time, urllib.request, subprocess
+code, out = sys.argv[1], sys.argv[2]
+url = "http://127.0.0.1:7314/mcp"
+n = [0]
+def rpc(method, params=None):
+    n[0] += 1
+    body = json.dumps({"jsonrpc": "2.0", "id": n[0], "method": method, "params": params or {}}).encode()
+    req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json", "Authorization": "Bearer " + code})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        return json.loads(r.read().decode() or "{}")
+def shot(name):
+    with open(f"{out}/mcp_{n[0]:02d}_{name}.png", "wb") as f:
+        f.write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True, timeout=40).stdout)
+results = []
+def call(tool, args=None, expect=None, name=None):
+    r = rpc("tools/call", {"name": tool, "arguments": args or {}})
+    text = " ".join(c.get("text", "") for c in r.get("result", {}).get("content", []) if c.get("type") == "text") or json.dumps(r)
+    ok = expect is None or all(e.lower() in text.lower() for e in ([expect] if isinstance(expect, str) else expect))
+    tag = "PASS" if ok else "FAIL"
+    line = f"{tag} {tool} {json.dumps(args or {})}" + ("" if ok else f" (wanted {expect!r})")
+    print(line); print("   -> " + text.replace("\n", "\n      "))
+    results.append(line)
+    with open(f"{out}/mcp_{n[0]:02d}_{tool}.json", "w") as f: json.dump({"args": args, "answer": text}, f, indent=1)
+    time.sleep(1.5)
+    shot(name or tool)
+    return text
+init = rpc("initialize", {"protocolVersion": "2025-03-26", "capabilities": {}, "clientInfo": {"name": "emulator-check", "version": "1"}})
+print("initialize:", json.dumps(init)[:200])
+tools = rpc("tools/list").get("result", {}).get("tools", [])
+names = [t["name"] for t in tools]
+for t in ["joybrush_undo", "joybrush_guides", "joybrush_paper", "joybrush_send_to_studio", "joybrush_select"]:
+    line = ("PASS" if t in names else "FAIL") + f" listed {t}"; print(line); results.append(line)
+call("where_am_i", name="where")
+call("joybrush_describe", expect="Guides", name="describe_start")
+# 1. guides, then undo / redo by voice (guide edits are steps the top bar walks)
+call("joybrush_guides", {"lines": ["radial 8"]}, expect="radial symmetry", name="radial8")
+call("joybrush_describe", expect="radial symmetry ×8", name="describe_radial")
+call("joybrush_undo", {}, expect="Pressed Undo 1", name="undo_guide")
+call("joybrush_describe", expect="No guides", name="describe_after_undo")
+call("joybrush_undo", {"redo": True}, expect="Pressed Redo 1", name="redo_guide")
+call("joybrush_describe", expect="radial symmetry ×8", name="describe_after_redo")
+call("joybrush_guides", {"lines": ["spiral"]}, expect="Not “spiral”", name="guide_refused")
+call("joybrush_guides", {"lines": ["off all", "grid 50"]}, expect="grid 50 px", name="grid")
+call("joybrush_guides", {"lines": ["clear"]}, expect="No guides on", name="clear")
+# 2. paper (one Undo step of its own: wait out the bridge's 30 s burst so it is not merged with the next one)
+time.sleep(32)
+call("joybrush_paper", {}, expect="Looks:", name="paper_list")
+call("joybrush_paper", {"lines": ["colour #F4EBD9"]}, expect="#F4EBD9", name="paper_flat")
+call("joybrush_describe", expect="flat #F4EBD9", name="describe_paper")
+call("joybrush_paper", {"lines": ["look velvet-nonsense"]}, expect="No paper look", name="paper_refused")
+time.sleep(32)
+# 3. lines: draw, select them, turn and recolour them (each one of the Select row's own steps)
+call("joybrush_draw", {"shapes": ["line 20,30 80,30", "rect 30,45 40,20"]}, expect="Drew 2", name="drawn")
+sel = call("joybrush_select", {"lines": ["all"]}, name="select_all")
+if "no editable lines" in sel.lower():
+    print("NOTE: the brush in hand paints pixels, not lines; the Select steps below are expected to refuse")
+call("joybrush_select", {"lines": ["rotate 30", "recolour #E0115F", "scale 1.2"]}, name="select_turn")
+call("joybrush_select", {"lines": ["last 1", "move 0,10"]}, name="select_move")
+call("joybrush_select", {"lines": ["wiggle"]}, expect="Not “wiggle”", name="select_refused")
+call("joybrush_select", {"lines": ["none"]}, expect="Nothing is selected", name="select_none")
+time.sleep(32)
+call("joybrush_undo", {"steps": 3}, expect="Undo", name="undo3")
+call("joybrush_describe", name="describe_end")
+call("joybrush_send_to_studio", {}, expect="Studio", name="sent")
+time.sleep(12)
+shot("after_send")
+with open(f"{out}/result.txt", "w") as f: f.write("\n".join(results) + "\n")
+print("SUMMARY: %d PASS, %d FAIL" % (sum(r.startswith("PASS") for r in results), sum(r.startswith("FAIL") for r in results)))
+PY
+code=$?
+shot end
+adb logcat -d -t 400 > "$OUT/logcat_tail.txt" 2>&1 || true
+echo "script done ($code)"

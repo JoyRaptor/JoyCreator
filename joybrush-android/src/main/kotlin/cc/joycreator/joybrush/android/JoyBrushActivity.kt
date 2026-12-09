@@ -2379,6 +2379,7 @@ class JoyBrushActivity : Activity() {
             val page = if (studioReturn != null) doc.boards.firstOrNull { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.CANVAS }?.id else null
             return startSendToStudio(doc, page, prefs.getBoolean(PREF_EXPORT_WITH_PAPER, true))
         }
+        override fun selectTool() = selection?.tool
     }
 
     private fun updateAnimationLayerMarkers() {

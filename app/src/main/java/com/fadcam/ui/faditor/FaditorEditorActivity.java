@@ -15440,6 +15440,18 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     R.string.faditor_clean_audio_label, R.string.faditor_clean_audio_desc, pad);
             cleanAudio.setChecked(project.getExportSettings().isCleanAudio());
 
+            // W1-P019: 5.1 surround sound (6-channel AAC). Hidden on a phone whose AAC encoder
+            // lists fewer than six channels: no dead control.
+            final android.widget.CheckBox surround51Box = exportCheckbox(root,
+                    R.string.export_surround_51, 0, pad);
+            androidx.appcompat.widget.TooltipCompat.setTooltipText(surround51Box,
+                    getString(R.string.export_surround_51_hint));
+            surround51Box.setChecked(project.getExportSettings().isSurround51());
+            if (!com.fadcam.ui.faditor.export.SurroundSupport.encoderListsSixChannels()) {
+                surround51Box.setChecked(false);
+                surround51Box.setVisibility(View.GONE);
+            }
+
             // ── C4 Loudness targets + measured LUFS (ebur128) ──
             final com.fadcam.ui.faditor.export.ExportManager.LoudnessTarget[] loudValues = {
                     com.fadcam.ui.faditor.export.ExportManager.LoudnessTarget.OFF,
@@ -15815,6 +15827,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     pendingRangeEndMs = res.endMs;
                 }
                 project.getExportSettings().setCleanAudio(cleanAudio.isChecked());
+                project.getExportSettings().setSurround51(surround51Box.isChecked());
                 project.getExportSettings().setResolution(
                         resValues[Math.max(0, resSpinner.getSelectedItemPosition())]);
                 project.getExportSettings().setQuality(

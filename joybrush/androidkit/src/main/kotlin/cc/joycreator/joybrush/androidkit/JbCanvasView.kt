@@ -5342,8 +5342,9 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             post{onBoardsChanged?.invoke(current)}
         }
         publishLines()
-        val u = engine.undo.canUndo
-        val r = engine.undo.canRedo
+        // Not the log alone: a wet-sheet step whose copy was let go cannot move, so its button reads as off (LEDGER C2).
+        val u = engine.canUndoNow
+        val r = engine.canRedoNow
         val stack = engine.stack(activeLayer)
         val restoredPaper = engine.documentPaper
         val paperChanged = restorePaperRevision != null && paperRevision == restorePaperRevision && documentPaperState != restoredPaper

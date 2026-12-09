@@ -75,6 +75,7 @@ class MediaCanvas(
         }
         paint.sheetUndoBlocked = { mark -> sheet?.undoBlocked(mark) ?: true }
         paint.sheetRedoBlocked = { mark -> sheet?.redoBlocked(mark) ?: false }
+        paint.sheetStepLost = { mark, forward -> sheet?.stepLost(mark, forward) ?: !forward }
     }
     private var window: MediaPlace? = null
     init {

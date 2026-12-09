@@ -1420,8 +1420,8 @@ public final class HelpBook {
             new Topic("live_pill", "recording pill|export pill|exporting pill|live pill|little pill|pill at the top|pill at top"
                     + "|still exporting|export still running",
                     "While a recording or export runs, a small pill at the top of the lobby, Capture, Library and "
-                            + "Settings shows its time or progress. It's only a status; once it says finished or failed, tap it"
-                            + " to dismiss it.",
+                            + "Settings shows its time or progress. Tap it to go back to it: an export opens its project, a "
+                            + "recording opens Capture. Once it says finished or failed, a tap dismisses it.",
                     null, null),
             new Topic("sprite_bg_key", "bg key|background key|sprite background|sheet background|background of my sheet"
                     + "|background from my sprite|key colour on a sheet|key color on a sheet|sprite eyedropper",

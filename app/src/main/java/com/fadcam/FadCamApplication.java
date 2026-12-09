@@ -21,6 +21,20 @@ public class FadCamApplication extends Application implements LifecycleObserver 
         ProcessLifecycleOwner.get().getLifecycle().addObserver(this);
     }
 
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (com.fadcam.utils.MemoryTrim.shouldTrim(level)) {
+            com.fadcam.utils.MemoryTrim.trimAll();
+        }
+    }
+
+    @Override
+    public void onLowMemory() {
+        super.onLowMemory();
+        com.fadcam.utils.MemoryTrim.trimAll();
+    }
+
     @OnLifecycleEvent(Lifecycle.Event.ON_STOP)
     public void onAppBackgrounded() {
         // App is in background, reset AppLock session

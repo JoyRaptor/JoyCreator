@@ -72,6 +72,14 @@ public class SpriteSheet {
     @NonNull private final List<Preset> presets = new ArrayList<>();
 
     /**
+     * P058 onion-skin anchor: the one frame pinned as a faint ghost under whatever frame you are lining
+     * up. -1 = none. Written only when set, so every sheet made before it existed round-trips
+     * byte-identically, and it rides in the undo snapshots because those are this sheet's JSON.
+     * @see OnionAnchor
+     */
+    private int onionAnchor = -1;
+
+    /**
      * Per-cell NAMES — "idle", "walk_01", "blink" — keyed by cell index.
      *
      * <p>The class note has promised these since it was written ("cell numbers are static;
@@ -138,6 +146,11 @@ public class SpriteSheet {
     public static SpriteSheet create(@NonNull String name, @NonNull String sheetUri) {
         return new SpriteSheet(UUID.randomUUID().toString(), name, sheetUri);
     }
+
+    /** The pinned onion-skin frame, or -1 for none. */
+    public int getOnionAnchor() { return onionAnchor; }
+
+    public void setOnionAnchor(int cell) { onionAnchor = cell < 0 ? -1 : cell; }
 
     // ── Nested value types ───────────────────────────────────────────────
 
@@ -722,6 +735,7 @@ public class SpriteSheet {
             }
             j.add("cellNames", names);
         }
+        if (onionAnchor >= 0) j.addProperty("onionAnchor", onionAnchor);
         return j;
     }
 
@@ -792,6 +806,9 @@ public class SpriteSheet {
                     // rather than the whole sheet.
                 }
             }
+        }
+        if (j.has("onionAnchor")) {
+            try { s.setOnionAnchor(j.get("onionAnchor").getAsInt()); } catch (RuntimeException ignored) { }
         }
         // Sheets named by the older palette carry the name on the cell and nothing in the map,
         // so the sidecar the assistant reads came out with no names at all. Migrate on load;

@@ -6341,12 +6341,23 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
             markerState.points.clear(); markerState.points.addAll(reconciled);
         }
+        // STU-5h: the project moved onto the overlap clock as it loaded (OverlapMigration); the marks were left at
+        // their old times, up to a blend late after each transition. They follow the footage once, both sidecars
+        // and the project are saved now, so the next open neither migrates nor moves them again.
+        java.util.Map<String, Long>[] clockChange = project.getTimeline().takeClockChange();
+        boolean marksFollowedClock = clockChange != null
+                && com.fadcam.ui.faditor.markers.MarkerClockShift.apply(markerState, clockChange[0], clockChange[1]);
         regionDraft.clear();
         refreshRegionChip();
         markerState.normalize(markerDurationMs());
         java.util.List<Long> canonicalOffsets = new java.util.ArrayList<>();
         for (com.fadcam.ui.faditor.markers.MarkerWorkspace.Point p : markerState.sortedPoints()) canonicalOffsets.add(p.timeMs);
         project.setBookmarksMs(canonicalOffsets);
+        if (marksFollowedClock) {
+            com.fadcam.ui.faditor.markers.MarkerWorkspaceStore.save(markerDir, markerState);
+            com.fadcam.ui.faditor.project.BookmarkStore.save(markerDir, canonicalOffsets);
+            saveProjectNow();
+        }
         editorTimeline.setMarkerFrameRate(projectFps());
         editorTimeline.setMarkerWorkspace(markerState);
         editorTimeline.setMarkerInteractionListener(new EditorTimelineView.MarkerInteractionListener() {
@@ -45988,6 +45999,15 @@ public class FaditorEditorActivity extends AppCompatActivity {
         final String before = captureEditorUndoSnapshot();
         if (overlap) com.fadcam.ui.faditor.model.OverlapMigration.on(tl);
         else com.fadcam.ui.faditor.model.OverlapMigration.off(tl);
+        // STU-5h: the marks move with the footage too, inside this same step (the snapshot holds the marks, so one
+        // Undo puts them back with the clips).
+        java.util.Map<String, Long>[] clockChange = tl.takeClockChange();
+        if (clockChange != null && markerState != null && project.getId().equals(markerProjectId)) {
+            com.fadcam.ui.faditor.markers.MarkerWorkspace.State movedMarks = markerState.copy();
+            if (com.fadcam.ui.faditor.markers.MarkerClockShift.apply(movedMarks, clockChange[0], clockChange[1])) {
+                applyMarkerState(movedMarks);
+            }
+        }
         undoManager.recordSnapshotStep(getString(R.string.studio_settings_overlap_title), before);
         if (editorTimeline != null) {
             editorTimeline.setTimeline(tl, selectedClipIndex);

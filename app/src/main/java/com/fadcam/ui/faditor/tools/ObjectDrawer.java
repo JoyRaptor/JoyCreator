@@ -862,6 +862,11 @@ public final class ObjectDrawer extends LinearLayout {
     /** Open and not on its way out. */
     public boolean isShowing() { return getVisibility() == VISIBLE && !hiding; }
 
+    private int closeCount;
+
+    /** How many times the drawer has closed (W1-P009: a double-tap closes only the drawer it opened). */
+    public int closeCount() { return closeCount; }
+
     /**
      * Switch to the tab with this title, if it exists.
      *
@@ -1036,6 +1041,7 @@ public final class ObjectDrawer extends LinearLayout {
         hiding = true;
         if (onTabChanged != null) onTabChanged.run();
         if (!wasVisible) return;
+        closeCount++;
         // Give the picture back its space on the way out, not after — the two animations run
         // together so the video rises as the drawer leaves rather than jumping when it lands.
         reportedHeightPx = 0;

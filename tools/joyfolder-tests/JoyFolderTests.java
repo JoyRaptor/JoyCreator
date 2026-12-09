@@ -13,6 +13,7 @@ import com.fadcam.joyfolder.JoyFolder;
 import com.fadcam.joyfolder.JoyFs;
 import com.fadcam.joyfolder.Placement;
 import com.fadcam.joyfolder.ReadableNames;
+import com.fadcam.joyfolder.ShareInRoute;
 import com.fadcam.joyfolder.Suggestions;
 import com.fadcam.joyfolder.UsageMap;
 
@@ -58,6 +59,8 @@ public final class JoyFolderTests {
         run("space: move unused to Trash (stale use, partial failure, plain summary)", JoyFolderTests::trashBatch);
         run("atomic write: two handles on one folder writing the same file never fail (index.json)", JoyFolderTests::twoWritersOneFile);
         run("placement: the three rules", JoyFolderTests::placement);
+        run("share-in routes: drawings, looks, packs, media unchanged", JoyFolderTests::shareInRoutes);
+        run("share-in homes: drawing at the top, look in Supplies/Looks, clash gets a number", JoyFolderTests::shareInHomes);
         run("roles: adopt by name, drop when gone", JoyFolderTests::roles);
         run("fingerprint: content identity, sampling", JoyFolderTests::fingerprint);
         run("index: hidden skipped, moved file found again", JoyFolderTests::index);
@@ -1008,6 +1011,71 @@ public final class JoyFolderTests {
     /** A second, independent handle on the same directory (as a second screen or service gets). */
     private static FileJoyFs tempHandleOn(FileJoyFs fs) throws IOException {
         return new FileJoyFs(fs.root());
+    }
+
+    // ── share-in routes (DR4-c) ──────────────────────────────────────────
+
+    static void shareInRoutes() {
+        ShareInRoute.Home d = ShareInRoute.Home.DRAWING, l = ShareInRoute.Home.LOOK, m = ShareInRoute.Home.MEDIA;
+        // drawings, by name, whatever type the sender declared
+        eq(d, ShareInRoute.of("Dino walk.joybrush", "application/octet-stream"));
+        eq(d, ShareInRoute.of("Dino walk.JOYBRUSH", "application/zip"));
+        eq(d, ShareInRoute.of("1000004521.joybrush", null));
+        // looks: every look ending FileKind lists
+        for (String n : new String[]{"Neon.vis.json", "Pink tube.text.json", "Warm.grade.json", "Lower third.caption.json",
+                "Beat.waveform.json", "Part.vispart.json", "Teal orange.cube"}) {
+            eq(l, ShareInRoute.of(n, "application/octet-stream"));
+        }
+        // packs go to the pack screen
+        eq(ShareInRoute.Home.PACK, ShareInRoute.of("Neon nights.joypack", "application/zip"));
+        // pictures, clips and sounds are the old share-in, with or without a name that says so
+        eq(m, ShareInRoute.of("My cat.jpg", "image/jpeg"));
+        eq(m, ShareInRoute.of("1000004521", "image/png"));
+        eq(m, ShareInRoute.of("clip.mp4", "video/mp4"));
+        eq(m, ShareInRoute.of("tune", "audio/mpeg"));
+        eq(m, ShareInRoute.of("scan.png", "application/octet-stream"));
+        eq(m, ShareInRoute.of("something", null));   // nothing known at all: as before
+        // things Joy Creator does not keep here
+        eq(ShareInRoute.Home.UNSUPPORTED, ShareInRoute.of("Invoice.pdf", "application/pdf"));
+        eq(ShareInRoute.Home.UNSUPPORTED, ShareInRoute.of("notes.json", "application/json"));
+        eq(ShareInRoute.Home.UNSUPPORTED, ShareInRoute.of("archive.zip", "application/zip"));
+        // a bare ending is not a name
+        eq(ShareInRoute.Home.UNSUPPORTED, ShareInRoute.of(".joybrush", "application/octet-stream"));
+    }
+
+    static void shareInHomes() throws Exception {
+        FolderRoles none = new FolderRoles();
+        eq("", ShareInRoute.dirFor(ShareInRoute.Home.DRAWING, null, none));
+        eq("Supplies/Looks", ShareInRoute.dirFor(ShareInRoute.Home.LOOK, null, none));
+        // a drawing or look never follows an open project; media still does
+        eq("", ShareInRoute.dirFor(ShareInRoute.Home.DRAWING, "Client A/Promo.joyproject", none));
+        eq("Supplies/Looks", ShareInRoute.dirFor(ShareInRoute.Home.LOOK, "Client A/Promo.joyproject", none));
+        eq("Client A", ShareInRoute.dirFor(ShareInRoute.Home.MEDIA, "Client A/Promo.joyproject", none));
+        eq(null, ShareInRoute.dirFor(ShareInRoute.Home.PACK, null, none));
+        // a Supplies folder the user named differently is honoured
+        FolderRoles named = new FolderRoles();
+        named.set(FolderRoles.Role.SUPPLIES, "My supplies");
+        eq("My supplies/Looks", ShareInRoute.dirFor(ShareInRoute.Home.LOOK, null, named));
+
+        // end to end on a real folder: lands readable, shows in the index as the right kind, a clash is numbered
+        JoyFolder jf = JoyFolder.open(tempFs());
+        String ldir = jf.prepareDir(ShareInRoute.placementOf(ShareInRoute.Home.LOOK), null, null,
+                ShareInRoute.kindOf(ShareInRoute.Home.LOOK));
+        eq("Supplies/Looks", ldir);
+        String name = ReadableNames.forShareIn("Neon.vis.json", "Drive", T, UTC, null);
+        eq("Neon.vis.json", name);
+        String a = jf.addFile(ldir, name, new ByteArrayInputStream("{\"a\":1}".getBytes(StandardCharsets.UTF_8)), "share-in");
+        String b = jf.addFile(ldir, name, new ByteArrayInputStream("{\"a\":2}".getBytes(StandardCharsets.UTF_8)), "share-in");
+        eq("Supplies/Looks/Neon.vis.json", a);
+        eq("Supplies/Looks/Neon 2.vis.json", b);
+        eq(FileKind.LOOK, FileKind.of(Placement.nameOf(b)));
+        String ddir = jf.prepareDir(ShareInRoute.placementOf(ShareInRoute.Home.DRAWING), null, null,
+                ShareInRoute.kindOf(ShareInRoute.Home.DRAWING));
+        eq("", ddir);
+        String dn = ReadableNames.forShareIn("1000004521.joybrush", "WhatsApp", T, UTC, null);
+        eq("From WhatsApp 2026-10-13 14.32.joybrush", dn);
+        String dr = jf.addFile(ddir, dn, new ByteArrayInputStream(new byte[]{1, 2, 3}), "share-in");
+        eq(FileKind.DRAWING, FileKind.of(Placement.nameOf(dr)));
     }
 
     // ── helpers ──────────────────────────────────────────────────────────

@@ -198,6 +198,8 @@ private const val PREF_TILT_PAD = "tilt_pad"
 private const val PREF_TILT_PHONE = "tilt_phone"
 /** UI-JBRAND: the group last open in Joybot's panel. */
 private const val PREF_MENU_GROUP = "menu_group"
+/** W1-P030/P031: what the pen's side button and remote button do (PenTricksSettings, five slots). */
+private const val PREF_PEN_TRICKS = "pen_tricks"
 /** UI-JBRAND: the tilt pad's mode, "phone" (the start) or "manual". */
 private const val PREF_TILT_PAD_MODE = "tilt_pad_mode"
 /** What "Tilt with phone" takes as level: "flat" (lying on a table; the default since 2026-11-11) or "hold" (how it was held). */
@@ -419,6 +421,47 @@ class JoyBrushActivity : Activity() {
 
     /** The brushes as the owner has tuned them: what the drawer shows and what the canvas draws with. */
     private fun tunedBrushes(): List<BrushPreset> = brushes.map { BrushTuning.apply(it, tuning) }
+
+    /** W1-P030/P031: the pen's side button and remote button (pure rules in core, events in androidkit; this is the wiring). */
+    private var penTricks: cc.joycreator.joybrush.core.input.PenTricksSettings? = null
+    private fun penTricksNow(): cc.joycreator.joybrush.core.input.PenTricksSettings =
+        penTricks ?: cc.joycreator.joybrush.core.input.PenTricksSettings.decode(prefs.getString(PREF_PEN_TRICKS, null)).also { penTricks = it }
+    private val penTrickAdapter by lazy {
+        cc.joycreator.joybrush.androidkit.input.PenTrickAdapter({ penTricksNow() }, { runPenTrick(it) })
+    }
+
+    private fun runPenTrick(trick: cc.joycreator.joybrush.core.input.PenTrick) {
+        when (trick) {
+            cc.joycreator.joybrush.core.input.PenTrick.KNIFE_FLIP -> {
+                val id = canvas.preset?.id ?: return
+                val shipped = brushes.firstOrNull { it.id == id }
+                val pos = shipped?.let { cc.joycreator.joybrush.core.chrome.KnifeFlip.nextPosition(BrushTuning.apply(it, tuning)) }
+                if (shipped == null || pos == null) { toast("This brush is not a knife, so the pen button has nothing to flip."); return }
+                tuning = tuning + (id to ((tuning[id] ?: emptyMap()) + (cc.joycreator.joybrush.core.chrome.KnifeFlip.KEY to pos)))
+                applyTool()
+                prefs.edit().putString(PREF_TUNING, BrushTuning.encode(tuning)).apply()
+                cc.joycreator.joybrush.core.chrome.KnifeFlip.say(BrushTuning.apply(shipped, tuning))?.let { toast(it) }
+            }
+            cc.joycreator.joybrush.core.input.PenTrick.NEXT_COLOUR -> {
+                // There is no stored pair of colours: the two most recent ones act as the pair, so each press swaps between them.
+                val recent = ColorRecents.get(this)
+                if (recent.size < 2) { toast("Draw with two colours first, then the pen button can swap between them."); return }
+                val c = recent[1]
+                canvas.colorArgb = c
+                canvas.onColorPicked?.invoke(c)
+            }
+            cc.joycreator.joybrush.core.input.PenTrick.UNDO -> canvas.undo()
+            cc.joycreator.joybrush.core.input.PenTrick.PLAY_PAUSE -> boardController?.togglePlaySelected()
+            cc.joycreator.joybrush.core.input.PenTrick.ONION -> boardController?.toggleOnionSelected()
+            cc.joycreator.joybrush.core.input.PenTrick.NONE -> Unit
+        }
+    }
+
+    override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean =
+        penTrickAdapter.onKey(event) || super.onKeyDown(keyCode, event)
+
+    override fun onKeyUp(keyCode: Int, event: android.view.KeyEvent): Boolean =
+        penTrickAdapter.onKey(event) || super.onKeyUp(keyCode, event)
 
     /**
      * The drawer's pictures. A brush from the person's folder that has tip pictures hands them to the preview with its
@@ -787,7 +830,7 @@ class JoyBrushActivity : Activity() {
         updateHistoryButtons(false, false)
         // JB-0.06: the diagnostics overlay sees every pen event. It only stores numbers, and only
         // while it is visible, so drawing is untouched.
-        canvas.onRawEvent = { ev -> diag.onRawEvent(ev); boardController?.penEvent(ev) }
+        canvas.onRawEvent = { ev -> diag.onRawEvent(ev); boardController?.penEvent(ev); penTrickAdapter.onMotion(ev) }
         goFullScreen(overlays)
 
         // Debug: the owner's underpaint options as picture sheets (bench/UnderpaintSheetBench); nothing is read or saved.
@@ -907,6 +950,7 @@ class JoyBrushActivity : Activity() {
 
     override fun onDestroy() {
         WorkingFileOwners.release(this)
+        penTrickAdapter.stop()
         activeBench?.abortSelect(); activeBench = null
         JoybotHands.detach(joybotEnv)
         unibrush?.close(); unibrush = null
@@ -1640,6 +1684,20 @@ class JoyBrushActivity : Activity() {
                 })
             }, LinearLayout.LayoutParams(MATCH, dp(40)))
 
+            // W1-P030/P031: what the pen's buttons do. Tap a row to go to its next choice; "Off" turns it off.
+            menuHeading(box, "Pen buttons")
+            box.addView(drawerText("The side button works while the pen hovers; the remote button needs the S Pen's Bluetooth remote. " +
+                "Neither does anything while you are drawing a line.", 11f).apply { setTextColor(kit.p.drawerDim) },
+                LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(dp(10), dp(2), dp(10), dp(4)) })
+            for (slot in cc.joycreator.joybrush.core.input.PenSlot.entries) {
+                val now = penTricksNow().of(slot)
+                box.addView(menuRow("${slot.label}: ${now.label}", "Tap to change what ${slot.label.lowercase()} does") {
+                    val next = penTricksNow().cycled(slot)
+                    penTricks = next
+                    prefs.edit().putString(PREF_PEN_TRICKS, next.encode()).apply()
+                    popovers.close(); moreMenu(anchor)
+                })
+            }
         }
         if (open == cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.TILT) addTiltRows(box)
         if (open == cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.PAINT) {

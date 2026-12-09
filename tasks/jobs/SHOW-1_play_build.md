@@ -4,6 +4,14 @@
 
 > **Owner, 2026-12-06:** the "Avatar only until 12-11" pause is **lifted** (new account, full speed on all of Joy Creator). Any "after 11 Dec" / "after 12-11" in this card or in its side branch's resume note no longer applies: resume now. The session that held this job is gone and its BOARD claim was released; claim it afresh. Where it stopped: [move triage](../audits/MOVE_TRIAGE_20261206.md).
 
+## 12-09 (Sonnet 5.5, push session)
+
+- The Flogger keep rule is on `joy-creator` (`app/proguard-rules.pro`); the 12-06 Note 9 check passed. The "Next" paragraph below is history.
+- SH1-d (storage without all-files access): checked by reading only: the Play manifest removes `MANAGE_EXTERNAL_STORAGE`
+  (`app/src/play/AndroidManifest.xml`). **Owed after the rush:** a Note 9 pass of the Joy Creator folder pick and a save/open
+  on the installed Play build.
+- W1-P018 is built on `claude/play-show1-p018` (Send button on the export-failure details); see the roadmap row for state.
+
 ## 12-06: Detect does not start in the shrunk Play build (FIXED, landed 12-06)
 
 Found 12-05 (old account): in the R8-shrunk release build Smart Detection fails with

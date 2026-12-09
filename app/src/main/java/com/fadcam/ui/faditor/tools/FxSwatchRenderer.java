@@ -49,6 +49,13 @@ public final class FxSwatchRenderer {
 
     private FxSwatchRenderer() {}
 
+    /** Let go of the effect pictures held in memory; each is drawn again when it is next shown. */
+    public static void trimMemory() {
+        synchronized (LOCK) {
+            CACHE.evictAll();
+        }
+    }
+
     private static final Object LOCK = new Object();
     private static final LruCache<String, Bitmap> CACHE = new LruCache<>(48);
 

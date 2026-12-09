@@ -85,6 +85,7 @@ public class LibraryFragment extends BaseFragment {
     }
 
     private final LibraryFilter filter = new LibraryFilter();
+    private final LibraryLock lock = new LibraryLock();
     private NewProjectFlow newProject;
     private int gridFloor;
     /** The Recordings sub-filter (which recorder), or null for all recordings. */
@@ -235,6 +236,8 @@ public class LibraryFragment extends BaseFragment {
         previousSoftInputMode = w.getAttributes().softInputMode;
         w.setSoftInputMode((previousSoftInputMode & ~android.view.WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST)
                 | android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        // App lock first (12-09): recordings stay hidden until unlocked.
+        if (!lock.admit(this, this::reload)) return;
         // Read again on every return: a project edited, a drawing saved, a file shared in.
         reload();
     }

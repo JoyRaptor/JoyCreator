@@ -47,6 +47,11 @@ public final class PackInstaller {
             this.bytes = bytes;
         }
 
+        /** The pack's files by path inside it (for {@link com.fadcam.joyfolder.PackManager#update}). */
+        public Map<String, byte[]> files() {
+            return files;
+        }
+
         public int fileCount() {
             return files.size();
         }
@@ -96,6 +101,10 @@ public final class PackInstaller {
     public static String install(@NonNull JoyFolder jf, @NonNull Read r) throws IOException {
         jf.fs.mkdirs(TextLookShelf.PACKS_DIR);
         com.fadcam.joyfolder.PackPublish.recover(jf.fs, TextLookShelf.PACKS_DIR);   // an install the app did not finish
+        if (com.fadcam.joyfolder.PackManager.change(jf.fs, r.pack) != com.fadcam.joyfolder.PackManager.Change.NEW) {
+            // P092: the same pack again (update, same or older): the old folder goes to Recently Deleted first
+            return com.fadcam.joyfolder.PackManager.update(jf, r.files, System.currentTimeMillis()).dir;
+        }
         String dir = findOrName(jf, r.pack);
         // R2-PACK-01: the whole new version, then one swap; a failure leaves the installed pack as it was
         com.fadcam.joyfolder.PackPublish.publish(jf.fs, dir, r.files);

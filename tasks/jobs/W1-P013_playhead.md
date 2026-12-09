@@ -10,7 +10,7 @@ and a bookmark you placed grabs the playhead as you scrub past, so you land on i
 - [x] Every point of the July 10-point checklist is built in its current form (list below).
 - [x] Scrubbing past a bookmark catches the playhead on it (lights up, one haptic tick), and lets go as soon as the finger is out of reach.
 - [x] The time chip grows while a finger scrubs (it had stopped growing).
-- [x] Harness test `run-playheadcatch.sh` (in `run-studio-all.sh`); cloud `studio` suite green.
+- [x] Harness test `run-playheadcatch.sh` (in `run-studio-all.sh`); cloud `studio` suite green; cloud debug build green (run 48411136579).
 - [ ] Phone feel check on the Note 9 (catch strength, tick, chip size while scrubbing).
 - [x] STATE.md: no new row needed beyond the timeline marks row; noted there (see below).
 

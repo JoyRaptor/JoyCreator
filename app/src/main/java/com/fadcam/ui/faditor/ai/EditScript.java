@@ -109,6 +109,8 @@ public class EditScript {
         REORDER_CLIPS,
         INSERT_BROLL_CUTAWAY,
         ADD_VISUALIZER,
+        /** W1-P006: cut one sound clip into kept pieces in a new order ({@link AudioRecut}). */
+        RECUT_AUDIO_CLIP,
     }
 
     /** A single validated edit operation. */

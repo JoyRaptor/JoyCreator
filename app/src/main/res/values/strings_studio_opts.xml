@@ -140,16 +140,18 @@
     <string name="studio_fade_side_out">Fade out</string>
     <string name="studio_fade_side_both">Fade in and out</string>
     <string name="studio_fade_len_none">None (remove the fade)</string>
-    <string name="studio_fade_nothing_fits">Fades work on pictures, sprites and sound. None of these can fade.</string>
+    <string name="studio_fade_nothing_fits">None of these can fade.</string>
     <string name="studio_fade_already">They already fade that way.</string>
     <string name="studio_fade_undo_label">Fade %1$d objects</string>
     <string name="studio_fade_done">Faded %1$d objects</string>
-    <string name="studio_opt_trim_selected">Trim selected at playhead…</string>
-    <string name="studio_trim_selected_title">Trim %1$d selected objects at the playhead</string>
-    <string name="studio_trim_edge_start">Cut the start (begin at the playhead)</string>
-    <string name="studio_trim_edge_end">Cut the end (finish at the playhead)</string>
+    <string name="studio_opt_trim_selected">Trim selected…</string>
+    <string name="studio_trim_selected_title">Trim %1$d selected objects</string>
+    <string name="studio_trim_edge_start">Trim the start</string>
+    <string name="studio_trim_edge_end">Trim the end</string>
     <string name="studio_trim_nothing_fits">Trim works on pictures, text, sprites and visualizers. None of these can be trimmed here.</string>
     <string name="studio_trim_none_under_playhead">Move the playhead inside the objects you want to trim.</string>
+    <string name="studio_trim_at_playhead">To the playhead</string>
+    <string name="studio_trim_all_too_short">They are already too short to trim that much.</string>
     <string name="studio_trim_undo_label">Trim %1$d objects</string>
     <string name="studio_trim_done">Trimmed %1$d objects</string>
 </resources>

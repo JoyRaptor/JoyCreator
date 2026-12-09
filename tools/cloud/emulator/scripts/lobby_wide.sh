@@ -40,13 +40,33 @@ both_ways lobby_empty
 
 # One project, so the hero has a name and the recents row has a card.
 seed_picture_project || echo "seed did not finish (shots above say where)"
-for _ in 1 2 3 4; do
-    adb shell dumpsys activity activities | grep -m1 -E "mResumedActivity|topResumedActivity" | grep -q "com.fadcam.MainActivity" \
-        && python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "Library" | grep -qv '^0$' && break
-    key KEYCODE_BACK; settle 4; dump back_step
+# Back out of the editor (and the Library it was opened from) until the lobby's own words are on screen.
+in_lobby() { dump back_step; python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "carry on with" | grep -qv '^0$'; }
+for _ in 1 2 3 4 5; do
+    in_lobby && break
+    if ! adb shell dumpsys activity activities | grep -m1 -E "mResumedActivity|topResumedActivity" | grep -q "$PKG"; then
+        launch_app; settle 8; continue          # backed out of the app: open it again (it opens on the lobby)
+    fi
+    key KEYCODE_BACK; settle 4
 done
-tap_text "Home" >/dev/null 2>&1; settle 5
+in_lobby || echo "NOT BACK IN THE LOBBY (see back_step dump)"
+settle 4
 both_ways lobby_project
+
+# The New row's two new chips open their rooms (DR2-c): tap each by its spoken label, shot, come back.
+for label in "Start a new drawing" "Make a new music visual"; do
+    rot 0
+    if tap_text "$label" >/dev/null 2>&1; then
+        settle 10
+        shot "chip_$(echo "$label" | tr ' ' '_')"
+        adb shell dumpsys activity activities | grep -m1 -E "mResumedActivity|topResumedActivity"
+        key KEYCODE_BACK; settle 4
+        in_lobby || { key KEYCODE_BACK; settle 4; }
+        in_lobby || { launch_app; settle 8; }
+    else
+        echo "NO CHIP: $label"
+    fi
+done
 
 adb shell service check activity | grep -q ": found" || dead_device "end"
 adb logcat -d -s AndroidRuntime:E | tail -30

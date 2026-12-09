@@ -154,6 +154,8 @@ public final class MotionOrderParityTest {
             worst = Math.max(worst, d);
             log.append(" ").append(order).append("-order export 2x@0.5 s vs 1x@1 s ").append(pct(d)).append("%;");
         }
+        MotionEmu.log(log.toString());
+        assertTrue("the sped PiP's picture plays at its speed in the export: " + log, worst < 0.03);
         FaditorProject p = pipProject(film, true, 2f);
         Bitmap export = small(MotionFootageTransitionTest.render(app, p, MS / 2));
         Bitmap preview = pausedPreview(app, p, MS / 2);
@@ -161,11 +163,13 @@ public final class MotionOrderParityTest {
         double previewOff = MotionFootageTransitionTest.differs(preview, export);
         log.append(" preview vs export ").append(pct(previewOff)).append("% (fault ").append(MotionEmu.fault()).append(")");
         MotionEmu.log(log.toString());
-        assertTrue("the sped PiP's picture plays at its speed in the export: " + log, worst < 0.03);
         assertTrue("the paused preview shows the sped PiP's frame as the export does: " + log, previewOff < 0.03);
     }
 
-    /** The film, and over it the same film as a full-frame PiP at {@code speed} for the PiP's whole length. */
+    /**
+     * The film, over it the same film as a full-frame PiP at {@code speed} for the PiP's whole length, and an
+     * Invert effect layer above both (it routes the editor through the GL preview the test reads).
+     */
     private static FaditorProject pipProject(File film, boolean trueOrder, float speed) {
         FaditorProject p = new FaditorProject("motion-emu-order-pip-" + (trueOrder ? "true" : "old") + "-x" + speed);
         Clip spine = new Clip(Uri.fromFile(film), 2000);
@@ -180,6 +184,13 @@ public final class MotionOrderParityTest {
         pip.setSpeedMultiplier(speed);
         p.getTimeline().addOverlayClip(pip);
         p.getTimeline().getOrCreateTrackFlags("pip").zIndex = 3;
+        AdjustmentLayer layer = new AdjustmentLayer();
+        layer.setLayerId("adjustment");
+        layer.setStartMs(0);
+        layer.setDurationMs(1900);
+        layer.getFx().add("invert");
+        p.getTimeline().addAdjustmentLayer(layer);
+        p.getTimeline().getOrCreateTrackFlags("adjustment").zIndex = 5;
         p.setTrueLayerOrder(trueOrder);
         return p;
     }

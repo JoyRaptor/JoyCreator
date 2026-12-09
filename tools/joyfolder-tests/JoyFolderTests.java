@@ -241,6 +241,20 @@ public final class JoyFolderTests {
         check(rows.get(3).state == PackManager.State.NEEDS_NEWER, "later level says so");
         check(rows.get(2).state == PackManager.State.UNREADABLE, "broken manifest still listed, so it can be removed");
         eq("Broken", rows.get(2).name());
+        // what a pack holds, per kind, in one fixed order; a kind this app does not know is not counted here
+        eq("{vis-look=1, font=1}", rows.get(1).holds().toString());
+        eq("{}", rows.get(2).holds().toString());
+        FileJoyFs fs2 = tempFs();
+        write(fs2, "Supplies/Packs/Many/joypack.json", "{\"id\":\"m\",\"name\":\"Many\",\"cover\":\"art/cover.png\",\"contents\":["
+                + "{\"socket\":\"font\",\"file\":\"a.ttf\"},{\"socket\":\"text-look\",\"file\":\"a.json\"},"
+                + "{\"socket\":\"font\",\"file\":\"b.ttf\"},{\"socket\":\"grade\",\"file\":\"g.cube\"}]}");
+        PackManager.Row many = null;
+        for (PackManager.Row r : PackManager.list(fs2)) if (r.dir.endsWith("/Many")) many = r;
+        eq("{text-look=1, font=2, grade=1}", many.holds().toString());
+        eq("Supplies/Packs/Many/art/cover.png", many.coverPath());
+        check(rows.get(1).coverPath() == null, "no cover, no preview");
+        write(fs2, "Supplies/Packs/Sneaky/joypack.json", "{\"id\":\"sn\",\"name\":\"Sneaky\",\"cover\":\"../../x.png\",\"contents\":[]}");
+        for (PackManager.Row r : PackManager.list(fs2)) if (r.dir.endsWith("/Sneaky")) check(r.coverPath() == null, "a cover that climbs out is ignored");
 
         // update wording
         JoyPack inc = JoyPack.parse("{\"id\":\"b\",\"name\":\"B pack\",\"version\":\"1.10\"}");

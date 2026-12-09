@@ -167,7 +167,7 @@ public final class PackOpenActivity extends Activity {
     }
 
     /** So many of a socket, in the person's words ("1 title look", "3 fonts"). */
-    private static String counted(android.content.Context c, String socket, int n) {
+    public static String counted(android.content.Context c, String socket, int n) {
         switch (socket) {
             case "text-look": return c.getResources().getQuantityString(R.plurals.textlab_pack_count_text_look, n, n);
             case "vis-look": return c.getResources().getQuantityString(R.plurals.textlab_pack_count_vis_look, n, n);

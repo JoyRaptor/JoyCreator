@@ -18,6 +18,10 @@ import java.util.List;
 public final class PackManager {
     private PackManager() {}
 
+    /** The order a pack's contents are listed in, everywhere: matches {@link JoyPack#SOCKETS}. */
+    static final String[] SOCKET_ORDER = {"text-look", "vis-look", "vis-part", "brush", "paper", "palette", "font",
+            "grade", "caption-style"};
+
     /** What state an installed pack is in. */
     public enum State {
         /** Read fine and this app can use it. */
@@ -52,6 +56,31 @@ public final class PackManager {
             this.waitingItems = waitingItems;
             this.bytes = bytes;
             this.files = files;
+        }
+
+        /**
+         * What the pack holds, one count per kind this app can use, in the same order everywhere (title looks first, then
+         * vis looks, parts, brushes, papers, palettes, fonts, grades, caption styles). Empty when unreadable or nothing
+         * in it is usable yet. Kinds with nothing in the pack are left out.
+         */
+        public java.util.Map<String, Integer> holds() {
+            java.util.Map<String, Integer> out = new java.util.LinkedHashMap<>();
+            if (pack == null) return out;
+            for (String socket : SOCKET_ORDER) {
+                int n = 0;
+                for (JoyPack.Entry e : pack.contents) if (e.socket.equals(socket)) n++;
+                if (n > 0) out.put(socket, n);
+            }
+            return out;
+        }
+
+        /** The pack's cover picture, as a path relative to the Joy Creator folder; null when it has none. */
+        public String coverPath() {
+            if (pack == null || pack.cover == null || pack.cover.trim().isEmpty()) return null;
+            String c = pack.cover.trim().replace('\\', '/');
+            if (c.startsWith("/") || c.contains(":")) return null;
+            for (String part : c.split("/")) if (part.equals("..")) return null;
+            return Placement.join(dir, c);
         }
 
         /** The pack's name, or its folder's name when its list of contents cannot be read. */

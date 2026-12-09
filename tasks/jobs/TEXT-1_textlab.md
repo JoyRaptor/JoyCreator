@@ -730,6 +730,10 @@ Owner rule 12-09: nobody waits idle for the phone; queue device checks and keep 
 - [x] **P043 weld mode** (418e9a204): a look's `font.weld` makes each line one piece (phone and look book), More ›
   "Join the letters" (ticked while on, one undo step). Browser check: "Joy Day" 6 pieces, welded 1, same width.
   Device check `56-text1-weld` (parted vs welded stills mid-drop and settled).
+  Seen on the Note 9 (56 shots; the script's pixel compare tripped on the narrower welded picture).
+- [x] **P046 material from a photo** (26a47bb41): `TlMatcap` + More › "Material from a photo"; tablet 58 shots show the
+  letters taking the ball's colours (the script's red/blue count missed purple; shots are the proof).
+- [ ] TX-n Water 50 ms: step-timer bench `60-text1-water-steps` queued (owed after the rush if the queue does not reach it).
 - [ ] TX-j JoyBrush text tool (JoyBrush lead's design call: check BOARD first);
   W1-P045 more growing things (vines and fur exist; new kinds are look design: Fable specialist territory).
   W1-P047 / TX-h fonts wait on the owner's yes (TX-g).

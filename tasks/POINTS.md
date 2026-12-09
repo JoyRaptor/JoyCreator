@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 931 points**
+**Total open: 930 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 65 |
+| Studio | 64 |
 | JoyBrush | 207 |
 | VisLab | 26 |
 | TextLab | 35 |
@@ -34,14 +34,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 57 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 235 |
-| **Total** | **931** |
+| **Total** | **930** |
 
 **Owner (needs the owner): 78 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 853.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 852.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (65)
+## Studio (64)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -72,9 +72,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-6b | Owner look at the effect swatches and the twelve new effects | 1 | [STU-6](jobs/STU-6_effect_swatches_and_textlab_generators.md) | owner |
 | STU-7c | Motion blur 20-shot blind A/B, help topic, Joybot tip, STATE row | 3 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7d | Owner looks #1 and #2 at motion blur defaults | 2 | [STU-7](jobs/STU-7_motion_blur.md) | owner |
-| STU-7f | True layer order: two PiPs, loops (sped PiP done 12-09) | 2 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7k | Owed after the rush: Note 9 playing timing of the 720p working size for a playing blurred 1080p clip (STU-7j) | 1 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7g | True layer order: waveforms, animated titles and sprites live | 3 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
+| STU-7l | Owed after the rush: Note 9 look at two PiPs and a looped clip in true order (STU-7f); ping-pong and still loops still use the old order | 1 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7h | Owner look at true layer order | 1 | [STU-7](jobs/STU-7_motion_blur.md) | owner |
 | UI-TOPBAR | Note 9 sideways look of the top bar in the play row; side drawers on a tablet | 2 | [UI-TOPBAR](jobs/UI-TOPBAR_studio_top_bar_in_play_row.md) | worker |
 | S12 | Owner tries the Studio transitions and VisLab's 16 effects in Studio, signs off or names bad ones | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
@@ -498,3 +498,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-09 FACE1-b one-sided smile, FACE1-c From video on the face stage, FACE1-d Studio Record in passes: built and PC-proven (checks + plants + pilot parity), phone check left on each: 3 -> 1 each, -6; SHR-b one-ear tilt cause fixed (failing-first plant), real shrug left: 3 -> 1, -2
 - 2026-12-09 STU-7j a playing blurred frame works at the gate's 720p size (emulator all, Studio CI 190/190): -2
 - 2026-12-09 STU-7k Note 9 playing timing for STU-7j, owed after the rush: +1
+- 2026-12-09 STU-7f two PiPs and normal loops draw in true order (emulator, each failed first; PC lane; Studio CI 191/191): -2
+- 2026-12-09 STU-7l Note 9 look for STU-7f plus ping-pong/still loops, owed after the rush: +1

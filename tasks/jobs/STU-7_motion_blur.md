@@ -6,6 +6,12 @@
 
 
 
+
+## 12-09 night: STU-7f LANDED, two PiPs and loops in true order
+- Two or more picture-in-pictures now draw in True layer order (the second one used to drop the whole project back to the old order). The export already bound one blend per PiP; the preview one rung per visible PiP; only the shared rule refused. Code: `compositor/lane/LaneRoute.planFallback`.
+- A clip with a NORMAL loop draws in true order in its repeats too. Ping-pong and still loops keep the old order until they have their own proof.
+- Proof: emulator `MotionOrderParityTest` two-PiP and loop cases (each failed first on a test-only branch), PC `lane` (negative control `--refuse-two-pips`), Studio CI 191/191. Owed after the rush: Note 9 look.
+
 ## 12-09 night: STU-7j LANDED, a playing blurred frame works at 720p
 - While a motion-blurred clip PLAYS, the editor's effects chain works at the plan's gate size (long side 1280) instead of the source's 1080p; the finished frame is smaller than both on a phone screen. Effects that reach by pixels keep their reach (`uTexel` stays one source pixel). Paused frames, scrubbing and test readbacks stay full size, so the picture you stop on is exact. Code: `FxPreviewTextureView.PLAYING_BLUR_LONG_SIDE`, `setMotionPlaying`.
 - Proof: emulator motion suite (all), Studio CI 190/190. Owed after the rush: Note 9 playing timing on a 1080p phone clip.

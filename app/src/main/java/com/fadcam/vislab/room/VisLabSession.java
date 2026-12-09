@@ -526,6 +526,7 @@ public final class VisLabSession {
         JoyFolderHome.io().execute(() -> {
             LookFiles.Home h = LookFiles.home(app);
             if (h.folder == null) return;
+            com.fadcam.vislab.packs.PackElements.get(app).reload(h.fs);   // W1-P038: its elements (off until turned on)
             java.util.Set<String> taken = new HashSet<>(s.factory.keySet());   // read-only after construction
             PackLooks.Read packs = PackLooks.read(h.fs, taken, VisLab.get(app).types());
             s.main.post(() -> {
@@ -908,6 +909,9 @@ public final class VisLabSession {
         JoyFolderHome.io().execute(() -> {
             LookFiles.Home h = LookFiles.home(app);
             home = h;
+            // Pack elements that are on join the registry before any look is read, so a look that uses one keeps
+            // and draws it from the first frame, in the room and in a Studio export alike (W1-P038).
+            if (h.folder != null) com.fadcam.vislab.packs.PackElements.get(app).reload(h.fs);
             SharedPreferences p = prefs();
             // Looks made on a day the Joy Creator folder was out of reach come home first, so the
             // read below finds them (LookFiles.bringHome).

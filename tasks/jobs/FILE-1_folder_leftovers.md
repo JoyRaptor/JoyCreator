@@ -147,8 +147,15 @@ real folder on disk including the broken-file-to-Trash path, tag filter and coun
 size, voiceover rule). Each of six deliberate breaks made it fail first: name fallback ignoring ids (1 fail), no
 Trash copy of a broken file (2), search not reading tags (1), hidden pack files counted (2), no trailing-comma
 forgiveness (3+), a no-op change writing anyway (1). Existing `tools/library-tests/run.sh` and
-`run-libraryclassifier.sh`: see below. Cloud debug build and emulator run: see below.
-**Not proven:** anything on the Note 9; the look against the house style by the owner; TextLab/VisLab saving a
+`run-libraryclassifier.sh` still pass. Cloud debug build of 114e1a85d: green (run 48393132375; the first build,
+92c2f4cab, failed on an uncaught IOException in FolderReader, fixed). Emulator phone runs 48398312771 and
+48401662614 (`library_tags.sh`, no crashes): hold a project, Add tags, type holiday and kids, take kids off and
+put it back, Done; the sheet then reads "Tags: holiday, kids", the Library shows the tag row (All 1, holiday 1,
+kids 1) and filters by holiday, and Tags.json is written at the folder top through the real SAF folder with the
+name, tags and id. The All count of 6 matches the project plus the five seeded supplies (palette, paper, pack,
+two pack presets).
+**Not proven:** anything on the Note 9; the look against the house style by the owner; the Supplies and presets
+chip, its shelf row, the pack preset sheet and the pack size on screen (the script never reached the chip: it
+sits past the end of the kind row's scroll and the swipe did not bring it into view); TextLab/VisLab saving a
 pack preset opened from the Library (the rooms already list pack looks and save the person's own copy, not
-re-checked here); Tags.json written through the real SAF folder (emulator script `library_tags.sh` covers it
-if its run passes).
+re-checked here); the voiceover line on a project that has voiceovers (host tests only).

@@ -14236,6 +14236,24 @@ public class FaditorEditorActivity extends AppCompatActivity {
             hideTransitionPreview();
             return;
         }
+        // STU-5i/5k: the GL chain owns the picture (an adjustment layer, say). playerView is held
+        // hidden there, so its alpha lands on nothing, and the overlay views would paint the
+        // incoming clip RAW over the layers above. The chain blends it in itself with the export's
+        // own shader for this transition, before those layers. Shader transitions only while
+        // paused: playing, they run their own live two-decoder blend.
+        if (fxLivePreview != null && fxLivePreview.isRouted()
+                && (!transition.isGlShader() || transitionExactFrames)) {
+            transitionPreviewOverlay.setVisibility(View.GONE);
+            if (glTransitionPreviewView != null) glTransitionPreviewView.clear();
+            if (playerView != null) playerView.setAlpha(1f);
+            dissolveFrame = decodeTransitionFrame(next, transitionNextSourceMs(transition, next, progress),
+                    previewWidth(), previewHeight());
+            dissolveProgress = progress;
+            dissolveTransition = transition;
+            syncAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs));
+            return;
+        }
+        clearDissolveFrame();
         int color = transitionColor(transition);
         if (transition.isGlShader()) {
             transitionPreviewOverlay.setVisibility(View.GONE);
@@ -14274,18 +14292,6 @@ public class FaditorEditorActivity extends AppCompatActivity {
             transitionPreviewOverlay.renderColor(Color.TRANSPARENT, 0f);
             Bitmap frame = decodeTransitionFrame(next, transitionNextSourceMs(transition, next, progress),
                     previewWidth(), previewHeight());
-            if (fxLivePreview != null && fxLivePreview.isRouted()) {
-                // STU-5i: the GL chain owns the picture. playerView is held hidden there, so its
-                // alpha lands on nothing, and the overlay would paint the incoming clip RAW over
-                // the layers above. The chain mixes it in itself, before those layers.
-                transitionPreviewOverlay.setVisibility(View.GONE);
-                if (playerView != null) playerView.setAlpha(1f);
-                dissolveFrame = frame;
-                dissolveProgress = progress;
-                syncAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs));
-                return;
-            }
-            clearDissolveFrame();
             if (frame != null) {
                 transitionPreviewOverlay.renderBitmap(frame, transition, progress);
             }
@@ -14557,6 +14563,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (dissolveFrame == null) return;
         dissolveFrame = null;
         dissolveProgress = 0f;
+        dissolveTransition = null;
         if (fxLivePreview != null && fxLivePreview.isRouted()) {
             syncAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs));
         }
@@ -33149,6 +33156,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
      */
     @Nullable private Bitmap dissolveFrame;
     private float dissolveProgress;
+    /** STU-5k: the transition {@link #dissolveFrame} belongs to; the chain runs its export shader. */
+    @Nullable private Transition dissolveTransition;
     /** STU-5i: a paused (scrub) transition decodes the exact frame, as the export draws it. */
     private boolean transitionExactFrames;
 
@@ -33264,6 +33273,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         }
                         @Override public float dissolveMix() {
                             return dissolveProgress;
+                        }
+                        @Override public Transition dissolveTransition() {
+                            return dissolveTransition;
                         }
                         @Override public float clipPictureAlphaAt(long absoluteMs) {
                             // segmentRelativeForAbsolute is the documented inverse of

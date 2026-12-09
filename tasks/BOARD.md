@@ -30,6 +30,7 @@ its session not running may be taken over: say so in Messages first.
 
 | Who (session, account / harness) | Job | Branch / worktree | Files held | Since |
 |---|---|---|---|---|
+| "JoyBrush tools, UI and features" (Claude Opus 5.5, 12-09 push) | JoyBrush POINTS rows that are not paint/media internals: TWN-b/c/d, SEL-*, BUI-*, DRG-b, IMP-*, JBR-*, ART-c, EXP, BRD, FILL, L4a; then wave 1 W1-P026..P037 | `claude/jb-tools-20261209` (`.claude/worktrees/epic-booth-a9364d`) | `joybrush-android/.../board/BoardPanels.kt`, `BoardRuntimeController.kt` frame menu, `BoardExportCoordinator.kt`, `androidkit/io/SceneAnimExport.kt`, `BoardExport.kt`, `core/export/SceneAnimExportPlan.kt`, `core/anim/FrameTweenToggle.kt`; tell me before editing | 12-09 |
 | SHOW-1 Play build (PAUSED 12-06, nobody working) | [SHOW-1](jobs/SHOW-1_play_build.md): Flogger keep rule (Detect did not start in the shrunk Play build) builds and passes the bundle check in the cloud; **Note 9 check owed, then land**. Resume note on the card in the branch. Owner still owes S1 app ID, key backup, Play account, upload-key password | `claude/show1-detect-20261206` (the fix); throwaway `claude/show1-detect-smoke3-20261206` (never merge) | none held | 12-06 |
 
 ### Released 12-06 (old account; kept so their branches can be found; delete a line once its work is picked up)

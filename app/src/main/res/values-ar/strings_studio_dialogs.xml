@@ -100,4 +100,8 @@
     <string name="studio_ui_paste_srt_webvtt_or_mm_ss">الصق أسطر SRT أو WebVTT أو أسطرًا موسومة بـ [mm:ss]</string>
     <string name="studio_ui_m_ss">m:ss</string>
     <string name="studio_ui_rename_transcript">إعادة تسمية النص المفرغ</string>
+    <string name="studio_ui_send_report">إرسال التقرير</string>
+    <string name="studio_ui_send_report_subject">تقرير مشكلة تصدير Joy Creator</string>
+    <string name="studio_ui_send_report_note">تتم مشاركة النص أعلاه فقط، وبعد أن تختار الوجهة فقط. لا يرفع التطبيق أي شيء بنفسه.</string>
+    <string name="studio_ui_send_report_failed">تعذّر فتح قائمة المشاركة. استخدم نسخ.</string>
 </resources>

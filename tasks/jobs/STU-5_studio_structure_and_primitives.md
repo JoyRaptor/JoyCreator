@@ -17,6 +17,11 @@ The structural ones make every later Studio fix cheaper and stop "fiddly" bugs; 
 ## Done when
 - [ ] Each piece is phone-proven with a STATE row, or parked by the owner.
 
+## 12-09: paused-preview parity, STU-5i and STU-5j LANDED (worker stu7-next)
+- **STU-5j (paused PiP):** a paused PiP showed the nearest keyframe (`CLOSEST_SYNC`), up to a second early. `OverlayVideoPreviewView.syncPlayerTo` now seeks EXACT while paused and keeps keyframe seeks while playing. Emulator `MotionOrderParityTest` sped-PiP box: 18.31% off before, 1.69% after.
+- **STU-5i (paused dissolve):** once the GL chain owned the picture (any adjustment layer), the dissolve's player alpha landed on nothing and the incoming clip was painted RAW over the layers. The chain now mixes it in itself (`FxPreviewTextureView.setDissolveIncoming`, pass 2d, before the layers above: the export's order), fed a private copy by `FxLivePreviewController.syncDissolve`; a paused dissolve decodes exact frames. Whole blend frame: 64.55% off before, 1.24% after (emulator). Shader transitions (GL glTransitionPreviewView) still paint raw over the chain: not covered here.
+- Proof: fail-first runs 48345702721 / 48348992597 fail on the old code; fixes 48345723542 / 48349006422 pass 4/4; Studio CI 184/184; Note 9 MotionOrderParityTest 4/4 (dissolve whole frame 60.65% -> 1.22%, PiP box 2.2%).
+
 ## Files and traps
 - `FaditorEditorActivity` is 45,000+ lines: new code goes in small classes (owner rule), legacy kept until the new is better.
 
@@ -230,3 +235,13 @@ Waits for the Note 9 (unreachable 12-08: no USB device, Wi-Fi times out). Phone 
 - **Not covered:** markers (their own store, absolute editor times) do not move with the migration: a marker after
   a transition in an older project lands up to the blend's length late. Owner look: one screenshot of the overlap
   on the timeline. Owner decision still open: captions of the outgoing clip.
+
+## 12-09: STU-5h marks follow the overlap migration (stu4-phonecheck)
+
+- [x] The migration records the clip starts it changed (`Timeline.noteClockChange`, never saved); `markers/MarkerClockShift`
+  moves each mark by the delta an unanchored layer at that time gets (`Timeline.unanchoredDeltaAt`), a region's ends
+  separately. Applied once when a migrated project opens (marks, legacy bookmarks and the project saved together, so the
+  next open moves nothing) and inside the Settings switch's snapshot step (one Undo puts marks and clips back).
+  `MarkerClockShiftTest` 21/0, cloud Studio 191/0. Landed 8d80c56cf. **Owed after the rush:** Note 9 look on an older
+  project with a mark after a transition.
+- **STU-5a, owed after the rush:** Tab S8, the moved text block redraws at once after a drag trim (1f53ecd19).

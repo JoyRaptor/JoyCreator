@@ -1,0 +1,28 @@
+name: UI label and word gate
+
+# W1-P106: a new button without a hover label, new hard-coded English, a raw technical error shown to the
+# person, or a new work-changing action without an undo step fails here, in parallel with the build (it takes
+# about 3 minutes, so it is not a step of the build). Same scripts you can run on your PC:
+#   python -B tools/check_ui_gate.py
+on:
+  push:
+    paths:
+      - 'app/src/main/**'
+      - 'tools/check_*.py'
+      - 'tools/scan_hover_code.py'
+      - '.github/workflows/ui-gate.yml'
+  workflow_dispatch:
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run the gate
+        run: python -B tools/check_ui_gate.py

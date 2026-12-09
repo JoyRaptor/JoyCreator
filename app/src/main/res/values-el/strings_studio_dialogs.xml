@@ -100,4 +100,8 @@
     <string name="studio_ui_paste_srt_webvtt_or_mm_ss">Επικόλλησε SRT, WebVTT ή γραμμές με χρονοσήμανση [mm:ss]</string>
     <string name="studio_ui_m_ss">m:ss</string>
     <string name="studio_ui_rename_transcript">Μετονομασία απομαγνητοφώνησης</string>
+    <string name="studio_ui_send_report">Αποστολή αναφοράς</string>
+    <string name="studio_ui_send_report_subject">Αναφορά προβλήματος εξαγωγής Joy Creator</string>
+    <string name="studio_ui_send_report_note">Κοινοποιείται μόνο το κείμενο παραπάνω και μόνο αφού διαλέξετε προορισμό. Η εφαρμογή δεν ανεβάζει τίποτα μόνη της.</string>
+    <string name="studio_ui_send_report_failed">Δεν άνοιξε η κοινοποίηση. Χρησιμοποιήστε την Αντιγραφή.</string>
 </resources>

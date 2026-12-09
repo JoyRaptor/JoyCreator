@@ -168,6 +168,7 @@ public final class GlTransitionShaderLoader {
 
     @NonNull
     private static String sanitize(@NonNull String body, boolean keepUniforms) {
+        body = asciiOnly(body);
         String[] lines = body.split("\n");
         List<String> kept = new ArrayList<>();
         for (String line : lines) {
@@ -190,6 +191,23 @@ public final class GlTransitionShaderLoader {
             kept.add(line);
         }
         return join(kept);
+    }
+
+    /**
+     * GLSL ES allows only ASCII. A byte-order mark is dropped and any other non-ASCII character (a dash or an accented
+     * name in a comment) becomes a space, so line numbers stay true. Without this, Kaleidoscope's leading mark failed
+     * to compile on the Note 9 and the driver's error log, echoing the raw byte, aborted the export (GlslAsciiTest).
+     */
+    @NonNull
+    static String asciiOnly(@NonNull String body) {
+        StringBuilder out = null;
+        for (int i = 0; i < body.length(); i++) {
+            char c = body.charAt(i);
+            if (c <= 0x7E) { if (out != null) out.append(c); continue; }
+            if (out == null) { out = new StringBuilder(body.length()); out.append(body, 0, i); }
+            if (c != '﻿') out.append(' ');
+        }
+        return out == null ? body : out.toString();
     }
 
     @NonNull

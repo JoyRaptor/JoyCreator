@@ -196,6 +196,7 @@ public final class PerformPopup implements PerformPanel.Host {
             @Override public void onActivityDestroyed(@NonNull Activity x) { }
         };
         a.getApplication().registerActivityLifecycleCallbacks(away);
+        com.fadcam.ui.faditor.util.HoverLabels.watch(dialog);
         dialog.show();
         looping = true;
         lastNs = 0;

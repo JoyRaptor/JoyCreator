@@ -41,3 +41,6 @@ home, lab, records sidebars and the mini-app sheet. All six now have a name (str
 
 - ✅ emulator: press-and-hold shows the label in the lobby, Studio, VisLab, TextLab, JoyBrush, Library, Capture, Avatar and Joybot's chat (run 48100626380, [shots](../screens/phone-sweep-20261208/hover_1.jpg)).
 - Seen: JoyBrush's Opacity control shows no label on a hold (it is a drag control); Studio's magnet opens its settings on a hold, as its label says. S Pen or mouse hover is still owed on a phone.
+
+## 12-09 HOV-b landed (d263cb9cb)
+Plain Dialog and PopupWindow hover labels: HoverLabels.watch(Dialog/PopupWindow), all JoyDialog dialogs, Studio pop-ups (Ease, Text animation, Image preset, Blend, Pivot, Timeline marks, Link tool, Look sliders), TextLab dialogs, Avatar pop-ups. Gate and cloud build green. Owed after the rush: a real mouse / S Pen hover check on a phone; the ~20 other plain AlertDialog/PopupMenu sites (RecordsAdapter, Trash sheets, FxPanel popup menus, SpritePalettePanel, VisLab sheets, fadrec); custom-drawn canvas controls (JoyBrush panels, timeline). HOV-b stays open on the ledger.

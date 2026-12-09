@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pashto translation of values/strings_capture_trigger.xml (UI-1, 2026-12-09). Keys match English. -->
+<resources>
+    <string name="capture_trigger_title">کله ثبت شي</string>
+    <string name="capture_trigger_always">تل</string>
+    <string name="capture_trigger_motion">د حرکت پر وخت</string>
+    <string name="capture_trigger_sound">د غږ پر وخت</string>
+    <string name="capture_trigger_always_hint">ټول وخت ثبت کړه</string>
+    <string name="capture_trigger_motion_hint">یوازې هغه وخت ثبت کړه چې څه حرکت کوي</string>
+    <string name="capture_trigger_sound_hint">یوازې هغه وخت ثبت کړه چې څه اورېدل کېږي</string>
+    <string name="capture_trigger_next_take">دا ستاسو راتلونکی ثبت بدلوي.</string>
+    <string name="capture_trigger_sound_waiting">د غږ په تمه.</string>
+    <string name="capture_trigger_sound_no_mic">د غږ پر وخت ثبت مایکروفون ته اړتیا لري، نو دا به ټول وخت ثبت کړي.</string>
+</resources>

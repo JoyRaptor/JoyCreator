@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Italian translation of values/strings_capture_trigger.xml (UI-1, 2026-12-09). Keys match English. -->
+<resources>
+    <string name="capture_trigger_title">Quando registrare</string>
+    <string name="capture_trigger_always">Sempre</string>
+    <string name="capture_trigger_motion">Al movimento</string>
+    <string name="capture_trigger_sound">Al suono</string>
+    <string name="capture_trigger_always_hint">Registra tutto il tempo</string>
+    <string name="capture_trigger_motion_hint">Registra solo mentre qualcosa si muove</string>
+    <string name="capture_trigger_sound_hint">Registra solo mentre si sente qualcosa</string>
+    <string name="capture_trigger_next_take">Vale per la tua prossima registrazione.</string>
+    <string name="capture_trigger_sound_waiting">In attesa di un suono.</string>
+    <string name="capture_trigger_sound_no_mic">La registrazione al suono ha bisogno del microfono, quindi questa registra tutto il tempo.</string>
+</resources>

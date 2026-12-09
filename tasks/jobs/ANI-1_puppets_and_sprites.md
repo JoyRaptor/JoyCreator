@@ -154,3 +154,12 @@ Pictures and numbers: `tasks/screens/spritelab-scrub-20261205/`.
 - Icon-only SpriteLab buttons now have a spoken name (their hover label), for TalkBack and test scripts.
 - **Proof:** `run-spritescrub.sh` 27 checks (14 fail on the old code), in the cloud Studio suite (150/150, run 47552547638). Cloud emulator `sprite_scrub`, real touch events: fixed 7/7 (run 47556462207), old 4/7 (run 47556495664). Note 9 old build: up/down 1 → 1, right stuck after one step (the owner's report reproduced).
 - **Note 9, fixed build (12-05):** opens on Grid and slicing with the wallpaper. Real touch events on cols: up 4 → 12, down → 7, right → 13, left → 9, right with a 1.5 s hold → 17; rows up 4 → 8, down → 4. Same numbers as the emulator; the panel never scrolled. Seven undos walked back exactly seven drags (Starguy restored to 4 × 4). Owner's try on the Note 20 owed.
+
+## 12-09: 12-03 cloud job proved (cloud-verify)
+
+- A sprite clip of separate pictures loops its frames on its Library card (cloud run 47179100287): passed on the test Fold 12-09. Evidence: [cloud-verify-20261208](../cloud-jobs/results/cloud-verify-20261208.md#test-fold-pass-5-12-09-1020-1045-build-45272e864). The key eyedropper (47178348122) passed on the test Fold 12-09 too: on a 3 × 3 test grid, cells 0 and 2 swapped, the eyedropper on slot 0 stored the green now drawn there (FF28C83C), not the red that sits there in the source sheet. Evidence: [pass 6](../cloud-jobs/results/cloud-verify-20261208.md#test-fold-pass-6-12-09-1049-1056-build-45272e864).
+
+## 12-09 SpriteLab post-ship trio (P057, P058, P061; branch `claude/spritelab-post-20261209`)
+- [x] P057 big moving preview of the picked clip (`ClipPreviewView`, shared rule `ClipPlayback`); [x] P058 onion anchor pin (`OnionAnchor`, sheet JSON `onionAnchor`); [x] P061 undo/redo saved beside the project (`UndoStore`, `undo/<sheet>.sprite-undo`).
+- Proof: `tools/jvm-harness/run-spritelab-post.sh` 53 checks; 8 fail on planted faults (weights ignored, pin never lets go, pin not saved, history accepted for a changed sheet). Cloud compile and Studio suite: see the landing commit.
+- Owed after the rush (Note 9 or cloud emulator, a test sprite project): Clips tab plays the picked clip big and it matches the chip; pin a frame, step to another, violet ghost shows, pin again lets go, Undo takes the pin back; make two edits, leave to Home and back, kill the app, reopen: Undo still walks back exactly two steps; change the sheet from Joybot while closed: Undo is empty, never wrong.

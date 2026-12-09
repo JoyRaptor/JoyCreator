@@ -61,7 +61,13 @@ final class LibraryActions {
 
     private LibraryActions() {}
 
+    /** Projects only (W1-P082): tags live in the folder's Tags.json, keyed by the project's id. */
+    static boolean canTag(@NonNull LibraryItem it) {
+        return it.kind == LibraryKind.PROJECTS && it.projectId != null;
+    }
+
     static boolean canRename(@NonNull LibraryItem it) {
+        if (it.inPack) return false;   // a pack's presets change only with the pack (the pack folder contract)
         if (it.kind == LibraryKind.PROJECTS) return it.projectId != null;
         if (LibraryGlance.isTextLabLook(it)) return true;   // a TextLab look: its moving preview follows the name
         return it.kind == LibraryKind.DRAWINGS && it.drawingFile != null;
@@ -72,6 +78,7 @@ final class LibraryActions {
     }
 
     static boolean canTrash(@NonNull LibraryItem it) {
+        if (it.inPack) return false;   // removed with its pack, never one file at a time
         if (it.kind == LibraryKind.PROJECTS) return it.projectId != null || it.folderPath != null;
         if (it.kind == LibraryKind.DRAWINGS) return it.drawingFile != null;
         return it.folderPath != null || it.captureCategory != null;
@@ -242,6 +249,7 @@ final class LibraryActions {
                     ProjectStorage ps = new ProjectStorage(app);
                     com.fadcam.ui.faditor.model.FaditorProject p = ps.load(it.projectId);
                     if (p != null) { p.setName(newName); ok = ps.save(p); }
+                    if (ok) LibraryTags.renamed(app, it, newName);   // its line in Tags.json reads the new name
                 } else if (LibraryGlance.isTextLabLook(it)) {
                     ok = cc.joycreator.textlab.TlLookFiles.renamePath(app, it.folderPath, newName).ok();
                 } else {

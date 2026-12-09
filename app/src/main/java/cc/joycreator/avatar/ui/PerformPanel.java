@@ -145,6 +145,10 @@ public final class PerformPanel extends LinearLayout {
         /** The Mic chip: lip-sync to the microphone (asks for the permission the first time). */
         void toggleMic();
 
+        /** The Lip match chip (P048): say Ah, Ee, Oo and Ss and the mouth shapes follow your voice. */
+        default void lipCalibrate() {
+        }
+
         /** The Voice file chip: pick a sound file; it plays and the mouth talks to it (the same lip-sync as Studio's). */
         default void voiceFile() {
         }
@@ -355,6 +359,7 @@ public final class PerformPanel extends LinearLayout {
         ChipWrap voice = new ChipWrap(c, px(6));
         micChip = RoomChip.icon(chip(c, c.getString(R.string.avatar_mic), c.getString(R.string.avatar_hover_mic), v -> host.toggleMic()), R.drawable.av_ic_mic);
         voice.addView(micChip);
+        voice.addView(chip(c, c.getString(R.string.avatar_lipcal), c.getString(R.string.avatar_hover_lipcal), v -> host.lipCalibrate()));   // P048: say Ah, Ee, Oo, Ss
         voice.addView(RoomChip.icon(chip(c, c.getString(R.string.avatar_voice_file), c.getString(R.string.avatar_hover_voice_file), v -> host.voiceFile()), R.drawable.av_ic_note));
         faceChip = RoomChip.icon(chip(c, c.getString(R.string.avatar_face), c.getString(R.string.avatar_hover_face_cycle), v -> host.toggleFace()), R.drawable.av_ic_cam);
         faceWords = R.string.avatar_face;                               // (a new chip: its words follow the mode from the next paint)

@@ -3,6 +3,9 @@ package com.fadcam.ui.library;
 
 import com.fadcam.ui.dialogkit.JoyToast;
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.widget.ImageView;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.format.Formatter;
@@ -37,8 +40,13 @@ final class PackManagerSheet {
     /** The removal just made, for the Put back strip: its name in Trash and the pack's name. */
     @Nullable private String undoTrash, undoName;
 
-    private PackManagerSheet(@NonNull Context c) {
+    /** Each pack's tiny cover picture (by pack folder), read off the main thread with every list. */
+    private final java.util.Map<String, Bitmap> covers = new java.util.HashMap<>();
+    private final Runnable pickFile;
+
+    private PackManagerSheet(@NonNull Context c, @NonNull Runnable pickFile) {
         this.c = c;
+        this.pickFile = pickFile;
         d = new BottomSheetDialog(c, R.style.CustomBottomSheetDialogTheme);
         SheetKit.install(d, null);
         LinearLayout root = new LinearLayout(c);
@@ -54,23 +62,72 @@ final class PackManagerSheet {
         sv.addView(body);
         root.addView(sv);
         d.setContentView(SheetKit.fitNavBar(root));
+        // Coming back from the install question (it sits over this sheet): the list shows the new or updated pack.
+        d.getWindow().getDecorView().getViewTreeObserver().addOnWindowFocusChangeListener(focus -> {
+            if (focus && d.isShowing() && opened) reload();
+        });
     }
 
-    static void show(@NonNull Context c) {
-        PackManagerSheet s = new PackManagerSheet(c);
+    private boolean opened;
+
+    /** {@code pickFile} opens the system file picker; the picked file comes back through {@link #openFile}. */
+    static void show(@NonNull Context c, @NonNull Runnable pickFile) {
+        PackManagerSheet s = new PackManagerSheet(c, pickFile);
         s.d.show();
+        s.opened = true;
         s.reload();
+    }
+
+    /** A .joypack picked from the manager: the same "new / update / same / older" question as opening it from a file manager. */
+    static void openFile(@NonNull Context c, @NonNull android.net.Uri uri) {
+        android.content.Intent in = new android.content.Intent(android.content.Intent.ACTION_VIEW, uri)
+                .setClass(c, cc.joycreator.textlab.PackOpenActivity.class)
+                .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        c.startActivity(in);
     }
 
     private void reload() {
         JoyFolderHome.io().execute(() -> {
             JoyFolder jf = JoyFolderHome.open(c);
             List<PackManager.Row> rows = jf == null ? null : PackManager.list(jf.fs);
+            java.util.Map<String, Bitmap> pics = new java.util.HashMap<>();
+            if (rows != null) {
+                for (PackManager.Row r : rows) {
+                    String cover = r.coverPath();
+                    if (cover == null) continue;
+                    Bitmap b = decodeCover(jf, cover);
+                    if (b != null) pics.put(r.dir, b);
+                }
+            }
             main.post(() -> {
                 if (!d.isShowing()) return;
+                covers.clear();
+                covers.putAll(pics);
                 fill(rows);
             });
         });
+    }
+
+    /** A small square-ish thumbnail of the cover; null when it cannot be read (the row then shows its icon). */
+    @Nullable
+    private static Bitmap decodeCover(@NonNull JoyFolder jf, @NonNull String path) {
+        try {
+            BitmapFactory.Options o = new BitmapFactory.Options();
+            o.inJustDecodeBounds = true;
+            try (java.io.InputStream in = jf.fs.open(path)) {
+                BitmapFactory.decodeStream(in, null, o);
+            }
+            if (o.outWidth <= 0 || o.outHeight <= 0) return null;
+            int sample = 1;
+            while (Math.max(o.outWidth, o.outHeight) / (sample * 2) >= 192) sample *= 2;
+            BitmapFactory.Options real = new BitmapFactory.Options();
+            real.inSampleSize = sample;
+            try (java.io.InputStream in = jf.fs.open(path)) {
+                return BitmapFactory.decodeStream(in, null, real);
+            }
+        } catch (Exception | OutOfMemoryError e) {
+            return null;
+        }
     }
 
     private void fill(@Nullable List<PackManager.Row> rows) {
@@ -80,10 +137,18 @@ final class PackManagerSheet {
             body.addView(SheetKit.subtitle(c, c.getString(R.string.packs_choose_folder)));
             return;
         }
+        LinearLayout file = SheetKit.detailRow(c, "upload_file", SheetKit.ROW_LABEL, c.getString(R.string.packs_file_row),
+                c.getString(R.string.packs_file_desc), null, true);
+        SheetKit.label(file, c.getString(R.string.hover_packs_file_row));
+        file.setOnClickListener(v -> pickFile.run());
+        body.addView(file);
         if (rows.isEmpty()) {
             body.addView(SheetKit.subtitle(c, c.getString(R.string.packs_none)));
             return;
         }
+        long bytes = 0;
+        for (PackManager.Row r : rows) bytes += r.bytes;
+        body.addView(SheetKit.subtitle(c, c.getString(R.string.packs_total, rows.size(), Formatter.formatShortFileSize(c, bytes))));
         for (PackManager.Row r : rows) body.addView(rowFor(r));
     }
 
@@ -106,14 +171,71 @@ final class PackManagerSheet {
                 append(desc, c.getString(R.string.packs_state_unreadable));
                 break;
             default:
-                append(desc, c.getString(R.string.packs_holds, r.usableItems, Formatter.formatShortFileSize(c, r.bytes)));
+                append(desc, holdsLine(r));
                 if (r.waitingItems > 0) {
                     append(desc, c.getString(r.waitingItems == 1 ? R.string.packs_waits_one : R.string.packs_waits_many, r.waitingItems));
                 }
         }
         TextView remove = SheetKit.pillButton(c, c.getString(R.string.packs_remove), false, v -> remove(r));
         SheetKit.label(remove, c.getString(R.string.hover_packs_remove));
-        return SheetKit.detailRow(c, "inventory_2", SheetKit.ROW_LABEL, r.name(), desc, remove, false);
+        View trailing = remove;
+        if (r.pack != null && r.state != PackManager.State.UNREADABLE) {
+            // P092: pick a newer .joypack of this pack; the open card shows the version change and the old folder goes to Recently Deleted
+            TextView update = SheetKit.pillButton(c, c.getString(R.string.packs_update), false, v -> pickUpdate(r));
+            SheetKit.label(update, c.getString(R.string.hover_packs_update));
+            LinearLayout both = new LinearLayout(c);
+            both.setOrientation(LinearLayout.HORIZONTAL);
+            both.setGravity(Gravity.CENTER_VERTICAL);
+            both.addView(update);
+            LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            gap.setMarginStart(SheetKit.dp(c, 8));
+            both.addView(remove, gap);
+            trailing = both;
+        }
+        LinearLayout row = SheetKit.detailRow(c, "inventory_2", SheetKit.ROW_LABEL, r.name(), desc, trailing, false);
+        Bitmap cover = covers.get(r.dir);
+        if (cover != null && row.getChildCount() > 0) {
+            // the pack's own cover in place of the generic icon: a small rounded picture, same 32dp slot
+            ImageView img = new ImageView(c);
+            img.setImageBitmap(cover);
+            img.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            img.setClipToOutline(true);
+            img.setOutlineProvider(new android.view.ViewOutlineProvider() {
+                @Override public void getOutline(View v, android.graphics.Outline o) {
+                    o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), SheetKit.dp(c, 6));
+                }
+            });
+            img.setContentDescription(c.getString(R.string.hover_packs_cover));
+            SheetKit.label(img, c.getString(R.string.hover_packs_cover));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(SheetKit.dp(c, 40), SheetKit.dp(c, 40));
+            lp.setMarginEnd(SheetKit.dp(c, 12));
+            row.removeViewAt(0);
+            row.addView(img, 0, lp);
+        }
+        return row;
+    }
+
+    /** "1 title look, 3 fonts  ·  1.2 MB": what the pack holds in the person's words, then its size. */
+    private String holdsLine(@NonNull PackManager.Row r) {
+        String size = Formatter.formatShortFileSize(c, r.bytes);
+        StringBuilder what = new StringBuilder();
+        for (java.util.Map.Entry<String, Integer> e : r.holds().entrySet()) {
+            if (what.length() > 0) what.append(", ");
+            what.append(cc.joycreator.textlab.PackOpenActivity.counted(c, e.getKey(), e.getValue()));
+        }
+        return what.length() == 0 ? c.getString(R.string.packs_holds_nothing, size)
+                : c.getString(R.string.packs_holds_list, what, size);
+    }
+
+    private void pickUpdate(@NonNull PackManager.Row r) {
+        if (r.pack == null) return;
+        android.content.Intent i = new android.content.Intent(c, cc.joycreator.textlab.PackOpenActivity.class)
+                .setAction(cc.joycreator.textlab.PackOpenActivity.ACTION_PICK_UPDATE)
+                .putExtra(cc.joycreator.textlab.PackOpenActivity.EXTRA_PACK_ID, r.pack.id);
+        if (!(c instanceof android.app.Activity)) i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+        d.dismiss();
+        c.startActivity(i);
     }
 
     private static void append(StringBuilder sb, String more) {

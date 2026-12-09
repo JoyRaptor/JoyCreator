@@ -4,6 +4,24 @@
 
 > **Owner, 2026-12-06:** the "Avatar only until 12-11" pause is **lifted** (new account, full speed on all of Joy Creator). Any "after 11 Dec" / "after 12-11" in this card or in its side branch's resume note no longer applies: resume now. The session that held this job is gone and its BOARD claim was released; claim it afresh. Where it stopped: [move triage](../audits/MOVE_TRIAGE_20261206.md).
 
+
+
+
+## 12-09 night: STU-7f LANDED, two PiPs and loops in true order
+- Two or more picture-in-pictures now draw in True layer order (the second one used to drop the whole project back to the old order). The export already bound one blend per PiP; the preview one rung per visible PiP; only the shared rule refused. Code: `compositor/lane/LaneRoute.planFallback`.
+- A clip with a NORMAL loop draws in true order in its repeats too. Ping-pong and still loops keep the old order until they have their own proof.
+- Proof: emulator `MotionOrderParityTest` two-PiP and loop cases (each failed first on a test-only branch), PC `lane` (negative control `--refuse-two-pips`), Studio CI 191/191. Owed after the rush: Note 9 look.
+
+## 12-09 night: STU-7j LANDED, a playing blurred frame works at 720p
+- While a motion-blurred clip PLAYS, the editor's effects chain works at the plan's gate size (long side 1280) instead of the source's 1080p; the finished frame is smaller than both on a phone screen. Effects that reach by pixels keep their reach (`uTexel` stays one source pixel). Paused frames, scrubbing and test readbacks stay full size, so the picture you stop on is exact. Code: `FxPreviewTextureView.PLAYING_BLUR_LONG_SIDE`, `setMotionPlaying`.
+- Proof: emulator motion suite (all), Studio CI 190/190. Owed after the rush: Note 9 playing timing on a 1080p phone clip.
+
+## 12-09 evening: STU-7i LANDED, live preview under the 5 ms gate
+- The live preview's smooth blur now runs its own 16-tap program (`RigidTextureShutterPass.PREVIEW_TAPS` 16, `RigidShutterPlan.TAP_PROGRAMS` gains 16; export unchanged). Note 9, `MotionTimingTest`, variants timed interleaved at 720p (the §8 gate's size): the 24-tap program added 5.4-6.9 ms over a sharp frame; 16 taps add 3.1-3.8 ms, picture within 4-7 levels of 255 of the 24-tap one; 12 taps 1.6-2.1 ms but 9-20 levels (the stepped look).
+- Tried and dropped: gamma-2 light curves (fast, but up to 12 levels off the export's exact curve) and a linear-light source copy (no gain). Back-to-back timings were misleading: the GPU clock moved during the run, so variants are now interleaved.
+- Note: the editor's GL chain renders at the source's size (1080p for phone video), not the gate's 720p; at 1080p the 16-tap program adds 4.8-8.1 ms. Lowering the chain's resolution under load is the plan's next step (§8 "under load").
+- Proof: emulator motion suite (all) passes, Studio CI 186/186; final-build Note 9 timing queued (phone-queue 30-stu7-timing-final).
+
 ## 12-09 later: sped PiP LANDED; Note 9 re-time done (preview misses the gate)
 
 - **Landed 12-09:** Note 9: the 2x PiP at 0.5 s shows the film's 1 s frame (0.0% off the 1x PiP at 1 s, true and old order); MotionOrderParityTest 4/4 (overnight phone queue, 12-09). The paused preview in the PiP box was 2.2% off on the phone (18.3% on the emulator): keyframe seek, row STU-5j.

@@ -187,7 +187,26 @@ Where a `.joypack` and what is inside it live in the person's Joy Creator folder
 
 Not decided here (owner or later job): the pack manager screen (list, remove, update; after launch), pack signing and the shop, JoyBrush's brush shelf reading `Supplies/Packs/`.
 
+## 12-09 P092 pack manager: Update (branch `worktree-agent-abe17837873b80140`; not landed, no phone check yet)
+- `PackManager.update(jf, files, now)` replaces an installed pack (same id) as one step: the old folder goes to Recently
+  Deleted, the new one is published whole (`PackPublish`), a failure puts the old one back; `undoUpdate` is one step back.
+  Person's own copies are never touched. JVM test `packUpdate` in `tools/joyfolder-tests`.
+- `PackInstaller.install` routes any same-id install (update, same, older) through it, so opening a newer `.joypack`
+  also keeps the old folder in Recently Deleted (before, it was deleted outright).
+- The sheet: a quiet **Update** pill beside Remove per row; it opens a file picker (`PackOpenActivity.ACTION_PICK_UPDATE`),
+  refuses a file of a different pack, and shows the usual Update card.
+- Phone check owed: Library > Joy packs > Update on a row; pick a newer file; old version appears in Recently Deleted.
+
 ## 12-08 phone-check sweep (cloud emulator; the Note 9 was not reachable, so nothing here is a phone pass)
 
 - ✅ emulator: a `.joypack` with one brush opens, Install, its files land in `Supplies/Packs/`, it is listed in Joy packs, Remove shows **Put back** (run 48100619871, [shots](../screens/phone-sweep-20261208/pack.jpg)).
 - Fixed on `claude/eloquent-visvesvaraya-098a94` (not landed): the install card said "1 brushes"; it now says "Brushes: 1". Note 9 still owed.
+
+## 12-09 W1-P092 pack manager grows, PACK-c help (branch `claude/packs-ring-20261209`, cloud emulator run 48385039485)
+
+- Joy packs sheet (Library > Sort, view and more > Joy packs) now shows, per pack: version and author, what it holds in words ("1 title look, 2 fonts", same plural words as the install card), its size, and its own cover picture (the manifest's `cover`, a small rounded thumbnail; the generic icon when it has none). A "1 installed, 61 kB" total line sits above the list.
+- New row **Update from a file**: opens the system picker, then the same install question as opening a `.joypack` from a file manager (new / Update / Install again / Install older, `PackOpenActivity`). The list refreshes when you come back. Hover label on every button (Update from a file, Remove, Put back, the cover).
+- Empty state now says what a pack is and how to get one (tap Update from a file and pick it).
+- Brain: `PackManager.Row.holds()` (counts per kind in one fixed order) and `coverPath()` (a cover that climbs out of the pack is ignored); host tests in `tools/joyfolder-tests` (32 of 32; the new assertions fail when `holds()` is broken on purpose).
+- PACK-c: the Joybot `pack_manage` topic in `HelpBook.java` now names Update from a file, the contents line, size, cover and the empty state, using the on-screen words. The "Brushes: 1" wording (8077ecf3f) is on this branch.
+- Proof: emulator shots (empty, list with cover, Update from a file picker, update question "Replaces version 1.0 with 1.1") in `build/cloud/emulator-48385039485/`. Not tried on the Note 9; the remove / put back path was not re-run this time, and a pack with no cover or an unreadable cover is only host-tested.

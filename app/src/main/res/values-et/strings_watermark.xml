@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Estonian translation of values/strings_watermark.xml (FR2-d, 2026-12-09). Keys match English. -->
+<resources>
+    <string name="watermark_captured_by">Jäädvustatud Joy Creatoriga</string>
+    <string name="watermark_recorded_by">Salvestatud Joy Creatoriga</string>
+</resources>

@@ -5944,7 +5944,16 @@ public class RecordsFragment extends BaseFragment implements
         if (fileName.startsWith("Faditor_")) return VideoItem.Category.FADITOR;
         if (fileName.startsWith("Stream_")) return VideoItem.Category.STREAM;
         if (fileName.startsWith(Constants.RECORDING_FILE_PREFIX_FADSHOT)) return VideoItem.Category.SHOT;
-        return VideoItem.Category.UNKNOWN;
+        // Readable names ("Camera 2026-12-09 11.30.mp4"), written outside the Joy Creator folder too since FR2-b.
+        com.fadcam.utils.RecordingStoragePaths.JoyKind kind = com.fadcam.utils.RecordingStoragePaths.JoyKind.ofName(fileName);
+        if (kind == null) return VideoItem.Category.UNKNOWN;
+        switch (kind) {
+            case CAMERA: case FRONT_CAMERA: case DUAL_CAMERA: return VideoItem.Category.CAMERA;
+            case SCREEN: return VideoItem.Category.SCREEN;
+            case STREAM: return VideoItem.Category.STREAM;
+            case PHOTO: case SELFIE: case SCREENSHOT: return VideoItem.Category.SHOT;
+            default: return VideoItem.Category.FADITOR;
+        }
     }
 
     @NonNull

@@ -50,6 +50,7 @@ public final class JoyFolderTests {
         run("names: unique ignores case", JoyFolderTests::namesUnique);
         run("kinds: endings and bases", JoyFolderTests::kinds);
         run("packs: manifest, sockets, unknown kept, unsafe paths refused", JoyFolderTests::packs);
+        run("pack manager: update replaces the folder, old one to Recently Deleted, one undo step", JoyFolderTests::packUpdate);
         run("packs: installed shelf by socket, order, missing files, later levels", JoyFolderTests::packShelf);
         run("pack manager: list, remove to Trash and put back, update wording, only pack folders", JoyFolderTests::packManager);
         run("pack folders: the contract (names, safe paths, homes, hidden staging)", JoyFolderTests::packFolders);
@@ -241,6 +242,20 @@ public final class JoyFolderTests {
         check(rows.get(3).state == PackManager.State.NEEDS_NEWER, "later level says so");
         check(rows.get(2).state == PackManager.State.UNREADABLE, "broken manifest still listed, so it can be removed");
         eq("Broken", rows.get(2).name());
+        // what a pack holds, per kind, in one fixed order; a kind this app does not know is not counted here
+        eq("{vis-look=1, font=1}", rows.get(1).holds().toString());
+        eq("{}", rows.get(2).holds().toString());
+        FileJoyFs fs2 = tempFs();
+        write(fs2, "Supplies/Packs/Many/joypack.json", "{\"id\":\"m\",\"name\":\"Many\",\"cover\":\"art/cover.png\",\"contents\":["
+                + "{\"socket\":\"font\",\"file\":\"a.ttf\"},{\"socket\":\"text-look\",\"file\":\"a.json\"},"
+                + "{\"socket\":\"font\",\"file\":\"b.ttf\"},{\"socket\":\"grade\",\"file\":\"g.cube\"}]}");
+        PackManager.Row many = null;
+        for (PackManager.Row r : PackManager.list(fs2)) if (r.dir.endsWith("/Many")) many = r;
+        eq("{text-look=1, font=2, grade=1}", many.holds().toString());
+        eq("Supplies/Packs/Many/art/cover.png", many.coverPath());
+        check(rows.get(1).coverPath() == null, "no cover, no preview");
+        write(fs2, "Supplies/Packs/Sneaky/joypack.json", "{\"id\":\"sn\",\"name\":\"Sneaky\",\"cover\":\"../../x.png\",\"contents\":[]}");
+        for (PackManager.Row r : PackManager.list(fs2)) if (r.dir.endsWith("/Sneaky")) check(r.coverPath() == null, "a cover that climbs out is ignored");
 
         // update wording
         JoyPack inc = JoyPack.parse("{\"id\":\"b\",\"name\":\"B pack\",\"version\":\"1.10\"}");
@@ -276,6 +291,57 @@ public final class JoyFolderTests {
             check(refused, "refused: " + bad);
         }
         check(fs.stat("Supplies/Looks/Mine.text.json") != null, "refusals changed nothing");
+    }
+
+    static java.util.Map<String, byte[]> packFiles(String id, String version, String... namesAndTexts) {
+        java.util.Map<String, byte[]> m = new java.util.LinkedHashMap<>();
+        m.put("joypack.json", ("{\"id\":\"" + id + "\",\"name\":\"B pack\",\"version\":\"" + version + "\",\"contents\":[]}")
+                .getBytes(StandardCharsets.UTF_8));
+        for (int i = 0; i + 1 < namesAndTexts.length; i += 2) m.put(namesAndTexts[i], namesAndTexts[i + 1].getBytes(StandardCharsets.UTF_8));
+        return m;
+    }
+
+    static void packUpdate() throws IOException {
+        FileJoyFs fs = tempFs();
+        write(fs, "Supplies/Packs/B pack/joypack.json", "{\"id\":\"b\",\"name\":\"B pack\",\"version\":\"1.0\",\"contents\":[]}");
+        write(fs, "Supplies/Packs/B pack/old.vis.json", "old");
+        write(fs, "Supplies/Packs/A pack/joypack.json", "{\"id\":\"a\",\"name\":\"A pack\",\"version\":\"1.0\",\"contents\":[]}");
+        write(fs, "Supplies/Looks/Mine.text.json", "mine");
+        JoyFolder jf = JoyFolder.open(fs);
+
+        PackManager.Updated u = PackManager.update(jf, packFiles("b", "1.1", "new.vis.json", "new"), T);
+        eq("Supplies/Packs/B pack", u.dir);
+        eq("1.1", PackManager.list(fs).get(1).pack.version);
+        check(fs.stat("Supplies/Packs/B pack/new.vis.json") != null, "new file in place");
+        check(fs.stat("Supplies/Packs/B pack/old.vis.json") == null, "old file gone from the pack");
+        check(jf.trashed().contains(u.trashName), "the old folder is in Recently Deleted");
+        check(fs.stat("Supplies/Looks/Mine.text.json") != null, "the person's own copy is untouched");
+        eq("1.0", PackManager.list(fs).get(0).pack.version);   // the other pack is untouched
+        eq(2, PackManager.list(fs).size());
+        check(fs.list("Supplies/Packs").size() == 2, "no staging or set-aside folder left behind");
+
+        // one undo step brings the old version back whole
+        eq("Supplies/Packs/B pack", PackManager.undoUpdate(jf, u));
+        eq("1.0", PackManager.list(fs).get(1).pack.version);
+        check(fs.stat("Supplies/Packs/B pack/old.vis.json") != null, "old file back");
+        check(fs.stat("Supplies/Packs/B pack/new.vis.json") == null, "new file gone");
+        check(!jf.trashed().contains(u.trashName), "old folder left Recently Deleted");
+        eq(2, PackManager.list(fs).size());
+
+        // a pack that is not installed, or no manifest, or an unsafe path: refused, nothing changed
+        int inTrash = jf.trashed().size();   // the undone new version waits there too: nothing is ever lost
+        for (java.util.Map<String, byte[]> bad : java.util.Arrays.asList(
+                packFiles("zz", "2"), new java.util.LinkedHashMap<String, byte[]>(),
+                packFiles("b", "2", "../escape.txt", "x"))) {
+            boolean refused = false;
+            try {
+                PackManager.update(jf, bad, T);
+            } catch (IOException e) {
+                refused = true;
+            }
+            check(refused, "update refused");
+        }
+        check(fs.stat("Supplies/Packs/B pack/old.vis.json") != null && jf.trashed().size() == inTrash, "refusals changed nothing");
     }
 
     static void packShelf() throws IOException {

@@ -376,6 +376,30 @@ public class FxPreviewTextureView extends TextureView
             + "  gl_FragColor = vec4(mix(base.rgb, layer.rgb, layer.a), max(base.a, layer.a));\n"
             + "}\n";
 
+    /**
+     * STU-5i: a cross-dissolve paused or playing while this chain owns the picture. The incoming
+     * clip's frame (top-row-first upload, so v flips) is fit-centred into the frame by
+     * {@code uFit} (the share of the frame it covers on each axis; transparent outside) and mixed
+     * over the outgoing picture by {@code uMix}, before anything composites on top: the export
+     * blends the two clips first and runs the layers above over the blend.
+     */
+    private static final String DISSOLVE_FRAGMENT =
+            "#version 100\n"
+            + "precision mediump float;\n"
+            + "varying vec2 vFxUv;\n"
+            + "uniform sampler2D uBaseSampler;\n"
+            + "uniform sampler2D uInSampler;\n"
+            + "uniform vec2 uFit;\n"
+            + "uniform float uMix;\n"
+            + "void main() {\n"
+            + "  vec4 base = texture2D(uBaseSampler, vFxUv);\n"
+            + "  vec2 uv = (vFxUv - 0.5) / uFit + 0.5;\n"
+            + "  vec4 inc = vec4(0.0);\n"
+            + "  if (all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0))))\n"
+            + "    inc = vec4(texture2D(uInSampler, vec2(uv.x, 1.0 - uv.y)).rgb, 1.0);\n"
+            + "  gl_FragColor = mix(base, inc, uMix);\n"
+            + "}\n";
+
     /** Full-frame quad in clip space — the same bounds media3 feeds {@code aFramePosition}. */
     private static final float[] QUAD = {
             -1f, -1f, 0f, 1f,
@@ -1334,6 +1358,13 @@ public class FxPreviewTextureView extends TextureView
     private boolean avatarBaseStageUnavailable;
     /** @see #PICTURE_ALPHA_FRAGMENT - compiled with the rest, used only while fading. */
     private int pictureAlphaProgram;
+    /** STU-5i: the cross-dissolve's incoming-clip mix; see {@link #DISSOLVE_FRAGMENT}. */
+    private int dissolveProgram;
+    private int dissolveTexId;
+    @Nullable private android.graphics.Bitmap dissolveUploaded;
+    /** The incoming clip's frame, owned here once handed over (retired through stillTrash). */
+    @Nullable private volatile android.graphics.Bitmap dissolveIn;
+    private volatile float dissolveMix;
     /**
      * The spine canvas-transform pass. Its source is
      * {@code SpineTransform.fragmentShader("vFxUv")} - the SAME string the exporter compiles,
@@ -1694,6 +1725,30 @@ public class FxPreviewTextureView extends TextureView
     }
 
     /**
+     * STU-5i: inside a cross-dissolve, the incoming clip's frame and how far the dissolve has
+     * gone (0..1), or null to draw no dissolve. Once this chain owns the picture the player's
+     * own alpha lands on nothing and a sibling bitmap would paint the incoming clip RAW over the
+     * layers, so the chain mixes it in itself, before the layers above, as the export does.
+     *
+     * <p>Ownership passes here: hand over a bitmap nobody else recycles. A replaced one is
+     * retired through {@link #stillTrash}.</p>
+     */
+    public void setDissolveIncoming(@Nullable android.graphics.Bitmap b, float mix) {
+        float m = b == null ? 0f : Math.max(0f, Math.min(1f, mix));
+        android.graphics.Bitmap old = dissolveIn;
+        if (old == b && m == dissolveMix) return;
+        if (old != null && old != b && !old.isRecycled()) stillTrash.offer(old);
+        dissolveIn = b;
+        dissolveMix = m;
+        requestFrame();
+    }
+
+    /** STU-5i: true while a dissolve frame is handed over (its source changes are the caller's). */
+    public boolean hasDissolveIncoming() {
+        return dissolveIn != null;
+    }
+
+    /**
      * Pose-animated text/sprite below a blending image — per-item textured quads (spec §3).
      * Each Pip carries its own bitmap at authored size (OverlayTextureCache, 1.5×) and is drawn
      * via the existing Pip path (cx,cy,halfW,halfH,rotationDeg,alpha) — no second transform pipeline.
@@ -1849,6 +1904,7 @@ public class FxPreviewTextureView extends TextureView
             spineTransformProgram = buildProgram(FxGlSource.VERTEX_SHADER,
                     com.fadcam.ui.faditor.model.SpineTransform.fragmentShader("vFxUv"));
             layerProgram = buildProgram(FxGlSource.VERTEX_SHADER, LAYER_FRAGMENT);
+            dissolveProgram = buildProgram(FxGlSource.VERTEX_SHADER, DISSOLVE_FRAGMENT);
             // The PiP programs are compiled lazily by pipProgramFor, because their source
             // depends on each object's effect stack. Any ids cached from a previous surface
             // belong to a destroyed context — clearing the maps is not optional.
@@ -1874,6 +1930,8 @@ public class FxPreviewTextureView extends TextureView
             layerOverlayUploaded = null;
             belowBlendTexId = 0;
             belowBlendUploaded = null;
+            dissolveTexId = 0;
+            dissolveUploaded = null;
             overlayTexIds.clear();
             overlayUploaded.clear();
             overlayKeysInFrame.clear();
@@ -2051,6 +2109,36 @@ public class FxPreviewTextureView extends TextureView
 
     void setMotionClockActive(boolean active) { motionClockActive = active; }
 
+    /** STU-7j: the decoder is playing (not paused or scrubbing); see {@link #PLAYING_BLUR_LONG_SIDE}. */
+    void setMotionPlaying(boolean playing) { motionPlaying = playing; }
+
+    private volatile boolean motionPlaying;
+
+    /**
+     * STU-7j: while a PLAYING frame draws a motion blur shutter, the chain works at the plan's
+     * gate size (MOTION_BLUR_PLAN §8: 720p, long side 1280) rather than the source's (1080p for
+     * phone video, where even the 16-tap preview program added 4.8-8.1 ms on the Note 9). The
+     * finished frame is blitted to the view either way, which is smaller than both on a phone.
+     * Sampler effects keep their meaning: {@code uTexel} stays one SOURCE pixel
+     * ({@link #texelScale}), so a radius covers the same part of the picture, sampled coarser.
+     * Paused frames, scrubbing and test readbacks stay at the source's size: the picture the user
+     * stops on is the exact one.
+     */
+    static final int PLAYING_BLUR_LONG_SIDE = 1280;
+
+    /** Working size over source size for this frame (1 unless {@link #PLAYING_BLUR_LONG_SIDE} applies). */
+    private float texelScale = 1f;
+
+    /** True when this frame's plan draws a rigid shutter (the spine's, a rung's or a PiP's). */
+    private boolean drawsShutter(@Nullable CompositePlan composite) {
+        if (spineShutter != null) return true;
+        if (composite == null) return false;
+        for (Rung rung : composite.rungs) {
+            if (rung.pipShutter != null || rung.shutter != null) return true;
+        }
+        return false;
+    }
+
     public void requestMotionReadback(@NonNull MotionPreviewReadback capture) {
         if (com.fadcam.BuildConfig.DEBUG) motionReadback = capture;
     }
@@ -2077,6 +2165,19 @@ public class FxPreviewTextureView extends TextureView
             int vw = videoW > 0 ? videoW : surfaceW;
             int vh = videoH > 0 ? videoH : surfaceH;
             if (vw <= 0 || vh <= 0) return;
+            // STU-7j: a playing blurred frame works at the gate's size; see PLAYING_BLUR_LONG_SIDE.
+            texelScale = 1f;
+            if (motionPlaying && motionClockActive && motionFrame != null && !degraded
+                    && motionReadback == null && drawsShutter(plan)) {
+                float s = PLAYING_BLUR_LONG_SIDE / (float) Math.max(vw, vh);
+                if (s < 1f) {
+                    int sw = Math.max(2, Math.round(vw * s));
+                    int sh = Math.max(2, Math.round(vh * s));
+                    texelScale = sw / (float) vw;
+                    vw = sw;
+                    vh = sh;
+                }
+            }
 
             ensureTargets(vw, vh);
             if (targets[0] == null) return;   // FBO allocation failed; it already logged
@@ -2154,6 +2255,14 @@ public class FxPreviewTextureView extends TextureView
             //      export's own slot for OpacityExportEffect. Skipped whole at alpha 1.
             float pa = pictureAlpha;
             if (!degraded && pa < 1f) cur = drawPictureAlpha(cur, vw, vh);
+
+            // 2d — STU-5i: a cross-dissolve's incoming clip, mixed into the base picture before
+            //      anything composites on top (the export blends the two clips, then runs the
+            //      layers above over the blend). Skipped whole when no dissolve is handed over.
+            android.graphics.Bitmap dIn = dissolveIn;
+            if (!degraded && dIn != null && !dIn.isRecycled() && dissolveMix > 0f) {
+                cur = drawDissolve(dIn, cur, vw, vh);
+            }
 
             // 2b — text/sprite below a blending image — two paths (one predicate, one place):
             // 2b1: full-frame raster for static/fallback content, composited BEFORE the blend
@@ -2937,6 +3046,41 @@ public class FxPreviewTextureView extends TextureView
         return dst;
     }
 
+    /** STU-5i: the incoming clip mixed over {@code src}; see {@link #DISSOLVE_FRAGMENT}. */
+    private int drawDissolve(@NonNull android.graphics.Bitmap b, int src, int vw, int vh) {
+        if (dissolveProgram == 0) return src;
+        if (dissolveTexId == 0) dissolveTexId = newStillTexture();
+        if (dissolveUploaded != b) {
+            try {
+                GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, dissolveTexId);
+                android.opengl.GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, b, 0);
+                dissolveUploaded = b;
+            } catch (RuntimeException e) {
+                FLog.w(TAG, "dissolve frame upload failed", e);
+                return src;
+            }
+        }
+        // Fit-centre: the frame's aspect against the frame's own.
+        float bw = b.getWidth(), bh = b.getHeight();
+        float sx = 1f, sy = 1f;
+        if (bw > 0f && bh > 0f) {
+            float frameAspect = vw / (float) vh, picAspect = bw / bh;
+            if (picAspect > frameAspect) sy = frameAspect / picAspect;
+            else sx = picAspect / frameAspect;
+        }
+        int dst = src == 0 ? 1 : 0;
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, targets[dst][1]);
+        GLES20.glViewport(0, 0, vw, vh);
+        GLES20.glUseProgram(dissolveProgram);
+        bindQuad(dissolveProgram);
+        setSampler(dissolveProgram, "uBaseSampler", targets[src][0], 0, true);
+        setSampler(dissolveProgram, "uInSampler", dissolveTexId, 1, true);
+        setF2(dissolveProgram, "uFit", sx, sy);
+        setF(dissolveProgram, "uMix", dissolveMix);
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
+        return dst;
+    }
+
     private int drawPictureAlpha(int src, int vw, int vh) {
         if (pictureAlphaProgram == 0) return src;
         int dst = src == 0 ? 1 : 0;
@@ -3314,7 +3458,8 @@ public class FxPreviewTextureView extends TextureView
         // matte — through the ONE statement the export's GL image pass also uses (PipGl), so
         // the editor and the file cannot draw the same Pip differently.
         Integer compiled = shapesCompiled.get(program);
-        PipGl.applyUniforms(program, p, vw, vh, compiled == null ? -1 : compiled);
+        PipGl.applyUniforms(program, p, Math.round(vw / texelScale), Math.round(vh / texelScale),
+                compiled == null ? -1 : compiled);   // uTexel in SOURCE pixels (STU-7j)
         setSampler(program, "uTexSampler", targets[src][0], 0, true);
         int loc = GLES20.glGetUniformLocation(program, "uPipTexture");
         if (loc >= 0) {
@@ -3892,7 +4037,7 @@ public class FxPreviewTextureView extends TextureView
             }
             // The layer's own INPUT, on unit 1 so it cannot collide with the pass input.
             setSampler(step.program, "uBaseSampler", targets[base][0], 1, false);
-            setF2(step.program, "uTexel", 1f / vw, 1f / vh);
+            setF2(step.program, "uTexel", texelScale / vw, texelScale / vh);   // one SOURCE pixel (STU-7j)
             setF(step.program, "uAspect", (float) vw / (float) vh);
             setF(step.program, "uTime", layer.timeSec);
             setF2(step.program, "uDir", step.dirX, step.dirY);
@@ -4331,6 +4476,12 @@ public class FxPreviewTextureView extends TextureView
                     belowBlendTexId = 0;
                 }
                 belowBlendUploaded = null;
+                if (dissolveTexId != 0) {
+                    try { GLES20.glDeleteTextures(1, new int[]{dissolveTexId}, 0); }
+                    catch (Exception ignored) { }
+                    dissolveTexId = 0;
+                }
+                dissolveUploaded = null;
                 for (java.util.Map.Entry<String, Integer> e : overlayTexIds.entrySet()) {
                     try { GLES20.glDeleteTextures(1, new int[]{e.getValue()}, 0); } catch (Exception ignored) {}
                 }

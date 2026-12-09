@@ -123,7 +123,7 @@ public final class PhotoStorageHelper {
             FLog.e(TAG, "saveToInternal: shotDir is null for source=" + shotSource);
             return null;
         }
-        File outputFile = new File(shotDir, fileName);
+        File outputFile = com.fadcam.ui.faditor.export.ExportNames.freeFile(shotDir, fileName);
         FLog.d(TAG, "saveToInternal: outputPath=" + outputFile.getAbsolutePath());
         try (FileOutputStream fos = new FileOutputStream(outputFile)) {
             boolean ok = bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, fos);
@@ -159,10 +159,7 @@ public final class PhotoStorageHelper {
         }
 
         // In the Joy Creator folder: "Photo 2026-10-13 14.32.jpg", "Selfie …", "Screenshot …".
-        String joyName = RecordingStoragePaths.joyRecordingName(context, customTreeUri,
-                shotSource == ShotSource.SELFIE ? RecordingStoragePaths.JoyKind.SELFIE
-                        : shotSource == ShotSource.FADREC ? RecordingStoragePaths.JoyKind.SCREENSHOT
-                        : RecordingStoragePaths.JoyKind.PHOTO,
+        String joyName = RecordingStoragePaths.joyRecordingName(context, customTreeUri, shotKind(shotSource),
                 0, "." + Constants.RECORDING_IMAGE_EXTENSION);
         DocumentFile doc = shotDir.createFile("image/jpeg", joyName != null ? joyName : fileName);
         if (doc == null) {
@@ -188,14 +185,18 @@ public final class PhotoStorageHelper {
         }
     }
 
+    /** "Photo 2026-12-09 11.30.jpg", "Selfie …", "Screenshot …" (FR2-b; FadShot_ names are only read now). */
     @NonNull
     private static String buildShotFileName(@NonNull ShotSource shotSource) {
-        return Constants.RECORDING_FILE_PREFIX_FADSHOT
-                + shotSourceLabel(shotSource)
-                + "_"
-                + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date())
-                + "."
-                + Constants.RECORDING_IMAGE_EXTENSION;
+        return com.fadcam.joyfolder.ReadableNames.recording(shotKind(shotSource).label, System.currentTimeMillis(),
+                java.util.TimeZone.getDefault(), "." + Constants.RECORDING_IMAGE_EXTENSION);
+    }
+
+    @NonNull
+    private static RecordingStoragePaths.JoyKind shotKind(@NonNull ShotSource shotSource) {
+        return shotSource == ShotSource.SELFIE ? RecordingStoragePaths.JoyKind.SELFIE
+                : shotSource == ShotSource.FADREC ? RecordingStoragePaths.JoyKind.SCREENSHOT
+                : RecordingStoragePaths.JoyKind.PHOTO;
     }
 
     @NonNull
@@ -244,7 +245,7 @@ public final class PhotoStorageHelper {
     ) {
         Bitmap working = source;
         if (applyWatermarkFromPreferences) {
-            String watermarkText = buildWatermarkText(prefs, extraWatermarkData);
+            String watermarkText = buildWatermarkText(context, prefs, extraWatermarkData);
             if (!watermarkText.isEmpty()) {
                 Bitmap watermarked = applyWatermark(context, working, watermarkText);
                 if (watermarked != null) {
@@ -258,7 +259,7 @@ public final class PhotoStorageHelper {
         return working;
     }
 
-    private static String buildWatermarkText(@Nullable SharedPreferencesManager prefs, @Nullable String extraWatermarkData) {
+    private static String buildWatermarkText(@NonNull Context context, @Nullable SharedPreferencesManager prefs, @Nullable String extraWatermarkData) {
         if (prefs == null) {
             return "";
         }
@@ -295,14 +296,14 @@ public final class PhotoStorageHelper {
         String base;
         switch (option) {
             case "badge_fadcam":
-                base = "Captured by Joy Creator" + customLine;
+                base = context.getString(R.string.watermark_captured_by) + customLine;
                 break;
             case "timestamp":
                 base = timestamp + timezoneSuffix + customLine;
                 break;
             case "timestamp_fadcam":
             default:
-                base = "Captured by Joy Creator - " + timestamp + timezoneSuffix + customLine;
+                base = context.getString(R.string.watermark_captured_by) + " - " + timestamp + timezoneSuffix + customLine;
                 break;
         }
 

@@ -1260,9 +1260,11 @@ public final class PuppetDrawerTabs {
         top.addView(val);
         body.addView(top);
 
-        SeekBar bar = new SeekBar(ctx);
+        // W1-P008: the one Studio slider (fine drag, a ghost of the start value, magnets at zero and the start).
+        FineSeekBar bar = new FineSeekBar(ctx);
         bar.setMax(SLIDER_STEPS);
         bar.setProgress(Math.round(clamp01(value) * SLIDER_STEPS));
+        bar.setStudioRow(0f, 1f, 0f);
         // The Kit's slider face, filled with THIS slider's colour at 70% (a pin type's hue, or
         // the rig's) — it says which thing the number belongs to (drawer audit 2026-09-24, U1).
         ObjectDrawer.Kit.styleSlider(bar, ObjectDrawer.Kit.onFill(hue));
@@ -1273,7 +1275,7 @@ public final class PuppetDrawerTabs {
             private float before = value;
 
             @Override public void onProgressChanged(SeekBar sb, int p, boolean fromUser) {
-                if (!fromUser) return;
+                if (!FineSeekBar.isUserEdit(sb, fromUser)) return;
                 float v = p / (float) SLIDER_STEPS;
                 sink.accept(v);
                 val.setText(readout.of(v));

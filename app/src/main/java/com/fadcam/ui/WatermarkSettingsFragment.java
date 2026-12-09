@@ -483,14 +483,21 @@ public class WatermarkSettingsFragment extends Fragment implements com.fadcam.ui
 
     private void updatePreview(){
         String v = prefs.getWatermarkOption();
-        String formatted = "10/Jul/2024 04:47:00 PM"; // static sample
+        // Static sample moment, written in the app's language (month name and AM/PM follow it).
+        // Preview only: the stamp burned into recordings is built in the recording services.
+        java.util.Locale appLocale = getResources().getConfiguration().getLocales().get(0);
+        java.util.Calendar sample = java.util.Calendar.getInstance();
+        sample.clear();
+        sample.set(2024, java.util.Calendar.JULY, 10, 16, 47, 0);
+        String formatted = new java.text.SimpleDateFormat("dd/MMM/yyyy hh:mm:ss a", appLocale)
+                .format(sample.getTime());
 
         // Build FadCam preview text — [FADCAM_ICON] triggers ImageSpan in adapter
         String fadcamBase = null;
         if ("timestamp_fadcam".equals(v)) {
-            fadcamBase = "Captured by Joy Creator - " + formatted;
+            fadcamBase = getString(R.string.watermark_captured_by) + " - " + formatted;
         } else if ("badge_fadcam".equals(v)) {
-            fadcamBase = "Captured by Joy Creator";
+            fadcamBase = getString(R.string.watermark_captured_by);
         } else if ("timestamp".equals(v)) {
             fadcamBase = formatted;
         }
@@ -498,9 +505,9 @@ public class WatermarkSettingsFragment extends Fragment implements com.fadcam.ui
         // Build FadRec preview text — [ICON] triggers ImageSpan in adapter
         String fadrecBase = null;
         if ("timestamp_fadcam".equals(v)) {
-            fadrecBase = "Recorded by Joy Creator - " + formatted;
+            fadrecBase = getString(R.string.watermark_recorded_by) + " - " + formatted;
         } else if ("badge_fadcam".equals(v)) {
-            fadrecBase = "Recorded by Joy Creator";
+            fadrecBase = getString(R.string.watermark_recorded_by);
         } else if ("timestamp".equals(v)) {
             fadrecBase = formatted;
         }
@@ -659,8 +666,7 @@ public class WatermarkSettingsFragment extends Fragment implements com.fadcam.ui
     private void refreshLocationIntervalValue(){
         if(valueLocationInterval==null) return;
         long intervalMs = prefs.getWatermarkUpdateInterval();
-        double seconds = intervalMs / 1000.0;
-        valueLocationInterval.setText(String.format("%.1f seconds", seconds));
+        valueLocationInterval.setText(WatermarkIntervalText.of(requireContext(), intervalMs));
     }
 
     private String buildTimezoneLabel(java.util.TimeZone tz, String format) {
@@ -970,17 +976,12 @@ public class WatermarkSettingsFragment extends Fragment implements com.fadcam.ui
             }
         });
         java.util.ArrayList<com.fadcam.ui.picker.OptionItem> items = new java.util.ArrayList<>();
-        items.add(new com.fadcam.ui.picker.OptionItem("1000", "1 second (minimum — respects Nominatim API rate limit)", (String) null));
-        items.add(new com.fadcam.ui.picker.OptionItem("2000", "2 seconds", (String) null));
-        items.add(new com.fadcam.ui.picker.OptionItem("5000", "5 seconds (Default)", (String) null));
-        items.add(new com.fadcam.ui.picker.OptionItem("10000", "10 seconds", (String) null));
-        items.add(new com.fadcam.ui.picker.OptionItem("15000", "15 seconds", (String) null));
-        items.add(new com.fadcam.ui.picker.OptionItem("30000", "30 seconds", (String) null));
-        items.add(new com.fadcam.ui.picker.OptionItem("60000", "1 minute", (String) null));
-        items.add(new com.fadcam.ui.picker.OptionItem("180000", "3 minutes", (String) null));
-        items.add(new com.fadcam.ui.picker.OptionItem("300000", "5 minutes", (String) null));
-        items.add(new com.fadcam.ui.picker.OptionItem("600000", "10 minutes", (String) null));
-        items.add(new com.fadcam.ui.picker.OptionItem("3600000", "1 hour", (String) null));
+        for (long ms : new long[]{1000, 2000, 5000, 10000, 15000, 30000, 60000, 180000, 300000, 600000, 3600000}) {
+            String label = WatermarkIntervalText.of(requireContext(), ms);
+            if (ms == 1000) label = getString(R.string.watermark_interval_minimum, label);
+            else if (ms == 5000) label = getString(R.string.watermark_interval_default, label);
+            items.add(new com.fadcam.ui.picker.OptionItem(String.valueOf(ms), label, (String) null));
+        }
         String currentMs = String.valueOf(prefs.getWatermarkUpdateInterval());
         com.fadcam.ui.picker.PickerBottomSheetFragment sheet = com.fadcam.ui.picker.PickerBottomSheetFragment.newInstance(
             getString(R.string.location_update_interval_title), items, currentMs, resultKey, getString(R.string.location_update_interval_helper));

@@ -111,6 +111,13 @@ PLANTS = [
      [(JS, "var near = spread === spread && spread != null && spread0 > 1e-4 && spread > 1e-4 ? spread / spread0 - 1 : size / size0 - 1;", "var near = size / size0 - 1;")]),
     ("a head tilt reads as a lean (the swing about the neck left in)", [(M, "static final double TILT_SWING = 0.95;", "static final double TILT_SWING = 0.0;")]),
     ("the pilot leaves the tilt in its lean (pilot and phone disagree)", [(JS, "if (ln) ln[0] -= TILT_SWING * Math.sin(tiltR * Math.PI / 180);", "")]),
+    # a one-sided smile from the mouth corners on the points (FACE-1, 12-09)
+    ("a half smile reads on both corners (the points ignored, as before)",
+     [(M, "float[] sided = oneSided(smL, smR, s.liftL(), s.liftR());", "float[] sided = {smL, smR};")]),
+    ("the corners measured on the wrong side", [(PT, "return off == null ? null : new float[]{-off[1], -off[3]};",
+                                                 "return off == null ? null : new float[]{-off[3], -off[1]};")]),
+    ("jitter makes a full smile lopsided (no dead zone)", [(M, "float keep = smoothstep(0.1f, 0.3f, Math.abs(d))", "float keep = 1f")]),
+    ("the pilot ignores the corners (pilot and phone disagree)", [(JS, "o.smileL = sided[0]; o.smileR = sided[1];", "")]),
     # shoulders (SHRUG-1)
     ("a head tilt reads as a shrug (each shoulder measured from its own ear)",
      [(SH, "return new float[]{(y(xyv, SHOULDER_R, tall) - earY) / w, (y(xyv, SHOULDER_L, tall) - earY) / w};",
@@ -133,6 +140,11 @@ PLANTS = [
     ("the pilot measures each shoulder from its own ear (pilot and phone disagree)",
      [(POSE, "return [(py(xyv, P.SHOULDER_R, tall) - earY) / w, (py(xyv, P.SHOULDER_L, tall) - earY) / w];",
        "return [(py(xyv, P.SHOULDER_R, tall) - py(xyv, P.EAR_R, tall)) / w, (py(xyv, P.SHOULDER_L, tall) - py(xyv, P.EAR_L, tall)) / w];")]),
+    # SHR-b (12-09): one ear stood for both, so a tilt toward it read as half a shrug
+    ("one seen ear stands for both (a tilt reads as a shrug)",
+     [(SH, "return y(p, ear, tall) + slope * (midX - x(p, ear));", "return y(p, ear, tall);")]),
+    ("the pilot lets one seen ear stand for both (pilot and phone disagree)",
+     [(POSE, "return py(p, ear, tall) + slope * (midX - px(p, ear));", "return py(p, ear, tall);")]),
 ]
 
 

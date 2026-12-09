@@ -100,6 +100,10 @@ public final class RoomMenu {
         default void setLongCard(boolean on) {
         }
 
+        /** The Menu's Share icon (P054): the open character as one file, sent through the phone's share sheet. */
+        default void shareNow() {
+        }
+
         /** The Menu's Export icon: the export sheet for what is open. */
         default void exportNow() {
         }
@@ -135,6 +139,7 @@ public final class RoomMenu {
         head.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         head.addView(headIcon(c, dp, "description", c.getString(R.string.avatar_hover_open), 0, v -> { d.dismiss(); host.openFromPicker(); }));
         head.addView(headIcon(c, dp, "save", c.getString(R.string.avatar_hover_save), 0, v -> { d.dismiss(); host.saveNow(); }));
+        head.addView(headIcon(c, dp, "share", c.getString(R.string.avatar_hover_share), 0, v -> { d.dismiss(); host.shareNow(); }));
         head.addView(headIcon(c, dp, null, c.getString(R.string.avatar_hover_export), 0, v -> { d.dismiss(); host.exportNow(); }));
         View gap = new View(c);
         head.addView(gap, new LinearLayout.LayoutParams(px(dp, 14), 1));
@@ -171,9 +176,13 @@ public final class RoomMenu {
             View cardView = MenuShelf.character(c, e.name, caption(c, open, nowUnsaved, false), open, c.getString(R.string.avatar_hover_open_one, e.name),
                     "file:" + e.path + "@" + e.modified, () -> CharacterStore.read(c, e.path), v -> { d.dismiss(); host.openFromFolder(e); });
             cardView.setOnLongClickListener(v -> {                                    // hold a card: Rename, Copy, Remove
-                String[] acts = {c.getString(R.string.avatar_card_rename), c.getString(R.string.avatar_card_copy), c.getString(R.string.avatar_card_remove)};
+                String[] acts = {c.getString(R.string.avatar_card_rename), c.getString(R.string.avatar_card_copy), c.getString(R.string.avatar_card_remove),
+                        c.getString(R.string.avatar_card_share)};
                 com.fadcam.ui.faditor.StudioDialog.builder(c).setTitle(e.name).setItems(acts, (dl, which) -> {
-                    if (which == 1) {
+                    if (which == 3) {
+                        d.dismiss();
+                        host.characterAction(e, "share", null);
+                    } else if (which == 1) {
                         d.dismiss();
                         host.characterAction(e, "copy", null);
                     } else if (which == 0) {
@@ -234,6 +243,7 @@ public final class RoomMenu {
             w.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);          // (the drawer's fill is the only darkening: never a second dim)
             blurBehind(w);
         }
+        com.fadcam.ui.faditor.util.HoverLabels.watch(d);
         d.show();
     }
 
@@ -266,6 +276,7 @@ public final class RoomMenu {
             w.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             blurBehind(w);
         }
+        com.fadcam.ui.faditor.util.HoverLabels.watch(d);
         d.show();
     }
 

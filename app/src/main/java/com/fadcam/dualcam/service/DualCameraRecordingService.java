@@ -1618,8 +1618,9 @@ public class DualCameraRecordingService extends Service {
 
     @Nullable
     private File createOutputFile() {
-        String timestamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(new Date());
-        String filename = "DualCam_" + timestamp + "." + Constants.RECORDING_FILE_EXTENSION;
+        // "Dual camera 2026-10-13 14.32.mp4" everywhere (FR2-b; DualCam_ names are only read now).
+        String filename = com.fadcam.utils.RecordingStoragePaths.recordingName(this, null,
+                com.fadcam.utils.RecordingStoragePaths.JoyKind.DUAL_CAMERA, 0, "." + Constants.RECORDING_FILE_EXTENSION);
         
         String storageMode = prefs.getStorageMode();
         
@@ -1637,10 +1638,9 @@ public class DualCameraRecordingService extends Service {
                     FLog.e(TAG, "Cannot write to custom storage location");
                     return keptInside(filename);
                 }
-                String joyName = com.fadcam.utils.RecordingStoragePaths.joyRecordingName(this, treeUriString,
+                filename = com.fadcam.utils.RecordingStoragePaths.recordingName(this, treeUriString,
                         com.fadcam.utils.RecordingStoragePaths.JoyKind.DUAL_CAMERA, 0,
-                        "." + Constants.RECORDING_FILE_EXTENSION);
-                if (joyName != null) filename = joyName;   // "Dual camera 2026-10-13 14.32.mp4"
+                        "." + Constants.RECORDING_FILE_EXTENSION);   // the Joy Creator folder's own free name there
                 DocumentFile videoFile = treeDoc.createFile("video/mp4", filename);
                 if (videoFile == null) {
                     FLog.e(TAG, "Failed to create SAF file: " + filename);
@@ -1686,7 +1686,7 @@ public class DualCameraRecordingService extends Service {
             safRecordingPfd = null;
             safRecordingUri = null;
             safOutputFileName = null;
-            return new File(videoDir, filename);
+            return com.fadcam.ui.faditor.export.ExportNames.freeFile(videoDir, filename);
         }
     }
 

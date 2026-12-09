@@ -143,7 +143,40 @@ public final class SpectralVisemeAnalyzer {
      *  tier: silence sits well below 0dB). Usable to feed {@code audioDb}. */
     public float currentDb() { return dbSmoothed; }
 
+    // ── Lip calibration (P048) ──────────────────────────────────────────────
+    private static final int[] CALIBRATED = {CLS_EE, CLS_OO, CLS_FRIC};
+    /** The person's own band ratios per class ({vlow, low, mid, hi}); null entries and null array = the standard heuristic. */
+    @androidx.annotation.Nullable private volatile float[][] centroids;
+    private volatile int windows;
+
+    /**
+     * Matches the vowels to the person's own voice: {@code byClass[cls]} is the {vlow, low, mid, hi} band ratios heard for that
+     * class (see {@link #features()}), indexed by the class constants; all four of AA, EE, OO and FRIC must be given. Null goes
+     * back to the standard heuristic. {@link #reset} keeps it.
+     */
+    public void setCentroids(@androidx.annotation.Nullable float[][] byClass) {
+        if (byClass != null) {
+            if (byClass.length < NUM_CLASSES) return;
+            for (int k : new int[]{CLS_AA, CLS_EE, CLS_OO, CLS_FRIC}) if (byClass[k] == null || byClass[k].length < 4) return;
+        }
+        centroids = byClass;
+    }
+
+    /** The smoothed band ratios {vlow, low, mid, hi} and the level in dB as of the last window. */
+    public float[] features() {
+        return new float[]{rVlowSmoothed, rLowSmoothed, rMidSmoothed, rHiSmoothed, dbSmoothed};
+    }
+
+    /** How many windows (about 64 ms each) have been analysed since {@link #reset}. */
+    public int windowsDone() { return windows; }
+
+    private float closeness(float[] c) {
+        float d0 = rVlowSmoothed - c[0], d1 = rLowSmoothed - c[1], d2 = rMidSmoothed - c[2], d3 = rHiSmoothed - c[3];
+        return 1f - (float) Math.sqrt(d0 * d0 + d1 * d1 + d2 * d2 + d3 * d3);
+    }
+
     public void reset() {
+        windows = 0;
         fill = 0;
         dbSmoothed = REST_DB;
         rVlowSmoothed = rLowSmoothed = rMidSmoothed = rHiSmoothed = 0f;
@@ -197,6 +230,7 @@ public final class SpectralVisemeAnalyzer {
         rMidSmoothed = envelope(rMidSmoothed, rMidNow, dt);
         rHiSmoothed = envelope(rHiSmoothed, rHiNow, dt);
 
+        windows++;
         classify();
     }
 
@@ -218,12 +252,22 @@ public final class SpectralVisemeAnalyzer {
             target = CLS_CLOSURE;
             targetScore = 1f;
         } else {
-            // Argmax over the four band ratios -> vowel/fricative shape.
-            target = CLS_AA;
-            targetScore = rLowSmoothed;
-            if (rVlowSmoothed > targetScore) { target = CLS_OO; targetScore = rVlowSmoothed; }
-            if (rMidSmoothed > targetScore) { target = CLS_EE; targetScore = rMidSmoothed; }
-            if (rHiSmoothed > targetScore) { target = CLS_FRIC; targetScore = rHiSmoothed; }
+            if (centroids != null) {
+                // Lip calibration (P048): the nearest of the person's own four sounds.
+                target = CLS_AA;
+                targetScore = scoreOf(CLS_AA);
+                for (int k : CALIBRATED) {
+                    float s = scoreOf(k);
+                    if (s > targetScore) { target = k; targetScore = s; }
+                }
+            } else {
+                // Argmax over the four band ratios -> vowel/fricative shape.
+                target = CLS_AA;
+                targetScore = rLowSmoothed;
+                if (rVlowSmoothed > targetScore) { target = CLS_OO; targetScore = rVlowSmoothed; }
+                if (rMidSmoothed > targetScore) { target = CLS_EE; targetScore = rMidSmoothed; }
+                if (rHiSmoothed > targetScore) { target = CLS_FRIC; targetScore = rHiSmoothed; }
+            }
         }
 
         if (target == currentClass) return;
@@ -242,10 +286,12 @@ public final class SpectralVisemeAnalyzer {
         switch (cls) {
             case CLS_REST: return dbSmoothed <= REST_DB ? 1f : 0f;
             case CLS_CLOSURE: return dbSmoothed <= CLOSURE_DB ? 1f : 0f;
-            case CLS_OO: return rVlowSmoothed;
-            case CLS_AA: return rLowSmoothed;
-            case CLS_EE: return rMidSmoothed;
-            case CLS_FRIC: return rHiSmoothed;
+            case CLS_OO:
+            case CLS_AA:
+            case CLS_EE:
+            case CLS_FRIC:
+                if (centroids != null && centroids[cls] != null) return closeness(centroids[cls]);
+                return cls == CLS_OO ? rVlowSmoothed : cls == CLS_AA ? rLowSmoothed : cls == CLS_EE ? rMidSmoothed : rHiSmoothed;
             default: return 0f;
         }
     }

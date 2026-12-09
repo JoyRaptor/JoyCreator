@@ -63,12 +63,13 @@ public final class MotionOrderParityTest {
      * rest of the project draws in true order in both hosts. Past the blend (3000 ms, clip 2's
      * body) the preview matches the true-order export where the old order differs; inside it
      * (1700 ms) preview and export both draw the old order, so the two PICTURES (green not inverted)
-     * agree. Only the pictures are compared there: the paused emulator preview of the dissolve
-     * itself differs from the export's blend on the whole frame, the same before this change (the
-     * whole project drew the old way then); that number is logged, not judged here.
+     * agree, and so does the whole frame (STU-5i, 12-09): the paused dissolve used to paint the
+     * incoming clip raw over the GL chain, outside the adjustment layer (64.55% off here, 60.65% on
+     * the Note 9).
      *
      * <p>Fails first on the rule that refused true order for the whole project once it had any
-     * transition: the true-order export at 3000 ms equalled the old one.</p>
+     * transition: the true-order export at 3000 ms equalled the old one; and, for the whole frame,
+     * on the code before STU-5i.</p>
      */
     @Test public void aProjectWithATransitionDrawsTrueOrderOutsideTheBlend() throws Exception {
         parity("order-parity-transition", 1f, 3000, true);
@@ -89,11 +90,12 @@ public final class MotionOrderParityTest {
         double previewOff = Math.max(differsIn(preview, inBlend, 0.25f), differsIn(preview, inBlend, 0.75f));
         double wholeFrame = MotionFootageTransitionTest.differs(preview, inBlend);
         String line = "order-parity-transition in the blend at 1700 ms: true vs old export differ on " + pct(exports)
-                + "%; pictures, preview vs export " + pct(previewOff) + "% (whole frame, the dissolve too: "
-                + pct(wholeFrame) + "%) (fault " + MotionEmu.fault() + ")";
+                + "%; pictures, preview vs export " + pct(previewOff) + "%; whole frame, the dissolve too, "
+                + pct(wholeFrame) + "% (fault " + MotionEmu.fault() + ")";
         MotionEmu.log(line);
         assertTrue("inside the blend the export keeps the old order (its transition piece): " + line, exports < 0.03);
         assertTrue("inside the blend the preview draws the pictures in the export's order: " + line, previewOff < 0.03);
+        assertTrue("inside the blend the paused preview draws the export's dissolve: " + line, wholeFrame < 0.03);
     }
 
     /** {@link MotionFootageTransitionTest#differs} inside the picture centred at {@code x} (inset from its edges). */
@@ -134,9 +136,9 @@ public final class MotionOrderParityTest {
      * film's 1 s frame, as a 1x PiP does at 1 s. Judged inside the PiP's box (the spine plays its own
      * time), in the true-order and the old-order export.
      *
-     * <p>The paused editor preview is logged, not judged: a paused PiP seeks to the nearest keyframe
-     * ({@code CLOSEST_SYNC}), at any speed, so it can show an earlier frame than the export (POINTS
-     * STU-5j, found here 12-09).</p>
+     * <p>The paused editor preview must show the PiP's exact frame too (STU-5j, 12-09): it used to seek
+     * a paused PiP to the nearest keyframe and showed an earlier frame (18.3% off here, 2.2% on the
+     * Note 9); fails first on that code.</p>
      *
      * <p>Fails first: every PiP picture path mapped editor time to source time at 1x
      * ({@code inPoint + (t - start)}), so the 2x PiP showed the film's 0.5 s frame.</p>
@@ -166,8 +168,107 @@ public final class MotionOrderParityTest {
         MotionEmu.save(preview, new File(dir, "preview-2x-at-0.5s.png"));
         double previewOff = differsInBox(preview, export);
         log.append(" paused preview vs export in the PiP box ").append(pct(previewOff))
-                .append("% (logged; keyframe seek) (fault ").append(MotionEmu.fault()).append(")");
+                .append("% (fault ").append(MotionEmu.fault()).append(")");
         MotionEmu.log(log.toString());
+        assertTrue("the paused preview shows the PiP's exact frame, as the export does: " + log, previewOff < 0.03);
+    }
+
+    /**
+     * STU-7f, two PiPs: the order project's pictures and Invert layer, plus two PiPs of the film in the same
+     * box, one beneath the layer (lane 2, from 0 s) and one above it (lane 6, from 0.5 s into the film). True
+     * order inverts the green picture and the lower PiP but shows the upper PiP plain in the box.
+     *
+     * <p>Fails first on the rule that refused true order for a second PiP ("PiP ... stacked"): the true-order
+     * export then equalled the old one.</p>
+     */
+    @Test public void twoPipsDrawInTrueOrder() throws Exception {
+        Context app = MotionEmu.ins().getTargetContext();
+        parity("order-parity", 1f, MS, false);   // writes the film and pictures
+        File film = new File(app.getCacheDir(), "motion-emu-order-slide.mp4");
+        File green = new File(app.getCacheDir(), "motion-emu-order-green.png");
+        File magenta = new File(app.getCacheDir(), "motion-emu-order-magenta.png");
+        File dir = MotionEmu.dir("order-parity-two-pips");
+        FaditorProject p = twoPipProject(film, green, magenta, true);
+        Bitmap export = small(MotionFootageTransitionTest.render(app, p, MS));
+        Bitmap old = small(MotionFootageTransitionTest.render(app, twoPipProject(film, green, magenta, false), MS));
+        Bitmap preview = pausedPreview(app, p, MS);
+        MotionEmu.save(export, new File(dir, "export-true.png"));
+        MotionEmu.save(old, new File(dir, "export-legacy.png"));
+        MotionEmu.save(preview, new File(dir, "preview.png"));
+        double orders = MotionFootageTransitionTest.differs(export, old);
+        double off = MotionFootageTransitionTest.differs(preview, export);
+        double box = differsInBox(preview, export);
+        String line = "order-parity-two-pips at " + MS + " ms: true vs old export differ on " + pct(orders)
+                + "%; preview vs true export " + pct(off) + "%, in the PiP box " + pct(box) + "% (fault "
+                + MotionEmu.fault() + ")";
+        MotionEmu.log(line);
+        assertTrue("two PiPs: the export draws true order (it differs from the old order): " + line, orders > 0.03);
+        assertTrue("two PiPs: the paused preview draws the true-order export: " + line, off < 0.03 && box < 0.03);
+    }
+
+    /**
+     * STU-7f, loops: the order project's clip looped once after itself (a normal loop, 1.9 s more), its
+     * pictures and Invert layer covering both passes. Inside the repeat (2.9 s, the film's 1 s frame again) the
+     * true-order export differs from the old one, and the paused preview draws the true-order export.
+     *
+     * <p>Fails first on the rule that refused true order for a looped clip ("transition, loop, cut or
+     * retime"): the true-order export then equalled the old one.</p>
+     */
+    @Test public void aLoopedClipDrawsTrueOrderInItsRepeat() throws Exception {
+        Context app = MotionEmu.ins().getTargetContext();
+        parity("order-parity", 1f, MS, false);   // writes the film and pictures
+        File film = new File(app.getCacheDir(), "motion-emu-order-slide.mp4");
+        File green = new File(app.getCacheDir(), "motion-emu-order-green.png");
+        File magenta = new File(app.getCacheDir(), "motion-emu-order-magenta.png");
+        File dir = MotionEmu.dir("order-parity-loop");
+        long at = 1900 + MS;
+        FaditorProject p = loopProject(film, green, magenta, true);
+        Bitmap export = small(MotionFootageTransitionTest.render(app, p, at));
+        Bitmap old = small(MotionFootageTransitionTest.render(app, loopProject(film, green, magenta, false), at));
+        Bitmap body = small(MotionFootageTransitionTest.render(app, loopProject(film, green, magenta, true), MS));
+        Bitmap preview = pausedPreview(app, p, at);
+        MotionEmu.save(export, new File(dir, "export-true-repeat.png"));
+        MotionEmu.save(old, new File(dir, "export-legacy-repeat.png"));
+        MotionEmu.save(preview, new File(dir, "preview-repeat.png"));
+        double orders = MotionFootageTransitionTest.differs(export, old);
+        double repeat = MotionFootageTransitionTest.differs(export, body);
+        double off = MotionFootageTransitionTest.differs(preview, export);
+        String line = "order-parity-loop at " + at + " ms: true vs old export differ on " + pct(orders)
+                + "%; repeat vs body (1 s) " + pct(repeat) + "%; preview vs true export " + pct(off)
+                + "% (fault " + MotionEmu.fault() + ")";
+        MotionEmu.log(line);
+        assertTrue("a loop's repeat: the export draws true order (it differs from the old order): " + line, orders > 0.03);
+        assertTrue("a normal loop's repeat shows the body's frame: " + line, repeat < 0.03);
+        assertTrue("a loop's repeat: the paused preview draws the true-order export: " + line, off < 0.03);
+    }
+
+    private static FaditorProject loopProject(File film, File green, File magenta, boolean trueOrder) {
+        FaditorProject p = project(film, green, magenta, trueOrder, 1f, false);
+        p.setName("motion-emu-order-loop-" + (trueOrder ? "true" : "old"));
+        Clip c = p.getTimeline().getClips().get(0);
+        c.setLoopMode(Clip.LOOP_MODE_NORMAL);
+        c.setLoopAfterMs(1900);
+        for (TextOverlayItem t : p.getTimeline().getTextOverlays()) t.setTimeRange(0, 3800);
+        for (AdjustmentLayer l : p.getTimeline().getAdjustmentLayers()) l.setDurationMs(3800);
+        return p;
+    }
+
+    private static FaditorProject twoPipProject(File film, File green, File magenta, boolean trueOrder) {
+        FaditorProject p = project(film, green, magenta, trueOrder, 1f, false);
+        p.setName("motion-emu-order-two-pips-" + (trueOrder ? "true" : "old"));
+        String[] lanes = {"pipLow", "pipHigh"};
+        int[] z = {2, 6};
+        for (int i = 0; i < 2; i++) {
+            Clip pip = new Clip(Uri.fromFile(film), 2000);
+            pip.setInPointMs(i == 0 ? 0 : 500);
+            pip.setOutPointMs(1900);
+            pip.setAudioMuted(true);
+            pip.setLayerId(lanes[i]);
+            pip.setOverlayStartMs(0);
+            p.getTimeline().addOverlayClip(pip);
+            p.getTimeline().getOrCreateTrackFlags(lanes[i]).zIndex = z[i];
+        }
+        return p;
     }
 
     /** {@link MotionFootageTransitionTest#differs} inside the default PiP box (top right, inset from its edges). */

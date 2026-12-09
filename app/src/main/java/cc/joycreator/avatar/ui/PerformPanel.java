@@ -41,6 +41,11 @@ public final class PerformPanel extends LinearLayout {
     public interface Host {
         Inputs inputs();
 
+        /** The panel's head (Motion puts its section shortcuts there); null when the host has none. */
+        default MapHeader panelHead() {
+            return null;
+        }
+
         /** Red dot: starts a pass, or ends it (the room keeps the take as one undo step). */
         void toggleRecord();
 
@@ -530,7 +535,31 @@ public final class PerformPanel extends LinearLayout {
         refreshSettings(doc);
         paintChips();
         if (faceSheet != null && faceSheet.isOpen()) faceSheet.rebuild();
+        if (!takeBar) motionJumps();
         if (newStage) post(this::toTop);
+    }
+
+    /** Motion's section titles as shortcuts under the stage tabs, as the pilot's four-way row (Your face, Breathing, Shrug...). */
+    private void motionJumps() {
+        MapHeader head = host.panelHead();
+        if (head == null) return;
+        java.util.List<TextView> found = new ArrayList<>();
+        collectSections(column, found);
+        head.jumps(found, label -> {
+            android.graphics.Rect r = new android.graphics.Rect();
+            label.getDrawingRect(r);
+            scroll.offsetDescendantRectToMyCoords(label, r);
+            scroll.smoothScrollTo(0, Math.max(0, r.top - px(4)));
+        });
+    }
+
+    private static void collectSections(ViewGroup g, java.util.List<TextView> out) {
+        for (int i = 0; i < g.getChildCount(); i++) {
+            View v = g.getChildAt(i);
+            if (v instanceof TextView && Boolean.TRUE.equals(v.getTag(R.id.avatar_section_start))) out.add((TextView) v);
+            else if (v instanceof CardColumns) collectSections((ViewGroup) v, out);
+            else if (v instanceof LinearLayout && ((LinearLayout) v).getOrientation() == LinearLayout.VERTICAL && v.getTag(R.id.avatar_section_start) == null) collectSections((ViewGroup) v, out);
+        }
     }
 
     /** Hold to talk's height (the pilot's .talk: 52 px). */

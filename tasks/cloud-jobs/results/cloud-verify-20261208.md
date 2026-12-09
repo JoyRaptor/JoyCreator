@@ -60,3 +60,16 @@ PSD export, live pill tap-through and screen-recording pill.
   from the lobby added "Topps 7" to the Library.
 - Not started: CJ-6 eyedropper, CJ-8/9 Joybot, brush import, PSD export, live pill tap-through and screen-recording pill.
 - Rows CJ-3 and CJ-5 are proven but not yet subtracted in POINTS (do it next: -2).
+
+## Note 9 pass 4 (12-09 10:25-10:40, build 45272e864)
+
+| Check | Result |
+|---|---|
+| JBX-04 symmetry undo (47167592379) | PASS. Line move alone: 534 > 650 px, Undo 534, Redo 650. In order: add layer (2/40), move line (654), add layer (3/40); Undo 1: 2 layers, line 654; Undo 2: line 534; Undo 3: 1 layer; Redo x3: 2 layers / line 654 / 3 layers. Finger and injected-stylus swipes draw nothing on this canvas (zero pressure), so layers stand in for strokes |
+| CJ-9 models per step (47164196223) | PASS. Model chip > Find and star more models > Models for each step: Planning, Quick steps, Looking, each "Same as mine"; round routing is StepRouterTest (failed first, then 35/35) |
+| Brush import (47241152686) | PASS. Brush drawer > Import... > Files (Just once) > image.png: "image" isn't a brush file JoyBrush can read. It takes Photoshop, Procreate, Krita and MyPaint brushes. |
+| PSD export (47190667556) | PASS. Files > Export... > Export as Photoshop (PSD) > cvtest.psd: 15,769,869 bytes, 8BPS v1, RGB 8-bit 1080x2220, 4 layer records (3 layers + transparency). Test file deleted |
+| CJ-8 BOT-3 | Owed: needs a live AI run with a change made under it |
+| CJ-4, CJ-6, CJ-7, live pill tap-through, screen-recording pill | Owed. Screen recording starts with Android's own capture prompt, which agents may not tap: owner check |
+
+Phone temperature 32.9 C at start and end.

@@ -3375,15 +3375,17 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 // when this clip is linked, mirror the SAME source-time trim deltas onto
                 // the partner and record BOTH as one undo step (see recordTrimMaybeMirrored).
                 final long fPreIn = preTrimInMs, fPreOut = preTrimOutMs;
-                if (preTrimInMs >= 0 && (preTrimInMs != newIn || preTrimOutMs != newOut)) {
-                    recordTrimMaybeMirrored(clip, fPreIn, fPreOut, newIn, newOut);
-                }
+                final boolean trimChanged = fPreIn != newIn || fPreOut != newOut;
                 preTrimInMs = -1;
                 preTrimOutMs = -1;
 
+                // The drag already wrote its points live (onTrimChanged). Put the pre-drag ones back for the moment
+                // the bracket opens, so it measures the clips as they were: else the ripple check saw no change and
+                // the layers after the clip were neither moved nor offered (TrimBracketTest).
+                setTrimRange(clip, fPreIn, fPreOut);
                 java.util.Map<String, Long> anchorsBeforeTrim = beginStructuralEdit();
-                clip.setInPointMs(newIn);
-                clip.setOutPointMs(newOut);
+                setTrimRange(clip, newIn, newOut);
+                if (trimChanged) recordTrimMaybeMirrored(clip, fPreIn, fPreOut, newIn, newOut);
                 endStructuralEdit(anchorsBeforeTrim, "trim");
                 editorTimeline.setTrimFromClip(clip);
                 if (!clip.isImageClip()) {

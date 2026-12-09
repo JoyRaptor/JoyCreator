@@ -2123,7 +2123,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         state.forEachIndexed { i, st -> named["state$i.p0"] = st.p0; named["state$i.p1"] = st.p1; named["state$i.paper"] = st.paper }
         named["ground"] = groundTex; named["delta"] = delta; named["bake"] = bakeTex; named["fluidBake"] = fluidBake; named["waterBake"] = waterBake
         wet?.forEachIndexed { i, x -> named["wet$i.w0"] = x.w0; named["wet$i.w1"] = x.w1; named["wet$i.flux"] = x.flux }
-        named["run"] = run; bead.forEachIndexed { i, b -> named["bead$i"] = b }; inTex.forEachIndexed { i, t -> named["in$i"] = t }; named["look"] = lookTex
+        named["run"] = run; named["mid0"] = mid0; named["mid1"] = mid1; named["terrain"] = terrain; bead.forEachIndexed { i, b -> named["bead$i"] = b }; inTex.forEachIndexed { i, t -> named["in$i"] = t }; named["look"] = lookTex
         val out = org.json.JSONObject().put("w", w).put("h", h)
         try {
             val tex = org.json.JSONObject(); var total = 0L; val v = IntArray(1)

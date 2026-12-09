@@ -310,6 +310,10 @@ public class AppearanceSettingsFragment extends Fragment implements com.fadcam.u
                                 if (root != null) {
                                     root.postDelayed(() -> {
                                         if (!isAdded()) return;
+                                        // Come back to this screen after the restart, like a theme change
+                                        // (without reopening the sheet).
+                                        sharedPreferencesManager.sharedPreferences.edit()
+                                                .putBoolean("reopen_appearance_after_theme", true).apply();
                                         if (getActivity() instanceof MainActivity) {
                                             ((MainActivity) requireActivity()).applyLanguage(code);
                                         }

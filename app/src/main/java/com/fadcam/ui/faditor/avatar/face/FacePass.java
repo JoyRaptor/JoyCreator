@@ -30,6 +30,8 @@ public final class FacePass {
 
     @Nullable private final AvatarParamTrack before;
     @NonNull private final Set<String> lanes;
+    /** Also write the names that belong to no lane (the idle life, a rig's own drivers): a whole-take pass. */
+    private final boolean others;
     @NonNull private final AvatarParamTrack live = new AvatarParamTrack();
 
     /**
@@ -37,8 +39,17 @@ public final class FacePass {
      * @param lanes  the lanes this pass records ({@link FaceSignals#LANE_HEAD} etc.)
      */
     public FacePass(@Nullable AvatarParamTrack before, @NonNull Collection<String> lanes) {
+        this(before, lanes, false);
+    }
+
+    /**
+     * @param others also record the names that belong to no lane (breathing, a rig's own drivers): Studio's Record with
+     *               every lane on, so a pass over the whole item is the old whole take, nothing dropped.
+     */
+    public FacePass(@Nullable AvatarParamTrack before, @NonNull Collection<String> lanes, boolean others) {
         this.before = before;
         this.lanes = new HashSet<>(lanes);
+        this.others = others;
     }
 
     /** One live frame at take time {@code tMs} (frames must come in time order). */
@@ -95,7 +106,7 @@ public final class FacePass {
 
     private boolean owns(@NonNull String name) {
         String lane = FaceSignals.laneOf(name);
-        return lane != null && lanes.contains(lane);
+        return lane == null ? others : lanes.contains(lane);
     }
 
     // ── editing afterwards, lane by lane ──

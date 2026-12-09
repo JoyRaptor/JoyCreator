@@ -23,10 +23,12 @@ class BoardPanels(private val context: Context) {
 
     fun close() { current?.dismiss(); current = null }
 
-    fun menu(title: String, labels: List<String>, choose: (Int) -> Unit) {
+    /** [ticks]: per row, null for a plain row, else the state of its tick box (an on/off the menu flips). */
+    fun menu(title: String, labels: List<String>, ticks: List<Boolean?>? = null, choose: (Int) -> Unit) {
         close()
         current = JbPopups.ask(context, JbAsk.Kind.MENU).title(title)
             .items(labels) { index -> current = null; choose(index) }
+            .ticks(ticks)
             .negative("Cancel")
             .show()
     }

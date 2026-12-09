@@ -3312,7 +3312,8 @@ class JoyBrushActivity : Activity() {
                         }
                         is SaveDest.BoardExport -> dest.warnings = cc.joycreator.joybrush.android.board.BoardExportCoordinator.write(
                             contentResolver,dest.uri,cc.joycreator.joybrush.androidkit.io.ExportPicture.asShown(contents),dest.target,cacheDir,
-                            tweenTiles = tweenTilesFor(contents, dest.target.boardId))
+                            tweenTiles = tweenTilesFor(contents, dest.target.boardId),
+                            sceneTweenTiles = if (dest.target.scene) sceneTweenTilesFor(contents) else null)
                         is SaveDest.BoardHandoff -> {
                             val prepared=cc.joycreator.joybrush.androidkit.io.BoardExport.stage(cc.joycreator.joybrush.androidkit.io.ExportPicture.asShown(contents),
                                 dest.target.copy(format=if(dest.image) cc.joycreator.joybrush.core.chrome.BoardExportLayout.Format.PNG
@@ -3926,6 +3927,14 @@ class JoyBrushActivity : Activity() {
         if (!cc.joycreator.joybrush.core.anim.TweenPlayback.hasTween(board)) return null
         val frames = board.frames
         return { sample -> canvas.tweenExportTiles(boardId, frames, sample) }
+    }
+
+    /** TWEEN-LIVE: Play all's in-betweens, any clip, by the same engine replay. Null when no clip tweens. */
+    private fun sceneTweenTilesFor(contents: cc.joycreator.joybrush.androidkit.io.JbContents): cc.joycreator.joybrush.androidkit.io.SceneTweenTiles? {
+        val clips = contents.doc.boards.filter { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.ANIMATION &&cc.joycreator.joybrush.core.anim.TweenPlayback.hasTween(it) }
+            .associate { it.id to it.frames }
+        if (clips.isEmpty()) return null
+        return { boardId, sample -> canvas.tweenExportTiles(boardId, clips.getValue(boardId), sample) }
     }
 
     private fun exportBytes(shown: JbContents, t: PngTarget, onWarning: (String) -> Unit = {}): ByteArray {

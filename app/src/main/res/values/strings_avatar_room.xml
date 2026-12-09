@@ -216,6 +216,7 @@
     <string name="avatar_step_put_back">Put %1$s back</string>
     <string name="avatar_hover_onion">Show the neighbouring drawing faintly</string>
     <string name="avatar_hover_onion_off">Stop showing the neighbouring drawing</string>
+    <string name="avatar_hover_flip">Turn the whole character around</string>
     <string name="avatar_hover_hold">Freeze this pose so you can mend it</string>
     <string name="avatar_hover_held">The character is frozen in the pose you held. Tap to let it go back to standing.</string>
     <string name="avatar_held_chip">Held pose</string>

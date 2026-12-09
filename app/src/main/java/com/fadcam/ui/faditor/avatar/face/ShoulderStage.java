@@ -28,7 +28,7 @@ public final class ShoulderStage {
     public static final String LANE = "shoulders";
 
     /** MediaPipe Pose's points (the person's own sides): ears and shoulders. */
-    public static final int EAR_L = 7, EAR_R = 8, SHOULDER_L = 11, SHOULDER_R = 12, COUNT = 33;
+    public static final int EYE_L = 2, EYE_R = 5, EAR_L = 7, EAR_R = 8, SHOULDER_L = 11, SHOULDER_R = 12, COUNT = 33;
     /** A point counts as seen at this visibility. */
     static final float SEEN = 0.5f;
     /** A full shrug: the shoulder this many shoulder widths nearer the ears than at rest (the owner's reached 0.13 to 0.19). */
@@ -62,12 +62,27 @@ public final class ShoulderStage {
         if (vis(xyv, SHOULDER_L) < SEEN || vis(xyv, SHOULDER_R) < SEEN) return null;
         boolean el = vis(xyv, EAR_L) >= SEEN, er = vis(xyv, EAR_R) >= SEEN;
         if (!el && !er) return null;
-        float earY = el && er ? (y(xyv, EAR_L, tall) + y(xyv, EAR_R, tall)) / 2f : y(xyv, el ? EAR_L : EAR_R, tall);
+        float earY = el && er ? (y(xyv, EAR_L, tall) + y(xyv, EAR_R, tall)) / 2f : oneEar(xyv, el ? EAR_L : EAR_R, tall);
         float dx = x(xyv, SHOULDER_L) - x(xyv, SHOULDER_R), dy = y(xyv, SHOULDER_L, tall) - y(xyv, SHOULDER_R, tall);
         float w = (float) Math.sqrt(dx * dx + dy * dy);
         if (w < 1e-4f) return null;
         // the picture's left is the person's right shoulder (an unmirrored front camera)
         return new float[]{(y(xyv, SHOULDER_R, tall) - earY) / w, (y(xyv, SHOULDER_L, tall) - earY) / w};
+    }
+
+    /**
+     * SHR-b (12-09): the ears' middle when only one ear is seen. It used to be that ear alone, so a head tilt toward it
+     * (the other ear behind the head or out of the picture) read as half a shrug. The ears' line is parallel to the eyes'
+     * line and its middle sits about over the eyes' middle: so the line through the seen ear with the eyes' slope, read
+     * at the eyes' middle. Upright, that is the seen ear's height, as before. Without both eyes, the seen ear.
+     */
+    static float oneEar(float[] p, int ear, float tall) {
+        if (vis(p, EYE_L) < SEEN || vis(p, EYE_R) < SEEN) return y(p, ear, tall);
+        float ex = x(p, EYE_L) - x(p, EYE_R);
+        if (Math.abs(ex) < 1e-4f) return y(p, ear, tall);
+        float slope = (y(p, EYE_L, tall) - y(p, EYE_R, tall)) / ex;
+        float midX = (x(p, EYE_L) + x(p, EYE_R)) / 2f;
+        return y(p, ear, tall) + slope * (midX - x(p, ear));
     }
 
     private static float vis(float[] p, int i) { return p[i * 3 + 2]; }

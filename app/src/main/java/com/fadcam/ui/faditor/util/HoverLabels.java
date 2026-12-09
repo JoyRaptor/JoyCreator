@@ -89,6 +89,19 @@ public final class HoverLabels {
                         }, true);
     }
 
+    /**
+     * A plain {@link android.app.Dialog} / AlertDialog is its own window, so the activity's watch never
+     * sees it. Call right after building it (before or after show): its buttons get their hover labels.
+     */
+    public static void watch(@NonNull android.app.Dialog d) {
+        if (d.getWindow() != null) watch(d.getWindow().getDecorView());
+    }
+
+    /** Same for a {@link android.widget.PopupWindow}: call once its content view is set. */
+    public static void watch(@NonNull android.widget.PopupWindow p) {
+        if (p.getContentView() != null) watch(p.getContentView());
+    }
+
     /** Label every named, tappable view under {@code v} that has no hover label yet. */
     @RequiresApi(Build.VERSION_CODES.O)
     public static void fill(@NonNull View v) {

@@ -37,6 +37,7 @@ final class KitList extends ListView {
     static final int NONE = 0, SINGLE = 1, MULTI = 2;
 
     private final CharSequence[] items;
+    @Nullable private final Boolean[] ticks;
     private final float d;
     /** His body's top, measured up from the card's bottom, in px; 0 = no Joybot beside the rows. */
     private float reachUp;
@@ -44,9 +45,13 @@ final class KitList extends ListView {
     private int besideStart;
     @Nullable private View card;
 
-    KitList(@NonNull Context c, @NonNull CharSequence[] items, int mode) {
+    KitList(@NonNull Context c, @NonNull CharSequence[] items, int mode) { this(c, items, mode, null); }
+
+    /** {@code ticks}: per row, null for a plain row, else the state of its tick box (a menu's on/off). */
+    KitList(@NonNull Context c, @NonNull CharSequence[] items, int mode, @Nullable Boolean[] ticks) {
         super(c);
         this.items = items;
+        this.ticks = ticks;
         d = c.getResources().getDisplayMetrics().density;
         setDivider(null);
         setDividerHeight(Math.round(DialogGeometry.ROW_GAP * d));
@@ -88,6 +93,10 @@ final class KitList extends ListView {
         }
     }
 
+    /** Row {@code i}'s tick box state, or null for a plain row. */
+    @Nullable
+    Boolean tickAt(int i) { return ticks == null || i < 0 || i >= ticks.length ? null : ticks[i]; }
+
     /** True for words that lose something: the row is drawn red. */
     static boolean losesSomething(@Nullable CharSequence words) {
         if (words == null) return false;
@@ -108,9 +117,15 @@ final class KitList extends ListView {
             CharSequence words = items[i];
             boolean on = getChoiceMode() != CHOICE_MODE_NONE && isItemChecked(i);
             t.setText(words);
+            // A menu's on/off row ends in the house tick box; its hover label and spoken name say which it is.
+            Boolean tick = tickAt(i);
+            CharSequence hover = tick == null ? words
+                    : c.getString(tick ? R.string.dialogkit_row_ticked : R.string.dialogkit_row_unticked, words);
+            t.setCompoundDrawablesRelative(null, null, tick == null ? null : tickBox(c, tick), null);
+            t.setContentDescription(tick == null ? null : hover);
             // The hover label makes the row take its own touches (Android 8+), so the list never heard a tap and no row
             // could be picked (Send to which project?, 12-05). The row hands its tap to the list, as the list's own tap would.
-            TooltipCompat.setTooltipText(t, words);
+            TooltipCompat.setTooltipText(t, hover);
             t.setOnClickListener(v -> {
                 int p = getPositionForView(v);
                 if (p != INVALID_POSITION) performItemClick(v, p, getItemIdAtPosition(p));
@@ -123,6 +138,18 @@ final class KitList extends ListView {
             return t;
         }
 
+        /**
+         * The house tick box (owner rule 11-21, as {@code SheetKit.tickBox}): on is a solid cyan box with the tick
+         * knocked out in the ground ink, off a faint outline. Colours from the shared palette.
+         */
+        private TickBox tickBox(Context c, boolean on) {
+            TickBox b = new TickBox(on, ContextCompat.getColor(c, R.color.s_armed), ContextCompat.getColor(c, R.color.s_on_go),
+                    ContextCompat.getColor(c, R.color.s_ink_faint), d);
+            int s = Math.round(TickBox.SIZE_DP * d);
+            b.setBounds(0, 0, s, s);
+            return b;
+        }
+
         private TextView row(Context c) {
             TextView t = new TextView(c);
             int h = Math.round(DialogGeometry.ROW_H * d);
@@ -133,6 +160,7 @@ final class KitList extends ListView {
             t.setEllipsize(TextUtils.TruncateAt.END);
             int pad = Math.round(DialogGeometry.ROW_START * d);
             t.setPaddingRelative(pad, Math.round(6 * d), pad, Math.round(6 * d));
+            t.setCompoundDrawablePadding(Math.round(12 * d));
             GradientDrawable bg = new GradientDrawable();
             bg.setCornerRadius(DialogGeometry.PILL * d);   // a full pill at any height (a two-line row too)
             t.setBackground(bg);

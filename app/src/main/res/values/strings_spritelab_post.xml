@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SpriteLab post-ship ideas P057, P058, P061 (12-09). English only; translations owed. -->
+<resources>
+    <string name="spritelab_clip_preview">%1$s, playing</string>
+    <string name="hover_spritelab_clip_preview">The clip playing at its own speed, with its holds and its loop or ping-pong</string>
+    <string name="spritelab_onion_pin">Pin this frame as the onion ghost</string>
+    <string name="hover_spritelab_onion_pin">Pin this frame as a faint ghost under every other frame. Press again on it to let go.</string>
+    <string name="spritelab_onion_pinned">Frame %1$d pinned as the ghost</string>
+    <string name="spritelab_onion_unpinned">Ghost frame let go</string>
+</resources>

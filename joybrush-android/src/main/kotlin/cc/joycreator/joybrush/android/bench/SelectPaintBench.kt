@@ -246,7 +246,7 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
         val more = g.labelled("More actions for the selected paint") ?: run { done(false); return }
         g.tapView(more) {
             val item = g.labelled(when (label) {
-                "Copy" -> "Copy the selected paint for pasting on any layer or drawing"
+                "Copy" -> "Copy the selected paint for pasting on any layer or drawing, or into another app"
                 "Paste paint" -> "Paste the copied paint onto this layer"
                 else -> label
             })

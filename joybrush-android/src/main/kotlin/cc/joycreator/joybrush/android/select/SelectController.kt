@@ -508,6 +508,8 @@ class SelectController(
         val copied = tool.selection
         h.copyPaint { ok ->
             if (!ok) { host.toast("That paint could not be copied."); return@copyPaint }
+            // SEL-f: other apps can paste it too (a picture on the phone's clipboard; Joy Brush pastes its own exact copy).
+            PaintClipboard.clip?.let { SystemPaintClipboard.offer(kit.context, it) }
             if (cut && tool.selection === copied) tool.deleteSelection()
             refresh()
             host.toast(if (cut) "Paint cut" else "Paint copied", "Paste") { pastePaint() }

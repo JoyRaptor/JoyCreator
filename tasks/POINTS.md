@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 854 points**
+**Total open: 847 points**
 
 | Wing | Points |
 |---|---|
@@ -28,13 +28,13 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | TextLab | 22 |
 | Avatar/puppets/SpriteLab | 71 |
 | Joybot | 84 |
-| Lobby/first-run | 33 |
+| Lobby/first-run | 29 |
 | FadCam freedom | 51 |
-| Library/files/safety | 45 |
+| Library/files/safety | 42 |
 | App-wide UI | 57 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 192 |
-| **Total** | **854** |
+| **Total** | **847** |
 
 **Owner (needs the owner): 79 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 811.
@@ -253,7 +253,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FX1-c | VisLab and TextLab carry routes | 3 | [FX-1](jobs/FX-1_joybot_carries_it_between_rooms.md) | worker |
 | CJ-8 | Phone check: Joybot re-reads when the project changed under it (cloud run 47243940307) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
 
-## Lobby/first-run (33)
+## Lobby/first-run (29)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -267,9 +267,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR3-c | Fresh-install pass (second app id on the Note 9); STATE section 8 | 2 | [DOOR-3](jobs/DOOR-3_first_run.md) | worker |
 | DR3-d | Joybot first-run guide and tours (the owner's own job) | 2 | [BOT-5](jobs/BOT-5_joybot_character.md) | owner |
 | DR4-a | Paint on this frame: painted layer with a real pen; owner's tries incl. send-to-existing | 1 | [DOOR-4](jobs/DOOR-4_interwoven.md) | owner |
-| DR4-b | Same board sent twice; confirm each hand-off row against the code | 2 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
-| DR4-c | Share-in for drawings and looks | 3 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
-| DR4-d | Video-less project: preview vs export size | 2 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
+| DR4-b | Same plain picture board sent twice still adds a second layer and file (the Drawing bubble path, editor image insert); sprite boards fixed | 1 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
+| DR4-c | Open a real shared drawing after share-in (the test stub would not open) | 1 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
+| DR4-d | Export a picture-only project and check the file matches the preview shape | 1 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
 ## FadCam freedom (51)
@@ -294,7 +294,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-g | Dual-stream webcam file rolls over with the screen file: built 12-04 (9184f2980, run-dualstream 22/22 re-run 12-09); phone check with auto-split on a small size | 1 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Library/files/safety (45)
+## Library/files/safety (42)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -304,7 +304,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FILE-b | About a dozen storage roots still outside the shared space (avatars, fonts, voiceovers, working copies) | 5 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | FILE-c | Space batch fixes on a phone; Note 9 test leftovers cleaned | 2 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | FILE-d | Project sizes in the project list | 2 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
-| FILE-e | Paste a picture from the clipboard (the third way in) | 3 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | worker |
 | PACK-a | Owner's first try of Joy packs | 1 | [PACK-1](jobs/PACK-1_joypacks.md) | owner |
 | PACK-b | JoyBrush papers and palettes as packs | 5 | [PACK-1](jobs/PACK-1_joypacks.md) | worker |
 | HYG1 | Land or record obsolete the tuft-tuning files and staged TWEEN review files | 2 | [HYG-1](jobs/HYG-1_main_folder_rescue.md) | worker |
@@ -494,3 +493,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-09 W1-P021 cleaned-up audio keeps cuts lined up: Reduce noise / Fix audio played every word and cut 25 ms late (afftdn's 1200-sample delay never taken out; Studio Voice already did); BakedAudioCache aligns it, bake version bumped; real FFmpeg bakes 16/30 fail -> 32/32, worst 0.13 ms; Undo/Revert were already exact (9cc2af388; phone check owed after the rush; projects cleaned before keep their old file until cleaned again): -3
 - 2026-12-09 W1-P057 Send as GIF added beside the big clip preview (cloud emulator 7/7: 240 px, loops, ping-pong holds as frame delays); points stay for the Note 9 look of the preview: 0
 - 2026-12-09 DR2-e search palette (swipe down or magnifier: rooms, settings, your work, actions) and hold-to-fan floor words landed, live strip now hears AI and transcribe: cloud emulator runs 48389485659 + 48412910091 (palette rows readable over a dimmed lobby), 57 host checks with planted faults: -6; 2 left for the strip pills and a real phone
+- 2026-12-09 FILE-e Library > Paste a picture: copied picture filed by name in the Joy Creator folder on the test Fold (phone queue 101, "Saved ... TEST_clip_door.png"): -3
+- 2026-12-09 DR4-b every hand-off row checked against the code (DOOR-4 card table); a sprite board sent twice no longer piles on a second sheet and layer (BoardAttachPlan.onSend, 21 host checks, failed first): -1, 1 left for plain picture boards
+- 2026-12-09 DR4-c share-in of drawings, looks, grades and packs (cloud emulator run 48418482916: saved by name, Library lists them, Open in VisLab works, PDF refused plainly): -2, 1 left to open a real shared drawing
+- 2026-12-09 DR4-d a picture-only project now exports in the picture's shape like the preview (NoFilmCanvas.fitPicture, 37 host checks; build 48424993651): -1, 1 left for an exported file checked

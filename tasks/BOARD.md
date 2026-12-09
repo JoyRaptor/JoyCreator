@@ -30,6 +30,7 @@ its session not running may be taken over: say so in Messages first.
 
 | Who (session, account / harness) | Job | Branch / worktree | Files held | Since |
 |---|---|---|---|---|
+| Cloud-job verify (12-08, Opus) | The 17 rows of ROADMAP "Stranded cloud-job work from 12-03": all already on `joy-creator` (`c4dc3ae23`); reviewing each in current code, cloud tests, Note 9 pass, then removing rows and updating STATE/cards | `claude/cloud-verify-20261208` | `tasks/ROADMAP.md` (that table only), STATE rows of those 17 | 12-08 |
 | SHOW-1 Play build (PAUSED 12-06, nobody working) | [SHOW-1](jobs/SHOW-1_play_build.md): Flogger keep rule (Detect did not start in the shrunk Play build) builds and passes the bundle check in the cloud; **Note 9 check owed, then land**. Resume note on the card in the branch. Owner still owes S1 app ID, key backup, Play account, upload-key password | `claude/show1-detect-20261206` (the fix); throwaway `claude/show1-detect-smoke3-20261206` (never merge) | none held | 12-06 |
 
 ### Released 12-06 (old account; kept so their branches can be found; delete a line once its work is picked up)

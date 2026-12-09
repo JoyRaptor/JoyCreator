@@ -48,7 +48,7 @@
     <string name="library_kind_images">Images</string>
     <string name="library_kind_audio">Audio</string>
     <string name="library_kind_documents">Documents</string>
-    <string name="library_kind_supplies">Fonts and supplies</string>
+    <string name="library_kind_supplies">Supplies and presets</string>
     <string name="library_kind_other">Other</string>
     <string name="library_kind_project_media">Project media</string>
 
@@ -249,4 +249,44 @@
     <string name="packs_install_update">Update</string>
     <string name="packs_install_again">Install again</string>
     <string name="packs_install_older">Install older</string>
+
+    <!-- Project tags (W1-P082): kept in Tags.json at the top of the Joy Creator folder -->
+    <string name="library_action_tags_add">Add tags</string>
+    <string name="library_action_tags_some">Tags: %1$s</string>
+    <string name="library_tags_help">Tap a tag to put it on this project or take it off. Your tags are kept in Tags.json in your Joy Creator folder.</string>
+    <string name="library_tags_none_yet">No tags yet. Type one below.</string>
+    <string name="library_tags_new_hint">New tag</string>
+    <string name="library_tags_add">Add</string>
+    <string name="library_tags_add_tip">Add the tag you typed to this project</string>
+    <string name="library_tags_done">Done</string>
+    <string name="library_tags_put_on">Put the tag %1$s on this project</string>
+    <string name="library_tags_take_off">Take the tag %1$s off this project</string>
+    <string name="library_tags_no_folder">Tags are kept in your Joy Creator folder, and it can\'t be reached right now. Nothing was changed.</string>
+    <string name="library_tags_failed">That tag couldn\'t be saved. Nothing was changed.</string>
+    <string name="library_tags_all">All</string>
+    <string name="library_tags_all_tip">Every project, %1$d in all</string>
+    <plurals name="library_tag_chip_tip">
+        <item quantity="one">Projects tagged %1$s: %2$d</item>
+        <item quantity="other">Projects tagged %1$s: %2$d</item>
+    </plurals>
+
+    <!-- Supplies and presets row (W1-P085): the shelves under the Supplies chip -->
+    <string name="library_supply_brushes">Brushes</string>
+    <string name="library_supply_papers">Papers</string>
+    <string name="library_supply_palettes">Palettes</string>
+    <string name="library_supply_looks">Looks</string>
+    <string name="library_supply_grades">Grades</string>
+    <string name="library_supply_captions">Caption styles</string>
+    <string name="library_supply_fonts">Fonts</string>
+    <string name="library_supply_packs">Packs</string>
+    <string name="library_supply_other">Other</string>
+    <string name="library_supply_all_tip">Every supply and preset, %1$d in all</string>
+    <string name="library_supply_chip_tip">%1$s: %2$d</string>
+    <string name="library_where_pack">In the pack “%1$s”</string>
+
+    <!-- A project's voiceovers, shown with it (FILE-1 FILE-d) -->
+    <plurals name="library_voiceovers">
+        <item quantity="one">%d voiceover</item>
+        <item quantity="other">%d voiceovers</item>
+    </plurals>
 </resources>

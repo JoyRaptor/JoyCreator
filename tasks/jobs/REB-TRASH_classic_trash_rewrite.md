@@ -22,7 +22,8 @@ meant to keep.
   lines), `ui/trash/*`, `joyfolder/studio/JoyTrashBridge.java`, `ui/library/TrashUndo.java`.
 
 ## What is left
-- [ ] Parity list, then gaps built.
+- [x] Parity list (12-09, below).
+- [ ] Gaps built: auto-empty now also runs at app start, at most every 6 h, through the same two calls the screens make (`ui/trash/TrashSweep.java`, 12-09, compiled; phone check owed). Still: file sizes on cards, Evidence chip, DELETE-typed confirm (owner call), Home stats after restore.
 - [ ] Rewrite with the restore-old-trash test first (break test must fail first).
 
 ## Files and traps

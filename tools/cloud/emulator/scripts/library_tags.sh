@@ -26,7 +26,8 @@ shot project_made
 adb shell am force-stop "$PKG"; settle 3; launch_app; settle 9
 tap_text "Open the library" >/dev/null 2>&1; settle 6
 tap_text "=Projects" >/dev/null 2>&1; settle 3; shot projects_no_tags_yet
-hold_text "Untitled audio" 1300; settle 4; shot sheet_with_tags_row
+# hold the first card itself: the text match centres on the whole grid row, which lands in the gap beside the card
+swipe 277 410 277 410 1300; settle 4; shot sheet_with_tags_row
 dump sheet; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -30
 tap_text "Add tags" >/dev/null 2>&1; settle 3; shot tag_editor_empty
 tap_text "New tag" >/dev/null 2>&1; settle 2
@@ -48,11 +49,13 @@ echo "--- top of the folder"
 adb shell ls -la "$F" | head -20
 
 # the Supplies chip: shelves, pack presets "in Film titles", sizes in the list view
+tap_text "=holiday" >/dev/null 2>&1; settle 2   # the tag filter off again
+swipe 1000 1877 80 1877 400; settle 2; swipe 1000 1877 80 1877 400; settle 2   # the kind chips scroll to their end
 tap_text "Supplies and presets" >/dev/null 2>&1; settle 4; shot supplies_shelves
 dump supplies; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -40
 tap_text "=Packs" >/dev/null 2>&1; settle 3; shot supplies_packs
 tap_text "=Grades" >/dev/null 2>&1; settle 3; shot supplies_grades
-hold_text "Teal orange" 1300; settle 4; shot sheet_pack_preset
+swipe 277 410 277 410 1300; settle 4; shot sheet_pack_preset   # the only grade: the first card
 key 4; settle 2
 tap_text "library_view" >/dev/null 2>&1; settle 3   # the header's grid / list cycle (by its id)
 tap_text "=All" >/dev/null 2>&1; settle 3; shot supplies_list_sizes

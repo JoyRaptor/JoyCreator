@@ -543,6 +543,8 @@ class CanvasSelectionHost(
         lift.copy { clip ->
             if (clip == null) { done(false); return@copy }
             PaintClipboard.put(clip)
+            // SEL-f: other apps can paste it too (a picture on the phone's clipboard; Joy Brush pastes its own exact copy).
+            SystemPaintClipboard.offer(canvas.context, clip)
             done(true)
         }
     }

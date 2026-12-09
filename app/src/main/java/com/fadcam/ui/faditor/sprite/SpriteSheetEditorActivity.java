@@ -241,6 +241,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
     }
 
     private void finishVideoImport(@androidx.annotation.Nullable VideoSheetBuilder.Result r, boolean keyAsked) {
+        // A new sheet starts here: its import is its first state, so there is no undo step to record (markDirtyQuiet, as the GIF import does).
         if (isFinishing() || isDestroyed()) return;
         if (r == null) {
             JoyToast.error(this, R.string.sprite_video_failed, Toast.LENGTH_LONG).show();

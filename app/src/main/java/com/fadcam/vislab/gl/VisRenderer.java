@@ -369,16 +369,16 @@ public final class VisRenderer {
         wordsMaker = maker;
     }
 
-    /** GL thread: the feed for this typed text in this font, made on first use. */
+    /** GL thread: the feed for this typed text in this font at this pace, made on first use. */
     @Nullable
-    private com.fadcam.vislab.words.WordFeed typedFeed(@NonNull String text, @NonNull String font) {
-        String key = text + '\u0001' + font;
+    private com.fadcam.vislab.words.WordFeed typedFeed(@NonNull String text, @NonNull String font, double beat) {
+        String key = com.fadcam.vislab.words.TypedPace.key(text, font, beat);
         com.fadcam.vislab.words.WordFeed f = typedFeeds.get(key);
         if (f != null) return f;
         java.util.function.Function<String, com.fadcam.vislab.words.WordFeed> maker = wordsMaker;
         if (maker == null) return null;
         f = maker.apply(font);
-        f.setTyped(text);
+        f.setTyped(text, beat);
         typedFeeds.put(key, f);
         return f;
     }
@@ -408,6 +408,12 @@ public final class VisRenderer {
     private static String fontOf(@NonNull CompiledScene.Layer L) {
         com.google.gson.JsonElement fe = L.source.get("font");
         return fe != null && fe.isJsonPrimitive() ? fe.getAsString().trim() : "";
+    }
+
+    /** A Words layer's Word pace (W1-P041) as last drawn: the key its typed-words feed is kept under. */
+    private static double paceOf(@NonNull CompiledScene.Layer L) {
+        int i = L.type.indexOf("pace");
+        return com.fadcam.vislab.words.TypedPace.beat(i >= 0 ? L.knobs.values[i] : 0.6f);
     }
 
     @NonNull
@@ -750,7 +756,7 @@ public final class VisRenderer {
                     if (!VisType.DRAW_WORDS.equals(L.type.draw)) continue;
                     String text = typedText(L);
                     if (text.isEmpty()) fonts.add(fontOf(L));
-                    else texts.add(text + '\u0001' + fontOf(L));
+                    else texts.add(com.fadcam.vislab.words.TypedPace.key(text, fontOf(L), paceOf(L)));
                 }
                 java.util.Iterator<Map.Entry<String, com.fadcam.vislab.words.WordFeed>> ti = typedFeeds.entrySet().iterator();
                 while (ti.hasNext()) {
@@ -880,7 +886,8 @@ public final class VisRenderer {
             // The layer's own words (typed, kept in the look) win over the song's.
             String text = typedText(L);
             String font = fontOf(L);
-            com.fadcam.vislab.words.WordFeed feed = text.isEmpty() ? songFeed(font) : typedFeed(text, font);
+            com.fadcam.vislab.words.WordFeed feed = text.isEmpty() ? songFeed(font)
+                    : typedFeed(text, font, com.fadcam.vislab.words.TypedPace.beat(L.knobs.value(t, "pace", 0.6f)));
             if (feed == null) return;
             double now = text.isEmpty() && !Double.isNaN(wordsTime) ? wordsTime : time;
             // Words = a path, a behaviour and a letter style (see words.frag). Keep each word in

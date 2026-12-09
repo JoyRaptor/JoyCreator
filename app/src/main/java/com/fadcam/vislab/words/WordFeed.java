@@ -176,15 +176,20 @@ public final class WordFeed {
      * repeating. Blank clears. Any thread.
      */
     public void setTyped(@Nullable String text) {
+        setTyped(text, TYPED_BEAT);
+    }
+
+    /** As {@link #setTyped(String)}, one word every {@code beat} seconds (the layer's Word pace, W1-P041). */
+    public void setTyped(@Nullable String text, double beat) {
         List<Word> list = new ArrayList<>();
         if (text != null) {
             for (String t : text.trim().split("\\s+")) {
                 if (t.isEmpty() || list.size() >= 200) continue;
-                double s = list.size() * TYPED_BEAT;
-                list.add(new Word(t, s, s + TYPED_BEAT * 0.92));
+                double s = list.size() * beat;
+                list.add(new Word(t, s, s + beat * 0.92));
             }
         }
-        setWords(list, list.size() * TYPED_BEAT);
+        setWords(list, list.size() * beat);
     }
 
     /** Flow position at time t (inside one period): words arrive at the anchor as they start. */

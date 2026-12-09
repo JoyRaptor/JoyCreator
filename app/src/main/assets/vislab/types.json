@@ -735,6 +735,7 @@
         {"id": "colourBy", "label": "Colour by", "slot": "3y", "enum": ["Each word", "In order"], "def": 0},
         {"id": "lead", "label": "Look ahead (s)", "slot": "3z", "min": 0.5, "max": 12, "def": 3},
         {"id": "back", "label": "Look behind (s)", "min": 0, "max": 20, "def": 0},
+        {"id": "pace", "label": "Word pace (s)", "min": 0.2, "max": 3, "def": 0.6, "step": 0.05},
         {"id": "shift", "label": "Shift along", "slot": "7z", "min": -40, "max": 40, "def": 0, "showFor": {"path": [0, 1, 2, 3, 4]}},
         {"id": "fade", "label": "Fade in / out (s)", "slot": "7y", "min": 0, "max": 3, "def": 0},
         {"id": "hueSpin", "label": "Colour cycle", "slot": "3w", "rate": true, "min": -0.2, "max": 0.2, "def": 0},

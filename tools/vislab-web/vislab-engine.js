@@ -622,8 +622,11 @@
         // One feed per typed text: one shared feed swapped between two texts rebuilt the glyph atlas
         // every frame (audit 10-18 V2). Same as VisRenderer.typedFeed.
         if (!this.typedFeeds) this.typedFeeds = new Map();
-        let tf = text ? this.typedFeeds.get(text) : null;
-        if (text && !tf && global.WordFeed) { tf = new global.WordFeed(); tf.setTyped(text, 0, 0.6); this.typedFeeds.set(text, tf); }
+        // Word pace (W1-P041): seconds a typed word stays, snapped to 0.05 s (TypedPace.beat on the phone).
+        const pace = Math.round(Math.max(0.2, Math.min(3, (layer.p && layer.p.pace != null) ? +layer.p.pace : 0.6)) * 20) / 20;
+        const tkey = text + '\u0001' + Math.round(pace * 20);
+        let tf = text ? this.typedFeeds.get(tkey) : null;
+        if (text && !tf && global.WordFeed) { tf = new global.WordFeed(); tf.setTyped(text, 0, pace); this.typedFeeds.set(tkey, tf); }
         const feed = text ? tf : this.words;
         if (!feed) return;
         const now = text ? this.time : (this.wordsTime != null ? this.wordsTime : this.time);   // the feed takes off its own offset

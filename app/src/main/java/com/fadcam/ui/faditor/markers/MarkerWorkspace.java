@@ -72,6 +72,9 @@ public final class MarkerWorkspace {
         boolean storageReadOnly;
         String originalJson;
 
+        /** True for an unreadable or newer-format file: saving it is refused, so nothing should be written beside it. */
+        public boolean isReadOnly() { return storageReadOnly; }
+
         public State copy() {
             State result = new State();
             for (Point point : points) if (point != null) result.points.add(point.copy());

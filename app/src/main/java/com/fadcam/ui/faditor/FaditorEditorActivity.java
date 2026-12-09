@@ -6352,7 +6352,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         java.util.List<Long> canonicalOffsets = new java.util.ArrayList<>();
         for (com.fadcam.ui.faditor.markers.MarkerWorkspace.Point p : markerState.sortedPoints()) canonicalOffsets.add(p.timeMs);
         project.setBookmarksMs(canonicalOffsets);
-        if (onClock != null && !markerState.storageReadOnly) {
+        if (onClock != null && !markerState.isReadOnly()) {
             // legacy list first, so the sidecar stays the newer file (a newer legacy list would be re-read over it)
             com.fadcam.ui.faditor.project.BookmarkStore.save(markerDir, canonicalOffsets);
             com.fadcam.ui.faditor.markers.MarkerWorkspaceStore.save(markerDir, markerState);

@@ -14,7 +14,8 @@ texts() { dump "$1"; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -"${2:-3
 open_trash() {
     main_start --es open_overlay library; settle 6
     tap_text "Sort, view and more" >/dev/null 2>&1; settle 3
-    tap_text "=Recently deleted" >/dev/null 2>&1 || tap_text "Recently deleted" >/dev/null 2>&1; settle 5
+    # the options sheet names the row "Trash" (run 48414675634 looked for "Recently deleted" and never opened it)
+    tap_text "=Trash" >/dev/null 2>&1 || tap_text "Recently deleted" >/dev/null 2>&1; settle 5
 }
 on_library() { has "Sort, view and more"; }
 
@@ -25,7 +26,7 @@ key 4; settle 3
 
 # 1. the screen's own back arrow
 open_trash; shot trash_open; texts trash_open 40
-if on_library; then say "LOOK trash did not open over the Library (still on it)"; fi
+if on_library; then say "FAIL setup: Trash did not open over the Library"; exit 0; fi
 tap_text "Back" >/dev/null 2>&1 || tap_text "Navigate up" >/dev/null 2>&1 || tap_text "arrow_back" >/dev/null 2>&1 \
     || tap_text "Close" >/dev/null 2>&1 || say "LOOK no back button found by name"
 settle 4; shot after_trash_back; texts after_trash_back 40

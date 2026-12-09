@@ -123,3 +123,7 @@ the choice between embedding and a side picture file goes back to the lead, not 
   The brush-set session (`claude/brush-set-20261113-81446f`) touches media/Unibrush/bench files, none of these.
 - The folder is a SAF tree: read and write through `JoyFs`, never `File` paths.
 - Never show an importer's reason text to the artist; log it.
+
+## 12-08 phone-check sweep (cloud emulator; the Note 9 was not reachable, so nothing here is a phone pass)
+
+- ✅ emulator: the brush from an installed pack is on the JoyBrush shelf and can be chosen (run 48100619871, [shots](../screens/phone-sweep-20261208/pack.jpg)). The hand-made test brush has no source format, so it sat under Inks & pens, not Imported. Drawing with it needs a real GPU: Note 9 owed.

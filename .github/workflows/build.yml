@@ -38,6 +38,10 @@ on:
         description: Tag that tools/cloud-build.ps1 uses to find its run (any short text)
         required: false
         default: manual
+      pack:
+        description: "delta = store the debug APK unpacked with a map, so cloud-build.ps1 downloads only what changed"
+        required: false
+        default: ""
 
 run-name: "build ${{ inputs.variant }} @ ${{ inputs.ref }} [${{ inputs.request_id }}]"
 
@@ -72,9 +76,12 @@ jobs:
           echo "sha=$(git rev-parse --short=9 HEAD)" >> "$GITHUB_OUTPUT"
           echo "Building $(git rev-parse HEAD) for ${{ inputs.variant }}"
 
-      - name: Free disk space
+      - name: Free disk space (only if the runner is short)
         run: |
-          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL
+          # Runners usually have about 100 GB free; clearing took 20 to 30 s of every build for nothing.
+          if [ "$(df --output=avail -BG / | tail -1 | tr -dc 0-9)" -lt 30 ]; then
+            sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL
+          fi
           df -h / | tail -1
 
       - name: JDK 17
@@ -124,6 +131,8 @@ jobs:
             echo "org.gradle.parallel=true"
             echo "org.gradle.workers.max=4"
             echo "kotlin.daemon.jvmargs=-Xmx3g"
+            # Build cache (kept between runs by setup-gradle): unchanged modules are not compiled again.
+            echo "org.gradle.caching=true"
           } >> ~/.gradle/gradle.properties
 
       - name: Build
@@ -225,6 +234,12 @@ jobs:
           git rev-parse HEAD > cloud-out/COMMIT.txt
           ls -l cloud-out
           [ "$(find cloud-out -name '*.apk' -o -name '*.aab' -o -name '*-code.zip' | wc -l)" -gt 0 ] || { echo "no APK or AAB was made"; exit 1; }
+          if [ "${{ inputs.pack }}" = delta ]; then
+            # The map tool comes from this workflow's own commit, so older branches can be built too.
+            git fetch -q --depth 1 origin "$GITHUB_SHA"
+            git show FETCH_HEAD:tools/cloud/apk_map.py > "$RUNNER_TEMP/apk_map.py"
+            find cloud-out -name '*.apk' -size +20M -exec python3 -I "$RUNNER_TEMP/apk_map.py" {} +
+          fi
           {
             echo "### ${{ inputs.variant }} @ $REF_IN (${{ steps.meta.outputs.sha }})"
             echo "Gradle: ${{ steps.build.outputs.task }}, ${{ steps.build.outputs.minutes }} min"
@@ -240,7 +255,9 @@ jobs:
           name: joycreator-${{ inputs.variant }}-${{ steps.meta.outputs.sha }}
           path: cloud-out/
           retention-days: 3
-          compression-level: 6   # mapping.txt is ~100 MB of text; this PC's line can be slow
+          # 6: mapping.txt is ~100 MB of text and this PC's line can be slow. 0 (pack=delta): stored, so that single
+          # parts of the APK can be downloaded by byte range. (As text: a bare 0 would read as "false" here.)
+          compression-level: ${{ inputs.pack == 'delta' && '0' || '6' }}
           if-no-files-found: error
 
       # After the upload, so a bundle that fails the check can still be fetched and looked at.

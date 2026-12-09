@@ -4352,35 +4352,10 @@ public final class ChatPane extends android.content.ContextWrapper {
         com.fadcam.ui.lobby.arrival.ArrivalSettings.addTo(act, root);
 
         // Custom title: mascot icon (flipped inward, facing right toward the label) + text.
-        int titlePad = (int) (16 * getResources().getDisplayMetrics().density);
-        LinearLayout titleRow = new LinearLayout(this);
-        titleRow.setOrientation(LinearLayout.HORIZONTAL);
-        titleRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        titleRow.setPadding(titlePad, titlePad, titlePad, 0);
-
-        ImageView titleIcon = new ImageView(this);
-        int iconSize = dp(52);
-        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(iconSize, iconSize);
-        iconLp.setMarginEnd(dp(8));
-        titleIcon.setLayoutParams(iconLp);
-        titleIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        titleIcon.setImageResource(R.drawable.joybot_neutral);
-        titleIcon.setImageTintList(android.content.res.ColorStateList.valueOf(
-                resolveThemeColor(android.R.attr.colorPrimary)));
-        titleIcon.setScaleX(0f);
-        titleIcon.setScaleY(0f);
-        titleRow.addView(titleIcon);
-
-        TextView titleText = new TextView(this);
-        titleText.setText(com.fadcam.R.string.chat_settings_title);
-        titleText.setTextColor(Studio.INK);
-        titleText.setTextSize(18);
-        titleText.setTypeface(null, Typeface.BOLD);
-        titleRow.addView(titleText);
-
         com.google.android.material.dialog.MaterialAlertDialogBuilder builder =
                 StudioDialog.dangerNeutral(this)
-                .setCustomTitle(titleRow)
+                // A plain title keeps it a kit pop-up: those rise above the keyboard (12-08), a custom title does not.
+                .setTitle(com.fadcam.R.string.chat_settings_title)
                 .setView(scrolling(root))
                 .setPositiveButton(R.string.btn_save, null)
                 .setNegativeButton(R.string.btn_cancel, null);
@@ -4407,15 +4382,7 @@ public final class ChatPane extends android.content.ContextWrapper {
         }
 
         dialog.setOnShowListener(d -> {
-            titleIcon.animate()
-                    .scaleX(-1f)
-                    .scaleY(1f)
-                    .setStartDelay(80)
-                    .setDuration(420)
-                    .setInterpolator(new android.view.animation.OvershootInterpolator(2.4f))
-                    .start();
-
-            // Override the positive button so we can pop the icon back out before dismissing.
+            // Override the positive button: saving may open the model picker instead of just closing.
             dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
                 String key = inputKey.getText().toString().trim();
                 String mdl = inputModel.getText().toString().trim();
@@ -4449,17 +4416,9 @@ public final class ChatPane extends android.content.ContextWrapper {
                     });
                     return;
                 }
-                titleIcon.animate()
-                        .scaleX(0f)
-                        .scaleY(0f)
-                        .setDuration(180)
-                        .setInterpolator(new android.view.animation.AccelerateInterpolator())
-                        .withEndAction(() -> {
-                            addBotMessage("Settings updated. Model: " + finalMdl
-                                    + (AiService.ready(this, key) ? " (connected" + (AiService.isCustom(this) ? " to " + AiService.base(this) : "") + ")" : " (offline mode)"));
-                            dialog.dismiss();
-                        })
-                        .start();
+                addBotMessage("Settings updated. Model: " + finalMdl
+                        + (AiService.ready(this, key) ? " (connected" + (AiService.isCustom(this) ? " to " + AiService.base(this) : "") + ")" : " (offline mode)"));
+                dialog.dismiss();
             });
         });
 

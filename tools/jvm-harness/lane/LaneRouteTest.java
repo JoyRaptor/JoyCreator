@@ -31,6 +31,8 @@ public final class LaneRouteTest {
     public static void main(String[] args) {
         mutant = args.length == 0 ? "" : args[0];
         plainProjectIsOrderedInBoth();
+        spedSpineClipIsOrderedInBoth();
+        agree("a sped PiP", spedPip(), 1);
         agree("two PiPs", twoPips(), 1);
         agree("a non-plain title", outlinedTitle(), 1);
         agree("a sequence atlas", sequenceAtlas(), 1);
@@ -46,6 +48,20 @@ public final class LaneRouteTest {
         Fixture f = base();
         check(preview(f, 1) == null, "plain project: preview ordered, got " + preview(f, 1));
         check(export(f, 1) == null, "plain project: export ordered, got " + export(f, 1));
+    }
+
+    /** 12-08: a spine clip at 2x draws in true order in both hosts (emulator proof: MotionOrderParityTest). */
+    static void spedSpineClipIsOrderedInBoth() {
+        Fixture f = base();
+        f.timeline.getClips().get(1).setSpeedMultiplier(2f);
+        check(preview(f, 1) == null, "sped spine clip: preview ordered, got " + preview(f, 1));
+        check(export(f, 1) == null, "sped spine clip: export ordered, got " + export(f, 1));
+    }
+
+    static Fixture spedPip() {
+        Fixture f = base();
+        f.timeline.getOverlayClips().get(0).setSpeedMultiplier(2f);
+        return f;
     }
 
     static void agree(String what, Fixture f, int clipIndex) {

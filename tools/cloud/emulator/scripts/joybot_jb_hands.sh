@@ -2,8 +2,33 @@
 # connected AI calls them: guides (radial symmetry), undo / redo by voice, paper, draw, Select on lines, Send to Studio.
 # Each answer is printed and saved (mcp_*.json); shots show the canvas between steps. No live AI model is involved.
 . "$HERE_LIB/lib_app.sh"
+adb shell mkdir -p /sdcard/Documents/JoyCreatorTest
 through_intro
 settle 3
+choose_folder || echo "choose_folder stopped early"
+settle 3
+# a picture for the cut-out: a red disc with a soft rim on a plain off-white sheet, put in the Joy Creator folder
+python3 - /tmp/cutout_test_disc.png <<'PNG'
+import struct, sys, zlib
+w, h = 400, 300
+rows = []
+for y in range(h):
+    row = bytearray([0])
+    for x in range(w):
+        d = ((x - 200) ** 2 + (y - 150) ** 2) ** 0.5
+        a = max(0.0, min(1.0, 90.5 - d))
+        bg = (246, 243, 236); fg = (208, 32, 32)
+        row += bytes(int(fg[i] * a + bg[i] * (1 - a)) for i in range(3))
+    rows.append(bytes(row))
+def chunk(t, d):
+    c = struct.pack(">I", len(d)) + t + d
+    return c + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
+open(sys.argv[1], "wb").write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+    + chunk(b"IDAT", zlib.compress(b"".join(rows))) + chunk(b"IEND", b""))
+PNG
+JCF=$(adb shell "find /sdcard/Documents/JoyCreatorTest -maxdepth 2 -type d" 2>/dev/null | tr -d '\r' | grep -i "joy creator" | head -1)
+echo "joy creator folder: ${JCF:-not found}"
+adb push /tmp/cutout_test_disc.png "${JCF:-/sdcard/Documents/JoyCreatorTest}/cutout_test_disc.png" >/dev/null && echo "pushed the cut-out test picture"
 adb shell am start -n "$PKG/cc.joycreator.joybrush.android.JoyBrushActivity" >/dev/null
 settle 14
 for label in "Got it" "Not now" "Skip" "Continue"; do tap_text "$label" >/dev/null 2>&1 && settle 2; done
@@ -52,7 +77,7 @@ init = rpc("initialize", {"protocolVersion": "2025-03-26", "capabilities": {}, "
 print("initialize:", json.dumps(init)[:200])
 tools = rpc("tools/list").get("result", {}).get("tools", [])
 names = [t["name"] for t in tools]
-for t in ["joybrush_undo", "joybrush_guides", "joybrush_paper", "joybrush_send_to_studio", "joybrush_select", "joybrush_trace"]:
+for t in ["joybrush_undo", "joybrush_guides", "joybrush_paper", "joybrush_send_to_studio", "joybrush_select", "joybrush_trace", "cut_out_picture"]:
     line = ("PASS" if t in names else "FAIL") + f" listed {t}"; print(line); results.append(line)
 call("where_am_i", name="where")
 call("joybrush_describe", expect="Guides", name="describe_start")
@@ -94,6 +119,11 @@ call("joybrush_select", {"lines": ["none"]}, expect="Nothing is selected", name=
 time.sleep(32)
 call("joybrush_undo", {"steps": 3}, expect="Undo", name="undo3")
 call("joybrush_describe", name="describe_end")
+# 4. the cut-out: a Library picture's plain background taken off, kept as a new picture beside it
+call("list_library", {"query": "cutout_test"}, name="library_find")
+call("cut_out_picture", {"item": "cutout_test_disc"}, expect=["Cut out", "the original is unchanged"], name="cut_out")
+call("list_library", {"query": "cut out"}, expect="cut out", name="library_has_cutout")
+call("cut_out_picture", {"item": "cutout_test_disc", "tolerance": 1.0}, expect="whole picture", name="cut_out_refused")
 call("joybrush_send_to_studio", {}, expect="Studio", name="sent")
 time.sleep(12)
 shot("after_send")

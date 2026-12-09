@@ -160,3 +160,7 @@ Claude's in `icons`), and [icons-build/preview.html](../design/icons-build/previ
 ## 12-08 phone-check sweep (cloud emulator; the Note 9 was not reachable, so nothing here is a phone pass)
 
 - emulator screenshot pass, lobby and rooms: icons drawn, nothing missing or broken seen (run 48100627388, [shots](../screens/phone-sweep-20261208/rooms_1.jpg)). Not a phone look.
+
+## 12-09: 12-03 cloud job proved (cloud-verify)
+
+- [x] Icon pickers offer only our art (run 47245909617): Note 9 agent pass; the blank disguise icon now says **Blank** instead of an empty label. [cloud-verify-20261208](../cloud-jobs/results/cloud-verify-20261208.md)

@@ -315,3 +315,7 @@ sideways); the looks and sound buttons disappeared; Joybot's chat squeezed the s
   still, at half the pixels with the same dp. Not seen: a moving look, a real tablet or the Note 9. On an upright tablet
   Joybot's chat comes along the bottom and covers the editor drawer (two bottom panels are not stacked). A phone sideways
   that is 840 dp or wider (the Note 9) now gets the side drawer instead of the shrunk picture. New strings are English only.
+
+## 12-09: 12-03 cloud jobs proved (cloud-verify)
+
+- [x] Bars keep their inset when rotated (run 47036521129), Studio object drawer in the column on a wide window (run 47245080622), puppet column opens short sideways (run 47246898264): cloud emulator pass, run 48231881567. [cloud-verify-20261208](../cloud-jobs/results/cloud-verify-20261208.md)

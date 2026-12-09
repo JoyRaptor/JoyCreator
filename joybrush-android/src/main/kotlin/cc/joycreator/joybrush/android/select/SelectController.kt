@@ -526,6 +526,26 @@ class SelectController(
         refresh()
     }
 
+    /**
+     * BOT4-c: Joybot's picture, already in paint tiles, put down exactly where it was placed (no nudge), floating and selected
+     * as a paste is, so the Select box can move or scale it; the person's own copied paint stays on the clipboard.
+     * Null = it went down; otherwise why not, in words.
+     */
+    fun pasteOwnPaint(clip: cc.joycreator.joybrush.androidkit.select.PaintClip): String? {
+        if (host !is CanvasSelectionHost) return "Pasting paint isn't available on this canvas."
+        val b = clip.cover.bounds() ?: return "The picture is empty."
+        val loop = listOf(cc.joycreator.joybrush.core.shape.Pt(b.x.toDouble(), b.y.toDouble()), cc.joycreator.joybrush.core.shape.Pt((b.x + b.w).toDouble(), b.y.toDouble()),
+            cc.joycreator.joybrush.core.shape.Pt((b.x + b.w).toDouble(), (b.y + b.h).toDouble()), cc.joycreator.joybrush.core.shape.Pt(b.x.toDouble(), (b.y + b.h).toDouble()))
+        tool.updateView(canvas.view)
+        var why: String? = null
+        val lift = canvas.pastePaint(clip, cc.joycreator.joybrush.core.select.Homography.IDENTITY) { w -> why = w }
+            ?: return why ?: "The picture couldn't be put down here."
+        if (why != null) return why
+        tool.adoptPastedPaint(loop, lift)
+        refresh()
+        return null
+    }
+
     /** Paste records into the current editable plane, assigning fresh identities and importing their frozen brushes. */
     /** Paste from the "Lines copied" note's own button (11-27: Paste lived only in Settings and More, where nobody looked). */
     fun pasteCopiedLines() { if (LineSelectionClipboard.hasLines) pasteLines() }

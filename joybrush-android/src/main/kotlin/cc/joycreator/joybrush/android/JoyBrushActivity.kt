@@ -2385,6 +2385,10 @@ class JoyBrushActivity : Activity() {
             s.traceToLines(loop, keepPaint, report); return true
         }
         override fun brushCanMakeLines(): Boolean = BrushLinePreferences.canSwitch(canvas.preset)
+        override fun pastePicture(clip: cc.joycreator.joybrush.androidkit.select.PaintClip): String? {
+            val s = selection ?: return "The Select tool isn't ready yet; try again in a moment."
+            return s.pasteOwnPaint(clip)
+        }
         /** BOT4-c: the picture the Export menu would make, cut to [region] (null = the painted part), off the file thread. */
         override fun regionPicture(region: cc.joycreator.joybrush.core.doc.RectPx?, paper: Boolean, done: (ByteArray?, String?) -> Unit) {
             canvas.snapshotPicture({ shown ->

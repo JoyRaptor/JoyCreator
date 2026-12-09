@@ -168,6 +168,19 @@ final class JoyBrushActions {
                 .text("name", false, "A name for the picture (default: the drawing's name)")
                 .build(), JoyBrushActions::picture);
 
+        r.add(ActionSpec.of("joybrush_place_picture", "Put a Library picture into the drawing")
+                .help("Puts a picture from the Library (a cut-out, a generated picture, a photo) into the open drawing as paint on a"
+                        + " NEW layer named after it, fitted inside place (\"x,y w,h\" percent of the page; default the whole page)"
+                        + " without stretching, never enlarged. It arrives selected, as a Paste does: joybrush_select can move,"
+                        + " scale or rotate it, and \"none\" settles it. One Undo takes it away. To turn it into editable lines"
+                        + " afterwards, use joybrush_trace. item: its name or key from list_library.")
+                .wing("APP", FAMILY).effect(Effect.EDIT)
+                .where("Joy Brush › Select › Paste paint")
+                .text("item", true, "The picture's name, or its key from list_library")
+                .text("place", false, "\"x,y w,h\" percent of the page, or \"all\"")
+                .text("layer_name", false, "Name for the new layer (default: the picture's name)")
+                .build(), JoyBrushActions::placePicture);
+
         r.add(ActionSpec.of("joybrush_send_to_studio", "Send the drawing to Studio")
                 .help("Sends the whole open drawing to Studio as one picture, as Export › Send to Studio does (a drawing that came"
                         + " from a Studio frame goes back into that project as a new layer). Studio opens and the person picks"
@@ -307,6 +320,20 @@ final class JoyBrushActions {
         return ActionResult.changed("Kept " + (part ? "that part of the drawing" : "the drawing") + " as " + saved.where()
                 + (paper ? " (with its paper)." : " (see-through around the paint).") + size
                 + " The drawing itself is unchanged.", new ArrayList<>());
+    }
+
+    @NonNull
+    private static ActionResult placePicture(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
+        PictureActions.Found found = PictureActions.libraryPicture(ctx, a.str("item"), "Placing");
+        String asked = a.str("layer_name");
+        String name = asked != null && !asked.trim().isEmpty() ? asked.trim() : found.base();
+        try {
+            return ActionResult.changed(JoybotHands.placePicture(found.bitmap, name, a.str("place"), token()), new ArrayList<>());
+        } catch (HandsException e) {
+            throw new ActionError(e.getMessage());
+        } finally {
+            found.bitmap.recycle();
+        }
     }
 
     @NonNull

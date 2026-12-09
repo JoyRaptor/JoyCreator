@@ -5,6 +5,7 @@ import android.graphics.BitmapFactory;
 import android.net.Uri;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import com.fadcam.ui.faditor.ai.actions.ActionSpec.Effect;
 import com.fadcam.ui.faditor.ai.joybot.CutOut;
@@ -48,16 +49,31 @@ final class PictureActions {
                 .build(), PictureActions::cutOut);
     }
 
+    /** A Library picture by name or key, and the picture itself (read at most {@link #MAX_SIDE}). For other families too. */
+    static final class Found {
+        @NonNull final LibraryItem item;
+        @NonNull final Bitmap bitmap;
+        Found(@NonNull LibraryItem item, @NonNull Bitmap bitmap) { this.item = item; this.bitmap = bitmap; }
+        /** Its name without the file ending. */
+        @NonNull String base() { return item.name.replaceAll("(?i)\\.(png|jpe?g|webp|gif|bmp|heic)$", ""); }
+    }
+
     @NonNull
-    private static ActionResult cutOut(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
-        String ref = a.str("item");
-        if (ref == null) throw new ActionError("Which picture? Give its name or its key from list_library.");
+    static Found libraryPicture(@NonNull AppCtx ctx, @Nullable String ref, @NonNull String whatFor) throws ActionError {
+        if (ref == null || ref.trim().isEmpty()) throw new ActionError("Which picture? Give its name or its key from list_library.");
         List<LibraryItem> all = LibraryActions.readLibrary(ctx.app);
         LibraryItem it = LibraryActions.find(ctx.app, all, ref.trim());
         if (!it.isImage() || it.uri == null || it.uri.isEmpty()) {
-            throw new ActionError("“" + it.name + "” isn't a picture. Cut-outs work on pictures (PNG, JPEG, WebP).");
+            throw new ActionError("“" + it.name + "” isn't a picture. " + whatFor + " work on pictures (PNG, JPEG, WebP).");
         }
-        Bitmap bmp = read(ctx, Uri.parse(it.uri));
+        return new Found(it, read(ctx, Uri.parse(it.uri)));
+    }
+
+    @NonNull
+    private static ActionResult cutOut(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
+        Found found = libraryPicture(ctx, a.str("item"), "Cut-outs");
+        LibraryItem it = found.item;
+        Bitmap bmp = found.bitmap;
         int w = bmp.getWidth(), h = bmp.getHeight();
         int[] px = new int[w * h];
         bmp.getPixels(px, 0, w, 0, 0, w, h);

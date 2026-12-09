@@ -58,6 +58,8 @@ interface JoybotEnv {
     fun regionPicture(region: cc.joycreator.joybrush.core.doc.RectPx?, paper: Boolean, done: (ByteArray?, String?) -> Unit) {
         done(null, "Pictures of the drawing can't be made here.")
     }
+    /** Select's own Paste for a picture Joybot made into paint; null = it went down, else why not. */
+    fun pastePicture(clip: cc.joycreator.joybrush.androidkit.select.PaintClip): String? = "Pictures can't be put on this canvas."
 }
 
 /** Joybot said something the person's screen could not do; [message] is the sentence to say back. */
@@ -259,6 +261,40 @@ object JoybotHands {
         val (png, why) = answer.get() ?: throw HandsException("The picture didn't come back.")
         if (png == null) throw HandsException(why ?: "The picture could not be made.")
         return Picture(png, name, size[0], size[1])
+    }
+
+    /**
+     * A picture (from the Library) into the drawing (BOT4-c): on a NEW layer named [name], fitted inside [box] ("x,y w,h",
+     * percent of the page; null = the whole page) without stretching, never enlarged, put down by Select's own Paste: it
+     * stays selected, so joybrush_select can move or scale it, and "none" settles it. The layer and the paste are one Undo.
+     */
+    @JvmStatic @Throws(HandsException::class)
+    fun placePicture(picture: android.graphics.Bitmap, name: String, box: String?, token: String?): String = onUi(token) { e ->
+        val c = e.canvas
+        if (c.strokeInProgress) throw HandsException("A stroke is in progress; lift the pen first.")
+        val pw = c.pageWidth; val ph = c.pageHeight
+        val region = if (box.isNullOrBlank() || box.trim().equals("all", true)) null else {
+            val n = Regex("-?\\d+(?:\\.\\d+)?").findAll(box).map { it.value.toDouble() }.toList()
+            if (n.size < 4) throw HandsException("Give the place as x,y width,height (percent of the page), or all.")
+            val x0 = (n[0] / 100 * pw).toInt().coerceIn(0, pw); val y0 = (n[1] / 100 * ph).toInt().coerceIn(0, ph)
+            val x1 = ((n[0] + n[2]) / 100 * pw).toInt().coerceIn(0, pw); val y1 = ((n[1] + n[3]) / 100 * ph).toInt().coerceIn(0, ph)
+            if (x1 - x0 < 2 || y1 - y0 < 2) throw HandsException("That place is empty or off the page.")
+            cc.joycreator.joybrush.core.doc.RectPx(x0, y0, x1 - x0, y1 - y0)
+        }
+        val at = JoybotPaste.place(picture.width, picture.height, pw, ph, region)
+        val sized = if (at.w == picture.width && at.h == picture.height) picture
+            else android.graphics.Bitmap.createScaledBitmap(picture, at.w, at.h, true)
+        val px = IntArray(at.w * at.h)
+        sized.getPixels(px, 0, at.w, 0, 0, at.w, at.h)
+        if (sized !== picture) sized.recycle()
+        val clip = JoybotPaste.clip(px, at.w, at.h, at) ?: throw HandsException("That picture is completely see-through; there is nothing to put down.")
+        if (!c.addLayer()) throw HandsException("No room for another layer.")
+        c.renameLayer(c.activeLayerId, name)
+        e.pastePicture(clip)?.let { throw HandsException(it) }
+        val pct = { v: Int, of: Int -> Math.round(v * 100f / of) }
+        "Put the picture on a new layer “$name”, ${at.w}×${at.h} px at ${pct(at.x, pw)},${pct(at.y, ph)}% of the page" +
+            (if (at.w < picture.width) " (made smaller to fit)" else "") +
+            ". It is still selected: joybrush_select can move or scale it; \"none\" settles it."
     }
 
     /**

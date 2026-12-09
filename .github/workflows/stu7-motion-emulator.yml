@@ -7,6 +7,8 @@
 #                              More, Copies, a key; screenshots of each step
 #   MotionFootageTransitionTest filmed video with Motion Blur in a project with a transition, through the real
 #                              export: frames away from the seam blur, frames inside the blend stay sharp
+#   MotionFootageTrailTest     a long trail on filmed video reaches its earlier frames, and the playing preview
+#                              draws the export's trail
 # Pictures, the instrument output and logcat are the run's artifact. Started by a push that touches the motion blur
 # card, the trail pass or these tests, or from the Actions tab. Rules as build.yml: never signs, no secrets, public logs.
 # What an emulator cannot show: the Note 9's real GPU (Adreno precision and speed). Those stay on the phone.
@@ -20,11 +22,11 @@ on:
         required: true
         default: joy-creator
       tests:
-        description: "all, trail (MotionTrailGlTest), card (MotionCardScreenshotTest), gallery (MotionGalleryTest), timing, character, footage (MotionFootageTransitionTest), layer (MotionLayerBlurTest) or order (MotionOrderParityTest)"
+        description: "all, trail (MotionTrailGlTest), card (MotionCardScreenshotTest), gallery (MotionGalleryTest), timing, character, footage (MotionFootageTransitionTest), layer (MotionLayerBlurTest), order (MotionOrderParityTest) or foottrail (MotionFootageTrailTest)"
         required: false
         default: all
       fault:
-        description: "Planted fault to prove the tests can fail: none, or trail-gap (a jump in the trail path)"
+        description: "Planted fault to prove the tests can fail: none, trail-gap (a jump in the trail path), legacy (order: preview in the old order) or trail-preview (foottrail: the playing preview ignores the footage trail)"
         required: false
         default: none
       device:
@@ -196,13 +198,14 @@ jobs:
             footage) CLASSES=com.fadcam.ui.faditor.motion.emu.MotionFootageTransitionTest ;;
             layer) CLASSES=com.fadcam.ui.faditor.motion.emu.MotionLayerBlurTest ;;
             order) CLASSES=com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest ;;
-            *)     CLASSES=com.fadcam.ui.faditor.motion.emu.MotionTrailGlTest,com.fadcam.ui.faditor.motion.emu.MotionCardScreenshotTest,com.fadcam.ui.faditor.motion.emu.MotionGalleryTest,com.fadcam.ui.faditor.motion.emu.MotionTimingTest,com.fadcam.ui.faditor.motion.emu.MotionCharacterBlurTest,com.fadcam.ui.faditor.motion.emu.MotionFootageTransitionTest,com.fadcam.ui.faditor.motion.emu.MotionLayerBlurTest,com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest ;;
+            foottrail) CLASSES=com.fadcam.ui.faditor.motion.emu.MotionFootageTrailTest ;;
+            *)     CLASSES=com.fadcam.ui.faditor.motion.emu.MotionTrailGlTest,com.fadcam.ui.faditor.motion.emu.MotionCardScreenshotTest,com.fadcam.ui.faditor.motion.emu.MotionGalleryTest,com.fadcam.ui.faditor.motion.emu.MotionTimingTest,com.fadcam.ui.faditor.motion.emu.MotionCharacterBlurTest,com.fadcam.ui.faditor.motion.emu.MotionFootageTransitionTest,com.fadcam.ui.faditor.motion.emu.MotionLayerBlurTest,com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest,com.fadcam.ui.faditor.motion.emu.MotionFootageTrailTest ;;
           esac
           ARGS=(-e class "$CLASSES")
           [ "$FAULT" != none ] && ARGS+=(-e fault "$FAULT")
           mkdir -p emu-out
           adb -e logcat -c
-          timeout 1500 adb -e shell am instrument -w -r "${ARGS[@]}" "$PKG.test/$RUNNER_CLASS" | tee emu-out/instrument.txt
+          timeout 3300 adb -e shell am instrument -w -r "${ARGS[@]}" "$PKG.test/$RUNNER_CLASS" | tee emu-out/instrument.txt
           adb -e logcat -d > emu-out/logcat.txt || true
           adb -e logcat -d -s MotionEmu:V TestRunner:V AndroidRuntime:E > emu-out/motion-log.txt || true
           # the pictures the tests saved in the app's own files

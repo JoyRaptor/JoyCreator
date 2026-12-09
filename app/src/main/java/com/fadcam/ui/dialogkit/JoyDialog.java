@@ -20,6 +20,7 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.view.animation.PathInterpolator;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageButton;
@@ -197,6 +198,20 @@ public final class JoyDialog extends AlertDialog {
         if (bot != null) {
             stage.post(() -> bot.arrive(kind.arrival, joybotButton(), stage.seatOnScreen(), null));
         }
+    }
+
+    /**
+     * The keyboard leaves with its pop-up. Android keeps it up when the screen underneath has a text box of its own
+     * (TextLab's words box: Cancel on "Rename this look" left the keyboard over half the room; Note 9, 12-08).
+     */
+    @Override
+    public void dismiss() {
+        View typing = isShowing() ? getCurrentFocus() : null;
+        if (typing != null && typing.onCheckIsTextEditor()) {
+            InputMethodManager keys = (InputMethodManager) getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (keys != null) keys.hideSoftInputFromWindow(typing.getWindowToken(), 0);
+        }
+        super.dismiss();
     }
 
     /** His button on screen, if the room has one tagged {@code joybot_button}; the flight starts there. */

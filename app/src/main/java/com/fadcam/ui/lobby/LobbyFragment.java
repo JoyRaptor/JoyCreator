@@ -1747,7 +1747,8 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         ImageView thumb = new ImageView(requireContext());
         thumb.setScaleType(ImageView.ScaleType.CENTER_CROP);
         thumb.setBackgroundColor(Studio.LANE_B);
-        loadThumbInto(thumb, item.thumbUri);
+        if (item.sheet != null) loadSheetInto(thumb, item.thumbUri, item.sheet);
+        else loadThumbInto(thumb, item.thumbUri);
         thumbWrap.addView(thumb, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
@@ -1789,7 +1790,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         card.addView(name);
 
         TextView meta = new TextView(requireContext());
-        meta.setText(getString(R.string.lobbyv2_card_meta, getString(item.kind.label), ago(item.when)));
+        meta.setText(getString(R.string.lobbyv2_card_meta, kindWords(item.kind), ago(item.when)));
         meta.setTextColor(DIMMER);
         meta.setTextSize(TypedValue.COMPLEX_UNIT_SP, 8f);
         // Duration and date are machine facts, so they get the mono — and because it is
@@ -1803,7 +1804,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         // The card is one control and its children are its description, not four
         // separate announcements. Name, what kind of thing it is, and how long ago.
         card.setContentDescription(getString(R.string.lobby_a11y_recent,
-                item.name, getString(item.kind.label), ago(item.when)));
+                item.name, kindWords(item.kind), ago(item.when)));
         androidx.appcompat.widget.TooltipCompat.setTooltipText(card, card.getContentDescription());
         card.setOnClickListener(v -> {
             if (item.drawingFile != null) { openDrawing(item.drawingFile); return; }
@@ -1848,6 +1849,8 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         @Nullable String drawingFile;
         /** The Library's own item, when this card is a sheet, character or VisLab look: opened as the Library opens it. */
         @Nullable com.fadcam.ui.library.LibraryItem libraryItem;
+        /** A moving preview sheet's file name ({@code <name>.5x4.sprite.webp}): the card plays it, never shows it whole. */
+        @Nullable String sheet;
         /** A recording, export or picture: true when it is a still (opens the picture viewer, not the player). */
         boolean image;
         /** The recorder's category name (CAMERA, SCREEN...), handed to the player as the Library hands it. */
@@ -1881,7 +1884,9 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         PICTURE(R.string.lobbyv2_kind_picture),
         SHEET(R.string.lobbyv2_kind_sheet),
         CHARACTER(R.string.lobbyv2_kind_character),
-        LOOK(R.string.lobbyv2_kind_look);
+        LOOK(R.string.lobbyv2_kind_look),
+        /** Worded with the wing's one name ({@code lobby_room_textlab}), so renaming TextLab is one line. */
+        TEXT_LOOK(R.string.lobbyv2_kind_text_look);
 
         final int label;
 
@@ -1930,17 +1935,15 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
     /** One Library item as a recents card, in the gradient of the room that makes it. */
     private static Recent partRecent(com.fadcam.ui.library.LibraryItem it) {
         Kind kind; int a, b;
-        if (it.kind == com.fadcam.ui.library.LibraryKind.SPRITE_SHEETS) {
-            kind = Kind.SHEET; a = G_SPRITE_A; b = G_SPRITE_B;
-        } else if (it.kind == com.fadcam.ui.library.LibraryKind.AVATARS) {
-            kind = Kind.CHARACTER; a = G_AVATAR_A; b = G_AVATAR_B;
-        } else if (com.fadcam.ui.library.LibraryGlance.isTextLabLook(it)) {
-            kind = Kind.LOOK; a = G_TEXT_A; b = G_TEXT_B;   // a TextLab look, in TextLab's own blue
-        } else {
-            kind = Kind.LOOK; a = G_VIZ_A; b = G_VIZ_B;
+        switch (PartCard.of(it)) {
+            case SHEET:     kind = Kind.SHEET;     a = G_SPRITE_A; b = G_SPRITE_B; break;
+            case CHARACTER: kind = Kind.CHARACTER; a = G_AVATAR_A; b = G_AVATAR_B; break;
+            case TEXT_LOOK: kind = Kind.TEXT_LOOK; a = G_TEXT_A;   b = G_TEXT_B;   break;   // TextLab's own blue
+            default:        kind = Kind.LOOK;      a = G_VIZ_A;    b = G_VIZ_B;    break;
         }
         Recent r = new Recent(it.name, kind, it.thumb, it.modified, a, b, null);
         r.libraryItem = it;
+        r.sheet = PartCard.sheetOf(it);
         return r;
     }
 
@@ -2711,6 +2714,78 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
                 }
             });
         });
+    }
+
+    /** What a recents card is, in words (a TextLab look says the wing's one name). */
+    @NonNull
+    private String kindWords(@NonNull Kind k) {
+        return k == Kind.TEXT_LOOK
+                ? getString(k.label, getString(R.string.lobby_room_textlab).toUpperCase(Locale.getDefault()))
+                : getString(k.label);
+    }
+
+    /**
+     * A moving preview sheet on a recents card (a look's {@code .5x4.sprite.webp}): decoded only as large as its cells
+     * need, played a frame at a time as the Library's card plays it ({@link com.fadcam.ui.library.SheetDrawable});
+     * held on its first frame when the phone's animations are off. 12-05 Note 9: the card showed the whole sheet.
+     */
+    private void loadSheetInto(@NonNull ImageView target, @Nullable String path, @NonNull String sheet) {
+        if (path == null || path.isEmpty()) return;
+        final String key = path + "#sheet";
+        target.setTag(R.id.lobby_thumb_tag, key);
+        final boolean still = LobbyHeroMotion.animationsOff(requireContext());
+        final int cellPx = dp(RECENT_THUMB_DP);
+        Bitmap cached = THUMBS.get(key);
+        if (cached != null) { showSheet(target, cached, sheet, still); return; }
+        THUMB_IO.execute(() -> {
+            Bitmap bmp = decodeSheet(path, sheet, cellPx);
+            if (bmp == null) return;
+            THUMBS.put(key, bmp);
+            ui.post(() -> {
+                if (!isAdded() || !key.equals(target.getTag(R.id.lobby_thumb_tag))) return;
+                showSheet(target, bmp, sheet, still);
+            });
+        });
+    }
+
+    private static void showSheet(@NonNull ImageView target, @NonNull Bitmap bmp, @NonNull String sheet, boolean still) {
+        com.fadcam.ui.library.SheetDrawable d = com.fadcam.ui.library.SheetDrawable.of(bmp, sheet);
+        if (d == null) { target.setImageBitmap(bmp); return; }
+        d.setPlaying(!still);
+        target.setImageDrawable(d);
+        if (!still && target.isShown()) d.start();
+    }
+
+    /** The sheet at the size its cells need (each cell about {@code cellPx} tall), never the whole 2 MP file. */
+    @Nullable
+    private Bitmap decodeSheet(@NonNull String path, @NonNull String sheet, int cellPx) {
+        com.fadcam.joyfolder.SheetName grid = com.fadcam.joyfolder.SheetName.parse(sheet);
+        if (grid == null) return decodeFrame(path);
+        try {
+            Uri u = Uri.parse(path);
+            String file = u.getScheme() == null ? path : u.getPath();
+            boolean onDisk = file != null && new File(file).exists();
+            android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+            o.inJustDecodeBounds = true;
+            if (onDisk) {
+                android.graphics.BitmapFactory.decodeFile(file, o);
+            } else {
+                try (java.io.InputStream in = requireContext().getContentResolver().openInputStream(u)) {
+                    android.graphics.BitmapFactory.decodeStream(in, null, o);
+                }
+            }
+            int cellH = o.outHeight / Math.max(1, grid.rows);
+            int sample = 1;
+            while (cellH / (sample * 2) >= cellPx) sample *= 2;
+            o.inJustDecodeBounds = false;
+            o.inSampleSize = sample;
+            if (onDisk) return android.graphics.BitmapFactory.decodeFile(file, o);
+            try (java.io.InputStream in = requireContext().getContentResolver().openInputStream(u)) {
+                return android.graphics.BitmapFactory.decodeStream(in, null, o);
+            }
+        } catch (Exception | OutOfMemoryError e) {
+            return null;
+        }
     }
 
     /** The hero's picture is in: drift slowly over it. */

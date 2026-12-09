@@ -62,15 +62,6 @@
     <string name="textlab_pack_file_not_opened">فایل ونه پرانیستل شو</string>
     <string name="textlab_pack_not_readable">دا ونه لوستل شو</string>
     <string name="textlab_pack_choose_folder">لومړی خپله د Joy Creator پوښۍ غوره کړئ (ترتیب)</string>
-    <string name="textlab_pack_kind_text_look">د سرلیک ښکارېدنې</string>
-    <string name="textlab_pack_kind_vis_look">د VisLab ښکارېدنې</string>
-    <string name="textlab_pack_kind_vis_part">د VisLab برخې</string>
-    <string name="textlab_pack_kind_brush">برشونه</string>
-    <string name="textlab_pack_kind_paper">کاغذونه</string>
-    <string name="textlab_pack_kind_palette">د رنګونو تختې</string>
-    <string name="textlab_pack_kind_font">فونټونه</string>
-    <string name="textlab_pack_kind_grade">د رنګ درجې</string>
-    <string name="textlab_pack_kind_caption_style">د کیپشن سټایلونه</string>
     <string name="textlab_looks_own_folder">د اپ خپله پوښۍ (د Joy Creator پوښۍ ته نه شو رسېدلی)</string>
     <string name="textlab_could_not_open">TextLab ونه پرانیستل شو.</string>
     <string name="textlab_back">شاته</string>

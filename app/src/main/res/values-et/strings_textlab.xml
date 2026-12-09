@@ -62,15 +62,6 @@
     <string name="textlab_pack_file_not_opened">faili ei saanud avada</string>
     <string name="textlab_pack_not_readable">seda ei saanud lugeda</string>
     <string name="textlab_pack_choose_folder">vali esmalt oma Joy Creatori kaust (Seadistus)</string>
-    <string name="textlab_pack_kind_text_look">pealkirjailmed</string>
-    <string name="textlab_pack_kind_vis_look">VisLabi ilmed</string>
-    <string name="textlab_pack_kind_vis_part">VisLabi osad</string>
-    <string name="textlab_pack_kind_brush">pintslid</string>
-    <string name="textlab_pack_kind_paper">paberid</string>
-    <string name="textlab_pack_kind_palette">paletid</string>
-    <string name="textlab_pack_kind_font">fondid</string>
-    <string name="textlab_pack_kind_grade">värvikorrektsioonid</string>
-    <string name="textlab_pack_kind_caption_style">subtiitrite stiilid</string>
     <string name="textlab_looks_own_folder">rakenduse enda kaust (Joy Creatori kaustani ei pääsenud ligi)</string>
     <string name="textlab_could_not_open">TextLabi ei saanud avada.</string>
     <string name="textlab_back">Tagasi</string>

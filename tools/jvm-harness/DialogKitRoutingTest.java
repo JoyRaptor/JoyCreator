@@ -119,6 +119,11 @@ public class DialogKitRoutingTest {
         check(liftBody.contains("KeyboardCover.watch("), "liftAboveKeyboard raises the sheet by what the keyboard hides");
         check(read("app/src/main/java/com/fadcam/ui/dialogkit/KeyboardCover.java").contains("getWindowVisibleDisplayFrame("),
                 "the keyboard is measured from the visible area, not from insets");
+        String cover = read("app/src/main/java/com/fadcam/ui/dialogkit/KeyboardCover.java");
+        check(cover.contains("DialogGeometry.coveredPx(") && cover.contains("addOnPreDrawListener("),
+                "a panned window is measured as if at rest, and again when it moves");
+        check(!read("app/src/main/java/com/fadcam/ui/faditor/ai/ChatPane.java").contains(".setCustomTitle("),
+                "the AI settings pop-up stays a kit pop-up, so it rises above the keyboard");
         check(read("app/src/main/java/com/fadcam/ui/dialogkit/DialogStage.java").contains("KeyboardCover.watch("),
                 "a pop-up's card and Joybot stay above the keyboard");
 

@@ -41,6 +41,8 @@
 ## Source of truth (project lead, 2026-10-27)
 - **`tasks/ROADMAP.md` is the Joy Creator source of truth.** Read it first; it is enough to start.
   Each job has a card in `tasks/jobs/`; specs and handoffs hang off the card.
+- **`tasks/POINTS.md` is the countdown to ship** (owner, 2026-12-08): every open item in every wing has
+  difficulty points; subtract when proven done, add a row for every new bug or ask. Zero = ship.
 - How to work here without breaking other sessions: `tasks/AGENT_START.md`.
 - Who is working on what right now, locks and messages across harnesses: `tasks/BOARD.md`
   (replaces `tasks/LANES.md`).

@@ -5,6 +5,7 @@ import com.fadcam.ui.faditor.layers.TrackKind;
 import com.fadcam.ui.faditor.model.AdjustmentLayer;
 import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.TextOverlayItem;
+import com.fadcam.ui.faditor.model.TimeMap;
 import com.fadcam.ui.faditor.model.Timeline;
 import com.fadcam.ui.faditor.model.Transition;
 import com.fadcam.ui.faditor.sprite.SpriteOverlayItem;
@@ -22,7 +23,9 @@ import java.util.Objects;
  * they disagreed; the shared rule gives both the same, stricter, answer.
  *
  * <p>Negative control {@code --export-takes-stacked-pips}: an export rule that still accepts a
- * second PiP must fail the two-PiP fixture.
+ * second PiP must fail the two-PiP fixture. {@code --preview-whole-project-transitions}: a preview
+ * that cannot tell the transition piece (any transition = the blend, the rule before 12-08) must
+ * fail "a transition elsewhere".
  */
 public final class LaneRouteTest {
     private static String mutant = "";
@@ -31,10 +34,14 @@ public final class LaneRouteTest {
     public static void main(String[] args) {
         mutant = args.length == 0 ? "" : args[0];
         plainProjectIsOrderedInBoth();
+        spedSpineClipIsOrderedInBoth();
+        agree("a sped PiP", spedPip(), 1);
         agree("two PiPs", twoPips(), 1);
         agree("a non-plain title", outlinedTitle(), 1);
         agree("a sequence atlas", sequenceAtlas(), 1);
-        agree("a transition elsewhere", transitionElsewhere(), 2);
+        transitionElsewhereIsOrderedInBoth();
+        transitionPieceFallsBackInBoth();
+        transitionPieceWindowOnBothClocks();
         agree("a video on an image lane", videoOnImageLane(), 1);
         previewGateIsTheSharedPlanRule();
         exportAsksTheSharedRule();
@@ -46,6 +53,62 @@ public final class LaneRouteTest {
         Fixture f = base();
         check(preview(f, 1) == null, "plain project: preview ordered, got " + preview(f, 1));
         check(export(f, 1) == null, "plain project: export ordered, got " + export(f, 1));
+    }
+
+    /** 12-08: a spine clip at 2x draws in true order in both hosts (emulator proof: MotionOrderParityTest). */
+    static void spedSpineClipIsOrderedInBoth() {
+        Fixture f = base();
+        f.timeline.getClips().get(1).setSpeedMultiplier(2f);
+        check(preview(f, 1) == null, "sped spine clip: preview ordered, got " + preview(f, 1));
+        check(export(f, 1) == null, "sped spine clip: export ordered, got " + export(f, 1));
+    }
+
+    /** 12-08: a dissolve on seam 0 leaves clip 2's piece in true order (emulator: MotionOrderParityTest). */
+    static void transitionElsewhereIsOrderedInBoth() {
+        Fixture f = transitionElsewhere();
+        check(preview(f, 2) == null, "a transition elsewhere: preview ordered, got " + preview(f, 2));
+        check(export(f, 2) == null, "a transition elsewhere: export ordered, got " + export(f, 2));
+    }
+
+    /** The blend itself: the export's transition piece and the preview inside its window both keep the old route. */
+    static void transitionPieceFallsBackInBoth() {
+        Fixture f = transitionElsewhere();
+        LanePlan plan = LanePlan.of(f.timeline);
+        Clip outgoing = f.timeline.getClips().get(0);
+        long inBlend = TimeMap.of(f.timeline).clipEditorEndMs(0) - 100;
+        String preview = LaneRoute.fallback(f.timeline, plan, LaneRoute.Piece.preview(outgoing,
+                TimeMap.of(f.timeline).inTransitionPiece(inBlend)), true, f.sheets);
+        String export = LaneRoute.fallback(f.timeline, plan,
+                LaneRoute.Piece.export(outgoing, true, false, false), true, f.sheets);
+        check(LaneRoute.TIME_MAPPED.equals(export), "the transition piece: export refuses, got " + export);
+        check(Objects.equals(preview, export), "the transition piece: preview == export, preview=" + preview
+                + " export=" + export);
+    }
+
+    /**
+     * The window is the export's transition piece, the outgoing clip's last T ms, on both clocks:
+     * end to end (clips 0..5000, 5000..10000) the blend is [4500, 5000) and the incoming head that
+     * folds onto its end, [5000, 5500), is clip 1's own piece; overlapped it is [4500, 5000) too.
+     */
+    static void transitionPieceWindowOnBothClocks() {
+        for (boolean overlap : new boolean[] {false, true}) {
+            Fixture f = transitionElsewhere();
+            f.timeline.setClipsOverlapAtTransitions(overlap);
+            TimeMap map = TimeMap.of(f.timeline);
+            String clock = overlap ? "overlapped: " : "end to end: ";
+            check(!map.inTransitionPiece(4499), clock + "4499 ms is clip 0's own piece");
+            check(map.inTransitionPiece(4500), clock + "4500 ms opens the transition piece");
+            check(map.inTransitionPiece(4999), clock + "4999 ms is in the transition piece");
+            check(!map.inTransitionPiece(5000), clock + "5000 ms is past it");
+            check(!map.inTransitionPiece(5400), clock + "5400 ms (the folded head) is clip 1's piece");
+        }
+        check(!TimeMap.of(base().timeline).inTransitionPiece(4800), "no transition, no transition piece");
+    }
+
+    static Fixture spedPip() {
+        Fixture f = base();
+        f.timeline.getOverlayClips().get(0).setSpeedMultiplier(2f);
+        return f;
     }
 
     static void agree(String what, Fixture f, int clipIndex) {
@@ -158,10 +221,15 @@ public final class LaneRouteTest {
 
     // ---- the two hosts --------------------------------------------------------------------
 
+    /** The preview paused in the middle of clip {@code clipIndex}'s visual span, as FxLivePreviewController asks. */
     static String preview(Fixture f, int clipIndex) {
         LanePlan plan = LanePlan.of(f.timeline);
+        TimeMap map = TimeMap.of(f.timeline);
+        long at = (map.clipEditorStartMs(clipIndex) + map.clipEditorEndMs(clipIndex)) / 2;
+        boolean inBlend = mutant.equals("--preview-whole-project-transitions")
+                ? f.timeline.hasTransitions() : map.inTransitionPiece(at);
         return LaneRoute.fallback(f.timeline, plan,
-                LaneRoute.Piece.preview(f.timeline.getClips().get(clipIndex)), true, f.sheets);
+                LaneRoute.Piece.preview(f.timeline.getClips().get(clipIndex), inBlend), true, f.sheets);
     }
 
     static String export(Fixture f, int clipIndex) {

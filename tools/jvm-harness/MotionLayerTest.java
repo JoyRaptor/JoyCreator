@@ -27,7 +27,7 @@ import java.io.File;
  *   <li>the blur applies only while the layer is on the timeline;</li>
  *   <li>the nearest layer wins; Export only lends to the export, not the editor;</li>
  *   <li>the renderers' questions (FootageSpans, the picture at rest) see the borrowed blur, and
- *       filmed video takes a long trail as one frame;</li>
+ *       filmed video takes a long trail in full (its earlier frames, STU-7 video trails);</li>
  *   <li>the layer's card round-trips through the REAL ProjectStorage and a loaded project has
  *       its borrows worked out; an old file gains no keys;</li>
  *   <li>a layer holding only Motion Blur draws nothing, so the preview's item runs skip it.</li>
@@ -170,8 +170,13 @@ public class MotionLayerTest {
         streak.setRigidMotionShutterKeys(ShutterKeys.EMPTY.withShutterKey(500,
                 new MotionShutter.Controls(1440, MotionShutter.Timing.TRAILING, 0, 100)));
         MotionLayers.resolve(film);
-        check(filmed.blurKeys().maxAngle(filmed.blurShutter()) <= MotionLayers.FOOTAGE_MAX_ANGLE
-                && FootageSpans.eligible(filmed), "a layer's long trail reaches filmed video as one frame, not sharp");
+        // STU-7 video trails: filmed video takes the layer's full trail from its real earlier frames.
+        check(filmed.blurShutter().angle() == 1440 && filmed.blurKeys().maxAngle(filmed.blurShutter()) == 1440
+                && FootageSpans.eligible(filmed), "a layer's long trail reaches filmed video in full");
+        Clip ownTrail = scene(blurLayer(0, 0)).getClip(0);
+        ownTrail.setRigidMotionBlurEnabled(true);
+        ownTrail.setRigidMotionShutter(new MotionShutter.Controls(2880, MotionShutter.Timing.TRAILING, 0, 100));
+        check(FootageSpans.eligible(ownTrail), "a clip's own eight-frame trail blurs its footage, not sharp");
         check(film.getTextOverlays().get(0).blurShutter().angle() == 1440, "pictures under it keep the full trail");
 
         // 9. saved and loaded through the real ProjectStorage

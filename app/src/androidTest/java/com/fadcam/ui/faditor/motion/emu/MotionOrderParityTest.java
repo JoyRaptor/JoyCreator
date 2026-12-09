@@ -20,6 +20,7 @@ import com.fadcam.ui.faditor.model.AdjustmentLayer;
 import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.model.TextOverlayItem;
+import com.fadcam.ui.faditor.model.Transition;
 import com.fadcam.ui.faditor.project.ProjectStorage;
 
 import org.junit.Test;
@@ -53,6 +54,85 @@ public final class MotionOrderParityTest {
     private static final int CW = 320, CH = 180;
 
     @Test public void thePreviewDrawsTrueLayerOrderAsTheExportDoes() throws Exception {
+        parity("order-parity", 1f, MS, false);
+    }
+
+    /**
+     * STU-7 step 2, transitions per piece: two clips with a 400 ms dissolve on the seam. Only the
+     * blend itself (editor [1500, 1900): the export's transition piece) keeps the old order; the
+     * rest of the project draws in true order in both hosts. Past the blend (3000 ms, clip 2's
+     * body) the preview matches the true-order export where the old order differs; inside it
+     * (1700 ms) preview and export both draw the old order, so the two PICTURES (green not inverted)
+     * agree. Only the pictures are compared there: the paused emulator preview of the dissolve
+     * itself differs from the export's blend on the whole frame, the same before this change (the
+     * whole project drew the old way then); that number is logged, not judged here.
+     *
+     * <p>Fails first on the rule that refused true order for the whole project once it had any
+     * transition: the true-order export at 3000 ms equalled the old one.</p>
+     */
+    @Test public void aProjectWithATransitionDrawsTrueOrderOutsideTheBlend() throws Exception {
+        parity("order-parity-transition", 1f, 3000, true);
+        Context app = MotionEmu.ins().getTargetContext();
+        File film = new File(app.getCacheDir(), "motion-emu-order-slide.mp4");
+        File green = new File(app.getCacheDir(), "motion-emu-order-green.png");
+        File magenta = new File(app.getCacheDir(), "motion-emu-order-magenta.png");
+        File dir = MotionEmu.dir("order-parity-transition");
+        FaditorProject p = project(film, green, magenta, true, 1f, true);
+        Bitmap inBlend = small(MotionFootageTransitionTest.render(app, p, 1700));
+        Bitmap inBlendOld = small(MotionFootageTransitionTest.render(app,
+                project(film, green, magenta, false, 1f, true), 1700));
+        MotionEmu.save(inBlend, new File(dir, "blend-export-true.png"));
+        MotionEmu.save(inBlendOld, new File(dir, "blend-export-legacy.png"));
+        Bitmap preview = pausedPreview(app, p, 1700);
+        MotionEmu.save(preview, new File(dir, "blend-preview.png"));
+        double exports = MotionFootageTransitionTest.differs(inBlend, inBlendOld);
+        double previewOff = Math.max(differsIn(preview, inBlend, 0.25f), differsIn(preview, inBlend, 0.75f));
+        double wholeFrame = MotionFootageTransitionTest.differs(preview, inBlend);
+        String line = "order-parity-transition in the blend at 1700 ms: true vs old export differ on " + pct(exports)
+                + "%; pictures, preview vs export " + pct(previewOff) + "% (whole frame, the dissolve too: "
+                + pct(wholeFrame) + "%) (fault " + MotionEmu.fault() + ")";
+        MotionEmu.log(line);
+        assertTrue("inside the blend the export keeps the old order (its transition piece): " + line, exports < 0.03);
+        assertTrue("inside the blend the preview draws the pictures in the export's order: " + line, previewOff < 0.03);
+    }
+
+    /** {@link MotionFootageTransitionTest#differs} inside the picture centred at {@code x} (inset from its edges). */
+    private static double differsIn(Bitmap a, Bitmap b, float x) {
+        int cx = Math.round(x * CW), cy = CH / 2, half = Math.round(CW * 0.08f); // the picture is ~72 px wide
+        int left = Math.max(0, cx - half), top = Math.max(0, cy - half);
+        int w = Math.min(CW - left, 2 * half), h = Math.min(CH - top, 2 * half);
+        return MotionFootageTransitionTest.differs(Bitmap.createBitmap(a, left, top, w, h),
+                Bitmap.createBitmap(b, left, top, w, h));
+    }
+
+    /**
+     * STU-7 step 2, speed: the filmed clip plays at 2x. The export retimes it before the lanes
+     * draw (SpeedChangeEffect, then the lane composite on editor time), the preview draws the
+     * player's frame at the playhead, so true order must hold here too, on the right frame:
+     * 0.5 s into the 2x clip shows the film's 1 s frame, as the 1x project does at 1 s.
+     *
+     * <p>Fails first on the code that refused any retimed clip ("transition, loop, cut or
+     * retime"): the true-order export fell back to the old order, so it equalled the old one.</p>
+     */
+    @Test public void aSpedClipDrawsTrueLayerOrderAsTheExportDoes() throws Exception {
+        Bitmap sped = parity("order-parity-speed", 2f, MS / 2, false);
+        Context app = MotionEmu.ins().getTargetContext();
+        File film = new File(app.getCacheDir(), "motion-emu-order-slide.mp4");
+        File green = new File(app.getCacheDir(), "motion-emu-order-green.png");
+        File magenta = new File(app.getCacheDir(), "motion-emu-order-magenta.png");
+        Bitmap plain = small(MotionFootageTransitionTest.render(app, project(film, green, magenta, true, 1f, false), MS));
+        MotionEmu.save(plain, new File(MotionEmu.dir("order-parity-speed"), "export-true-1x-at-1s.png"));
+        double frame = MotionFootageTransitionTest.differs(sped, plain);
+        String line = "order-parity-speed: 2x export at 0.5 s vs 1x export at 1 s differ on " + pct(frame) + "%";
+        MotionEmu.log(line);
+        assertTrue("the sped clip shows the film's frame for its editor time: " + line, frame < 0.03);
+    }
+
+    /**
+     * Opens the project (clip at {@code speed}) in the real editor paused at {@code ms}, checks
+     * the preview against the true-order export there, and returns that export.
+     */
+    private static Bitmap parity(String name, float speed, long ms, boolean transition) throws Exception {
         Context app = MotionEmu.ins().getTargetContext();
         File film = new File(app.getCacheDir(), "motion-emu-order-slide.mp4");
         MotionFootageTransitionTest.film(film);
@@ -60,16 +140,31 @@ public final class MotionOrderParityTest {
         File magenta = new File(app.getCacheDir(), "motion-emu-order-magenta.png");
         solid(green, Color.rgb(40, 220, 60));
         solid(magenta, Color.rgb(230, 40, 200));
-        File dir = MotionEmu.dir("order-parity");
+        File dir = MotionEmu.dir(name);
 
-        FaditorProject p = project(film, green, magenta, true);
-        Bitmap export = small(MotionFootageTransitionTest.render(app, p, MS));
+        FaditorProject p = project(film, green, magenta, true, speed, transition);
+        Bitmap export = small(MotionFootageTransitionTest.render(app, p, ms));
         Bitmap legacyExport = small(MotionFootageTransitionTest.render(app,
-                project(film, green, magenta, false), MS));
+                project(film, green, magenta, false, speed, transition), ms));
         MotionEmu.save(export, new File(dir, "export-true.png"));
         MotionEmu.save(legacyExport, new File(dir, "export-legacy.png"));
         double orderMatters = MotionFootageTransitionTest.differs(export, legacyExport);
 
+        Bitmap preview = pausedPreview(app, p, ms);
+        MotionEmu.save(preview, new File(dir, "preview.png"));
+        double mismatch = MotionFootageTransitionTest.differs(preview, export);
+        double againstLegacy = MotionFootageTransitionTest.differs(preview, legacyExport);
+        String line = name + " at " + ms + " ms: true vs old export differ on " + pct(orderMatters)
+                + "%; preview vs true export " + pct(mismatch) + "%, vs old export " + pct(againstLegacy)
+                + "% (fault " + MotionEmu.fault() + ")";
+        MotionEmu.log(line);
+        assertTrue("the project tests the order (true and old exports differ): " + line, orderMatters > 0.05);
+        assertTrue("the preview draws true layer order as the export does: " + line, mismatch < 0.03);
+        return export;
+    }
+
+    /** Saves {@code p}, opens it in the real editor paused at {@code ms}; the preview once it holds still. */
+    private static Bitmap pausedPreview(Context app, FaditorProject p, long ms) throws Exception {
         assertTrue("the project saves", new ProjectStorage(app).save(p));
         Intent it = new Intent(app, FaditorEditorActivity.class)
                 .putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, p.getId());
@@ -81,9 +176,9 @@ public final class MotionOrderParityTest {
             AtomicReference<FaditorEditorActivity> ed = new AtomicReference<>();
             sc.onActivity(ed::set);
             Thread.sleep(4000);
-            MotionEmu.ins().runOnMainSync(() -> seek(ed.get(), MS));
+            MotionEmu.ins().runOnMainSync(() -> seek(ed.get(), ms));
             Thread.sleep(3000);
-            MotionEmu.ins().runOnMainSync(() -> seek(ed.get(), MS));
+            MotionEmu.ins().runOnMainSync(() -> seek(ed.get(), ms));
             Bitmap last = null;
             preview = null;
             for (int i = 0; i < 8 && preview == null; i++) {
@@ -94,29 +189,33 @@ public final class MotionOrderParityTest {
             }
             if (preview == null) preview = last;
         }
-        MotionEmu.save(preview, new File(dir, "preview.png"));
-        double mismatch = MotionFootageTransitionTest.differs(preview, export);
-        double againstLegacy = MotionFootageTransitionTest.differs(preview, legacyExport);
-        String line = "order-parity at " + MS + " ms: true vs old export differ on " + pct(orderMatters)
-                + "%; preview vs true export " + pct(mismatch) + "%, vs old export " + pct(againstLegacy)
-                + "% (fault " + MotionEmu.fault() + ")";
-        MotionEmu.log(line);
-        assertTrue("the project tests the order (true and old exports differ): " + line, orderMatters > 0.05);
-        assertTrue("the preview draws true layer order as the export does: " + line, mismatch < 0.03);
+        return preview;
     }
 
-    private static FaditorProject project(File film, File green, File magenta, boolean trueOrder) {
-        FaditorProject p = new FaditorProject("motion-emu-order-" + (trueOrder ? "true" : "old"));
-        Clip c = new Clip(Uri.fromFile(film), 2000);
-        c.setOutPointMs(1900);
-        c.setAudioMuted(true);
-        p.getTimeline().addClip(c);
-        p.getTimeline().addTextOverlay(picture(green, 0.25f, "below"));
-        p.getTimeline().addTextOverlay(picture(magenta, 0.75f, "above"));
+    /**
+     * The film at {@code speed} (twice, with a 400 ms dissolve on the seam, when {@code transition}),
+     * its pictures and the Invert layer covering the clips' editor span.
+     */
+    private static FaditorProject project(File film, File green, File magenta, boolean trueOrder, float speed,
+                                          boolean transition) {
+        FaditorProject p = new FaditorProject("motion-emu-order-" + (trueOrder ? "true" : "old")
+                + (speed == 1f ? "" : "-x" + speed) + (transition ? "-dissolve" : ""));
+        int clips = transition ? 2 : 1;
+        for (int i = 0; i < clips; i++) {
+            Clip c = new Clip(Uri.fromFile(film), 2000);
+            c.setOutPointMs(1900);
+            c.setAudioMuted(true);
+            c.setSpeedMultiplier(speed);
+            p.getTimeline().addClip(c);
+        }
+        if (transition) p.getTimeline().addTransition(new Transition(Transition.Type.CROSS_DISSOLVE, 400, 0));
+        long span = clips * Math.round(1900 / speed);
+        p.getTimeline().addTextOverlay(picture(green, 0.25f, "below", span));
+        p.getTimeline().addTextOverlay(picture(magenta, 0.75f, "above", span));
         AdjustmentLayer layer = new AdjustmentLayer();
         layer.setLayerId("adjustment");
         layer.setStartMs(0);
-        layer.setDurationMs(1900);
+        layer.setDurationMs(span);
         layer.getFx().add("invert");
         p.getTimeline().addAdjustmentLayer(layer);
         p.getTimeline().getOrCreateTrackFlags("below").zIndex = 1;
@@ -126,16 +225,16 @@ public final class MotionOrderParityTest {
         return p;
     }
 
-    private static TextOverlayItem picture(File f, float x, String lane) {
+    private static TextOverlayItem picture(File f, float x, String lane, long span) {
         TextOverlayItem pic = TextOverlayItem.createImage(Uri.fromFile(f).toString(), x, 0.5f, 0.4f);
         pic.setLayerId(lane);
-        pic.setTimeRange(0, 1900);
+        pic.setTimeRange(0, span);
         pic.setCenter(x, 0.5f);
         return pic;
     }
 
     /** Pause the editor at {@code ms}, as a bookmark tap does. */
-    private static void seek(FaditorEditorActivity a, long ms) {
+    static void seek(FaditorEditorActivity a, long ms) {
         try {
             Method m = FaditorEditorActivity.class.getDeclaredMethod("seekMarkerPosition", long.class);
             m.setAccessible(true);

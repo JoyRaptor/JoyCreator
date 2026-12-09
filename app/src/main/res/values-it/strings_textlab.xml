@@ -62,15 +62,6 @@
     <string name="textlab_pack_file_not_opened">il file non si è potuto aprire</string>
     <string name="textlab_pack_not_readable">non si è potuto leggere</string>
     <string name="textlab_pack_choose_folder">scegli prima la tua cartella Joy Creator (Configurazione)</string>
-    <string name="textlab_pack_kind_text_look">look per titoli</string>
-    <string name="textlab_pack_kind_vis_look">look di VisLab</string>
-    <string name="textlab_pack_kind_vis_part">parti di VisLab</string>
-    <string name="textlab_pack_kind_brush">pennelli</string>
-    <string name="textlab_pack_kind_paper">carte</string>
-    <string name="textlab_pack_kind_palette">tavolozze</string>
-    <string name="textlab_pack_kind_font">caratteri</string>
-    <string name="textlab_pack_kind_grade">correzioni colore</string>
-    <string name="textlab_pack_kind_caption_style">stili di sottotitoli</string>
     <string name="textlab_looks_own_folder">la cartella propria dell\'app (la cartella Joy Creator non era raggiungibile)</string>
     <string name="textlab_could_not_open">TextLab non si è potuto aprire.</string>
     <string name="textlab_back">Indietro</string>

@@ -347,6 +347,7 @@ public final class PartsView extends ScrollView {
 
         // which part: the body map and the path live in the panel's head (items 17, 18); the card starts with the part's own tools
         CharacterDoc.Node node = inHandId == null ? null : doc.find(inHandId);
+        if (node == null && stage == 1) node = BodyPins.torso(doc);   // Arrange with nothing taken starts on the body, as the pilot (its selection is the body zone), never an empty card
         if (node == null) {
             if (stage == 0) wholeCard(doc);                     // the whole character's card is the body's, as the pilot's (item 21)
             else column.addView(body(getContext().getString(R.string.avatar_pick_a_part)));

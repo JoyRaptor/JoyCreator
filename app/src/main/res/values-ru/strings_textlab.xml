@@ -62,15 +62,6 @@
     <string name="textlab_pack_file_not_opened">файл не удалось открыть</string>
     <string name="textlab_pack_not_readable">не удалось прочитать</string>
     <string name="textlab_pack_choose_folder">сначала выбери папку Joy Creator (Настройка)</string>
-    <string name="textlab_pack_kind_text_look">виды заголовков</string>
-    <string name="textlab_pack_kind_vis_look">виды VisLab</string>
-    <string name="textlab_pack_kind_vis_part">детали VisLab</string>
-    <string name="textlab_pack_kind_brush">кисти</string>
-    <string name="textlab_pack_kind_paper">бумаги</string>
-    <string name="textlab_pack_kind_palette">палитры</string>
-    <string name="textlab_pack_kind_font">шрифты</string>
-    <string name="textlab_pack_kind_grade">цветокоррекции</string>
-    <string name="textlab_pack_kind_caption_style">стили субтитров</string>
     <string name="textlab_looks_own_folder">собственная папка приложения (папка Joy Creator недоступна)</string>
     <string name="textlab_could_not_open">TextLab не удалось открыть.</string>
     <string name="textlab_back">Назад</string>

@@ -576,7 +576,7 @@ public final class FxLivePreviewController {
             }
         }
         // The picture-lane refusal is LaneRoute's own (pieceFallback), so the reason is reported.
-        LanePlan orderedLanes = orderedPreviewPlan(timeline);
+        LanePlan orderedLanes = orderedPreviewPlan(timeline, playheadMs);
         if (!anyBlendedViz) host.onGlOwnedVisualizers(java.util.Collections.emptySet());
         if (!anyRenders && g == null && !objectFx && !stacked && glImages.isEmpty() && !anyBlendedViz
                 && maskedImages.isEmpty() && belowBlendImages.isEmpty() && !anyBelowTextSprite && !anyCrop
@@ -703,7 +703,7 @@ public final class FxLivePreviewController {
      * in the file. The reason for a fallback goes to the host (S6: the "why" line).
      */
     @Nullable
-    private LanePlan orderedPreviewPlan(Timeline timeline) {
+    private LanePlan orderedPreviewPlan(Timeline timeline, long playheadMs) {
         if (!projectLaneOrderEnabled && debugLaneOrder == null) {
             reportOrderedFallback(null, false);
             return null;
@@ -711,7 +711,8 @@ public final class FxLivePreviewController {
         LanePlan plan = LanePlan.of(timeline);
         boolean trueOrder = debugLaneOrder != null ? "true".equals(debugLaneOrder) : host.trueLayerOrder();
         String why = com.fadcam.ui.faditor.compositor.lane.LaneRoute.fallback(timeline, plan,
-                com.fadcam.ui.faditor.compositor.lane.LaneRoute.Piece.preview(host.clipAtPlayhead()),
+                com.fadcam.ui.faditor.compositor.lane.LaneRoute.Piece.preview(host.clipAtPlayhead(),
+                        timeline.hasTransitions() && TimeMap.of(timeline).inTransitionPiece(playheadMs)),
                 trueOrder, host.spriteSheets());
         // S9: new projects start in true order, so most frames that fall back (a transition, a
         // visualizer) hold nothing whose order matters. Say so only where it would look different.
@@ -2129,20 +2130,18 @@ public final class FxLivePreviewController {
 
     @Nullable
     private static Clip clipAt(@NonNull Timeline tl, long playheadMs) {
-        long cursor = 0;
-        for (Clip c : tl.getClips()) {
-            long dur = c.hasLoopExtension() ? c.getVisualDurationMs() : c.getTrimmedDurationMs();
-            if (playheadMs >= cursor && playheadMs < cursor + dur) return c;
-            cursor += dur;
+        // STU-5 choice A: clip starts from the one rule. Inside a blend the outgoing clip still answers (its captions
+        // run to its own end, as the export draws them).
+        TimeMap m = TimeMap.of(tl);
+        for (int i = 0; i < tl.getClipCount(); i++) {
+            if (playheadMs >= m.clipEditorStartMs(i) && playheadMs < m.clipEditorEndMs(i)) return tl.getClip(i);
         }
         return null;
     }
 
     private static long clipStartMs(@NonNull Timeline tl, @NonNull Clip target) {
-        long cursor = 0;
-        for (Clip c : tl.getClips()) {
-            if (c == target) return cursor;
-            cursor += c.hasLoopExtension() ? c.getVisualDurationMs() : c.getTrimmedDurationMs();
+        for (int i = 0; i < tl.getClipCount(); i++) {
+            if (tl.getClip(i) == target) return tl.getClipStartMs(i);
         }
         return 0;
     }

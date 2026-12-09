@@ -112,6 +112,22 @@ public final class TimeMap {
         return seam >= 0 && seam < seamMs.length ? seamMs[seam] : 0L;
     }
 
+    /**
+     * True when editor moment {@code editorMs} is drawn by the export's TRANSITION piece: the last
+     * {@code T} ms of the outgoing clip's visual span, {@code [end(s) - T, end(s))}, at every seam with a
+     * transition. That holds on both clocks: end to end, the blend plays over the outgoing tail and the
+     * incoming head folds onto its end; overlapped (choice A), the incoming clip starts at {@code end(s) - T}.
+     * The preview asks this so it draws a frame the way the export's piece for that moment does (STU-7
+     * step 2, transitions per piece).
+     */
+    public boolean inTransitionPiece(long editorMs) {
+        for (int s = 0; s < seamMs.length; s++) {
+            long t = seamMs[s];
+            if (t > 0L && editorMs >= clipEndMs[s] - t && editorMs < clipEndMs[s]) return true;
+        }
+        return false;
+    }
+
     /** How much of clip {@code i}'s head the transition before it plays under the blend. */
     public long headMs(int i) { return seamMs(i - 1); }
 

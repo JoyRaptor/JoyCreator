@@ -145,8 +145,10 @@ In this order, every time:
    **No STATE row means not done.**
 3. **Your job card**: tick what you finished, write what is left, and link your handoff if you wrote one.
 4. **The roadmap row**: change the state if it changed, and the "Checked" date.
-5. **The BOARD**: remove your claim, and leave a one-line message if someone needs to know.
-6. If the owner corrected you, add the rule to [lessons.md](lessons.md).
+5. **[POINTS.md](POINTS.md)**: delete the rows you proved done, re-add the totals with a script, and add a
+   `-N` line under Changes. Found a bug or got a new ask? Add its row and a `+N` line. Zero points = ship.
+6. **The BOARD**: remove your claim, and leave a one-line message if someone needs to know.
+7. If the owner corrected you, add the rule to [lessons.md](lessons.md).
 
 ## Model tiers (to save usage)
 

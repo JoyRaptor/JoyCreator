@@ -42,10 +42,12 @@ both_ways lobby_empty
 seed_picture_project || echo "seed did not finish (shots above say where)"
 # Back out of the editor (and the Library it was opened from) until the lobby's own words are on screen.
 in_lobby() { dump back_step; python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "carry on with" | grep -qv '^0$'; }
-for _ in 1 2 3 4 5; do
+for step in 1 2 3 4 5 6 7 8; do
     in_lobby && break
+    echo "back step $step: $(adb shell dumpsys activity activities | grep -m1 -E 'mResumedActivity|topResumedActivity' | tr -d '\r')"
+    python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -6
     if ! adb shell dumpsys activity activities | grep -m1 -E "mResumedActivity|topResumedActivity" | grep -q "$PKG"; then
-        launch_app; settle 8; continue          # backed out of the app: open it again (it opens on the lobby)
+        launch_app; settle 12; continue         # backed out of the app: open it again (it opens on the lobby)
     fi
     # the editor's own way out first (its system Back is taken by the selection), then Back
     # ("Close Editor?" asks first: Close & Save)

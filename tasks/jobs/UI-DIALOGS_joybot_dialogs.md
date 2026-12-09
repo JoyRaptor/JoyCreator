@@ -19,7 +19,7 @@
 
 ## 12-08: every real route driven with the keyboard up
 
-Rows are those of [the inventory](../audits/POPUP_TEXTBOXES_20261207.md). Upright: 117 pass, 4 not reached, 1 not seen. Sideways: 109 pass, 1 fail, 4 not reached, 8 not applicable.
+Rows are those of [the inventory](../audits/POPUP_TEXTBOXES_20261207.md). Upright: 117 pass, 4 not reached, 1 not seen (12-08 later, all five taken up again below). Sideways: 109 pass, 1 fail, 4 not reached, 8 not applicable.
 Driven on the cloud emulator (phone shape); the Note 9 (Samsung keyboard, upright) sampled rows 13, 24, 74, 86, 115, 118.
 Not driven separately: row 5's To box, row 18's trim start and end, row 36's H/S/B numbers, row 33's Every Nth and Ramp.
 Shots are in `tasks/screens/dialog-keyboard-20261207/routes/`.
@@ -27,7 +27,9 @@ Shots are in `tasks/screens/dialog-keyboard-20261207/routes/`.
 **Three real faults fixed:** a sheet stayed low when Android had already scrolled to the cursor (rows 60, 62, 65, 72, 74, 75);
 the screen annotation text editor never opened the keyboard (122); AI settings kept Save and Cancel under it (118).
 
-**Still open (not keyboard-lift faults):** row 14's dead tap; row 37 and rows 15, 16, 34 in the narrow sideways transcript panel;
+**12-08 later, leftovers on the Note 9 (build d55caa26e):** rows 14, 64, 71 and 87 pass (14 and 87 needed fixes: the collapsed-label tap, and the keyboard staying up after a pop-up closed over TextLab); row 67 is not reachable by anyone (dead code). Upright is now 122 of 122 reached or explained.
+
+**Still open (not keyboard-lift faults):** row 37 and rows 15, 16, 34 in the narrow sideways transcript panel;
 export and new-project crash on the x86 emulator (FFmpegKit); Screen recording's Video Splitting switch does not save;
 wrong titles on player custom sheets (78, 81, 82); unreadable titles on annotation pop-ups (120, 121); no "Save as a recipe"
 card after an ordinary Joybot change (`JoybotAgent.java` near line 1150).
@@ -47,7 +49,7 @@ card after an ordinary Joybot change (`JoybotAgent.java` near line 1150).
 | 11 | Save caption style | PASS | PASS | `row011_up.jpg` `row011_side.jpg` |  |
 | 12 | Import caption style | PASS | PASS | `row012_up.jpg` `row012_side.jpg` |  |
 | 13 | Text shadow angle (title drawer > degrees) | PASS | PASS | `row013_up.jpg` `row013_side.jpg` `note9_row013.jpg` | Note 9 3 of 3; the earlier emulator fail was on the old build |
-| 14 | Rename paragraph (transcript rail) | NOT REACHED | NOT REACHED | `row014_up.jpg` `row014_side.jpg` | app bug: tapping a collapsed paragraph label does nothing, so the box never opens |
+| 14 | Rename paragraph (transcript rail) | PASS (fixed) | NOT REACHED | `row014_up.jpg` `note9_row014.jpg` `note9_row014_renamed.jpg` | the dead tap was `wordAt` skipping collapsed paragraphs; a collapsed label row now opens the box. Emulator run 48226323438 and Note 9: keyboard up, Cancel/OK above it, the new name shows in the label |
 | 15 | Speaker name (rail > person button) | PASS | NOT REACHED | `row015_up.jpg` `row015_side.jpg` | sideways the transcript panel is too narrow to reach it |
 | 16 | Import timestamped text (hold version chip > Import) | PASS | NOT REACHED | `row016_up.jpg` `row016_side.jpg` | sideways the transcript panel is too narrow to reach it |
 | 17 | Jump to time (time readout) | PASS | PASS | `row017_up.jpg` `row017_side.jpg` |  |
@@ -97,14 +99,14 @@ card after an ordinary Joybot change (`JoybotAgent.java` near line 1150).
 | 61 | Remote access password | PASS | PASS | `row061_up.jpg` `row061_side.jpg` |  |
 | 62 | Rename app shortcut | PASS (fixed) | PASS | `row062_up.jpg` `row062_side.jpg` `rows062_075_after.jpg` | same; 12 of 12 opens good after |
 | 63 | Custom watermark text | PASS | PASS | `row063_up.jpg` `row063_side.jpg` |  |
-| 64 | Torch custom timer | NOT REACHED | n/a | `row064_up.jpg` | needs a torch |
+| 64 | Torch custom timer | PASS | n/a | `note9_row064.jpg` | Note 9, torch on, Auto-off Timer > Custom Duration > Seconds: keyboard up, box and Apply above it |
 | 65 | Rename recording (watch screen) | PASS (fixed) | PASS | `row065_up.jpg` `row065_side.jpg` `rows060_065_072_074_after.jpg` | sheet stayed low on some opens; 14 of 14 opens good after |
 | 66 | Delete all videos (type DELETE) | PASS | PASS | `row066_up.jpg` `row066_side.jpg` |  |
-| 67 | Delete all, options sheet | NOT REACHED | n/a | `row067_up.jpg` | no code opens this screen |
+| 67 | Delete all, options sheet | NOT REACHABLE (dead code) | n/a | `row067_up.jpg` | `RecordsOptionsBottomSheet` is never created anywhere in the app (no Java, Kotlin or layout names it), so no user can open it; if it is ever wired in, re-check |
 | 68 | Delete from trash (type DELETE) | PASS | PASS | `row068_up.jpg` `row068_side.jpg` |  |
 | 69 | Empty trash (type DELETE) | PASS | PASS | `row069_up.jpg` `row069_side.jpg` |  |
 | 70 | Reset all preferences (type DELETE) | PASS | PASS | `row070_up.jpg` `row070_side.jpg` |  |
-| 71 | Dual camera PiP margin | NOT REACHED | n/a | `row071_up.jpg` | needs two cameras at once |
+| 71 | Dual camera PiP margin | PASS | n/a | `note9_row071.jpg` | Note 9: Recording > Camera video > Camera > Dual (PiP) > PiP Margin: keyboard up, OK and Cancel above it (camera setting put back to Back) |
 | 72 | Screen-record bitrate | PASS (fixed) | PASS | `row072_up.jpg` `row072_side.jpg` `rows060_065_072_074_after.jpg` | sheet stayed low on some opens; 14 of 14 opens good after |
 | 73 | Screen-record split size | PASS | PASS | `row073_up.jpg` `row073_side.jpg` |  |
 | 74 | Audio bitrate | PASS (fixed) | PASS | `row074_up.jpg` `row074_side.jpg` `rows060_065_072_074_after.jpg` `note9_row074.jpg` | same; Note 9 3 of 3 |
@@ -120,7 +122,7 @@ card after an ordinary Joybot change (`JoybotAgent.java` near line 1150).
 | 84 | Name new multi-clip project | PASS | PASS | `row084_up.jpg` `row084_side.jpg` |  |
 | 85 | TextLab: the words box | PASS | n/a | `row085_up.jpg` |  |
 | 86 | TextLab: save as a new look | PASS | n/a | `row086_up.jpg` `note9_row086.jpg` | Note 9; the emulator screen froze on TextLab |
-| 87 | TextLab: rename look | NOT SEEN | n/a | `row087_up.jpg` | same pop-up code as 86; emulator froze, its layout puts the card above the keyboard; not opened on the Note 9 |
+| 87 | TextLab: rename look | PASS (fixed) | n/a | `note9_row087.jpg` `note9_row087_keyboard_left_up_before.jpg` `note9_row087_cancel_after.jpg` | Note 9: title tap and the menu's Rename both open it with the keyboard up and the box above it. Found: after Cancel the keyboard stayed up over TextLab (its words box keeps focus); pop-ups now hide their keyboard when they close, and Cancel leaves it closed |
 | 88 | TextLab: colour hex box | PASS | n/a | `row088_up.jpg` |  |
 | 89 | VisLab: your own words | PASS | PASS | `row089_up.jpg` `row089_side.jpg` |  |
 | 90 | VisLab: save as a part | PASS | PASS | `row090_up.jpg` `row090_side.jpg` |  |

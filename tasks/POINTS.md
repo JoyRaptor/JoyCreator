@@ -15,7 +15,7 @@ the job cards, `tasks/joybrush/ROADMAP.md`, `tasks/VISLAB_ROADMAP.md`, `tasks/TE
 PROGRESS / PARITY files and `tasks/BOARD.md`. Where a card's old checklist and the roadmap row disagreed, the newer
 roadmap row won.
 
-**Total open: 749 points**
+**Total open: 747 points**
 
 | Wing | Points |
 |---|---|
@@ -28,12 +28,12 @@ roadmap row won.
 | Lobby/first-run | 39 |
 | FadCam freedom | 67 |
 | Library/files/safety | 47 |
-| App-wide UI | 62 |
+| App-wide UI | 60 |
 | Play build | 10 |
-| **Total** | **749** |
+| **Total** | **747** |
 
 **Owner (needs the owner): 75 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 674.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 672.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -331,14 +331,13 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | HYG5-b | Re-prove inherited "~" rows; fix stale rows | 3 | [HYG-5](jobs/HYG-5_state_sync.md) | worker |
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## App-wide UI (62)
+## App-wide UI (60)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | DLG-a | Dialog kit: explicit kinds and before/after shots per screen | 3 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | worker |
 | DLG-b | Resting heat shimmer (keep only if cheap) | 3 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | worker |
 | DLG-c | Glass look on Android 12+; Joybot at 104 dp | 2 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | worker |
-| DLG-d | Sideways transcript panel; row 14 dead tap | 2 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | worker |
 | DLG-e | Owner's Note 9 look at the dialogs | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | owner |
 | TAB-a | VisLab moving look on a real tablet; two bottom panels on an upright tablet | 2 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
 | TAB-b | Layer column floating anywhere | 3 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
@@ -394,3 +393,4 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 - 2026-12-08 STU-5h markers do not move with the overlap migration: +1
 - 2026-12-08 DLG-d: the sideways transcript drawer half landed (Note 9 agent pass); row stays for the row 14 dead tap
 - 2026-12-08 TX-a TEXT-1 finish landed after its Note 9 pass (lobby card, Studio Look row, pack count, Joybot by the menu): -2; TX-b wrong name on Save rechecked on the Note 9, the Library card part stays: -1
+- 2026-12-08 DLG-d row 14 dead tap fixed (collapsed paragraph label opens its rename box), Note 9 proved: -2

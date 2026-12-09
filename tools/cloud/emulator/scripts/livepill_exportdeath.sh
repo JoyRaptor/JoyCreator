@@ -29,9 +29,9 @@ seed_picture_project || { say "FAIL setup: no picture project"; exit 0; }
 settle 3; shot project
 
 # 1. start an export, freeze its process once some progress has been sent
-tap_text "Export" || tap 953 47
-settle 3; shot export_sheet
-tap_text "=Export" || tap_text "Export video" || tap_text "Start export"
+tap 953 47   # the export icon (top bar, right of the title); a text match landed on the lobby (run 48394165058)
+settle 4; shot export_sheet; texts export_sheet 50
+tap_text "=Export" || tap_text "Export video" || tap_text "Start export" || tap_text "=Save"
 PID=""
 for i in $(seq 1 40); do PID=$(expid); [ -n "$PID" ] && break; sleep 0.5; done
 [ -n "$PID" ] || { say "FAIL setup: no :export process"; texts no_export 40; exit 0; }

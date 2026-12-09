@@ -1360,4 +1360,4 @@ When the owner asks to conserve review credits, keep concurrency small, checkpoi
 
 - A `for ... until free` loop that times out falls through to the next command. Chained with `;`, the phone script then ran
   while another worker held the Note 9 (and force-stopped the app under their check). Gate the run on the claim itself:
-  `phone.ps1 claim X ... && run`, and check that `who` names you. For long checks, use the queue (`C:\Temp\phone-queue`): its runner holds the lock.
+  run only when `phone.ps1 holds` exits 0 for your holder name (it prints REFUSED and exits 3 otherwise). Wrap the run so a failed claim sends nothing to the phone. For long checks, use the queue (`C:\Temp\phone-queue`): its runner holds the lock.

@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 852 points**
+**Total open: 851 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 59 |
+| Studio | 58 |
 | JoyBrush | 202 |
 | VisLab | 26 |
 | TextLab | 22 |
@@ -34,14 +34,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 57 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 192 |
-| **Total** | **852** |
+| **Total** | **851** |
 
 **Owner (needs the owner): 79 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 773.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 772.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (59)
+## Studio (58)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -70,9 +70,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-7c | Motion blur 20-shot blind A/B, help topic, Joybot tip, STATE row | 3 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7d | Owner looks #1 and #2 at motion blur defaults | 2 | [STU-7](jobs/STU-7_motion_blur.md) | owner |
 | STU-7k | Owed after the rush: Note 9 playing timing of the 720p working size for a playing blurred 1080p clip (STU-7j) | 1 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
-| STU-7g | True layer order: waveforms, animated titles and sprites live | 3 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7l | Owed after the rush: Note 9 look at two PiPs and a looped clip in true order (STU-7f); ping-pong and still loops still use the old order | 1 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7h | Owner look at true layer order | 1 | [STU-7](jobs/STU-7_motion_blur.md) | owner |
+| STU-7g | True layer order: per-letter animated titles, waveforms and sprites with presets still use the old order (styled titles done 12-09) | 2 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | UI-TOPBAR | Note 9 sideways look of the top bar in the play row; side drawers on a tablet | 2 | [UI-TOPBAR](jobs/UI-TOPBAR_studio_top_bar_in_play_row.md) | worker |
 | S12 | Owner tries the Studio transitions and VisLab's 16 effects in Studio, signs off or names bad ones | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
@@ -494,3 +494,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-09 W1-P057 Send as GIF added beside the big clip preview (cloud emulator 7/7: 240 px, loops, ping-pong holds as frame delays); points stay for the Note 9 look of the preview: 0
 - 2026-12-09 DR2-e search palette (swipe down or magnifier: rooms, settings, your work, actions) and hold-to-fan floor words landed, live strip now hears AI and transcribe: cloud emulator runs 48389485659 + 48412910091 (palette rows readable over a dimmed lobby), 57 host checks with planted faults: -6; 2 left for the strip pills and a real phone
 - 2026-12-09 STU-1n a dead export process now reads "did not finish" with Retry in the editor and on the Library pill (ExportDeathTest, fails first): -2; STU-1o transition add/remove/change and undo/redo refresh the editor's total (TransitionTotalTest, fails first): -1; STU-1p their Note 9 look, owed after the rush: +1
+- 2026-12-09 STU-7g part: titles with an outline, glow or shadow draw in true order (emulator failed first, Studio CI 195/195); row re-scored for the rest: -1

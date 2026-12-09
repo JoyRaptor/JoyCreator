@@ -7,6 +7,11 @@
 
 
 
+
+## 12-09 night: STU-7g part LANDED, styled titles in true order
+- Titles with an outline, glow or shadow now draw in True layer order (they dropped the project back to the old order). The title raster leaves room for the decoration (`RigidTitleRaster.decorReachPx`). Still on the old order: per-letter animated titles, waveforms, sprites with presets (rest of STU-7g).
+- Proof: emulator `MotionOrderParityTest` styled-title case (failed first on a test-only branch), PC `lane`, Studio CI. Owed after the rush: Note 9 look.
+
 ## 12-09 night: STU-7f LANDED, two PiPs and loops in true order
 - Two or more picture-in-pictures now draw in True layer order (the second one used to drop the whole project back to the old order). The export already bound one blend per PiP; the preview one rung per visible PiP; only the shared rule refused. Code: `compositor/lane/LaneRoute.planFallback`.
 - A clip with a NORMAL loop draws in true order in its repeats too. Ping-pong and still loops keep the old order until they have their own proof.

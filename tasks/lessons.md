@@ -1355,3 +1355,9 @@ When the owner asks to conserve review credits, keep concurrency small, checkpoi
 - Heavy screens (TextLab, tablet, VisLab) can stall the cloud emulator's graphics (`dequeueBuffer failed -110`): every later
   screenshot is the same picture, status clock included. Before calling a layout failure, compare the clock and the view dump,
   and settle it on the Note 9.
+
+## 2026-12-09: a wait-for-the-phone loop must stop when the claim fails
+
+- A `for ... until free` loop that times out falls through to the next command. Chained with `;`, the phone script then ran
+  while another worker held the Note 9 (and force-stopped the app under their check). Gate the run on the claim itself:
+  run only when `phone.ps1 holds` exits 0 for your holder name (it prints REFUSED and exits 3 otherwise). Wrap the run so a failed claim sends nothing to the phone. For long checks, use the queue (`C:\Temp\phone-queue`): its runner holds the lock.

@@ -856,10 +856,10 @@ public class ScreenRecordingService extends Service {
                 case "timestamp":
                     return timestamp + customLine;
                 case "badge_fadcam":
-                    return "Recorded by Joy Creator" + customLine;
+                    return ScreenRecordingService.this.getString(R.string.watermark_recorded_by) + customLine;
                 case "timestamp_fadcam":
                 default:
-                    return "Recorded by Joy Creator - " + timestamp + customLine;
+                    return ScreenRecordingService.this.getString(R.string.watermark_recorded_by) + " - " + timestamp + customLine;
             }
         };
     }

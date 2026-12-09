@@ -711,4 +711,30 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <!-- lane K -->
     <string name="avatar_show_lids">Show the lids</string>
     <string name="avatar_hover_show_lids">See the invisible lids as shapes, to check where they sit</string>
+    <!-- P054: the shareable character file -->
+    <string name="avatar_hover_share">Share: send this character as one file, with its pictures and settings inside</string>
+    <string name="avatar_card_share">Share</string>
+    <string name="avatar_share_packing">Packing the character into one file…</string>
+    <string name="avatar_share_failed">The character could not be packed into a file. Nothing was sent.</string>
+    <string name="avatar_share_title">Send the character</string>
+    <!-- P048: lip calibration -->
+    <string name="avatar_lipcal">Lip match</string>
+    <string name="avatar_hover_lipcal">Say Ah, Ee, Oo and Ss once: the mouth then matches your voice better</string>
+    <string name="avatar_hover_lipcal_bar">How much of this sound the phone has heard</string>
+    <string name="avatar_lipcal_title">Match the mouth to your voice</string>
+    <string name="avatar_lipcal_step">Sound %1$d of %2$d</string>
+    <string name="avatar_lipcal_say_0">Ahh</string>
+    <string name="avatar_lipcal_say_1">Eee</string>
+    <string name="avatar_lipcal_say_2">Ooo</string>
+    <string name="avatar_lipcal_say_3">Sss</string>
+    <string name="avatar_lipcal_like_0">As in father</string>
+    <string name="avatar_lipcal_like_1">As in see</string>
+    <string name="avatar_lipcal_like_2">As in boot</string>
+    <string name="avatar_lipcal_like_3">As in sun, long and hissing</string>
+    <string name="avatar_lipcal_hint">Say it clearly and keep going for about a second. Take a breath between sounds.</string>
+    <string name="avatar_lipcal_again">That sounded like the last one. Take a breath, then say this one again.</string>
+    <string name="avatar_lipcal_standard">Standard lips</string>
+    <string name="avatar_lipcal_done">Done. The mouth now follows your voice.</string>
+    <string name="avatar_lipcal_cleared">Back to the standard lips.</string>
+    <string name="avatar_lipcal_nomic">The microphone is not available, so the lips could not be matched.</string>
 </resources>

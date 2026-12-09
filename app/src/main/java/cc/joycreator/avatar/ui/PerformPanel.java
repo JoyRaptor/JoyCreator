@@ -41,6 +41,11 @@ public final class PerformPanel extends LinearLayout {
     public interface Host {
         Inputs inputs();
 
+        /** The panel's head (Motion puts its section shortcuts there); null when the host has none. */
+        default MapHeader panelHead() {
+            return null;
+        }
+
         /** Red dot: starts a pass, or ends it (the room keeps the take as one undo step). */
         void toggleRecord();
 
@@ -137,6 +142,10 @@ public final class PerformPanel extends LinearLayout {
 
         /** The Mic chip: lip-sync to the microphone (asks for the permission the first time). */
         void toggleMic();
+
+        /** The Lip match chip (P048): say Ah, Ee, Oo and Ss and the mouth shapes follow your voice. */
+        default void lipCalibrate() {
+        }
 
         /** The Voice file chip: pick a sound file; it plays and the mouth talks to it (the same lip-sync as Studio's). */
         default void voiceFile() {
@@ -336,6 +345,7 @@ public final class PerformPanel extends LinearLayout {
         ChipWrap voice = new ChipWrap(c, px(6));
         micChip = RoomChip.icon(chip(c, c.getString(R.string.avatar_mic), c.getString(R.string.avatar_hover_mic), v -> host.toggleMic()), R.drawable.av_ic_mic);
         voice.addView(micChip);
+        voice.addView(chip(c, c.getString(R.string.avatar_lipcal), c.getString(R.string.avatar_hover_lipcal), v -> host.lipCalibrate()));   // P048: say Ah, Ee, Oo, Ss
         voice.addView(RoomChip.icon(chip(c, c.getString(R.string.avatar_voice_file), c.getString(R.string.avatar_hover_voice_file), v -> host.voiceFile()), R.drawable.av_ic_note));
         faceChip = RoomChip.icon(chip(c, c.getString(R.string.avatar_face), c.getString(R.string.avatar_hover_face_cycle), v -> host.toggleFace()), R.drawable.av_ic_cam);
         faceWords = R.string.avatar_face;                               // (a new chip: its words follow the mode from the next paint)
@@ -530,7 +540,31 @@ public final class PerformPanel extends LinearLayout {
         refreshSettings(doc);
         paintChips();
         if (faceSheet != null && faceSheet.isOpen()) faceSheet.rebuild();
+        if (!takeBar) motionJumps();
         if (newStage) post(this::toTop);
+    }
+
+    /** Motion's section titles as shortcuts under the stage tabs, as the pilot's four-way row (Your face, Breathing, Shrug...). */
+    private void motionJumps() {
+        MapHeader head = host.panelHead();
+        if (head == null) return;
+        java.util.List<TextView> found = new ArrayList<>();
+        collectSections(column, found);
+        head.jumps(found, label -> {
+            android.graphics.Rect r = new android.graphics.Rect();
+            label.getDrawingRect(r);
+            scroll.offsetDescendantRectToMyCoords(label, r);
+            scroll.smoothScrollTo(0, Math.max(0, r.top - px(4)));
+        });
+    }
+
+    private static void collectSections(ViewGroup g, java.util.List<TextView> out) {
+        for (int i = 0; i < g.getChildCount(); i++) {
+            View v = g.getChildAt(i);
+            if (v instanceof TextView && Boolean.TRUE.equals(v.getTag(R.id.avatar_section_start))) out.add((TextView) v);
+            else if (v instanceof CardColumns) collectSections((ViewGroup) v, out);
+            else if (v instanceof LinearLayout && ((LinearLayout) v).getOrientation() == LinearLayout.VERTICAL && v.getTag(R.id.avatar_section_start) == null) collectSections((ViewGroup) v, out);
+        }
     }
 
     /** Hold to talk's height (the pilot's .talk: 52 px). */

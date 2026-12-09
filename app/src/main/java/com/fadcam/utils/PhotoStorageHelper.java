@@ -244,7 +244,7 @@ public final class PhotoStorageHelper {
     ) {
         Bitmap working = source;
         if (applyWatermarkFromPreferences) {
-            String watermarkText = buildWatermarkText(prefs, extraWatermarkData);
+            String watermarkText = buildWatermarkText(context, prefs, extraWatermarkData);
             if (!watermarkText.isEmpty()) {
                 Bitmap watermarked = applyWatermark(context, working, watermarkText);
                 if (watermarked != null) {
@@ -258,7 +258,7 @@ public final class PhotoStorageHelper {
         return working;
     }
 
-    private static String buildWatermarkText(@Nullable SharedPreferencesManager prefs, @Nullable String extraWatermarkData) {
+    private static String buildWatermarkText(@NonNull Context context, @Nullable SharedPreferencesManager prefs, @Nullable String extraWatermarkData) {
         if (prefs == null) {
             return "";
         }
@@ -295,14 +295,14 @@ public final class PhotoStorageHelper {
         String base;
         switch (option) {
             case "badge_fadcam":
-                base = "Captured by Joy Creator" + customLine;
+                base = context.getString(R.string.watermark_captured_by) + customLine;
                 break;
             case "timestamp":
                 base = timestamp + timezoneSuffix + customLine;
                 break;
             case "timestamp_fadcam":
             default:
-                base = "Captured by Joy Creator - " + timestamp + timezoneSuffix + customLine;
+                base = context.getString(R.string.watermark_captured_by) + " - " + timestamp + timezoneSuffix + customLine;
                 break;
         }
 

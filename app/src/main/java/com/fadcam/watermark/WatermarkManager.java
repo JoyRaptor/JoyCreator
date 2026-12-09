@@ -1,5 +1,7 @@
 package com.fadcam.watermark;
 
+import com.fadcam.R;
+
 import android.content.Context;
 import android.location.Location;
 
@@ -157,11 +159,11 @@ public class WatermarkManager implements WatermarkInfoProvider {
         String finalText;
         switch (watermarkOption) {
             case "timestamp_fadcam":
-                finalText = "Captured by Joy Creator - " + getCurrentTimestamp() + getTimezoneSuffix()
+                finalText = context.getString(R.string.watermark_captured_by) + " - " + getCurrentTimestamp() + getTimezoneSuffix()
                         + locationText + customTextLine;
                 break;
             case "badge_fadcam":
-                finalText = "Captured by Joy Creator" + customTextLine;
+                finalText = context.getString(R.string.watermark_captured_by) + customTextLine;
                 break;
             case "timestamp":
                 finalText = getCurrentTimestamp() + getTimezoneSuffix() + locationText + customTextLine;
@@ -170,7 +172,7 @@ public class WatermarkManager implements WatermarkInfoProvider {
                 finalText = "";
                 break;
             default:
-                finalText = "Captured by Joy Creator - " + getCurrentTimestamp() + getTimezoneSuffix()
+                finalText = context.getString(R.string.watermark_captured_by) + " - " + getCurrentTimestamp() + getTimezoneSuffix()
                         + locationText + customTextLine;
         }
 

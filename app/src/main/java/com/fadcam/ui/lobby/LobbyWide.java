@@ -29,8 +29,11 @@ final class LobbyWide {
     private static final int LEFT_MAX_DP = 560;
     private static final float LEFT_SHARE = 0.42f;
     private static final int GAP_DP = 28;
-    /** Six New chips at about the Note 9's width each (82dp) plus the row's gutters. */
-    private static final int LEFT_MIN_DP = 520;
+    /**
+     * Six New chips with room for their words beside the lean (89dp each) plus the row's gutters: at 520 a tablet held
+     * upright clipped "Recording" and "Character" into the slant (cloud emulator, 12-09).
+     */
+    private static final int LEFT_MIN_DP = 560;
     /** What the right column (Library, recent work, Joybot's line) keeps at least. */
     private static final int RIGHT_MIN_DP = 300;
     /** Between the New row and the floor words on a wide window. */

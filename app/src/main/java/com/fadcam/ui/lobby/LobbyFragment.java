@@ -1668,6 +1668,19 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
      * The kind a card counts as when the row gives each kind a slot: projects, drawings, sheets, characters, VisLab
      * looks and TextLab looks each their own; every recording, export and picture shares one.
      */
+    /** The room icon a picture-less card's stand-in wears, or 0 for kinds that always have a picture. */
+    @androidx.annotation.DrawableRes
+    private static int placeholderIcon(Kind k) {
+        switch (k) {
+            case LOOK:      return com.fadcam.studiokit.R.drawable.ic_room_vislab;
+            case TEXT_LOOK: return com.fadcam.studiokit.R.drawable.ic_room_textlab;
+            case SHEET:     return com.fadcam.studiokit.R.drawable.ic_room_spritelab;
+            case CHARACTER: return com.fadcam.studiokit.R.drawable.ic_room_avatar;
+            case PROJECT:   return com.fadcam.studiokit.R.drawable.ic_room_studio;
+            default:        return 0;
+        }
+    }
+
     private static Kind slotOf(Kind k) {
         switch (k) {
             case PROJECT: case DRAWING: case SHEET: case CHARACTER: case LOOK: case TEXT_LOOK: return k;
@@ -1765,6 +1778,13 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         ImageView thumb = new ImageView(requireContext());
         thumb.setScaleType(ImageView.ScaleType.CENTER_CROP);
         thumb.setBackgroundColor(Studio.LANE_B);
+        // DR2-c: a VisLab look keeps no picture of its own in the folder, so its card was an empty grey box. A card
+        // with no picture shows the room's designed stand-in (the hero's), which a real picture replaces if one lands.
+        if (item.thumbUri == null || item.thumbUri.isEmpty()) {
+            int icon = placeholderIcon(item.kind);
+            if (icon != 0) thumb.setImageDrawable(new LobbyHeroPlaceholder(item.gradA, item.gradB,
+                    androidx.core.content.ContextCompat.getDrawable(requireContext(), icon)));
+        }
         if (item.sheet != null) loadSheetInto(thumb, item.thumbUri, item.sheet);
         else loadThumbInto(thumb, item.thumbUri);
         thumbWrap.addView(thumb, new FrameLayout.LayoutParams(

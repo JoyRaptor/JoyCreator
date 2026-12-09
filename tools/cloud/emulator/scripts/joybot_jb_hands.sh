@@ -155,6 +155,7 @@ call("cut_out_picture", {"item": "Logo test"}, expect="Cut out", name="logo_cut_
 call("joybrush_place_picture", {"item": "Logo test cut out", "place": "55,55 40,40"}, expect=["new layer", "still selected"], name="place_cut_out")
 call("joybrush_place_picture", {"item": "no such picture zz"}, expect="Nothing in the Library is called", name="place_refused")
 call("joybrush_select", {"lines": ["move 0,-5", "none"]}, name="place_settle")
+call("joybrush_layers", {"lines": ["select Logo"]}, expect="Logo", name="back_to_logo")
 shot("placed")
 call("joybrush_draw", {"shapes": ["svg M 10 10 L 20"]}, expect="missing a number", name="logo_bad_path")
 call("joybrush_select", {"lines": ["last 9"]}, expect="newest 5 lines", name="logo_lines")

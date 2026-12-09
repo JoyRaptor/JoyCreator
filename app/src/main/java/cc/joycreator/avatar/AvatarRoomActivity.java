@@ -632,7 +632,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         topNameBox.setContentDescription(characterName() + ". " + s);
     }
 
-    private TextView pickTool, onionTool, holdTool, heldChip;
+    private TextView pickTool, lookTool, onionTool, holdTool, flipTool, heldChip;
     private cc.joycreator.avatar.ui.StageFoot stageFoot;
     /** Hold this pose: the living pose kept as it was (null = not held). Onion skin: on or off. */
     private cc.joycreator.avatar.solve.Signals heldPose;
@@ -646,9 +646,9 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         TextView fit = roundButton("center_focus_strong", getString(R.string.avatar_hover_fit));
         fit.setBackground(veil());
         fit.setOnClickListener(v -> stage.fitToHand());
-        TextView look = roundButton("highlight", getString(R.string.avatar_hover_look));
-        look.setBackground(veil());
-        look.setOnClickListener(v -> {
+        lookTool = roundButton("highlight", getString(R.string.avatar_hover_look));
+        lookTool.setBackground(veil());
+        lookTool.setOnClickListener(v -> {
             int i = stage.cycleLook();
             JoyToast.makeText(this, getResources().getStringArray(R.array.avatar_looks)[i], Toast.LENGTH_SHORT).show();
         });
@@ -669,10 +669,17 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(RoomLook.TOP_BUTTON_DP), px(RoomLook.TOP_BUTTON_DP));
         lp.bottomMargin = px(6);                                    // (#tools: 34 dp round, 6 dp apart)
         col.addView(fit, lp);
-        col.addView(look, lp);
+        col.addView(lookTool, lp);
         col.addView(pickTool, lp);
         col.addView(onionTool, lp);
+        flipTool = roundButton("flip", getString(R.string.avatar_hover_flip));   // AVA-p: the pilot's Perform column ends with Flip ("Turn the whole character around")
+        flipTool.setBackground(veil());
+        flipTool.setOnClickListener(v -> {
+            inputs.setFlip(!inputs.flip());
+            paintStageAids();
+        });
         col.addView(holdTool, lp);
+        col.addView(flipTool, lp);
         paintStageAids();
         return col;
     }
@@ -704,7 +711,12 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     /** Onion skin belongs to Set up and Arrange; Hold this pose to Motion and Perform (and stays while a pose is held, so it can be let go). */
     private void paintStageAids() {
         if (onionTool == null) return;
-        onionTool.setVisibility(stageIndex < 2 ? View.VISIBLE : View.GONE);
+        // AVA-p: as the pilot's column, Set up and Arrange have the selection tools (look, pick a piece, onion skin), Motion and Perform only
+        // Fit and Hold (the selection is not shown there, so its look and pick did nothing), and Perform adds Flip
+        lookTool.setVisibility(cc.joycreator.avatar.ui.StageTools.look(stageIndex) ? View.VISIBLE : View.GONE);
+        pickTool.setVisibility(cc.joycreator.avatar.ui.StageTools.pick(stageIndex) ? View.VISIBLE : View.GONE);
+        flipTool.setVisibility(cc.joycreator.avatar.ui.StageTools.flip(stageIndex) ? View.VISIBLE : View.GONE);
+        onionTool.setVisibility(cc.joycreator.avatar.ui.StageTools.onion(stageIndex) ? View.VISIBLE : View.GONE);
         holdTool.setVisibility(stageIndex >= 2 || heldPose != null ? View.VISIBLE : View.GONE);
         paintAid(onionTool, onionOn);
         paintAid(holdTool, heldPose != null);

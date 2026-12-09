@@ -62,8 +62,40 @@ public class CaptureTriggerTest {
         check(feed(c, sound(60), 150, 3000) == TransitionAction.NONE, "and nothing after it");
 
         // ---- sensitivity: the same soft sound
-        check(feed(new SoundTrigger(20, 2000), sound(600), 100, 2100) == TransitionAction.NONE, "low sensitivity ignores a soft sound");
-        check(feed(new SoundTrigger(90, 2000), sound(600), 100, 2100) == TransitionAction.START_RECORDING, "high sensitivity hears it");
+        SoundTrigger low = new SoundTrigger(20, 2000);
+        feed(low, sound(60), 0, 2000);
+        check(feed(low, sound(600), 2050, 4000) == TransitionAction.NONE, "low sensitivity ignores a soft sound");
+        SoundTrigger high = new SoundTrigger(90, 2000);
+        feed(high, sound(60), 0, 2000);
+        check(feed(high, sound(600), 2050, 4000) == TransitionAction.START_RECORDING, "high sensitivity hears it");
+
+        // ---- FLD-c (Note 9, 12-05): a living room hums at about -44 dB; at the default sensitivity 80 the old
+        // fixed line heard that hum as sound, so a take started on nothing and never paused. It learns the room now.
+        byte[] room = sound(206);            // -44 dB
+        byte[] voice = sound(3000);          // -21 dB
+        SoundTrigger home = new SoundTrigger(80, 2000);
+        check(feed(home, room, 50, 6000) == TransitionAction.NONE, "a -44 dB room starts nothing at sensitivity 80");
+        check(feed(home, voice, 6050, 7500) == TransitionAction.START_RECORDING, "talking over that room starts it");
+        check(feed(home, room, 7550, 12000) == TransitionAction.STOP_RECORDING, "back to the room's hum stops it");
+        check(feed(home, voice, 12050, 14000) == TransitionAction.START_RECORDING, "and the next word starts it again");
+
+        // Pressed record while someone was already talking: that talk is taken as the room at first, then the
+        // real quiet teaches it better, and the next sound is heard.
+        SoundTrigger busy = new SoundTrigger(80, 2000);
+        feed(busy, voice, 50, 2000);
+        check(feed(busy, room, 2050, 5000) == TransitionAction.NONE, "the quiet after the first talk starts nothing");
+        check(feed(busy, voice, 5050, 7000) == TransitionAction.START_RECORDING, "the next talk is heard");
+
+        // A fan switched on while waiting becomes part of the room instead of a recording.
+        SoundTrigger fan = new SoundTrigger(80, 2000);
+        feed(fan, sound(60), 50, 3000);
+        byte[] fanHum = sound(250);          // a soft steady hum, about -42 dB
+        TransitionAction first = feed(fan, fanHum, 3050, 4000);
+        long quietAfter = 0;
+        for (long now = 4050; now <= 90000; now += 50) {
+            if (fan.onPcm(fanHum, fanHum.length, now) == TransitionAction.STOP_RECORDING) quietAfter = now;
+        }
+        check(first == TransitionAction.NONE || quietAfter > 0, "a steady fan is learned as room within a minute and a half");
 
         System.out.println("CaptureTriggerTest: " + passes + " passed, " + fails + " failed");
         System.exit(fails > 0 ? 1 : 0);

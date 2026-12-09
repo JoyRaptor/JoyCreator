@@ -22,8 +22,14 @@ public final class RigidTextureShutterPass {
      * TAP_PROGRAMS), so the preview never compiles or runs the export's 48-tap program. Copies
      * (Both) and Mix's sharp tap come out of it; the smear gets the rest. Note 9 timing, 11-27:
      * ~0.4 ms a tap at 1080p; 11 smear taps showed stepped copies on a long swing.
+     *
+     * <p>STU-7i, Note 9 12-09 (variants interleaved, 720p, the §8 gate's size): the 24-tap program
+     * added 5.4-6.9 ms over a sharp frame, past the 5 ms gate; a real 16-tap program adds 3.1-3.8
+     * ms and its picture is within 4-7 levels of the 24-tap one (12 taps: 1.6-2.1 ms but 9-20
+     * levels, the stepped look). Program size is the cost on this GPU, so the preview gets its own
+     * 16-tap program (RigidShutterPlan TAP_PROGRAMS), not 16 taps padded into the 24-tap one.</p>
      */
-    public static final int PREVIEW_TAPS = 24;
+    public static final int PREVIEW_TAPS = 16;
 
     public static final String VERTEX_SHADER =
             "#version 100\n"
@@ -54,6 +60,15 @@ public final class RigidTextureShutterPass {
                                         int width, int height) {
         return plan(controls, sampler, timeUs, periodUs, breaks, MotionBreaks.none(), width, height,
                 previewSmearTaps(controls));
+    }
+
+    /** {@link #planPreview} with another tap budget, for the timing test's comparisons. */
+    public static RigidShutterPlan planPreview(MotionShutter.Controls controls, ItemMotionSampler sampler,
+                                               long timeUs, long periodUs, MotionBreaks breaks,
+                                               int width, int height, int previewTaps) {
+        int reserve = controls == null ? 0 : PREVIEW_TAPS - previewSmearTaps(controls);
+        return plan(controls, sampler, timeUs, periodUs, breaks, MotionBreaks.none(), width, height,
+                Math.max(2, previewTaps - reserve));
     }
 
     /** {@link #PREVIEW_TAPS} less what Both's copies and Mix's sharp tap need. */

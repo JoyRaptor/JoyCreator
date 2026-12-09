@@ -241,11 +241,10 @@ public class BatchMediaActionService extends Service {
 
             String displayName = getDisplayName(inputUri);
             String baseName = stripExtension(displayName == null ? ("video_" + index + ".mp4") : displayName);
-            String outputName = Constants.RECORDING_FILE_PREFIX_FADITOR_STANDARD
-                    + baseName
-                    + "_"
-                    + timestampSuffix()
-                    + ".mp4";
+            // "Converted 2026-12-09 11.30.mp4" (FR2-b; Faditor_Std_ names are only read now).
+            String outputName = com.fadcam.joyfolder.ReadableNames.recording(
+                    RecordingStoragePaths.JoyKind.CONVERTED.label, System.currentTimeMillis(),
+                    java.util.TimeZone.getDefault(), ".mp4");
 
             outputTarget = resolveOutputTarget(task, outputName);
             if (outputTarget == null) return ProcessResult.failed();
@@ -306,9 +305,9 @@ public class BatchMediaActionService extends Service {
                 return new MergeResult(false, skippedCount);
             }
 
-            String outputName = Constants.RECORDING_FILE_PREFIX_FADITOR_MERGE
-                    + timestampSuffix()
-                    + ".mp4";
+            String outputName = com.fadcam.joyfolder.ReadableNames.recording(
+                    RecordingStoragePaths.JoyKind.MERGED.label, System.currentTimeMillis(),
+                    java.util.TimeZone.getDefault(), ".mp4");
             outputTarget = resolveOutputTarget(task, outputName);
             if (outputTarget == null) return new MergeResult(false, skippedCount);
 

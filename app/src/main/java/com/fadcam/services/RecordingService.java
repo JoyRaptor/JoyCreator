@@ -5421,6 +5421,13 @@ public class RecordingService extends Service {
                 : sharedPreferencesManager.getStorageMode();
     }
 
+    /** What this camera recording is called: Stream, Front camera or Camera (FR2-b readable names). */
+    private com.fadcam.utils.RecordingStoragePaths.JoyKind recordingKind(boolean isStreamAndSave) {
+        if (isStreamAndSave) return com.fadcam.utils.RecordingStoragePaths.JoyKind.STREAM;
+        return recordingSessionCameraSource == RecordingStoragePaths.CameraSource.FRONT
+                ? com.fadcam.utils.RecordingStoragePaths.JoyKind.FRONT_CAMERA : com.fadcam.utils.RecordingStoragePaths.JoyKind.CAMERA;
+    }
+
     private File createNextSegmentOutputFile(int nextSegmentNumber) {
         String storageMode = effectiveStorageMode();
         
@@ -5429,8 +5436,7 @@ public class RecordingService extends Service {
         com.fadcam.streaming.RemoteStreamManager.StreamingMode streamingMode = 
             com.fadcam.streaming.RemoteStreamManager.getInstance().getStreamingMode();
         boolean isStreamAndSave = isStreamingActive && (streamingMode == com.fadcam.streaming.RemoteStreamManager.StreamingMode.STREAM_AND_SAVE);
-        String filenamePrefix = isStreamAndSave ? "Stream_" : Constants.RECORDING_DIRECTORY + "_";
-        
+
         if (SharedPreferencesManager.STORAGE_MODE_CUSTOM.equals(storageMode)) {
             // SAF/DocumentFile mode
             String customUriString = sharedPreferencesManager.getCustomStorageUri();
@@ -5443,10 +5449,8 @@ public class RecordingService extends Service {
                 FLog.e(TAG, "createNextSegmentOutputFile: Cannot write to selected custom directory");
                 return null;
             }
-            String timestamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(new Date());
-            String segmentSuffix = String.format(Locale.US, "_part%d", nextSegmentNumber);
-            String baseFilename = filenamePrefix + timestamp + segmentSuffix + "."
-                    + Constants.RECORDING_FILE_EXTENSION;
+            String baseFilename = RecordingStoragePaths.recordingName(this, customUriString,
+                    recordingKind(isStreamAndSave), nextSegmentNumber, "." + Constants.RECORDING_FILE_EXTENSION);
             DocumentFile nextDocFile = pickedDir.createFile("video/" + Constants.RECORDING_FILE_EXTENSION,
                     baseFilename);
             if (nextDocFile == null || !nextDocFile.exists()) {
@@ -5470,10 +5474,8 @@ public class RecordingService extends Service {
             return null;
         } else {
             // Internal storage mode - Use same directory and naming as first segment
-            String timestamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(new Date());
-            String segmentSuffix = String.format(Locale.US, "_part%d", nextSegmentNumber);
-            String baseFilename = filenamePrefix + timestamp + segmentSuffix + "."
-                    + Constants.RECORDING_FILE_EXTENSION;
+            String baseFilename = RecordingStoragePaths.recordingName(this, null,
+                    recordingKind(isStreamAndSave), nextSegmentNumber, "." + Constants.RECORDING_FILE_EXTENSION);
 
             // Use the same directory as the first segment (app's external files directory)
             File videoDir = resolveInternalRecordingVideoDir(isStreamAndSave);
@@ -5484,7 +5486,7 @@ public class RecordingService extends Service {
             }
 
             // Create the file directly in the final directory
-            File nextFile = new File(videoDir, baseFilename);
+            File nextFile = com.fadcam.ui.faditor.export.ExportNames.freeFile(videoDir, baseFilename);
             FLog.i(TAG, "Next segment file created: " + nextFile.getAbsolutePath());
             return nextFile;
         }
@@ -6313,24 +6315,20 @@ public class RecordingService extends Service {
     
     // Add this helper method for OpenGL pipeline direct output
     private File getFinalOutputFile() {
-        String timestamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(new Date());
-        String segmentSuffix = ""; // No segment number for the initial file
-        
         // Use "Stream_" prefix only if streaming is actually enabled (server running)
         boolean isStreamingActive = com.fadcam.streaming.RemoteStreamManager.getInstance().isStreamingEnabled();
         com.fadcam.streaming.RemoteStreamManager.StreamingMode streamingMode = 
             com.fadcam.streaming.RemoteStreamManager.getInstance().getStreamingMode();
         boolean isStreamAndSave = isStreamingActive && (streamingMode == com.fadcam.streaming.RemoteStreamManager.StreamingMode.STREAM_AND_SAVE);
-        String filenamePrefix = isStreamAndSave ? "Stream_" : Constants.RECORDING_DIRECTORY + "_";
-        String baseFilename = filenamePrefix + timestamp + segmentSuffix + "."
-                + Constants.RECORDING_FILE_EXTENSION;
+        String baseFilename = RecordingStoragePaths.recordingName(this, null, recordingKind(isStreamAndSave), 0,
+                "." + Constants.RECORDING_FILE_EXTENSION);
         File videoDir = resolveInternalRecordingVideoDir(isStreamAndSave);
         if (videoDir == null) {
             FLog.e(TAG, "Cannot create internal recording directory for active session");
             JoyToast.error(this, getString(R.string.toast_create_storage_dir_error), Toast.LENGTH_LONG).show();
             return null;
         }
-        return new File(videoDir, baseFilename);
+        return com.fadcam.ui.faditor.export.ExportNames.freeFile(videoDir, baseFilename);
     }
 
     // Inner class for OpenGL pipeline segment callback
@@ -6361,17 +6359,9 @@ public class RecordingService extends Service {
                     stopRecording();
                     return;
                 }
-                String timestamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(new Date());
-                String segmentSuffix = String.format(Locale.US, "_part%d", nextSegmentNumber);
-                String filenamePrefix = isStreamAndSave ? "Stream_" : Constants.RECORDING_DIRECTORY + "_";
-                String baseFilename = filenamePrefix + timestamp + segmentSuffix + ".mp4";
-                // In the Joy Creator folder: "Camera 2026-10-13 14.32 part 2.mp4".
-                String joySegment = RecordingStoragePaths.joyRecordingName(RecordingService.this, customUriString,
-                        isStreamAndSave ? com.fadcam.utils.RecordingStoragePaths.JoyKind.STREAM
-                        : recordingSessionCameraSource == RecordingStoragePaths.CameraSource.FRONT
-                        ? com.fadcam.utils.RecordingStoragePaths.JoyKind.FRONT_CAMERA
-                        : com.fadcam.utils.RecordingStoragePaths.JoyKind.CAMERA, nextSegmentNumber, ".mp4");
-                if (joySegment != null) baseFilename = joySegment;
+                // "Camera 2026-10-13 14.32 part 2.mp4" (FR2-b: readable outside the Joy Creator folder too).
+                String baseFilename = RecordingStoragePaths.recordingName(RecordingService.this, customUriString,
+                        recordingKind(isStreamAndSave), nextSegmentNumber, ".mp4");
                 FLog.d(TAG, "Creating new segment file: " + baseFilename);
                 androidx.documentfile.provider.DocumentFile videoFile = pickedDir.createFile("video/mp4", baseFilename);
                 if (videoFile == null) {
@@ -6692,16 +6682,9 @@ public class RecordingService extends Service {
                     stopSelf();
                     return;
                 }
-                String timestamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(new Date());
-                String filenamePrefix = isStreamAndSave ? "Stream_" : Constants.RECORDING_DIRECTORY + "_";
-                String baseFilename = filenamePrefix + timestamp + ".mp4";
-                // In the Joy Creator folder: "Camera 2026-10-13 14.32.mp4".
-                String joyName = RecordingStoragePaths.joyRecordingName(this, customUriString,
-                        isStreamAndSave ? com.fadcam.utils.RecordingStoragePaths.JoyKind.STREAM
-                        : recordingSessionCameraSource == RecordingStoragePaths.CameraSource.FRONT
-                        ? com.fadcam.utils.RecordingStoragePaths.JoyKind.FRONT_CAMERA
-                        : com.fadcam.utils.RecordingStoragePaths.JoyKind.CAMERA, 0, ".mp4");
-                if (joyName != null) baseFilename = joyName;
+                // "Camera 2026-10-13 14.32.mp4" (FR2-b: readable outside the Joy Creator folder too).
+                String baseFilename = RecordingStoragePaths.recordingName(this, customUriString,
+                        recordingKind(isStreamAndSave), 0, ".mp4");
                 androidx.documentfile.provider.DocumentFile videoFile = pickedDir.createFile("video/mp4", baseFilename);
                 if (videoFile == null) {
                     FLog.e(TAG, "Failed to create SAF file");

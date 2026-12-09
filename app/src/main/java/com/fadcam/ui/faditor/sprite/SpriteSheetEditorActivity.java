@@ -105,6 +105,8 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
     /** Which of {@link #BG_NAMES} the preview sits on. */
     int previewBg = 0;
     private TextView onionToggle;
+    /** P058: pin the current frame as the onion-skin anchor. */
+    private TextView pinToggle;
     private TextView pastPill;
     private TextView futurePill;
     private BgSwatch bgSwatch;
@@ -166,6 +168,56 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             imagePicker.launch(new String[]{"image/*"});
         } else {
             reloadRenderer();
+            readUndoHistory();
+        }
+    }
+
+    // ── P061: undo history saved beside the project ──────────────────────
+
+    /** Where this sheet's saved undo history lives: inside the project's own folder, one small file per sheet. */
+    @NonNull
+    private File undoFile() {
+        return new File(new File(storage.projectDir(project.getId()), "undo"), sheet.getId() + ".sprite-undo");
+    }
+
+    /** Write the history with every save, so closing the project (or being killed) keeps it. No steps: no file. */
+    private void writeUndoHistory() {
+        try {
+            File f = undoFile();
+            if (undoStack.isEmpty() && redoStack.isEmpty()) { if (f.exists()) f.delete(); return; }
+            File dir = f.getParentFile();
+            if (dir != null && !dir.exists() && !dir.mkdirs()) return;
+            String text = UndoStore.encode(UndoStore.headOf(snapshot()),
+                    new java.util.ArrayList<>(undoStack), new java.util.ArrayList<>(redoStack));
+            File tmp = new File(f.getPath() + ".tmp");
+            try (FileOutputStream out = new FileOutputStream(tmp)) {
+                out.write(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
+            if (!tmp.renameTo(f)) { f.delete(); if (!tmp.renameTo(f)) tmp.delete(); }
+        } catch (java.io.IOException | RuntimeException e) {
+            com.fadcam.FLog.i("SpriteLab", "undo history not saved: " + e);   // undo then lasts the session only
+        }
+    }
+
+    /** Take the saved history back, but only when it ends at the sheet that was just opened. */
+    private void readUndoHistory() {
+        try {
+            File f = undoFile();
+            if (!f.isFile() || f.length() > 3L * UndoStore.MAX_CHARS) return;
+            byte[] raw = new byte[(int) f.length()];
+            try (java.io.DataInputStream in = new java.io.DataInputStream(new java.io.FileInputStream(f))) {
+                in.readFully(raw);
+            }
+            UndoStore.Loaded l = UndoStore.decode(new String(raw, java.nio.charset.StandardCharsets.UTF_8),
+                    UndoStore.headOf(snapshot()));
+            if (l == null) return;
+            undoStack.clear();
+            redoStack.clear();
+            undoStack.addAll(l.undo);
+            redoStack.addAll(l.redo);
+            syncUndo();
+        } catch (java.io.IOException | RuntimeException e) {
+            com.fadcam.FLog.i("SpriteLab", "undo history not read: " + e);
         }
     }
 
@@ -330,7 +382,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         }
         boolean ok = storage.save(project);
         if (ok) AIChatState.signalModified(project.getId());
-        if (ok) { labDirty = false; syncSaveBtn(); }
+        if (ok) { labDirty = false; syncSaveBtn(); writeUndoHistory(); }
         if (!quiet) {
             JoyToast.done(this, ok ? R.string.sprite_editor_saved : R.string.sprite_editor_save_failed,
                     Toast.LENGTH_SHORT).show();
@@ -2020,6 +2072,22 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         bar.addView(pastPill);
         bar.addView(futurePill);
 
+        // P058: pin the frame you are on as a faint ghost under every other frame; press again on it to let go.
+        pinToggle = ichip("cross");
+        pinToggle.setContentDescription(getString(R.string.spritelab_onion_pin));
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(pinToggle, getString(R.string.hover_spritelab_onion_pin));
+        pinToggle.setOnClickListener(v -> {
+            int now = gridView.getSelectedCell();
+            sheet.setOnionAnchor(OnionAnchor.toggle(sheet.getOnionAnchor(), now));
+            markDirty();
+            syncOnion();
+            preview.invalidate();
+            JoyToast.done(this, sheet.getOnionAnchor() >= 0
+                    ? getString(R.string.spritelab_onion_pinned, sheet.getOnionAnchor() + 1)
+                    : getString(R.string.spritelab_onion_unpinned), Toast.LENGTH_SHORT).show();
+        });
+        bar.addView(pinToggle);
+
         bar.addView(num("", null, () -> onionStrength * 100f,
                 v -> {
                     onionStrength = Math.max(0.05f, Math.min(1f, v / 100f));
@@ -2154,6 +2222,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
     /** Keep the three onion controls telling the same story. */
     private void syncOnion() {
         if (onionToggle != null) tintToggle(onionToggle, onionMode, SpriteTheme.ACCENT_VIEW);
+        if (pinToggle != null) tintToggle(pinToggle, sheet != null && sheet.getOnionAnchor() >= 0, SpriteTheme.ACCENT_CLIPS);
         if (pastPill != null) {
             pastPill.setText(String.valueOf(onionPast));
             tintToggle(pastPill, onionMode && onionPast > 0, onionPastColour);
@@ -2955,6 +3024,15 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             gridView.setRoll(asRoll);
 
             final SpriteSheet.Preset pick = picked;
+            // P057: the picked clip moving at a size you can judge it at (the chip above is the small one).
+            ClipPreviewView big = new ClipPreviewView(this, pick, () -> renderer, sheet::getFps);
+            big.setBackground(pillBg(SpriteTheme.CONTROL, SpriteTheme.LINE, d));
+            big.setContentDescription(getString(R.string.spritelab_clip_preview, pick.name));
+            androidx.appcompat.widget.TooltipCompat.setTooltipText(big, getString(R.string.hover_spritelab_clip_preview));
+            LinearLayout.LayoutParams bigLp = new LinearLayout.LayoutParams((int) (140 * d), (int) (100 * d));
+            bigLp.topMargin = (int) (4 * d);
+            bigLp.bottomMargin = (int) (4 * d);
+            benchBody.addView(big, bigLp);
             FlowLayout acts = new FlowLayout(this);
             TextView load = ichip("layers", "Load into sequence");
             tintToggle(load, true, SpriteTheme.ACCENT_CLIPS);
@@ -4208,9 +4286,8 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             tick++;
             invalidate();
             // The sheet's own speed when the animation has none (SP-06; it used to be 8).
-            float fps = preset != null && preset.fps > 0f ? preset.fps
-                    : sheet != null ? sheet.getFps() : 8f;
-            postDelayed(this::step, (long) (1000f / Math.max(1f, Math.min(60f, fps))));
+            postDelayed(this::step, ClipPlayback.tickMs(preset != null ? preset.fps : 0f,
+                    sheet != null ? sheet.getFps() : 8f));
         }
         @Override protected void onDetachedFromWindow() { super.onDetachedFromWindow(); running = false; }
 
@@ -4223,17 +4300,8 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                 // One tick per fps step, and each frame held for its weight, through the same
                 // arithmetic the timeline plays (SP-06: holds were ignored here). The chip
                 // still repeats a "once" animation, so it keeps showing what it is.
-                int n = preset.frames.size();
-                java.util.List<Integer> w = preset.weights;
-                int i;
-                if ("pingpong".equals(preset.type) && n > 1) {
-                    long period = SequenceTiming.pingPongPeriod(w, n);
-                    i = SequenceTiming.pingPongIndexAtTick(w, n, tick % period);
-                } else {
-                    i = SequenceTiming.indexAtTick(w, n, tick % SequenceTiming.totalWeight(w, n));
-                }
-                Integer f = preset.frames.get(Math.max(0, Math.min(n - 1, i)));
-                cell = f == null ? 0 : f;
+                // (ClipPlayback: the one rule the big preview of the picked clip uses too, P057.)
+                cell = ClipPlayback.cellAtTick(preset.type, preset.frames, preset.weights, tick, 0);
             }
             renderer.drawCellFitted(canvas, cell, dest, null);
             if (preset != null) {
@@ -5236,6 +5304,12 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             dest.set(renderer.fitCell(Math.max(0, Math.min(cursor, sheet.cellCount() - 1)),
                     new RectF(2, 2, getWidth() - 2, getHeight() - 2)));
             int showCell = Math.min(cursor, sheet.cellCount() - 1);
+            // P058: the pinned anchor frame, under everything, whether or not the onion toggle is on.
+            if (OnionAnchor.ghosts(sheet.getOnionAnchor(), showCell, sheet.cellCount())) {
+                int a = sheet.getOnionAnchor();
+                renderer.drawCell(canvas, a, renderer.fitCell(a, bgRect), ghostPaint(
+                        SpriteTheme.ACCENT_CLIPS, OnionAnchor.alpha(activity != null ? activity.onionStrength : 0.35f)));
+            }
             // S2b onion skin: ghost the previous AND next enabled cell (by index) at
             // ~30% alpha under/over the selected cell — the classic run-cycle flow check.
             if (activity != null && activity.onionMode && showCell >= 0) {

@@ -27,7 +27,7 @@ DECISIONS"): Remote / Server Room and Smart Detection are launch features. Plann
 | **Auto-markers** | event logs from the detectors | Interesting moments become timeline marks and chapters on long recordings | Timeline marks landed 10-28 (STU-3) to receive them; not built |
 | **Story Board** | the forensics evidence board (ForensicsGallery/Events, Room DB) | Pin, tag and sequence clips, pictures and notes before editing; hand a rough cut to Studio | Not built (no code under that name) |
 | **Annotation** | `fadrec` annotation (~18,000 lines) | Draw on screen recordings now; later a JoyBrush layer over video | Built in FadCam form; JoyBrush layer not planned there yet |
-| **Dual-stream recording finish** | screen + webcam recording | The webcam file rolls over on long recordings like the screen file | Spec'd, half-built ([FUTURE_PLANS](../FUTURE_PLANS.md) 1.1 C1) |
+| **Dual-stream recording finish** | screen + webcam recording | The webcam file rolls over on long recordings like the screen file | Built 12-04 (9184f2980, `run-dualstream.sh` 22/22, re-run 12-09); not tried on a phone ([result](../cloud-jobs/results/capture-dualstream-20261204.md)) |
 | Verified original badge, cross-device sync | integrity hashing, sync queue | parked (DESIGN §7) | parked |
 
 ## Progress
@@ -72,6 +72,10 @@ on sound on the camera screen ([result](../cloud-jobs/results/capture-detect-202
       sensitivity 30 ran on after the phone was picked up and unplugged: the phone log shows it pausing on quiet and
       resuming on sound (three pairs, 20:10 to 20:12). Open question: should On sound have its own sensitivity, or learn
       the room's level when you press record?
+      **Answered 12-09 (branch `claude/serene-mclaren-9c12d2`):** it learns the room. The first second after record is the
+      room's quiet; the sensitivity now means "this much louder than the room" (0..100 over 40 dB); the room level drops at
+      once and creeps up slowly for a steady fan (0.5 dB/s waiting, 0.1 dB/s recording). `run-capture-trigger.sh`: the -44 dB
+      room at sensitivity 80 failed first (21/27 on the old code), 27/27 now. Note 9 check owed: quiet room pauses, talk starts.
 - [ ] Record on motion, Detect moments and loud moments as timeline marks, front and back as two files: not run.
 - [x] Note 9 put back (12-05 20:24): no recording running, Capture "When to record" **Always**, Motion Lab sensitivity
       **80** (checked in the stored settings). The two test videos ("Camera 2026-12-05 19.38" and "19.50") were moved to the

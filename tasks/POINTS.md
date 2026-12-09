@@ -15,6 +15,9 @@ the job cards, `tasks/joybrush/ROADMAP.md`, `tasks/VISLAB_ROADMAP.md`, `tasks/TE
 PROGRESS / PARITY files and `tasks/BOARD.md`. Where a card's old checklist and the roadmap row disagreed, the newer
 roadmap row won.
 
+After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
+"After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line.
+
 **Total open: 725 points**
 
 | Wing | Points |

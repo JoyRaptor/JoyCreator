@@ -771,9 +771,9 @@ public final class JoybotAgent {
                 // BOT-4: the person's own model for this kind of step, if they chose one.
                 String own = model;
                 boolean onOpenRouter = AiService.chatUrl(app).contains("openrouter.ai");
-                StepRouter.Step step = picture ? StepRouter.Step.LOOK
-                        : (round > 0 && !ledger.anyFailed() && lastError == null && !cardWaiting)
-                                ? StepRouter.Step.WRAP : StepRouter.Step.ACT;
+                // BOT-4: the first round works out the job, on the person's Planning model.
+                StepRouter.Step step = StepRouter.stepOf(picture, round,
+                        !ledger.anyFailed() && lastError == null && !cardWaiting);
                 // BOT-4: the model the person chose for this kind of step, if they chose one. After
                 // a fallback their own pick is kept: never switch them onto something dearer.
                 String chosen = fellBack ? null : ModelCatalog.stepModel(app, StepRouter.roleFor(step));

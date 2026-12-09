@@ -80,7 +80,12 @@ final class JoyBrushActions {
                         + " each, coordinates are PERCENT of the page (0,0 top-left; 100,100 bottom-right):"
                         + " \"line x1,y1 x2,y2\", \"rect x,y width,height\", \"ellipse cx,cy rx,ry\" (\"circle cx,cy r\"),"
                         + " \"polyline x,y x,y …\", \"polygon x,y x,y …\" (closed). They are real strokes, so Undo removes them."
-                        + " Set the colour first with joybrush_brush. This is for simple shapes and guides, not for a finished painting.")
+                        + " Exact vector shapes for logos and geometric art: \"star cx,cy r points [inner 0-1, default 0.45]\","
+                        + " \"ngon cx,cy r sides\" (regular polygon, a corner on top), \"arc cx,cy r start end\" (degrees clockwise"
+                        + " from 3 o'clock); star/ngon/arc stay round on any page (r is percent of the page width). \"svg <path data>\""
+                        + " takes SVG path commands M L H V C S Q T A Z (upper absolute, lower relative) in a 0-100 box over the"
+                        + " page; each M part becomes its own stroke. Draw a logo in a few clean shapes, then joybrush_select to"
+                        + " recolour, scale or group them. Set the colour first with joybrush_brush; a line brush keeps edges crisp.")
                 .wing("APP", FAMILY).effect(Effect.EDIT)
                 .where("Joy Brush › the canvas")
                 .param("shapes", Type.STRING_LIST, true, "Lines like \"circle 50,50 20\" or \"line 10,10 90,10\"")

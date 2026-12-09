@@ -521,15 +521,43 @@ object JoybotHands {
         if (!layer.isNullOrBlank()) c.selectLayer(resolve(c, layer).id)
         val done = ArrayList<String>()
         val w = c.pageWidth.toFloat(); val h = c.pageHeight.toFloat()
+        var strokes = 0
         for (raw in shapes) {
             val line = raw.trim()
             if (line.isEmpty()) continue
-            val pts = shapePoints(line, w, h)
-            if (!c.drawStrokeAsPen(pts)) throw HandsException(refusals.lastOrNull() ?: "The stroke didn't start (is the layer locked or hidden?).")
-            if (refusals.isNotEmpty()) throw HandsException(refusals.last())
+            for (pts in shapeStrokes(line, w, h)) {
+                if (!c.drawStrokeAsPen(pts)) throw HandsException(refusals.lastOrNull() ?: "The stroke didn't start (is the layer locked or hidden?).")
+                if (refusals.isNotEmpty()) throw HandsException(refusals.last())
+                strokes++
+            }
             done.add(line.substringBefore(' '))
         }
-        return "Drew ${done.size} stroke${if (done.size == 1) "" else "s"} (${done.joinToString(", ")}) on “${c.layers.active.name}”."
+        return "Drew $strokes stroke${if (strokes == 1) "" else "s"} (${done.joinToString(", ")}) on “${c.layers.active.name}”."
+    }
+
+    /**
+     * One shape line as strokes. Vector shapes (P111) come from [JoybotPaths] in percent of the page and are scaled here:
+     * `svg <path data>` (several strokes when the path has several parts), `star cx,cy r points [inner]`,
+     * `ngon cx,cy r sides`, `arc cx,cy r start end` (degrees clockwise from 3 o'clock).
+     */
+    private fun shapeStrokes(line: String, w: Float, h: Float): List<List<Pair<Float, Float>>> {
+        val kind = line.substringBefore(' ').lowercase(Locale.US)
+        val rest = line.substringAfter(' ', "")
+        val n = numbers(rest)
+        fun scaled(p: List<Pair<Float, Float>>) = densify(p.map { (x, y) -> x / 100f * w to y / 100f * h })
+        // a circle-like shape stays round on a non-square page: its radius is percent of the page WIDTH both ways
+        fun ry(r: Float) = r * w / h
+        try {
+            return when (kind) {
+                "svg" -> JoybotPaths.svg(rest).map { scaled(it) }
+                "star" -> { need(n, 4, kind); listOf(scaled(JoybotPaths.star(n[0], n[1], n[2], n[3].toInt(), n.getOrElse(4) { 0.45f }, ry(n[2])))) }
+                "ngon", "regular" -> { need(n, 4, kind); listOf(scaled(JoybotPaths.regular(n[0], n[1], n[2], n[3].toInt(), ry(n[2])))) }
+                "arc" -> { need(n, 5, kind); listOf(scaled(JoybotPaths.arc(n[0], n[1], n[2], n[3], n[4], ry(n[2])))) }
+                else -> listOf(shapePoints(line, w, h))
+            }
+        } catch (x: JoybotPaths.PathError) {
+            throw HandsException(x.message ?: "I couldn't read that shape.")
+        }
     }
 
     private fun numbers(s: String): List<Float> =
@@ -560,7 +588,7 @@ object JoybotHands {
                 val p = (0 until n.size / 2).map { px(n[2 * it]) to py(n[2 * it + 1]) }
                 if (kind == "polygon") p + p[0] else p
             }
-            else -> throw HandsException("I can draw: line, rect, ellipse (circle), polyline, polygon. Not “$kind”.")
+            else -> throw HandsException("I can draw: line, rect, ellipse (circle), polyline, polygon, star, ngon, arc, svg (path data). Not “$kind”.")
         }
         return densify(corners)
     }

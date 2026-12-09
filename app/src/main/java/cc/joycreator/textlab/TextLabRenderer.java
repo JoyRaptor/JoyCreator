@@ -89,6 +89,11 @@ public final class TextLabRenderer {
     @Nullable private JSONObject look;
     private final Map<String, Object> over = new HashMap<>();
     private String text = "TEXT";
+    /** TX-k: the person's drawing as the letters (its coverage), or null for the words; and its piece, per font. */
+    @Nullable private int[] inkCov;
+    private int inkW, inkH;
+    @Nullable private TlText.Piece inkPiece;
+    @Nullable private String inkFont;
     /** The stage behind the words (the look's own unless set). */
     public double stage = 1;
     /** Where the light is, -1..1 each way. An input: the caller decides (a sensor live, a fixed value in export). */
@@ -208,6 +213,32 @@ public final class TextLabRenderer {
             text = t;
             dirty = true;
         }
+    }
+
+    /**
+     * TX-k: the person's drawing (hand lettering, a signature, a doodle) dressed by the look instead of the words; null
+     * goes back to the words. Ink on paper and a drawing on a see-through layer both work ({@link TlInk#coverage}).
+     */
+    public void setInk(@Nullable Bitmap b) {
+        if (b == null && inkCov == null) return;
+        if (b == null) {
+            inkCov = null;
+        } else {
+            int w = b.getWidth(), h = b.getHeight();
+            int[] px = new int[w * h];
+            b.getPixels(px, 0, w, 0, 0, w, h);
+            inkCov = TlInk.coverage(px, w, h);
+            inkW = w;
+            inkH = h;
+        }
+        dropInk();
+        dirty = true;
+    }
+
+    private void dropInk() {
+        if (inkPiece != null) TlGl.deleteTexture(inkPiece.tex);
+        inkPiece = null;
+        inkFont = null;
     }
 
     /** The largest picture, px; the field keeps its own shape inside it. */
@@ -397,7 +428,16 @@ public final class TextLabRenderer {
         double[] margin = {0.7, 0.7, 0.7, 0.7};
         JSONArray m = look.optJSONArray("margin");
         if (m != null && m.length() == 4) for (int i = 0; i < 4; i++) margin[i] = m.optDouble(i);
-        lay = glyphs.layout(text, font, margin);
+        TlText.Layout inkLay = null;
+        if (inkCov != null) {
+            if (inkPiece == null || !font.key().equals(inkFont)) {
+                dropInk();
+                inkPiece = glyphs.inkPiece(inkCov, inkW, inkH, font);
+                inkFont = font.key();
+            }
+            if (inkPiece != null) inkLay = glyphs.layoutInk(inkPiece, font, margin);
+        }
+        lay = inkLay != null ? inkLay : glyphs.layout(text, font, margin);
         em = Math.min(maxW / lay.fieldW, maxH / lay.fieldH);
         // a title in Studio asks for its letter size; the picture is then as wide as the words need (capped)
         if (emPx > 0) em = Math.min(emPx, Math.min(emCap / lay.fieldW, emCap / lay.fieldH));
@@ -1057,6 +1097,8 @@ public final class TextLabRenderer {
         glw.free(sphere);
         glw.free(black);
         TlGl.deleteTexture(emit);
+        TlGl.deleteTexture(emitOwner);
+        dropInk();
         TlGl.deleteTexture(photo);
         glyphs.release();
         glw.release();

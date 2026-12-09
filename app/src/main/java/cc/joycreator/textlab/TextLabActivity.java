@@ -70,7 +70,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
 
     static final int BLACK = 0xFF0B0B0C, PANEL = 0xFF141417, CONTROL = 0xFF1F1F26, INK = 0xFFD4D4D8,
             DIM = 0xFF8A8A96, CYAN = com.fadcam.ui.faditor.Studio.ARMED;
-    private static final int PICK_PICTURE = 41, PICK_FONT = 42;
+    private static final int PICK_PICTURE = 41, PICK_FONT = 42, PICK_INK = 43;
     private static final String[][] STAGES = {{"", "The look's own"}, {"10", "Clear"}, {"0", "Black"},
             {"1", "Dark stage"}, {"7", "Smoke"}, {"2", "Brick wall"}, {"5", "Far lights"}, {"4", "Dusk grid"},
             {"3", "Sea and sky"}, {"8", "Night window"}, {"6", "Paper"}, {"9", "Cloth"}};
@@ -103,6 +103,9 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
     @Nullable private String photoNote;
     /** The folder path of {@link #photo} (LAB-03: the look keeps it, {@link TlPhoto#KEY}). */
     @Nullable private String photoRel;
+    /** TX-k: the drawing shown as the letters (the look keeps its path under {@link TlInk#KEY}), and that path. */
+    @Nullable private Bitmap ink;
+    @Nullable private String inkRel;
     /**
      * KNOWN-LAB-01: a draft from last time is being offered (kept until answered, unless new changes replace it); a
      * draft was taken back (the shelf's later reload must not open another look over it); the shelf key of the look
@@ -293,6 +296,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
             if (look == null) return;
             stage.show(look, words.isEmpty() ? " " : words);
             if (photo != null && look.optInt("stage", 1) == 11) stage.run(r -> r.setPhoto(photo));
+            if (ink != null && look.has(TlInk.KEY)) stage.run(r -> r.setInk(ink));
         });
         stage.setOnClickListener(v -> {
             stage.setHeld(!stage.held());
@@ -330,6 +334,11 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
                 // LAB-06: typing is an undo step (a run of letters is one) and, as any new change, forgets redo
                 undo.typed(look.toString(), words, getString(R.string.textlab_words));
                 words = now;
+                // typing words means the words again (TX-k): the drawing is one undo away
+                if (look.has(TlInk.KEY)) {
+                    look.remove(TlInk.KEY);
+                    stage.run(r -> r.setInk(null));
+                }
                 changed();
                 final String ws = words.isEmpty() ? " " : words;
                 stage.run(r -> r.setText(ws));
@@ -592,6 +601,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         changed();
         stage.show(look, words.isEmpty() ? " " : words);
         showPhoto();
+        showInk();
         panel.refresh();
         showProgress();
         showName();
@@ -1024,6 +1034,16 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         // Save-as is offered in title mode too: when Studio is gone (the app was closed behind
         // the room), "Use on the title" cannot deliver, and this is the only way not to lose the
         // look the person just built (the message tells them to save it as a look).
+        // TX-k: the person's drawing as the letters. Not in title mode: a Studio title draws the words.
+        if (!titleMode) {
+            if (look.has(TlInk.KEY)) {
+                rows.add(new TlSheet.Row(getString(R.string.textlab_more_ink_off), getString(R.string.textlab_more_ink_off_tip), false, this::inkOff));
+            } else {
+                rows.add(new TlSheet.Row(getString(R.string.textlab_more_ink), getString(R.string.textlab_more_ink_tip), false,
+                        () -> startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("image/*")
+                                .addCategory(Intent.CATEGORY_OPENABLE), PICK_INK)));
+            }
+        }
         rows.add(new TlSheet.Row(getString(R.string.textlab_more_save_as), getString(R.string.textlab_more_save_as_tip), false, () -> saveAs(null)));
         if (!titleMode) {
             if (editing != null && editing.from == TextLookShelf.From.MINE) {
@@ -1164,6 +1184,36 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
                     changed();
                 });
             });
+        } else if (request == PICK_INK) {
+            JoyFolderHome.io().execute(() -> {
+                Bitmap b = decode(uri);
+                boolean marks = false;
+                if (b != null) {
+                    int w = b.getWidth(), h = b.getHeight();
+                    int[] px = new int[w * h];
+                    b.getPixels(px, 0, w, 0, 0, w, h);
+                    marks = TlInk.fit(TlInk.coverage(px, w, h), w, h, 8, 0) != null;
+                }
+                String rel = marks ? TlPhoto.importPicture(this, uri, displayName(uri, "Drawing.png")) : null;
+                final boolean found = marks;
+                runOnUiThread(() -> {
+                    if (b == null || !found) {
+                        JoyToast.error(this, b == null ? R.string.textlab_picture_unreadable : R.string.textlab_ink_none, Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    beginChange(getString(R.string.textlab_ink));
+                    try {
+                        if (rel != null) look.put(TlInk.KEY, rel);
+                        else look.put(TlInk.KEY, "");
+                    } catch (Exception ignored) {
+                        // it still shows in the room
+                    }
+                    ink = b;
+                    inkRel = rel;
+                    stage.run(r -> r.setInk(b));
+                    changed();
+                });
+            });
         } else if (request == PICK_FONT) {
             JoyFolderHome.io().execute(() -> {
                 String rel = null, why = null;
@@ -1228,6 +1278,41 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
                 photo = b;
                 photoRel = rel;
                 stage.run(r -> r.setPhoto(b));
+            });
+        });
+    }
+
+    /** TX-k: back to the typed words (the drawing is one undo away). */
+    private void inkOff() {
+        beginChange(getString(R.string.textlab_ink));
+        look.remove(TlInk.KEY);
+        stage.run(r -> r.setInk(null));
+        changed();
+    }
+
+    /**
+     * TX-k: the look's drawing as the letters when it has one (the one in memory when it is that drawing, else read
+     * from the folder: a reopened look, an undo back to it); the words when it has none.
+     */
+    private void showInk() {
+        if (look == null || !look.has(TlInk.KEY)) {
+            stage.run(r -> r.setInk(null));
+            return;
+        }
+        final String rel = look.optString(TlInk.KEY, "");
+        if (ink != null && (rel.isEmpty() || rel.equals(inkRel))) {
+            final Bitmap b = ink;
+            stage.run(r -> r.setInk(b));
+            return;
+        }
+        if (rel.isEmpty()) return;
+        JoyFolderHome.io().execute(() -> {
+            Bitmap b = TlPhoto.load(this, rel);
+            runOnUiThread(() -> {
+                if (b == null || isFinishing() || look == null || !rel.equals(look.optString(TlInk.KEY, ""))) return;
+                ink = b;
+                inkRel = rel;
+                stage.run(r -> r.setInk(b));
             });
         });
     }

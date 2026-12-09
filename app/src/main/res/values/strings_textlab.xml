@@ -200,6 +200,12 @@
     <string name="textlab_font_add_tip">A .ttf or .otf font of yours: it goes to Supplies › Fonts</string>
 
     <string name="textlab_picture_unreadable">That picture could not be read.</string>
+    <string name="textlab_more_ink">Your drawing as the letters…</string>
+    <string name="textlab_more_ink_tip">Use one of your drawings (hand lettering, a signature, a doodle) instead of the words: the look dresses it. Typing words goes back to the words</string>
+    <string name="textlab_more_ink_off">Words instead of the drawing</string>
+    <string name="textlab_more_ink_off_tip">Go back to the typed words (undo brings the drawing back)</string>
+    <string name="textlab_ink">Drawing</string>
+    <string name="textlab_ink_none">No drawing found in that picture.</string>
 
     <string name="textlab_font_not_font">That isn\'t a font file (a .ttf or .otf).</string>
     <string name="textlab_font_not_added">That font could not be added.</string>

@@ -247,6 +247,59 @@ final class TlGlyphs {
         return p;
     }
 
+    /**
+     * TX-k: the person's drawing as one piece, its marks as tall as the font's capitals (null when it has none).
+     * Not cached: the renderer keeps it and frees its texture ({@link TlGl#deleteTexture}) when it changes.
+     *
+     * @param cov the drawing's coverage ({@link TlInk#coverage}), rows top to bottom
+     */
+    @Nullable
+    TlText.Piece inkPiece(@NonNull int[] cov, int w, int h, @NonNull TlText.Font font) {
+        int px = GLYPH_EM * SS;
+        double cap = measure(font, "H").ascent / px;
+        int pad = (int) Math.ceil(SPREAD * px) + 2;
+        TlInk.Fit f = TlInk.fit(cov, w, h, (int) Math.round(cap * px), pad);
+        if (f == null) return null;
+        Pic pic = distanceFromCoverage(f.alpha, f.w, f.h);
+        TlText.Piece p = new TlText.Piece();
+        p.tex = glw.pairTexture(pic.w, pic.h, withBreaks(pic));
+        p.cellW = (double) pic.w / GLYPH_EM;
+        p.cellH = (double) pic.h / GLYPH_EM;
+        p.originX = (double) f.pad / px;
+        p.originY = (double) (f.h - f.pad - f.inkH) / px;     // its baseline is the bottom of the marks
+        // drawn marks can have hard edges: the wider band pictures use (TlShape)
+        double[][] pts = TlShape.pointsOf(pic.d, pic.w, pic.h, 0.8);
+        p.points = new TlText.Points(pts[0], pts[1], pts[2]);
+        p.pic = pic;
+        return p;
+    }
+
+    /** TX-k: a drawing's piece laid out alone in the field, with the look's margins round it. */
+    @NonNull
+    TlText.Layout layoutInk(@NonNull TlText.Piece p, @NonNull TlText.Font font, @NonNull double[] margin) {
+        int px = GLYPH_EM * SS;
+        double cap = measure(font, "H").ascent / px;
+        double inkW = Math.max(p.cellW - 2 * p.originX, 0.05);
+        double ml = margin[0], mt = margin[1], mr = margin[2], mb = margin[3];
+        TlText.Layout lay = new TlText.Layout();
+        lay.fieldW = inkW + ml + mr;
+        lay.fieldH = cap + mt + mb;
+        lay.cap = cap;
+        TlText.Letter l = new TlText.Letter();
+        l.ch = "ink";
+        l.piece = p;
+        l.baseline = mb;
+        l.cap = cap;
+        l.x = ml - p.originX;
+        l.y = mb - p.originY;
+        l.pivotX = ml + inkW / 2;
+        l.pivotY = mb + cap / 2;
+        l.index = 0;
+        l.count = 1;
+        lay.letters.add(l);
+        return lay;
+    }
+
     /** Code points of a string, each as its own string (the look book's {@code Array.from}). */
     @NonNull
     static List<String> chars(@NonNull String s) {

@@ -163,6 +163,12 @@ public final class LookExport {
                 r.setPhoto(ph);
                 ph.recycle();
             }
+            String inkRel = job.look.optString(TlInk.KEY, "");   // TX-k: the look's drawing as the letters
+            Bitmap ink = inkRel.isEmpty() ? null : TlPhoto.load(app, inkRel);
+            if (ink != null) {
+                r.setInk(ink);
+                ink.recycle();
+            }
             fit(job.w, job.h);
             String base = baseName(job.words, job.look);
             File dir = new File(app.getCacheDir(), "textlab/export");

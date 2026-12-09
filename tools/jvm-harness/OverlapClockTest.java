@@ -271,6 +271,10 @@ public class OverlapClockTest {
         check(act.contains("else com.fadcam.ui.faditor.model.OverlapMigration.off(tl);")
                 && act.contains("undoManager.recordSnapshotStep(getString(R.string.studio_settings_overlap_title), before);"),
                 "step 7: switching runs the migration either way, one snapshot undo step");
+        // Note 9 12-08: unticking moved the clips back end to end but the total still read 00:11 beside a 12 s project.
+        String overlapSwitch = act.substring(act.indexOf("private void setClipsOverlapAtTransitions(boolean overlap)"));
+        overlapSwitch = overlapSwitch.substring(0, overlapSwitch.indexOf("\n    }\n") > 0 ? overlapSwitch.indexOf("\n    }\n") : overlapSwitch.indexOf("\r\n    }\r\n"));
+        check(overlapSwitch.contains("refreshTotalTimeDisplay();"), "step 7: switching the clock refreshes the total length");
         check(store.contains("timelineJson.addProperty(\"clipsOverlapAtTransitions\", false);"),
                 "step 7: once the new clock is the default, off is written as false");
         check(store.contains("hasValue(obj.getAsJsonObject(\"timeline\"), \"clipsOverlapAtTransitions\"))) {"),

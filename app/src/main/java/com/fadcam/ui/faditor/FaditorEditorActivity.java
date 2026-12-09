@@ -45889,6 +45889,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         syncTimelineOverlays();
         resyncPlayerForTransitionChange();
+        refreshTotalTimeDisplay();   // the length changes by every blend (Note 9 12-08: read 00:11 beside 12 s)
         saveProjectNow();
     }
 

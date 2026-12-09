@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line.
 
-**Total open: 724 points**
+**Total open: 723 points**
 
 | Wing | Points |
 |---|---|
@@ -26,14 +26,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | JoyBrush | 214 |
 | VisLab | 26 |
 | TextLab | 35 |
-| Avatar/puppets/SpriteLab | 86 |
+| Avatar/puppets/SpriteLab | 85 |
 | Joybot | 85 |
 | Lobby/first-run | 39 |
 | FadCam freedom | 56 |
 | Library/files/safety | 47 |
 | App-wide UI | 55 |
 | Play build | 10 |
-| **Total** | **724** |
+| **Total** | **723** |
 
 **Owner (needs the owner): 77 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 647.
@@ -186,7 +186,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-k | Hand-drawn ink as letters | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | TX-m | Long-run heat check | 2 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | worker |
 
-## Avatar/puppets/SpriteLab (86)
+## Avatar/puppets/SpriteLab (85)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -221,7 +221,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CJ-7 | Phone check: Library sprite clip loops on its card (cloud run 47179100287) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
 | AVA-p | Stage side buttons differ from the pilot's (pilot: fit, grid, flip; phone: focus, spotlight, hand, pause/layers): decide each, match or keep | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-q | Side-by-side pass still owed on Layers, arm and eye Set up, the chair/new-scene sheet (menu, export, Joybot sheet, meadow scene done 12-09: menu and Joybot sheet match); each gap becomes a row | 3 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
-| AVA-r | Scene stage picture runs edge to edge under the side buttons; the pilot frames it with a 16 px margin and a green-edged SCENE panel below (PILOT_12 vs Note 9 10-scene-meadow) | 2 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
+| AVA-r | Scene picture sits flush to the left edge: the phone's side-button column pushes it clear (FramePlan.clear, by design) but the pilot keeps an 8 dp margin; give the push the 8 dp back or shrink a little (read at SceneUi.tickScene, PILOT_12 vs 10-scene-meadow) | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-s | Export opens as a centred card; the pilot's is a bottom sheet with 'What goes' ticks for a scene (PILOT_13 vs 08-export; may be intended in the kit, decide) | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 
 ## Joybot (85)
@@ -409,3 +409,4 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 - 2026-12-09 STU-1h built-in transition types draw their shader with every setting at 0; Fade Black never black (Note 9 pass found): +3
 - 2026-12-09 TX-l TextLab speed re-measured on the Note 9: all 41 looks under 33 ms in the phone engine (slowest Water 31.7, Blaze 30.9; Diamond 25.1, was 40), frames back to back: -3
 - 2026-12-09 Avatar parity pass 2: menu and Joybot sheet match the pilot; +3 (AVA-r scene frame, AVA-s export sheet); AVA-o Motion section shortcut chips landed, Note 9 proved (shot check/45): -3, net 0
+- 2026-12-09 AVA-r re-read in code: the frame is pushed clear of the side buttons by design, only the left margin differs: 2 -> 1: -1

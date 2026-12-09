@@ -2398,7 +2398,14 @@ public final class FxLivePreviewController {
             }
         }
         view.setDissolveIncoming(dissolveCopy, dissolveCopy == null ? 0f : host.dissolveMix());
-        view.setTransitionShader(dissolveCopy == null ? null : transitionShader(host.dissolveTransition()));
+        // STU-5k: a shader transition runs the export's shader; any other typed transition (a
+        // wipe, a push...) arrives already painted by the editor's own transition painter and
+        // goes over the picture; a dissolve mixes in.
+        var t = dissolveCopy == null ? null : host.dissolveTransition();
+        boolean painted = t != null && !t.isGlShader()
+                && t.type != com.fadcam.ui.faditor.model.Transition.Type.CROSS_DISSOLVE;
+        view.setDissolveOver(painted);
+        view.setTransitionShader(t != null && t.isGlShader() ? transitionShader(t) : null);
     }
 
     @Nullable private FxPreviewTextureView.TransitionShader lastShader;
@@ -2439,6 +2446,7 @@ public final class FxLivePreviewController {
         dissolveSource = null;
         dissolveCopy = null;
         view.setDissolveIncoming(null, 0f);
+        view.setDissolveOver(false);
         view.setTransitionShader(null);
         if (view.getVisibility() != View.GONE) view.setVisibility(View.GONE);
         // BEFORE the routed early-return: a project with an image clip and no live FX never

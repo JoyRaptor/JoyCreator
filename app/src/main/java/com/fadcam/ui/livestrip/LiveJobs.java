@@ -92,6 +92,11 @@ public final class LiveJobs {
         if (jobs.remove(k) != null) fire();
     }
 
+    /** Whether {@code k} is running or paused right now (STU-1n: the strip's export watch). */
+    public synchronized boolean isLive(@NonNull Kind k) {
+        return live(k) != null;
+    }
+
     /** How many jobs are running or paused (not finished or failed). */
     public synchronized int runningCount() {
         int n = 0;

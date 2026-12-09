@@ -33,6 +33,8 @@ public final class PipGl {
         setF(program, "uAspect", (float) vw / (float) vh);
         setF(program, "uTime", p.timeSec);
         setF(program, "uPipBlend", p.blendMode);
+        // Always written: a program is shared by every Pip of its shape, so a value left by the last one would leak.
+        setF(program, "uPipPremul", p.premultiplied ? 1f : 0f);
         setF(program, "uPipMaskOn", p.maskOn ? 1f : 0f);
         if (p.pinned()) {
             int pinLoc = GLES20.glGetUniformLocation(program, "uPinInv");

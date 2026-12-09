@@ -708,7 +708,11 @@ public final class LayerPreviewController {
         if (!clip.isOverlayAudioEnabled()) return 0f;
         if (clip.isAudioMuted()) return 0f;
         if (isOverlayClipLaneMuted(clip, lanes)) return 0f;
-        return clip.volumeAt(clipLocalMs);
+        if (clipLocalMs == Long.MIN_VALUE) return clip.volumeAt(clipLocalMs);
+        // W1-P015: the fade handles ramp the sound too, multiplied with the curve, on the same
+        // clip-local played clock the export's VolumeAudioProcessor reads (FadeRamp via
+        // masterFadeFactorAt, the ramp the picture uses).
+        return clip.volumeAt(clipLocalMs) * clip.masterFadeFactorAt(clipLocalMs);
     }
 
     /**

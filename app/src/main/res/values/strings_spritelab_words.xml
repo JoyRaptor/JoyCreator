@@ -35,4 +35,8 @@
     <string name="spritelab_rename_sheet">Rename sheet</string>
     <string name="spritelab_baked">Baked</string>
     <string name="spritelab_alignment_travels_as_numbers">Alignment travels as numbers</string>
+    <string name="spritelab_gif_share">Send as GIF</string>
+    <string name="hover_spritelab_gif_share">Send this clip as a small moving GIF, to check it in a message or on another phone</string>
+    <string name="spritelab_gif_making">Making the GIF…</string>
+    <string name="spritelab_gif_failed">Could not make the GIF</string>
 </resources>

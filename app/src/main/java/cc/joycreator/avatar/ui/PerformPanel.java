@@ -17,6 +17,8 @@ import android.widget.TextView;
 import androidx.appcompat.widget.TooltipCompat;
 
 import cc.joycreator.avatar.file.CharacterDoc;
+import cc.joycreator.avatar.perform.Behaviours;
+import cc.joycreator.avatar.solve.MeshDetail;
 import cc.joycreator.avatar.perform.Inputs;
 import cc.joycreator.avatar.perform.Take;
 import cc.joycreator.avatar.perform.TakeLanes;
@@ -157,6 +159,10 @@ public final class PerformPanel extends LinearLayout {
         /** A character setting (blinks, breathing ...) as one named undo step. */
         void setSetting(String key, boolean on, String stepName);
 
+        /** A character setting with a word for its value (Mesh detail: coarse, standard, fine) as one named undo step. */
+        default void setSettingText(String key, String value, String stepName) {
+        }
+
         /** The "Use it" row that ends Perform (audit item 33): only where Export and the sprite sheet work. */
         default boolean useIt() {
             return false;
@@ -189,6 +195,9 @@ public final class PerformPanel extends LinearLayout {
     private TakeStrip strip;
     private final List<TextView> buttonChips = new ArrayList<>();
     private final List<String> buttonIds = new ArrayList<>();
+    private final List<TextView> moveChips = new ArrayList<>();                 // the behaviour buttons (P049) and what each is
+    private final List<String> moveKeys = new ArrayList<>();
+    private String waveId;
     private final List<TextView> moodChips = new ArrayList<>();
     private final List<String> moodNames = new ArrayList<>();
     private TextView micChip, faceChip, faceSettingsChip, showChip;
@@ -197,6 +206,7 @@ public final class PerformPanel extends LinearLayout {
     private boolean compact, walkOpen;
     private final List<Hold> activeHolds = new ArrayList<>();                  // hold buttons with a finger on them now
     private int faceWords = R.string.avatar_face;
+    private final List<TextView> detailChips = new ArrayList<>();               // Mesh detail (P050): one chip per level, the character's lit
     private final List<TextView> aliveChips = new ArrayList<>();
     private final List<String[]> aliveKeys = new ArrayList<>();   // {settings key, "t" when a missing key means on}
     private final List<Boolean> aliveOn = new ArrayList<>();       // what each habit chip shows now
@@ -255,6 +265,10 @@ public final class PerformPanel extends LinearLayout {
         barBox.removeAllViews();
         buttonChips.clear();
         buttonIds.clear();
+        moveChips.clear();
+        moveKeys.clear();
+        detailChips.clear();
+        waveId = null;
         aliveChips.clear();
         aliveKeys.clear();
         aliveOn.clear();
@@ -461,6 +475,21 @@ public final class PerformPanel extends LinearLayout {
         }));
         column.addView(buttons);
 
+        // Quick moves (P049): Wave, Jump, Laugh as one tap each, offered only where this character can do them
+        column.addView(label(c.getString(R.string.avatar_quick_moves)));
+        ChipWrap moves = new ChipWrap(c, px(6));
+        waveId = Behaviours.waveButton(doc.json);
+        for (String key : Behaviours.available(doc.json, Behaviours.canJump(jumpActs()))) {
+            boolean w = Behaviours.WAVE.equals(key), j = Behaviours.JUMP.equals(key);
+            TextView chip = chip(c, c.getString(w ? R.string.avatar_move_wave : j ? R.string.avatar_move_jump : R.string.avatar_move_laugh),
+                    c.getString(w ? R.string.avatar_hover_move_wave : j ? R.string.avatar_hover_move_jump : R.string.avatar_hover_move_laugh),
+                    v -> quickMove(key, doc));
+            moveChips.add(chip);
+            moveKeys.add(key);
+            moves.addView(chip);
+        }
+        column.addView(moves);
+
         // Walking (or Floating): its settings, there while performing
         boolean walkSettings = host.faceWalkDrawer() != null && host.motion() != null;
         if (walkSettings) {
@@ -528,6 +557,19 @@ public final class PerformPanel extends LinearLayout {
             alive.addView(RoomChip.icon(aliveChip(c, "autoFlip", false, R.string.avatar_turns_around, R.string.avatar_hover_turns_around), R.drawable.av_ic_flip));
         column.addView(alive);
 
+        // Mesh detail (P050): how fine the bending mesh is for this character; Standard is the pilot's own and the safe default
+        column.addView(label(c.getString(R.string.avatar_mesh_detail)));
+        ChipWrap detail = new ChipWrap(c, px(6));
+        for (String level : MeshDetail.ALL) {
+            int words = MeshDetail.COARSE.equals(level) ? R.string.avatar_mesh_coarse : MeshDetail.FINE.equals(level) ? R.string.avatar_mesh_fine : R.string.avatar_mesh_standard;
+            int hover = MeshDetail.COARSE.equals(level) ? R.string.avatar_hover_mesh_coarse : MeshDetail.FINE.equals(level) ? R.string.avatar_hover_mesh_fine : R.string.avatar_hover_mesh_standard;
+            TextView chip = chip(c, c.getString(words), c.getString(hover),
+                    v -> host.setSettingText(MeshDetail.KEY, level, c.getString(R.string.avatar_step_mesh_detail, c.getString(words))));
+            detailChips.add(chip);
+            detail.addView(chip);
+        }
+        column.addView(detail);
+
         // Use it: what the performance is for, ending the panel as the pilot's
         if (takeBar && host.useIt()) {
             column.addView(label(c.getString(R.string.avatar_use_it)));
@@ -573,6 +615,8 @@ public final class PerformPanel extends LinearLayout {
     /** Reads the habits' chips from the character (after an undo or redo changed them). */
     public void refreshSettings(CharacterDoc doc) {
         if (faceSheet != null) faceSheet.paint();
+        String level = MeshDetail.of(doc.json);
+        for (int i = 0; i < detailChips.size() && i < MeshDetail.ALL.length; i++) paintChip(detailChips.get(i), MeshDetail.ALL[i].equals(level));
         JSONObject st = doc.json.optJSONObject("settings");
         for (int i = 0; i < aliveChips.size(); i++) {
             String key = aliveKeys.get(i)[0];
@@ -661,8 +705,36 @@ public final class PerformPanel extends LinearLayout {
         if (pad != null) pad.setHead(x, y);
     }
 
+    /** The keys of the joystick's acts (empty with no joystick). */
+    private java.util.List<String> jumpActs() {
+        java.util.List<String> keys = new ArrayList<>();
+        if (host.stick() != null) for (cc.joycreator.avatar.perform.Stick.Act a : host.stick().acts()) keys.add(a.key);
+        return keys;
+    }
+
+    /** One tap on a behaviour button: it happens now, and a pass being recorded keeps what it drives. */
+    private void quickMove(String key, CharacterDoc doc) {
+        Inputs in = host.inputs();
+        long now = System.currentTimeMillis();
+        if (Behaviours.WAVE.equals(key)) {
+            String id = Behaviours.waveButton(doc.json);
+            if (id != null) in.pulse(id, now, Behaviours.WAVE_MS);
+        } else if (Behaviours.JUMP.equals(key)) {
+            if (host.stick() != null) host.stick().run("jump");
+        } else {
+            in.laugh(now);
+        }
+        paintChips();
+    }
+
     private void paintChips() {
         Inputs in = host.inputs();
+        for (int i = 0; i < moveChips.size(); i++) {                       // lit while it is happening
+            String k = moveKeys.get(i);
+            long now = System.currentTimeMillis();
+            boolean on = Behaviours.LAUGH.equals(k) ? in.laughing(now) : Behaviours.WAVE.equals(k) && in.pulsing(waveId);
+            paintChip(moveChips.get(i), on);
+        }
         for (int i = 0; i < buttonChips.size(); i++) paintChip(buttonChips.get(i), in.isOn(buttonIds.get(i)));
         for (int i = 0; i < moodChips.size(); i++) paintChip(moodChips.get(i), moodNames.get(i).equals(in.moodName()));
         if (micChip != null) paintChip(micChip, in.micOn());

@@ -18,6 +18,7 @@ public class FadCamApplication extends Application implements LifecycleObserver 
         com.fadcam.ui.dialogkit.JoyBrushPopups.install();        // JoyBrush's messages and questions draw through the kit
         com.fadcam.ui.dialogkit.KitSheet.install(this);          // every slide-up sheet wears the kit's card
         com.fadcam.streaming.StreamingModeMigration.run(this);
+        com.fadcam.ui.trash.TrashSweep.onAppStart(this);         // the Trash rule runs even if nobody opens the Trash
         ProcessLifecycleOwner.get().getLifecycle().addObserver(this);
     }
 
@@ -25,14 +26,14 @@ public class FadCamApplication extends Application implements LifecycleObserver 
     public void onTrimMemory(int level) {
         super.onTrimMemory(level);
         if (com.fadcam.utils.MemoryTrim.shouldTrim(level)) {
-            com.fadcam.utils.MemoryTrim.trimAll();
+            com.fadcam.utils.MemoryTrim.trimAll(level);
         }
     }
 
     @Override
     public void onLowMemory() {
         super.onLowMemory();
-        com.fadcam.utils.MemoryTrim.trimAll();
+        com.fadcam.utils.MemoryTrim.trimAll(android.content.ComponentCallbacks2.TRIM_MEMORY_COMPLETE);
     }
 
     @OnLifecycleEvent(Lifecycle.Event.ON_STOP)

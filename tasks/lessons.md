@@ -1361,3 +1361,11 @@ When the owner asks to conserve review credits, keep concurrency small, checkpoi
 - A `for ... until free` loop that times out falls through to the next command. Chained with `;`, the phone script then ran
   while another worker held the Note 9 (and force-stopped the app under their check). Gate the run on the claim itself:
   run only when `phone.ps1 holds` exits 0 for your holder name (it prints REFUSED and exits 3 otherwise). Wrap the run so a failed claim sends nothing to the phone. For long checks, use the queue (`C:\Temp\phone-queue`): its runner holds the lock.
+
+## 2026-12-09: `find /sdcard` finds nothing on the Note 9; it has two Joy folders (TEXT-1 worker)
+- Three queue scripts lost their phone turn on "no Supplies/Looks folder": `/sdcard` is a link, and `find /sdcard ...`
+  does not follow it. Write `find /sdcard/ ...` (trailing slash).
+- The Note 9 has two Joy Creator folders (`Joy Creator`, `JoyCreatorPlayTest`). A script that writes TEST files for
+  the app to open must write them into every `*/Supplies/Looks` it finds, or check which one the app is using.
+- Test-run the script's FIRST phone-facing lookup by hand (a raw read is allowed) before queueing, not only its
+  refusal path: the refusal test never reaches the lookup.

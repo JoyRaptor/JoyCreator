@@ -3239,6 +3239,18 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     }
 
     @Override
+    public void setSettingText(String key, String value, String stepName) {
+        edit.apply(stepName, doc -> {
+            org.json.JSONObject st = doc.json.optJSONObject("settings");
+            if (st == null) {
+                st = new org.json.JSONObject();
+                doc.json.put("settings", st);
+            }
+            st.put(key, value);
+        });
+    }
+
+    @Override
     public Inputs inputs() {
         return inputs;
     }

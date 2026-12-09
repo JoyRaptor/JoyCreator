@@ -36,7 +36,16 @@ public enum ExportFailureCause {
     SEAM_STALL("The export stalled while reading the video and had to stop. Let the phone"
             + " cool down with the app closed, keep it plugged in, then try again — if it"
             + " stops at the same place, trim around that spot. Your project is safe.", false),
+    /**
+     * STU-1n (12-09): the export's own process died mid-way (Kaleidoscope did on the Note 9) and
+     * never said why. The project is untouched, so another go is offered.
+     */
+    PROCESS_DIED("The export stopped before it finished. Your project is safe, so you can try"
+            + " again.", true),
     UNKNOWN("Export failed. Your project is safe — nothing was lost.", false);
+
+    /** The error "class" the editor reports for a dead export process (no real exception exists). */
+    public static final String PROCESS_DIED_CLASS = "ExportProcessDied";
 
     @NonNull public final String userMessage;
     public final boolean retryable;
@@ -121,6 +130,7 @@ public enum ExportFailureCause {
         String lowerClass = className.toLowerCase(java.util.Locale.ROOT);
         String msg = message != null ? message : "";
         String lower = msg.toLowerCase(java.util.Locale.ROOT);
+        if (PROCESS_DIED_CLASS.equals(className)) return PROCESS_DIED;
         if (lower.contains("no output sample written")) return SEAM_STALL;
         if (lowerClass.contains("windowprobefailure") || lower.contains("could not be read at"))
             return PREFLIGHT_UNREADABLE;

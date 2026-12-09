@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- DEBUG BUILDS ONLY (merged into debug variants, never into a release). -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <application>
         <!-- TAB-1 K7b: Joybot's writes without a model, a room staying in front (emulator scripts joybot_beside_*);
              adb shell am broadcast -n com.fadcam.beta/com.fadcam.ui.faditor.ai.joybot.JoybotWriteProbe -e do seed|sheetname|tool -->
@@ -55,5 +56,12 @@
             android:excludeFromRecents="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
             android:theme="@style/Theme.Material3.Dark.NoActionBar" />
+        <!-- Agents open a VisLab look over adb for the device queues (TEXT-1 worker, 12-09):
+             adb shell am start -n com.fadcam.beta/com.fadcam.vislab.room.VisLabActivity -\-es vislab_look_file "Supplies/Looks/<Name>.vis.json"
+             Debug builds only; the release keeps it private. -->
+        <activity
+            android:name="com.fadcam.vislab.room.VisLabActivity"
+            android:exported="true"
+            tools:replace="android:exported" />
     </application>
 </manifest>

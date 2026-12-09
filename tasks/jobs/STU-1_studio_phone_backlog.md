@@ -191,8 +191,15 @@ nobody has driven on a phone. Built-but-unproven is where one-star reviews come 
   with the clips - 1.1 s shorter / Leave them", the text saved 1.1 s earlier, one Undo puts clip and text back.
   `TrimBracketTest` fails first. The text block kept its old place on screen until reopen: lanes now re-sync after the
   bracket (1f53ecd19, phone look owed under STU-5a).
-- Seen, open: an export whose process dies leaves "Exporting" up forever (STU-1n); after removing a transition the editor
-  total read 00:05 for a 0:06 project (STU-1o).
+- [x] **A dead export said "Exporting" forever (STU-1n):** the export runs in its own process and reports by broadcast; a
+  process that dies outright sends nothing. The service now writes a start mark before any work (and a cancel as an
+  ending); the editor (while its progress shows) and the Library pill (on its tick) ask whether the `:export` process is
+  still there, and gone for 10 s with no ending in the ledger means it died (`ExportLiveness`). The editor shows the usual
+  failure dialog with Retry ("The export stopped before it finished. Your project is safe..."), also when opened later;
+  the pill reads "Export did not finish. Tap to try again" and opens the project. `ExportDeathTest` 17 fail first.
+- [x] **Total stale after removing a transition (STU-1o):** no transition path refreshed the total. The refresh now sits in
+  the transition resync and the length edit, which every add/remove/change and undo/redo pass through.
+  `TransitionTotalTest` 2 fail first. Both: Note 9 look owed after the rush (STU-1p).
 - Cloud Studio suite 188/0 at 4df1eebdd.
 
 ## 12-09: 12-03 cloud jobs proved (cloud-verify)

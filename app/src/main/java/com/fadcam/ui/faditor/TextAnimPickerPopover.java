@@ -251,6 +251,7 @@ public final class TextAnimPickerPopover {
         int[] loc = new int[2];
         anchor.getLocationInWindow(loc);
         int gap = (int) (6 * d);
+        com.fadcam.ui.faditor.util.HoverLabels.watch(pop);
         if (loc[1] - h - gap > 0) {
             pop.showAsDropDown(anchor, 0, -(h + anchor.getHeight() + gap), Gravity.START);
         } else {

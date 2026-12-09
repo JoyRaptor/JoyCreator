@@ -129,6 +129,62 @@ public final class MotionOrderParityTest {
     }
 
     /**
+     * STU-7 step 2, sped PiP: a full-frame picture-in-picture of the film at 2x over the film. Its
+     * sound already played at 2x; its PICTURE must too, in both hosts: 0.5 s in, the PiP shows the
+     * film's 1 s frame, as a 1x PiP does at 1 s. Checked in the true-order export, the old-order
+     * export and the paused editor preview.
+     *
+     * <p>Fails first: every PiP picture path mapped editor time to source time at 1x
+     * ({@code inPoint + (t - start)}), so the 2x PiP showed the film's 0.5 s frame.</p>
+     */
+    @Test public void aSpedPipShowsItsFilmAtItsSpeed() throws Exception {
+        Context app = MotionEmu.ins().getTargetContext();
+        File film = new File(app.getCacheDir(), "motion-emu-order-slide.mp4");
+        MotionFootageTransitionTest.film(film);
+        File dir = MotionEmu.dir("order-parity-sped-pip");
+        Bitmap plain = small(MotionFootageTransitionTest.render(app, pipProject(film, true, 1f), MS));
+        MotionEmu.save(plain, new File(dir, "export-1x-at-1s.png"));
+        StringBuilder log = new StringBuilder("order-parity-sped-pip:");
+        double worst = 0;
+        for (boolean trueOrder : new boolean[] {true, false}) {
+            Bitmap sped = small(MotionFootageTransitionTest.render(app, pipProject(film, trueOrder, 2f), MS / 2));
+            String order = trueOrder ? "true" : "old";
+            MotionEmu.save(sped, new File(dir, "export-" + order + "-2x-at-0.5s.png"));
+            double d = MotionFootageTransitionTest.differs(sped, plain);
+            worst = Math.max(worst, d);
+            log.append(" ").append(order).append("-order export 2x@0.5 s vs 1x@1 s ").append(pct(d)).append("%;");
+        }
+        FaditorProject p = pipProject(film, true, 2f);
+        Bitmap export = small(MotionFootageTransitionTest.render(app, p, MS / 2));
+        Bitmap preview = pausedPreview(app, p, MS / 2);
+        MotionEmu.save(preview, new File(dir, "preview-2x-at-0.5s.png"));
+        double previewOff = MotionFootageTransitionTest.differs(preview, export);
+        log.append(" preview vs export ").append(pct(previewOff)).append("% (fault ").append(MotionEmu.fault()).append(")");
+        MotionEmu.log(log.toString());
+        assertTrue("the sped PiP's picture plays at its speed in the export: " + log, worst < 0.03);
+        assertTrue("the paused preview shows the sped PiP's frame as the export does: " + log, previewOff < 0.03);
+    }
+
+    /** The film, and over it the same film as a full-frame PiP at {@code speed} for the PiP's whole length. */
+    private static FaditorProject pipProject(File film, boolean trueOrder, float speed) {
+        FaditorProject p = new FaditorProject("motion-emu-order-pip-" + (trueOrder ? "true" : "old") + "-x" + speed);
+        Clip spine = new Clip(Uri.fromFile(film), 2000);
+        spine.setOutPointMs(1900);
+        spine.setAudioMuted(true);
+        p.getTimeline().addClip(spine);
+        Clip pip = new Clip(Uri.fromFile(film), 2000);
+        pip.setOutPointMs(1900);
+        pip.setAudioMuted(true);
+        pip.setLayerId("pip");
+        pip.setOverlayStartMs(0);
+        pip.setSpeedMultiplier(speed);
+        p.getTimeline().addOverlayClip(pip);
+        p.getTimeline().getOrCreateTrackFlags("pip").zIndex = 3;
+        p.setTrueLayerOrder(trueOrder);
+        return p;
+    }
+
+    /**
      * Opens the project (clip at {@code speed}) in the real editor paused at {@code ms}, checks
      * the preview against the true-order export there, and returns that export.
      */

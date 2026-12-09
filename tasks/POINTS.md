@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 930 points**
+**Total open: 916 points**
 
 | Wing | Points |
 |---|---|
@@ -26,15 +26,15 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | JoyBrush | 207 |
 | VisLab | 26 |
 | TextLab | 35 |
-| Avatar/puppets/SpriteLab | 73 |
+| Avatar/puppets/SpriteLab | 71 |
 | Joybot | 84 |
 | Lobby/first-run | 39 |
 | FadCam freedom | 53 |
-| Library/files/safety | 47 |
+| Library/files/safety | 45 |
 | App-wide UI | 57 |
 | Play build | 10 |
-| Wave 1 (owner picks, after the current list) | 235 |
-| **Total** | **930** |
+| Wave 1 (owner picks, after the current list) | 225 |
+| **Total** | **916** |
 
 **Owner (needs the owner): 78 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 852.
@@ -184,7 +184,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-k | Hand-drawn ink as letters | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | TX-m | Long-run heat check | 2 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | worker |
 
-## Avatar/puppets/SpriteLab (73)
+## Avatar/puppets/SpriteLab (71)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -213,7 +213,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ANI-b | Timeline grab bar (C1) | 2 | [ANI-1](jobs/ANI-1_puppets_and_sprites.md) | worker |
 | ANI-c | Finish ledger C5 / C6 | 3 | [ANI-1](jobs/ANI-1_puppets_and_sprites.md) | worker |
 | ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
-| ANI-e | Sprites get a row in Add asset | 2 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | worker |
 | AVA-p | Stage side buttons vs the pilot (12-09): look, pick and onion now only where a selection shows, Flip added on Perform (built, JVM-proved, phone look owed). Still differs: the pilot's bend-mesh grid button has no phone equivalent (needs a mesh overlay in the stage GL); decide build or keep | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-q | Side-by-side pass still owed on Layers, arm and eye Set up, the chair/new-scene sheet (menu, export, Joybot sheet, meadow scene done 12-09: menu and Joybot sheet match); each gap becomes a row | 3 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-s | Export opens as a centred card; the pilot's is a bottom sheet with 'What goes' ticks for a scene (PILOT_13 vs 08-export; may be intended in the kit, decide) | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
@@ -301,7 +300,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-g | Dual-stream webcam file rolls over with the screen file: built 12-04 (9184f2980, run-dualstream 22/22 re-run 12-09); phone check with auto-split on a small size | 1 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Library/files/safety (47)
+## Library/files/safety (45)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -314,10 +313,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FILE-e | Paste a picture from the clipboard (the third way in) | 3 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | worker |
 | PACK-a | Owner's first try of Joy packs | 1 | [PACK-1](jobs/PACK-1_joypacks.md) | owner |
 | PACK-b | JoyBrush papers and palettes as packs | 5 | [PACK-1](jobs/PACK-1_joypacks.md) | worker |
-| PACK-c | Packs help mapping; land the "1 brushes" wording fix | 1 | [PACK-1](jobs/PACK-1_joypacks.md) | worker |
 | HYG1 | Land or record obsolete the tuft-tuning files and staged TWEEN review files | 2 | [HYG-1](jobs/HYG-1_main_folder_rescue.md) | worker |
 | HYG3-a | Rule on the unlanded backup branches; remove landed branches and idle worktrees | 3 | [HYG-3](jobs/HYG-3_cleanup.md) | worker |
-| HYG3-b | Tracked logs, root pictures, temp folders | 1 | [HYG-3](jobs/HYG-3_cleanup.md) | worker |
 | HYG5-a | Whole-product STATE pass against the code | 5 | [HYG-5](jobs/HYG-5_state_sync.md) | worker |
 | HYG5-b | Re-prove inherited "~" rows; fix stale rows | 3 | [HYG-5](jobs/HYG-5_state_sync.md) | worker |
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
@@ -362,7 +359,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (235)
+## Wave 1 (225)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -419,11 +416,8 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P065 | Joybot: Semantic cells in Joybot's toolkit. Joybot understands named sprite cells (smile, jump) and uses them to animate for you. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P065 | worker |
 | W1-P071 | Joybot: Joybot sends and receives sound, video and files. The AI can hand you pictures, sound and files, and take in video, not just text and pictures. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P071 | worker |
 | W1-P072 | Joybot: Before and after pictures on results. Joybot's result cards show a small before and after picture. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P072 | worker |
-| W1-P082 | Library & files: Project tags. Tag projects and filter by tag. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P082 | worker |
 | W1-P085 | Library & files: A Library row for presets. Supplies and presets show up in the Library like everything else. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P085 | worker |
 | W1-P086 | Library & files: Look pictures travel with the look. A VisLab look's sprite pictures live in your folder, so a new phone or reinstall brings them back. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P086 | worker |
-| W1-P091 | Capture & recording: Storage ring widget back. The round storage gauge returns, in Joy Creator colours. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P091 | worker |
-| W1-P092 | Packs & store: Pack manager. A screen to see, remove and update your installed packs. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P092 | worker |
 | W1-P104 | App-wide: Uses less memory in the background. The app frees memory when you switch away, so the phone stays cool and quick. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P104 | worker |
 
 ## Deferred (not counted)
@@ -500,3 +494,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-09 STU-7k Note 9 playing timing for STU-7j, owed after the rush: +1
 - 2026-12-09 STU-7f two PiPs and normal loops draw in true order (emulator, each failed first; PC lane; Studio CI 191/191): -2
 - 2026-12-09 STU-7l Note 9 look for STU-7f plus ping-pong/still loops, owed after the rush: +1
+- 2026-12-09 ANI-e Studio Add asset's Sprite row opens the Sprites palette (test Fold, today's main): -2; Wave 1 subtotal re-added by script (rows sum 238, the table said 240; total unchanged)
+- 2026-12-09 W1-P092 pack manager (cover, contents, size, Update from a file, empty state) -5, PACK-c help topic in on-screen words and "Brushes: 1" confirmed -1, W1-P091 storage ring in palette colours with spoken numbers -2: cloud emulator run 48385039485 + host tests (not phone-seen); HYG3-b tracked debug logs removed, two root pictures moved to tasks/archive/root-pictures/: -1
+- 2026-12-09 W1-P082 project tags (hold a project > Add tags; tag chips filter the Library; Tags.json at the top of the folder, hand-editable): cloud emulator runs 48398312771 + 48401662614 seen, 69 host checks with six planted faults: -3. W1-P085 presets shelf built on the same branch, not yet seen on a screen: stays open

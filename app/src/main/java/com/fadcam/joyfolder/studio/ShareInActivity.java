@@ -101,11 +101,12 @@ public class ShareInActivity extends AppCompatActivity {
         // A .joypack is not filed: the pack screen shows what it holds and installs it (DR4-c).
         if (shared.size() == 1 && homeOf(shared.get(0)) == ShareInRoute.Home.PACK) {
             Uri pack = shared.get(0);
-            startActivity(new Intent(Intent.ACTION_SEND, null, this, cc.joycreator.textlab.PackOpenActivity.class)
+            Intent toPacks = new Intent(Intent.ACTION_SEND, null, this, cc.joycreator.textlab.PackOpenActivity.class)
                     .setType(getContentResolver().getType(pack))
                     .putExtra(Intent.EXTRA_STREAM, pack)
-                    .setClipData(ClipData.newRawUri("", pack))
-                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            toPacks.setClipData(ClipData.newRawUri("", pack));   // carries the read grant to the pack screen
+            startActivity(toPacks);
             finish();
             return;
         }

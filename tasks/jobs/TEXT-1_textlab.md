@@ -685,3 +685,22 @@ blacked-out joins, the drafts below the bar: shader art, which the owner gives t
   computer is the file the phone ships.
 
 **12-09 TX-l speed, Note 9:** every look measured in the phone engine with frames sent back to back (`TextLabDebugActivity --ei burst 4`, 1280x720): all 41 under 33 ms. Slowest: Water 31.7, Blaze 30.9, Crystal Ice 28.9, Rusted 26.3, Diamond 25.1 (the 40 ms of the old row was the check screen waiting on every frame). Battery 32.4 to 34.0 C over the 10-minute run. [Numbers](../screens/textlab-phone/speed-20261209/all-looks.txt). Points -3. The long heat run (TX-m) is still open.
+
+## 12-09 plan: the rest of the TextLab rows and wave 1 (TEXT-1 worker)
+
+Owner rule 12-09: nobody waits idle for the phone; queue device checks and keep building.
+
+- [x] **W1-P041 Word pace** (VisLab Words layer): a "Word pace (s)" slider, 0.2 to 3 s a typed word, default the old 0.6
+  (saved looks keep their timing). Phone `TypedPace` + `WordFeed.setTyped(text, beat)` + `VisRenderer` (one feed per text,
+  font and pace, snapped to 0.05 s); pilot `vislab-engine.js` the same. `run-vis-wordpace.sh` (failed first). Device check owed.
+- [x] **TX-i = W1-P039 Sparks off a picture**: not a second particle engine. VisLab's own Particles get two more "Born from"
+  choices, **Picture outline** and **Picture (filled)**; the picture row (Logo layer's) shows once one is picked, so any
+  picture, a drawing or "Words in a look" can throw sparks, embers, smoke, with every Particles knob and sound link.
+  TextLab's outline maths moved to `TlShape` (pure; `TlGlyphs` delegates, letters unchanged); `ShapeEmitters` makes each
+  layer's birthplaces once per picture (measured at 384 px); `particles_sim.frag` reads `uShape`. `run-tlshape.sh`
+  (failed first; it also found that a hard-edged picture gave no outline at all: pictures use a wider edge band).
+  Limit: a picture with no see-through parts throws from its frame. Device check owed.
+- [ ] Device checks for both (tablet: no pen or camera needed), then land; POINTS TX-i and W1-P039 are one item.
+- [ ] TX-k hand-drawn ink as letters; TX-j JoyBrush text tool (JoyBrush lead's design call: check BOARD first);
+  W1-P044 particles follow each letter's motion; W1-P045 more growing things; W1-P040 Studio letter animations as VisLab
+  styles. W1-P047 / TX-h fonts wait on the owner's yes (TX-g).

@@ -35,11 +35,19 @@ final class LibraryItemSheet {
         default void onTrashed(@NonNull String message, boolean changed, @NonNull java.util.List<com.fadcam.model.TrashItem> added) {
             onDone(message, changed);
         }
+        /** Tags were saved (once per press); the list reads them again when the sheet closes. */
+        default void onTagsChanged(@NonNull ProjectTags tags) { }
     }
 
     private LibraryItemSheet() {}
 
     static void show(@NonNull Context c, @NonNull LibraryItem it, @NonNull Listener l) {
+        show(c, it, java.util.Collections.emptyList(), l);
+    }
+
+    /** @param allTags every tag the person uses, offered for picking in Tags */
+    static void show(@NonNull Context c, @NonNull LibraryItem it, @NonNull java.util.List<String> allTags,
+                     @NonNull Listener l) {
         BottomSheetDialog d = new BottomSheetDialog(c, R.style.CustomBottomSheetDialogTheme);
         SheetKit.install(d, null);
         LinearLayout root = new LinearLayout(c);
@@ -77,6 +85,14 @@ final class LibraryItemSheet {
         if (LibraryActions.canShowDetails(it)) {
             actions.addView(SheetKit.row(c, "info", c.getString(R.string.library_action_details), false,
                     SheetKit.Trail.NONE, v -> { d.dismiss(); LibraryActions.showDetails(c, it); }).view);
+        }
+        if (LibraryActions.canTag(it)) {
+            String words = it.tags.isEmpty() ? c.getString(R.string.library_action_tags_add)
+                    : c.getString(R.string.library_action_tags_some, android.text.TextUtils.join(", ", it.tags));
+            final ProjectTags[] latest = {null};
+            d.setOnDismissListener(x -> { if (latest[0] != null) l.onTagsChanged(latest[0]); });
+            actions.addView(SheetKit.row(c, "label", words, false, SheetKit.Trail.NONE,
+                    v -> LibraryTagEditor.show(c, d, actions, it, allTags, tags -> latest[0] = tags)).view);
         }
         if (LibraryActions.canRename(it)) {
             actions.addView(SheetKit.row(c, "edit", c.getString(R.string.library_action_rename), false,
@@ -129,9 +145,17 @@ final class LibraryItemSheet {
         } else {
             where = c.getString(R.string.library_where_app);
         }
+        if (it.inPack && it.parentName != null) where = c.getString(R.string.library_where_pack, it.parentName);
         String size = LibraryFormat.size(c, it.size);
         String when = LibraryFormat.date(c, it.modified);
-        return where + "\n" + (size.isEmpty() ? when : c.getString(R.string.library_meta, size, when));
+        String out = where + "\n" + (size.isEmpty() ? when : c.getString(R.string.library_meta, size, when));
+        // A project's voiceovers go with it (owner ruling d), with what they take up (FILE-d second half).
+        if (it.voiceovers > 0) {
+            String vs = c.getResources().getQuantityString(R.plurals.library_voiceovers, it.voiceovers, it.voiceovers);
+            String vb = LibraryFormat.size(c, it.voiceoverBytes);
+            out += "\n" + (vb.isEmpty() ? vs : c.getString(R.string.library_meta, vs, vb));
+        }
+        return out;
     }
 
     /** The action rows give way to a name field and one Rename button. */

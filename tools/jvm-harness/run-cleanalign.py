@@ -1,0 +1,46 @@
+"""CleanAudioAlignTest: production BakedAudioCache filter chains and bake commands, with real
+FFmpeg when it is on PATH. CLEANALIGN_CACHE_SRC=<file> compiles another BakedAudioCache copy
+(used to show the test failing on the old code)."""
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[2]
+CACHE = Path(os.environ.get("CLEANALIGN_CACHE_SRC") or
+             ROOT / "app/src/main/java/com/fadcam/ui/faditor/audio/BakedAudioCache.java")
+TOOLS = Path(__file__).resolve().parent
+stubs = {
+    "androidx.annotation.NonNull": "public @interface NonNull {}",
+    "androidx.annotation.Nullable": "public @interface Nullable {}",
+    "android.content.Context": "public class Context { public Context getApplicationContext(){return this;} }",
+    "android.net.Uri": "public class Uri { public String getScheme(){return \"file\";} public String getPath(){return \"\";} }",
+    "android.media.MediaMetadataRetriever": """public class MediaMetadataRetriever {
+        public static final int METADATA_KEY_DURATION=9,METADATA_KEY_HAS_AUDIO=16;
+        public void setDataSource(String s){} public String extractMetadata(int k){return null;} public void release(){}
+    }""",
+    "com.fadcam.FLog": "public class FLog {" + "".join("public static void %s(String a,String b){}" % a for a in "wied") + "}",
+    "com.arthenica.ffmpegkit.FFmpegKitConfig": "public class FFmpegKitConfig { public static String getSafParameterForRead(android.content.Context c,android.net.Uri u){return null;} }",
+    "com.arthenica.ffmpegkit.ReturnCode": "public class ReturnCode { public static boolean isSuccess(int i){return i==0;} }",
+    "com.arthenica.ffmpegkit.Statistics": "public class Statistics { public long getTime(){return 0;} }",
+    "com.arthenica.ffmpegkit.Log": "public class Log { public String getMessage(){return \"\";} }",
+    "com.arthenica.ffmpegkit.FFmpegSession": "public class FFmpegSession { public int getReturnCode(){return 0;} public String getAllLogsAsString(){return \"\";} }",
+    "com.arthenica.ffmpegkit.FFmpegKit": """import java.util.function.Consumer;
+    public class FFmpegKit {
+        public static FFmpegSession execute(String c){return new FFmpegSession();}
+        public static void executeAsync(String c,Consumer<FFmpegSession> d,Consumer<Log> l,Consumer<Statistics> s){}
+    }""",
+}
+
+with tempfile.TemporaryDirectory() as tmp:
+    temp = Path(tmp)
+    files = []
+    for name, body in stubs.items():
+        f = temp / (name.replace(".", "/") + ".java")
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text("package " + name.rsplit(".", 1)[0] + ";\n" + body, encoding="utf8")
+        files.append(str(f))
+    subprocess.run(["javac", "-nowarn", "-encoding", "UTF-8", "-d", tmp, *files, str(CACHE),
+                    str(TOOLS / "CleanAudioAlignTest.java")], check=True)
+    sys.exit(subprocess.run(["java", "-cp", tmp, "CleanAudioAlignTest", tmp]).returncode)

@@ -60,6 +60,14 @@ public final class LibraryItem {
     public int layers = -1;
     /** A project's running time in milliseconds, or -1 until its facts are read. */
     public long durationMs = -1;
+    /** A project's voiceovers (recorded in the Studio), or -1 until its facts are read. */
+    public int voiceovers = -1;
+    /** What those voiceovers take up, in bytes; -1 when unknown. */
+    public long voiceoverBytes = -1;
+    /** A project's tags, from the folder's Tags.json ({@link ProjectTags}); never null. */
+    public java.util.List<String> tags = java.util.Collections.emptyList();
+    /** A preset inside an installed pack: listed and opened, but renamed or removed only with its pack. */
+    public boolean inPack;
 
     public LibraryItem(String key, LibraryKind kind, String name, long modified, long size,
                        boolean sharedIn) {
@@ -79,7 +87,8 @@ public final class LibraryItem {
         return o != null && key.equals(o.key) && kind == o.kind && name.equals(o.name)
                 && modified == o.modified && size == o.size && sharedIn == o.sharedIn
                 && fileKind == o.fileKind && layers == o.layers && durationMs == o.durationMs
-                && needsRestore == o.needsRestore
+                && needsRestore == o.needsRestore && inPack == o.inPack
+                && voiceovers == o.voiceovers && voiceoverBytes == o.voiceoverBytes && tags.equals(o.tags)
                 && eq(fileName, o.fileName) && eq(uri, o.uri) && eq(thumb, o.thumb)
                 && eq(thumbSheet, o.thumbSheet) && java.util.Objects.equals(clipFrames, o.clipFrames) && clipFps == o.clipFps && eq(folderPath, o.folderPath)
                 && eq(projectId, o.projectId) && eq(parentName, o.parentName)

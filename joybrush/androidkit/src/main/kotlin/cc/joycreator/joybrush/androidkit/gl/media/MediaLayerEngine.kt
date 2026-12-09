@@ -3,6 +3,7 @@ package cc.joycreator.joybrush.androidkit.gl.media
 import android.opengl.GLES30
 import cc.joycreator.joybrush.androidkit.gl.ShaderLibrary
 import cc.joycreator.joybrush.core.media.MediaAtlasDraw
+import cc.joycreator.joybrush.core.media.MediaAtlasMemory
 import cc.joycreator.joybrush.core.media.MediaAtlasPlacement
 import cc.joycreator.joybrush.core.media.MediaAtlasWater
 import cc.joycreator.joybrush.core.media.WaterParkPlan
@@ -424,6 +425,26 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
     /** Whether water targets exist: what [cc.joycreator.joybrush.core.layers.LayerBudget.windowFits] is told the window holds. */
     val hasWater: Boolean get() = wet != null
 
+    /** What [ensureWet] would make now, bakes included when not made yet (the admission before water, review E3). */
+    fun waterAddBytes(): Long = if (wet != null) 0L else
+        MediaAtlasMemory.waterBytes(w, h, wf, capInput) + (if (bakeTex == 0) MediaAtlasMemory.bakeBytes(w, h, fibres) else 0L)
+
+    /** What [wake] would make again ([w] x [h] are kept while asleep). */
+    fun wakeBytes(): Long = MediaAtlasMemory.dryBytes(w, h)
+
+    /** Every layer-shaped store this engine holds now, by its format: memoryReport's total without asking the GL. */
+    fun heldStoreBytes(): Long {
+        if (asleep || w == 0) return 0L
+        var b = MediaAtlasMemory.dryBytes(w, h)
+        if (delta != 0) b += MediaAtlasMemory.deltaBytes(w, h)
+        if (bakeTex != 0) b += MediaAtlasMemory.bakeBytes(w, h, fibres)
+        if (wet != null) b += MediaAtlasMemory.waterBytes(w, h, wf, capInputMade)
+        if (lookTex != 0) b += MediaAtlasMemory.lookBytes(w, h)
+        return b
+    }
+    /** [capInput] as it was when the input pairs were made (it decides their format). */
+    private var capInputMade = false
+
     /**
      * Releases the window's textures (the Lead's rule: the window is transient; the pen has been up and the water asleep
      * for a while, or the layer or screen changed). Everything worth keeping is in the stores already. [wake] makes them
@@ -513,6 +534,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         wetCopyFbo = IntArray(2) { if (it == 0) MediaTex.fbo(ws[0].w0, ws[0].w1, ws[0].flux, run) else MediaTex.fbo(ws[1].w0, ws[1].w1, ws[1].flux) }
         // Plane 1 holds two values (dS, the solubility weight): two half-float channels.
         // The second of each pair is (dS, solubility weight): two channels, unless the cap on a frame's dabs reads its third ([capInput]).
+        capInputMade = capInput
         inTex = IntArray(4) { if (it % 2 == 0 || capInput) MediaTex.make(ww, wh) else MediaTex.make(ww, wh, GLES30.GL_RG16F, GLES30.GL_RG, GLES30.GL_HALF_FLOAT) }
         inFbos = IntArray(2) { MediaTex.fbo(inTex[2 * it], inTex[2 * it + 1]) }
         for (f in wetCopyFbo) clearFbo(f)
@@ -1150,6 +1172,8 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
     // brackets) would measure the brackets. The canvas times all of a frame's steps at once (paste.frame).
     /** Codex audit round 4, OIL-STEP: CPU time the paste steps spent asking the page table for their 5x5 tiles (bench report). */
     @JvmField var pasteNbrNs = 0L
+    /** Paste steps drawn band by band ([pasteBands]); the parity probe checks it is not zero. */
+    @JvmField var pasteBandedSteps = 0L
 
     fun pasteStep(st: PasteStep, b: PasteBrush, paper: MediaPaperGl, pxPerMm: Double, seed: Int) {
         finishWaterJob()   // it reads or writes what a water job does
@@ -1161,6 +1185,14 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         val nxt = brush[1 - bc]
         val square = layerRect(PasteFootprint.legacyBounds(st, b, pxPerMm), 2.0)
         val rect = if (legacyRect) square else layerRect(PasteFootprint.docBounds(st, b, scale.toDouble(), pxPerMm), 2.0)
+        // MEDIA-SPEED 12-09: in free placement a box that is mostly empty (a knife's edge turned on the page) is shaded and copied
+        // band by band ([PasteFootprint.bands]): the same pixels, fewer of the ones the shader only hands back. Such a step is
+        // never paired: the pair before it is settled first.
+        val bands = if (free && !legacyRect && rect != null && square != null && pasteBands > 1)
+            PasteFootprint.bands(st, b, scale.toDouble(), pxPerMm, pasteBands).takeIf { it.size > 1 }
+                ?.mapNotNull { layerRect(it, 2.0) }?.takeIf { it.size > 1 }
+        else null
+        if (bands != null) { pasteSettle(); pasteBandedSteps++ }
         // Paired steps ([pastePairs]): a B step reads state[1], where the A step before it left its box; first everything it
         // reads beyond that box is brought over from state[0] (which still holds the canvas there).
         val held = pasteHeld
@@ -1225,9 +1257,11 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
             du.tex("u_pasteNoise", pasteNoise)
             // Window: the square, trimmed by the scissor to the footprint box. Free placement: the box itself, slot by slot
             // (the same pixels: no varying is interpolated across the quad any more).
-            stepPart("JB.media.paste.dab") { quad(if (free) rect else square) }
+            stepPart("JB.media.paste.dab") { if (bands != null) for (r in bands) quad(r) else quad(if (free) rect else square) }
             if (tight) GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
             when {
+                // Bands: each goes back to state[0] (nothing is held for a pair).
+                bands != null -> stepPart("JB.media.paste.copy") { for (r in bands) copyRect(state[1], pFbo0, r) }
                 // B: its box is in state[0] now; what is left of A's box in state[1] comes back, and state[0] is all of it.
                 pairB -> { stepPart("JB.media.paste.copy") { for (r in rectMinus(held!!, rect)) copyRect(state[1], pFbo0, r) }; pasteHeld = null }
                 // A: its box stays in state[1] for the next step to read.
@@ -2089,7 +2123,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         state.forEachIndexed { i, st -> named["state$i.p0"] = st.p0; named["state$i.p1"] = st.p1; named["state$i.paper"] = st.paper }
         named["ground"] = groundTex; named["delta"] = delta; named["bake"] = bakeTex; named["fluidBake"] = fluidBake; named["waterBake"] = waterBake
         wet?.forEachIndexed { i, x -> named["wet$i.w0"] = x.w0; named["wet$i.w1"] = x.w1; named["wet$i.flux"] = x.flux }
-        named["run"] = run; bead.forEachIndexed { i, b -> named["bead$i"] = b }; inTex.forEachIndexed { i, t -> named["in$i"] = t }; named["look"] = lookTex
+        named["run"] = run; named["mid0"] = mid0; named["mid1"] = mid1; named["terrain"] = terrain; bead.forEachIndexed { i, b -> named["bead$i"] = b }; inTex.forEachIndexed { i, t -> named["in$i"] = t }; named["look"] = lookTex
         val out = org.json.JSONObject().put("w", w).put("h", h)
         try {
             val tex = org.json.JSONObject(); var total = 0L; val v = IntArray(1)
@@ -2457,6 +2491,12 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         @Volatile @JvmStatic var coarseWaterDefault = false
         /** The bench's `jb_paste_detail`. */
         @Volatile @JvmStatic var pasteDetail = false
+        /**
+         * Most bands a paste step's box is cut into in free atlas placement ([PasteFootprint.bands]; MEDIA-SPEED 12-09: a turned
+         * knife edge shaded and copied a square around a thin line). The same pixels, bit for bit. The bench's `jb_paste_bands`;
+         * 1 = the whole box, as before.
+         */
+        @Volatile @JvmStatic var pasteBands = 8
         /** The bench's `jb_atlas_rows` A/B: MediaAtlasGl.rowPasses (2 shipped, 0 = one pass). */
         @JvmStatic var atlasRowPasses: Int
             get() = MediaAtlasGl.rowPasses

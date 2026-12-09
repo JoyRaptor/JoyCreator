@@ -295,9 +295,7 @@ public class StorageProgressRingView extends View {
      * rather than a blend, so the colour says one clear thing.
      */
     static int ringColour(float goodFraction) {
-        if (goodFraction < 0.15f) return com.fadcam.ui.faditor.Studio.DANGER;
-        if (goodFraction < 0.5f) return com.fadcam.ui.faditor.Studio.CAREFUL;
-        return com.fadcam.ui.faditor.Studio.GO;
+        return com.fadcam.ui.faditor.StorageGauge.colour(goodFraction);
     }
 
     private void drawCenterText(Canvas canvas, int color, float sizePx) {

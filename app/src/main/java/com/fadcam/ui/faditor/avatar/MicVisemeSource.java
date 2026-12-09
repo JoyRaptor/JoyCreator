@@ -64,6 +64,11 @@ public final class MicVisemeSource {
         pcmTap = tap;
     }
 
+    /** The person's own sounds (lip calibration, P048); null keeps the standard bands. Works while running too. */
+    public void setCentroids(@androidx.annotation.Nullable float[][] byClass) {
+        analyzer.setCentroids(byClass);
+    }
+
     private volatile float latestAudioDb = Float.NaN;
     private volatile int latestVisemeClass = TrackingFrame.NO_VISEME;
 

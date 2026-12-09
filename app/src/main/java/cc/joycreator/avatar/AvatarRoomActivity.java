@@ -146,6 +146,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private com.fadcam.ui.faditor.avatar.MicVisemeSource mic;
     private static final int REQ_MIC = 44;
     private static final int REQ_CAMERA = 45;
+    private static final int REQ_LIPCAL = 54;               // the microphone permission, asked from Lip match (P048)
     private com.fadcam.ui.faditor.avatar.face.FaceCapture faceCapture;
     // walk with your face (FaceWalk, its drawer) and toward the camera and away (DepthWalk): the face session's spots
     private final cc.joycreator.avatar.face.FaceWalk faceWalk = new cc.joycreator.avatar.face.FaceWalk();
@@ -2533,6 +2534,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private void micOn() {
         if (mic == null) mic = new com.fadcam.ui.faditor.avatar.MicVisemeSource();
         mic.setPcmTap((s, n, r) -> voiceCap.block(s, n, r, System.nanoTime()));          // what it hears in a pass becomes the take's voice
+        cc.joycreator.avatar.perform.LipProfile lips = cc.joycreator.avatar.perform.LipProfileStore.load(this);   // P048: the person's own sounds, if they made them
+        mic.setCentroids(lips == null ? null : lips.centroids());
         mic.start(this);
         inputs.mic(true);
         performPanel.tick();
@@ -2543,6 +2546,39 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         if (mic != null) mic.stop();
         inputs.mic(false);
         performPanel.tick();
+    }
+
+    private androidx.appcompat.app.AlertDialog lipSheet;
+
+    @Override
+    public void lipCalibrate() {                                // P048: Ah, Ee, Oo, Ss; the mouth then matches this voice
+        if (androidx.core.content.ContextCompat.checkSelfPermission(this, android.Manifest.permission.RECORD_AUDIO)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, REQ_LIPCAL);
+            return;
+        }
+        micOff();                                               // one microphone: the sheet takes it
+        stopVoice();
+        if (lipSheet != null) lipSheet.dismiss();
+        lipSheet = cc.joycreator.avatar.ui.LipCalibrationSheet.show(this, cc.joycreator.avatar.perform.LipProfileStore.load(this) != null,
+                new cc.joycreator.avatar.ui.LipCalibrationSheet.Result() {
+                    @Override
+                    public void learned(cc.joycreator.avatar.perform.LipProfile p) {
+                        cc.joycreator.avatar.perform.LipProfileStore.save(AvatarRoomActivity.this, p);
+                        JoyToast.done(AvatarRoomActivity.this, R.string.avatar_lipcal_done, Toast.LENGTH_SHORT).show();
+                    }
+
+                    @Override
+                    public void cleared() {
+                        cc.joycreator.avatar.perform.LipProfileStore.clear(AvatarRoomActivity.this);
+                        JoyToast.done(AvatarRoomActivity.this, R.string.avatar_lipcal_cleared, Toast.LENGTH_SHORT).show();
+                    }
+
+                    @Override
+                    public void noMic() {
+                        JoyToast.error(AvatarRoomActivity.this, R.string.avatar_lipcal_nomic, Toast.LENGTH_LONG).show();
+                    }
+                });
     }
 
     @Override
@@ -3118,7 +3154,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         roomChat.onRequestPermissionsResult(req, perms, results);
         if (req == REQ_CAMERA && results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED && !isFinishing()
                 && stageIndex >= 2) faceOn();
-        if (req == REQ_MIC && results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED && !isFinishing()
+        if (req == REQ_LIPCAL && results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED && !isFinishing()) lipCalibrate();
+        if (req == REQ_MIC && results.length > 0&& results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED && !isFinishing()
                 && stageIndex >= 2) micOn();            // a permission granted late never starts capture outside Perform
     }
 
@@ -3738,6 +3775,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         glStage.onPause();
         looping = false;
         micOff();                                               // the microphone's light goes out with the room
+        if (lipSheet != null) lipSheet.dismiss();               // and so does Lip match's (its own microphone stops as it closes)
         stopVoice();                                            // and a sound stops
         takeVoicePlayer.release();                              // the take's voice too
         if (sceneRoom != null) sceneRoom.releaseVoices();       // and the other characters' in a scene
@@ -4014,6 +4052,14 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     @Override
     public void characterAction(CharacterStore.Entry entry, String what, String arg) {
+        if (what.equals("share")) {                              // P054: a character in the folder, as one file (its pictures read in from beside it if it keeps them there)
+            cc.joycreator.avatar.file.CharacterSend.send(this, () -> {
+                CharacterDoc d = CharacterStore.read(this, entry.path);
+                if (d == null) throw new java.io.IOException("not read");
+                return d.json;
+            }, entry.path);
+            return;
+        }
         JoyFolderHome.io().execute(() -> {
             boolean ok;
             if (what.equals("copy")) ok = CharacterStore.copy(this, entry.path) != null;
@@ -4488,6 +4534,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                     int n;
                     while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
                     d = CharacterOpen.read(new String(out.toByteArray(), StandardCharsets.UTF_8));
+                    if (d != null) cc.joycreator.avatar.file.CharacterShare.asImport(d);   // a file from somebody else (or the folder, by the picker) is a copy of its own
                 }
             } catch (Exception e) {
                 Log.w(TAG, "file not read", e);
@@ -4503,6 +4550,13 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                 showCharacter();
             });
         });
+    }
+
+    @Override
+    public void shareNow() {                                    // the Menu's Share icon (P054): what is on the stage, as one file
+        if (character == null) return;
+        final String snap = character.json.toString();           // taken now, on this thread: the folder thread must not read what the screen is changing
+        cc.joycreator.avatar.file.CharacterSend.send(this, () -> new org.json.JSONObject(snap), characterPath);
     }
 
     @Override

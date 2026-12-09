@@ -397,13 +397,16 @@ public class FxPreviewTextureView extends TextureView
             + "uniform sampler2D uInSampler;\n"
             + "uniform vec2 uFit;\n"
             + "uniform float uMix;\n"
+            + "uniform float uOver;\n"
             + "void main() {\n"
             + "  vec4 base = texture2D(uBaseSampler, vFxUv);\n"
             + "  vec2 uv = (vFxUv - 0.5) / uFit + 0.5;\n"
             + "  vec4 inc = vec4(0.0);\n"
             + "  if (all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0))))\n"
-            + "    inc = vec4(texture2D(uInSampler, vec2(uv.x, 1.0 - uv.y)).rgb, 1.0);\n"
-            + "  gl_FragColor = mix(base, inc, uMix);\n"
+            + "    inc = texture2D(uInSampler, vec2(uv.x, 1.0 - uv.y));\n"
+            // STU-5k: a painted transition layer (premultiplied, transparent where it paints
+            // nothing) goes OVER the picture; a dissolve's opaque frame mixes in by uMix.
+            + "  gl_FragColor = uOver > 0.5 ? base * (1.0 - inc.a) + inc : mix(base, inc, uMix);\n"
             + "}\n";
 
     /** Full-frame quad in clip space — the same bounds media3 feeds {@code aFramePosition}. */
@@ -1384,6 +1387,8 @@ public class FxPreviewTextureView extends TextureView
     /** The incoming clip's frame, owned here once handed over (retired through stillTrash). */
     @Nullable private volatile android.graphics.Bitmap dissolveIn;
     private volatile float dissolveMix;
+    /** STU-5k: the handed-over frame is a painted transition layer composited over, not mixed. */
+    private volatile boolean dissolveOver;
     /**
      * STU-5k: the export's shader for this transition (GlTransitionShaderLoader
      * #loadWrappedChainShader) and its parameters, or null for the plain mix. Published together.
@@ -1773,6 +1778,13 @@ public class FxPreviewTextureView extends TextureView
      * <p>Ownership passes here: hand over a bitmap nobody else recycles. A replaced one is
      * retired through {@link #stillTrash}.</p>
      */
+    /** STU-5k: composite the handed-over frame OVER the picture (a painted transition layer). */
+    public void setDissolveOver(boolean over) {
+        if (over == dissolveOver) return;
+        dissolveOver = over;
+        requestFrame();
+    }
+
     public void setDissolveIncoming(@Nullable android.graphics.Bitmap b, float mix) {
         float m = b == null ? 0f : Math.max(0f, Math.min(1f, mix));
         android.graphics.Bitmap old = dissolveIn;
@@ -3140,6 +3152,7 @@ public class FxPreviewTextureView extends TextureView
         setSampler(dissolveProgram, "uInSampler", dissolveTexId, 1, true);
         setF2(dissolveProgram, "uFit", sx, sy);
         setF(dissolveProgram, "uMix", dissolveMix);
+        setF(dissolveProgram, "uOver", dissolveOver ? 1f : 0f);
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
         return dst;
     }

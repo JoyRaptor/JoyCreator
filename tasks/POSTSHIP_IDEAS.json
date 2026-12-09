@@ -23,7 +23,7 @@
   "size": 8,
   "source": "tasks/ROADMAP.md After launch",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P004",
@@ -41,7 +41,7 @@
   "size": 3,
   "source": "tasks/ROADMAP.md After launch, Restored 10-28; tasks/audits/launch_triage_20261114.md STU-G7",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P006",
@@ -69,7 +69,7 @@
   "size": 5,
   "source": "tasks/FUTURE_PLANS.md 1.2 S11; tasks/audits/launch_triage_20261114.md STU-F2",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P009",
@@ -79,7 +79,7 @@
   "size": 2,
   "source": "tasks/FUTURE_PLANS.md 1.2 S12; tasks/audits/launch_triage_20261114.md STU-F2",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P010",
@@ -105,7 +105,7 @@
   "size": 3,
   "source": "tasks/FUTURE_PLANS.md 1.2 S16 and 2.12 D-18; tasks/audits/launch_triage_20261114.md STU-F4",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P013",
@@ -145,7 +145,7 @@
   "size": 3,
   "source": "tasks/FUTURE_PLANS.md 1.2 S19; tasks/audits/launch_triage_20261114.md STU-G8",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P017",
@@ -213,7 +213,7 @@
   "size": 5,
   "source": "tasks/FUTURE_PLANS.md 2.12 D-22; tasks/SPEC_20260828_SLIDE_OBJECT.md",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P024",
@@ -223,7 +223,7 @@
   "size": 2,
   "source": "tasks/FUTURE_PLANS.md 1.2 S18; tasks/ORPHANS.md",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P025",
@@ -233,7 +233,7 @@
   "size": 3,
   "source": "tasks/FUTURE_PLANS.md 1.2 S24; tasks/audits/launch_triage_20261114.md VL-13",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P026",
@@ -357,7 +357,7 @@
   "size": 8,
   "source": "tasks/VISLAB_TODO.md section F; tasks/FUTURE_PLANS.md 1.6 V1; tasks/STATE.md 5.5 (🔵); tasks/audits/launch_triage_20261114.md VL-09",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P039",
@@ -397,7 +397,7 @@
   "size": 5,
   "source": "tasks/FUTURE_PLANS.md 1.1 C5; tasks/VISLAB_BRIEF.md",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P043",
@@ -405,7 +405,8 @@
   "title": "Weld mode for script fonts",
   "detail": "A whole word acts as one piece so joined-up script letters stay joined.",
   "size": 3,
-  "source": "tasks/jobs/TEXT-1_textlab.md (later list); tasks/audits/UNBUILT_ASKS_20261202.md TextLab row 78"
+  "source": "tasks/jobs/TEXT-1_textlab.md (later list); tasks/audits/UNBUILT_ASKS_20261202.md TextLab row 78",
+   "status": "underway"
  },
  {
   "id": "P044",
@@ -539,7 +540,7 @@
   "size": 2,
   "source": "tasks/FUTURE_PLANS.md 1.5 A3; tasks/audits/launch_triage_20261114.md AN-11",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P058",
@@ -589,7 +590,7 @@
   "size": 3,
   "source": "tasks/audits/work_loss_20261110.md SP5 (parked)",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P064",
@@ -749,7 +750,7 @@
   "size": 3,
   "source": "tasks/FUTURE_PLANS.md 1.3 F-3; tasks/DESIGN_JOY_CREATOR.md",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P083",
@@ -775,7 +776,7 @@
   "size": 2,
   "source": "tasks/FUTURE_PLANS.md 1.3 F-2",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P086",
@@ -785,7 +786,7 @@
   "size": 3,
   "source": "tasks/audits/work_loss_20261110.md VL3 (parked)",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P087",
@@ -827,7 +828,7 @@
   "size": 2,
   "source": "tasks/FUTURE_PLANS.md 1.1 C3; tasks/INBOX.md 09-24",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P092",
@@ -837,7 +838,7 @@
   "size": 5,
   "source": "tasks/ROADMAP.md After launch; tasks/jobs/PACK-1_joypacks.md (after launch)",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P093",
@@ -935,7 +936,7 @@
   "size": 3,
   "source": "tasks/FUTURE_PLANS.md 1.2 S26; tasks/INBOX.md 09-10",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P105",
@@ -953,7 +954,7 @@
   "size": 2,
   "source": "tasks/audits/launch_triage_20261114.md L20",
   "wave": 1,
-  "status": "moved"
+  "status": "done"
  },
  {
   "id": "P107",

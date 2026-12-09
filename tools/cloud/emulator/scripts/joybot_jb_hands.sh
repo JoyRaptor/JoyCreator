@@ -123,6 +123,16 @@ call("joybrush_select", {"lines": ["none"]}, expect="Nothing is selected", name=
 time.sleep(32)
 call("joybrush_undo", {"steps": 3}, expect="Undo", name="undo3")
 call("joybrush_describe", name="describe_end")
+# 3b. P111: a vector logo on its own layer, with the line brush still in hand: star, hexagon, arc and a two-part SVG path
+time.sleep(32)
+call("joybrush_layers", {"lines": ["add Logo"]}, expect="Logo", name="logo_layer")
+call("joybrush_draw", {"shapes": ["star 50,40 18 5 0.45", "ngon 50,40 26 6", "arc 50,40 32 200 340",
+                                  "svg M 30 75 C 40 65 60 65 70 75 M 35 82 L 65 82"]},
+     expect="Drew 5 strokes", name="logo_drawn")
+call("joybrush_draw", {"shapes": ["svg M 10 10 L 20"]}, expect="missing a number", name="logo_bad_path")
+call("joybrush_select", {"lines": ["last 9"]}, expect="newest 5 lines", name="logo_lines")
+call("joybrush_select", {"lines": ["recolour #00B3C7", "group", "none"]}, name="logo_recolour")
+shot("logo")
 # 4. the cut-out: a Library picture's plain background taken off, kept as a new picture beside it
 call("list_library", {"query": "cutout_test"}, name="library_find")
 call("cut_out_picture", {"item": "cutout_test_disc"}, expect=["Cut out", "the original is unchanged"], name="cut_out")

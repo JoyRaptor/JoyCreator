@@ -8037,6 +8037,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * with whatever transform state it had (the leftover jank of the 2026-07-18 report).
      */
     private void resyncPlayerForTransitionChange() {
+        // STU-1o (Note 9 12-09): every transition path ends here (add, remove, drag, pickers and their undo/redo); with
+        // clips overlapping at a transition each one changes the length, and none refreshed the total (it read 00:05 for
+        // a 0:06 project after a Remove until reopened).
+        refreshTotalTimeDisplay();
         if (playerManager == null) return;
         if (playerManager.isGapless()) {
             Clip sel = getSelectedClip();

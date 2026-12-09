@@ -304,8 +304,15 @@ public class AppearanceSettingsFragment extends Fragment implements com.fadcam.u
                             ) {
                                 saveLanguagePreference(code);
                                 if (getActivity() instanceof MainActivity) {
-                                    ((MainActivity) requireActivity()).applyLanguage(
-                                        code
+                                    // Let the picker sheet close first (it dismisses ~160 ms after the pick).
+                                    // Recreating at once saved the open sheet and brought it back in the old
+                                    // language with the old tick.
+                                    final MainActivity host = (MainActivity) requireActivity();
+                                    new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(
+                                        () -> {
+                                            if (!host.isFinishing() && !host.isDestroyed()) host.applyLanguage(code);
+                                        },
+                                        320
                                     );
                                 }
                             }

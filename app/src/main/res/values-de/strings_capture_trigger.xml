@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- German translation of values/strings_capture_trigger.xml (UI-1, 2026-12-09). Keys match English. -->
+<resources>
+    <string name="capture_trigger_title">Wann aufnehmen</string>
+    <string name="capture_trigger_always">Immer</string>
+    <string name="capture_trigger_motion">Bei Bewegung</string>
+    <string name="capture_trigger_sound">Bei Ton</string>
+    <string name="capture_trigger_always_hint">Die ganze Zeit aufnehmen</string>
+    <string name="capture_trigger_motion_hint">Nur aufnehmen, solange sich etwas bewegt</string>
+    <string name="capture_trigger_sound_hint">Nur aufnehmen, solange etwas zu hören ist</string>
+    <string name="capture_trigger_next_take">Das gilt für deine nächste Aufnahme.</string>
+    <string name="capture_trigger_sound_waiting">Warte auf ein Geräusch.</string>
+    <string name="capture_trigger_sound_no_mic">Aufnahme bei Ton braucht das Mikrofon, also nimmt diese die ganze Zeit auf.</string>
+</resources>

@@ -28,8 +28,8 @@ object FrameTweenToggle {
         return Result(on, true, longer, last)
     }
 
-    /** What the menu row says for [tweening]. */
-    fun label(tweening: Boolean): String = if (tweening) "Stop the tween" else "Tween to next frame"
+    /** The menu row's words. On or off shows in its tick box, so the words never change (TWEEN-LIVE). */
+    const val LABEL = "Tween to next frame"
 
     /** The sentence after turning one on, or null when nothing needs saying. */
     fun notice(result: Result): String? = when {

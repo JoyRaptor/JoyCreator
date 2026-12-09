@@ -26,6 +26,8 @@ final class DialogSpec {
     int choice;
     int checked = -1;
     @Nullable boolean[] checkedItems;
+    /** A menu's on/off rows: null for a plain row, else its tick box's state (a tap still picks and closes). */
+    @Nullable Boolean[] ticks;
     @Nullable DialogInterface.OnClickListener onItem;
     @Nullable DialogInterface.OnMultiChoiceClickListener onMulti;
 }

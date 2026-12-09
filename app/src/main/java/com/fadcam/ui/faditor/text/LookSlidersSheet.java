@@ -122,6 +122,7 @@ public final class LookSlidersSheet {
         d.getBehavior().setSkipCollapsed(true);
         d.getBehavior().setState(com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);
         if (d.getWindow() != null) d.getWindow().setDimAmount(0f); // the title stays visible as it changes
+        com.fadcam.ui.faditor.util.HoverLabels.watch(d);
         d.show();
     }
 

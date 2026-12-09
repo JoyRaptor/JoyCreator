@@ -243,6 +243,7 @@ public final class RoomMenu {
             w.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);          // (the drawer's fill is the only darkening: never a second dim)
             blurBehind(w);
         }
+        com.fadcam.ui.faditor.util.HoverLabels.watch(d);
         d.show();
     }
 
@@ -275,6 +276,7 @@ public final class RoomMenu {
             w.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             blurBehind(w);
         }
+        com.fadcam.ui.faditor.util.HoverLabels.watch(d);
         d.show();
     }
 

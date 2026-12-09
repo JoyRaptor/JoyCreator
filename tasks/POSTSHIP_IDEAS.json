@@ -568,7 +568,9 @@
   "title": "Swipeable panes on the phone",
   "detail": "Swipe between SpriteLab's panes to fit everything on a phone.",
   "size": 3,
-  "source": "tasks/FUTURE_PLANS.md 1.5 A3; tasks/INBOX.md 09-11"
+  "source": "tasks/FUTURE_PLANS.md 1.5 A3; tasks/INBOX.md 09-11",
+  "wave": 1,
+  "status": "underway"
  },
  {
   "id": "P061",

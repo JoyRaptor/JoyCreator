@@ -28440,6 +28440,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
 
             @Override
+            public void onChooseRecordParts(@NonNull com.fadcam.ui.faditor.sprite.SpriteOverlayItem item) {
+                chooseRecordParts();
+            }
+
+            @Override
             public boolean isRecordingPerformance(
                     @NonNull com.fadcam.ui.faditor.sprite.SpriteOverlayItem item) {
                 return perfRecordBus != null && item == perfRecordItem;
@@ -28632,7 +28637,43 @@ public class FaditorEditorActivity extends AppCompatActivity {
     @Nullable private com.fadcam.ui.faditor.sprite.SpriteOverlayItem perfRecordItem;
     @Nullable private com.fadcam.ui.faditor.avatar.AvatarParamTrack perfRecordTrack;
     @Nullable private com.fadcam.ui.faditor.avatar.AvatarParamTrack perfRecordBefore;
+    /** FACE-1: the take is written as a pass: only the stretch recorded, only {@link #perfLanes}; the rest is kept. */
+    @Nullable private com.fadcam.ui.faditor.avatar.face.FacePass perfRecordPass;
+    /** The parts a take records (hold Record to choose); all of them by default. */
+    @NonNull private final java.util.Set<String> perfLanes = new java.util.LinkedHashSet<>(PERF_LANES);
+    private static final java.util.List<String> PERF_LANES = java.util.Arrays.asList(
+            com.fadcam.ui.faditor.avatar.face.FaceSignals.LANE_HEAD, com.fadcam.ui.faditor.avatar.face.FaceSignals.LANE_MOUTH,
+            com.fadcam.ui.faditor.avatar.face.FaceSignals.LANE_MOOD, com.fadcam.ui.faditor.avatar.face.FaceSignals.LANE_BLINK,
+            com.fadcam.ui.faditor.avatar.face.FaceSignals.LANE_LEAN);
     private static final int RC_PERF_CAMERA = 4022;
+
+    /** Hold Record: tick the parts a take records; the parts left unticked keep what the take has. */
+    private void chooseRecordParts() {
+        final int[] names = {R.string.face_pass_head, R.string.face_pass_mouth, R.string.face_pass_mood,
+                R.string.face_pass_blink, R.string.face_pass_lean};
+        CharSequence[] labels = new CharSequence[names.length];
+        final boolean[] on = new boolean[names.length];
+        for (int i = 0; i < names.length; i++) {
+            labels[i] = getString(names[i]);
+            on[i] = perfLanes.contains(PERF_LANES.get(i));
+        }
+        StudioDialog.builder(this)
+                .setTitle(R.string.face_pass_title)
+                .setMessage(R.string.face_pass_message)
+                .setMultiChoiceItems(labels, on, (d, which, checked) -> on[which] = checked)
+                .setPositiveButton(android.R.string.ok, (d, w) -> {
+                    java.util.Set<String> next = new java.util.LinkedHashSet<>();
+                    for (int i = 0; i < on.length; i++) if (on[i]) next.add(PERF_LANES.get(i));
+                    if (next.isEmpty()) {
+                        JoyToast.warn(this, R.string.face_pass_none, Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    perfLanes.clear();
+                    perfLanes.addAll(next);
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
 
     /** Per-frame sampler: bus snapshot → track at item-local playhead ms. The
      *  item's live track IS the growing one, so the replay renderer shows the
@@ -28652,6 +28693,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             long localMs = perfRecordItem.toLocalMs(lastPlayheadAbsoluteMs);
             if (p != null && localMs >= 0) {
                 perfRecordTrack.add(localMs, p);
+                if (perfRecordPass != null) perfRecordPass.add(localMs, p);
                 if (spriteOverlayView != null) spriteOverlayView.invalidate();
             }
             if (spriteOverlayView != null) spriteOverlayView.postOnAnimation(this);
@@ -28698,6 +28740,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
         perfRecordItem = item;
         perfRecordBefore = item.getAvatarTrack();
         perfRecordTrack = new com.fadcam.ui.faditor.avatar.AvatarParamTrack();
+        // Every part ticked: a whole-take pass (breathing and the rig's own drivers too), so recording the whole item is
+        // the old whole take; recording part of it keeps the rest of the old take.
+        java.util.Set<String> lanes = new java.util.HashSet<>(perfLanes);
+        boolean everything = lanes.containsAll(PERF_LANES);
+        if (everything) lanes.add(com.fadcam.ui.faditor.avatar.face.FaceSignals.LANE_POINTS);
+        perfRecordPass = new com.fadcam.ui.faditor.avatar.face.FacePass(perfRecordBefore, lanes, everything);
         item.setAvatarTrack(perfRecordTrack); // live feedback via the replay renderer
         if (spriteOverlayView != null) spriteOverlayView.resetAvatarPuppet(item.getId());
         perfRecordBus = new com.fadcam.ui.faditor.avatar.TrackingDriverBus();
@@ -28720,10 +28768,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
         if (playerManager != null && playerManager.isPlaying()) playerManager.pause();
         final com.fadcam.ui.faditor.sprite.SpriteOverlayItem item = perfRecordItem;
         final com.fadcam.ui.faditor.avatar.AvatarParamTrack before = perfRecordBefore;
-        final com.fadcam.ui.faditor.avatar.AvatarParamTrack after = perfRecordTrack;
+        final com.fadcam.ui.faditor.avatar.face.FacePass pass = perfRecordPass;
+        // FACE-1: the pass written into the old take (only the stretch recorded, only the parts chosen).
+        final com.fadcam.ui.faditor.avatar.AvatarParamTrack after =
+                pass == null || pass.isEmpty() ? perfRecordTrack : pass.finish();
         perfRecordItem = null;
         perfRecordTrack = null;
         perfRecordBefore = null;
+        perfRecordPass = null;
         if (item == null) return;
         if (after == null || after.isEmpty()) {
             item.setAvatarTrack(before); // nothing captured — keep the prior take

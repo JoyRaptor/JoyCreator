@@ -2522,14 +2522,8 @@ public class Clip implements AudioParams, MotionBlurItem {
      */
     public float masterFadeFactorAt(long clipMs) {
         if (masterFadeInMs <= 0 && masterFadeOutMs <= 0) return 1f;
-        long dur = getTrimmedDurationMs();
-        if (masterFadeInMs > 0 && clipMs < masterFadeInMs) {
-            return (float) Math.max(0, clipMs) / (float) masterFadeInMs;
-        }
-        if (masterFadeOutMs > 0 && clipMs > dur - masterFadeOutMs) {
-            return Math.max(0f, (float) (dur - clipMs) / (float) masterFadeOutMs);
-        }
-        return 1f;
+        // One ramp for the picture and the PiP's exported sound (W1-P015).
+        return FadeRamp.factorAt(masterFadeInMs, masterFadeOutMs, getTrimmedDurationMs(), clipMs);
     }
 
     /** The opacity envelope keyframes (sorted ascending by time). */

@@ -94,6 +94,9 @@ public class SpritePalettePanel extends FrameLayout {
         /** A new-format character (Avatar build, slice 2b): Act from a video. */
         default void onActFromVideo(@NonNull SpriteOverlayItem item) {}
 
+        /** A new-format character (W1-P003): its mouth follows the voice under it, by itself. */
+        default void onAutoLipSync(@NonNull SpriteOverlayItem item) {}
+
         /** A new-format character: the performing pop-up (record a pass from the playhead). */
         default void onPerformCharacter(@NonNull SpriteOverlayItem item) {}
 
@@ -753,6 +756,11 @@ public class SpritePalettePanel extends FrameLayout {
                 if (selected.getCharacterActing() != null) tint(act, SpriteTheme.ACCENT_OUT);
                 act.setOnClickListener(v -> callback.onActFromVideo(selected));
                 toggles.addView(act, chipLp());
+                // W1-P003: one tap, the mouth follows the voice under the character (and keeps following it).
+                TextView lips = ichip("lips", SpriteTheme.DIM);
+                describe(lips, R.string.ava_auto_lips_chip);
+                lips.setOnClickListener(v -> callback.onAutoLipSync(selected));
+                toggles.addView(lips, chipLp());
             }
 
             // Overflow. The whole-track stampers used to sit on this row as three words;

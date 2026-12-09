@@ -917,7 +917,9 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
             JSONObject out = new JSONObject(look.toString());
             out.put("sample", words);
             setResult(RESULT_OK, new Intent().putExtra(EXTRA_RESULT_LOOK, out.toString()));
-            if (!TlTitleEdit.deliver(out.toString())) {
+            // a look picked from the shelf in the room is the title's look now (its key lights Studio's Look row)
+            if (!TlTitleEdit.deliver(out.toString(), editing != null ? editing.key : null,
+                    editing != null ? editing.name : null)) {
                 JoyToast.error(this, R.string.textlab_studio_closed,
                         Toast.LENGTH_LONG).show();
                 return;

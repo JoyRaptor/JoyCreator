@@ -2129,20 +2129,18 @@ public final class FxLivePreviewController {
 
     @Nullable
     private static Clip clipAt(@NonNull Timeline tl, long playheadMs) {
-        long cursor = 0;
-        for (Clip c : tl.getClips()) {
-            long dur = c.hasLoopExtension() ? c.getVisualDurationMs() : c.getTrimmedDurationMs();
-            if (playheadMs >= cursor && playheadMs < cursor + dur) return c;
-            cursor += dur;
+        // STU-5 choice A: clip starts from the one rule. Inside a blend the outgoing clip still answers (its captions
+        // run to its own end, as the export draws them).
+        TimeMap m = TimeMap.of(tl);
+        for (int i = 0; i < tl.getClipCount(); i++) {
+            if (playheadMs >= m.clipEditorStartMs(i) && playheadMs < m.clipEditorEndMs(i)) return tl.getClip(i);
         }
         return null;
     }
 
     private static long clipStartMs(@NonNull Timeline tl, @NonNull Clip target) {
-        long cursor = 0;
-        for (Clip c : tl.getClips()) {
-            if (c == target) return cursor;
-            cursor += c.hasLoopExtension() ? c.getVisualDurationMs() : c.getTrimmedDurationMs();
+        for (int i = 0; i < tl.getClipCount(); i++) {
+            if (tl.getClip(i) == target) return tl.getClipStartMs(i);
         }
         return 0;
     }

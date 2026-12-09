@@ -2693,12 +2693,10 @@ public class AIToolExecutor {
     private List<Item> allItems(@NonNull FaditorProject proj) {
         List<Item> out = new ArrayList<>();
         Timeline tl = proj.getTimeline();
-        long at = 0;
         for (int i = 0; i < tl.getClipCount(); i++) {
             Clip c = tl.getClip(i);
             out.add(new Item(c.getId(), c.isImageClip() ? "picture clip" : c.isGeneratedSlide() ? "slide" : "video clip",
-                    friendlyClipName(c), c, true, at, null));
-            at += c.getVisualDurationMs();
+                    friendlyClipName(c), c, true, tl.getClipStartMs(i), null));
         }
         for (Clip oc : tl.getOverlayClips()) {
             out.add(new Item(oc.getId(), "video layer", friendlyClipName(oc), oc, false, oc.getOverlayStartMs(), null));
@@ -3055,15 +3053,13 @@ public class AIToolExecutor {
             }
         }
         if (start < 0) {
-            long at = 0;
             for (int i = 0; i < tl.getClipCount(); i++) {
                 Clip c = tl.getClip(i);
                 if (c.getId().equals(id)) {
-                    start = at;
+                    start = tl.getClipStartMs(i);
                     dur = c.hasLoopExtension() ? c.getVisualDurationMs() : c.getTrimmedDurationMs();
                     break;
                 }
-                at += c.getVisualDurationMs();
             }
         }
         if (start < 0 || dur <= 0) return "Error: no clip with sound found for id '" + id + "'";

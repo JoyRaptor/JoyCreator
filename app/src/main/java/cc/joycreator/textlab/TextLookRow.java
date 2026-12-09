@@ -48,8 +48,11 @@ public final class TextLookRow extends LinearLayout {
          */
         void catchHold(@Nullable Runnable down, @Nullable Runnable up, @Nullable String hint);
 
-        /** Open this title's look in the TextLab room ("Use on the title" brings it back as one undo step). */
-        default void openInTextLab() {}
+        /**
+         * Open this title's look in the TextLab room ("Use on the title" brings it back as one undo step); run
+         * {@code back} once it has, so the row lights the look the title now wears.
+         */
+        default void openInTextLab(@NonNull Runnable back) {}
     }
 
     private final TextOverlayItem item;
@@ -81,7 +84,7 @@ public final class TextLookRow extends LinearLayout {
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.addView(label, new LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         editIn = pill(c, c.getString(com.fadcam.R.string.textlab_edit_in_textlab), c.getString(com.fadcam.R.string.textlab_hover_edit_in_textlab), com.fadcam.R.drawable.ic_tl_look);
-        editIn.setOnClickListener(v -> host.openInTextLab());
+        editIn.setOnClickListener(v -> host.openInTextLab(this::refresh));
         head.addView(editIn);
         addView(head);
 
@@ -401,6 +404,7 @@ public final class TextLookRow extends LinearLayout {
     /** Show the title's state. */
     public void refresh() {
         TitleLook t = item.getTextLook();
+        if (chips.chosen() != chosenIndex()) chips.choose(chosenIndex());   // a look picked in TextLab
         boolean on = t != null;
         lightRow.setVisibility(on ? VISIBLE : GONE);
         lettersRow.setVisibility(on ? VISIBLE : GONE);

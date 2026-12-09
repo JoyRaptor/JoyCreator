@@ -612,10 +612,37 @@ light throttling (status 1) at the end. Test looks and the test pack were remove
 Owner's files: a look saved with **Save as** and then saved again, or renamed and then undone and saved, before this
 fix may carry the wrong name inside. Renaming it once puts it right.
 
-Open (seen, not fixed): the lobby labels a TextLab look "VisLab look" and shows its whole frame sheet; Studio's Look row
+Open (seen, not fixed; all but the menu fixed 12-08 on a branch, see below): the lobby labels a TextLab look "VisLab look" and shows its whole frame sheet; Studio's Look row
 keeps the old highlight after Edit in TextLab (both from the phone sweep); in the room's menu Joybot stands over
 "Delete"; the pack screen says "1 title looks"; `run-textlabroom.sh` only runs on the PC (its class path is the PC's
 Gradle cache), so the cloud does not run it.
+
+## 12-08 Finish pass (branch `claude/textlab-text1-20261208`, Claude Opus 5.5 side session)
+The two 12-05 Note 9 faults and the small ones seen beside them. Each: a test that fails on the old code first.
+
+| Fault | Fixed in | Proof so far |
+|---|---|---|
+| A TextLab look on the lobby's Recent work row said "VISLAB LOOK" and showed its whole 5x4 frame sheet | `ui/lobby/PartCard` (what a recents part is; which preview sheet its card plays), `LobbyFragment` (`Kind.TEXT_LOOK`, `loadSheetInto`: the sheet decoded at cell size and played by the Library's `SheetDrawable`, first frame when the phone's animations are off). The label is `lobbyv2_kind_text_look` = `%1$s LOOK` filled from `lobby_room_textlab`, so renaming the wing (S24) stays one line | `TextLabCardsTest` (labs-audit): 5 of 15 failed on the old code, 15 of 15 now. Cloud emulator, same script on both: base `85369b355` "Card Check, VISLAB LOOK" and the whole sheet (run 48104825652); fix "Card Check, TEXTLAB LOOK", one frame (run 48104825311; that emulator has animations off, so it holds frame 1 as designed) |
+| After Edit in TextLab, picking another look in the room and Use on the title, Studio's Look row still lit the old look; the project kept the old look's key and name | `TlTitleBack.after` (new; the editor's hand-back moved out of `FaditorEditorActivity` into it): a look picked from the shelf in the room brings its key and name; the light the person set stays; a pinned progress (it belonged to the old look) goes, as when a look is picked on the Look row. `TlTitleEdit.Back` carries the key and name; the room passes `editing` | same test (the key, name and progress checks failed first) |
+| The pack screen said "1 title looks" | pack counts are plurals `textlab_pack_count_*` (one / other); the old noun strings are gone from the 12 languages (they read English until translated; `tools/check_strings.py` OK) | read in code; phone owed |
+| `run-textlabroom.sh` ran only on the PC; it had in fact stopped compiling (TlLookFiles needs BuildConfig and JoyBrush's PlainWords), hidden by its output filter | org.json stand-in when the runner has no jar, `stubs-textlabroom/` for the two missing classes, a missing test class fails the run; joins `run-studio-all.sh` (so `cloud-build.ps1 test <ref> studio` runs it) | 40 of 40 on the PC; first cloud run found the compile fault |
+
+Cloud: Studio suites 181 of 181 on `b16ab1ce3`; 182 of 182 with the room's checks on the commit that fixed them.
+**Note 9, 12-08** (builds of `dbcebc6dd` and `b79bd8b49`, screenshots in `tasks/screens/textlab-phone/finish-20261208/`):
+
+| Check | Result |
+|---|---|
+| Lobby card for a TextLab look | ✅ "TEST Card 1208b, TEXTLAB LOOK", its sheet playing a frame at a time (`after_lobby_card.png`; `before_lobby_card_other_build.png` = another lane's build: VISLAB LOOK, whole sheet) |
+| Wrong name on Save (12-05 fix) recheck | ✅ both ways: Save as then Save, and rename, undo, Save keep the right name (`save_1..3`) |
+| Pack screen with a one-look pack | ✅ "1 title look" (`pack_one_look.png`) |
+| Joybot over "Delete" in the room's menu | ✅ he stands beside the menu, no word covered (`menu_joybot_beside_not_over.png`); nothing for UI-DIALOGS |
+| Studio round trip Titan > Edit in TextLab > Gold Crown > Use on the title | ✅ on `b79bd8b49` (23:40): the open Look row lights Royal (Gold Crown) as soon as the room hands back (`studio_5..7`); the saved project's `textLook` is `asset:textlab/looks/gold-crown.text.json`, "Gold Crown". The first try on `dbcebc6dd` caught the open row staying on Titan until reopened (`studio_3`, `studio_4`): fixed by `TextLookRow.Host.openInTextLab(back)` running the row's `refresh()`, which re-lights the chip |
+
+**Landed on `joy-creator` 12-08** after the Note 9 pass; cloud Studio tests 182 of 182 on the merge. Agent test files left on the Note 9: look "TEST Card 1208b", projects "Untitled audio 15" and "Untitled audio 16" (safe to bin). Points: TX-a -2, TX-b -1 (its Library-card part stays).
+
+Not done here, on purpose: **look quality.** Fire toward the photograph, water with splashes, neon electrode ends and
+blacked-out joins, the drafts below the bar: shader art, which the owner gives to a Fable 5.2 look specialist
+("stunning and award winning"); fonts wait for his yes; the wing's name (S24) is his.
 
 ## Specs, handoffs and evidence
 - Design conversation and owner rulings: this card, `tasks/lessons.md` 2026-11-11.

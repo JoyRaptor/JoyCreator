@@ -1385,6 +1385,27 @@ public class FxPreviewTextureView extends TextureView
     @Nullable private volatile android.graphics.Bitmap dissolveIn;
     private volatile float dissolveMix;
     /**
+     * STU-5k: the export's shader for this transition (GlTransitionShaderLoader
+     * #loadWrappedChainShader) and its parameters, or null for the plain mix. Published together.
+     */
+    @Nullable private volatile TransitionShader transitionShader;
+    /** Built transition programs by source (0 = failed: the plain mix stands in). */
+    private final java.util.Map<String, Integer> transitionPrograms = new java.util.HashMap<>();
+
+    /** STU-5k: a transition shader and its parameter values, as the export sets them. */
+    public static final class TransitionShader {
+        final String source;
+        final String[] names;
+        final float[] values;
+
+        public TransitionShader(@NonNull String source, @NonNull java.util.Map<String, Float> params) {
+            this.source = source;
+            this.names = params.keySet().toArray(new String[0]);
+            this.values = new float[names.length];
+            for (int i = 0; i < names.length; i++) values[i] = params.get(names[i]);
+        }
+    }
+    /**
      * The spine canvas-transform pass. Its source is
      * {@code SpineTransform.fragmentShader("vFxUv")} - the SAME string the exporter compiles,
      * with only the varying name substituted - so this pass and
@@ -1762,6 +1783,13 @@ public class FxPreviewTextureView extends TextureView
         requestFrame();
     }
 
+    /** STU-5k: the transition's own shader for pass 2d, or null for the plain mix. */
+    public void setTransitionShader(@Nullable TransitionShader s) {
+        if (s == transitionShader) return;
+        transitionShader = s;
+        requestFrame();
+    }
+
     /** STU-5i: true while a dissolve frame is handed over (its source changes are the caller's). */
     public boolean hasDissolveIncoming() {
         return dissolveIn != null;
@@ -1951,6 +1979,7 @@ public class FxPreviewTextureView extends TextureView
             belowBlendUploaded = null;
             dissolveTexId = 0;
             dissolveUploaded = null;
+            transitionPrograms.clear();
             overlayTexIds.clear();
             overlayUploaded.clear();
             overlayKeysInFrame.clear();
@@ -3090,6 +3119,21 @@ public class FxPreviewTextureView extends TextureView
         int dst = src == 0 ? 1 : 0;
         GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, targets[dst][1]);
         GLES20.glViewport(0, 0, vw, vh);
+        // STU-5k: the export's own shader for this transition, when one is handed over and builds.
+        TransitionShader ts = transitionShader;
+        int tp = ts == null ? 0 : transitionProgramFor(ts.source);
+        if (tp != 0) {
+            GLES20.glUseProgram(tp);
+            bindQuad(tp);
+            setSampler(tp, "uFromTex", targets[src][0], 0, true);
+            setSampler(tp, "uToTex", dissolveTexId, 1, true);
+            setF2(tp, "uFit", sx, sy);
+            setF(tp, "progress", dissolveMix);
+            setF(tp, "ratio", vw / (float) vh);
+            for (int i = 0; i < ts.names.length; i++) setF(tp, ts.names[i], ts.values[i]);
+            GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
+            return dst;
+        }
         GLES20.glUseProgram(dissolveProgram);
         bindQuad(dissolveProgram);
         setSampler(dissolveProgram, "uBaseSampler", targets[src][0], 0, true);
@@ -3098,6 +3142,20 @@ public class FxPreviewTextureView extends TextureView
         setF(dissolveProgram, "uMix", dissolveMix);
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
         return dst;
+    }
+
+    /** STU-5k: a transition program, built once per source on this thread (0 if it fails). */
+    private int transitionProgramFor(@NonNull String source) {
+        Integer have = transitionPrograms.get(source);
+        if (have != null) return have;
+        int p = 0;
+        try {
+            p = buildProgram(FxGlSource.VERTEX_SHADER, source);
+        } catch (RuntimeException e) {
+            FLog.w(TAG, "transition program failed; the plain mix stands in", e);
+        }
+        transitionPrograms.put(source, p);
+        return p;
     }
 
     private int drawPictureAlpha(int src, int vw, int vh) {

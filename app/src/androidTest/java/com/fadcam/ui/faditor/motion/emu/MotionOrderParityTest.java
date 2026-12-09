@@ -98,6 +98,41 @@ public final class MotionOrderParityTest {
         assertTrue("inside the blend the paused preview draws the export's dissolve: " + line, wholeFrame < 0.03);
     }
 
+    /**
+     * STU-5k: the other transitions under an adjustment layer, paused in the blend. A typed wipe used to be
+     * painted raw by the overlay view and a shader transition (Defocus, which has a parameter) by its own GL
+     * view, both over the GL chain, so the incoming clip skipped the Invert layer. Now the chain runs the
+     * export's own shader for each. Fails first on the code before STU-5k.
+     */
+    @Test public void otherTransitionsUnderALayerDrawTheExportsBlend() throws Exception {
+        Context app = MotionEmu.ins().getTargetContext();
+        parity("order-parity", 1f, MS, false);   // writes the film and pictures
+        File film = new File(app.getCacheDir(), "motion-emu-order-slide.mp4");
+        File green = new File(app.getCacheDir(), "motion-emu-order-green.png");
+        File magenta = new File(app.getCacheDir(), "motion-emu-order-magenta.png");
+        File dir = MotionEmu.dir("order-parity-transition-types");
+        Transition wipe = new Transition(Transition.Type.WIPE_LEFT, 400, 0);
+        Transition defocus = new Transition(Transition.Type.GL_SHADER, 400, 0);
+        defocus.glTransitionId = "DefocusBlur";
+        StringBuilder log = new StringBuilder("order-parity-transition-types at 1700 ms:");
+        double worst = 0;
+        for (Transition t : new Transition[] {wipe, defocus}) {
+            String name = t.isGlShader() ? t.glTransitionId : t.type.name();
+            FaditorProject p = project(film, green, magenta, true, 1f, t);
+            Bitmap export = small(MotionFootageTransitionTest.render(app, p, 1700));
+            Bitmap preview = pausedPreview(app, p, 1700);
+            MotionEmu.save(export, new File(dir, name + "-export.png"));
+            MotionEmu.save(preview, new File(dir, name + "-preview.png"));
+            double off = MotionFootageTransitionTest.differs(preview, export);
+            worst = Math.max(worst, off);
+            log.append(' ').append(name).append(" preview vs export ").append(pct(off)).append('%');
+        }
+        log.append(" (fault ").append(MotionEmu.fault()).append(')');
+        MotionEmu.log(log.toString());
+        assertTrue("paused in a wipe or a shader transition, the preview draws the export's blend: " + log,
+                worst < 0.03);
+    }
+
     /** {@link MotionFootageTransitionTest#differs} inside the picture centred at {@code x} (inset from its edges). */
     private static double differsIn(Bitmap a, Bitmap b, float x) {
         int cx = Math.round(x * CW), cy = CH / 2, half = Math.round(CW * 0.08f); // the picture is ~72 px wide
@@ -378,8 +413,17 @@ public final class MotionOrderParityTest {
      */
     private static FaditorProject project(File film, File green, File magenta, boolean trueOrder, float speed,
                                           boolean transition) {
+        return project(film, green, magenta, trueOrder, speed,
+                transition ? new Transition(Transition.Type.CROSS_DISSOLVE, 400, 0) : null);
+    }
+
+    /** {@link #project} with this transition on the seam of two clips, or one clip when null. */
+    private static FaditorProject project(File film, File green, File magenta, boolean trueOrder, float speed,
+                                          Transition seam) {
+        boolean transition = seam != null;
         FaditorProject p = new FaditorProject("motion-emu-order-" + (trueOrder ? "true" : "old")
-                + (speed == 1f ? "" : "-x" + speed) + (transition ? "-dissolve" : ""));
+                + (speed == 1f ? "" : "-x" + speed) + (transition ? "-" + seam.type.name().toLowerCase(java.util.Locale.ROOT)
+                + (seam.glTransitionId != null ? "-" + seam.glTransitionId : "") : ""));
         int clips = transition ? 2 : 1;
         for (int i = 0; i < clips; i++) {
             Clip c = new Clip(Uri.fromFile(film), 2000);
@@ -388,7 +432,7 @@ public final class MotionOrderParityTest {
             c.setSpeedMultiplier(speed);
             p.getTimeline().addClip(c);
         }
-        if (transition) p.getTimeline().addTransition(new Transition(Transition.Type.CROSS_DISSOLVE, 400, 0));
+        if (transition) p.getTimeline().addTransition(seam);
         long span = clips * Math.round(1900 / speed);
         p.getTimeline().addTextOverlay(picture(green, 0.25f, "below", span));
         p.getTimeline().addTextOverlay(picture(magenta, 0.75f, "above", span));

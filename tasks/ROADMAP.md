@@ -240,7 +240,7 @@ Carried from the 10-15 roadmap ([archive](archive/ROADMAP_20261015.md)); not job
 - Sprite read-back: saved animations as chips, cell names on chips, a sheet library across projects (STATE §9 #11–13)
 - Semantic cells in the AI toolkit
 - Pack manager, theme packs, template gallery
-- Automatic lip sync; live-performance polish; bend on sprites
+- Live-performance polish; bend on sprites (automatic lip sync built 12-09, W1-P003, STATE)
 - Lecture mode; multi-camera (composed-frame vision was built 10-24: Joybot's `look`, 95c7cd868)
 - Supporter tier via Play Billing; F-Droid
 - **Joybot the brush maker** (owner, 2026-11-11): Joybot builds new JoyBrush brushes and edits yours "like a pro",
@@ -248,7 +248,7 @@ Carried from the 10-15 roadmap ([archive](archive/ROADMAP_20261015.md)); not job
   he hands it over). **Only after** the base brushes are perfected and there is a whole library of them to start from.
   Not a job yet; when it becomes one it joins the Joybot lane (BOT-4's JoyBrush reach).
 - **Restored 10-28** (dropped from the list when the roadmap was rewritten 10-27; checked in code 10-28):
-  project sizes in the project list (not built); luma key (spec only, STATE §2; chroma key exists);
+  project sizes in the project list (not built); luma key (built; phone check owed, STATE §2);
   community pack index (not built); automated tests for the Studio app module (none; JoyBrush and the
   JVM harness have them); mesh warp shown to users (built and device-verified 09-10; whether it is still
   hidden is unchecked); Remote is a **launch** feature (owner 10-17), folded in as Remote Studio: job FOLD-1;

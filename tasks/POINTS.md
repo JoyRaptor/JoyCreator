@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 955 points** (the current list 715 + wave 1 240)
+**Total open: 956 points** (the current list 716 + wave 1 240)
 
 | Wing | Points |
 |---|---|
@@ -29,15 +29,15 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 85 |
 | Joybot | 84 |
 | Lobby/first-run | 39 |
-| FadCam freedom | 49 |
+| FadCam freedom | 50 |
 | Library/files/safety | 47 |
 | App-wide UI | 55 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 240 |
-| **Total** | **955** |
+| **Total** | **956** |
 
 **Owner (needs the owner): 77 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 638.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 639.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -285,7 +285,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Video-less project: preview vs export size | 2 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (49)
+## FadCam freedom (50)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -294,6 +294,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FR1-f | Rebuild the remaining FadCam-derived screens (27.4% of app lines still the fork's; Home recorder first; cards: REB-CAM, REB-REC, REB-REMOTE, REB-TRASH) | 13 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-g | Licence position: letter to the FadCam author, trademark search | 2 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
 | FR1-h | Classic Records / Trash / Studio list stay as FadCam-looking compare copies behind the Classic rows: restyle or retire them? | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | owner |
+| FR1-i | Library app lock (found 12-09: the classic Records lock was left behind when the doors moved): built in `LibraryLock`; phone check with the lock on, and Recently deleted's own door | 1 | [REB-REC](jobs/REB-REC_records_and_player_rebuild.md) | worker |
 | FR2-a | S1: confirm the permanent app id `cc.joycreator.app` | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | FR2-b | Remaining recording-fallback names; old-folder mover proven on the Play app | 3 | [FREE-2](jobs/FREE-2_names_and_ids.md) | worker |
 | FR2-c | Watermark and package-name decisions | 1 | [FREE-2](jobs/FREE-2_names_and_ids.md) | owner |
@@ -482,3 +483,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-09 FR1-b a job card per rebuild/replace verdict (REB-CAM, REB-REC, REB-REMOTE, REB-TRASH): -2
 - 2026-12-09 FLD-c On sound learns the room instead of a fixed loudness line (the Note 9 field fault reproduced in a host test first); phone check left: -1
 - 2026-12-09 FLD-g was already built 12-04 (stale row); host test re-run 22/22 on current code, phone check left: -2
+- 2026-12-09 FR1-i Library had no app lock (found by the REB-REC parity list), fixed on the branch, phone check owed: +1; UI1-f German interval words + language sheet fixed on the branch, phone check owed (no change)

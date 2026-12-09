@@ -21,8 +21,25 @@ are still in the app behind "Classic Records", and videos still open in FadCam's
   (classic doors audit 12-08, `run-classictabs.sh` 14/14).
 - 12-09: the classic list also recognises readable recording names (FR2-b), so it keeps working until retired.
 
+## Parity list (code read 12-09, checked against the code)
+- **The Library has no player of its own:** every video it opens goes to the classic `VideoPlayerActivity`
+  (`ui/library/LibraryOpener.java:172`), as do Recently deleted, Forensics, Faditor Mini and the background-play
+  notification. Retiring Records is easy; retiring the player needs a replacement first, keeping fragmented-MP4
+  seeking (`playback/PlayerHolder.java` with `SeekableFragmentedMp4MediaSourceFactory`), the bigger fMP4 buffers and
+  the duration fallback. Everything playback does today (seek, speed, hold for 2x, swipe volume/brightness, pinch zoom,
+  background play + sleep timer, resume, waveform) must carry over.
+- **App lock was missing from the Library** (the classic Records screen asked for it): fixed 12-09 (`ui/library/LibraryLock.java`),
+  phone check owed. Recently deleted still has no lock of its own (reached through the Library or the hidden door).
+- **Library gaps, most missed first:** duration / watch progress / NEW badge on recording cards; rename (left out on
+  purpose, `LibraryActions:45`); oldest-first and size sorts; select all; save by moving or to a picked folder; batch
+  convert to standard MP4 and merge (only Records starts `BatchMediaActionService`); several clips into Studio at once;
+  open with another player; front/back camera and photo-kind filters; progress dock for long deletes; delete all;
+  hide-thumbnails switch, fast scroller, Faditor Mini, Joybot.
+- Classic search looks dead (`searchView` declared, never assigned). Neither side has loop, frame step, PiP or export frame.
+
 ## What is left
-- [ ] Parity list (code read of `ui/RecordsFragment.java`, `ui/VideoPlayerActivity.java`, `ui/WatchVideoPlayerActivity.java`).
+- [x] Parity list (12-09, above).
+- [ ] A new small player replacing `VideoPlayerActivity` for every caller (fMP4 seek kept).
 - [ ] Build the gaps, one per session.
 - [ ] Owner call FR1-h, then remove.
 

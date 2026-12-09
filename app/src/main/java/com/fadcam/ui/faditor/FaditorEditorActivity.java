@@ -2680,6 +2680,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private void checkRunningExportState() {
         try {
             if (isExportRunning()) {
+                // STU-1n: back to an export that should be running: notice if its process is gone
+                // (a stale notice or a dead process used to leave "Exporting... 33%" up for good).
+                com.fadcam.ui.faditor.export.ExportDeathWatch.expect(this);
                 // Back to a running export, minimised or not: hold the screen again.
                 exportHoldsScreen = exportKeepAwakeWanted();
                 syncKeepScreenOn();
@@ -16280,6 +16283,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
         } else {
             startService(serviceIntent);
         }
+        // STU-1n: if the :export process dies without a word, say so instead of waiting forever.
+        com.fadcam.ui.faditor.export.ExportDeathWatch.expect(this);
         if (queued) return;   // the running export keeps the screen and its state
         lastExportWasAudioOnly = audioOnly;
         exportStartedLocallyAtMs = System.currentTimeMillis();
@@ -16334,6 +16339,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 }
                 dispatched++;
             }
+            // STU-1n: if the :export process dies without a word, say so instead of waiting forever.
+            if (dispatched > 0) com.fadcam.ui.faditor.export.ExportDeathWatch.expect(this);
             if (!queued) {
                 lastExportWasAudioOnly = audioOnly;
                 exportStartedLocallyAtMs = System.currentTimeMillis();

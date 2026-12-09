@@ -287,6 +287,40 @@ public class ExportService extends Service {
         } catch (Exception ignored) {}
     }
 
+    /**
+     * STU-1n: the {@code :export} process died without a word (seen by {@link ExportDeathWatch}
+     * in the main process). End the export exactly like any other failure: the result ledger
+     * (an editor reopened later shows it), the stale "running" notice removed (it is
+     * {@link #isRunning}'s truth), and the error broadcast every screen already handles. The
+     * text is the existing plain, retryable "interrupted" message, so the editor offers Retry.
+     */
+    public static void reportDeadExport(@NonNull Context context) {
+        String msg = ExportFailureCause.TRANSIENT_IO.userMessage;
+        String errorClass = InterruptedException.class.getName();
+        try {
+            context.getSharedPreferences("faditor_export", MODE_PRIVATE).edit()
+                    .putString("last_export_status", "error")
+                    .putString("last_export_path", null)
+                    .putString("last_export_error", msg)
+                    .putString("last_export_error_class", errorClass)
+                    .putLong("last_export_time", System.currentTimeMillis())
+                    .putLong("last_export_consumed", 0L)
+                    .apply();
+        } catch (Exception e) {
+            FLog.w(TAG, "reportDeadExport: ledger not written", e);
+        }
+        try {
+            NotificationManager nm =
+                    (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) nm.cancel(NOTIFICATION_ID);
+        } catch (Exception ignored) { }
+        Intent broadcast = new Intent(ACTION_EXPORT_ERROR);
+        broadcast.putExtra(EXTRA_ERROR_MESSAGE, msg);
+        broadcast.putExtra(EXTRA_ERROR_CLASS, errorClass);
+        broadcast.setPackage(context.getPackageName());
+        context.sendBroadcast(broadcast);
+    }
+
     // ── Service lifecycle ────────────────────────────────────────────
 
     @Override
@@ -1154,6 +1188,10 @@ public class ExportService extends Service {
             preparing = false;
             isExporting = false;
             FLog.d(TAG, "Export cancelled while preparing");
+            sendExportBroadcast(new Intent(ACTION_EXPORT_CANCELLED));
+        } else {
+            // STU-1n: a cancel at any other moment still ends the screens' export, so the
+            // process going away afterwards is never read as a death (ExportDeathWatch).
             sendExportBroadcast(new Intent(ACTION_EXPORT_CANCELLED));
         }
         stopForeground(STOP_FOREGROUND_REMOVE);

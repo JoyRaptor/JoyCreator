@@ -278,10 +278,13 @@ public final class ExportSheetParts {
         filter.addAction(ExportService.ACTION_EXPORT_CANCELLED);
         androidx.core.content.ContextCompat.registerReceiver(c, r, filter,
                 androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
+        // STU-1n: a dead :export process sends nothing; the watch turns its death into an error.
+        ExportDeathWatch.install(c);
     }
 
     /** Stop: a start-intent action reaches the :export process (no binding exists across processes). */
     public static void stop(@NonNull Context c) {
+        ExportDeathWatch.disarm();
         Intent cancelIntent = new Intent(c, ExportService.class);
         cancelIntent.setAction(ExportService.ACTION_CANCEL_EXPORT);
         c.startService(cancelIntent);

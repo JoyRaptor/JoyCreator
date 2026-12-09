@@ -191,6 +191,8 @@ public final class LiveStrip {
             ContextCompat.registerReceiver(context, receiver, f, ContextCompat.RECEIVER_NOT_EXPORTED);
             LocalBroadcastManager.getInstance(context).registerReceiver(receiver, local);
             receiving = true;
+            // STU-1n: a dead export process sends nothing; the watch turns its death into a failure.
+            com.fadcam.ui.faditor.export.ExportDeathWatch.install(context);
         } catch (Exception ignored) {
             // No strip is better than a crash at launch.
         }

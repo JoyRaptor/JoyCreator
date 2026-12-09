@@ -26,14 +26,14 @@ public class FadCamApplication extends Application implements LifecycleObserver 
     public void onTrimMemory(int level) {
         super.onTrimMemory(level);
         if (com.fadcam.utils.MemoryTrim.shouldTrim(level)) {
-            com.fadcam.utils.MemoryTrim.trimAll();
+            com.fadcam.utils.MemoryTrim.trimAll(level);
         }
     }
 
     @Override
     public void onLowMemory() {
         super.onLowMemory();
-        com.fadcam.utils.MemoryTrim.trimAll();
+        com.fadcam.utils.MemoryTrim.trimAll(android.content.ComponentCallbacks2.TRIM_MEMORY_COMPLETE);
     }
 
     @OnLifecycleEvent(Lifecycle.Event.ON_STOP)

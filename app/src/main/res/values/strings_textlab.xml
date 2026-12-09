@@ -200,6 +200,19 @@
     <string name="textlab_font_add_tip">A .ttf or .otf font of yours: it goes to Supplies › Fonts</string>
 
     <string name="textlab_picture_unreadable">That picture could not be read.</string>
+    <string name="textlab_more_ink">Your drawing as the letters…</string>
+    <string name="textlab_more_ink_tip">Use one of your drawings (hand lettering, a signature, a doodle) instead of the words: the look dresses it. Typing words goes back to the words</string>
+    <string name="textlab_more_ink_off">Words instead of the drawing</string>
+    <string name="textlab_more_ink_off_tip">Go back to the typed words (undo brings the drawing back)</string>
+    <string name="textlab_ink">Drawing</string>
+    <string name="textlab_more_material">Material from a photo</string>
+    <string name="textlab_more_material_tip">Pick a photo of something round and shiny (a bauble, a marble, a ball bearing): the letters take on its material, lit by the room it was in</string>
+    <string name="textlab_more_material_off">The look\'s own material</string>
+    <string name="textlab_more_material_off_tip">Stop using the photo; the look\'s own material comes back</string>
+    <string name="textlab_material">Material</string>
+    <string name="textlab_more_weld">Join the letters</string>
+    <string name="textlab_more_weld_tip">For script and handwriting fonts: each line is shaped as one piece, so joined letters stay joined (the letters then arrive together)</string>
+    <string name="textlab_ink_none">No drawing found in that picture.</string>
 
     <string name="textlab_font_not_font">That isn\'t a font file (a .ttf or .otf).</string>
     <string name="textlab_font_not_added">That font could not be added.</string>

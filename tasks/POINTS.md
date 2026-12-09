@@ -18,38 +18,37 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 910 points**
+**Total open: 844 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 64 |
-| JoyBrush | 207 |
+| Studio | 58 |
+| JoyBrush | 202 |
 | VisLab | 26 |
-| TextLab | 35 |
+| TextLab | 22 |
 | Avatar/puppets/SpriteLab | 71 |
 | Joybot | 84 |
-| Lobby/first-run | 39 |
+| Lobby/first-run | 33 |
 | FadCam freedom | 51 |
 | Library/files/safety | 45 |
 | App-wide UI | 53 |
 | Play build | 10 |
-| Wave 1 (owner picks, after the current list) | 225 |
-| **Total** | **910** |
+| Wave 1 (owner picks, after the current list) | 189 |
+| **Total** | **844** |
 
-**Owner (needs the owner): 78 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 832.
+**Owner (needs the owner): 79 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 765.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (64)
+## Studio (58)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | STU-1f | Owner listens to the ducked export of "Restore video test": does the music dip under the voice and come back | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1g | Text with a per-letter Neon flicker entrance: at the clip start the paused preview draws the whole text, the export draws the entrance (Note 9 12-09); decide which is right and make them agree | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-1m | Push and Wipe (all four directions) squeeze the whole picture into the moving strip rather than sliding it / revealing it in place (Note 9 exports 12-09; the original author meant it, "sampled to fill"). Owner: keep the squeeze, or add a true slide and reveal beside it | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
-| STU-1n | An export whose process dies (Kaleidoscope did, 12-09) leaves "Exporting... 33%" and the Library's Exporting pill up forever; it should say the export failed and offer to try again | 2 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
-| STU-1o | After removing a transition the editor's total read 00:05 while the project is 0:06 (Library, after reopening); the total looks stale until reopen (Note 9 12-09, seen once) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
+| STU-1p | Owed after the rush: Note 9 look of STU-1n/1o (kill the export process mid-export: editor says it did not finish with Retry, the Library pill says "Export did not finish"; remove a transition and the total follows) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-1d | Rest of the STU-C6 phone checks | 2 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-1e | Check whether mesh warp is shown to users (restored plan, unchecked) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-2 | Joybot title slide: Undo / Redo keeps the preview right; volume or colour undo leaves the playhead | 2 | [STU-2](jobs/STU-2_slide_preview_after_undo.md) | worker |
@@ -59,41 +58,39 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-4b | One popover sheet face, puppet chip ink, hand-built rows in Audio/Puppet tabs (audit fixes 6-8) | 3 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
 | STU-4c | Check `OverlayNavUtil.dismiss` (Library to Trash close path) still pops the wrong level | 1 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
 | STU-4d | Sprite warp net attached to its sprite: Note 9 look of the 12-04 fix | 1 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
-| STU-4e | Wide screen with many tracks: the timeline fills the window and pushes the tool row off the bottom (Note 9 wm size, 12-08) | 2 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
 | STU-5a | Phone checks left: preview timing, snapping feel, and the moved text block redrawing at once after a drag trim (1f53ecd19; ripple line and picture-only length proved on the Tab S8 12-09) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5c | Time-authority edge cases (D9 rounding, D11, E5) | 3 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5d | Paths and text on a path: switch on and finish after the owner's picks | 5 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5e | Export speed: the one-pass GPU stage ("one tap, fast") | 8 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5f | S23: pick path designs A to E; ripple pick | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | STU-5g | S22: overlapping transitions, where do the outgoing clip's captions end | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
-| STU-5h | Timeline markers move with the overlap migration (an older project's marker after a transition lands up to one blend late) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5k | Shader transitions (GL glTransitionPreviewView) blend raw clip frames in their own view, so while an adjustment layer owns the picture they likely skip it as the dissolve did (STU-5i); check with the parity test and route them through the chain | 2 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-6a | Effect playback frame times (Steamed Glass first) and fix any slow ones | 3 | [STU-6](jobs/STU-6_effect_swatches_and_textlab_generators.md) | worker |
 | STU-6b | Owner look at the effect swatches and the twelve new effects | 1 | [STU-6](jobs/STU-6_effect_swatches_and_textlab_generators.md) | owner |
 | STU-7c | Motion blur 20-shot blind A/B, help topic, Joybot tip, STATE row | 3 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7d | Owner looks #1 and #2 at motion blur defaults | 2 | [STU-7](jobs/STU-7_motion_blur.md) | owner |
 | STU-7k | Owed after the rush: Note 9 playing timing of the 720p working size for a playing blurred 1080p clip (STU-7j) | 1 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
-| STU-7g | True layer order: waveforms, animated titles and sprites live | 3 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7l | Owed after the rush: Note 9 look at two PiPs and a looped clip in true order (STU-7f); ping-pong and still loops still use the old order | 1 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7h | Owner look at true layer order | 1 | [STU-7](jobs/STU-7_motion_blur.md) | owner |
+| STU-7g | True layer order: per-letter animated titles, waveforms and sprites with presets still use the old order (styled titles done 12-09) | 2 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | UI-TOPBAR | Note 9 sideways look of the top bar in the play row; side drawers on a tablet | 2 | [UI-TOPBAR](jobs/UI-TOPBAR_studio_top_bar_in_play_row.md) | worker |
 | S12 | Owner tries the Studio transitions and VisLab's 16 effects in Studio, signs off or names bad ones | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## JoyBrush (207)
+## JoyBrush (202)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | ATL-a | Owner's long paint session on the Note 9, then the Note 20 (wet sheet, Fast vs Detailed water) | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
 | ATL-b | Raise the paint room (`MEDIA_RAM_SHARE`) now that streaming saves landed | 3 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
-| ATL-c | Memory admission for the atlas itself (review E3) | 3 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
 | ATL-d | Running water pinned far from the pen is set aside, not refused in words | 3 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
 | ATL-e | Water speed steps 1-3 (cheap tilt path, 4x4 running water, step only moving water) | 5 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
 | ATL-f | Measure the wet sheet's 218 MB graphics memory on a smaller phone | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
-| ATL-g | Wet-sheet small fixes, ledger section C | 3 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
+| ATL-g | Wet-sheet small fixes, ledger section C (C2 done 12-09) | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
 | ATL-h | Long mixed session reading the incidents log for other lost-square causes; tile seam at re-lit thick paint | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
+| ATL-i | `mediaAtlasProbe` catchUp engine (pen-up water in 2-step jobs) differs from the window by 1.3-1.9 M px (main too; 0 on 10-30) | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
 | OIL-a | Owner looks: heaped paint, crossings, varied hairs | 2 | [OIL-KNIFE](jobs/OIL-KNIFE_real_knife_and_glop.md) | owner |
 | OIL-b | Impasto flat misses the heaped-ahead bar | 3 | [OIL-KNIFE](jobs/OIL-KNIFE_real_knife_and_glop.md) | worker |
-| OIL-c | 22-brush phone window check for the heap; hover outline seen | 2 | [OIL-KNIFE](jobs/OIL-KNIFE_real_knife_and_glop.md) | worker |
+| OIL-c | Hover outline seen with a real S Pen (window check done 12-09) | 1 | [OIL-KNIFE](jobs/OIL-KNIFE_real_knife_and_glop.md) | owner |
 | OIL-d | Note 9 films against the reference photos, STATE row, help text | 2 | [OIL-KNIFE](jobs/OIL-KNIFE_real_knife_and_glop.md) | worker |
 | OIL-e | Oil jobs 2/3 device receipts (Covers / Carries / Leans) | 2 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | SEL-a | Owner's try of paint selections on the Note 20 | 1 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | owner |
@@ -136,7 +133,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | WC-b | Kill recovery of an unsaved watercolour line on an animation frame; break-test `wcReopenProbe` | 2 | [WC-COMPLETE](jobs/WC-COMPLETE_watercolour_line_finish.md) | worker |
 | L1 | Texture parking fault-injection tests (forced allocation / copy failure, ID reuse, exhaustion) | 3 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | L2 | Watercolour atlas parity with a fixed simulation clock | 3 | [JB roadmap](joybrush/ROADMAP.md) | worker |
-| L3 | Blank pencil preview | 2 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | L4a | Library thumbnails for animation frames | 3 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | L4b | Owner look at last-view thumbnails | 1 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | L5 | Owner's own S Pen on the symmetry line | 1 | [JB roadmap](joybrush/ROADMAP.md) | owner |
@@ -169,7 +165,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | VL-i | Move a look's sprite pictures into the folder (survive reinstall) | 3 | [SAFE-1](jobs/SAFE-1_work_loss.md) | worker |
 | VL-j | VisLab element packs (`vis-element` shader pieces) | 5 | [PACK-1](jobs/PACK-1_joypacks.md) | worker |
 
-## TextLab (35)
+## TextLab (22)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -179,10 +175,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-f | Look quality: fire toward the photograph, water with splashes | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | TX-g | Fonts: owner's yes on open-licence display faces | 1 | [TEXT-1](jobs/TEXT-1_textlab.md) | owner |
 | TX-h | Bundle the chosen fonts | 2 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
-| TX-i | TextLab emitter as a VisLab layer | 8 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | TX-j | JoyBrush text tool | 8 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
-| TX-k | Hand-drawn ink as letters | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
-| TX-m | Long-run heat check | 2 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | worker |
+| TX-n | Water look draws in 50 ms in the app on the Note 9 (33 ms target): T13 sped it to 32 ms in the look book only; port T13 to TextLabRenderer | 2 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 
 ## Avatar/puppets/SpriteLab (71)
 
@@ -258,7 +252,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FX1-c | VisLab and TextLab carry routes | 3 | [FX-1](jobs/FX-1_joybot_carries_it_between_rooms.md) | worker |
 | CJ-8 | Phone check: Joybot re-reads when the project changed under it (cloud run 47243940307) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
 
-## Lobby/first-run (39)
+## Lobby/first-run (33)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -266,7 +260,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR2-b | Lobby redesign / room reels built and phone-verified | 8 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
 | DR2-c | New row (no drawing or music visual); recents cap; VisLab look card | 3 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
 | DR2-d | Tablet landscape lobby faults; STATE section 7.5 | 2 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
-| DR2-e | Nav spec: search palette, live strip, hold-to-fan floor | 8 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | worker |
+| DR2-e | Nav spec rest: AI and transcribe live-strip pills seen running; palette and fan on a real phone (touch, hover labels, Frost); wide (tablet) lobby | 2 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
 | DR3-a | S5: the intro text | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DR3-b | Onboarding and What's New in the Joy Creator theme | 3 | [DOOR-3](jobs/DOOR-3_first_run.md) | worker |
 | DR3-c | Fresh-install pass (second app id on the Note 9); STATE section 8 | 2 | [DOOR-3](jobs/DOOR-3_first_run.md) | worker |
@@ -356,7 +350,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (225)
+## Wave 1 (189)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -370,20 +364,19 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P003 | Studio: Automatic lip sync. A character's mouth moves to a voice track by itself. | 8 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P003 | worker |
 | W1-P005 | Studio: Luma key. Cut out the bright or dark parts of a clip (like the green-screen tool, but by brightness). | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P005 | worker |
 | W1-P007 | Studio: Any knob follows any object. Link any setting to another object's movement or size, e.g. a glow grows as a title moves (Studio and VisLab). | 8 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P007 | worker |
-| W1-P008 | Studio: One slider style everywhere. Every drawer uses the same slider row (icon, name, slider, value, key), with a ghost of the start value and snaps at 0/45/90. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P008 | worker |
-| W1-P009 | Studio: Double-tap closes any drawer. Double-tapping again closes whichever drawer a double-tap opened, everywhere, not only audio. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P009 | worker |
+| W1-P008 | Studio: One slider style everywhere. Built 12-09 (start ghost, magnets, fine drag in every drawer; FX icon column), cloud 196/196; Note 9 look owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P008 | worker |
+| W1-P009 | Studio: Double-tap closes any drawer. Built 12-09 (picture double-tap again closes it for image, text, sprite, visualiser, PiP, captions), cloud-tested; Note 9 check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P009 | worker |
 | W1-P012 | Studio: Fade or trim many clips at once. Select several clips and fade or trim them together by the same amount, as one undo. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P012 | worker |
 | W1-P013 | Studio: Playhead rework. The playhead behaves like KineMaster's: bookmarks light it up, smoother scrubbing, a 10-point checklist. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P013 | worker |
 | W1-P014 | Studio: A serious audio editor. Start from sound alone: an audio spine, audio lanes in their own colour on the mini-map, tools for audio-first people. | 13 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P014 | worker |
-| W1-P015 | Studio: Picture-in-picture sound fixes. Hear every picture-in-picture clip's sound in preview, with volume fades in the export and loops reflected. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P015 | worker |
+| W1-P015 | Studio: Picture-in-picture sound fixes. Hear every picture-in-picture clip's sound in preview, with volume fades in the export and loops reflected (export fades done 12-09, 20b9072da; preview sound and loops left) | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P015 | worker |
 | W1-P016 | Studio: Rich text inside captions. Style single words inside a caption (bold reference, plain body). | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P016 | worker |
 | W1-P019 | Studio: True surround sound export. Export 5.1 surround sound, not just stereo. | 8 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P019 | worker |
 | W1-P020 | Studio: Sound mixer: effects per object, routing, stems. A proper mixer: effects on each sound, send sounds to groups, and export separate stems. | 8 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P020 | worker |
-| W1-P021 | Studio: Cleaned-up audio keeps your cuts lined up. After a clean-up, undo or revert, every cut and transcript word stays exactly where it was. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P021 | worker |
 | W1-P022 | Studio: Same landing feel for trims and moves. The drop-in 'wait, then land' feel used for dropping clips also applies to trimming, reordering and moving lanes. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P022 | worker |
-| W1-P023 | Studio: AI-made slide object (parked). An AI-designed slide you drop on the timeline and key like any object; parked, may be covered by caption layers. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P023 | worker |
-| W1-P024 | Studio: Media browser pin. Pin favourite folders or files in the app's media browser. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P024 | worker |
-| W1-P025 | Studio: Custom visualisers from web code. Make your own visualiser from HTML or video templates (may be replaced by VisLab parts; keep or close). | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P025 | worker |
+| W1-P023 | Studio: AI-made slide object. Built 12-09 (import sheet "Place it as" > object on top, validated EditScript, one undo); Note 9 check owed. SlideDeck spec not built. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P023 | worker |
+| W1-P024 | Studio: Media browser pin. Built 12-09 (folder star + chips, file pin badges sort first), cloud-tested; Note 9 check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P024 | worker |
+| W1-P006 | Studio: AI suggestions for sound clips. Built 12-09 (narrative proposal recuts a sound clip via RECUT_AUDIO_CLIP), cloud-tested; a real-transcript try owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P006 | worker |
 | W1-P026 | JoyBrush: Puppet and character boards. Pin a drawing as a puppet, test the rig, export it as an avatar, and keep a character board of expressions and mouths. | 13 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P026 | worker |
 | W1-P027 | JoyBrush: Edit a Studio frame or picture in JoyBrush. Open a video frame or picture from Studio in JoyBrush, paint on it, and send it back. | 8 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P027 | worker |
 | W1-P028 | JoyBrush: More export formats. Export drawings as JPEG or WebP too, and choose what goes to Studio. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P028 | worker |
@@ -394,11 +387,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P033 | JoyBrush: Owner's brush wish list. The brushes you named: dry brushing, charcoal pencil with edge shading, wet bristles, dip pen, flat oil, palette roller, light wash and more, from Krita and Infinite Painter. | 8 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P033 | worker |
 | W1-P037 | JoyBrush: A text tool in JoyBrush. Type words in JoyBrush and give them a TextLab look, or use hand-drawn ink as letters. | 8 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P037 | worker |
 | W1-P038 | VisLab: Element packs from other people. Add new looks and parts made by others as packs, tested and switched off until you turn them on. | 8 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P038 | worker |
-| W1-P039 | VisLab: Sparks off logos and words. A particle emitter layer that throws sparks or fire off a logo or words. | 8 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P039 | worker |
-| W1-P040 | VisLab: Studio's letter animations as VisLab styles. Studio's per-letter text animations become letter styles in VisLab. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P040 | worker |
-| W1-P041 | VisLab: Word pace knob. Set how fast the words in a Words layer change. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P041 | worker |
 | W1-P042 | VisLab: Recorder visualiser uses VisLab looks. The visualiser while recording uses the same looks as VisLab and Studio: one style library. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P042 | worker |
-| W1-P044 | TextLab: Particles follow each letter's motion. When letters move, the sparks, smoke and drops coming off them move with them. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P044 | worker |
 | W1-P045 | TextLab: Vines, fur and things that grow along letters. Living elements that grow along the letters (more kinds than today). | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P045 | worker |
 | W1-P047 | TextLab: Free display fonts included. A set of open-licence display fonts bundled for titles. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P047 | worker |
 | W1-P048 | Avatar & puppets: Lip calibration. Say a few sounds (Ah, Eh, Ee...) so the mouth matches your voice better. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P048 | worker |
@@ -408,14 +397,13 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P053 | Avatar & puppets: Per-key easing override. Change how one puppet key eases in or out when the automatic guess is wrong. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P053 | worker |
 | W1-P054 | Avatar & puppets: Shareable character file. A character's sheet, data and rig in one file you can share or reuse. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P054 | worker |
 | W1-P055 | Avatar & puppets: Live motion blur on puppets. Motion blur on puppets live in the Avatar room, only if it can be made cheap. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P055 | worker |
-| W1-P057 | SpriteLab: Animated preview per clip. See each sprite clip as a small moving GIF/WebP preview. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P057 (12-09: built with P058 and P061 on `claude/spritelab-post-20261209`, not phone-seen; points stay until the Note 9 look) | worker |
+| W1-P057 | SpriteLab: Animated preview per clip. See each sprite clip as a small moving GIF/WebP preview. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P057 (12-09: built with P058 and P061 on `claude/spritelab-post-20261209`, not phone-seen; points stay until the Note 9 look) (12-09 also: the picked clip's **Send as GIF**, `ClipGifShare`, cloud-emulator proved 7/7, run 48391529656; VisLab + SpriteLab worker) | worker |
 | W1-P063 | SpriteLab: Reload after Joybot finishes a sheet. SpriteLab picks up a sheet Joybot changed while it was open, without losing your edits. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P063 (12-09: built on `claude/spritelab-p059-p060-p063`, rule host-tested and cloud-green, not phone-seen; points stay until a Joybot job finishing while SpriteLab is away is tried on the Note 9; P059 video sheet and P060 swipe panes are on the same branch, not in this table) | worker |
 | W1-P065 | Joybot: Semantic cells in Joybot's toolkit. Joybot understands named sprite cells (smile, jump) and uses them to animate for you. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P065 | worker |
 | W1-P071 | Joybot: Joybot sends and receives sound, video and files. The AI can hand you pictures, sound and files, and take in video, not just text and pictures. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P071 | worker |
 | W1-P072 | Joybot: Before and after pictures on results. Joybot's result cards show a small before and after picture. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P072 | worker |
 | W1-P085 | Library & files: A Library row for presets. Supplies and presets show up in the Library like everything else. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P085 | worker |
 | W1-P086 | Library & files: Look pictures travel with the look. A VisLab look's sprite pictures live in your folder, so a new phone or reinstall brings them back. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P086 | worker |
-| W1-P104 | App-wide: Uses less memory in the background. The app frees memory when you switch away, so the phone stays cool and quick. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P104 | worker |
 
 ## Deferred (not counted)
 
@@ -481,6 +469,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-09 W1-P106 label and word gate (tools/check_ui_gate.py, workflow ui-gate.yml) ran green on GitHub: -2
 - 2026-12-09 STU-7i live preview blur runs a 16-tap program, Note 9 720p added 3.1-3.8 ms (was 5.4-6.9): -3
 - 2026-12-09 STU-7j the chain renders at 1080p for phone video, past the gate's 720p (found by STU-7i): +2
+- 2026-12-09 TEXT-1: TX-i = W1-P039 sparks off a picture (one item that had two rows) -16, W1-P040 letters arrive -3, W1-P041 word pace -1 (tablet queue 52), W1-P044 particles follow letters -5 (Note 9 queue 48), TX-k drawing as letters -5 (tablet 54), TX-m heat run (max 31.3 C, no throttling) -2; TX-n Water 50 ms on the Note 9 found by the heat run: +2; P043 weld mode built (not counted)
 - 2026-12-09 FR1-l two FadCam icons still in the pickers and four "FadCam" launcher names found and fixed, phone look owed: +1
 - 2026-12-09 UI1-c pills/start button/title fit built, UI1-g translations built (phone looks owed, no change)
 - 2026-12-09 AVA-r measured (Note 9 shot PHONE_12: 12 px at 1.5 px/dp = 8 dp; pilot PILOT_12: 16 px at 2 px/dp = 8 dp, identical), no fault in the room; the 8 dp is pinned by SceneTest check AVA-r with a planted fault: -1. AVA-p stage column matched where the phone has no reason to differ (Flip added, selection tools hidden in Motion/Perform), mesh button left as the 1 point: net 0
@@ -496,3 +485,12 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-09 W1-P092 pack manager (cover, contents, size, Update from a file, empty state) -5, PACK-c help topic in on-screen words and "Brushes: 1" confirmed -1, W1-P091 storage ring in palette colours with spoken numbers -2: cloud emulator run 48385039485 + host tests (not phone-seen); HYG3-b tracked debug logs removed, two root pictures moved to tasks/archive/root-pictures/: -1
 - 2026-12-09 W1-P082 project tags (hold a project > Add tags; tag chips filter the Library; Tags.json at the top of the folder, hand-editable): cloud emulator runs 48398312771 + 48401662614 seen, 69 host checks with six planted faults: -3. W1-P085 presets shelf built on the same branch, not yet seen on a screen: stays open
 - 2026-12-09 UI1-c sideways Capture on the Tab S8 (queue 41-free1ui1, 11_capture_landscape): When-to-record pills stacked as whole words, start button whole: -3; UI1-h grey dim not seen in two queue runs after unlocking (Library top-strip 7 and 14.8 of 255, the dim read 43): -1
+- 2026-12-09 Studio wave 1 UI built and landed (51d571cd2), cloud studio suite 196/196, each row left at 1 for its Note 9 check: W1-P008 5 -> 1, W1-P009 2 -> 1, W1-P023 5 -> 1, W1-P024 2 -> 1: -10; W1-P025 closed as superseded (VisLab parts build visualisers; web-code slides now drop on as objects via P023): -3; W1-P006 picked from the unwaved Studio ideas, built, a real-transcript try owed: +1
+- 2026-12-09 JB paint engine: ATL-c atlas memory admission counts real sizes (d0462c628): -3; ATL-g ledger C2 Undo/Redo off when the sheet let go (1566577de): -1; OIL-c 33-brush heap window check passed on the Note 9, hover outline left to the owner's pen: -1; L3 blank pencil preview was fixed 11-14 (ledger F1, Note 9 picture): -2; new ATL-i catchUp probe mismatch: +2; found and fixed the same day: Scraper's empty drawer preview (ee011cf9f) +1 -1
+- 2026-12-09 STU-4e wide screen with many tracks keeps the tool row (FitBelowSiblingsLayout + weighted timeline; emulator stu4e_wide_tracks: tool row 0 px -> whole row on screen; c6820a7e6): -2; STU-5h marks follow the overlap migration (MarkerClockShift, harness 21/0, cloud 191/0; 8d80c56cf; Note 9 look owed after the rush): -1; W1-P015 PiP fade handles fade its sound in the export (harness 26/0; 20b9072da): 3 -> 2: -1
+- 2026-12-09 W1-P021 cleaned-up audio keeps cuts lined up: Reduce noise / Fix audio played every word and cut 25 ms late (afftdn's 1200-sample delay never taken out; Studio Voice already did); BakedAudioCache aligns it, bake version bumped; real FFmpeg bakes 16/30 fail -> 32/32, worst 0.13 ms; Undo/Revert were already exact (9cc2af388; phone check owed after the rush; projects cleaned before keep their old file until cleaned again): -3
+- 2026-12-09 W1-P057 Send as GIF added beside the big clip preview (cloud emulator 7/7: 240 px, loops, ping-pong holds as frame delays); points stay for the Note 9 look of the preview: 0
+- 2026-12-09 DR2-e search palette (swipe down or magnifier: rooms, settings, your work, actions) and hold-to-fan floor words landed, live strip now hears AI and transcribe: cloud emulator runs 48389485659 + 48412910091 (palette rows readable over a dimmed lobby), 57 host checks with planted faults: -6; 2 left for the strip pills and a real phone
+- 2026-12-09 STU-1n a dead export process now reads "did not finish" with Retry in the editor and on the Library pill (ExportDeathTest, fails first): -2; STU-1o transition add/remove/change and undo/redo refresh the editor's total (TransitionTotalTest, fails first): -1; STU-1p their Note 9 look, owed after the rush: +1
+- 2026-12-09 STU-7g part: titles with an outline, glow or shadow draw in true order (emulator failed first, Studio CI 195/195); row re-scored for the rest: -1
+- 2026-12-09 W1-P104 memory freed on switching away, measured on the Z Fold 4 (347 -> 253 MB total after Home; the trim ran at level 20; most of the drop is the system releasing the screen surface, our caches held little on the home screen): -3

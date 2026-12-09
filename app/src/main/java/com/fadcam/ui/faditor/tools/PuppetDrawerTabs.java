@@ -20,6 +20,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.fadcam.R;
+import com.fadcam.ui.faditor.EasePickerPopover;
 import com.fadcam.ui.faditor.KeyframeDiamondControl;
 import com.fadcam.ui.faditor.ObjectMenuSheet;
 import com.fadcam.ui.faditor.puppet.PuppetIcons;
@@ -205,6 +206,20 @@ public final class PuppetDrawerTabs {
         void jumpToPrevKey();
         void jumpToNextKey();
 
+        // ── how the key at the playhead eases out (P053) ──────────────────
+
+        /** The easing name of the key at the playhead (how the motion leaves it), or null when the playhead is not on a key. */
+        @Nullable default String keyEasing() { return null; }
+
+        /** True when that easing was picked by hand; false = the automatic guess is in charge. */
+        default boolean keyEasingOverridden() { return false; }
+
+        /** Pick that key's easing by hand: one undo step. */
+        default void setKeyEasing(@NonNull String easingName) { }
+
+        /** One tap back to the automatic guess: one undo step. */
+        default void keyEasingAutomatic() { }
+
         /**
          * The colour an ON control wears — record 06: "every on control is [the object's
          * colour] at 70%". A puppet is a rigged PICTURE, so the default is the image's own
@@ -247,6 +262,10 @@ public final class PuppetDrawerTabs {
                 && host.selectedPin() < rig.pinCount()) {
             root.addView(identityRow(ctx, host, d, refreshers));
             gap(ctx, root, d, 7);
+            if (host.keyCount() > 0) {                                  // (nothing to ease until the pin has keys)
+                root.addView(easeRow(ctx, host, d, refreshers));
+                gap(ctx, root, d, 7);
+            }
         }
 
         // 1b · THE CHIPS. Which pins hold animation, and a way to reach one without hunting for
@@ -404,6 +423,84 @@ public final class PuppetDrawerTabs {
         // record-when-I-touch. A button, not a labelled row: it is a state you glance at.
         row.addView(recordButton(ctx, host, d));
         return row;
+    }
+
+    /**
+     * How the key under the playhead eases OUT of itself (P053). The automatic guess (the fit, or the default) is shown as
+     * "Automatic"; a tap on the curve opens the app's own ease picker, and once a curve is picked "Automatic" appears beside it
+     * for the one tap back. Off a key the row is dimmed and says so. A pose is one instant for every pin, so the curve is the
+     * whole pose's.
+     */
+    @NonNull
+    private static View easeRow(@NonNull Context ctx, @NonNull Host host, float d,
+                                @NonNull List<Runnable> refreshers) {
+        // (setKeyEasing and keyEasingAutomatic each record one undo step in the host)
+        LinearLayout row = row(ctx);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(pad(d, 40));
+
+        TextView label = text(ctx, d, 11f, TXT_DIM);
+        label.setText(R.string.puppet_ease_label);
+        row.addView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        final TextView pick = text(ctx, d, 12f, TXT);
+        com.fadcam.ui.type.Type.body(pick, com.fadcam.ui.type.Type.BOLD);
+        pick.setBackground(pill(ctx, CTL_FILL, CTL_RING));
+        pick.setPadding(pad(d, 12), pad(d, 7), pad(d, 12), pad(d, 7));
+        pick.setMinHeight(pad(d, 34));
+        pick.setGravity(Gravity.CENTER);
+        hoverLabel(pick, ctx.getString(R.string.puppet_ease_pick_hover));
+        pick.setOnClickListener(v -> {
+            String now = host.keyEasing();
+            com.fadcam.ui.faditor.keyframe.Easing cur = now == null ? null : com.fadcam.ui.faditor.keyframe.Easing.fromName(now);
+            EasePickerPopover.show(pick, now != null, cur, chosen -> {
+                host.setKeyEasing(chosen.name());
+                host.rebuildRows();
+                host.onChanged();
+            });
+        });
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        plp.leftMargin = pad(d, 6);
+        row.addView(pick, plp);
+
+        final TextView auto = text(ctx, d, 12f, TXT);
+        com.fadcam.ui.type.Type.body(auto, com.fadcam.ui.type.Type.BOLD);
+        auto.setText(R.string.puppet_ease_auto);
+        auto.setBackground(pill(ctx, CTL_FILL, CTL_RING));
+        auto.setPadding(pad(d, 12), pad(d, 7), pad(d, 12), pad(d, 7));
+        auto.setMinHeight(pad(d, 34));
+        auto.setGravity(Gravity.CENTER);
+        hoverLabel(auto, ctx.getString(R.string.puppet_ease_auto_hover));
+        auto.setOnClickListener(v -> {
+            host.keyEasingAutomatic();
+            host.rebuildRows();
+            host.onChanged();
+        });
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        alp.leftMargin = pad(d, 6);
+        row.addView(auto, alp);
+
+        Runnable refresh = () -> {
+            String now = host.keyEasing();
+            boolean hand = now != null && host.keyEasingOverridden();
+            if (now == null) pick.setText(R.string.puppet_ease_no_key);
+            else if (hand) pick.setText(easeWords(now));
+            else pick.setText(ctx.getString(R.string.puppet_ease_automatic_named, easeWords(now)));
+            pick.setAlpha(now == null ? 0.5f : 1f);
+            auto.setVisibility(hand ? View.VISIBLE : View.GONE);
+        };
+        refresh.run();
+        refreshers.add(refresh);
+        return row;
+    }
+
+    /** "EASE_OUT_EXPO" as "Ease out expo". */
+    @NonNull
+    private static String easeWords(@NonNull String name) {
+        String w = name.replace('_', ' ').toLowerCase(java.util.Locale.ROOT);
+        return w.isEmpty() ? w : Character.toUpperCase(w.charAt(0)) + w.substring(1);
     }
 
     /**

@@ -220,7 +220,8 @@
       const pitch = cap + (font.leading === undefined ? 0.42 : font.leading);
       const track = font.tracking || 0;
       const rows = lines.map((line) => {
-        const chars = Array.from(line), xs = [];
+        // P043 weld: the whole line is one piece, so a script face's joined letters stay joined
+        const chars = font.weld && line.length ? [line] : Array.from(line), xs = [];
         let acc = '';
         for (let i = 0; i < chars.length; i++) { xs.push(this.measure(font, acc).width / px + track * i); acc += chars[i]; }
         return { chars, xs, width: this.measure(font, acc).width / px + track * Math.max(chars.length - 1, 0) };
@@ -339,7 +340,9 @@
   // the outline, 64..127 inside, 128..191 on corners, 192..255 an ORDERED list (the rivets, if any).
   // Each point: x, y (field em), outward x, y.
   TL.emitterPoints = (letters, rivets) => {
-    const W = 64, H = 256, out = new Float32Array(W * H * 4);
+    const W = 64, H = 256, out = new Float32Array(W * H * 4), owner = new Float32Array(W * H * 4);
+    // each point's letter (W1-P044): index, count, pivot x, y; index -1 = none
+    const own = (o, l) => { owner[o] = l ? l.index : -1; owner[o + 1] = l ? l.count : 1; owner[o + 2] = l ? l.pivotX : 0; owner[o + 3] = l ? l.pivotY : 0; };
     let seed = 0x9e3779b9;
     const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     const fillHalf = (which, row0) => {
@@ -347,23 +350,25 @@
       const total = sizes.reduce((a, b) => a + b, 0);
       for (let i = 0; i < W * 64; i++) {
         const o = (row0 * W + i) * 4;
-        if (!total) { out[o] = -99; out[o + 1] = -99; out[o + 3] = 1; continue; }
+        if (!total) { out[o] = -99; out[o + 1] = -99; out[o + 3] = 1; own(o, null); continue; }
         let pick = rnd() * total, li = 0;
         while (li < sizes.length - 1 && pick >= sizes[li]) { pick -= sizes[li]; li++; }
         const l = letters[li], pts = l.piece.points[which], k = Math.min(Math.floor(pick), sizes[li] - 1) * 4;
         out[o] = l.x + pts[k]; out[o + 1] = l.y + pts[k + 1]; out[o + 2] = pts[k + 2]; out[o + 3] = pts[k + 3];
+        own(o, l);
       }
     };
     fillHalf('edge', 0); fillHalf('fill', 64); fillHalf('corner', 128);
     let count = 0;
-    for (let i = 0; i < W * 64; i++) { const o = (192 * W + i) * 4; out[o] = -99; out[o + 1] = -99; out[o + 3] = 1; }
+    for (let i = 0; i < W * 64; i++) { const o = (192 * W + i) * 4; out[o] = -99; out[o + 1] = -99; out[o + 3] = 1; own(o, null); }
     (rivets || []).forEach((list, li) => {
       for (const [x, y] of list) {
         if (count >= W * 64) return;
         const o = (192 * W + count++) * 4;
         out[o] = letters[li].x + x; out[o + 1] = letters[li].y + y; out[o + 2] = 0; out[o + 3] = 1;
+        own(o, letters[li]);
       }
     });
-    return { w: W, h: H, data: out, rivets: count };
+    return { w: W, h: H, data: out, owner, rivets: count };
   };
 })();

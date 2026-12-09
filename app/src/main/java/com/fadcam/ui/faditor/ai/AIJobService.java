@@ -43,6 +43,8 @@ public class AIJobService extends Service {
     public static final String EXTRA_PROGRESS = "progress";
 
     public static void start(Context context, @NonNull String task) {
+        // The live strip (NAV_SPEC P9) shows an AI job on the main screens, so leaving the chat or the editor does not hide it.
+        com.fadcam.ui.livestrip.LiveStrip.JOBS.start(com.fadcam.ui.livestrip.LiveJobs.Kind.AI, android.os.SystemClock.elapsedRealtime());
         Intent intent = new Intent(context, AIJobService.class);
         intent.setAction(ACTION_START);
         intent.putExtra(EXTRA_TASK, task);
@@ -54,6 +56,7 @@ public class AIJobService extends Service {
     }
 
     public static void update(Context context, @NonNull String task, int progress) {
+        com.fadcam.ui.livestrip.LiveStrip.JOBS.progress(com.fadcam.ui.livestrip.LiveJobs.Kind.AI, progress);
         Intent intent = new Intent(context, AIJobService.class);
         intent.setAction(ACTION_UPDATE);
         intent.putExtra(EXTRA_TASK, task);
@@ -62,6 +65,7 @@ public class AIJobService extends Service {
     }
 
     public static void stop(Context context) {
+        com.fadcam.ui.livestrip.LiveStrip.JOBS.finish(com.fadcam.ui.livestrip.LiveJobs.Kind.AI, android.os.SystemClock.elapsedRealtime());
         Intent intent = new Intent(context, AIJobService.class);
         intent.setAction(ACTION_STOP);
         context.startService(intent);

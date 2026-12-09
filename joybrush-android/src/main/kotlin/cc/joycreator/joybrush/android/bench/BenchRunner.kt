@@ -909,6 +909,15 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             }
             return
         }
+        if (case == "paintLiftRegionProbe") {
+            // SEL-g: a paint lift on a frame/board layer shows the hole it leaves (a throwaway engine).
+            canvas.runPaintLiftRegionProbe { result ->
+                val report = try { org.json.JSONObject(result) } catch (e: Exception) { org.json.JSONObject().put("passed", false).put("error", result) }
+                logRecordedReport(report.put("case", case).put("run", run), preset.id, case, run)
+                ui.postDelayed({ next() }, spec.settleMs)
+            }
+            return
+        }
         if (case == "nativeFrameDuplicateProbe") {
             canvas.runNativeFrameDuplicateProbe { result ->
                 val report = org.json.JSONObject(result).put("case", case).put("run", run)

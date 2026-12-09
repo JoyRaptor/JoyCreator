@@ -26,7 +26,7 @@ clean. **This is not legal advice:** before relying on it (for example to change
 ## Done when
 - [ ] `tasks/audits/fadcam_inventory_<yyyymmdd>.md` lists every package, screen, service and resource that came from
       FadCam, each with a verdict: keep-for-now, rebuild clean, replace with existing Joy Creator code, or cut.
-- [ ] Each "rebuild" and "replace" verdict has a job card.
+- [x] Each "rebuild" and "replace" verdict has a job card (12-09): [REB-CAM](REB-CAM_camera_recorder_rebuild.md), [REB-REC](REB-REC_records_and_player_rebuild.md), [REB-REMOTE](REB-REMOTE_remote_rebuild_smaller.md), [REB-TRASH](REB-TRASH_classic_trash_rewrite.md). Owner-call blocks (annotation, Smart Detection, dual camera, Wear, S10) get cards once he decides.
 - [ ] The owner has seen the list and the plan.
 
 ## What we already know

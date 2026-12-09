@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 960 points** (the current list 720 + wave 1 240)
+**Total open: 958 points** (the current list 718 + wave 1 240)
 
 | Wing | Points |
 |---|---|
@@ -29,15 +29,15 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 85 |
 | Joybot | 84 |
 | Lobby/first-run | 39 |
-| FadCam freedom | 54 |
+| FadCam freedom | 52 |
 | Library/files/safety | 47 |
 | App-wide UI | 55 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 240 |
-| **Total** | **960** |
+| **Total** | **958** |
 
 **Owner (needs the owner): 77 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 643.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 641.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -285,14 +285,13 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Video-less project: preview vs export size | 2 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (54)
+## FadCam freedom (52)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| FR1-b | A job card per rebuild / replace verdict | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-d | S10: OK to remove 11 unused FadCam classes and 4 drawables | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | FR1-e | Remove them in one pass | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
-| FR1-f | Rebuild the remaining FadCam-derived screens (27.4% of app lines still the fork's; Home recorder first) | 13 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
+| FR1-f | Rebuild the remaining FadCam-derived screens (27.4% of app lines still the fork's; Home recorder first; cards: REB-CAM, REB-REC, REB-REMOTE, REB-TRASH) | 13 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-g | Licence position: letter to the FadCam author, trademark search | 2 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
 | FR1-h | Classic Records / Trash / Studio list stay as FadCam-looking compare copies behind the Classic rows: restyle or retire them? | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | owner |
 | FR2-a | S1: confirm the permanent app id `cc.joycreator.app` | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
@@ -480,3 +479,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-09 UI1-a revoked-overlay Menu switch (Tab S8: shows OFF once the permission is gone) and German screens (Note 9 queue: translated, nothing clipped, back to English) proved: -1; UI1-e untranslated mode chips found in German: +1
 - 2026-12-09 CJ-9 Models for each step (Planning, Quick steps, Looking) on the Note 9, routing host-tested: -1
 - 2026-12-09 FR2-d watermark words in 12 languages (Tab S8: Watermark preview reads "Aufgenommen mit Joy Creator"): -2; UI1-e German mode chips and "Alle" fixed and seen on the Tab S8: -1; UI1-f German leftovers found: +1; UI1-a mode popup seen (update sheets still owed)
+- 2026-12-09 FR1-b a job card per rebuild/replace verdict (REB-CAM, REB-REC, REB-REMOTE, REB-TRASH): -2

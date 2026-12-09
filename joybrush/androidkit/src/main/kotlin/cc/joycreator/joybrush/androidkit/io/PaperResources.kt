@@ -8,7 +8,7 @@ import cc.joycreator.joybrush.core.paper.*
 /** CPU export resources: the packaged catalogue is also the screen's source of truth. */
 object PaperResources {
     val catalogue: PaperCatalogue by lazy {
-        PaperResources::class.java.getResourceAsStream("/joybrush/assets/paper/catalogue.json")
+        PackagedAssets.open("/joybrush/assets/paper/catalogue.json")
             ?.use { PaperCatalogues.parse(it.bufferedReader().readText()) }
             ?: PaperCatalogue(surfaces = emptyList(), looks = emptyList())
     }

@@ -19,6 +19,11 @@ android {
 
     val isBundle = gradle.startParameter.taskNames.any { it.lowercase().contains("bundle") }
 
+    // SHOW-1: JoyBrush's papers, grains and watercolour pictures (211 MB) ride in the install-time asset pack
+    // :joyassets instead of the base module, which Play caps at 200 MB. Only bundle builds do this; APK builds keep
+    // the pictures inside the library jar.
+    assetPacks += listOf(":joyassets")
+
     splits {
         abi {
             // arm64-v8a + armeabi-v7a with a universal APK
@@ -174,6 +179,8 @@ android {
                 "**/*.proto",
                 "assets/PSDs/**"  // Exclude PSD source files from release APK
             )
+            // SHOW-1: bundle builds take JoyBrush's pictures from the :joyassets pack, not the base module.
+            if (isBundle) excludes += "joybrush/assets/**"
         }
     }
 

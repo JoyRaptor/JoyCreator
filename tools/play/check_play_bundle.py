@@ -63,6 +63,24 @@ def main(path):
         present = needle.encode() in manifest
         print(f"  {'PRESENT (bad)' if present else 'absent'}: {needle}")
         ok = ok and not present
+
+    # SHOW-1: Play refuses a base download over 200 MB. The papers (joybrush/assets) must ride in the install-time
+    # asset pack, not in the base module. Compressed bytes are what the phone downloads (arm64 only, so this is a
+    # slightly high estimate: the bundle also holds the other ABIs' libraries).
+    base_mb = sizes["base"][0] / 1e6
+    in_base = [i.filename for i in z.infolist() if i.filename.startswith("base/root/joybrush/assets/")]
+    in_pack = [i for i in z.infolist() if i.filename.startswith("joyassets/assets/joybrush/assets/")]
+    pack_mb = sum(i.compress_size for i in in_pack) / 1e6
+    print(f"Base module download: {base_mb:.1f} MB (limit 200); asset pack joyassets: {len(in_pack)} files, {pack_mb:.1f} MB")
+    if base_mb >= 200:
+        print("  BASE OVER 200 MB (bad)")
+        ok = False
+    if in_base:
+        print(f"  PAPERS STILL IN THE BASE MODULE (bad): {len(in_base)} files")
+        ok = False
+    if not any(i.filename.endswith("/paper/catalogue.json") for i in in_pack):
+        print("  PAPER CATALOGUE MISSING FROM THE ASSET PACK (bad)")
+        ok = False
     print("RESULT:", "OK" if ok else "FAIL")
     return 0 if ok else 1
 

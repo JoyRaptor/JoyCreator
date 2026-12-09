@@ -13,6 +13,7 @@ public class FadCamApplication extends Application implements LifecycleObserver 
     @Override
     public void onCreate() {
         super.onCreate();
+        cc.joycreator.joybrush.android.JoyBrushAssets.install(this);   // papers/grains from the Play asset pack when the jar has none
         com.fadcam.ui.faditor.util.HoverLabels.installEverywhere(this);
         com.fadcam.ui.lobby.arrival.DialogFlight.install();      // Joybot flies out of his button into big pop-ups
         com.fadcam.ui.dialogkit.JoyBrushPopups.install();        // JoyBrush's messages and questions draw through the kit

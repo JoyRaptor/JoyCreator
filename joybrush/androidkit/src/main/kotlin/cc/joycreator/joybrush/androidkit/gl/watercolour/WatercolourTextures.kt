@@ -107,7 +107,7 @@ internal class WatercolourTextures(private val load: (String) -> Bitmap? = ::pac
         }
         private fun packagedBitmap(path: String): Bitmap? {
             require(!path.startsWith("/") && !path.contains("..")) { "Invalid watercolor asset path" }
-            return WatercolourTextures::class.java.getResourceAsStream("/joybrush/assets/$path")?.use {
+            return cc.joycreator.joybrush.androidkit.io.PackagedAssets.open("/joybrush/assets/$path")?.use {
                 BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply {
                     inScaled = false; inPremultiplied = false; inPreferredConfig = Bitmap.Config.ARGB_8888
                 })

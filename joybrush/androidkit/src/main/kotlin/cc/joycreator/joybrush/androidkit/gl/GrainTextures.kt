@@ -185,13 +185,13 @@ class GrainTextures(
 
     companion object {
         private val surfaceEntries: Map<String, cc.joycreator.joybrush.core.paper.SurfaceEntry> by lazy {
-            val stream = GrainTextures::class.java.getResourceAsStream("/joybrush/assets/paper/catalogue.json")
+            val stream = cc.joycreator.joybrush.androidkit.io.PackagedAssets.open("/joybrush/assets/paper/catalogue.json")
             stream?.use { PaperCatalogues.parse(it.bufferedReader().readText()).surfaces.associateBy { entry -> entry.file } }
                 ?: emptyMap()
         }
 
         private val surfaceFiles: Set<String> by lazy {
-            val stream = GrainTextures::class.java.getResourceAsStream("/joybrush/assets/paper/catalogue.json")
+            val stream = cc.joycreator.joybrush.androidkit.io.PackagedAssets.open("/joybrush/assets/paper/catalogue.json")
             stream?.use { PaperCatalogues.parse(it.bufferedReader().readText()).surfaces.flatMap { entry -> listOfNotNull(entry.file, entry.fluid) }.toSet() }
                 ?: emptySet()
         }
@@ -221,7 +221,7 @@ class GrainTextures(
         }
         /** Reads grain or surface PNGs from their packaged resource folder. The name is a plain file name (GrainMath.assetNameFor). */
         fun loadPackagedBitmap(folder: String, name: String): Bitmap? {
-            val stream = GrainTextures::class.java.getResourceAsStream("/joybrush/assets/$folder/$name") ?: return null
+            val stream = cc.joycreator.joybrush.androidkit.io.PackagedAssets.open("/joybrush/assets/$folder/$name") ?: return null
             return stream.use {
                 val o = BitmapFactory.Options().apply {
                     inScaled = false

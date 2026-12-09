@@ -4,4 +4,5 @@ plugins {
     // JB-0.05: declared here so :joybrush-android can apply them; never applied to the root itself.
     alias(libs.plugins.androidLibrary) apply false
     alias(libs.plugins.kotlinAndroid) apply false
+    alias(libs.plugins.androidAssetPack) apply false
 }

@@ -196,14 +196,8 @@ and MarkNames (`47239968202`, `MarkStep` already says "3 of 7, Verse (start)"). 
 
 | Run | What the user gets | Belongs to |
 |---|---|---|
-| `47245909617` | Launcher and shortcut icon pickers offer only the app's own art, not FadCam's joke icons | ICON-1 |
 | `47247426330` | Avatar: a picture on every stance button, and "A new stance" creates one (PARITY 25) | AVA-1 |
-| `47036521129` | Top/bottom bars keep the right inset when the phone is rotated or folded (job 19) | TAB-1 |
-| `47245080622` | Studio object drawer moves into the column on a wide window instead of covering the picture | TAB-1 |
 | `47190667556` | JoyBrush exports layers as a Photoshop `.psd` (JBX-19) | JoyBrush roadmap |
-| `47244480322` | Studio: trim several selected objects at the playhead at once, one Undo (STU-F4) | STU-1 |
-| `47245324580` | Low-bandwidth export asks for H.264 Baseline so old players open it | STU-1 |
-| `47246898264` | Puppet column opens short in landscape so it does not cover the picture | TAB-1 |
 | `47243940307` | Joybot stops and re-reads when the project changed under it (BOT-3) | BOT-3 |
 | `47245440438` | Avatar Perform: "Turn right round" slider and finer turn pads (PARITY 36) | AVA-1 |
 | `47246415752` | Avatar Perform: Show-off loop with a voice meter (PARITY 35) | AVA-1 |

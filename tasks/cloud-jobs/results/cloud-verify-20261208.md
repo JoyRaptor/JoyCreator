@@ -1,0 +1,49 @@
+# Cloud-job verify, 2026-12-08/09: the 17 rows of the 12-03 table
+
+The 17 cloud-job features were already on `joy-creator` since 12-04 (squash `c4dc3ae23`, merge log
+[20-integration-20261203](20-integration-20261203.md)). This pass read every one again as it stands
+today, fixed what was wrong, ran the cloud tests, and checked them on the Note 9 or the cloud emulator.
+Branch `claude/cloud-verify-20261208`.
+
+## Faults found and fixed
+
+| Feature | What was wrong | Fix | Test |
+|---|---|---|---|
+| JoyBrush: symmetry line is one Undo step (JBX-04) | Two undo histories recorded each drag (the activity's from 12-03 and a canvas copy from the squash), and the copy logged a fake drawing step: Undo flipped the line back and forth before it reached the stroke | Canvas copy and `core/guide/GuideHistory` removed; the activity history (which also covers sliders and toggles) stays | jb-android `GuideHistoryTest`; Note 9 below |
+| Joybot: a model for each kind of step (BOT-4) | The agent never made a Planning step, so the "Planning" pick was never used and the first step ran on the Quick model | `StepRouter.stepOf` decides each round's kind; the agent asks it | `StepRouterTest` failed first (2 of 6 new checks, [20-bot4-plan-fail-first.txt](20-bot4-plan-fail-first.txt)), then 35/35 |
+| Joybot: stops when the project changed (BOT-3) | The check only started after the first step, so a move made while Joybot was thinking was never caught, and an edit the model had already been shown was refused | `context()` records what it shows the model | compiled, joybot bench 71/71; no host test of the agent loop (a live-AI timing check is still owed) |
+| Studio: trim selected at the playhead (STU-F4) | (a) an object already shorter than 0.1 s could be stretched past its own edges; (b) Note 9: five selected, three cut: text titles were silently skipped | (a) a cut never moves an edge outward; (b) text titles are trimmed like pictures (the timeline edge drag uses the same call) | `BatchTrimTest` failed first (2 new checks, [20-batchtrim-short-fail-first.txt](20-batchtrim-short-fail-first.txt)), then 16/16 |
+| Live pill (SHELL-20) | A running pill swallowed taps under it (a hover label makes a view take touches); a screen recording never showed (FadRec sends locally only); the docs said "every room" but it is the main shell's screens only | Hover label only on the finished pill; also listen locally; docs corrected | compiled; Note 9 below |
+| Library: sprite clip loops on its card | The still image could finish loading after the loop and cover it | The still's load is cancelled when the loop swaps in | compiled |
+| Icon pickers | The blank disguise icon had an empty label and looked broken (Note 9) | Labelled "Blank" | Note 9 below |
+| Docs | Comments named a "Low bandwidth" chip that does not exist (it is Draft / Quality: Low); PARITY.md had stale duplicate rows 35 and 36 | Corrected | n/a |
+
+Minor findings left as they are (no user harm, noted for later): PSD export renders every layer at full size at
+once, so a huge many-layer drawing says "too little memory" where ORA succeeds; `KeyPickMap.sourcePoint` is an unused
+copy of `SpritePick.artPoint`; turn pads skip the first turn set by position; the Show-off loop is not recorded when
+recording over an existing take; Joybot step picks are not tied to the AI service.
+
+## Proof
+
+- Cloud tests on the branch: all suites pass (jb-core 3131, jb-androidkit 1491, jb-android 755, Studio harness 181,
+  every Joybot suite incl. bench 71/71).
+- Cloud emulator run 48231881567 (`cloudjobs_layout`, phone + tablet profiles): bars keep their insets sideways and
+  upright again (job 19); the puppet drawer opens short in a side column in landscape; on the tablet profile the object
+  drawer sits in the column beside the picture.
+- Note 9, 12-09 (agent, build `6ecf4d165`): app icon picker shows only Legacy, Minimal, Camera, Notes, Calculator,
+  Clock, Weather and the blank one; Draft export of a 1:14 project came out **H.264 Baseline** 720x1280 (ffprobe); the
+  live pill read "Exporting" on Home while the export ran and cleared when it finished; trim selected at the playhead
+  cut both pictures and the sprite and one Undo put all of them back.
+
+## Note 9 pass 2 (build `45272e864`)
+
+| Job | Result |
+|---|---|
+| CJ-1 trim selected (47244480322) | pass: playhead 1.923 s, marquee over IMG, IMG, FONT TEST, Starguy, hello 2; "Trim selected at playhead > Cut the end" cut all 5; one Undo restored all 5 (undo count 50 back to 49) |
+| CJ-2 Baseline (47245324580) | pass (pass 1): Draft export, ffprobe profile=Baseline 720x1280 |
+| CJ-10 icons (47245909617) | pass (pass 1); blank icon label "Blank" added in 5d53f1384 |
+| CJ-11/12/13 bars, drawer, puppet | pass on the cloud emulator, run 48231881567 |
+
+Landed and subtracted: CJ-1, CJ-2, CJ-10, CJ-11, CJ-12, CJ-13 (-6 in POINTS). Still owed on the Note 9: CJ-3/4/5
+(Avatar), CJ-6/7 (SpriteLab, Library), CJ-8/9 (Joybot; CJ-8 needs a connected AI), symmetry undo, brush import,
+PSD export, live pill tap-through and screen-recording pill.

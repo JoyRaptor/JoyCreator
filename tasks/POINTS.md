@@ -15,29 +15,29 @@ the job cards, `tasks/joybrush/ROADMAP.md`, `tasks/VISLAB_ROADMAP.md`, `tasks/TE
 PROGRESS / PARITY files and `tasks/BOARD.md`. Where a card's old checklist and the roadmap row disagreed, the newer
 roadmap row won.
 
-**Total open: 731 points**
+**Total open: 725 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 68 |
+| Studio | 66 |
 | JoyBrush | 214 |
 | VisLab | 26 |
 | TextLab | 39 |
 | Avatar/puppets/SpriteLab | 88 |
 | Joybot | 85 |
 | Lobby/first-run | 39 |
-| FadCam freedom | 57 |
+| FadCam freedom | 56 |
 | Library/files/safety | 47 |
-| App-wide UI | 58 |
+| App-wide UI | 55 |
 | Play build | 10 |
-| **Total** | **731** |
+| **Total** | **725** |
 
 **Owner (needs the owner): 77 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 654.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 648.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (68)
+## Studio (66)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -72,8 +72,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-7h | Owner look at true layer order | 1 | [STU-7](jobs/STU-7_motion_blur.md) | owner |
 | UI-TOPBAR | Note 9 sideways look of the top bar in the play row; side drawers on a tablet | 2 | [UI-TOPBAR](jobs/UI-TOPBAR_studio_top_bar_in_play_row.md) | worker |
 | S12 | Owner tries the Studio transitions and VisLab's 16 effects in Studio, signs off or names bad ones | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
-| CJ-1 | Phone check: trim several selected objects at the playhead, one Undo (cloud run 47244480322) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
-| CJ-2 | Phone check: low-bandwidth export plays on old players (cloud run 47245324580) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
 
 ## JoyBrush (214)
 
@@ -285,7 +283,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Video-less project: preview vs export size | 2 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (57)
+## FadCam freedom (56)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -306,7 +304,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-f | Annotation becomes a JoyBrush layer | 5 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-g | Dual-stream finish (webcam file rolls over on long recordings) | 3 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
-| CJ-10 | Phone check: launcher icon pickers offer only our art (cloud run 47245909617) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
 
 ## Library/files/safety (47)
 
@@ -329,7 +326,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | HYG5-b | Re-prove inherited "~" rows; fix stale rows | 3 | [HYG-5](jobs/HYG-5_state_sync.md) | worker |
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## App-wide UI (58)
+## App-wide UI (55)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -356,9 +353,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | PERF-c | AUD-LAYOUT fix | 3 | [PERF-4](jobs/PERF-4_suite_audit.md) | worker |
 | PERF-b | Confirm AV-SAVE and AV-IDLE | 2 | [PERF-4](jobs/PERF-4_suite_audit.md) | worker |
 | OWN-24 | The 24 owner decisions owed beyond S1-S20 (FUTURE_PLANS 2.12) | 3 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
-| CJ-11 | Phone check: bars keep their inset when rotated or folded (cloud run 47036521129) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
-| CJ-12 | Phone check: Studio object drawer in the column on a wide window (cloud run 47245080622) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
-| CJ-13 | Phone check: puppet column opens short in landscape (cloud run 47246898264) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
 
 ## Play build (10)
 
@@ -403,3 +397,4 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 - 2026-12-09 Avatar parity pass 1 (Note 9 vs PILOT 02/04/05/06): +9 (AVA-n Arrange empty card, AVA-o, AVA-p, AVA-q); AVA-n fixed and proved on the Note 9 (Arrange starts on the body, shot check/44): -2, net +7
 - 2026-12-09 FREE-1 camera Joybot (owner ask 12-08: replace FadCam's sleeping mascot): +3, built and Note 9 proved (sleeps, tap wakes him, hold opens the camera, fullscreen too): -3
 - 2026-12-09 FR1-a Library sheet Save to gallery + Open in Studio, Note 9 proved: -1; FR1-c classic screens replaced by Library / Recently deleted (no route left to the old ones but the deliberate Classic rows): -8, owner call on the compare copies FR1-h: +1; UI1-b fullscreen preview (Joybot, hold works when zoomed in), Note 9 proved: -2
+- 2026-12-09 CJ-1 trim selected (text titles now cut too), CJ-2 Baseline export (ffprobe), CJ-10 icon pickers proved on the Note 9; CJ-11 bars, CJ-12 drawer, CJ-13 puppet column proved on the cloud emulator: -6

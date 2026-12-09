@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>After-Ship Pick List</title>
+<meta name="claude:search" content="A list of feature ideas set aside for an app's launch, grouped by area of the app, each with a difficulty score in points. Give an idea a priority wave from 1 to 4 to move it into the build, see which ones are already planned, underway or done, and copy the picks as a message. Looks like a dark studio checklist with cyan and magenta accents.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday working tool, an artist's studio checklist
+   IDEA the app's own pick sheet: black glass, zinc greys, slanted wave pills, cyan for your new picks, magenta for planned work
+   PICTURE the list itself, with a progress strip of planned / underway / done at the top and the picks meter in the sticky bar
+   COLOUR old black ground, zinc greys, cyan #22d3ee for new picks, magenta #ff3ea5 for planned, green-free done state in plain white
+   TYPE Space Grotesk for headings and numbers, Inter for text
+   LAYOUT title, progress strip, chips, list; each row: wave pills or a done check on the left, text, points on the right */
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f5,#0a0a0b);--card:light-dark(#ffffff,#161618);--line:light-dark(#d4d4d8,#27272a);--ink:light-dark(#18181b,#f4f4f5);--mute:light-dark(#52525b,#a1a1aa);--cy:light-dark(#0891b2,#22d3ee);--mg:light-dark(#c0127a,#ff3ea5);--mgbg:light-dark(#fde7f2,#2a0f1e);--cybg:light-dark(#e0f7fb,#08232a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:130px}
+.wrap{max-width:1000px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px) 0}
+h1{font:700 clamp(32px,5vw,48px)/1.05 "Space Grotesk",sans-serif;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+.lede{color:var(--mute);max-width:64ch;margin:0 0 20px}
+.prog{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin:0 0 14px}
+.prog div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14px;color:var(--mute)}
+.prog b{display:block;font:700 28px/1.1 "Space Grotesk",sans-serif;color:var(--ink)}
+.prog .p b{color:var(--mg)}.prog .u b{color:var(--cy)}
+.strip{display:flex;height:10px;border-radius:99px;overflow:hidden;background:var(--line);margin:0 0 22px}
+.strip i{display:block;height:100%}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.chip{font:600 14px Inter,sans-serif;color:var(--ink);background:transparent;border:1.5px solid var(--line);border-radius:999px;padding:9px 14px;min-height:44px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--cy);border-color:var(--cy);color:var(--bg)}
+.chip:focus-visible,.btn:focus-visible,input:focus-visible,.wv:focus-visible{outline:2px solid var(--mg);outline-offset:2px}
+#q{flex:1 1 220px;font:16px Inter,sans-serif;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;min-height:44px}
+.sortrow{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px;align-items:center}
+h2{font:700 22px/1.2 "Space Grotesk",sans-serif;margin:30px 0 10px;display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+h2 span{font:500 14px Inter,sans-serif;color:var(--mute);white-space:nowrap}
+.list{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.row.planned{background:var(--mgbg);border-color:var(--mg)}
+.row.underway{background:var(--cybg);border-color:var(--cy)}
+.row.mine{border-color:var(--cy);box-shadow:inset 0 0 0 1px var(--cy)}
+.row.done{opacity:.72}
+.waves{display:grid;grid-template-columns:repeat(2,40px);gap:4px}
+.wv{width:40px;height:40px;font:700 15px "Space Grotesk",sans-serif;color:var(--mute);background:transparent;border:1.5px solid var(--line);border-radius:8px;transform:skewX(-10deg);cursor:pointer}
+.wv span{display:inline-block;transform:skewX(10deg)}
+.wv.on{background:var(--cy);border-color:var(--cy);color:#0a0a0b}
+.row.planned .wv.on{background:var(--mg);border-color:var(--mg);color:#fff}
+.donemark{width:84px;display:grid;place-items:center}
+.donemark svg{width:34px;height:34px}
+.t{font-weight:600;margin:0}
+.d{color:var(--mute);margin:2px 0 0;font-size:15px}
+.src{color:var(--mute);font-size:13px;margin:6px 0 0;overflow-wrap:anywhere;display:none}
+.showsrc .src{display:block}
+.pts{font:700 18px "Space Grotesk",sans-serif;color:var(--mg);white-space:nowrap;text-align:right}
+.pts small{display:block;font:500 12px Inter,sans-serif;color:var(--mute)}
+.tag{font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:1px 6px;margin-left:6px;white-space:nowrap}
+.st{font:600 12px Inter,sans-serif;border-radius:6px;padding:2px 7px;margin-left:6px;white-space:nowrap;color:#fff;background:var(--mg)}
+.st.u{background:var(--cy);color:#0a0a0b}.st.dn{background:var(--ink);color:var(--bg)}.st.new{background:transparent;color:var(--cy);border:1px solid var(--cy)}
+.empty{color:var(--mute);padding:30px 0}
+.bar{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:12px max(4vw,16px) calc(12px + env(safe-area-inset-bottom,0px))}
+.bar .in{max-width:1000px;margin:0 auto;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.meter{flex:1 1 220px}
+.meter p{margin:0;font:500 15px "Space Grotesk",sans-serif}
+.meter p b{color:var(--cy);font-size:20px}
+.btn{font:700 15px Inter,sans-serif;border:0;border-radius:12px;padding:12px 18px;min-height:44px;cursor:pointer;background:var(--cy);color:#0a0a0b}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:default}
+.note{font-size:13px;color:var(--mute);margin:26px 0 0}
+#copied{font-size:14px;color:var(--cy)}
+#fallback{display:none;width:100%;margin-top:10px;font:13px/1.4 Inter,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;height:120px}
+@media (max-width:600px){.row{grid-template-columns:auto minmax(0,1fr)}.pts{grid-column:2;text-align:left}.pts small{display:inline;margin-left:6px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>After-ship ideas: pick what moves to now</h1>
+<p class="lede">Give an idea a wave from 1 to 4 to move it into the build: wave 1 starts first, wave 4 last. Magenta rows are already planned, cyan rows are being built, and a big check means done. Press Copy my picks and paste it to me in chat to send new picks or wave changes.</p>
+<div class="prog" id="prog"></div>
+<div class="strip" id="strip" aria-hidden="true"></div>
+<div class="tools" id="chips" role="group" aria-label="Filter by part of the app"></div>
+<div class="sortrow">
+<input id="q" type="search" placeholder="Search ideas" aria-label="Search ideas">
+<button class="chip" id="onlyPlan" aria-pressed="false">Only planned and picked</button>
+<button class="chip" id="srcBtn" aria-pressed="false">Show where each came from</button>
+</div>
+<div id="out"></div>
+<p class="note">Points measure difficulty, not time: 1 tiny, 2 small, 3 medium, 5 large, 8 very large, 13 a whole new system. Planned waves start once the current to-do list runs low, so the workers never sit idle. "Parked" ideas were set aside on purpose; "your call" ones are decisions more than builds.</p>
+</div>
+<div class="bar"><div class="in">
+<div class="meter"><p id="mt">No new picks yet</p></div>
+<button class="btn ghost" id="clear">Undo my changes</button>
+<button class="btn" id="copy">Copy my picks</button>
+<span id="copied" aria-live="polite"></span>
+<textarea id="fallback" readonly aria-label="Your picks as text"></textarea>
+</div></div>
+<script>
+{
+const DATA = __DATA__;
+const WINGS = [...new Set(DATA.map(x => x.wing))];
+const KEY = 'jc-postship-waves-v2';
+const base = x => x.wave || 0;
+let mine = {};
+try { mine = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) {}
+for (const id of Object.keys(mine)) { const x = DATA.find(d => d.id === id); if (!x || mine[id] === base(x)) delete mine[id]; }
+let wing = 'All', q = '', only = false;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tagFor = x => /Owner ideas/.test(x.source) ? 'your new idea' : /\(parked\)/i.test(x.title) ? 'parked' : (/your call|owner decision/i.test(x.title + ' ' + x.detail) ? 'your call' : '');
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(mine)); } catch (e) {} };
+const sizeWord = n => ({1:'tiny',2:'small',3:'medium',5:'large',8:'very large',13:'huge'}[n] || '');
+const waveOf = x => (x.id in mine) ? mine[x.id] : base(x);
+const stateOf = x => x.status === 'done' ? 'done' : x.status === 'underway' ? 'underway' : base(x) ? 'planned' : 'idea';
+const doneSvg = '<svg viewBox="0 0 24 24" aria-label="Done"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M6.5 12.5l3.8 3.8L17.5 8.8" fill="none" stroke="var(--bg)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const sumPts = a => a.reduce((s, x) => s + x.size, 0);
+const prog = () => {
+  const planned = DATA.filter(x => stateOf(x) === 'planned'), under = DATA.filter(x => stateOf(x) === 'underway'), done = DATA.filter(x => stateOf(x) === 'done');
+  const all = planned.length + under.length + done.length;
+  document.getElementById('prog').innerHTML =
+    '<div class="p"><b>' + planned.length + '</b>planned · ' + sumPts(planned) + ' pts</div>' +
+    '<div class="u"><b>' + under.length + '</b>being built · ' + sumPts(under) + ' pts</div>' +
+    '<div><b>' + done.length + '</b>done · ' + sumPts(done) + ' pts</div>' +
+    '<div><b>' + (DATA.length - all) + '</b>still ideas · ' + sumPts(DATA.filter(x => stateOf(x) === 'idea')) + ' pts</div>';
+  const t = sumPts(DATA) || 1;
+  document.getElementById('strip').innerHTML = '<i style="width:' + sumPts(done) / t * 100 + '%;background:var(--ink)"></i><i style="width:' + sumPts(under) / t * 100 + '%;background:var(--cy)"></i><i style="width:' + sumPts(planned) / t * 100 + '%;background:var(--mg)"></i>';
+};
+const chips = document.getElementById('chips');
+const drawChips = () => {
+  chips.innerHTML = ['All', ...WINGS].map(w => {
+    const n = w === 'All' ? DATA.length : DATA.filter(x => x.wing === w).length;
+    return '<button class="chip" data-w="' + esc(w) + '" aria-pressed="' + (w === wing) + '">' + esc(w) + ' ' + n + '</button>';
+  }).join('');
+};
+const rowHtml = x => {
+  const st = stateOf(x), w = waveOf(x), changed = x.id in mine, tg = tagFor(x);
+  let left;
+  if (st === 'done') left = '<div class="donemark" style="color:var(--ink)">' + doneSvg + '</div>';
+  else left = '<div class="waves" role="radiogroup" aria-label="Wave for ' + esc(x.title) + '">' + [1,2,3,4].map(n =>
+    '<button class="wv' + (w === n ? ' on' : '') + '" role="radio" aria-checked="' + (w === n) + '" data-id="' + esc(x.id) + '" data-n="' + n + '" title="Wave ' + n + '"><span>' + n + '</span></button>').join('') + '</div>';
+  const badge = st === 'done' ? '<span class="st dn">Done</span>'
+    : st === 'underway' ? '<span class="st u">Wave ' + base(x) + ' · being built</span>'
+    : st === 'planned' ? '<span class="st">Wave ' + base(x) + ' · planned</span>' : '';
+  const chg = changed ? '<span class="st new">' + (w ? (base(x) ? 'move to wave ' + w : 'new pick · wave ' + w) : 'take out') + '</span>' : '';
+  const cls = 'row' + (st !== 'idea' ? ' ' + st : '') + (changed ? ' mine' : '');
+  return '<div class="' + cls + '">' + left +
+    '<div><p class="t">' + esc(x.title) + (tg ? '<span class="tag">' + tg + '</span>' : '') + badge + chg + '</p><p class="d">' + esc(x.detail) + '</p><p class="src">' + esc(x.id) + ' · ' + esc(x.source) + '</p></div>' +
+    '<div class="pts">' + x.size + '<small>' + sizeWord(x.size) + '</small></div></div>';
+};
+const out = document.getElementById('out');
+const draw = () => {
+  const ql = q.toLowerCase();
+  const rows = DATA.filter(x => (wing === 'All' || x.wing === wing) && (!only || waveOf(x) || stateOf(x) !== 'idea') && (!ql || (x.title + ' ' + x.detail + ' ' + x.wing).toLowerCase().includes(ql)));
+  if (!rows.length) { out.innerHTML = '<p class="empty">Nothing matches. Clear the search or pick another part of the app.</p>'; return; }
+  out.innerHTML = WINGS.filter(w => rows.some(x => x.wing === w)).map(w => {
+    const g = rows.filter(x => x.wing === w);
+    return '<h2>' + esc(w) + '<span>' + g.length + ' ideas · ' + sumPts(g) + ' points</span></h2><div class="list">' + g.map(rowHtml).join('') + '</div>';
+  }).join('');
+};
+const changes = () => DATA.filter(x => x.id in mine);
+const meter = () => {
+  const c = changes(), add = c.filter(x => mine[x.id] && !base(x)), moved = c.filter(x => mine[x.id] && base(x)), out_ = c.filter(x => !mine[x.id]);
+  const parts = [];
+  if (add.length) parts.push('<b>' + add.length + '</b> new picks · ' + sumPts(add) + ' pts');
+  if (moved.length) parts.push(moved.length + ' wave changes');
+  if (out_.length) parts.push(out_.length + ' taken out');
+  document.getElementById('mt').innerHTML = parts.length ? parts.join(' · ') : 'No new picks yet';
+  document.getElementById('copy').disabled = !c.length;
+  document.getElementById('clear').disabled = !c.length;
+};
+const refresh = () => { draw(); meter(); };
+out.addEventListener('click', e => {
+  const b = e.target.closest('.wv'); if (!b) return;
+  const x = DATA.find(d => d.id === b.dataset.id), n = +b.dataset.n;
+  const next = waveOf(x) === n ? 0 : n;
+  if (next === base(x)) delete mine[x.id]; else mine[x.id] = next;
+  save(); refresh();
+});
+chips.addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; wing = b.dataset.w; drawChips(); draw(); });
+document.getElementById('q').addEventListener('input', e => { q = e.target.value; draw(); });
+const ob = document.getElementById('onlyPlan');
+ob.addEventListener('click', () => { only = !only; ob.setAttribute('aria-pressed', only); draw(); });
+const sb = document.getElementById('srcBtn');
+sb.addEventListener('click', () => { const on = !document.body.classList.contains('showsrc'); document.body.classList.toggle('showsrc', on); sb.setAttribute('aria-pressed', on); });
+document.getElementById('clear').addEventListener('click', () => { mine = {}; save(); refresh(); document.getElementById('copied').textContent = 'Changes undone'; });
+document.getElementById('copy').addEventListener('click', async () => {
+  const c = changes(), lines = [];
+  for (const n of [1,2,3,4]) {
+    const g = c.filter(x => mine[x.id] === n);
+    if (g.length) lines.push('Wave ' + n + ' (' + sumPts(g) + ' pts):', ...g.map(x => '- ' + x.id + ' ' + x.wing + ': ' + x.title + ' (' + x.size + ' pts)' + (base(x) ? ' [was wave ' + base(x) + ']' : '')));
+  }
+  const gone = c.filter(x => !mine[x.id]);
+  if (gone.length) lines.push('Take back to after ship:', ...gone.map(x => '- ' + x.id + ' ' + x.wing + ': ' + x.title));
+  const txt = 'After-ship pick list changes:\n' + lines.join('\n');
+  const msg = document.getElementById('copied'), fb = document.getElementById('fallback');
+  try { await navigator.clipboard.writeText(txt); msg.textContent = 'Copied. Paste it to me in chat.'; fb.style.display = 'none'; }
+  catch (e) { fb.value = txt; fb.style.display = 'block'; fb.select(); msg.textContent = 'Copy the text below.'; }
+});
+prog(); drawChips(); refresh();
+}
+</script>
+</body>
+</html>

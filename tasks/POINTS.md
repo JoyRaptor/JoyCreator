@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 957 points** (the current list 717 + wave 1 240)
+**Total open: 955 points** (the current list 715 + wave 1 240)
 
 | Wing | Points |
 |---|---|
@@ -29,15 +29,15 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 85 |
 | Joybot | 84 |
 | Lobby/first-run | 39 |
-| FadCam freedom | 51 |
+| FadCam freedom | 49 |
 | Library/files/safety | 47 |
 | App-wide UI | 55 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 240 |
-| **Total** | **957** |
+| **Total** | **955** |
 
 **Owner (needs the owner): 77 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 640.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 638.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -285,7 +285,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Video-less project: preview vs export size | 2 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (51)
+## FadCam freedom (49)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -302,7 +302,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-d | Story Board: design page and build | 8 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-e | Multi-camera (a remote phone as a second camera): design page and build | 8 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-f | Annotation becomes a JoyBrush layer | 5 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
-| FLD-g | Dual-stream finish (webcam file rolls over on long recordings) | 3 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
+| FLD-g | Dual-stream webcam file rolls over with the screen file: built 12-04 (9184f2980, run-dualstream 22/22 re-run 12-09); phone check with auto-split on a small size | 1 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
 ## Library/files/safety (47)
@@ -481,3 +481,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-09 FR2-d watermark words in 12 languages (Tab S8: Watermark preview reads "Aufgenommen mit Joy Creator"): -2; UI1-e German mode chips and "Alle" fixed and seen on the Tab S8: -1; UI1-f German leftovers found: +1; UI1-a mode popup seen (update sheets still owed)
 - 2026-12-09 FR1-b a job card per rebuild/replace verdict (REB-CAM, REB-REC, REB-REMOTE, REB-TRASH): -2
 - 2026-12-09 FLD-c On sound learns the room instead of a fixed loudness line (the Note 9 field fault reproduced in a host test first); phone check left: -1
+- 2026-12-09 FLD-g was already built 12-04 (stale row); host test re-run 22/22 on current code, phone check left: -2

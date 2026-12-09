@@ -998,6 +998,24 @@ class BoardRuntimeController(private val context: Context, private val parent: F
         val b = board(id) ?: return; if (b.frames.isEmpty()) return
         stopPreview(cancelHover = !hover); playingBoard = id; clock = PlaybackClock(b, mode); started = SystemClock.uptimeMillis(); refreshOnion(); tick.run()
     }
+    /** The S Pen remote's "play" (W1-P031): stops whatever is playing, else plays the selected animation clip. */
+    fun togglePlaySelected() {
+        if (!active) return
+        if (playingBoard != null || allClips != null) { stopPreview(); refreshTransform(); return }
+        val id = session.selectedBoardId?.takeIf { board(it)?.kind == BoardKind.ANIMATION }
+        if (id == null) { host.refusal("Pick an animation clip first"); return }
+        startPlay(id)
+    }
+
+    /** The S Pen remote's onion skin toggle (W1-P031) for the selected animation clip. */
+    fun toggleOnionSelected() {
+        if (!active) return
+        val id = session.selectedBoardId?.takeIf { board(it)?.kind == BoardKind.ANIMATION }
+        if (id == null) { host.refusal("Pick an animation clip first"); return }
+        if (!onionBoards.add(id)) onionBoards.remove(id)
+        refreshOnion(); refreshTransform()
+    }
+
     fun playAll() {
         if(!active) return
         val clips=doc?.boards.orEmpty().filter { it.kind == BoardKind.ANIMATION && it.frames.isNotEmpty() }

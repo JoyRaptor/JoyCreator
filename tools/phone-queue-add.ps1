@@ -13,7 +13,8 @@
     - the script mentions an absolute .apk / .aab path (C:\... or D:\...) that does not exist right now
     - the script names a tools\phone.ps1 that does not exist
     - the queue folder has an entry of that name already
-  Then it copies the script into the queue folder (pending, pending-tablet or pending-fold).
+  Then it copies each -Apk to D:\phone-queue-apk\<entry name>\ (C:\Temp\phone-queue-apk without a D: drive), points the
+  script at that copy, and puts the script into the queue folder (pending, pending-tablet or pending-fold).
 #>
 param(
     [Parameter(Mandatory)][string] $Script,
@@ -53,5 +54,27 @@ if ($problems.Count -gt 0) {
     $problems | ForEach-Object { Write-Host "  - $_" -ForegroundColor Red }
     exit 1
 }
-Copy-Item -LiteralPath $Script -Destination $target
+# Give every named APK a stable copy that no cache clean-up or worktree removal can take away before the entry runs
+# (12-09: "APK missing" after the cloud cache evicted a build; C: was also full). It lives on D: when there is one.
+$apkHome = if ($env:JOY_PHONE_QUEUE_APK) { $env:JOY_PHONE_QUEUE_APK } elseif (Test-Path "D:\") { "D:\phone-queue-apk" } else { "C:\Temp\phone-queue-apk" }
+$entryName = ($Name -replace '\.ps1$', '')
+$out = $text
+foreach ($a in $Apk) {
+    $full = (Resolve-Path -LiteralPath $a).Path
+    if ($full.StartsWith($apkHome, [StringComparison]::OrdinalIgnoreCase)) { continue }   # already a stable copy
+    $dir = Join-Path $apkHome $entryName
+    New-Item -ItemType Directory -Force $dir | Out-Null
+    $copy = Join-Path $dir (Split-Path $full -Leaf)
+    Copy-Item -LiteralPath $full -Destination $copy -Force
+    $out = $out.Replace($full, $copy)
+    Write-Host "copied $([math]::Round((Get-Item $copy).Length / 1MB, 1)) MB to $copy"
+}
+Set-Content -LiteralPath $target -Value $out -Encoding UTF8
+# Tidy: stable APK copies of entries that are no longer queued and older than two days.
+if (Test-Path $apkHome) {
+    $queuedNow = @(Get-ChildItem (Join-Path $QueueRoot "pending*\*.ps1") -ErrorAction SilentlyContinue | ForEach-Object { $_.BaseName })
+    Get-ChildItem $apkHome -Directory -ErrorAction SilentlyContinue |
+        Where-Object { $queuedNow -notcontains $_.Name -and $_.LastWriteTime -lt (Get-Date).AddDays(-2) } |
+        ForEach-Object { Remove-Item -Recurse -Force $_.FullName -ErrorAction SilentlyContinue }
+}
 Write-Host "queued: $target"

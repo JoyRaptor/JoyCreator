@@ -709,7 +709,7 @@ public final class FxPanel {
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.addView(label(ctx, param.label, d));
 
-        FineSeekBar bar = slider(ctx, max - min);
+        FineSeekBar bar = slider(ctx, min, max);
         bar.setContentDescription(param.label);   // drawer audit 2026-09-24, F3
         TextView value = valueText(ctx, d);
 
@@ -1050,7 +1050,7 @@ public final class FxPanel {
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.addView(label(ctx, labelText, d));
 
-        SeekBar bar = slider(ctx, max - min);
+        SeekBar bar = slider(ctx, min, max);
         bar.setContentDescription(labelText);   // drawer audit 2026-09-24, F3
         bar.setProgress(Math.max(0, Math.min(max - min, initial - min)));
 
@@ -1132,10 +1132,12 @@ public final class FxPanel {
      * object's accent like every other drawer rather than grey (F1) — drawer audit 2026-09-24.
      */
     @NonNull
-    private static FineSeekBar slider(@NonNull Context ctx, int range) {
+    private static FineSeekBar slider(@NonNull Context ctx, int min, int max) {
         FineSeekBar bar = new FineSeekBar(ctx);
-        bar.setMax(Math.max(1, range));
+        bar.setMax(Math.max(1, max - min));
         ObjectDrawer.Kit.styleSlider(bar);
+        // W1-P008: the one slider: a ghost of the start value, magnets at zero and the start.
+        bar.setStudioRow(min, max, 0f);
         return bar;
     }
 

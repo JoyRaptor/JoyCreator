@@ -357,6 +357,7 @@ public final class PipDrawerTabs {
         final float min = propMin(prop), max = propMax(prop);
         float cur = prop.valueAt(host.playheadMs());
         bar.setProgress(Math.round((cur - min) / Math.max(1e-6f, max - min) * SLIDER_STEPS));
+        bar.setStudioRow(min, max, 0f);   // W1-P008: ghost of the start value, magnets at zero and the start
 
         TextView value = ObjectDrawer.Kit.value(ctx, 40);
         value.setText(prop.format(cur));
@@ -464,6 +465,9 @@ public final class PipDrawerTabs {
             bar.setContentDescription(prop.label());   // drawer audit 2026-09-24, P4
             bar.setMax(SLIDER_STEPS);
             bar.setProgress(Math.round((cur - min) / Math.max(1e-6f, max - min) * SLIDER_STEPS));
+            // W1-P008: the one slider row: a ghost of the start value, magnets at zero, the start and,
+            // for angles, every 45 degrees.
+            bar.setStudioRow(min, max, prop.format(45f).contains("°") ? 45f : 0f);
         }
 
         TextView value = ObjectDrawer.Kit.value(ctx, 46);
@@ -1369,6 +1373,7 @@ public final class PipDrawerTabs {
         bar.setContentDescription(ctx.getString(labelRes));   // drawer audit 2026-09-24, P4
         bar.setMax(max - min);
         bar.setProgress(Math.max(0, Math.min(max - min, initial - min)));
+        bar.setStudioRow(min, max, 0f);   // W1-P008: ghost of the start value, magnets at zero and the start
 
         // Wide enough for "-100" — a negative position used to be unreachable, and a value
         // column sized for "100" would ellipsize the very numbers that prove it now works.

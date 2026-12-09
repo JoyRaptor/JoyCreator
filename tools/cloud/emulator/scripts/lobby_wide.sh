@@ -48,7 +48,8 @@ for _ in 1 2 3 4 5; do
         launch_app; settle 8; continue          # backed out of the app: open it again (it opens on the lobby)
     fi
     # the editor's own way out first (its system Back is taken by the selection), then Back
-    tap_text "Back to your projects" >/dev/null 2>&1 || key KEYCODE_BACK
+    # ("Close Editor?" asks first: Close & Save)
+    tap_text "Close & Save" >/dev/null 2>&1 || tap_text "Back to your projects" >/dev/null 2>&1 || key KEYCODE_BACK
     settle 5
 done
 in_lobby || echo "NOT BACK IN THE LOBBY (see back_step dump)"

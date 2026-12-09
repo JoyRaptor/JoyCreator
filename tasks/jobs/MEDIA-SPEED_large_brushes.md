@@ -4,6 +4,22 @@
 
 Owner, 2026-10-31: larger brushes felt far too slow, wants 10-20x. He was on Palette knife 1 and large watercolour, Note 9.
 
+## 12-09: big knives, paste steps in bands (JB paint engine session; branch `claude/jb-knife-bands-20261209`)
+
+- **What:** a turned knife edge's paste step drew and copied its whole axis-aligned box, mostly empty corners. In the
+  atlas's free placement it now draws and copies only bands along the blade (`PasteFootprint.bands`, at most 8,
+  `MediaLayerEngine.pasteBands`; bench `jb_paste_bands`, 1 = the old whole box). Outside the brush the dab pass passes its
+  input through, so the pixels are the same bit for bit.
+- **Proof:** core test (every changed pixel inside a band; a control cut 3 px short loses samples); Note 9 `mediaAtlasProbe`
+  with Palette knife 2 + Scraper strokes: atlas, scrambled, paste pairs and banded engines 0 px different from the window,
+  50 banded steps; `mediaUndoProbe` and `mediaFailureProbe` with Palette knife 2 PASS; all 17 media brushes, 34 strokes,
+  0 refused, no failed frame. Temperatures: battery 31-32.6 C, CPU up to 62 C.
+- **Speed: small.** Palette knife 2, 3 and Scraper at 440 px, bands 1 vs 8, 2 pairs each: scribble work 9100 -> 8737,
+  4214 -> 3967, 5208 -> 4766 ms (4-9 % less). The dab pass is not where a big knife's time goes. MED-c stays open: the
+  next place to look is the brush pass and the look render per step.
+- **Found:** `mediaAtlasProbe`'s catchUp engine (pen-up water in 2-step jobs) differs from the window by 1.3-1.9 M px on
+  main 5f9f17533 too (it was 0 on 10-30): POINTS row ATL-i.
+
 ## 12-06 evening: media speed 3 on the Note 9 (owed-checks session): NOT landed, and a seam found
 
 - **Paint-only copy (`claude/media-speed-3`, 0238cd04a) vs base (`claude/media-speed-3-base`, ddb6b72):** alternating installs

@@ -659,7 +659,17 @@ is ever seen, and a long mixed session reading the incident log.
 - [ ] **Streaming saves** (second review E4), then raise `LayerBudget.MEDIA_RAM_SHARE`. Launch-critical with the lost
       squares (orchestrator, 11-13: work loss matters more than speed). Multi-day, in the save path; not started.
 - [x] **Wet sheet on layers with editable lines** (ledger C6): built and landed 11-16, Note 9 and Fold bench; owner test owed (section "11-16: watercolour on a layer with editable lines").
-- [ ] Memory admission for the atlas itself (second review E3): the check before making water still counts the old 1024 window.
+- [x] Memory admission for the atlas itself (second review E3), 12-09, c620917d5: before an atlas is made or woken, and
+      before its water is made, `MediaCanvas.ensure` counts the real stores (`MediaAtlasMemory`: dry 100 B/px; water,
+      bakes and input 123 B/px; the water park at its most, 24 x 6 MB) instead of the old window's 132 / 240 MB. In the
+      review's case (600 MB free, 226 MB threshold) water on a 36-slot atlas is now refused rather than let through; a
+      Note 9 with 2.76 GB free still makes it. Checked against `memoryReport` on the phone by `mediaAtlasProbe`'s ledger
+      (the first run compared nothing: every probe engine is coarse on the phone, so memoryReport now lists the coarse
+      stores too; rerun on the next build). Not counted yet: history and export read-back (E4); the wet sheet's own check (ATL-f). The UI thread's
+      early check still uses the window figures; the GL-thread check is the one that decides.
+- [ ] `mediaAtlasProbe` catchUp engine differs from the window (1.3-1.9 M px, main 5f9f17533 and the 12-09 branch; 0 on
+      10-30; not the 10-23 job reuse, edc30cd9a, which predates the pass). POINTS ATL-i.
+- [x] Ledger C2 (12-09, 5dd5ab6f7): Undo/Redo read as off when the wet sheet let go of the step's copy.
 - [x] Symmetry for realistic paint in the atlas (11-11 code, 11-13 Note 9 pictures). The owner's own use is owed.
 - [ ] A tile boundary can show where set paint meets live thick paint that is re-lit. Not seen in the runs; ask the owner to look.
 

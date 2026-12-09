@@ -57,6 +57,10 @@ git -C "C:/+Projects/JoyCreator" worktree add C:/Temp/<topic>-<yyyymmdd> -b <har
 
 ## Building
 
+- **Queueing a phone check (12-09):** use `tools\phone-queue-add.ps1 -Script <file.ps1> -Name NN-worker-what -Apk <apk>` instead of
+  copying into `C:\Temp\phone-queue\pending\`. It refuses, with a plain message and nothing queued, when the APK was never
+  downloaded (`build\cloud\` empty), is a half download, or a path in the script is missing, so no entry burns a slot.
+
 - **Phone builds are small downloads now (12-08): use `cloud-build.ps1`, not a local Gradle build.** `fetch` (and `run`)
   downloads only what changed since the last debug build on this PC (usually a few MB, not 295) and rebuilds the full
   APK, papers and all, byte for byte as GitHub made it. All worktrees share it (`C:\Temp\jc-cloud-cache`, newest three):

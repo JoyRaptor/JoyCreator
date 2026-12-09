@@ -133,6 +133,9 @@ public final class FaceMapper {
         o.put(FaceSignals.LIP_DOWN_L, amt(s.charL("mouthLowerDown") * 1.4f * tun.mouth));
         o.put(FaceSignals.LIP_DOWN_R, amt(s.charR("mouthLowerDown") * 1.4f * tun.mouth));
         float smL = amt(s.charL("mouthSmile") * 1.2f * tun.mouth), smR = amt(s.charR("mouthSmile") * 1.2f * tun.mouth);
+        float[] sided = oneSided(smL, smR, s.liftL(), s.liftR());
+        smL = sided[0];
+        smR = sided[1];
         o.put(FaceSignals.SMILE_L, smL);
         o.put(FaceSignals.SMILE_R, smR);
         o.put(FaceSignals.FROWN_L, amt(s.charL("mouthFrown") * 1.5f * tun.mouth));
@@ -171,6 +174,26 @@ public final class FaceMapper {
         if (open > 0.55f && inner > 0.5f) return "Surprised";
         if (wide > 0.35f || smile > 0.4f) return "Ee";
         return "Aa";
+    }
+
+    /** Below this the corners' lifts are too small to say which side smiles; by LIFT_SURE they say it fully. */
+    static final float LIFT_FROM = 0.01f, LIFT_SURE = 0.03f;
+
+    /**
+     * A one-sided smile (FACE-1): the tracker reads a half smile on both corners almost alike; the corners' own lift on the
+     * points does not. The smile's size stays the tracker's; the points only move it toward the side that rose. Corners
+     * risen nearly alike (a share within 0.1 of even) leave the tracker's two sides as they are, so jitter on a full smile
+     * never makes it lopsided. {@code liftL}, {@code liftR}: the character's sides, NaN without points.
+     */
+    @NonNull
+    static float[] oneSided(float smL, float smR, float liftL, float liftR) {
+        if (Float.isNaN(liftL) || Float.isNaN(liftR)) return new float[]{smL, smR};
+        float a = Math.max(0f, liftL), b = Math.max(0f, liftR), sum = a + b;
+        if (sum < 1e-6f) return new float[]{smL, smR};
+        float d = a / sum - 0.5f;                                   // -0.5 (only the right rose) .. 0.5 (only the left)
+        float keep = smoothstep(0.1f, 0.3f, Math.abs(d)) * smoothstep(LIFT_FROM, LIFT_SURE, sum);
+        float shift = 2f * d * keep * (smL + smR) / 2f;
+        return new float[]{amt(smL + shift), amt(smR - shift)};
     }
 
     /** A calibrated 0..1 closure to a blink: continuous, firm at both ends, minus the look-down droop. */
@@ -245,6 +268,20 @@ public final class FaceMapper {
 
         float shutR() {
             return shut("eyeGap" + ((mirror ? cal.swapSides() : !cal.swapSides()) ? "Right" : "Left"));
+        }
+
+        /** How far the character's left mouth corner rose from neutral on the points; NaN with no points. */
+        float liftL() {
+            return lift("mouthCornerLift" + ((mirror ? cal.swapSides() : !cal.swapSides()) ? "Left" : "Right"));
+        }
+
+        float liftR() {
+            return lift("mouthCornerLift" + ((mirror ? cal.swapSides() : !cal.swapSides()) ? "Right" : "Left"));
+        }
+
+        private float lift(String k) {
+            Float v = raw.get(k);
+            return v == null ? Float.NaN : v;
         }
 
         private float shut(String k) {

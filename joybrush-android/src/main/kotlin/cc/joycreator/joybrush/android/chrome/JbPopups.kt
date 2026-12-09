@@ -115,6 +115,8 @@ class JbAsk internal constructor(val context: Context, val kind: Kind, val dange
     /** -1: a menu (a tap picks and closes). 0 or more: a single choice with that row picked. */
     var checked: Int = -1; private set
     var singleChoice: Boolean = false; private set
+    /** A menu's on/off rows: null for a plain row, else its tick box's state. Null when no row has one. */
+    var ticks: Array<Boolean?>? = null; private set
     var onItem: ((Int) -> Unit)? = null; private set
     var positive: CharSequence? = null; private set
     var negative: CharSequence? = null; private set
@@ -135,6 +137,11 @@ class JbAsk internal constructor(val context: Context, val kind: Kind, val dange
     }
     fun view(v: android.view.View?) = apply { view = v }
     fun items(labels: List<CharSequence>, pick: (Int) -> Unit) = apply { items = labels.toTypedArray(); singleChoice = false; checked = -1; onItem = pick }
+    /**
+     * Give menu rows a tick box (the house on/off): one entry per row, null for a plain row. The words stay the same
+     * whether it is on or off; a tap still picks and closes, and the caller flips the setting.
+     */
+    fun ticks(rows: List<Boolean?>?) = apply { ticks = rows?.takeIf { r -> r.any { it != null } }?.toTypedArray() }
     fun singleChoice(labels: List<CharSequence>, chosen: Int, pick: (Int) -> Unit) = apply { items = labels.toTypedArray(); singleChoice = true; checked = chosen; onItem = pick }
     fun positive(label: CharSequence, run: (() -> Unit)? = null) = apply { positive = label; onPositive = { run?.invoke(); true } }
     fun positive(res: Int, run: (() -> Unit)? = null) = positive(context.getText(res), run)
@@ -162,6 +169,9 @@ class JbShown(val dialog: Dialog, private val button: (Int) -> android.widget.Bu
 
 /** The stock dialog, for a JoyBrush with no app around it (unit tests, benches). Never what a person sees in the app. */
 internal object StockAsk {
+    /** A ticked row's spoken name, as the kit's (`dialogkit_row_ticked`). */
+    fun tickedName(label: CharSequence, on: Boolean): String = "$label: ${if (on) "on" else "off"}"
+
     fun show(a: JbAsk): JbShown {
         val b = android.app.AlertDialog.Builder(a.context)
         a.title?.let { b.setTitle(it) }
@@ -174,6 +184,7 @@ internal object StockAsk {
             labels.forEachIndexed { i, label ->
                 column.addView(android.widget.Button(a.context).apply {
                     text = label; isAllCaps = false
+                    a.ticks?.getOrNull(i)?.let { on -> contentDescription = tickedName(label, on) }
                     setOnClickListener { holder?.dismiss(); a.onItem?.invoke(i) }
                 })
             }

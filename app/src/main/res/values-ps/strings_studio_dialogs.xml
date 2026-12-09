@@ -100,4 +100,8 @@
     <string name="studio_ui_paste_srt_webvtt_or_mm_ss">SRT، WebVTT، یا د [mm:ss] نښو لرونکې کرښې پیسټ کړئ</string>
     <string name="studio_ui_m_ss">m:ss</string>
     <string name="studio_ui_rename_transcript">د ټرانسکریپټ نوم بدل کړئ</string>
+    <string name="studio_ui_send_report">راپور ولېږه</string>
+    <string name="studio_ui_send_report_subject">د Joy Creator د صادرولو ستونزې راپور</string>
+    <string name="studio_ui_send_report_note">یوازې پورتنی متن شریکېږي، هغه هم وروسته له دې چې ځای مو وټاکه. اپ پخپله هیڅ نه پورته کوي.</string>
+    <string name="studio_ui_send_report_failed">د شریکولو مینو نه خلاصېږي. کاپي وکاروئ.</string>
 </resources>

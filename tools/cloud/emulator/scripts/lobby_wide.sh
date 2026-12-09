@@ -40,6 +40,9 @@ both_ways lobby_empty
 
 # One project, so the hero has a name and the recents row has a card.
 seed_picture_project || echo "seed did not finish (shots above say where)"
+# The seed turned the system file picker back on; with it on, the app asks for its Joy Creator folder again on the way
+# out (JoyFolderSetupActivity). Off again, as run.sh left it, so the app returns to the lobby.
+adb shell pm disable-user --user 0 com.android.documentsui >/dev/null 2>&1 || true
 # Back out of the editor (and the Library it was opened from) until the lobby's own words are on screen.
 in_lobby() { dump back_step; python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "carry on with" | grep -qv '^0$'; }
 for step in 1 2 3 4 5 6 7 8; do

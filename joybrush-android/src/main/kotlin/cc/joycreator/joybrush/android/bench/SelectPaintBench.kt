@@ -175,6 +175,26 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
             }
             if (brushButton != null) g.tapView(brushButton) { afterBrush() } else afterBrush()
         }
+        // SEL-h: Box select (Select settings "A drag selects with: Box") picks the same paint up, and it moves as ONE step.
+        step("boxPaint") { next ->
+            val at = paintAt
+            val t = tool
+            if (at == null || t == null) { report("boxPaint", false, JSONObject().put("why", "no paint left to box")); next(); return@step }
+            t.end()
+            val before = t.shape
+            t.shape = cc.joycreator.joybrush.core.select.SelectShape.BOX
+            val done = { t.shape = before; next() }
+            val corner = SelectGestures.P(at.first - 0.14f * w, at.second - 0.07f * h)
+            val far = SelectGestures.P(at.first + 0.14f * w, at.second + 0.07f * h)
+            g.stroke(listOf(corner, far), 600, pen = true, settleMs = 900) {
+                waitFor(300, 4000, { tool?.canTransform == true }) {
+                    val s = tool?.selection
+                    if (s !is SelectionState.Pixels || tool?.canTransform != true) {
+                        report("boxPaint", false, JSONObject().put("selection", s?.javaClass?.simpleName ?: "none")); done()
+                    } else dragAndCheck("boxPaint", at.first / w, at.second / h, done, JSONObject().put("shape", "box"))
+                }
+            }
+        }
         step("end") { next ->
             emit(JSONObject().put("selectPaintBench", "summary").put("passed", passed).put("failed", failed))
             next()

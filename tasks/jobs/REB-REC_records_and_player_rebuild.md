@@ -29,7 +29,9 @@ are still in the app behind "Classic Records", and videos still open in FadCam's
   the duration fallback. Everything playback does today (seek, speed, hold for 2x, swipe volume/brightness, pinch zoom,
   background play + sleep timer, resume, waveform) must carry over.
 - **App lock was missing from the Library** (the classic Records screen asked for it): fixed 12-09 (`ui/library/LibraryLock.java`),
-  phone check owed. Recently deleted still has no lock of its own (reached through the Library or the hidden door).
+  **PASS on the Tab S8** 12-09: the Library stays hidden behind "Enter your PIN", Cancel closes it, the PIN shows it
+  (`screens/free1-20261208/lock_9..11`). Recently deleted still has no lock of its own (POINTS FR1-j). The PIN dialog
+  itself still carries FadCam's "FADSEC Lab" logo and red-eyed mascot (POINTS FR1-k).
 - **Library gaps, most missed first:** duration / watch progress / NEW badge on recording cards; rename (left out on
   purpose, `LibraryActions:45`); oldest-first and size sorts; select all; save by moving or to a picked folder; batch
   convert to standard MP4 and merge (only Records starts `BatchMediaActionService`); several clips into Studio at once;

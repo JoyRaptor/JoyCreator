@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 956 points** (the current list 716 + wave 1 240)
+**Total open: 960 points** (the current list 720 + wave 1 240)
 
 | Wing | Points |
 |---|---|
@@ -29,15 +29,15 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 85 |
 | Joybot | 84 |
 | Lobby/first-run | 39 |
-| FadCam freedom | 50 |
+| FadCam freedom | 52 |
 | Library/files/safety | 47 |
-| App-wide UI | 55 |
+| App-wide UI | 57 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 240 |
-| **Total** | **956** |
+| **Total** | **960** |
 
 **Owner (needs the owner): 77 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 639.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 643.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -285,7 +285,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Video-less project: preview vs export size | 2 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (50)
+## FadCam freedom (52)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -294,7 +294,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FR1-f | Rebuild the remaining FadCam-derived screens (27.4% of app lines still the fork's; Home recorder first; cards: REB-CAM, REB-REC, REB-REMOTE, REB-TRASH) | 13 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-g | Licence position: letter to the FadCam author, trademark search | 2 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
 | FR1-h | Classic Records / Trash / Studio list stay as FadCam-looking compare copies behind the Classic rows: restyle or retire them? | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | owner |
-| FR1-i | Library app lock (found 12-09: the classic Records lock was left behind when the doors moved): built in `LibraryLock`; phone check with the lock on, and Recently deleted's own door | 1 | [REB-REC](jobs/REB-REC_records_and_player_rebuild.md) | worker |
+| FR1-j | Recently deleted has no app lock of its own (the Library's lock covers the Library door only) | 1 | [REB-REC](jobs/REB-REC_records_and_player_rebuild.md) | worker |
+| FR1-k | The app-lock PIN dialog still shows FadCam's "FADSEC Lab" logo with a red-eyed mascot (`screens/free1-20261208/lock_20_pin.png`): Joy Creator look and Joybot instead | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR2-a | S1: confirm the permanent app id `cc.joycreator.app` | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | FR2-b | Remaining recording-fallback names; old-folder mover proven on the Play app | 3 | [FREE-2](jobs/FREE-2_names_and_ids.md) | worker |
 | FR2-c | Watermark and package-name decisions | 1 | [FREE-2](jobs/FREE-2_names_and_ids.md) | owner |
@@ -327,7 +328,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | HYG5-b | Re-prove inherited "~" rows; fix stale rows | 3 | [HYG-5](jobs/HYG-5_state_sync.md) | worker |
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## App-wide UI (55)
+## App-wide UI (57)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -343,8 +344,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ICON-c | Owner look at the icons on a phone | 1 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | owner |
 | UI1-a | Update sheets seen on a phone (mode popup passed on the Tab S8 12-09) | 1 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | worker |
 | UI1-c | Home recorder landscape layout (still the old structure; on the Tab S8 the storage card stacks its numbers one character per line, `screens/free1-20261208/tab_landscape_capture_storage_card_squeezed.png` (fixed 12-09); still: the mode chips row is cut off ("On m"), and in German the start button text is cut at its front and the title breaks mid-word, `tab_g10_capture_screen_german.png`) | 3 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | worker |
-| UI1-f | German leftovers: Watermark's "5,0 seconds" stays English; after picking a language its sheet stays open in the old language with the old tick (`tab_g11_watermark_german.png`, `tab_g6_after_pick_german.png`) | 1 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | worker |
 | UI1-d | About "View source" link call | 1 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | owner |
+| UI1-g | More German leftovers (Tab S8 12-09): Appearance "Joy Creator theme", "Lobby pictures" / "Sharp", "Tab lock off", the whole Security screen and Tab Lock sheet stay English; Watermark preview date reads "10/Jul/2024 04:47:00 PM" | 2 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | worker |
+| UI1-h | A grey dim stays over the screen after the app-lock dialogs close | 1 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | worker |
 | STY-a | Owner's call on the Joybot-thumb switch | 1 | [STYLE-1](jobs/STYLE-1_tickbox_and_palette.md) | owner |
 | STY-b | JoyBrush board and selection colours; Avatar leftovers; Note 9 look | 3 | [STYLE-1](jobs/STYLE-1_tickbox_and_palette.md) | worker |
 | HOV-a | Note 9 long-press label sample in each room; real mouse / S Pen hover | 2 | [HOVER-1](jobs/HOVER-1_hover_labels.md) | worker |
@@ -484,3 +486,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-09 FLD-c On sound learns the room instead of a fixed loudness line (the Note 9 field fault reproduced in a host test first); phone check left: -1
 - 2026-12-09 FLD-g was already built 12-04 (stale row); host test re-run 22/22 on current code, phone check left: -2
 - 2026-12-09 FR1-i Library had no app lock (found by the REB-REC parity list), fixed on the branch, phone check owed: +1; UI1-f German interval words + language sheet fixed on the branch, phone check owed (no change)
+- 2026-12-09 FR1-i Library app lock seen on the Tab S8 (hidden behind the PIN, Cancel closes it, the PIN opens it; lock_9..11): -1, Recently deleted's own lock split out as FR1-j: +1; FR1-k FadCam FADSEC logo on the PIN dialog found: +2; UI1-f German interval words and the language sheet seen on the Tab S8 (ui1f_6, ui1f_7, ui1f_9): -1; UI1-g more German leftovers found: +2; UI1-h dim left after lock dialogs: +1

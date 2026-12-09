@@ -2703,10 +2703,10 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             // -- a WASH dab carries its own opacity as its cap, and a BUILD_UP dab wants 1.
             val seed = contactSeed
             strokeSeed = seed
-            if (symmetry != null && strokeTips?.dual == null) {
+            if (symmetry != null) {
                 // The symmetry's lanes: lane 0 is the ORIGINAL and it uses the SAME core lane
-                // class as the copies.
-                startSymmetryLanes(symmetry, LaneBrush.File(p, contactColors, strokeTips?.sampled), symmetryFamily, amount, seed, actualStabilizer)
+                // class as the copies. A dual tip (Unibrush Dry) draws every copy through the stroke's one mask (P029).
+                startSymmetryLanes(symmetry, LaneBrush.File(p, contactColors, strokeTips?.sampled, strokeTips?.dual), symmetryFamily, amount, seed, actualStabilizer)
             } else {
                 val d = BrushDabber(p, seed, colors = contactColors, sampledTips = strokeTips?.sampled, dualMask = strokeTips?.dual)
                 strokeDabber = d

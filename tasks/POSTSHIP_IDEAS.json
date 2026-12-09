@@ -357,7 +357,7 @@
   "size": 8,
   "source": "tasks/VISLAB_TODO.md section F; tasks/FUTURE_PLANS.md 1.6 V1; tasks/STATE.md 5.5 (🔵); tasks/audits/launch_triage_20261114.md VL-09",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P039",
@@ -397,7 +397,7 @@
   "size": 5,
   "source": "tasks/FUTURE_PLANS.md 1.1 C5; tasks/VISLAB_BRIEF.md",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P043",
@@ -539,7 +539,7 @@
   "size": 2,
   "source": "tasks/FUTURE_PLANS.md 1.5 A3; tasks/audits/launch_triage_20261114.md AN-11",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P058",
@@ -589,7 +589,7 @@
   "size": 3,
   "source": "tasks/audits/work_loss_20261110.md SP5 (parked)",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P064",

@@ -31,6 +31,7 @@ its session not running may be taken over: say so in Messages first.
 | Who (session, account / harness) | Job | Branch / worktree | Files held | Since |
 |---|---|---|---|---|
 | Front door + files (Claude Opus 5.5, side session of the 12-09 push) | DOOR-2/3/4, HERO-1, nav spec, FILE-1, SAFE-1, PACK-1, ANI-e, FILE-e, W1-P082/85/86/91/92 | `claude/happy-pike-f2b933` + agent worktrees `worktree-agent-*` | `ui/lobby/**`, `ui/library/**`, `AddAssetBottomSheet`/`AddImageSheet`, packs screen, `StorageProgressRingView` | 12-09 13:20 |
+| VisLab + SpriteLab build-out (Claude Opus 5.5, side session of the 12-09 push) | VisLab rows of POINTS (VL-b..j), ANI-a/b/c/e, W1-P038/P042/P057/P063 | `claude/competent-elbakyan-4650b6` | `app/.../vislab/**`, `ui/faditor/sprite/**`, SpriteLab editor; NOT the Avatar room | 12-09 |
 | SHOW-1 Play build (PAUSED 12-06, nobody working) | [SHOW-1](jobs/SHOW-1_play_build.md): Flogger keep rule (Detect did not start in the shrunk Play build) builds and passes the bundle check in the cloud; **Note 9 check owed, then land**. Resume note on the card in the branch. Owner still owes S1 app ID, key backup, Play account, upload-key password | `claude/show1-detect-20261206` (the fix); throwaway `claude/show1-detect-smoke3-20261206` (never merge) | none held | 12-06 |
 
 ### Released 12-06 (old account; kept so their branches can be found; delete a line once its work is picked up)

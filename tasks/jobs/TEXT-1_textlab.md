@@ -700,7 +700,19 @@ Owner rule 12-09: nobody waits idle for the phone; queue device checks and keep 
   layer's birthplaces once per picture (measured at 384 px); `particles_sim.frag` reads `uShape`. `run-tlshape.sh`
   (failed first; it also found that a hard-edged picture gave no outline at all: pictures use a wider edge band).
   Limit: a picture with no see-through parts throws from its frame. Device check owed.
-- [ ] Device checks for both (tablet: no pen or camera needed), then land; POINTS TX-i and W1-P039 are one item.
+- [x] **W1-P044 particles go with their letter** (2e269c4b3): `particle.vert` gets `tlPose()`, the engines' `pose()` and
+  `ease()`; the emitter carries each point's letter (`uEmitOwner`: index, count, pivot). A particle is born where its letter
+  WAS when it left, facing the way it faced, and leaves with the letter's speed; leaves, rivets and front-born ones move with
+  it. Before, sparks were born at the resting places, so during an arrival they hung where the letter was not yet. Phone and
+  look book alike (`uMotOn` 0 unless set); glslc compiles it. Device check queued: `47-text1-p044-particles-follow.ps1`
+  (before/after stills of a TEST Blaze whose letters drop in over 2.5 s).
+- [x] **W1-P040 Letters arrive** (19d5098e6): a Words layer choice giving each letter its own entrance as the singing reaches
+  it, Studio's `CaptionAnimator` presets that a pre-drawn word can show: Typewriter, Fade, Rise, Beam, Wipe, Flicker
+  (Unscramble, Matrix, Odometer swap characters and Ghost slides across letters: not offered). `WordFeed` measures each
+  slot's letter edges (`LetterEdges`, pure) into a float texture; `words.frag` `arrive()`; compiled only when chosen
+  (`LETTER_IN`), so All at once is unchanged. Seen working in the web pilot (Rise, Beam paused mid-word); glslc compiles
+  all seven; `run-vis-letteredges.sh` (failed first). Device check added to `45-text1-vislab-picture-sparks.ps1`.
+- [ ] Device checks (queue 45, 47), then land; POINTS TX-i and W1-P039 are one item.
 - [ ] TX-k hand-drawn ink as letters; TX-j JoyBrush text tool (JoyBrush lead's design call: check BOARD first);
-  W1-P044 particles follow each letter's motion; W1-P045 more growing things; W1-P040 Studio letter animations as VisLab
-  styles. W1-P047 / TX-h fonts wait on the owner's yes (TX-g).
+  W1-P045 more growing things (vines and fur exist; new kinds are look design: Fable specialist territory).
+  W1-P047 / TX-h fonts wait on the owner's yes (TX-g).

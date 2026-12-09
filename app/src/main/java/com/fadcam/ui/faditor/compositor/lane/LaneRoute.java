@@ -95,10 +95,11 @@ public final class LaneRoute {
                                       @NonNull List<SpriteSheet> sheets) {
         String policy = plan.projectExportFallback(trueLayerOrder);
         if (policy != null) return policy;
-        int pips = 0;
+        // Two or more PiPs draw in true order too (STU-7f, 12-09): the export binds one blend per
+        // PiP entry (LaneCompositeGlEffect) and the preview one rung per visible PiP
+        // (buildOrderedPreviewRungs); MotionOrderParityTest's two-PiP case proves both.
         for (LanePlan.Entry entry : plan.entries()) {
-            String reason = entry.kind == LanePlan.Kind.PIP && ++pips > 1
-                    ? "PiP " + entry.id + " stacked" : entryFallback(entry, sheets);
+            String reason = entryFallback(entry, sheets);
             if (reason != null) return reason;
         }
         return null;

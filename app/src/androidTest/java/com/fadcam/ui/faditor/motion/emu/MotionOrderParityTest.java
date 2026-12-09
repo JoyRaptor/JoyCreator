@@ -173,6 +173,57 @@ public final class MotionOrderParityTest {
         assertTrue("the paused preview shows the PiP's exact frame, as the export does: " + log, previewOff < 0.03);
     }
 
+    /**
+     * STU-7f, two PiPs: the order project's pictures and Invert layer, plus two PiPs of the film in the same
+     * box, one beneath the layer (lane 2, from 0 s) and one above it (lane 6, from 0.5 s into the film). True
+     * order inverts the green picture and the lower PiP but shows the upper PiP plain in the box.
+     *
+     * <p>Fails first on the rule that refused true order for a second PiP ("PiP ... stacked"): the true-order
+     * export then equalled the old one.</p>
+     */
+    @Test public void twoPipsDrawInTrueOrder() throws Exception {
+        Context app = MotionEmu.ins().getTargetContext();
+        parity("order-parity", 1f, MS, false);   // writes the film and pictures
+        File film = new File(app.getCacheDir(), "motion-emu-order-slide.mp4");
+        File green = new File(app.getCacheDir(), "motion-emu-order-green.png");
+        File magenta = new File(app.getCacheDir(), "motion-emu-order-magenta.png");
+        File dir = MotionEmu.dir("order-parity-two-pips");
+        FaditorProject p = twoPipProject(film, green, magenta, true);
+        Bitmap export = small(MotionFootageTransitionTest.render(app, p, MS));
+        Bitmap old = small(MotionFootageTransitionTest.render(app, twoPipProject(film, green, magenta, false), MS));
+        Bitmap preview = pausedPreview(app, p, MS);
+        MotionEmu.save(export, new File(dir, "export-true.png"));
+        MotionEmu.save(old, new File(dir, "export-legacy.png"));
+        MotionEmu.save(preview, new File(dir, "preview.png"));
+        double orders = MotionFootageTransitionTest.differs(export, old);
+        double off = MotionFootageTransitionTest.differs(preview, export);
+        double box = differsInBox(preview, export);
+        String line = "order-parity-two-pips at " + MS + " ms: true vs old export differ on " + pct(orders)
+                + "%; preview vs true export " + pct(off) + "%, in the PiP box " + pct(box) + "% (fault "
+                + MotionEmu.fault() + ")";
+        MotionEmu.log(line);
+        assertTrue("two PiPs: the export draws true order (it differs from the old order): " + line, orders > 0.03);
+        assertTrue("two PiPs: the paused preview draws the true-order export: " + line, off < 0.03 && box < 0.03);
+    }
+
+    private static FaditorProject twoPipProject(File film, File green, File magenta, boolean trueOrder) {
+        FaditorProject p = project(film, green, magenta, trueOrder, 1f, false);
+        p.setName("motion-emu-order-two-pips-" + (trueOrder ? "true" : "old"));
+        String[] lanes = {"pipLow", "pipHigh"};
+        int[] z = {2, 6};
+        for (int i = 0; i < 2; i++) {
+            Clip pip = new Clip(Uri.fromFile(film), 2000);
+            pip.setInPointMs(i == 0 ? 0 : 500);
+            pip.setOutPointMs(1900);
+            pip.setAudioMuted(true);
+            pip.setLayerId(lanes[i]);
+            pip.setOverlayStartMs(0);
+            p.getTimeline().addOverlayClip(pip);
+            p.getTimeline().getOrCreateTrackFlags(lanes[i]).zIndex = z[i];
+        }
+        return p;
+    }
+
     /** {@link MotionFootageTransitionTest#differs} inside the default PiP box (top right, inset from its edges). */
     private static double differsInBox(Bitmap a, Bitmap b) {
         int left = Math.round(CW * 0.59f), top = Math.round(CH * 0.09f);

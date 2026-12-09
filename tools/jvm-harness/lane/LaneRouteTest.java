@@ -22,8 +22,8 @@ import java.util.Objects;
  * and the "transition anywhere" check lived on one side only. Each fixture below is a case where
  * they disagreed; the shared rule gives both the same, stricter, answer.
  *
- * <p>Negative control {@code --export-takes-stacked-pips}: an export rule that still accepts a
- * second PiP must fail the two-PiP fixture. {@code --preview-whole-project-transitions}: a preview
+ * <p>Negative control {@code --refuse-two-pips} (old name {@code --export-takes-stacked-pips}): an export
+ * rule that still refuses a second PiP (the rule before STU-7f, 12-09) must fail the two-PiP fixture. {@code --preview-whole-project-transitions}: a preview
  * that cannot tell the transition piece (any transition = the blend, the rule before 12-08) must
  * fail "a transition elsewhere". {@code --pip-at-1x}: a PiP clock without its speed must fail.
  */
@@ -37,7 +37,7 @@ public final class LaneRouteTest {
         spedSpineClipIsOrderedInBoth();
         spedPipIsOrderedInBoth();
         pipPicturesKeepTheirSpeed();
-        agree("two PiPs", twoPips(), 1);
+        twoPipsAreOrderedInBoth();
         agree("a non-plain title", outlinedTitle(), 1);
         agree("a sequence atlas", sequenceAtlas(), 1);
         transitionElsewhereIsOrderedInBoth();
@@ -150,6 +150,15 @@ public final class LaneRouteTest {
         check(export != null, what + ": export refuses true order");
         check(Objects.equals(preview, export), what + ": preview reason == export reason, preview="
                 + preview + " export=" + export);
+    }
+
+    /** STU-7f (12-09): two PiPs draw in true order in both hosts (one blend / one rung per PiP). */
+    static void twoPipsAreOrderedInBoth() {
+        Fixture f = twoPips();
+        String preview = preview(f, 0);
+        String export = export(f, 0);
+        check(preview == null && export == null,
+                "two PiPs: both draw true order, preview=" + preview + " export=" + export);
     }
 
     static void previewGateIsTheSharedPlanRule() {
@@ -269,8 +278,9 @@ public final class LaneRouteTest {
         LanePlan plan = LanePlan.of(f.timeline);
         String reason = LaneRoute.fallback(f.timeline, plan,
                 LaneRoute.Piece.export(f.timeline.getClips().get(clipIndex), false, false, false), true, f.sheets);
-        if (mutant.equals("--export-takes-stacked-pips") && reason != null && reason.contains("stacked")) {
-            return null;
+        if ((mutant.equals("--refuse-two-pips") || mutant.equals("--export-takes-stacked-pips")) && reason == null
+                && plan.entries().stream().filter(e -> e.kind == LanePlan.Kind.PIP).count() > 1) {
+            return "PiP stacked";
         }
         return reason;
     }

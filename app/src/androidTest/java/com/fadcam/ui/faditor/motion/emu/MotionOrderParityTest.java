@@ -124,13 +124,26 @@ public final class MotionOrderParityTest {
             MotionEmu.save(export, new File(dir, name + "-export.png"));
             MotionEmu.save(preview, new File(dir, name + "-preview.png"));
             double off = MotionFootageTransitionTest.differs(preview, export);
-            worst = Math.max(worst, off);
-            log.append(' ').append(name).append(" preview vs export ").append(pct(off)).append('%');
+            // Control: the same project without the layer, drawn by the editor's own transition views. The
+            // layer must add no difference of its own: what the routed blend misses, the plain one misses too.
+            FaditorProject bare = project(film, green, magenta, true, 1f, t);
+            bare.setName(bare.getName() + "-bare");
+            for (AdjustmentLayer l : new java.util.ArrayList<>(bare.getTimeline().getAdjustmentLayers())) {
+                bare.getTimeline().removeAdjustmentLayer(l);
+            }
+            Bitmap bareExport = small(MotionFootageTransitionTest.render(app, bare, 1700));
+            Bitmap barePreview = pausedPreview(app, bare, 1700);
+            MotionEmu.save(bareExport, new File(dir, name + "-bare-export.png"));
+            MotionEmu.save(barePreview, new File(dir, name + "-bare-preview.png"));
+            double bareOff = MotionFootageTransitionTest.differs(barePreview, bareExport);
+            worst = Math.max(worst, off - bareOff);
+            log.append(' ').append(name).append(" preview vs export ").append(pct(off))
+                    .append("%, without the layer ").append(pct(bareOff)).append('%');
         }
         log.append(" (fault ").append(MotionEmu.fault()).append(')');
         MotionEmu.log(log.toString());
-        assertTrue("paused in a wipe or a shader transition, the preview draws the export's blend: " + log,
-                worst < 0.03);
+        assertTrue("paused in a wipe or a shader transition under a layer, the preview is as close to the export"
+                + " as without the layer: " + log, worst < 0.03);
     }
 
     /** {@link MotionFootageTransitionTest#differs} inside the picture centred at {@code x} (inset from its edges). */

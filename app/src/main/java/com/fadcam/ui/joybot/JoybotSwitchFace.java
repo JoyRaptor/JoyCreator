@@ -32,7 +32,7 @@ import com.fadcam.R;
  * applies without re-recording anything. The tint and the face mix redraw it, but those change
  * only during a tap's 220ms.
  */
-final class JoybotSwitchFace extends View {
+public final class JoybotSwitchFace extends View {
 
     // Joybot's BODY box on the shared canvas, as fractions (JoybotView's numbers). The smile's
     // sparks sit above it.
@@ -46,6 +46,11 @@ final class JoybotSwitchFace extends View {
     static final float FILL = 0.74f;
 
     private static final LruCache<String, Bitmap> MASKS = new LruCache<>(24);
+
+    /** Let go of the cached face masks; a switch cuts its own again the next time it is drawn. */
+    public static void trimMemory() {
+        MASKS.evictAll();
+    }
 
     private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
     @Nullable private Bitmap neutral, smile;

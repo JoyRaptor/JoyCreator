@@ -23,12 +23,49 @@ uniform float uPFront;   // 1 = it is born as the FRONT (common.glsl) passes its
 uniform vec3  uEnvCurve;
 uniform float uEnvTurn;
 uniform float uEnvTilt;
+// W1-P044: each particle goes with its letter's motion (arrival and idle, as the letters are drawn). Off (0) unless
+// the engine sets it, so a page that does not know these uniforms draws exactly as before.
+uniform float uMotOn;
+uniform sampler2D uEmitOwner;   // per emitter point: letter index, letter count, pivot x, y (field em); index < 0 = no letter
+uniform vec4  uMotIn;           // arrival: each (s), time (s), from (0 first, 1 last, 2 middle), ease (0 out, 1 linear, 2 inout, 3 back, 4 bounce, 5 spring)
+uniform vec4  uMotFrom;         // arrival: comes from x, y (em), scale, turn (radians)
+uniform vec4  uMotIdle;         // idle: speed, phase, bob (em), pulse
+uniform float uMotSway;         // idle: sway (radians)
 out vec2 vQ;        // -1..1 across the particle
 out float vAge;     // 0 born .. 1 gone
 out float vBright;
 out float vRand;
 out float vSeed;
 out vec2 vAux;      // a leaf or blossom: where its shadow falls, in vQ units
+
+// The engines' ease() and pose() (TextLabRenderer, tl-engine.js), so a particle knows where its letter was at any moment.
+float tlEase(float e, float k) {
+    if (e < 0.5) return 1.0 - pow(1.0 - k, 3.0);
+    if (e < 1.5) return k;
+    if (e < 2.5) return k < 0.5 ? 4.0 * k * k * k : 1.0 - pow(-2.0 * k + 2.0, 3.0) / 2.0;
+    if (e < 3.5) return 1.0 + 2.70158 * pow(k - 1.0, 3.0) + 1.70158 * pow(k - 1.0, 2.0);
+    if (e < 4.5) {
+        float n = 7.5625, d = 2.75;
+        if (k < 1.0 / d) return n * k * k;
+        if (k < 2.0 / d) { k -= 1.5 / d; return n * k * k + 0.75; }
+        if (k < 2.5 / d) { k -= 2.25 / d; return n * k * k + 0.9375; }
+        k -= 2.625 / d;
+        return n * k * k + 0.984375;
+    }
+    return 1.0 - exp(-6.0 * k) * cos(11.0 * k);
+}
+
+// letter i of n at look-time t: xy moved by (em), z grown by, w turned by
+vec4 tlPose(float i, float n, float t) {
+    float start = (uMotIn.z > 1.5 ? abs(i - (n - 1.0) / 2.0) : uMotIn.z > 0.5 ? n - 1.0 - i : i) * uMotIn.x;
+    float lin = uMotIn.y > 0.0 ? clamp((t - start) / uMotIn.y, 0.0, 1.0) : 1.0;
+    float back = 1.0 - tlEase(uMotIn.w, lin);
+    float ph = t * uMotIdle.x * 6.2832 - i * uMotIdle.y;
+    float settled = clamp((t - start - uMotIn.y) / 0.4, 0.0, 1.0);
+    float sc = 1.0 + (uMotFrom.z - 1.0) * back + uMotIdle.w * sin(ph) * settled;
+    return vec4(uMotFrom.x * back, uMotFrom.y * back + uMotIdle.z * sin(ph) * settled, sc,
+                uMotFrom.w * back + uMotSway * sin(ph * 0.7 + 1.0) * settled);
+}
 
 void main() {
     int id = gl_VertexID / 6, c = gl_VertexID % 6;
@@ -48,6 +85,20 @@ void main() {
     int row = int(r.x * 63.999) + (mode == 1 ? 64 : mode == 3 ? 128 : 0);
     vec4 e = texelFetch(uEmit, ivec2(int(r.y * 63.999), row), 0);
     if (mode == 4) e = texelFetch(uEmit, ivec2(id % 64, 192 + id / 64), 0);     // 4: the next point of an ordered list (rivets)
+    // its letter moves (arrives, bobs, sways): it is born where the letter WAS when it left, facing the way the letter
+    // faced, and leaves with the letter's own speed; one that stays (a leaf, a rivet, one born at the front) moves with it
+    vec2 carry = vec2(0.0);
+    if (uMotOn > 0.5 && mode != 2) {
+        vec4 ow = texelFetch(uEmitOwner, mode == 4 ? ivec2(id % 64, 192 + id / 64) : ivec2(int(r.y * 63.999), row), 0);
+        if (ow.x > -0.5 && e.x > -50.0) {
+            bool stays = atFront || rooted;
+            float tb = stays ? uTime : uTime - age * life;
+            vec4 q = tlPose(ow.x, ow.y, tb);
+            e.xy = rot(q.w) * ((e.xy - ow.zw) * q.z) + ow.zw + q.xy;
+            e.zw = rot(q.w) * e.zw;
+            if (!stays) carry = (tlPose(ow.x, ow.y, tb + 0.03).xy - q.xy) / 0.03;
+        }
+    }
     float reveal = textureLod(uFieldTex, e.xy / uField.xy, 0.0).g;
     if (mode == 2) { e = vec4(r.xy * uField.xy, normalize(r.zw - 0.5 + vec2(1e-3, 0.0))); reveal = 1.0; }
     vec2 born = e.xy + e.zw * uPBirth.y * (0.3 + r.z);
@@ -75,7 +126,7 @@ void main() {
     if (atFront) born += (r0.zw - 0.5) * 0.02;                  // (many may share one birthplace: spread them a grain or two)
     vec2 wind = atFront ? vec2(cos(uFront.w * TAU), sin(uFront.w * TAU)) * uPMove.z * (0.5 + r.z)
                         : vec2((r.z - 0.5) * 2.0 * uPMove.z, 0.0);
-    vec2 vel = e.zw * uPMove.x * (0.4 + r.w) + wind + vec2(0.0, uPMove.y * (0.5 + r.w)) + (r0.zw - 0.5) * 2.0 * uPMove.w;
+    vec2 vel = e.zw * uPMove.x * (0.4 + r.w) + wind + vec2(0.0, uPMove.y * (0.5 + r.w)) + (r0.zw - 0.5) * 2.0 * uPMove.w + carry;
     vec2 sw = tcurl(born * uPForce.z + vec2(fi * 0.37, t * 0.35)) * uPForce.y;
     vec2 pos = born + vel * tm + vec2(0.0, -0.5 * uPForce.x * t * t) + sw * tm;
     vec2 velNow = (vel + sw) * go + vec2(0.0, -uPForce.x * t);

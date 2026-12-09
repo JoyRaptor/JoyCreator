@@ -48,4 +48,14 @@
     <string name="lane_b_wave_preset">Colour %1$d of %2$d</string>
     <string name="lane_b_wave_preset_on">Colour %1$d of %2$d, in use</string>
 
+    <!-- P053: per-key easing override on a puppet pin's key -->
+    <string name="puppet_ease_label">Eases out of this key</string>
+    <string name="puppet_ease_no_key">Not on a key</string>
+    <string name="puppet_ease_automatic_named">Automatic: %1$s</string>
+    <string name="puppet_ease_pick_hover">Pick how the motion eases out of this key</string>
+    <string name="puppet_ease_auto">Automatic</string>
+    <string name="puppet_ease_auto_hover">Go back to the automatic curve for this key</string>
+    <string name="puppet_ease_undo_pick">Key easing</string>
+    <string name="puppet_ease_undo_auto">Key easing back to automatic</string>
+
 </resources>

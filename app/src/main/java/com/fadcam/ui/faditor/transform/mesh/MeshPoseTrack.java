@@ -82,6 +82,12 @@ public final class MeshPoseTrack {
         public String easing;
         /** True when an animation preset owns this pose, mirroring {@code Keyframe.presetOwned}. */
         public boolean presetOwned;
+        /**
+         * Per-key easing override (P053). Null = automatic: {@link #easing} is whatever the fit or the default chose. Non-null =
+         * the person picked {@link #easing} by hand, and this is the automatic guess it replaced, so one tap goes back to it.
+         * Nothing re-describes an overridden key (the fit skips it, a drag over it keeps its curve).
+         */
+        public String autoEasing;
 
         Pose(long timeMs, float[] values, String easing) {
             this.timeMs = timeMs;
@@ -92,6 +98,7 @@ public final class MeshPoseTrack {
         public Pose copy() {
             Pose p = new Pose(timeMs, values.clone(), easing);
             p.presetOwned = presetOwned;
+            p.autoEasing = autoEasing;
             return p;
         }
     }
@@ -144,7 +151,7 @@ public final class MeshPoseTrack {
             if (poses.get(i).timeMs == timeMs) {
                 Pose p = poses.get(i);
                 System.arraycopy(values, 0, p.values, 0, arity);
-                p.easing = easingName == null ? DEFAULT_EASING : easingName;
+                if (p.autoEasing == null) p.easing = easingName == null ? DEFAULT_EASING : easingName;   // (a hand-picked curve stays: P053)
                 return true;
             }
         }
@@ -581,12 +588,41 @@ public final class MeshPoseTrack {
             if (v == null || v.length != newArity) return false;
             Pose q = new Pose(p.timeMs, v, p.easing);
             q.presetOwned = p.presetOwned;
+            q.autoEasing = p.autoEasing;
             rebuilt.add(q);
         }
         poses.clear();
         poses.addAll(rebuilt);
         arity = newArity;
         return true;
+    }
+
+    /**
+     * Pick this key's easing by hand (P053). The first pick remembers the automatic guess it replaced; later picks keep that memory.
+     * @return false when there is no key at {@code timeMs}, or an animation preset owns it
+     */
+    public boolean overrideEasing(long timeMs, String easingName) {
+        if (easingName == null) return false;
+        for (Pose p : poses) {
+            if (p.timeMs != timeMs) continue;
+            if (p.presetOwned) return false;
+            if (p.autoEasing == null) p.autoEasing = p.easing == null ? DEFAULT_EASING : p.easing;
+            p.easing = easingName;
+            return true;
+        }
+        return false;
+    }
+
+    /** One tap back to automatic: the key gets the guess it had before it was overridden. @return false when it was not overridden. */
+    public boolean easingBackToAutomatic(long timeMs) {
+        for (Pose p : poses) {
+            if (p.timeMs != timeMs) continue;
+            if (p.autoEasing == null) return false;
+            p.easing = p.autoEasing;
+            p.autoEasing = null;
+            return true;
+        }
+        return false;
     }
 
     public MeshPoseTrack copy() {

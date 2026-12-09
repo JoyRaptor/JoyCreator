@@ -3053,6 +3053,19 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             edit.setOnClickListener(v -> editPreset(pick));
             acts.addView(edit);
 
+            // W1-P057: the clip as a small moving GIF, for a message or another phone.
+            TextView gif = ichip("film", getString(R.string.spritelab_gif_share));
+            androidx.appcompat.widget.TooltipCompat.setTooltipText(gif,
+                    getString(R.string.hover_spritelab_gif_share));
+            gif.setOnClickListener(v -> {
+                if (renderer == null) {
+                    Toast.makeText(this, getString(R.string.spritelab_no_art_loaded), Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                ClipGifShare.share(this, renderer, pick, sheet.getFps());
+            });
+            acts.addView(gif);
+
             TextView del = ichip("x", "Delete");
             del.setOnClickListener(v -> StudioDialog.danger(this)
                     .setTitle("Delete \u201c" + pick.name + "\u201d?")

@@ -96,7 +96,8 @@ public class ColorPickerDialogActivity extends Activity {
         builder.setOnCancelListener(dialog -> finish());
         
         androidx.appcompat.app.AlertDialog dialog = builder.create();
-        
+        com.fadcam.ui.faditor.util.HoverLabels.watch(dialog);   // the colour swatches are named: hover shows them
+
         // IMPORTANT: Set window type to appear above other overlays
         android.view.Window window = dialog.getWindow();
         if (window != null) {

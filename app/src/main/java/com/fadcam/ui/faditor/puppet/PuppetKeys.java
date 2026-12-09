@@ -50,6 +50,45 @@ public final class PuppetKeys {
      */
     public static final long TIME_TOLERANCE_MS = 16L;
 
+    // ── how a key eases (P053) ───────────────────────────────────────────
+
+    /**
+     * The easing of the key at {@code timeMs}, which is how the motion eases OUT of it toward the next key. A pose is the unit of
+     * storage (every pin at one instant), so the curve belongs to the whole pose, not to one pin. Null when no key is there.
+     */
+    public static String easingAt(MeshWarpSpec spec, long timeMs) {
+        MeshPoseTrack.Pose p = poseAt(spec, timeMs);
+        return p == null ? null : p.easing;
+    }
+
+    /** True when the person picked this key's easing (so the automatic guess is not in charge of it). */
+    public static boolean easingOverriddenAt(MeshWarpSpec spec, long timeMs) {
+        MeshPoseTrack.Pose p = poseAt(spec, timeMs);
+        return p != null && p.autoEasing != null;
+    }
+
+    /** Pick the easing of the key at {@code timeMs} by hand. @return true when it changed */
+    public static boolean setEasing(MeshWarpSpec spec, long timeMs, String easingName) {
+        MeshPoseTrack.Pose p = poseAt(spec, timeMs);
+        if (p == null || easingName == null || p.presetOwned) return false;
+        if (easingName.equals(p.easing) && p.autoEasing != null) return false;
+        return spec.track().overrideEasing(p.timeMs, easingName);
+    }
+
+    /** One tap back to automatic. @return true when the key had been overridden */
+    public static boolean easingBackToAutomatic(MeshWarpSpec spec, long timeMs) {
+        MeshPoseTrack.Pose p = poseAt(spec, timeMs);
+        return p != null && spec.track().easingBackToAutomatic(p.timeMs);
+    }
+
+    private static MeshPoseTrack.Pose poseAt(MeshWarpSpec spec, long timeMs) {
+        if (spec == null || spec.track() == null || spec.track().isEmpty()) return null;
+        for (MeshPoseTrack.Pose p : spec.track().poses()) {
+            if (Math.abs(p.timeMs - timeMs) <= TIME_TOLERANCE_MS) return p;
+        }
+        return null;
+    }
+
     // ── what a pin owns ──────────────────────────────────────────────────
 
     /** The components of ONE pin. */

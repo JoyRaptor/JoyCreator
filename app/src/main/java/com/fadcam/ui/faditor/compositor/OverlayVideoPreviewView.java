@@ -107,8 +107,12 @@ public class OverlayVideoPreviewView extends FrameLayout {
          * {@code LayerPreviewController.effectiveOverlayVolume} so preview and export share
          * one authority. 0 for every clip that has not opted into audio (the default), which
          * is exactly the hardcoded silence this view used to apply. See SPEC_PIP_AUDIO.
+         *
+         * <p>W1-P015: read at {@code timelineMs}, the playhead, so the clip's volume curve and
+         * fade handles are heard as the export writes them. Asked every tick; the view pushes
+         * the answer to the player only when it changes.</p>
          */
-        float overlayVolumeFor(@NonNull Clip clip);
+        float overlayVolumeFor(@NonNull Clip clip, long timelineMs);
     }
 
     private final TextureView textureView;
@@ -842,6 +846,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
         }
         ensureActive(top);
         if (player == null) return;
+        applyActiveVolume();   // W1-P015: the curve and fades follow the playhead
         // Route BEFORE showing: routeFor decides which tier is the host, and applyHostVisibility
         // reads that decision.
         routeFor(top);
@@ -1011,7 +1016,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
         // suddenly audible: every clip that has not opted into overlay audio answers 0, which is
         // every clip by default. Pushed on change only — per-tick setVolume is a message to the
         // audio renderer for nothing.
-        float v = Math.max(0f, callback.overlayVolumeFor(clip));
+        float v = Math.max(0f, callback.overlayVolumeFor(clip, currentTimeMs));
         if (v != el.volume) {
             el.volume = v;
             p.setVolume(v);
@@ -1422,6 +1427,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
         player.setMediaItem(MediaItem.fromUri(uri));
         player.prepare();
         active = clip;
+        activeVolume = Float.NaN;
         applyActiveVolume();
         videoW = 0;
         videoH = 0;
@@ -1437,9 +1443,16 @@ public class OverlayVideoPreviewView extends FrameLayout {
      */
     private void applyActiveVolume() {
         if (player == null || active == null || callback == null) return;
-        float v = callback.overlayVolumeFor(active);
-        player.setVolume(Math.max(0f, v));
+        // W1-P015: read at the playhead (curve + fade handles) and called every tick from
+        // syncToTime; pushed on change only, like the tier below.
+        float v = Math.max(0f, callback.overlayVolumeFor(active, currentTimeMs));
+        if (v == activeVolume) return;
+        activeVolume = v;
+        player.setVolume(v);
     }
+
+    /** Last volume pushed to {@link #player}; NaN forces the next push (a fresh bind). */
+    private float activeVolume = Float.NaN;
 
     /** Host hook: re-read the bound PiP's volume after a mute/volume/lane-mute change. */
     public void refreshVolume() {
@@ -1448,7 +1461,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
         if (pool == null) return;
         for (ExtraLive el : pool) {
             if (el == null || el.player == null || el.clip == null || callback == null) continue;
-            float v = Math.max(0f, callback.overlayVolumeFor(el.clip));
+            float v = Math.max(0f, callback.overlayVolumeFor(el.clip, currentTimeMs));
             if (v == el.volume) continue;
             el.volume = v;
             el.player.setVolume(v);

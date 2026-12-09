@@ -8302,6 +8302,32 @@ class GlPaintEngine(
     /** Asked before a step carrying a sheet mark is redone: true when the sheet cannot take the state it brings back. */
     var sheetRedoBlocked: ((mark: Long) -> Boolean)? = null
 
+    /**
+     * Only looks (never makes a copy or an engine, as [sheetUndoBlocked] may): true when the sheet let go of what the step
+     * carrying [mark] needs to go back ([forward] false) or forward. For the history buttons ([canUndoNow], [canRedoNow]).
+     */
+    var sheetStepLost: ((mark: Long, forward: Boolean) -> Boolean)? = null
+
+    /**
+     * What the Undo button shows (LEDGER C2): [UndoLog.canUndo], and not when the next step is a wet-sheet step whose copy
+     * was let go (after very many big wet strokes the sheet's copies pass their cap and the history ends there; the button
+     * still looked live and a press did nothing).
+     */
+    val canUndoNow: Boolean get() {
+        if (!undo.canUndo) return false
+        if (publishedPaint != null) return true
+        val mark = undo.peekUndo()?.sheet ?: return true
+        return sheetStepLost?.invoke(mark, false) != true
+    }
+
+    /** What the Redo button shows: [UndoLog.canRedo], and not when the sheet cannot bring back the step to redo. */
+    val canRedoNow: Boolean get() {
+        if (!undo.canRedo) return false
+        if (publishedPaint != null) return true
+        val mark = undo.peekRedo()?.sheet ?: return true
+        return sheetStepLost?.invoke(mark, true) != true
+    }
+
     /** A watercolour stroke that stays on the wet sheet: its step changes no tile yet, the sheet keeps what undoing it needs. */
     fun pushSheetStep(mark: Long) {
         requireLocalPaint()

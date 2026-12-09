@@ -153,12 +153,12 @@
     "particles": {
       "label": "Particles", "family": "particles", "draw": "particles",
       "sim": "particles_sim.frag", "vert": "particles.vert", "frag": "particles.frag",
-      "about": "Sparks, embers, dust, stars, bokeh, warp speed, smoke flow, strange attractors.",
+      "about": "Sparks, embers, dust, stars, bokeh, warp speed, smoke flow, strange attractors; or thrown off the outline of a picture (a logo, your words).",
       "params": [
-        {"id": "emitter", "label": "Born from", "slot": "0x", "enum": ["Point", "Ring", "Line", "Whole frame", "Sphere (3D)", "Spectrum line", "Spectrum ring", "Frame edge", "Disc"], "def": 1, "group": "Born from"},
+        {"id": "emitter", "label": "Born from", "slot": "0x", "enum": ["Point", "Ring", "Line", "Whole frame", "Sphere (3D)", "Spectrum line", "Spectrum ring", "Frame edge", "Disc", "Picture outline", "Picture (filled)"], "def": 1, "group": "Born from"},
         {"id": "ex", "label": "Across", "slot": "0y", "min": -1.6, "max": 1.6, "def": 0, "group": "Born from"},
         {"id": "ey", "label": "Up", "slot": "0z", "min": -1, "max": 1, "def": 0, "group": "Born from"},
-        {"id": "esize", "label": "Source size", "slot": "0w", "min": 0, "max": 1.5, "def": 0.35, "group": "Born from", "showFor": {"emitter": [0,1,2,4,5,6,8]}},
+        {"id": "esize", "label": "Source size", "slot": "0w", "min": 0, "max": 1.5, "def": 0.35, "group": "Born from", "showFor": {"emitter": [0,1,2,4,5,6,8,9,10]}},
         {"id": "count", "label": "How many", "min": 256, "max": 131072, "def": 20000, "step": 256, "log": true, "group": "Born from"},
         {"id": "rate", "label": "Flow rate", "min": 0, "max": 4, "def": 1, "group": "Born from"},
         {"id": "burst", "label": "Kick burst", "min": 0, "max": 0.5, "def": 0.05, "group": "Born from", "music": true},
@@ -722,11 +722,12 @@
     },
     "words": {
       "label": "Words", "family": "media", "draw": "words", "frag": "words.frag",
-      "about": "The words of the song or the voice as art, in three parts that mix freely: a Path (ribbon, spiral, ring, tunnel, street, flight, centre, scatter, rising), a Behaviour (karaoke, pop, neon flicker, smoke, burst, sparkle) and Letters (glow, neon tube, outline, stars, sparks, constellation). Never a caption line.",
+      "about": "The words of the song or the voice as art, in three parts that mix freely: a Path (ribbon, spiral, ring, tunnel, street, flight, centre, scatter, rising), a Behaviour (karaoke, pop, neon flicker, smoke, burst, sparkle) and Letters (glow, neon tube, outline, stars, sparks, constellation). Letters arrive gives each letter its own entrance as it is sung, as Studio titles do (typewriter, fade, rise, beam, wipe, flicker). Never a caption line.",
       "params": [
         {"id": "path", "label": "Path", "slot": "0x", "enum": ["Ribbon", "Spiral", "Ring", "Tunnel", "Street", "Flight", "Centre", "Scatter", "Rising"], "def": 0},
         {"id": "behaviour", "label": "Behaviour", "slot": "7x", "enum": ["Karaoke", "Pop", "Neon flicker", "Smoke", "Burst", "Sparkle"], "def": 0},
         {"id": "letters", "label": "Letters", "slot": "4x", "enum": ["Glow", "Neon tube", "Outline", "Stars", "Sparks", "Constellation"], "def": 0},
+        {"id": "letterIn", "label": "Letters arrive", "enum": ["All at once", "Typewriter", "Fade", "Rise", "Beam", "Wipe", "Flicker"], "def": 0},
         {"id": "size", "label": "Text size", "slot": "0y", "min": 0.04, "max": 0.6, "def": 0.16},
         {"id": "brightness", "label": "Brightness", "slot": "0z", "min": 0, "max": 3, "def": 1.2},
         {"id": "palShift", "label": "Colour shift", "slot": "0w", "min": 0, "max": 1, "def": 0},
@@ -735,6 +736,7 @@
         {"id": "colourBy", "label": "Colour by", "slot": "3y", "enum": ["Each word", "In order"], "def": 0},
         {"id": "lead", "label": "Look ahead (s)", "slot": "3z", "min": 0.5, "max": 12, "def": 3},
         {"id": "back", "label": "Look behind (s)", "min": 0, "max": 20, "def": 0},
+        {"id": "pace", "label": "Word pace (s)", "min": 0.2, "max": 3, "def": 0.6, "step": 0.05},
         {"id": "shift", "label": "Shift along", "slot": "7z", "min": -40, "max": 40, "def": 0, "showFor": {"path": [0, 1, 2, 3, 4]}},
         {"id": "fade", "label": "Fade in / out (s)", "slot": "7y", "min": 0, "max": 3, "def": 0},
         {"id": "hueSpin", "label": "Colour cycle", "slot": "3w", "rate": true, "min": -0.2, "max": 0.2, "def": 0},

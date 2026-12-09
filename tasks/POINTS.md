@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 834 points**
+**Total open: 832 points**
 
 | Wing | Points |
 |---|---|
@@ -33,8 +33,8 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Library/files/safety | 42 |
 | App-wide UI | 53 |
 | Play build | 10 |
-| Wave 1 (owner picks, after the current list) | 189 |
-| **Total** | **834** |
+| Wave 1 (owner picks, after the current list) | 187 |
+| **Total** | **832** |
 
 **Owner (needs the owner): 79 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 762.
@@ -347,7 +347,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (189)
+## Wave 1 (187)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -399,7 +399,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P065 | Joybot: Semantic cells in Joybot's toolkit. Joybot understands named sprite cells (smile, jump) and uses them to animate for you. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P065 | worker |
 | W1-P071 | Joybot: Joybot sends and receives sound, video and files. The AI can hand you pictures, sound and files, and take in video, not just text and pictures. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P071 | worker |
 | W1-P072 | Joybot: Before and after pictures on results. Joybot's result cards show a small before and after picture. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P072 | worker |
-| W1-P085 | Library & files: A Library row for presets. Supplies and presets show up in the Library like everything else. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P085 | worker |
 | W1-P086 | Library & files: Look pictures travel with the look. A VisLab look's sprite pictures live in your folder, so a new phone or reinstall brings them back. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P086 | worker |
 
 ## Deferred (not counted)
@@ -498,3 +497,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-09 DR4-b every hand-off row checked against the code (DOOR-4 card table); a sprite board sent twice no longer piles on a second sheet and layer (BoardAttachPlan.onSend, 21 host checks, failed first): -1, 1 left for plain picture boards
 - 2026-12-09 DR4-c share-in of drawings, looks, grades and packs (cloud emulator run 48418482916: saved by name, Library lists them, Open in VisLab works, PDF refused plainly): -2, 1 left to open a real shared drawing
 - 2026-12-09 DR4-d a picture-only project now exports in the picture's shape like the preview (NoFilmCanvas.fitPicture, 37 host checks; build 48424993651): -1, 1 left for an exported file checked
+- 2026-12-09 W1-P085 Supplies and presets shelf in the Library (Brushes, Papers, Palettes, Grades, Packs; pack presets marked "in <pack>", their sheet says which pack): cloud emulator run 48426412185 seen: -2. Look note: the chosen Supplies chip is grey where other kinds wear their colour

@@ -1611,6 +1611,27 @@ public final class LayerRowRenderer {
         this.trimmingItemId = itemId;
     }
 
+    /** W1-P022: which edge of the trimmed item moves, so its landing seam sits there. */
+    public void setTrimmingLeftEdge(boolean left) { this.trimmingLeftEdge = left; }
+    private boolean trimmingLeftEdge;
+    private final Paint landingSeamPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+    /**
+     * The timeline's one "it lands here" seam (EditorTimelineView.drawLandingSeam): solid purple
+     * line, soft halo, round caps — so trimming an object's edge lands the same way a carried
+     * clip, a reordered block and a trimmed clip do.
+     */
+    private void drawLandingSeam(@NonNull Canvas canvas, float x, float top, float bot) {
+        landingSeamPaint.setStyle(Paint.Style.FILL);
+        landingSeamPaint.setColor(Studio.alpha(COLOR_DROP_TARGET_RING, 0x33));
+        canvas.drawRect(x - 5f * density, top, x + 5f * density, bot, landingSeamPaint);
+        landingSeamPaint.setColor(COLOR_DROP_TARGET_RING);
+        canvas.drawRect(x - 1.75f * density, top, x + 1.75f * density, bot, landingSeamPaint);
+        float capR = 4f * density;
+        canvas.drawCircle(x, top, capR, landingSeamPaint);
+        canvas.drawCircle(x, bot, capR, landingSeamPaint);
+    }
+
     /** Paint for the trim-feedback stripes (configured per-draw; soft translucent white). */
     private final Paint trimStripePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
@@ -2236,6 +2257,7 @@ public final class LayerRowRenderer {
         }
         if (trimmingItemId != null && trimmingItemId.equals(item.getId())) {
             drawTrimStripes(canvas, x0, top, x1, bottom);
+            drawLandingSeam(canvas, trimmingLeftEdge ? x0 : x1, top, bottom);
         }
         // Right-to-left from the trash roundel: pass-through first, then FX. Counted rather
         // than positioned by literal, so the FX mark does not sit on top of the finger badge

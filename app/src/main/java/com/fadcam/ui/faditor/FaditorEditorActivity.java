@@ -14270,6 +14270,18 @@ public class FaditorEditorActivity extends AppCompatActivity {
             transitionPreviewOverlay.renderColor(Color.TRANSPARENT, 0f);
             Bitmap frame = decodeTransitionFrame(next, transitionNextSourceMs(transition, next, progress),
                     previewWidth(), previewHeight());
+            if (fxLivePreview != null && fxLivePreview.isRouted()) {
+                // STU-5i: the GL chain owns the picture. playerView is held hidden there, so its
+                // alpha lands on nothing, and the overlay would paint the incoming clip RAW over
+                // the layers above. The chain mixes it in itself, before those layers.
+                transitionPreviewOverlay.setVisibility(View.GONE);
+                if (playerView != null) playerView.setAlpha(1f);
+                dissolveFrame = frame;
+                dissolveProgress = progress;
+                syncAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs));
+                return;
+            }
+            clearDissolveFrame();
             if (frame != null) {
                 transitionPreviewOverlay.renderBitmap(frame, transition, progress);
             }
@@ -14323,7 +14335,13 @@ public class FaditorEditorActivity extends AppCompatActivity {
             if (transitionPreviewOverlay != null) transitionPreviewOverlay.bringToFront();
             if (glTransitionPreviewView != null) glTransitionPreviewView.bringToFront();
         }
-        renderTransitionPreview(progress, seekPosition);
+        // Paused: the exact frames, as the export blends them (STU-5i); playback keeps keyframes.
+        transitionExactFrames = true;
+        try {
+            renderTransitionPreview(progress, seekPosition);
+        } finally {
+            transitionExactFrames = false;
+        }
     }
 
 
@@ -14530,7 +14548,18 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
     }
 
+    /** STU-5i: no dissolve for the GL chain any more; it redraws without one on its next sync. */
+    private void clearDissolveFrame() {
+        if (dissolveFrame == null) return;
+        dissolveFrame = null;
+        dissolveProgress = 0f;
+        if (fxLivePreview != null && fxLivePreview.isRouted()) {
+            syncAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs));
+        }
+    }
+
     private void hideTransitionPreview() {
+        clearDissolveFrame();
         transitionPlaybackActive = false;
         cancelGlTransitionAnimator();
         glTransitionPrefetchSeam = -1;
@@ -14954,7 +14983,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
             // The crop is part of the key: clips SPLIT FROM THE SAME SOURCE share a
             // uri but can carry different crops (JoyRaptor's lecture project).
             String key = uriString + "@" + outW + "x" + outH
-                    + "@t" + (sourceMs / 50L) + (letterbox ? "@lb" : "") + cropKey(clip);
+                    + "@t" + (sourceMs / 50L) + (letterbox ? "@lb" : "") + cropKey(clip)
+                    + (transitionExactFrames ? "@x" : "");
             Bitmap cached = cachedTransitionFrame(key);
             if (cached != null) return cached;
             if (transitionFrameFailed.contains(key)) return null;
@@ -14976,7 +15006,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     transitionRetrieverUri = uriString;
                 }
                 frame = transitionRetriever.getFrameAtTime(sourceMs * 1000L,
-                        MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+                        transitionExactFrames ? MediaMetadataRetriever.OPTION_CLOSEST
+                                : MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
                 if (frame == null) {
                     frame = transitionRetriever.getFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
                 }
@@ -33108,6 +33139,16 @@ public class FaditorEditorActivity extends AppCompatActivity {
     private boolean glOwnsImagePreview;
 
     /**
+     * STU-5i: inside a cross-dissolve, the incoming clip's frame and the dissolve's progress,
+     * for the GL chain when it owns the picture ({@code FxLivePreviewController.Host
+     * #dissolveIncoming}). Null outside a dissolve. The frame belongs to transitionFrameCache.
+     */
+    @Nullable private Bitmap dissolveFrame;
+    private float dissolveProgress;
+    /** STU-5i: a paused (scrub) transition decodes the exact frame, as the export draws it. */
+    private boolean transitionExactFrames;
+
+    /**
      * Put the adjustment layers and the clip grade on the live preview.
      *
      * <p>There used to be a second backend here, choosing {@code RenderEffect} over the
@@ -33213,6 +33254,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         }
                         @Override public com.fadcam.ui.faditor.model.Clip clipAtPlayhead() {
                             return clipUnderPlayhead();
+                        }
+                        @Override public android.graphics.Bitmap dissolveIncoming() {
+                            return dissolveFrame;
+                        }
+                        @Override public float dissolveMix() {
+                            return dissolveProgress;
                         }
                         @Override public float clipPictureAlphaAt(long absoluteMs) {
                             // segmentRelativeForAbsolute is the documented inverse of

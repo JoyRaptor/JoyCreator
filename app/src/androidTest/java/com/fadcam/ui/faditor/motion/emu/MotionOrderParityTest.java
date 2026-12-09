@@ -63,12 +63,13 @@ public final class MotionOrderParityTest {
      * rest of the project draws in true order in both hosts. Past the blend (3000 ms, clip 2's
      * body) the preview matches the true-order export where the old order differs; inside it
      * (1700 ms) preview and export both draw the old order, so the two PICTURES (green not inverted)
-     * agree. Only the pictures are compared there: the paused emulator preview of the dissolve
-     * itself differs from the export's blend on the whole frame, the same before this change (the
-     * whole project drew the old way then); that number is logged, not judged here.
+     * agree, and so does the whole frame (STU-5i, 12-09): the paused dissolve used to paint the
+     * incoming clip raw over the GL chain, outside the adjustment layer (64.55% off here, 60.65% on
+     * the Note 9).
      *
      * <p>Fails first on the rule that refused true order for the whole project once it had any
-     * transition: the true-order export at 3000 ms equalled the old one.</p>
+     * transition: the true-order export at 3000 ms equalled the old one; and, for the whole frame,
+     * on the code before STU-5i.</p>
      */
     @Test public void aProjectWithATransitionDrawsTrueOrderOutsideTheBlend() throws Exception {
         parity("order-parity-transition", 1f, 3000, true);
@@ -89,11 +90,12 @@ public final class MotionOrderParityTest {
         double previewOff = Math.max(differsIn(preview, inBlend, 0.25f), differsIn(preview, inBlend, 0.75f));
         double wholeFrame = MotionFootageTransitionTest.differs(preview, inBlend);
         String line = "order-parity-transition in the blend at 1700 ms: true vs old export differ on " + pct(exports)
-                + "%; pictures, preview vs export " + pct(previewOff) + "% (whole frame, the dissolve too: "
-                + pct(wholeFrame) + "%) (fault " + MotionEmu.fault() + ")";
+                + "%; pictures, preview vs export " + pct(previewOff) + "%; whole frame, the dissolve too, "
+                + pct(wholeFrame) + "% (fault " + MotionEmu.fault() + ")";
         MotionEmu.log(line);
         assertTrue("inside the blend the export keeps the old order (its transition piece): " + line, exports < 0.03);
         assertTrue("inside the blend the preview draws the pictures in the export's order: " + line, previewOff < 0.03);
+        assertTrue("inside the blend the paused preview draws the export's dissolve: " + line, wholeFrame < 0.03);
     }
 
     /** {@link MotionFootageTransitionTest#differs} inside the picture centred at {@code x} (inset from its edges). */

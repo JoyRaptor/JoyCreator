@@ -1646,7 +1646,7 @@ public final class FxLivePreviewController {
         var p = FxPreviewTextureView.Pip.ofImage(position[0], 1f - position[1],
                 raster.getWidth() / (2f * width), raster.getHeight() / (2f * height),
                 -position[3], 1f, null, playheadMs, null, 0f, width, height,
-                "title-motion#" + item.getId(), raster, 1f);
+                "title-motion#" + item.getId(), raster, 1f).premultipliedPicture();
         if (clock == null || !item.blurInPreview()) {
             rungs.add(FxPreviewTextureView.Rung.pip(p));
             return true;
@@ -1927,7 +1927,8 @@ public final class FxLivePreviewController {
                 // Pip extras false, no FX, blend 0, no mask
                 FxPreviewTextureView.Pip pip = FxPreviewTextureView.Pip.ofImage(
                         cx, cy, halfW, halfH, rot, alpha,
-                        null, playheadMs, null, 0f, videoW, videoH, tto.getId(), tex, 1f);
+                        null, playheadMs, null, 0f, videoW, videoH, tto.getId(), tex, 1f)
+                        .premultipliedPicture();   // a Canvas raster, as the export's text frames (STU-1g)
                 out.add(pip);
             }
             SpriteOverlayItem sso = v.item.getSprite();

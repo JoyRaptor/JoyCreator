@@ -30,6 +30,7 @@ its session not running may be taken over: say so in Messages first.
 
 | Who (session, account / harness) | Job | Branch / worktree | Files held | Since |
 |---|---|---|---|---|
+| STU-7 Motion blur (Claude Opus 5.5, new account; parked for the usage limit 12-09) | [STU-7](jobs/STU-7_motion_blur.md): sped PiP (its picture played at 1x over 2x sound; fixed, emulator proven) + STU-7b re-time. **Overnight phone queue entry `C:/Temp/phone-queue/pending/10-stu7-sped-pip-and-retime.ps1` is mine**: next session read `results/10-stu7-sped-pip-and-retime/` and land the branch if `MotionOrderParityTest` is 4/4 (resume note on the card) | `claude/stu7-next-20261208` (worktree `.claude/worktrees/optimistic-swirles-9237f5`); throwaway `claude/stu7-pip-first-20261209` (never merge) | none held | 12-09 |
 | SHOW-1 Play build (PAUSED 12-06, nobody working) | [SHOW-1](jobs/SHOW-1_play_build.md): Flogger keep rule (Detect did not start in the shrunk Play build) builds and passes the bundle check in the cloud; **Note 9 check owed, then land**. Resume note on the card in the branch. Owner still owes S1 app ID, key backup, Play account, upload-key password | `claude/show1-detect-20261206` (the fix); throwaway `claude/show1-detect-smoke3-20261206` (never merge) | none held | 12-06 |
 
 ### Released 12-06 (old account; kept so their branches can be found; delete a line once its work is picked up)

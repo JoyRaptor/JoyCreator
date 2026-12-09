@@ -163,6 +163,8 @@ public final class VisRenderer {
     private final IdentityHashMap<Object, LivingLayers.State> living = new IdentityHashMap<>();
     private final IdentityHashMap<Object, String> brokenLayers = new IdentityHashMap<>();
     private final IdentityHashMap<Object, int[]> imageTex = new IdentityHashMap<>();   // {tex, w, h}
+    /** Particles born off a picture: each layer's birthplaces (TX-i). */
+    private final ShapeEmitters shapes = new ShapeEmitters();
     private final IdentityHashMap<Object, Object> imageRef = new IdentityHashMap<>();
     /** The clock time each moving picture's texture was last filled at (R12), per layer. */
     private final IdentityHashMap<Object, Double> movingAt = new IdentityHashMap<>();
@@ -334,6 +336,15 @@ public final class VisRenderer {
         layerImages = pairs;
     }
 
+    /**
+     * GL thread: the birthplaces texture for a Particles layer born off a picture (Born from 9 or 10: its
+     * picture's outline and inside), or an empty one for any other emitter.
+     */
+    int shapeTexture(@NonNull CompiledScene.Layer L) {
+        if (L.knobs.value(L.type, "emitter", 1f) < 8.5f) return shapes.empty();
+        return shapes.texture(L.source, imageRefOf(L), images);
+    }
+
     /** The picture reference layer {@code L} shows this frame: Studio's (R9), else its own. */
     @Nullable
     private String imageRefOf(@NonNull CompiledScene.Layer L) {
@@ -369,16 +380,16 @@ public final class VisRenderer {
         wordsMaker = maker;
     }
 
-    /** GL thread: the feed for this typed text in this font, made on first use. */
+    /** GL thread: the feed for this typed text in this font at this pace, made on first use. */
     @Nullable
-    private com.fadcam.vislab.words.WordFeed typedFeed(@NonNull String text, @NonNull String font) {
-        String key = text + '\u0001' + font;
+    private com.fadcam.vislab.words.WordFeed typedFeed(@NonNull String text, @NonNull String font, double beat) {
+        String key = com.fadcam.vislab.words.TypedPace.key(text, font, beat);
         com.fadcam.vislab.words.WordFeed f = typedFeeds.get(key);
         if (f != null) return f;
         java.util.function.Function<String, com.fadcam.vislab.words.WordFeed> maker = wordsMaker;
         if (maker == null) return null;
         f = maker.apply(font);
-        f.setTyped(text);
+        f.setTyped(text, beat);
         typedFeeds.put(key, f);
         return f;
     }
@@ -408,6 +419,12 @@ public final class VisRenderer {
     private static String fontOf(@NonNull CompiledScene.Layer L) {
         com.google.gson.JsonElement fe = L.source.get("font");
         return fe != null && fe.isJsonPrimitive() ? fe.getAsString().trim() : "";
+    }
+
+    /** A Words layer's Word pace (W1-P041) as last drawn: the key its typed-words feed is kept under. */
+    private static double paceOf(@NonNull CompiledScene.Layer L) {
+        int i = L.type.indexOf("pace");
+        return com.fadcam.vislab.words.TypedPace.beat(i >= 0 ? L.knobs.values[i] : 0.6f);
     }
 
     @NonNull
@@ -512,6 +529,7 @@ public final class VisRenderer {
         brokenPrograms.clear();
         living.clear();
         imageTex.clear();
+        shapes.contextLost();
         imageRef.clear();
         movingAt.clear();
         movingGen.clear();
@@ -534,6 +552,7 @@ public final class VisRenderer {
         living.clear();
         for (int[] t : imageTex.values()) GLES30.glDeleteTextures(1, new int[]{t[0]}, 0);
         imageTex.clear();
+        shapes.free();
         imageRef.clear();
         movingAt.clear();
         movingGen.clear();
@@ -743,6 +762,7 @@ public final class VisRenderer {
                     ii.remove();
                 }
                 sprites.prune(alive);
+                shapes.prune(alive);
                 // Word feeds (typed text, or the song's words in a font) no layer shows any more.
                 java.util.Set<String> texts = new java.util.HashSet<>();
                 java.util.Set<String> fonts = new java.util.HashSet<>();
@@ -750,7 +770,7 @@ public final class VisRenderer {
                     if (!VisType.DRAW_WORDS.equals(L.type.draw)) continue;
                     String text = typedText(L);
                     if (text.isEmpty()) fonts.add(fontOf(L));
-                    else texts.add(text + '\u0001' + fontOf(L));
+                    else texts.add(com.fadcam.vislab.words.TypedPace.key(text, fontOf(L), paceOf(L)));
                 }
                 java.util.Iterator<Map.Entry<String, com.fadcam.vislab.words.WordFeed>> ti = typedFeeds.entrySet().iterator();
                 while (ti.hasNext()) {
@@ -880,7 +900,8 @@ public final class VisRenderer {
             // The layer's own words (typed, kept in the look) win over the song's.
             String text = typedText(L);
             String font = fontOf(L);
-            com.fadcam.vislab.words.WordFeed feed = text.isEmpty() ? songFeed(font) : typedFeed(text, font);
+            com.fadcam.vislab.words.WordFeed feed = text.isEmpty() ? songFeed(font)
+                    : typedFeed(text, font, com.fadcam.vislab.words.TypedPace.beat(L.knobs.value(t, "pace", 0.6f)));
             if (feed == null) return;
             double now = text.isEmpty() && !Double.isNaN(wordsTime) ? wordsTime : time;
             // Words = a path, a behaviour and a letter style (see words.frag). Keep each word in
@@ -903,11 +924,14 @@ public final class VisRenderer {
             back += L.knobs.value(t, "back", 0f);   // Look behind: keep the sung words longer
             feed.update(now, lead, back);
             // One small program per scene and letter style: all of them in one ran at 5 fps.
+            // Letters arrive (W1-P040): Studio's letter animations, one small program each; 0 = none of it compiled
+            int letterIn = Math.round(L.knobs.value(t, "letterIn", 0f));
             String defs = "#define WPATH " + path + "\n#define BEHAVIOUR " + beh + "\n#define LETTER_STYLE "
-                    + Math.round(L.knobs.value(t, "letters", 0f)) + "\n";
+                    + Math.round(L.knobs.value(t, "letters", 0f)) + "\n#define LETTER_IN " + letterIn + "\n";
             GlProgram p = program("fullscreen.vert", t.frag, defs);
             int unit = useDrawn(p, L, px, drawOpacity);
-            tex(p, "uWords", feed.texture(), unit);
+            tex(p, "uWords", feed.texture(), unit++);
+            if (letterIn > 0) tex(p, "uLetterEdges", feed.edgeTexture(), unit);
             GLES30.glUniform4fv(p.u("uWord"), com.fadcam.vislab.words.WordFeed.SLOTS, feed.u, 0);
             GLES30.glUniform4fv(p.u("uWordB"), com.fadcam.vislab.words.WordFeed.SLOTS, feed.ub, 0);
             GLES30.glUniform1f(p.u("uWordCount"), feed.count);

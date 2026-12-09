@@ -18,14 +18,14 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line.
 
-**Total open: 725 points**
+**Total open: 724 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 68 |
 | JoyBrush | 214 |
 | VisLab | 26 |
-| TextLab | 39 |
+| TextLab | 38 |
 | Avatar/puppets/SpriteLab | 86 |
 | Joybot | 85 |
 | Lobby/first-run | 39 |
@@ -33,10 +33,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Library/files/safety | 47 |
 | App-wide UI | 55 |
 | Play build | 10 |
-| **Total** | **725** |
+| **Total** | **724** |
 
 **Owner (needs the owner): 77 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 648.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 647.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -170,11 +170,10 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | VL-i | Move a look's sprite pictures into the folder (survive reinstall) | 3 | [SAFE-1](jobs/SAFE-1_work_loss.md) | worker |
 | VL-j | VisLab element packs (`vis-element` shader pieces) | 5 | [PACK-1](jobs/PACK-1_joypacks.md) | worker |
 
-## TextLab (39)
+## TextLab (38)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| TX-b | Note 9 check: the Library card's own Export and Rename for a TextLab look | 1 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | worker |
 | TX-c | T12: owner's verdicts on the looks | 2 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | owner |
 | TX-d | S24: the wing's real name | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | TX-e | Owner's own phone try (room, door, Edit in TextLab, Joybot) | 1 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | owner |
@@ -404,3 +403,4 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 - 2026-12-09 STU-7b Note 9 re-time done: -2; STU-7i the live preview misses the 5 ms gate (15-20 ms): +3
 - 2026-12-09 STU-5j paused PiP preview shows the nearest keyframe (found by STU-7): +2
 - 2026-12-09 CJ-3 stance pictures + A new stance (Sitting, Sitting 2, undo) and CJ-5 Show-off loop with its voice meter, Note 9 agent pass: -2
+- 2026-12-09 TX-b the Library card's own Export (picture made, 0.8 s) and Rename (card and its moving preview follow the name) for a TextLab look, Note 9 agent pass: -1

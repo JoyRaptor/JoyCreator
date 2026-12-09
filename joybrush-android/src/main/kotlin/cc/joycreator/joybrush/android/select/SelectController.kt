@@ -468,8 +468,8 @@ class SelectController(
         if (s is SelectionState.Lines) item(JbIcon.PAPERCLIP, "Copy", "Copy the selected lines for pasting in this drawing or another") { app.copySelection(s) }
         if (LineSelectionClipboard.hasLines) item(JbIcon.PAPERCLIP, "Paste", "Paste the copied editable lines onto this layer") { pasteLines() }
         if (s is SelectionState.Pixels && tool.canTransform && host is CanvasSelectionHost) {
-            item(JbIcon.CUT, "Cut", "Cut: copy the selected paint and take it away, ready to paste") { copyPaint(cut = true) }
-            item(JbIcon.PAPERCLIP, "Copy", "Copy the selected paint for pasting on any layer or drawing") { copyPaint(cut = false) }
+            item(JbIcon.CUT, "Cut", "Cut: copy the selected paint and take it away, ready to paste here or in another app") { copyPaint(cut = true) }
+            item(JbIcon.PAPERCLIP, "Copy", "Copy the selected paint for pasting on any layer or drawing, or into another app") { copyPaint(cut = false) }
         }
         if (PaintClipboard.hasPaint && host is CanvasSelectionHost) item(JbIcon.PAPERCLIP, "Paste paint", "Paste the copied paint onto this layer") { pastePaint() }
         if (host.canAdjustColour) item(JbIcon.ADJUST, "Adjust colour", "Adjust colour: hue, saturation and brightness") { showAdjust(anchor) }
@@ -508,6 +508,8 @@ class SelectController(
         val copied = tool.selection
         h.copyPaint { ok ->
             if (!ok) { host.toast("That paint could not be copied."); return@copyPaint }
+            // SEL-f: other apps can paste it too (a picture on the phone's clipboard).
+            PaintClipboard.clip?.let { SystemPaintClipboard.offer(kit.context, it) }
             if (cut && tool.selection === copied) tool.deleteSelection()
             refresh()
             host.toast(if (cut) "Paint cut" else "Paint copied", "Paste") { pastePaint() }

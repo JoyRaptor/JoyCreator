@@ -93,3 +93,26 @@ a bigger picture with paper round it. Back to Studio now always sends the drawin
 ## 12-06 resume note: video-less preview vs export shape
 Branch `claude/studio-fixes-20261206` (pushed, NOT landed; thread "Fix the open Studio bugs", 12-06, wrapped up early to save credits).
 - ✅ built, not checked on a screen: a project with no film (only the black spacer) previews 9:16 like its export (`model/NoFilmCanvas`, used by `FaditorEditorActivity.resolveCanvasAspect` and `ExportManager.inferSourceDims`; the preview used to measure the 16x16 spacer and draw a square). Test `run-nofilmcanvas.sh` (failed before). Not changed: an image-only project with real photos still exports 1080x1920 while the preview takes the photo's shape (worth a look). Owed: emulator/Note 9 look, then land.
+
+## 12-09 DR4-c share-in for drawings and looks, DR4-d film-less preview (branch `claude/sharein-looks-20261209`)
+**DR4-c, what the owner gets.** Sharing into Joy Creator from any app now also takes:
+- a `.joybrush` drawing: filed at the top of the Joy Creator folder under a readable name (where Joy Brush keeps its own
+  copies), put on Joy Brush's list at once (`DrawingLibrary.syncFromFolder`), button **Open in Joy Brush** (the Library's own
+  opener). A copy Joy Brush will not list (the same drawing id as one already listed, or not a readable drawing) stays in the
+  folder and says so.
+- a look (`.vis.json`, `.text.json`, `.grade.json`, `.caption.json`, `.waveform.json`, `.vispart.json`, `.cube`): filed in
+  `Supplies/Looks/` (the Supplies folder if the user renamed it); **Open in VisLab / TextLab** for the first two; the others say
+  "find it in your Library under Supplies".
+- a `.joypack`: `PackOpenActivity` already took SEND with its own filter; because Share now also lists octet-stream/zip, a pack
+  shared to Joy Creator is handed straight on to the pack screen (nothing filed).
+- anything else that is not a picture, clip or sound (a PDF, a stray zip) is refused in plain words; pictures, clips and sounds
+  behave exactly as before (a mixed share is sorted file by file).
+Rules live in `studiokit/.../joyfolder/ShareInRoute.java` (pure); host tests in `tools/joyfolder-tests` (2 new, 34 + 35 pass;
+deliberate break `LOOK -> MEDIA` failed `share-in routes` with "expected LOOK but was MEDIA", then restored).
+**Not proven:** only on the cloud emulator (script `share_in_files.sh`), not on the Note 9; a drawing shared with a name that has no `.joybrush`
+ending is not recognised; `text/plain` shares (a `.cube` some apps label that way) are not offered by the chooser.
+**DR4-d.** Emulator look script `nofilm_preview.sh`. Open point read in the code: an image-only project with real photos and
+canvas "original" is a REAL mismatch. Preview (`resolveCanvasAspect`) takes the first photo's shape; export
+(`ExportManager.inferSourceDims`, second loop) returns 1080x1920 for any image clip and every clip is then letterboxed to it
+(and overlays anchor to that 9:16 canvas). Not fixed: export has no still-image size reader (`sourceDisplayDims` is video-only), so the
+fix means reading photo size and EXIF in the export and deciding a cap for 4000 px photos: not small, and not provable without an export run.

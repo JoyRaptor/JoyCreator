@@ -110,4 +110,8 @@
     <string name="studio_voice_already_quiet">The recording is already quiet. Original audio kept.</string>
     <string name="studio_voice_failed">Could not clean this audio. The original is still available.</string>
     <string name="studio_voice_layout">Studio Voice supports mono, stereo and 5.1 with a labeled center channel.</string>
+    <string name="studio_ui_send_report">Send report</string>
+    <string name="studio_ui_send_report_subject">Joy Creator export problem report</string>
+    <string name="studio_ui_send_report_note">Only the text above is shared, and only after you pick where it goes. Nothing is uploaded by the app.</string>
+    <string name="studio_ui_send_report_failed">Couldn't open the share sheet. Use Copy instead.</string>
 </resources>

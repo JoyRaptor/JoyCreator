@@ -100,4 +100,8 @@
     <string name="studio_ui_paste_srt_webvtt_or_mm_ss">SRT, WebVTT veya [dd:ss] damgalı satırları yapıştır</string>
     <string name="studio_ui_m_ss">d:ss</string>
     <string name="studio_ui_rename_transcript">Transkripti yeniden adlandır</string>
+    <string name="studio_ui_send_report">Raporu gönder</string>
+    <string name="studio_ui_send_report_subject">Joy Creator dışa aktarma sorunu raporu</string>
+    <string name="studio_ui_send_report_note">Yalnızca yukarıdaki metin paylaşılır ve ancak nereye gideceğini seçtikten sonra. Uygulama kendi başına hiçbir şey yüklemez.</string>
+    <string name="studio_ui_send_report_failed">Paylaşım menüsü açılamadı. Kopyala'yı kullanın.</string>
 </resources>

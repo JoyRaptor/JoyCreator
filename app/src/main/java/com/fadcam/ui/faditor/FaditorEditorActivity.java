@@ -12473,6 +12473,24 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     });
     }
 
+    /**
+     * W1-P018: hand the report shown in the details dialog to Android's share sheet. Nothing leaves without the
+     * person tapping Send and then choosing where it goes (mail, a chat, a note); the app never uploads it itself.
+     * Exactly the text the dialog shows is what is sent.
+     */
+    private void sendExportFailureReport(@NonNull String report) {
+        try {
+            android.content.Intent send = new android.content.Intent(android.content.Intent.ACTION_SEND);
+            send.setType("text/plain");
+            send.putExtra(android.content.Intent.EXTRA_SUBJECT, getString(R.string.studio_ui_send_report_subject));
+            send.putExtra(android.content.Intent.EXTRA_TEXT, report);
+            startActivity(android.content.Intent.createChooser(send, getString(R.string.studio_ui_send_report)));
+        } catch (Exception e) {
+            FLog.e(TAG, "Could not open the share sheet for the failure report: " + e);
+            JoyToast.error(this, R.string.studio_ui_send_report_failed, android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+
     private void exportUiOnError(@Nullable String errorMessage) {
         exportUiOnError(errorMessage, null);
     }
@@ -12572,7 +12590,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         b.setNeutralButton(R.string.studio_ui_details, (dlg, w) -> {
                             StudioDialog.builder(FaditorEditorActivity.this)
                                     .setTitle(R.string.studio_ui_export_error_details)
-                                    .setMessage(report)
+                                    .setMessage(report + "
+
+" + getString(R.string.studio_ui_send_report_note))
+                                    .setNeutralButton(R.string.studio_ui_send_report, (d3, w3) -> sendExportFailureReport(report))
                                     .setPositiveButton(R.string.studio_ui_copy, (d2, w2) -> {
                                         android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
                                         if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("Export error", report));

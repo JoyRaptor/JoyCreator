@@ -47,3 +47,16 @@ recording over an existing take; Joybot step picks are not tied to the AI servic
 Landed and subtracted: CJ-1, CJ-2, CJ-10, CJ-11, CJ-12, CJ-13 (-6 in POINTS). Still owed on the Note 9: CJ-3/4/5
 (Avatar), CJ-6/7 (SpriteLab, Library), CJ-8/9 (Joybot; CJ-8 needs a connected AI), symmetry undo, brush import,
 PSD export, live pill tap-through and screen-recording pill.
+
+## Note 9 pass 3 (12-09, build 45272e864) and resume note
+
+- CJ-3 stances: pass (Standing / All fours pictures; + > Sitting, then Sitting 2, each with a picture; two Undos restore).
+- CJ-5 Show-off loop: pass (meter fill 500, 478, 0 px across frames; gesture dot moves; mouth opens). Switched back off.
+- CJ-4 turn slider: not testable on Topps (no part has a round shape set to turn right round); needs such a character.
+- CJ-7 clip loop: no picture-sequence sprite sheet exists on the Note 9; needs one made first.
+- JBX-04 symmetry undo: inconclusive. Finger swipes drew nothing (pen only?) and one drag sent the line to the right edge;
+  Undo looked greyed and did not move it back. Re-check with the S Pen before calling it passed or failed.
+- Side findings (other lanes): Avatar lobby "Open" on the "Avatar" character says it is not a character; opening Topps
+  from the lobby added "Topps 7" to the Library.
+- Not started: CJ-6 eyedropper, CJ-8/9 Joybot, brush import, PSD export, live pill tap-through and screen-recording pill.
+- Rows CJ-3 and CJ-5 are proven but not yet subtracted in POINTS (do it next: -2).

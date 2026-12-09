@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 830 points**
+**Total open: 823 points**
 
 | Wing | Points |
 |---|---|
@@ -27,17 +27,17 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | VisLab | 24 |
 | TextLab | 19 |
 | Avatar/puppets/SpriteLab | 71 |
-| Joybot | 84 |
+| Joybot | 77 |
 | Lobby/first-run | 29 |
 | FadCam freedom | 51 |
 | Library/files/safety | 42 |
 | App-wide UI | 53 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 189 |
-| **Total** | **834** |
+| **Total** | **827** |
 
 **Owner (needs the owner): 79 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 762.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 748.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -207,7 +207,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AVA-q | Side-by-side pass still owed on Layers, arm and eye Set up, the chair/new-scene sheet (menu, export, Joybot sheet, meadow scene done 12-09: menu and Joybot sheet match); each gap becomes a row | 3 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-s | Export opens as a centred card; the pilot's is a bottom sheet with 'What goes' ticks for a scene (PILOT_13 vs 08-export; may be intended in the kit, decide) | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 
-## Joybot (84)
+## Joybot (77)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -215,16 +215,15 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BOT1-b | S14: an OpenRouter key on the PC (or about $10 credit) | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | BOT1-c | S16: try Joybot hands-free with his own voice, and with OpenAI | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | BOT2-a | Ask the 79 new / corrected help answers on a phone | 2 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
-| BOT2-b | Send the AI only the help that fits the question (about 56,000 characters today) | 3 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
 | BOT2-c | Each room's idea buttons on a phone | 2 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
 | BOT2-d | Joybot buttons in the Avatar room, Capture and the Library | 3 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
 | BOT2-f | Mouse / S Pen hover look | 1 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
 | BOT3-a | Live free-model benchmark | 2 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker |
 | BOT3-b | Phone checks with a live model | 2 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker |
-| BOT3-c | Revision guard for VisLab and JoyBrush | 3 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker |
+| BOT3-c | Revision guard for VisLab and JoyBrush (built 12-09 `RoomShape`; a live-model check owed) | 3 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker (Joybot lane) |
 | BOT3-d | Read the request-size log | 1 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker |
 | BOT4-a | Phone checks of the new reach (naming, Capture, routes, recipes) | 2 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
-| BOT4-b | Deeper JoyBrush: Select, symmetry, paper, undo/redo by voice | 5 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
+| BOT4-i | Real-phone look at Joybot's JoyBrush hands (recolour shows the new colour, trace, radial guide; the emulator's software GPU proved the rest) | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
 | BOT4-c | Cross-wing jobs (sheet to animation to video; JoyBrush region to picture) | 5 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
 | BOT4-d | Placed and free pictures | 5 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
 | BOT4-e | Sprite background bake and export | 3 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
@@ -496,3 +495,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-09 DR4-b every hand-off row checked against the code (DOOR-4 card table); a sprite board sent twice no longer piles on a second sheet and layer (BoardAttachPlan.onSend, 21 host checks, failed first): -1, 1 left for plain picture boards
 - 2026-12-09 DR4-c share-in of drawings, looks, grades and packs (cloud emulator run 48418482916: saved by name, Library lists them, Open in VisLab works, PDF refused plainly): -2, 1 left to open a real shared drawing
 - 2026-12-09 DR4-d a picture-only project now exports in the picture's shape like the preview (NoFilmCanvas.fitPicture, 37 host checks; build 48424993651): -1, 1 left for an exported file checked
+- 2026-12-09 BOT4-b deeper JoyBrush landed (undo/redo, guides incl. radial symmetry, paper, Select move/scale/rotate/recolour/group/delete, trace to editable lines, Send to Studio; plus cut_out_picture): cloud emulator bridge check 38/38 in the real app: -5; BOT4-i real-phone look at it: +1
+- 2026-12-09 BOT2-b landed (Joybot sends only the help that fits the question: about 4,000 characters a request instead of 56,749; `help_topic` reads one topic in full): HelpPickTest 32 + 7, bench 71/71 in cloud run 48418209149. -3.

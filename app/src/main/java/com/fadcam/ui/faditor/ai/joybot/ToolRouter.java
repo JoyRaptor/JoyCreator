@@ -54,7 +54,8 @@ public final class ToolRouter {
         f.put("textlab", "TextLab, the film-poster words room: its looks, their sliders and pieces, words, font, background, saving a look");
         f.put("capture", "Capture's camera recorder: start, pause, resume, stop, is it recording");
         f.put("joybot", "your own tricks: sleep, hop, backflip, beg, roll over, shake");
-        f.put("joybrush", "JoyBrush, the drawing room: the open drawing's layers (add, rename, hide, reorder), animation frames, brush and colour, drawing simple shapes");
+        f.put("joybrush", "JoyBrush, the drawing room: the open drawing's layers (add, rename, hide, reorder), animation frames, brush and colour, drawing simple shapes, symmetry and guides, paper, undo / redo, selecting and changing lines, tracing paint into lines, Send to Studio");
+        f.put("pictures", "pictures themselves: cut a picture out of its plain background (a see-through PNG)");
         FAMILIES = Collections.unmodifiableMap(f);
 
         w("clips", "clips?|cut|split|trim|speed|faster|slower|slow( it)?|mute|unmute|crop|rotate|flip|mirror|loop|"
@@ -81,7 +82,9 @@ public final class ToolRouter {
         w("textlab", "text ?lab|film (title|poster) (look|text|words)|poster (look|text|words)|chrome letters|neon letters|gold letters");
         w("capture", "record(ing)?|film(ing)?|camera|webcam");
         w("joybot", "tricks?|backflip|hop|beg|roll over|sleep|nap|dance|show off");
-        w("joybrush", "joy ?brush|draw\\w*|paint\\w*|brush\\w*|sketch\\w*|strokes?|canvas|doodle|circle|rectangle|ellipse");
+        w("joybrush", "joy ?brush|draw\\w*|paint\\w*|brush\\w*|sketch\\w*|strokes?|canvas|doodle|circle|rectangle|ellipse|"
+                + "symmetr\\w*|mandala|radial|trace|tracing");
+        w("pictures", "cut ?out|cut it out|remove (the )?background|background off|transparent|see.?through|png");
         w("project", "export|render|save|share|post|upload|health|broken|check|canvas|aspect|vertical|"
                 + "square|landscape|portrait|tiktok|reels|youtube");
     }
@@ -174,7 +177,7 @@ public final class ToolRouter {
                 {"looks", "looks"}, {"transform", "looks"}, {"motion", "motion"}, {"organise", "organise"},
                 {"slides", "slides"}, {"sources", "media"}, {"transitions", "transitions"},
                 {"text_look", "text"}, {"clip_shape", "clips"}, {"sprite_video", "sprites"}, {"director", CORE}, {"vislab", "vislab"},
-                {"joybrush", "joybrush"}, {"capture", "capture"}, {"joybot", "joybot"},
+                {"joybrush", "joybrush"}, {"capture", "capture"}, {"joybot", "joybot"}, {"pictures", "pictures"},
                 // BOT-7: making something new is the lobby's own job, so it is always to hand.
                 {"create", CORE}};
         for (String[] p : spec) SPEC_FAMILY.put(p[0], p[1]);

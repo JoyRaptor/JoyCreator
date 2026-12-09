@@ -39,7 +39,9 @@ and JoyBrush requests are not resumable. The bench runs 53 tasks with a fake mod
       the bench's Android shim had no `AtomicFile`, so on the PC every job checkpoint (Studio's too) and the Studio's
       timeline-marks file silently never wrote; a shim now does (`shim/android/util/AtomicFile.java`). Not killed and
       resumed on a phone (the Note 9 has no AI connection).
-- [~] **Edits against a revision** (Studio built by cloud job 20, 12-04, phone check owed: `RevisionGuard`, bench tasks `host-moved-*`, `host-resave-not-a-move`; VisLab and JoyBrush later): long jobs commit only if the document hasn't moved, else a clear conflict
+- [~] **Edits against a revision** (Studio built by cloud job 20, 12-04, phone check owed: `RevisionGuard`, bench tasks `host-moved-*`, `host-resave-not-a-move`; VisLab and JoyBrush built 12-09 by the Joybot lane: `joybot/RoomShape`
+      digests the drawing's layers, boards, frames and line count or the look's layers, settled after Joybot's own steps;
+      compiles, suites green, no test drives it yet and not seen with a live model): long jobs commit only if the document hasn't moved, else a clear conflict
       (audit recommendation 2: document id + revision + operation id). Start with Studio.
 - [~] **Model-aware size budget**: built 11-04, harness-tested (`bash tools/jvm-harness/run-promptbudget.sh`, 50 pass),
       not compiled by Gradle, not tried on the phone with a live model. `PromptBudget` gives a model with a window under

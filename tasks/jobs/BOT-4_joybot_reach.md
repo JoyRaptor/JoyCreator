@@ -51,10 +51,23 @@ SpriteLab: grid, names, animations, sequences.
       checks); bench `capture-not-asked` (the refusal is the rule's own, checked in its log), bench 63/63. **Not on a
       device** (a start really films). Left: screen recording, the webcam bubble; the floating visualiser already has
       `vislab_float`.
-- [ ] **JoyBrush, deeper**: Select (move, scale, recolour a selection), symmetry, paper, undo/redo by voice,
-      export a drawing or board, Send to Studio. With the JoyBrush lead.
-- [ ] **Cross-wing jobs** (F6): sprite sheet â†’ animation â†’ placed in the video; a JoyBrush region â†’ picture
-      job â†’ back as a layer; a VisLab look â†’ a Studio visualizer.
+- [x] **JoyBrush, deeper** (12-09, Joybot lane, landed): `joybrush_undo`, `joybrush_guides` (symmetry, radial,
+      kaleidoscope, grid, isometric, perspective, ruler, snap), `joybrush_paper`, `joybrush_select` (all / last n / inside a
+      box / same colour or brush; move, scale, rotate, flip, recolour, rebrush, weight, duplicate, group, lock, delete with a
+      yes), `joybrush_trace` (paint to editable lines), `joybrush_send_to_studio`; also `cut_out_picture` and vector shapes
+      for `joybrush_draw` (P111: star, ngon, arc, SVG paths, `lines=true`). Each through the screen's own buttons; one Undo
+      per request. Proof: cloud emulator `joybot_jb_hands` over the bridge in the real app (38/38, runs 48384129954,
+      48396032277), JoyBrush unit tests 775/0, Joybot suites green. Owed: a real-phone look at recolour and trace (POINTS
+      BOT4-i; the emulator's software GPU did not redraw the colour). Export a drawing or board by voice: not yet.
+- [~] **Cross-wing jobs** (F6): sprite sheet → animation → placed in the video; a JoyBrush region → picture
+      job → back as a layer; a VisLab look → a Studio visualizer.
+      - [x] 12-09 **JoyBrush region → picture → back as a layer**: `joybrush_picture` saves the drawing or a region as a
+            Library PNG the way Export draws it (lines as they look, paper optional); `cut_out_picture` works on it;
+            `joybrush_place_picture` puts any Library picture back on a new layer through Select's own Paste (fitted,
+            never enlarged, selected, one Undo). Unit tests `JoybotPasteTest`; cloud tests 782/0 + all Joybot suites
+            (run 48418209149); the emulator chain region → picture → cut-out → back in JoyBrush is in
+            `joybot_jb_hands.sh`. **Owed after the rush:** a real-phone look that the placed picture shows (BOT4-i).
+      - [ ] Sprite sheet → animation → video; VisLab look → Studio visualizer.
 - [ ] **Pictures**: placed reference images to picture models (canvas half: JoyBrush,
       [brief](../joybrush/briefs/PLACED_IMAGES_JOYBOT_20261014.md)); a free "design a picture" (HTML/SVG) with no
       paid model; picture jobs keep the revision they started from (M5).
@@ -81,7 +94,9 @@ SpriteLab: grid, names, animations, sequences.
       bench 63/63. Not seen on a device. Left: model routing per step (the other half of the audit row).
 - [~] **Model routing per step** (cloud job 20, 12-03): `joybot/StepRouter` (15 checks) picks own model for plans/acting, a seeing one for `look`, the person's optional free cheap pick for wrap-up. Never dearer than the own pick. Left: a picker screen for the cheap pick; phone check.
 - [x] **Model routing per step** (built by cloud job 20, phone check owed: `StepRouter`, `StepModelsDialog`, picker button "Models for each step"; `run-steprouter.sh`) (a cheap model for simple steps, a seeing one for `look`, a strong one for plans).
-- [ ] **Before/after thumbnails** on a result card (M6).
+- [~] **Before/after thumbnails** on a result card (M6): idea-button results since cloud job 20; 12-09 (W1-P072) also a
+      request the connected AI carried out (`ChatPane.addBeforeAfterPictures(Step)`). Built and compiled; needs a live
+      model on a phone to see.
 - [x] **A Library-wide B-roll index** (built by cloud job 20 run 47170127978, phone check owed) (tag every asset once, cached) (M8).
 - [ ] After launch: video generation; semantic cells; lecture mode (see ROADMAP "After launch").
 

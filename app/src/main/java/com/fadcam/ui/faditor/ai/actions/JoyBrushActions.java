@@ -155,6 +155,19 @@ final class JoyBrushActions {
                 .flag("keep_paint", false, "true to keep the paint under the new lines")
                 .build(), JoyBrushActions::trace);
 
+        // BOT4-c (12-09): a piece of the drawing becomes a picture other rooms (and cut_out_picture) can use.
+        r.add(ActionSpec.of("joybrush_picture", "Save part of the drawing as a picture")
+                .help("Saves the open drawing, or a region of it, as a PNG picture in the Joy Creator folder (the Library), drawn as"
+                        + " the Export menu draws it: see-through around the paint unless paper=true. region: \"x,y w,h\" in percent"
+                        + " of the page, or \"all\" (default: just the painted part). Nothing in the drawing changes. Then the picture"
+                        + " can be cut out (cut_out_picture), added to a Studio project, or used anywhere a Library picture can.")
+                .wing("APP", FAMILY).effect(Effect.EDIT)
+                .where("Joy Brush › Export › Flat picture")
+                .text("region", false, "\"x,y w,h\" percent of the page, or \"all\"")
+                .flag("paper", false, "true to keep the paper behind the paint")
+                .text("name", false, "A name for the picture (default: the drawing's name)")
+                .build(), JoyBrushActions::picture);
+
         r.add(ActionSpec.of("joybrush_send_to_studio", "Send the drawing to Studio")
                 .help("Sends the whole open drawing to Studio as one picture, as Export › Send to Studio does (a drawing that came"
                         + " from a Studio frame goes back into that project as a new layer). Studio opens and the person picks"
@@ -269,6 +282,31 @@ final class JoyBrushActions {
     private static ActionResult trace(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
         boolean keep = Boolean.TRUE.equals(a.bool("keep_paint"));
         return run(() -> JoybotHands.trace(a.str("region"), keep));
+    }
+
+    @NonNull
+    private static ActionResult picture(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
+        boolean paper = Boolean.TRUE.equals(a.bool("paper"));
+        String region = a.str("region");
+        JoybotHands.Picture pic;
+        try {
+            pic = JoybotHands.picture(region, paper);
+        } catch (HandsException e) {
+            throw new ActionError(e.getMessage());
+        }
+        String asked = a.str("name");
+        boolean part = region != null && !region.trim().isEmpty() && !region.trim().equalsIgnoreCase("all");
+        String name = asked != null && !asked.trim().isEmpty() ? asked.trim() : pic.getName() + (part ? " part" : "");
+        com.fadcam.ui.faditor.ai.joybot.JoybotPictures.Saved saved;
+        try {
+            saved = com.fadcam.ui.faditor.ai.joybot.JoybotPictures.saveBytes(ctx.app, ctx.projectId, pic.getPng(), "image/png", name);
+        } catch (com.fadcam.ui.faditor.ai.joybot.JoybotPictures.Problem p) {
+            throw new ActionError(p.getMessage());
+        }
+        String size = pic.getWidthPx() > 0 ? " " + pic.getWidthPx() + "×" + pic.getHeightPx() + " px." : "";
+        return ActionResult.changed("Kept " + (part ? "that part of the drawing" : "the drawing") + " as " + saved.where()
+                + (paper ? " (with its paper)." : " (see-through around the paint).") + size
+                + " The drawing itself is unchanged.", new ArrayList<>());
     }
 
     @NonNull

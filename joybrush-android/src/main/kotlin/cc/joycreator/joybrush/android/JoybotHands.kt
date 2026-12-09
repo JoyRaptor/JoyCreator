@@ -54,6 +54,10 @@ interface JoybotEnv {
     fun traceToLines(loop: List<cc.joycreator.joybrush.core.shape.Pt>, keepPaint: Boolean, report: (String, Boolean) -> Unit): Boolean = false
     /** Whether the brush in hand can keep its strokes as editable lines (its "Editable lines" switch can be on). */
     fun brushCanMakeLines(): Boolean = false
+    /** A PNG of [region] (document px; null = the painted part) as the Export menu draws it; [done] answers on any thread. */
+    fun regionPicture(region: cc.joycreator.joybrush.core.doc.RectPx?, paper: Boolean, done: (ByteArray?, String?) -> Unit) {
+        done(null, "Pictures of the drawing can't be made here.")
+    }
 }
 
 /** Joybot said something the person's screen could not do; [message] is the sentence to say back. */
@@ -218,6 +222,41 @@ object JoybotHands {
         if (e.canvas.strokeInProgress) throw HandsException("A stroke is in progress; lift the pen first.")
         val tool = e.selectTool() ?: throw HandsException("The Select tool isn't ready yet; try again in a moment.")
         JoybotSelect.run(tool, lines, e.canvas.pageWidth, e.canvas.pageHeight, e.brushes(), e::newLineId)
+    }
+
+    /** A picture of the drawing for another room (BOT4-c). PNG bytes and the drawing's name for the file. */
+    class Picture(val png: ByteArray, val name: String, val widthPx: Int, val heightPx: Int)
+
+    /**
+     * The drawing, or [box] of it ("x,y w,h", percent of the page; null or "all" = the painted part), as the PNG the
+     * Export menu makes (transparent unless [paper]). Waits for the snapshot; changes nothing.
+     */
+    @JvmStatic @Throws(HandsException::class)
+    fun picture(box: String?, paper: Boolean): Picture {
+        val answer = AtomicReference<Pair<ByteArray?, String?>?>(null)
+        val done = CountDownLatch(1)
+        val size = IntArray(2)
+        var name = "Drawing"
+        onUi(group = false) { e ->
+            val c = e.canvas
+            if (c.strokeInProgress) throw HandsException("A stroke is in progress; lift the pen first.")
+            name = e.drawingName() ?: "Drawing"
+            val region = if (box.isNullOrBlank() || box.trim().equals("all", true)) null else {
+                val n = Regex("-?\\d+(?:\\.\\d+)?").findAll(box).map { it.value.toDouble() }.toList()
+                if (n.size < 4) throw HandsException("Give the region as x,y width,height (percent of the page), or all.")
+                val w = c.pageWidth; val h = c.pageHeight
+                val x0 = (n[0] / 100 * w).toInt().coerceIn(0, w); val y0 = (n[1] / 100 * h).toInt().coerceIn(0, h)
+                val x1 = ((n[0] + n[2]) / 100 * w).toInt().coerceIn(0, w); val y1 = ((n[1] + n[3]) / 100 * h).toInt().coerceIn(0, h)
+                if (x1 - x0 < 2 || y1 - y0 < 2) throw HandsException("That region is empty or off the page.")
+                cc.joycreator.joybrush.core.doc.RectPx(x0, y0, x1 - x0, y1 - y0)
+            }
+            if (region != null) { size[0] = region.w; size[1] = region.h }
+            e.regionPicture(region, paper) { png, why -> answer.set(png to why); done.countDown() }
+        }
+        if (!done.await(60, TimeUnit.SECONDS)) throw HandsException("Making the picture is taking long; try a smaller region.")
+        val (png, why) = answer.get() ?: throw HandsException("The picture didn't come back.")
+        if (png == null) throw HandsException(why ?: "The picture could not be made.")
+        return Picture(png, name, size[0], size[1])
     }
 
     /**

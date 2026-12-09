@@ -145,6 +145,11 @@ for b in brushes[:8]:
     print("logo draw answered neither lines nor the honest refusal:", ans[:200]); break
 results.append(("PASS" if drew else "FAIL") + f" logo drawn as editable lines (brushes tried: {brushes[:8]})")
 if refused_honestly: results.append("PASS a pixel brush refused lines=true in words")
+# 3c. BOT4-c: the logo's part of the page as a picture (with its paper), then the cut-out takes the paper away
+call("joybrush_picture", {"region": "10,5 80,85", "paper": True, "name": "Logo test"}, expect=["Kept that part", "unchanged"], name="logo_picture")
+call("joybrush_picture", {"region": "200,200 10,10"}, expect="off the page", name="logo_picture_refused")
+call("list_library", {"query": "Logo test"}, expect="Logo test", name="logo_in_library")
+call("cut_out_picture", {"item": "Logo test"}, expect="Cut out", name="logo_cut_out")
 call("joybrush_draw", {"shapes": ["svg M 10 10 L 20"]}, expect="missing a number", name="logo_bad_path")
 call("joybrush_select", {"lines": ["last 9"]}, expect="newest 5 lines", name="logo_lines")
 call("joybrush_select", {"lines": ["recolour #00B3C7", "group", "none"]}, name="logo_recolour")

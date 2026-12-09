@@ -2385,6 +2385,21 @@ class JoyBrushActivity : Activity() {
             s.traceToLines(loop, keepPaint, report); return true
         }
         override fun brushCanMakeLines(): Boolean = BrushLinePreferences.canSwitch(canvas.preset)
+        /** BOT4-c: the picture the Export menu would make, cut to [region] (null = the painted part), off the file thread. */
+        override fun regionPicture(region: cc.joycreator.joybrush.core.doc.RectPx?, paper: Boolean, done: (ByteArray?, String?) -> Unit) {
+            canvas.snapshotPicture({ shown ->
+                fileIo.execute {
+                    try {
+                        val r = region ?: cc.joycreator.joybrush.androidkit.io.ExportPicture.wholeDrawing(shown)
+                        done(CanvasPng.encodeRegion(shown, r, paper), null)
+                    } catch (_: OutOfMemoryError) {
+                        done(null, "This phone has too little memory to make that picture; try a smaller region.")
+                    } catch (e: Exception) {
+                        done(null, e.message ?: "The picture could not be made.")
+                    }
+                }
+            }, { why -> done(null, "Could not read the drawing: $why") })
+        }
     }
 
     private fun updateAnimationLayerMarkers() {

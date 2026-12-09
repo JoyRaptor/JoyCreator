@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 951 points**
+**Total open: 950 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 67 |
+| Studio | 66 |
 | JoyBrush | 214 |
 | VisLab | 26 |
 | TextLab | 35 |
@@ -34,14 +34,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 55 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 240 |
-| **Total** | **951** |
+| **Total** | **950** |
 
 **Owner (needs the owner): 78 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 875.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 872.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (67)
+## Studio (66)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -72,8 +72,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-6b | Owner look at the effect swatches and the twelve new effects | 1 | [STU-6](jobs/STU-6_effect_swatches_and_textlab_generators.md) | owner |
 | STU-7c | Motion blur 20-shot blind A/B, help topic, Joybot tip, STATE row | 3 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7d | Owner looks #1 and #2 at motion blur defaults | 2 | [STU-7](jobs/STU-7_motion_blur.md) | owner |
-| STU-7i | Motion blur live preview over the 5 ms gate on the Note 9 (24-tap program 15-20 ms at 1080x1920; the 11-tap one was 4.6-6 ms): make it cheaper | 3 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7f | True layer order: two PiPs, loops (sped PiP done 12-09) | 2 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
+| STU-7j | Motion blur live preview at 1080p: the editor's GL chain renders at the source's size, so the 16-tap blur adds 4.8-8.1 ms there (the gate is 720p); lower the chain's resolution under load (plan §8) | 2 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7g | True layer order: waveforms, animated titles and sprites live | 3 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7h | Owner look at true layer order | 1 | [STU-7](jobs/STU-7_motion_blur.md) | owner |
 | UI-TOPBAR | Note 9 sideways look of the top bar in the play row; side drawers on a tablet | 2 | [UI-TOPBAR](jobs/UI-TOPBAR_studio_top_bar_in_play_row.md) | worker |
@@ -485,3 +485,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-09 STU-1j found on the Tab S8 and fixed: a drag trim never rippled (no Moved/Left line, Undo then shifted the text) (6491e3af2) +2 -2; STU-5a ripple line and picture-only length proved on the Tab S8: 2 -> 1: -1
 - 2026-12-09 new: STU-1m owner pick, Push/Wipe squeeze or slide: +1; STU-1n a dead export process leaves "Exporting" up forever: +2; STU-1o editor total stale after removing a transition: +1
 - 2026-12-09 W1-P106 label and word gate (tools/check_ui_gate.py, workflow ui-gate.yml) ran green on GitHub: -2
+- 2026-12-09 STU-7i live preview blur runs a 16-tap program, Note 9 720p added 3.1-3.8 ms (was 5.4-6.9): -3
+- 2026-12-09 STU-7j the chain renders at 1080p for phone video, past the gate's 720p (found by STU-7i): +2

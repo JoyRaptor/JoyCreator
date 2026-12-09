@@ -576,7 +576,7 @@ public final class FxLivePreviewController {
             }
         }
         // The picture-lane refusal is LaneRoute's own (pieceFallback), so the reason is reported.
-        LanePlan orderedLanes = orderedPreviewPlan(timeline);
+        LanePlan orderedLanes = orderedPreviewPlan(timeline, playheadMs);
         if (!anyBlendedViz) host.onGlOwnedVisualizers(java.util.Collections.emptySet());
         if (!anyRenders && g == null && !objectFx && !stacked && glImages.isEmpty() && !anyBlendedViz
                 && maskedImages.isEmpty() && belowBlendImages.isEmpty() && !anyBelowTextSprite && !anyCrop
@@ -703,7 +703,7 @@ public final class FxLivePreviewController {
      * in the file. The reason for a fallback goes to the host (S6: the "why" line).
      */
     @Nullable
-    private LanePlan orderedPreviewPlan(Timeline timeline) {
+    private LanePlan orderedPreviewPlan(Timeline timeline, long playheadMs) {
         if (!projectLaneOrderEnabled && debugLaneOrder == null) {
             reportOrderedFallback(null, false);
             return null;
@@ -711,7 +711,8 @@ public final class FxLivePreviewController {
         LanePlan plan = LanePlan.of(timeline);
         boolean trueOrder = debugLaneOrder != null ? "true".equals(debugLaneOrder) : host.trueLayerOrder();
         String why = com.fadcam.ui.faditor.compositor.lane.LaneRoute.fallback(timeline, plan,
-                com.fadcam.ui.faditor.compositor.lane.LaneRoute.Piece.preview(host.clipAtPlayhead()),
+                com.fadcam.ui.faditor.compositor.lane.LaneRoute.Piece.preview(host.clipAtPlayhead(),
+                        timeline.hasTransitions() && TimeMap.of(timeline).inTransitionPiece(playheadMs)),
                 trueOrder, host.spriteSheets());
         // S9: new projects start in true order, so most frames that fall back (a transition, a
         // visualizer) hold nothing whose order matters. Say so only where it would look different.

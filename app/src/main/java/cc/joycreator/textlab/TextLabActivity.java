@@ -70,7 +70,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
 
     static final int BLACK = 0xFF0B0B0C, PANEL = 0xFF141417, CONTROL = 0xFF1F1F26, INK = 0xFFD4D4D8,
             DIM = 0xFF8A8A96, CYAN = com.fadcam.ui.faditor.Studio.ARMED;
-    private static final int PICK_PICTURE = 41, PICK_FONT = 42, PICK_INK = 43;
+    private static final int PICK_PICTURE = 41, PICK_FONT = 42, PICK_INK = 43, PICK_MATERIAL = 44;
     private static final String[][] STAGES = {{"", "The look's own"}, {"10", "Clear"}, {"0", "Black"},
             {"1", "Dark stage"}, {"7", "Smoke"}, {"2", "Brick wall"}, {"5", "Far lights"}, {"4", "Dusk grid"},
             {"3", "Sea and sky"}, {"8", "Night window"}, {"6", "Paper"}, {"9", "Cloth"}};
@@ -106,6 +106,9 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
     /** TX-k: the drawing shown as the letters (the look keeps its path under {@link TlInk#KEY}), and that path. */
     @Nullable private Bitmap ink;
     @Nullable private String inkRel;
+    /** P046: the photo of a shiny ball the letters take their material from ({@link TlMatcap#KEY}), and its path. */
+    @Nullable private Bitmap material;
+    @Nullable private String materialRel;
     /**
      * KNOWN-LAB-01: a draft from last time is being offered (kept until answered, unless new changes replace it); a
      * draft was taken back (the shelf's later reload must not open another look over it); the shelf key of the look
@@ -297,6 +300,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
             stage.show(look, words.isEmpty() ? " " : words);
             if (photo != null && look.optInt("stage", 1) == 11) stage.run(r -> r.setPhoto(photo));
             if (ink != null && look.has(TlInk.KEY)) stage.run(r -> r.setInk(ink));
+            if (material != null && look.has(TlMatcap.KEY)) stage.run(r -> r.setMaterial(material));
         });
         stage.setOnClickListener(v -> {
             stage.setHeld(!stage.held());
@@ -602,6 +606,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         stage.show(look, words.isEmpty() ? " " : words);
         showPhoto();
         showInk();
+        showMaterial();
         panel.refresh();
         showProgress();
         showName();
@@ -1048,6 +1053,14 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
                         () -> startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("image/*")
                                 .addCategory(Intent.CATEGORY_OPENABLE), PICK_INK)));
             }
+            // P046: the letters wear the material in a photo of a shiny ball. Not in title mode, like the drawing.
+            if (look.has(TlMatcap.KEY)) {
+                rows.add(new TlSheet.Row(getString(R.string.textlab_more_material_off), getString(R.string.textlab_more_material_off_tip), false, this::materialOff));
+            } else {
+                rows.add(new TlSheet.Row(getString(R.string.textlab_more_material), getString(R.string.textlab_more_material_tip), false,
+                        () -> startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("image/*")
+                                .addCategory(Intent.CATEGORY_OPENABLE), PICK_MATERIAL)));
+            }
             if (editing != null && editing.from == TextLookShelf.From.MINE) {
                 rows.add(new TlSheet.Row(getString(R.string.textlab_more_rename), getString(R.string.textlab_more_rename_tip), false, this::askRename));
                 if (TlLookFiles.isCopyOfBuiltIn(editing)) {
@@ -1231,6 +1244,27 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
                     changed();
                 });
             });
+        } else if (request == PICK_MATERIAL) {
+            JoyFolderHome.io().execute(() -> {
+                Bitmap b = decode(uri);
+                String rel = b != null ? TlPhoto.importPicture(this, uri, displayName(uri, "Material.jpg")) : null;
+                runOnUiThread(() -> {
+                    if (b == null) {
+                        JoyToast.error(this, R.string.textlab_picture_unreadable, Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    beginChange(getString(R.string.textlab_material));
+                    try {
+                        look.put(TlMatcap.KEY, rel != null ? rel : "");
+                    } catch (Exception ignored) {
+                        // it still shows in the room
+                    }
+                    material = b;
+                    materialRel = rel;
+                    stage.run(r -> r.setMaterial(b));
+                    changed();
+                });
+            });
         } else if (request == PICK_FONT) {
             JoyFolderHome.io().execute(() -> {
                 String rel = null, why = null;
@@ -1330,6 +1364,38 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
                 ink = b;
                 inkRel = rel;
                 stage.run(r -> r.setInk(b));
+            });
+        });
+    }
+
+    /** P046: back to the look's own material (the photo is one undo away). */
+    private void materialOff() {
+        beginChange(getString(R.string.textlab_material));
+        look.remove(TlMatcap.KEY);
+        stage.run(r -> r.setMaterial(null));
+        changed();
+    }
+
+    /** P046: the look's material photo when it has one (in memory, or read from the folder), else its own sphere. */
+    private void showMaterial() {
+        if (look == null || !look.has(TlMatcap.KEY)) {
+            stage.run(r -> r.setMaterial(null));
+            return;
+        }
+        final String rel = look.optString(TlMatcap.KEY, "");
+        if (material != null && (rel.isEmpty() || rel.equals(materialRel))) {
+            final Bitmap b = material;
+            stage.run(r -> r.setMaterial(b));
+            return;
+        }
+        if (rel.isEmpty()) return;
+        JoyFolderHome.io().execute(() -> {
+            Bitmap b = TlPhoto.load(this, rel);
+            runOnUiThread(() -> {
+                if (b == null || isFinishing() || look == null || !rel.equals(look.optString(TlMatcap.KEY, ""))) return;
+                material = b;
+                materialRel = rel;
+                stage.run(r -> r.setMaterial(b));
             });
         });
     }

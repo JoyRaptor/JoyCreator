@@ -434,7 +434,8 @@
   "title": "Materials from a photo",
   "detail": "Snap a photo of a shiny ball and letters take on that material.",
   "size": 5,
-  "source": "tasks/jobs/TEXT-1_textlab.md (later list)"
+  "source": "tasks/jobs/TEXT-1_textlab.md (later list)",
+   "status": "underway"
  },
  {
   "id": "P047",

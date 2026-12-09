@@ -293,6 +293,37 @@ public final class TextLabRenderer {
         photoAspect = (double) bmp.getWidth() / bmp.getHeight();
     }
 
+    /** P046: the sphere made from a photo of a shiny ball (0: the look's own baked sphere). */
+    private int matcapPhoto;
+
+    /**
+     * P046: the letters wear the material in a photo of a shiny ball (a bauble, a marble, a ball bearing): the ball is
+     * found and becomes the look's material sphere. Null goes back to the look's own. False when no photo could be read.
+     */
+    public boolean setMaterial(@Nullable Bitmap b) {
+        TlGl.deleteTexture(matcapPhoto);
+        matcapPhoto = 0;
+        if (b == null) return true;
+        int w = b.getWidth(), h = b.getHeight();
+        int[] px = new int[w * h];
+        b.getPixels(px, 0, w, 0, 0, w, h);
+        TlMatcap.Circle c = TlMatcap.find(px, w, h);
+        if (c == null) return false;
+        int n = TlMatcap.SIZE;
+        Bitmap ball = Bitmap.createBitmap(TlMatcap.sphere(px, w, h, c, n), n, n, Bitmap.Config.ARGB_8888);
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE0 + 1);
+        matcapPhoto = TlGl.bitmapTexture(ball, 0);
+        ball.recycle();
+        GLES30.glGenerateMipmap(GLES30.GL_TEXTURE_2D);   // a satin or rough surface reads the blurrier copies
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR_MIPMAP_LINEAR);
+        return true;
+    }
+
+    /** The material sphere the looks read: the photo's when one is set, else the look's own. */
+    private int matcapTex() {
+        return matcapPhoto != 0 ? matcapPhoto : sphere.tex();
+    }
+
     /** No picture behind the words (a renderer shared by many looks must not show one look's picture on another). */
     public void clearPhoto() {
         TlGl.deleteTexture(photo);
@@ -918,7 +949,7 @@ public final class TextLabRenderer {
         long kind = Math.round(knob("detailKind"));
         if (defines.contains("DETAIL") && (kind == 9 || kind == 10)) shadeDefs.add("DETAIL_KIND " + kind);
         TlProgram sh = glw.program("quad.vert", "shade.frag", shadeDefs).use().setAll(U);
-        sh.tex("uFieldTex", fieldNow.tex(), 0).tex("uMatcap", sphere.tex(), 1).tex("uBack", back.tex(), 2).tex("uHeat", heatNow.tex(), 3);
+        sh.tex("uFieldTex", fieldNow.tex(), 0).tex("uMatcap", matcapTex(), 1).tex("uBack", back.tex(), 2).tex("uHeat", heatNow.tex(), 3);
         if (split) sh.tex("uMarch", march.tex(), 6);
         glw.pass(scene);
 
@@ -937,7 +968,7 @@ public final class TextLabRenderer {
             Map<String, Object> PU = uniformsFrom(particleKnobs,
                     (name, k) -> pp0 != null && pp0.has(name) ? pp0.opt(name) : k.has("c") ? k.opt("c") : k.opt("v"));
             TlProgram pp = glw.program("particle.vert", "particle.frag", none).use().setAll(U).setAll(PU);
-            pp.tex("uEmit", emit, 0).tex("uFieldTex", fieldNow.tex(), 1).tex("uMatcap", sphere.tex(), 2).tex("uEmitOwner", emitOwner, 3);
+            pp.tex("uEmit", emit, 0).tex("uFieldTex", fieldNow.tex(), 1).tex("uMatcap", matcapTex(), 2).tex("uEmitOwner", emitOwner, 3);
             setMotion(pp);
             glw.bind(scene);
             double count = ps.optDouble("count", 200);
@@ -1100,6 +1131,8 @@ public final class TextLabRenderer {
         TlGl.deleteTexture(emitOwner);
         dropInk();
         TlGl.deleteTexture(photo);
+        TlGl.deleteTexture(matcapPhoto);
+        matcapPhoto = 0;
         glyphs.release();
         glw.release();
         readBuf = null;

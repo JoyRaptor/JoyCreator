@@ -719,7 +719,17 @@ Owner rule 12-09: nobody waits idle for the phone; queue device checks and keep 
   instead of the drawing" goes back, one undo step. Not in title mode (Studio titles draw words); Studio titles, VisLab
   "Words in a look" and the look book do not draw a drawing yet. `run-tlink.sh` (failed first). Device check queued:
   `49-text1-txk-drawing-letters.ps1`.
-- [ ] Device checks (queue 45, 47, 49), then land; POINTS TX-i and W1-P039 are one item.
+- [x] Device checks PASS (12-09). First round (45, 46) was void: VisLab was not exported, so `am start` was refused and the
+  "bright pixels" were the home screen. Debug builds now export VisLabActivity (d0c8ef87f) and every script checks the room
+  is in front before passing. Tablet queue `52-text1-vislab-sparks-letters-r3`: picture outline made in 120 ms, sparks
+  ring the emblem (35% of samples moving), Rise and Beam letters drawn, no crash. Tablet `54-text1-txk-drawing-letters-r3`:
+  the Dark Steel heart and squiggle (6.1% of the stage differs from the words). Note 9 `48-text1-p044-particles-follow-r2`:
+  settled stills match the old engine (0.01%); the mid-drop difference is small (0.09%), embers visibly denser above the
+  late letters. Note 9 `90-text1-heat-run` (TX-m): 25 min, max 31.3 C, thermal 0; Water 50 ms in the app (T13's 32 ms is
+  look-book only; TX-n). POINTS -30 (TX-i and W1-P039 were one item on two rows).
+- [x] **P043 weld mode** (418e9a204): a look's `font.weld` makes each line one piece (phone and look book), More ›
+  "Join the letters" (ticked while on, one undo step). Browser check: "Joy Day" 6 pieces, welded 1, same width.
+  Device check `56-text1-weld` (parted vs welded stills mid-drop and settled).
 - [ ] TX-j JoyBrush text tool (JoyBrush lead's design call: check BOARD first);
   W1-P045 more growing things (vines and fur exist; new kinds are look design: Fable specialist territory).
   W1-P047 / TX-h fonts wait on the owner's yes (TX-g).

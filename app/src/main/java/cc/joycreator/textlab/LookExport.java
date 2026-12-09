@@ -169,6 +169,12 @@ public final class LookExport {
                 r.setInk(ink);
                 ink.recycle();
             }
+            String matRel = job.look.optString(TlMatcap.KEY, "");   // P046: the material from a photo of a shiny ball
+            Bitmap mat = matRel.isEmpty() ? null : TlPhoto.load(app, matRel);
+            if (mat != null) {
+                r.setMaterial(mat);
+                mat.recycle();
+            }
             fit(job.w, job.h);
             String base = baseName(job.words, job.look);
             File dir = new File(app.getCacheDir(), "textlab/export");

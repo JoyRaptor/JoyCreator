@@ -105,20 +105,20 @@ public final class CaptureTriggerRow extends LinearLayout {
         if (MeasureSpec.getMode(widthSpec) != MeasureSpec.UNSPECIFIED && avail > 0) {
             int need = 0;
             for (TextView pill : pills) {
-                LayoutParams lp = (LayoutParams) pill.getLayoutParams();
                 need += (int) Math.ceil(pill.getPaint().measureText(pill.getText().toString()))
-                        + dp(13) * 2 + lp.getMarginStart() + lp.getMarginEnd();
+                        + dp(13) * 2 + dp(6);
             }
+            // Too narrow for a row: stack them, one whole word-line each (the Tab S8's side card is
+            // about a third of what a row needs; sharing the width broke "Always" into "Alw / ays").
             boolean squeeze = need > avail;
             if (squeeze != squeezed) {
                 squeezed = squeeze;
+                setOrientation(squeeze ? VERTICAL : HORIZONTAL);
                 for (TextView pill : pills) {
                     LayoutParams lp = (LayoutParams) pill.getLayoutParams();
-                    lp.width = squeeze ? 0 : LayoutParams.WRAP_CONTENT;
-                    lp.weight = squeeze ? 1f : 0f;
-                    pill.setSingleLine(!squeeze);
-                    pill.setMaxLines(squeeze ? 2 : 1);
-                    pill.setPadding(dp(squeeze ? 6 : 13), dp(6), dp(squeeze ? 6 : 13), dp(6));
+                    lp.width = squeeze ? LayoutParams.MATCH_PARENT : LayoutParams.WRAP_CONTENT;
+                    lp.setMarginEnd(squeeze ? 0 : dp(6));
+                    lp.bottomMargin = squeeze ? dp(4) : 0;
                 }
             }
         }

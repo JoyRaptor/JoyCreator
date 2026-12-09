@@ -119,6 +119,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                val lines: Boolean? = null,
                /** lineParity: the shaped redraw at the lift fails, to prove the stroke survives it (`jb_lift_fail`). */
                val failLiftRedraw: Boolean = false,
+               /** lineParity: the replay stroke drawn (`jb_line_stroke`, a [StrokeReplay] case); DRG-b times "wideWash" big. */
+               val lineStroke: String = "slowC",
                /** Atlas A2 ledger probe: the squeezed atlas's slot grid (`jb_atlas_slots` "6x4"); none = 6 x 4, the app's smallest. */
                val atlasSlots: Pair<Int, Int>? = null,
                /** `jb_water_budget_k`: the water's work per frame, thousands of units, instead of the steered budget (calibration). */
@@ -1356,6 +1358,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                 symmetry = intent.getIntExtra("jb_symmetry", -1).takeIf { it == 0 || it in 2..16 },
                 lines = if (intent.hasExtra("jb_lines")) intent.getBooleanExtra("jb_lines", false) else null,
                 failLiftRedraw = intent.getBooleanExtra("jb_lift_fail", false),
+                lineStroke = intent.getStringExtra("jb_line_stroke") ?: "slowC",
                 sizeOverridePx = if (intent.hasExtra("jb_bench_size_px")) intent.getFloatExtra("jb_bench_size_px", Float.NaN) else null,
                 atlasSlots = intent.getStringExtra("jb_atlas_slots")?.split('x')?.mapNotNull { it.trim().toIntOrNull() }
                     ?.takeIf { it.size == 2 && it[0] in 2..16 && it[1] in 2..16 }?.let { it[0] to it[1] })

@@ -67,6 +67,13 @@ public class TrimBracketTest {
         String inside = begin >= 0 && end > begin ? fin.substring(begin, end) : "";
         check(!inside.contains("return"), "no return between opening and closing the bracket");
 
+        // Layers the trim moved are redrawn: on the tablet the text was saved 1.1 s earlier but its block stayed put
+        // until the project was reopened. Reorder does the same sync after its bracket.
+        int sync = fin.indexOf("syncTimelineOverlays()");
+        check(sync > end, "the timeline's layer lanes are re-synced after the bracket closes");
+        check(fin.contains("Timeline.AnchorShiftResult trimShift = endStructuralEdit("),
+                "the bracket's result is kept to know whether layers moved");
+
         System.out.println("TrimBracketTest: " + pass + " passed, " + fail + " failed");
         if (fail > 0) System.exit(1);
     }

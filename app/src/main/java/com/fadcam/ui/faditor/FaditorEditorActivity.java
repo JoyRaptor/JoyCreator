@@ -3386,8 +3386,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 java.util.Map<String, Long> anchorsBeforeTrim = beginStructuralEdit();
                 setTrimRange(clip, newIn, newOut);
                 if (trimChanged) recordTrimMaybeMirrored(clip, fPreIn, fPreOut, newIn, newOut);
-                endStructuralEdit(anchorsBeforeTrim, "trim");
+                Timeline.AnchorShiftResult trimShift = endStructuralEdit(anchorsBeforeTrim, "trim");
                 editorTimeline.setTrimFromClip(clip);
+                // Layers the ripple moved are redrawn now, as reorder does (else a block kept its old place on screen).
+                if (trimShift != null && !trimShift.isEmpty()) syncTimelineOverlays();
                 if (!clip.isImageClip()) {
                     // RANK-1c: trim-edge drag rebuilds the playlist — advance the generation so a
                     // bake kicked before this drag discards its stale auto-promote.

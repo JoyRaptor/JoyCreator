@@ -196,11 +196,9 @@ and MarkNames (`47239968202`, `MarkStep` already says "3 of 7, Verse (start)"). 
 
 | Run | What the user gets | Belongs to |
 |---|---|---|
-| `47247426330` | Avatar: a picture on every stance button, and "A new stance" creates one (PARITY 25) | AVA-1 |
 | `47190667556` | JoyBrush exports layers as a Photoshop `.psd` (JBX-19) | JoyBrush roadmap |
 | `47243940307` | Joybot stops and re-reads when the project changed under it (BOT-3) | BOT-3 |
 | `47245440438` | Avatar Perform: "Turn right round" slider and finer turn pads (PARITY 36) | AVA-1 |
-| `47246415752` | Avatar Perform: Show-off loop with a voice meter (PARITY 35) | AVA-1 |
 | `47239981611` | One live pill in every room for a running recording or export (SHELL-20) | FILE-1 |
 | `47241152686` | Brush import says plainly that a picture is not a brush file | JoyBrush roadmap |
 | `47178348122` | SpriteLab key eyedropper samples the pixel actually under the finger after reorder/nudge | ANI-1 |

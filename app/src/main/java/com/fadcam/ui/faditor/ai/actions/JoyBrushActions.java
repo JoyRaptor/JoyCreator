@@ -136,6 +136,18 @@ final class JoyBrushActions {
                 .flag("confirmed", false, "true once the person said yes to a delete")
                 .build(), JoyBrushActions::select);
 
+        r.add(ActionSpec.of("joybrush_trace", "Trace paint into editable lines")
+                .help("Traces the PAINT on the layer being painted on into editable lines, as Select › Make editable lines does:"
+                        + " a picture or a rough sketch becomes clean lines you can move, recolour and reshape with joybrush_select."
+                        + " region: \"x,y w,h\" in percent of the page, or \"all\" (default). The lines replace the paint (one Undo"
+                        + " brings it back) unless keep_paint=true. Needs a brush that makes lines in hand (joybrush_brush first)."
+                        + " Use it to turn a generated or imported picture into artwork our tools can edit.")
+                .wing("APP", FAMILY).effect(Effect.EDIT)
+                .where("Joy Brush › Select › Make editable lines")
+                .text("region", false, "\"x,y w,h\" percent of the page, or \"all\"")
+                .flag("keep_paint", false, "true to keep the paint under the new lines")
+                .build(), JoyBrushActions::trace);
+
         r.add(ActionSpec.of("joybrush_send_to_studio", "Send the drawing to Studio")
                 .help("Sends the whole open drawing to Studio as one picture, as Export › Send to Studio does (a drawing that came"
                         + " from a Studio frame goes back into that project as a new layer). Studio opens and the person picks"
@@ -243,6 +255,12 @@ final class JoyBrushActions {
                     "Delete the selected lines? Undo brings them back.");
         }
         return run(() -> JoybotHands.select(lines, token()));
+    }
+
+    @NonNull
+    private static ActionResult trace(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
+        boolean keep = Boolean.TRUE.equals(a.bool("keep_paint"));
+        return run(() -> JoybotHands.trace(a.str("region"), keep));
     }
 
     @NonNull

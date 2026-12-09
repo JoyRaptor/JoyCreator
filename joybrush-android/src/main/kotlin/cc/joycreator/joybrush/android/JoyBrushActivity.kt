@@ -2380,6 +2380,10 @@ class JoyBrushActivity : Activity() {
             return startSendToStudio(doc, page, prefs.getBoolean(PREF_EXPORT_WITH_PAPER, true))
         }
         override fun selectTool() = selection?.tool
+        override fun traceToLines(loop: List<cc.joycreator.joybrush.core.shape.Pt>, keepPaint: Boolean, report: (String, Boolean) -> Unit): Boolean {
+            val s = selection ?: return false
+            s.traceToLines(loop, keepPaint, report); return true
+        }
     }
 
     private fun updateAnimationLayerMarkers() {

@@ -547,45 +547,52 @@ class SelectController(
      * Cloud job 03: the lines REPLACE the paint under the selection, erase and lines in the same ONE undo step.
      * [keepPaint] true is the first landing's "lines on top" (the paint stays), kept callable.
      */
-    private fun makeEditableLines(s: SelectionState.Pixels, keepPaint: Boolean = false) {
-        val mask = cc.joycreator.joybrush.core.select.SelectionMask.polygon(s.loop)
+    private fun makeEditableLines(s: SelectionState.Pixels, keepPaint: Boolean = false) =
+        traceToLines(s.loop, keepPaint) { said, _ -> host.toast(said) }
+
+    /**
+     * The paint inside [loop] (document px) traced into editable lines, exactly as "Make editable lines" does for a paint
+     * selection. [report] gets the sentence and whether lines were made (Joybot's trace tool reports it back, BOT 12-09).
+     */
+    fun traceToLines(loop: List<cc.joycreator.joybrush.core.shape.Pt>, keepPaint: Boolean, report: (String, Boolean) -> Unit) {
+        val mask = cc.joycreator.joybrush.core.select.SelectionMask.polygon(loop)
         if (host.activeLinePlane() == null && host.linePlaneAt(0f, 0f) == null) {
-            host.toast("Choose a layer that can hold editable lines first."); return
+            report("Choose a layer that can hold editable lines first.", false); return
         }
         val preset = canvas.preset
         if (preset == null || cc.joycreator.joybrush.androidkit.lines.LineAdmission.lineRefusal(preset, false, 0f, 1f, false, false) != null) {
-            host.toast("Pick a brush that can make editable lines, then try again."); return
+            report("Pick a brush that can make editable lines, then try again.", false); return
         }
         host.toast("Tracing...")
         canvas.readSelectedPixels(mask) { image, ox, oy ->
-            if (image == null) { host.toast("There was no paint to trace there."); return@readSelectedPixels }
+            if (image == null) { report("There was no paint to trace there.", false); return@readSelectedPixels }
             Thread {
                 val traced = try { cc.joycreator.joybrush.core.trace.RasterTracer.trace(image) } catch (e: Throwable) { null }
-                canvas.post { addTracedLines(traced, preset, ox, oy, if (keepPaint) null else mask) }
+                canvas.post { addTracedLines(traced, preset, ox, oy, if (keepPaint) null else mask, report) }
             }.start()
         }
     }
 
     private fun addTracedLines(traced: List<cc.joycreator.joybrush.core.trace.TracedLine>?,
                                preset: cc.joycreator.joybrush.core.brush.BrushPreset, ox: Int, oy: Int,
-                               replacing: cc.joycreator.joybrush.core.select.SelectionMask?) {
-        if (traced.isNullOrEmpty()) { host.toast("Nothing there could be traced into lines."); return }
+                               replacing: cc.joycreator.joybrush.core.select.SelectionMask?, report: (String, Boolean) -> Unit) {
+        if (traced.isNullOrEmpty()) { report("Nothing there could be traced into lines.", false); return }
         val plane = host.activeLinePlane() ?: host.linePlaneAt(ox.toFloat(), oy.toFloat())
-            ?: run { host.toast("Choose a layer that can hold editable lines first."); return }
+            ?: run { report("Choose a layer that can hold editable lines first.", false); return }
         val brushId = host.importBrush(preset) ?: preset.id
         val existing = host.visibleLines().mapTo(HashSet()) { it.record.id }
         val ids = ArrayList<String>(traced.size)
         repeat(traced.size) {
             var id: String? = null
             repeat(64) { if (id == null) app.newLineId().takeIf { it !in existing && it !in ids }?.let { found -> id = found } }
-            ids += id ?: return run { host.toast("Those lines could not be added.") }
+            ids += id ?: return run { report("Those lines could not be added.", false) }
         }
         val records = cc.joycreator.joybrush.core.trace.TracedStrokes.toRecords(traced, preset.copy(id = brushId), 0L,
             { ids[it] }, cc.joycreator.joybrush.core.trace.TracedStrokes.Placement(ox.toFloat(), oy.toFloat(), 1f))
         val addressed = records.map { cc.joycreator.joybrush.core.stroke.AddressedStroke(plane.address(it.id), it) }
         val added = if (replacing == null) tool.addAndSelect(addressed) else tool.replacePaintAndSelect(addressed, replacing)
-        if (!added) host.toast("Those lines could not be added.")
-        else { host.toast("Made ${addressed.size} editable line${if (addressed.size == 1) "" else "s"}"); refresh() }
+        if (!added) report("Those lines could not be added.", false)
+        else { report("Made ${addressed.size} editable line${if (addressed.size == 1) "" else "s"}", true); refresh() }
     }
 
     private fun preparePastedLines(): List<cc.joycreator.joybrush.core.stroke.AddressedStroke>? {

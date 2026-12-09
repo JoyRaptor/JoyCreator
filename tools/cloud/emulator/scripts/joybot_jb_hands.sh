@@ -52,7 +52,7 @@ init = rpc("initialize", {"protocolVersion": "2025-03-26", "capabilities": {}, "
 print("initialize:", json.dumps(init)[:200])
 tools = rpc("tools/list").get("result", {}).get("tools", [])
 names = [t["name"] for t in tools]
-for t in ["joybrush_undo", "joybrush_guides", "joybrush_paper", "joybrush_send_to_studio", "joybrush_select"]:
+for t in ["joybrush_undo", "joybrush_guides", "joybrush_paper", "joybrush_send_to_studio", "joybrush_select", "joybrush_trace"]:
     line = ("PASS" if t in names else "FAIL") + f" listed {t}"; print(line); results.append(line)
 call("where_am_i", name="where")
 call("joybrush_describe", expect="Guides", name="describe_start")
@@ -73,8 +73,17 @@ call("joybrush_paper", {"lines": ["colour #F4EBD9"]}, expect="#F4EBD9", name="pa
 call("joybrush_describe", expect="flat #F4EBD9", name="describe_paper")
 call("joybrush_paper", {"lines": ["look velvet-nonsense"]}, expect="No paper look", name="paper_refused")
 time.sleep(32)
-# 3. lines: draw, select them, turn and recolour them (each one of the Select row's own steps)
+# 3. paint, trace it into editable lines with a line brush, then select them, turn and recolour them
 call("joybrush_draw", {"shapes": ["line 20,30 80,30", "rect 30,45 40,20"]}, expect="Drew 2", name="drawn")
+listing = call("joybrush_brush", {"brush": "no-such-brush-xyz"}, name="brush_list")
+import re
+liner = None
+for want in ["Ink", "Pen", "Liner", "Marker", "Pencil"]:
+    m = re.search(r"([A-Z][\w' -]*" + want + r"[\w' -]*)", listing)
+    if m: liner = m.group(1).strip(); break
+print("line brush to try:", liner)
+if liner: call("joybrush_brush", {"brush": liner}, name="line_brush")
+call("joybrush_trace", {"region": "10,20 80,60"}, expect="editable line", name="traced")
 sel = call("joybrush_select", {"lines": ["all"]}, name="select_all")
 if "no editable lines" in sel.lower():
     print("NOTE: the brush in hand paints pixels, not lines; the Select steps below are expected to refuse")

@@ -50,6 +50,8 @@ interface JoybotEnv {
     fun selectTool(): cc.joycreator.joybrush.androidkit.select.SelectTool? = null
     /** A fresh line id (Duplicate), as the Select row makes them. */
     fun newLineId(): String = UUID.randomUUID().toString()
+    /** "Make editable lines" on the paint inside [loop] (document px); false when Select isn't ready. [report] answers later. */
+    fun traceToLines(loop: List<cc.joycreator.joybrush.core.shape.Pt>, keepPaint: Boolean, report: (String, Boolean) -> Unit): Boolean = false
 }
 
 /** Joybot said something the person's screen could not do; [message] is the sentence to say back. */
@@ -165,6 +167,39 @@ object JoybotHands {
         if (e.canvas.strokeInProgress) throw HandsException("A stroke is in progress; lift the pen first.")
         val tool = e.selectTool() ?: throw HandsException("The Select tool isn't ready yet; try again in a moment.")
         JoybotSelect.run(tool, lines, e.canvas.pageWidth, e.canvas.pageHeight, e.brushes(), e::newLineId)
+    }
+
+    /**
+     * Trace to editable lines: the paint inside [box] ("x,y w,h", percent of the page; null or "all" = the whole page) on the
+     * layer being painted on becomes editable lines drawn with the brush in hand (a line brush), as Select's "Make editable
+     * lines" does: the lines replace the paint unless [keepPaint]; one Undo step. Waits for the tracer and says what came of it.
+     */
+    @JvmStatic @Throws(HandsException::class)
+    fun trace(box: String?, keepPaint: Boolean): String {
+        val answer = AtomicReference<Pair<String, Boolean>?>(null)
+        val done = CountDownLatch(1)
+        onUi(group = false) { e ->
+            val c = e.canvas
+            if (c.strokeInProgress) throw HandsException("A stroke is in progress; lift the pen first.")
+            val w = c.pageWidth.toDouble(); val h = c.pageHeight.toDouble()
+            val n = Regex("-?\\d+(?:\\.\\d+)?").findAll(box.orEmpty()).map { it.value.toDouble() }.toList()
+            val (x, y, bw, bh) = when {
+                box.isNullOrBlank() || box.trim().equals("all", true) -> listOf(0.0, 0.0, w, h)
+                n.size >= 4 -> listOf(n[0] / 100 * w, n[1] / 100 * h, n[2] / 100 * w, n[3] / 100 * h)
+                else -> throw HandsException("Give the region as x,y width,height (percent of the page), or all.")
+            }
+            if (bw <= 0 || bh <= 0) throw HandsException("The region needs a width and a height.")
+            val loop = listOf(cc.joycreator.joybrush.core.shape.Pt(x, y), cc.joycreator.joybrush.core.shape.Pt(x + bw, y),
+                cc.joycreator.joybrush.core.shape.Pt(x + bw, y + bh), cc.joycreator.joybrush.core.shape.Pt(x, y + bh))
+            if (!e.traceToLines(loop, keepPaint) { said, _ -> answer.set(said to true); done.countDown() }) {
+                throw HandsException("The Select tool isn't ready yet; try again in a moment.")
+            }
+        }
+        if (!done.await(60, TimeUnit.SECONDS)) throw HandsException("Tracing is taking long; look at the drawing in a moment.")
+        val (said, _) = answer.get() ?: throw HandsException("Tracing didn't answer.")
+        if (!said.startsWith("Made ")) throw HandsException(said)
+        return "$said from the paint" + (if (keepPaint) " (the paint stays under them)" else " (they replace the paint; one Undo brings it back)") +
+            ". They are selected: joybrush_select can move, recolour or smooth them now."
     }
 
     /** True when a line of [lines] deletes something (the person's yes is owed first). */

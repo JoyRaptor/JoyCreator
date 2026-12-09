@@ -5385,12 +5385,50 @@ public class ExportManager {
         }
         for (Clip c : timeline.getClips()) {
             if (!c.isImageClip()) continue;
-            // Image clips don't have source dims; use a reasonable portrait default (the same one the preview uses
-            // for a project with no film, NoFilmCanvas, so the two agree).
+            // A real picture decides the shape, as it does in the preview (resolveCanvasAspect takes the first clip
+            // that is not the black spacer). Before 12-09 every picture was letterboxed into 1080x1920 (DR4-d).
+            android.net.Uri u = c.getSourceUri();
+            if (u != null && !com.fadcam.ui.faditor.model.NoFilmCanvas.isSpacer(String.valueOf(u))) {
+                int[] wh = pictureDisplayDims(u);
+                int[] fit = com.fadcam.ui.faditor.model.NoFilmCanvas.fitPicture(wh[0], wh[1]);
+                if (fit != null) return fit;
+            }
+            // Only the spacer, or an unreadable picture: the no-film portrait canvas (the preview's answer too).
             return new int[]{com.fadcam.ui.faditor.model.NoFilmCanvas.WIDTH,
                     com.fadcam.ui.faditor.model.NoFilmCanvas.HEIGHT};
         }
         return null;
+    }
+
+    /** A still picture's size as displayed: stored bounds with an EXIF quarter turn applied (as the editor reads it). */
+    @NonNull
+    private int[] pictureDisplayDims(@NonNull android.net.Uri u) {
+        int w, h;
+        try (java.io.InputStream is = context.getContentResolver().openInputStream(u)) {
+            android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+            o.inJustDecodeBounds = true;
+            android.graphics.BitmapFactory.decodeStream(is, null, o);
+            w = o.outWidth;
+            h = o.outHeight;
+        } catch (Exception e) {
+            return new int[]{0, 0};
+        }
+        try (java.io.InputStream is = context.getContentResolver().openInputStream(u)) {
+            if (is != null) {
+                int ori = new androidx.exifinterface.media.ExifInterface(is).getAttributeInt(
+                        androidx.exifinterface.media.ExifInterface.TAG_ORIENTATION,
+                        androidx.exifinterface.media.ExifInterface.ORIENTATION_NORMAL);
+                if (ori == androidx.exifinterface.media.ExifInterface.ORIENTATION_ROTATE_90
+                        || ori == androidx.exifinterface.media.ExifInterface.ORIENTATION_ROTATE_270
+                        || ori == androidx.exifinterface.media.ExifInterface.ORIENTATION_TRANSPOSE
+                        || ori == androidx.exifinterface.media.ExifInterface.ORIENTATION_TRANSVERSE) {
+                    int t = w; w = h; h = t;
+                }
+            }
+        } catch (Exception ignored) {
+            // no EXIF: the stored bounds stand
+        }
+        return new int[]{w, h};
     }
 
 

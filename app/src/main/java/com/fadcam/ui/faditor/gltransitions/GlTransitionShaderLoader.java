@@ -106,6 +106,60 @@ public final class GlTransitionShaderLoader {
                 .replace("/* TRANSITION_BODY_GOES_HERE */", body);
     }
 
+    /**
+     * STU-5k: the export's transition shader for the editor's GL chain (FxPreviewTextureView),
+     * when that chain owns the picture. The outgoing leg is the chain's own picture so far (its
+     * crop, grade, transform and clip effects, as the export's outgoing leg carries them); the
+     * incoming leg is the next clip's frame, a top-row-first bitmap fit-centred by {@code uFit}
+     * (black outside, as the export's outgoing fit). Same body, uniforms and alpha rule as
+     * {@link #loadWrappedExportShader}; {@code ratio} is a uniform (the chain's frame).
+     */
+    @NonNull
+    public static String loadWrappedChainShader(@NonNull Context context,
+                                                @NonNull String transitionId) throws IOException {
+        boolean external = EXTERNAL.containsKey(transitionId);
+        String body;
+        String uniforms;
+        if (external) {
+            body = sanitize(EXTERNAL.get(transitionId), true);
+            uniforms = "";
+        } else {
+            body = sanitize(readAsset(context, "gl_transitions/" + transitionId + ".glsl"), false);
+            uniforms = uniformsFor(transitionId);
+        }
+        return chainTemplate()
+                .replace("/* EXTRA_PARAM_UNIFORMS_GO_HERE */", uniforms)
+                .replace("/* TRANSITION_BODY_GOES_HERE */", body);
+    }
+
+    @NonNull
+    private static String chainTemplate() {
+        return "#version 100\n"
+                + "precision mediump float;\n"
+                + "uniform sampler2D uFromTex;\n"
+                + "uniform sampler2D uToTex;\n"
+                + "uniform float progress;\n"
+                + "uniform float ratio;\n"
+                + "uniform vec2 uFit;\n"
+                + "/* EXTRA_PARAM_UNIFORMS_GO_HERE */"
+                + "varying vec2 vFxUv;\n"
+                + "vec4 getFromColor(vec2 uv) { return texture2D(uFromTex, uv); }\n"
+                + "vec4 getToColor(vec2 uv) {\n"
+                + "  vec2 c = (uv - 0.5) / max(uFit, vec2(0.0001)) + 0.5;\n"
+                + "  if (c.x < 0.0 || c.x > 1.0 || c.y < 0.0 || c.y > 1.0) return vec4(0.0, 0.0, 0.0, 1.0);\n"
+                + "  return texture2D(uToTex, vec2(c.x, 1.0 - c.y));\n"
+                + "}\n"
+                + "/* TRANSITION_BODY_GOES_HERE */"
+                + "void main() {\n"
+                + "  vec2 uv = vFxUv;\n"
+                + "  vec4 fromColor = getFromColor(uv);\n"
+                + "  vec4 toColor = getToColor(uv);\n"
+                + "  vec4 outColor = transition(uv);\n"
+                + "  outColor.a = mix(fromColor.a, toColor.a, clamp(progress, 0.0, 1.0));\n"
+                + "  gl_FragColor = outColor;\n"
+                + "}\n";
+    }
+
     /** Fallback (plain crossfade) live shader for ids whose body fails to load/compile. */
     @NonNull
     public static String fallbackLiveShader() {

@@ -213,11 +213,17 @@ public final class JoyBrushBoardImportActivity extends Activity {
             // give the sheet an id the project does not already use, so a board sent twice never replaces its earlier self.
             final FaditorProject existing=targetId == null ? null : storage.load(targetId);
             if(targetId != null && existing == null) throw new IllegalStateException("That project could not be opened");
+            // DOOR-4: a board's sheet id is the board's own id, so the same board sent again is recognised: same picture
+            // adds nothing, a changed picture updates its sheet in place (never a second copy of the file or layer).
+            BoardAttachPlan.Resend resend=null;
+            SpriteSheet heldSheet=null;
             if(existing != null) {
-                Set<String> taken=new HashSet<>();
-                for(SpriteSheet s: existing.getSpriteSheets()) taken.add(s.getId());
+                java.util.Map<String,String> prints=new java.util.HashMap<>();
+                for(SpriteSheet s: existing.getSpriteSheets()) prints.put(s.getId(),printOf(s.getSheetUri()));
                 String wanted=metadata.has("id") ? metadata.get("id").getAsString() : null;
-                metadata.addProperty("id",BoardAttachPlan.sheetIdFor(wanted,taken,() -> UUID.randomUUID().toString()));
+                resend=BoardAttachPlan.onSend(wanted,printOf(Uri.fromFile(png).toString()),prints,() -> UUID.randomUUID().toString());
+                metadata.addProperty("id",resend.sheetId);
+                if(resend.kind != BoardAttachPlan.Resend.NEW) heldSheet=existing.spriteSheetById(resend.sheetId);
             }
             SpriteSheet sheet=SpriteSheet.fromJson(metadata);
             android.graphics.BitmapFactory.Options bounds=new android.graphics.BitmapFactory.Options();
@@ -230,15 +236,31 @@ public final class JoyBrushBoardImportActivity extends Activity {
             if(existing == null) ownProject=projectDir;
             File assets=new File(projectDir,"assets");
             if(!assets.isDirectory() && !assets.mkdirs()) throw new IllegalStateException("Could not create board assets");
-            File image=new File(assets,"sheet-"+UUID.randomUUID()+".png");
-            try(FileInputStream in=new FileInputStream(png);FileOutputStream out=new FileOutputStream(image)) {
-                byte[] buffer=new byte[65536]; int n; while((n=in.read(buffer)) != -1) out.write(buffer,0,n);
-                out.getFD().sync();
+            final boolean unchanged=resend != null && resend.kind == BoardAttachPlan.Resend.UNCHANGED && heldSheet != null;
+            if(unchanged) {
+                // Already here, byte for byte: keep the one file and the sheet the project holds.
+                sheet=heldSheet;
+            } else {
+                File image=new File(assets,"sheet-"+UUID.randomUUID()+".png");
+                try(FileInputStream in=new FileInputStream(png);FileOutputStream out=new FileOutputStream(image)) {
+                    byte[] buffer=new byte[65536]; int n; while((n=in.read(buffer)) != -1) out.write(buffer,0,n);
+                    out.getFD().sync();
+                }
+                unsavedImage=image;
+                sheet.setSheetUri(Uri.fromFile(image).toString());
+                if(heldSheet != null) {
+                    // The same board, drawn further: replace its sheet where it is, so its layers keep their place.
+                    int at=project.getSpriteSheets().indexOf(heldSheet);
+                    project.getSpriteSheets().set(at,sheet);
+                    resetTracks(project,sheet);
+                } else project.getSpriteSheets().add(sheet);
             }
-            unsavedImage=image;
-            sheet.setSheetUri(Uri.fromFile(image).toString());
-            project.getSpriteSheets().add(sheet);
-            if(studio) {
+            SpriteOverlayItem here=null;
+            if(unchanged || heldSheet != null) for(SpriteOverlayItem o: project.getTimeline().getSpriteOverlays()) if(sheet.getId().equals(o.getSheetId())) { here=o; break; }
+            if(here != null) {
+                // The layer is already in the project: nothing is added, the room just lands on it.
+                arriving=here.getId();
+            } else if(studio) {
                 SpriteOverlayItem item=SpriteOverlayItem.create(sheet.getId());
                 item.setLayerId(Timeline.spriteLayerIdFor(item)); item.setCenter(.5f,.5f); item.setSizeFraction(1f);
                 long ticks=1;
@@ -299,6 +321,23 @@ public final class JoyBrushBoardImportActivity extends Activity {
             if(ownProject != null) deleteOwned(ownProject);
             // The picture copied into an EXISTING project stays only if the project was saved with it.
             if(unsavedImage != null && ownProject == null) unsavedImage.delete();
+        }
+    }
+    /** {@code Fingerprint} of a sheet picture given by its file URI, or null when it is not a readable file. */
+    private static String printOf(String uri) {
+        try {
+            File f=new File(Uri.parse(uri).getPath());
+            if(!f.isFile()) return null;
+            try(FileInputStream in=new FileInputStream(f)) { return com.fadcam.joyfolder.Fingerprint.of(in,f.length()); }
+        } catch(Exception e) { return null; }
+    }
+    /** A sheet updated in place may have other presets or cells: its layers start again at its first one. */
+    private static void resetTracks(FaditorProject project,SpriteSheet sheet) {
+        for(SpriteOverlayItem o: project.getTimeline().getSpriteOverlays()) {
+            if(!sheet.getId().equals(o.getSheetId())) continue;
+            o.getFrameTrack().keys().clear();
+            if(!sheet.getPresets().isEmpty()) o.getFrameTrack().put(FrameTrack.Key.ofPreset(0,sheet.getPresets().get(0).id));
+            else o.getFrameTrack().put(FrameTrack.Key.ofCell(0,0));
         }
     }
     private static void deleteOwned(File file) {

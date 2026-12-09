@@ -141,6 +141,20 @@ object DrawingLibrary {
     fun openIntent(context: Context, file: String): Intent =
         Intent(context, cc.joycreator.joybrush.android.JoyBrushActivity::class.java).putExtra(EXTRA_DRAWING, file)
 
+    /**
+     * The working file of the drawing whose copy in the person's folder is [rel] ("Dino walk.joybrush"), or null when
+     * the list has none there (DR4-c: a drawing shared in is listed by [syncFromFolder], then opened by this name).
+     */
+    @JvmStatic
+    fun fileForFolderPath(context: Context, rel: String): String? {
+        val dir = dir(context) ?: return null
+        synchronized(lock) {
+            val entries = readIndex(dir).optJSONObject("drawings") ?: return null
+            for (k in entries.keys()) if (entries.getJSONObject(k).optString("folderPath", "") == rel) return k
+        }
+        return null
+    }
+
     /** The drawing the lobby's "Carry on" opens: the one last opened, else the newest. */
     @JvmStatic
     fun lastOpened(context: Context): String? {

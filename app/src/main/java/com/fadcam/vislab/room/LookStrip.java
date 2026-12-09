@@ -111,7 +111,7 @@ final class LookStrip extends HorizontalScrollView {
     }
 
     @NonNull
-    private static View swatch(@NonNull Context c, @Nullable String[] stops) {
+    static View swatch(@NonNull Context c, @Nullable String[] stops) {
         LinearLayout sw = new LinearLayout(c);
         sw.setOrientation(LinearLayout.HORIZONTAL);
         sw.setClipToOutline(true);

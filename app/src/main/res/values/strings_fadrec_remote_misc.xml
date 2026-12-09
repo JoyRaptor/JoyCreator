@@ -3,6 +3,7 @@
 <resources>
     <string name="fadrec_no_live_styles">No live-eligible visualizer styles found</string>
     <string name="fadrec_live_style_title">Live visualizer style</string>
+    <string name="fadrec_live_vislab_looks">VisLab looks</string>
     <string name="fadrec_toggle_mute">Toggle mute (during recording)</string>
     <string name="clients_none">No clients connected</string>
     <string name="clients_api_zero">API Calls: 0 (GET: 0, POST: 0)</string>

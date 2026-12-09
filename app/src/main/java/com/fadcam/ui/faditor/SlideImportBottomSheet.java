@@ -32,15 +32,25 @@ public class SlideImportBottomSheet extends BottomSheetDialogFragment {
         /** Copy the external-chatbot slide prompt to the clipboard. */
         void onCopyPrompt();
 
-        /** Import slide HTML from the clipboard. */
-        void onPasteHtml();
+        /**
+         * Import slide HTML from the clipboard.
+         *
+         * @param asObject true = an object on top of the video that moves and keys like any
+         *                 other (W1-P023); false = a full-screen clip in the spine (the old way)
+         */
+        void onPasteHtml(boolean asObject);
 
-        /** Import slide HTML from a picked file. */
-        void onImportFile();
+        /** Import slide HTML from a picked file; {@code asObject} as for {@link #onPasteHtml}. */
+        void onImportFile(boolean asObject);
     }
+
+    /** Remembers the last "place it as" choice so the sheet opens the way it was left. */
+    private static final String PREFS = "studio_slide_import";
+    private static final String KEY_AS_OBJECT = "as_object";
 
     @Nullable
     private Callback callback;
+    private boolean asObject;
 
     public static SlideImportBottomSheet newInstance() {
         return new SlideImportBottomSheet();
@@ -80,11 +90,30 @@ public class SlideImportBottomSheet extends BottomSheetDialogFragment {
         root.addView(createOptionRow(getString(R.string.studio_slideimport_copy_prompt), "content_copy",
                 () -> { if (callback != null) callback.onCopyPrompt(); }));
 
+        // Place it as: a full-screen clip (the old way, kept) or an object on top (W1-P023).
+        final android.content.SharedPreferences prefs = requireContext()
+                .getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE);
+        asObject = prefs.getBoolean(KEY_AS_OBJECT, false);
+        root.addView(SheetKit.subtitle(requireContext(), getString(R.string.studio_slideimport_place_as)));
+        final SheetKit.Row[] place = new SheetKit.Row[2];
+        View.OnClickListener pick = v -> {
+            asObject = v == place[1].view;
+            prefs.edit().putBoolean(KEY_AS_OBJECT, asObject).apply();
+            SheetKit.paintRow(place[0], !asObject, true);
+            SheetKit.paintRow(place[1], asObject, true);
+        };
+        place[0] = SheetKit.row(requireContext(), "movie", getString(R.string.studio_slideimport_as_clip),
+                !asObject, SheetKit.Trail.CHECK, pick);
+        place[1] = SheetKit.row(requireContext(), "layers", getString(R.string.studio_slideimport_as_object),
+                asObject, SheetKit.Trail.CHECK, pick);
+        root.addView(place[0].view);
+        root.addView(place[1].view);
+
         root.addView(createOptionRow(getString(R.string.studio_slideimport_paste_html), "content_paste",
-                () -> { if (callback != null) callback.onPasteHtml(); }));
+                () -> { if (callback != null) callback.onPasteHtml(asObject); }));
 
         root.addView(createOptionRow(getString(R.string.studio_slideimport_import_file), "upload_file",
-                () -> { if (callback != null) callback.onImportFile(); }));
+                () -> { if (callback != null) callback.onImportFile(asObject); }));
 
         NestedScrollView scroll = new NestedScrollView(requireContext());
         scroll.setFillViewport(true);

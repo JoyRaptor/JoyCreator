@@ -49,8 +49,8 @@ echo "--- top of the folder"
 adb shell ls -la "$F" | head -20
 
 # the Supplies chip: shelves, pack presets "in Film titles", sizes in the list view
-tap_text "=holiday" >/dev/null 2>&1; settle 2   # the tag filter off again
-swipe 1000 1877 80 1877 400; settle 2; swipe 1000 1877 80 1877 400; settle 2   # the kind chips scroll to their end
+# the kind chips scroll to their end (with the tag row showing they sit at y 1806; choosing a kind clears the tag)
+swipe 1000 1806 80 1806 400; settle 2; swipe 1000 1806 80 1806 400; settle 2
 tap_text "Supplies and presets" >/dev/null 2>&1; settle 4; shot supplies_shelves
 dump supplies; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -40
 tap_text "=Packs" >/dev/null 2>&1; settle 3; shot supplies_packs

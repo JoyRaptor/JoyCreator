@@ -183,6 +183,7 @@ final class TlColourDialog {
         });
         quiet[0] = false;
         paint.run();
+        com.fadcam.ui.faditor.util.HoverLabels.watch(d);
         d.show();
     }
 

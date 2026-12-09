@@ -186,6 +186,7 @@ public final class JoyDialog extends AlertDialog {
     @Override
     protected void onStart() {
         super.onStart();
+        com.fadcam.ui.faditor.util.HoverLabels.watch(this);   // a plain dialog is its own window: label its buttons
         if (stage == null) return;
         JoyDialogCard card = stage.card();
         // The card pops: from 82% with a little overshoot.

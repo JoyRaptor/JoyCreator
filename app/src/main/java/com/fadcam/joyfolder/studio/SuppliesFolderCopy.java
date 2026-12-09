@@ -155,6 +155,7 @@ public final class SuppliesFolderCopy {
             if (jf != null) {
                 // FILE-b: finished TextLab exports kept in the app while the folder was out of reach come home
                 StrandedCopy.copyForward(jf, textLabExportsDir(app), com.fadcam.joyfolder.Placement.What.EXPORT, "export");
+                back += syncCaptionStyles(app, jf);   // FILE-b: saved caption styles
             }
         } catch (Throwable t) {
             FLog.w(TAG, "Stranded exports not copied into the folder this time", t);

@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 914 points**
+**Total open: 902 points**
 
 | Wing | Points |
 |---|---|
@@ -33,11 +33,11 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Library/files/safety | 45 |
 | App-wide UI | 57 |
 | Play build | 10 |
-| Wave 1 (owner picks, after the current list) | 225 |
-| **Total** | **914** |
+| Wave 1 (owner picks, after the current list) | 213 |
+| **Total** | **902** |
 
 **Owner (needs the owner): 78 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 836.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 824.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -358,7 +358,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (225)
+## Wave 1 (213)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -372,8 +372,8 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P003 | Studio: Automatic lip sync. A character's mouth moves to a voice track by itself. | 8 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P003 | worker |
 | W1-P005 | Studio: Luma key. Cut out the bright or dark parts of a clip (like the green-screen tool, but by brightness). | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P005 | worker |
 | W1-P007 | Studio: Any knob follows any object. Link any setting to another object's movement or size, e.g. a glow grows as a title moves (Studio and VisLab). | 8 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P007 | worker |
-| W1-P008 | Studio: One slider style everywhere. Every drawer uses the same slider row (icon, name, slider, value, key), with a ghost of the start value and snaps at 0/45/90. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P008 | worker |
-| W1-P009 | Studio: Double-tap closes any drawer. Double-tapping again closes whichever drawer a double-tap opened, everywhere, not only audio. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P009 | worker |
+| W1-P008 | Studio: One slider style everywhere. Built 12-09 (start ghost, magnets, fine drag in every drawer; FX icon column), cloud 196/196; Note 9 look owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P008 | worker |
+| W1-P009 | Studio: Double-tap closes any drawer. Built 12-09 (picture double-tap again closes it for image, text, sprite, visualiser, PiP, captions), cloud-tested; Note 9 check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P009 | worker |
 | W1-P012 | Studio: Fade or trim many clips at once. Select several clips and fade or trim them together by the same amount, as one undo. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P012 | worker |
 | W1-P013 | Studio: Playhead rework. The playhead behaves like KineMaster's: bookmarks light it up, smoother scrubbing, a 10-point checklist. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P013 | worker |
 | W1-P014 | Studio: A serious audio editor. Start from sound alone: an audio spine, audio lanes in their own colour on the mini-map, tools for audio-first people. | 13 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P014 | worker |
@@ -383,9 +383,9 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P020 | Studio: Sound mixer: effects per object, routing, stems. A proper mixer: effects on each sound, send sounds to groups, and export separate stems. | 8 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P020 | worker |
 | W1-P021 | Studio: Cleaned-up audio keeps your cuts lined up. After a clean-up, undo or revert, every cut and transcript word stays exactly where it was. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P021 | worker |
 | W1-P022 | Studio: Same landing feel for trims and moves. The drop-in 'wait, then land' feel used for dropping clips also applies to trimming, reordering and moving lanes. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P022 | worker |
-| W1-P023 | Studio: AI-made slide object (parked). An AI-designed slide you drop on the timeline and key like any object; parked, may be covered by caption layers. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P023 | worker |
-| W1-P024 | Studio: Media browser pin. Pin favourite folders or files in the app's media browser. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P024 | worker |
-| W1-P025 | Studio: Custom visualisers from web code. Make your own visualiser from HTML or video templates (may be replaced by VisLab parts; keep or close). | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P025 | worker |
+| W1-P023 | Studio: AI-made slide object. Built 12-09 (import sheet "Place it as" > object on top, validated EditScript, one undo); Note 9 check owed. SlideDeck spec not built. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P023 | worker |
+| W1-P024 | Studio: Media browser pin. Built 12-09 (folder star + chips, file pin badges sort first), cloud-tested; Note 9 check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P024 | worker |
+| W1-P006 | Studio: AI suggestions for sound clips. Built 12-09 (narrative proposal recuts a sound clip via RECUT_AUDIO_CLIP), cloud-tested; a real-transcript try owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P006 | worker |
 | W1-P026 | JoyBrush: Puppet and character boards. Pin a drawing as a puppet, test the rig, export it as an avatar, and keep a character board of expressions and mouths. | 13 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P026 | worker |
 | W1-P027 | JoyBrush: Edit a Studio frame or picture in JoyBrush. Open a video frame or picture from Studio in JoyBrush, paint on it, and send it back. | 8 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P027 | worker |
 | W1-P028 | JoyBrush: More export formats. Export drawings as JPEG or WebP too, and choose what goes to Studio. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P028 | worker |
@@ -497,3 +497,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-09 ANI-e Studio Add asset's Sprite row opens the Sprites palette (test Fold, today's main): -2; Wave 1 subtotal re-added by script (rows sum 238, the table said 240; total unchanged)
 - 2026-12-09 W1-P092 pack manager (cover, contents, size, Update from a file, empty state) -5, PACK-c help topic in on-screen words and "Brushes: 1" confirmed -1, W1-P091 storage ring in palette colours with spoken numbers -2: cloud emulator run 48385039485 + host tests (not phone-seen); HYG3-b tracked debug logs removed, two root pictures moved to tasks/archive/root-pictures/: -1
 - 2026-12-09 W1-P082 project tags (hold a project > Add tags; tag chips filter the Library; Tags.json at the top of the folder, hand-editable): cloud emulator runs 48398312771 + 48401662614 seen, 69 host checks with six planted faults: -3. W1-P085 presets shelf built on the same branch, not yet seen on a screen: stays open
+- 2026-12-09 Studio wave 1 UI built and landed (51d571cd2), cloud studio suite 196/196, each row left at 1 for its Note 9 check: W1-P008 5 -> 1, W1-P009 2 -> 1, W1-P023 5 -> 1, W1-P024 2 -> 1: -10; W1-P025 closed as superseded (VisLab parts build visualisers; web-code slides now drop on as objects via P023): -3; W1-P006 picked from the unwaved Studio ideas, built, a real-transcript try owed: +1

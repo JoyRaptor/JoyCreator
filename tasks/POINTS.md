@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 955 points**
+**Total open: 953 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 69 |
+| Studio | 67 |
 | JoyBrush | 214 |
 | VisLab | 26 |
 | TextLab | 35 |
@@ -34,21 +34,22 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 55 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 240 |
-| **Total** | **956** |
+| **Total** | **953** |
 
-**Owner (needs the owner): 77 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 878.
+**Owner (needs the owner): 78 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 875.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (69)
+## Studio (67)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | STU-1f | Owner listens to the ducked export of "Restore video test": does the music dip under the voice and come back | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1g | Text with a per-letter Neon flicker entrance: at the clip start the paused preview draws the whole text, the export draws the entrance (Note 9 12-09); decide which is right and make them agree | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
-| STU-1h | Built-in transition types drew their shader with every setting at 0 (Fade White exported as a Crossfade; Radial hard-edged) and Fade Black never went through black; fix e1b227bf6 on `claude/stu-land-20261208`, Note 9 pass owed | 3 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
-| STU-1c | Phone pass over every transition type, the 47 shader ones included | 2 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
+| STU-1m | Push and Wipe (all four directions) squeeze the whole picture into the moving strip rather than sliding it / revealing it in place (Note 9 exports 12-09; the original author meant it, "sampled to fill"). Owner: keep the squeeze, or add a true slide and reveal beside it | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
+| STU-1n | An export whose process dies (Kaleidoscope did, 12-09) leaves "Exporting... 33%" and the Library's Exporting pill up forever; it should say the export failed and offer to try again | 2 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
+| STU-1o | After removing a transition the editor's total read 00:05 while the project is 0:06 (Library, after reopening); the total looks stale until reopen (Note 9 12-09, seen once) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-1d | Rest of the STU-C6 phone checks | 2 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-1e | Check whether mesh warp is shown to users (restored plan, unchecked) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-2 | Joybot title slide: Undo / Redo keeps the preview right; volume or colour undo leaves the playhead | 2 | [STU-2](jobs/STU-2_slide_preview_after_undo.md) | worker |
@@ -59,7 +60,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-4c | Check `OverlayNavUtil.dismiss` (Library to Trash close path) still pops the wrong level | 1 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
 | STU-4d | Sprite warp net attached to its sprite: Note 9 look of the 12-04 fix | 1 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
 | STU-4e | Wide screen with many tracks: the timeline fills the window and pushes the tool row off the bottom (Note 9 wm size, 12-08) | 2 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
-| STU-5a | Phone checks: preview timing, snapping, ripple line, picture-only length | 2 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
+| STU-5a | Phone checks left: preview timing, snapping feel, and the moved text block redrawing at once after a drag trim (1f53ecd19; ripple line and picture-only length proved on the Tab S8 12-09) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5c | Time-authority edge cases (D9 rounding, D11, E5) | 3 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5d | Paths and text on a path: switch on and finish after the owner's picks | 5 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5e | Export speed: the one-pass GPU stage ("one tap, fast") | 8 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
@@ -480,3 +481,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-09 STU-5i paused dissolve now mixed inside the GL chain, before the layers above (emulator 64.55% -> 1.24%), and STU-5j paused PiP shows its exact frame (18.31% -> 1.69%); Studio CI 184/184: -4
 - 2026-12-09 STU-5k shader transitions likely skip the adjustment layers the same way (found by STU-5i): +2
 - 12-09 cloud-verify: CJ-6 (SpriteLab key eyedropper after a swap) proved on the test Fold, -1.
+- 2026-12-09 STU-1h built-in transition types (settings at 0, Fade Black/White dips) proved on the Note 9 (e1b227bf6): -3; STU-1c every transition type exported on the Note 9, 9 built-in + 36 shader: -2
+- 2026-12-09 found on that pass and fixed, Note 9 proved: STU-1k Kaleidoscope export aborted the export process (byte-order mark in its shader; 4df1eebdd) +2 -2; STU-1l Push/Wipe Up and Down entered from the wrong edge (4df1eebdd) +1 -1
+- 2026-12-09 STU-1j found on the Tab S8 and fixed: a drag trim never rippled (no Moved/Left line, Undo then shifted the text) (6491e3af2) +2 -2; STU-5a ripple line and picture-only length proved on the Tab S8: 2 -> 1: -1
+- 2026-12-09 new: STU-1m owner pick, Push/Wipe squeeze or slide: +1; STU-1n a dead export process leaves "Exporting" up forever: +2; STU-1o editor total stale after removing a transition: +1

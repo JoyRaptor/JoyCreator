@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 932 points**
+**Total open: 930 points**
 
 | Wing | Points |
 |---|---|
@@ -29,15 +29,15 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 73 |
 | Joybot | 84 |
 | Lobby/first-run | 39 |
-| FadCam freedom | 53 |
+| FadCam freedom | 51 |
 | Library/files/safety | 47 |
 | App-wide UI | 57 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 235 |
-| **Total** | **932** |
+| **Total** | **930** |
 
 **Owner (needs the owner): 78 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 854.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 852.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -278,7 +278,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Video-less project: preview vs export size | 2 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (53)
+## FadCam freedom (51)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -288,7 +288,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FR1-g | Licence position: letter to the FadCam author, trademark search | 2 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
 | FR1-h | Classic Records / Trash / Studio list stay as FadCam-looking compare copies behind the Classic rows: restyle or retire them? | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | owner |
 | FR1-j | Recently deleted already had its own lock (TrashLock) but asked again right after the Library was unlocked: it now keeps the same one-unlock-per-session rule (built 12-09); phone check | 1 | [REB-REC](jobs/REB-REC_records_and_player_rebuild.md) | worker |
-| FR1-k | The app-lock PIN dialog showed FadCam's "FADSEC Lab" logo, red-eyed mascot and red dots (`screens/free1-20261208/lock_20_pin.png`): now the lobby's neon wordmark and shared cyan/greys (built 12-09, 090da75a7); phone look | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-l | Icon pickers still offered two FadCam icons: Minimal (FadCam's red-eyed mascot, home-screen name "FadCam") and Alternative (FadCam's detective-camera logo); four launcher entries were named "FadCam" / "FadCam ++". Retired and renamed 12-09 (AppIconChoicesTest 23/23, fails on the old code); picker seen on a phone | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR2-a | S1: confirm the permanent app id `cc.joycreator.app` | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | FR2-b | Remaining recording-fallback names; old-folder mover proven on the Play app | 3 | [FREE-2](jobs/FREE-2_names_and_ids.md) | worker |
@@ -340,7 +339,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | UI1-c | Home recorder landscape layout: storage card fixed 12-09; built 12-09 (f0cb6ab83): the When-to-record pills share a narrow card and wrap instead of running off ("On m"), the start button wraps long words instead of cutting their front, the camera title hyphenates (`tab_g10_capture_screen_german.png` was the fault). Tablet look queued, German look owed | 3 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | worker |
 | UI1-d | About "View source" link call | 1 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | owner |
 | UI1-g | More German leftovers (Tab S8 12-09). Built 12-09 (e7997c5a9): Lobby pictures / Sharp / Hand-off rows translated in all 12 languages, French security strings, German Privacy Black Screen, Watermark preview date in the app's language. Still: the Security screen and Tab Lock sheet showed English on the tablet although German strings exist (does that screen ignore the app language?), and the theme name shows its raw id (`SettingsStatus.java:149`) | 2 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | worker |
-| UI1-h | A grey dim stays over the screen after the app-lock dialogs close | 1 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | worker |
+| UI1-h | A grey dim stays over the screen after the app-lock dialogs close (not seen on the 12-09 queue run: Library black after unlocking, top-strip brightness 7/255; once more before closing) | 1 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | worker |
 | STY-a | Owner's call on the Joybot-thumb switch | 1 | [STYLE-1](jobs/STYLE-1_tickbox_and_palette.md) | owner |
 | STY-b | JoyBrush board and selection colours; Avatar leftovers; Note 9 look | 3 | [STYLE-1](jobs/STYLE-1_tickbox_and_palette.md) | worker |
 | HOV-a | Note 9 long-press label sample in each room; real mouse / S Pen hover | 2 | [HOVER-1](jobs/HOVER-1_hover_labels.md) | worker |
@@ -496,3 +495,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 12-09 W1-P018 (Send a problem report from the phone: Send button on the export-failure details, share sheet, nothing uploaded), -3. Built and landed a64973415, Play bundle compiles in the cloud; phone check of the dialog owed after the rush (needs a failing export).
 - 2026-12-09 TWN-b tick box on the frame menu row (shared kit, emulator check), TWN-c Play-all export carries tweens (cloud green), TWN-d agent proof: -7
 - 2026-12-09 FACE1-b one-sided smile, FACE1-c From video on the face stage, FACE1-d Studio Record in passes: built and PC-proven (checks + plants + pilot parity), phone check left on each: 3 -> 1 each, -6; SHR-b one-ear tilt cause fixed (failing-first plant), real shrug left: 3 -> 1, -2
+- 2026-12-09 FR1-k PIN dialog in the Joy Creator look seen on the Tab S8 (queue 40-free1ui1, 05_library_pin_dialog): -2; UI1-c first fit broke words mid-word in the tablet's narrow card (Alw/ays), pills now stack (5af68bd72), re-queued with FR1-j (the first run tapped the sort button, not Recently deleted)

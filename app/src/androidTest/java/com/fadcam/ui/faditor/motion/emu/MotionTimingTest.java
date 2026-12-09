@@ -130,11 +130,66 @@ public final class MotionTimingTest {
                                 : plan.trail().program() + "-tap program, " + plan.taps().size() + " taps"));
             }
             pass.release();
+            previewVariants(cases, source);
         } finally {
             EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT);
             EGL14.eglDestroySurface(display, surface);
             EGL14.eglDestroyContext(display, context);
             EGL14.eglTerminate(display);
+        }
+    }
+
+    /**
+     * STU-7i experiment: the live preview's cost against the 5 ms added-cost gate, at this test's frame and at the
+     * gate's 720p (the picture scaled with the frame), with the exact light curves or gamma 2 (no pow per tap), at
+     * 24 or 16 taps. One log line per variant and case: "variant WxH fast=.. taps=.. <case> median .. p90 ..".
+     */
+    private static void previewVariants(Case[] cases, int source) throws Exception {
+        int[][] frames = {{W, H}, {720, 1280}};
+        for (int[] fr : frames) {
+            int w = fr[0], h = fr[1];
+            double k = w / (double) W;
+            Bitmap back = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            back.eraseColor(Color.DKGRAY);
+            int backdrop = texture(back);
+            int target = texture(Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888));
+            int[] f = new int[1];
+            GLES20.glGenFramebuffers(1, f, 0);
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, f[0]);
+            GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0,
+                    GLES20.GL_TEXTURE_2D, target, 0);
+            GLES20.glViewport(0, 0, w, h);
+            for (boolean fast : new boolean[] {false, true}) {
+                RigidTextureShutterPass pass = new RigidTextureShutterPass(RigidTextureShutterPass.Source.PICTURE, fast);
+                for (int taps : new int[] {24, 16}) {
+                    for (Case c : cases) {
+                        if (!c.name().startsWith("PREVIEW")) continue;
+                        ItemMotionSampler scaled = t -> {
+                            ItemMotionSampler.Affine a = c.sampler().at(t);
+                            return new ItemMotionSampler.Affine(a.xx() * k, a.xy() * k, a.yx() * k, a.yy() * k,
+                                    a.tx() * k, a.ty() * k);
+                        };
+                        RigidShutterPlan plan = RigidTextureShutterPass.planPreview(c.controls(), scaled, NOW, PERIOD,
+                                MotionBreaks.none(), w, h, taps);
+                        if (plan == null) continue;
+                        for (int i = 0; i < 5; i++) pass.draw(source, w, h, plan, backdrop, 1f);
+                        GLES20.glFinish();
+                        long[] ns = new long[RUNS];
+                        for (int i = 0; i < RUNS; i++) {
+                            long t0 = SystemClock.elapsedRealtimeNanos();
+                            pass.draw(source, w, h, plan, backdrop, 1f);
+                            GLES20.glFinish();
+                            ns[i] = SystemClock.elapsedRealtimeNanos() - t0;
+                        }
+                        java.util.Arrays.sort(ns);
+                        MotionEmu.log(String.format(java.util.Locale.ROOT,
+                                "variant %dx%d fast=%b taps=%d %-26s median %6.2f ms  p90 %6.2f ms  (%s)",
+                                w, h, fast, taps, c.name(), ns[RUNS / 2] / 1e6, ns[RUNS * 9 / 10] / 1e6,
+                                plan.trail() == null ? "camera" : plan.trail().program() + "-tap program"));
+                    }
+                }
+                pass.release();
+            }
         }
     }
 

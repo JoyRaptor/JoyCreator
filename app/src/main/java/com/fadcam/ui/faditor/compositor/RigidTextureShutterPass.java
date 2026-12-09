@@ -56,6 +56,15 @@ public final class RigidTextureShutterPass {
                 previewSmearTaps(controls));
     }
 
+    /** {@link #planPreview} with a given tap budget (the STU-7i timing experiment compares budgets). */
+    public static RigidShutterPlan planPreview(MotionShutter.Controls controls, ItemMotionSampler sampler,
+                                               long timeUs, long periodUs, MotionBreaks breaks,
+                                               int width, int height, int previewTaps) {
+        int reserve = controls == null ? 0 : PREVIEW_TAPS - previewSmearTaps(controls);
+        return plan(controls, sampler, timeUs, periodUs, breaks, MotionBreaks.none(), width, height,
+                Math.max(2, previewTaps - reserve));
+    }
+
     /** {@link #PREVIEW_TAPS} less what Both's copies and Mix's sharp tap need. */
     static int previewSmearTaps(MotionShutter.Controls controls) {
         if (controls == null) return PREVIEW_TAPS;
@@ -104,12 +113,19 @@ public final class RigidTextureShutterPass {
     private final float[][] trailRows = new float[RigidShutterPlan.MAX_TAPS * 2][4];
     private final boolean overlay;
     private final boolean pip;
+    /** Smooth programs convert light with x*x and sqrt instead of the exact curve (STU-7i experiment). */
+    private final boolean fastTransfer;
     private final float[] frame;
     private final float[] bounds = new float[4];
     private final float[][] rows = new float[SAMPLE_COUNT * 2][4];
 
     public RigidTextureShutterPass(Source source) throws GlUtil.GlException {
+        this(source, false);
+    }
+
+    public RigidTextureShutterPass(Source source, boolean fastTransfer) throws GlUtil.GlException {
         this.source = source;
+        this.fastTransfer = fastTransfer;
         pip = source == Source.PIP;
         overlay = !pip && source != Source.SPINE;
         frame = new float[overlay || pip ? 3 : 2];
@@ -172,7 +188,7 @@ public final class RigidTextureShutterPass {
         int n = trail.program();
         GlProgram p = trailPrograms.get(n);
         if (p == null) {
-            p = new GlProgram(VERTEX_SHADER, fragmentShader(source, n));
+            p = new GlProgram(VERTEX_SHADER, fragmentShader(source, n, fastTransfer));
             p.setBufferAttribute("aFramePosition", GlUtil.getNormalizedCoordinateBounds(), 4);
             float[] identity = GlUtil.create4x4IdentityMatrix();
             p.setFloatsUniform("uTransformationMatrix", identity);
@@ -224,7 +240,12 @@ public final class RigidTextureShutterPass {
 
     /** {@code taps} 0 = the camera shutter program; else the smooth program with that many taps. */
     static String fragmentShader(Source kind, int taps) {
+        return fragmentShader(kind, taps, false);
+    }
+
+    static String fragmentShader(Source kind, int taps, boolean fastTransfer) {
         String shader = fragmentShaderText(kind, taps);
+        if (fastTransfer && taps > 0) shader = withFastTransfer(shader);
         return taps == 0 ? shader : withSoftSampler(shader);
     }
 
@@ -266,6 +287,17 @@ public final class RigidTextureShutterPass {
                 }
                 """;
         return shader.substring(0, end) + soft + arc + shader.substring(end);
+    }
+
+    /** Swaps the exact transfer curves for gamma 2 (x*x in, sqrt out): no pow per tap. */
+    static String withFastTransfer(String shader) {
+        int a = shader.indexOf("vec3 toLinear(vec3 rgb) {");
+        int b = shader.indexOf("vec4 samplePose(");
+        if (a < 0 || b < a) throw new IllegalStateException("transfer curves not found");
+        return shader.substring(0, a)
+                + "vec3 toLinear(vec3 rgb) { return rgb * rgb; }\n"
+                + "vec3 toSdr(vec3 rgb) { return sqrt(rgb); }\n"
+                + shader.substring(b);
     }
 
     private static String fragmentShaderText(Source kind, int taps) {

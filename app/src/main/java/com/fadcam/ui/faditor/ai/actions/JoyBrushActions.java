@@ -84,12 +84,14 @@ final class JoyBrushActions {
                         + " \"ngon cx,cy r sides\" (regular polygon, a corner on top), \"arc cx,cy r start end\" (degrees clockwise"
                         + " from 3 o'clock); star/ngon/arc stay round on any page (r is percent of the page width). \"svg <path data>\""
                         + " takes SVG path commands M L H V C S Q T A Z (upper absolute, lower relative) in a 0-100 box over the"
-                        + " page; each M part becomes its own stroke. Draw a logo in a few clean shapes, then joybrush_select to"
-                        + " recolour, scale or group them. Set the colour first with joybrush_brush; a line brush keeps edges crisp.")
+                        + " page; each M part becomes its own stroke. For a logo or anything to keep reshaping, pass lines=true:"
+                        + " the strokes are kept as editable lines (a line brush must be in hand; it says so if not), then"
+                        + " joybrush_select can recolour, scale or group them. Set the colour first with joybrush_brush.")
                 .wing("APP", FAMILY).effect(Effect.EDIT)
                 .where("Joy Brush › the canvas")
                 .param("shapes", Type.STRING_LIST, true, "Lines like \"circle 50,50 20\" or \"line 10,10 90,10\"")
                 .text("layer", false, "Layer to paint on (number or name) instead of the current one")
+                .flag("lines", false, "Keep the strokes as editable lines (logos, shapes to reshape later)")
                 .build(), JoyBrushActions::draw);
 
         // BOT4-b (12-09): the rest of the top bar, by voice or by the connected AI.
@@ -214,7 +216,8 @@ final class JoyBrushActions {
     private static ActionResult draw(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
         List<String> shapes = a.list("shapes");
         if (shapes.isEmpty()) throw new ActionError("Give shapes like \"circle 50,50 20\".");
-        return run(() -> JoybotHands.draw(shapes, a.str("layer"), token()));
+        boolean lines = Boolean.TRUE.equals(a.bool("lines"));
+        return run(() -> JoybotHands.draw(shapes, a.str("layer"), lines, token()));
     }
 
     @NonNull

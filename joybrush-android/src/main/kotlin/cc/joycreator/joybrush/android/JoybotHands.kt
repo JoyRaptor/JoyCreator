@@ -52,6 +52,8 @@ interface JoybotEnv {
     fun newLineId(): String = UUID.randomUUID().toString()
     /** "Make editable lines" on the paint inside [loop] (document px); false when Select isn't ready. [report] answers later. */
     fun traceToLines(loop: List<cc.joycreator.joybrush.core.shape.Pt>, keepPaint: Boolean, report: (String, Boolean) -> Unit): Boolean = false
+    /** Whether the brush in hand can keep its strokes as editable lines (its "Editable lines" switch can be on). */
+    fun brushCanMakeLines(): Boolean = false
 }
 
 /** Joybot said something the person's screen could not do; [message] is the sentence to say back. */
@@ -133,7 +135,19 @@ object JoybotHands {
 
     /** Shapes, one per line: "line 10,10 90,90", "rect x,y w,h", "ellipse cx,cy rx,ry", "polyline x,y x,y …", "polygon …". Percent of the page. */
     @JvmStatic @Throws(HandsException::class)
-    fun draw(shapes: List<String>, layer: String?, token: String?): String = onUi(token) { e -> drawShapes(e, shapes, layer) }
+    fun draw(shapes: List<String>, layer: String?, token: String?): String = draw(shapes, layer, false, token)
+
+    /** [asLines]: keep the strokes as editable lines (P111), whatever the brush's own switch says; refused when the brush can't. */
+    @JvmStatic @Throws(HandsException::class)
+    fun draw(shapes: List<String>, layer: String?, asLines: Boolean, token: String?): String = onUi(token) { e ->
+        val c = e.canvas
+        if (!asLines || c.editableLines) return@onUi drawShapes(e, shapes, layer)
+        if (!e.brushCanMakeLines()) {
+            throw HandsException("The brush in hand paints pixels and can't make editable lines. Pick a line brush first (joybrush_brush), then draw again.")
+        }
+        c.editableLines = true
+        try { drawShapes(e, shapes, layer) + " They are editable lines." } finally { c.editableLines = false }
+    }
 
     /**
      * Undo or Redo [steps] presses (1-20), each the top bar's own button, waiting for each to settle. Stops early when there is

@@ -126,9 +126,25 @@ call("joybrush_describe", name="describe_end")
 # 3b. P111: a vector logo on its own layer, with the line brush still in hand: star, hexagon, arc and a two-part SVG path
 time.sleep(32)
 call("joybrush_layers", {"lines": ["add Logo"]}, expect="Logo", name="logo_layer")
-call("joybrush_draw", {"shapes": ["star 50,40 18 5 0.45", "ngon 50,40 26 6", "arc 50,40 32 200 340",
-                                  "svg M 30 75 C 40 65 60 65 70 75 M 35 82 L 65 82"]},
-     expect="Drew 5 strokes", name="logo_drawn")
+LOGO = ["star 50,40 18 5 0.45", "ngon 50,40 26 6", "arc 50,40 32 200 340",
+        "svg M 30 75 C 40 65 60 65 70 75 M 35 82 L 65 82"]
+# a brush that paints pixels must refuse lines=true in words; try the line-ish brushes until one makes editable lines
+brushes = []
+for want in ["Ink", "Liner", "Pen", "Marker", "Pencil", "Line"]:
+    for m in re.finditer(r"([A-Z][\w' -]*" + want + r"[\w' -]*)", listing):
+        b = m.group(1).strip()
+        if b not in brushes: brushes.append(b)
+drew = False
+refused_honestly = False
+for b in brushes[:8]:
+    call("joybrush_brush", {"brush": b}, name="logo_brush")
+    ans = call("joybrush_draw", {"shapes": LOGO, "lines": True}, name="logo_try")
+    if "Drew 5 strokes" in ans and "editable lines." in ans:
+        print("logo drawn as editable lines with", b); drew = True; break
+    if "can't make editable lines" in ans: refused_honestly = True; continue
+    print("logo draw answered neither lines nor the honest refusal:", ans[:200]); break
+results.append(("PASS" if drew else "FAIL") + f" logo drawn as editable lines (brushes tried: {brushes[:8]})")
+if refused_honestly: results.append("PASS a pixel brush refused lines=true in words")
 call("joybrush_draw", {"shapes": ["svg M 10 10 L 20"]}, expect="missing a number", name="logo_bad_path")
 call("joybrush_select", {"lines": ["last 9"]}, expect="newest 5 lines", name="logo_lines")
 call("joybrush_select", {"lines": ["recolour #00B3C7", "group", "none"]}, name="logo_recolour")

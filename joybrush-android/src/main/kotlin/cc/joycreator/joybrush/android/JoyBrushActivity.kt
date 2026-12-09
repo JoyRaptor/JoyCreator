@@ -2384,6 +2384,7 @@ class JoyBrushActivity : Activity() {
             val s = selection ?: return false
             s.traceToLines(loop, keepPaint, report); return true
         }
+        override fun brushCanMakeLines(): Boolean = BrushLinePreferences.canSwitch(canvas.preset)
     }
 
     private fun updateAnimationLayerMarkers() {

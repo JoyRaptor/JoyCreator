@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 854 points**
+**Total open: 852 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 61 |
+| Studio | 59 |
 | JoyBrush | 202 |
 | VisLab | 26 |
 | TextLab | 22 |
@@ -34,22 +34,21 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 57 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 192 |
-| **Total** | **854** |
+| **Total** | **852** |
 
 **Owner (needs the owner): 79 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 811.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 773.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (61)
+## Studio (59)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | STU-1f | Owner listens to the ducked export of "Restore video test": does the music dip under the voice and come back | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1g | Text with a per-letter Neon flicker entrance: at the clip start the paused preview draws the whole text, the export draws the entrance (Note 9 12-09); decide which is right and make them agree | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-1m | Push and Wipe (all four directions) squeeze the whole picture into the moving strip rather than sliding it / revealing it in place (Note 9 exports 12-09; the original author meant it, "sampled to fill"). Owner: keep the squeeze, or add a true slide and reveal beside it | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
-| STU-1n | An export whose process dies (Kaleidoscope did, 12-09) leaves "Exporting... 33%" and the Library's Exporting pill up forever; it should say the export failed and offer to try again | 2 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
-| STU-1o | After removing a transition the editor's total read 00:05 while the project is 0:06 (Library, after reopening); the total looks stale until reopen (Note 9 12-09, seen once) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
+| STU-1p | Owed after the rush: Note 9 look of STU-1n/1o (kill the export process mid-export: editor says it did not finish with Retry, the Library pill says "Export did not finish"; remove a transition and the total follows) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-1d | Rest of the STU-C6 phone checks | 2 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-1e | Check whether mesh warp is shown to users (restored plan, unchecked) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-2 | Joybot title slide: Undo / Redo keeps the preview right; volume or colour undo leaves the playhead | 2 | [STU-2](jobs/STU-2_slide_preview_after_undo.md) | worker |
@@ -494,3 +493,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-09 W1-P021 cleaned-up audio keeps cuts lined up: Reduce noise / Fix audio played every word and cut 25 ms late (afftdn's 1200-sample delay never taken out; Studio Voice already did); BakedAudioCache aligns it, bake version bumped; real FFmpeg bakes 16/30 fail -> 32/32, worst 0.13 ms; Undo/Revert were already exact (9cc2af388; phone check owed after the rush; projects cleaned before keep their old file until cleaned again): -3
 - 2026-12-09 W1-P057 Send as GIF added beside the big clip preview (cloud emulator 7/7: 240 px, loops, ping-pong holds as frame delays); points stay for the Note 9 look of the preview: 0
 - 2026-12-09 DR2-e search palette (swipe down or magnifier: rooms, settings, your work, actions) and hold-to-fan floor words landed, live strip now hears AI and transcribe: cloud emulator runs 48389485659 + 48412910091 (palette rows readable over a dimmed lobby), 57 host checks with planted faults: -6; 2 left for the strip pills and a real phone
+- 2026-12-09 STU-1n a dead export process now reads "did not finish" with Retry in the editor and on the Library pill (ExportDeathTest, fails first): -2; STU-1o transition add/remove/change and undo/redo refresh the editor's total (TransitionTotalTest, fails first): -1; STU-1p their Note 9 look, owed after the rush: +1

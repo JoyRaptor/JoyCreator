@@ -18111,9 +18111,20 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 getString(R.string.studio_trim_edge_end)};
         StudioDialog.builder(this)
                 .setTitle(getString(R.string.studio_trim_selected_title, items.size()))
-                .setItems(edges, (d, w) -> applyBatchTrim(items, w == 0
-                        ? com.fadcam.ui.faditor.layers.BatchTrim.Edge.START
-                        : com.fadcam.ui.faditor.layers.BatchTrim.Edge.END))
+                .setItems(edges, (d, w) -> {
+                    final com.fadcam.ui.faditor.layers.BatchTrim.Edge edge = w == 0
+                            ? com.fadcam.ui.faditor.layers.BatchTrim.Edge.START
+                            : com.fadcam.ui.faditor.layers.BatchTrim.Edge.END;
+                    // W1-P012: at the playhead (STU-F4), or every object by the same amount.
+                    final long[] amounts = {-1L, 250L, 500L, 1000L, 2000L};
+                    final CharSequence[] names = {getString(R.string.studio_trim_at_playhead),
+                            "0.25 s", "0.5 s", "1 s", "2 s"};
+                    StudioDialog.builder(this)
+                            .setTitle(edges[w])
+                            .setItems(names, (d2, w2) -> applyBatchTrim(items, edge, amounts[w2]))
+                            .setNegativeButton(R.string.studio_ui_cancel, null)
+                            .show();
+                })
                 .setNegativeButton(R.string.studio_ui_cancel, null)
                 .show();
     }
@@ -18145,7 +18156,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
 
     private void applyBatchTrim(@NonNull java.util.List<
             com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit> items,
-            @NonNull com.fadcam.ui.faditor.layers.BatchTrim.Edge edge) {
+            @NonNull com.fadcam.ui.faditor.layers.BatchTrim.Edge edge, long amountMs) {
         if (project == null) return;
         final long totalMs = project.getTimeline().getTotalDurationMs();
         final long playhead = Math.max(0, lastPlayheadAbsoluteMs);
@@ -18170,9 +18181,12 @@ public class FaditorEditorActivity extends AppCompatActivity {
             en[i] = trimEndOf(targets.get(i));
         }
         final java.util.List<com.fadcam.ui.faditor.layers.BatchTrim.Change> plan =
-                com.fadcam.ui.faditor.layers.BatchTrim.plan(st, en, playhead, edge);
+                amountMs < 0
+                ? com.fadcam.ui.faditor.layers.BatchTrim.plan(st, en, playhead, edge)
+                : com.fadcam.ui.faditor.layers.BatchTrim.planBy(st, en, amountMs, edge);
         if (!com.fadcam.ui.faditor.layers.BatchTrim.anyChanged(plan)) {
-            JoyToast.warn(this, R.string.studio_trim_none_under_playhead, Toast.LENGTH_SHORT).show();
+            JoyToast.warn(this, amountMs < 0 ? R.string.studio_trim_none_under_playhead
+                    : R.string.studio_trim_all_too_short, Toast.LENGTH_SHORT).show();
             return;
         }
         final Runnable redo = () -> {
@@ -18202,12 +18216,17 @@ public class FaditorEditorActivity extends AppCompatActivity {
             @NonNull com.fadcam.ui.faditor.layers.BatchFade.Side side, long fadeMs) {
         if (project == null) return;
         final long totalMs = project.getTimeline().getTotalDurationMs();
+        if (editorTimeline == null) return;
+        // W1-P012: every kind the timeline can fade (pictures, text, sprites, sounds, visualizers,
+        // video clips, caption spans) goes through the renderer's one per-kind routing table.
+        final com.fadcam.ui.faditor.layers.LayerRowRenderer rr = editorTimeline.getLayerRowRenderer();
+        if (rr == null) return;
         final java.util.List<com.fadcam.ui.faditor.layers.TimedItem> targets = new java.util.ArrayList<>();
         for (com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit h : items) {
             com.fadcam.ui.faditor.layers.TimedItem it = h.item;
-            if (it.isPayloadLocked()) continue;
-            if ((it.getTextOverlay() != null && it.getTextOverlay().isImage())
-                    || it.getSprite() != null || it.getAudioClip() != null) targets.add(it);
+            if (it.isPayloadLocked() || !rr.hasFadeHost(it)) continue;
+            if (it.getCaptionSpan() != null && it.getCaptionSpan().getBinding() == null) continue;
+            targets.add(it);
         }
         if (targets.isEmpty()) {
             JoyToast.warn(this, R.string.studio_fade_nothing_fits, Toast.LENGTH_SHORT).show();
@@ -18218,16 +18237,8 @@ public class FaditorEditorActivity extends AppCompatActivity {
         for (int i = 0; i < n; i++) {
             com.fadcam.ui.faditor.layers.TimedItem it = targets.get(i);
             dur[i] = it.getDisplayDurationMs(totalMs);
-            if (it.getAudioClip() != null) {
-                cin[i] = it.getAudioClip().getFadeInMs();
-                cout[i] = it.getAudioClip().getFadeOutMs();
-            } else if (it.getSprite() != null) {
-                cin[i] = it.getSprite().getFadeInMs();
-                cout[i] = it.getSprite().getFadeOutMs();
-            } else {
-                cin[i] = it.getTextOverlay().getImageFadeInMs();
-                cout[i] = it.getTextOverlay().getImageFadeOutMs();
-            }
+            cin[i] = rr.getFadeInMsForItem(it, totalMs);
+            cout[i] = rr.getFadeOutMsForItem(it, totalMs);
         }
         final java.util.List<com.fadcam.ui.faditor.layers.BatchFade.Change> plan =
                 com.fadcam.ui.faditor.layers.BatchFade.plan(dur, cin, cout, side, fadeMs);
@@ -18237,14 +18248,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         final Runnable redo = () -> {
             for (com.fadcam.ui.faditor.layers.BatchFade.Change c : plan) {
-                writeFade(targets.get(c.index), c.afterIn, c.afterOut, totalMs);
+                writeFade(rr, targets.get(c.index), c.afterIn, c.afterOut, totalMs);
             }
             refreshAfterMarqueeBatchDelete();
             scheduleAutoSave();
         };
         final Runnable undo = () -> {
             for (com.fadcam.ui.faditor.layers.BatchFade.Change c : plan) {
-                writeFade(targets.get(c.index), c.beforeIn, c.beforeOut, totalMs);
+                writeFade(rr, targets.get(c.index), c.beforeIn, c.beforeOut, totalMs);
             }
             refreshAfterMarqueeBatchDelete();
             scheduleAutoSave();
@@ -18255,18 +18266,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
         JoyToast.done(this, getString(R.string.studio_fade_done, n), Toast.LENGTH_SHORT).show();
     }
 
-    private static void writeFade(@NonNull com.fadcam.ui.faditor.layers.TimedItem it,
-            long in, long out, long totalMs) {
-        if (it.getAudioClip() != null) {
-            it.getAudioClip().setFadeInMs(in);
-            it.getAudioClip().setFadeOutMs(out);
-        } else if (it.getSprite() != null) {
-            it.getSprite().setFadeInMs(in);
-            it.getSprite().setFadeOutMs(out);
-        } else if (it.getTextOverlay() != null) {
-            it.getTextOverlay().setImageFadeInMs(in, totalMs);
-            it.getTextOverlay().setImageFadeOutMs(out, totalMs);
-        }
+    private static void writeFade(@NonNull com.fadcam.ui.faditor.layers.LayerRowRenderer rr,
+            @NonNull com.fadcam.ui.faditor.layers.TimedItem it, long in, long out, long totalMs) {
+        rr.setFadeInMsForItem(it, in, totalMs);
+        rr.setFadeOutMsForItem(it, out, totalMs);
     }
 
     private void confirmMarqueeBatchDelete(@NonNull java.util.List<

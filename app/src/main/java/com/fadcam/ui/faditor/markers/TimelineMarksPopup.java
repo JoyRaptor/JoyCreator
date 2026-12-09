@@ -128,6 +128,7 @@ public final class TimelineMarksPopup {
             if (scrollAnimator != null) scrollAnimator.cancel();
             editingId = null;
         });
+        com.fadcam.ui.faditor.util.HoverLabels.watch(popup);
         popup.showAtLocation(anchor, Gravity.CENTER, 0, 0);
         refresh();
         if (focusId != null) {
@@ -596,6 +597,7 @@ public final class TimelineMarksPopup {
             }
         });
         editorDialog = dialog;
+        com.fadcam.ui.faditor.util.HoverLabels.watch(dialog);
         dialog.show();
     }
 

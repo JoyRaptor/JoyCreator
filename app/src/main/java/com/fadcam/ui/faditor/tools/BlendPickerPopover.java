@@ -230,6 +230,7 @@ public final class BlendPickerPopover {
                 View.MeasureSpec.UNSPECIFIED);
         if (sheet.getMeasuredHeight() > maxH) pop.setHeight(maxH);
 
+        com.fadcam.ui.faditor.util.HoverLabels.watch(pop);
         if (centered) {
             pop.showAtLocation(anchor, Gravity.CENTER, 0, 0);
         } else {
@@ -276,6 +277,7 @@ public final class BlendPickerPopover {
         int[] loc = new int[2];
         anchor.getLocationInWindow(loc);
         int gap = Math.round(6 * d);
+        com.fadcam.ui.faditor.util.HoverLabels.watch(pop);
         if (loc[1] - h - gap > 0) {
             pop.showAsDropDown(anchor, 0, -(h + anchor.getHeight() + gap), gravity);
         } else {

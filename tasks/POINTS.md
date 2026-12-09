@@ -220,9 +220,10 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | CJ-5 | Phone check: Show-off loop with a voice meter (cloud run 47246415752) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
 | CJ-6 | Phone check: SpriteLab key eyedropper after reorder/nudge (cloud run 47178348122) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
 | CJ-7 | Phone check: Library sprite clip loops on its card (cloud run 47179100287) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
-| AVA-o | Motion with nothing taken shows only Ground and walking; the pilot shows the body's Your face / Breathing / Shrug / Turning chips and cards | 3 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-p | Stage side buttons differ from the pilot's (pilot: fit, grid, flip; phone: focus, spotlight, hand, pause/layers): decide each, match or keep | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
-| AVA-q | Side-by-side pass not yet done on menu, scenes, export, layers, arm/eye Set up and the Joybot sheet (fresh Note 9 shots vs PILOT_09-18); each gap becomes a row | 3 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
+| AVA-q | Side-by-side pass still owed on Layers, arm and eye Set up, the chair/new-scene sheet (menu, export, Joybot sheet, meadow scene done 12-09: menu and Joybot sheet match); each gap becomes a row | 3 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
+| AVA-r | Scene stage picture runs edge to edge under the side buttons; the pilot frames it with a 16 px margin and a green-edged SCENE panel below (PILOT_12 vs Note 9 10-scene-meadow) | 2 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
+| AVA-s | Export opens as a centred card; the pilot's is a bottom sheet with 'What goes' ticks for a scene (PILOT_13 vs 08-export; may be intended in the kit, decide) | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 
 ## Joybot (85)
 
@@ -403,3 +404,5 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 - 2026-12-09 STU-1g Neon flicker entrance differs between paused preview and export at the clip start: +1
 - 2026-12-09 ART-b Unibrush shelf previews all draw on the Note 9 (blank only on the emulator's software GPU): -2
 - 2026-12-09 Avatar parity pass 1 (Note 9 vs PILOT 02/04/05/06): +9 (AVA-n Arrange empty card, AVA-o, AVA-p, AVA-q); AVA-n fixed and proved on the Note 9 (Arrange starts on the body, shot check/44): -2, net +7
+- 2026-12-09 Avatar parity pass 2 (queue shots vs PILOT 01/12/13/15): menu and Joybot sheet match; +3 (AVA-r scene frame, AVA-s export sheet)
+- 2026-12-09 AVA-o Motion section shortcut chips landed, Note 9 proved (shot check/45): -3

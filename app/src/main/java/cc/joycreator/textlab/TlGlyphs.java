@@ -325,12 +325,22 @@ final class TlGlyphs {
     static final class Emit {
         static final int W = 64, H = 256;
         final float[] data;
+        /** Per point (same layout): its letter's index, the letter count, the letter's pivot x, y; index -1 = none (W1-P044). */
+        final float[] owner;
         final int rivets;
 
-        Emit(float[] data, int rivets) {
+        Emit(float[] data, float[] owner, int rivets) {
             this.data = data;
+            this.owner = owner;
             this.rivets = rivets;
         }
+    }
+
+    private static void own(float[] owner, int o, @Nullable TlText.Letter l) {
+        owner[o] = l != null ? l.index : -1;
+        owner[o + 1] = l != null ? l.count : 1;
+        owner[o + 2] = l != null ? (float) l.pivotX : 0;
+        owner[o + 3] = l != null ? (float) l.pivotY : 0;
     }
 
     /**
@@ -343,7 +353,7 @@ final class TlGlyphs {
     @NonNull
     static Emit emitterPoints(@NonNull List<TlText.Letter> letters, @Nullable List<List<double[]>> rivets) {
         int W = Emit.W, H = Emit.H;
-        float[] out = new float[W * H * 4];
+        float[] out = new float[W * H * 4], owner = new float[W * H * 4];
         int[] seed = {0x9e3779b9};
         for (int which = 0; which < 3; which++) {
             int row0 = which * 64;
@@ -359,6 +369,7 @@ final class TlGlyphs {
                     out[o] = -99;
                     out[o + 1] = -99;
                     out[o + 3] = 1;
+                    own(owner, o, null);
                     continue;
                 }
                 double pick = rnd(seed) * total;
@@ -374,6 +385,7 @@ final class TlGlyphs {
                 out[o + 1] = (float) (l.y + pts[k + 1]);
                 out[o + 2] = (float) pts[k + 2];
                 out[o + 3] = (float) pts[k + 3];
+                own(owner, o, l);
             }
         }
         int count = 0;
@@ -382,6 +394,7 @@ final class TlGlyphs {
             out[o] = -99;
             out[o + 1] = -99;
             out[o + 3] = 1;
+            own(owner, o, null);
         }
         if (rivets != null) {
             outer:
@@ -393,10 +406,11 @@ final class TlGlyphs {
                     out[o + 1] = (float) (letters.get(li).y + r[1]);
                     out[o + 2] = 0;
                     out[o + 3] = 1;
+                    own(owner, o, letters.get(li));
                 }
             }
         }
-        return new Emit(out, count);
+        return new Emit(out, owner, count);
     }
 
     /** mulberry32, exactly as the look book rolls it. */

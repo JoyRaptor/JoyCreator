@@ -166,6 +166,8 @@ public final class TextLabRenderer {
     private TlGl.Target shapedField;
     private TlGl.Target[] heat, bloom;
     private int emit;
+    /** Each emitter point's letter (W1-P044): particles go with their letter's motion. */
+    private int emitOwner;
     private int photo;
     private double photoAspect;
 
@@ -458,6 +460,7 @@ public final class TextLabRenderer {
         }
         TlGlyphs.Emit e = TlGlyphs.emitterPoints(lay.letters, rivets);
         emit = glw.pointTexture(TlGlyphs.Emit.W, TlGlyphs.Emit.H, e.data, emit);
+        emitOwner = glw.pointTexture(TlGlyphs.Emit.W, TlGlyphs.Emit.H, e.owner, emitOwner);
         rivetCount = e.rivets;
         emitDirty = false;
     }
@@ -557,6 +560,24 @@ public final class TextLabRenderer {
             case "out":
             default: return 1 - Math.pow(1 - k, 3);
         }
+    }
+
+    /** W1-P044: the look's motion as the particle shader's uniforms (its tlPose() is pose() below). */
+    private void setMotion(@NonNull TlProgram p) {
+        JSONObject m = look.optJSONObject("motion");
+        if (m == null) m = new JSONObject();
+        JSONObject a = m.optJSONObject("in"), idle = m.optJSONObject("idle");
+        if (a == null) a = new JSONObject();
+        if (idle == null) idle = new JSONObject();
+        String from = a.optString("from", "");
+        String e = a.has("ease") ? a.optString("ease") : "out";
+        int ei = "linear".equals(e) ? 1 : "inout".equals(e) ? 2 : "back".equals(e) ? 3 : "bounce".equals(e) ? 4 : "spring".equals(e) ? 5 : 0;
+        p.set("uMotOn", 1);
+        p.set("uMotIn", new double[]{a.optDouble("each", 0.06), a.optDouble("time", 0.4),
+                "end".equals(from) ? 1 : "middle".equals(from) ? 2 : 0, ei});
+        p.set("uMotFrom", new double[]{a.optDouble("x", 0), a.optDouble("y", 0), a.optDouble("scale", 1), a.optDouble("turn", 0)});
+        p.set("uMotIdle", new double[]{idle.optDouble("speed", 1), idle.optDouble("phase", 0.6), idle.optDouble("bob", 0), idle.optDouble("pulse", 0)});
+        p.set("uMotSway", idle.optDouble("sway", 0));
     }
 
     private static final class Pose {
@@ -876,7 +897,8 @@ public final class TextLabRenderer {
             Map<String, Object> PU = uniformsFrom(particleKnobs,
                     (name, k) -> pp0 != null && pp0.has(name) ? pp0.opt(name) : k.has("c") ? k.opt("c") : k.opt("v"));
             TlProgram pp = glw.program("particle.vert", "particle.frag", none).use().setAll(U).setAll(PU);
-            pp.tex("uEmit", emit, 0).tex("uFieldTex", fieldNow.tex(), 1).tex("uMatcap", sphere.tex(), 2);
+            pp.tex("uEmit", emit, 0).tex("uFieldTex", fieldNow.tex(), 1).tex("uMatcap", sphere.tex(), 2).tex("uEmitOwner", emitOwner, 3);
+            setMotion(pp);
             glw.bind(scene);
             double count = ps.optDouble("count", 200);
             if (count == 0 || Double.isNaN(count)) count = 200;

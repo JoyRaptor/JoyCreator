@@ -634,16 +634,10 @@ public class ScreenRecordingService extends Service {
                                         return;
                                     }
 
-                                    String timestamp = new java.text.SimpleDateFormat("yyyyMMdd_HHmmss",
-                                            java.util.Locale.US).format(new java.util.Date());
-                                    String segmentSuffix = "_part" + nextSegmentNumber;
-                                    String joySegment = RecordingStoragePaths.joyRecordingName(
+                                    String baseFilename = RecordingStoragePaths.recordingName(
                                             ScreenRecordingService.this, customUriString,
                                             RecordingStoragePaths.JoyKind.SCREEN, nextSegmentNumber,
                                             "." + Constants.RECORDING_FILE_EXTENSION);
-                                    String baseFilename = joySegment != null ? joySegment
-                                            : Constants.RECORDING_FILE_PREFIX_FADREC + timestamp
-                                            + segmentSuffix + "." + Constants.RECORDING_FILE_EXTENSION;
 
                                     androidx.documentfile.provider.DocumentFile videoFile =
                                             pickedDir.createFile("video/" + Constants.RECORDING_FILE_EXTENSION,
@@ -683,7 +677,7 @@ public class ScreenRecordingService extends Service {
                                 // Internal storage: just set the file path
                                 String basePath = outputFile.getAbsolutePath();
                                 String segmentPath = basePath.substring(0, basePath.lastIndexOf(".mp4"))
-                                        + "_part" + nextSegmentNumber + ".mp4";
+                                        + " part " + nextSegmentNumber + ".mp4";   // readable, like the folder's parts
                                 recordingPipeline.setNextOutputPath(segmentPath, null);
                                 FLog.d(TAG, "Internal segment " + nextSegmentNumber + ": " + segmentPath);
                                 File part = new File(segmentPath);
@@ -1124,7 +1118,7 @@ public class ScreenRecordingService extends Service {
             }
             String screenName = safRecordingUri != null
                     ? new java.io.File(safRecordingUri.getPath()).getName()
-                    : (Constants.RECORDING_FILE_PREFIX_FADREC + "webcam");
+                    : (RecordingStoragePaths.JoyKind.SCREEN.label + " webcam");
             boolean joy = com.fadcam.utils.RecordingStoragePaths.isJoyFolder(this, customUriString);
             String webcamName = com.fadcam.fadrec.encoding.WebcamSegments.siblingName(
                     screenName.lastIndexOf('.') > 0 ? screenName
@@ -1509,9 +1503,9 @@ public class ScreenRecordingService extends Service {
     @Nullable
     private File createOutputFile() {
         try {
-            String timestamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date());
-            String baseFilename = Constants.RECORDING_FILE_PREFIX_FADREC + timestamp + "." 
-                + Constants.RECORDING_FILE_EXTENSION;
+            // "Screen recording 2026-10-13 14.32.mp4" everywhere (FR2-b; FadRec_ names are only read now).
+            String baseFilename = RecordingStoragePaths.recordingName(this, null,
+                    RecordingStoragePaths.JoyKind.SCREEN, 0, "." + Constants.RECORDING_FILE_EXTENSION);
             
             String storageMode = sharedPreferencesManager.getStorageMode();
             
@@ -1537,11 +1531,10 @@ public class ScreenRecordingService extends Service {
                     } else {
                         // Create file in custom location using SAF
                         // (in the Joy Creator folder it gets a readable name: "Screen recording 2026-10-13 14.32.mp4")
-                        String joyName = RecordingStoragePaths.joyRecordingName(this, customUriString,
+                        String joyName = RecordingStoragePaths.recordingName(this, customUriString,
                                 RecordingStoragePaths.JoyKind.SCREEN, 0, "." + Constants.RECORDING_FILE_EXTENSION);
-                        androidx.documentfile.provider.DocumentFile videoFile = 
-                            pickedDir.createFile("video/" + Constants.RECORDING_FILE_EXTENSION,
-                                    joyName != null ? joyName : baseFilename);
+                        androidx.documentfile.provider.DocumentFile videoFile =
+                            pickedDir.createFile("video/" + Constants.RECORDING_FILE_EXTENSION, joyName);
                         
                         if (videoFile == null) {
                             FLog.e(TAG, "Failed to create SAF file");
@@ -1578,7 +1571,7 @@ public class ScreenRecordingService extends Service {
                 return null;
             }
             
-            File file = new File(videoDir, baseFilename);
+            File file = com.fadcam.ui.faditor.export.ExportNames.freeFile(videoDir, baseFilename);
             FLog.d(TAG, "Output file (internal): " + file.getAbsolutePath());
             return file;
         } catch (Exception e) {

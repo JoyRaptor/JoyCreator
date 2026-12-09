@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 916 points**
+**Total open: 910 points**
 
 | Wing | Points |
 |---|---|
@@ -28,13 +28,13 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | TextLab | 35 |
 | Avatar/puppets/SpriteLab | 71 |
 | Joybot | 84 |
-| Lobby/first-run | 39 |
+| Lobby/first-run | 33 |
 | FadCam freedom | 53 |
 | Library/files/safety | 45 |
 | App-wide UI | 57 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 225 |
-| **Total** | **916** |
+| **Total** | **910** |
 
 **Owner (needs the owner): 78 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 852.
@@ -258,7 +258,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FX1-c | VisLab and TextLab carry routes | 3 | [FX-1](jobs/FX-1_joybot_carries_it_between_rooms.md) | worker |
 | CJ-8 | Phone check: Joybot re-reads when the project changed under it (cloud run 47243940307) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
 
-## Lobby/first-run (39)
+## Lobby/first-run (33)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -266,7 +266,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR2-b | Lobby redesign / room reels built and phone-verified | 8 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
 | DR2-c | New row (no drawing or music visual); recents cap; VisLab look card | 3 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
 | DR2-d | Tablet landscape lobby faults; STATE section 7.5 | 2 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
-| DR2-e | Nav spec: search palette, live strip, hold-to-fan floor | 8 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | worker |
+| DR2-e | Nav spec rest: AI and transcribe live-strip pills seen running; palette and fan on a real phone (touch, hover labels, Frost); wide (tablet) lobby | 2 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
 | DR3-a | S5: the intro text | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DR3-b | Onboarding and What's New in the Joy Creator theme | 3 | [DOOR-3](jobs/DOOR-3_first_run.md) | worker |
 | DR3-c | Fresh-install pass (second app id on the Note 9); STATE section 8 | 2 | [DOOR-3](jobs/DOOR-3_first_run.md) | worker |
@@ -497,3 +497,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-09 ANI-e Studio Add asset's Sprite row opens the Sprites palette (test Fold, today's main): -2; Wave 1 subtotal re-added by script (rows sum 238, the table said 240; total unchanged)
 - 2026-12-09 W1-P092 pack manager (cover, contents, size, Update from a file, empty state) -5, PACK-c help topic in on-screen words and "Brushes: 1" confirmed -1, W1-P091 storage ring in palette colours with spoken numbers -2: cloud emulator run 48385039485 + host tests (not phone-seen); HYG3-b tracked debug logs removed, two root pictures moved to tasks/archive/root-pictures/: -1
 - 2026-12-09 W1-P082 project tags (hold a project > Add tags; tag chips filter the Library; Tags.json at the top of the folder, hand-editable): cloud emulator runs 48398312771 + 48401662614 seen, 69 host checks with six planted faults: -3. W1-P085 presets shelf built on the same branch, not yet seen on a screen: stays open
+- 2026-12-09 DR2-e search palette (swipe down or magnifier: rooms, settings, your work, actions) and hold-to-fan floor words landed, live strip now hears AI and transcribe: cloud emulator runs 48389485659 + 48412910091 (palette rows readable over a dimmed lobby), 57 host checks with planted faults: -6; 2 left for the strip pills and a real phone

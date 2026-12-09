@@ -123,6 +123,8 @@ the word opened nothing, hold-and-slide up lit Torch and opened the Torch screen
 edge, a plain tap on Bits still opened Settings on its tools; no crash in the log. The emulator showed the lobby's big
 marquee words reading through the palette rows, so the rows now sit on a second layer of the same see-through fill.
 
+**Landed 12-09 (project lead):** the second see-through layer still let STUDIO read through row 1 (emulator run 48394779136), so the palette window now dims the lobby behind it (0.8; the palette keeps the drawer fill). Rows read cleanly in run 48408788193 and on the landing build, run 48412910091. POINTS -6, 2 left (below).
+
 **Not proven:** on the Note 9 (real touch, stylus hover labels, haptics, Frost blur), with real projects in the
 palette (the emulator had none), the transcribe and AI strip pills (no model runs on the emulator), the wide (tablet)
 lobby. Owner's taste on the children chosen per floor word and on the palette's look.

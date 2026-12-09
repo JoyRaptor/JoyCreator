@@ -160,7 +160,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         buildUi();
         nameField.setText(sheet.getName());
         if (isNewSheet) {
-            imagePicker.launch(new String[]{"image/*"});
+            imagePicker.launch(new String[]{"image/*", "video/*"});
         } else if (getIntent().getBooleanExtra(EXTRA_RELINK, false)) {
             // S7 relink: same import path as a new sheet — copy into the bundle,
             // point sheetUri at it, re-decode. Slicing metadata is untouched.
@@ -223,6 +223,8 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
 
     /** Copy the picked image into the project bundle (assets/ convention) and load it. */
     private void importSheetImage(@NonNull Uri src) {
+        // P059: a video clip picked for a new sheet becomes a sheet of its frames (VideoSheetBuilder).
+        if (isNewSheet && isVideo(src)) { importVideo(src); return; }
         try {
             File assetsDir = new File(storage.projectDir(project.getId()), "assets");
             if (!assetsDir.exists()) assetsDir.mkdirs();
@@ -270,6 +272,47 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             JoyToast.error(this, R.string.sprite_editor_import_failed, Toast.LENGTH_LONG).show();
             if (isNewSheet) finish();
         }
+    }
+
+    private boolean isVideo(@NonNull Uri src) {
+        String t = getContentResolver().getType(src);
+        return t != null && t.startsWith("video/");
+    }
+
+    /** P059: ask how many frames, make the sheet off the UI thread, then fill the sheet like a GIF import does. */
+    private void importVideo(@NonNull Uri src) {
+        VideoSheetDialog.show(this, (frames, key) -> {
+            JoyToast.done(this, R.string.sprite_video_working, Toast.LENGTH_SHORT).show();
+            File assetsDir = new File(storage.projectDir(project.getId()), "assets");
+            Context app = getApplicationContext();
+            new Thread(() -> {
+                VideoSheetBuilder.Result r = VideoSheetBuilder.build(app, src, frames, key, assetsDir);
+                runOnUiThread(() -> finishVideoImport(r, key));
+            }, "video-sheet").start();
+        }, () -> { if (sheet.getSheetUri().isEmpty()) finish(); });
+    }
+
+    private void finishVideoImport(@androidx.annotation.Nullable VideoSheetBuilder.Result r, boolean keyAsked) {
+        // A new sheet starts here: its import is its first state, so there is no undo step to record (markDirtyQuiet, as the GIF import does).
+        if (isFinishing() || isDestroyed()) return;
+        if (r == null) {
+            JoyToast.error(this, R.string.sprite_video_failed, Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
+        sheet.setSheetUri(Uri.fromFile(r.png).toString());
+        sheet.setGrid(r.cols, r.rows);
+        sheet.setFps(r.fps);
+        SpriteSheet.Preset clip = new SpriteSheet.Preset(UUID.randomUUID().toString(), getString(R.string.sprite_video_clip_name));
+        clip.type = "loop";
+        for (int i = 0; i < r.frames; i++) clip.frames.add(i);
+        clip.weights.addAll(SequenceTiming.fit(null, r.frames));
+        sheet.getPresets().add(clip);
+        if (r.keyRgb != 0) sheet.setBgKey(Studio.GROUND | (r.keyRgb & 0x00FFFFFF), 0.08f);
+        else if (keyAsked) JoyToast.selectFirst(this, R.string.sprite_video_keyed_none, Toast.LENGTH_LONG).show();
+        reloadRenderer();
+        syncKeyChip();
+        markDirtyQuiet();
     }
 
     /** The GIF laid out as a sheet, or null (a still GIF, unreadable, or too big for one sheet: it says so). */
@@ -381,7 +424,8 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                 @Override public View joybotButton() { return joybotButton; }
             });
         }
-        if (!joybotOpen) return;
+        // P063 (SP5): a Joybot job that finished while this room was away changed the file too, with no chat opened from here.
+        if (!joybotOpen) { reloadAfterJoybot(); return; }
         joybotOpen = false;
         long wrote = com.fadcam.ui.faditor.ai.joybot.JoybotStorage.writes() - joybotWritesAtOpen;
         com.fadcam.FLog.i("SpriteLab", "back from Joybot: " + wrote + " write(s)");
@@ -400,8 +444,11 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
     private void reloadAfterJoybot() {
         if (isNewSheet || project == null || sheet == null) return;
         FaditorProject reloaded = storage.load(project.getId());
-        if (reloaded == null || storage.toJson(reloaded).equals(storage.toJson(project))) {
-            com.fadcam.FLog.i("SpriteLab", "Joybot reload skipped: " + (reloaded == null ? "unreadable" : "file same as held copy"));
+        SheetReloadDecision.Verdict verdict = SheetReloadDecision.decide(isNewSheet, labDirty,
+                storage.toJson(project), reloaded == null ? null : storage.toJson(reloaded));
+        if (verdict != SheetReloadDecision.Verdict.RELOAD) {
+            // KEEP_MINE: unsaved edits here win; the next save keeps a copy of the file it replaces.
+            com.fadcam.FLog.i("SpriteLab", "Joybot reload skipped: " + verdict);
             return;
         }
         SpriteSheet fresh = reloaded.spriteSheetById(sheet.getId());
@@ -638,7 +685,9 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         root.addView(divider, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, (int) (9 * d)));
 
-        benchScroll = new ScrollView(this);
+        // P060: swipe sideways on the bench to turn to the next or previous pane (Slice, Play, Clips, Out).
+        benchScroll = new SwipePaneScroll(this, new String[]{"slice", "play", "clips", "out"},
+                () -> labSection, this::showSection, () -> scrubHeld || clipDragFrom >= 0);
         benchScroll.setVerticalScrollBarEnabled(false);
         benchBody = new LinearLayout(this);
         benchBody.setOrientation(LinearLayout.VERTICAL);

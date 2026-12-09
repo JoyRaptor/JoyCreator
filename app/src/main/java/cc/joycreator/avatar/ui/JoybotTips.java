@@ -107,6 +107,7 @@ public final class JoybotTips {
             w.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             RoomMenu.blurBehind(w);
         }
+        com.fadcam.ui.faditor.util.HoverLabels.watch(d);
         d.show();
     }
 

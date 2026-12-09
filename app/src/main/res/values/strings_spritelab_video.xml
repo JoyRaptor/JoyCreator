@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- P059: a sprite sheet from a video clip -->
+    <string name="sprite_video_title">Sprite sheet from a video</string>
+    <string name="sprite_video_hint">Frames are taken evenly along the clip and laid out as a sheet that plays back over the clip\'s own length.</string>
+    <string name="sprite_video_frames_chip">%d</string>
+    <string name="hover_sprite_video_frames">Take %d frames from the clip</string>
+    <string name="sprite_video_key">Knock out the background colour</string>
+    <string name="hover_sprite_video_key">Remove the flat backdrop colour from every frame, when all four corners of the clip agree on one</string>
+    <string name="sprite_video_working">Making the sheet from your video…</string>
+    <string name="sprite_video_failed">That video could not be turned into a sheet</string>
+    <string name="sprite_video_keyed_none">The background was not one flat colour, so it was left as it is. Use Bg key to pick it by hand.</string>
+    <string name="sprite_video_clip_name">Video</string>
+</resources>

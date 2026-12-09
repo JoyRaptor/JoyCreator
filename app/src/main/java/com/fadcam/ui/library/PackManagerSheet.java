@@ -178,7 +178,22 @@ final class PackManagerSheet {
         }
         TextView remove = SheetKit.pillButton(c, c.getString(R.string.packs_remove), false, v -> remove(r));
         SheetKit.label(remove, c.getString(R.string.hover_packs_remove));
-        LinearLayout row = SheetKit.detailRow(c, "inventory_2", SheetKit.ROW_LABEL, r.name(), desc, remove, false);
+        View trailing = remove;
+        if (r.pack != null && r.state != PackManager.State.UNREADABLE) {
+            // P092: pick a newer .joypack of this pack; the open card shows the version change and the old folder goes to Recently Deleted
+            TextView update = SheetKit.pillButton(c, c.getString(R.string.packs_update), false, v -> pickUpdate(r));
+            SheetKit.label(update, c.getString(R.string.hover_packs_update));
+            LinearLayout both = new LinearLayout(c);
+            both.setOrientation(LinearLayout.HORIZONTAL);
+            both.setGravity(Gravity.CENTER_VERTICAL);
+            both.addView(update);
+            LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            gap.setMarginStart(SheetKit.dp(c, 8));
+            both.addView(remove, gap);
+            trailing = both;
+        }
+        LinearLayout row = SheetKit.detailRow(c, "inventory_2", SheetKit.ROW_LABEL, r.name(), desc, trailing, false);
         Bitmap cover = covers.get(r.dir);
         if (cover != null && row.getChildCount() > 0) {
             // the pack's own cover in place of the generic icon: a small rounded picture, same 32dp slot
@@ -211,6 +226,16 @@ final class PackManagerSheet {
         }
         return what.length() == 0 ? c.getString(R.string.packs_holds_nothing, size)
                 : c.getString(R.string.packs_holds_list, what, size);
+    }
+
+    private void pickUpdate(@NonNull PackManager.Row r) {
+        if (r.pack == null) return;
+        android.content.Intent i = new android.content.Intent(c, cc.joycreator.textlab.PackOpenActivity.class)
+                .setAction(cc.joycreator.textlab.PackOpenActivity.ACTION_PICK_UPDATE)
+                .putExtra(cc.joycreator.textlab.PackOpenActivity.EXTRA_PACK_ID, r.pack.id);
+        if (!(c instanceof android.app.Activity)) i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+        d.dismiss();
+        c.startActivity(i);
     }
 
     private static void append(StringBuilder sb, String more) {

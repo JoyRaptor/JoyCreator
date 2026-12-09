@@ -238,9 +238,12 @@
     <string name="packs_put_back_done">\"%1$s\" is back</string>
     <string name="packs_failed">That did not work: %1$s</string>
     <string name="packs_choose_folder">Choose your Joy Creator folder first (Setup).</string>
+    <string name="packs_update">Update</string>
+    <string name="hover_packs_update">Pick a newer file of this pack to replace it; the old version goes to Recently Deleted</string>
+    <string name="packs_update_other_pack">That file is the pack \"%1$s\", not the one you chose to update. Open it from Files to install it as its own pack.</string>
     <string name="packs_update_title">Update \"%1$s\"</string>
-    <string name="packs_update_from">Replaces version %1$s with %2$s. Your own saved copies are not touched.</string>
-    <string name="packs_update_unknown">Replaces the installed version.</string>
+    <string name="packs_update_from">Replaces version %1$s with %2$s. The old version goes to Recently Deleted. Your own saved copies are not touched.</string>
+    <string name="packs_update_unknown">Replaces the installed version. The old version goes to Recently Deleted.</string>
     <string name="packs_same_version">Version %1$s is already installed. Installing again puts the pack back as it came.</string>
     <string name="packs_older_version">Version %1$s is installed, newer than this one (%2$s). Installing replaces it with the older one.</string>
     <string name="packs_install_update">Update</string>

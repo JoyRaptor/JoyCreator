@@ -8026,6 +8026,9 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * with whatever transform state it had (the leftover jank of the 2026-07-18 report).
      */
     private void resyncPlayerForTransitionChange() {
+        // STU-1o: a transition's add, removal, length or their undo changes the project's length once clips overlap at
+        // it; every such path passes here, so the total follows (it read 00:05 beside a 0:06 project until reopen).
+        refreshTotalTimeDisplay();
         if (playerManager == null) return;
         if (playerManager.isGapless()) {
             Clip sel = getSelectedClip();

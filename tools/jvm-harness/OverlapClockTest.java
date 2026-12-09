@@ -275,6 +275,20 @@ public class OverlapClockTest {
         String overlapSwitch = act.substring(act.indexOf("private void setClipsOverlapAtTransitions(boolean overlap)"));
         overlapSwitch = overlapSwitch.substring(0, overlapSwitch.indexOf("\n    }\n") > 0 ? overlapSwitch.indexOf("\n    }\n") : overlapSwitch.indexOf("\r\n    }\r\n"));
         check(overlapSwitch.contains("refreshTotalTimeDisplay();"), "step 7: switching the clock refreshes the total length");
+        // STU-1o (Note 9 12-09): after removing a transition the total read 00:05 beside a 0:06 project until reopen.
+        // Every transition add, removal, length change and their undo/redo pass the player resync; it refreshes the total.
+        String resync = act.substring(act.indexOf("private void resyncPlayerForTransitionChange()"));
+        resync = resync.substring(0, resync.indexOf("\n    }\n") > 0 ? resync.indexOf("\n    }\n") : resync.indexOf("\r\n    }\r\n"));
+        check(resync.contains("refreshTotalTimeDisplay();"), "STU-1o: a transition change refreshes the total length");
+        String delT = act.substring(act.indexOf("private void deleteTransition(int index)"));
+        delT = delT.substring(0, delT.indexOf("\n    }\n") > 0 ? delT.indexOf("\n    }\n") : delT.indexOf("\r\n    }\r\n"));
+        eq(delT.split("resyncPlayerForTransitionChange\\(\\)", -1).length - 1, 3,
+                "STU-1o: removing a transition, its undo and its redo all resync (and so refresh the total)");
+        Timeline lenT = three(true);
+        long withBlend = lenT.getTotalDurationMs();
+        lenT.removeTransition(0);
+        check(lenT.getTotalDurationMs() > withBlend, "STU-1o: removing an overlapping blend makes the project longer ("
+                + withBlend + " -> " + lenT.getTotalDurationMs() + ")");
         check(store.contains("timelineJson.addProperty(\"clipsOverlapAtTransitions\", false);"),
                 "step 7: once the new clock is the default, off is written as false");
         check(store.contains("hasValue(obj.getAsJsonObject(\"timeline\"), \"clipsOverlapAtTransitions\"))) {"),

@@ -2218,7 +2218,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         JoyToast.error(this, R.string.studio_toast_could_not_read_that_file, Toast.LENGTH_SHORT).show();
                         return;
                     }
-                    importSlideHtml(html, "external-file");
+                    importSlideHtml(html, "external-file", slideFileImportAsObject);
                 });
 
         // ── True fullscreen: hide status bar and nav bar ────────────
@@ -52710,12 +52710,13 @@ public class FaditorEditorActivity extends AppCompatActivity {
             }
 
             @Override
-            public void onPasteHtml() {
-                importSlideHtmlFromClipboard();
+            public void onPasteHtml(boolean asObject) {
+                importSlideHtmlFromClipboard(asObject);
             }
 
             @Override
-            public void onImportFile() {
+            public void onImportFile(boolean asObject) {
+                slideFileImportAsObject = asObject;
                 slideHtmlImportLauncher.launch(
                         new String[]{"text/html", "text/plain", "application/octet-stream", "*/*"});
             }
@@ -52740,7 +52741,10 @@ public class FaditorEditorActivity extends AppCompatActivity {
         JoyToast.done(this, R.string.studio_slide_prompt_copied, Toast.LENGTH_LONG).show();
     }
 
-    private void importSlideHtmlFromClipboard() {
+    /** The import sheet's "place it as" choice, carried across the file picker (W1-P023). */
+    private boolean slideFileImportAsObject;
+
+    private void importSlideHtmlFromClipboard(boolean asObject) {
         android.content.ClipboardManager cm =
                 (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         CharSequence text = null;
@@ -52753,7 +52757,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             JoyToast.selectFirst(this, R.string.studio_toast_clipboard_is_empty_copy_the_chatbot, Toast.LENGTH_SHORT).show();
             return;
         }
-        importSlideHtml(text.toString(), "external-paste");
+        importSlideHtml(text.toString(), "external-paste", asObject);
     }
 
     /**
@@ -52762,7 +52766,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * EditScript path the in-app {@code generate_slide} tool uses. The render
      * itself happens in the background (and again at export if needed).
      */
-    private void importSlideHtml(@NonNull String raw, @NonNull String sourceLabel) {
+    private void importSlideHtml(@NonNull String raw, @NonNull String sourceLabel, boolean asObject) {
         String html = com.fadcam.ui.faditor.slides.SlideContract.stripFences(raw);
         String reason = com.fadcam.ui.faditor.slides.SlideContract.validate(html);
         if (reason != null) {
@@ -52789,10 +52793,15 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     .contentHash(html, dims[0], dims[1], durationMs);
             int insertIndex = Math.max(0, Math.min(selectedClipIndex + 1,
                     project.getTimeline().getClipCount()));
+            long startMs = editorTimeline != null ? editorTimeline.getPlayheadPositionMs()
+                    : Math.max(0, lastPlayheadAbsoluteMs);
 
             org.json.JSONObject opObj = new org.json.JSONObject();
             opObj.put("type", "ADD_GENERATED_SLIDE");
-            opObj.put("mode", com.fadcam.ui.faditor.slides.SlideContract.MODE_FULLSCREEN);
+            opObj.put("mode", asObject
+                    ? com.fadcam.ui.faditor.slides.SlideContract.MODE_OVERLAY
+                    : com.fadcam.ui.faditor.slides.SlideContract.MODE_FULLSCREEN);
+            if (asObject) opObj.put("startMs", startMs);
             opObj.put("title_or_text", "Imported slide");
             opObj.put("durationMsHint", durationMs);
             opObj.put("clipId", clipId);
@@ -52814,6 +52823,13 @@ public class FaditorEditorActivity extends AppCompatActivity {
                     applier.apply(project, script);
             if (!result.success) {
                 JoyToast.error(this, getString(R.string.studio_fmt_slide_import_failed_1_s, result.error), Toast.LENGTH_LONG).show();
+                return;
+            }
+
+            if (asObject) {
+                finishSlideObjectImport(applier.getLastGeneratedClipId());
+                FLog.d(TAG, "Imported external slide as an object at " + startMs
+                        + "ms duration=" + durationMs + "ms source=" + sourceLabel);
                 return;
             }
 
@@ -52840,6 +52856,42 @@ public class FaditorEditorActivity extends AppCompatActivity {
             // TODO(strings)
             JoyToast.error(this, R.string.studio_toast_slide_import_failed, Toast.LENGTH_SHORT).show();
         }
+    }
+
+    /**
+     * W1-P023: the EditScript has added the slide as an overlay object at the playhead.
+     * Seat it like any new object (a free lane, top-most first, anchored to the clip it was
+     * born over), make it one undo step, then select and reveal it so it can be moved and
+     * keyed straight away. The PNG sequence renders in the background, as for AI slides.
+     */
+    private void finishSlideObjectImport(@Nullable String id) {
+        Timeline tl = project.getTimeline();
+        com.fadcam.ui.faditor.model.TextOverlayItem item = null;
+        if (id != null) {
+            for (com.fadcam.ui.faditor.model.TextOverlayItem o : tl.getTextOverlays()) {
+                if (id.equals(o.getId())) { item = o; break; }
+            }
+        }
+        if (item == null) {
+            JoyToast.error(this, R.string.studio_toast_slide_import_failed, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final com.fadcam.ui.faditor.model.TextOverlayItem added = item;
+        assignTextOverlayToFreeLane(added);
+        tl.attachOverlayToHostUnderStart(added);
+        undoManager.recordAction(new EditActions.LambdaAction(
+                getString(R.string.studio_slide_object_undo),
+                () -> project.getTimeline().addTextOverlay(added),
+                () -> project.getTimeline().removeTextOverlay(added)));
+        overlayLayer.setData(com.fadcam.ui.faditor.compositor.LayerPreviewController
+                .visibleTextOverlaysAboveVideo(tl), overlayLayerCallback());
+        syncTimelineOverlays();
+        if (editorTimeline != null) editorTimeline.invalidate();
+        refreshTotalTimeDisplay();
+        saveProjectNow();
+        renderSlidesInBackground();
+        selectAndRevealNewObject(added.getId());
+        JoyToast.done(this, R.string.studio_slide_object_added, Toast.LENGTH_SHORT).show();
     }
 
     /**

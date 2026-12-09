@@ -366,7 +366,8 @@ public class ShareInActivity extends AppCompatActivity {
     private static List<Uri> sharedUris(Intent intent) {
         List<Uri> out = new ArrayList<>();
         if (intent == null) return out;
-        if (Intent.ACTION_SEND.equals(intent.getAction())) {
+        if (Intent.ACTION_SEND.equals(intent.getAction())
+                || com.fadcam.ui.library.ClipboardPicture.ACTION_PASTE_PICTURE.equals(intent.getAction())) {
             Uri u = intent.getParcelableExtra(Intent.EXTRA_STREAM);
             if (u != null) out.add(u);
         } else if (Intent.ACTION_SEND_MULTIPLE.equals(intent.getAction())) {

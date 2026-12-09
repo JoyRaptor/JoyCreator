@@ -869,6 +869,10 @@ public class OverlayVideoPreviewView extends FrameLayout {
             p.setPlaybackParameters(new androidx.media3.common.PlaybackParameters(speed));
         }
         if (masterPlaying) {
+            // Playing: a keyframe seek is enough, the player plays on to the right frame.
+            if (!SeekParameters.CLOSEST_SYNC.equals(p.getSeekParameters())) {
+                p.setSeekParameters(SeekParameters.CLOSEST_SYNC);
+            }
             if (!p.isPlaying()) {
                 p.seekTo(want);
                 p.play();
@@ -877,6 +881,12 @@ public class OverlayVideoPreviewView extends FrameLayout {
             }
         } else {
             if (p.isPlaying()) p.pause();
+            // Paused: the EXACT frame, as the export draws it. A keyframe seek here showed the GOP's
+            // first frame (up to a second early) and, landing short of `want`, re-sought every tick
+            // (STU-5j, 12-09). Media3 drops a seek a newer one supersedes, so a drag settles.
+            if (!SeekParameters.EXACT.equals(p.getSeekParameters())) {
+                p.setSeekParameters(SeekParameters.EXACT);
+            }
             if (Math.abs(pos - want) > SCRUB_RESEEK_MS) {
                 p.seekTo(want);
             }

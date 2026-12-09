@@ -17,6 +17,11 @@ The structural ones make every later Studio fix cheaper and stop "fiddly" bugs; 
 ## Done when
 - [ ] Each piece is phone-proven with a STATE row, or parked by the owner.
 
+## 12-09: paused-preview parity, STU-5i and STU-5j LANDED (worker stu7-next)
+- **STU-5j (paused PiP):** a paused PiP showed the nearest keyframe (`CLOSEST_SYNC`), up to a second early. `OverlayVideoPreviewView.syncPlayerTo` now seeks EXACT while paused and keeps keyframe seeks while playing. Emulator `MotionOrderParityTest` sped-PiP box: 18.31% off before, 1.69% after.
+- **STU-5i (paused dissolve):** once the GL chain owned the picture (any adjustment layer), the dissolve's player alpha landed on nothing and the incoming clip was painted RAW over the layers. The chain now mixes it in itself (`FxPreviewTextureView.setDissolveIncoming`, pass 2d, before the layers above: the export's order), fed a private copy by `FxLivePreviewController.syncDissolve`; a paused dissolve decodes exact frames. Whole blend frame: 64.55% off before, 1.24% after (emulator). Shader transitions (GL glTransitionPreviewView) still paint raw over the chain: not covered here.
+- Proof: fail-first runs 48345702721 / 48348992597 fail on the old code; fixes 48345723542 / 48349006422 pass 4/4; Studio CI 184/184; Note 9 MotionOrderParityTest 4/4 (dissolve whole frame 60.65% -> 1.22%, PiP box 2.2%).
+
 ## Files and traps
 - `FaditorEditorActivity` is 45,000+ lines: new code goes in small classes (owner rule), legacy kept until the new is better.
 

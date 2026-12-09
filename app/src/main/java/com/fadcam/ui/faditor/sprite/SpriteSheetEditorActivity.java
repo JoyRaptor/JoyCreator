@@ -158,7 +158,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         buildUi();
         nameField.setText(sheet.getName());
         if (isNewSheet) {
-            imagePicker.launch(new String[]{"image/*"});
+            imagePicker.launch(new String[]{"image/*", "video/*"});
         } else if (getIntent().getBooleanExtra(EXTRA_RELINK, false)) {
             // S7 relink: same import path as a new sheet — copy into the bundle,
             // point sheetUri at it, re-decode. Slicing metadata is untouched.
@@ -171,6 +171,8 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
 
     /** Copy the picked image into the project bundle (assets/ convention) and load it. */
     private void importSheetImage(@NonNull Uri src) {
+        // P059: a video clip picked for a new sheet becomes a sheet of its frames (VideoSheetBuilder).
+        if (isNewSheet && isVideo(src)) { importVideo(src); return; }
         try {
             File assetsDir = new File(storage.projectDir(project.getId()), "assets");
             if (!assetsDir.exists()) assetsDir.mkdirs();
@@ -218,6 +220,46 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             JoyToast.error(this, R.string.sprite_editor_import_failed, Toast.LENGTH_LONG).show();
             if (isNewSheet) finish();
         }
+    }
+
+    private boolean isVideo(@NonNull Uri src) {
+        String t = getContentResolver().getType(src);
+        return t != null && t.startsWith("video/");
+    }
+
+    /** P059: ask how many frames, make the sheet off the UI thread, then fill the sheet like a GIF import does. */
+    private void importVideo(@NonNull Uri src) {
+        VideoSheetDialog.show(this, (frames, key) -> {
+            JoyToast.done(this, R.string.sprite_video_working, Toast.LENGTH_SHORT).show();
+            File assetsDir = new File(storage.projectDir(project.getId()), "assets");
+            Context app = getApplicationContext();
+            new Thread(() -> {
+                VideoSheetBuilder.Result r = VideoSheetBuilder.build(app, src, frames, key, assetsDir);
+                runOnUiThread(() -> finishVideoImport(r, key));
+            }, "video-sheet").start();
+        }, () -> { if (sheet.getSheetUri().isEmpty()) finish(); });
+    }
+
+    private void finishVideoImport(@androidx.annotation.Nullable VideoSheetBuilder.Result r, boolean keyAsked) {
+        if (isFinishing() || isDestroyed()) return;
+        if (r == null) {
+            JoyToast.error(this, R.string.sprite_video_failed, Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
+        sheet.setSheetUri(Uri.fromFile(r.png).toString());
+        sheet.setGrid(r.cols, r.rows);
+        sheet.setFps(r.fps);
+        SpriteSheet.Preset clip = new SpriteSheet.Preset(UUID.randomUUID().toString(), getString(R.string.sprite_video_clip_name));
+        clip.type = "loop";
+        for (int i = 0; i < r.frames; i++) clip.frames.add(i);
+        clip.weights.addAll(SequenceTiming.fit(null, r.frames));
+        sheet.getPresets().add(clip);
+        if (r.keyRgb != 0) sheet.setBgKey(Studio.GROUND | (r.keyRgb & 0x00FFFFFF), 0.08f);
+        else if (keyAsked) JoyToast.selectFirst(this, R.string.sprite_video_keyed_none, Toast.LENGTH_LONG).show();
+        reloadRenderer();
+        syncKeyChip();
+        markDirtyQuiet();
     }
 
     /** The GIF laid out as a sheet, or null (a still GIF, unreadable, or too big for one sheet: it says so). */

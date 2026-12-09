@@ -191,8 +191,14 @@ nobody has driven on a phone. Built-but-unproven is where one-star reviews come 
   with the clips - 1.1 s shorter / Leave them", the text saved 1.1 s earlier, one Undo puts clip and text back.
   `TrimBracketTest` fails first. The text block kept its old place on screen until reopen: lanes now re-sync after the
   bracket (1f53ecd19, phone look owed under STU-5a).
-- Seen, open: an export whose process dies leaves "Exporting" up forever (STU-1n); after removing a transition the editor
-  total read 00:05 for a 0:06 project (STU-1o).
+- [x] An export whose process dies left "Exporting" up forever (STU-1n): the main process now watches the `:export`
+  process while an export runs (`ExportDeathWatch`, two missed looks 3 s apart) and, once it is gone, writes the failure
+  to the export ledger and sends the normal error broadcast, so the editor offers Retry and the pill and lobby say
+  "Export failed" (5e4c5c751; `run-exportdeath.sh` 13/0, fails first 5). Owed after the rush: the emulator script
+  `livepill_exportdeath.sh` (it found the editor closing on the export sheet, fixed: a missing FFmpeg library no longer
+  crashes it) or a phone look.
+- [x] After removing a transition the editor total read 00:05 for a 0:06 project (STU-1o): every transition change passes
+  the player resync, which now refreshes the total (df8d22140; `OverlapClockTest`). Phone look owed after the rush.
 - Cloud Studio suite 188/0 at 4df1eebdd.
 
 ## 12-09: 12-03 cloud jobs proved (cloud-verify)

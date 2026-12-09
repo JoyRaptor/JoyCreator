@@ -162,7 +162,7 @@ public final class LanePlanTest {
         var secondPip = new Clip(null, 5000);
         secondPip.setLayerId("video-upper");
         t.addOverlayClip(secondPip);
-        check(!plan(t).supportsOrderedPreview(true, SHEETS), "stacked PiP keeps the original decoder fallback");
+        check(plan(t).supportsOrderedPreview(true, SHEETS), "a second PiP draws in true order too (STU-7f)");
 
         Timeline rigid = base();
         check(plan(rigid).supportsOrderedPreview(true, SHEETS), "plain title and rigid sprite can share the ordered plan");

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- W1-P024: favourite folders and files in Studio's media browser. -->
+<resources>
+    <string name="asset_browser_pin_folder">Pin this folder to the top of the browser</string>
+    <string name="asset_browser_unpin_folder">Unpin this folder</string>
+    <string name="asset_browser_open_pinned">Open pinned folder %1$s</string>
+    <string name="asset_browser_pin_file">Pin this file to the front</string>
+    <string name="asset_browser_unpin_file">Unpin this file</string>
+</resources>

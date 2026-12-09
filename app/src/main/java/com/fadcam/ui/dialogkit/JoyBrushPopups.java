@@ -69,6 +69,7 @@ public final class JoyBrushPopups implements JbPopups.Host {
             DialogInterface.OnClickListener pick = (d, i) -> { if (ask.getOnItem() != null) ask.getOnItem().invoke(i); };
             if (ask.getSingleChoice()) b.setSingleChoiceItems(Arrays.copyOf(items, items.length), ask.getChecked(), pick);
             else b.setItems(Arrays.copyOf(items, items.length), pick);
+            if (ask.getTicks() != null) b.setRowTicks(ask.getTicks());
         }
         if (ask.getPositive() != null) b.setPositiveButton(ask.getPositive(), null);
         if (ask.getNegative() != null) b.setNegativeButton(ask.getNegative(), (d, w) -> { if (ask.getOnNegative() != null) ask.getOnNegative().invoke(); });

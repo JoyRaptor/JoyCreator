@@ -73,6 +73,12 @@ He also found the face camera did nothing until Hold to talk: the Face chip now 
 - [x] His look: "That looks good" (11-22, third try), with sensitivity on a slider.
 - [ ] The drift after a one-sided shrug and the half shrug from a head tilt: find the cause (an ear out of view is the
       first suspect: one ear then stands for both) before widening the dead zone again.
+      **12-09: the first suspect fixed, the drift not yet confirmed gone.** With one ear seen, the ears' middle is now
+      read on the line through that ear with the eyes' slope, at the eyes' middle (`ShoulderStage.oneEar`, `al-pose.js`
+      the same); upright it is that ear's height, as before. Checks: a 30° tilt either way with either ear hidden is no
+      shrug (failed on the old code: the plant "one seen ear stands for both" is caught), a one-sided shrug with one ear
+      hidden still lifts only its side; the phone/pilot parity frames now include a hidden ear. No recording of his test
+      survives, so whether the drift had this cause needs a real one-sided shrug on the Note 9 (SHR-a with it).
 - [x] Phone half (step 5), 11-27 evening (`a5a1337fc`), the owner: "Yes, add it" (Google's 5.8 MB body model in the app).
       Below.
 - [ ] The body model's cost on the Note 9 (the face's readings a second with Shoulders on and off), and a real shrug.

@@ -960,6 +960,8 @@ private static Runnable fadeRow(@NonNull Context ctx, @NonNull LinearLayout pare
         bar.setMax(SLIDER_STEPS);
         ObjectDrawer.Kit.styleSlider(bar);
         bar.setContentDescription(ctx.getString(nameRes));
+        // W1-P008: the one slider: a ghost of the start value, magnets at the low end and the start.
+        bar.setStudioRow(0, SLIDER_STEPS, 0f);
         return bar;
     }
 

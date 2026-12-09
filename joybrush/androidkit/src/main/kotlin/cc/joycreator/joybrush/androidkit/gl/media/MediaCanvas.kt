@@ -17,6 +17,7 @@ import cc.joycreator.joybrush.core.input.PenSample
 import cc.joycreator.joybrush.core.layers.LayerBudget
 import cc.joycreator.joybrush.core.media.DOC_PX_PER_MM
 import cc.joycreator.joybrush.core.media.DabBatch
+import cc.joycreator.joybrush.core.media.MediaAtlasMemory
 import cc.joycreator.joybrush.core.media.MediaAtlasPlacement
 import cc.joycreator.joybrush.core.paint.Tiles
 import cc.joycreator.joybrush.core.media.MediaInput
@@ -75,6 +76,7 @@ class MediaCanvas(
         }
         paint.sheetUndoBlocked = { mark -> sheet?.undoBlocked(mark) ?: true }
         paint.sheetRedoBlocked = { mark -> sheet?.redoBlocked(mark) ?: false }
+        paint.sheetStepLost = { mark, forward -> sheet?.stepLost(mark, forward) ?: !forward }
     }
     private var window: MediaPlace? = null
     init {
@@ -865,20 +867,35 @@ class MediaCanvas(
 
     // ---- inside ----
 
+    /** The water park at its most, for an atlas (a window has none). */
+    private fun parkMost(atlasMode: Boolean, coarse: Boolean): Long =
+        if (atlasMode) MediaAtlasMemory.parkBytes(MediaAtlasPark.units, if (coarse) 2 else 1) else 0L
+
     private fun ensure(needsWater: Boolean): MediaLayerEngine? {
         unsupported?.let { return null }
         val e = engine
         val (avail, threshold) = memory()
+        // What is made is counted at its real size (ATLAS-SOLID, second review E3): the atlas's own dry stores, then its water,
+        // bakes and park at their most. The old count was the 1024 window's 132 / 240 MB whatever the atlas's size.
         if (e == null || e.asleep) {
-            if (!LayerBudget.windowFits(avail, threshold, needsWater)) {
+            // A new atlas is at least MIN_SLOTS (slotGrid sizes a bigger one from what is free beyond its reserve, water included).
+            val need = when {
+                e != null -> e.wakeBytes() + (if (needsWater) e.waterAddBytes() + parkMost(e.atlasMode, e.coarseWater) else 0L)
+                MediaAtlasGl.enabled -> MediaAtlasMemory.minAtlasDryBytes() +
+                    (if (needsWater) MediaAtlasMemory.minAtlasWaterBytes(MediaLayerEngine.coarseWaterDefault) + parkMost(true, MediaLayerEngine.coarseWaterDefault) else 0L)
+                else -> -1L
+            }
+            if (if (need < 0) !LayerBudget.windowFits(avail, threshold, needsWater) else !LayerBudget.fits(avail, threshold, need)) {
                 android.util.Log.w("JoyBrushMediaMemory",
-                    "refused stage=gl-cold wet=$needsWater available=$avail threshold=$threshold asleep=${e?.asleep}")
+                    "refused stage=gl-cold wet=$needsWater available=$avail threshold=$threshold need=$need asleep=${e?.asleep}")
                 return null
             }
         } else if (needsWater && !e.hasWater) {
-            if (!LayerBudget.windowFits(avail, threshold, true, LayerBudget.MEDIA_WINDOW_DRY_BYTES)) {
+            val park = parkMost(e.atlasMode, e.coarseWater)
+            val need = e.waterAddBytes() + park
+            if (!LayerBudget.fits(avail, threshold, need)) {
                 android.util.Log.w("JoyBrushMediaMemory",
-                    "refused stage=gl-water available=$avail threshold=$threshold held=${LayerBudget.MEDIA_WINDOW_DRY_BYTES}")
+                    "refused stage=gl-water available=$avail threshold=$threshold need=$need park=$park held=${e.heldStoreBytes()}")
                 return null
             }
         }

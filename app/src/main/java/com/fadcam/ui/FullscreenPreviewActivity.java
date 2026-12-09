@@ -568,7 +568,7 @@ public class FullscreenPreviewActivity extends AppCompatActivity {
         View.OnTouchListener touchListener = (v, event) -> {
             final int action = event.getActionMasked();
             final float touchSlop = android.view.ViewConfiguration.get(this).getScaledTouchSlop();
-            final boolean zoomGestureLock = previewUiScale > 1.001f;
+            final boolean zoomGestureLock = zoomHoldsPan();
             if (scaleGestureDetector != null) {
                 scaleGestureDetector.onTouchEvent(event);
                 if (scaleGestureDetector.isInProgress()) {
@@ -672,8 +672,18 @@ public class FullscreenPreviewActivity extends AppCompatActivity {
         }
     }
 
+    /**
+     * While zoomed in on a live picture, a hold pans instead of toggling the camera. With the camera asleep there is
+     * nothing to pan, so a hold wakes it as the "Hold to wake up the camera" hint says (UI-1, 12-09: a 1.2x zoom left
+     * over from an earlier session made every hold do nothing).
+     */
+    private boolean zoomHoldsPan() {
+        if (previewUiScale <= 1.001f) return false;
+        return isPreviewOnlyActive || ((isRecordingActive || isRecordingPaused) && isPreviewAttachedInRecording);
+    }
+
     private void handlePreviewLongPress() {
-        if (previewUiScale > 1.001f) {
+        if (zoomHoldsPan()) {
             FLog.d(TAG, "Ignoring long-press toggle while zoom/pan gesture mode is active");
             return;
         }

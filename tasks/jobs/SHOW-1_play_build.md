@@ -16,10 +16,16 @@
   `app-play-release.aab` **293.6 MB**; base module 292.8 MB, so an arm64 phone's download is about 290 MB against Play's 200 MB.
   Where it goes (compressed): `joybrush/assets` **210.9 MB** (149 MB png + 62 MB jpg: the 40 full-size papers and brush
   art), arm64 native libraries 32.4 MB, code 14.0 MB, MediaPipe models 8.3 MB, resources 6.7 MB, Joybot 5.4 MB, models 4.5 MB,
-  everything else under 3 MB each. The 11-14 bundle was 106 MB: the papers grew it. Options (owner picks the papers, S21):
-  trim the papers by the proposed 205.7 -> 29.1 MB conversion ([paper wrap-up](../design/PAPER-size-options.html)), or move
-  `joybrush/assets` into a Play Asset Delivery install-time/fast-follow pack (not counted in the 200 MB base). Nothing changed
-  in the app for this; the row stays open as a decision plus a build.
+  everything else under 3 MB each. The 11-14 bundle was 106 MB: the papers grew it.
+- **Ship-time step (owner ruling, 12-09 via the orchestrator): trim papers (S21) + move the extras into a downloadable pack;
+  base under 200 MB.** Until ship every paper stays in the app at full polish so the owner sees them all on his phone; nothing
+  in the app changes for the size now. The extras pack is the start of a future packs store on the website. Trim proposal:
+  [paper wrap-up](../design/PAPER-size-options.html) (205.7 -> 29.1 MB).
+- A Play Asset Delivery attempt was built and **cancelled** (not landed): branch `claude/pad-assets-1209` (parked, never merge
+  as is) moved `joybrush/assets` into an install-time `:joyassets` pack, with the loader reading the jar first and Android assets
+  second (`PackagedAssets`), and `check_play_bundle.py` failing a base of 200 MB or more. The one cloud build died on a Maven
+  Central 429, so it never produced a bundle. Reusable at ship time for the extras pack; `check_play_bundle.py`'s limit check is
+  on that branch only.
 
 ## 12-06: Detect does not start in the shrunk Play build (FIXED, landed 12-06)
 

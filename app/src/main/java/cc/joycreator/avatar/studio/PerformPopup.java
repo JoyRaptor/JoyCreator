@@ -396,6 +396,11 @@ public final class PerformPopup implements PerformPanel.Host {
         JoyToast.warn(a, R.string.ava_perform_settings_in_room, Toast.LENGTH_SHORT).show();
     }
 
+    @Override
+    public void setSettingText(String key, String value, String stepName) {
+        JoyToast.warn(a, R.string.ava_perform_settings_in_room, Toast.LENGTH_SHORT).show();      // (the room's to change, as every setting)
+    }
+
     /** Leaving: the pass ends, the camera and the microphone let go at once. */
     private void close() {
         if (passOn || inputs.recorder.recording()) endPass();

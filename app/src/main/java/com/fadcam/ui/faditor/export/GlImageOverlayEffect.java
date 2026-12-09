@@ -276,15 +276,18 @@ final class GlImageOverlayEffect implements GlEffect {
                         if (tf == null) continue;
                         // The picture is the whole frame, laid over it unscaled.
                         if (tf.external) {
+                            // The text frame is a Canvas's premultiplied colour (STU-1g), on both routes.
                             frameVisible.add(FxPreviewTextureView.Pip.of(0.5f, 0.5f, 0.5f, 0.5f,
-                                    0f, 1f, null, t, null, 0f, w, h, "txt#" + o.getId(), null, 0));
+                                    0f, 1f, null, t, null, 0f, w, h, "txt#" + o.getId(), null, 0)
+                                    .premultipliedPicture());
                             frameTex.add(tf.layer.oesTex);
                             frameExternal.add(true);
                             frameBlurs.add(null);
                             continue;
                         }
                         frameVisible.add(FxPreviewTextureView.Pip.ofImage(0.5f, 0.5f, 0.5f, 0.5f,
-                                0f, 1f, null, t, null, 0f, w, h, "txt#" + o.getId(), tf.bmp, 1f));
+                                0f, 1f, null, t, null, 0f, w, h, "txt#" + o.getId(), tf.bmp, 1f)
+                                .premultipliedPicture());
                         frameTex.add(tf.tex);
                         frameExternal.add(false);
                         frameBlurs.add(null);
@@ -374,7 +377,7 @@ final class GlImageOverlayEffect implements GlEffect {
             var pip = FxPreviewTextureView.Pip.ofImage(pose[0], 1f - pose[1],
                     title.raster.width() / (2f * w), title.raster.height() / (2f * h),
                     -pose[3], 1f, null, timeMs, null, 0f, w, h,
-                    "ordered-title#" + item.getId(), null, 1f);
+                    "ordered-title#" + item.getId(), null, 1f).premultipliedPicture();
             frameVisible.add(pip);
             frameTex.add(title.texture);
             frameExternal.add(false);

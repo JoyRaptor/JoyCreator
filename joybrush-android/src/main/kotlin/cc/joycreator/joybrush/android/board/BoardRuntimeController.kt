@@ -798,7 +798,9 @@ class BoardRuntimeController(private val context: Context, private val parent: F
     private fun frameMenu(id: String) {
         val b = board(id) ?: return
         val current = b.frames.firstOrNull { it.id == b.currentFrameId }
-        panels.menu("Frame",listOf("Duplicate", "Link", "Blank", "Hold…", FrameTweenToggle.label(current?.tween == true), "Delete")) { n -> when(n) {
+        val tweening = current?.tween == true
+        panels.menu("Frame", listOf("Duplicate", "Link", "Blank", "Hold…", FrameTweenToggle.LABEL, "Delete"),
+            listOf(null, null, null, null, tweening, null)) { n -> when(n) {
             0 -> add(id, NewFrame.DUPLICATE); 1 -> add(id, NewFrame.LINK); 2 -> add(id, NewFrame.BLANK)
             3 -> { val frame = current ?: return@menu
                 textForm("Frame hold", listOf("Ticks" to "${frame.holdFrames}")) { values -> values[0].toIntOrNull()?.let { ticks -> metadata { RegionDocumentOps.setHold(it, id, frame.id, ticks) } } ?: host.refusal("Enter a whole tick count") } }

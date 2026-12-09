@@ -20,6 +20,7 @@ import cc.joycreator.joybrush.core.media.MediaInput
 import cc.joycreator.joybrush.core.media.MediaSample
 import cc.joycreator.joybrush.core.media.MediaSpline
 import cc.joycreator.joybrush.core.media.PasteBrush
+import cc.joycreator.joybrush.core.media.PasteBrushes
 import cc.joycreator.joybrush.core.media.PasteStroke
 import cc.joycreator.joybrush.core.media.StickMaterial
 import cc.joycreator.joybrush.core.media.THINNER
@@ -105,6 +106,10 @@ internal class MediaPreviewJob(
             }
             MEDIUM_PASTE -> {
                 val brush = spec.paste!!
+                // A brush that only takes paint off (the Scraper) showed an empty row: it scrapes through a band laid first.
+                if (brush.clean) underlay(pen.map { p ->
+                    MediaInput.sample(shown.response.apply(p.copy(x = p.x + PAD, y = PAD + h / 2f, pressure = UNDERLAY_PRESSURE)), reach)
+                })
                 val belly = MediaBelly.colorFor(spec.belly, color, seed)?.takeIf { spec.isHair }?.let { opaquePaint(it) }
                 me.reloadBrush(opaquePaint(color), brush, seed, belly)
                 val body = if (thinned) THINNER[spec.thinner.coerceIn(0, THINNER.lastIndex)].body else 1.0
@@ -158,6 +163,23 @@ internal class MediaPreviewJob(
             Phase.DONE -> {}
         }
         return phase == Phase.DONE
+    }
+
+    /**
+     * A straight band of the ink across the row's middle, laid with [UNDERLAY] at the preview's scale, for a clean brush to
+     * scrape through. Its own stroke, finished before the scraper's begins (the scraper's brush is loaded after it).
+     */
+    private fun underlay(band: List<MediaSample>) {
+        val media = shown.media ?: return
+        val brush = media.copy(paste = PasteBrushes.ALL[UNDERLAY] ?: return).scaled(scale).paste ?: return
+        me.reloadBrush(opaquePaint(color), brush, seed)
+        val ps = PasteStroke(brush, ppm, 1.0)
+        val line = MediaSpline(sink = ps::add)
+        me.beginStroke()
+        for (s in band) line.add(s)
+        line.finish()
+        for (step in ps.take()) me.pasteStep(step, brush, paper, ppm, seed)
+        me.endStroke()
     }
 
     /** One frame, as MediaCanvas.run does it: the stroke's dabs and steps, then water already running. */
@@ -231,6 +253,10 @@ internal class MediaPreviewJob(
         /** Pen reports per drawn frame, and frames per slice the pump spends. */
         private const val CHUNK = 6
         private const val FRAMES_PER_STEP = 3
+
+        /** The band a clean brush scrapes through, and how hard it is laid. */
+        private const val UNDERLAY = "Palette knife 1"
+        private const val UNDERLAY_PRESSURE = 0.7f
 
         /** Frames the water runs after the lift before it is dried (a settling, not a wait for the real evaporation). */
         private const val SETTLE_FRAMES = 24

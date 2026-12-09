@@ -483,7 +483,14 @@ public class WatermarkSettingsFragment extends Fragment implements com.fadcam.ui
 
     private void updatePreview(){
         String v = prefs.getWatermarkOption();
-        String formatted = "10/Jul/2024 04:47:00 PM"; // static sample
+        // Static sample moment, written in the app's language (month name and AM/PM follow it).
+        // Preview only: the stamp burned into recordings is built in the recording services.
+        java.util.Locale appLocale = getResources().getConfiguration().getLocales().get(0);
+        java.util.Calendar sample = java.util.Calendar.getInstance();
+        sample.clear();
+        sample.set(2024, java.util.Calendar.JULY, 10, 16, 47, 0);
+        String formatted = new java.text.SimpleDateFormat("dd/MMM/yyyy hh:mm:ss a", appLocale)
+                .format(sample.getTime());
 
         // Build FadCam preview text — [FADCAM_ICON] triggers ImageSpan in adapter
         String fadcamBase = null;

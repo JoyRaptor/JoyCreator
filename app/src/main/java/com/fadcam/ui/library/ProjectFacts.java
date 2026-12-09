@@ -44,12 +44,21 @@ final class ProjectFacts {
          * not add up to the phone's total (Space has that). -1 when unknown.
          */
         final long bytes;
+        /** Voiceovers recorded in it ({@link ProjectVoiceovers}), and what they take up; -1 when unknown. */
+        final int voiceovers;
+        final long voiceoverBytes;
 
         Facts(long stamp, int layers, long durationMs, long bytes) {
+            this(stamp, layers, durationMs, bytes, -1, -1);
+        }
+
+        Facts(long stamp, int layers, long durationMs, long bytes, int voiceovers, long voiceoverBytes) {
             this.stamp = stamp;
             this.layers = layers;
             this.durationMs = durationMs;
             this.bytes = bytes;
+            this.voiceovers = voiceovers;
+            this.voiceoverBytes = voiceoverBytes;
         }
     }
 
@@ -93,7 +102,15 @@ final class ProjectFacts {
                 for (com.fadcam.ui.faditor.model.AudioClip k : t.getAudioClips()) add(media, k.getSourceUri());
                 long bytes = own;
                 for (String u : media) bytes += Math.max(0L, sizeOf(c, Uri.parse(u)));
-                return new Facts(p.lastModified, layers, t.getTotalDurationMs(), bytes);
+                // A project's voiceovers, shown with it (FILE-d second half): each recording once.
+                Set<String> voices = new HashSet<>();
+                for (com.fadcam.ui.faditor.model.AudioClip k : t.getAudioClips()) {
+                    Uri u = k.getSourceUri();
+                    if (u != null && ProjectVoiceovers.isVoiceover(k.getLabel(), u.toString())) voices.add(u.toString());
+                }
+                long voiceBytes = 0L;
+                for (String u : voices) voiceBytes += Math.max(0L, sizeOf(c, Uri.parse(u)));
+                return new Facts(p.lastModified, layers, t.getTotalDurationMs(), bytes, voices.size(), voiceBytes);
             }
         } catch (Throwable e) {
             // A project too big or too broken to parse still has a name, a picture and an age.

@@ -128,6 +128,8 @@ public final class MeshEasingFit {
                 if (pose.timeMs != t0) continue;
                 // A pose an animation preset owns is not ours to re-describe.
                 if (pose.presetOwned) break;
+                // A curve the person picked by hand is not ours to re-describe (P053).
+                if (pose.autoEasing != null) { pose.autoEasing = best; break; }
                 if (!best.equals(pose.easing)) { pose.easing = best; changed++; }
                 break;
             }

@@ -69,6 +69,8 @@ public final class MeshWarpSpec {
     public static final String KEY_POSES = "keys";
     public static final String KEY_TIME = "t";
     public static final String KEY_EASING = "e";
+    /** A key whose easing was picked by hand: the automatic guess it replaced (P053). Written only for such keys, so older files stay byte-identical. */
+    public static final String KEY_EASING_AUTO = "ea";
 
     /** Accepted on read only — SPEC_20260902's spellings. */
     public static final String LEGACY_KEY_LEVEL = "lvl";
@@ -438,6 +440,7 @@ public final class MeshWarpSpec {
                 JsonObject k = new JsonObject();
                 k.addProperty(KEY_TIME, p.timeMs);
                 k.addProperty(KEY_EASING, p.easing);
+                if (p.autoEasing != null) k.addProperty(KEY_EASING_AUTO, p.autoEasing);
                 k.add(KEY_HANDLES, floats(p.values));
                 keys.add(k);
             }
@@ -498,7 +501,14 @@ public final class MeshWarpSpec {
                         if (pv == null) continue;                       // rule 3: drop that pose only
                         String e = k.has(KEY_EASING) && !k.get(KEY_EASING).isJsonNull()
                                 ? k.get(KEY_EASING).getAsString() : MeshPoseTrack.DEFAULT_EASING;
-                        t.put(k.get(KEY_TIME).getAsLong(), pv, e);
+                        long at = k.get(KEY_TIME).getAsLong();
+                        t.put(at, pv, e);
+                        if (k.has(KEY_EASING_AUTO) && !k.get(KEY_EASING_AUTO).isJsonNull()) {
+                            String was = k.get(KEY_EASING_AUTO).getAsString();
+                            if (was != null && !was.isEmpty() && t.overrideEasing(at, e)) {      // (the pose now remembers its automatic guess)
+                                for (MeshPoseTrack.Pose q : t.poses()) if (q.timeMs == at) q.autoEasing = was;
+                            }
+                        }
                     } catch (RuntimeException ignored) {
                         // one bad pose does not cost the others
                     }

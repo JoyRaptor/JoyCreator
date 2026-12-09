@@ -685,3 +685,51 @@ blacked-out joins, the drafts below the bar: shader art, which the owner gives t
   computer is the file the phone ships.
 
 **12-09 TX-l speed, Note 9:** every look measured in the phone engine with frames sent back to back (`TextLabDebugActivity --ei burst 4`, 1280x720): all 41 under 33 ms. Slowest: Water 31.7, Blaze 30.9, Crystal Ice 28.9, Rusted 26.3, Diamond 25.1 (the 40 ms of the old row was the check screen waiting on every frame). Battery 32.4 to 34.0 C over the 10-minute run. [Numbers](../screens/textlab-phone/speed-20261209/all-looks.txt). Points -3. The long heat run (TX-m) is still open.
+
+## 12-09 plan: the rest of the TextLab rows and wave 1 (TEXT-1 worker)
+
+Owner rule 12-09: nobody waits idle for the phone; queue device checks and keep building.
+
+- [x] **W1-P041 Word pace** (VisLab Words layer): a "Word pace (s)" slider, 0.2 to 3 s a typed word, default the old 0.6
+  (saved looks keep their timing). Phone `TypedPace` + `WordFeed.setTyped(text, beat)` + `VisRenderer` (one feed per text,
+  font and pace, snapped to 0.05 s); pilot `vislab-engine.js` the same. `run-vis-wordpace.sh` (failed first). Device check owed.
+- [x] **TX-i = W1-P039 Sparks off a picture**: not a second particle engine. VisLab's own Particles get two more "Born from"
+  choices, **Picture outline** and **Picture (filled)**; the picture row (Logo layer's) shows once one is picked, so any
+  picture, a drawing or "Words in a look" can throw sparks, embers, smoke, with every Particles knob and sound link.
+  TextLab's outline maths moved to `TlShape` (pure; `TlGlyphs` delegates, letters unchanged); `ShapeEmitters` makes each
+  layer's birthplaces once per picture (measured at 384 px); `particles_sim.frag` reads `uShape`. `run-tlshape.sh`
+  (failed first; it also found that a hard-edged picture gave no outline at all: pictures use a wider edge band).
+  Limit: a picture with no see-through parts throws from its frame. Device check owed.
+- [x] **W1-P044 particles go with their letter** (2e269c4b3): `particle.vert` gets `tlPose()`, the engines' `pose()` and
+  `ease()`; the emitter carries each point's letter (`uEmitOwner`: index, count, pivot). A particle is born where its letter
+  WAS when it left, facing the way it faced, and leaves with the letter's speed; leaves, rivets and front-born ones move with
+  it. Before, sparks were born at the resting places, so during an arrival they hung where the letter was not yet. Phone and
+  look book alike (`uMotOn` 0 unless set); glslc compiles it. Device check queued: `47-text1-p044-particles-follow.ps1`
+  (before/after stills of a TEST Blaze whose letters drop in over 2.5 s).
+- [x] **W1-P040 Letters arrive** (19d5098e6): a Words layer choice giving each letter its own entrance as the singing reaches
+  it, Studio's `CaptionAnimator` presets that a pre-drawn word can show: Typewriter, Fade, Rise, Beam, Wipe, Flicker
+  (Unscramble, Matrix, Odometer swap characters and Ghost slides across letters: not offered). `WordFeed` measures each
+  slot's letter edges (`LetterEdges`, pure) into a float texture; `words.frag` `arrive()`; compiled only when chosen
+  (`LETTER_IN`), so All at once is unchanged. Seen working in the web pilot (Rise, Beam paused mid-word); glslc compiles
+  all seven; `run-vis-letteredges.sh` (failed first). Device check added to `45-text1-vislab-picture-sparks.ps1`.
+- [x] **TX-k your drawing as the letters** (99f7230d1): the room's More sheet, "Your drawing as the letters": the look dresses
+  a drawing (hand lettering, a signature, a doodle) instead of the words. `TlInk` (pure) reads ink on paper or a drawing on a
+  see-through layer, crops to the marks, sizes them to the font's capitals; `TlGlyphs.inkPiece` / `layoutInk` make one piece;
+  `TextLabRenderer.setInk`. The look keeps a copy's path under `ink` (room, reopened look, export); typing words or "Words
+  instead of the drawing" goes back, one undo step. Not in title mode (Studio titles draw words); Studio titles, VisLab
+  "Words in a look" and the look book do not draw a drawing yet. `run-tlink.sh` (failed first). Device check queued:
+  `49-text1-txk-drawing-letters.ps1`.
+- [x] Device checks PASS (12-09). First round (45, 46) was void: VisLab was not exported, so `am start` was refused and the
+  "bright pixels" were the home screen. Debug builds now export VisLabActivity (d0c8ef87f) and every script checks the room
+  is in front before passing. Tablet queue `52-text1-vislab-sparks-letters-r3`: picture outline made in 120 ms, sparks
+  ring the emblem (35% of samples moving), Rise and Beam letters drawn, no crash. Tablet `54-text1-txk-drawing-letters-r3`:
+  the Dark Steel heart and squiggle (6.1% of the stage differs from the words). Note 9 `48-text1-p044-particles-follow-r2`:
+  settled stills match the old engine (0.01%); the mid-drop difference is small (0.09%), embers visibly denser above the
+  late letters. Note 9 `90-text1-heat-run` (TX-m): 25 min, max 31.3 C, thermal 0; Water 50 ms in the app (T13's 32 ms is
+  look-book only; TX-n). POINTS -30 (TX-i and W1-P039 were one item on two rows).
+- [x] **P043 weld mode** (418e9a204): a look's `font.weld` makes each line one piece (phone and look book), More ›
+  "Join the letters" (ticked while on, one undo step). Browser check: "Joy Day" 6 pieces, welded 1, same width.
+  Device check `56-text1-weld` (parted vs welded stills mid-drop and settled).
+- [ ] TX-j JoyBrush text tool (JoyBrush lead's design call: check BOARD first);
+  W1-P045 more growing things (vines and fur exist; new kinds are look design: Fable specialist territory).
+  W1-P047 / TX-h fonts wait on the owner's yes (TX-g).

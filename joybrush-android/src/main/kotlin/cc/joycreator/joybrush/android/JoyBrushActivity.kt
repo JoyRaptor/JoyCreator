@@ -636,8 +636,10 @@ class JoyBrushActivity : Activity() {
 
         val root = object : FrameLayout(this) {
             // No stroke or layer edit can race startup restore or preservation-before-Open.
-            override fun dispatchTouchEvent(event: MotionEvent): Boolean =
-                if (loadingDrawing || replacingDrawing || recoveringDrawing || canvas.needsRecovery || drawingUnopened) true else super.dispatchTouchEvent(event)
+            override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+                restingFingers.seen(event) // G15: every pointer, before any child splits the stream
+                return if (loadingDrawing || replacingDrawing || recoveringDrawing || canvas.needsRecovery || drawingUnopened) true else super.dispatchTouchEvent(event)
+            }
         }
         root.addView(canvas, FrameLayout.LayoutParams(MATCH, MATCH))
         boardBackdrop=cc.joycreator.joybrush.android.board.BoardBackdrop(this,canvas)
@@ -4089,6 +4091,7 @@ class JoyBrushActivity : Activity() {
 
     /** JB-2.06b: the strip's paint bucket is the tool in the hand: a tap on the canvas fills the closed shape there. */
     private var fillInHand = false
+    private val restingFingers = cc.joycreator.joybrush.android.select.RestingFingers()
     private fun leaveFill() {
         if (!fillInHand) return
         fillInHand = false
@@ -4219,8 +4222,8 @@ class JoyBrushActivity : Activity() {
 
         override fun setPaintMakesLines(on: Boolean) = setEditableLines(on)
 
-        // No resting-finger tracking exists yet; the + chip adds instead.
-        override fun hasRestingThumbForCount(): Boolean = false
+        // G15: a thumb resting anywhere while the pen scrubs the count adds, as the + chip does.
+        override fun hasRestingThumbForCount(): Boolean = restingFingers.count > 0
     }
 
     /** K25: the current brush's flag, also used by the brush sheet and badge; no global fallback. */

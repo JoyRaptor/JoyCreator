@@ -18,6 +18,7 @@ open_trash() {
 }
 on_library() { has "Sort, view and more"; }
 
+adb shell mkdir -p /sdcard/Documents/JoyCreatorTest   # choose_folder goes one level into it (run 48409564443 stopped without)
 through_intro; settle 3
 choose_folder || echo "choose_folder stopped early"
 key 4; settle 3

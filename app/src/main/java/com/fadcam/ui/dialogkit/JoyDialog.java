@@ -317,7 +317,7 @@ public final class JoyDialog extends AlertDialog {
     @NonNull
     private KitList rows(@NonNull Context c) {
         CharSequence[] items = spec.items == null ? new CharSequence[0] : spec.items;
-        KitList l = new KitList(c, items, spec.choice);
+        KitList l = new KitList(c, items, spec.choice, spec.ticks);
         if (spec.choice == KitList.SINGLE && spec.checked >= 0 && spec.checked < items.length) l.setItemChecked(spec.checked, true);
         if (spec.choice == KitList.MULTI && spec.checkedItems != null) {
             for (int i = 0; i < Math.min(items.length, spec.checkedItems.length); i++) l.setItemChecked(i, spec.checkedItems[i]);

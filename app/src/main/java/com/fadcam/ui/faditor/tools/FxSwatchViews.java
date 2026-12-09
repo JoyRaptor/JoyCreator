@@ -151,6 +151,9 @@ final class FxSwatchViews {
                     @Nullable FxParam param) {
                 return real.isEditingGradientInPreview(c, param);
             }
+            @NonNull @Override public java.util.List<KnobFollow.Source> followSources() {
+                return real.followSources();
+            }
         };
     }
 

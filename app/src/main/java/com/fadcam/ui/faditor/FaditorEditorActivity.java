@@ -33932,6 +33932,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 if (editorTimeline != null) editorTimeline.seekToTimelineMs(ms);
             }
             @Override public View objectEffectTile(@NonNull android.content.Context tc, @NonNull Runnable close) { return motionBlurTile(tc, layer.getId(), close); }
+            @NonNull @Override public java.util.List<com.fadcam.ui.faditor.tools.KnobFollow.Source> followSources() { return fxFollowSources(null); }
             @Override public boolean hasObjectEffect() { return motionBlurOn(layer.getId()); }
             @Override public String previewCaveat() {
                 // A PiP IS composited into the graded chain now — except a CHROMA-KEYED one,
@@ -39387,6 +39388,33 @@ public class FaditorEditorActivity extends AppCompatActivity {
     }
 
     /**
+     * W1-P007: the objects an FX knob can follow — titles, pictures and sprites — each read by
+     * absolute timeline ms through the same animated getters the preview draws with.
+     *
+     * @param excludeId the object whose own drawer this is (it does not follow itself), or null
+     */
+    @NonNull
+    private java.util.List<com.fadcam.ui.faditor.tools.KnobFollow.Source> fxFollowSources(
+            @Nullable String excludeId) {
+        java.util.List<com.fadcam.ui.faditor.tools.KnobFollow.Source> out = new java.util.ArrayList<>();
+        if (project == null) return out;
+        Timeline tl = project.getTimeline();
+        for (com.fadcam.ui.faditor.model.TextOverlayItem o : tl.getTextOverlays()) {
+            if (o.getId().equals(excludeId) || o.isGeneratedSlide()) continue;
+            String name = o.isImage() ? getString(R.string.studio_object_menu_image_title)
+                    : (o.getText().length() > 18 ? o.getText().substring(0, 18) + "…" : o.getText());
+            out.add(new com.fadcam.ui.faditor.tools.KnobFollow.Source(name, o.getStartMs(), o.getEndMs(),
+                    o::animatedCenterX, o::animatedCenterY, o::animatedSizeFraction, o::animatedRotation));
+        }
+        for (com.fadcam.ui.faditor.sprite.SpriteOverlayItem s : tl.getSpriteOverlays()) {
+            if (s.getId().equals(excludeId)) continue;
+            out.add(new com.fadcam.ui.faditor.tools.KnobFollow.Source(linkName(s), s.getStartMs(), s.getEndMs(),
+                    s::animatedCenterX, s::animatedCenterY, s::animatedSizeFraction, s::animatedRotation));
+        }
+        return out;
+    }
+
+    /**
      * The FX panel host for ONE text/image overlay — hoisted stack, so {@code onFxChanged}
      * re-attaches the exact stack the panel is editing (see showTextFxDrawer's rationale).
      */
@@ -39396,6 +39424,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         return new com.fadcam.ui.faditor.tools.FxPanel.Host() {
             @Override public View objectEffectTile(@NonNull android.content.Context tc, @NonNull Runnable close) { return motionBlurTile(tc, item.getId(), close); }
             @Override public boolean hasObjectEffect() { return motionBlurOn(item.getId()); }
+            @NonNull @Override public java.util.List<com.fadcam.ui.faditor.tools.KnobFollow.Source> followSources() { return fxFollowSources(item.getId()); }
             // Curve gradients are placed in the PREVIEW, not on sliders — see
             // setGradientPreviewEdit.
             @Override public void editGradientInPreview(

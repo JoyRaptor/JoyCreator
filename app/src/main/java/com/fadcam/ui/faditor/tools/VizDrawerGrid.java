@@ -89,10 +89,12 @@ public final class VizDrawerGrid {
                                       @NonNull Format format, @NonNull Setter onChange,
                                       @androidx.annotation.Nullable Gesture gesture) {
         LinearLayout cell = cell(ctx, label);
-        final SeekBar bar = new SeekBar(ctx);
+        // W1-P008: the one Studio slider (fine drag, a ghost of the start value, magnets at zero and the start).
+        final FineSeekBar bar = new FineSeekBar(ctx);
         bar.setMax(STEPS);
         float clamped = Math.max(min, Math.min(max, value));
         bar.setProgress(Math.round((clamped - min) / (max - min) * STEPS));
+        bar.setStudioRow(min, max, 0f);
         ObjectDrawer.Kit.styleSlider(bar);
         // 8dp ends, not the platform's 16: in a half-width cell the default padding eats a
         // third of the track. 8 still clears the kit's 15dp thumb.
@@ -107,7 +109,7 @@ public final class VizDrawerGrid {
         show.run();
         bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar s, int p, boolean fromUser) {
-                if (!fromUser) return;
+                if (!FineSeekBar.isUserEdit(s, fromUser)) return;
                 show.run();
                 onChange.set(min + p / (float) STEPS * (max - min));
             }

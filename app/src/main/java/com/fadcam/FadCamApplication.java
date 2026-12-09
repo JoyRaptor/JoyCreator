@@ -18,6 +18,7 @@ public class FadCamApplication extends Application implements LifecycleObserver 
         com.fadcam.ui.dialogkit.JoyBrushPopups.install();        // JoyBrush's messages and questions draw through the kit
         com.fadcam.ui.dialogkit.KitSheet.install(this);          // every slide-up sheet wears the kit's card
         com.fadcam.streaming.StreamingModeMigration.run(this);
+        com.fadcam.ui.faditor.export.ExportDeathWatch.install(this); // STU-1n: a silently dead export says it failed
         ProcessLifecycleOwner.get().getLifecycle().addObserver(this);
     }
 

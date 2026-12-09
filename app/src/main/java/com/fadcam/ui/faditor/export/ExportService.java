@@ -268,8 +268,15 @@ public class ExportService extends Service {
     private void recordTerminalResult(@NonNull String status, @Nullable String outputPath,
                                       @Nullable String errorMessage,
                                       @Nullable String errorClass) {
+        writeTerminalResult(this, status, outputPath, errorMessage, errorClass);
+    }
+
+    /** The ledger write itself; {@link ExportDeathWatch} uses it when this process died unheard. */
+    public static void writeTerminalResult(@NonNull Context context, @NonNull String status,
+                                           @Nullable String outputPath, @Nullable String errorMessage,
+                                           @Nullable String errorClass) {
         try {
-            getSharedPreferences("faditor_export", MODE_PRIVATE).edit()
+            context.getSharedPreferences("faditor_export", MODE_PRIVATE).edit()
                     .putString("last_export_status", status)
                     .putString("last_export_path", outputPath)
                     .putString("last_export_error", errorMessage)

@@ -36,7 +36,15 @@ public enum ExportFailureCause {
     SEAM_STALL("The export stalled while reading the video and had to stop. Let the phone"
             + " cool down with the app closed, keep it plugged in, then try again — if it"
             + " stops at the same place, trim around that spot. Your project is safe.", false),
+    /**
+     * STU-1n: the export's own process ended mid-export without a word (a GPU driver abort
+     * did, 12-09). {@link ExportDeathWatch} reports it under {@link #PROCESS_DIED_CLASS}.
+     */
+    PROCESS_DIED("The export stopped unexpectedly. Your project is safe — try again.", true),
     UNKNOWN("Export failed. Your project is safe — nothing was lost.", false);
+
+    /** The error class {@link ExportDeathWatch} reports; no such Java class exists. */
+    public static final String PROCESS_DIED_CLASS = "com.fadcam.ui.faditor.export.ExportProcessDied";
 
     @NonNull public final String userMessage;
     public final boolean retryable;
@@ -122,6 +130,7 @@ public enum ExportFailureCause {
         String msg = message != null ? message : "";
         String lower = msg.toLowerCase(java.util.Locale.ROOT);
         if (lower.contains("no output sample written")) return SEAM_STALL;
+        if (PROCESS_DIED_CLASS.equals(className)) return PROCESS_DIED;
         if (lowerClass.contains("windowprobefailure") || lower.contains("could not be read at"))
             return PREFLIGHT_UNREADABLE;
         if (lower.contains("helper file")

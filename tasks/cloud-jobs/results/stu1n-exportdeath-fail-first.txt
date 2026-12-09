@@ -1,0 +1,6 @@
+FAIL  two misses in a row: dead
+FAIL  dead is announced once
+FAIL  then two in a row again: dead
+FAIL  the watch's report classifies as PROCESS_DIED
+FAIL  PROCESS_DIED offers Retry
+5 FAILED

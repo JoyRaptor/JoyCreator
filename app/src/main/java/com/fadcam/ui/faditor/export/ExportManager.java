@@ -1073,7 +1073,7 @@ public class ExportManager {
         if (bitrate <= 0) return exportEncoderFactory(project, null);
         VideoEncoderSettings.Builder encoderSettings =
                 new VideoEncoderSettings.Builder().setBitrate(bitrate);
-        // Low quality (the "Low bandwidth" chip) asks for H.264 Baseline so it plays on old
+        // Low quality (the Draft chip) asks for H.264 Baseline so it plays on old
         // devices; High and Medium keep the requested profile at NO_VALUE, byte-identical to
         // before (ExportProfilePlan). We pass Baseline with a
         // NO_VALUE level on purpose: the patched DefaultEncoderFactory reads the

@@ -4,11 +4,17 @@ import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.RectF;
 import android.net.Uri;
+import android.view.View;
 
+import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import com.fadcam.ui.faditor.FaditorEditorActivity;
+import com.fadcam.ui.faditor.project.ProjectStorage;
 import com.fadcam.ui.faditor.model.AdjustmentLayer;
 import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.FaditorProject;
@@ -19,6 +25,9 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.io.File;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * STU-1g: a text box with a per-letter Neon flicker entrance, paused at its own start, draws the
@@ -63,7 +72,7 @@ public final class TextEntranceParityTest {
             Bitmap export = MotionOrderParityTest.small(MotionFootageTransitionTest.render(app, p, ms));
             Bitmap lit = MotionOrderParityTest.small(MotionFootageTransitionTest.render(app,
                     project(name + "-lit", film, pin, bend, adjust, false), ms));
-            Bitmap preview = MotionOrderParityTest.pausedPreview(app, p, ms);
+            Bitmap preview = pausedPreview(app, p, ms);
             MotionEmu.save(export, new File(dir, "export-" + ms + ".png"));
             MotionEmu.save(lit, new File(dir, "export-no-entrance-" + ms + ".png"));
             MotionEmu.save(preview, new File(dir, "preview-" + ms + ".png"));
@@ -77,6 +86,60 @@ public final class TextEntranceParityTest {
         }
         MotionEmu.log(log.toString());
         assertTrue("the paused preview draws the text's entrance as the export does: " + log, ok);
+    }
+
+    /**
+     * {@link MotionOrderParityTest#pausedPreview}, read from the canvas the text layer draws on
+     * (the GL view is 0x0 when no effect routes the editor through it).
+     */
+    private static Bitmap pausedPreview(Context app, FaditorProject p, long ms) throws Exception {
+        assertTrue("the project saves", new ProjectStorage(app).save(p));
+        Intent it = new Intent(app, FaditorEditorActivity.class)
+                .putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, p.getId());
+        Bitmap preview = null;
+        try (ActivityScenario<FaditorEditorActivity> sc = ActivityScenario.launch(it)) {
+            AtomicReference<FaditorEditorActivity> ed = new AtomicReference<>();
+            sc.onActivity(ed::set);
+            Thread.sleep(4000);
+            MotionEmu.ins().runOnMainSync(() -> MotionOrderParityTest.seek(ed.get(), ms));
+            Thread.sleep(3000);
+            MotionEmu.ins().runOnMainSync(() -> MotionOrderParityTest.seek(ed.get(), ms));
+            Bitmap last = null;
+            for (int i = 0; i < 8 && preview == null; i++) {
+                Thread.sleep(1500);
+                Bitmap now = MotionOrderParityTest.small(canvasOnScreen(ed.get()));
+                if (last != null && MotionFootageTransitionTest.differs(now, last) < 0.002) preview = now;
+                last = now;
+            }
+            if (preview == null) preview = last;
+        }
+        return preview;
+    }
+
+    /** The screen cut to the editor's canvas rect (the box text overlays are laid out in). */
+    private static Bitmap canvasOnScreen(FaditorEditorActivity a) {
+        int[] at = new int[2];
+        RectF[] rect = new RectF[1];
+        MotionEmu.ins().runOnMainSync(() -> {
+            try {
+                Field f = FaditorEditorActivity.class.getDeclaredField("overlayLayer");
+                f.setAccessible(true);
+                View layer = (View) f.get(a);
+                Method m = FaditorEditorActivity.class.getDeclaredMethod("computeCanvasRect");
+                m.setAccessible(true);
+                rect[0] = (RectF) m.invoke(a);
+                layer.getLocationOnScreen(at);
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError("could not read the canvas rect", e);
+            }
+        });
+        Bitmap screen = MotionEmu.ins().getUiAutomation().takeScreenshot();
+        int left = at[0] + Math.round(rect[0].left), top = at[1] + Math.round(rect[0].top);
+        int w = Math.round(rect[0].width()), h = Math.round(rect[0].height());
+        assertTrue("the canvas is on screen (" + w + "x" + h + " at " + left + "," + top + ")",
+                w > 16 && h > 16 && left >= 0 && top >= 0
+                        && left + w <= screen.getWidth() && top + h <= screen.getHeight());
+        return Bitmap.createBitmap(screen, left, top, w, h);
     }
 
     /** {@link MotionFootageTransitionTest#differs} inside the text's box (lower middle). */

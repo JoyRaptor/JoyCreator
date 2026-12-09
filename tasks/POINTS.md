@@ -1,0 +1,391 @@
+# Points to ship
+
+**Ship when this is zero.** Workers subtract points when an item is proven done (phone-proven where relevant)
+and add a row when a bug or feature ticket is made. Use the scale below.
+
+Scale (difficulty, never time): **1** a check or tiny fix · **2** small fix or a phone proof pass · **3** medium
+feature or fix · **5** large feature · **8** very large · **13** huge or a new subsystem.
+
+How to keep it true: when you close a row, delete it, re-add the totals with a script (never by hand), and add a
+line under **Changes** (date, ID, -N). A new ticket is a new row in its wing plus a +N line. Built-but-unproven
+(🟡) work stays here until its phone proof passes. Items marked ✅ with proof on the roadmaps are not listed.
+
+Built 2026-12-08 from `tasks/ROADMAP.md` (every job row, the S table, the 12-03 cloud table, the top-25 homes),
+the job cards, `tasks/joybrush/ROADMAP.md`, `tasks/VISLAB_ROADMAP.md`, `tasks/TEXTLAB_ROADMAP.md`, the Avatar
+PROGRESS / PARITY files and `tasks/BOARD.md`. Where a card's old checklist and the roadmap row disagreed, the newer
+roadmap row won.
+
+**Total open: 754 points**
+
+| Wing | Points |
+|---|---|
+| Studio | 77 |
+| JoyBrush | 216 |
+| VisLab | 26 |
+| TextLab | 42 |
+| Avatar/puppets/SpriteLab | 81 |
+| Joybot | 87 |
+| Lobby/first-run | 39 |
+| FadCam freedom | 67 |
+| Library/files/safety | 47 |
+| App-wide UI | 62 |
+| Play build | 10 |
+| **Total** | **754** |
+
+**Owner (needs the owner): 75 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 679.
+
+M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
+
+## Studio (77)
+
+| ID | Item | Points | Source | Who |
+|---|---|---|---|---|
+| STU-1a | Corner pin on text and sprites: find Free corner, drag it on a phone, export matches preview | 3 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
+| STU-1b | Hear audio ducking on a real voice lane (export and listen); check the 24.41 s fade readout | 2 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
+| STU-1c | Phone pass over every transition type, the 47 shader ones included | 2 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
+| STU-1d | Rest of the STU-C6 phone checks | 2 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
+| STU-1e | Check whether mesh warp is shown to users (restored plan, unchecked) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
+| STU-2 | Joybot title slide: Undo / Redo keeps the preview right; volume or colour undo leaves the playhead | 2 | [STU-2](jobs/STU-2_slide_preview_after_undo.md) | worker |
+| STU-3a | Phone re-check of marks after the 12-04 changes: loop, region export, rename, reopen, undo | 2 | [STU-3](jobs/STU-3_timeline_marks.md) | worker |
+| STU-3b | Owner tries timeline marks and regions | 1 | [STU-3](jobs/STU-3_timeline_marks.md) | owner |
+| STU-4a | Sprite Lanes pills held sideways (tablet or owner, the phone may not be rotated) | 2 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
+| STU-4b | One popover sheet face, puppet chip ink, hand-built rows in Audio/Puppet tabs (audit fixes 6-8) | 3 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
+| STU-4c | Check `OverlayNavUtil.dismiss` (Library to Trash close path) still pops the wrong level | 1 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
+| STU-4d | Sprite warp net attached to its sprite: Note 9 look of the 12-04 fix | 1 | [STU-4](jobs/STU-4_studio_sweep_leftovers.md) | worker |
+| STU-5a | Phone checks: preview timing, snapping, ripple line, picture-only length | 2 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
+| STU-5b | Transitions overlap: last clip-start sums, switch it on, emulator and phone proof | 5 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
+| STU-5c | Time-authority edge cases (D9 rounding, D11, E5) | 3 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
+| STU-5d | Paths and text on a path: switch on and finish after the owner's picks | 5 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
+| STU-5e | Export speed: the one-pass GPU stage ("one tap, fast") | 8 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
+| STU-5f | S23: pick path designs A to E; ripple pick | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
+| STU-5g | S22: overlapping transitions, where do the outgoing clip's captions end | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
+| STU-6a | Effect playback frame times (Steamed Glass first) and fix any slow ones | 3 | [STU-6](jobs/STU-6_effect_swatches_and_textlab_generators.md) | worker |
+| STU-6b | Owner look at the effect swatches and the twelve new effects | 1 | [STU-6](jobs/STU-6_effect_swatches_and_textlab_generators.md) | owner |
+| STU-7a | Motion blur on puppets and avatars: phone parity | 3 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
+| STU-7b | Motion blur Note 9 re-time against the performance gates | 2 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
+| STU-7c | Motion blur 20-shot blind A/B, help topic, Joybot tip, STATE row | 3 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
+| STU-7d | Owner looks #1 and #2 at motion blur defaults | 2 | [STU-7](jobs/STU-7_motion_blur.md) | owner |
+| STU-7e | True layer order: per-piece transitions | 3 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
+| STU-7f | True layer order: two PiPs, loops, sped PiP | 3 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
+| STU-7g | True layer order: waveforms, animated titles and sprites live | 3 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
+| STU-7h | Owner look at true layer order | 1 | [STU-7](jobs/STU-7_motion_blur.md) | owner |
+| UI-TOPBAR | Note 9 sideways look of the top bar in the play row; side drawers on a tablet | 2 | [UI-TOPBAR](jobs/UI-TOPBAR_studio_top_bar_in_play_row.md) | worker |
+| S12 | Owner tries the Studio transitions and VisLab's 16 effects in Studio, signs off or names bad ones | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
+| CJ-1 | Phone check: trim several selected objects at the playhead, one Undo (cloud run 47244480322) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
+| CJ-2 | Phone check: low-bandwidth export plays on old players (cloud run 47245324580) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
+
+## JoyBrush (216)
+
+| ID | Item | Points | Source | Who |
+|---|---|---|---|---|
+| ATL-a | Owner's long paint session on the Note 9, then the Note 20 (wet sheet, Fast vs Detailed water) | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
+| ATL-b | Raise the paint room (`MEDIA_RAM_SHARE`) now that streaming saves landed | 3 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
+| ATL-c | Memory admission for the atlas itself (review E3) | 3 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
+| ATL-d | Running water pinned far from the pen is set aside, not refused in words | 3 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
+| ATL-e | Water speed steps 1-3 (cheap tilt path, 4x4 running water, step only moving water) | 5 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
+| ATL-f | Measure the wet sheet's 218 MB graphics memory on a smaller phone | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
+| ATL-g | Wet-sheet small fixes, ledger section C | 3 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
+| ATL-h | Long mixed session reading the incidents log for other lost-square causes; tile seam at re-lit thick paint | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
+| OIL-a | Owner looks: heaped paint, crossings, varied hairs | 2 | [OIL-KNIFE](jobs/OIL-KNIFE_real_knife_and_glop.md) | owner |
+| OIL-b | Impasto flat misses the heaped-ahead bar | 3 | [OIL-KNIFE](jobs/OIL-KNIFE_real_knife_and_glop.md) | worker |
+| OIL-c | 22-brush phone window check for the heap; hover outline seen | 2 | [OIL-KNIFE](jobs/OIL-KNIFE_real_knife_and_glop.md) | worker |
+| OIL-d | Note 9 films against the reference photos, STATE row, help text | 2 | [OIL-KNIFE](jobs/OIL-KNIFE_real_knife_and_glop.md) | worker |
+| OIL-e | Oil jobs 2/3 device receipts (Covers / Carries / Leans) | 2 | [JB roadmap](joybrush/ROADMAP.md) | worker |
+| SEL-a | Owner's try of paint selections on the Note 20 | 1 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | owner |
+| SEL-b | Paint crossing editable lines on the same tiles (P7, refused today) | 5 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | worker |
+| SEL-c | Paint clip: a brush paints only inside a paint selection (H4 / P9) | 5 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | worker |
+| SEL-d | Dim the rest outside a selection (G7 / SEL-C3, needs the compositor hook) | 5 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | worker |
+| SEL-e | Bend on the ring (G12) and resting thumb count (G15) | 3 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | worker |
+| SEL-f | Copy a selection to other apps (system clipboard PNG) | 3 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | worker |
+| SEL-g | Mask layers refused; frames/boards preview draws the float over unmoved paint | 3 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | worker |
+| SEL-h | Box select phone check (host-tested only) | 1 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | worker |
+| TWN-a | Owner look at live tweens | 1 | [TWEEN-LIVE](jobs/TWEEN-LIVE_play_and_export_tweens.md) | owner |
+| TWN-b | "Tween to next frame" as a tick box with hover label | 2 | [TWEEN-LIVE](jobs/TWEEN-LIVE_play_and_export_tweens.md) | worker |
+| TWN-c | Play-all export carries the tweens | 3 | [TWEEN-LIVE](jobs/TWEEN-LIVE_play_and_export_tweens.md) | worker |
+| TWN-d | Agent proof of controls, strip colour, export cases, lifetime | 2 | [TWEEN-LIVE](jobs/TWEEN-LIVE_play_and_export_tweens.md) | worker |
+| MED-a | Large water brush 10-20x faster without changing the look (no coarser grid) | 13 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
+| MED-b | 512 px oil (500-900 ms a stroke) | 5 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
+| MED-c | Big knives speed | 3 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
+| MED-d | Cold first stroke over 1 s | 3 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
+| MED-e | Large brushes on the Note 20 | 2 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
+| PAP-a | S21: owner paints with the 40 papers and flags each (Keep / Maybe a pack / Don't like) | 3 | [JB-PAPER-RES](jobs/JB-PAPER-RES_resolution_evaluation.md) | owner |
+| PAP-b | Remove, pack or shrink papers by his picks | 3 | [JB-PAPER-RES](jobs/JB-PAPER-RES_resolution_evaluation.md) | worker |
+| PAP-c | Phone decode of grey JPEG heights; final ids; brush and save/export checks | 3 | [JB-PAPER-RES](jobs/JB-PAPER-RES_resolution_evaluation.md) | worker |
+| DRG-a | Owner try of brush-button drag with finger and S Pen | 1 | [BRUSH-DRAG](jobs/BRUSH-DRAG_brush_button_drag_and_vector_defaults.md) | owner |
+| DRG-b | Time editing a very large Soft / Airbrush line | 2 | [BRUSH-DRAG](jobs/BRUSH-DRAG_brush_button_drag_and_vector_defaults.md) | worker |
+| DRG-c | Fill pen makes editable lines (engine job) | 5 | [BRUSH-DRAG](jobs/BRUSH-DRAG_brush_button_drag_and_vector_defaults.md) | worker |
+| DRG-d | Slice / Smudge on touched line sections (K25 smudge split, SLICE-SMUDGE) | 8 | [JB roadmap](joybrush/ROADMAP.md) | worker |
+| BUI-a | Owner tries the one brush editor with the S Pen | 1 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | owner |
+| BUI-b | Hover outline and picture-tip stroke with a real pen; find "pattern has to be set" refusal | 2 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | worker |
+| BUI-c | Wet oil spread on the live stage | 3 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | worker |
+| BUI-d | Rest of the card: items 1, 2, 4, 6, 7 seen on the Note 9; item 5 design picked | 3 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | worker |
+| IMP-a | Krita fast strokes vanishing | 3 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | worker |
+| IMP-b | A real Procreate brush file imports | 3 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | worker |
+| IMP-c | Two more Krita sets (owner downloads) and owner's try | 2 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | owner |
+| IMP-d | Pack brushes on the phone (shelf, choose, paint) | 1 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | worker |
+| JBR-a | Owner look at JoyBrush on brand, and the Look-sheet calls | 1 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | owner |
+| JBR-b | Look-sheet trims from his calls | 2 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | worker |
+| JBR-c | Real S Pen water stroke and real tilt; layer options cross/tick check | 2 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | worker |
+| JBR-d | Chat inside Joybot's panel in JoyBrush | 3 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | worker |
+| JBR-e | Help mapping for the on-brand surfaces | 1 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | worker |
+| ART-a | Owner look at the JoyBrush art on a phone | 1 | [ART-1](jobs/ART-1_fable_joybrush_art.md) | owner |
+| ART-b | Unibrush shelf previews blank on the emulator: check and fix on the Note 9 | 2 | [ART-1](jobs/ART-1_fable_joybrush_art.md) | worker |
+| ART-c | Selection row's brush icon | 1 | [ART-1](jobs/ART-1_fable_joybrush_art.md) | worker |
+| WC-a | Owner draws editable watercolour lines with the S Pen and judges the wash | 1 | [WC-COMPLETE](jobs/WC-COMPLETE_watercolour_line_finish.md) | owner |
+| WC-b | Kill recovery of an unsaved watercolour line on an animation frame; break-test `wcReopenProbe` | 2 | [WC-COMPLETE](jobs/WC-COMPLETE_watercolour_line_finish.md) | worker |
+| L1 | Texture parking fault-injection tests (forced allocation / copy failure, ID reuse, exhaustion) | 3 | [JB roadmap](joybrush/ROADMAP.md) | worker |
+| L2 | Watercolour atlas parity with a fixed simulation clock | 3 | [JB roadmap](joybrush/ROADMAP.md) | worker |
+| L3 | Blank pencil preview | 2 | [JB roadmap](joybrush/ROADMAP.md) | worker |
+| L4a | Library thumbnails for animation frames | 3 | [JB roadmap](joybrush/ROADMAP.md) | worker |
+| L4b | Owner look at last-view thumbnails | 1 | [JB roadmap](joybrush/ROADMAP.md) | owner |
+| L5 | Owner's own S Pen on the symmetry line | 1 | [JB roadmap](joybrush/ROADMAP.md) | owner |
+| L6 | Unibrush: real-driver probe, retry after failed commit, failing engine init, speed, Note 20 | 5 | [JB roadmap](joybrush/ROADMAP.md) | worker |
+| L10a | Note 9 acceptance sweeps: Boards / Tile / Sprite, dark-canvas contrast, physical pencil quality | 3 | [JB roadmap](joybrush/ROADMAP.md) | worker |
+| L10b | Owner acceptance: clips UI (U1-U8), frame duplicate, Covers / Carries / Leans | 2 | [JB roadmap](joybrush/ROADMAP.md) | owner |
+| L11 | Audits still owed: brush imports, representative device workloads (PERF-PORTFOLIO) | 2 | [JB roadmap](joybrush/ROADMAP.md) | worker |
+| L12 | JoyBrush STATE rows and Joybot help mappings | 2 | [JB roadmap](joybrush/ROADMAP.md) | worker |
+| LIVE | Live capture source (JB-5.20d): captured physical scene activation with save, undo, export gates | 13 | [JB roadmap](joybrush/ROADMAP.md) | worker |
+| K26 | Lines over realistic paint (ordered layer/operator connection) | 8 | [JB roadmap](joybrush/ROADMAP.md) | worker |
+| FILL | Tap-fill / bucket wired; fill pen seen filled on a phone | 5 | [JB roadmap](joybrush/ROADMAP.md) | worker |
+| EXP | Phone re-check: refused export leaves no empty file; the three export risk fixes | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
+| PLAIN | Phone look at plain error words | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
+| BRD | Board residual acceptance (K / K10 / G7a visuals) | 3 | [JB roadmap](joybrush/ROADMAP.md) | worker |
+| SET-a | S8 + brush set: Proto Pencil 2 verdict, which brushes stay, the Unibrush name | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
+| SET-b | A brush with a loaded texture | 3 | [JB roadmap](joybrush/ROADMAP.md) | worker |
+
+## VisLab (26)
+
+| ID | Item | Points | Source | Who |
+|---|---|---|---|---|
+| VL-a | Owner tries R1-R16 and signs off | 3 | [VisLab roadmap](VISLAB_ROADMAP.md) | owner |
+| VL-b | Note 9 before/after for the GPU export of looks (V2) | 2 | [VisLab roadmap](VISLAB_ROADMAP.md) | worker |
+| VL-c | V3 / V4 speed and V1 forced timeout on the phone with the merged build | 2 | [VisLab roadmap](VISLAB_ROADMAP.md) | worker |
+| VL-d | Phone checks of the 12-04 builds: a look's own key knobs, performing avatars in a look | 2 | [VisLab roadmap](VISLAB_ROADMAP.md) | worker |
+| VL-e | Sprite particles wired (a GIF is just a sprite sheet) | 5 | [VisLab roadmap](VISLAB_ROADMAP.md) | worker |
+| VL-f | R1 audit (needs a recording) and R2 audit (Android 12+) | 2 | [VisLab roadmap](VISLAB_ROADMAP.md) | worker |
+| VL-g | R16 backdrop repeat seam check; Joybot bloom check on Wi-Fi | 1 | [VisLab roadmap](VISLAB_ROADMAP.md) | worker |
+| VL-h | S25: should a look's sprite pictures live in the Joy Creator folder | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
+| VL-i | Move a look's sprite pictures into the folder (survive reinstall) | 3 | [SAFE-1](jobs/SAFE-1_work_loss.md) | worker |
+| VL-j | VisLab element packs (`vis-element` shader pieces) | 5 | [PACK-1](jobs/PACK-1_joypacks.md) | worker |
+
+## TextLab (42)
+
+| ID | Item | Points | Source | Who |
+|---|---|---|---|---|
+| TX-a | Land the TEXT-1 finish branch after its Note 9 pass (lobby card, Studio Look row, pack count) | 2 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
+| TX-b | Note 9 recheck: wrong name on Save; Library card's own Export and Rename | 2 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | worker |
+| TX-c | T12: owner's verdicts on the looks | 2 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | owner |
+| TX-d | S24: the wing's real name | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
+| TX-e | Owner's own phone try (room, door, Edit in TextLab, Joybot) | 1 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | owner |
+| TX-f | Look quality: fire toward the photograph, water with splashes | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
+| TX-g | Fonts: owner's yes on open-licence display faces | 1 | [TEXT-1](jobs/TEXT-1_textlab.md) | owner |
+| TX-h | Bundle the chosen fonts | 2 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
+| TX-i | TextLab emitter as a VisLab layer | 8 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
+| TX-j | JoyBrush text tool | 8 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
+| TX-k | Hand-drawn ink as letters | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
+| TX-l | Speed: Diamond still 40 ms in the phone app (bar 33 ms) | 3 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | worker |
+| TX-m | Long-run heat check | 2 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | worker |
+
+## Avatar/puppets/SpriteLab (81)
+
+| ID | Item | Points | Source | Who |
+|---|---|---|---|---|
+| AVA-a | Owner's Note 20 hands-on pass of Avatar Studio | 2 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | owner |
+| AVA-b | Phone check of the 14 built-not-phone-tried parity rows (lids, mouth, angles, shapes, round, map, stances, pins, hold, onion, body angles, show-off, menu) | 3 | [Avatar PARITY](avatar/PARITY.md) | worker |
+| AVA-c | Mouth shapes (PARITY row 4) | 3 | [Avatar PARITY](avatar/PARITY.md) | worker |
+| AVA-d | Add further body angles by picture | 3 | [Avatar PARITY](avatar/PARITY.md) | worker |
+| AVA-e | Path tabs with the chair in a scene | 3 | [Avatar PROGRESS](avatar/PROGRESS.md) | worker |
+| AVA-f | Several characters / shots: steady the flaky `AvatarSceneTakeTest` | 3 | [Avatar PROGRESS](avatar/PROGRESS.md) | worker |
+| AVA-g | X6 audit: smaller items still open | 3 | [Avatar PROGRESS](avatar/PROGRESS.md) | worker |
+| AVA-h | Video with a key colour, phone run | 2 | [Avatar PROGRESS](avatar/PROGRESS.md) | worker |
+| AVA-i | A blank start: first-run door and guided path for someone with no art | 5 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker |
+| AVA-j | Pose keys beside performed takes; a library of saved looks | 5 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker |
+| AVA-k | Send one part to JoyBrush and back (owner's idea) | 5 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker |
+| AVA-l | Clipping layers from a PSD: phone check | 1 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker |
+| AVA-m | One versioned rig through Studio import, save/reopen, preview, export on a device | 2 | [AVA-1A](jobs/AVA-1A_avatar_round10_review.md) | worker |
+| FACE1-a | Live face in the phone room on the Note 9 | 2 | [FACE-1](jobs/FACE-1_face_capture.md) | worker |
+| FACE1-b | One-sided smile from the mouth points | 3 | [FACE-1](jobs/FACE-1_face_capture.md) | worker |
+| FACE1-c | Studio "From video" (`VideoFaceSweeper`) onto the new face stage | 3 | [FACE-1](jobs/FACE-1_face_capture.md) | worker |
+| FACE1-d | Studio Record in passes through `FacePass` | 3 | [FACE-1](jobs/FACE-1_face_capture.md) | worker |
+| FACE2-a | Owner's verdict on face masks and poses | 1 | [FACE-2](jobs/FACE-2_face_mask_and_poses.md) | owner |
+| FACE2-b | Make and pose a face mask on the phone (pilot only today) | 8 | [FACE-2](jobs/FACE-2_face_mask_and_poses.md) | worker |
+| SHR-a | A real shrug in the phone room on the Note 9, with the body model's cost | 2 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | worker |
+| SHR-b | Drift after a one-sided shrug; half shrug from a head tilt | 3 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | worker |
+| ANI-a | Live swing take, tape drags, bone tap, replay of a moved keyed pin | 3 | [ANI-1](jobs/ANI-1_puppets_and_sprites.md) | worker |
+| ANI-b | Timeline grab bar (C1) | 2 | [ANI-1](jobs/ANI-1_puppets_and_sprites.md) | worker |
+| ANI-c | Finish ledger C5 / C6 | 3 | [ANI-1](jobs/ANI-1_puppets_and_sprites.md) | worker |
+| ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
+| ANI-e | Sprites get a row in Add asset | 2 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | worker |
+| CJ-3 | Phone check: a picture on every stance button, "A new stance" (cloud run 47247426330) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
+| CJ-4 | Phone check: "Turn right round" slider and finer turn pads (cloud run 47245440438) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
+| CJ-5 | Phone check: Show-off loop with a voice meter (cloud run 47246415752) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
+| CJ-6 | Phone check: SpriteLab key eyedropper after reorder/nudge (cloud run 47178348122) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
+| CJ-7 | Phone check: Library sprite clip loops on its card (cloud run 47179100287) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
+
+## Joybot (87)
+
+| ID | Item | Points | Source | Who |
+|---|---|---|---|---|
+| BOT1-a | With a key: free-model fallback, borrowed eyes, add_media, relink, ducking, add_marker undo, offline wording | 3 | [BOT-1](jobs/BOT-1_joybot_owed.md) | worker |
+| BOT1-b | S14: an OpenRouter key on the PC (or about $10 credit) | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
+| BOT1-c | S16: try Joybot hands-free with his own voice, and with OpenAI | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
+| BOT2-a | Ask the 79 new / corrected help answers on a phone | 2 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
+| BOT2-b | Send the AI only the help that fits the question (about 56,000 characters today) | 3 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
+| BOT2-c | Each room's idea buttons on a phone | 2 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
+| BOT2-d | Joybot buttons in the Avatar room, Capture and the Library | 3 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
+| BOT2-e | Land the VisLab/TextLab wording fix (Joybot promised video-editing buttons); Flatten hint wording; Capture entry points in STATE | 2 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
+| BOT2-f | Mouse / S Pen hover look | 1 | [BOT-2](jobs/BOT-2_joybot_everywhere.md) | worker |
+| BOT3-a | Live free-model benchmark | 2 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker |
+| BOT3-b | Phone checks with a live model | 2 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker |
+| BOT3-c | Revision guard for VisLab and JoyBrush | 3 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker |
+| BOT3-d | Read the request-size log | 1 | [BOT-3](jobs/BOT-3_joybot_trust.md) | worker |
+| BOT4-a | Phone checks of the new reach (naming, Capture, routes, recipes) | 2 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
+| BOT4-b | Deeper JoyBrush: Select, symmetry, paper, undo/redo by voice | 5 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
+| BOT4-c | Cross-wing jobs (sheet to animation to video; JoyBrush region to picture) | 5 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
+| BOT4-d | Placed and free pictures | 5 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
+| BOT4-e | Sprite background bake and export | 3 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
+| BOT4-f | Avatar: pose matrix, mic lip-sync, the character library | 5 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
+| BOT4-g | Rest of naming on the card | 2 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
+| BOT4-h | S15: confirm paid-picture defaults (Klein, always ask, read-aloud) | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
+| BOT5-a | Owner phone look at Joybot's character (flick, rest, pencil, options, pop-up flight, ring heat) | 1 | [BOT-5](jobs/BOT-5_joybot_character.md) | owner |
+| BOT5-b | Sprite sheet v6 | 3 | [BOT-5](jobs/BOT-5_joybot_character.md) | worker |
+| BOT5-c | Idle fix seen on a device | 1 | [BOT-5](jobs/BOT-5_joybot_character.md) | worker |
+| BOT5-d | Fly to his corner and show-off moves | 3 | [BOT-5](jobs/BOT-5_joybot_character.md) | worker |
+| BOT5-e | Replace FadCam's avatar toggle with Joybot; retire `AvatarToggleView` | 3 | [BOT-5](jobs/BOT-5_joybot_character.md) | worker |
+| BOT6-a | A real Claude Code / Codex / OpenCode / Hermes run with his own login | 1 | [BOT-6](jobs/BOT-6_bring_your_own_ai.md) | owner |
+| BOT6-b | S17: ask Anthropic in writing about starting a person's Claude Code | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
+| BOT6-c | Door half on the phone | 2 | [BOT-6](jobs/BOT-6_bring_your_own_ai.md) | worker |
+| BOT6-d | Claude Code and Codex talk half (after S17 / written terms) | 5 | [BOT-6](jobs/BOT-6_bring_your_own_ai.md) | worker |
+| BOT6-e | Pairing screens design page | 2 | [BOT-6](jobs/BOT-6_bring_your_own_ai.md) | worker |
+| BOT7-a | Owner's OK on Joybot's lobby colours | 1 | [BOT-7](jobs/BOT-7_lobby_wizard_and_room_colours.md) | owner |
+| BOT7-b | "Sprite (edit one)" landing, model-picked trick, connected-AI checks | 2 | [BOT-7](jobs/BOT-7_lobby_wizard_and_room_colours.md) | worker |
+| FX1-a | Owner look at the carry-between-rooms show; his say on VisLab and TextLab routes | 1 | [FX-1](jobs/FX-1_joybot_carries_it_between_rooms.md) | owner |
+| FX1-b | Carry show on tablet, landscape, unfolded Fold | 2 | [FX-1](jobs/FX-1_joybot_carries_it_between_rooms.md) | worker |
+| FX1-c | VisLab and TextLab carry routes | 3 | [FX-1](jobs/FX-1_joybot_carries_it_between_rooms.md) | worker |
+| CJ-8 | Phone check: Joybot re-reads when the project changed under it (cloud run 47243940307) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
+| CJ-9 | Phone check: a model for each kind of step (cloud run 47164196223) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
+
+## Lobby/first-run (39)
+
+| ID | Item | Points | Source | Who |
+|---|---|---|---|---|
+| DR2-a | S18: pick front-door parts, or say "build the reels" | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
+| DR2-b | Lobby redesign / room reels built and phone-verified | 8 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
+| DR2-c | New row (no drawing or music visual); recents cap; VisLab look card | 3 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
+| DR2-d | Tablet landscape lobby faults; STATE section 7.5 | 2 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
+| DR2-e | Nav spec: search palette, live strip, hold-to-fan floor | 8 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | worker |
+| DR3-a | S5: the intro text | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
+| DR3-b | Onboarding and What's New in the Joy Creator theme | 3 | [DOOR-3](jobs/DOOR-3_first_run.md) | worker |
+| DR3-c | Fresh-install pass (second app id on the Note 9); STATE section 8 | 2 | [DOOR-3](jobs/DOOR-3_first_run.md) | worker |
+| DR3-d | Joybot first-run guide and tours (the owner's own job) | 2 | [BOT-5](jobs/BOT-5_joybot_character.md) | owner |
+| DR4-a | Paint on this frame: painted layer with a real pen; owner's tries incl. send-to-existing | 1 | [DOOR-4](jobs/DOOR-4_interwoven.md) | owner |
+| DR4-b | Same board sent twice; confirm each hand-off row against the code | 2 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
+| DR4-c | Share-in for drawings and looks | 3 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
+| DR4-d | Video-less project: preview vs export size | 2 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
+| HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
+
+## FadCam freedom (67)
+
+| ID | Item | Points | Source | Who |
+|---|---|---|---|---|
+| FR1-a | Library item sheet: Save to gallery and Open in Studio checks | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
+| FR1-b | A job card per rebuild / replace verdict | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
+| FR1-c | Restyle or replace classic Records, Trash and the Studio list | 8 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
+| FR1-d | S10: OK to remove 11 unused FadCam classes and 4 drawables | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
+| FR1-e | Remove them in one pass | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
+| FR1-f | Rebuild the remaining FadCam-derived screens (27.4% of app lines still the fork's; Home recorder first) | 13 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
+| FR1-g | Licence position: letter to the FadCam author, trademark search | 2 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
+| FR2-a | S1: confirm the permanent app id `cc.joycreator.app` | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
+| FR2-b | Remaining recording-fallback names; old-folder mover proven on the Play app | 3 | [FREE-2](jobs/FREE-2_names_and_ids.md) | worker |
+| FR2-c | Watermark and package-name decisions | 1 | [FREE-2](jobs/FREE-2_names_and_ids.md) | owner |
+| FR2-d | Watermark text and translations | 2 | [FREE-2](jobs/FREE-2_names_and_ids.md) | worker |
+| FLD-a | Note 9: motion-started take, Detect / loud marks, front and back as two files | 2 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
+| FLD-b | Land the "Two files" encoder fix after its Note 9 pass | 2 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
+| FLD-c | Does On sound need its own sensitivity | 2 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
+| FLD-d | Story Board: design page and build | 8 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
+| FLD-e | Multi-camera (a remote phone as a second camera): design page and build | 8 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
+| FLD-f | Annotation becomes a JoyBrush layer | 5 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
+| FLD-g | Dual-stream finish (webcam file rolls over on long recordings) | 3 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
+| FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
+| CJ-10 | Phone check: launcher icon pickers offer only our art (cloud run 47245909617) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
+
+## Library/files/safety (47)
+
+| ID | Item | Points | Source | Who |
+|---|---|---|---|---|
+| SAFE-a | One Note 9 sitting through the work-loss report's owed lists (SpriteLab, TextLab, VisLab, damaged drawing) | 3 | [SAFE-1](jobs/SAFE-1_work_loss.md) | worker |
+| SAFE-b | J6: JoyBrush engine saves (wet paint owed at save time) | 5 | [SAFE-1](jobs/SAFE-1_work_loss.md) | worker |
+| FILE-a | JoyBrush half of the Joy Creator folder | 5 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
+| FILE-b | About a dozen storage roots still outside the shared space (avatars, fonts, voiceovers, working copies) | 5 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
+| FILE-c | Space batch fixes on a phone; Note 9 test leftovers cleaned | 2 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
+| FILE-d | Project sizes in the project list | 2 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
+| FILE-e | Paste a picture from the clipboard (the third way in) | 3 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | worker |
+| PACK-a | Owner's first try of Joy packs | 1 | [PACK-1](jobs/PACK-1_joypacks.md) | owner |
+| PACK-b | JoyBrush papers and palettes as packs | 5 | [PACK-1](jobs/PACK-1_joypacks.md) | worker |
+| PACK-c | Packs help mapping; land the "1 brushes" wording fix | 1 | [PACK-1](jobs/PACK-1_joypacks.md) | worker |
+| HYG1 | Land or record obsolete the tuft-tuning files and staged TWEEN review files | 2 | [HYG-1](jobs/HYG-1_main_folder_rescue.md) | worker |
+| HYG3-a | Rule on the unlanded backup branches; remove landed branches and idle worktrees | 3 | [HYG-3](jobs/HYG-3_cleanup.md) | worker |
+| HYG3-b | Tracked logs, root pictures, temp folders | 1 | [HYG-3](jobs/HYG-3_cleanup.md) | worker |
+| HYG5-a | Whole-product STATE pass against the code | 5 | [HYG-5](jobs/HYG-5_state_sync.md) | worker |
+| HYG5-b | Re-prove inherited "~" rows; fix stale rows | 3 | [HYG-5](jobs/HYG-5_state_sync.md) | worker |
+| S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
+
+## App-wide UI (62)
+
+| ID | Item | Points | Source | Who |
+|---|---|---|---|---|
+| DLG-a | Dialog kit: explicit kinds and before/after shots per screen | 3 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | worker |
+| DLG-b | Resting heat shimmer (keep only if cheap) | 3 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | worker |
+| DLG-c | Glass look on Android 12+; Joybot at 104 dp | 2 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | worker |
+| DLG-d | Sideways transcript panel; row 14 dead tap | 2 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | worker |
+| DLG-e | Owner's Note 9 look at the dialogs | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | owner |
+| TAB-a | VisLab moving look on a real tablet; two bottom panels on an upright tablet | 2 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
+| TAB-b | Layer column floating anywhere | 3 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
+| TAB-c | Four-size screenshot list and STATE sizes per wing | 3 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
+| ICON-a | Wire icons into the remaining screens | 3 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | worker |
+| ICON-b | Draw the missing icons (Setup, Remote, Detect, Space, Recently deleted) | 3 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | worker |
+| ICON-c | Owner look at the icons on a phone | 1 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | owner |
+| UI1-a | Update sheets, mode popup, translated screen, revoked-overlay switch on a phone | 2 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | worker |
+| UI1-b | Small fullscreen-preview faults | 2 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | worker |
+| UI1-c | Home recorder landscape layout (still the old structure) | 3 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | worker |
+| UI1-d | About "View source" link call | 1 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | owner |
+| STY-a | Owner's call on the Joybot-thumb switch | 1 | [STYLE-1](jobs/STYLE-1_tickbox_and_palette.md) | owner |
+| STY-b | JoyBrush board and selection colours; Avatar leftovers; Note 9 look | 3 | [STYLE-1](jobs/STYLE-1_tickbox_and_palette.md) | worker |
+| HOV-a | Note 9 long-press label sample in each room; real mouse / S Pen hover | 2 | [HOVER-1](jobs/HOVER-1_hover_labels.md) | worker |
+| HOV-b | Hover labels on plain pop-up windows, custom-drawn canvas controls, Avatar | 3 | [HOVER-1](jobs/HOVER-1_hover_labels.md) | worker |
+| PRV-a | Previews: VisLab look strip pictures, text lanes, Unibrush tips, Avatar room tabs | 3 | [PREVIEW-1](jobs/PREVIEW-1_part_previews_everywhere.md) | worker |
+| PRV-b | One phone look per room at part previews | 2 | [PREVIEW-1](jobs/PREVIEW-1_part_previews_everywhere.md) | worker |
+| PERF-a | AUD-RAIN fix | 3 | [PERF-4](jobs/PERF-4_suite_audit.md) | worker |
+| PERF-c | AUD-LAYOUT fix | 3 | [PERF-4](jobs/PERF-4_suite_audit.md) | worker |
+| PERF-b | Confirm AV-SAVE and AV-IDLE | 2 | [PERF-4](jobs/PERF-4_suite_audit.md) | worker |
+| OWN-24 | The 24 owner decisions owed beyond S1-S20 (FUTURE_PLANS 2.12) | 3 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
+| CJ-11 | Phone check: bars keep their inset when rotated or folded (cloud run 47036521129) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
+| CJ-12 | Phone check: Studio object drawer in the column on a wide window (cloud run 47245080622) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
+| CJ-13 | Phone check: puppet column opens short in landscape (cloud run 47246898264) | 1 | [ROADMAP cloud table](ROADMAP.md#stranded-cloud-job-work-from-12-03-landed-on-joy-creator-12-04-c4dc3ae23) | worker |
+
+## Play build (10)
+
+| ID | Item | Points | Source | Who |
+|---|---|---|---|---|
+| SH1-a | Play smoke test of today's build, every wing | 2 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
+| SH1-b | Live person, speech and face tracking in the Play build | 2 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
+| SH1-c | App size under Play's 200 MB limit after the paper picks | 3 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | worker |
+| SH1-d | Storage works without all-files access | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
+| S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
+
+## Deferred (not counted)
+
+- SHOW-2 store and legal: privacy policy hosting, README, listing, data-safety answers, closed-test submission, history scrub ([card](jobs/SHOW-2_store_and_legal.md))
+- SHOW-3 website, screenshots, sizzle video, demo recordings, filming ([card](jobs/SHOW-3_website_and_demos.md))
+- S4: contact email, README and privacy drafts, GitHub Pages switch, support-page link
+- Release signing: sign the upload bundle, upload-key password for the tool, upload-key backup (SHOW-1 / S6)
+- Store text refresh and store pictures
+- Pack signing, shop and paywall (PACK-1 / T14: selling is later)
+- VisLab D2 hour-long heat test (owner deferred it)
+- Parked by the owner (not counted until he reopens them): Knife 3 by his rulings (OIL-KNIFE), WATER-CARRY
+- After launch (ROADMAP "After launch"): video generation, sprite read-back chips and sheet library, semantic cells, theme packs and template gallery, automatic lip sync, lecture mode, supporter tier, F-Droid, Joybot the brush maker, community pack index, Studio app-module tests, AI tools for audio clips; HERO-1 Studio tiers b/c and JoyBrush time-lapse; full-body tracking (FACE-1); FILE-1 presets in the folder and version history; TextLab wish list (weld mode, per-letter motion to particles, vines and fur, materials from a photo); PERF-4 AUD-BAKE
+
+## Changes
+
+- 2026-12-08 ledger created: 754 points

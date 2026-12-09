@@ -18,14 +18,14 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 884 points**
+**Total open: 854 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 61 |
 | JoyBrush | 202 |
 | VisLab | 26 |
-| TextLab | 35 |
+| TextLab | 22 |
 | Avatar/puppets/SpriteLab | 71 |
 | Joybot | 84 |
 | Lobby/first-run | 33 |
@@ -33,8 +33,8 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Library/files/safety | 45 |
 | App-wide UI | 57 |
 | Play build | 10 |
-| Wave 1 (owner picks, after the current list) | 209 |
-| **Total** | **884** |
+| Wave 1 (owner picks, after the current list) | 192 |
+| **Total** | **854** |
 
 **Owner (needs the owner): 79 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 811.
@@ -166,7 +166,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | VL-i | Move a look's sprite pictures into the folder (survive reinstall) | 3 | [SAFE-1](jobs/SAFE-1_work_loss.md) | worker |
 | VL-j | VisLab element packs (`vis-element` shader pieces) | 5 | [PACK-1](jobs/PACK-1_joypacks.md) | worker |
 
-## TextLab (35)
+## TextLab (22)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -176,10 +176,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-f | Look quality: fire toward the photograph, water with splashes | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | TX-g | Fonts: owner's yes on open-licence display faces | 1 | [TEXT-1](jobs/TEXT-1_textlab.md) | owner |
 | TX-h | Bundle the chosen fonts | 2 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
-| TX-i | TextLab emitter as a VisLab layer | 8 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | TX-j | JoyBrush text tool | 8 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
-| TX-k | Hand-drawn ink as letters | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
-| TX-m | Long-run heat check | 2 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | worker |
+| TX-n | Water look draws in 50 ms in the app on the Note 9 (33 ms target): T13 sped it to 32 ms in the look book only; port T13 to TextLabRenderer | 2 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 
 ## Avatar/puppets/SpriteLab (71)
 
@@ -355,7 +353,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (209)
+## Wave 1 (192)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -392,11 +390,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P033 | JoyBrush: Owner's brush wish list. The brushes you named: dry brushing, charcoal pencil with edge shading, wet bristles, dip pen, flat oil, palette roller, light wash and more, from Krita and Infinite Painter. | 8 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P033 | worker |
 | W1-P037 | JoyBrush: A text tool in JoyBrush. Type words in JoyBrush and give them a TextLab look, or use hand-drawn ink as letters. | 8 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P037 | worker |
 | W1-P038 | VisLab: Element packs from other people. Add new looks and parts made by others as packs, tested and switched off until you turn them on. | 8 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P038 | worker |
-| W1-P039 | VisLab: Sparks off logos and words. A particle emitter layer that throws sparks or fire off a logo or words. | 8 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P039 | worker |
-| W1-P040 | VisLab: Studio's letter animations as VisLab styles. Studio's per-letter text animations become letter styles in VisLab. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P040 | worker |
-| W1-P041 | VisLab: Word pace knob. Set how fast the words in a Words layer change. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P041 | worker |
 | W1-P042 | VisLab: Recorder visualiser uses VisLab looks. The visualiser while recording uses the same looks as VisLab and Studio: one style library. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P042 | worker |
-| W1-P044 | TextLab: Particles follow each letter's motion. When letters move, the sparks, smoke and drops coming off them move with them. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P044 | worker |
 | W1-P045 | TextLab: Vines, fur and things that grow along letters. Living elements that grow along the letters (more kinds than today). | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P045 | worker |
 | W1-P047 | TextLab: Free display fonts included. A set of open-licence display fonts bundled for titles. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P047 | worker |
 | W1-P048 | Avatar & puppets: Lip calibration. Say a few sounds (Ah, Eh, Ee...) so the mouth matches your voice better. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P048 | worker |
@@ -479,6 +473,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-09 W1-P106 label and word gate (tools/check_ui_gate.py, workflow ui-gate.yml) ran green on GitHub: -2
 - 2026-12-09 STU-7i live preview blur runs a 16-tap program, Note 9 720p added 3.1-3.8 ms (was 5.4-6.9): -3
 - 2026-12-09 STU-7j the chain renders at 1080p for phone video, past the gate's 720p (found by STU-7i): +2
+- 2026-12-09 TEXT-1: TX-i = W1-P039 sparks off a picture (one item that had two rows) -16, W1-P040 letters arrive -3, W1-P041 word pace -1 (tablet queue 52), W1-P044 particles follow letters -5 (Note 9 queue 48), TX-k drawing as letters -5 (tablet 54), TX-m heat run (max 31.3 C, no throttling) -2; TX-n Water 50 ms on the Note 9 found by the heat run: +2; P043 weld mode built (not counted)
 - 2026-12-09 FR1-l two FadCam icons still in the pickers and four "FadCam" launcher names found and fixed, phone look owed: +1
 - 2026-12-09 UI1-c pills/start button/title fit built, UI1-g translations built (phone looks owed, no change)
 - 2026-12-09 AVA-r measured (Note 9 shot PHONE_12: 12 px at 1.5 px/dp = 8 dp; pilot PILOT_12: 16 px at 2 px/dp = 8 dp, identical), no fault in the room; the 8 dp is pinned by SceneTest check AVA-r with a planted fault: -1. AVA-p stage column matched where the phone has no reason to differ (Flip added, selection tools hidden in Motion/Perform), mesh button left as the 1 point: net 0

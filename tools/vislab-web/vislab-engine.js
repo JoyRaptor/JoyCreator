@@ -622,8 +622,11 @@
         // One feed per typed text: one shared feed swapped between two texts rebuilt the glyph atlas
         // every frame (audit 10-18 V2). Same as VisRenderer.typedFeed.
         if (!this.typedFeeds) this.typedFeeds = new Map();
-        let tf = text ? this.typedFeeds.get(text) : null;
-        if (text && !tf && global.WordFeed) { tf = new global.WordFeed(); tf.setTyped(text, 0, 0.6); this.typedFeeds.set(text, tf); }
+        // Word pace (W1-P041): seconds a typed word stays, snapped to 0.05 s (TypedPace.beat on the phone).
+        const pace = Math.round(Math.max(0.2, Math.min(3, (layer.p && layer.p.pace != null) ? +layer.p.pace : 0.6)) * 20) / 20;
+        const tkey = text + '\u0001' + Math.round(pace * 20);
+        let tf = text ? this.typedFeeds.get(tkey) : null;
+        if (text && !tf && global.WordFeed) { tf = new global.WordFeed(); tf.setTyped(text, 0, pace); this.typedFeeds.set(tkey, tf); }
         const feed = text ? tf : this.words;
         if (!feed) return;
         const now = text ? this.time : (this.wordsTime != null ? this.wordsTime : this.time);   // the feed takes off its own offset
@@ -641,9 +644,12 @@
         if (path === 0 && values.travel > 0.5) { back = Math.max(lead, back); lead = 1.5; }
         back += values.back || 0;   // Look behind: keep the sung words longer
         const u = feed.uniforms(now, lead, back);
+        const letterIn = Math.round(values.letterIn || 0);   // Letters arrive (W1-P040): Studio's letter animations
         common.tex = { uWords: feed.texture(gl) };
+        if (letterIn > 0) common.tex.uLetterEdges = feed.edgeTexture(gl);
         common.uniforms = u;
-        const defs = '#define WPATH ' + path + '\n#define BEHAVIOUR ' + beh + '\n#define LETTER_STYLE ' + Math.round(values.letters || 0) + '\n';
+        const defs = '#define WPATH ' + path + '\n#define BEHAVIOUR ' + beh + '\n#define LETTER_STYLE ' + Math.round(values.letters || 0)
+          + '\n#define LETTER_IN ' + letterIn + '\n';
         this._use(this.program('fullscreen.vert', type.frag, defs), common);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       } else if (draw === 'instanced') {

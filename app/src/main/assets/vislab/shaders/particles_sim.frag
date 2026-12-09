@@ -12,8 +12,9 @@ layout(location = 1) out vec4 o1;
 uniform sampler2D uState0;
 uniform sampler2D uState1;
 uniform vec4 uEmit;   // first slot, count, pool size, serial of the first
+uniform sampler2D uShape;   // Born from a picture: 64 x 128 birthplaces (xy picture heights from its centre, zw outward); rows 0..63 outline, 64..127 inside (TlShape.emitter)
 
-#define EMITTER  uP[0].x   // 0 point, 1 ring, 2 line, 3 screen, 4 sphere, 5 spectrum line, 6 spectrum ring, 7 frame edge, 8 disc
+#define EMITTER  uP[0].x   // 0 point, 1 ring, 2 line, 3 screen, 4 sphere, 5 spectrum line, 6 spectrum ring, 7 frame edge, 8 disc, 9 picture outline, 10 picture (filled)
 #define EPOS     uP[0].yz
 #define ESIZE    uP[0].w
 #define SPEED    uP[1].x
@@ -135,10 +136,18 @@ void spawn(float serial, float id, float sub, out vec4 s0, out vec4 s1) {
         p.xy = side < 1.0 ? vec2(t * ext.x, ext.y) : side < 2.0 ? vec2(t * ext.x, -ext.y)
              : side < 3.0 ? vec2(ext.x, t * ext.y) : vec2(-ext.x, t * ext.y);
         outward = -normalize(p.xy);
-    } else {
+    } else if (m < 8.5) {
         float a = h.x * TAU, r = sqrt(h.y) * ESIZE;
         outward = vec2(cos(a), sin(a));
         p.xy = E + r * outward;
+    } else {
+        // a picture (a logo, the words): born on its outline facing out, or anywhere inside it, the picture
+        // centred on the source and Source size x 2 tall. An empty slot (x = -99) gives no particle.
+        bool filled = m > 9.5;
+        vec4 sp = texelFetch(uShape, ivec2(int(h.x * 63.999), int(h.y * 63.999) + (filled ? 64 : 0)), 0);
+        live = step(-50.0, sp.x);
+        p.xy = E + sp.xy * 2.0 * ESIZE;
+        outward = filled ? normalize(sp.xy + vec2(1e-4, 0.0)) : sp.zw;
     }
     if (ZDEPTH > 0.0) p.z = -h.z * ZDEPTH;
 

@@ -372,7 +372,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
 about 100), so agents stay busy around the clock. When you start one, set its `status` to `underway` in
-POSTSHIP_IDEAS.json; when it is proven, delete the row here, add a -N line, and set `status` to `done`.
+POSTSHIP_IDEAS.json (rebuild the owner's page with `python -B tools/picklist/build.py` and tell the
+orchestrator to republish it); when it is proven, delete the row here, add a -N line, and set `status` to `done`.
 Waves 2 to 4 come the same way from the owner's later picks.
 
 | ID | Item | Points | Source | Who |

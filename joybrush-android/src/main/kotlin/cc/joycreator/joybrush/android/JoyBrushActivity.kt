@@ -2367,6 +2367,18 @@ class JoyBrushActivity : Activity() {
         override fun drawingName(): String? = workingFile()?.let { f ->
             cc.joycreator.joybrush.android.library.DrawingLibrary.list(this@JoyBrushActivity).firstOrNull { it.file == f.name }?.name
         }
+        // BOT4-b: the top bar's Undo / Redo, the Guides menu, the Paper sheet and Send to Studio, as the buttons do them.
+        override fun canUndo() = guideHistory.canUndo(canvasCanUndo)
+        override fun canRedo() = guideHistory.canRedo(canvasCanRedo)
+        override fun guides(): GuideSettings = guides
+        override fun setGuides(next: GuideSettings) { popovers.close(); guides = next; guidesChanged() }
+        override fun launchGuide(name: String): GuideSettings? = guideOf(name).takeIf { it != guides }
+        override fun paperChanged() { noteChange(); refreshPaper(canvas.documentPaper) }
+        override fun sendToStudio(): String? {
+            val doc = canvas.boardDocument ?: return "The drawing is still opening; try again in a moment."
+            val page = if (studioReturn != null) doc.boards.firstOrNull { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.CANVAS }?.id else null
+            return startSendToStudio(doc, page, prefs.getBoolean(PREF_EXPORT_WITH_PAPER, true))
+        }
     }
 
     private fun updateAnimationLayerMarkers() {
@@ -3886,18 +3898,24 @@ class JoyBrushActivity : Activity() {
         val page = if (back) doc.boards.firstOrNull { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.CANVAS }?.id else null
         if (back || (whole && !layered)) box.addView(menuRow(if (back) "Back to Studio  ›" else "Send to Studio  ›",
             if (back) "Put this drawing back into your Studio project as a new layer" else "Open the whole drawing in Studio as a picture") {
-            boardController?.stopPreview()
             popovers.close()
-            val name = workingFile()?.let { f -> cc.joycreator.joybrush.android.library.DrawingLibrary.list(this).firstOrNull { it.file == f.name }?.name } ?: doc.name
-            // The receiver owns exactly this kind of folder in the cache, and deletes it once it has the picture.
-            val stage = File(cacheDir, "jb-board-export-" + java.util.UUID.randomUUID())
-            if (!stage.mkdirs()) { toast("Couldn't prepare the picture"); return@menuRow }
-            toast("Preparing picture…")
-            saves.request(SaveReason.EXPLICIT, SaveDest.Png(
-                Uri.fromFile(File(stage, cc.joycreator.joybrush.core.export.AnimExport.safeBaseName(name) + ".png")),
-                PngTarget(doc.id, page, null, paper, layered = false, toStudio = true)))
+            startSendToStudio(doc, page, paper)?.let { toast(it) }
         })
         popovers.show(box, anchor, Popovers.Side.BESIDE, widthDp = 240f)
+    }
+
+    /** Send to / Back to Studio (the Export menu's row, and Joybot's hands): null = started, else why not, in words. */
+    private fun startSendToStudio(doc: cc.joycreator.joybrush.core.doc.JbDocument, page: String?, paper: Boolean): String? {
+        boardController?.stopPreview()
+        val name = workingFile()?.let { f -> cc.joycreator.joybrush.android.library.DrawingLibrary.list(this).firstOrNull { it.file == f.name }?.name } ?: doc.name
+        // The receiver owns exactly this kind of folder in the cache, and deletes it once it has the picture.
+        val stage = File(cacheDir, "jb-board-export-" + java.util.UUID.randomUUID())
+        if (!stage.mkdirs()) return "Couldn't prepare the picture"
+        toast("Preparing picture…")
+        saves.request(SaveReason.EXPLICIT, SaveDest.Png(
+            Uri.fromFile(File(stage, cc.joycreator.joybrush.core.export.AnimExport.safeBaseName(name) + ".png")),
+            PngTarget(doc.id, page, null, paper, layered = false, toStudio = true)))
+        return null
     }
 
     /** FX-1: the picture just written for Studio is handed over, as a board is (with a picture of this screen for the show). */

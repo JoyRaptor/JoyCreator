@@ -10,6 +10,7 @@ import cc.joycreator.joybrush.core.chrome.ToolMemory
 import cc.joycreator.joybrush.core.doc.BoardKind
 import cc.joycreator.joybrush.core.doc.NewFrame
 import cc.joycreator.joybrush.core.doc.RegionDocumentOps
+import cc.joycreator.joybrush.core.guide.GuideSettings
 import cc.joycreator.joybrush.core.layers.LayerState
 import java.util.Locale
 import java.util.UUID
@@ -31,6 +32,20 @@ interface JoybotEnv {
     fun colourChanged()
     fun selectedBoardId(): String?
     fun drawingName(): String?
+
+    // BOT4-b (12-09): the rest of the top bar. Defaults say "not here" so another screen can lend hands without them.
+    /** Whether the top bar's Undo / Redo would do anything now (guide edits count, as on the buttons). */
+    fun canUndo(): Boolean = false
+    fun canRedo(): Boolean = false
+    /** The guides on now, and putting new ones on exactly as the Guides menu does (one Undo step, remembered). */
+    fun guides(): GuideSettings = GuideSettings.NONE
+    fun setGuides(next: GuideSettings) { throw HandsException("Guides can't be changed here.") }
+    /** The screen's own placement for a guide launch name (perspective-2, ruler, isometric), or null. */
+    fun launchGuide(name: String): GuideSettings? = null
+    /** The paper was changed through the canvas: autosave clock, sheet previews. */
+    fun paperChanged() {}
+    /** Starts "Send to Studio" for the whole drawing as the Export menu does; null = started, else why not. */
+    fun sendToStudio(): String? = "Send to Studio isn't available here."
 }
 
 /** Joybot said something the person's screen could not do; [message] is the sentence to say back. */
@@ -76,6 +91,66 @@ object JoybotHands {
     /** Shapes, one per line: "line 10,10 90,90", "rect x,y w,h", "ellipse cx,cy rx,ry", "polyline x,y x,y …", "polygon …". Percent of the page. */
     @JvmStatic @Throws(HandsException::class)
     fun draw(shapes: List<String>, layer: String?, token: String?): String = onUi(token) { e -> drawShapes(e, shapes, layer) }
+
+    /**
+     * Undo or Redo [steps] presses (1-20), each the top bar's own button, waiting for each to settle. Stops early when there is
+     * nothing left and says so. Never grouped: it walks the history the buttons walk.
+     */
+    @JvmStatic @Throws(HandsException::class)
+    fun history(undo: Boolean, steps: Int): String {
+        val want = steps.coerceIn(1, 20)
+        var done = 0
+        for (i in 0 until want) {
+            val pressed = onUi(group = false) { e ->
+                if (e.canvas.strokeInProgress) throw HandsException("A stroke is in progress; lift the pen first.")
+                if (if (undo) e.canUndo() else e.canRedo()) { if (undo) e.canvas.undo() else e.canvas.redo(); true } else false
+            }
+            if (!pressed) break
+            done++
+        }
+        val word = if (undo) "Undo" else "Redo"
+        return when {
+            done == 0 -> "Nothing to ${word.lowercase(Locale.US)}."
+            done < want -> "Pressed $word $done time${if (done == 1) "" else "s"}; there was nothing more to ${word.lowercase(Locale.US)}."
+            else -> "Pressed $word $done time${if (done == 1) "" else "s"}."
+        }
+    }
+
+    /** Guide lines ([JoybotSetup.guides]): symmetry, radial, grid, perspective, ruler, off, clear. One Undo step. */
+    @JvmStatic @Throws(HandsException::class)
+    fun guides(lines: List<String>): String = onUi(group = false) { e ->
+        val c = e.canvas
+        val (next, said) = JoybotSetup.guides(e.guides(), lines, c.pageWidth, c.pageHeight) { e.launchGuide(it) }
+        e.setGuides(next)
+        "Guides: " + said.joinToString(", ") + ". " + JoybotSetup.guidesInWords(e.guides())
+    }
+
+    /** Paper lines ([JoybotSetup.paper]). The change is one Undo step, as a visit to the Paper sheet is. */
+    @JvmStatic @Throws(HandsException::class)
+    fun paper(lines: List<String>, token: String?): String = onUi(token) { e ->
+        val c = e.canvas
+        if (c.strokeInProgress) throw HandsException("A stroke is in progress; lift the pen first.")
+        val cat = cc.joycreator.joybrush.androidkit.io.PaperResources.catalogue
+        val before = c.documentPaper
+        val (next, said) = JoybotSetup.paper(before, lines, cat)
+        c.applyDocumentPaper(next)
+        c.commitPaperVisit(before)
+        e.paperChanged()
+        "Paper now: " + said.joinToString(", ") + "."
+    }
+
+    /** The paper on now and the choices, in words. */
+    @JvmStatic @Throws(HandsException::class)
+    fun paperChoices(): String = onUi(group = false) { e ->
+        JoybotSetup.paperInWords(e.canvas.documentPaper, cc.joycreator.joybrush.androidkit.io.PaperResources.catalogue)
+    }
+
+    /** Sends the whole drawing to Studio as one picture, the Export menu's own way (Studio asks where it goes). */
+    @JvmStatic @Throws(HandsException::class)
+    fun sendToStudio(): String = onUi(group = false) { e ->
+        e.sendToStudio()?.let { throw HandsException(it) }
+        "Sending the whole drawing to Studio as a picture; Studio opens and asks where it goes."
+    }
 
     /** True when a line of [lines] deletes something (the person's yes is owed first). */
     @JvmStatic
@@ -167,7 +242,12 @@ object JoybotHands {
         val cur = t.current
         val brush = e.brushes().firstOrNull { it.id == cur?.brushId }
         sb.append("In hand: ").append(brush?.name ?: "no brush").append(", size ").append(cur?.sizePx?.let { Math.round(it) } ?: 0).append(" px, ")
-            .append(Math.round((cur?.opacity ?: 1f) * 100)).append("% opacity, colour ").append(hex(c.strokeColor)).append('.')
+            .append(Math.round((cur?.opacity ?: 1f) * 100)).append("% opacity, colour ").append(hex(c.strokeColor)).append(".\n")
+        sb.append(JoybotSetup.guidesInWords(e.guides())).append('\n')
+        val p = c.documentPaper
+        val cat = cc.joycreator.joybrush.androidkit.io.PaperResources.catalogue
+        sb.append("Paper: ").append(p.lookId?.let { id -> cat.looks.firstOrNull { it.id == id }?.name } ?: "flat ${p.color}").append(".\n")
+        sb.append("Undo ").append(if (e.canUndo()) "available" else "empty").append(", redo ").append(if (e.canRedo()) "available" else "empty").append('.')
         return sb.toString()
     }
 

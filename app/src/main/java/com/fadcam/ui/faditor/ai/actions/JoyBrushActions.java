@@ -86,6 +86,47 @@ final class JoyBrushActions {
                 .param("shapes", Type.STRING_LIST, true, "Lines like \"circle 50,50 20\" or \"line 10,10 90,10\"")
                 .text("layer", false, "Layer to paint on (number or name) instead of the current one")
                 .build(), JoyBrushActions::draw);
+
+        // BOT4-b (12-09): the rest of the top bar, by voice or by the connected AI.
+        r.add(ActionSpec.of("joybrush_undo", "Undo or redo")
+                .help("Presses JoyBrush's own Undo (or Redo, with redo=true) steps times, 1-20 (default 1), as the top bar's"
+                        + " buttons do: guide changes count as steps too. Everything one Joybot request changed is one step."
+                        + " Says when there was nothing more to undo. Use it for \"undo that\", \"take back the last three\".")
+                .wing("APP", FAMILY).effect(Effect.EDIT)
+                .where("Joy Brush › the top bar's Undo / Redo")
+                .number("steps", false, "How many presses, 1-20 (default 1)", 1.0, 20.0)
+                .flag("redo", false, "true to press Redo instead of Undo")
+                .build(), JoyBrushActions::undo);
+
+        r.add(ActionSpec.of("joybrush_guides", "Symmetry and guides")
+                .help("Turns drawing guides on or off, like the Guides menu (one Undo step). lines, one each: \"symmetry\" (mirror"
+                        + " down the middle), \"symmetry horizontal\", \"radial <copies>\" (e.g. radial 8, a mandala),"
+                        + " \"kaleidoscope <copies>\" (radial that mirrors too), \"grid [px]\", \"isometric\", \"perspective <1-3>\","
+                        + " \"ruler\", \"snap on|off\", \"off <symmetry|grid|isometric|perspective|ruler|all>\", \"clear\"."
+                        + " Symmetry and radial copy every stroke the person (or joybrush_draw) makes; they never snap.")
+                .wing("APP", FAMILY).effect(Effect.EDIT)
+                .where("Joy Brush › Guides")
+                .param("lines", Type.STRING_LIST, true, "Lines like \"radial 8\" or \"off symmetry\"")
+                .build(), JoyBrushActions::guides);
+
+        r.add(ActionSpec.of("joybrush_paper", "Change the paper")
+                .help("Reads or changes the drawing's paper, like the Paper sheet (one Undo step). With no lines it lists the paper"
+                        + " now and every look and surface by name. lines, one each: \"look <name>\", \"colour #RRGGBB\" (a flat"
+                        + " paper), \"tint #RRGGBB|none\", \"surface <name>|smooth\", \"show <0-100>\" (how visible the look is),"
+                        + " \"bite <0-100>\" (how much brushes feel the grain), \"scale <0.25-4>\", \"transparent on|off\","
+                        + " \"light on|off|auto\". Names that are not in the list are refused with the list.")
+                .wing("APP", FAMILY).effect(Effect.EDIT)
+                .where("Joy Brush › Paper")
+                .param("lines", Type.STRING_LIST, false, "Lines like \"look Cold press\" or \"colour #F4EBD9\"; none = list")
+                .build(), JoyBrushActions::paper);
+
+        r.add(ActionSpec.of("joybrush_send_to_studio", "Send the drawing to Studio")
+                .help("Sends the whole open drawing to Studio as one picture, as Export › Send to Studio does (a drawing that came"
+                        + " from a Studio frame goes back into that project as a new layer). Studio opens and the person picks"
+                        + " where it goes. Uses the Export menu's \"Include the paper\" choice.")
+                .wing("APP", FAMILY).effect(Effect.EDIT)
+                .where("Joy Brush › Export › Send to Studio")
+                .build(), JoyBrushActions::sendToStudio);
     }
 
     // ------------------------------------------------------------------ handlers
@@ -141,6 +182,43 @@ final class JoyBrushActions {
         List<String> shapes = a.list("shapes");
         if (shapes.isEmpty()) throw new ActionError("Give shapes like \"circle 50,50 20\".");
         return run(() -> JoybotHands.draw(shapes, a.str("layer"), token()));
+    }
+
+    @NonNull
+    private static ActionResult undo(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
+        Double steps = a.num("steps");
+        boolean redo = Boolean.TRUE.equals(a.bool("redo"));
+        try {
+            String said = JoybotHands.history(!redo, steps == null ? 1 : (int) Math.round(steps));
+            return said.startsWith("Nothing") ? ActionResult.unchanged(said) : ActionResult.changed(said, new ArrayList<>());
+        } catch (HandsException e) {
+            throw new ActionError(e.getMessage());
+        }
+    }
+
+    @NonNull
+    private static ActionResult guides(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
+        List<String> lines = a.list("lines");
+        if (lines.isEmpty()) throw new ActionError("Give lines like \"symmetry\" or \"radial 8\".");
+        return run(() -> JoybotHands.guides(lines));
+    }
+
+    @NonNull
+    private static ActionResult paper(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
+        List<String> lines = a.list("lines");
+        if (lines.isEmpty()) {
+            try {
+                return ActionResult.unchanged(JoybotHands.paperChoices());
+            } catch (HandsException e) {
+                throw new ActionError(e.getMessage());
+            }
+        }
+        return run(() -> JoybotHands.paper(lines, token()));
+    }
+
+    @NonNull
+    private static ActionResult sendToStudio(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
+        return run(JoybotHands::sendToStudio);
     }
 
     // ------------------------------------------------------------------ helpers

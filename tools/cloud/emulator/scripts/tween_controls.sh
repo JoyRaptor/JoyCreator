@@ -1,5 +1,5 @@
 # TWEEN-LIVE controls on the emulator: a new animation board, the frame menu's "Tween to next frame", the strip cell
-# saying it tweens (and its hold count), the menu row turning into "Stop the tween", one Undo taking it away.
+# saying it tweens (and its hold count), the tick box ticked, one Undo taking it away.
 # The emulator draws live paint blank (software GPU): judge the chrome and the strip, not strokes.
 cells() {   # every strip cell's full spoken label (the hover label says hold and tween)
     dump "$1"
@@ -26,7 +26,9 @@ if tap_text "Tween to next frame" >/dev/null 2>&1; then
 else
     echo "RESULT menu: Tween to next frame NOT found"
 fi
-settle 3
+settle 2
+shot 03b_tick_box_ticked
+key 4; settle 2   # the tick box leaves the menu open; Back closes it
 shot 04_tween_on
 echo "=== tween on"; cells 04_tween_on
 dump 04_tween_on; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -iE "held|tick|slide|tween" | head
@@ -34,10 +36,11 @@ dump 04_tween_on; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -iE "held|t
 frame_menu
 shot 05_menu_again
 dump 05_menu_again
-if python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "Stop the tween" | grep -qv '^0$'; then
-    echo "RESULT menu: row reads Stop the tween"
+# The setting is a tick box (TWN-b): ticked now, its hover label still starts "Tween to next frame".
+if grep -o '<node[^>]*content-desc="Tween to next frame[^"]*"[^>]*>' /tmp/ui.xml | grep -q 'checked="true"'; then
+    echo "RESULT menu: tween tick box is ticked"
 else
-    echo "RESULT menu: Stop the tween missing"
+    echo "RESULT menu: tween tick box NOT ticked"
 fi
 key 4; settle 2
 # Frame 2 current: frame 1 is no longer pink (current), so its cell shows the tween colour (cyan) and a cyan x2.

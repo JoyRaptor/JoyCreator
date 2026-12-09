@@ -798,12 +798,15 @@ class BoardRuntimeController(private val context: Context, private val parent: F
     private fun frameMenu(id: String) {
         val b = board(id) ?: return
         val current = b.frames.firstOrNull { it.id == b.currentFrameId }
-        panels.menu("Frame",listOf("Duplicate", "Link", "Blank", "Hold…", FrameTweenToggle.label(current?.tween == true), "Delete")) { n -> when(n) {
+        // TWEEN-LIVE: "Tween to next frame" is on/off, so it is a tick box above the rows (owner rule 11-21), not a row.
+        val tick = current?.let { frame ->
+            BoardPanels.Tick(FrameTweenToggle.CAPTION, FrameTweenToggle.HOVER, frame.tween) { _ -> toggleTween(id, frame.id) }
+        }
+        panels.menu("Frame",listOf("Duplicate", "Link", "Blank", "Hold…", "Delete"), tick) { n -> when(n) {
             0 -> add(id, NewFrame.DUPLICATE); 1 -> add(id, NewFrame.LINK); 2 -> add(id, NewFrame.BLANK)
             3 -> { val frame = current ?: return@menu
                 textForm("Frame hold", listOf("Ticks" to "${frame.holdFrames}")) { values -> values[0].toIntOrNull()?.let { ticks -> metadata { RegionDocumentOps.setHold(it, id, frame.id, ticks) } } ?: host.refusal("Enter a whole tick count") } }
-            4 -> current?.let { frame -> toggleTween(id, frame.id) }
-            5 -> b.currentFrameId?.let { frame -> edit { RegionDocumentOps.deleteFrame(it, id, frame) } }
+            4 -> b.currentFrameId?.let { frame -> edit { RegionDocumentOps.deleteFrame(it, id, frame) } }
         } }
     }
     /** JB-5.40 T1: one undo step; a one-tick frame is held for two in the same step so it has room to slide. */

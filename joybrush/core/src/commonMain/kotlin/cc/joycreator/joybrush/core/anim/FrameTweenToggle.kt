@@ -28,8 +28,9 @@ object FrameTweenToggle {
         return Result(on, true, longer, last)
     }
 
-    /** What the menu row says for [tweening]. */
-    fun label(tweening: Boolean): String = if (tweening) "Stop the tween" else "Tween to next frame"
+    /** The frame menu's tick box: its words (the tick shows on or off) and its hover label. */
+    const val CAPTION = "Tween to next frame"
+    const val HOVER = "Tween to next frame: this frame's lines slide into the next frame while the clip plays and in exports"
 
     /** The sentence after turning one on, or null when nothing needs saying. */
     fun notice(result: Result): String? = when {

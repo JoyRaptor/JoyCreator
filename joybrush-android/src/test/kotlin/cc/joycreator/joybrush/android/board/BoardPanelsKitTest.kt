@@ -53,6 +53,29 @@ class BoardPanelsKitTest {
         assertEquals(2, picked)
     }
 
+    /** TWEEN-LIVE: an on/off setting in a menu is a house tick box above the rows, never a text row that flips. */
+    @Test fun aMenuSettingIsATickBoxThatStaysOpenAndSaysWhereItStands() {
+        val taps = mutableListOf<Boolean>()
+        BoardPanels(activity).menu("Frame", listOf("Duplicate", "Delete"),
+            BoardPanels.Tick("Tween to next frame", "Tween to next frame: slides into the next frame", false) { taps += it }) { }
+        val a = asks.single()
+        assertEquals(listOf("Duplicate", "Delete"), a.items!!.map { it.toString() })
+        val box = a.view as cc.joycreator.joybrush.android.chrome.JbTickBox
+        assertFalse(box.isChecked)
+        assertEquals("Tween to next frame: slides into the next frame", box.contentDescription.toString())
+        box.performClick()
+        assertTrue(box.isChecked)
+        assertEquals(listOf(true), taps)
+        assertTrue(lastShown!!.isShowing)
+        box.performClick()
+        assertEquals(listOf(true, false), taps)
+    }
+
+    @Test fun aMenuWithoutASettingHasNoView() {
+        BoardPanels(activity).menu("Frame", listOf("Duplicate")) { }
+        assertEquals(null, asks.single().view)
+    }
+
     @Test fun aConfirmIsYesNoAndRemovingIsADelete() {
         var done = 0
         val panels = BoardPanels(activity)

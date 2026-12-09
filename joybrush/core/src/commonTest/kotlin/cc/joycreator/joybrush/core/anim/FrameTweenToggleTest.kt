@@ -76,8 +76,8 @@ class FrameTweenToggleTest {
     }
 
     @Test
-    fun theMenuSaysWhatATapWillDo() {
-        assertEquals("Tween to next frame", FrameTweenToggle.label(false))
-        assertEquals("Stop the tween", FrameTweenToggle.label(true))
+    fun theTickBoxNamesTheSettingAndItsHoverLabelSaysWhatItDoes() {
+        assertEquals("Tween to next frame", FrameTweenToggle.CAPTION)
+        assertTrue(FrameTweenToggle.HOVER.startsWith(FrameTweenToggle.CAPTION + ":"))
     }
 }

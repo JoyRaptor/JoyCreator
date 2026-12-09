@@ -10,6 +10,7 @@ import cc.joycreator.joybrush.android.chrome.ChromeKit
 import cc.joycreator.joybrush.android.chrome.JbAsk
 import cc.joycreator.joybrush.android.chrome.JbPopups
 import cc.joycreator.joybrush.android.chrome.JbShown
+import cc.joycreator.joybrush.android.chrome.JbTickBox
 import com.fadcam.ui.type.Type
 
 /**
@@ -23,13 +24,25 @@ class BoardPanels(private val context: Context) {
 
     fun close() { current?.dismiss(); current = null }
 
-    fun menu(title: String, labels: List<String>, choose: (Int) -> Unit) {
+    fun menu(title: String, labels: List<String>, choose: (Int) -> Unit) = menu(title, labels, null, choose)
+
+    /**
+     * A menu with an on/off setting above its rows ([tick]): a house tick box (off outlined, on cyan with the tick
+     * punched out) that changes the setting where it stands and leaves the menu open, so the tick shows the new state.
+     */
+    fun menu(title: String, labels: List<String>, tick: Tick?, choose: (Int) -> Unit) {
         close()
-        current = JbPopups.ask(context, JbAsk.Kind.MENU).title(title)
+        val box = tick?.let { t ->
+            JbTickBox(kit, t.caption, t.description) { on -> t.changed(on) }.apply { isChecked = t.on }
+        }
+        current = JbPopups.ask(context, JbAsk.Kind.MENU).title(title).view(box)
             .items(labels) { index -> current = null; choose(index) }
             .negative("Cancel")
             .show()
     }
+
+    /** An on/off row for [menu]: its words, its hover label, where it stands and what a tap does. */
+    class Tick(val caption: String, val description: String, val on: Boolean, val changed: (Boolean) -> Unit)
 
     fun confirm(title: String, message: String, action: String, danger: Boolean = false, done: () -> Unit) {
         close()

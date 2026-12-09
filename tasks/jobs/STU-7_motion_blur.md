@@ -4,7 +4,13 @@
 
 > **Owner, 2026-12-06:** the "Avatar only until 12-11" pause is **lifted** (new account, full speed on all of Joy Creator). Any "after 11 Dec" / "after 12-11" in this card or in its side branch's resume note no longer applies: resume now. The session that held this job is gone and its BOARD claim was released; claim it afresh. Where it stopped: [move triage](../audits/MOVE_TRIAGE_20261206.md).
 
-## 12-09 later: sped PiP fixed on a branch, NOT landed (phone pass queued)
+## 12-09 later: sped PiP LANDED; Note 9 re-time done (preview misses the gate)
+
+- **Landed 12-09:** Note 9: the 2x PiP at 0.5 s shows the film's 1 s frame (0.0% off the 1x PiP at 1 s, true and old order); MotionOrderParityTest 4/4 (overnight phone queue, 12-09). The paused preview in the PiP box was 2.2% off on the phone (18.3% on the emulator): keyframe seek, row STU-5j.
+- **STU-7b re-time:** Note 9 re-time 12-09 (MotionTimingTest, 1080x1920, 600 px picture): the live preview's 24-tap program takes 15.1-19.9 ms median (Heavy spin 19.9, Streak 15.3, 32 frames 15.1, Both 15.4), no blur 1.9 ms, camera 6-tap 4.3 ms. That misses the 5 ms added-cost gate; on 11-27 the 11-tap preview measured 4.6-6.0 ms, so the 24-tap cap made it about 3x slower. Export programs 9.7-72 ms (export only). New row STU-7i.
+- **Next:** STU-7i (bring the live preview under the gate, e.g. back to the measured 11-tap cap or a two-pass smear), then two PiPs and loops in true order (STU-7f).
+
+### Branch history (sped PiP)
 
 - **Bug found and fixed:** a picture-in-picture with a speed change played its SOUND at that speed but its PICTURE at 1x (every PiP picture path added the time at 1x: both export frame readers and the preview's players and stills), so a 2x PiP showed half-speed pictures and stopped halfway through its film. One mapping now, `Clip.overlaySourceMsAt`; the preview's PiP players play at the PiP's speed; `LaneRoute` no longer refuses a sped PiP (part of STU-7f).
 - **Proof so far:** emulator `MotionOrderParityTest` sped-PiP case failed first (run 48293367605: the 2x PiP's box 23.61% off the 1x PiP at 1 s, both orders) and passes on the fix (48293372377: 0.0% in both orders; the other three cases still pass); PC `lane` (mapping, source pins, planted 1x clock fails); Studio CI 183/183 (on `0b1e82d9b`, same app code).

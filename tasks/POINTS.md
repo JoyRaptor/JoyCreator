@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line.
 
-**Total open: 725 points**
+**Total open: 727 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 66 |
+| Studio | 68 |
 | JoyBrush | 214 |
 | VisLab | 26 |
 | TextLab | 39 |
@@ -33,14 +33,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Library/files/safety | 47 |
 | App-wide UI | 55 |
 | Play build | 10 |
-| **Total** | **725** |
+| **Total** | **727** |
 
 **Owner (needs the owner): 77 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 648.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 650.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (66)
+## Studio (68)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -65,12 +65,13 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-5g | S22: overlapping transitions, where do the outgoing clip's captions end | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | STU-5h | Timeline markers move with the overlap migration (an older project's marker after a transition lands up to one blend late) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5i | Paused inside a dissolve, the preview's whole frame differs from the export's blend frame (emulator 64.55%, Note 9 60.65%; found by STU-7 `MotionOrderParityTest`, 12-09) | 2 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
+| STU-5j | A paused PiP in the preview shows the nearest keyframe, not the exact frame (any speed; 2.2% off on the Note 9, 18.3% on the emulator, in the PiP box; found by STU-7 12-09) | 2 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-6a | Effect playback frame times (Steamed Glass first) and fix any slow ones | 3 | [STU-6](jobs/STU-6_effect_swatches_and_textlab_generators.md) | worker |
 | STU-6b | Owner look at the effect swatches and the twelve new effects | 1 | [STU-6](jobs/STU-6_effect_swatches_and_textlab_generators.md) | owner |
-| STU-7b | Motion blur Note 9 re-time against the performance gates | 2 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7c | Motion blur 20-shot blind A/B, help topic, Joybot tip, STATE row | 3 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7d | Owner looks #1 and #2 at motion blur defaults | 2 | [STU-7](jobs/STU-7_motion_blur.md) | owner |
-| STU-7f | True layer order: two PiPs, loops, sped PiP | 3 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
+| STU-7i | Motion blur live preview over the 5 ms gate on the Note 9 (24-tap program 15-20 ms at 1080x1920; the 11-tap one was 4.6-6 ms): make it cheaper | 3 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
+| STU-7f | True layer order: two PiPs, loops (sped PiP done 12-09) | 2 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7g | True layer order: waveforms, animated titles and sprites live | 3 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7h | Owner look at true layer order | 1 | [STU-7](jobs/STU-7_motion_blur.md) | owner |
 | UI-TOPBAR | Note 9 sideways look of the top bar in the play row; side drawers on a tablet | 2 | [UI-TOPBAR](jobs/UI-TOPBAR_studio_top_bar_in_play_row.md) | worker |
@@ -401,3 +402,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 - 2026-12-09 FREE-1 camera Joybot (owner ask 12-08: replace FadCam's sleeping mascot): +3, built and Note 9 proved (sleeps, tap wakes him, hold opens the camera, fullscreen too): -3
 - 2026-12-09 FR1-a Library sheet Save to gallery + Open in Studio, Note 9 proved: -1; FR1-c classic screens replaced by Library / Recently deleted (no route left to the old ones but the deliberate Classic rows): -8, owner call on the compare copies FR1-h: +1; UI1-b fullscreen preview (Joybot, hold works when zoomed in), Note 9 proved: -2
 - 2026-12-09 CJ-1 trim selected (text titles now cut too), CJ-2 Baseline export (ffprobe), CJ-10 icon pickers proved on the Note 9; CJ-11 bars, CJ-12 drawer, CJ-13 puppet column proved on the cloud emulator: -6
+- 2026-12-09 STU-7f sped PiP part landed after its Note 9 pass (its picture played at 1x over sped sound); row now two PiPs + loops: -1
+- 2026-12-09 STU-7b Note 9 re-time done: -2; STU-7i the live preview misses the 5 ms gate (15-20 ms): +3
+- 2026-12-09 STU-5j paused PiP preview shows the nearest keyframe (found by STU-7): +2

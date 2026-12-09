@@ -70,6 +70,16 @@ public class AssetBrowserAdapter extends RecyclerView.Adapter<AssetBrowserAdapte
         void onItemTapped(@NonNull AssetItem item);
         void onItemDragStarted(@NonNull AssetItem item, @NonNull View sourceView, float localX, float localY);
         void onItemRenameRequested(@NonNull AssetItem item);
+        /** W1-P024: the file's pin was tapped. */
+        default void onItemPinToggled(@NonNull AssetItem item) { }
+    }
+
+    /** W1-P024: the pinned files' addresses (they are sorted first by the panel). */
+    @NonNull private java.util.Set<String> pinnedFiles = new java.util.HashSet<>();
+
+    public void setPinnedFiles(@NonNull java.util.Set<String> pinned) {
+        pinnedFiles = pinned;
+        notifyDataSetChanged();
     }
 
     public void setCallback(@Nullable Callback callback) {
@@ -205,6 +215,18 @@ public class AssetBrowserAdapter extends RecyclerView.Adapter<AssetBrowserAdapte
         durationText.setLayoutParams(durLp);
         thumbFrame.addView(durationText);
 
+        // W1-P024: pin (bottom-left). Off: a faint glyph on a dark disc; on: solid cyan, glyph punched out.
+        TextView pinBadge = new TextView(ctx);
+        pinBadge.setTypeface(ResourcesCompat.getFont(ctx, R.font.materialicons));
+        pinBadge.setText("push_pin");
+        pinBadge.setTextSize(11);
+        pinBadge.setGravity(Gravity.CENTER);
+        FrameLayout.LayoutParams pinLp = new FrameLayout.LayoutParams(
+                (int)(22 * density), (int)(22 * density), Gravity.BOTTOM | Gravity.START);
+        pinLp.setMargins((int)(2 * density), 0, 0, (int)(2 * density));
+        pinBadge.setLayoutParams(pinLp);
+        thumbFrame.addView(pinBadge);
+
         container.addView(thumbFrame);
 
         // Filename label
@@ -219,8 +241,10 @@ public class AssetBrowserAdapter extends RecyclerView.Adapter<AssetBrowserAdapte
         nameLabel.setPadding(0, (int)(3 * density), 0, 0);
         container.addView(nameLabel);
 
-        return new AssetViewHolder(container, container, imageView, typeBadge, usedBadge,
+        AssetViewHolder h = new AssetViewHolder(container, container, imageView, typeBadge, usedBadge,
                 selectionBadge, durationText, nameLabel);
+        h.pinBadge = pinBadge;
+        return h;
     }
 
     @Override
@@ -316,6 +340,23 @@ public class AssetBrowserAdapter extends RecyclerView.Adapter<AssetBrowserAdapte
             if (callback != null) callback.onItemRenameRequested(item);
         });
 
+        // W1-P024: the pin.
+        if (holder.pinBadge != null) {
+            boolean pinned = pinnedFiles.contains(item.uri.toString());
+            android.graphics.drawable.GradientDrawable disc = new android.graphics.drawable.GradientDrawable();
+            disc.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            disc.setColor(pinned ? Studio.GO : Studio.alpha(Studio.GROUND, 0x8C));
+            holder.pinBadge.setBackground(disc);
+            holder.pinBadge.setTextColor(pinned ? Studio.ON_GO : Studio.alpha(Studio.DRAWER_INK, 0x59));
+            String what = ctx.getString(pinned ? R.string.asset_browser_unpin_file : R.string.asset_browser_pin_file);
+            holder.pinBadge.setContentDescription(what);
+            androidx.appcompat.widget.TooltipCompat.setTooltipText(holder.pinBadge, what);
+            holder.pinBadge.setOnClickListener(v -> {
+                v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                if (callback != null) callback.onItemPinToggled(item);
+            });
+        }
+
         // Long click: start drag for Phase 4 drop-to-timeline.
         holder.itemView.setOnLongClickListener(v -> {
             v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
@@ -366,6 +407,7 @@ public class AssetBrowserAdapter extends RecyclerView.Adapter<AssetBrowserAdapte
         final TextView selectionBadge;
         final TextView durationText;
         final TextView nameLabel;
+        @Nullable TextView pinBadge;
 
         AssetViewHolder(@NonNull View itemView, @NonNull View container, ImageView imageView,
                         TextView typeBadge, TextView usedBadge, TextView selectionBadge,

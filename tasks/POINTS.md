@@ -105,9 +105,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SEL-g | Mask layers refused; frames/boards preview draws the float over unmoved paint | 3 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | worker |
 | SEL-h | Box select phone check (host-tested only) | 1 | [SEL-PAINT](jobs/SEL-PAINT_move_copy_paint.md) | worker |
 | TWN-a | Owner look at live tweens | 1 | [TWEEN-LIVE](jobs/TWEEN-LIVE_play_and_export_tweens.md) | owner |
-| TWN-b | "Tween to next frame" as a tick box with hover label | 2 | [TWEEN-LIVE](jobs/TWEEN-LIVE_play_and_export_tweens.md) | worker |
-| TWN-c | Play-all export carries the tweens | 3 | [TWEEN-LIVE](jobs/TWEEN-LIVE_play_and_export_tweens.md) | worker |
-| TWN-d | Agent proof of controls, strip colour, export cases, lifetime | 2 | [TWEEN-LIVE](jobs/TWEEN-LIVE_play_and_export_tweens.md) | worker |
 | MED-a | Large water brush 10-20x faster without changing the look (no coarser grid) | 13 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
 | MED-b | 512 px oil (500-900 ms a stroke) | 5 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
 | MED-c | Big knives speed | 3 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
@@ -205,13 +202,13 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AVA-l | Clipping layers from a PSD: phone check | 1 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | worker |
 | AVA-m | One versioned rig through Studio import, save/reopen, preview, export on a device | 2 | [AVA-1A](jobs/AVA-1A_avatar_round10_review.md) | worker |
 | FACE1-a | Live face in the phone room on the Note 9 | 2 | [FACE-1](jobs/FACE-1_face_capture.md) | worker |
-| FACE1-b | One-sided smile from the mouth points | 3 | [FACE-1](jobs/FACE-1_face_capture.md) | worker |
-| FACE1-c | Studio "From video" (`VideoFaceSweeper`) onto the new face stage | 3 | [FACE-1](jobs/FACE-1_face_capture.md) | worker |
-| FACE1-d | Studio Record in passes through `FacePass` | 3 | [FACE-1](jobs/FACE-1_face_capture.md) | worker |
+| FACE1-b | One-sided smile from the mouth points: built 12-09, a real half smile on the Note 9 owed | 1 | [FACE-1](jobs/FACE-1_face_capture.md) | worker |
+| FACE1-c | Studio "From video" (`VideoFaceSweeper`) on the face stage: built 12-09, a clip with a face on the Note 9 owed | 1 | [FACE-1](jobs/FACE-1_face_capture.md) | worker |
+| FACE1-d | Studio Record in passes (hold Record for the parts): built 12-09, the Note 9 try owed | 1 | [FACE-1](jobs/FACE-1_face_capture.md) | worker |
 | FACE2-a | Owner's verdict on face masks and poses | 1 | [FACE-2](jobs/FACE-2_face_mask_and_poses.md) | owner |
 | FACE2-b | Make and pose a face mask on the phone (pilot only today) | 8 | [FACE-2](jobs/FACE-2_face_mask_and_poses.md) | worker |
 | SHR-a | A real shrug in the phone room on the Note 9, with the body model's cost | 2 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | worker |
-| SHR-b | Drift after a one-sided shrug; half shrug from a head tilt | 3 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | worker |
+| SHR-b | Drift after a one-sided shrug; half shrug from a head tilt: one-ear cause fixed 12-09, a real one-sided shrug owed | 1 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | worker |
 | ANI-a | Live swing take, tape drags, bone tap, replay of a moved keyed pin | 3 | [ANI-1](jobs/ANI-1_puppets_and_sprites.md) | worker |
 | ANI-b | Timeline grab bar (C1) | 2 | [ANI-1](jobs/ANI-1_puppets_and_sprites.md) | worker |
 | ANI-c | Finish ledger C5 / C6 | 3 | [ANI-1](jobs/ANI-1_puppets_and_sprites.md) | worker |
@@ -485,3 +482,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-09 STU-1j found on the Tab S8 and fixed: a drag trim never rippled (no Moved/Left line, Undo then shifted the text) (6491e3af2) +2 -2; STU-5a ripple line and picture-only length proved on the Tab S8: 2 -> 1: -1
 - 2026-12-09 new: STU-1m owner pick, Push/Wipe squeeze or slide: +1; STU-1n a dead export process leaves "Exporting" up forever: +2; STU-1o editor total stale after removing a transition: +1
 - 2026-12-09 W1-P106 label and word gate (tools/check_ui_gate.py, workflow ui-gate.yml) ran green on GitHub: -2
+- 2026-12-09 TWN-b tick box on the frame menu row (shared kit, emulator check), TWN-c Play-all export carries tweens (cloud green), TWN-d agent proof: -7
+- 2026-12-09 FACE1-b one-sided smile, FACE1-c From video on the face stage, FACE1-d Studio Record in passes: built and PC-proven (checks + plants + pilot parity), phone check left on each: 3 -> 1 each, -6; SHR-b one-ear tilt cause fixed (failing-first plant), real shrug left: 3 -> 1, -2

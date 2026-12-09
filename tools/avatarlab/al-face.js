@@ -130,6 +130,17 @@
   function blink(closure, lookDown) { return smoothstep(0.12, 0.8, closure - 0.4 * lookDown); }
   function lidBlink(closure) { return smoothstep(0.3, 0.75, closure); }
 
+  /** A one-sided smile (FaceMapper.oneSided, line for line): the tracker's size, moved toward the corner that rose. */
+  var LIFT_FROM = 0.01, LIFT_SURE = 0.03;
+  F.oneSided = function (smL, smR, liftL, liftR) {
+    if (liftL !== liftL || liftR !== liftR) return [smL, smR];
+    var a = Math.max(0, liftL), b = Math.max(0, liftR), sum = a + b;
+    if (sum < 1e-6) return [smL, smR];
+    var d = a / sum - 0.5, keep = smoothstep(0.1, 0.3, Math.abs(d)) * smoothstep(LIFT_FROM, LIFT_SURE, sum);
+    var shift = 2 * d * keep * (smL + smR) / 2;
+    return [amt(smL + shift), amt(smR - shift)];
+  };
+
   F.map = function (raw, cal, tun) {
     tun = tun || {};
     var mirror = !!tun.mirror, flip = mirror ? -1 : 1, g = function (k, d) { return tun[k] == null ? (d == null ? 1 : d) : tun[k]; };
@@ -141,6 +152,7 @@
     function cL(b) { return mirror ? pL(b) : pR(b); }
     function cR(b) { return mirror ? pR(b) : pL(b); }
     function shut(k) { var v = raw[k], r = rest(cal, k); return v == null || v !== v || r < 1e-4 ? -1 : clamp(1 - v / r, 0, 1); }
+    function lift(k) { var v = raw[k]; return v == null ? NaN : v; }
     var o = {};
     var yawR = headDeg(cal, F.HEAD_YAW, rw(F.HEAD_YAW)), down = headDeg(cal, F.HEAD_PITCH, rw(F.HEAD_PITCH)), tiltR = headDeg(cal, F.HEAD_ROLL, rw(F.HEAD_ROLL));
     var fromBelow = NOD_BROW * Math.max(0, down - NOD_BROW_FROM);      // the brows seen from below: the part of browDown a nod explains comes out (his take, 11-27)
@@ -180,6 +192,9 @@
     o.lipUpL = amt(cL('mouthUpperUp') * 1.4 * mo); o.lipUpR = amt(cR('mouthUpperUp') * 1.4 * mo);
     o.lipDownL = amt(cL('mouthLowerDown') * 1.4 * mo); o.lipDownR = amt(cR('mouthLowerDown') * 1.4 * mo);
     o.smileL = amt(cL('mouthSmile') * 1.2 * mo); o.smileR = amt(cR('mouthSmile') * 1.2 * mo);
+    var lsd = (mirror ? cal.swapSides : !cal.swapSides);   // a one-sided smile from the corners' lift on the points (FaceMapper.oneSided)
+    var sided = F.oneSided(o.smileL, o.smileR, lift('mouthCornerLift' + (lsd ? 'Left' : 'Right')), lift('mouthCornerLift' + (lsd ? 'Right' : 'Left')));
+    o.smileL = sided[0]; o.smileR = sided[1];
     o.frownL = amt(cL('mouthFrown') * 1.5 * mo); o.frownR = amt(cR('mouthFrown') * 1.5 * mo);
     o.pucker = amt(a('mouthPucker') * 1.2 * mo); o.funnel = amt(a('mouthFunnel') * 1.4 * mo);
     o.mouthWide = amt((a('mouthStretchLeft') + a('mouthStretchRight')) / 2 * 1.5 * mo);
@@ -230,6 +245,12 @@
     cx /= STEADY.length; cy /= STEADY.length; cz /= STEADY.length;
     for (k = 0; k < STEADY.length; k++) { i = STEADY[k]; var dx = xyz[i * 3] - cx, dy = xyz[i * 3 + 1] - cy, dz = xyz[i * 3 + 2] - cz; ss += dx * dx + dy * dy + dz * dz; }
     return Math.sqrt(ss / STEADY.length);
+  };
+  /** The mouth corners' lift from the neutral, in the head's frame (FacePoints.cornerLifts): [picture's left, right], or null. */
+  F.LIFT_LEFT = 'mouthCornerLiftLeft'; F.LIFT_RIGHT = 'mouthCornerLiftRight';
+  F.cornerLifts = function (rest, now) {
+    var off = F.pointOffsets(rest, now, [61, 291], 1);
+    return off ? [-off[1], -off[3]] : null;
   };
   F.eyeGaps = function (pts) {
     if (!pts || pts.length < F.POINT_COUNT * 3) return null;
@@ -326,6 +347,8 @@
     var pts = raw && xyz ? F.normalizePoints(xyz) : null;
     var gaps = F.eyeGaps(pts);
     if (gaps) { raw = Object.assign({}, raw); raw[F.GAP_LEFT] = gaps[0]; raw[F.GAP_RIGHT] = gaps[1]; var sp = F.spread(xyz); if (sp === sp) raw[F.FACE_SPREAD] = sp; }   // kept with the neutral like the rest
+    var lifts = F.cornerLifts(this.cal.points, pts);
+    if (lifts) { raw = Object.assign({}, raw); raw[F.LIFT_LEFT] = lifts[0]; raw[F.LIFT_RIGHT] = lifts[1]; }   // the mouth corners against the neutral: a one-sided smile
     var dt = this.lastT !== this.lastT ? 0 : clamp(t - this.lastT, 0, 0.5), target;
     this.lastT = t;
     if (raw) {

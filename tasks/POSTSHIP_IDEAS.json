@@ -127,7 +127,7 @@
   "size": 13,
   "source": "tasks/FUTURE_PLANS.md 1.2 S5 and 2.12 D-11; tasks/RULINGS_NEEDED.md (audio direction)",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P015",
@@ -137,7 +137,7 @@
   "size": 3,
   "source": "tasks/FUTURE_PLANS.md 1.2 S21; tasks/SPEC_PIP_AUDIO.md",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P016",
@@ -175,7 +175,7 @@
   "size": 8,
   "source": "tasks/audits/codex/ROUTING_ROUND4_20261120.md (AUD-LAYOUT, after launch)",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P020",
@@ -185,7 +185,7 @@
   "size": 8,
   "source": "tasks/audits/codex/ROUTING_ROUND4_20261120.md (mixer notes, after launch)",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P021",
@@ -195,7 +195,7 @@
   "size": 3,
   "source": "tasks/audits/codex/ROUTING_ROUND4_20261120.md AUD-BAKE (held until after launch); tasks/ROADMAP.md PERF-4",
   "wave": 1,
-  "status": "moved"
+  "status": "done"
  },
  {
   "id": "P022",

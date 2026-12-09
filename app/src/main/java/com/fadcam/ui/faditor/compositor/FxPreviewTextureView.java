@@ -2109,6 +2109,36 @@ public class FxPreviewTextureView extends TextureView
 
     void setMotionClockActive(boolean active) { motionClockActive = active; }
 
+    /** STU-7j: the decoder is playing (not paused or scrubbing); see {@link #PLAYING_BLUR_LONG_SIDE}. */
+    void setMotionPlaying(boolean playing) { motionPlaying = playing; }
+
+    private volatile boolean motionPlaying;
+
+    /**
+     * STU-7j: while a PLAYING frame draws a motion blur shutter, the chain works at the plan's
+     * gate size (MOTION_BLUR_PLAN §8: 720p, long side 1280) rather than the source's (1080p for
+     * phone video, where even the 16-tap preview program added 4.8-8.1 ms on the Note 9). The
+     * finished frame is blitted to the view either way, which is smaller than both on a phone.
+     * Sampler effects keep their meaning: {@code uTexel} stays one SOURCE pixel
+     * ({@link #texelScale}), so a radius covers the same part of the picture, sampled coarser.
+     * Paused frames, scrubbing and test readbacks stay at the source's size: the picture the user
+     * stops on is the exact one.
+     */
+    static final int PLAYING_BLUR_LONG_SIDE = 1280;
+
+    /** Working size over source size for this frame (1 unless {@link #PLAYING_BLUR_LONG_SIDE} applies). */
+    private float texelScale = 1f;
+
+    /** True when this frame's plan draws a rigid shutter (the spine's, a rung's or a PiP's). */
+    private boolean drawsShutter(@Nullable CompositePlan composite) {
+        if (spineShutter != null) return true;
+        if (composite == null) return false;
+        for (Rung rung : composite.rungs) {
+            if (rung.pipShutter != null || rung.shutter != null) return true;
+        }
+        return false;
+    }
+
     public void requestMotionReadback(@NonNull MotionPreviewReadback capture) {
         if (com.fadcam.BuildConfig.DEBUG) motionReadback = capture;
     }
@@ -2135,6 +2165,19 @@ public class FxPreviewTextureView extends TextureView
             int vw = videoW > 0 ? videoW : surfaceW;
             int vh = videoH > 0 ? videoH : surfaceH;
             if (vw <= 0 || vh <= 0) return;
+            // STU-7j: a playing blurred frame works at the gate's size; see PLAYING_BLUR_LONG_SIDE.
+            texelScale = 1f;
+            if (motionPlaying && motionClockActive && motionFrame != null && !degraded
+                    && motionReadback == null && drawsShutter(plan)) {
+                float s = PLAYING_BLUR_LONG_SIDE / (float) Math.max(vw, vh);
+                if (s < 1f) {
+                    int sw = Math.max(2, Math.round(vw * s));
+                    int sh = Math.max(2, Math.round(vh * s));
+                    texelScale = sw / (float) vw;
+                    vw = sw;
+                    vh = sh;
+                }
+            }
 
             ensureTargets(vw, vh);
             if (targets[0] == null) return;   // FBO allocation failed; it already logged
@@ -3415,7 +3458,8 @@ public class FxPreviewTextureView extends TextureView
         // matte — through the ONE statement the export's GL image pass also uses (PipGl), so
         // the editor and the file cannot draw the same Pip differently.
         Integer compiled = shapesCompiled.get(program);
-        PipGl.applyUniforms(program, p, vw, vh, compiled == null ? -1 : compiled);
+        PipGl.applyUniforms(program, p, Math.round(vw / texelScale), Math.round(vh / texelScale),
+                compiled == null ? -1 : compiled);   // uTexel in SOURCE pixels (STU-7j)
         setSampler(program, "uTexSampler", targets[src][0], 0, true);
         int loc = GLES20.glGetUniformLocation(program, "uPipTexture");
         if (loc >= 0) {
@@ -3993,7 +4037,7 @@ public class FxPreviewTextureView extends TextureView
             }
             // The layer's own INPUT, on unit 1 so it cannot collide with the pass input.
             setSampler(step.program, "uBaseSampler", targets[base][0], 1, false);
-            setF2(step.program, "uTexel", 1f / vw, 1f / vh);
+            setF2(step.program, "uTexel", texelScale / vw, texelScale / vh);   // one SOURCE pixel (STU-7j)
             setF(step.program, "uAspect", (float) vw / (float) vh);
             setF(step.program, "uTime", layer.timeSec);
             setF2(step.program, "uDir", step.dirX, step.dirY);

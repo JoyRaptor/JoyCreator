@@ -1815,7 +1815,7 @@ Für die flüssigste Wiedergabe kannst du einen externen Player wie VLC verwende
     <string name="privacy_black_mode_enable_title">Privacy Black Mode aktivieren</string>
     <string name="privacy_black_mode_enabled_toast">Privacy-Modus aktiviert</string>
     <string name="privacy_black_mode_helper">Wenn dein Gerät die App im Hintergrund beendet, kannst du diese Funktion nutzen, um die App im Vordergrund zu halten.\n\nEin schwarzer Overlay-Bildschirm erscheint, der wie ein ausgeschalteter Bildschirm aussieht, während die Aufnahme fortgesetzt wird.\n\nTippe auf das Joy Creator-Symbol im oberen Header des Home-Tabs, um es zu aktivieren.</string>
-    <string name="privacy_black_mode_title">Privacy Black Screen</string>
+    <string name="privacy_black_mode_title">Datenschutz-Schwarzbildschirm</string>
     <string name="project_desc_hint">Worum geht es in diesem Projekt?</string>
     <string name="project_desc_label">Beschreibung (optional)</string>
     <string name="project_name_hint">z.B. Tutorial-Video, Spielaufnahme</string>

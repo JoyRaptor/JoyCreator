@@ -134,4 +134,17 @@
     <string name="settingshub_classic">Κλασικές ρυθμίσεις</string>
     <string name="settingshub_classic_desc">Η προηγούμενη οθόνη ρυθμίσεων, μέχρι να συνηθίσεις τη νέα</string>
     <string name="settingshub_classic_names">κλασικές, παλιές, προηγούμενες, fadcam, μίνι εφαρμογές</string>
+    <!-- UI1-g: hand-off animation and lobby pictures rows -->
+    <string name="settingshub_handoff">Κινούμενη μεταφορά</string>
+    <string name="settingshub_handoff_desc">Το Joybot μεταφέρει τη δουλειά σου από το ένα δωμάτιο στο άλλο. Όταν είναι ανενεργή, τα δωμάτια ανοίγουν αμέσως.</string>
+    <string name="settingshub_handoff_names">μεταφορά, κινούμενη, κίνηση, animation, μεταφέρω, στέλνω, αλλαγή δωματίου, μετάβαση, joybot, hand-off, handoff</string>
+    <string name="settingshub_lobby_pictures">Εικόνες λόμπι</string>
+    <string name="settingshub_lobby_pictures_desc">Τι παίζει η μεγάλη κάρτα στο λόμπι από κάθε δωμάτιο.</string>
+    <string name="settingshub_lobby_pictures_names">λόμπι, κάρτα, προεπισκόπηση, κινούμενη εικόνα, κλιπ, βίντεο, κίνηση, στατική, καθαρή, κλασική</string>
+    <string name="settingshub_lobby_pictures_sharp">Καθαρή</string>
+    <string name="settingshub_lobby_pictures_sharp_hint">Ένα σύντομο, ομαλό κλιπ της τελευταίας δουλειάς σου σε πλήρη ευκρίνεια</string>
+    <string name="settingshub_lobby_pictures_classic">Κλασική</string>
+    <string name="settingshub_lobby_pictures_classic_hint">Οι παλιές μικρές κινούμενες εικόνες και η αργή μετατόπιση</string>
+    <string name="settingshub_lobby_pictures_still">Στατική</string>
+    <string name="settingshub_lobby_pictures_still_hint">Μια εικόνα της τελευταίας δουλειάς σου που δεν κινείται ποτέ</string>
 </resources>

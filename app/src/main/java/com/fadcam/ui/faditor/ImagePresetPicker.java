@@ -143,6 +143,7 @@ public final class ImagePresetPicker {
         int[] loc = new int[2];
         anchor.getLocationInWindow(loc);
         int gapPx = (int)(6*d);
+        com.fadcam.ui.faditor.util.HoverLabels.watch(pop);
         if (loc[1] - h - gapPx > 0) {
             pop.showAsDropDown(anchor, 0, -(h + anchor.getHeight() + gapPx), Gravity.START);
         } else {

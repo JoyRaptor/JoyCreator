@@ -253,7 +253,7 @@
         </activity-alias>
 
         <!-- MadeInPK App Icon (Activity Alias) -->
-        <activity-alias android:name=".MainActivity.PakistanIcon" android:enabled="false" android:label="FadCam" android:icon="@mipmap/ic_launcher_pakistan" android:roundIcon="@mipmap/ic_launcher_pakistan_round" android:targetActivity=".MainActivity" android:exported="true">
+        <activity-alias android:name=".MainActivity.PakistanIcon" android:enabled="false" android:label="@string/app_name" android:icon="@mipmap/ic_launcher_pakistan" android:roundIcon="@mipmap/ic_launcher_pakistan_round" android:targetActivity=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -261,7 +261,7 @@
         </activity-alias>
 
         <!-- Noor App Icon (Activity Alias) -->
-        <activity-alias android:name=".MainActivity.NoorIcon" android:enabled="false" android:label="FadCam ++" android:icon="@mipmap/ic_launcher_noor" android:roundIcon="@mipmap/ic_launcher_noor_round" android:targetActivity=".MainActivity" android:exported="true">
+        <activity-alias android:name=".MainActivity.NoorIcon" android:enabled="false" android:label="@string/app_name" android:icon="@mipmap/ic_launcher_noor" android:roundIcon="@mipmap/ic_launcher_noor_round" android:targetActivity=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -269,7 +269,7 @@
         </activity-alias>
 
         <!-- FadBat App Icon (Activity Alias) -->
-        <activity-alias android:name=".MainActivity.BatIcon" android:enabled="false" android:label="FadCam" android:icon="@mipmap/ic_launcher_bat" android:roundIcon="@mipmap/ic_launcher_bat_round" android:targetActivity=".MainActivity" android:exported="true">
+        <activity-alias android:name=".MainActivity.BatIcon" android:enabled="false" android:label="@string/app_name" android:icon="@mipmap/ic_launcher_bat" android:roundIcon="@mipmap/ic_launcher_bat_round" android:targetActivity=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -341,7 +341,7 @@
         </activity-alias>
 
         <!-- Minimal App Icon (Activity Alias) -->
-        <activity-alias android:name=".MainActivity.MinimalIcon" android:enabled="false" android:label="FadCam" android:icon="@mipmap/ic_launcher_minimal" android:roundIcon="@mipmap/ic_launcher_minimal_round" android:targetActivity=".MainActivity" android:exported="true">
+        <activity-alias android:name=".MainActivity.MinimalIcon" android:enabled="false" android:label="@string/app_name" android:icon="@mipmap/ic_launcher_minimal" android:roundIcon="@mipmap/ic_launcher_minimal_round" android:targetActivity=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

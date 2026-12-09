@@ -134,4 +134,17 @@
     <string name="settingshub_classic">Klasik ayarlar</string>
     <string name="settingshub_classic_desc">Önceki ayarlar ekranı, bu ekran yerine oturana kadar duruyor</string>
     <string name="settingshub_classic_names">klasik, eski, önceki, fadcam, mini uygulamalar</string>
+    <!-- UI1-g: hand-off animation and lobby pictures rows -->
+    <string name="settingshub_handoff">Aktarma animasyonu</string>
+    <string name="settingshub_handoff_desc">Joybot çalışmanı bir odadan diğerine taşır. Kapalıyken odalar hemen açılır.</string>
+    <string name="settingshub_handoff_names">aktarma, animasyon, taşımak, göndermek, odalar arası geçiş, geçiş, joybot, hareket, hand-off, handoff</string>
+    <string name="settingshub_lobby_pictures">Lobi görselleri</string>
+    <string name="settingshub_lobby_pictures_desc">Lobideki büyük kartın her odadan oynattığı şey.</string>
+    <string name="settingshub_lobby_pictures_names">lobi, kahraman, kart, önizleme, hareketli görsel, klip, video, animasyon, hareket, sabit, net, klasik</string>
+    <string name="settingshub_lobby_pictures_sharp">Net</string>
+    <string name="settingshub_lobby_pictures_sharp_hint">Son çalışmandan tam netlikte, kısa ve akıcı bir klip</string>
+    <string name="settingshub_lobby_pictures_classic">Klasik</string>
+    <string name="settingshub_lobby_pictures_classic_hint">Eski küçük hareketli görseller ve yavaş kayma</string>
+    <string name="settingshub_lobby_pictures_still">Sabit</string>
+    <string name="settingshub_lobby_pictures_still_hint">Son çalışmandan hiç hareket etmeyen bir görsel</string>
 </resources>

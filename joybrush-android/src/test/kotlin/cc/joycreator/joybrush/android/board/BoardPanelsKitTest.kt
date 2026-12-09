@@ -53,6 +53,33 @@ class BoardPanelsKitTest {
         assertEquals(2, picked)
     }
 
+    @Test fun anOnOffRowCarriesItsTickBoxAndPlainMenusHaveNone() {
+        val panels = BoardPanels(activity)
+        panels.menu("Frame", listOf("Duplicate", "Tween to next frame"), listOf(null, true)) { }
+        assertEquals(listOf(null, true), asks.last().ticks!!.toList())
+        panels.menu("Frame", listOf("Duplicate", "Tween to next frame"), listOf(null, false)) { }
+        assertEquals(listOf(null, false), asks.last().ticks!!.toList())
+        panels.menu("Frame", listOf("Duplicate", "Link")) { }
+        assertEquals(null, asks.last().ticks)
+        panels.menu("Frame", listOf("Duplicate", "Link"), listOf(null, null)) { }
+        assertEquals("a list of plain rows is no tick boxes", null, asks.last().ticks)
+    }
+
+    @Test fun theStandInMenuNamesATickedRowOnOrOff() {
+        JbPopups.install(null)
+        val a = JbPopups.ask(activity, JbAsk.Kind.MENU).items(listOf("Duplicate", "Tween to next frame")) { }.ticks(listOf(null, true))
+        val shown = a.show()
+        val column = (shown.dialog as android.app.AlertDialog).findViewById<android.view.View>(android.R.id.custom)
+            ?.let { it as? android.view.ViewGroup }
+        val buttons = mutableListOf<android.widget.Button>()
+        fun walk(v: android.view.View) { if (v is android.widget.Button) buttons += v; if (v is android.view.ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i)) }
+        walk(column ?: shown.dialog.window!!.decorView)
+        val tween = buttons.single { it.text == "Tween to next frame" }
+        assertEquals("Tween to next frame: on", tween.contentDescription)
+        assertEquals(null, buttons.single { it.text == "Duplicate" }.contentDescription)
+        shown.dismiss()
+    }
+
     @Test fun aConfirmIsYesNoAndRemovingIsADelete() {
         var done = 0
         val panels = BoardPanels(activity)

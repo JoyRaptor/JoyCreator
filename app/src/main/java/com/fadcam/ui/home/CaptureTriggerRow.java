@@ -90,6 +90,41 @@ public final class CaptureTriggerRow extends LinearLayout {
         }
     }
 
+    private boolean squeezed;
+
+    /**
+     * UI1-c: the sideways camera screen puts this row in a narrow side card, where three pills at their
+     * natural width ran off the edge ("On m"). When they do not fit, they share the width equally and
+     * may take two lines; when they fit, they keep their natural width, centred, as before. The natural
+     * width is worked out from the text, so nothing on the pills changes unless the choice flips (no
+     * relayout loop).
+     */
+    @Override
+    protected void onMeasure(int widthSpec, int heightSpec) {
+        int avail = MeasureSpec.getSize(widthSpec) - getPaddingLeft() - getPaddingRight();
+        if (MeasureSpec.getMode(widthSpec) != MeasureSpec.UNSPECIFIED && avail > 0) {
+            int need = 0;
+            for (TextView pill : pills) {
+                LayoutParams lp = (LayoutParams) pill.getLayoutParams();
+                need += (int) Math.ceil(pill.getPaint().measureText(pill.getText().toString()))
+                        + dp(13) * 2 + lp.getMarginStart() + lp.getMarginEnd();
+            }
+            boolean squeeze = need > avail;
+            if (squeeze != squeezed) {
+                squeezed = squeeze;
+                for (TextView pill : pills) {
+                    LayoutParams lp = (LayoutParams) pill.getLayoutParams();
+                    lp.width = squeeze ? 0 : LayoutParams.WRAP_CONTENT;
+                    lp.weight = squeeze ? 1f : 0f;
+                    pill.setSingleLine(!squeeze);
+                    pill.setMaxLines(squeeze ? 2 : 1);
+                    pill.setPadding(dp(squeeze ? 6 : 13), dp(6), dp(squeeze ? 6 : 13), dp(6));
+                }
+            }
+        }
+        super.onMeasure(widthSpec, heightSpec);
+    }
+
     /** Coming back from Smart Detection's own screen may have changed the choice. */
     @Override
     public void onWindowFocusChanged(boolean hasWindowFocus) {

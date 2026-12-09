@@ -150,6 +150,7 @@ public final class LinkTool {
         dialog.getBehavior().setSkipCollapsed(true);
         dialog.getBehavior().setState(
                 com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);
+        com.fadcam.ui.faditor.util.HoverLabels.watch(dialog);
         dialog.show();
     }
 
@@ -200,6 +201,7 @@ public final class LinkTool {
         dialog.getBehavior().setSkipCollapsed(true);
         dialog.getBehavior().setState(
                 com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);
+        com.fadcam.ui.faditor.util.HoverLabels.watch(dialog);
         dialog.show();
     }
 

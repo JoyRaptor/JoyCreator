@@ -138,4 +138,17 @@
     <string name="settingshub_classic">الإعدادات الكلاسيكية</string>
     <string name="settingshub_classic_desc">شاشة الإعدادات السابقة، نُبقيها ريثما تستقر هذه</string>
     <string name="settingshub_classic_names">كلاسيكي, قديم, سابق, fadcam, تطبيقات صغيرة</string>
+    <!-- UI1-g: hand-off animation and lobby pictures rows -->
+    <string name="settingshub_handoff">حركة التسليم</string>
+    <string name="settingshub_handoff_desc">ينقل Joybot عملك من غرفة إلى التالية. عند الإيقاف: تُفتح الغرف فورًا.</string>
+    <string name="settingshub_handoff_names">تسليم، حركة، رسوم متحركة، نقل، إرسال، التنقل بين الغرف، انتقال، joybot، hand-off، handoff</string>
+    <string name="settingshub_lobby_pictures">صور الردهة</string>
+    <string name="settingshub_lobby_pictures_desc">ما تعرضه البطاقة الكبيرة في الردهة من كل غرفة.</string>
+    <string name="settingshub_lobby_pictures_names">ردهة، لوبي، بطاقة، معاينة، صورة متحركة، مقطع، فيديو، حركة، ثابتة، حادة، كلاسيكية</string>
+    <string name="settingshub_lobby_pictures_sharp">حادة</string>
+    <string name="settingshub_lobby_pictures_sharp_hint">مقطع قصير وسلس لأحدث أعمالك بأقصى حدة</string>
+    <string name="settingshub_lobby_pictures_classic">كلاسيكية</string>
+    <string name="settingshub_lobby_pictures_classic_hint">الصور المتحركة الصغيرة السابقة والانجراف البطيء</string>
+    <string name="settingshub_lobby_pictures_still">ثابتة</string>
+    <string name="settingshub_lobby_pictures_still_hint">صورة لأحدث أعمالك لا تتحرك أبدًا</string>
 </resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FACE-1: Studio's Record writes a pass (only the stretch recorded, only the parts chosen). -->
+<resources>
+    <string name="face_pass_title">Record which parts?</string>
+    <string name="face_pass_message">A take keeps everything you do not record again. Untick a part to keep it as it is.</string>
+    <string name="face_pass_head">Head and eyes</string>
+    <string name="face_pass_mouth">Mouth</string>
+    <string name="face_pass_mood">Brows and mood</string>
+    <string name="face_pass_blink">Blinks</string>
+    <string name="face_pass_lean">Leaning</string>
+    <string name="face_pass_none">Choose at least one part to record</string>
+    <string name="face_pass_record_hover">Record the face (hold to choose which parts)</string>
+</resources>

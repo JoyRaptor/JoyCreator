@@ -18,14 +18,19 @@ final class TrashLock {
     private TrashLock() {}
 
     static void gate(@NonNull FragmentActivity a, @NonNull View content, @NonNull Runnable onCancel) {
-        boolean locked = SharedPreferencesManager.getInstance(a).isAppLockEnabled() && AppLock.isEnrolled(a);
+        SharedPreferencesManager prefs = SharedPreferencesManager.getInstance(a);
+        // Same session rule as the Library (LibraryLock): one unlock opens the app until it restarts.
+        boolean locked = prefs.isAppLockEnabled() && !prefs.isAppLockSessionUnlocked() && AppLock.isEnrolled(a);
         if (!locked) {
             content.setVisibility(View.VISIBLE);
             return;
         }
         content.setVisibility(View.INVISIBLE);
         new UnlockDialogBuilder(a)
-                .onUnlocked(() -> content.setVisibility(View.VISIBLE))
+                .onUnlocked(() -> {
+                    prefs.setAppLockSessionUnlocked(true);
+                    content.setVisibility(View.VISIBLE);
+                })
                 .onCanceled(onCancel::run)
                 .show();
     }

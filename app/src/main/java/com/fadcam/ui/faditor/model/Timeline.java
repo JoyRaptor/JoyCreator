@@ -1838,6 +1838,30 @@ public class Timeline {
     public void setClipsOverlapAtTransitions(boolean on) { this.clipsOverlapAtTransitions = on; }
 
     /**
+     * STU-5h: the clip starts before and after the last clock change ({@code OverlapMigration}), for what lives
+     * outside the timeline (the marks sidecar) to follow once. Never saved; {@link #takeClockChange} hands it over
+     * and clears it.
+     */
+    @Nullable private transient Map<String, Long> clockChangeBefore;
+    @Nullable private transient Map<String, Long> clockChangeAfter;
+
+    public void noteClockChange(@NonNull Map<String, Long> before, @NonNull Map<String, Long> after) {
+        clockChangeBefore = before;
+        clockChangeAfter = after;
+    }
+
+    /** {before, after} clip starts of the last clock change not yet taken, or null; taking it clears it. */
+    @Nullable
+    @SuppressWarnings("unchecked")
+    public Map<String, Long>[] takeClockChange() {
+        if (clockChangeBefore == null || clockChangeAfter == null) return null;
+        Map<String, Long>[] out = new Map[]{clockChangeBefore, clockChangeAfter};
+        clockChangeBefore = null;
+        clockChangeAfter = null;
+        return out;
+    }
+
+    /**
      * How much earlier master clip {@code index} starts because of the transitions before it: the export's own
      * effective length of each ({@link TimeMap#effectiveTransitionMs}), added up over the seams before the clip.
      * 0 when clips do not overlap. {@code index} = the clip count gives the whole track's overlap.
@@ -2713,7 +2737,7 @@ public class Timeline {
      * from a caller, and one that hands over a plain {@code HashMap} would otherwise silently pick
      * whichever clip happened to hash last.</p>
      */
-    private long unanchoredDeltaAt(long startMs,
+    public static long unanchoredDeltaAt(long startMs,
                                    @NonNull Map<String, Long> beforeStarts,
                                    @NonNull Map<String, Long> after) {
         long delta = 0L;

@@ -100,4 +100,8 @@
     <string name="studio_ui_paste_srt_webvtt_or_mm_ss">粘贴 SRT、WebVTT 或带 [mm:ss] 时间戳的行</string>
     <string name="studio_ui_m_ss">m:ss</string>
     <string name="studio_ui_rename_transcript">重命名文字稿</string>
+    <string name="studio_ui_send_report">发送报告</string>
+    <string name="studio_ui_send_report_subject">Joy Creator 导出问题报告</string>
+    <string name="studio_ui_send_report_note">只会分享上面的文字，并且要等你选好发往哪里之后。应用自己不会上传任何内容。</string>
+    <string name="studio_ui_send_report_failed">无法打开分享面板。请改用“复制”。</string>
 </resources>

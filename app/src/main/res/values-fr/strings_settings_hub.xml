@@ -134,4 +134,17 @@
     <string name="settingshub_classic">Réglages classiques</string>
     <string name="settingshub_classic_desc">L\'ancien écran de réglages, gardé le temps que celui-ci prenne ses marques</string>
     <string name="settingshub_classic_names">classique, ancien, précédent, fadcam, mini-apps</string>
+    <!-- UI1-g: hand-off animation and lobby pictures rows -->
+    <string name="settingshub_handoff">Animation de transfert</string>
+    <string name="settingshub_handoff_desc">Joybot porte ton travail d\'une salle à l\'autre. Désactivé : les salles s\'ouvrent tout de suite.</string>
+    <string name="settingshub_handoff_names">transfert, passage, animation, porter, envoyer, changer de salle, transition, joybot, mouvement, hand-off, handoff</string>
+    <string name="settingshub_lobby_pictures">Images du hall</string>
+    <string name="settingshub_lobby_pictures_desc">Ce que la grande carte du hall joue pour chaque salle.</string>
+    <string name="settingshub_lobby_pictures_names">hall, lobby, héros, carte, aperçu, image animée, clip, vidéo, animation, mouvement, fixe, nette, classique</string>
+    <string name="settingshub_lobby_pictures_sharp">Nette</string>
+    <string name="settingshub_lobby_pictures_sharp_hint">Un court clip fluide de ton dernier travail, en pleine netteté</string>
+    <string name="settingshub_lobby_pictures_classic">Classique</string>
+    <string name="settingshub_lobby_pictures_classic_hint">Les anciennes petites images animées et la lente dérive</string>
+    <string name="settingshub_lobby_pictures_still">Fixe</string>
+    <string name="settingshub_lobby_pictures_still_hint">Une image de ton dernier travail qui ne bouge jamais</string>
 </resources>

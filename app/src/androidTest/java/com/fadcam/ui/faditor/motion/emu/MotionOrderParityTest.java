@@ -134,9 +134,9 @@ public final class MotionOrderParityTest {
      * film's 1 s frame, as a 1x PiP does at 1 s. Judged inside the PiP's box (the spine plays its own
      * time), in the true-order and the old-order export.
      *
-     * <p>The paused editor preview is logged, not judged: a paused PiP seeks to the nearest keyframe
-     * ({@code CLOSEST_SYNC}), at any speed, so it can show an earlier frame than the export (POINTS
-     * STU-5j, found here 12-09).</p>
+     * <p>The paused editor preview must show the PiP's exact frame too (STU-5j, 12-09): it used to seek
+     * a paused PiP to the nearest keyframe and showed an earlier frame (18.3% off here, 2.2% on the
+     * Note 9); fails first on that code.</p>
      *
      * <p>Fails first: every PiP picture path mapped editor time to source time at 1x
      * ({@code inPoint + (t - start)}), so the 2x PiP showed the film's 0.5 s frame.</p>
@@ -166,8 +166,9 @@ public final class MotionOrderParityTest {
         MotionEmu.save(preview, new File(dir, "preview-2x-at-0.5s.png"));
         double previewOff = differsInBox(preview, export);
         log.append(" paused preview vs export in the PiP box ").append(pct(previewOff))
-                .append("% (logged; keyframe seek) (fault ").append(MotionEmu.fault()).append(")");
+                .append("% (fault ").append(MotionEmu.fault()).append(")");
         MotionEmu.log(log.toString());
+        assertTrue("the paused preview shows the PiP's exact frame, as the export does: " + log, previewOff < 0.03);
     }
 
     /** {@link MotionFootageTransitionTest#differs} inside the default PiP box (top right, inset from its edges). */

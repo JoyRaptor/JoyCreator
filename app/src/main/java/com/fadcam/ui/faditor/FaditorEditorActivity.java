@@ -17837,6 +17837,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                                 // to - the shift means nothing in a popped-out shell). Put the
                                 // correct one back immediately, or the container keeps its
                                 // reflow while the panel does not and the two disagree.
+                                placeTranscriptPanel();
                                 applyTranscriptReflow(false);
                             }
                         });
@@ -45890,6 +45891,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
         }
         syncTimelineOverlays();
         resyncPlayerForTransitionChange();
+        refreshTotalTimeDisplay();   // the length changes by every blend (Note 9 12-08: read 00:11 beside 12 s)
         saveProjectNow();
     }
 
@@ -49296,6 +49298,26 @@ public class FaditorEditorActivity extends AppCompatActivity {
         applyPictureReflow(animate);
     }
 
+    /** Lazily made: the drawer's home is player_container, read once while it is still there. */
+    @Nullable private com.fadcam.ui.faditor.transcript.TranscriptPanelHome transcriptHome;
+
+    /**
+     * The transcript drawer stands over the picture, unless the preview has popped out into its floating window
+     * (a phone held sideways): then it stands on the right of the whole editor at full height, not inside the
+     * floating window, where it was cut down to a sliver (12-08).
+     */
+    private void placeTranscriptPanel() {
+        if (transcriptHome == null) {
+            View editorRoot = findViewById(R.id.editor_root);
+            transcriptHome = com.fadcam.ui.faditor.transcript.TranscriptPanelHome.of(transcriptPanel,
+                    editorRoot != null && editorRoot.getParent() instanceof ViewGroup
+                            ? (ViewGroup) editorRoot.getParent() : null);
+        }
+        if (transcriptHome != null) {
+            transcriptHome.place(transcriptPanelOpen && previewPip != null && previewPip.isPromoted());
+        }
+    }
+
     private void showTranscriptPanel(boolean show) {
         if (transcriptPanel == null) return;
         ViewGroup.LayoutParams lp = transcriptPanel.getLayoutParams();
@@ -49321,6 +49343,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
             transcriptPanelOpen = true;
             if (masterMeter != null) syncMasterMeterVisibility(masterMeter);
             applyTranscriptReflow(true);
+            placeTranscriptPanel();
             transcriptPanel.setVisibility(View.VISIBLE);
             transcriptPanel.setTranslationX(screenW);
             // Station is plain ZERO now. The panel used to slide to +shift to counter the
@@ -49354,6 +49377,7 @@ public class FaditorEditorActivity extends AppCompatActivity {
                         // now that the container itself is back at 0.
                         transcriptPanel.setTranslationX(0f);
                         transcriptReopenTab.setTranslationX(0f);
+                        placeTranscriptPanel();
                     })
                     .start();
         }

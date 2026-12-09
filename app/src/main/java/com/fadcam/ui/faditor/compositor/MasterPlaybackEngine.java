@@ -844,11 +844,8 @@ public class MasterPlaybackEngine {
     public long getCurrentTimelineMs(@NonNull Timeline timeline) {
         if (player == null || currentWindow < 0 || currentWindow >= windows.size()) return 0L;
         int clipIdx = windows.get(currentWindow).clipIndex;
-        long timelineMs = 0;
-        for (int i = 0; i < clipIdx && i < timeline.getClipCount(); i++) {
-            Clip c = timeline.getClip(i);
-            timelineMs += c.hasLoopExtension() ? c.getVisualDurationMs() : c.getTrimmedDurationMs();
-        }
+        // STU-5 choice A: the clip's start from the one rule (overlapped at a transition when the project says so).
+        long timelineMs = timeline.getClipStartMs(clipIdx);
         timelineMs += currentVisualInClip();
         return timelineMs;
     }

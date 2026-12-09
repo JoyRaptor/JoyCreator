@@ -21,10 +21,10 @@ import java.util.Map;
 public final class OverlapMigration {
 
     /**
-     * Old projects move onto the new clock when they open, and new projects start on it. Off until the timeline draws
-     * overlapping clips (STU-5 choice A step 4); until then the flag exists but nothing turns it on.
+     * Old projects move onto the new clock when they open, and new projects start on it. On since 12-08 (STU-5 choice A
+     * step 8, after the timeline drew overlapping clips); the older clock stays selectable per project in Settings.
      */
-    public static final boolean ENABLED = false;
+    public static final boolean ENABLED = true;
 
     private OverlapMigration() { }
 

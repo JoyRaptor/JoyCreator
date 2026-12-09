@@ -21,7 +21,9 @@
   "title": "Automatic lip sync",
   "detail": "A character's mouth moves to a voice track by itself.",
   "size": 8,
-  "source": "tasks/ROADMAP.md After launch"
+  "source": "tasks/ROADMAP.md After launch",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P004",
@@ -37,7 +39,9 @@
   "title": "Luma key",
   "detail": "Cut out the bright or dark parts of a clip (like the green-screen tool, but by brightness).",
   "size": 3,
-  "source": "tasks/ROADMAP.md After launch, Restored 10-28; tasks/audits/launch_triage_20261114.md STU-G7"
+  "source": "tasks/ROADMAP.md After launch, Restored 10-28; tasks/audits/launch_triage_20261114.md STU-G7",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P006",
@@ -53,7 +57,9 @@
   "title": "Any knob follows any object",
   "detail": "Link any setting to another object's movement or size, e.g. a glow grows as a title moves (Studio and VisLab).",
   "size": 8,
-  "source": "tasks/FUTURE_PLANS.md 1.2 S10; tasks/VISLAB_TODO.md G7; tasks/audits/launch_triage_20261114.md STU-G7"
+  "source": "tasks/FUTURE_PLANS.md 1.2 S10; tasks/VISLAB_TODO.md G7; tasks/audits/launch_triage_20261114.md STU-G7",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P008",
@@ -61,7 +67,9 @@
   "title": "One slider style everywhere",
   "detail": "Every drawer uses the same slider row (icon, name, slider, value, key), with a ghost of the start value and snaps at 0/45/90.",
   "size": 5,
-  "source": "tasks/FUTURE_PLANS.md 1.2 S11; tasks/audits/launch_triage_20261114.md STU-F2"
+  "source": "tasks/FUTURE_PLANS.md 1.2 S11; tasks/audits/launch_triage_20261114.md STU-F2",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P009",
@@ -69,7 +77,9 @@
   "title": "Double-tap closes any drawer",
   "detail": "Double-tapping again closes whichever drawer a double-tap opened, everywhere, not only audio.",
   "size": 2,
-  "source": "tasks/FUTURE_PLANS.md 1.2 S12; tasks/audits/launch_triage_20261114.md STU-F2"
+  "source": "tasks/FUTURE_PLANS.md 1.2 S12; tasks/audits/launch_triage_20261114.md STU-F2",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P010",
@@ -93,7 +103,9 @@
   "title": "Fade or trim many clips at once",
   "detail": "Select several clips and fade or trim them together by the same amount, as one undo.",
   "size": 3,
-  "source": "tasks/FUTURE_PLANS.md 1.2 S16 and 2.12 D-18; tasks/audits/launch_triage_20261114.md STU-F4"
+  "source": "tasks/FUTURE_PLANS.md 1.2 S16 and 2.12 D-18; tasks/audits/launch_triage_20261114.md STU-F4",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P013",
@@ -101,7 +113,9 @@
   "title": "Playhead rework",
   "detail": "The playhead behaves like KineMaster's: bookmarks light it up, smoother scrubbing, a 10-point checklist.",
   "size": 5,
-  "source": "tasks/FUTURE_PLANS.md 1.2 S20; tasks/PLAYHEAD_KINEMASTER_20260719.md; tasks/audits/launch_triage_20261114.md STU-F4"
+  "source": "tasks/FUTURE_PLANS.md 1.2 S20; tasks/PLAYHEAD_KINEMASTER_20260719.md; tasks/audits/launch_triage_20261114.md STU-F4",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P014",
@@ -109,7 +123,9 @@
   "title": "A serious audio editor",
   "detail": "Start from sound alone: an audio spine, audio lanes in their own colour on the mini-map, tools for audio-first people.",
   "size": 13,
-  "source": "tasks/FUTURE_PLANS.md 1.2 S5 and 2.12 D-11; tasks/RULINGS_NEEDED.md (audio direction)"
+  "source": "tasks/FUTURE_PLANS.md 1.2 S5 and 2.12 D-11; tasks/RULINGS_NEEDED.md (audio direction)",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P015",
@@ -117,7 +133,9 @@
   "title": "Picture-in-picture sound fixes",
   "detail": "Hear every picture-in-picture clip's sound in preview, with volume fades in the export and loops reflected.",
   "size": 3,
-  "source": "tasks/FUTURE_PLANS.md 1.2 S21; tasks/SPEC_PIP_AUDIO.md"
+  "source": "tasks/FUTURE_PLANS.md 1.2 S21; tasks/SPEC_PIP_AUDIO.md",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P016",
@@ -125,7 +143,9 @@
   "title": "Rich text inside captions",
   "detail": "Style single words inside a caption (bold reference, plain body).",
   "size": 3,
-  "source": "tasks/FUTURE_PLANS.md 1.2 S19; tasks/audits/launch_triage_20261114.md STU-G8"
+  "source": "tasks/FUTURE_PLANS.md 1.2 S19; tasks/audits/launch_triage_20261114.md STU-G8",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P017",
@@ -141,7 +161,9 @@
   "title": "Send a problem report from the phone",
   "detail": "When an export fails, send the report off the phone (what leaves needs your OK).",
   "size": 3,
-  "source": "tasks/FUTURE_PLANS.md 1.2 S15; tasks/audits/launch_triage_20261114.md STU-G8"
+  "source": "tasks/FUTURE_PLANS.md 1.2 S15; tasks/audits/launch_triage_20261114.md STU-G8",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P019",
@@ -149,7 +171,9 @@
   "title": "True surround sound export",
   "detail": "Export 5.1 surround sound, not just stereo.",
   "size": 8,
-  "source": "tasks/audits/codex/ROUTING_ROUND4_20261120.md (AUD-LAYOUT, after launch)"
+  "source": "tasks/audits/codex/ROUTING_ROUND4_20261120.md (AUD-LAYOUT, after launch)",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P020",
@@ -157,7 +181,9 @@
   "title": "Sound mixer: effects per object, routing, stems",
   "detail": "A proper mixer: effects on each sound, send sounds to groups, and export separate stems.",
   "size": 8,
-  "source": "tasks/audits/codex/ROUTING_ROUND4_20261120.md (mixer notes, after launch)"
+  "source": "tasks/audits/codex/ROUTING_ROUND4_20261120.md (mixer notes, after launch)",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P021",
@@ -165,7 +191,9 @@
   "title": "Cleaned-up audio keeps your cuts lined up",
   "detail": "After a clean-up, undo or revert, every cut and transcript word stays exactly where it was.",
   "size": 3,
-  "source": "tasks/audits/codex/ROUTING_ROUND4_20261120.md AUD-BAKE (held until after launch); tasks/ROADMAP.md PERF-4"
+  "source": "tasks/audits/codex/ROUTING_ROUND4_20261120.md AUD-BAKE (held until after launch); tasks/ROADMAP.md PERF-4",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P022",
@@ -173,7 +201,9 @@
   "title": "Same landing feel for trims and moves",
   "detail": "The drop-in 'wait, then land' feel used for dropping clips also applies to trimming, reordering and moving lanes.",
   "size": 5,
-  "source": "tasks/FUTURE_PLANS.md 2.3 O-44; tasks/PLAN_LAYERS_UX_ADDENDUM.md"
+  "source": "tasks/FUTURE_PLANS.md 2.3 O-44; tasks/PLAN_LAYERS_UX_ADDENDUM.md",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P023",
@@ -181,7 +211,9 @@
   "title": "AI-made slide object (parked)",
   "detail": "An AI-designed slide you drop on the timeline and key like any object; parked, may be covered by caption layers.",
   "size": 5,
-  "source": "tasks/FUTURE_PLANS.md 2.12 D-22; tasks/SPEC_20260828_SLIDE_OBJECT.md"
+  "source": "tasks/FUTURE_PLANS.md 2.12 D-22; tasks/SPEC_20260828_SLIDE_OBJECT.md",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P024",
@@ -189,7 +221,9 @@
   "title": "Media browser pin",
   "detail": "Pin favourite folders or files in the app's media browser.",
   "size": 2,
-  "source": "tasks/FUTURE_PLANS.md 1.2 S18; tasks/ORPHANS.md"
+  "source": "tasks/FUTURE_PLANS.md 1.2 S18; tasks/ORPHANS.md",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P025",
@@ -197,7 +231,9 @@
   "title": "Custom visualisers from web code",
   "detail": "Make your own visualiser from HTML or video templates (may be replaced by VisLab parts; keep or close).",
   "size": 3,
-  "source": "tasks/FUTURE_PLANS.md 1.2 S24; tasks/audits/launch_triage_20261114.md VL-13"
+  "source": "tasks/FUTURE_PLANS.md 1.2 S24; tasks/audits/launch_triage_20261114.md VL-13",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P026",
@@ -205,7 +241,9 @@
   "title": "Puppet and character boards",
   "detail": "Pin a drawing as a puppet, test the rig, export it as an avatar, and keep a character board of expressions and mouths.",
   "size": 13,
-  "source": "tasks/joybrush/specs/JB-7.01..JB-7.04; tasks/FUTURE_PLANS.md 1.7 J1; tasks/audits/launch_triage_20261114.md AN-20, JBX-50"
+  "source": "tasks/joybrush/specs/JB-7.01..JB-7.04; tasks/FUTURE_PLANS.md 1.7 J1; tasks/audits/launch_triage_20261114.md AN-20, JBX-50",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P027",
@@ -213,7 +251,9 @@
   "title": "Edit a Studio frame or picture in JoyBrush",
   "detail": "Open a video frame or picture from Studio in JoyBrush, paint on it, and send it back.",
   "size": 8,
-  "source": "tasks/audits/UNBUILT_ASKS_20261202.md Studio table (SHELL-24, JBX-21: not built); tasks/audits/launch_triage_20261114.md JBX-21"
+  "source": "tasks/audits/UNBUILT_ASKS_20261202.md Studio table (SHELL-24, JBX-21: not built); tasks/audits/launch_triage_20261114.md JBX-21",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P028",
@@ -221,7 +261,9 @@
   "title": "More export formats",
   "detail": "Export drawings as JPEG or WebP too, and choose what goes to Studio.",
   "size": 2,
-  "source": "tasks/audits/launch_triage_20261114.md JBX-20; tasks/joybrush/reviews/EXPORT_FORMATS_AUDIT_20261124.md"
+  "source": "tasks/audits/launch_triage_20261114.md JBX-20; tasks/joybrush/reviews/EXPORT_FORMATS_AUDIT_20261124.md",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P029",
@@ -229,7 +271,9 @@
   "title": "Symmetry for every brush",
   "detail": "Tapered and dashed strokes, tuft brushes and fill all mirror properly in symmetry.",
   "size": 5,
-  "source": "tasks/audits/launch_triage_20261114.md JBX-22; tasks/audits/UNBUILT_ASKS_20261202.md JoyBrush row 31"
+  "source": "tasks/audits/launch_triage_20261114.md JBX-22; tasks/audits/UNBUILT_ASKS_20261202.md JoyBrush row 31",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P030",
@@ -237,7 +281,9 @@
   "title": "S Pen side button does brush tricks",
   "detail": "Press the pen's button to switch a knife between laying and scraping, or load a new colour pair.",
   "size": 2,
-  "source": "tasks/audits/launch_triage_20261114.md JBX-39; memory oil-knife-owner-forensics"
+  "source": "tasks/audits/launch_triage_20261114.md JBX-39; memory oil-knife-owner-forensics",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P031",
@@ -245,7 +291,9 @@
   "title": "Pen remote button and air gestures",
   "detail": "Use the S Pen's remote button and air motions for undo, play the animation, or flip onion skin.",
   "size": 3,
-  "source": "tasks/joybrush/research/R7_stylus_and_engine.md (nice-to-have)"
+  "source": "tasks/joybrush/research/R7_stylus_and_engine.md (nice-to-have)",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P032",
@@ -253,7 +301,9 @@
   "title": "Quick sketch from the lock screen",
   "detail": "Start a quick sketch straight from the lock screen with the pen.",
   "size": 3,
-  "source": "tasks/joybrush/research/R7_stylus_and_engine.md (Android 14 note-taking, nice-to-have)"
+  "source": "tasks/joybrush/research/R7_stylus_and_engine.md (Android 14 note-taking, nice-to-have)",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P033",
@@ -261,7 +311,9 @@
   "title": "Owner's brush wish list",
   "detail": "The brushes you named: dry brushing, charcoal pencil with edge shading, wet bristles, dip pen, flat oil, palette roller, light wash and more, from Krita and Infinite Painter.",
   "size": 8,
-  "source": "tasks/joybrush/LEAD_PLAN_20261016.md (Owner brush wishlist, later)"
+  "source": "tasks/joybrush/LEAD_PLAN_20261016.md (Owner brush wishlist, later)",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P034",
@@ -293,7 +345,9 @@
   "title": "A text tool in JoyBrush",
   "detail": "Type words in JoyBrush and give them a TextLab look, or use hand-drawn ink as letters.",
   "size": 8,
-  "source": "tasks/audits/launch_triage_20261114.md TX-15; tasks/audits/UNBUILT_ASKS_20261202.md TextLab rows 76-77"
+  "source": "tasks/audits/launch_triage_20261114.md TX-15; tasks/audits/UNBUILT_ASKS_20261202.md TextLab rows 76-77",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P038",
@@ -301,7 +355,9 @@
   "title": "Element packs from other people",
   "detail": "Add new looks and parts made by others as packs, tested and switched off until you turn them on.",
   "size": 8,
-  "source": "tasks/VISLAB_TODO.md section F; tasks/FUTURE_PLANS.md 1.6 V1; tasks/STATE.md 5.5 (🔵); tasks/audits/launch_triage_20261114.md VL-09"
+  "source": "tasks/VISLAB_TODO.md section F; tasks/FUTURE_PLANS.md 1.6 V1; tasks/STATE.md 5.5 (🔵); tasks/audits/launch_triage_20261114.md VL-09",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P039",
@@ -309,7 +365,9 @@
   "title": "Sparks off logos and words",
   "detail": "A particle emitter layer that throws sparks or fire off a logo or words.",
   "size": 8,
-  "source": "tasks/jobs/TEXT-1_textlab.md; tasks/audits/launch_triage_20261114.md VL-10"
+  "source": "tasks/jobs/TEXT-1_textlab.md; tasks/audits/launch_triage_20261114.md VL-10",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P040",
@@ -317,7 +375,9 @@
   "title": "Studio's letter animations as VisLab styles",
   "detail": "Studio's per-letter text animations become letter styles in VisLab.",
   "size": 3,
-  "source": "tasks/FUTURE_PLANS.md 1.6 V3; tasks/audits/launch_triage_20261114.md VL-08"
+  "source": "tasks/FUTURE_PLANS.md 1.6 V3; tasks/audits/launch_triage_20261114.md VL-08",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P041",
@@ -325,7 +385,9 @@
   "title": "Word pace knob",
   "detail": "Set how fast the words in a Words layer change.",
   "size": 1,
-  "source": "tasks/VISLAB_TODO.md line 61 (later: a pace knob)"
+  "source": "tasks/VISLAB_TODO.md line 61 (later: a pace knob)",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P042",
@@ -333,7 +395,9 @@
   "title": "Recorder visualiser uses VisLab looks",
   "detail": "The visualiser while recording uses the same looks as VisLab and Studio: one style library.",
   "size": 5,
-  "source": "tasks/FUTURE_PLANS.md 1.1 C5; tasks/VISLAB_BRIEF.md"
+  "source": "tasks/FUTURE_PLANS.md 1.1 C5; tasks/VISLAB_BRIEF.md",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P043",
@@ -349,7 +413,9 @@
   "title": "Particles follow each letter's motion",
   "detail": "When letters move, the sparks, smoke and drops coming off them move with them.",
   "size": 5,
-  "source": "tasks/jobs/TEXT-1_textlab.md (owner's wish list)"
+  "source": "tasks/jobs/TEXT-1_textlab.md (owner's wish list)",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P045",
@@ -357,7 +423,9 @@
   "title": "Vines, fur and things that grow along letters",
   "detail": "Living elements that grow along the letters (more kinds than today).",
   "size": 5,
-  "source": "tasks/jobs/TEXT-1_textlab.md (owner's wish list)"
+  "source": "tasks/jobs/TEXT-1_textlab.md (owner's wish list)",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P046",
@@ -373,7 +441,9 @@
   "title": "Free display fonts included",
   "detail": "A set of open-licence display fonts bundled for titles.",
   "size": 1,
-  "source": "tasks/audits/launch_triage_20261114.md TX-11"
+  "source": "tasks/audits/launch_triage_20261114.md TX-11",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P048",
@@ -381,7 +451,9 @@
   "title": "Lip calibration",
   "detail": "Say a few sounds (Ah, Eh, Ee...) so the mouth matches your voice better.",
   "size": 3,
-  "source": "tasks/FUTURE_PLANS.md 1.5 A7; tasks/PLAN_AVATAR_STUDIO.md; tasks/audits/launch_triage_20261114.md AN-19"
+  "source": "tasks/FUTURE_PLANS.md 1.5 A7; tasks/PLAN_AVATAR_STUDIO.md; tasks/audits/launch_triage_20261114.md AN-19",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P049",
@@ -389,7 +461,9 @@
   "title": "Behaviour buttons while recording",
   "detail": "A row of quick buttons (wave, jump, laugh) to trigger while performing.",
   "size": 3,
-  "source": "tasks/FUTURE_PLANS.md 1.5 A7; tasks/audits/launch_triage_20261114.md AN-19"
+  "source": "tasks/FUTURE_PLANS.md 1.5 A7; tasks/audits/launch_triage_20261114.md AN-19",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P050",
@@ -397,7 +471,9 @@
   "title": "Mesh detail options",
   "detail": "Choose how fine the bending mesh is per character.",
   "size": 2,
-  "source": "tasks/FUTURE_PLANS.md 1.5 A7; tasks/audits/launch_triage_20261114.md AN-19"
+  "source": "tasks/FUTURE_PLANS.md 1.5 A7; tasks/audits/launch_triage_20261114.md AN-19",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P051",
@@ -405,7 +481,9 @@
   "title": "Automatic cut-out of parts",
   "detail": "The app cuts characters and parts out of a picture for you.",
   "size": 5,
-  "source": "tasks/FUTURE_PLANS.md 1.5 A7 (MobileSAM); tasks/audits/launch_triage_20261114.md AN-19"
+  "source": "tasks/FUTURE_PLANS.md 1.5 A7 (MobileSAM); tasks/audits/launch_triage_20261114.md AN-19",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P052",
@@ -421,7 +499,9 @@
   "title": "Per-key easing override",
   "detail": "Change how one puppet key eases in or out when the automatic guess is wrong.",
   "size": 2,
-  "source": "tasks/FUTURE_PLANS.md 1.5 A8; tasks/audits/launch_triage_20261114.md AN-17"
+  "source": "tasks/FUTURE_PLANS.md 1.5 A8; tasks/audits/launch_triage_20261114.md AN-17",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P054",
@@ -429,7 +509,9 @@
   "title": "Shareable character file",
   "detail": "A character's sheet, data and rig in one file you can share or reuse.",
   "size": 5,
-  "source": "tasks/FUTURE_PLANS.md 1.5 A2; tasks/INBOX.md 09-10; tasks/audits/launch_triage_20261114.md AN-15"
+  "source": "tasks/FUTURE_PLANS.md 1.5 A2; tasks/INBOX.md 09-10; tasks/audits/launch_triage_20261114.md AN-15",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P055",
@@ -437,7 +519,9 @@
   "title": "Live motion blur on puppets",
   "detail": "Motion blur on puppets live in the Avatar room, only if it can be made cheap.",
   "size": 5,
-  "source": "tasks/jobs/STU-7_motion_blur.md (Later); tasks/avatar/CHANNEL.md 11-28 (nice-to-have)"
+  "source": "tasks/jobs/STU-7_motion_blur.md (Later); tasks/avatar/CHANNEL.md 11-28 (nice-to-have)",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P056",
@@ -453,7 +537,9 @@
   "title": "Animated preview per clip",
   "detail": "See each sprite clip as a small moving GIF/WebP preview.",
   "size": 2,
-  "source": "tasks/FUTURE_PLANS.md 1.5 A3; tasks/audits/launch_triage_20261114.md AN-11"
+  "source": "tasks/FUTURE_PLANS.md 1.5 A3; tasks/audits/launch_triage_20261114.md AN-11",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P058",
@@ -501,7 +587,9 @@
   "title": "Reload after Joybot finishes a sheet",
   "detail": "SpriteLab picks up a sheet Joybot changed while it was open, without losing your edits.",
   "size": 3,
-  "source": "tasks/audits/work_loss_20261110.md SP5 (parked)"
+  "source": "tasks/audits/work_loss_20261110.md SP5 (parked)",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P064",
@@ -517,7 +605,9 @@
   "title": "Semantic cells in Joybot's toolkit",
   "detail": "Joybot understands named sprite cells (smile, jump) and uses them to animate for you.",
   "size": 5,
-  "source": "tasks/ROADMAP.md After launch; tasks/SPEC_20260910_SEMANTIC_CELLS.md"
+  "source": "tasks/ROADMAP.md After launch; tasks/SPEC_20260910_SEMANTIC_CELLS.md",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P066",
@@ -565,7 +655,9 @@
   "title": "Joybot sends and receives sound, video and files",
   "detail": "The AI can hand you pictures, sound and files, and take in video, not just text and pictures.",
   "size": 5,
-  "source": "tasks/FUTURE_PLANS.md 1.8 B-6; tasks/audits/launch_triage_20261114.md BOT-A35"
+  "source": "tasks/FUTURE_PLANS.md 1.8 B-6; tasks/audits/launch_triage_20261114.md BOT-A35",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P072",
@@ -573,7 +665,9 @@
   "title": "Before and after pictures on results",
   "detail": "Joybot's result cards show a small before and after picture.",
   "size": 2,
-  "source": "tasks/audits/launch_triage_20261114.md BOT-A35"
+  "source": "tasks/audits/launch_triage_20261114.md BOT-A35",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P073",
@@ -653,7 +747,9 @@
   "title": "Project tags",
   "detail": "Tag projects and filter by tag.",
   "size": 3,
-  "source": "tasks/FUTURE_PLANS.md 1.3 F-3; tasks/DESIGN_JOY_CREATOR.md"
+  "source": "tasks/FUTURE_PLANS.md 1.3 F-3; tasks/DESIGN_JOY_CREATOR.md",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P083",
@@ -677,7 +773,9 @@
   "title": "A Library row for presets",
   "detail": "Supplies and presets show up in the Library like everything else.",
   "size": 2,
-  "source": "tasks/FUTURE_PLANS.md 1.3 F-2"
+  "source": "tasks/FUTURE_PLANS.md 1.3 F-2",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P086",
@@ -685,7 +783,9 @@
   "title": "Look pictures travel with the look",
   "detail": "A VisLab look's sprite pictures live in your folder, so a new phone or reinstall brings them back.",
   "size": 3,
-  "source": "tasks/audits/work_loss_20261110.md VL3 (parked)"
+  "source": "tasks/audits/work_loss_20261110.md VL3 (parked)",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P087",
@@ -725,7 +825,9 @@
   "title": "Storage ring widget back",
   "detail": "The round storage gauge returns, in Joy Creator colours.",
   "size": 2,
-  "source": "tasks/FUTURE_PLANS.md 1.1 C3; tasks/INBOX.md 09-24"
+  "source": "tasks/FUTURE_PLANS.md 1.1 C3; tasks/INBOX.md 09-24",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P092",
@@ -733,7 +835,9 @@
   "title": "Pack manager",
   "detail": "A screen to see, remove and update your installed packs.",
   "size": 5,
-  "source": "tasks/ROADMAP.md After launch; tasks/jobs/PACK-1_joypacks.md (after launch)"
+  "source": "tasks/ROADMAP.md After launch; tasks/jobs/PACK-1_joypacks.md (after launch)",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P093",
@@ -829,7 +933,9 @@
   "title": "Uses less memory in the background",
   "detail": "The app frees memory when you switch away, so the phone stays cool and quick.",
   "size": 3,
-  "source": "tasks/FUTURE_PLANS.md 1.2 S26; tasks/INBOX.md 09-10"
+  "source": "tasks/FUTURE_PLANS.md 1.2 S26; tasks/INBOX.md 09-10",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P105",
@@ -845,7 +951,9 @@
   "title": "Automatic checks for labels and words",
   "detail": "A check that stops new buttons going in without hover labels or with untranslatable words.",
   "size": 2,
-  "source": "tasks/audits/launch_triage_20261114.md L20"
+  "source": "tasks/audits/launch_triage_20261114.md L20",
+  "wave": 1,
+  "status": "moved"
  },
  {
   "id": "P107",

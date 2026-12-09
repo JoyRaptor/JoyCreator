@@ -16,9 +16,9 @@ PROGRESS / PARITY files and `tasks/BOARD.md`. Where a card's old checklist and t
 roadmap row won.
 
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
-"After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line.
+"After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 724 points**
+**Total open: 964 points** (the current list 724 + wave 1 240)
 
 | Wing | Points |
 |---|---|
@@ -33,7 +33,8 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Library/files/safety | 47 |
 | App-wide UI | 55 |
 | Play build | 10 |
-| **Total** | **724** |
+| Wave 1 (owner picks, after the current list) | 240 |
+| **Total** | **964** |
 
 **Owner (needs the owner): 77 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 647.
@@ -366,6 +367,71 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
+## Wave 1 (240)
+
+The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
+current list runs low** (a worker with nothing left above, or the worker part of the current list under
+about 100), so agents stay busy around the clock. When you start one, set its `status` to `underway` in
+POSTSHIP_IDEAS.json; when it is proven, delete the row here, add a -N line, and set `status` to `done`.
+Waves 2 to 4 come the same way from the owner's later picks.
+
+| ID | Item | Points | Source | Who |
+|---|---|---|---|---|
+| W1-P003 | Studio: Automatic lip sync. A character's mouth moves to a voice track by itself. | 8 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P003 | worker |
+| W1-P005 | Studio: Luma key. Cut out the bright or dark parts of a clip (like the green-screen tool, but by brightness). | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P005 | worker |
+| W1-P007 | Studio: Any knob follows any object. Link any setting to another object's movement or size, e.g. a glow grows as a title moves (Studio and VisLab). | 8 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P007 | worker |
+| W1-P008 | Studio: One slider style everywhere. Every drawer uses the same slider row (icon, name, slider, value, key), with a ghost of the start value and snaps at 0/45/90. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P008 | worker |
+| W1-P009 | Studio: Double-tap closes any drawer. Double-tapping again closes whichever drawer a double-tap opened, everywhere, not only audio. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P009 | worker |
+| W1-P012 | Studio: Fade or trim many clips at once. Select several clips and fade or trim them together by the same amount, as one undo. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P012 | worker |
+| W1-P013 | Studio: Playhead rework. The playhead behaves like KineMaster's: bookmarks light it up, smoother scrubbing, a 10-point checklist. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P013 | worker |
+| W1-P014 | Studio: A serious audio editor. Start from sound alone: an audio spine, audio lanes in their own colour on the mini-map, tools for audio-first people. | 13 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P014 | worker |
+| W1-P015 | Studio: Picture-in-picture sound fixes. Hear every picture-in-picture clip's sound in preview, with volume fades in the export and loops reflected. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P015 | worker |
+| W1-P016 | Studio: Rich text inside captions. Style single words inside a caption (bold reference, plain body). | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P016 | worker |
+| W1-P018 | Studio: Send a problem report from the phone. When an export fails, send the report off the phone (what leaves needs your OK). | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P018 | worker |
+| W1-P019 | Studio: True surround sound export. Export 5.1 surround sound, not just stereo. | 8 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P019 | worker |
+| W1-P020 | Studio: Sound mixer: effects per object, routing, stems. A proper mixer: effects on each sound, send sounds to groups, and export separate stems. | 8 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P020 | worker |
+| W1-P021 | Studio: Cleaned-up audio keeps your cuts lined up. After a clean-up, undo or revert, every cut and transcript word stays exactly where it was. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P021 | worker |
+| W1-P022 | Studio: Same landing feel for trims and moves. The drop-in 'wait, then land' feel used for dropping clips also applies to trimming, reordering and moving lanes. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P022 | worker |
+| W1-P023 | Studio: AI-made slide object (parked). An AI-designed slide you drop on the timeline and key like any object; parked, may be covered by caption layers. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P023 | worker |
+| W1-P024 | Studio: Media browser pin. Pin favourite folders or files in the app's media browser. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P024 | worker |
+| W1-P025 | Studio: Custom visualisers from web code. Make your own visualiser from HTML or video templates (may be replaced by VisLab parts; keep or close). | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P025 | worker |
+| W1-P026 | JoyBrush: Puppet and character boards. Pin a drawing as a puppet, test the rig, export it as an avatar, and keep a character board of expressions and mouths. | 13 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P026 | worker |
+| W1-P027 | JoyBrush: Edit a Studio frame or picture in JoyBrush. Open a video frame or picture from Studio in JoyBrush, paint on it, and send it back. | 8 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P027 | worker |
+| W1-P028 | JoyBrush: More export formats. Export drawings as JPEG or WebP too, and choose what goes to Studio. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P028 | worker |
+| W1-P029 | JoyBrush: Symmetry for every brush. Tapered and dashed strokes, tuft brushes and fill all mirror properly in symmetry. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P029 | worker |
+| W1-P030 | JoyBrush: S Pen side button does brush tricks. Press the pen's button to switch a knife between laying and scraping, or load a new colour pair. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P030 | worker |
+| W1-P031 | JoyBrush: Pen remote button and air gestures. Use the S Pen's remote button and air motions for undo, play the animation, or flip onion skin. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P031 | worker |
+| W1-P032 | JoyBrush: Quick sketch from the lock screen. Start a quick sketch straight from the lock screen with the pen. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P032 | worker |
+| W1-P033 | JoyBrush: Owner's brush wish list. The brushes you named: dry brushing, charcoal pencil with edge shading, wet bristles, dip pen, flat oil, palette roller, light wash and more, from Krita and Infinite Painter. | 8 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P033 | worker |
+| W1-P037 | JoyBrush: A text tool in JoyBrush. Type words in JoyBrush and give them a TextLab look, or use hand-drawn ink as letters. | 8 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P037 | worker |
+| W1-P038 | VisLab: Element packs from other people. Add new looks and parts made by others as packs, tested and switched off until you turn them on. | 8 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P038 | worker |
+| W1-P039 | VisLab: Sparks off logos and words. A particle emitter layer that throws sparks or fire off a logo or words. | 8 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P039 | worker |
+| W1-P040 | VisLab: Studio's letter animations as VisLab styles. Studio's per-letter text animations become letter styles in VisLab. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P040 | worker |
+| W1-P041 | VisLab: Word pace knob. Set how fast the words in a Words layer change. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P041 | worker |
+| W1-P042 | VisLab: Recorder visualiser uses VisLab looks. The visualiser while recording uses the same looks as VisLab and Studio: one style library. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P042 | worker |
+| W1-P044 | TextLab: Particles follow each letter's motion. When letters move, the sparks, smoke and drops coming off them move with them. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P044 | worker |
+| W1-P045 | TextLab: Vines, fur and things that grow along letters. Living elements that grow along the letters (more kinds than today). | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P045 | worker |
+| W1-P047 | TextLab: Free display fonts included. A set of open-licence display fonts bundled for titles. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P047 | worker |
+| W1-P048 | Avatar & puppets: Lip calibration. Say a few sounds (Ah, Eh, Ee...) so the mouth matches your voice better. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P048 | worker |
+| W1-P049 | Avatar & puppets: Behaviour buttons while recording. A row of quick buttons (wave, jump, laugh) to trigger while performing. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P049 | worker |
+| W1-P050 | Avatar & puppets: Mesh detail options. Choose how fine the bending mesh is per character. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P050 | worker |
+| W1-P051 | Avatar & puppets: Automatic cut-out of parts. The app cuts characters and parts out of a picture for you. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P051 | worker |
+| W1-P053 | Avatar & puppets: Per-key easing override. Change how one puppet key eases in or out when the automatic guess is wrong. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P053 | worker |
+| W1-P054 | Avatar & puppets: Shareable character file. A character's sheet, data and rig in one file you can share or reuse. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P054 | worker |
+| W1-P055 | Avatar & puppets: Live motion blur on puppets. Motion blur on puppets live in the Avatar room, only if it can be made cheap. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P055 | worker |
+| W1-P057 | SpriteLab: Animated preview per clip. See each sprite clip as a small moving GIF/WebP preview. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P057 | worker |
+| W1-P063 | SpriteLab: Reload after Joybot finishes a sheet. SpriteLab picks up a sheet Joybot changed while it was open, without losing your edits. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P063 | worker |
+| W1-P065 | Joybot: Semantic cells in Joybot's toolkit. Joybot understands named sprite cells (smile, jump) and uses them to animate for you. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P065 | worker |
+| W1-P071 | Joybot: Joybot sends and receives sound, video and files. The AI can hand you pictures, sound and files, and take in video, not just text and pictures. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P071 | worker |
+| W1-P072 | Joybot: Before and after pictures on results. Joybot's result cards show a small before and after picture. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P072 | worker |
+| W1-P082 | Library & files: Project tags. Tag projects and filter by tag. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P082 | worker |
+| W1-P085 | Library & files: A Library row for presets. Supplies and presets show up in the Library like everything else. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P085 | worker |
+| W1-P086 | Library & files: Look pictures travel with the look. A VisLab look's sprite pictures live in your folder, so a new phone or reinstall brings them back. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P086 | worker |
+| W1-P091 | Capture & recording: Storage ring widget back. The round storage gauge returns, in Joy Creator colours. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P091 | worker |
+| W1-P092 | Packs & store: Pack manager. A screen to see, remove and update your installed packs. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P092 | worker |
+| W1-P104 | App-wide: Uses less memory in the background. The app frees memory when you switch away, so the phone stays cool and quick. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P104 | worker |
+| W1-P106 | App-wide: Automatic checks for labels and words. A check that stops new buttons going in without hover labels or with untranslatable words. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P106 | worker |
+
 ## Deferred (not counted)
 
 - SHOW-2 store and legal: privacy policy hosting, README, listing, data-safety answers, closed-test submission, history scrub ([card](jobs/SHOW-2_store_and_legal.md))
@@ -409,3 +475,4 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 - 2026-12-09 STU-1h built-in transition types draw their shader with every setting at 0; Fade Black never black (Note 9 pass found): +3
 - 2026-12-09 TX-l TextLab speed re-measured on the Note 9: all 41 looks under 33 ms in the phone engine (slowest Water 31.7, Blaze 30.9; Diamond 25.1, was 40), frames back to back: -3
 - 2026-12-09 Avatar parity pass 2: menu and Joybot sheet match the pilot; +3 (AVA-r scene frame, AVA-s export sheet); AVA-o Motion section shortcut chips landed, Note 9 proved (shot check/45): -3, net 0
+- 2026-12-09 Wave 1: the owner moved 54 after-ship ideas to before launch: +240

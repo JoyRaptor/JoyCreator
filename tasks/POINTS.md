@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 932 points**
+**Total open: 931 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 66 |
+| Studio | 65 |
 | JoyBrush | 207 |
 | VisLab | 26 |
 | TextLab | 35 |
@@ -34,14 +34,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 57 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 235 |
-| **Total** | **932** |
+| **Total** | **931** |
 
 **Owner (needs the owner): 78 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 854.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 853.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (66)
+## Studio (65)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -73,7 +73,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-7c | Motion blur 20-shot blind A/B, help topic, Joybot tip, STATE row | 3 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7d | Owner looks #1 and #2 at motion blur defaults | 2 | [STU-7](jobs/STU-7_motion_blur.md) | owner |
 | STU-7f | True layer order: two PiPs, loops (sped PiP done 12-09) | 2 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
-| STU-7j | Motion blur live preview at 1080p: the editor's GL chain renders at the source's size, so the 16-tap blur adds 4.8-8.1 ms there (the gate is 720p); lower the chain's resolution under load (plan §8) | 2 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
+| STU-7k | Owed after the rush: Note 9 playing timing of the 720p working size for a playing blurred 1080p clip (STU-7j) | 1 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7g | True layer order: waveforms, animated titles and sprites live | 3 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7h | Owner look at true layer order | 1 | [STU-7](jobs/STU-7_motion_blur.md) | owner |
 | UI-TOPBAR | Note 9 sideways look of the top bar in the play row; side drawers on a tablet | 2 | [UI-TOPBAR](jobs/UI-TOPBAR_studio_top_bar_in_play_row.md) | worker |
@@ -496,3 +496,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 12-09 W1-P018 (Send a problem report from the phone: Send button on the export-failure details, share sheet, nothing uploaded), -3. Built and landed a64973415, Play bundle compiles in the cloud; phone check of the dialog owed after the rush (needs a failing export).
 - 2026-12-09 TWN-b tick box on the frame menu row (shared kit, emulator check), TWN-c Play-all export carries tweens (cloud green), TWN-d agent proof: -7
 - 2026-12-09 FACE1-b one-sided smile, FACE1-c From video on the face stage, FACE1-d Studio Record in passes: built and PC-proven (checks + plants + pilot parity), phone check left on each: 3 -> 1 each, -6; SHR-b one-ear tilt cause fixed (failing-first plant), real shrug left: 3 -> 1, -2
+- 2026-12-09 STU-7j a playing blurred frame works at the gate's 720p size (emulator all, Studio CI 190/190): -2
+- 2026-12-09 STU-7k Note 9 playing timing for STU-7j, owed after the rush: +1

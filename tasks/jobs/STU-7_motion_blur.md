@@ -5,6 +5,11 @@
 > **Owner, 2026-12-06:** the "Avatar only until 12-11" pause is **lifted** (new account, full speed on all of Joy Creator). Any "after 11 Dec" / "after 12-11" in this card or in its side branch's resume note no longer applies: resume now. The session that held this job is gone and its BOARD claim was released; claim it afresh. Where it stopped: [move triage](../audits/MOVE_TRIAGE_20261206.md).
 
 
+
+## 12-09 night: STU-7j LANDED, a playing blurred frame works at 720p
+- While a motion-blurred clip PLAYS, the editor's effects chain works at the plan's gate size (long side 1280) instead of the source's 1080p; the finished frame is smaller than both on a phone screen. Effects that reach by pixels keep their reach (`uTexel` stays one source pixel). Paused frames, scrubbing and test readbacks stay full size, so the picture you stop on is exact. Code: `FxPreviewTextureView.PLAYING_BLUR_LONG_SIDE`, `setMotionPlaying`.
+- Proof: emulator motion suite (all), Studio CI 190/190. Owed after the rush: Note 9 playing timing on a 1080p phone clip.
+
 ## 12-09 evening: STU-7i LANDED, live preview under the 5 ms gate
 - The live preview's smooth blur now runs its own 16-tap program (`RigidTextureShutterPass.PREVIEW_TAPS` 16, `RigidShutterPlan.TAP_PROGRAMS` gains 16; export unchanged). Note 9, `MotionTimingTest`, variants timed interleaved at 720p (the §8 gate's size): the 24-tap program added 5.4-6.9 ms over a sharp frame; 16 taps add 3.1-3.8 ms, picture within 4-7 levels of 255 of the 24-tap one; 12 taps 1.6-2.1 ms but 9-20 levels (the stepped look).
 - Tried and dropped: gamma-2 light curves (fast, but up to 12 levels off the export's exact curve) and a linear-light source copy (no gain). Back-to-back timings were misleading: the GPU clock moved during the run, so variants are now interleaved.

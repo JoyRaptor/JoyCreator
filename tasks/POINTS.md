@@ -343,8 +343,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ICON-a | Wire icons into the remaining screens | 3 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | worker |
 | ICON-b | Draw the missing icons (Setup, Remote, Detect, Space, Recently deleted) | 3 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | worker |
 | ICON-c | Owner look at the icons on a phone | 1 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | owner |
-| UI1-a | Update sheets, mode popup, translated screen, revoked-overlay switch on a phone | 2 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | worker |
-| UI1-c | Home recorder landscape layout (still the old structure) | 3 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | worker |
+| UI1-a | Update sheets and mode popup seen on a phone | 1 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | worker |
+| UI1-c | Home recorder landscape layout (still the old structure; on the Tab S8 the storage card stacks its numbers one character per line, `screens/free1-20261208/tab_landscape_capture_storage_card_squeezed.png`) | 3 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | worker |
+| UI1-e | German: the Capture screen's Always / On motion / On sound chips and Settings' "All" chip stay English (`n9_german_german_capture.png`, `n9_german_german_settings.png`) | 1 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | worker |
 | UI1-d | About "View source" link call | 1 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | owner |
 | STY-a | Owner's call on the Joybot-thumb switch | 1 | [STYLE-1](jobs/STYLE-1_tickbox_and_palette.md) | owner |
 | STY-b | JoyBrush board and selection colours; Avatar leftovers; Note 9 look | 3 | [STYLE-1](jobs/STYLE-1_tickbox_and_palette.md) | worker |
@@ -478,3 +479,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-09 Avatar parity pass 2: menu and Joybot sheet match the pilot; +3 (AVA-r scene frame, AVA-s export sheet); AVA-o Motion section shortcut chips landed, Note 9 proved (shot check/45): -3, net 0
 - 2026-12-09 Wave 1: the owner moved 54 after-ship ideas to before launch: +240
 - 2026-12-09 AVA-r re-read in code: the frame is pushed clear of the side buttons by design, only the left margin differs: 2 -> 1: -1
+- 2026-12-09 UI1-a revoked-overlay Menu switch (Tab S8: shows OFF once the permission is gone) and German screens (Note 9 queue: translated, nothing clipped, back to English) proved: -1; UI1-e untranslated mode chips found in German: +1

@@ -49,6 +49,13 @@ final class LibrarySource {
     private final Context app;
     private final Handler main = new Handler(Looper.getMainLooper());
     private volatile int generation;
+    /** The project tags of the last folder read or the last change (W1-P082). */
+    private volatile ProjectTags lastTags = ProjectTags.parse(null);
+
+    /** Tags just written: the next load's first pass already shows them. */
+    void tagsChanged(@NonNull ProjectTags tags) {
+        lastTags = tags;
+    }
 
     LibrarySource(@NonNull Context context) {
         this.app = context.getApplicationContext();
@@ -71,7 +78,10 @@ final class LibrarySource {
             final List<LibraryItem> rest = readRestOfApp(storage, projects);
             final Set<String> projectIds = new HashSet<>();
             for (ProjectStorage.ProjectSummary p : projects) projectIds.add(p.id);
-            post(gen, listener, withProjects(projects, rest), false, FolderState.UNKNOWN);
+            // The tags last read stay on the cards until the folder is read again: no flicker after a change.
+            List<LibraryItem> first = withProjects(projects, rest);
+            lastTags.applyTo(first);
+            post(gen, listener, first, false, FolderState.UNKNOWN);
 
             JoyFolderHome.io().execute(() -> {
                 if (gen != generation) return;   // R3-LIB-03: do not walk the folder for a superseded load
@@ -90,6 +100,8 @@ final class LibrarySource {
                     List<LibraryItem> all = withProjects(projects, rest);
                     all.addAll(f.items);
                     all.addAll(CaptureReader.read(app, f.state == FolderReader.State.READ));
+                    if (f.state == FolderReader.State.READ) lastTags = f.tags;
+                    lastTags.applyTo(all);
                     post(gen, listener, all, true, stateOf(f.state));
                 });
             });

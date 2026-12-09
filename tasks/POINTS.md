@@ -15,14 +15,14 @@ the job cards, `tasks/joybrush/ROADMAP.md`, `tasks/VISLAB_ROADMAP.md`, `tasks/TE
 PROGRESS / PARITY files and `tasks/BOARD.md`. Where a card's old checklist and the roadmap row disagreed, the newer
 roadmap row won.
 
-**Total open: 752 points**
+**Total open: 749 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 75 |
 | JoyBrush | 216 |
 | VisLab | 26 |
-| TextLab | 42 |
+| TextLab | 39 |
 | Avatar/puppets/SpriteLab | 81 |
 | Joybot | 87 |
 | Lobby/first-run | 39 |
@@ -30,10 +30,10 @@ roadmap row won.
 | Library/files/safety | 47 |
 | App-wide UI | 62 |
 | Play build | 10 |
-| **Total** | **752** |
+| **Total** | **749** |
 
 **Owner (needs the owner): 75 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 677.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 674.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -170,12 +170,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | VL-i | Move a look's sprite pictures into the folder (survive reinstall) | 3 | [SAFE-1](jobs/SAFE-1_work_loss.md) | worker |
 | VL-j | VisLab element packs (`vis-element` shader pieces) | 5 | [PACK-1](jobs/PACK-1_joypacks.md) | worker |
 
-## TextLab (42)
+## TextLab (39)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| TX-a | Land the TEXT-1 finish branch after its Note 9 pass (lobby card, Studio Look row, pack count) | 2 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
-| TX-b | Note 9 recheck: wrong name on Save; Library card's own Export and Rename | 2 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | worker |
+| TX-b | Note 9 check: the Library card's own Export and Rename for a TextLab look | 1 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | worker |
 | TX-c | T12: owner's verdicts on the looks | 2 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | owner |
 | TX-d | S24: the wing's real name | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | TX-e | Owner's own phone try (room, door, Edit in TextLab, Joybot) | 1 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | owner |
@@ -394,3 +393,4 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 - 2026-12-08 STU-4e wide screen with many tracks pushes the tool row off (found on the Note 9): +2
 - 2026-12-08 STU-5h markers do not move with the overlap migration: +1
 - 2026-12-08 DLG-d: the sideways transcript drawer half landed (Note 9 agent pass); row stays for the row 14 dead tap
+- 2026-12-08 TX-a TEXT-1 finish landed after its Note 9 pass (lobby card, Studio Look row, pack count, Joybot by the menu): -2; TX-b wrong name on Save rechecked on the Note 9, the Library card part stays: -1

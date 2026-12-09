@@ -628,7 +628,7 @@ The two 12-05 Note 9 faults and the small ones seen beside them. Each: a test th
 | `run-textlabroom.sh` ran only on the PC; it had in fact stopped compiling (TlLookFiles needs BuildConfig and JoyBrush's PlainWords), hidden by its output filter | org.json stand-in when the runner has no jar, `stubs-textlabroom/` for the two missing classes, a missing test class fails the run; joins `run-studio-all.sh` (so `cloud-build.ps1 test <ref> studio` runs it) | 40 of 40 on the PC; first cloud run found the compile fault |
 
 Cloud: Studio suites 181 of 181 on `b16ab1ce3`; 182 of 182 with the room's checks on the commit that fixed them.
-**Note 9, 12-08 afternoon** (build of `dbcebc6dd`, screenshots in `tasks/screens/textlab-phone/finish-20261208/`):
+**Note 9, 12-08** (builds of `dbcebc6dd` and `b79bd8b49`, screenshots in `tasks/screens/textlab-phone/finish-20261208/`):
 
 | Check | Result |
 |---|---|
@@ -636,7 +636,9 @@ Cloud: Studio suites 181 of 181 on `b16ab1ce3`; 182 of 182 with the room's check
 | Wrong name on Save (12-05 fix) recheck | ✅ both ways: Save as then Save, and rename, undo, Save keep the right name (`save_1..3`) |
 | Pack screen with a one-look pack | ✅ "1 title look" (`pack_one_look.png`) |
 | Joybot over "Delete" in the room's menu | ✅ he stands beside the menu, no word covered (`menu_joybot_beside_not_over.png`); nothing for UI-DIALOGS |
-| Studio round trip Titan > Edit in TextLab > Gold Crown > Use on the title | 🟡 the title wears Gold Crown and, reopened, the Look row lights Royal (Gold Crown) (`studio_4`), but the row that was open during the trip kept Titan lit (`studio_3`). Fixed in `b79bd8b49`: `TextLookRow.Host.openInTextLab(back)` runs the row's `refresh()` once the look is back, and `refresh()` re-lights the chip. Cloud 182 of 182 on it. **Recheck on the Note 9 owed:** 17:05 the orchestrator paused all Note 9 use (a sign-in prompt only the owner may answer) |
+| Studio round trip Titan > Edit in TextLab > Gold Crown > Use on the title | ✅ on `b79bd8b49` (23:40): the open Look row lights Royal (Gold Crown) as soon as the room hands back (`studio_5..7`); the saved project's `textLook` is `asset:textlab/looks/gold-crown.text.json`, "Gold Crown". The first try on `dbcebc6dd` caught the open row staying on Titan until reopened (`studio_3`, `studio_4`): fixed by `TextLookRow.Host.openInTextLab(back)` running the row's `refresh()`, which re-lights the chip |
+
+**Landed on `joy-creator` 12-08** after the Note 9 pass; cloud Studio tests 182 of 182 on the merge. Agent test files left on the Note 9: look "TEST Card 1208b", projects "Untitled audio 15" and "Untitled audio 16" (safe to bin). Points: TX-a -2, TX-b -1 (its Library-card part stays).
 
 Not done here, on purpose: **look quality.** Fire toward the photograph, water with splashes, neon electrode ends and
 blacked-out joins, the drafts below the bar: shader art, which the owner gives to a Fable 5.2 look specialist

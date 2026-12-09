@@ -2,6 +2,11 @@
 
 **Milestone:** M1  ·  **State:** 🟡 built 9-13 to 9-16; little phone proof since  ·  **Owner:** open (the "Puppeteering UI design research" session is stale: last real work 9-17; start fresh from this card)  ·  **Checked:** 2026-10-27
 
+## 12-09: SpriteLab clips send as a GIF (VisLab + SpriteLab worker)
+
+- Clips pane > tap a clip > "Send as GIF" (beside the other worker's big P057 preview). Cloud emulator 7/7, run
+  48391529656; not phone-seen. ANI-e (a Sprite row in Add asset) closed in POINTS on the 12-05 Note 9 evidence below.
+
 ## 12-06 evening: Note 9 check (owed-checks session)
 
 - ✅ Lone Dangle fix landed on `joy-creator`. Note 9 (combined test build of the parked fixes): one Pin on the chest, a lone Dangle on the tail tip of a stick figure: the figure stays upright at 0:00 and while playing. Not seen: a live take where the tail swings and settles; replay after reopening.

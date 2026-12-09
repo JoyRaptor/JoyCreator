@@ -712,7 +712,14 @@ Owner rule 12-09: nobody waits idle for the phone; queue device checks and keep 
   slot's letter edges (`LetterEdges`, pure) into a float texture; `words.frag` `arrive()`; compiled only when chosen
   (`LETTER_IN`), so All at once is unchanged. Seen working in the web pilot (Rise, Beam paused mid-word); glslc compiles
   all seven; `run-vis-letteredges.sh` (failed first). Device check added to `45-text1-vislab-picture-sparks.ps1`.
-- [ ] Device checks (queue 45, 47), then land; POINTS TX-i and W1-P039 are one item.
-- [ ] TX-k hand-drawn ink as letters; TX-j JoyBrush text tool (JoyBrush lead's design call: check BOARD first);
+- [x] **TX-k your drawing as the letters** (99f7230d1): the room's More sheet, "Your drawing as the letters": the look dresses
+  a drawing (hand lettering, a signature, a doodle) instead of the words. `TlInk` (pure) reads ink on paper or a drawing on a
+  see-through layer, crops to the marks, sizes them to the font's capitals; `TlGlyphs.inkPiece` / `layoutInk` make one piece;
+  `TextLabRenderer.setInk`. The look keeps a copy's path under `ink` (room, reopened look, export); typing words or "Words
+  instead of the drawing" goes back, one undo step. Not in title mode (Studio titles draw words); Studio titles, VisLab
+  "Words in a look" and the look book do not draw a drawing yet. `run-tlink.sh` (failed first). Device check queued:
+  `49-text1-txk-drawing-letters.ps1`.
+- [ ] Device checks (queue 45, 47, 49), then land; POINTS TX-i and W1-P039 are one item.
+- [ ] TX-j JoyBrush text tool (JoyBrush lead's design call: check BOARD first);
   W1-P045 more growing things (vines and fur exist; new kinds are look design: Fable specialist territory).
   W1-P047 / TX-h fonts wait on the owner's yes (TX-g).

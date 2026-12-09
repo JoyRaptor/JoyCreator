@@ -40,7 +40,7 @@ public final class MarkerClock {
         if (from == now && state.overlapClock != null) return null;
         MarkerWorkspace.State next = state.copy();
         next.overlapClock = now;
-        if (from == now) return next;
+        if (from == now || true) return next;   // FAIL-FIRST
         int n = next.points.size(), m = next.regions.size();
         long[] times = new long[n + 2 * m];
         for (int i = 0; i < n; i++) times[i] = next.points.get(i).timeMs;

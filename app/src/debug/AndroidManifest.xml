@@ -63,5 +63,22 @@
             android:name="com.fadcam.vislab.room.VisLabActivity"
             android:exported="true"
             tools:replace="android:exported" />
+        <!-- FREE-1 / REB-CAM worker (12-09): adb-only device checks (the broken-screen Fold cannot be tapped) open a
+             screen by name and start/stop a recording the way the home-screen shortcuts do:
+             adb shell am start -n com.fadcam.beta/com.fadcam.MainActivity -\-es open_overlay library|trash|settings|projects
+             adb shell am start -n com.fadcam.beta/com.fadcam.RecordingStartActivity   (and RecordingStopActivity)
+             Debug builds only; the release keeps them private. -->
+        <activity
+            android:name="com.fadcam.MainActivity"
+            android:exported="true"
+            tools:replace="android:exported" />
+        <activity
+            android:name="com.fadcam.RecordingStartActivity"
+            android:exported="true"
+            tools:replace="android:exported" />
+        <activity
+            android:name="com.fadcam.RecordingStopActivity"
+            android:exported="true"
+            tools:replace="android:exported" />
     </application>
 </manifest>

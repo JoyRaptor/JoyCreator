@@ -60,7 +60,7 @@ if grep -q "Added line" /tmp/doc_after.md; then echo "CHECK the edit is saved: P
 if [ "$(head -c 3 /tmp/doc_after.md | od -An -tx1 | tr -d ' \n')" = "efbbbf" ]; then echo "CHECK byte-order mark kept: PASS"; else echo "CHECK byte-order mark kept: FAIL"; fi
 CR=$(tr -cd '\r' < /tmp/doc_after.md | wc -c); LF=$(tr -cd '\n' < /tmp/doc_after.md | wc -c)
 if [ "$CR" -ge 7 ] && [ "$CR" -eq "$LF" ]; then echo "CHECK CRLF line ends kept ($CR of $LF): PASS"; else echo "CHECK CRLF line ends kept ($CR of $LF): FAIL"; fi
-EARLIER=$(adb shell find "$F/.joycreator" -path '*versions*' -name '*DOCTEST*' 2>/dev/null | tr -d '\r' | head -1)
+EARLIER=$(adb shell find "$F/.joycreator" -path '*Versions*' -name '*DOCTEST*' 2>/dev/null | tr -d '\r' | head -1)
 if [ -n "$EARLIER" ]; then echo "CHECK the replaced copy is kept as an earlier version: PASS ($EARLIER)"; else echo "CHECK the replaced copy is kept as an earlier version: LOOK (none found by name)"; fi
 
 # 4. New document from the Documents chip

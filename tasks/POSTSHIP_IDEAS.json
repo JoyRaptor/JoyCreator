@@ -31,7 +31,8 @@
   "title": "Live-performance polish",
   "detail": "Smoother, more reliable live performing of characters and effects while recording.",
   "size": 5,
-  "source": "tasks/ROADMAP.md After launch"
+  "source": "tasks/ROADMAP.md After launch",
+  "status": "underway"
  },
  {
   "id": "P005",
@@ -98,7 +99,8 @@
   "title": "Move-in-time scrubber for every object",
   "detail": "Slide sprites, sounds and picture-in-picture clips through time with the same scrubber text already has.",
   "size": 5,
-  "source": "tasks/FUTURE_PLANS.md 1.2 S3; tasks/SPEC_OBJECT_TIME_SCRUBBER.md; tasks/audits/launch_triage_20261114.md STU-F5"
+  "source": "tasks/FUTURE_PLANS.md 1.2 S3; tasks/SPEC_OBJECT_TIME_SCRUBBER.md; tasks/audits/launch_triage_20261114.md STU-F5",
+  "status": "underway"
  },
  {
   "id": "P012",

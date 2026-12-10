@@ -1012,7 +1012,8 @@
   "title": "Find my work by describing it",
   "detail": "Ask Joybot \"the 50-minute video about security from a while back\" or \"my last five projects\": he searches names, dates and transcripts, shows ranked thumbnails in the chat, and a tap opens one or Take me there flies you to it in the Library. Grows from \"Search everything\".",
   "size": 8,
-  "source": "Owner ideas 12-05 (sent 12-09)"
+  "source": "Owner ideas 12-05 (sent 12-09)",
+  "status": "underway"
  },
  {
   "id": "P109",

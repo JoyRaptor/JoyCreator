@@ -23,7 +23,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -93,6 +92,8 @@ public final class TemplateGallerySheet extends BottomSheetDialogFragment {
     @Nullable private ActivityResult early;
 
     private LinearLayout body;
+    /** Under the list, always in sight: the one primary button (Make my project) while a template is open. */
+    private LinearLayout footer;
     private SheetKit.Header header;
     @Nullable private TextView backButton;
     @Nullable private TemplatePreviewView openPreview;
@@ -169,12 +170,20 @@ public final class TemplateGallerySheet extends BottomSheetDialogFragment {
         header.addTrailing(SheetKit.closeButton(c, this::dismiss));
         root.addView(header.view);
 
-        ScrollView scroll = new ScrollView(c);
+        // NestedScrollView, not ScrollView: inside a bottom sheet only a nested scroller scrolls (a tall sheet on a
+        // tablet never moved, hiding everything under the fold).
+        androidx.core.widget.NestedScrollView scroll = new androidx.core.widget.NestedScrollView(c);
         body = new LinearLayout(c);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(0, 0, 0, SheetKit.dp(c, 16));
         scroll.addView(body);
         root.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        footer = new LinearLayout(c);
+        footer.setOrientation(LinearLayout.VERTICAL);
+        footer.setPadding(SheetKit.dp(c, 13), SheetKit.dp(c, 8), SheetKit.dp(c, 13), SheetKit.dp(c, 12));
+        footer.setVisibility(View.GONE);
+        root.addView(footer, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
 
         Context app = c.getApplicationContext();
         WORK.execute(() -> {
@@ -216,6 +225,8 @@ public final class TemplateGallerySheet extends BottomSheetDialogFragment {
         header.title.setText(R.string.template_gallery_title);
         if (backButton != null) backButton.setVisibility(View.GONE);
         body.removeAllViews();
+        footer.removeAllViews();
+        footer.setVisibility(View.GONE);
         body.addView(SheetKit.subtitle(c, getString(R.string.template_gallery_sub)));
         if (items.isEmpty()) {
             body.addView(SheetKit.subtitle(c, getString(R.string.template_none)));
@@ -368,9 +379,10 @@ public final class TemplateGallerySheet extends BottomSheetDialogFragment {
         SheetKit.label(make, getString(R.string.template_make_label));
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
-        mlp.setMargins(SheetKit.dp(c, 13), SheetKit.dp(c, 14), SheetKit.dp(c, 13), 0);
         make.setGravity(Gravity.CENTER);
-        body.addView(make, mlp);
+        footer.removeAllViews();
+        footer.addView(make, mlp);
+        footer.setVisibility(View.VISIBLE);
     }
 
     @NonNull

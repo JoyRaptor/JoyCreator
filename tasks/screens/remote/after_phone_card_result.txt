@@ -9,6 +9,7 @@ LOOK the ring is three arcs (battery, storage, memory) around a cyan disc: read 
 PASS ticking Trust asks 'Allow location?'
 PASS the plain reason is shown
 PASS Continue raises the system location ask
-LOOK after backing out of the ask, Trust stays unticked: read remote_card_after_deny.png
-FAIL the ring did not turn Remote off
+LOOK the refusal notice may have gone already: read remote_card_after_deny.png
+LOOK Trust stays unticked after Deny: read remote_card_after_deny.png
+PASS the ring turns Remote off again
 PASS no crash

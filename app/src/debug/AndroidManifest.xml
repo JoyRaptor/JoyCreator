@@ -113,6 +113,12 @@
             android:name="com.fadcam.MainActivity"
             android:exported="true"
             tools:replace="android:exported" />
+        <!-- REB-REC (12-10): device checks open the new video player straight on a test recording:
+             adb shell am start -n com.fadcam.beta/com.fadcam.ui.player.PlayerActivity -d file:///... -->
+        <activity
+            android:name="com.fadcam.ui.player.PlayerActivity"
+            android:exported="true"
+            tools:replace="android:exported" />
         <activity
             android:name="com.fadcam.RecordingStartActivity"
             android:exported="true"

@@ -11,9 +11,11 @@ SEP=":"
 case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) SEP=";" ;; esac
 SRC="tools/jvm-harness/stubs${SEP}app/src/main/java${SEP}studiokit/src/main/java"
 
+SDK="${ANDROID_HOME:-$HOME/AppData/Local/Android/Sdk}"   # P107: the Context stub names ContentResolver, a real Android class
+ANDROID_JAR=$(ls -d "$SDK"/platforms/android-*/android.jar 2>/dev/null | sort -V | tail -1 | sed 's|^/c/|C:/|')
 OUT=tools/jvm-harness/out-helppick
 rm -rf "$OUT"; mkdir -p "$OUT"
-javac -nowarn -encoding UTF-8 -d "$OUT" -sourcepath "$SRC" \
+javac -nowarn -encoding UTF-8 -Xprefer:source -cp "$ANDROID_JAR" -d "$OUT" -sourcepath "$SRC" \
   tools/jvm-harness/HelpPickTest.java tools/jvm-harness/HelpActionsTest.java || exit 1
 
 if [ "${1:-}" = "--old" ]; then

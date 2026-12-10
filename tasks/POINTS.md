@@ -508,3 +508,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-09 SH1-c row given its closing bar, so every re-total script counts it (Play build is 10, not 7): 0
 - 2026-12-09 re-total corrected: my script had skipped rows whose Who column has words in brackets (BOT3-c, W1-P030, W1-P031), so my landings today showed Joybot and Wave 1 too low; true totals restored (764): 0
 - 2026-12-09 JB paint engine (2): ATL-i explained (coarse water's terrain per job; probe compares catchUp with full-resolution water only, Note 9 PASS): -2; MED-d wet sheet prewarm (first wash 1.26 s -> 17-23 ms after a few idle seconds): -2; W1-P029 Dry and picture-tip brushes mirror under symmetry (Note 9 queue 105): -4; W1-P033 six wish-list brushes: -3
+- 2026-12-09 STU-1q the transform box's Bend and Done pills were painted only, so a screen reader could not find them (found by the STU-1e emulator check): +1, fixed the same day (virtual nodes; emulator run 48447099290 3/3): -1
+- 2026-12-09 SHELL-20 the export pill never showed a percent and the lobby hairline never moved (the progress extra is a float, read as an int): +1, fixed the same day (LiveJobsTest, fails first 2): -1
+- 2026-12-09 the export sheet closed the editor when FFmpeg's native library is missing (found on the x86 cloud emulator; loudness is now skipped): +1, fixed the same day: -1

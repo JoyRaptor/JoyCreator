@@ -25,10 +25,7 @@
     "source": "image",
     "image": "sponge_256.png",
     "scale": 1,
-    "depth": {
-      "base": 1,
-      "inputs": [ { "input": "pressure", "curve": [ [0, 1], [1, 0.7] ] } ]
-    },
+    "depth": { "base": 1 },
     "edge": 0.35
   },
   "sizeJitter": 0.15,

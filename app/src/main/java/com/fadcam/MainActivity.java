@@ -2244,7 +2244,7 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
                 newFragment = new RecordsFragment();
                 break;
             case 2:
-                newFragment = new RemoteFragment();
+                newFragment = new com.fadcam.ui.remote.RemoteCardFragment();
                 break;
             case 3:
                 newFragment = new FaditorMiniFragment();

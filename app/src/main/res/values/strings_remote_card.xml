@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The Remote screen: one card, one ring (owner 12-10, REB-REMOTE). -->
+    <string name="remote_card_title">Remote</string>
+    <string name="remote_card_ring_on">Turn Remote on</string>
+    <string name="remote_card_ring_off">Turn Remote off</string>
+    <string name="remote_card_off_note">Off. Tap the ring to let a browser on this Wi-Fi watch and control this phone.</string>
+    <string name="remote_card_legend">Battery, storage, memory</string>
+    <string name="remote_card_copy_address">Copy the address</string>
+    <string name="remote_card_copied">Address copied</string>
+    <string name="remote_card_code_label">Pairing code</string>
+    <string name="remote_card_new_code">New code</string>
+    <string name="remote_card_new_code_hover">Make a new pairing code. Every browser is signed out.</string>
+    <string name="remote_card_new_code_done">New code made. Browsers need it again.</string>
+    <string name="remote_card_cameras">Cameras</string>
+    <string name="remote_card_trust">Trust this Wi-Fi</string>
+    <string name="remote_card_trust_warn">When it is on, anyone on this Wi-Fi can watch and control this phone without a code. It switches itself off on any other network.</string>
+    <string name="remote_card_trust_why_title">Allow location?</string>
+    <string name="remote_card_trust_why">Android only shares the Wi-Fi\'s name with this permission. Joy Creator uses it only to tell whether you are on the Wi-Fi you trusted.</string>
+    <string name="remote_card_trust_go">Continue</string>
+    <string name="remote_card_trust_cancel">Not now</string>
+    <string name="remote_card_trust_denied">Location was not allowed, so Trust this Wi-Fi stays off.</string>
+    <string name="remote_card_trust_unknown">The phone cannot read this Wi-Fi\'s name (is location switched on?), so Trust this Wi-Fi stays off.</string>
+    <string name="remote_card_trust_on">This Wi-Fi is trusted: browsers on it open without a code.</string>
+    <string name="remote_card_trust_off">Trust is off: a code is needed.</string>
+    <string name="remote_card_lens_wait">Cameras cannot change during a take.</string>
+</resources>

@@ -30,4 +30,28 @@
     <string name="voice_notif_channel">Voice recorder</string>
     <string name="voice_notif_title">Recording your voice</string>
     <string name="voice_notif_text">Tap to go back. Stop saves it.</string>
+    <!-- step 5: the saved (playback) view -->
+    <string name="voice_play_list">List</string>
+    <string name="voice_play_list_tip">Show the bookmarks as a list</string>
+    <string name="voice_play_marks">Bookmarks</string>
+    <string name="voice_play_marks_tip">Show the bookmarks as pills</string>
+    <string name="voice_play_no_marks">No bookmarks yet. Tap the flag to drop one where it plays.</string>
+    <string name="voice_play_mark_tip">Tap to jump there, hold to name it</string>
+    <string name="voice_play_unnamed">No name</string>
+    <string name="voice_play_seek">Recording. Drag to move through it.</string>
+    <string name="voice_play_silences">Skip silences</string>
+    <string name="voice_play_silences_tip">Skip the quiet pauses while playing</string>
+    <string name="voice_play_ab">A-B</string>
+    <string name="voice_play_ab_a">A-?</string>
+    <string name="voice_play_ab_on">A-B on</string>
+    <string name="voice_play_ab_tip">Repeat a part: tap at A, tap at B, tap again to stop</string>
+    <string name="voice_play_speed_tip">Playback speed (tap for the next)</string>
+    <string name="voice_play_play">Play</string>
+    <string name="voice_play_pause">Pause playback</string>
+    <string name="voice_play_back">Back %1$d s</string>
+    <string name="voice_play_forward">Forward %1$d s</string>
+    <string name="voice_play_record_more">Record more</string>
+    <string name="voice_play_record_more_tip">Record more at the end of this recording</string>
+    <string name="voice_play_show">Play back</string>
+    <string name="voice_play_show_tip">Back to playing this recording</string>
 </resources>

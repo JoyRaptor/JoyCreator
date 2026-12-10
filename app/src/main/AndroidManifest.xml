@@ -391,6 +391,10 @@
 
         <activity android:name=".ui.VideoPlayerActivity" android:theme="@style/Base.Theme.FadCam" />
         <activity
+            android:name=".ui.player.PlayerActivity"
+            android:theme="@style/Base.Theme.FadCam"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" />
+        <activity
             android:name=".ui.WatchVideoPlayerActivity"
             android:theme="@style/Base.Theme.FadCam"
             android:screenOrientation="portrait"

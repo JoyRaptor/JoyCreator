@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Joy Creator's own video player (REB-REC, owner's picks 12-10: K2 B3 C2 D1 E2 F1 I1, Joybot in place of the ⋮ sheet).
+     No top bar: swipe down or Back closes. The picture takes every touch (PlayerTouch); the controls only fade in over it. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/player_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#FF000000">
+
+    <androidx.media3.ui.PlayerView
+        android:id="@+id/player_picture"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        app:use_controller="false"
+        app:surface_type="texture_view"
+        app:resize_mode="fit"
+        app:shutter_background_color="#FF000000" />
+
+    <!-- Every touch on the picture lands here (above the picture, below the controls). -->
+    <View
+        android:id="@+id/player_touch"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <FrameLayout
+        android:id="@+id/player_controls"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipChildren="false">
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="120dp"
+            android:layout_gravity="top"
+            android:background="@drawable/player_shade_top"
+            android:importantForAccessibility="no" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="200dp"
+            android:layout_gravity="bottom"
+            android:background="@drawable/player_shade_bottom"
+            android:importantForAccessibility="no" />
+
+        <TextView
+            android:id="@+id/player_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top"
+            android:layout_marginTop="28dp"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:fontFamily="@font/joy_body"
+            android:textColor="@color/s_ink"
+            android:textSize="15sp" />
+
+        <LinearLayout
+            android:id="@+id/player_centre"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/player_skip_back"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:background="@drawable/player_round"
+                android:fontFamily="@font/materialicons"
+                android:gravity="center"
+                android:text="replay_10"
+                android:textColor="@color/s_ink"
+                android:textSize="28sp" />
+
+            <TextView
+                android:id="@+id/player_play"
+                android:layout_width="88dp"
+                android:layout_height="88dp"
+                android:layout_marginStart="36dp"
+                android:layout_marginEnd="36dp"
+                android:background="@drawable/player_round"
+                android:fontFamily="@font/materialicons"
+                android:gravity="center"
+                android:text="pause"
+                android:textColor="@color/s_ink"
+                android:textSize="48sp" />
+
+            <TextView
+                android:id="@+id/player_skip_forward"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:background="@drawable/player_round"
+                android:fontFamily="@font/materialicons"
+                android:gravity="center"
+                android:text="forward_10"
+                android:textColor="@color/s_ink"
+                android:textSize="28sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/player_bottom"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:orientation="vertical"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="18dp">
+
+            <!-- Joybot, lower left: with no top bar he is the way to share, edit, speed and the rest. -->
+            <ImageView
+                android:id="@+id/player_joybot"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginBottom="6dp"
+                android:background="@drawable/joybot_orb"
+                android:padding="6dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/joybot_neutral" />
+
+            <FrameLayout
+                android:id="@+id/player_wave"
+                android:layout_width="match_parent"
+                android:layout_height="44dp">
+
+                <com.fadcam.ui.custom.AudioWaveformView
+                    android:id="@+id/player_wave_view"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:importantForAccessibility="no" />
+            </FrameLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/player_time"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/joy_mono"
+                    android:textColor="@color/s_ink"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/player_length"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/joy_mono"
+                    android:textColor="@color/s_ink_faint"
+                    android:textSize="12sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- "Start over" (owner's pick I1): a few seconds after a resume. -->
+    <TextView
+        android:id="@+id/player_start_over"
+        android:layout_width="wrap_content"
+        android:layout_height="40dp"
+        android:layout_gravity="top|center_horizontal"
+        android:layout_marginTop="64dp"
+        android:background="@drawable/player_pill"
+        android:drawablePadding="6dp"
+        android:fontFamily="@font/joy_body"
+        android:gravity="center"
+        android:paddingStart="18dp"
+        android:paddingEnd="18dp"
+        android:text="@string/player_start_over"
+        android:textColor="@color/s_ink"
+        android:textSize="14sp"
+        android:visibility="gone" />
+
+    <!-- What a hold or a slide is doing: "2×", "Volume 60%", "+12 s". -->
+    <TextView
+        android:id="@+id/player_readout"
+        android:layout_width="wrap_content"
+        android:layout_height="40dp"
+        android:layout_gravity="top|center_horizontal"
+        android:layout_marginTop="28dp"
+        android:background="@drawable/player_pill"
+        android:fontFamily="@font/joy_mono"
+        android:gravity="center"
+        android:paddingStart="18dp"
+        android:paddingEnd="18dp"
+        android:textColor="@color/s_ink"
+        android:textSize="14sp"
+        android:visibility="gone" />
+</FrameLayout>

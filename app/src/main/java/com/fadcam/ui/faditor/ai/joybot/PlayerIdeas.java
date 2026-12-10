@@ -1,0 +1,50 @@
+package com.fadcam.ui.faditor.ai.joybot;
+
+import androidx.annotation.NonNull;
+
+import java.util.List;
+
+/**
+ * Joybot's buttons over the video player (REB-REC, owner's picks 12-10): the old ⋮ sheet's actions, each one app
+ * action ({@code com.fadcam.ui.faditor.ai.actions.PlayerActions}) that runs with no AI connected. Typing the button's
+ * words works offline too (the chat matches them); anything else he is asked about the video goes to the AI.
+ */
+public final class PlayerIdeas {
+
+    /** Every button shows (they scroll), plus "Something else?". */
+    public static final int MAX = 12;
+
+    private PlayerIdeas() {}
+
+    static void add(@NonNull List<Idea> out) {
+        out.add(direct("player_share", "Share", "Share this video", "Send it to an app or a person", 60));
+        out.add(direct("player_edit_in_studio", "Edit in Studio", "Edit this video in Studio", "A new Studio project with it as the clip", 58));
+        out.add(direct("player_save_frame", "Save this frame", "Save this frame as a picture", "The frame on screen, into Pictures", 56));
+        out.add(direct("player_info", "Details", "Show this video's details", "Size, length, codec, where it is", 54));
+        out.add(Idea.of("player_screen_off", Idea.Kind.DIRECT, "Play with screen off")
+                .say("Keep playing with the screen off").hint("Sound carries on with the screen off or in another app")
+                .step(Idea.Step.of("player_screen_off", "on", "toggle")).priority(52).build());
+        out.add(Idea.of("player_sleep_30", Idea.Kind.DIRECT, "Sleep in 30 min")
+                .say("Stop playing in 30 minutes").hint("Pauses the video in half an hour")
+                .step(Idea.Step.of("player_sleep_timer", "minutes", 30)).priority(50).build());
+        out.add(speed(0.5f, 48));
+        out.add(speed(1f, 47));
+        out.add(speed(1.5f, 46));
+        out.add(speed(2f, 45));
+        out.add(Idea.of("player_trash", Idea.Kind.DIRECT, "Delete")
+                .say("Move this video to Recently deleted").hint("Asks first; you can bring it back")
+                .step(Idea.Step.of("player_trash")).priority(40).build());
+        out.add(direct("player_undo", "Undo", "Undo that", "Takes back the last change I made here", 30));
+    }
+
+    private static Idea direct(String tool, String label, String say, String hint, int priority) {
+        return Idea.of(tool, Idea.Kind.DIRECT, label).say(say).hint(hint).step(Idea.Step.of(tool)).priority(priority).build();
+    }
+
+    private static Idea speed(float s, int priority) {
+        String words = s == Math.round(s) ? String.valueOf(Math.round(s)) : String.valueOf(s);
+        return Idea.of("player_speed_" + words, Idea.Kind.DIRECT, words + "× speed")
+                .say("Play at " + words + "× speed").hint(s == 1f ? "Normal speed" : "Changes how fast it plays")
+                .step(Idea.Step.of("player_speed", "speed", (double) s)).priority(priority).build();
+    }
+}

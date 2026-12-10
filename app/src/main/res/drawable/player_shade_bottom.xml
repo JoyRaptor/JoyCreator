@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The player's soft shade (owner's pick K2): a dark fade at the bottom, no edge. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="90" android:startColor="#CC050507" android:endColor="#00050507" />
+</shape>

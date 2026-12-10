@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The player's small frosted pills (Start over, quick speed, volume / brightness readouts). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#8C111114" />
+    <corners android:radius="999dp" />
+</shape>

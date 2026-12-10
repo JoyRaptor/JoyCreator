@@ -117,7 +117,26 @@ under `app/src/main/java/com/fadcam/`. C = classic (Records + its adapter + play
 - Still to build, in order: own player (keeps fMP4 seek), duration / watch progress / NEW on recording cards, open with another player, batch convert and merge, fix a broken video. Rename for recordings stays out on purpose.
 
 ## 12-10
-- Own player: options page for the owner (`.claude/artifacts/REB-player-options.html`, published 12-10); build waits for his picks.
+- Own player: options page for the owner (`.claude/artifacts/REB-player-options.html`, published 12-10).
+- **Owner's picks, 12-10 (exact):** "Player picks: mixed · K2 B3 C2 D1 E2 F1 G1 H1 I1 J2", with a change to G and J
+  (his words): "Put all the options that were in the ellipsis up in the corner straight into his chat much the way we
+  merged it in joybrush so share is something he would do for you, all the same buttons but the addition of chatting
+  with him about the video. Ask questions or tell him to do things with it, tag it, file it etc."
+- **Spec (from the picks):**
+  - K2 soft shade: a dark fade at top and bottom only, no edge. B3: no top bar; swipe down or Back closes.
+  - C2 seek bar is the sound wave (the old player's waveform), in house greys; fMP4 seek kept.
+  - D1 one big round play in the middle with skip either side.
+  - E2 hold the picture for 2x; the other speeds are buttons in Joybot's chat.
+  - F1 every old gesture: double-tap a side to skip, slide the left half for brightness and the right half for volume, pinch to zoom.
+  - I1 resume where it was left and show "Start over" for a few seconds.
+  - G1 / H1 / J2 changed: **no ⋮ button.** Joybot sits lower left whenever the controls show (paused, or after a tap);
+    with no top bar he is the way in. Tapping him opens his chat over the video (`ChatPane`, the same way as JoyBrush's merge).
+  - The chat carries every former sheet action as buttons: Share, Edit in Studio, Save a frame, Info, Delete (always
+    confirmed), Keep playing with the screen off, Sleep timer, and the speeds.
+  - He can be told to act on this video: tag, rename, move to a folder, pin to Story Board, send to a project, and
+    answer questions about it. These go through Joybot tools, one undo each. Tools agreed with joybot-build.
+  - With no AI connected, the buttons and simple commands still work.
+  - Ships beside the old player (the old one stays selectable, house rule) until it is proven.
 - Running time on recording and video cards ("4:12 · 2h ago"), `ui/library/VideoLengths.java` + `VideoLengthRule.java`:
   the recordings index's saved FFprobe lengths first (the same ones the classic list reads, so both agree); a video with
   none is measured once by FFprobe in the Library's slow pass after the first paint, saved back, and only the cards

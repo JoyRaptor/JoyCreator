@@ -138,7 +138,7 @@ final class LibraryChipsView extends HorizontalScrollView {
             view.setLayoutParams(lp);
 
             icon = LibraryViews.glyph(c, 15f, Studio.INK_DIM);
-            icon.setText(LibraryKindStyle.glyph(kind));
+            LibraryKindArt.show(icon, kind, LibraryKindStyle.glyph(kind));   // ICON-a: room kinds wear the room art
             icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);   // the chip speaks once, as itself
             LinearLayout.LayoutParams iLp = new LinearLayout.LayoutParams(LibraryViews.dp(c, 18), LibraryViews.dp(c, 18));
             iLp.setMarginEnd(LibraryViews.dp(c, 5));
@@ -175,6 +175,7 @@ final class LibraryChipsView extends HorizontalScrollView {
             // On: everything punched out in black. Off: the kind's own colour on the icon, light grey
             // words, medium grey number; an empty kind drops to the off grey.
             icon.setTextColor(on ? Studio.GROUND : empty ? Studio.INK_OFF : kind == null ? Studio.INK_DIM : pair[0]);
+            LibraryKindArt.retint(icon);   // ICON-a: room art punches out like the glyph
             label.setTextColor(on ? Studio.GROUND : empty ? Studio.INK_OFF : Studio.INK_DIM);
             Type.body(label, on ? Type.SEMIBOLD : Type.MEDIUM);
             count.setTextColor(on ? Studio.alpha(Studio.GROUND, 0xB3) : empty ? Studio.INK_OFF : Studio.INK_FAINT);

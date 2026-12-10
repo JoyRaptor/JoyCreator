@@ -149,7 +149,8 @@ public final class JoyFolder {
             if (hadOld) fs.rename(old, name);
             throw new IOException("Could not move " + tmp + " into place");
         }
-        if (hadOld) fs.delete(old);
+        // P084: the replaced copy of the person's work is kept as an earlier version (at most one every ten minutes)
+        if (hadOld && !Versions.keepReplaced(this, rel, old)) fs.delete(old);
     }
 
     static void recoverInterruptedWrites(JoyFs fs, String dir) throws IOException {

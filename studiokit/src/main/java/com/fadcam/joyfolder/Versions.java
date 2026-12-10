@@ -1,0 +1,167 @@
+package com.fadcam.joyfolder;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.TimeZone;
+
+/**
+ * P084 EARLIER VERSIONS of the person's work. When the folder writes over a project, drawing, character, scene,
+ * look, brush or other supply, the copy it is replacing is kept instead of thrown away, in
+ * {@code .joycreator/Versions/<the file's own path>/<stamp> <name>} (hidden from the Library, readable in any file
+ * manager, and it travels with the folder: an uninstall loses nothing).
+ *
+ * <p>Saving happens every few seconds while someone works, so a version is kept at most once every
+ * {@link #SPACING_MS}; in between the replaced copy goes as before. The newest {@link #KEEP} are kept; older ones
+ * go to Trash (never deleted outright), where they stay the usual 30 days.</p>
+ *
+ * <p>Pure (works on {@link JoyFs}), so the plain-JVM suites test it with a real folder on disk.</p>
+ */
+public final class Versions {
+
+    private Versions() {}
+
+    public static final String DIR = JoyFolder.HIDDEN + "/Versions";
+    /** At most one kept version of a file this often. */
+    public static final long SPACING_MS = 10 * 60_000L;
+    /** Versions kept per file; older ones go to Trash. */
+    public static final int KEEP = 20;
+
+    /** The clock (tests set it). */
+    public interface Clock { long now(); }
+    static Clock clock = System::currentTimeMillis;
+    static TimeZone zone = TimeZone.getDefault();
+
+    /** One kept version. */
+    public static final class Version {
+        /** Where it is in the folder. */
+        public final String rel;
+        /** When it was replaced (the moment it stopped being the current file), ms. */
+        public final long at;
+        /** "2026-12-09 21.40" */
+        public final String stamp;
+
+        Version(String rel, long at, String stamp) {
+            this.rel = rel;
+            this.at = at;
+            this.stamp = stamp;
+        }
+    }
+
+    /** Whether replaced copies of {@code rel} are kept: the person's work and supplies, never the app's bookkeeping. */
+    public static boolean keeps(String rel) {
+        if (rel == null || rel.isEmpty() || rel.startsWith(JoyFolder.HIDDEN)) return false;
+        String name = Placement.nameOf(rel);
+        if (name.startsWith(".")) return false;
+        FileKind.Group g = FileKind.of(name).group;
+        return g == FileKind.Group.WORK || g == FileKind.Group.SUPPLY;
+    }
+
+    /** The folder holding {@code rel}'s versions. */
+    public static String dirFor(String rel) {
+        return Placement.join(DIR, rel);
+    }
+
+    /** {@code rel}'s kept versions, newest first. */
+    public static List<Version> list(JoyFs fs, String rel) throws IOException {
+        List<Version> out = new ArrayList<>();
+        String dir = dirFor(rel);
+        for (JoyFs.Entry e : fs.list(dir)) {
+            if (e.dir) continue;
+            long at = stampOf(e.name);
+            if (at < 0) continue;
+            out.add(new Version(Placement.join(dir, e.name), at, e.name.substring(0, STAMP_LEN)));
+        }
+        Collections.sort(out, (a, b) -> a.at != b.at ? Long.compare(b.at, a.at) : b.rel.compareTo(a.rel));
+        return out;
+    }
+
+    private static final int STAMP_LEN = "2026-12-09 21.40".length();
+
+    /** When a kept version was replaced, from its name's stamp; -1 when the name has none. */
+    static long stampOf(String name) {
+        if (name.length() <= STAMP_LEN + 1 || name.charAt(STAMP_LEN) != ' ') return -1;
+        SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd HH.mm", Locale.US);
+        f.setTimeZone(zone);
+        f.setLenient(false);
+        try {
+            return f.parse(name.substring(0, STAMP_LEN)).getTime();
+        } catch (ParseException e) {
+            return -1;
+        }
+    }
+
+    /**
+     * Called by {@link JoyFolder}'s atomic write with the replaced copy set aside at {@code old} (beside {@code rel}).
+     * Keeps it as a version and returns true, or returns false (the caller then deletes it as before): not a kind
+     * that is kept, a version was kept too recently, or it could not be moved.
+     */
+    static boolean keepReplaced(JoyFolder jf, String rel, String old) {
+        if (!keeps(rel)) return false;
+        try {
+            long now = clock.now();
+            List<Version> had = list(jf.fs, rel);
+            if (!had.isEmpty() && now - had.get(0).at < SPACING_MS) return false;
+            String dir = dirFor(rel);
+            jf.fs.mkdirs(dir);
+            String name = ReadableNames.stamp(now, zone) + " " + Placement.nameOf(rel);
+            if (jf.fs.stat(Placement.join(dir, name)) != null) return false;
+            // rename beside the file first, so the move can never collide with the file being written
+            String parent = Placement.parentOf(rel);
+            if (!jf.fs.rename(old, name)) return false;
+            boolean moved;
+            try {
+                moved = jf.fs.move(Placement.join(parent, name), dir);
+            } catch (IOException | RuntimeException e) {
+                moved = false;
+            }
+            if (!moved) {
+                jf.fs.rename(Placement.join(parent, name), Placement.nameOf(old));
+                return false;
+            }
+            prune(jf, rel, now);
+            return true;
+        } catch (IOException | RuntimeException e) {
+            return false;   // keeping a version must never stop a save
+        }
+    }
+
+    /** Versions beyond {@link #KEEP} go to Trash. */
+    static void prune(JoyFolder jf, String rel, long now) throws IOException {
+        List<Version> all = list(jf.fs, rel);
+        for (int i = KEEP; i < all.size(); i++) jf.trash(all.get(i).rel, now);
+    }
+
+    /**
+     * Bring a version back as a NEW item beside the current one ("Promo (2026-12-09 21.40).joyproject"), so
+     * nothing current is overwritten and both can be compared. Returns the new item's path.
+     */
+    public static String restoreAsCopy(JoyFolder jf, Version v, String rel) throws IOException {
+        String name = Placement.nameOf(rel);
+        String want = FileKind.baseOf(name) + " (" + v.stamp + ")" + FileKind.endingOf(name);
+        String parent = Placement.parentOf(rel);
+        String free = jf.freeName(parent, want);
+        String to = Placement.join(parent, free);
+        try (InputStream in = jf.fs.open(v.rel)) {
+            jf.writeAtomicFrom(to, in);
+        }
+        return to;
+    }
+
+    /** All of a small file (a version's bytes, for tests and previews). */
+    static byte[] read(JoyFs fs, String rel) throws IOException {
+        try (InputStream in = fs.open(rel)) {
+            ByteArrayOutputStream b = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
+            return b.toByteArray();
+        }
+    }
+}

@@ -70,7 +70,9 @@ public class AvatarSceneTakeTest {
             Log.i(Emu.TAG, "TAKETEST Meadow chosen");
             Emu.tap(mustText(root, "Arrange"));
             Emu.sleep(1000);
-            for (String who : new String[]{"Topps", "Pip"}) {
+            // a new scene brings in the character the room had in hand (Topps): add Pip to make it two (AVA-f: adding Topps as well
+            // made three, whose group shot is "Everyone", not "Two-shot")
+            for (String who : new String[]{"Pip"}) {
                 Log.i(Emu.TAG, "TAKETEST tap + Character for " + who);
                 Emu.tap(mustText(root, "+ Character"));
                 Emu.sleep(1500);
@@ -109,10 +111,13 @@ public class AvatarSceneTakeTest {
             Emu.tap(must(root, "Record a pass"));
             Emu.sleep(1500);
             assertEquals("one take in the scene", 1, takes(a[0]));
-            // the other one (Topps) takes the hand and records
-            View pip = byDesc(root, "Take Topps in hand");
-            assertNotNull("Topps card on the Character part", pip);
-            Emu.tap(pip);
+            // the other one takes the hand and records
+            String first = handName(a[0]), other = "Topps".equals(first) ? "Pip" : "Topps";
+            Log.i(Emu.TAG, "TAKETEST first take by " + first + ", now " + other);
+            View next = byDesc(root, "Take " + other + " in hand");
+            assertNotNull(other + " card on the Character part", next);
+            intoView(next);
+            Emu.tap(next);
             Emu.sleep(1500);
             Log.i(Emu.TAG, "TAKETEST tap Record 2 (start)");
             Emu.tap(must(root, "Record a pass"));
@@ -137,13 +142,13 @@ public class AvatarSceneTakeTest {
             // shots: the Shots part turns the frame on; a two-shot and a close-up on Topps move the camera
             Emu.tap(mustText(root, "Shots"));
             Emu.sleep(1500);
-            Emu.tap(must(root, "Two-shot"));
+            tapShown(root, "Two-shot");
             Emu.sleep(2500);
             shot(out, "5-two-shot");
-            Emu.tap(must(root, "Close on Topps"));
+            tapShown(root, "Close on Topps");
             Emu.sleep(2500);
             shot(out, "6-close-on-topps");
-            Emu.tap(must(root, "Wide. Tap to go there"));
+            tapShown(root, "Wide. Tap to go there");
             Emu.sleep(2000);
             shot(out, "7-wide-again");
             // the camera by hand: drag the empty stage, then keep the view as a shot of the scene
@@ -266,6 +271,30 @@ public class AvatarSceneTakeTest {
         int w = v.getResources().getDisplayMetrics().widthPixels;
         Log.i(Emu.TAG, "TAKETEST into view: x " + at[0] + ".." + (at[0] + v.getWidth()) + " of " + w);
         assertTrue("\"" + v.getContentDescription() + "\" is on the screen", at[0] >= 0 && at[0] + v.getWidth() <= w);
+    }
+
+    /** {@link #must}, scrolled onto the screen, then tapped: the Shots strip runs past the right edge. */
+    private static void tapShown(View root, String desc) {
+        View v = must(root, desc);
+        intoView(v);
+        Emu.tap(v);
+    }
+
+    /** The name of the scene's character in hand (null: nobody yet). */
+    private static String handName(AvatarRoomActivity a) throws Exception {
+        Object r = field(a, "sceneRoom");
+        String[] v = new String[1];
+        Emu.ins().runOnMainSync(() -> {
+            try {
+                Object h = r.getClass().getMethod("hand").invoke(r);
+                Object sc = r.getClass().getMethod("scene").invoke(r);
+                org.json.JSONObject it = h == null ? null : (org.json.JSONObject) sc.getClass().getMethod("item", String.class).invoke(sc, h);
+                v[0] = it == null ? null : it.optString("name");
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+        return v[0];
     }
 
     /** The scene's character in hand (null: nobody yet). */

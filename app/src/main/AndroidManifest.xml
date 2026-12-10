@@ -392,6 +392,7 @@
         <activity android:name=".ui.VideoPlayerActivity" android:theme="@style/Base.Theme.FadCam" />
         <activity
             android:name=".ui.player.PlayerActivity"
+            android:exported="false"
             android:theme="@style/Base.Theme.FadCam"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" />
         <activity

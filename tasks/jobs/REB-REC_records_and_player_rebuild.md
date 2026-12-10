@@ -149,3 +149,19 @@ under `app/src/main/java/com/fadcam/`. C = classic (Records + its adapter + play
   whose r1 dump came back empty on the All view because sprite cards loop).
 - Seen on the Tab S8 12-10 (check 45, shot `01b_recordings.png`): the recording card reads "RECORDING · 0:18 · 24d ago". The script's screen dump failed again, so its sort / Select all half did not run (uiautomator never idles in the Library). That card's thumbnail was black, most likely its own frame: it was recorded at 3:02 a.m. (thumbnails come from the video itself).
 - Still to build: watch progress and NEW on cards; batch convert and merge; fix a broken video.
+- **New player built, 12-10** (branch `claude/serene-mclaren-9c12d2`, bdac17ac1 + e27323437; cloud build 48512812888 green):
+  - `ui/player/`: `PlayerActivity` (screen), `PlayerTouch` (gestures), `PlayerRule` (pure maths: gesture choice, seek, skip,
+    volume, brightness, resume, clock, frame name; `tools/player-tests` 37/37, fail-first proven), `PlayerVideo` (actions),
+    `PlayerHands` (the open video lent to Joybot, undo list), `PlayerSubject` (the Library card handed over), `PlayerChoice`.
+  - Same shared player as the classic one (`PlayerHolder`, fMP4 seek), same saved place and broadcast, so the Library's
+    resume marks agree. Down from the top 15% closes; elsewhere up/down is brightness (left) / volume (right).
+  - The Library opens videos in it; **Settings > Video player > Classic player** (tick box) brings back the old one.
+    Records, Detect and notifications still open the classic player until this one is proven.
+  - Joybot: room `PLAYER` (`IdeaEngine`, `joybot/PlayerIdeas`), buttons Share, Edit in Studio, Save this frame, Details,
+    Play with screen off, Sleep in 30 min, 0.5/1/1.5/2x, Delete, Undo. Each is one app action (`actions/PlayerActions`:
+    `player_now/share/edit_in_studio/save_frame/info/trash/screen_off/sleep_timer/speed/undo`) and runs with no AI
+    (`ChatPane` runs a one-step button with no project through `runAppAction`). Delete always asks on the player (the chat
+    goes back to it: route `room`); yes moves it to Recently deleted, closes the player, Undo on the banner.
+  - **Not built yet** (need things the Library does not have): rename and tag a recording, move to a folder, pin to Story
+    Board (not built), send to an existing project. Told joybot-build 12-10.
+  - Words in the 12 other languages (not read by a native speaker).

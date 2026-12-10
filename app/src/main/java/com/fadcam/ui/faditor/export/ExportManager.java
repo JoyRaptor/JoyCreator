@@ -3370,6 +3370,8 @@ public class ExportManager {
         SonicAudioProcessor sap = speedAndFit(speed,
                 audioClockFit(resolveSeekableSourceUri(clip), clipInMs, endMs));
         if (sap != null) aps.add(sap);
+        // Audio effect cards, before volume (AudioFxChainFactory.addCardsTo says why).
+        AudioFxChainFactory.addCardsTo(aps, clip);
         if (clip.hasVolumeKeyframes()) {
             @SuppressWarnings("unchecked")
             List<Clip.VolumeKeyframe> kfs = (List<Clip.VolumeKeyframe>) clip.getVolumeKeyframes();
@@ -5590,6 +5592,9 @@ public class ExportManager {
             // which has not happened at composition-build time. isActive() is therefore
             // always false here, so the old gate silently dropped EVERY clip's volume
             // (static and keyframed) from the export. Add based on whether we set work.
+            // Audio effect cards go in first, so volume and fades shape the effected sound
+            // (AudioFxChainFactory.addCardsTo). No switched-on card adds nothing.
+            AudioFxChainFactory.addCardsTo(audioProcessors, clip);
             if (volumeAdjusted) {
                 audioProcessors.add(volumeProcessor);
             }
@@ -5810,6 +5815,8 @@ public class ExportManager {
         if (!clip.isAudioMuted()) {
             SonicAudioProcessor sap = speedAndFit(speed, audioClockFit(itemUri, startMs, endMs));
             if (sap != null) audioProcessors.add(sap);
+            // The clip's effect cards ride every repeat, as its volume does.
+            AudioFxChainFactory.addCardsTo(audioProcessors, clip);
             // The clip's own volume, as the transition item gets it. A repeat had none: a clip
             // turned down to 30% played quietly and then looped at full volume in the file
             // (code review 2026-11-11). A volume curve belongs to the clip's first pass and is
@@ -6940,6 +6947,8 @@ public class ExportManager {
                 processors.add(new ResamplingAudioProcessor(clipSampleRate, projectSampleRate));
                 FLog.d(TAG, "A6: PiP clip " + c.getId() + " resampled " + clipSampleRate + " → " + projectSampleRate + " Hz");
             }
+            // PiP audio effect cards, before volume (AudioFxChainFactory.addCardsTo).
+            AudioFxChainFactory.addCardsTo(processors, c);
             // W1-P015: the fade handles ramp the sound too (they already faded the picture),
             // multiplied with the curve and offset for a cut piece the same way.
             if (c.hasVolumeKeyframes() || c.hasMasterFade()

@@ -80,6 +80,21 @@ public interface AudioParams {
     /** Set the per-clip voice-chain opt-in. */
     void setVoiceFxEnabled(boolean enabled);
 
+    /**
+     * The clip's audio effect cards (echo, reverb, ...), in the order the sound passes them, or
+     * null when it never had any. Same on audio clips and video clips, spine and
+     * picture-in-picture; {@code AudioFxChainFactory} runs them in preview and export alike.
+     */
+    @Nullable
+    com.fadcam.ui.faditor.audio.fx.AudioFxStack getAudioFx();
+
+    /** The cards, created empty on first ask: what the drawer edits. */
+    @NonNull
+    com.fadcam.ui.faditor.audio.fx.AudioFxStack getOrCreateAudioFx();
+
+    /** Replace the cards (null or empty = none). The stack is held, not copied. */
+    void setAudioFx(@Nullable com.fadcam.ui.faditor.audio.fx.AudioFxStack stack);
+
     /** Source URI of the media. */
     @NonNull Uri getSourceUri();
 

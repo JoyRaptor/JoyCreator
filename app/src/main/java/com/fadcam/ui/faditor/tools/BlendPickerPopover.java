@@ -47,7 +47,9 @@ public final class BlendPickerPopover {
 
     public interface OnPick { void onPick(@NonNull String mode); }
 
-    private static final int SHEET_BG = Studio.RAISED;
+    // STU-4b (audit fix 6): the sheet family's face (SheetKit: PANEL, 20dp), not a second "raised, 16dp" sheet. A
+    // popover floats above its anchor, so all four corners round (a bottom sheet rounds only the top two).
+    private static final int SHEET_BG = Studio.PANEL;
     // The popover is an OPAQUE raised sheet, not the scrim — so the SCREEN ramp. It was on the
     // drawer ramp under a comment saying it sat "over the frosted scrim", which it never has:
     // the drawer ink exists to survive video behind the text, and there is none here.
@@ -243,7 +245,7 @@ public final class BlendPickerPopover {
     // hand. They are "one family" by design (PivotPickerPopover's own note), so they now share
     // the code that makes them one, and cannot drift apart a dp at a time.
 
-    /** The popover sheet: raised, radius 16, elevation 16, 12dp padding, with a title line. */
+    /** The popover sheet: the sheet family's PANEL and 20dp corners, elevation 16, 12dp padding, with a title line. */
     @NonNull
     static LinearLayout sheet(@NonNull Context ctx, @NonNull CharSequence titleText) {
         float d = ctx.getResources().getDisplayMetrics().density;
@@ -251,7 +253,7 @@ public final class BlendPickerPopover {
         sheet.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(SHEET_BG);
-        bg.setCornerRadius(16 * d);
+        bg.setCornerRadius(com.fadcam.ui.faditor.SheetKit.SHEET_RADIUS_DP * d);
         sheet.setBackground(bg);
         sheet.setElevation(16 * d);
         int pad = Math.round(12 * d);
@@ -260,7 +262,7 @@ public final class BlendPickerPopover {
         TextView title = new TextView(ctx);
         title.setText(titleText);
         title.setTextColor(TXT);
-        title.setTextSize(14f);
+        title.setTextSize(com.fadcam.ui.faditor.SheetKit.TITLE_SP);
         com.fadcam.ui.type.Type.body(title, com.fadcam.ui.type.Type.SEMIBOLD);
         title.setPadding(Math.round(4 * d), 0, 0, Math.round(8 * d));
         sheet.addView(title);
@@ -294,13 +296,15 @@ public final class BlendPickerPopover {
         t.setText(selected ? "✓ " + ctx.getString(labelRes(mode)) : ctx.getString(labelRes(mode)));
         t.setTextColor(selected ? ACCENT : TXT);
         t.setTextSize(13f);
+        // the sheet family's selected row (SheetKit.paintRow): armed ink and semibold; a grid cell, so not SheetKit.row
+        com.fadcam.ui.type.Type.body(t, selected ? com.fadcam.ui.type.Type.SEMIBOLD : com.fadcam.ui.type.Type.REGULAR);
         t.setSingleLine(true);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         t.setGravity(Gravity.CENTER_VERTICAL);
         t.setPadding(Math.round(8 * d), 0, Math.round(6 * d), 0);
         if (selected) {
             GradientDrawable on = new GradientDrawable();
-            on.setCornerRadius(9 * d);
+            on.setCornerRadius(com.fadcam.ui.faditor.SheetKit.ROW_RADIUS_DP * d);   // concentric with the 20dp sheet
             on.setColor(ROW_ON);
             t.setBackground(on);
         }

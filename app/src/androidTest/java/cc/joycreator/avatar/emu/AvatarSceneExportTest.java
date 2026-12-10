@@ -49,7 +49,7 @@ public class AvatarSceneExportTest {
             View root = a[0].getWindow().getDecorView();
             View chair = null;
             for (int i = 0; i < 60 && chair == null; i++) {
-                chair = byDesc(root, "The director");
+                chair = findDesc(root, "The director");
                 if (chair == null) Emu.sleep(1000);
             }
             assertNotNull("the director's chair button", chair);
@@ -193,18 +193,40 @@ public class AvatarSceneExportTest {
         return l;
     }
 
+    /** Waits up to 5 s for it (a chip row may still be sliding in after the tap before) and fails naming it when it never comes. */
     private static View byDesc(View root, String prefix) {
-        for (View v : all(root)) {
-            CharSequence d = v.getContentDescription();
-            if (d != null && d.toString().startsWith(prefix) && v.isShown()) return v;
+        for (int i = 0; i < 25; i++) {
+            View v = findDesc(root, prefix);
+            if (v != null) return v;
+            Emu.sleep(200);
         }
-        return null;
+        Log.i(Emu.TAG, "FAIL  not on the screen: a button described \"" + prefix + "\"");
+        throw new AssertionError("not on the screen: a button described \"" + prefix + "\"");
+    }
+
+    private static View findDesc(View root, String prefix) {
+        View[] out = new View[1];
+        Emu.ins().runOnMainSync(() -> {
+            for (View v : all(root)) {
+                CharSequence d = v.getContentDescription();
+                if (d != null && d.toString().startsWith(prefix) && v.isShown()) { out[0] = v; return; }
+            }
+        });
+        return out[0];
     }
 
     /** A tappable thing with this text (the chair's chips, the sheet's buttons), not a label that only says it. */
     private static View byText(View root, String text) {
-        for (View v : all(root)) if (v instanceof TextView && text.contentEquals(((TextView) v).getText()) && v.isShown() && v.isClickable()) return v;
-        return null;
+        for (int i = 0; i < 25; i++) {
+            View[] out = new View[1];
+            Emu.ins().runOnMainSync(() -> {
+                for (View v : all(root)) if (v instanceof TextView && text.contentEquals(((TextView) v).getText()) && v.isShown() && v.isClickable()) { out[0] = v; return; }
+            });
+            if (out[0] != null) return out[0];
+            Emu.sleep(200);
+        }
+        Log.i(Emu.TAG, "FAIL  not on the screen: a button saying \"" + text + "\"");
+        throw new AssertionError("not on the screen: a button saying \"" + text + "\"");
     }
 
     private static boolean hasText(View root, String text) {

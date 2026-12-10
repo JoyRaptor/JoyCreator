@@ -8,7 +8,7 @@
     <string name="avatar_door_close_hover">Close: keep playing with Topps</string>
     <string name="avatar_door_joybrush">Draw it in JoyBrush</string>
     <string name="avatar_door_joybrush_hover">Draw it in JoyBrush: a new drawing opens; pin it there and send it to Avatar Studio</string>
-    <string name="avatar_door_pictures">Bring pictures or a PSD</string>
+    <string name="avatar_firstrun_pictures">Bring pictures or a PSD</string>
     <string name="avatar_door_pictures_hover">Bring pictures or a PSD: separate pictures, a layered file, a sheet or one whole drawing</string>
     <string name="avatar_door_topps">Play with Topps</string>
     <string name="avatar_door_topps_hover">Play with Topps: close this and play with him</string>

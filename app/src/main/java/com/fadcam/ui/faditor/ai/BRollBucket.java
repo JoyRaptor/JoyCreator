@@ -32,7 +32,18 @@ public class BRollBucket {
     }
 
     /**
-     * Get the default assets directory (file-based, always accessible).
+     * SH1-d: whether this build may read and write the public Pictures folder by path. The Play build has no
+     * all-files access: there Android shows the app only files it made itself in Pictures and refuses non-picture
+     * files (the tag sidecar, fonts) outright. Then the bucket also takes the Joy Creator folder's pictures and
+     * videos, and keeps its tags in the app's own storage.
+     */
+    public static boolean publicFolderOpen() {
+        return android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R
+                || android.os.Environment.isExternalStorageManager();
+    }
+
+    /**
+     * Get the default assets directory (file-based; without all-files access only the app's own files show).
      */
     @NonNull
     public File getDefaultAssetsDir() {
@@ -97,6 +108,20 @@ public class BRollBucket {
             }
         }
 
+        // Without all-files access (the Play build) the pictures and videos in the Joy Creator folder are the bucket
+        // (SH1-d). One walk of the folder, so only off the main thread; a count asked on the main thread skips it.
+        if (BRollPlaces.addJoyFolder(publicFolderOpen(), android.os.Looper.myLooper() == android.os.Looper.getMainLooper())) {
+            java.util.Set<String> have = new java.util.HashSet<>();
+            for (AssetEntry a : result) have.add(a.name);
+            try {
+                for (com.fadcam.ui.library.LibraryMediaScan.Media m : com.fadcam.ui.library.LibraryMediaScan.read(context)) {
+                    if (have.add(m.name)) addIfAsset(result, m.name, m.uri, m.size, m.name.toLowerCase());
+                }
+            } catch (RuntimeException e) {
+                FLog.w(TAG, "Joy Creator folder unreadable for b-roll", e);
+            }
+        }
+
         // Scan custom SAF tree URI if set
         String customUri = getAssetsUri();
         if (customUri != null && !customUri.isEmpty() && customUri.startsWith("file://")) {
@@ -148,8 +173,9 @@ public class BRollBucket {
     public String getAssetsSummary() {
         List<AssetEntry> assets = listAssets();
         if (assets.isEmpty()) {
-            return "No B-roll assets found. Place images/videos in "
-                    + getDefaultAssetsDir().getAbsolutePath();
+            return publicFolderOpen()
+                    ? "No B-roll assets found. Place images/videos in " + getDefaultAssetsDir().getAbsolutePath()
+                    : "No B-roll assets found. Put pictures or videos in your Joy Creator folder.";
         }
         org.json.JSONObject tagIndex = loadTagIndex();
         StringBuilder sb = new StringBuilder();
@@ -171,7 +197,9 @@ public class BRollBucket {
     /** The persisted vision-tag sidecar: filename → {tags, description, sizeBytes, taggedAtMs}. */
     @NonNull
     public File getTagIndexFile() {
-        return new File(getDefaultAssetsDir(), ".broll_tags.json");
+        // without all-files access Android refuses a .json in Pictures: the app's own storage instead (SH1-d)
+        boolean open = publicFolderOpen();
+        return BRollPlaces.tagFile(open, open ? getDefaultAssetsDir() : null, context.getFilesDir());
     }
 
     /** Load the tag index (empty object when missing/corrupt — tagging just starts fresh). */

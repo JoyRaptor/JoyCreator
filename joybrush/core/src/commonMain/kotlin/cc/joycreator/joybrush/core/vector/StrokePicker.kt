@@ -169,7 +169,25 @@ class StrokePicker {
                 bestParam = i + t
             }
         }
-        return bestD - line.pointAt(bestParam).halfWidth
+        val score = bestD - line.pointAt(bestParam).halfWidth
+        // DRG-c: inside a fill's shape is on its ink. Scored as its edge (0), not by depth, so a line drawn over a big fill
+        // and tapped on its own ink still wins, and within the tie window the more recent of the two does.
+        return if (line.filled && score > 0.0 && insideOf(line, px, py)) 0.0 else score
+    }
+
+    /** Nonzero winding of the closed outline [line] (its last point joins its first), as the fill pen fills. */
+    private fun insideOf(line: InkLine, px: Double, py: Double): Boolean {
+        val n = line.pointCount
+        if (n < 3) return false
+        var winding = 0
+        for (i in 0 until n) {
+            val ax = line.xs[i]; val ay = line.ys[i]
+            val bx = line.xs[(i + 1) % n]; val by = line.ys[(i + 1) % n]
+            val cross = (bx - ax) * (py - ay) - (px - ax) * (by - ay)
+            if (ay <= py) { if (by > py && cross > 0.0) winding++ }
+            else if (by <= py && cross < 0.0) winding--
+        }
+        return winding != 0
     }
 
     /** True when this tap is close enough, in time and space, to continue the last cycle. */

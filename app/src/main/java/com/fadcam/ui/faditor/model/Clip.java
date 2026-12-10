@@ -772,6 +772,8 @@ public class Clip implements AudioParams, MotionBlurItem {
         System.arraycopy(other.cornerPin, 0, this.cornerPin, 0, CornerPin.SIZE);
         this.mesh = other.mesh == null ? null : other.mesh.copy();
         this.installMeshCurve();
+        // P010 stage 2: the pin rig rides with the mesh it built, deep for the same reason.
+        this.puppet = other.puppet == null ? null : other.puppet.copy();
     }
 
     /**
@@ -872,6 +874,7 @@ public class Clip implements AudioParams, MotionBlurItem {
         System.arraycopy(cornerPin, 0, c.cornerPin, 0, CornerPin.SIZE);
         c.mesh = mesh == null ? null : mesh.copy();
         if (c.mesh != null) c.installMeshCurve();
+        c.puppet = puppet == null ? null : puppet.copy();
         return c;
     }
 
@@ -2502,6 +2505,21 @@ public class Clip implements AudioParams, MotionBlurItem {
         this.mesh = m;
         installMeshCurve();
     }
+
+    /**
+     * P010 stage 2: the PIN rig of a video PiP (pin names, types, bones, character settings),
+     * the same {@code PuppetRig} a picture overlay carries. The pose and its keys live in
+     * {@link #mesh} (a puppet topology), exactly as on a picture; this is only what the deformer
+     * does not need. Null when the clip has never been rigged.
+     */
+    @Nullable
+    private com.fadcam.ui.faditor.puppet.PuppetRig puppet;
+
+    /** The pin rig, or null when this clip has never been rigged. */
+    @Nullable
+    public com.fadcam.ui.faditor.puppet.PuppetRig getPuppet() { return puppet; }
+
+    public void setPuppet(@Nullable com.fadcam.ui.faditor.puppet.PuppetRig r) { this.puppet = r; }
 
     /** One easing authority for every warpable type — see {@code MeshCurves}. */
     public void installMeshCurve() {

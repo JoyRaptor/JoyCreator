@@ -1,6 +1,6 @@
 # AUD-1: One sound drawer for every clip that makes sound
 
-**Milestone:** Studio wave 1  ·  **State:** 🔨  ·  **Owner:** Studio STU worker (side session of the orchestrator)  ·  **Checked:** 2026-12-10 against `5cfa1532f`
+**Milestone:** Studio wave 1  ·  **State:** 🟡  ·  **Owner:** Studio STU worker (side session of the orchestrator)  ·  **Checked:** 2026-12-10 against `5cfa1532f`
 
 ## Why it matters (for the user)
 Everything about a clip's sound sits in one drawer that looks the same for a sound clip, a video
@@ -30,27 +30,28 @@ landed echo/reverb card engine (0f7f1d0d4, `audio/fx/AudioFxStack`) and the buse
 (4782bb975, clip order: voice clean-up, cards, then volume and fades).
 
 ## Done when
-- [ ] Sound clip drawer has exactly Sound · Effects · Move; A/V Sync is gone from it, with a link on Move.
-- [ ] Effects tab: empty shows the sectioned picker; with cards it shows the stack (fold, On, ×, reorder, sliders) plus "+ Add effect"; "coming" cards say so.
-- [ ] Clean-ups are bake cards with a progress ring; Off plays the original; × reverts.
-- [ ] Pan + channel chips heard in preview and export; pan keyable.
-- [ ] Hear dry hold works and changes nothing.
-- [ ] Video clip drawer has a Sound tab; holding the sound shelf opens it.
-- [ ] PiP sound gets the same drawer.
-- [ ] A/V Sync row in Studio settings.
-- [ ] Every control has a hover label; one undo step per action.
-- [ ] Harness tests (fail first), cloud Studio suite green, emulator walk of the drawer, Note 9 check queued.
-- [ ] STATE.md row added (proof level + help mapping).
+- [x] Sound clip drawer has exactly Sound · Effects · Move; A/V Sync is gone from it, with a link on Move.
+- [x] Effects tab: empty shows the sectioned picker; with cards it shows the stack (fold, On, ×, reorder, sliders) plus "+ Add effect"; "coming" cards say so.
+- [x] Clean-ups are bake cards with a progress ring; Off plays the original; × reverts.
+- [x] Pan + channel chips heard in preview and export; pan keyable.
+- [x] Hear dry hold works and changes nothing.
+- [x] Video clip drawer has a Sound tab; holding the sound shelf opens it.
+- [x] PiP sound gets the same drawer.
+- [x] A/V Sync row in Studio settings.
+- [x] Every control has a hover label; one undo step per action.
+- [x] Harness tests (fail first), cloud Studio suite green, emulator walk of the drawer. - [ ] Note 9 check (queued).
+- [x] STATE.md row added (proof level + help mapping).
 
 ## Where it stands
 12-10: picks received; build started on `claude/aud1-sound-drawer-20261210`.
+12-10 later: all five slices built and landed with W1-P020's groups UI (GROUP section on the Sound tab). Proof: SoundDrawerTest 40/40 fail-first, cloud Studio 341/0 (run 48622102923), emulator walk run 48596534635. Pan and clean-up copies on a video clip's / PiP's sound are AUD-1b (POINTS). Note 9 check queued.
 
 ## What is left
-- [ ] Slice 1: three tabs on the sound clip drawer; A/V Sync to settings + link.
-- [ ] Slice 2: Effects tab (picker / stack / Hear dry) on the card engine.
-- [ ] Slice 3: clean-up bake cards (progress, Off, × = Revert).
-- [ ] Slice 4: pan + channel chips (model, preview, export, keys).
-- [ ] Slice 5: video clip Sound tab + shelf door; PiP sound drawer.
+- [x] Slice 1: three tabs on the sound clip drawer; A/V Sync to settings + link.
+- [x] Slice 2: Effects tab (picker / stack / Hear dry) on the card engine.
+- [x] Slice 3: clean-up bake cards (progress, Off, × = Revert).
+- [x] Slice 4: pan + channel chips (model, preview, export, keys).
+- [x] Slice 5: video clip Sound tab + shelf door; PiP sound drawer.
 
 ## Specs, handoffs and evidence
 - [SPEC_AUDIO_DRAWER_20261209](../design/SPEC_AUDIO_DRAWER_20261209.md), options page above.

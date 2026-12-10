@@ -25,6 +25,7 @@ import cc.joycreator.joybrush.androidkit.gl.lines.LineCutMoves
 import cc.joycreator.joybrush.androidkit.gl.lines.LineCommit
 import cc.joycreator.joybrush.androidkit.gl.lines.LineEditBudget
 import cc.joycreator.joybrush.androidkit.gl.lines.LineTileClip
+import cc.joycreator.joybrush.androidkit.gl.lines.FillLine
 import cc.joycreator.joybrush.androidkit.gl.lines.LineItems
 import cc.joycreator.joybrush.androidkit.gl.lines.PreparedLinePlaneCopy
 import cc.joycreator.joybrush.androidkit.layers.MergeDownPlan
@@ -2155,6 +2156,10 @@ class GlPaintEngine(
         }
         val changes=ArrayList<UndoLog.TileChange<Int>>()
         val slabs=ArrayList<UndoLog.SlabChange<Int>>()
+        // DRG-c: a fill handed a pending line (setPendingLines) is kept as that line, or lines (one per symmetry copy, one
+        // group), in this same step. Without one, or when the line is refused, it is pixels (a slab on a plane with items).
+        if (fill == null) pendingLine = null
+        var items = PendingItems.NONE
         try {
             for((key,rgba) in tiles) {
                 val source=rgba?.let{uploadTile(newLayerTile(),it)}
@@ -2181,9 +2186,11 @@ class GlPaintEngine(
                     }
                 }finally{source?.let(::recycleLayerTex)}
             }
-            if (fill != null && itemPlanes.isNotEmpty()) slabs += fillSlabs(layer, itemPlanes, changes, fill)
+            if (fill != null) items = commitPendingLine(layer, changes, fill = true)
+            if (fill != null && itemPlanes.isNotEmpty() && items.lines.isEmpty()) slabs += fillSlabs(layer, itemPlanes, changes, fill)
         }catch(e:Throwable){
             changes.forEach{it.after?.let(::recycleLayerTex)}
+            items.slabs.forEach { it.after?.texture?.let(::recycleLayerTex) }
             throw e
         }
         finally{GLES30.glDisable(GLES30.GL_SCISSOR_TEST);GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER,0)}
@@ -2191,6 +2198,13 @@ class GlPaintEngine(
         if (slabs.isNotEmpty()) try { applyItemChanges(slabs, emptyList(), forward = true) } catch (e: Throwable) {
             changes.forEach { it.after?.let(::recycleLayerTex) }
             slabs.forEach { it.after?.texture?.let(::recycleLayerTex) }
+            items.slabs.forEach { it.after?.texture?.let(::recycleLayerTex) }
+            throw e
+        }
+        // The fill's lines likewise go in before its tiles, as a stroke's do ([endStroke]).
+        try { installPendingItems(items) } catch (e: Throwable) {
+            changes.forEach { it.after?.let(::recycleLayerTex) }
+            items.slabs.forEach { it.after?.texture?.let(::recycleLayerTex) }
             throw e
         }
         changes.forEach{put(it.layerId,it.key,it.after,it.celId)}
@@ -2199,7 +2213,7 @@ class GlPaintEngine(
             val afterDoc=if(wrappedBoardId != null && beforeDoc != null) BoardDocumentOps.markWrappedStroke(beforeDoc,wrappedBoardId) else beforeDoc
             if(afterDoc != beforeDoc && afterDoc != null) setBoardDocument(afterDoc)
             undo.push(UndoLog.Step(changes + settlePlainWrites(changes),documentBefore=beforeDoc?.takeIf { it != afterDoc },documentAfter=afterDoc?.takeIf { it != beforeDoc },
-                slabs = slabs))
+                lines = items.lines, slabs = slabs + items.slabs))
         }
         return changes.size
     }
@@ -3358,7 +3372,7 @@ class GlPaintEngine(
      * order, and all of them in ONE group. The bases of the tiles they cross are kept ONCE for the plane, not once per
      * line: a tile has one base however many lines cross it.
      */
-    private fun commitPendingLine(layer: Layer, written: List<UndoLog.TileChange<Int>>): PendingItems {
+    private fun commitPendingLine(layer: Layer, written: List<UndoLog.TileChange<Int>>, fill: Boolean = false): PendingItems {
         var line = pendingLine
         pendingLine = null
         if (layer.isMask || written.isEmpty()) return PendingItems.NONE
@@ -3389,7 +3403,8 @@ class GlPaintEngine(
                 val plane = linePlane(layer, celId)
                 val before = planeWrites.associate { it.key to it.before }
                 if (line == null) {
-                    if (!nativeLines.hasItems(plane)) continue
+                    // A fill that stayed pixels keeps its own slabs ([fillSlabs], in replaceTiles); it has no stroke tiles.
+                    if (fill || !nativeLines.hasItems(plane)) continue
                     // Not a line, on a plane that holds items: the stroke's own pixels, kept in order (H2).
                     val seq = nativeLines.nextSeq(plane)
                     val op = strokeSlabOp()
@@ -3477,6 +3492,8 @@ class GlPaintEngine(
         val pngs = assets[record.brushId] ?: nativeLines.asset(record.brushId)
         val p = preset ?: return InkReplay.refusal(record, null)
         if (BrushValidate.validate(p).isNotEmpty()) return "its frozen brush is not valid"
+        // DRG-c: a fill line is its shape redrawn from the record (no dabs, no paper); FillLine says what it needs.
+        if (FillLine.isFill(p)) return FillLine.refusal(records, p)
         if (p.engine != "stamp" && p.engine != ENGINE_WATERCOLOUR) return "the ${p.engine} engine is not replayed"
         if (p.engine == "stamp" && p.tip.source != "procedural" && p.tip.sampled == null) return "picture tips are not replayed"
         // Unibrush U5: a picture or dual tip replays from the line's own frozen pictures (exactly as prepareRecordedLine will).
@@ -4647,6 +4664,7 @@ class GlPaintEngine(
         require(storeOf(layerId)?.isMask == false) { "Recorded lines require a paint layer" }
         require(record.brushId == preset.id) { "A line must resolve its own frozen brush" }
         require(BrushValidate.validate(preset).isEmpty()) { "This frozen brush cannot be replayed" }
+        if (FillLine.isFill(preset)) return prepareFillLine(record, preset, onlyTiles)
         require(preset.engine == "stamp" || preset.engine == ENGINE_WATERCOLOUR) { "This line engine is not connected to GPU replay yet" }
         require(preset.engine != "stamp" || preset.tip.source == "procedural" ||
             (preset.tip.sampled?.let { tips.sampled?.matches(it) } == true)) {
@@ -4678,6 +4696,7 @@ class GlPaintEngine(
             hardness = replay.strokeHardness, minPx = preset.tip.minPx, sampled = replay.dabs.firstOrNull()?.sampled,
             dual = replay.dabs.firstOrNull()?.dual)
         val targets = LinkedHashMap<Long, Int>()
+        val pooledTargets = HashSet<Int>()   // the outputs taken from the RGBA8 pool (the rest came from glGenTextures)
         val physical = physicalContextEpoch
         // Free RGBA8 pool entries are intentionally available as fresh replay outputs.
         val borrowed = (protectedRecordedTextureHandles() - freeLayerTex.toSet()) +
@@ -4738,7 +4757,9 @@ class GlPaintEngine(
             GLES30.glBindVertexArray(tileVao)
             for ((key, source) in strokeTiles) {
                 if (onlyTiles != null && key !in onlyTiles) continue   // DRG-e: not needed by the caller; the scratch tile goes with the stroke
+                val pooled = freeLayerTex.isNotEmpty()
                 val output = newLayerTile()
+                if (pooled) pooledTargets.add(output)
                 check(output != 0) { "Could not allocate a recorded line tile" }
                 targets[key] = output
                 initializeTile(output, null, false)
@@ -4756,8 +4777,11 @@ class GlPaintEngine(
                 check(GLES30.glGetError() == GLES30.GL_NO_ERROR) { "Recorded line rendering failed" }
             }
             check(current()) { "Recorded replay lost its physical context" }
-            require(targets.values.all { it != 0 && it !in borrowed && it !in floatNames } &&
-                targets.values.distinct().size == targets.size) { "Recorded replay returned borrowed or aliased source names" }
+            val aliased = targets.values.all { it != 0 && it !in borrowed && it !in floatNames } &&
+                targets.values.distinct().size == targets.size
+            // DRG-e alias (Note 9 12-10): which name broke which condition, and who holds it now, said before the refusal.
+            if (!aliased) cc.joycreator.joybrush.androidkit.diag.TileIncidents.e(recordedAliasReport(targets, borrowed, pooledTargets))
+            require(aliased) { "Recorded replay returned borrowed or aliased source names" }
             val unit = RecordedLineUnit(preset.blend, targets.toMap(), physical)
             recordedWorkingTiles.register(physical, unit.tiles.values, size.toLong() * size * 4)
             succeeded = true
@@ -4800,6 +4824,44 @@ class GlPaintEngine(
                     if (cleanup !== original) try { original.addSuppressed(cleanup) } catch (_: Throwable) { }
                 }
             }
+        }
+    }
+
+    /**
+     * DRG-c: a fill line's unit. Its pixels are [FillLine.sources] (the fill's own coverage x colour x opacity over
+     * nothing, what a fill slab keeps), uploaded as they are; its operator is the brush's blend, as for any line.
+     * [onlyTiles] keeps just those tiles: any tile of a shape is exact on its own.
+     */
+    private fun prepareFillLine(record: StrokeRecord, preset: BrushPreset, onlyTiles: Set<Long>?): RecordedLineUnit {
+        require(preset.blend in FillLine.OPERATORS) { "This fill operator is not connected to line composition" }
+        val sources = FillLine.sources(record, preset, onlyTiles)
+        val physical = physicalContextEpoch
+        val borrowed = (protectedRecordedTextureHandles() - freeLayerTex.toSet()) +
+            recordedWorkingTiles.snapshot(physical).keys
+        val targets = LinkedHashMap<Long, Int>()
+        try {
+            GLES30.glBindBuffer(GLES30.GL_PIXEL_UNPACK_BUFFER, 0)
+            GLES30.glPixelStorei(GLES30.GL_UNPACK_ROW_LENGTH, 0)
+            GLES30.glPixelStorei(GLES30.GL_UNPACK_SKIP_ROWS, 0)
+            GLES30.glPixelStorei(GLES30.GL_UNPACK_SKIP_PIXELS, 0)
+            for ((key, bytes) in sources) {
+                val output = newLayerTile()
+                check(output != 0) { "Could not allocate a recorded line tile" }
+                targets[key] = output
+                uploadTile(output, bytes)
+            }
+            check(GLES30.glGetError() == GLES30.GL_NO_ERROR) { "Recorded fill line upload failed" }
+            require(targets.values.all { it !in borrowed && it !in floatNames } &&
+                targets.values.distinct().size == targets.size) { "Recorded replay returned borrowed or aliased source names" }
+            val unit = RecordedLineUnit(preset.blend, targets.toMap(), physical)
+            recordedWorkingTiles.register(physical, unit.tiles.values, size.toLong() * size * 4)
+            return unit
+        } catch (failure: Throwable) {
+            targets.values.filter { it != 0 && it !in borrowed }.distinct().forEach {
+                try { GLES30.glDeleteTextures(1, intArrayOf(it), 0); recordedWorkingTiles.forget(physical, it) }
+                catch (cleanup: Throwable) { if (cleanup !== failure) try { failure.addSuppressed(cleanup) } catch (_: Throwable) { } }
+            }
+            throw failure
         }
     }
 
@@ -5635,6 +5697,55 @@ class GlPaintEngine(
         remove(0)
     }
 
+    /**
+     * DRG-e alias diagnostic: every replay output that broke [prepareRecordedLine]'s ownership check, with the conditions it
+     * broke ([borrowed] was taken before the replay's setup), where it came from (the RGBA8 pool or glGenTextures), and every
+     * owner list that holds it NOW (none = it was let go after [borrowed] was taken). Reads only; never throws.
+     */
+    private fun recordedAliasReport(targets: Map<Long, Int>, borrowed: Set<Int>, pooled: Set<Int>): String = try {
+        val counts = targets.values.groupingBy { it }.eachCount()
+        val bad = targets.entries.filter { (_, t) -> t == 0 || t in borrowed || t in floatNames || (counts[t] ?: 0) > 1 }
+        val lines = bad.take(8).map { (key, t) ->
+            val broke = buildList {
+                if (t == 0) add("zero")
+                if (t in borrowed) add("borrowed at start")
+                if (t in floatNames) add("float")
+                if ((counts[t] ?: 0) > 1) add("twice among outputs")
+            }
+            val owners = buildList {
+                for (layer in layers.values) {
+                    if (t in layer.ownedTextures()) add("layer ${layer.id}")
+                    if (layer.visibleProjection?.values?.contains(t) == true) add("projection ${layer.id}")
+                    layer.mask?.let { m -> if (t in m.ownedTextures() || m.visibleProjection?.values?.contains(t) == true) add("mask ${layer.id}") }
+                }
+                if (t in strokeTiles.values) add("strokeTiles")
+                if (t in stampColors.heldTextureHandles()) add("stampColors")
+                if (t in sampledMasks.heldTextureHandles() || t in dualMasks.heldTextureHandles()) add("tip masks")
+                if (mediaStroke?.any { it.before == t || it.after == t } == true) add("mediaStroke")
+                if (t in undo.heldTextures()) add("undo")
+                if (t in recordedScene?.heldCacheTextures().orEmpty()) add("recordedScene cache")
+                if (t in freeLayerTex) add("freeLayerTex"); if (t in freeStrokeTex) add("freeStrokeTex")
+                if (t in freeSmudgeTex) add("freeSmudgeTex"); if (t in freeFloatTex) add("freeFloatTex")
+                if (t in floatNames) add("floatNames")
+                if (t == clearTex || t == whiteTex || t == thumbTex) add("fixed")
+                if (t == lookTexture || t == surfaceTexture || t == fluidTexture || t in agreedLook.values) add("paper look")
+                if (t == compositor.target || t == compositor.backdrop || t == boardCompositor.target || t == boardCompositor.backdrop) add("compositor")
+                if (t in grains.heldTextureHandles()) add("grains")
+                if (t in boardPreview.heldTextureHandles()) add("boardPreview")
+                if (t in paperBackground.heldTextureHandles()) add("paperBackground")
+                if (t in wcPass?.heldTextureHandles().orEmpty() || t in wcLineRenderer?.heldTextureHandles().orEmpty()) add("watercolour")
+                if (t == look.tipGrainTex || t == look.paperGrainTex || t == look.fluidTexture) add("stroke look")
+                if (t in recordedWorkingTiles.snapshot(physicalContextEpoch)) add("recordedWorkingTiles")
+                if (t in deadTextures) add("deadTextures")
+            }
+            "tile $key -> texture $t (${if (t in pooled) "pool" else "glGen"}): broke ${broke.joinToString()}; held now by " +
+                (owners.joinToString().ifEmpty { "nobody" }) + "; glIsTexture=${GLES30.glIsTexture(t)}"
+        }
+        "Recorded replay aliased ${bad.size} of ${targets.size} outputs (${pooled.size} from the pool): " + lines.joinToString(" | ")
+    } catch (failure: Throwable) {
+        "Recorded replay aliased its outputs; the report failed: ${failure.javaClass.simpleName}: ${failure.message}"
+    }
+
     /** Borrowed identities plus detached contents; inspection never transfers or releases names. */
     internal class PlainPromotionInventory internal constructor(
         val physical: Map<Pair<String, String?>, NativeBaseTransferProof.Physical>,
@@ -6098,7 +6209,12 @@ class GlPaintEngine(
                 var admittedKeys: Set<Long>? = null
                 val rendered = if (record.capturedPhysicalSource == null) {
                     var admittedReplay: InkReplay.Replayed? = null
-                    if (capturedWorkingTileBudgetBytes != null) {
+                    if (capturedWorkingTileBudgetBytes != null && FillLine.isFill(preset)) {
+                        // DRG-c: a fill has no dabs to admit; its tiles are its shape's.
+                        val keys = FillLine.sources(record, preset).keys
+                        admittedKeys = keys
+                        admitPeak(RecordedWorkingTilePlan.replay(keys.size, tileSize = size))
+                    } else if (capturedWorkingTileBudgetBytes != null) {
                         val footprint = RecordedReplayTilePlan.Accumulator(replayTileLimit(capturedWorkingTileBudgetBytes), size)
                         admittedReplay = InkReplay.replayAdmitted(record, preset, tips.sampled, tips.dual, footprint::add)
                         val keys = footprint.snapshot()

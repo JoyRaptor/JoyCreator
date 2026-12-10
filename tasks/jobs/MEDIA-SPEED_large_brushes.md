@@ -257,3 +257,9 @@ every step. 10-20x needs fewer cells, lighter numbers or fewer steps, and each o
 - The tail copy (4-5 ms on every frame with one water step) could become a swap of the paint halves; about 70 uses of
   `state[0]` in `MediaLayerEngine` would follow it. Worth up to about 7 %.
 Bench scripts and logs: the orchestrator's notes folder, `media-speed-bench/` and `media-speed-2-20261205.md`.
+
+## 2026-12-10 MED-d: the 1.3 s first wash happens on the first two starts after an install (Note 9 queue 118)
+Cold starts (force-stop, no reinstall between), Wash 256 px at 1.5 s: after install **1314 ms**, again **1286 ms**, third
+**100 ms**; Oil then Wash **72 ms**, again **34 ms**. So the leftover wait is the shader compile before the phone's own shader
+cache holds the sheet's programs (it took two starts to fill), not every session. Left in MED-d: those first starts after each
+update (an app-owned program-binary cache, or compiling the sheet's programs on a second GL context).

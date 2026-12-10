@@ -1939,6 +1939,14 @@ public class ProjectStorage {
                 // A bend that cannot serialize costs the bend, never the clip.
             }
         }
+        // P010 stage 2: a video PiP's pin rig ("puppet"), the picture overlay's own codec and
+        // omit-empty rule (null for a rig with no pins), so an unrigged clip adds no byte.
+        try {
+            JsonObject pj = com.fadcam.ui.faditor.puppet.PuppetRigJson.toJson(clip.getPuppet());
+            if (pj != null) clipJson.add("puppet", pj);
+        } catch (Exception ignored) {
+            // A rig that cannot serialize costs the rig, never the clip.
+        }
         // Per-object FX (M7). Additive: written only when the clip actually has effects, so
         // every clip authored before them stays byte-identical.
         if (clip.hasActiveFx() || (clip.getFx() != null && !clip.getFx().isEmpty())) {
@@ -2487,6 +2495,19 @@ public class ProjectStorage {
                 // Tolerant: lose the bend, keep the clip.
             }
         }
+        // P010 stage 2: the pin rig, same tolerance (lose the rig, keep the clip).
+        if (hasValue(clipObj, "puppet")) {
+            try {
+                if (clipObj.get("puppet").isJsonObject()) {
+                    com.fadcam.ui.faditor.puppet.PuppetRig pr =
+                            com.fadcam.ui.faditor.puppet.PuppetRigJson.fromJson(
+                                    clipObj.getAsJsonObject("puppet"));
+                    if (pr != null) clip.setPuppet(pr);
+                }
+            } catch (Exception ignored) {
+                // Tolerant: lose the rig, keep the clip.
+            }
+        }
         // ── Floating overlay-video fields (M-COMP-2) — absent on master clips. ──
         if (hasValue(clipObj, "overlayAudioEnabled")) {
             clip.setOverlayAudioEnabled(clipObj.get("overlayAudioEnabled").getAsBoolean());
@@ -2888,6 +2909,21 @@ public class ProjectStorage {
                     acJson.addProperty("bakedFromUri", ac.getBakedFromUri());
                     acJson.addProperty("bakedFromFile", ac.getBakedFromFile());
                 }
+                // AUD-1 (E1): channel choice and pan keys; omitted when Both / flat.
+                if (ac.getChannelMode() != com.fadcam.ui.faditor.model.PanShape.BOTH) acJson.addProperty("channelMode", ac.getChannelMode());
+                if (ac.hasPanKeys()) {
+                    JsonArray pk = new JsonArray();
+                    for (java.util.Map.Entry<Long, Float> e : ac.getPanKeys().entrySet()) {
+                        JsonArray one = new JsonArray();
+                        one.add(e.getKey());
+                        one.add(e.getValue());
+                        pk.add(one);
+                    }
+                    acJson.add("panKeys", pk);
+                }
+                // AUD-1 clean-up card: a parked (switched Off) processed file and its name; omit-at-null.
+                if (ac.getParkedBakeFile() != null) acJson.addProperty("parkedBakeFile", ac.getParkedBakeFile());
+                if (ac.getBakeKind() != null) acJson.addProperty("bakeKind", ac.getBakeKind());
                 // Serialize transcripts + caption settings
                 if (ac.hasTranscript()) {
                     JsonArray versionsArr = new JsonArray();
@@ -3900,6 +3936,21 @@ public class ProjectStorage {
                                     hasValue(acObj, "bakedFromFile")
                                             ? acObj.get("bakedFromFile").getAsString() : null);
                         }
+                        if (hasValue(acObj, "parkedBakeFile")) ac.setParkedBakeFile(acObj.get("parkedBakeFile").getAsString());
+                        if (hasValue(acObj, "channelMode")) ac.setChannelMode(acObj.get("channelMode").getAsInt());
+                        if (hasValue(acObj, "panKeys")) {
+                            try {
+                                java.util.Map<Long, Float> pk = new java.util.TreeMap<>();
+                                for (JsonElement el : acObj.getAsJsonArray("panKeys")) {
+                                    JsonArray one = el.getAsJsonArray();
+                                    pk.put(one.get(0).getAsLong(), one.get(1).getAsFloat());
+                                }
+                                ac.setPanKeys(pk);
+                            } catch (RuntimeException badKeys) {
+                                com.fadcam.FLog.w(TAG, "panKeys unreadable; pan stays flat", badKeys);
+                            }
+                        }
+                        if (hasValue(acObj, "bakeKind")) ac.setBakeKind(acObj.get("bakeKind").getAsString());
                         if (hasValue(acObj, "waveform")) {
                             JsonArray wfArr = acObj.getAsJsonArray("waveform");
                             int[] waveform = new int[wfArr.size()];

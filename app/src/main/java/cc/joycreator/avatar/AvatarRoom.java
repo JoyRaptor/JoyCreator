@@ -6,6 +6,13 @@ import android.os.Looper;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import cc.joycreator.avatar.file.CharacterStore;
+import cc.joycreator.avatar.perform.JoybotReach;
+
+import com.fadcam.joyfolder.android.JoyFolderHome;
+
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -22,6 +29,13 @@ public final class AvatarRoom {
     /** What Joybot is told when it cannot do the thing (words for the person, not an error code). */
     public static final class Refused extends Exception {
         public Refused(String why) {
+            super(why);
+        }
+    }
+
+    /** Thrown on the room's thread by a joybot* method that refuses: its words reach Joybot as they are. */
+    static final class No extends RuntimeException {
+        No(String why) {
             super(why);
         }
     }
@@ -78,6 +92,128 @@ public final class AvatarRoom {
         }
     }
 
+    // ── BOT4-f: characters, poses, the head, the mic ──
+
+    /** One character Joybot can open: built-in (its asset) or the person's own (its folder entry). */
+    private static final class Choice {
+        final String name;
+        final String asset;
+        final CharacterStore.Entry entry;
+
+        Choice(String name, String asset, CharacterStore.Entry entry) {
+            this.name = name;
+            this.asset = asset;
+            this.entry = entry;
+        }
+    }
+
+    /** The built-ins, then the person's own (read on the folder's thread, never on the main one). */
+    private static List<Choice> choices() throws Refused {
+        String[][] built = onUi(AvatarRoomActivity::joybotBuiltIns);
+        List<Choice> out = new ArrayList<>();
+        for (String[] b : built) out.add(new Choice(b[0], b[1], null));
+        AvatarRoomActivity a = AvatarRoomActivity.current();
+        if (a == null) throw new Refused("The Avatar Studio room isn't open (open_room avatar opens it).");
+        final android.content.Context app = a.getApplicationContext();
+        List<CharacterStore.Entry> mine;
+        if (Looper.myLooper() == Looper.getMainLooper()) mine = new ArrayList<>();      // (never wait for the folder on the main thread)
+        else {
+            try {
+                mine = JoyFolderHome.io().submit(() -> CharacterStore.list(app)).get(20, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new Refused("Interrupted.");
+            } catch (Exception e) {
+                throw new Refused("The Joy Creator folder could not be read just now; try again in a moment.");
+            }
+        }
+        for (CharacterStore.Entry e : mine) out.add(new Choice(e.name, null, e));
+        return out;
+    }
+
+    private static boolean onStage(Choice c, String name, String path) {
+        return c.entry != null ? c.entry.path.equals(path) : path == null && c.name.equals(name);
+    }
+
+    /** The characters in words: the built-in ones, the person's own, and which one is on the stage. */
+    @NonNull
+    public static String characters() throws Refused {
+        List<Choice> all = choices();
+        String name = onUi(AvatarRoomActivity::characterName), path = onUi(AvatarRoomActivity::joybotPath);
+        StringBuilder built = new StringBuilder(), mine = new StringBuilder();
+        String here = null;
+        for (Choice c : all) {
+            StringBuilder to = c.entry == null ? built : mine;
+            to.append(to.length() == 0 ? "" : ", ").append(c.name);
+            if (here == null && onStage(c, name, path)) here = c.name + (c.entry == null ? " (built-in)" : " (yours)");
+        }
+        return "Built in: " + built + ". Yours in the Joy Creator folder: " + (mine.length() == 0 ? "none yet" : mine) + ". On the stage: "
+                + (here != null ? here : name + (path == null ? " (not saved yet)" : "")) + ".";
+    }
+
+    /** Opens a character by name as the Menu does (the one on the stage is saved first); a sentence for what opened. */
+    @NonNull
+    public static String open(@NonNull String asked) throws Refused {
+        List<Choice> all = choices();
+        List<String> names = new ArrayList<>();
+        List<Boolean> builtIn = new ArrayList<>();
+        for (Choice c : all) {
+            names.add(c.name);
+            builtIn.add(c.entry == null);
+        }
+        JoybotReach.Pick p = JoybotReach.pickCharacter(asked, names, builtIn);
+        if (p.index < 0) {
+            if (p.several) throw new Refused("More than one character fits " + asked + ": " + JoybotReach.orList(p.close) + ". Which one? (say built-in or my to choose)");
+            throw new Refused("No character called " + asked + "." + (p.close.isEmpty() ? " avatar_characters lists them." : " Did you mean " + JoybotReach.orList(p.close) + "?"));
+        }
+        final Choice c = all.get(p.index);
+        onUi(a -> {
+            if (c.entry == null) a.openBuiltIn(c.asset);
+            else a.openFromFolder(c.entry);
+            return Boolean.TRUE;
+        });
+        if (c.entry != null) {                                  // the folder's copy opens on the folder's thread: wait until it is on the stage
+            long end = android.os.SystemClock.uptimeMillis() + 15_000;
+            while (!c.entry.path.equals(onUi(AvatarRoomActivity::joybotPath))) {
+                if (android.os.SystemClock.uptimeMillis() > end || Looper.myLooper() == Looper.getMainLooper())
+                    throw new Refused(c.name + " did not open (the Joy Creator folder may not be reachable).");
+                android.os.SystemClock.sleep(100);
+            }
+        }
+        return "Opened " + c.name + (c.entry == null ? " (built-in)." : " from the Joy Creator folder.");
+    }
+
+    /** Presses a pose by name (a stance, button, colour set, quick move or mood) the way its button does; Motion or Perform only. */
+    @NonNull
+    public static String pose(@NonNull String asked) throws Refused {
+        List<JoybotReach.Pose> poses = onUi(AvatarRoomActivity::joybotPoses);
+        JoybotReach.Pick p = JoybotReach.pickPose(asked, poses);
+        if (p.index < 0) {
+            if (p.several) throw new Refused("More than one pose fits " + asked + ": " + JoybotReach.orList(p.close) + ". Which one?");
+            throw new Refused("This character has no pose called " + asked + "." + (p.close.isEmpty() ? " avatar_describe lists its poses." : " Did you mean " + JoybotReach.orList(p.close) + "?"));
+        }
+        final JoybotReach.Pose chosen = poses.get(p.index);
+        return onUi(a -> a.joybotPress(chosen));
+    }
+
+    /** Holds the head turned (left, right, up, down, two of those, or back to the centre); Motion or Perform only. */
+    @NonNull
+    public static String head(@NonNull String words) throws Refused {
+        final double[] xy = JoybotReach.turn(words);
+        if (xy == null) throw new Refused("The head turns left, right, up, down (or two of those, like up and left) or back to the centre.");
+        onUi(a -> {
+            a.joybotHead(xy[0], xy[1]);
+            return Boolean.TRUE;
+        });
+        return xy[0] == 0 && xy[1] == 0 ? "The head is back in the centre." : "Holding the head turned " + JoybotReach.turnWords(xy) + ".";
+    }
+
+    /** Mic lip-sync on or off; refuses in words outside Motion and Perform, or before the person has allowed the microphone. */
+    @NonNull
+    public static String mic(boolean on) throws Refused {
+        return onUi(a -> a.joybotMic(on));
+    }
+
     private static <T> T onUi(@NonNull Function<AvatarRoomActivity, T> job) throws Refused {
         AvatarRoomActivity a = AvatarRoomActivity.current();
         if (a == null || a.isFinishing()) throw new Refused("The Avatar Studio room isn't open (open_room avatar opens it).");
@@ -103,6 +239,7 @@ public final class AvatarRoom {
                 throw new Refused("Interrupted.");
             }
         }
+        if (err.get() instanceof No) throw new Refused(err.get().getMessage());
         if (err.get() != null) throw new Refused("That didn't work: " + err.get().getMessage());
         return out.get();
     }

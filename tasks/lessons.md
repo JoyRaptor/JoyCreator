@@ -1391,3 +1391,5 @@ When the owner asks to conserve review credits, keep concurrency small, checkpoi
 - Library checks need no screen dump: `am start -n com.fadcam.beta/com.fadcam.ui.RoomDoorActivity -e room library --ez all true -e q <words> --ez sheet true`
   shows every kind (the remembered chip is ignored), fills the search, opens the first match's sheet, and logs `LibraryDoor: shown N: names [pinned]`
   and `LibraryDoor: row <words> at x,y` for each sheet row: tap those coordinates (emulator library_door 9/9, 12-10).
+
+- 2026-12-10 (Joybot lane): a harness "pass" is its EXIT CODE, never a grep of its output: I filtered run-lane.sh to its assertion lines, missed LaneShipTest's NPE, and reported green twice. Run `cmd > log; echo exit=$?` and read the tail. Studio code (StudioLayerOrder, ExportService) must never reach a Joybot view class: Studio's JVM harnesses compile app sources with a stub Context (null preferences). Wait for the cloud run you started before landing.

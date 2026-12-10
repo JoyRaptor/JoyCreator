@@ -4,8 +4,10 @@ package com.fadcam.vislab.gl;
  * Which sprite frame one particle shows, worked out from its age alone (no per-particle state), so
  * a seek or an export lands on the same frame as playback. Three ways to play (loop, ping-pong,
  * random start frame), either at the sheet's frame rate or tied to the particle's life (the whole
- * sheet plays once from birth to death, a ping-pong goes there and back). The same maths is meant
- * to be ported to the particle shader, one atlas, no per-particle texture switch.
+ * sheet plays once from birth to death, a ping-pong goes there and back). The same maths runs in
+ * the particle shader ({@code particles.vert}, sprFrame, Look = Sprite): one atlas, no
+ * per-particle texture switch. Change one, change both; ParticleSpriteTest checks a GLSL-style
+ * float copy of it against this.
  * Pure Java: the JVM harness tests it.
  */
 public final class ParticleSpriteFrames {
@@ -43,6 +45,50 @@ public final class ParticleSpriteFrames {
             step += Math.min(n - 1, (int) Math.floor(s * n));
         }
         return SpriteClock.wrap(step, n, mode == PINGPONG);
+    }
+
+    // ------------------------------------------------------------------ the shader's side
+    // particles.vert (PSPRITE) runs frame() per particle; these pack what it needs into uniforms.
+
+    /** The Particles layer's Look value that draws the sprite sheet (types.json "look"). */
+    public static final int SPRITE_LOOK = 9;
+    /** Play-order entries the shader holds (uSprOrder, 32 vec4). */
+    public static final int MAX_ORDER = 128;
+
+    /** True when a Particles layer's Look knob picks the sprite sheet. */
+    public static boolean isSpriteLook(float look) {
+        return Math.round(look) == SPRITE_LOOK;
+    }
+
+    /**
+     * The play order as the shader holds it: {@code order} as is when it fits, else MAX_ORDER
+     * evenly spaced picks from it (see {@link #packedFps}, which keeps the loop's length).
+     *
+     * @param out MAX_ORDER floats, grid slots
+     * @return entries used, 1..MAX_ORDER (0 when {@code order} is empty)
+     */
+    public static int packOrder(int[] order, float[] out) {
+        int len = order.length;
+        if (len == 0) return 0;
+        int n = Math.min(len, MAX_ORDER);
+        for (int i = 0; i < n; i++) out[i] = order[len <= MAX_ORDER ? i : (int) ((long) i * len / MAX_ORDER)];
+        return n;
+    }
+
+    /**
+     * Frames a second for the packed order: the knob's when set (above 0), else the sheet's;
+     * slowed by the packing when a long order was thinned, so a loop lasts as long as the sheet's.
+     */
+    public static float packedFps(int orderLength, float sheetFps, float knobFps) {
+        float fps = knobFps > 0f ? knobFps : sheetFps;
+        if (orderLength > MAX_ORDER) fps *= (float) MAX_ORDER / orderLength;
+        return fps;
+    }
+
+    /** The Play knob's mode; a clip made to play back and forth turns a plain loop into one. */
+    public static int mode(int knob, boolean sheetPingpong) {
+        int m = knob < LOOP || knob > RANDOM_START ? LOOP : knob;
+        return m == LOOP && sheetPingpong ? PINGPONG : m;
     }
 
     private static int clamp(int i, int n) {

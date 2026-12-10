@@ -202,6 +202,7 @@ public final class PackOpenActivity extends Activity {
             case "text-look": return c.getResources().getQuantityString(R.plurals.textlab_pack_count_text_look, n, n);
             case "vis-look": return c.getResources().getQuantityString(R.plurals.textlab_pack_count_vis_look, n, n);
             case "vis-part": return c.getResources().getQuantityString(R.plurals.textlab_pack_count_vis_part, n, n);
+            case "vis-element": return c.getResources().getQuantityString(R.plurals.vl_pack_count_element, n, n);
             case "brush": return c.getResources().getQuantityString(R.plurals.textlab_pack_count_brush, n, n);
             case "paper": return c.getResources().getQuantityString(R.plurals.textlab_pack_count_paper, n, n);
             case "palette": return c.getResources().getQuantityString(R.plurals.textlab_pack_count_palette, n, n);

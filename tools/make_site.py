@@ -141,6 +141,15 @@ def build_md_page(src, dest):
     return dest
 
 
+def build_spritelab_app(dest):
+    """The desktop SpriteLab (tools/spritelab/SpriteLab.html), one file, published as it is except that its
+    web-font links are dropped: the site loads nothing from outside, and the page looks finished without the font."""
+    text = (ROOT / "tools" / "spritelab" / "SpriteLab.html").read_text(encoding="utf-8")
+    text = re.sub(r'<link[^>]*fonts\.(?:googleapis|gstatic)\.com[^>]*>[ \t]*\r?\n?', "", text)
+    (DOCS / dest).write_text(text, encoding="utf-8", newline="\n")
+    return dest
+
+
 def main():
     DOCS.mkdir(exist_ok=True)
     (DOCS / ".nojekyll").write_text("", encoding="utf-8")
@@ -154,6 +163,10 @@ def main():
     (DOCS / "contact.html").write_text(page("Contact | Joy Creator", sp.CONTACT, True),
                                        encoding="utf-8", newline="\n")
     built.append("contact.html")
+    (DOCS / "spritelab-web.html").write_text(page("SpriteLab on the web | Joy Creator", sp.SPRITELAB_WEB, False),
+                                             encoding="utf-8", newline="\n")
+    built.append("spritelab-web.html")
+    built.append(build_spritelab_app("spritelab-app.html"))
     built.append(build_md_page("PRIVACY.md", "privacy.html"))
     built.append(build_md_page("tasks/SHOW2_tester_invite.md", "testers.html"))
     built.append(build_md_page("TRADEMARK.md", "trademark.html"))

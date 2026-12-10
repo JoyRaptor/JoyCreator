@@ -75,6 +75,12 @@ public final class LookValidator {
                 JsonElement te = L.get("type");
                 VisType t = types.type(te != null && te.isJsonPrimitive() ? te.getAsString() : null);
                 if (t == null) {
+                    String pack = com.fadcam.vislab.packs.ElementIds.packSlugOf(te != null && te.isJsonPrimitive() ? te.getAsString() : null);
+                    if (pack != null) {
+                        w.add("A layer needs an element from the pack \"" + pack
+                                + "\", which is off or not installed; that layer is kept in the look but not shown.");
+                        continue;
+                    }
                     w.add("This Joy Creator has no layer type called \"" + (te == null ? "?" : te.getAsString())
                             + "\"; that layer is kept in the look but not shown.");
                     continue;

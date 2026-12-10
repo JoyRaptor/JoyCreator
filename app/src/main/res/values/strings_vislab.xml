@@ -222,4 +222,22 @@
     <string name="vl_ov_notif_off">Turn off</string>
     <string name="vl_room_place_beside">Drawer beside the picture (off: along the bottom)</string>
     <string name="vl_room_place_column">Tall column: the looks sit under the picture only</string>
+    <!-- W1-P038: elements from Joy packs in "+ Add a layer" (room/PackElementShelf) -->
+    <string name="vl_pack_el_section">%1$s · elements</string>
+    <string name="vl_pack_el_turn_on">Turn on</string>
+    <string name="vl_pack_el_turn_on_tip">Test %1$s from the pack %2$s on this phone, then turn it on</string>
+    <string name="vl_pack_el_testing">Testing…</string>
+    <string name="vl_pack_el_testing_tip">Testing this element on this phone</string>
+    <string name="vl_pack_el_on_tip">%1$s is on. Tap to turn it off</string>
+    <string name="vl_pack_el_add_tip">Add %1$s from the pack %2$s</string>
+    <string name="vl_pack_el_off_tip">%1$s from the pack %2$s is off. Tap to test it and turn it on</string>
+    <string name="vl_pack_el_failed">%1$s did not pass its test, so it stays off.</string>
+    <string name="vl_pack_el_failed_slow">%1$s is too slow for this phone, so it stays off.</string>
+    <string name="vl_pack_el_needs_off">This layer needs %1$s from the pack %2$s. Turn it on under + Add a layer to show it.</string>
+    <string name="vl_pack_el_needs_missing">This layer needs %1$s from the pack %2$s, which is not installed. The layer is kept in the look.</string>
+    <string name="vl_pack_el_needs_short">Needs the pack %1$s</string>
+    <plurals name="vl_pack_count_element">
+        <item quantity="one">%d VisLab element (off until you turn it on)</item>
+        <item quantity="other">%d VisLab elements (off until you turn them on)</item>
+    </plurals>
 </resources>

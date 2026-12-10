@@ -161,6 +161,27 @@
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:exported="false" />
 
+        <!-- W1-P032 Quick sketch from the lock screen. Shows over the lock screen but never asks it to go away, so the
+             phone stays locked. Only the alias below answers Android's "new note" request, and it is off until the person
+             turns "Quick sketch from the lock screen" on in JoyBrush's settings. No permission is needed. -->
+        <activity android:name="cc.joycreator.joybrush.android.quicksketch.QuickSketchActivity"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:exported="false" />
+        <activity-alias android:name="cc.joycreator.joybrush.android.quicksketch.QuickSketchNote"
+            android:targetActivity="cc.joycreator.joybrush.android.quicksketch.QuickSketchActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="Quick sketch">
+            <intent-filter>
+                <action android:name="android.intent.action.CREATE_NOTE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+
         <!-- VisLab: the visualiser room (VISLAB_20261016). Rotation is handled in place: the GL view resizes. -->
         <activity android:name="com.fadcam.vislab.room.VisLabActivity"
             android:theme="@style/Theme.FadCam.FaditorEditor"

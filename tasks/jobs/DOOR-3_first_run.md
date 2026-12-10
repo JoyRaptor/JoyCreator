@@ -25,3 +25,15 @@ A stranger's first two minutes. Today the intro still carries FadCam's shape: pe
 - [ ] S5 from the owner (the intro text).
 - [ ] Design together with DOOR-2 (same records, same picks page).
 - [ ] Build, phone-verify on a fresh install (on the Note 9 as a second app ID, never by clearing data).
+
+## 2026-12-09 DR3-b / DR3-c: fresh-install pass on the cloud emulator (branch claude/firstrun-20261209)
+- Script: `tools/cloud/emulator/scripts/first_run_walk.sh` (intro pages, folder step with a real folder pick, lobby, Settings > What's new).
+  Run: `powershell -File tools/cloud-build.ps1 emulator claude/firstrun-20261209 first_run_walk both`.
+- Before run 48412172120 (shots `build\cloud\emulator-48412172120\`). Found: intro page 2 had three left edges (rows 55px, card 4px, button 32px);
+  "Add it now" was a purple gradient pill and the handshake a hard-coded teal; welcome hairline said 1 of 3 on a 2-page intro;
+  folder-step buttons were content-wide and left-hung; What's New footer named a "Show Intro" toggle that Settings calls "Show the intro";
+  the "Show the intro" row still promised a permissions guide the intro no longer has; primary intro buttons had no hover label.
+- Fixed in code (intro text itself untouched, owner owes S5): page 2 one left edge, zinc secondary pill, token cyan, hover labels, hairline 1/2,
+  full-width folder pills, the two stale strings. Permission steps and flow order unchanged.
+- Left as is: page 1 magenta glow (the design record's welcome glow), Joybot orb purple elsewhere, stock Android folder picker (system UI), English only.
+- DR3-b "What's New in the Joy Creator theme": `WhatsNewScreen` and `OnboardingActivity` already use `Theme.FadCam.JoyCreator` in the manifest; the audit's legacy-theme note was stale.

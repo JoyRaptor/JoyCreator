@@ -159,7 +159,7 @@
     <string name="settingshub_tips_names">tips, tricks, hints, help, how to, ideas, learn</string>
     <string name="settingshub_whats_new_names">changelog, release notes, updates, news, version</string>
     <string name="settingshub_show_intro">Show the intro</string>
-    <string name="settingshub_show_intro_desc">Welcome slides and the permissions guide, next time the app opens</string>
+    <string name="settingshub_show_intro_desc">The welcome slides, next time the app opens</string>
     <string name="settingshub_show_intro_names">intro, onboarding, tutorial, welcome, first run, permissions, slides</string>
     <string name="settingshub_update_check">Check for updates</string>
     <string name="settingshub_update_check_desc">Look for a new version each time the app opens</string>

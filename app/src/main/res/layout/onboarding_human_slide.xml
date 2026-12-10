@@ -34,7 +34,7 @@
             android:fontFamily="@font/materialicons"
             android:text="handshake"
             android:textSize="46sp"
-            android:textColor="#FF35F6BF"
+            android:textColor="@color/s_go"
             android:includeFontPadding="false"
             android:layout_gravity="center_horizontal"
             android:layout_marginBottom="16dp" />
@@ -198,8 +198,8 @@
                     android:padding="14dp"
                     android:layout_marginTop="18dp"
                     android:layout_marginBottom="6dp"
-                    android:layout_marginStart="2dp"
-                    android:layout_marginEnd="2dp">
+                    android:layout_marginStart="@dimen/onboarding_nav_margin"
+                    android:layout_marginEnd="@dimen/onboarding_nav_margin">
 
                     <TextView
                         android:layout_width="match_parent"
@@ -235,7 +235,7 @@
                             android:textColor="@color/s_ink"
                             android:textSize="12sp"
                             android:textStyle="bold"
-                            android:background="@drawable/joybot_orb_pill" />
+                            android:background="@drawable/intro_secondary_pill" />
 
                         <TextView
                             android:id="@+id/intro_ai_later"

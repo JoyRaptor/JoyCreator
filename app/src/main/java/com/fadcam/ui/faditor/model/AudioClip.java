@@ -68,6 +68,10 @@ public class AudioClip implements AudioParams {
 
     /** Stereo pan (-1.0 = full left, 0.0 = center, +1.0 = full right). */
     private float pan = 0.0f;
+    /** AUD-1 (E1): channel choice ({@link PanShape}), Both by default. */
+    private int channelMode = PanShape.BOTH;
+    /** AUD-1 (E1): pan keys, clip-local ms to pan (-1..1). Empty = the flat {@link #pan}. */
+    private final java.util.TreeMap<Long, Float> panKeys = new java.util.TreeMap<>();
 
     /** Whether audio is muted. */
     private boolean muted = false;
@@ -142,6 +146,15 @@ public class AudioClip implements AudioParams {
     private String bakedFromUri;
     @Nullable
     private String bakedFromFile;
+    /**
+     * AUD-1 (B1 clean-up cards): a clean-up switched Off plays the original, and this keeps the
+     * processed file so On brings it straight back. Null when no clean-up is parked.
+     */
+    @Nullable
+    private String parkedBakeFile;
+    /** AUD-1: the name of the clean-up that made the processed copy (shown on its card), or null. */
+    @Nullable
+    private String bakeKind;
 
     // ── Transcripts (speech-to-text) ─────────────────────────────────
 
@@ -310,6 +323,8 @@ public class AudioClip implements AudioParams {
         // halves of a panned clip. Same field, second mechanism: pan was also missing from
         // ProjectStorage until 2026-08-24, so it was lost on save AND on split.
         this.pan = other.pan;
+        this.channelMode = other.channelMode;
+        this.panKeys.putAll(other.panKeys);
         this.muted = other.muted;
         this.voiceFxEnabled = other.voiceFxEnabled;
         // Audio effect cards travel with a split or duplicate, deep-copied so the halves
@@ -343,6 +358,8 @@ public class AudioClip implements AudioParams {
         for (long[] s : other.removedSpans) this.removedSpans.add(new long[]{s[0], s[1]});
         this.bakedFromUri = other.bakedFromUri;
         this.bakedFromFile = other.bakedFromFile;
+        this.parkedBakeFile = other.parkedBakeFile;
+        this.bakeKind = other.bakeKind;
     }
 
     // ── Getters ──────────────────────────────────────────────────────
@@ -364,6 +381,21 @@ public class AudioClip implements AudioParams {
     public float getVolumeLevel() { return volumeLevel; }
 
     public float getPan() { return pan; }
+
+    @Override public int getChannelMode() { return channelMode; }
+
+    @Override public void setChannelMode(int mode) { this.channelMode = PanShape.clampMode(mode); }
+
+    @NonNull
+    @Override public java.util.SortedMap<Long, Float> getPanKeys() { return java.util.Collections.unmodifiableSortedMap(panKeys); }
+
+    @Override public void setPanKeys(@NonNull java.util.Map<Long, Float> keys) {
+        panKeys.clear();
+        for (java.util.Map.Entry<Long, Float> e : keys.entrySet()) {
+            if (e.getKey() == null || e.getValue() == null) continue;
+            panKeys.put(Math.max(0L, e.getKey()), Math.max(-1f, Math.min(1f, e.getValue())));
+        }
+    }
 
     public void setPan(float pan) {
         this.pan = Math.max(-1f, Math.min(1f, pan));
@@ -877,6 +909,21 @@ public class AudioClip implements AudioParams {
     }
 
     public boolean isBakedSource() { return bakedFromUri != null; }
+
+    /** AUD-1: the processed file of a clean-up switched Off (the clip plays its original), or null. */
+    @Nullable
+    public String getParkedBakeFile() { return parkedBakeFile; }
+
+    public void setParkedBakeFile(@Nullable String path) { this.parkedBakeFile = path; }
+
+    /** AUD-1: which clean-up made the processed copy ("Studio Voice", "Reduce noise"...), or null. */
+    @Nullable
+    public String getBakeKind() { return bakeKind; }
+
+    public void setBakeKind(@Nullable String kind) { this.bakeKind = kind; }
+
+    /** AUD-1: a clean-up card belongs on this clip (playing its processed copy, or switched Off). */
+    public boolean hasCleanUpCard() { return bakedFromUri != null || parkedBakeFile != null; }
 
     // ── AudioParams interface implementation (A7 shared carrier) ───────
 

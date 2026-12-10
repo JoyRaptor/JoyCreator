@@ -68,6 +68,30 @@ public interface AudioParams {
     /** Set pan value (-1..1). */
     void setPan(float pan);
 
+    /** AUD-1 (E1): channel choice, a {@link PanShape} constant (Both by default). */
+    default int getChannelMode() { return PanShape.BOTH; }
+
+    default void setChannelMode(int mode) { }
+
+    /** AUD-1 (E1): pan keys on the clip's own clock (ms to pan), sorted; empty when pan is flat. */
+    @androidx.annotation.NonNull
+    default java.util.SortedMap<Long, Float> getPanKeys() { return new java.util.TreeMap<>(); }
+
+    default void setPanKeys(@androidx.annotation.NonNull java.util.Map<Long, Float> keys) { }
+
+    default boolean hasPanKeys() { return !getPanKeys().isEmpty(); }
+
+    /** The pan heard at a clip-local time: the keys when there are any, else the flat pan. */
+    default float panAtClipMs(long clipMs) {
+        java.util.SortedMap<Long, Float> k = getPanKeys();
+        if (k.isEmpty()) return getPan();
+        long[] t = new long[k.size()];
+        float[] p = new float[k.size()];
+        int i = 0;
+        for (java.util.Map.Entry<Long, Float> e : k.entrySet()) { t[i] = e.getKey(); p[i] = e.getValue(); i++; }
+        return PanShape.panAt(t, p, clipMs, getPan());
+    }
+
     /**
      * Per-clip opt-in to the REAL-TIME VOICE CHAIN (de-hum, low cut, gate, presence boost,
      * compressor, de-esser, limiter) that {@code AudioFxChainFactory} builds for preview AND

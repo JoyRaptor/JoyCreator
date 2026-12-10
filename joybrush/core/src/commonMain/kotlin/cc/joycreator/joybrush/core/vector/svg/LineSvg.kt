@@ -87,6 +87,8 @@ object LineSvg {
                     "stroke \"${record.id}\" varies its colour and needs image export; one SVG fill cannot preserve it"
                 brush!!.tip.dual != null || brush.tip.quad != null || brush.tip.profile != null || brush.tip.fade != null ->
                     "stroke \"${record.id}\" uses Unibrush shape or softness and needs image export; this SVG outline cannot preserve it"
+                brush.connect != null ->
+                    "stroke \"${record.id}\" draws connected lines and needs image export; one SVG outline cannot preserve them"
                 blendOf(brush.blend) == null ->
                     "stroke \"${record.id}\" uses blend \"${brush.blend}\", which this export cannot write as an SVG fill"
                 blendOf(brush.blend) == SvgWriter.Blend.ERASE ->

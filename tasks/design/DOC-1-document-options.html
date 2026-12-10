@@ -66,8 +66,8 @@ h2 .key { font-family: var(--mono); font-size: 12px; color: var(--faint); }
 <body>
 <main>
   <header>
-    <h1>One document, everywhere: your eight picks</h1>
-    <p class="lede">A plain <b>.md</b> or <b>.txt</b> file you can read off the screen beside the lens while recording, paint around on a JoyBrush board, and scroll on video in Studio. Before it is built, eight things need your call. Tap one choice in each row (row C takes several). The line at the bottom collects them; copy it and send it back. Every picture is phone size: 1 dot here is 1 dp on the phone.</p>
+    <h1>One document, everywhere: your six picks</h1>
+    <p class="lede">A plain <b>.md</b> or <b>.txt</b> file you can read off the screen beside the lens while recording, paint around on a JoyBrush board, and scroll on video in Studio. Before it is built, six things need your call (D and H are decided: a finger scrolls a document like a box inside a web page, and the prompter is for Camera mode only). Tap one choice in each row (row C takes several). The line at the bottom collects them; copy it and send it back. Every picture is phone size: 1 dot here is 1 dp on the phone.</p>
   </header>
 
   <section data-key="A">
@@ -104,15 +104,6 @@ h2 .key { font-family: var(--mono); font-size: 12px; color: var(--faint); }
     </div>
   </section>
 
-  <section data-key="D">
-    <h2><span class="key">D</span> JoyBrush with the tools hidden: a finger on a document board</h2>
-    <p class="q">Four fingers hide all the tools. Then a finger dragging over a document board does what?</p>
-    <div class="opts">
-      <button class="opt" data-pick="D1" aria-pressed="false"><div class="head"><span class="tag">D1</span><span class="name">Scrolls the document</span></div><svg class="phone" data-mock="jb" data-act="scroll"></svg><p>The words move inside the board; drag outside the board to move the page.</p></button>
-      <button class="opt" data-pick="D2" aria-pressed="false"><div class="head"><span class="tag">D2</span><span class="name">Always moves the page</span><span class="mark">as today</span></div><svg class="phone" data-mock="jb" data-act="pan"></svg><p>A finger moves the whole page as it does now; scroll the document with the tools showing.</p></button>
-    </div>
-  </section>
-
   <section data-key="E">
     <h2><span class="key">E</span> Tapping an animation board, the default</h2>
     <p class="q">With the tools hidden, a finger tap on an animation plays it. Each board can change this; which is the starting setting?</p>
@@ -140,21 +131,12 @@ h2 .key { font-family: var(--mono); font-size: 12px; color: var(--faint); }
     </div>
   </section>
 
-  <section data-key="H">
-    <h2><span class="key">H</span> Recording the screen with the prompter on</h2>
-    <p class="q">Camera recordings never contain the words. A screen recording would, because the words are on the screen.</p>
-    <div class="opts">
-      <button class="opt" data-pick="H1" aria-pressed="false"><div class="head"><span class="tag">H1</span><span class="name">Hide it automatically</span></div><svg class="phone" data-mock="screen" data-act="hide"></svg><p>Screen mode tucks the prompter away and says so in a small line.</p></button>
-      <button class="opt" data-pick="H2" aria-pressed="false"><div class="head"><span class="tag">H2</span><span class="name">Warn, then you choose</span></div><svg class="phone" data-mock="screen" data-act="warn"></svg><p>Before recording, a glass card asks: hide the words, or record them on purpose.</p></button>
-    </div>
-  </section>
-
   <p class="note">Nothing changes in the app until your picks are in. The engine, the Library side and the Studio object can be built first; Capture waits for the new camera screen to land.</p>
 </main>
 
 <div class="foot">
   <div class="row">
-    <span id="picks">DOC-1 picks: A? B? C? D? E? F? G? H?</span>
+    <span id="picks">DOC-1 picks: A? B? C? E? F? G?</span>
     <button id="copy" type="button">Copy picks</button>
   </div>
 </div>
@@ -381,7 +363,7 @@ h2 .key { font-family: var(--mono); font-size: 12px; color: var(--faint); }
   var MOCKS = { cap: cap, look: look, jb: jb, screen: screen };
   document.querySelectorAll('svg[data-mock]').forEach(function (s) { MOCKS[s.dataset.mock](s); });
 
-  var keys = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+  var keys = ['A', 'B', 'C', 'E', 'F', 'G'];
   var chosen = {};
   var line = document.getElementById('picks');
   function render() {

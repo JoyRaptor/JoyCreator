@@ -35,7 +35,7 @@ main = clip("pp-main-0000-4000-8000-000000000001", "project://main.mp4")
 pip = clip("pp-pip-0000-4000-8000-000000000002", "project://pip.mp4")
 key = lambda v: [{"t": 0, "v": v, "e": "LINEAR"}]
 pip.update({"layerId": "video", "overlayStartMs": 0,
-            "overlayTransform": {"x": key(0.5), "y": key(0.62), "scale": key(0.9), "rotation": key(0.0)}})
+            "overlayTransform": {"x": key(0.5), "y": key(0.80), "scale": key(0.7), "rotation": key(0.0)}})
 d = {"schemaVersion": 7, "id": "emu-pip-pins-0001", "name": "Pins on video", "createdAt": 1795889329454,
      "lastModified": 1795889706543,
      "timeline": {"clips": [main], "overlayClips": [pip], "rippleMode": "ripple", "audioClips": [], "textOverlays": []},
@@ -198,7 +198,7 @@ PY
     [ -n "$g" ] || return 0
     set -- $g
     echo "drawer grip at $1,$2 is over the PiP: dragging it up"
-    swipe "$1" "$2" "$1" 260 900; settle 2
+    swipe "$1" "$2" "$1" $((Y0 - 40)) 900; settle 2   # just clear of the PiP: a long fling up closes it
 }
 tap_text "Let taps pass through" >/dev/null 2>&1; settle 1
 tap_text "Pin tool" >/dev/null 2>&1; settle 1
@@ -216,7 +216,7 @@ tap_text "Let taps pass through" >/dev/null 2>&1; settle 1
 # ── drag the bottom pin: the frame must bend (and the Puppet drawer must still be up) ─────────
 tap_text "Grab tool" >/dev/null 2>&1; settle 1
 shrink_drawer
-DX=90; DY=160
+DX=90; DY=110
 swipe "$MX" "$MY" $((MX + DX)) $((MY + DY)) 1500; settle 3
 shot bent
 dump bent

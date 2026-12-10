@@ -72,10 +72,38 @@ $fillerSrc = Join-Path $root 'sweep\lobby-sweep.ps1'
 $lastFiller = (Get-Date).AddMinutes(-30)
 $offlineSince = $null
 $blockedFile = Join-Path $root "BLOCKED-$Slot.txt"
+# Owner rule (12-10): the runner connects ONLY this slot's own device. A device it has never seen before (the owner's own
+# phone showed up over mdns once) is never connected. known-<slot>.txt (outside the repo) holds the hardware serial of
+# this slot's device, learned while it was on adb; an mdns service is dialled only when its name contains that serial.
+function Save-Known {
+  if (-not (DeviceUp)) { return }
+  $s = Serial; if (-not $s) { return }
+  $hw = ((& $adb -s $s shell getprop ro.serialno 2>$null) -join '').Trim()
+  if ($hw -and $hw -match '^[A-Za-z0-9]+$') { $hw | Out-File (Join-Path $root "known-$Slot.txt") -Encoding ascii }
+}
+function Connect-Known {
+  $kf = Join-Path $root "known-$Slot.txt"
+  if (-not (Test-Path $kf)) { Log "no known device serial for $Slot yet; not connecting anything"; return }
+  $hw = (Get-Content $kf -Raw).Trim()
+  foreach ($l in (& $adb mdns services 2>$null | Select-String '_adb-tls-connect')) {
+    if ($l.Line -like "*$hw*") { & $adb connect (($l.Line -split '\s+')[-1]) *> $null }
+  }
+}
+# The adb server auto-connects wireless devices it has seen before, including the owner's own phone (model SM_N986U).
+# Every pass: drop its transport. Only `adb disconnect` is sent to it; nothing else ever touches it.
+function Drop-Forbidden {
+  foreach ($l in (& $adb devices -l 2>$null | Select-String 'model:SM_N986U')) {
+    $fs = ($l.ToString() -split '\s+')[0]
+    & $adb disconnect $fs *> $null
+    Log "owner's own phone showed up on adb: disconnected it (never used)"
+  }
+}
 function Update-Offline {
+  Drop-Forbidden
   # Device gone from adb (wireless debugging off, cable out...): note it after 5 minutes. The loop already leaves the
   # shared bucket alone while DeviceUp is false, so the other devices take those entries; own-queue entries just wait.
   if (DeviceUp) {
+    if (-not (Test-Path (Join-Path $root "known-$Slot.txt"))) { Save-Known }
     $script:offlineSince = $null
     if ((Test-Path $blockedFile) -and ((Get-Content $blockedFile -Raw) -match '^OFFLINE')) { Remove-Item $blockedFile -Force -ErrorAction SilentlyContinue }
     return
@@ -137,7 +165,7 @@ while (-not (Test-Path (Join-Path $root 'STOP'))) {
   if (-not (DeviceUp)) {
     Log "$Slot not on adb; trying reconnect, waiting"
     if ($Slot -eq 'note9') { & 'C:\Users\JoyRaptor\PhoneTools\Reconnect-Note9.ps1' -Quiet *> $null }
-    else { foreach ($l in (& $adb mdns services | Select-String '_adb-tls-connect')) { & $adb connect (($l.Line -split '\s+')[-1]) *> $null } }
+    else { Connect-Known }
     Start-Sleep -Seconds 120; continue
   }
   $who = (& $phone who 2>$null) -join ' '
@@ -183,7 +211,7 @@ while (-not (Test-Path (Join-Path $root 'STOP'))) {
   # YouTube...) kill the entry's whole process tree and fail it as "FAIL focus lost: <package>". Pickers, permission
   # dialogs, the share sheet, the installer and system UI count as the app's own.
   $watchOk = @('com.fadcam.beta','com.android.documentsui','com.google.android.documentsui','com.google.android.permissioncontroller','com.android.permissioncontroller','com.android.systemui','com.android.intentresolver','com.google.android.packageinstaller','com.android.packageinstaller','android','none')
-  $t0 = Get-Date; $armed = $false; $miss = 0; $focusLost = $null; $finished = $false
+  $t0 = Get-Date; $armed = $false; $miss = 0; $focusLost = $null; $finished = $false; $noted = $false
   while ($true) {
     if ($proc.WaitForExit(1500)) { $finished = $true; break }
     if (((Get-Date) - $t0).TotalMinutes -ge $timeoutMin) { break }
@@ -193,9 +221,9 @@ while (-not (Test-Path (Join-Path $root 'STOP'))) {
     elseif ($armed -or (((Get-Date) - $t0).TotalSeconds -gt 90)) {
       $miss++
       if ($miss -ge 4) {
-        $focusLost = $pkg
-        & taskkill /T /F /PID $proc.Id 2>&1 | Out-Null
-        break
+        # The adb shim and phone.ps1 now refuse every tap while another app is in front, so the watchdog only NOTES this
+        # (12-10: it failed 115-jbengine-connect after all its checks passed, because the entry went Home to finish).
+        if (-not $noted) { $noted = $true; Log "$base : $pkg in front for ${miss} checks (noted; taps are refused by the shim, entry keeps running)" }
       }
     }
   }

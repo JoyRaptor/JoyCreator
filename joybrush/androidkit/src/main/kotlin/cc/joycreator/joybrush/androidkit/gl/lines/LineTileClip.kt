@@ -32,12 +32,55 @@ internal object LineTileClip {
 
     /**
      * How many tiles a line reaching [reach] holds for a moment while it is drawn for [affected]: a clipped line makes the
-     * affected tiles and a ring as wide as its biggest dab around them; an unclipped one its whole reach.
+     * affected tiles and a ring [ringRadius] wide around them; an unclipped one its whole reach.
      */
     fun scratchTiles(reach: Set<Long>, affected: Set<Long>, p: BrushPreset, tileSize: Int): Int {
         if (!clips(p)) return reach.size
-        val ring = ring(affected, ceil(maxDiameter(p) / 2f / tileSize).toInt() + 1)
+        val ring = ring(affected, ringRadius(p, tileSize))
         return reach.count { it in ring }
+    }
+
+    /**
+     * Tiles past a wanted tile that a kept dab may still paint: its centre is up to one extent away, and its square
+     * reaches one more (TipMath.extent is at most about 1.2 diameters, so 2.5 diameters covers both), plus one tile.
+     */
+    fun ringRadius(p: BrushPreset, tileSize: Int): Int = ceil(maxDiameter(p) * 2.5f / tileSize).toInt() + 1
+
+    /** A line standing in an edit: the tiles it reaches and its brush. */
+    class Standing(val reach: Set<Long>, val brush: BrushPreset)
+
+    /**
+     * The affected tiles in batches, row by row, each as big as fits in [room] tiles: every standing line kept on the
+     * batch's tiles at once, plus the biggest drawing scratch of one of them (lines draw one at a time). A batch is drawn,
+     * composed and let go before the next, so a page-wide edit over many crossing lines holds one batch, not the page.
+     * null = not even one tile fits.
+     */
+    fun batches(affected: Set<Long>, lines: List<Standing>, room: Long, tileSize: Int): List<Set<Long>>? {
+        if (affected.isEmpty()) return emptyList()
+        val perKey = HashMap<Long, Int>()
+        for (l in lines) for (k in l.reach) if (k in affected) perKey[k] = (perKey[k] ?: 0) + 1
+        val clipped = lines.filter { clips(it.brush) }
+        val whole = lines.filterNot { clips(it.brush) }.maxOfOrNull { it.reach.size.toLong() } ?: 0L
+        val radius = clipped.maxOfOrNull { ringRadius(it.brush, tileSize) } ?: 0
+        val clippedReach = clipped.maxOfOrNull { it.reach.size.toLong() } ?: 0L
+        val out = ArrayList<Set<Long>>()
+        var batch = LinkedHashSet<Long>()
+        var kept = 0L
+        var ring = HashSet<Long>()
+        for (k in affected.sortedWith(compareBy({ Tiles.ty(it) }, { Tiles.tx(it) }))) {
+            val near = if (clipped.isEmpty()) emptyList() else ring(setOf(k), radius).toList()
+            fun need(keptNow: Long, ringNow: Set<Long>): Long {
+                val ringSize = ringNow.size + near.count { it !in ringNow }
+                return keptNow + (perKey[k] ?: 0) + maxOf(whole, minOf(clippedReach, ringSize.toLong()))
+            }
+            if (batch.isNotEmpty() && need(kept, ring) > room) {
+                out += batch; batch = LinkedHashSet(); kept = 0L; ring = HashSet()
+            }
+            if (need(kept, ring) > room) return null
+            batch += k; kept += perKey[k] ?: 0; ring.addAll(near)
+        }
+        if (batch.isNotEmpty()) out += batch
+        return out
     }
 
     /** The biggest dab [p] can make, in px: its size with every size curve at its top, plus jitter. A safe upper bound. */

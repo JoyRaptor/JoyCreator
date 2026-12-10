@@ -45,16 +45,45 @@ class LineTileClipTest {
         assertFalse(LineTileClip.clips(air.copy(engine = "watercolour")))
     }
 
-    @Test fun theScratchIsTheAffectedTilesAndARingAsWideAsTheBiggestDab() {
+    @Test fun theScratchIsTheAffectedTilesAndARingAsFarAsAKeptDabReaches() {
         val reach = (0 until 30).flatMap { x -> (0 until 25).map { y -> Tiles.key(x, y) } }.toSet()   // 750 tiles
         val affected = (10 until 14).flatMap { x -> (10 until 14).map { y -> Tiles.key(x, y) } }.toSet()   // 16
-        // 300 px: one tile of ring for the dab plus one of margin = an 8 x 8 block.
-        assertEquals(64, LineTileClip.scratchTiles(reach, affected, air, size))
+        // 300 px: 2.5 diameters is 750 px, three tiles, plus one = four tiles round the 4 x 4 block: 12 x 12.
+        assertEquals(4, LineTileClip.ringRadius(air, size))
+        assertEquals(144, LineTileClip.scratchTiles(reach, affected, air, size))
         assertEquals(750, LineTileClip.scratchTiles(reach, affected, air.copy(engine = "watercolour"), size))
-        // Size curves widen it: up to 4x pressure size is 1200 px, three tiles of ring and one of margin.
+        // Size curves widen it: up to 4x pressure size is 1200 px.
         val big = air.copy(size = Param(300f, listOf(InputCurve(BrushInput.pressure, listOf(listOf(0f, 1f), listOf(1f, 4f))))))
         assertEquals(1200f, LineTileClip.maxDiameter(big), 0.01f)
-        assertEquals(144, LineTileClip.scratchTiles(reach, affected, big, size))
+        assertEquals(13, LineTileClip.ringRadius(big, size))
+    }
+
+    private fun block(x0: Int, x1: Int, y0: Int, y1: Int) = (x0 until x1).flatMap { x -> (y0 until y1).map { y -> Tiles.key(x, y) } }.toSet()
+
+    @Test fun aPageOfCrossingLinesIsDrawnInBatchesThatEachFit() {
+        // The DRG-b case: a page of 17 x 12 tiles, with four page-wide washes standing on it. All at once is 816 unit tiles.
+        val page = block(0, 17, 0, 12)
+        val lines = List(4) { LineTileClip.Standing(page, air) }
+        val room = 300L
+        val batches = LineTileClip.batches(page, lines, room, size)!!
+        assertTrue(batches.size > 1)
+        assertEquals(page, batches.flatten().toSet())
+        assertEquals(page.size, batches.sumOf { it.size })   // each tile once
+        for (b in batches) {
+            val ringSize = LineTileClip.ring(b, LineTileClip.ringRadius(air, size)).count { it in page }
+            assertTrue("batch of ${b.size} needs ${4L * b.size + ringSize}", 4L * b.size + ringSize <= room)
+        }
+    }
+
+    @Test fun batchesFollowTheRowsAndRefuseOnlyWhenOneTileCannotFit() {
+        val page = block(0, 4, 0, 3)
+        assertEquals(listOf(page.sortedWith(compareBy({ Tiles.ty(it) }, { Tiles.tx(it) })).toSet()),
+            LineTileClip.batches(page, emptyList(), 100, size))
+        assertEquals(emptyList<Set<Long>>(), LineTileClip.batches(emptySet(), emptyList(), 0, size))
+        // A watercolour line is drawn whole each time: its whole reach is scratch, so a room smaller than that refuses.
+        val wet = listOf(LineTileClip.Standing(page, air.copy(engine = "watercolour")))
+        assertEquals(null, LineTileClip.batches(page, wet, 12, size))
+        assertTrue(LineTileClip.batches(page, wet, 13, size)!!.isNotEmpty())
     }
 
     @Test fun aRingOfNothingIsTheTilesThemselves() {

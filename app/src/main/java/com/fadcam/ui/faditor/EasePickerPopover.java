@@ -107,8 +107,12 @@ public final class EasePickerPopover {
             final boolean selected = e == current;
             View t = buildTile(ctx, d, tile, e, selected, chosen -> {
                 onPick.onPick(chosen);
-                // Let the ring land before the popover disappears (~150ms).
-                anchor.postDelayed(pop::dismiss, 150);
+                // Let the ring land before the popover disappears (~150ms). Posted on the popover's own view: onPick may
+                // rebuild the row that holds the anchor, and a detached view's postDelayed never runs, which left the
+                // picker open over the drawer eating the next tap (P053's Automatic, found by AvatarWave1LookTest).
+                container.postDelayed(() -> {
+                    if (pop.isShowing()) pop.dismiss();
+                }, 150);
             });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(tile, tile);
             lp.setMargins(cell, cell, cell, cell);

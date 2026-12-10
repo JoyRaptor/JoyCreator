@@ -162,6 +162,13 @@ public class AvatarPoseKeysLooksTest {
                 CharacterDoc doc = (CharacterDoc) field(a, "character");
                 check(Looks.list(doc.json).length() == 1 && a.getString(R.string.avatar_kl_step_save_look, "Look 1").equals(undoName(a)), "Save this look: Look 1, one undo step");
                 shot(out, "07-look-saved");
+                // AVA-j2: Look 1's card shows Coral (Topps's greens turned coral), not his plain colours
+                int[] gr = {0, 0};
+                for (int k = 0; k < 20 && gr[0] == 0; k++) {
+                    gr = greenOf(byDesc(a, a.getString(R.string.avatar_kl_hover_wear, "Look 1")));
+                    if (gr[0] == 0) Emu.sleep(500);
+                }
+                check(gr[0] > 50 && gr[1] * 10 < gr[0], "Look 1's card shows its Coral colours (" + gr[1] + " green of " + gr[0] + " coloured pixels)");
                 // change the character (a layer's eye shut, the room's own step), then wear the look back
                 CharacterDoc.Node layer = firstShown(doc);
                 assertNotNull("Topps has a layer to hide", layer);
@@ -400,6 +407,37 @@ public class AvatarPoseKeysLooksTest {
     }
 
     /** The shown view whose hover label is {@code hover}, brought into sight, or null. */
+    /** {coloured pixels, of them green} in the picture on a card (0, 0 while it has none). */
+    private static int[] greenOf(View card) {
+        final int[] r = {0, 0};
+        if (card == null) return r;
+        Emu.ins().runOnMainSync(() -> {
+            android.graphics.Bitmap b = pictureIn(card);
+            if (b == null) return;
+            for (int y = 0; y < b.getHeight(); y++) for (int x = 0; x < b.getWidth(); x++) {
+                int c = b.getPixel(x, y);
+                if ((c >>> 24) < 128) continue;
+                double[] h = cc.joycreator.avatar.file.Tone.hsv(c);
+                if (h[1] < 0.25 || h[2] < 0.2) continue;
+                r[0]++;
+                if (h[0] >= 120 && h[0] < 175) r[1]++;
+            }
+        });
+        return r;
+    }
+
+    private static android.graphics.Bitmap pictureIn(View v) {
+        if (v instanceof android.widget.ImageView) {
+            android.graphics.drawable.Drawable d = ((android.widget.ImageView) v).getDrawable();
+            if (d instanceof android.graphics.drawable.BitmapDrawable) return ((android.graphics.drawable.BitmapDrawable) d).getBitmap();
+        }
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) {
+            android.graphics.Bitmap b = pictureIn(((ViewGroup) v).getChildAt(i));
+            if (b != null) return b;
+        }
+        return null;
+    }
+
     /** How many distinct colours the top half of a Menu card (found by its hover label, in whatever window is in front) shows. */
     private static int cardColours(String hover) {
         android.view.accessibility.AccessibilityNodeInfo n = Emu.find(hover, 1000);

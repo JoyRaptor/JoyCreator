@@ -155,7 +155,8 @@
   "title": "Save as preset, everywhere",
   "detail": "Every tool can save your settings as a preset you can reuse.",
   "size": 5,
-  "source": "tasks/FUTURE_PLANS.md 1.2 S22; tasks/audits/launch_triage_20261114.md STU-G8"
+  "source": "tasks/FUTURE_PLANS.md 1.2 S22; tasks/audits/launch_triage_20261114.md STU-G8",
+  "status": "underway"
  },
  {
   "id": "P018",

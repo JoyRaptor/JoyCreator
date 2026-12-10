@@ -1,4 +1,4 @@
-# P010 stage 2: PINS ON A VIDEO PiP. A project with a black main video and a bright test-pattern
+# P010 stage 2: PINS ON A VIDEO PiP. A project with a black main video and a bright, STILL colour-bar
 # picture-in-picture video; the PiP's drawer gets the picture's Puppet tab: place three pins on the
 # video, drag one with Grab, and the frame must bend under it; one Undo must put the drag back.
 # Same flow as puppet_donut.sh (which pins a picture), but on a video clip.
@@ -17,7 +17,7 @@ EDITOR="$PKG/com.fadcam.ui.faditor.FaditorEditorActivity"
 which ffmpeg >/dev/null || sudo apt-get install -y -q ffmpeg >/dev/null 2>&1   # the runner has none by default (as marks_moments.sh)
 if ! command -v ffmpeg >/dev/null 2>&1; then result "ffmpeg on the runner (needed for the two videos)" 0; finish; fi
 ffmpeg -loglevel error -y -f lavfi -i color=c=black:s=720x1280:r=30:d=12 -c:v libx264 -pix_fmt yuv420p /tmp/main.mp4 \
-  && ffmpeg -loglevel error -y -f lavfi -i testsrc2=size=640x360:rate=30:duration=12 -c:v libx264 -pix_fmt yuv420p /tmp/pip.mp4 \
+  && ffmpeg -loglevel error -y -f lavfi -i smptebars=size=640x360:rate=30:duration=12 -c:v libx264 -pix_fmt yuv420p /tmp/pip.mp4 \
   || { result "make the two videos" 0; finish; }
 adb push /tmp/main.mp4 /data/local/tmp/pp_main.mp4 >/dev/null
 adb push /tmp/pip.mp4 /data/local/tmp/pp_pip.mp4 >/dev/null

@@ -88,7 +88,15 @@ public final class RoomDoorActivity extends Activity {
             com.fadcam.ui.faditor.project.ProjectStorage st = new com.fadcam.ui.faditor.project.ProjectStorage(this);
             com.fadcam.ui.faditor.model.FaditorProject p = com.fadcam.ui.faditor.compositor.lane.StudioLayerOrder
                     .newProject(this, st.uniqueName("TEST " + (nm == null || nm.trim().isEmpty() ? "door" : nm.trim())));
-            if (st.save(p)) i.putExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_PROJECT_ID, p.getId());
+            String audio = getIntent() != null ? getIntent().getStringExtra("audio") : null;
+            if (audio != null) {
+                // --es audio <abs path to a sound the app can read, e.g. under its own Android/data folder>: start the project from that
+                // shared sound (no picker), named "TEST <name>".
+                java.util.ArrayList<android.net.Uri> sh = new java.util.ArrayList<>();
+                sh.add(android.net.Uri.fromFile(new java.io.File(audio)));
+                i.putParcelableArrayListExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_START_SHARED, sh);
+                i.putExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_START_NAME, "TEST " + (nm == null || nm.trim().isEmpty() ? "door" : nm.trim()));
+            } else if (st.save(p)) i.putExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_PROJECT_ID, p.getId());
             else { Log.w(TAG, "could not save the new TEST project"); return null; }
         }
         if ("studio".equals(room)) {

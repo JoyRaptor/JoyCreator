@@ -79,6 +79,9 @@ public class AudioClip implements AudioParams {
      */
     private boolean voiceFxEnabled = false;
 
+    /** Audio effect cards ({@link AudioParams#getAudioFx}). Null until the first card. */
+    @Nullable private com.fadcam.ui.faditor.audio.fx.AudioFxStack audioFx;
+
     /**
      * Downsampled amplitude data for waveform visualisation.
      * Each value is 0–255 representing the peak amplitude for that sample window.
@@ -309,6 +312,9 @@ public class AudioClip implements AudioParams {
         this.pan = other.pan;
         this.muted = other.muted;
         this.voiceFxEnabled = other.voiceFxEnabled;
+        // Audio effect cards travel with a split or duplicate, deep-copied so the halves
+        // never share one stack.
+        this.audioFx = other.audioFx == null ? null : other.audioFx.copy();
         this.label = other.label;
         // Layer-track membership must survive cloning (split creates both halves via
         // this constructor): dropping it re-lanes the copy onto the default AUDIO row.
@@ -370,6 +376,22 @@ public class AudioClip implements AudioParams {
 
     @Override
     public void setVoiceFxEnabled(boolean enabled) { this.voiceFxEnabled = enabled; }
+
+    @Override
+    @Nullable
+    public com.fadcam.ui.faditor.audio.fx.AudioFxStack getAudioFx() { return audioFx; }
+
+    @Override
+    @NonNull
+    public com.fadcam.ui.faditor.audio.fx.AudioFxStack getOrCreateAudioFx() {
+        if (audioFx == null) audioFx = new com.fadcam.ui.faditor.audio.fx.AudioFxStack();
+        return audioFx;
+    }
+
+    @Override
+    public void setAudioFx(@Nullable com.fadcam.ui.faditor.audio.fx.AudioFxStack stack) {
+        audioFx = stack;
+    }
 
     public int[] getWaveform() { return waveform; }
 

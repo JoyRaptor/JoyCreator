@@ -59,16 +59,33 @@ W=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); WD=${W%x*}; HT=${W#*
 # orb <name>: purple pixels where Joybot sits (lower left) in shots/<name>
 orb() {
     python3 - "$OUT/$(ls "$OUT" | grep -m1 "_$1.png$")" <<'PY'
-import subprocess, sys
-w, h = 108, 222
-raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", sys.argv[1], "-vf", "scale=%d:%d" % (w, h),
-                      "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True).stdout
-if len(raw) != w * h * 3: print(-1); sys.exit()
+import struct, sys, zlib
+# Plain PNG reader (8-bit RGB/RGBA, no ffmpeg on some runners): counts Joybot's purple where he sits, lower left.
+d = open(sys.argv[1], "rb").read()
+pos, idat, W, H, ct = 8, b"", 0, 0, 2
+while pos < len(d):
+    n, k = struct.unpack(">I4s", d[pos:pos + 8]); body = d[pos + 8:pos + 8 + n]; pos += 12 + n
+    if k == b"IHDR": W, H, bd, ct = struct.unpack(">IIBB", body[:10])
+    elif k == b"IDAT": idat += body
+bpp = {2: 3, 6: 4}.get(ct)
+if not bpp or not W: print(-1); sys.exit()
+raw = zlib.decompress(idat); st = W * bpp; prev = bytearray(st); rows = []
+for y in range(H):
+    f = raw[y * (st + 1)]; cur = bytearray(raw[y * (st + 1) + 1:(y + 1) * (st + 1)])
+    for x in range(st):
+        a = cur[x - bpp] if x >= bpp else 0; b = prev[x]; c = prev[x - bpp] if x >= bpp else 0
+        if f == 1: cur[x] = (cur[x] + a) & 255
+        elif f == 2: cur[x] = (cur[x] + b) & 255
+        elif f == 3: cur[x] = (cur[x] + (a + b) // 2) & 255
+        elif f == 4:
+            pa, pb, pc = abs(b - c), abs(a - c), abs(a + b - 2 * c)
+            cur[x] = (cur[x] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
+    rows.append(cur); prev = cur
 n = 0
-for y in range(int(h * 0.84), int(h * 0.95)):
-    for x in range(0, int(w * 0.16)):
-        i = (y * w + x) * 3
-        r, g, b = raw[i], raw[i + 1], raw[i + 2]
+for y in range(int(H * 0.84), int(H * 0.95), 10):
+    row = rows[y]
+    for x in range(0, int(W * 0.16), 10):
+        r, g, b = row[x * bpp], row[x * bpp + 1], row[x * bpp + 2]
         if r > 120 and b > 180 and g < 110: n += 1
 print(n)
 PY

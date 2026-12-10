@@ -19,25 +19,34 @@ open_capture() { adb shell am start -n "$PKG/com.fadcam.MainActivity" --ei navig
 dismiss() { for k in 1 2; do tap_text "Got it" >/dev/null 2>&1; tap_text "=Allow" >/dev/null 2>&1; settle 1; done; }
 CAM="/sdcard/Android/data/$PKG/files/FadCam/Camera"
 files() { adb shell "ls $CAM 2>/dev/null | wc -l" | tr -d '\r '; }
+# The live camera picture (and a running take) never lets the screen reader in, so buttons are found while the screen
+# is still and tapped by place later: at <label> taps the centre of the first match in the last saved dump <name>.
+at() { local b; b=$(python3 "$HERE_LIB/uia.py" list "$OUT/ui_$1.xml" 2>/dev/null | grep -m1 -F "$2" | grep -o '([0-9]*, [0-9]*, [0-9]*, [0-9]*)' | tr -d '(),'); [ -n "$b" ] || return 1; set -- $b; tap $((($1 + $3) / 2)) $((($2 + $4) / 2)); }
+svc() { adb shell dumpsys activity services "$PKG" 2>/dev/null | grep -c "$1"; }
 
 through_intro
 settle 2
 open_capture; dismiss
+# Hide the picture first (eye) so the camera screen can be read; Joybot sleeps on it.
+tap_text "Hide the picture" >/dev/null 2>&1; settle 3
 shot cap_camera
 if has_soon cap_camera "=Capture"; then say "PASS the new Capture screen is tab 0 (title Capture)"; else say "FAIL no new Capture screen (cap_camera.png; front $(front))"; fi
 ok=1; for d in "Record with the camera" "Record the screen" "Record sound only"; do has cap_camera "$d" || { ok=0; echo "missing mode: $d"; }; done
 [ $ok = 1 ] && say "PASS the 3-way toggle: Camera, Screen, Audio" || say "FAIL the 3-way toggle is missing a mode (cap_camera.png)"
-ok=1; for d in "Start recording" "Torch" "Switch camera" "Take a photo" "Hide the picture"; do has cap_camera "$d" || { ok=0; echo "missing button: $d"; }; done
+ok=1; for d in "Start recording" "Torch" "Switch camera" "Take a photo" "Show the picture"; do has cap_camera "$d" || { ok=0; echo "missing button: $d"; }; done
 [ $ok = 1 ] && say "PASS record, torch, flip, photo and the eye are there" || say "FAIL a camera button is missing (cap_camera.png)"
 ok=1; for d in "Camera" "Time left" "Elapsed"; do has cap_camera "$d" || { ok=0; echo "missing fact: $d"; }; done
 [ $ok = 1 ] && say "PASS the three facts: camera, time left, elapsed" || say "LOOK a fact label not found (cap_camera.png)"
 
 # A camera take: start, pause shows, stop, one new file.
 before=$(files)
-tap_text "Start recording" >/dev/null; settle 8
+tap_text "Show the picture" >/dev/null 2>&1; settle 2
+at cap_camera "Start recording"; settle 8
 shot cap_recording
-if has cap_recording "Pause" || has cap_recording "Stop recording"; then say "PASS a camera take starts (pause shows)"; else say "FAIL the take did not start (cap_recording.png; front $(front))"; fi
-tap_text "Stop recording" >/dev/null 2>&1 || tap_text "Start recording" >/dev/null 2>&1; settle 6
+if [ "$(svc RecordingService)" != "0" ] && adb logcat -d 2>/dev/null | grep -q "RECORDING_STARTED\|Recording started\|onRecordingStarted"; then say "PASS a camera take starts (the recorder runs)"
+elif [ "$(svc RecordingService)" != "0" ]; then say "PASS a camera take starts (the recorder service runs)"
+else say "FAIL the take did not start (cap_recording.png; front $(front))"; fi
+at cap_camera "Start recording"; settle 6
 after=$(files)
 echo "camera files: $before -> $after"
 if [ "${after:-0}" -gt "${before:-0}" ]; then say "PASS the take left a new file"; else say "FAIL no new file after the take ($before -> $after)"; fi
@@ -53,11 +62,14 @@ tap_text "Record sound only" >/dev/null; settle 3
 shot cap_audio
 ok=1; for d in "Tape reels" "Choose the visualizer look" "Bookmark"; do has cap_audio "$d" || { ok=0; echo "missing voice part: $d"; }; done
 [ $ok = 1 ] && say "PASS the voice recorder shows (reels, look pill, bookmark)" || say "FAIL a voice recorder part is missing (cap_audio.png)"
-tap_text "=Record" >/dev/null 2>&1 || tap_text "Record" >/dev/null; settle 4
-tap_text "Bookmark" >/dev/null; settle 3
+at cap_audio "| Record |"; settle 4
+at cap_audio "Bookmark"; settle 2
 shot cap_audio_rec
-if has cap_audio_rec "Stop and save"; then say "PASS a voice take records"; else say "FAIL the voice take did not start (cap_audio_rec.png)"; fi
-tap_text "Stop and save" >/dev/null; settle 4
+[ "$(svc VoiceRecordService)" != "0" ] && say "PASS a voice take records (its service runs)" || say "FAIL the voice take did not start (cap_audio_rec.png)"
+# Pause (the centre button), so the still screen can be read, then Stop and save.
+at cap_audio "| Record |"; settle 3
+if has_soon cap_audio_paused "Stop and save"; then tap_text "Stop and save" >/dev/null; say "PASS pause shows Stop and save"; else say "FAIL no Stop and save after pausing (cap_audio_paused.png)"; fi
+settle 4
 shot cap_audio_saved
 voice=$(adb shell "run-as $PKG sh -c 'ls -R files/voice 2>/dev/null'" | tr -d '\r')
 echo "$voice" | head -12

@@ -63,6 +63,7 @@ final class VoiceBarsLook extends View implements VoiceLookSurface {
         synchronized (peaks) {
             if (quiet && now - lastFrame > 30) {
                 for (int i = 0; i < BARS; i++) peaks[i] *= 0.85f;   // fall flat gently
+                lastFrame = now;                                     // one fall step per 30 ms, whatever the frame rate
             }
             for (int i = 0; i < BARS; i++) {
                 float p = peaks[(head + 1 + i) % BARS];
@@ -72,7 +73,9 @@ final class VoiceBarsLook extends View implements VoiceLookSurface {
                 c.drawRoundRect(x, mid - half, x + bar, mid + half, bar * 0.5f, bar * 0.5f, paint);
             }
         }
-        lastFrame = now;
-        if (running) postInvalidateOnAnimation();
+        if (!quiet) lastFrame = now;
+        boolean flat = true;
+        synchronized (peaks) { for (float p : peaks) if (p > 0.01f) { flat = false; break; } }
+        if (running || !flat) postInvalidateOnAnimation();   // after a take: keep falling until flat, then rest
     }
 }

@@ -50,7 +50,8 @@ public final class VoiceRecordView extends LinearLayout implements VoiceEngine.L
         public void run() {
             if (!shown) return;
             refreshTime();
-            postDelayed(this, 40);
+            // Only a running take changes the clock: idle, the screen stays still (no redraws, no battery).
+            if (engine.isRecording()) postDelayed(this, 40);
         }
     };
 
@@ -153,9 +154,7 @@ public final class VoiceRecordView extends LinearLayout implements VoiceEngine.L
         shown = true;
         engine.addListener(this);
         engine.setPcmSink(visualizer);
-        visualizer.setRunning(true);
         onVoiceChanged();
-        post(tick);
     }
 
     /** Stops drawing only; a recording carries on. */
@@ -241,7 +240,9 @@ public final class VoiceRecordView extends LinearLayout implements VoiceEngine.L
         newPill.setVisibility(!active && r != null && r.lengthMs() > 0 ? VISIBLE : GONE);
         clock.setTextColor(recording ? Studio.LIVE : Studio.INK);
         reels.setTurning(recording && shown);
-        refreshTime();
+        visualizer.setRunning(recording && shown);   // drawn while a take runs; the bars then settle flat
+        removeCallbacks(tick);
+        if (shown) post(tick);
     }
 
     private void refreshTime() {

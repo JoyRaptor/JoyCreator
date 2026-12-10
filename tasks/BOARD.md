@@ -30,6 +30,7 @@ its session not running may be taken over: say so in Messages first.
 
 | Who (session, account / harness) | Job | Branch / worktree | Files held | Since |
 |---|---|---|---|---|
+| Room sweep / P056 / P070 worker (Claude Opus 5.5, side session of the 12-09 orchestrator) | AVA-f: flaky AvatarSceneTakeTest (found: Record before the scene's hand arrives drops the pass; Record now waits, test waits for the hand) | `claude/ava-f` | AvatarRoomActivity.toggleRecord, strings_avatar_room.xml, AvatarSceneTakeTest | 12-10 03:50 |
 | FREE-1 / UI-1 worker free1-ui1 (Claude Opus 5.5, 12-10) | FLD-d Story Board: design options page first (owner picks), then the build; also UI1-g German check queued | `claude/serene-mclaren-9c12d2`; `.claude/artifacts/FLD-storyboard-options.html`, later the Story Board classes | 12-10 |
 | JoyBrush paint rows side session (Opus, 12-10; ex Studio wave 1 UI) | SET-b loaded-texture brush, DRG-e huge soft line edits in batches, BUI-c wet oil spread on the live stage, DRG-c fill pen makes editable lines (agreed with the paint builder 12-10) | `claude/studio-w1-ui` | per row; asks the paint builder before `GlPaintEngine` / `JbCanvasView` / MediaCanvas `begin/end` / `MediaLayerEngine.pasteStep` | 12-10 |
 | Joybot lane 12-10 (Claude Opus 5.5; session competent-perlman) | P067/P068 + BOT2-d landed (8701825, Library/Capture orbs); now BOT5-e (retire FadCam's `AvatarToggleView` for Joybot), then BOT4-g, FX1-c | `claude/competent-perlman-8b5305`; `AvatarToggleView` and its users, Joybot actions |

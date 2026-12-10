@@ -39,7 +39,8 @@ import java.util.Locale;
  *   <li>Drawing: Joy Brush. Sprite sheet: Sprite Lab, on that sheet. Character: Avatar Studio.</li>
  *   <li>VisLab look: VisLab, on that look (before 10-28 it went to whichever app opens JSON).</li>
  *   <li>Recording, export, clip: the app's player. Photo, image: the app's viewer.</li>
- *   <li>Sound, document, anything else that is a file: whichever app on the phone opens it.</li>
+ *   <li>A .md or .txt document in the folder: Joy Creator's own editor (DOC-1c).</li>
+ *   <li>Sound, other documents, anything else that is a file: whichever app on the phone opens it.</li>
  * </ul>
  */
 public final class LibraryOpener {
@@ -86,6 +87,11 @@ public final class LibraryOpener {
                     if (it.folderPath != null && it.folderPath.toLowerCase(java.util.Locale.ROOT).endsWith(".text.json")) {
                         a.startActivity(new Intent(a, cc.joycreator.textlab.TextLabActivity.class)
                                 .putExtra(cc.joycreator.textlab.TextLabActivity.EXTRA_LOOK_FILE, it.folderPath));
+                        return true;
+                    }
+                    // DOC-1c: a .md or .txt in the folder opens in Joy Creator's own editor ("Open with" stays on the sheet).
+                    if (it.folderPath != null && com.fadcam.joyfolder.DocText.isDoc(it.folderPath)) {
+                        a.startActivity(DocEditActivity.intent(a, it.folderPath));
                         return true;
                     }
                     if (it.isVideo() || it.isImage()) return openMedia(a, it);

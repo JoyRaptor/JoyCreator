@@ -1,0 +1,281 @@
+package com.fadcam.joyfolder;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * A plain document in the Joy Creator folder: a {@code .md}, {@code .markdown} or {@code .txt} file (DOC-1c).
+ *
+ * <p>The file is the source of truth. Nothing here rewrites it unless the person edits it: {@link #save} writes
+ * only when the text changed, and keeps the file's own line endings and byte-order mark, so opening and closing
+ * without an edit leaves it byte for byte the same.</p>
+ *
+ * <p>{@link #preview} is the Library's text-only preview (no picture): a title (the first heading, else the file
+ * name) and the first few lines with the Markdown marks taken out. The full renderer is DOC-1a's engine.</p>
+ *
+ * <p>Pure Java so the rules are tested on a plain JVM (tools/joyfolder-tests).</p>
+ */
+public final class DocText {
+
+    private DocText() {}
+
+    /** Bytes a preview reads at most: enough for a title and a handful of lines. */
+    public static final int PREVIEW_BYTES = 4096;
+
+    /** Longest file the in-app editor opens (a script, notes, a story; not a book export). */
+    public static final int MAX_EDIT_BYTES = 2 * 1024 * 1024;
+
+    private static final String[] ENDINGS = {".md", ".markdown", ".txt"};
+
+    /** True for a file name this object handles. */
+    public static boolean isDoc(String name) {
+        if (name == null) return false;
+        String n = name.toLowerCase(Locale.ROOT);
+        for (String e : ENDINGS) if (n.endsWith(e) && n.length() > e.length()) return true;
+        return false;
+    }
+
+    /** True for a type a sender declares for a plain document. */
+    public static boolean isDocMime(String mime) {
+        if (mime == null) return false;
+        String m = mime.toLowerCase(Locale.ROOT);
+        int semi = m.indexOf(';');
+        if (semi >= 0) m = m.substring(0, semi).trim();
+        return m.equals("text/plain") || m.equals("text/markdown") || m.equals("text/x-markdown");
+    }
+
+    /** True for Markdown (rather than plain text). */
+    public static boolean isMarkdown(String name) {
+        if (name == null) return false;
+        String n = name.toLowerCase(Locale.ROOT);
+        return n.endsWith(".md") || n.endsWith(".markdown");
+    }
+
+    // ── Decoding ─────────────────────────────────────────────────────────
+
+    /** The text of a file, as read: UTF-8, a leading byte-order mark remembered, line endings remembered. */
+    public static final class Text {
+        public final String body;       // always "\n" line endings, no mark
+        public final boolean bom;
+        public final String newline;    // "\r\n" or "\n": what the file used (its first line ending)
+
+        public Text(String body, boolean bom, String newline) {
+            this.body = body;
+            this.bom = bom;
+            this.newline = newline;
+        }
+    }
+
+    public static Text decode(byte[] bytes) {
+        boolean bom = bytes.length >= 3 && (bytes[0] & 0xFF) == 0xEF && (bytes[1] & 0xFF) == 0xBB && (bytes[2] & 0xFF) == 0xBF;
+        String s = new String(bytes, bom ? 3 : 0, bytes.length - (bom ? 3 : 0), StandardCharsets.UTF_8);
+        int lf = s.indexOf('\n');
+        String nl = lf > 0 && s.charAt(lf - 1) == '\r' ? "\r\n" : "\n";
+        return new Text(s.replace("\r\n", "\n"), bom, nl);
+    }
+
+    /** The bytes for {@code body} written the way {@code like} was (its mark and line endings). */
+    public static byte[] encode(String body, Text like) {
+        String s = body.replace("\r\n", "\n");
+        if (like != null && "\r\n".equals(like.newline)) s = s.replace("\n", "\r\n");
+        byte[] b = s.getBytes(StandardCharsets.UTF_8);
+        if (like == null || !like.bom) return b;
+        byte[] out = new byte[b.length + 3];
+        out[0] = (byte) 0xEF; out[1] = (byte) 0xBB; out[2] = (byte) 0xBF;
+        System.arraycopy(b, 0, out, 3, b.length);
+        return out;
+    }
+
+    // ── Saving ───────────────────────────────────────────────────────────
+
+    /**
+     * Write {@code body} over {@code rel} only when it differs from what {@code opened} held. Returns false when
+     * nothing was written. The write is atomic and keeps the replaced copy as an earlier version.
+     */
+    public static boolean save(JoyFolder jf, String rel, Text opened, String body) throws IOException {
+        if (opened != null && opened.body.equals(body.replace("\r\n", "\n"))) return false;
+        jf.writeAtomic(rel, encode(body, opened));
+        return true;
+    }
+
+    /**
+     * A new, empty document: a free name in {@code dir} ("Untitled.md", "Untitled 2.md"), written and indexed.
+     * {@code firstLine} may be null; Markdown files start with it as a heading.
+     */
+    public static String create(JoyFolder jf, String dir, String desiredName, String firstLine) throws IOException {
+        String name = ReadableNames.sanitize(desiredName == null || desiredName.trim().isEmpty() ? "Untitled.md" : desiredName.trim());
+        if (!isDoc(name)) name = name + ".md";
+        String body = firstLine == null || firstLine.trim().isEmpty() ? ""
+                : (isMarkdown(name) ? "# " : "") + firstLine.trim() + "\n";
+        return jf.addFile(dir, name, new java.io.ByteArrayInputStream(body.getBytes(StandardCharsets.UTF_8)), "new");
+    }
+
+    /**
+     * A name for shared text that arrived with no file: its first line (marks taken out, a link becomes "Note"),
+     * else "Shared note", ending in {@code .md}.
+     */
+    public static String nameForText(String text) {
+        String first = "";
+        if (text != null) {
+            for (String l : text.replace("\r\n", "\n").split("\n", -1)) {
+                String t = plain(l.replaceFirst("^\\s*(#{1,6}\\s+|[-*+>]\\s+)", "")).trim();
+                if (!t.isEmpty()) { first = t; break; }
+            }
+        }
+        if (first.matches("(?i)^(https?://|www\\.)\\S*$")) first = "Shared link";
+        if (first.length() > 60) {
+            int cut = first.lastIndexOf(' ', 60);
+            first = first.substring(0, cut > 20 ? cut : 60).trim();
+        }
+        if (first.isEmpty()) first = "Shared note";
+        return ReadableNames.sanitize(first) + ".md";
+    }
+
+    // ── Preview ──────────────────────────────────────────────────────────
+
+    /** What a Library tile shows for a document. */
+    public static final class Preview {
+        public final String title;
+        public final List<String> lines;
+
+        Preview(String title, List<String> lines) {
+            this.title = title;
+            this.lines = Collections.unmodifiableList(lines);
+        }
+
+        /** Title, then the lines, one per row. */
+        public String asText() {
+            StringBuilder sb = new StringBuilder(title);
+            for (String l : lines) sb.append('\n').append(l);
+            return sb.toString();
+        }
+    }
+
+    private static final Pattern HEADING = Pattern.compile("^ {0,3}(#{1,6})\\s+(.*?)\\s*#*\\s*$");
+    private static final Pattern SETEXT = Pattern.compile("^ {0,3}(=+|-+)\\s*$");
+    private static final Pattern FENCE = Pattern.compile("^ {0,3}(```|~~~).*$");
+    private static final Pattern TABLE_RULE = Pattern.compile("^\\s*\\|?\\s*:?-{2,}:?\\s*(\\|\\s*:?-{2,}:?\\s*)*\\|?\\s*$");
+    private static final Pattern TASK = Pattern.compile("^(\\s*)[-*+]\\s+\\[([ xX])\\]\\s+(.*)$");
+    private static final Pattern BULLET = Pattern.compile("^(\\s*)[-*+]\\s+(.*)$");
+    private static final Pattern NUMBERED = Pattern.compile("^(\\s*)(\\d{1,9})[.)]\\s+(.*)$");
+    private static final Pattern RULE = Pattern.compile("^ {0,3}([-*_])(\\s*\\1){2,}\\s*$");
+
+    /**
+     * @param text     the start of the file (any line endings; a byte-order mark is dropped)
+     * @param fileName the file's name, for the title when there is no heading
+     * @param maxLines most lines after the title
+     */
+    public static Preview preview(String text, String fileName, int maxLines) {
+        String s = text == null ? "" : text.replace("\r\n", "\n").replace('\r', '\n');
+        if (!s.isEmpty() && s.charAt(0) == '﻿') s = s.substring(1);
+        String[] raw = s.split("\n", -1);
+        boolean md = fileName == null || !fileName.toLowerCase(Locale.ROOT).endsWith(".txt");
+        int i = 0;
+        // Obsidian notes often start with "---" properties: not part of what you read.
+        if (md && raw.length > 0 && raw[0].trim().equals("---")) {
+            for (int j = 1; j < raw.length; j++) {
+                if (raw[j].trim().equals("---") || raw[j].trim().equals("...")) { i = j + 1; break; }
+            }
+        }
+        String title = null;
+        List<String> lines = new ArrayList<>();
+        boolean inFence = false;
+        for (; i < raw.length && lines.size() < maxLines; i++) {
+            String l = raw[i];
+            if (md) {
+                if (FENCE.matcher(l).matches()) { inFence = !inFence; continue; }
+                if (inFence) { if (!l.trim().isEmpty()) lines.add(l.trim()); continue; }
+                Matcher h = HEADING.matcher(l);
+                if (h.matches()) {
+                    String t = plain(h.group(2)).trim();
+                    if (t.isEmpty()) continue;
+                    if (title == null) title = t; else lines.add(t);
+                    continue;
+                }
+                if (i + 1 < raw.length && !l.trim().isEmpty() && SETEXT.matcher(raw[i + 1]).matches()
+                        && !TABLE_RULE.matcher(l).matches()) {
+                    String t = plain(l).trim();
+                    if (title == null) title = t; else lines.add(t);
+                    i++;
+                    continue;
+                }
+                if (RULE.matcher(l).matches() || TABLE_RULE.matcher(l).matches()) continue;
+                if (l.trim().startsWith("<!--")) continue;
+            }
+            String t = md ? line(l) : l.trim();
+            if (t.isEmpty()) continue;
+            lines.add(t);
+        }
+        if (title == null) title = baseName(fileName);
+        return new Preview(title, lines);
+    }
+
+    /** One body line of Markdown made readable: list marks, task boxes, quotes and table bars. */
+    static String line(String l) {
+        Matcher m = TASK.matcher(l);
+        if (m.matches()) return ("x".equalsIgnoreCase(m.group(2)) ? "☑ " : "☐ ") + plain(m.group(3)).trim();
+        String t = l;
+        while (t.trim().startsWith(">")) t = t.trim().substring(1);
+        m = BULLET.matcher(t);
+        if (m.matches()) return "• " + plain(m.group(2)).trim();
+        m = NUMBERED.matcher(t);
+        if (m.matches()) return m.group(2) + ". " + plain(m.group(3)).trim();
+        String tt = t.trim();
+        if (tt.startsWith("|") || (tt.contains(" | ") && tt.indexOf('|') != tt.lastIndexOf('|'))) {
+            String body = tt;
+            if (body.startsWith("|")) body = body.substring(1);
+            if (body.endsWith("|")) body = body.substring(0, body.length() - 1);
+            List<String> cells = new ArrayList<>();
+            for (String c : body.split("(?<!\\\\)\\|", -1)) {
+                String p = plain(c).trim();
+                if (!p.isEmpty()) cells.add(p);
+            }
+            StringBuilder row = new StringBuilder();   // not String.join: API 26 (minSdk 24)
+            for (String c : cells) row.append(row.length() == 0 ? "" : " · ").append(c);
+            return row.toString();
+        }
+        return plain(t).trim();
+    }
+
+    private static final Pattern IMAGE = Pattern.compile("!\\[([^\\]]*)\\]\\([^)]*\\)");
+    private static final Pattern LINK = Pattern.compile("\\[([^\\]]+)\\]\\([^)]*\\)");
+    private static final Pattern WIKI = Pattern.compile("!?\\[\\[([^\\]|]+)(?:\\|([^\\]]+))?\\]\\]");
+    private static final Pattern TAG = Pattern.compile("</?[A-Za-z][^>]*>");
+
+    /** Inline marks out: emphasis, code ticks, links (their words stay), images (gone), HTML tags. */
+    static String plain(String s) {
+        String t = IMAGE.matcher(s).replaceAll("");
+        // By hand: Matcher.replaceAll(Function) is API 34 on Android (minSdk 24).
+        Matcher w = WIKI.matcher(t);
+        StringBuffer sb = new StringBuffer();
+        while (w.find()) w.appendReplacement(sb, Matcher.quoteReplacement(w.group(2) != null ? w.group(2) : w.group(1)));
+        w.appendTail(sb);
+        t = sb.toString();
+        t = LINK.matcher(t).replaceAll("$1");
+        t = TAG.matcher(t).replaceAll("");
+        t = t.replaceAll("(\\*\\*|__)(.+?)\\1", "$2");
+        t = t.replaceAll("(?<![\\w*])[*_](?!\\s)(.+?)(?<!\\s)[*_](?![\\w*])", "$1");
+        t = t.replaceAll("~~(.+?)~~", "$1");
+        t = t.replaceAll("==(.+?)==", "$1");
+        t = t.replace("`", "");
+        t = t.replaceAll("\\\\([\\\\`*_{}\\[\\]()#+\\-.!|])", "$1");
+        return t;
+    }
+
+    /** "notes/Wet on wet.md" -> "Wet on wet". */
+    public static String baseName(String fileName) {
+        if (fileName == null || fileName.isEmpty()) return "Untitled";
+        String n = Placement.nameOf(fileName);
+        String lower = n.toLowerCase(Locale.ROOT);
+        for (String e : ENDINGS) {
+            if (lower.endsWith(e) && n.length() > e.length()) return n.substring(0, n.length() - e.length());
+        }
+        return n;
+    }
+}

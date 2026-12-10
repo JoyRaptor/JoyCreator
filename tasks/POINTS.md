@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 746 points**
+**Total open: 743 points**
 
 | Wing | Points |
 |---|---|
@@ -26,7 +26,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | JoyBrush | 198 |
 | VisLab | 15 |
 | TextLab | 19 |
-| Avatar/puppets/SpriteLab | 65 |
+| Avatar/puppets/SpriteLab | 62 |
 | Joybot | 77 |
 | Lobby/first-run | 22 |
 | FadCam freedom | 51 |
@@ -34,10 +34,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 53 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 141 |
-| **Total** | **746** |
+| **Total** | **743** |
 
 **Owner (needs the owner): 79 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 667.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 664.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -170,7 +170,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-j | JoyBrush text tool | 8 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | TX-n | Water look draws in 50 ms in the app on the Note 9 (33 ms target): T13 sped it to 32 ms in the look book only; port T13 to TextLabRenderer | 2 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 
-## Avatar/puppets/SpriteLab (65)
+## Avatar/puppets/SpriteLab (62)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -197,7 +197,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SHR-a | A real shrug in the phone room on the Note 9, with the body model's cost | 2 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | worker |
 | SHR-b | Drift after a one-sided shrug; half shrug from a head tilt: one-ear cause fixed 12-09, a real one-sided shrug owed | 1 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | worker |
 | ANI-a | Live swing take, tape drags, bone tap, replay of a moved keyed pin | 3 | [ANI-1](jobs/ANI-1_puppets_and_sprites.md) | worker |
-| ANI-c | Finish ledger C5 / C6 | 3 | [ANI-1](jobs/ANI-1_puppets_and_sprites.md) | worker |
 | ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | AVA-p | Stage side buttons vs the pilot (12-09): look, pick and onion now only where a selection shows, Flip added on Perform (built, JVM-proved, phone look owed). Still differs: the pilot's bend-mesh grid button has no phone equivalent (needs a mesh overlay in the stage GL); decide build or keep | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-q | Side-by-side pass still owed on Layers, arm and eye Set up, the chair/new-scene sheet (menu, export, Joybot sheet, meadow scene done 12-09: menu and Joybot sheet match); each gap becomes a row | 3 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
@@ -511,3 +510,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-09 STU-1q the transform box's Bend and Done pills were painted only, so a screen reader could not find them (found by the STU-1e emulator check): +1, fixed the same day (virtual nodes; emulator run 48447099290 3/3): -1
 - 2026-12-09 SHELL-20 the export pill never showed a percent and the lobby hairline never moved (the progress extra is a float, read as an int): +1, fixed the same day (LiveJobsTest, fails first 2): -1
 - 2026-12-09 the export sheet closed the editor when FFmpeg's native library is missing (found on the x86 cloud emulator; loudness is now skipped): +1, fixed the same day: -1
+- 2026-12-09 ANI-c finish ledger C5 holes / C6 slivers: seen on the cloud emulator (run 48451284861, puppet_donut.sh): the ring's hole stays empty with Mesh on, the thin arm's triangles are even; code and JVM tests were in since 11-13: -3

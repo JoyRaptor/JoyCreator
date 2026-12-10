@@ -8,7 +8,7 @@ say() { echo "$*" | tee -a "$OUT/result.txt"; }
 front() { adb shell dumpsys activity activities | grep -m1 -E "mResumedActivity|topResumedActivity"; }
 count() { dump "$1" >/dev/null 2>&1; python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "$2"; }
 has() { [ "$(count "$1" "$2")" != "0" ]; }
-for p in POST_NOTIFICATIONS READ_MEDIA_IMAGES WRITE_EXTERNAL_STORAGE; do adb shell pm grant "$PKG" "android.permission.$p" >/dev/null 2>&1; done
+for p in POST_NOTIFICATIONS READ_MEDIA_IMAGES READ_MEDIA_VIDEO READ_EXTERNAL_STORAGE WRITE_EXTERNAL_STORAGE; do adb shell pm grant "$PKG" "android.permission.$p" >/dev/null 2>&1; done
 
 # A 60 s test recording (long enough that reopening lands mid-video) (a screen recording of the lobby), filed where the app's own recordings live.
 through_intro
@@ -23,7 +23,15 @@ APPUID=$(adb shell pm list packages -U "$PKG" | grep -o 'uid:[0-9]*' | head -1 |
 [ -n "$APPUID" ] && adb shell su 0 chown "$APPUID:$APPUID" "$REC/$NAME"
 adb shell su 0 chmod 666 "$REC/$NAME"
 adb shell ls -l "$REC/$NAME"
-URI="file://$REC/$NAME"
+# Can the app's own user read it? (runs 48517290458 and 48525806760: FileDataSourceException on this path)
+[ -n "$APPUID" ] && echo "app-uid read: $(adb shell su "$APPUID" sh -c "'head -c 8 $REC/$NAME | wc -c'" 2>&1 | tr -d '\r')"
+# The Library opens most videos by their media link: file a copy in Movies, have it scanned, open that.
+MOV="/sdcard/Movies/$NAME"
+adb shell cp /sdcard/rebrec_take.mp4 "$MOV"
+adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$MOV" >/dev/null 2>&1; settle 4
+MID=$(adb shell content query --uri content://media/external/video/media --projection _id --where "\"_display_name='$NAME'\"" 2>/dev/null | grep -o '_id=[0-9]*' | head -1 | cut -d= -f2)
+if [ -n "$MID" ]; then URI="content://media/external/video/media/$MID"; REC=/sdcard/Movies; else URI="file://$REC/$NAME"; fi
+echo "player opens: $URI"
 open_player() {
     adb shell su 0 am start -W -n "$PKG/com.fadcam.ui.player.PlayerActivity" -d "$URI" \
         --es item_display_name "$NAME" >/dev/null 2>&1
@@ -109,5 +117,5 @@ case "$(front)" in *ui.player.PlayerActivity*) say "FAIL a swipe down from the t
 
 adb logcat -d -b crash | tail -20
 adb logcat -d -b crash | grep -q "com.fadcam" && say "FAIL a crash was logged (see log)" || say "PASS no crash"
-adb shell rm -f "$REC/$NAME" /sdcard/rebrec_take.mp4
+adb shell rm -f "/sdcard/Android/data/$PKG/files/FadCam/Camera/$NAME" "$MOV" /sdcard/rebrec_take.mp4
 key 3

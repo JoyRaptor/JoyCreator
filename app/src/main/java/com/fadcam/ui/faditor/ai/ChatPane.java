@@ -4033,12 +4033,14 @@ public final class ChatPane extends android.content.ContextWrapper {
                 if (DirectRunner.isFailure(result)) {
                     addBotMessage("That didn't work: " + plainError(result).split("\n")[0]);
                     nervous();
+                    refreshIdeas(false);   // the buttons come back either way (they vanished after one tap)
                     return;
                 }
                 addBotMessageIn(result.split("\n")[0], "studio");
                 String where = com.fadcam.ui.faditor.ai.actions.AppActions.takePendingRoute();
                 if (where != null) messagesContainer.postDelayed(() -> { if (!gone()) route(where); }, 900L);
                 playPendingTrick();
+                refreshIdeas(false);
             });
         });
     }

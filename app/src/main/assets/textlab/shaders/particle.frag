@@ -19,6 +19,41 @@ float leafIn(float u, float v) {
 }
 // Five petals round a middle.
 float petalsIn(vec2 q) { return 0.5 + 0.42 * abs(cos(atan(q.y, q.x) * 2.5)) - length(q); }
+// P045 A MUSHROOM: u 0 at its foot .. 1 at the top of its cap, v across. A stem that thins upward, under a dome.
+float mushIn(float u, float v) {
+    float stem = min(min(0.12 * (1.0 - 0.25 * u) - abs(v), 0.62 - u), u + 0.02);
+    float cap = min((1.0 - length(vec2((u - 0.6) / 0.36, v / 0.62))) * 0.3, (u - 0.56) * 1.5);   // flat gills underneath
+    return max(stem, cap);
+}
+// P045 A GRASS TUFT: four tapering blades fanned out from one foot, each curling outward. Also which blade
+// (0..1 up it) the point is on, for the tone.
+float grassIn(float u, float v, float seed, out float up) {
+    float d = -1.0;
+    up = 0.0;
+    for (int j = 0; j < 4; j++) {
+        float hj = hash11(seed + float(j) * 3.7);
+        float len = 0.62 + 0.38 * hj, t = u / len;
+        if (t < 0.0 || t > 1.0) continue;
+        float lean = (float(j) - 1.5) * 0.3 + (hj - 0.5) * 0.25;
+        float dj = 0.12 * (1.0 - t) + 0.01 - abs(v - lean * t * (1.0 + 0.9 * t));
+        if (dj > d) { d = dj; up = t; }
+    }
+    return d;
+}
+// P045 A FROST crystal: six arms, each with two pairs of side branches, round a small hexagonal heart.
+float frostIn(vec2 q) {
+    float r = length(q), k = TAU / 6.0;
+    float aa = mod(atan(q.y, q.x) + k * 0.5, k) - k * 0.5;
+    vec2 p = vec2(cos(aa), abs(sin(aa))) * r;                       // along the nearest arm, across it (both sides alike)
+    float arm = min(0.09 * (1.0 - 0.5 * p.x) - p.y, 0.95 - p.x);
+    for (int b = 0; b < 2; b++) {
+        float at = b == 0 ? 0.34 : 0.6, bl = b == 0 ? 0.3 : 0.19;
+        vec2 s = p - vec2(at, 0.0);
+        float along = dot(s, vec2(0.5, 0.866)), across = abs(s.x * 0.866 - s.y * 0.5);
+        arm = max(arm, min(0.065 * (1.0 - along / bl * 0.6) - across, min(along + 0.03, bl - along)));
+    }
+    return max(arm, 0.2 - r);
+}
 
 void main() {
     float r = length(vQ);
@@ -93,6 +128,47 @@ void main() {
         }
         float k6 = body * vBright;
         o = vec4(tone * uPCol.x * k6, k6 + shadowM * 0.42 * vBright * (1.0 - body));
+        return;
+    } else if (kind >= 9 && kind <= 11) {
+        // P045 things that GROW along the letters (painted, each with a small shadow like a leaf's):
+        // 9 a MUSHROOM (cap in colour A with pale spots of colour B, a cream stem, dark gills under the cap),
+        // 10 a GRASS TUFT (colour A at the foot to colour B at the tips), 11 a FROST crystal (icy colour A,
+        // colour B where its arms catch the light).
+        float fw = fwidth(vQ.y) * 1.5, din, sdin;
+        vec2 qs = vQ - vAux;
+        vec3 tone;
+        if (kind == 9) {
+            float u = vQ.x * 0.5 + 0.5, v = vQ.y;
+            din = mushIn(u, v);
+            sdin = mushIn(qs.x * 0.5 + 0.5, qs.y);
+            bool onCap = u > 0.56 && (1.0 - length(vec2((u - 0.6) / 0.36, v / 0.62))) * 0.3 > 0.12 * (1.0 - 0.25 * u) - abs(v) - 0.01;
+            if (onCap) {
+                vec2 cc = vec2((u - 0.6) / 0.36, v / 0.62);
+                float dome = sqrt(max(1.0 - dot(cc, cc), 0.0));
+                float lit = 0.55 + 0.45 * dot(normalize(vec3(cc.y, cc.x, dome + 0.2)), normalize(vec3(-0.5, 0.6, 0.65)));
+                vec2 sp = vec2(u * 7.0, v * 6.0) + vSeed;
+                vec2 cell = floor(sp), fr = fract(sp) - 0.5;
+                float spot = smoothstep(0.22, 0.14, length(fr + (hash22(cell) - 0.5) * 0.4)) * step(0.45, hash11(dot(cell, vec2(1.7, 9.3))));
+                tone = mix(uPColA * lit, uPColB * (0.75 + 0.3 * lit), spot * 0.9);
+                tone *= 1.0 - 0.55 * smoothstep(0.06, 0.0, u - 0.56);                       // the gills' shade at its rim
+            } else {
+                tone = vec3(0.86, 0.8, 0.68) * (0.7 + 0.3 * smoothstep(-0.12, 0.12, v)) * (0.6 + 0.4 * smoothstep(0.62, 0.45, u));
+            }
+        } else if (kind == 10) {
+            float up, sup;
+            din = grassIn(vQ.x * 0.5 + 0.5, vQ.y, vSeed, up);
+            sdin = grassIn(qs.x * 0.5 + 0.5, qs.y, vSeed, sup);
+            tone = mix(uPColA * 0.7, uPColB, smoothstep(0.0, 1.0, up)) * (0.85 + 0.3 * vRand);
+        } else {
+            din = frostIn(vQ);
+            sdin = frostIn(qs);
+            float r = length(vQ);
+            float glint = pow(max(sin(atan(vQ.y, vQ.x) * 3.0 + vSeed), 0.0), 8.0);
+            tone = mix(uPColA, uPColB, sat(0.3 * (1.0 - r) + 0.7 * glint)) * (0.85 + 0.25 * (1.0 - r));
+        }
+        float body = smoothstep(0.0, fw, din), shadowM = smoothstep(0.0, fw * 4.0, sdin);
+        float k9 = body * vBright;
+        o = vec4(tone * uPCol.x * k9, k9 + shadowM * 0.42 * vBright * (1.0 - body));
         return;
     } else if (kind == 4) {
         // out of focus: a flat disc with a slightly brighter rim; the bigger, the fainter

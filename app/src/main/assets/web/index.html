@@ -97,7 +97,8 @@
   </form>
 </section>
 
-<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+<!-- hls.js: a local copy (js/hls.min.js) when the bundle has one, else the CDN. -->
+<script src="js/hls.min.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js';document.head.appendChild(s)"></script>
 <script src="js/strings.js"></script>
 <script src="js/trend.js"></script>
 <script src="js/config.js"></script>

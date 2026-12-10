@@ -118,3 +118,21 @@ else
     echo "VERDICT FAIL sync-setting: the link opened nothing recognisable"
 fi
 key 4; settle 2
+
+# W1-P020: the GROUP section at the foot of the Sound tab (scroll the drawer to reach it)
+drawer_tab Sound || echo "NOTE no Sound tab to tap"
+for i in 1 2 3; do has "+ New group" && break; swipe 540 1300 540 400 600; settle 2; done
+shot group_section; listing group_section 70
+verdict group-section "+ New group"
+tap_text "+ New group" >/dev/null 2>&1; settle 2
+for i in 1 2; do has "Mute group" && break; swipe 540 1300 540 400 600; settle 2; done
+shot group_made; listing group_made 70
+if has "Group 1" && has "Mute group" && has "Rename group"; then
+    echo "VERDICT PASS group-made: a new group took this lane, with its volume, mute and tools"
+else
+    echo "VERDICT FAIL group-made: no new group controls"
+fi
+tap_text "+ Reverb" >/dev/null 2>&1; settle 2
+for i in 1 2; do has "play in the export" && break; swipe 540 1300 540 400 600; settle 2; done
+shot group_fx; listing group_fx 70
+verdict group-fx-note "play in the export"

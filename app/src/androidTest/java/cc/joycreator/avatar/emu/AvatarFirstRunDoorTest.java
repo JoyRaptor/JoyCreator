@@ -75,7 +75,9 @@ public class AvatarFirstRunDoorTest {
             try (ActivityScenario<AvatarRoomActivity> sc = ActivityScenario.launch(door(app))) {
                 AvatarRoomActivity a = Emu.resumed(AvatarRoomActivity.class, 60_000);
                 boolean shown = until(() -> FirstRunDoor.showing(a), 10_000);
-                Emu.sleep(900);                                                  // (the card's rise)
+                View doorCard = layer(a, FirstRunDoor.LAYER_TAG);
+                if (doorCard != null) Emu.untilTouchable(doorCard, 15_000);     // (the first frame of a cold start: the shot waits for the screen)
+                Emu.sleep(2000);                                                 // (the card's rise)
                 shot("01-first-visit");
                 check(shown, "first visit: the door's card is over the room");
                 CharacterDoc d = (CharacterDoc) field(a, "character");

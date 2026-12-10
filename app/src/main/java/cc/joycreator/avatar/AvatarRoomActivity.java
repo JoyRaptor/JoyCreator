@@ -522,6 +522,14 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         looksLp.rightMargin = px(54);
         looksLp.bottomMargin = px(56);                         // (above the row on the picture)
         stageBox.addView(keysLooks.stageShelf(), looksLp);     // AVA-j: the saved looks, folded behind a caret (Perform only)
+        final View looksShelf = keysLooks.stageShelf();
+        sceneUi.onPlaced(() -> {                               // the director's strip along the foot: the looks move up above it, never over it
+            int want = Math.max(px(56), sceneUi.stripLift() + px(8));
+            if (looksLp.bottomMargin != want) {
+                looksLp.bottomMargin = want;
+                looksShelf.setLayoutParams(looksLp);
+            }
+        });
         left.addView(stageBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         root.addView(left, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
 

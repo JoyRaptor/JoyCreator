@@ -73,8 +73,7 @@ PY
 done
 [ "$n" = 3 ] && echo "VERDICT PASS tabs: Sound, Effects and Move" || echo "VERDICT FAIL tabs: $n of Sound, Effects, Move found"
 
-# E1: Sound tab, channel chips and the pan key diamond
-drawer_tab Sound || echo "NOTE no Sound tab to tap"
+# E1: the drawer opens on its Sound tab (tapping the tab on screen folds the drawer, so do not tap it)
 shot sound_tab; listing sound_tab 70
 verdict channel-chips "Left only"
 has "Swap" && has "=Mono" && echo "NOTE Mono and Swap chips present"

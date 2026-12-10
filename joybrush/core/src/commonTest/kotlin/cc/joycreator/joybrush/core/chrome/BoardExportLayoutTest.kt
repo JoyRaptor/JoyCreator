@@ -123,6 +123,28 @@ class BoardExportLayoutTest {
         assertNull(BoardExportLayout.whyGreyed(i,"export-title"))
     }
 
+    // P028: JPEG and WebP are single-picture types; away from one picture the chips are greyed and say so in plain words.
+    @Test fun jpegAndWebpChipsAreGreyedWithAPlainReasonOffASinglePicture() {
+        val widths=input().formatTextWidthsPx+mapOf(Format.PNG to 20f,Format.JPEG to 28f,Format.WEBP to 30f)
+        val folder=input().copy(scope=Scope.ALL_IMAGES,format=Format.PNG,formatTextWidthsPx=widths,
+            displayedFormats=BoardExportLayout.stillFormats,availableFormats=setOf(Format.PNG))
+        for ((format,id) in listOf(Format.JPEG to "export-format-jpeg",Format.WEBP to "export-format-webp")) {
+            val said=BoardExportLayout.whyGreyed(folder,id)
+            assertNotNull(said); assertTrue(said.contains(format.label)); assertTrue(said.contains("This board"))
+            assertFalse(BoardExportLayout.layout(folder).controls.first { it.id==id }.enabled)
+        }
+        assertNull(BoardExportLayout.whyGreyed(folder,"export-format-png"))
+        val board=folder.copy(scope=Scope.BOARD,availableFormats=BoardExportLayout.stillFormats.toSet())
+        assertNull(BoardExportLayout.whyGreyed(board,"export-format-jpeg"))
+        assertNull(BoardExportLayout.whyGreyed(board,"export-format-webp"))
+        assertTrue(board.copy(format=Format.WEBP).canExport())
+        assertEquals("Export Walk cycle as WebP",BoardExportLayout.layout(board.copy(format=Format.WEBP)).controls.first { it.id=="export-go" }.tooltip)
+        // Chosen but unavailable for the scope: the Export button gives the same plain reason.
+        val stuck=folder.copy(format=Format.JPEG)
+        assertEquals(BoardExportLayout.whyGreyed(folder,"export-format-jpeg"),BoardExportLayout.whyNotExportable(stuck))
+        assertEquals(setOf(Scope.BOARD,Scope.FRAME),BoardExportLayout.stillScopes)
+    }
+
     @Test fun everyDisabledControlInTheLayoutHasASentenceExceptTheMemoryBar() {
         val i=input().copy(availableScopes=setOf(Scope.FRAME),availableFormats=setOf(Format.PNG),exportEnabled=false)
         for (control in BoardExportLayout.layout(i).controls.filter { !it.enabled }) {

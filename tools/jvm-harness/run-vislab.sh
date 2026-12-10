@@ -22,6 +22,7 @@ javac -nowarn -encoding UTF-8 -cp "$GSON" -d "$OUT" \
   tools/jvm-harness/stubs/androidx/annotation/Nullable.java \
   app/src/main/java/com/fadcam/ui/faditor/waveform/Fft.java \
   app/src/main/java/com/fadcam/vislab/model/*.java \
+  app/src/main/java/com/fadcam/vislab/packs/ElementIds.java \
   app/src/main/java/com/fadcam/vislab/audio/Features.java \
   app/src/main/java/com/fadcam/vislab/audio/Signals.java \
   app/src/main/java/com/fadcam/vislab/audio/OnsetDetector.java \

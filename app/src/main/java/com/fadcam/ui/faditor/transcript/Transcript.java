@@ -58,7 +58,7 @@ public class Transcript {
             h = 31 * h + w.text.hashCode();
             h = 31 * h + (int) (w.startMs ^ (w.startMs >>> 32));
             h = 31 * h + (int) (w.endMs ^ (w.endMs >>> 32));
-            h = 31 * h + (w.struck ? 1 : 0) + (w.forceLineBreakAfter ? 2 : 0);
+            h = 31 * h + (w.struck ? 1 : 0) + (w.forceLineBreakAfter ? 2 : 0) + (w.bold ? 4 : 0);
         }
         return h;
     }
@@ -69,7 +69,7 @@ public class Transcript {
         Transcript t = new Transcript();
         for (TranscriptWord w : words) {
             t.words.add(new TranscriptWord(w.text, w.startMs, w.endMs,
-                    w.struck, w.forceLineBreakAfter));
+                    w.struck, w.forceLineBreakAfter, w.bold));
         }
         t.chapterTitles.putAll(this.chapterTitles);
         t.paragraphSpeakers.putAll(this.paragraphSpeakers);

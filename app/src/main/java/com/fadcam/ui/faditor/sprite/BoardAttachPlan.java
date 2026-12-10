@@ -1,5 +1,6 @@
 package com.fadcam.ui.faditor.sprite;
 
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
 
@@ -33,6 +34,14 @@ public final class BoardAttachPlan {
         }
     }
 
+    /** What a send does about a sheet the project may already hold. */
+    public static final class Resend {
+        public static final int NEW = 0, UNCHANGED = 1, UPDATE = 2;
+        public final int kind;
+        public final String sheetId;
+        Resend(int kind, String sheetId) { this.kind = kind; this.sheetId = sheetId; }
+    }
+
     /**
      * @param projectMs how long the project already runs (its timeline's total), 0 or less when it is empty
      * @param animMs    how long one pass of the sent animation takes (at least 1)
@@ -48,6 +57,22 @@ public final class BoardAttachPlan {
      * The id the sheet keeps in the project. A board sent twice into the same project must not share a sheet id (the
      * second would replace the first's pictures), so a taken id is swapped for a fresh one.
      */
+    /**
+     * A JoyBrush board's sheet id is the board's own id, so the same board sent again arrives under an id the project
+     * already holds. Same picture: nothing is added (no second copy of the file, no second layer). Changed picture: the
+     * sheet is updated where it is. Any other id is a new sheet. Fingerprints are {@code Fingerprint.of}; a null one
+     * (the held picture is gone or unreadable) counts as changed.
+     */
+    public static Resend onSend(String wanted, String newFingerprint, Map<String, String> fingerprintById,
+                                Supplier<String> fresh) {
+        if (wanted != null && !wanted.isEmpty() && fingerprintById.containsKey(wanted)) {
+            String held = fingerprintById.get(wanted);
+            boolean same = held != null && held.equals(newFingerprint);
+            return new Resend(same ? Resend.UNCHANGED : Resend.UPDATE, wanted);
+        }
+        return new Resend(Resend.NEW, sheetIdFor(wanted, fingerprintById.keySet(), fresh));
+    }
+
     public static String sheetIdFor(String wanted, Set<String> taken, Supplier<String> fresh) {
         if (wanted == null || wanted.isEmpty() || taken.contains(wanted)) {
             String id = fresh.get();

@@ -295,7 +295,18 @@ function Get-ArtifactZip($a, [string] $zip, [string] $dest) {
 
 # One copy of each debug build for the whole PC: no commit is downloaded twice, and the parts a new build shares with
 # an old one (papers, native libraries, assets: most of it) are copied from disk instead of downloaded.
-$cacheDir = if ($env:JOY_CLOUD_CACHE) { $env:JOY_CLOUD_CACHE } else { "C:\Temp\jc-cloud-cache" }
+# Lives on D: when there is one (12-09: C: filled up and everything stopped); JOY_CLOUD_CACHE overrides.
+$cacheDir = if ($env:JOY_CLOUD_CACHE) { $env:JOY_CLOUD_CACHE } elseif (Test-Path "D:\") { "D:\jc-cloud-cache" } else { "C:\Temp\jc-cloud-cache" }
+
+# Builds that a queued phone check still points at must never be evicted (12-09: "APK missing" after an eviction).
+function Get-QueuedApkText {
+    $root = if ($env:JOY_PHONE_QUEUE) { $env:JOY_PHONE_QUEUE } else { "C:\Temp\phone-queue" }
+    $text = ""
+    foreach ($f in @(Get-ChildItem (Join-Path $root "pending*\*.ps1") -ErrorAction SilentlyContinue)) {
+        $text += (Get-Content -LiteralPath $f.FullName -Raw -ErrorAction SilentlyContinue) + "`n"
+    }
+    return $text
+}
 
 function Find-CachedByRun([string] $id) {
     foreach ($m in Get-ChildItem (Join-Path $cacheDir "*\.complete") -Force -ErrorAction SilentlyContinue) {
@@ -359,9 +370,11 @@ function Get-CachedDebug([string] $id, $a) {
         (@{ run_id = $id; artifact = $a.id } | ConvertTo-Json) | Set-Content -Encoding utf8 (Join-Path $tmp ".complete")
         if (Test-Path $final) { Remove-Item -Recurse -Force $final }
         Move-Item $tmp $final
-        # Keep the newest three builds (about 1 GB).
+        # Keep the newest three builds (about 1 GB), plus any a queued phone check names.
+        $queued = Get-QueuedApkText
         Get-ChildItem $cacheDir -Directory -Filter "joycreator-*" | Where-Object { $_.Name -notlike "*.tmp" } |
             Sort-Object LastWriteTime -Descending | Select-Object -Skip 3 |
+            Where-Object { -not $queued.Contains($_.Name) } |
             ForEach-Object { Remove-Item -Recurse -Force $_.FullName -ErrorAction SilentlyContinue }
         Get-ChildItem $cacheDir -Filter "*.tmp" | Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-1) } |
             ForEach-Object { Remove-Item -Recurse -Force $_.FullName -ErrorAction SilentlyContinue }
@@ -571,6 +584,10 @@ switch ($Cmd) {
         $ok = Wait-Build $id
         try { Get-EmulatorResults $id } catch { Write-Host "no results to fetch: $($_.Exception.Message)" }
         if (-not $ok) { exit 1 }
+    }
+    "emu-fetch" {
+        # The screenshots and logs of an emulator run that was started earlier (or whose wait was cut off).
+        Get-EmulatorResults (Get-RunId)
     }
     "avatar-emu" {
         $script:Workflow = "avatar-emulator.yml"

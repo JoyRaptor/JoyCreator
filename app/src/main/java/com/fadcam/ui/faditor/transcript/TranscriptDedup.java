@@ -50,7 +50,7 @@ public final class TranscriptDedup {
     /** True if the user has edited this transcript (struck words / line breaks). */
     public static boolean isEdited(@NonNull Transcript t) {
         for (TranscriptWord w : t.words) {
-            if (w.struck || w.forceLineBreakAfter) return true;
+            if (w.struck || w.forceLineBreakAfter || w.bold) return true;
         }
         return false;
     }

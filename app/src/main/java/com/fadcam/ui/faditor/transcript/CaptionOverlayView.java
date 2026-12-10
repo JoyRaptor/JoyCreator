@@ -603,7 +603,7 @@ public class CaptionOverlayView extends View {
             fontPx = getCueFittedSize(phraseIdx, phraseWords, authoredPx, boxW, fitBoxH);
         }
         textPaint.setTextSize(fontPx);
-        textPaint.setTypeface(style.typeface());
+        setFaces();
         if (style.shadow) {
             textPaint.setShadowLayer(fontPx * 0.12f, 0, fontPx * 0.05f, styleShadowColor());
         } else {
@@ -618,7 +618,7 @@ public class CaptionOverlayView extends View {
         float lineW = 0;
         for (int vi = 0; vi < visible.size(); vi++) {
             int i = visible.get(vi);
-            float w = textPaint.measureText(transcript.words.get(i).text);
+            float w = widthOf(transcript.words.get(i).text, boldAt(i));
             if (!line.isEmpty() && lineW + space + w > maxW) {
                 lines.add(line);
                 line = new ArrayList<>();
@@ -665,7 +665,7 @@ public class CaptionOverlayView extends View {
                 float w = 0;
                 for (int k = 0; k < ln.size(); k++) {
                     w += (k > 0 ? space : 0)
-                            + textPaint.measureText(displayWord(ln.get(k), ellipsisWordIdx));
+                            + widthOf(displayWord(ln.get(k), ellipsisWordIdx), boldAt(ln.get(k)));
                 }
                 widest = Math.max(widest, w);
             }
@@ -682,7 +682,7 @@ public class CaptionOverlayView extends View {
                 float w = 0;
                 for (int k = 0; k < ln.size(); k++) {
                     w += (k > 0 ? space : 0)
-                            + textPaint.measureText(displayWord(ln.get(k), ellipsisWordIdx));
+                            + widthOf(displayWord(ln.get(k), ellipsisWordIdx), boldAt(ln.get(k)));
                 }
                 widest = Math.max(widest, w);
             }
@@ -699,7 +699,7 @@ public class CaptionOverlayView extends View {
             float w = 0;
             for (int k = 0; k < ln.size(); k++) {
                 w += (k > 0 ? space : 0)
-                        + textPaint.measureText(displayWord(ln.get(k), ellipsisWordIdx));
+                        + widthOf(displayWord(ln.get(k), ellipsisWordIdx), boldAt(ln.get(k)));
             }
             // Justify: the SAME expression drawSlide uses. The karaoke path always centred, so
             // the Align chip looked dead on every non-slide style.
@@ -710,14 +710,49 @@ public class CaptionOverlayView extends View {
             for (int k = 0; k < ln.size(); k++) {
                 int wi = ln.get(k);
                 String word = displayWord(wi, ellipsisWordIdx);
-                float ww = textPaint.measureText(word);
+                boolean b = boldAt(wi);
+                float ww = widthOf(word, b);
                 boolean active = wi == activeWordIdx;
+                useFace(b);
                 drawWord(canvas, word, x, baseY, ww, active, fontPx, unitPos++);
+                useFace(false);
                 x += ww + space;
             }
             baseY += lineH;
         }
         drawBoxChrome(canvas);
+    }
+
+    // ── W1-P016 rich text: bold single words. Mirror of CaptionExportRenderer and CaptionTextureCache. ──
+    private android.graphics.Typeface baseFace, boldFace;
+    private boolean rich;
+
+    /** The style's face on the paint, and the bold face ready when any word is bold. */
+    private void setFaces() {
+        baseFace = style.typeface();
+        rich = CaptionRich.any(transcript);
+        boldFace = rich ? CaptionRich.boldOf(baseFace) : null;
+        textPaint.setTypeface(baseFace);
+    }
+
+    private void useFace(boolean bold) {
+        if (rich) textPaint.setTypeface(bold ? boldFace : baseFace);
+    }
+
+    private float widthOf(@NonNull String s, boolean bold) {
+        if (!rich || !bold) return textPaint.measureText(s);
+        useFace(true);
+        float w = textPaint.measureText(s);
+        useFace(false);
+        return w;
+    }
+
+    private boolean boldAt(int wi) {
+        return rich && transcript.words.get(wi).bold;
+    }
+
+    private static boolean pieceBold(@androidx.annotation.Nullable List<Boolean> l, int pos) {
+        return l != null && pos >= 0 && pos < l.size() && l.get(pos);
     }
 
     /**
@@ -768,20 +803,23 @@ public class CaptionOverlayView extends View {
             fontPx = getCueFittedSize(phraseIdx, words, authoredPx, boxW, fitBoxH);
         }
         textPaint.setTextSize(fontPx);
-        textPaint.setTypeface(style.typeface());
+        setFaces();
         if (style.shadow) {
             textPaint.setShadowLayer(fontPx * 0.12f, 0, fontPx * 0.05f, styleShadowColor());
         } else {
             textPaint.clearShadowLayer();
         }
         float space = textPaint.measureText(" ");
+        // W1-P016: one bold flag per layout piece, in order; lines keep that order, so a running count finds it.
+        final List<Boolean> boldList = rich ? CaptionRich.layoutBold(grouping, transcript, phraseIdx) : null;
 
         // Wrap into centred lines of layout words.
         List<List<String>> lines = new ArrayList<>();
         List<String> line = new ArrayList<>();
         float lineW = 0;
-        for (String w : words) {
-            float ww = textPaint.measureText(w);
+        for (int wp = 0; wp < words.size(); wp++) {
+            String w = words.get(wp);
+            float ww = widthOf(w, pieceBold(boldList, wp));
             if (!line.isEmpty() && lineW + space + ww > boxW) {
                 lines.add(line);
                 line = new ArrayList<>();
@@ -822,10 +860,11 @@ public class CaptionOverlayView extends View {
         else top = cy - totalH / 2f;
 
         float widest = 0;
+        int pc = 0;
         for (List<String> ln : lines) {
             float w = 0;
             for (int k = 0; k < ln.size(); k++) {
-                w += (k > 0 ? space : 0) + textPaint.measureText(ln.get(k));
+                w += (k > 0 ? space : 0) + widthOf(ln.get(k), pieceBold(boldList, pc++));
             }
             widest = Math.max(widest, w);
         }
@@ -846,7 +885,7 @@ public class CaptionOverlayView extends View {
         for (List<String> ln : lines) {
             float w = 0;
             for (int k = 0; k < ln.size(); k++) {
-                w += (k > 0 ? space : 0) + textPaint.measureText(ln.get(k));
+                w += (k > 0 ? space : 0) + widthOf(ln.get(k), pieceBold(boldList, unitPos + k));
             }
             float x;
             if (justify == 1) x = cx - boxW / 2f;
@@ -854,8 +893,11 @@ public class CaptionOverlayView extends View {
             else x = cx - w / 2f;
             for (int k = 0; k < ln.size(); k++) {
                 String word = ln.get(k);
-                float ww = textPaint.measureText(word);
+                boolean b = pieceBold(boldList, unitPos);
+                float ww = widthOf(word, b);
+                useFace(b);
                 drawWord(canvas, word, x, baseY, ww, false, fontPx, unitPos++);
+                useFace(false);
                 x += ww + space;
             }
             baseY += lineH;

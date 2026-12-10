@@ -296,6 +296,14 @@ public final class JoybotPictures {
         }
     }
 
+    /** As {@link #save}, for a picture Joybot's own tools made (a cut-out): [name] is the readable name without ending. */
+    @WorkerThread
+    @NonNull
+    public static Saved saveBytes(@NonNull Context c, @Nullable String projectId, @NonNull byte[] bytes,
+                                  @NonNull String mediaType, @NonNull String name) throws Problem {
+        return save(c, projectId, new Picture(bytes, mediaType), name);
+    }
+
     /** "Neon raccoon on a rooftop" from the description: the first few words, capitalised. */
     @NonNull
     static String nameFor(@NonNull String prompt) {

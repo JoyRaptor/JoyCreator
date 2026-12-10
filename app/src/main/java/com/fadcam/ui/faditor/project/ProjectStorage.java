@@ -1440,7 +1440,8 @@ public class ProjectStorage {
                     wj.get("s").getAsLong(),
                     wj.get("e").getAsLong(),
                     hasValue(wj, "x") && wj.get("x").getAsBoolean(),
-                    hasValue(wj, "b") && wj.get("b").getAsBoolean()));
+                    hasValue(wj, "b") && wj.get("b").getAsBoolean(),
+                    hasValue(wj, "bold") && wj.get("bold").getAsBoolean()));
         }
         return tr;
     }

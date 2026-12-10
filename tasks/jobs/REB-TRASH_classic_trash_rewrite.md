@@ -139,3 +139,8 @@ all open Recently deleted already. The card's "hidden doors" line is out of date
   (`JoyFolder.java:31-35,326-331,402-409`). `from` IS the original place, so Put back goes home (or beside it if the name
   is taken, `:357-374`). `JoyTrashBridge` shows these with `trashFileName = "joyfolder/" + name` (`JoyTrashBridge.java:31,71`).
   Pure Java in `studiokit`, so it already tests on a JVM.
+
+## 12-09 format guard (before any rewrite)
+`tools/trash-tests/run-format.ps1` (`TrashFormatTest`): a Trash list written by today's app (three entries, one from before sizes existed) reads back with every value; a list written now uses exactly the six saved names (`originalUriString, originalDisplayName, trashFileName, dateTrashed, isFromSaf, sizeBytes`); the list file and the Trash folder names are unchanged. 20/20 pass. Fails first: renaming `dateTrashed` in TrashItem gives 4 failures. Gson saves fields under their Java names, so a rename would silently hide every recording already in the Trash. Run it before and after any TrashManager rewrite.
+- Home stats after a restore: the new screen already sends `ACTION_FILES_RESTORED` like the classic one (TrashActions:74); only a phone sighting is owed.
+- Evidence chip: left out on purpose (TrashKind keeps five buckets; snapshots sit under Photos and the card tag says what they are). Not a gap.

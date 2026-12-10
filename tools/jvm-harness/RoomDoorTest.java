@@ -123,7 +123,7 @@ public class RoomDoorTest {
         String[] doors = {
                 "app/src/main/java/com/fadcam/MainActivity.java",
                 "app/src/main/java/com/fadcam/ui/library/LibraryOpener.java",
-                "app/src/main/java/com/fadcam/ui/faditor/ai/ChatAssistantActivity.java",
+                "app/src/main/java/com/fadcam/ui/faditor/ai/ChatPane.java",                 // the chat body moved here (TAB-1 K7b, 3499f4af4)
                 "app/src/main/java/com/fadcam/ui/FaditorMiniFragment.java",
                 "app/src/main/java/com/fadcam/ui/faditor/FaditorEditorActivity.java",
                 "app/src/main/java/com/fadcam/ui/lobby/LobbyFragment.java"};
@@ -142,7 +142,11 @@ public class RoomDoorTest {
             }).collect(Collectors.toList());
         }
         List<String> who = openers.stream().map(p -> p.getFileName().toString()).collect(Collectors.toList());
-        ok(who.equals(Collections.singletonList("AvatarRoomActivity.java")), "the classic room is opened from the new room's menu only", who.toString());
+        // SpriteLab's "Build a rig" (job 20) opens its talking rig in the classic room: the copy into the new room does not
+        // carry a classic viseme map yet, so there the mouth would not talk. It moves to the new room when the copy does.
+        java.util.Collections.sort(who);
+        ok(who.equals(Arrays.asList("AvatarRoomActivity.java", "SpriteSheetEditorActivity.java")),
+                "the classic room is opened from the new room's menu, and SpriteLab's talking rig, only", who.toString());
         String room = src("app/src/main/java/cc/joycreator/avatar/AvatarRoomActivity.java");
         ok(room.contains("RoomDoor.read("), "the new room reads what its door asked for", null);
         ok(src("app/src/main/java/cc/joycreator/avatar/ui/RoomMenu.java").contains("avatar_classic_room"), "the new room's menu has Classic Avatar Studio", null);

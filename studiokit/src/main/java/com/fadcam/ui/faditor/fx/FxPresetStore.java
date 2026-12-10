@@ -59,8 +59,10 @@ public final class FxPresetStore {
         if (name.trim().isEmpty()) return;
         try {
             JSONObject root = loadRoot(ctx);
-            root.put(name.trim(), new JSONObject(stack.toJson().toString()));
+            String json = stack.toJson().toString();
+            root.put(name.trim(), new JSONObject(json));
             prefs(ctx).edit().putString(KEY_PRESETS, root.toString()).apply();
+            com.fadcam.joyfolder.android.PresetMirror.saved(ctx, com.fadcam.joyfolder.PresetFiles.Kind.FX, name.trim(), json);   // P084: its copy in the folder
         } catch (JSONException ignored) {
         }
     }
@@ -96,6 +98,7 @@ public final class FxPresetStore {
             if (!root.has(name)) return false;
             root.remove(name);
             prefs(ctx).edit().putString(KEY_PRESETS, root.toString()).apply();
+            com.fadcam.joyfolder.android.PresetMirror.deleted(ctx, com.fadcam.joyfolder.PresetFiles.Kind.FX, name);   // P084
             return true;
         } catch (JSONException e) {
             return false;

@@ -25,7 +25,8 @@ Until it is ours, every fix there fights the fork's code, and the landscape scre
   start button text cut, title broken mid-word; `tasks/screens/free1-20261208/tab_g10_capture_screen_german.png`).
 
 ## What is left
-- [ ] Design page for the Capture screen at phone / tablet / Fold sizes (house look, owner picks: mix-and-match page).
+- [x] Design page for the Capture screen at phone / tablet / Fold sizes (house look, owner picks: mix-and-match page):
+      `.claude/artifacts/REB-capture-options.html`, published to the owner 12-10. Build waits for his picks.
 - [ ] Build the new screen beside the old one, selectable (owner rule: keep the old behaviour selectable).
 - [x] Recording-safety test script, first half (12-09): `tools/phone-checks/reb-cam-recording-safety.ps1` (queue-friendly, no taps). Starts and stops takes the way the home-screen shortcuts do (debug builds export them, `app/src/debug/AndroidManifest.xml`): a 10-minute back take and a 90 s front take; checks a readable name, the size growing every minute, and the true length by ffprobe on a PC copy; deletes only its own videos. Baseline run queued on the Note 9.
 - [ ] Second half: screen recording, pause/resume, segment rollover, folder unreachable (each needs a system consent prompt or a settings change on the phone).

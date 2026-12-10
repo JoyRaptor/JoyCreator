@@ -751,7 +751,9 @@ Owner rule 12-09: nobody waits idle for the phone; queue device checks and keep 
   the replaced copy in `.joycreator/Versions/<path>/` (one per 10 min, newest 20, older to Trash); Library > item >
   Earlier versions restores one as a copy beside it. `run-versions.sh` 22 checks; cloud Studio 226/226.
   **Owed after the rush:** phone check (save a project, wait 10 minutes, save again, bring the old one back).
-- [ ] **P084 part 2**: grade/FX/text presets and an allow-listed settings file into the folder (brief in the shared
-  notes folder, `P084-part2-brief-TEXT-1.md`).
+- [x] **P084 part 2** (16ef93da3): grade/FX/text-look presets as files in `Supplies/Looks/` (folder copy wins at start;
+  save writes, delete trashes) and `.joycreator/settings.json` from an allow-list (secrets never written; fresh install
+  fills only missing keys). `PresetFilesTest` 37; cloud Studio 320/320. **Owed after the rush:** phone check (save a
+  grade preset, see its file in the folder; edit it there, restart, see the change).
 - [ ] TX-j JoyBrush text tool (JoyBrush lead's design call: check BOARD first).
   W1-P047 / TX-h fonts: closed as already done (12-09).

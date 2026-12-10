@@ -34,6 +34,7 @@ public class FadCamApplication extends Application implements LifecycleObserver 
         cc.joycreator.textlab.JoyBrushTextLooks.install();       // JoyBrush's Text tool draws with TextLab's looks
         com.fadcam.streaming.StreamingModeMigration.run(this);
         com.fadcam.ui.trash.TrashSweep.onAppStart(this);         // the Trash rule runs even if nobody opens the Trash
+        com.fadcam.joyfolder.android.PresetMirror.onAppStart(this); // P084: presets meet the folder's; missing settings come back
         ProcessLifecycleOwner.get().getLifecycle().addObserver(this);
     }
 
@@ -53,6 +54,7 @@ public class FadCamApplication extends Application implements LifecycleObserver 
 
     @OnLifecycleEvent(Lifecycle.Event.ON_STOP)
     public void onAppBackgrounded() {
+        com.fadcam.joyfolder.android.PresetMirror.onAppBackground(this); // P084: settings (allow-list only) into the folder
         // App is in background, reset AppLock session
         SharedPreferencesManager.getInstance(this).setAppLockSessionUnlocked(false);
         Intent intent = new Intent(this, com.fadcam.services.RecordingService.class);

@@ -524,6 +524,8 @@ class JoyBrushActivity : Activity() {
                                  val layered: Boolean = false,
                                  /** FX-1: the picture is written into this screen's cache and handed to Studio, not to a file the person chose. */
                                  val toStudio: Boolean = false,
+                                 /** AVA-k: written into the cache like [toStudio], then handed to the room that asked (PartReturn). */
+                                 val toPart: Boolean = false,
                                  /** JBX-19: the editable lines written as an SVG, not pixels. */
                                  val svg: Boolean = false,
                                  /** JBX-19: with [layered], the layers go out as a Photoshop file instead of OpenRaster. */
@@ -3450,7 +3452,7 @@ class JoyBrushActivity : Activity() {
                             is SaveDest.Working -> "The autosave did not work: $problem"
                         },
                     )
-                    if (dest is SaveDest.Png && dest.target.toStudio) dest.uri.path?.let { File(it).parentFile?.deleteRecursively() }
+                    if (dest is SaveDest.Png && (dest.target.toStudio || dest.target.toPart)) dest.uri.path?.let { File(it).parentFile?.deleteRecursively() }
                     // A working save that failed is still owed: ask again after the usual quiet.
                     if (dest is SaveDest.Working) {
                         ui.removeCallbacks(idleSave)
@@ -3461,7 +3463,11 @@ class JoyBrushActivity : Activity() {
                     // working file is up to date: `changes` is left exactly as it was.
                     toast("Copy saved")
                 } else if (problem == null && dest is SaveDest.Png && !destroyed) {
-                    if (dest.target.toStudio) {
+                    if (dest.target.toPart) {
+                        sendPictureToPart(dest.uri)
+                        if (dest.warnings.isNotEmpty()) toast(dest.warnings.joinToString(". "))
+                    }
+                    else if (dest.target.toStudio) {
                         sendPictureToStudio(dest.uri)
                         if (dest.warnings.isNotEmpty()) toast(dest.warnings.joinToString(". "))
                     }
@@ -4148,6 +4154,13 @@ class JoyBrushActivity : Activity() {
             popovers.close()
             startSendToStudio(doc, page, paper)?.let { toast(it) }
         })
+        // AVA-k: a drawing opened from another room (an Avatar part) goes back to it, as its page with no paper.
+        partReturn?.let { ask ->
+            box.addView(menuRow("Back to ${ask.label}  ›", "Put this drawing back in ${ask.label}, in place of the picture you painted on") {
+                popovers.close()
+                startSendToPart(doc)?.let { toast(it) }
+            })
+        }
         popovers.show(box, anchor, Popovers.Side.BESIDE, widthDp = 240f)
     }
 
@@ -4163,6 +4176,34 @@ class JoyBrushActivity : Activity() {
             Uri.fromFile(File(stage, cc.joycreator.joybrush.core.export.AnimExport.safeBaseName(name) + ".png")),
             PngTarget(doc.id, page, null, paper, layered = false, toStudio = true)))
         return null
+    }
+
+    /** AVA-k: the room this drawing goes back to (PartReturn), or null. */
+    private val partReturn: cc.joycreator.joybrush.android.handoff.PartReturn.Ask?
+        get() = cc.joycreator.joybrush.android.handoff.PartReturn.read(intent)
+
+    /** Back to the asking room: the drawing's page (else the whole drawing) as a transparent PNG. Null = started. */
+    private fun startSendToPart(doc: cc.joycreator.joybrush.core.doc.JbDocument): String? {
+        if (partReturn == null) return "Nowhere to send it back to"
+        boardController?.stopPreview()
+        val page = doc.boards.firstOrNull { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.CANVAS }?.id
+        val stage = File(cacheDir, "jb-part-return-" + java.util.UUID.randomUUID())
+        if (!stage.mkdirs()) return "Couldn't prepare the picture"
+        toast("Preparing picture…")
+        saves.request(SaveReason.EXPLICIT, SaveDest.Png(Uri.fromFile(File(stage, "part.png")),
+            PngTarget(doc.id, page, null, includePaper = false, layered = false, toPart = true)))
+        return null
+    }
+
+    private fun sendPictureToPart(picture: Uri) {
+        val png = picture.path?.let { File(it) } ?: return
+        val ask = partReturn ?: run { png.parentFile?.deleteRecursively(); return }
+        try {
+            startActivity(cc.joycreator.joybrush.android.handoff.PartReturn.handBack(this, ask, png))
+        } catch (e: android.content.ActivityNotFoundException) {
+            png.parentFile?.deleteRecursively()
+            toast("${ask.label} isn't there to take it back")
+        }
     }
 
     /** FX-1: the picture just written for Studio is handed over, as a board is (with a picture of this screen for the show). */

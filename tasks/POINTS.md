@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 698 points**
+**Total open: 700 points**
 
 | Wing | Points |
 |---|---|
@@ -26,7 +26,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | JoyBrush | 198 |
 | VisLab | 15 |
 | TextLab | 19 |
-| Avatar/puppets/SpriteLab | 62 |
+| Avatar/puppets/SpriteLab | 64 |
 | Joybot | 68 |
 | Lobby/first-run | 21 |
 | FadCam freedom | 51 |
@@ -170,10 +170,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-j | JoyBrush text tool | 8 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | TX-n | Water look draws in 50 ms in the app on the Note 9 (33 ms target): T13 is ported; the soften step's drip/splash edge walk (12.95 ms) now runs once per column (215a5fbf2, device check 66 queued); shade 18.8 ms next if still over | 2 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 
-## Avatar/puppets/SpriteLab (62)
+## Avatar/puppets/SpriteLab (64)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| AVA-t | Two Avatar harness suites fail on the cloud and are off the Studio list until fixed: avatar-face (FaceMaskLayer.java writes a grey the Studio palette does not name: Studio.INK, INK_DIM, INK_FAINT) and avatar-doors (RoomDoorTest: the ChatAssistantActivity door does not open the new room; the classic room is opened from more than the new room menu). Add each back to run-studio-all.sh when it passes. Also never wired: bakedparse (needs two log paths) and exportsafe (needs org.json and androidx.annotation jars the cloud has not) | 2 | [P107 run 48461385067](https://github.com/JoyRaptor/JoyCreator/actions/runs/48461385067) | worker |
 | AVA-a | Owner's Note 20 hands-on pass of Avatar Studio | 2 | [AVA-1](jobs/AVA-1_avatar_studio_redesign.md) | owner |
 | AVA-b | Phone check of the 14 built-not-phone-tried parity rows (lids, mouth, angles, shapes, round, map, stances, pins, hold, onion, body angles, show-off, menu) | 3 | [Avatar PARITY](avatar/PARITY.md) | worker |
 | AVA-c | Mouth shapes (PARITY row 4) | 3 | [Avatar PARITY](avatar/PARITY.md) | worker |
@@ -520,3 +521,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-09 new rows W1-P011 (move-in-time, built 12-03 by job 20, test now runs) and W1-P004 (live-performance polish built and landed 118e62c9c; cloud studio 219 pass, the 1 fail is FACE-2's palette lint in FaceMaskLayer), unpicked ideas taken on by the orchestrator, each only its Note 9 check: +2 (Wave 1 re-added by script: 136 -> 138)
 - 2026-12-09 W1-P027 a Studio picture layer's Paint tab opens it in JoyBrush and Back to Studio puts the painting in its place (one undo step; a deleted picture comes back as a new layer; BoardReturnTest, cloud compile + suites): 8 -> 1 (Note 9 look), -7; W1-P026 pins + Open in Avatar Studio + receiver built (JoyBrushDoorTest 20/20 fails first, PuppetPinsTest in jb-core): 13 -> 6 + W1-P026c Note 9 look 1, -6
 - 2026-12-09 STU-7c help topic, Joybot tip and STATE row for motion blur are already live (launch hide list empty), card ticked: 3 -> 1 (the blind A/B is left)
+- 2026-12-10 P107 Studio JVM suite runs on every Studio push and pull request (new workflow studio-tests.yml): 310 suites green on the cloud (97 never-run suites added, 33 compiled red from stub drift, fixed); a deliberate break was caught by exportrange; two Avatar suites it found red are left out: new row AVA-t +2

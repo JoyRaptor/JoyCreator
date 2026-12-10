@@ -26,11 +26,10 @@ import java.util.Random;
 public final class JoybotShowOff {
     private JoybotShowOff() {}
 
-    public static final String FIRST_DRAWING = JoybotMilestones.FIRST_DRAWING;
-    public static final String FIRST_EXPORT = JoybotMilestones.FIRST_EXPORT;
-    public static final String FIRST_PROJECT = JoybotMilestones.FIRST_PROJECT;
+    public static final String FIRST_DRAWING = JoybotFirsts.FIRST_DRAWING;
+    public static final String FIRST_EXPORT = JoybotFirsts.FIRST_EXPORT;
+    public static final String FIRST_PROJECT = JoybotFirsts.FIRST_PROJECT;
 
-    static final String PREFS = "joybot_showoff";
     /** After he lands on his seat, how long before a waiting milestone plays: his landing first. */
     static final long AFTER_LANDING_MS = 1200L;
 
@@ -43,20 +42,20 @@ public final class JoybotShowOff {
      * The first time ever, he shows off for it; after that nothing. Any thread.
      */
     public static void milestone(@NonNull Context context, @NonNull String key) {
-        Context app = context.getApplicationContext();
-        JoybotMilestones.Store s = store(app);
-        if (!JoybotMilestones.reach(s, key)) return;
-        Log.i(JoybotDirector.LIFE, "milestone " + key + ": show off when he can");
-        new Handler(Looper.getMainLooper()).post(() -> {
-            JoybotView bot = live != null ? live.get() : null;
-            if (bot == null || !bot.isAttachedToWindow() || !bot.isShown()) return;    // waits for his next landing
-            if (play(bot, key)) JoybotMilestones.shown(s, key);
-        });
+        JoybotFirsts.reached(context, key);   // the leaf Studio code calls directly; JoybotFirsts' listener plays it
     }
+
+    /** While a Joybot is on screen, a new first plays on him now (else it waits in the store for his next landing). */
+    private static final JoybotFirsts.Listener NOW = (s, key) -> {
+        JoybotView bot = live != null ? live.get() : null;
+        if (bot == null || !bot.isAttachedToWindow() || !bot.isShown()) return;    // waits for his next landing
+        if (play(bot, key)) JoybotMilestones.shown(s, key);
+    };
 
     /** He has landed on a seat (chat, pop-up, Capture): he is the one on screen; a waiting first plays shortly. */
     static void arrived(@NonNull JoybotView bot) {
         live = new WeakReference<>(bot);
+        JoybotFirsts.listener = NOW;
         bot.postDelayed(() -> {
             if (!bot.isAttachedToWindow() || !bot.isShown() || bot.tossed()) return;
             JoybotMilestones.Store s = store(bot.getContext());
@@ -67,7 +66,7 @@ public final class JoybotShowOff {
 
     /** He left the screen. */
     static void left(@NonNull JoybotView bot) {
-        if (live != null && live.get() == bot) live = null;
+        if (live != null && live.get() == bot) { live = null; JoybotFirsts.listener = null; }
     }
 
     /** A tap on him (before any other tap handling). True when it was the third quick one and he shows off. */
@@ -105,13 +104,5 @@ public final class JoybotShowOff {
     }
 
     @NonNull
-    private static JoybotMilestones.Store store(@NonNull Context c) {
-        final SharedPreferences p = c.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        return new JoybotMilestones.Store() {
-            @Nullable @Override public String get(@NonNull String key) { return p.getString(key, null); }
-            @Override public void put(@NonNull String key, @Nullable String value) {
-                if (value == null) p.edit().remove(key).apply(); else p.edit().putString(key, value).apply();
-            }
-        };
-    }
+    private static JoybotMilestones.Store store(@NonNull Context c) { return JoybotFirsts.store(c); }
 }

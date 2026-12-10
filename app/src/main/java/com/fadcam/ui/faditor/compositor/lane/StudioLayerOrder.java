@@ -30,7 +30,7 @@ public final class StudioLayerOrder {
     public static FaditorProject newProject(@NonNull Context context, @NonNull String name) {
         var project = new FaditorProject(name);
         project.setTrueLayerOrder(true);
-        com.fadcam.ui.lobby.JoybotShowOff.milestone(context, com.fadcam.ui.lobby.JoybotShowOff.FIRST_PROJECT);   // BOT5-d: once ever
+        com.fadcam.ui.lobby.JoybotFirsts.reached(context, com.fadcam.ui.lobby.JoybotFirsts.FIRST_PROJECT);   // BOT5-d: once ever
         return project;
     }
 }

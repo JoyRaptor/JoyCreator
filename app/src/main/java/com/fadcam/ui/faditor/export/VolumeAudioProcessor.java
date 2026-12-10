@@ -125,8 +125,28 @@ public class VolumeAudioProcessor extends BaseAudioProcessor {
      * (B1.Q multiplier contract; flat base 1 here because the multiply happens outside).
      */
     private float gainAtMs(long ms) {
-        return volume * com.fadcam.ui.faditor.model.VolumeEnvelope.gainAt(
-                kfTimes, kfVols, envelopeStartMs + streamOriginMs + ms, 1f);
+        long clipMs = envelopeStartMs + streamOriginMs + ms;
+        float g = volume * com.fadcam.ui.faditor.model.VolumeEnvelope.gainAt(
+                kfTimes, kfVols, clipMs, 1f);
+        if (fadeInMs > 0 || fadeOutMs > 0) {
+            g *= com.fadcam.ui.faditor.model.FadeRamp.factorAt(fadeInMs, fadeOutMs, fadeDurMs, clipMs);
+        }
+        return g;
+    }
+
+    /** Fade handles on the clip's own clock (0 = none); see {@link #setFade}. */
+    private long fadeInMs, fadeOutMs, fadeDurMs;
+
+    /**
+     * W1-P015: the clip's fade-in / fade-out handles, ramped on the same clip-local clock as the
+     * volume curve (so a cut piece offset by {@link #setEnvelopeStartMs} reads it from where it
+     * starts) and multiplied with it. {@code durMs} is the clip's played length. Same ramp as the
+     * picture ({@code FadeRamp}, read by {@code Clip.masterFadeFactorAt}).
+     */
+    public void setFade(long inMs, long outMs, long durMs) {
+        this.fadeInMs = Math.max(0L, inMs);
+        this.fadeOutMs = Math.max(0L, outMs);
+        this.fadeDurMs = Math.max(0L, durMs);
     }
 
     /** Where on the clip's own clock this item starts (see {@link #envelopeStartMs}). */
@@ -212,7 +232,7 @@ public class VolumeAudioProcessor extends BaseAudioProcessor {
             streamOriginMs = (us == C.TIME_UNSET || us < 0) ? 0L : us / 1000L;
         }
 
-        boolean enveloped = kfTimes != null;
+        boolean enveloped = kfTimes != null || fadeInMs > 0 || fadeOutMs > 0;
         int ch = Math.max(1, channelCount);
         int channelIdx = 0;
 

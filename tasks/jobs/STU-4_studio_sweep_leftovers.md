@@ -399,3 +399,14 @@ Branch `claude/studio-fixes-20261206` (pushed, NOT landed; thread "Fix the open 
 - 🔴 **black sides on a one-frame export: cause still not found.** Read so far: the base video arrives at the canvas Presentation already 9:16 (overlays are right, only the picture is pillarboxed), so suspect the decoded frame size/rotation on that path (possibly the motion-blur `recordedAvatarRun` / `FootageFrameProcessor` route, since the narrowed projects without follow-voice keys passed). Next: pull "Untitled 14" from the Note 9 (project JSON, the video's size and rotation, logcat of a single-frame export: `single-frame:` line).
 - Owed on the Note 9: the sound-only timeline (scrub, Play), then land.
 - Emulator script `tools/cloud/emulator/scripts/studio_bugs.sh` shows all of these; it prints small pictures into the job log (`IMG <name> <base64 jpeg>`) for sessions that cannot download artifacts.
+
+## 12-09: STU-4e wide screen with many tracks (stu4-phonecheck)
+
+- [x] Reproduced on a cloud emulator (`tools/cloud/emulator/scripts/stu4e_wide_tracks.sh`: ten title lanes, three sounds,
+  opened upright then turned): column 1080 px, grab bar 55, `controls_section` 1080 and the tool row squeezed to 0 px.
+  The editor column has a weighted preview, so LinearLayout measured the controls against the whole column, and inside
+  them the timeline (measured first) took the rest. `controls_section` is now `layout/FitBelowSiblingsLayout` (measured
+  against the room under the bars above it) and `timeline_scroll` carries `layout_weight`, so the timeline gives way.
+  After the fix (run 48402347200) the whole tool row shows, 1x to Transcript, the preview popped out. `WideToolsTest` 9/0
+  (fails on the old code), cloud Studio 193/0. Landed c6820a7e6. **Owed after the rush:** the Note 9 look (`wm size
+  2220x1080` on "Restore video test", then back to 1080x2220).

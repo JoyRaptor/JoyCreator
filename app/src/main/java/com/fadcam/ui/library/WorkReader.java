@@ -49,6 +49,8 @@ final class WorkReader {
             if (facts != null) {
                 it.layers = facts.layers;
                 it.durationMs = facts.durationMs;
+                it.voiceovers = facts.voiceovers;
+                it.voiceoverBytes = facts.voiceoverBytes;
             }
             out.add(it);
         }

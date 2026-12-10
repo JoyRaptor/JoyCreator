@@ -401,6 +401,8 @@ final class KnobPanel extends LinearLayout {
         }
         layerColours(c, s, L);
         if (VisType.DRAW_IMAGE.equals(t.draw)) pictureRow(c, t, L);
+        // Particles born off a picture (TX-i): the same picture row as a Logo layer, once that choice is made.
+        if (VisType.DRAW_PARTICLES.equals(t.draw) && bornFromPicture(t, L)) pictureRow(c, t, L);
         if (VisType.DRAW_SPRITE.equals(t.draw)) spriteSheet(c, L);
         buildKnobs(t, knobsOf(L));
         String group = null;
@@ -677,6 +679,15 @@ final class KnobPanel extends LinearLayout {
      * A picture layer's picture: the person's own picture, one of their videos playing in it
      * (R12; the Video element offers that first), or back to the Joy emblem.
      */
+    /** A Particles layer whose Born from is Picture outline or Picture (filled). */
+    private static boolean bornFromPicture(@NonNull VisType t, @NonNull JsonObject L) {
+        int i = t.indexOf("emitter");
+        if (i < 0) return false;
+        JsonObject p = L.has("p") && L.get("p").isJsonObject() ? L.getAsJsonObject("p") : null;
+        float v = p != null && p.has("emitter") && p.get("emitter").isJsonPrimitive() ? p.get("emitter").getAsFloat() : t.knobs.get(i).def;
+        return v > 8.5f;
+    }
+
     private void pictureRow(@NonNull Context c, @NonNull VisType t, @NonNull JsonObject L) {
         boolean own = L.has("image") && L.get("image").isJsonPrimitive() && !L.get("image").getAsString().isEmpty();
         boolean videoFirst = "video".equals(t.id);

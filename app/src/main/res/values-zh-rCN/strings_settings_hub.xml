@@ -133,4 +133,17 @@
     <string name="settingshub_classic">经典设置</string>
     <string name="settingshub_classic_desc">以前的设置页面，在新页面站稳脚跟前先留着</string>
     <string name="settingshub_classic_names">经典, 旧版, 以前, fadcam, 迷你应用</string>
+    <!-- UI1-g: hand-off animation and lobby pictures rows -->
+    <string name="settingshub_handoff">交接动画</string>
+    <string name="settingshub_handoff_desc">Joybot 会把你的作品从一个房间带到下一个房间。关闭后，房间会立即打开。</string>
+    <string name="settingshub_handoff_names">交接, 动画, 携带, 发送, 房间切换, 过渡, joybot, 动态, hand-off, handoff</string>
+    <string name="settingshub_lobby_pictures">大厅图片</string>
+    <string name="settingshub_lobby_pictures_desc">大厅里的大卡片从每个房间播放的内容。</string>
+    <string name="settingshub_lobby_pictures_names">大厅, 主图, 卡片, 预览, 动图, 短片, 视频, 动画, 动态, 静态, 清晰, 经典</string>
+    <string name="settingshub_lobby_pictures_sharp">清晰</string>
+    <string name="settingshub_lobby_pictures_sharp_hint">以完整清晰度播放你最新作品的短而流畅的片段</string>
+    <string name="settingshub_lobby_pictures_classic">经典</string>
+    <string name="settingshub_lobby_pictures_classic_hint">以前的小型动态画面和缓慢漂移</string>
+    <string name="settingshub_lobby_pictures_still">静态</string>
+    <string name="settingshub_lobby_pictures_still_hint">你最新作品的一张永不移动的图片</string>
 </resources>

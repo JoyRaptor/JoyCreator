@@ -25,7 +25,6 @@ import com.fadcam.ui.PrefsBackupBottomSheetFragment;
 import com.fadcam.ui.SecuritySettingsFragment;
 import com.fadcam.ui.ShortcutsSettingsFragment;
 import com.fadcam.ui.StorageSettingsFragment;
-import com.fadcam.ui.TrashFragment;
 import com.fadcam.ui.VideoPlayerSettingsFragment;
 import com.fadcam.ui.VideoSettingsFragment;
 import com.fadcam.ui.WatermarkSettingsFragment;

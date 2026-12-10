@@ -19,6 +19,13 @@ public final class TornEdgePathFactory {
     private static final String TAG = "TornEdgePathFactory";
 
     private static final LruCache<String, Path> PATH_CACHE = new LruCache<>(220);
+
+    /** Let go of the cached edge shapes; they are rebuilt on demand. */
+    public static int trimMemory() {
+        int n = PATH_CACHE.size();
+        PATH_CACHE.evictAll();
+        return n;
+    }
     private static int cacheHitCount;
     private static int cacheMissCount;
 

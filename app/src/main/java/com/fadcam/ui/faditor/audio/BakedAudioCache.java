@@ -82,7 +82,7 @@ public class BakedAudioCache {
      * artifact can never be served as if it were made by the new DSP (same reasoning as
      * ReversedSegmentCache.KEY_VERSION).
      */
-    private static final String KEY_VERSION = "v2-aligned";
+    private static final String KEY_VERSION = "v3-denoise-aligned"; // v2 denoise/fix bakes played 25 ms late
 
     /** Single-pass FFT denoise. The value is the filter name passed after {@code -af}. */
     public static final String CHAIN_DENOISE = "afftdn";
@@ -413,12 +413,30 @@ public class BakedAudioCache {
     @NonNull
     private static String singlePassChain(@NonNull String chain) {
         if (CHAIN_FIX.equals(chain)) {
-            return "highpass=f=80,afftdn=nf=" + fmt(DENOISE_FLOOR_DB)
+            return "highpass=f=80," + alignedDenoise()
                     + ",acompressor=threshold=-18dB:ratio=3:attack=20:release=250"
                     + ",loudnorm=I=-16:TP=-1.5:LRA=11";
         }
-        return "afftdn=nf=" + fmt(DENOISE_FLOOR_DB);
+        return alignedDenoise();
     }
+
+    /**
+     * afftdn outputs its input {@link #AFFTDN_LATENCY_SAMPLES} late (25 ms at 48 kHz, measured
+     * with desktop FFmpeg 7.0.2: every word and cut heard 25.1 ms after its place on the
+     * timeline, CleanAudioAlignTest). Fixed rate so the delay is a known sample count; pad the
+     * end by it and drop it from the start, so the length and the source clock stay exact.
+     */
+    @NonNull
+    private static String alignedDenoise() {
+        return "aresample=" + AFFTDN_RATE + ",apad=pad_len=" + AFFTDN_LATENCY_SAMPLES
+                + ",afftdn=nf=" + fmt(DENOISE_FLOOR_DB)
+                + ",atrim=start_sample=" + AFFTDN_LATENCY_SAMPLES + ",asetpts=PTS-STARTPTS";
+    }
+
+    /** The rate afftdn runs at, so its delay below is an exact sample count. */
+    private static final int AFFTDN_RATE = 48000;
+    /** afftdn's output delay at {@link #AFFTDN_RATE} (StudioVoiceRecipe trims the same 1200). */
+    private static final int AFFTDN_LATENCY_SAMPLES = 1200;
 
     /** Loudnorm pass 1: measure the span only, write nothing. */
     @NonNull

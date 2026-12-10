@@ -32,6 +32,12 @@ public final class SuppliesFolderCopy {
         return new File(c.getApplicationContext().getFilesDir(), "fonts");
     }
 
+    /** Where TextLab keeps a finished export while the folder is out of reach ({@code LookExport.placeNow}). */
+    public static File textLabExportsDir(Context c) {
+        File ext = c.getApplicationContext().getExternalFilesDir(null);
+        return ext == null ? null : new File(ext, "TextLab exports");
+    }
+
     /** A character was saved into the library: its folder copy follows. Any thread. */
     public static void avatarSaved(Context c, File entryDir) {
         Context app = c.getApplicationContext();
@@ -46,6 +52,62 @@ public final class SuppliesFolderCopy {
                 FLog.w(TAG, "Folder copy of a character not made; the next sync tries again", t);
             }
         });
+    }
+
+    /** A caption style was saved or changed: its folder file follows (FILE-b). Any thread. */
+    public static void captionStyleSaved(Context c, String id, String label, String json) {
+        Context app = c.getApplicationContext();
+        if (!JoyFolderHome.isChosen(app)) return;
+        JoyFolderHome.io().execute(() -> {
+            try {
+                JoyFolder jf = JoyFolderHome.open(app);
+                if (jf == null) return;   // the next sync makes it
+                CaptionStyleFolderCopy.save(jf, new CaptionStyleFolderCopy.Style(id, label, json));
+            } catch (Throwable t) {
+                FLog.w(TAG, "Folder copy of a caption style not made; the next sync tries again", t);
+            }
+        });
+    }
+
+    /** A caption style was deleted: its folder file goes to the one Trash. Any thread. */
+    public static void captionStyleDeleted(Context c, String id) {
+        Context app = c.getApplicationContext();
+        if (!JoyFolderHome.isChosen(app)) return;
+        JoyFolderHome.io().execute(() -> {
+            try {
+                JoyFolder jf = JoyFolderHome.open(app);
+                if (jf != null) CaptionStyleFolderCopy.removed(jf, id, System.currentTimeMillis());
+            } catch (Throwable t) {
+                FLog.w(TAG, "Folder copy of a deleted caption style not moved to Trash", t);
+            }
+        });
+    }
+
+    /** Folder thread: bring back the styles the folder holds and the app does not, then copy what the folder lacks. */
+    private static int syncCaptionStyles(Context app, JoyFolder jf) throws java.io.IOException {
+        com.fadcam.ui.faditor.transcript.CaptionStyleStore.ensureInit(app);
+        java.util.List<com.fadcam.ui.faditor.transcript.CaptionStyle> have =
+                com.fadcam.ui.faditor.transcript.CaptionStyleStore.all();
+        java.util.Set<String> ids = new java.util.HashSet<>();
+        java.util.List<CaptionStyleFolderCopy.Style> mine = new java.util.ArrayList<>();
+        for (com.fadcam.ui.faditor.transcript.CaptionStyle s : have) {
+            ids.add(s.id);
+            mine.add(new CaptionStyleFolderCopy.Style(s.id, s.label, s.toJson().toString()));
+        }
+        int back = 0;
+        for (CaptionStyleFolderCopy.Style s : CaptionStyleFolderCopy.restorable(jf, ids)) {
+            try {
+                com.fadcam.ui.faditor.transcript.CaptionStyle st =
+                        com.fadcam.ui.faditor.transcript.CaptionStyle.fromJson(new org.json.JSONObject(s.json));
+                if (st == null) continue;
+                com.fadcam.ui.faditor.transcript.CaptionStyleStore.putQuietly(st);
+                back++;
+            } catch (org.json.JSONException | RuntimeException e) {
+                // a hand edit that does not read: left in the folder as it is
+            }
+        }
+        CaptionStyleFolderCopy.copyMissing(jf, mine);
+        return back;
     }
 
     /** A font was imported: its folder copy follows. Any thread. */
@@ -87,6 +149,16 @@ public final class SuppliesFolderCopy {
             FontFolderCopy.copyAll(jf, fontsDir(app));
         } catch (Throwable t) {
             FLog.w(TAG, "Characters and fonts not synced with the folder this time", t);
+        }
+        try {
+            JoyFolder jf = JoyFolderHome.open(app);
+            if (jf != null) {
+                // FILE-b: finished TextLab exports kept in the app while the folder was out of reach come home
+                StrandedCopy.copyForward(jf, textLabExportsDir(app), com.fadcam.joyfolder.Placement.What.EXPORT, "export");
+                back += syncCaptionStyles(app, jf);   // FILE-b: saved caption styles
+            }
+        } catch (Throwable t) {
+            FLog.w(TAG, "Stranded exports not copied into the folder this time", t);
         }
         return back;
     }

@@ -51,8 +51,13 @@ public final class LiveStrip {
     private final LiveJobs.Listener listener = () -> ui.post(this::render);
     private boolean receiving;
 
+    /** STU-1n: an export whose process died sends nothing; the tick notices it is gone instead. */
+    private final com.fadcam.ui.faditor.export.ExportLiveness exportLiveness =
+            new com.fadcam.ui.faditor.export.ExportLiveness();
+
     private final Runnable tick = new Runnable() {
         @Override public void run() {
+            watchExport();
             render();
             if (pill.getVisibility() == View.VISIBLE) ui.postDelayed(this, 1000L);
         }
@@ -65,6 +70,7 @@ public final class LiveStrip {
             String a = i.getAction();
             switch (a) {
                 case ExportService.ACTION_EXPORT_STARTED:
+                    diedExportProjectId = null;
                     JOBS.start(LiveJobs.Kind.EXPORT, now);
                     break;
                 case ExportService.ACTION_EXPORT_PROGRESS:
@@ -75,6 +81,7 @@ public final class LiveStrip {
                     JOBS.finish(LiveJobs.Kind.EXPORT, now);
                     break;
                 case ExportService.ACTION_EXPORT_ERROR:
+                    diedExportProjectId = null;
                     JOBS.fail(LiveJobs.Kind.EXPORT, now);
                     break;
                 case ExportService.ACTION_EXPORT_CANCELLED:
@@ -209,10 +216,57 @@ public final class LiveStrip {
         if (holder.getParent() instanceof ViewGroup) ((ViewGroup) holder.getParent()).removeView(holder);
     }
 
+    /**
+     * The project whose export died without a word (STU-1n), while its failed pill shows; null
+     * otherwise. Process-wide like {@link #JOBS}, so a recreated activity's strip still knows.
+     */
+    @Nullable private static volatile String diedExportProjectId;
+
+    /**
+     * STU-1n: while an export shows as running, ask each tick whether its process is still there.
+     * Gone for {@link com.fadcam.ui.faditor.export.ExportLiveness#GRACE_MS} with no ending in the
+     * service's ledger means it died: the pill turns to "did not finish" and its tap opens the
+     * project, whose editor offers Retry.
+     */
+    private void watchExport() {
+        if (!JOBS.isLive(LiveJobs.Kind.EXPORT)) {
+            exportLiveness.reset();
+            return;
+        }
+        boolean alive = ExportService.isAlive(context);
+        if (!exportLiveness.goneFor(alive, SystemClock.elapsedRealtime())) return;
+        exportLiveness.reset();
+        com.fadcam.ui.faditor.export.ExportLiveness.Verdict v = ExportService.lastExportVerdict(context);
+        if (v == com.fadcam.ui.faditor.export.ExportLiveness.Verdict.DIED) {
+            diedExportProjectId = ExportService.diedExportProjectId(context);
+            JOBS.fail(LiveJobs.Kind.EXPORT, SystemClock.elapsedRealtime());
+        } else if (v == com.fadcam.ui.faditor.export.ExportLiveness.Verdict.ENDED) {
+            // It ended and this strip missed the broadcast: stop saying it is running.
+            JOBS.dismiss(LiveJobs.Kind.EXPORT);
+        }
+    }
+
     private void onPillTapped() {
         LiveJobs.Job j = JOBS.lead(SystemClock.elapsedRealtime());
         if (j != null && (j.state == LiveJobs.State.DONE || j.state == LiveJobs.State.FAILED)) {
+            String died = j.kind == LiveJobs.Kind.EXPORT && j.state == LiveJobs.State.FAILED
+                    ? diedExportProjectId : null;
+            diedExportProjectId = null;
             JOBS.dismiss(j.kind);
+            if (died != null) openEditorOn(died);
+        }
+    }
+
+    /** STU-1n: the editor on the project, the same way the export notice's tap opens it (E9). */
+    private void openEditorOn(@NonNull String projectId) {
+        try {
+            Intent open = new Intent(context, com.fadcam.ui.faditor.FaditorEditorActivity.class);
+            open.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            open.putExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_PROJECT_ID, projectId);
+            if (!(context instanceof android.app.Activity)) open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(open);
+        } catch (Exception ignored) {
+            // The pill is gone either way; the editor's own check offers Retry when it next opens.
         }
     }
 
@@ -257,7 +311,8 @@ public final class LiveStrip {
                         LiveJobs.elapsed(now - j.sinceMs));
             case EXPORT:
                 if (j.state == LiveJobs.State.DONE) return context.getString(R.string.livestrip_done_export);
-                if (j.state == LiveJobs.State.FAILED) return context.getString(R.string.livestrip_failed_export);
+                if (j.state == LiveJobs.State.FAILED) return context.getString(diedExportProjectId != null
+                        ? R.string.livestrip_died_export : R.string.livestrip_failed_export);
                 return j.percent < 0 ? context.getString(R.string.livestrip_export)
                         : context.getString(R.string.livestrip_export_pct, j.percent);
             case TRANSCRIBE:

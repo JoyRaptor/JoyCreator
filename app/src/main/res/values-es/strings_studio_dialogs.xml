@@ -100,4 +100,8 @@
     <string name="studio_ui_paste_srt_webvtt_or_mm_ss">Pega líneas SRT, WebVTT o con marca [mm:ss]</string>
     <string name="studio_ui_m_ss">m:ss</string>
     <string name="studio_ui_rename_transcript">Renombrar transcripción</string>
+    <string name="studio_ui_send_report">Enviar informe</string>
+    <string name="studio_ui_send_report_subject">Informe de problema de exportación de Joy Creator</string>
+    <string name="studio_ui_send_report_note">Solo se comparte el texto de arriba, y solo después de que elijas el destino. La app no sube nada por sí sola.</string>
+    <string name="studio_ui_send_report_failed">No se pudo abrir el menú de compartir. Usa Copiar.</string>
 </resources>

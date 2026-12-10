@@ -78,9 +78,9 @@ class BoardExportCoordinator(private val activity: Activity,
             }
             private fun selectScope(next: Export.Scope) {
                 scope = next
-                format = when { next == Export.Scope.FRAME || next == Export.Scope.ALL_IMAGES -> Export.Format.PNG
-                    animated && format == Export.Format.PNG -> Export.Format.GIF
-                    else -> format }
+                format = when { next == Export.Scope.ALL_IMAGES -> Export.Format.PNG
+                    next == Export.Scope.FRAME -> if(format in Export.stillFormats) format else Export.Format.PNG
+                    animated && format in Export.stillFormats -> Export.Format.GIF                    else -> format }
                 refresh()
                 if(next == Export.Scope.RANGE) editRange()
             }
@@ -90,8 +90,10 @@ class BoardExportCoordinator(private val activity: Activity,
                 try {
                     val request = BoardExportRequest.capture(doc,choice,paper.isChecked)
                     val base = AnimExport.safeBaseName(board.name)
-                    val mime = if(request.format == Export.Format.GIF) "image/gif" else "image/png"
-                    dismiss(); choose(request,base + if(request.folder) "" else if(request.format == Export.Format.GIF) ".gif" else ".png",mime)
+                    val still = request.format.pictureFormat()
+                    val mime = if(request.format == Export.Format.GIF) "image/gif" else still?.mime ?: "image/png"
+                    val extension = if(request.format == Export.Format.GIF) ".gif" else still?.extension ?: ".png"
+                    dismiss(); choose(request,base + if(request.folder) "" else extension,mime)
                 } catch(e: Exception) { refusal(e.message ?: "Could not prepare this export") }
             }
         }
@@ -102,11 +104,12 @@ class BoardExportCoordinator(private val activity: Activity,
                 else -> listOf(Export.Scope.BOARD)
             }
             val formats = when {
-                scope == Export.Scope.FRAME -> listOf(Export.Format.PNG)
+                scope == Export.Scope.FRAME -> Export.stillFormats
                 // Owner, 16 Nov: a plain image board had only "export to a file". It goes to Studio too, as a picture
-                // (one board at a time; "All image boards" stays a file export).
-                board.kind == BoardKind.CANVAS -> if(scope == Export.Scope.BOARD) listOf(Export.Format.PNG,Export.Format.STUDIO)
-                    else listOf(Export.Format.PNG)
+                // (one board at a time; "All image boards" stays a file export). Studio always gets the PNG.
+                // P028: JPEG and WebP beside PNG for a single picture; under "All image boards" they stay greyed (PNG files).
+                board.kind == BoardKind.CANVAS -> if(scope == Export.Scope.BOARD) Export.stillFormats + Export.Format.STUDIO
+                    else Export.stillFormats
                 board.kind == BoardKind.SPRITE -> listOf(Export.Format.SPRITE_SHEET,Export.Format.SPRITE_LAB)
                 else -> Export.chipFormats
             }
@@ -122,8 +125,8 @@ class BoardExportCoordinator(private val activity: Activity,
                 } else cellPixels*2
                 else -> cellPixels
             }
-            val limit = if(format == Export.Format.PNG) MAX_REGION_PX else MAX_REGION_PX*2L
-            val available = formats.toSet()
+            val limit = if(format in Export.stillFormats) MAX_REGION_PX else MAX_REGION_PX*2L
+            val available = if(scope in Export.stillScopes) formats.toSet() else formats.toSet() - Export.Format.JPEG - Export.Format.WEBP
             val width = container.width.takeIf { it > 0 } ?: activity.resources.displayMetrics.widthPixels
             sheet.show(Export.Input(BoardChromeLayout.Rect(0f,0f,width.toFloat(),dp(236).toFloat()),density,
                 board.id,board.name,frames,board.currentFrameId ?: frames.first(),start,end,board.rect.w,board.rect.h,
@@ -190,10 +193,13 @@ class BoardExportCoordinator(private val activity: Activity,
         fun write(resolver: ContentResolver, uri: Uri, contents: JbContents, request: BoardExportRequest, cache: File,
             progress: (Int,Int) -> Unit = { _, _ -> },
             /** TWEEN-LIVE: the live engine's in-between tiles for this board; null exports no tweens (a tween clip is refused). */
-            tweenTiles: ((cc.joycreator.joybrush.core.anim.TweenFrameSample) -> Map<Triple<String,String,String>,ByteArray?>)? = null): List<String> {
+            tweenTiles: ((cc.joycreator.joybrush.core.anim.TweenFrameSample) -> Map<Triple<String,String,String>,ByteArray?>)? = null,
+            /** TWEEN-LIVE: Play all's in-betweens for every clip; null when no clip tweens. */
+            sceneTweenTiles: SceneTweenTiles? = null): List<String> {
             val warnings=linkedSetOf<String>()
             val tween=tweenTiles?.let { TweenExportRenderer(it) { w -> warnings.add(w) } }
-            BoardExport.stage(contents,request,cache,onWarning = { warnings.add(it) },onFrame = progress,tweenRenderer = tween).use { staged ->
+            BoardExport.stage(contents,request,cache,onWarning = { warnings.add(it) },onFrame = progress,tweenRenderer = tween,
+                sceneTweens = sceneTweenTiles).use { staged ->
                 if(!request.folder) {
                     require(staged.files.size == 1)
                     val output = resolver.openOutputStream(uri,"wt") ?: throw JbArchiveException("the export destination could not be opened")

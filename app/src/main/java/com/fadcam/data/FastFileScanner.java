@@ -525,18 +525,24 @@ public class FastFileScanner {
                     java.util.Set<String> exports = joyExportNames;
                     if (kind != null) {
                         effectiveCategory = joyCategory(kind);
-                        effectiveCam = kind == com.fadcam.utils.RecordingStoragePaths.JoyKind.FRONT_CAMERA ? VideoItem.CameraSubtype.FRONT
-                                : kind == com.fadcam.utils.RecordingStoragePaths.JoyKind.DUAL_CAMERA ? VideoItem.CameraSubtype.DUAL : VideoItem.CameraSubtype.BACK;
-                        effectiveShot = kind == com.fadcam.utils.RecordingStoragePaths.JoyKind.SELFIE ? VideoItem.ShotSubtype.SELFIE
-                                : kind == com.fadcam.utils.RecordingStoragePaths.JoyKind.SCREENSHOT ? VideoItem.ShotSubtype.FADREC : VideoItem.ShotSubtype.BACK;
-                        effectiveFad = kind == com.fadcam.utils.RecordingStoragePaths.JoyKind.MERGED ? VideoItem.FaditorSubtype.MERGE
-                                : kind == com.fadcam.utils.RecordingStoragePaths.JoyKind.CONVERTED ? VideoItem.FaditorSubtype.CONVERTED : VideoItem.FaditorSubtype.OTHER;
+                        effectiveCam = joyCam(kind);
+                        effectiveShot = joyShot(kind);
+                        effectiveFad = joyFad(kind);
                     } else if (exports != null && exports.contains(name)) {
                         effectiveCategory = VideoItem.Category.FADITOR;
                         effectiveFad = VideoItem.FaditorSubtype.OTHER;
                     } else {
                         continue;
                     }
+                } else if (legacyInfer && category == VideoItem.Category.UNKNOWN && name != null
+                        && inferCategoryFromLegacyName(name) == VideoItem.Category.UNKNOWN
+                        && com.fadcam.utils.RecordingStoragePaths.JoyKind.ofName(name) != null) {
+                    // Outside the Joy Creator folder: new recordings carry readable names too (FR2-b, 12-09).
+                    com.fadcam.utils.RecordingStoragePaths.JoyKind kind = com.fadcam.utils.RecordingStoragePaths.JoyKind.ofName(name);
+                    effectiveCategory = joyCategory(kind);
+                    effectiveCam = joyCam(kind);
+                    effectiveShot = joyShot(kind);
+                    effectiveFad = joyFad(kind);
                 } else if (legacyInfer && category == VideoItem.Category.UNKNOWN && name != null) {
                     effectiveCategory = inferCategoryFromLegacyName(name);
                     if (effectiveCategory == VideoItem.Category.SHOT) {
@@ -647,6 +653,24 @@ public class FastFileScanner {
                     VideoItem.ShotSubtype.UNKNOWN, VideoItem.CameraSubtype.UNKNOWN, VideoItem.FaditorSubtype.UNKNOWN,
                     true);
         }
+    }
+
+    @NonNull
+    private static VideoItem.CameraSubtype joyCam(@NonNull com.fadcam.utils.RecordingStoragePaths.JoyKind kind) {
+        return kind == com.fadcam.utils.RecordingStoragePaths.JoyKind.FRONT_CAMERA ? VideoItem.CameraSubtype.FRONT
+                : kind == com.fadcam.utils.RecordingStoragePaths.JoyKind.DUAL_CAMERA ? VideoItem.CameraSubtype.DUAL : VideoItem.CameraSubtype.BACK;
+    }
+
+    @NonNull
+    private static VideoItem.ShotSubtype joyShot(@NonNull com.fadcam.utils.RecordingStoragePaths.JoyKind kind) {
+        return kind == com.fadcam.utils.RecordingStoragePaths.JoyKind.SELFIE ? VideoItem.ShotSubtype.SELFIE
+                : kind == com.fadcam.utils.RecordingStoragePaths.JoyKind.SCREENSHOT ? VideoItem.ShotSubtype.FADREC : VideoItem.ShotSubtype.BACK;
+    }
+
+    @NonNull
+    private static VideoItem.FaditorSubtype joyFad(@NonNull com.fadcam.utils.RecordingStoragePaths.JoyKind kind) {
+        return kind == com.fadcam.utils.RecordingStoragePaths.JoyKind.MERGED ? VideoItem.FaditorSubtype.MERGE
+                : kind == com.fadcam.utils.RecordingStoragePaths.JoyKind.CONVERTED ? VideoItem.FaditorSubtype.CONVERTED : VideoItem.FaditorSubtype.OTHER;
     }
 
     @NonNull

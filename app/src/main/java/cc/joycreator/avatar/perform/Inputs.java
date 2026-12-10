@@ -47,6 +47,10 @@ public final class Inputs implements Walker.Body {
     private final List<String> buttonIds = new ArrayList<>();
     private final Map<String, Boolean> trig = new LinkedHashMap<>();
     private final Set<String> touched = new HashSet<>();     // buttons pressed in this pass are yours to the end of it
+    // behaviour buttons (P049): a laugh in progress (when it began, the mood it will give back) and buttons held on for a moment
+    private long laughAt = -1;
+    private String moodBeforeLaugh = "Neutral";
+    private final Map<String, Long> pulseUntil = new LinkedHashMap<>();
     private final Random rnd = new Random(7);
 
     private double turnX, turnY, roll, mouth, wind;
@@ -439,6 +443,52 @@ public final class Inputs implements Walker.Body {
         windUntil = nowMs + HOLD_WIND_MS;
     }
 
+    /** Behaviour button: a laugh. The mouth shakes and the mood goes Cheery for {@link Behaviours#LAUGH_MS}, then the old mood returns. */
+    public void laugh(long nowMs) {
+        if (!Behaviours.laughing(laughAt < 0 ? -1 : nowMs - laughAt)) moodBeforeLaugh = mood;     // (a second tap mid-laugh restarts it, keeping the first mood)
+        laughAt = nowMs;
+    }
+
+    public boolean laughing(long nowMs) {
+        return laughAt >= 0 && Behaviours.laughing(nowMs - laughAt);
+    }
+
+    /** Behaviour button: hold a button on for {@code ms}, then let it go by itself (a wave). */
+    public void pulse(String id, long nowMs, long ms) {
+        setButton(id, true);
+        pulseUntil.put(id, nowMs + ms);
+    }
+
+    /** True while a pulsed button is still on for its moment. */
+    public boolean pulsing(String id) {
+        return id != null && pulseUntil.containsKey(id);
+    }
+
+    /** Each frame: a laugh's mouth and mood, and the buttons whose moment is over. */
+    private void tickBehaviours(long nowMs) {
+        if (laughAt >= 0) {
+            long since = nowMs - laughAt;
+            if (Behaviours.laughing(since)) {
+                mouth = Behaviours.laughMouth(since);
+                vis = "Aa";
+                mood(Behaviours.LAUGH_MOOD, nowMs);
+            } else {
+                laughAt = -1;
+                mouth = 0;
+                vis = "Neutral";
+                mood(moodBeforeLaugh, nowMs);
+            }
+        }
+        if (!pulseUntil.isEmpty()) {
+            for (java.util.Iterator<Map.Entry<String, Long>> it = pulseUntil.entrySet().iterator(); it.hasNext(); ) {
+                Map.Entry<String, Long> e = it.next();
+                if (nowMs < e.getValue()) continue;
+                setButton(e.getKey(), false);
+                it.remove();
+            }
+        }
+    }
+
     public void toggleButton(String id) {
         setButton(id, !isOn(id));
     }
@@ -467,6 +517,8 @@ public final class Inputs implements Walker.Body {
         headHeld = talking = blinkHold = false;
         showOff = showTalking = false;                       // (the pilot's resetPose does not stop the loop, but its Let go chip does)
         trig.clear();
+        laughAt = -1;                                        // a laugh and a wave in progress stop too (P049)
+        pulseUntil.clear();
         // the hands go home too (the pilot's resetPose: handL = handR = null); a new character never inherits the last
         // one's hand places (X6 P13)
         for (int i = 0; i < 2; i++) {
@@ -493,6 +545,10 @@ public final class Inputs implements Walker.Body {
         if (handHeld[0]) o.add("handL");
         if (handHeld[1]) o.add("handR");
         if (talking || micOn) o.add("mouth");
+        if (laughing(nowMs)) {                             // a laugh drives the mouth and the mood (P049)
+            o.add("mouth");
+            o.add("mood");
+        }
         if (talking) o.add("mood");                        // Hold to talk owns the brows and lids too (the pilot's held.face; X6 P14)
         if (faceSeen) {                                    // (the pilot's owned(): only while the face drives and is seen)
             o.add("head");
@@ -530,6 +586,7 @@ public final class Inputs implements Walker.Body {
 
     /** What the live hands say now (before a take is laid under them). */
     public Map<String, Object> live(long nowMs, double dt) {
+        tickBehaviours(nowMs);
         // the face camera first (the pilot's face branch): it gives the targets the hands would, which then ease as theirs do
         cc.joycreator.avatar.face.FaceDrive.Out fo = faceDrive.apply(faceOn ? face : null, talking, headHeld, nowMs < moodUntil, turnX, turnY, roll, dt);
         boolean faceDrives = faceOn && faceDrive.drives(talking), faceEx = fo.expression;

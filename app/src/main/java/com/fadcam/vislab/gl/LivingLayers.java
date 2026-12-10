@@ -69,7 +69,8 @@ final class LivingLayers {
             GlProgram p = r.program("fullscreen.vert", t.sim);
             int unit = r.useLayer(p, L, 0f, 1f, null);
             r.tex(p, "uState0", cur.texs[0], unit++);
-            r.tex(p, "uState1", cur.texs[1], unit);
+            r.tex(p, "uState1", cur.texs[1], unit++);
+            r.tex(p, "uShape", r.shapeTexture(L), unit);   // Born from a picture (TX-i)
             GLES30.glUniform4f(p.u("uEmit"), cursor, count, n, (float) (serial % 1048576));
             r.drawFullscreen();
             cursor = (cursor + count) % n;

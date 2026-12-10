@@ -162,6 +162,16 @@ nobody has driven on a phone. Built-but-unproven is where one-star reviews come 
 - **New find (STU-1g):** "hello 2" has a per-letter Neon flicker entrance. At 0 s the paused preview draws the whole text bright, while the export draws the entrance state (the "e" faint). Not the corner pin; logged for a decision.
 - Still owed: transition types (the "Agent overlap test" project has the same picture on both sides of its dissolve, so a pass needs two different clips), the rest of STU-C6.
 - Evidence: `tasks/screens/stu1-corner-duck-note9-20261209/`.
+- [x] **STU-1g fixed (12-09, emulator, stu1g lane).** Reproduced first: both surfaces drew the same entrance (the same letters
+  lit), but the export's faint letters and glow came out nearly black, the preview's light in the text's colour. Cause: the
+  export's GL text route (`GlImageOverlayEffect` text frames) gave the Pip composite a Canvas's premultiplied colour and
+  the shader mixed it in by alpha again, so an 18% letter became a dark smudge; that read as "export faint, preview bright".
+  Fix: `Pip.premultipliedPicture()` + `uPipPremul` unpremultiply before the blend, for Canvas text only (export text frames
+  and ordered titles, the preview's GL text rasters); video, images and captions keep the old maths.
+  `motion/emu/TextEntranceParityTest` (plain, pinned, bent+pinned, under an Invert layer; 0 and 300 ms; workflow
+  `stu7-motion-emulator.yml` tests=entrance): test-only commit 4/4 fail (preview vs export 8-12% in the text box), fix 4/4
+  pass (0.7-2.1%). Not looked at on the Note 9. Side find, not chased: on the emulator, this project's one-frame export at
+  300 ms under the Invert layer draws no film (white), with or without the entrance.
 
 ## 12-09 (later): preview freeze fixed; transition types found broken (stu4-phonecheck)
 
@@ -191,8 +201,15 @@ nobody has driven on a phone. Built-but-unproven is where one-star reviews come 
   with the clips - 1.1 s shorter / Leave them", the text saved 1.1 s earlier, one Undo puts clip and text back.
   `TrimBracketTest` fails first. The text block kept its old place on screen until reopen: lanes now re-sync after the
   bracket (1f53ecd19, phone look owed under STU-5a).
-- Seen, open: an export whose process dies leaves "Exporting" up forever (STU-1n); after removing a transition the editor
-  total read 00:05 for a 0:06 project (STU-1o).
+- [x] **A dead export said "Exporting" forever (STU-1n):** the export runs in its own process and reports by broadcast; a
+  process that dies outright sends nothing. The service now writes a start mark before any work (and a cancel as an
+  ending); the editor (while its progress shows) and the Library pill (on its tick) ask whether the `:export` process is
+  still there, and gone for 10 s with no ending in the ledger means it died (`ExportLiveness`). The editor shows the usual
+  failure dialog with Retry ("The export stopped before it finished. Your project is safe..."), also when opened later;
+  the pill reads "Export did not finish. Tap to try again" and opens the project. `ExportDeathTest` 17 fail first.
+- [x] **Total stale after removing a transition (STU-1o):** no transition path refreshed the total. The refresh now sits in
+  the transition resync and the length edit, which every add/remove/change and undo/redo pass through.
+  `TransitionTotalTest` 2 fail first. Both: Note 9 look owed after the rush (STU-1p).
 - Cloud Studio suite 188/0 at 4df1eebdd.
 
 ## 12-09: 12-03 cloud jobs proved (cloud-verify)

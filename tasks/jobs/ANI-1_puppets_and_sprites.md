@@ -2,6 +2,11 @@
 
 **Milestone:** M1  ·  **State:** 🟡 built 9-13 to 9-16; little phone proof since  ·  **Owner:** open (the "Puppeteering UI design research" session is stale: last real work 9-17; start fresh from this card)  ·  **Checked:** 2026-10-27
 
+## 12-09: SpriteLab clips send as a GIF (VisLab + SpriteLab worker)
+
+- Clips pane > tap a clip > "Send as GIF" (beside the SpriteLab trio worker's big P057 preview). Cloud emulator 7/7,
+  run 48391529656; not phone-seen.
+
 ## 12-06 evening: Note 9 check (owed-checks session)
 
 - ✅ Lone Dangle fix landed on `joy-creator`. Note 9 (combined test build of the parked fixes): one Pin on the chest, a lone Dangle on the tail tip of a stick figure: the figure stays upright at 0:00 and while playing. Not seen: a live take where the tail swings and settles; replay after reopening.
@@ -158,3 +163,13 @@ Pictures and numbers: `tasks/screens/spritelab-scrub-20261205/`.
 ## 12-09: 12-03 cloud job proved (cloud-verify)
 
 - A sprite clip of separate pictures loops its frames on its Library card (cloud run 47179100287): passed on the test Fold 12-09. Evidence: [cloud-verify-20261208](../cloud-jobs/results/cloud-verify-20261208.md#test-fold-pass-5-12-09-1020-1045-build-45272e864). The key eyedropper (47178348122) passed on the test Fold 12-09 too: on a 3 × 3 test grid, cells 0 and 2 swapped, the eyedropper on slot 0 stored the green now drawn there (FF28C83C), not the red that sits there in the source sheet. Evidence: [pass 6](../cloud-jobs/results/cloud-verify-20261208.md#test-fold-pass-6-12-09-1049-1056-build-45272e864).
+
+## 12-09 P062 SpriteLab on the website (pilot; branch `worktree-agent-a4d671111a5b0a62a`)
+- Inventory first: the desktop `tools/spritelab/SpriteLab.html` already did everything asked (open sheet, grid, preview, align, clips, "Bake sheet + JSON"), so nothing new was written for the editor; it is published as `docs/spritelab-app.html` (only its Google-font links dropped) by `tools/make_site.py`, with a how-to page `docs/spritelab-web.html` and a link from the SpriteLab wing page. Phone pickup is the existing path: add a sprite sheet and pick the png, then Out > "Import .sprite.json" (`SpriteSheetEditorActivity.importSidecar`).
+- [x] Proof: `tools/jvm-harness/run-spritelab-web.sh` runs the page's own `buildJson`/`bakeList` (cut out of the HTML by `tools/spritelab/sidecar_fixture.mjs`) and reads both files through `SpriteSheet.fromJson`, then `toJson` and back; fails on 3 planted faults (`rename-cols`, `drop-presets`, `shift-frames`). `tools/check_spritelab_web.py` (no outside loads, copy up to date, button names real, links) fails on 6 planted faults.
+- Owed: the owner opens a downloaded pair on the Note 9 (Import .sprite.json); the site goes live on joycreator.cc (owner's hosting steps); a screen-shot pass of the page in a browser at desktop size; help topic.
+
+## 12-09 SpriteLab post-ship trio (P057, P058, P061; branch `claude/spritelab-post-20261209`)
+- [x] P057 big moving preview of the picked clip (`ClipPreviewView`, shared rule `ClipPlayback`); [x] P058 onion anchor pin (`OnionAnchor`, sheet JSON `onionAnchor`); [x] P061 undo/redo saved beside the project (`UndoStore`, `undo/<sheet>.sprite-undo`).
+- Proof: `tools/jvm-harness/run-spritelab-post.sh` 53 checks; 8 fail on planted faults (weights ignored, pin never lets go, pin not saved, history accepted for a changed sheet). Cloud compile and Studio suite: see the landing commit.
+- Owed after the rush (Note 9 or cloud emulator, a test sprite project): Clips tab plays the picked clip big and it matches the chip; pin a frame, step to another, violet ghost shows, pin again lets go, Undo takes the pin back; make two edits, leave to Home and back, kill the app, reopen: Undo still walks back exactly two steps; change the sheet from Joybot while closed: Undo is empty, never wrong.

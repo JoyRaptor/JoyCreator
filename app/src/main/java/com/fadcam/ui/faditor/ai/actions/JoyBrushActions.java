@@ -80,12 +80,114 @@ final class JoyBrushActions {
                         + " each, coordinates are PERCENT of the page (0,0 top-left; 100,100 bottom-right):"
                         + " \"line x1,y1 x2,y2\", \"rect x,y width,height\", \"ellipse cx,cy rx,ry\" (\"circle cx,cy r\"),"
                         + " \"polyline x,y x,y …\", \"polygon x,y x,y …\" (closed). They are real strokes, so Undo removes them."
-                        + " Set the colour first with joybrush_brush. This is for simple shapes and guides, not for a finished painting.")
+                        + " Exact vector shapes for logos and geometric art: \"star cx,cy r points [inner 0-1, default 0.45]\","
+                        + " \"ngon cx,cy r sides\" (regular polygon, a corner on top), \"arc cx,cy r start end\" (degrees clockwise"
+                        + " from 3 o'clock); star/ngon/arc stay round on any page (r is percent of the page width). \"svg <path data>\""
+                        + " takes SVG path commands M L H V C S Q T A Z (upper absolute, lower relative) in a 0-100 box over the"
+                        + " page; each M part becomes its own stroke. For a logo or anything to keep reshaping, pass lines=true:"
+                        + " the strokes are kept as editable lines (a line brush must be in hand; it says so if not), then"
+                        + " joybrush_select can recolour, scale or group them. Set the colour first with joybrush_brush.")
                 .wing("APP", FAMILY).effect(Effect.EDIT)
                 .where("Joy Brush › the canvas")
                 .param("shapes", Type.STRING_LIST, true, "Lines like \"circle 50,50 20\" or \"line 10,10 90,10\"")
                 .text("layer", false, "Layer to paint on (number or name) instead of the current one")
+                .flag("lines", false, "Keep the strokes as editable lines (logos, shapes to reshape later)")
                 .build(), JoyBrushActions::draw);
+
+        // BOT4-b (12-09): the rest of the top bar, by voice or by the connected AI.
+        r.add(ActionSpec.of("joybrush_undo", "Undo or redo")
+                .help("Presses JoyBrush's own Undo (or Redo, with redo=true) steps times, 1-20 (default 1), as the top bar's"
+                        + " buttons do: guide changes count as steps too. Everything one Joybot request changed is one step."
+                        + " Says when there was nothing more to undo. Use it for \"undo that\", \"take back the last three\".")
+                .wing("APP", FAMILY).effect(Effect.EDIT)
+                .where("Joy Brush › the top bar's Undo / Redo")
+                .number("steps", false, "How many presses, 1-20 (default 1)", 1.0, 20.0)
+                .flag("redo", false, "true to press Redo instead of Undo")
+                .build(), JoyBrushActions::undo);
+
+        r.add(ActionSpec.of("joybrush_guides", "Symmetry and guides")
+                .help("Turns drawing guides on or off, like the Guides menu (one Undo step). lines, one each: \"symmetry\" (mirror"
+                        + " down the middle), \"symmetry horizontal\", \"radial <copies>\" (e.g. radial 8, a mandala),"
+                        + " \"kaleidoscope <copies>\" (radial that mirrors too), \"grid [px]\", \"isometric\", \"perspective <1-3>\","
+                        + " \"ruler\", \"snap on|off\", \"off <symmetry|grid|isometric|perspective|ruler|all>\", \"clear\"."
+                        + " Symmetry and radial copy every stroke the person (or joybrush_draw) makes; they never snap.")
+                .wing("APP", FAMILY).effect(Effect.EDIT)
+                .where("Joy Brush › Guides")
+                .param("lines", Type.STRING_LIST, true, "Lines like \"radial 8\" or \"off symmetry\"")
+                .build(), JoyBrushActions::guides);
+
+        r.add(ActionSpec.of("joybrush_paper", "Change the paper")
+                .help("Reads or changes the drawing's paper, like the Paper sheet (one Undo step). With no lines it lists the paper"
+                        + " now and every look and surface by name. lines, one each: \"look <name>\", \"colour #RRGGBB\" (a flat"
+                        + " paper), \"tint #RRGGBB|none\", \"surface <name>|smooth\", \"show <0-100>\" (how visible the look is),"
+                        + " \"bite <0-100>\" (how much brushes feel the grain), \"scale <0.25-4>\", \"transparent on|off\","
+                        + " \"light on|off|auto\". Names that are not in the list are refused with the list.")
+                .wing("APP", FAMILY).effect(Effect.EDIT)
+                .where("Joy Brush › Paper")
+                .param("lines", Type.STRING_LIST, false, "Lines like \"look Cold press\" or \"colour #F4EBD9\"; none = list")
+                .build(), JoyBrushActions::paper);
+
+        r.add(ActionSpec.of("joybrush_select", "Select and change lines")
+                .help("Selects editable LINES on the layer being painted on and changes them with the Select tool's own steps"
+                        + " (the whole request is one Undo). lines, one each, in order: pick with \"all\", \"last <n>\" (the newest"
+                        + " n lines, e.g. ones you just drew), \"inside x,y w,h\" (whole lines in a box, percent of the page),"
+                        + " \"same colour\" / \"same brush\" (add lines like the picked ones), \"invert\", \"none\"; then change"
+                        + " with \"move dx,dy\" (percent of the page), \"scale f\" or \"scale fx,fy\", \"rotate deg\" (clockwise),"
+                        + " \"flip\" / \"flip vertical\", \"recolour #RRGGBB\", \"brush <line brush>\", \"thicker [f]\","
+                        + " \"thinner [f]\", \"duplicate\", \"group\", \"ungroup\", \"lock\", \"unlock\", \"delete\". Paint (pixels)"
+                        + " can't be selected this way. Deleting needs the person's yes: ASK FIRST and wait; call again with"
+                        + " confirmed=true only after they say yes.")
+                .wing("APP", FAMILY).effect(Effect.EDIT)
+                .where("Joy Brush › Select")
+                .param("lines", Type.STRING_LIST, true, "Lines like \"all\", \"rotate 45\", \"recolour #FF0000\"")
+                .flag("confirmed", false, "true once the person said yes to a delete")
+                .build(), JoyBrushActions::select);
+
+        r.add(ActionSpec.of("joybrush_trace", "Trace paint into editable lines")
+                .help("Traces the PAINT on the layer being painted on into editable lines, as Select › Make editable lines does:"
+                        + " a picture or a rough sketch becomes clean lines you can move, recolour and reshape with joybrush_select."
+                        + " region: \"x,y w,h\" in percent of the page, or \"all\" (default). The lines replace the paint (one Undo"
+                        + " brings it back) unless keep_paint=true. Needs a brush that makes lines in hand (joybrush_brush first)."
+                        + " Use it to turn a generated or imported picture into artwork our tools can edit.")
+                .wing("APP", FAMILY).effect(Effect.EDIT)
+                .where("Joy Brush › Select › Make editable lines")
+                .text("region", false, "\"x,y w,h\" percent of the page, or \"all\"")
+                .flag("keep_paint", false, "true to keep the paint under the new lines")
+                .build(), JoyBrushActions::trace);
+
+        // BOT4-c (12-09): a piece of the drawing becomes a picture other rooms (and cut_out_picture) can use.
+        r.add(ActionSpec.of("joybrush_picture", "Save part of the drawing as a picture")
+                .help("Saves the open drawing, or a region of it, as a PNG picture in the Joy Creator folder (the Library), drawn as"
+                        + " the Export menu draws it: see-through around the paint unless paper=true. region: \"x,y w,h\" in percent"
+                        + " of the page, or \"all\" (default: just the painted part). Nothing in the drawing changes. Then the picture"
+                        + " can be cut out (cut_out_picture), added to a Studio project, or used anywhere a Library picture can.")
+                .wing("APP", FAMILY).effect(Effect.EDIT)
+                .where("Joy Brush › Export › Flat picture")
+                .text("region", false, "\"x,y w,h\" percent of the page, or \"all\"")
+                .flag("paper", false, "true to keep the paper behind the paint")
+                .text("name", false, "A name for the picture (default: the drawing's name)")
+                .build(), JoyBrushActions::picture);
+
+        r.add(ActionSpec.of("joybrush_place_picture", "Put a Library picture into the drawing")
+                .help("Puts a picture from the Library (a cut-out, a generated picture, a photo) into the open drawing as paint on a"
+                        + " NEW layer named after it, fitted inside place (\"x,y w,h\" percent of the page; default the whole page)"
+                        + " without stretching, never enlarged. It arrives selected, as a Paste does: joybrush_select can move,"
+                        + " scale or rotate it, and \"none\" settles it. One Undo takes it away. To turn it into editable lines"
+                        + " afterwards, use joybrush_trace. item: its name or key from list_library.")
+                .wing("APP", FAMILY).effect(Effect.EDIT)
+                .where("Joy Brush › Select › Paste paint")
+                .text("item", true, "The picture's name, or its key from list_library")
+                .text("place", false, "\"x,y w,h\" percent of the page, or \"all\"")
+                .text("layer_name", false, "Name for the new layer (default: the picture's name)")
+                .build(), JoyBrushActions::placePicture);
+
+        r.add(ActionSpec.of("joybrush_send_to_studio", "Send the drawing to Studio")
+                .help("Sends the whole open drawing to Studio as one picture, as Export › Send to Studio does (a drawing that came"
+                        + " from a Studio frame goes back into that project as a new layer). Studio opens and the person picks"
+                        + " where it goes. Uses the Export menu's \"Include the paper\" choice.")
+                .wing("APP", FAMILY).effect(Effect.EDIT)
+                .where("Joy Brush › Export › Send to Studio")
+                .build(), JoyBrushActions::sendToStudio);
     }
 
     // ------------------------------------------------------------------ handlers
@@ -140,7 +242,103 @@ final class JoyBrushActions {
     private static ActionResult draw(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
         List<String> shapes = a.list("shapes");
         if (shapes.isEmpty()) throw new ActionError("Give shapes like \"circle 50,50 20\".");
-        return run(() -> JoybotHands.draw(shapes, a.str("layer"), token()));
+        boolean lines = Boolean.TRUE.equals(a.bool("lines"));
+        return run(() -> JoybotHands.draw(shapes, a.str("layer"), lines, token()));
+    }
+
+    @NonNull
+    private static ActionResult undo(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
+        Double steps = a.num("steps");
+        boolean redo = Boolean.TRUE.equals(a.bool("redo"));
+        try {
+            String said = JoybotHands.history(!redo, steps == null ? 1 : (int) Math.round(steps));
+            return said.startsWith("Nothing") ? ActionResult.unchanged(said) : ActionResult.changed(said, new ArrayList<>());
+        } catch (HandsException e) {
+            throw new ActionError(e.getMessage());
+        }
+    }
+
+    @NonNull
+    private static ActionResult guides(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
+        List<String> lines = a.list("lines");
+        if (lines.isEmpty()) throw new ActionError("Give lines like \"symmetry\" or \"radial 8\".");
+        return run(() -> JoybotHands.guides(lines));
+    }
+
+    @NonNull
+    private static ActionResult paper(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
+        List<String> lines = a.list("lines");
+        if (lines.isEmpty()) {
+            try {
+                return ActionResult.unchanged(JoybotHands.paperChoices());
+            } catch (HandsException e) {
+                throw new ActionError(e.getMessage());
+            }
+        }
+        return run(() -> JoybotHands.paper(lines, token()));
+    }
+
+    @NonNull
+    private static ActionResult select(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
+        List<String> lines = a.list("lines");
+        if (lines.isEmpty()) throw new ActionError("Give lines like \"all\" then \"rotate 45\".");
+        boolean deletes = !JoybotHands.deletes(lines).isEmpty();
+        for (String l : lines) if (l.trim().toLowerCase(java.util.Locale.US).startsWith("remove")) deletes = true;
+        if (deletes) {
+            VisLabLookFiles.askedFirst(a, "jb-select-delete:" + String.join("|", lines), "the selected lines",
+                    "Delete the selected lines? Undo brings them back.");
+        }
+        return run(() -> JoybotHands.select(lines, token()));
+    }
+
+    @NonNull
+    private static ActionResult trace(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
+        boolean keep = Boolean.TRUE.equals(a.bool("keep_paint"));
+        return run(() -> JoybotHands.trace(a.str("region"), keep));
+    }
+
+    @NonNull
+    private static ActionResult picture(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
+        boolean paper = Boolean.TRUE.equals(a.bool("paper"));
+        String region = a.str("region");
+        JoybotHands.Picture pic;
+        try {
+            pic = JoybotHands.picture(region, paper);
+        } catch (HandsException e) {
+            throw new ActionError(e.getMessage());
+        }
+        String asked = a.str("name");
+        boolean part = region != null && !region.trim().isEmpty() && !region.trim().equalsIgnoreCase("all");
+        String name = asked != null && !asked.trim().isEmpty() ? asked.trim() : pic.getName() + (part ? " part" : "");
+        com.fadcam.ui.faditor.ai.joybot.JoybotPictures.Saved saved;
+        try {
+            saved = com.fadcam.ui.faditor.ai.joybot.JoybotPictures.saveBytes(ctx.app, ctx.projectId, pic.getPng(), "image/png", name);
+        } catch (com.fadcam.ui.faditor.ai.joybot.JoybotPictures.Problem p) {
+            throw new ActionError(p.getMessage());
+        }
+        String size = pic.getWidthPx() > 0 ? " " + pic.getWidthPx() + "×" + pic.getHeightPx() + " px." : "";
+        return ActionResult.changed("Kept " + (part ? "that part of the drawing" : "the drawing") + " as " + saved.where()
+                + (paper ? " (with its paper)." : " (see-through around the paint).") + size
+                + " The drawing itself is unchanged.", new ArrayList<>());
+    }
+
+    @NonNull
+    private static ActionResult placePicture(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
+        PictureActions.Found found = PictureActions.libraryPicture(ctx, a.str("item"), "Placing");
+        String asked = a.str("layer_name");
+        String name = asked != null && !asked.trim().isEmpty() ? asked.trim() : found.base();
+        try {
+            return ActionResult.changed(JoybotHands.placePicture(found.bitmap, name, a.str("place"), token()), new ArrayList<>());
+        } catch (HandsException e) {
+            throw new ActionError(e.getMessage());
+        } finally {
+            found.bitmap.recycle();
+        }
+    }
+
+    @NonNull
+    private static ActionResult sendToStudio(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
+        return run(JoybotHands::sendToStudio);
     }
 
     // ------------------------------------------------------------------ helpers

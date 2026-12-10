@@ -18,6 +18,10 @@ import java.util.List;
 public final class PackManager {
     private PackManager() {}
 
+    /** The order a pack's contents are listed in, everywhere: matches {@link JoyPack#SOCKETS}. */
+    static final String[] SOCKET_ORDER = {"text-look", "vis-look", "vis-part", "brush", "paper", "palette", "font",
+            "grade", "caption-style"};
+
     /** What state an installed pack is in. */
     public enum State {
         /** Read fine and this app can use it. */
@@ -52,6 +56,31 @@ public final class PackManager {
             this.waitingItems = waitingItems;
             this.bytes = bytes;
             this.files = files;
+        }
+
+        /**
+         * What the pack holds, one count per kind this app can use, in the same order everywhere (title looks first, then
+         * vis looks, parts, brushes, papers, palettes, fonts, grades, caption styles). Empty when unreadable or nothing
+         * in it is usable yet. Kinds with nothing in the pack are left out.
+         */
+        public java.util.Map<String, Integer> holds() {
+            java.util.Map<String, Integer> out = new java.util.LinkedHashMap<>();
+            if (pack == null) return out;
+            for (String socket : SOCKET_ORDER) {
+                int n = 0;
+                for (JoyPack.Entry e : pack.contents) if (e.socket.equals(socket)) n++;
+                if (n > 0) out.put(socket, n);
+            }
+            return out;
+        }
+
+        /** The pack's cover picture, as a path relative to the Joy Creator folder; null when it has none. */
+        public String coverPath() {
+            if (pack == null || pack.cover == null || pack.cover.trim().isEmpty()) return null;
+            String c = pack.cover.trim().replace('\\', '/');
+            if (c.startsWith("/") || c.contains(":")) return null;
+            for (String part : c.split("/")) if (part.equals("..")) return null;
+            return Placement.join(dir, c);
         }
 
         /** The pack's name, or its folder's name when its list of contents cannot be read. */
@@ -110,6 +139,61 @@ public final class PackManager {
     /** Undo a removal: the pack is back in its own folder (or beside it, if that name is taken now). Returns its folder. */
     public static String putBack(JoyFolder jf, String trashName) throws IOException {
         return jf.restore(trashName);
+    }
+
+    /** An update just made: the pack's folder, and the name its old version has in Recently Deleted (for {@link #undoUpdate}). */
+    public static final class Updated {
+        public final String dir, trashName;
+
+        Updated(String dir, String trashName) {
+            this.dir = dir;
+            this.trashName = trashName;
+        }
+    }
+
+    /**
+     * Replace an installed pack's contents with a newer (or any) version of the same pack id. {@code files} are the paths
+     * inside the pack as in its zip, {@code joypack.json} included. The old folder goes to Recently Deleted first, the new
+     * one is published whole ({@link PackPublish}); if that fails the old folder is put back and nothing has changed. The
+     * person's own saved copies live elsewhere and are never touched. Throws with a plain reason when no installed pack
+     * has this id, there is no manifest, or a path climbs out of the pack.
+     */
+    public static Updated update(JoyFolder jf, java.util.Map<String, byte[]> files, long now) throws IOException {
+        byte[] m = files == null ? null : files.get(JoyPack.MANIFEST);
+        if (m == null) throw new IOException("it has no " + JoyPack.MANIFEST);
+        JoyPack incoming;
+        try {
+            incoming = JoyPack.parse(new String(m, java.nio.charset.StandardCharsets.UTF_8));
+        } catch (IllegalArgumentException e) {
+            throw new IOException(e.getMessage());
+        }
+        for (String name : files.keySet()) {
+            if (PackFolders.entryPath("p", name) == null) throw new IOException("one of its files points outside the pack");
+        }
+        String dir = null;
+        for (Row r : list(jf.fs)) if (r.pack != null && r.pack.id.equals(incoming.id)) { dir = r.dir; break; }
+        if (dir == null) throw new IOException("that pack is not installed");
+        PackPublish.recover(jf.fs, PackShelf.DIR);
+        String trashName = jf.trash(dir, now);
+        try {
+            PackPublish.publish(jf.fs, dir, files);
+        } catch (IOException | RuntimeException e) {
+            try {
+                jf.restore(trashName);
+            } catch (IOException | RuntimeException ignored) {
+                // the first failure is the one to report; the old folder is still in Recently Deleted
+            }
+            throw e;
+        }
+        jf.saveIndex();
+        return new Updated(dir, trashName);
+    }
+
+    /** Undo an update in one step: the new version goes to Recently Deleted, the old one comes back. Returns the folder. */
+    public static String undoUpdate(JoyFolder jf, Updated u) throws IOException {
+        if (!isPackDir(jf.fs, u.dir)) throw new IOException("that is not an installed pack");
+        jf.trash(u.dir, System.currentTimeMillis());
+        return jf.restore(u.trashName);
     }
 
     static boolean isPackDir(JoyFs fs, String dir) throws IOException {

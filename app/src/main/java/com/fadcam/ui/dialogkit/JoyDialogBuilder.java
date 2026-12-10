@@ -132,6 +132,12 @@ public class JoyDialogBuilder extends MaterialAlertDialogBuilder {
         rows(i, KitList.MULTI); spec.checkedItems = on; spec.onMulti = l; super.setMultiChoiceItems(i, on, l); return this;
     }
 
+    /**
+     * Give some menu rows a tick box (an on/off the menu sets, such as "Tween to next frame"): null for a plain row,
+     * else the box's state. The row's words stay the same either way; a tap still picks and closes the menu.
+     */
+    @NonNull public JoyDialogBuilder setRowTicks(@Nullable Boolean[] ticks) { spec.ticks = ticks; return this; }
+
     private void rows(@Nullable CharSequence[] i, int mode) {
         spec.items = i == null ? new CharSequence[0] : i;
         spec.choice = mode;

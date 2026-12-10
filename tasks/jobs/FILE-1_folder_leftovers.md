@@ -102,3 +102,102 @@ Branch `claude/studio-fixes-20261206` (pushed, NOT landed; thread "Fix the open 
 
 - ✅ emulator: 22 loose recordings among 30 other files get the offer, **Make Recordings folder** moves all 22 and nothing else.
 - ✅ emulator: with the Joy Creator folder moved away, a recording is kept inside the app and the notice says so (run 48103306806, [shots](../screens/phone-sweep-20261208/file1.jpg)).
+
+## 12-09 Library: project tags (W1-P082), a supplies and presets row (W1-P085), FILE-d second half
+Branch `claude/library-tags-20261209` (not landed; front door + files lane, agent worktree). No phone.
+
+**Project tags, where they live and why.** One readable `Tags.json` at the top of the Joy Creator folder,
+written only by the Library (`ProjectTags`, `ProjectTagsFile`). Not a field in each `.joyproject`: that file is
+rewritten by StudioMirror from the app's working copy a few seconds after every Studio save, and the Studio's
+model does not carry a field it does not know, so a tag set from the Library while the project is open in the
+Studio would be wiped by its next save. A file only the Library writes cannot race the Studio.
+- Shape: `{"about": "...", "projects": [{"name": "Beach day", "tags": ["holiday"], "id": "..."}]}`. A project is
+  found by **id** (a rename in the Studio or a file manager keeps its tags); a line typed by hand with no id is
+  found by **name** (case and accents ignored) and gets the id the first time the app writes it. Also accepted by
+  hand: `"projects": {"Beach day": ["holiday"]}`, a single tag as a string, a bare number, trailing commas,
+  comments. Junk entries are skipped.
+- **A broken hand edit is never destroyed:** if Tags.json is not JSON, the next tag change first puts the broken
+  file in the Trash byte for byte (Recently deleted brings it back), then writes the new one.
+- **Rename:** a Library rename updates the project's line so the file stays readable (the id keeps the tags
+  attached even when renamed elsewhere). **Trash:** the line is kept on purpose; it matches nothing while the
+  project is in the Trash, and Put back brings the tags back with it. A Trash that is emptied leaves an inert
+  line (harmless; pruning it is a later nicety).
+- Space never offers Tags.json in "Move unused to Trash"; the Library never lists it as a document.
+- **In the app:** hold a project, **Add tags** (or "Tags: holiday, kids"): every tag in use as one chip row, ON
+  (solid cyan, icon cut out) where this project has it; one tap puts a tag on or takes it off and is saved at
+  once (a second tap is the undo; the Library has no undo stack to join). A field adds a new tag. Under the
+  Projects chip a **tag row** (All, then each tag with its count) filters the list; search also finds tags. Every
+  chip and button has a hover label. No folder chosen: it says tags are kept in the folder and changes nothing.
+
+**Supplies and presets row.** Already shown before this: the person's own supplies in the folder (brushes,
+papers, palettes with real previews; TextLab looks with their moving sheet; fonts), and each installed pack as
+one card with no size. Filled now: the chip reads **Supplies and presets**; a shelf row under it (Brushes, Papers,
+Palettes, Looks, Grades, Caption styles, Fonts, Packs; only shelves that hold anything); **every preset inside an
+installed pack is a card of its own**, "in Film titles", with the pack's own moving previews linked and never
+remade (nothing writes inside a pack); pack presets open but cannot be renamed or trashed one by one (the pack
+folder contract); a supply with no picture shows its shelf's icon instead of the font glyph (`SupplyGroup`).
+
+**FILE-d second half.** A pack's card shows its real size (every file inside it, hidden work left out;
+`PackContents`, bounded at 2,000 files and 6 levels). A project's sheet says how many voiceovers it has and what
+they take up ("2 voiceovers · 3.1 MB"; `ProjectVoiceovers`: the Studio's "Voiceover" label or its
+`voiceover_<time>.wav` file).
+
+**Proof.** `bash tools/jvm-harness/run-librarytags.sh`: **69 pass** (tags model, hand-edited files, Tags.json on a
+real folder on disk including the broken-file-to-Trash path, tag filter and counts, shelves, pack contents and
+size, voiceover rule). Each of six deliberate breaks made it fail first: name fallback ignoring ids (1 fail), no
+Trash copy of a broken file (2), search not reading tags (1), hidden pack files counted (2), no trailing-comma
+forgiveness (3+), a no-op change writing anyway (1). Existing `tools/library-tests/run.sh` and
+`run-libraryclassifier.sh` still pass. Cloud debug build of 114e1a85d: green (run 48393132375; the first build,
+92c2f4cab, failed on an uncaught IOException in FolderReader, fixed). Emulator phone runs 48398312771 and
+48401662614 (`library_tags.sh`, no crashes): hold a project, Add tags, type holiday and kids, take kids off and
+put it back, Done; the sheet then reads "Tags: holiday, kids", the Library shows the tag row (All 1, holiday 1,
+kids 1) and filters by holiday, and Tags.json is written at the folder top through the real SAF folder with the
+name, tags and id. The All count of 6 matches the project plus the five seeded supplies (palette, paper, pack,
+two pack presets).
+**Not proven:** anything on the Note 9; the look against the house style by the owner; the Supplies and presets
+chip, its shelf row, the pack preset sheet and the pack size on screen (the script never reached the chip: it
+sits past the end of the kind row's scroll and the swipe did not bring it into view); TextLab/VisLab saving a
+pack preset opened from the Library (the rooms already list pack looks and save the person's own copy, not
+re-checked here); the voiceover line on a project that has voiceovers (host tests only).
+
+## 12-09 FILE-b: the storage roots outside the folder (inventory, no phone)
+Branch `claude/fileb-roots-20261209`. Read from the code at `21fabf84b` (grep of `getFilesDir`, `getExternalFilesDir`,
+`Environment.DIRECTORY_*`, "FadCam" paths and the named SharedPreferences). The 11-24 line "avatars, fonts and voiceovers
+are done" stands (F6 `AvatarFolderCopy`/`FontFolderCopy`; `StudioMirror` copies a project's pictures, extracted audio
+and voiceovers beside its `.joyproject`). Real work lost on uninstall is only the rows marked **work**.
+
+| Root (under the app's own storage) | Holds | Work or cache | Wing | Fix / state |
+|---|---|---|---|---|
+| `files/faditor/projects/<id>/` | Studio project files | work | Studio | already mirrored by `StudioMirror` (4 s after each save) |
+| `files/faditor_audio/`, `files/images/` | voiceovers, extracted audio, solid colours, imported pictures | work | Studio | already copied beside the project by `StudioMirror`; an unattached voiceover (recorded, never put on a project) is only here: owed, small |
+| `files/avatar_library/`, `files/fonts/` | the person's characters, imported fonts | work | Studio / Avatar | already in `Supplies/` (F6) |
+| `files/textlab/` (looks), `Supplies/Looks` | TextLab looks | work | TextLab | already in the folder (`TlLookFiles`); `draft.json` here is only the unsaved room, transient |
+| VisLab looks/parts (`LookFiles`), Joybot recipes (`RecipeStore`) | VisLab looks, recipes | work | VisLab / Joybot | already in the folder, with an app-own fallback and `bringHome` for VisLab |
+| `getExternalFilesDir/TextLab exports` | a finished TextLab export made while the folder was out of reach | **work** | TextLab | **MOVED, root 1** (`StrandedCopy`, copy forward) |
+| `SharedPreferences "caption_styles"` | the caption styles the person saved in Studio (`custom_*`) | **work** | Studio | **MOVED, root 2** (`CaptionStyleFolderCopy`, `Supplies/Looks/<name>.caption.json`) |
+| `getExternalFilesDir/FadCam/**` (Camera, Screen, Faditor exports, Dual, Stream...) | recordings and Studio exports made before a folder was chosen, or while it was unreachable | **work** (large) | Library / Recorder | **not auto-moved:** needs the person's consent (`copyMediaAllowed`; files of GB size). Space and the Library already offer Bring in, default Move. A "bring forward at next start" prompt is owed (owner call) |
+| `getExternalFilesDir/joybrush/` (`current.joybrush`, library, working copies) | JoyBrush drawings | work (the folder holds the finished `.joybrush`; the working copy is app-private on purpose) | JoyBrush | **owed, JoyBrush team's** (engine code): not touched |
+| `files/avatar_room/`, `files/avatar_scene_drops/` | the room's generated stage art and scene drops | scene drops may be work | Avatar | **owed, Avatar room is mid-edit:** not touched; whoever owns it should decide whether a drop is rebuildable |
+| `SharedPreferences "faditor_export"`, `"faditor_ui"`, `"faditor_prefs"`, `"joy_bridge"`, ShortcutsPreferences (`files/shortcut_icons`) | export defaults, UI memory, bridge pairing, shortcut icons | settings | Studio / app | the owner's "presets and settings into the folder" later list; not a safe single move |
+| `files/library_tags.json` (`LibraryTagStore`) | the AI tag index for the Library | cache (costs AI credits to rebuild) | Library | leave; the person's own tags are in `Tags.json` in the folder (W1-P082) |
+| `files/hero/`, `files/joybot/job.json`, `files/joybot-reports/`, `files/exitlogs/`, `faditor_export_errors/`, `slide_frames/`, `Download/` log copies | hero pointers, Joybot job state, reports, diagnostics, slide frames | disposable | various | leave |
+| `files/whisper/`, `files/vosk/`, `files/faditor/{chunks,pretrim,remuxed}`, `files/<DurableCache dirs>`, `files/packs/` | speech models (download), export chunks, caches, pack copies (the folder holds the packs) | cache | Studio | leave (Space already clears the rebuildable ones) |
+| `getCacheDir()/faditor_export` | an export in flight | cache | Studio | leave (a failed copy is moved to the app's exports by `keepOutOfCache`; those then sit under `FadCam/Faditor`, row above) |
+| Trash metadata (`TrashManager`, `files/trash*.json`) | the old FadCam trash list | disposable | Library | leave; the one Trash is the folder's |
+
+**Moved this session (each one commit, copy forward only, the old copy is never deleted):**
+1. **TextLab exports** (`StrandedCopy`, hooked into `SuppliesFolderCopy.sync`): each finished file under `TextLab exports`
+   that the folder does not already hold (by contents, anywhere in it) is added to the folder's exports under its own name.
+   Test `bash tools/jvm-harness/run-stranded.sh`, 13 checks: copies two finished files and skips a `.part` and an empty one,
+   never again on a second run or a fresh open, finds a copy the person moved inside the folder, a different file with a taken
+   name gets a free name, the app's files stay. It does not compile without the class, which is how it "fails before".
+2. **Saved caption styles** (`CaptionStyleFolderCopy`, `CaptionStyleStore.put/delete` and `sync`): each named style gets
+   a readable `Supplies/Looks/<name>.caption.json` holding its own id; a change writes through; a sync never overwrites a
+   file (a hand edit survives); after a reinstall the folder's styles not in the app come back; a delete moves the file to the
+   one Trash so it is not brought back. Test `bash tools/jvm-harness/run-captionstylecopy.sh`, 20 checks.
+   `sync` runs after choosing the folder and when the Library opens (the same hook as characters and fonts).
+
+**Not proven:** anything on a phone or emulator (the effects are in the folder after the Library opens; a TextLab export
+made with the folder away, then the folder back, was not driven), a caption style saved on a phone and seen as a file (slider
+edits write only the per-clip `customdraft_` copy, which is not mirrored, so the folder write happens on Save only), and the Android glue (`syncCaptionStyles`, the store hooks) beyond the
+cloud compile.

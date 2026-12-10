@@ -171,11 +171,15 @@ public final class CaptionTextureCache {
                     + groupingBuilds + " groupings)");
         }
 
-        String key = keyFor(clip.getId(), bindingIdx, renderedPhrase, activeIdx, style, fittedPx, binding.boxWidthFraction, videoW, videoH);
+        // W1-P016: which layout pieces are bold changes the pixels, so the mask is part of the key.
+        List<Boolean> boldList = com.fadcam.ui.faditor.transcript.CaptionRich.any(nt.transcript)
+                ? com.fadcam.ui.faditor.transcript.CaptionRich.layoutBold(grouping, nt.transcript, phraseIdx) : null;
+        String key = keyFor(clip.getId(), bindingIdx, renderedPhrase, activeIdx, style, fittedPx, binding.boxWidthFraction, videoW, videoH)
+                + boldMask(boldList);
         Bitmap cached = map.get(key);
         if (cached != null && !cached.isRecycled()) return cached;
 
-        Bitmap bmp = rasterizeCaption(binding, style, nt.transcript, grouping, phraseIdx, layoutWords, activeIdx, fittedPx, videoW, videoH);
+        Bitmap bmp = rasterizeCaption(binding, style, nt.transcript, grouping, phraseIdx, layoutWords, boldList, activeIdx, fittedPx, videoW, videoH);
         if (bmp == null) return null;
         put(key, bmp);
         return bmp;
@@ -276,12 +280,16 @@ public final class CaptionTextureCache {
                                            @NonNull com.fadcam.ui.faditor.transcript.Transcript transcript,
                                            @NonNull CaptionPhrases grouping,
                                            int phraseIdx, @NonNull List<String> layoutWords,
+                                           @Nullable List<Boolean> boldList,
                                            int activeWordIdx,
                                            float fittedPx, int videoW, int videoH) {
         boolean slide = grouping.slideMode;
         float fontPxSup = Math.max(1f, fittedPx * SUPERSAMPLE);
         TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-        tp.setTypeface(style.typeface());
+        final android.graphics.Typeface baseFace = style.typeface();
+        final android.graphics.Typeface boldFace = boldList != null
+                ? com.fadcam.ui.faditor.transcript.CaptionRich.boldOf(baseFace) : baseFace;
+        tp.setTypeface(baseFace);
         tp.setTextSize(fontPxSup);
         if (style.shadow) tp.setShadowLayer(fontPxSup * 0.12f, 0, fontPxSup * 0.05f, Studio.alpha(Studio.GROUND, 0xDD));
         else tp.clearShadowLayer();
@@ -308,7 +316,7 @@ public final class CaptionTextureCache {
             String w = layoutWords.get(i);
             int src = (visibleEntries != null && i < visibleEntries.size())
                     ? visibleEntries.get(i) : -1;
-            float ww = tp.measureText(w);
+            float ww = widthOf(tp, w, isBold(boldList, i), baseFace, boldFace);
             if (!line.isEmpty() && lineW + space + ww > maxWSup) {
                 lines.add(line); lineSrc.add(lineIdxs); line = new ArrayList<>(); lineIdxs = new ArrayList<>(); lineW = 0;
             }
@@ -340,9 +348,12 @@ public final class CaptionTextureCache {
         }
 
         float widest = 0;
+        int pc = 0;
         for (List<String> ln : lines) {
             float w = 0;
-            for (int k = 0; k < ln.size(); k++) w += (k>0?space:0) + tp.measureText(ln.get(k));
+            for (int k = 0; k < ln.size(); k++) {
+                w += (k>0?space:0) + widthOf(tp, ln.get(k), isBold(boldList, pc++), baseFace, boldFace);
+            }
             widest = Math.max(widest, w);
         }
 
@@ -392,15 +403,20 @@ public final class CaptionTextureCache {
             }
 
             float baseY = blockTop - fm.ascent;
+            int piece = 0;
             for (int li = 0; li < lines.size(); li++) {
                 List<String> ln = lines.get(li);
                 List<Integer> srcs = lineSrc.get(li);
                 float w = 0;
-                for (int k=0;k<ln.size();k++) w += (k>0?space:0) + tp.measureText(ln.get(k));
+                for (int k=0;k<ln.size();k++) {
+                    w += (k>0?space:0) + widthOf(tp, ln.get(k), isBold(boldList, piece + k), baseFace, boldFace);
+                }
                 float x = (bmpW - w) / 2f;
                 for (int k=0;k<ln.size();k++) {
                     String word = ln.get(k);
-                    float ww = tp.measureText(word);
+                    boolean bold = isBold(boldList, piece++);
+                    float ww = widthOf(tp, word, bold, baseFace, boldFace);
+                    tp.setTypeface(bold ? boldFace : baseFace);
                     // SLIDE mode: no karaoke emphasis — the whole slide reads as one block.
                     boolean active = !slide && srcs.get(k) == activeWordIdx;
                     int fillColor = active ? style.activeColor : style.baseColor;
@@ -428,6 +444,7 @@ public final class CaptionTextureCache {
                     // tp still has shadow from above; ensure fill
                     c.drawText(word, x, baseY, tp);
                     c.restore();
+                    tp.setTypeface(baseFace);
                     x += ww + space;
                 }
                 baseY += lineH;
@@ -437,6 +454,28 @@ public final class CaptionTextureCache {
             FLog.w("CaptionTexCache", "OOM caption raster", e);
             return null;
         }
+    }
+
+    // ── W1-P016 rich text: bold single words. Mirror of CaptionOverlayView and CaptionExportRenderer. ──
+    private static boolean isBold(@Nullable List<Boolean> l, int pos) {
+        return l != null && pos >= 0 && pos < l.size() && l.get(pos);
+    }
+
+    private static float widthOf(@NonNull TextPaint tp, @NonNull String s, boolean bold,
+                                 @NonNull android.graphics.Typeface base, @NonNull android.graphics.Typeface boldFace) {
+        if (!bold) return tp.measureText(s);
+        tp.setTypeface(boldFace);
+        float w = tp.measureText(s);
+        tp.setTypeface(base);
+        return w;
+    }
+
+    @NonNull
+    private static String boldMask(@Nullable List<Boolean> l) {
+        if (l == null) return "";
+        StringBuilder sb = new StringBuilder("|b");
+        for (Boolean v : l) sb.append(v != null && v ? '1' : '0');
+        return sb.toString();
     }
 
     private void put(@NonNull String key, @NonNull Bitmap bmp) {

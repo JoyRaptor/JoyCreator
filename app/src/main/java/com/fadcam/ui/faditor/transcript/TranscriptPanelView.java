@@ -635,7 +635,10 @@ public class TranscriptPanelView extends View {
                     : outside ? WORD_OUTSIDE
                     : (w.struck ? WORD_STRUCK : WORD));
             float baseY = wy + baselineOffset;
+            // W1-P016: a word set bold in captions reads bold here too (drawn heavier in place, so the layout stays).
+            textPaint.setFakeBoldText(w.bold);
             canvas.drawText(w.text, wordX[i], baseY, textPaint);
+            textPaint.setFakeBoldText(false);
             if (w.struck) {
                 strikePaint.setColor(outside ? WORD_OUTSIDE : WORD_STRUCK);
                 float midY = wy + lineHeight / 2f;
@@ -1066,7 +1069,7 @@ public class TranscriptPanelView extends View {
         long dur = Math.max(0, old.endMs - old.startMs);
         long ns = Math.max(0, newStartMs);
         transcript.words.set(index, new TranscriptWord(old.text, ns, ns + dur,
-                old.struck, old.forceLineBreakAfter));
+                old.struck, old.forceLineBreakAfter, old.bold));
         paragraphData = TranscriptParagraphs.of(transcript);
         collapsedParagraphs.clear();
         laidOutForWidth = -1;
@@ -1097,7 +1100,7 @@ public class TranscriptPanelView extends View {
         java.util.List<TranscriptWord> replacement = new java.util.ArrayList<>();
         if (!block.isEmpty()) {
             replacement.add(new TranscriptWord(block, spanStart, spanEnd,
-                    first.struck, last.forceLineBreakAfter));
+                    first.struck, last.forceLineBreakAfter, first.bold));
         }
         for (int i = 0; i < n; i++) transcript.words.remove(index);
         transcript.words.addAll(index, replacement);
@@ -1147,7 +1150,7 @@ public class TranscriptPanelView extends View {
                         : Math.max(1, total * Math.max(1, toks[x].length()) / totalChars);
                 long wEnd = Math.min(spanEnd, cursor + dur);
                 boolean breakAfter = old.forceLineBreakAfter && x == toks.length - 1;
-                replacement.add(new TranscriptWord(toks[x], cursor, wEnd, old.struck, breakAfter));
+                replacement.add(new TranscriptWord(toks[x], cursor, wEnd, old.struck, breakAfter, old.bold));
                 cursor = wEnd;
             }
         }

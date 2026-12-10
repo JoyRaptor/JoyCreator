@@ -98,7 +98,7 @@ final class LibraryActions {
 
     /** By key; then the exact name; then names containing the words. Several → an error naming them. */
     @NonNull
-    private static LibraryItem find(@NonNull Context app, @NonNull List<LibraryItem> all, @NonNull String ref) throws ActionError {
+    static LibraryItem find(@NonNull Context app, @NonNull List<LibraryItem> all, @NonNull String ref) throws ActionError {
         for (LibraryItem it : all) if (ref.equals(it.key)) return it;
         String want = ref.toLowerCase(Locale.ROOT);
         List<LibraryItem> exact = new ArrayList<>(), part = new ArrayList<>();
@@ -186,7 +186,7 @@ final class LibraryActions {
      * thread; if it is late, the quick in-app pass is used.
      */
     @NonNull
-    private static List<LibraryItem> readLibrary(@NonNull Context app) throws ActionError {
+    static List<LibraryItem> readLibrary(@NonNull Context app) throws ActionError {
         if (Looper.myLooper() == Looper.getMainLooper()) {
             throw new ActionError("The Library is read off the main thread; ask again from the chat.");
         }

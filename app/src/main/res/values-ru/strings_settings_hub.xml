@@ -136,4 +136,17 @@
     <string name="settingshub_classic">Классические настройки</string>
     <string name="settingshub_classic_desc">Прежний экран настроек, пока этот обживается</string>
     <string name="settingshub_classic_names">классические, старые, прежние, предыдущие, fadcam, мини-приложения</string>
+    <!-- UI1-g: hand-off animation and lobby pictures rows -->
+    <string name="settingshub_handoff">Анимация передачи</string>
+    <string name="settingshub_handoff_desc">Joybot переносит твою работу из одной комнаты в другую. Выкл.: комнаты открываются сразу.</string>
+    <string name="settingshub_handoff_names">передача, анимация, переносить, отправить, переход между комнатами, переход, joybot, движение, hand-off, handoff</string>
+    <string name="settingshub_lobby_pictures">Картинки в лобби</string>
+    <string name="settingshub_lobby_pictures_desc">Что большая карточка в лобби показывает из каждой комнаты.</string>
+    <string name="settingshub_lobby_pictures_names">лобби, главная, карточка, превью, движущаяся картинка, клип, видео, анимация, движение, статичная, чёткая, классическая</string>
+    <string name="settingshub_lobby_pictures_sharp">Чёткая</string>
+    <string name="settingshub_lobby_pictures_sharp_hint">Короткий плавный клип твоей последней работы в полной чёткости</string>
+    <string name="settingshub_lobby_pictures_classic">Классическая</string>
+    <string name="settingshub_lobby_pictures_classic_hint">Прежние маленькие движущиеся картинки и медленный дрейф</string>
+    <string name="settingshub_lobby_pictures_still">Статичная</string>
+    <string name="settingshub_lobby_pictures_still_hint">Картинка твоей последней работы, которая никогда не двигается</string>
 </resources>

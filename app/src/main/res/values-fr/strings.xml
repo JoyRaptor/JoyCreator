@@ -1513,7 +1513,7 @@ Recommandé : 192000 bps, 48000 Hz pour la plupart des utilisateurs.</string>
 
 <string name="watermark_style_row_title">Watermark Style</string>
 
-<string name="watermark_preview_sample_fadcam">Captured by Joy Creator - %1$s</string>
+<string name="watermark_preview_sample_fadcam">Capturé par Joy Creator - %1$s</string>
 
 <string name="watermark_preview_sample_timeonly">%1$s</string>
 
@@ -1547,9 +1547,9 @@ Recommandé : 192000 bps, 48000 Hz pour la plupart des utilisateurs.</string>
 
 <string name="helper_location_overlay_short">Adds approximate coordinates under the watermark.</string>
 
-<string name="helper_theme_option">Select a theme. Applies instantly.</string>
+<string name="helper_theme_option">Choisis un thème. Il s\'applique immédiatement.</string>
 
-<string name="helper_language_option">Choose the app language.</string>
+<string name="helper_language_option">Choisis la langue de l\'app.</string>
 
 <string name="watermark_disabled_message" translatable="false">Watermark disabled (no watermark will appear in recordings).</string>
 
@@ -2286,9 +2286,9 @@ Recommandé : 192000 bps, 48000 Hz pour la plupart des utilisateurs.</string>
 
 <string name="universal_ok">OK</string>
 
-<string name="universal_enable">Enable</string>
+<string name="universal_enable">Activer</string>
 
-<string name="universal_disable">Disable</string>
+<string name="universal_disable">Désactiver</string>
 
 <string name="delete_video_dialog_title">Delete Video?</string>
 
@@ -2314,11 +2314,11 @@ Recommandé : 192000 bps, 48000 Hz pour la plupart des utilisateurs.</string>
 
 <string name="universal_delete_failed">Delete failed</string>
 
-<string name="setting_cloak_recents_title">Block Screenshots &amp; Hide in Recents</string>
+<string name="setting_cloak_recents_title">Bloquer les captures d\'écran &amp; masquer dans les récents</string>
 
-<string name="setting_cloak_recents_switch">Hide preview</string>
+<string name="setting_cloak_recents_switch">Masquer l\'aperçu</string>
 
-<string name="setting_cloak_recents_helper">Hides app preview in recent apps and blocks screenshots within the app. This prevents sensitive content from being captured or visible in the app switcher.\n(Default: Disabled)</string>
+<string name="setting_cloak_recents_helper">Masque l\'aperçu de l\'app dans les apps récentes et bloque les captures d\'écran dans l\'app. Cela empêche un contenu sensible d\'être capturé ou visible dans le sélecteur d\'apps.\n(Par défaut : désactivé)</string>
 
 <string name="setting_enabled_msg">Enabled</string>
 
@@ -2346,13 +2346,13 @@ Recommandé : 192000 bps, 48000 Hz pour la plupart des utilisateurs.</string>
 
 <string name="onboarding_human_checkbox3">I agree to the Privacy Policy</string>
 
-<string name="applock_set_pin_enable">Set PIN &amp; Enable</string>
+<string name="applock_set_pin_enable">Définir le code PIN &amp; activer</string>
 
-<string name="applock_helper_create">Create protection for the Records tab using a 4‑digit PIN, password, or fingerprint. It will auto‑lock when the app goes to background.</string>
+<string name="applock_helper_create">Protège l\'onglet Enregistrements avec un code PIN à 4 chiffres, un mot de passe ou une empreinte digitale. Il se verrouille automatiquement quand l\'app passe en arrière-plan.</string>
 
-<string name="applock_helper_manage_disabled">Tab Lock PIN is set. Toggle it on to require the PIN when returning to the app.</string>
+<string name="applock_helper_manage_disabled">Le code PIN du verrouillage d\'onglet est défini. Active-le pour exiger le code PIN au retour dans l\'app.</string>
 
-<string name="applock_helper_enabled">Tab Lock is active. You will need the PIN when opening the Records tab after leaving the app.</string>
+<string name="applock_helper_enabled">Le verrouillage d\'onglet est actif. Le code PIN sera demandé à l\'ouverture de l\'onglet Enregistrements après avoir quitté l\'app.</string>
 
 <string name="version_format">v%s</string>
 
@@ -2440,7 +2440,7 @@ Recommandé : 192000 bps, 48000 Hz pour la plupart des utilisateurs.</string>
 
 <string name="settings_notifications_subtitle">Recording &amp; preset</string>
 
-<string name="settings_security_title">Security</string>
+<string name="settings_security_title">Sécurité</string>
 
 <string name="settings_advanced_subtitle">Motion Lab and power-user controls</string>
 
@@ -3367,25 +3367,25 @@ For the smoothest playback experience, you can use an external player like VLC. 
 
 <string name="home_sidebar_copyright" translatable="false">© FadSec Lab 2024 – 2026</string>
 
-<string name="privacy_black_mode_title">Privacy Black Screen</string>
+<string name="privacy_black_mode_title">Écran noir de confidentialité</string>
 
-<string name="privacy_black_mode_helper">If your device kills the app in the background, you can use this feature to keep the app running in the foreground.\n\nA black screen overlay appears, making it look like the screen is off while recording continues.\n\nTap the Joy Creator icon in the top header of the Home tab to activate it.</string>
+<string name="privacy_black_mode_helper">Si ton appareil arrête l\'app en arrière-plan, tu peux utiliser cette fonction pour la garder au premier plan.\n\nUne superposition d\'écran noir apparaît et fait croire que l\'écran est éteint pendant que l\'enregistrement continue.\n\nTouche l\'icône Joy Creator dans l\'en-tête de l\'onglet Accueil pour l\'activer.</string>
 
-<string name="privacy_black_mode_enable_title">Enable Privacy Black Mode</string>
+<string name="privacy_black_mode_enable_title">Activer le mode écran noir de confidentialité</string>
 
 <string name="privacy_black_mode_enabled_toast">Privacy Mode Enabled</string>
 
 <string name="privacy_black_mode_disabled_toast">Privacy Mode Disabled</string>
 
-<string name="privacy_black_gestures_title">Exit Methods</string>
+<string name="privacy_black_gestures_title">Méthodes de sortie</string>
 
-<string name="privacy_black_gestures_helper">Choose which gestures can be used to exit Privacy Black Mode.\n\nNote: At least one exit method should remain enabled to prevent getting stuck!</string>
+<string name="privacy_black_gestures_helper">Choisis les gestes qui permettent de quitter le mode écran noir de confidentialité.\n\nRemarque : garde au moins une méthode de sortie activée pour ne pas rester bloqué !</string>
 
-<string name="privacy_black_gesture_swipe">Swipe Up to Exit</string>
+<string name="privacy_black_gesture_swipe">Balayer vers le haut pour quitter</string>
 
-<string name="privacy_black_gesture_triple">Triple Tap to Exit</string>
+<string name="privacy_black_gesture_triple">Toucher trois fois pour quitter</string>
 
-<string name="privacy_black_gesture_long">Long Press to Exit</string>
+<string name="privacy_black_gesture_long">Appui long pour quitter</string>
 
 <string name="privacy_black_min_one_method">At least one exit method must remain enabled.</string>
 

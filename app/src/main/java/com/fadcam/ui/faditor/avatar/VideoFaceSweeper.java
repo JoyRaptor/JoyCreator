@@ -34,10 +34,11 @@ import java.util.concurrent.Executors;
  *
  * <p>Doctrine guards (§MINED, binding):</p>
  * <ul>
- *   <li><b>One param vocabulary, one axis knob</b>: every swept frame maps
- *       through {@link MediaPipeTrackingSource#resultToParams} — the SAME
- *       static the live stream calls — so live tracking and offline sweeps can
- *       never drift on names or axis conventions (ae9dc61 prep).</li>
+ *   <li><b>One param vocabulary, one axis knob</b>: every swept frame goes
+ *       through {@link MediaPipeTrackingSource#resultToRaw} and a
+ *       {@link com.fadcam.ui.faditor.avatar.face.FaceStage} — the SAME raw face and
+ *       face engine a live take (Studio's Record) uses (FACE-1, 12-09) — so a take
+ *       from a clip and a live take speak the same names.</li>
  *   <li><b>One time authority</b>: timeline→clip walk via {@link SweepTimeMapper}
  *       (mirrors {@code Timeline.segmentStartMs}), then clip-local visual ms →
  *       source ms via {@code Clip.mapToSourceMs} — the existing single authority
@@ -134,6 +135,9 @@ public final class VideoFaceSweeper {
             }
 
             AvatarParamTrack track = new AvatarParamTrack();
+            // FACE-1: the same face engine as a live take (Studio's Record): neutral, both sides, lids and mouth corners
+            // on the points, lost and found. Its own neutral: the face in the clip, not the phone owner's saved one.
+            com.fadcam.ui.faditor.avatar.face.FaceStage stage = new com.fadcam.ui.faditor.avatar.face.FaceStage();
             int total = (int) ((endMs - startMs) / STEP_MS) + 1;
             int done = 0;
             long lastStamp = -1;
@@ -167,15 +171,20 @@ public final class VideoFaceSweeper {
                 lastStamp = stamp;
 
                 FaceLandmarkerResult result;
+                float tall = frame.getHeight() / (float) Math.max(1, frame.getWidth());
                 try {
                     result = landmarker.detectForVideo(
                             new BitmapImageBuilder(frame).build(), stamp);
                 } catch (RuntimeException e) {
                     continue; // one bad frame must not sink the sweep
+                } finally {
+                    frame.recycle();
                 }
-                Map<String, Float> params = MediaPipeTrackingSource.resultToParams(result);
-                if (params != null) {
-                    track.add(t - startMs, params); // no face → add NOTHING (hold)
+                Map<String, Float> raw = MediaPipeTrackingSource.resultToRaw(result, 0);
+                Map<String, Float> signals = stage.process(raw,
+                        raw == null ? null : MediaPipeTrackingSource.points(result, 0, tall), (t - startMs) / 1000.0);
+                if (raw != null) {
+                    track.add(t - startMs, signals); // no face → add NOTHING (hold)
                 }
             }
 

@@ -144,6 +144,9 @@ public final class FxLivePreviewController {
         /** STU-5i: how far the dissolve {@link #dissolveIncoming} belongs to has gone, 0..1. */
         default float dissolveMix() { return 0f; }
 
+        /** STU-5k: the transition {@link #dissolveIncoming} belongs to (null: a plain mix). */
+        @Nullable default com.fadcam.ui.faditor.model.Transition dissolveTransition() { return null; }
+
         /**
          * True while the GL chain is drawing that bitmap, so the host can hide whatever View was
          * showing the image — otherwise the ungraded {@code ImageView} sits ON TOP of the graded
@@ -346,6 +349,8 @@ public final class FxLivePreviewController {
     /** STU-5i: the host's dissolve frame last seen, and the copy the view owns. */
     @Nullable private android.graphics.Bitmap dissolveSource;
     @Nullable private android.graphics.Bitmap dissolveCopy;
+    /** STU-5k: built shader sources by transition id (the asset read happens once). */
+    private final java.util.Map<String, String> transitionSources = new java.util.HashMap<>();
     /**
      * The player {@link #routed} describes. A decoder error releases the player and a later clip
      * builds a NEW one wired to the PlayerView; without this the stale flag would match, routing
@@ -835,6 +840,7 @@ public final class FxLivePreviewController {
                         span.editorEndUs(), speed, clip.blurShutter(), clip.blurKeys(),
                         clip.getSourceUri(), span.sourceStartUs(), span.sourceEndUs()));
         view.setMotionClockActive(motionClock.anchor() != null);
+        view.setMotionPlaying(player.isPlaying());
     }
 
     /**
@@ -898,6 +904,7 @@ public final class FxLivePreviewController {
         view.setFastFootageInput(null);
         view.setSpineShutter(null);
         view.setMotionClockActive(false);
+        view.setMotionPlaying(false);
         motionClock.clear();
     }
 
@@ -1646,7 +1653,7 @@ public final class FxLivePreviewController {
         var p = FxPreviewTextureView.Pip.ofImage(position[0], 1f - position[1],
                 raster.getWidth() / (2f * width), raster.getHeight() / (2f * height),
                 -position[3], 1f, null, playheadMs, null, 0f, width, height,
-                "title-motion#" + item.getId(), raster, 1f);
+                "title-motion#" + item.getId(), raster, 1f).premultipliedPicture();
         if (clock == null || !item.blurInPreview()) {
             rungs.add(FxPreviewTextureView.Rung.pip(p));
             return true;
@@ -1927,7 +1934,8 @@ public final class FxLivePreviewController {
                 // Pip extras false, no FX, blend 0, no mask
                 FxPreviewTextureView.Pip pip = FxPreviewTextureView.Pip.ofImage(
                         cx, cy, halfW, halfH, rot, alpha,
-                        null, playheadMs, null, 0f, videoW, videoH, tto.getId(), tex, 1f);
+                        null, playheadMs, null, 0f, videoW, videoH, tto.getId(), tex, 1f)
+                        .premultipliedPicture();   // a Canvas raster, as the export's text frames (STU-1g)
                 out.add(pip);
             }
             SpriteOverlayItem sso = v.item.getSprite();
@@ -2393,6 +2401,47 @@ public final class FxLivePreviewController {
             }
         }
         view.setDissolveIncoming(dissolveCopy, dissolveCopy == null ? 0f : host.dissolveMix());
+        // STU-5k: a shader transition runs the export's shader; any other typed transition (a
+        // wipe, a push...) arrives already painted by the editor's own transition painter and
+        // goes over the picture; a dissolve mixes in.
+        var t = dissolveCopy == null ? null : host.dissolveTransition();
+        boolean painted = t != null && !t.isGlShader()
+                && t.type != com.fadcam.ui.faditor.model.Transition.Type.CROSS_DISSOLVE;
+        view.setDissolveOver(painted);
+        view.setTransitionShader(t != null && t.isGlShader() ? transitionShader(t) : null);
+    }
+
+    @Nullable private FxPreviewTextureView.TransitionShader lastShader;
+    @Nullable private String lastShaderKey;
+
+    /**
+     * STU-5k: the export's shader for {@code t} (its resolved id, as GlTransitionExportEffect
+     * picks it) and its parameters, or null for none / a body that does not load (the plain
+     * mix stands in). The same object while nothing changes, so the view keeps its program.
+     */
+    @Nullable
+    private FxPreviewTextureView.TransitionShader transitionShader(
+            @Nullable com.fadcam.ui.faditor.model.Transition t) {
+        if (t == null) return null;
+        String id = t.resolveGlTransitionId();
+        if (id == null) id = "CrossZoom";
+        java.util.Map<String, Float> params = com.fadcam.ui.faditor.gltransitions.TransitionParams.values(t,
+                com.fadcam.ui.faditor.gltransitions.GlTransitionShaderLoader::getExternalParams);
+        String key = id + params;
+        if (key.equals(lastShaderKey)) return lastShader;
+        String src = transitionSources.get(id);
+        if (src == null && !transitionSources.containsKey(id)) {
+            try {
+                src = com.fadcam.ui.faditor.gltransitions.GlTransitionShaderLoader
+                        .loadWrappedChainShader(view.getContext(), id);
+            } catch (Exception e) {
+                com.fadcam.FLog.w(TAG, "transition shader " + id + " did not load: " + e);
+            }
+            transitionSources.put(id, src);
+        }
+        lastShaderKey = key;
+        lastShader = src == null ? null : new FxPreviewTextureView.TransitionShader(src, params);
+        return lastShader;
     }
 
     public void stop() {
@@ -2400,6 +2449,8 @@ public final class FxLivePreviewController {
         dissolveSource = null;
         dissolveCopy = null;
         view.setDissolveIncoming(null, 0f);
+        view.setDissolveOver(false);
+        view.setTransitionShader(null);
         if (view.getVisibility() != View.GONE) view.setVisibility(View.GONE);
         // BEFORE the routed early-return: a project with an image clip and no live FX never
         // routes, and leaving the ImageView hidden there would blank the picture entirely.

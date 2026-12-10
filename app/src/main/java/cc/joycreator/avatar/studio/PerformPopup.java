@@ -196,6 +196,7 @@ public final class PerformPopup implements PerformPanel.Host {
             @Override public void onActivityDestroyed(@NonNull Activity x) { }
         };
         a.getApplication().registerActivityLifecycleCallbacks(away);
+        com.fadcam.ui.faditor.util.HoverLabels.watch(dialog);
         dialog.show();
         looping = true;
         lastNs = 0;
@@ -393,6 +394,11 @@ public final class PerformPopup implements PerformPanel.Host {
     public void setSetting(String key, boolean on, String stepName) {
         // a character's own settings are the room's to change; Studio only performs it
         JoyToast.warn(a, R.string.ava_perform_settings_in_room, Toast.LENGTH_SHORT).show();
+    }
+
+    @Override
+    public void setSettingText(String key, String value, String stepName) {
+        JoyToast.warn(a, R.string.ava_perform_settings_in_room, Toast.LENGTH_SHORT).show();      // (the room's to change, as every setting)
     }
 
     /** Leaving: the pass ends, the camera and the microphone let go at once. */

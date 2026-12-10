@@ -719,6 +719,16 @@ class WetSheet(private val paint: GlPaintEngine, private val shaders: ShaderLibr
         }
 
         /**
+         * What the history buttons show (LEDGER C2): the step carrying [mark] can no longer go back ([forward] false) or
+         * forward, because what it needs was let go ([Was.Lost]: the memory cap, a restart of the graphics) or never kept.
+         * Changes nothing: [ready] makes copies and engines, this only looks.
+         */
+        fun lost(mark: Long, forward: Boolean): Boolean {
+            val rec = recs[mark] ?: return !forward
+            return (if (forward) rec.after else rec.before) === Was.Lost
+        }
+
+        /**
          * Asked BEFORE the undo log undoes ([forward] false) or redoes the step carrying [mark]: true when the sheet can
          * follow, and everything that could fail is done here, while the log has not moved (Codex audit ENG-02,
          * 2026-11-15: the log moved first, the sheet's engine for the other state could not be made, and the wash was
@@ -921,6 +931,9 @@ class WetSheet(private val paint: GlPaintEngine, private val shaders: ShaderLibr
 
     /** [GlPaintEngine.sheetRedoBlocked]. */
     fun redoBlocked(mark: Long): Boolean = !history.ready(mark, forward = true)
+
+    /** [GlPaintEngine.sheetStepLost]: the step carrying [mark] cannot go back ([forward] false) or forward any more. Only looks. */
+    fun stepLost(mark: Long, forward: Boolean): Boolean = history.lost(mark, forward)
 
     // ---- housekeeping ----
 

@@ -8,4 +8,7 @@
     <string name="dialogkit_rings_hover_faint">Rings: faint</string>
     <string name="dialogkit_rings_hover_hot">Rings: red-hot</string>
     <string name="dialogkit_close">Close</string>
+    <!-- A menu row with a tick box (an on/off the menu sets): its hover label and spoken name. -->
+    <string name="dialogkit_row_ticked">%1$s: on</string>
+    <string name="dialogkit_row_unticked">%1$s: off</string>
 </resources>

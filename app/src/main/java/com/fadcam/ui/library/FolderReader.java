@@ -46,6 +46,8 @@ public final class FolderReader {
     static final class Result {
         final State state;
         final List<LibraryItem> items;
+        /** The person's project tags (Tags.json); empty when there is no folder or no file. */
+        ProjectTags tags = ProjectTags.parse(null);
 
         Result(State state, List<LibraryItem> items) {
             this.state = state;
@@ -68,12 +70,19 @@ public final class FolderReader {
             FLog.w(TAG, "folder scan failed", e);
             return new Result(State.UNREACHABLE, out);
         }
+        List<LibraryItem> inPacks = new ArrayList<>();
         for (FolderIndex.Item fi : jf.index.items()) {
             try {
+                // The tags file is the Library's own bookkeeping, shown as tags, not as a document.
+                if (ProjectTagsFile.isTagsFile(fi.path)) continue;
                 // A character's folder copy and a font the app already lists are the same thing, not a second one.
                 FileKind kind = FileKind.of(Placement.nameOf(fi.path));
                 if (kind == FileKind.AVATAR) continue;
                 if (kind == FileKind.FONT && SuppliesFolderCopy.hasLocalFont(c, Placement.nameOf(fi.path))) continue;
+                if (fi.plugin) {
+                    packAndContents(jf, saf, fi, out, inPacks);
+                    continue;
+                }
                 LibraryItem it = toItem(jf, saf, fi, projectIdsInApp);
                 if (it != null) out.add(it);
             } catch (Exception e) {
@@ -83,21 +92,65 @@ public final class FolderReader {
         List<String> stale = SheetLinks.link(out);
         // a look with no moving preview, or one older than the look (edited by hand): make it a new one
         if (!stale.isEmpty()) cc.joycreator.textlab.TextLabPreviews.get(c).remake(stale);
-        return new Result(State.READ, out);
+        // A pack's own previews are linked the same way, but never made again: nothing writes inside a pack.
+        SheetLinks.link(inPacks);
+        out.addAll(inPacks);
+        Result r = new Result(State.READ, out);
+        r.tags = ProjectTagsFile.read(jf);
+        return r;
+    }
+
+    /**
+     * An installed pack or plugin: its real size on the pack's own card (FILE-d), and each preset inside a
+     * pack as a card of its own, "in Film titles", so the Library shows presets like everything else (W1-P085).
+     */
+    private static void packAndContents(@NonNull JoyFolder jf, @NonNull SafJoyFs saf, @NonNull FolderIndex.Item fi,
+                                        @NonNull List<LibraryItem> out, @NonNull List<LibraryItem> into) {
+        PackContents pc = null;
+        try {
+            pc = PackContents.read(jf.fs, fi.path);
+        } catch (Exception e) {
+            FLog.w(TAG, "pack not read: " + fi.path, e);
+        }
+        LibraryItem pack = new LibraryItem("folder:" + fi.path, LibraryKind.SUPPLIES, Placement.nameOf(fi.path),
+                fi.modified, pc == null ? -1 : pc.bytes, LibraryClassifier.isSharedIn(fi.origin));
+        pack.fileKind = FileKind.PLUGIN;
+        pack.folderPath = fi.path;
+        out.add(pack);
+        boolean isPack;
+        try {
+            isPack = pc != null && jf.fs.stat(fi.path + "/" + com.fadcam.joyfolder.JoyPack.MANIFEST) != null;
+        } catch (Exception e) {
+            isPack = false;
+        }
+        if (!isPack) return;   // a plugin's insides are its own business
+        for (PackContents.File f : pc.files) {
+            if (!f.listed()) continue;
+            String file = Placement.nameOf(f.path);
+            FileKind fk = FileKind.of(file);
+            LibraryItem it = new LibraryItem("folder:" + f.path, LibraryKind.SUPPLIES, FileKind.baseOf(file),
+                    f.modified, f.size, pack.sharedIn);
+            it.fileKind = fk;
+            it.fileName = file;
+            it.folderPath = f.path;
+            it.parentName = pack.name;
+            it.inPack = true;
+            try {
+                Uri doc = saf.documentUri(f.path);
+                it.uri = doc == null ? null : doc.toString();
+            } catch (Exception e) {
+                it.uri = null;   // listed without a link: it still shows, it just cannot be shared or previewed
+            }
+            if (fk == FileKind.IMAGE) it.thumb = it.uri;
+            into.add(it);
+        }
     }
 
     @Nullable
     private static LibraryItem toItem(@NonNull JoyFolder jf, @NonNull SafJoyFs saf,
                                       @NonNull FolderIndex.Item fi, @NonNull Set<String> inApp)
             throws Exception {
-        String file = Placement.nameOf(fi.path);
-        if (fi.plugin) {
-            LibraryItem it = new LibraryItem("folder:" + fi.path, LibraryKind.SUPPLIES, file,
-                    fi.modified, -1, LibraryClassifier.isSharedIn(fi.origin));
-            it.fileKind = FileKind.PLUGIN;
-            it.folderPath = fi.path;
-            return it;
-        }
+        String file = Placement.nameOf(fi.path);   // a pack or plugin folder never comes here: packAndContents
         FileKind fk = FileKind.of(file);
         if (fk == FileKind.DRAWING) return null;
         String projectId = null;

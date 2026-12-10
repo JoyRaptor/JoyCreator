@@ -93,6 +93,21 @@
     <string name="avatar_hover_mood">Eyelids and brows: %1$s</string>
     <string name="avatar_buttons">Buttons</string>
     <string name="avatar_hover_button">%1$s: on and off</string>
+    <string name="avatar_mesh_detail">Mesh detail</string>
+    <string name="avatar_mesh_coarse">Coarse</string>
+    <string name="avatar_mesh_standard">Standard</string>
+    <string name="avatar_mesh_fine">Fine</string>
+    <string name="avatar_hover_mesh_coarse">Mesh detail coarse: a lighter mesh, bends are a little blockier</string>
+    <string name="avatar_hover_mesh_standard">Mesh detail standard: the usual mesh</string>
+    <string name="avatar_hover_mesh_fine">Mesh detail fine: smoother bends, more for the phone to draw</string>
+    <string name="avatar_step_mesh_detail">Mesh detail %1$s</string>
+    <string name="avatar_quick_moves">Quick moves</string>
+    <string name="avatar_move_wave">Wave</string>
+    <string name="avatar_move_jump">Jump</string>
+    <string name="avatar_move_laugh">Laugh</string>
+    <string name="avatar_hover_move_wave">Wave: this character\'s Wave button, on for a moment</string>
+    <string name="avatar_hover_move_jump">Jump: up and back down</string>
+    <string name="avatar_hover_move_laugh">Laugh: the mouth shakes and the face goes cheery for a moment</string>
     <string name="avatar_breeze">Weather</string>
     <string name="avatar_weather_still">still</string>
     <string name="avatar_menu_sec_characters">Characters</string>
@@ -216,6 +231,7 @@
     <string name="avatar_step_put_back">Put %1$s back</string>
     <string name="avatar_hover_onion">Show the neighbouring drawing faintly</string>
     <string name="avatar_hover_onion_off">Stop showing the neighbouring drawing</string>
+    <string name="avatar_hover_flip">Turn the whole character around</string>
     <string name="avatar_hover_hold">Freeze this pose so you can mend it</string>
     <string name="avatar_hover_held">The character is frozen in the pose you held. Tap to let it go back to standing.</string>
     <string name="avatar_held_chip">Held pose</string>
@@ -430,6 +446,8 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="avatar_pictures_added">Added %1$d. They are in Extras: pick one and say what it is.</string>
     <string name="avatar_add_pictures_none">There is no character to add pictures to yet.</string>
     <string name="avatar_long_card">One long card per part</string>
+    <string name="avatar_puppet_blur">Motion blur on the puppet</string>
+    <string name="avatar_hover_puppet_blur">On: fast moves leave a faint smear, as a camera would see them. It stops by itself when the phone is struggling. Off: the puppet is always sharp.</string>
     <string name="avatar_hover_long_card">On: Set up and Arrange show everything about a part on one card, Motion included. Off: one stage at a time.</string>
     <!-- Set up, head angles (PARITY row 6) -->
     <string name="avatar_angles_label">Its angles</string>

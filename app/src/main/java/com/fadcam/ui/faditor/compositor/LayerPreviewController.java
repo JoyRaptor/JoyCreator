@@ -697,8 +697,11 @@ public final class LayerPreviewController {
     /**
      * Playhead-aware overload: the same mute/lane gates, but the LEVEL is sampled from the
      * clip's volume envelope at {@code clipLocalMs} so a PiP fade is audible while editing and
-     * not only after export. Pass {@link Long#MIN_VALUE} for "no particular time", which reads
-     * the envelope's first key — the flat level when there is no envelope.
+     * not only after export. Pass {@link Long#MIN_VALUE} for "no particular time", which answers
+     * the static LEVEL alone, never the curve: the export uses it as the base its
+     * {@code VolumeAudioProcessor} multiplies the curve over (B1.Q), so reading the first key
+     * here applied it twice (a 50% first key played at 25%, a 0% one dropped the PiP's sound
+     * from the file altogether).
      *
      * <p>The gates are checked BEFORE the envelope on purpose: a muted clip is silent at every
      * time, and asking the envelope first would make mute depend on where the playhead is.</p>
@@ -708,7 +711,11 @@ public final class LayerPreviewController {
         if (!clip.isOverlayAudioEnabled()) return 0f;
         if (clip.isAudioMuted()) return 0f;
         if (isOverlayClipLaneMuted(clip, lanes)) return 0f;
-        return clip.volumeAt(clipLocalMs);
+        if (clipLocalMs == Long.MIN_VALUE) return clip.getVolumeLevel();
+        // W1-P015: the fade handles ramp the sound too, multiplied with the curve, on the same
+        // clip-local played clock the export's VolumeAudioProcessor reads (FadeRamp via
+        // masterFadeFactorAt, the ramp the picture uses).
+        return clip.volumeAt(clipLocalMs) * clip.masterFadeFactorAt(clipLocalMs);
     }
 
     /**

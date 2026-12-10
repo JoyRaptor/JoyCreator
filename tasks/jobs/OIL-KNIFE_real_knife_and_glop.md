@@ -137,7 +137,14 @@ Research 11-11 (read by a helper agent; mechanisms, not marketing):
   about level (clean-canvas strokes -4 to +6 %; heap every step costs the same as 1 in 5): the rest is the extra, thicker
   paint later strokes cross. The first build (heap every step) was 20-55 % slower a frame. Owner chose to land it on (12-05).
 - Lab: `oil_heap_check.js` passes Oil round, Filbert, Oil flat, All-round; **Impasto flat misses "heaped ahead"** (1.09,
-  bar 1.15; it did on the first build too). Not yet run: the 22-brush window check on the phone. Owner look owed.
+  bar 1.15; it did on the first build too). Owner look owed.
+- **12-09 window check on the Note 9 (OIL-c, JB paint engine session), today's main 5f9f17533, cloud build:** every media
+  brush (33: pencils, oils, knives, watercolours) one scribble + fast curve with the heap on as shipped: 66 strokes, 0
+  refused, no failed frame. Then the 10 paste brushes heap off / on / off / on in the same APK and hour (`jb_paste_heap 0`):
+  all 80 strokes clean; work a stroke (busy mean x frames, median of 2) 46.9 s off against 47.8 s on in all (+2 %), single
+  brushes swinging both ways (Impasto flat -37 %, Filbert +22 %, the knives, which never heap, +-50 %): run noise, no
+  regression. Phone 30.3 to 33.1 C, CPU up to 60 C, no throttling seen. Not checkable by an agent: the pen hover outline
+  (adb cannot hover a pen). Logs: `C:\Temp\phone-queue\results\55-jbengine-oil-heap-window\` (outside git).
 - Bench notes and logs: the orchestrator's shared notes `oil-heap-gated-20261205.md`.
 
 ## Specs, handoffs and evidence

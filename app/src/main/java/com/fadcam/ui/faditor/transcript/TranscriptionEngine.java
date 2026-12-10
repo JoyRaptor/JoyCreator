@@ -132,7 +132,9 @@ public class TranscriptionEngine {
     }
 
     public void transcribe(@NonNull Uri sourceUri, long inMs, long outMs,
-                           @NonNull ModelType type, @NonNull Callback cb) {
+                           @NonNull ModelType type, @NonNull Callback callback) {
+        // The live strip (NAV_SPEC P9) shows the run on the main screens too, so leaving the editor does not hide it.
+        final Callback cb = com.fadcam.ui.livestrip.LiveTranscribe.wrap(callback);
         if (type.engine == Engine.WHISPER) {
             executor.execute(() -> transcribeWhisper(sourceUri, inMs, outMs, type, cb));
             return;

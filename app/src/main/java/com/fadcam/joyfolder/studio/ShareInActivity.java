@@ -28,8 +28,10 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.fadcam.R;
 import com.fadcam.joyfolder.Fingerprint;
 import com.fadcam.joyfolder.JoyFolder;
+import com.fadcam.joyfolder.FileKind;
 import com.fadcam.joyfolder.Placement;
 import com.fadcam.joyfolder.ReadableNames;
+import com.fadcam.joyfolder.ShareInRoute;
 import com.fadcam.joyfolder.android.JoyFolderHome;
 import com.fadcam.joyfolder.android.SafJoyFs;
 import com.fadcam.ui.faditor.FaditorEditorActivity;
@@ -96,6 +98,18 @@ public class ShareInActivity extends AppCompatActivity {
             addButton("Close", true, v -> finish());
             return;
         }
+        // A .joypack is not filed: the pack screen shows what it holds and installs it (DR4-c).
+        if (shared.size() == 1 && homeOf(shared.get(0)) == ShareInRoute.Home.PACK) {
+            Uri pack = shared.get(0);
+            Intent toPacks = new Intent(Intent.ACTION_SEND, null, this, cc.joycreator.textlab.PackOpenActivity.class)
+                    .setType(getContentResolver().getType(pack))
+                    .putExtra(Intent.EXTRA_STREAM, pack)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            toPacks.setClipData(ClipData.newRawUri("", pack));   // carries the read grant to the pack screen
+            startActivity(toPacks);
+            finish();
+            return;
+        }
         if (!JoyFolderHome.isReachable(this)) {
             boolean chosen = JoyFolderHome.isChosen(this);
             show(chosen ? "Joy Creator folder unavailable" : "Choose where your work lives first",
@@ -115,6 +129,7 @@ public class ShareInActivity extends AppCompatActivity {
             int big = 0;
             long bigBytes = 0;
             for (Uri u : shared) {
+                if (homeOf(u) != ShareInRoute.Home.MEDIA) continue;   // a drawing or look is always copied in
                 long s = sizeOf(u);
                 if (s > LARGE_BYTES) {
                     big++;
@@ -177,6 +192,17 @@ public class ShareInActivity extends AppCompatActivity {
         boolean linked;
         /** Asked to leave it, but its app only lent it for now, so it was copied. */
         boolean copiedInstead;
+        /** Which door it went through (DR4-c); media for the old picture, clip and sound share-in. */
+        ShareInRoute.Home home = ShareInRoute.Home.MEDIA;
+        /** Its path in the Joy Creator folder, when it was filed there. */
+        String rel;
+        /** A drawing's working file once Joy Brush's list holds it; null when the list did not take it. */
+        String drawingFile;
+    }
+
+    /** Which door a shared file goes through, from its name and declared type. */
+    private ShareInRoute.Home homeOf(Uri u) {
+        return ShareInRoute.of(displayName(u), getContentResolver().getType(u));
     }
 
     private void save(List<Uri> shared, String source, BringInDialog.Choice large) {
@@ -184,6 +210,7 @@ public class ShareInActivity extends AppCompatActivity {
         // Original link to its copy's link: an original goes only once its copy is confirmed whole.
         java.util.Map<String, String> toRemove = new java.util.LinkedHashMap<>();
         String problem = null;
+        List<String> skipped = new ArrayList<>();
         String projectId = ShareInbox.openProjectId();
         String projectName = ShareInbox.openProjectName();
         String dirShown = "";
@@ -192,12 +219,17 @@ public class ShareInActivity extends AppCompatActivity {
             SafJoyFs saf = JoyFolderHome.fsOf(jf);
             if (jf == null || saf == null) throw new java.io.IOException("the folder can't be reached");
             String workRel = projectId == null ? null : StudioMirror.folderPathOf(this, projectId);
-            String dir = jf.prepareDir(Placement.What.SHARE_IN, workRel, null, null);
-            dirShown = dir.isEmpty() ? "your Joy Creator folder" : dir;
+            // One home per kind of file (DR4-c): pictures, clips and sounds as ever; a drawing at the top where Joy
+            // Brush keeps its copies; a look in Supplies/Looks. Made when the first file of its kind needs it.
+            java.util.Map<ShareInRoute.Home, String> dirs = new java.util.EnumMap<>(ShareInRoute.Home.class);
+            java.util.LinkedHashSet<String> shownDirs = new java.util.LinkedHashSet<>();
+            java.util.Map<Uri, ShareInRoute.Home> homes = new java.util.LinkedHashMap<>();
+            for (Uri u : shared) homes.put(u, homeOf(u));
             long need = 0;
             for (Uri u : shared) {
+                if (homes.get(u) == ShareInRoute.Home.UNSUPPORTED || homes.get(u) == ShareInRoute.Home.PACK) continue;
                 long s = sizeOf(u);
-                if (large == BringInDialog.Choice.LEAVE && s > LARGE_BYTES) continue;   // linked, not copied
+                if (homes.get(u) == ShareInRoute.Home.MEDIA && large == BringInDialog.Choice.LEAVE && s > LARGE_BYTES) continue;   // linked, not copied
                 need += Math.max(0, s);
             }
             long free = freeBytes();
@@ -210,9 +242,22 @@ public class ShareInActivity extends AppCompatActivity {
             for (Uri u : shared) {
                 Saved s = new Saved();
                 s.mime = getContentResolver().getType(u);
+                s.home = homes.get(u);
+                if (s.home == ShareInRoute.Home.UNSUPPORTED || s.home == ShareInRoute.Home.PACK) {
+                    skipped.add(displayName(u));   // not a kind of file Joy Creator keeps; said in plain words below
+                    continue;
+                }
+                String dir = dirs.get(s.home);
+                if (dir == null) {
+                    dir = jf.prepareDir(ShareInRoute.placementOf(s.home), s.home == ShareInRoute.Home.MEDIA ? workRel : null,
+                            null, ShareInRoute.kindOf(s.home));
+                    dirs.put(s.home, dir);
+                }
+                shownDirs.add(dir.isEmpty() ? "your Joy Creator folder" : dir);
+                dirShown = android.text.TextUtils.join(", ", shownDirs);
                 long size = sizeOf(u);
                 String rel = null;
-                boolean isLarge = size > LARGE_BYTES;
+                boolean isLarge = size > LARGE_BYTES && s.home == ShareInRoute.Home.MEDIA;
                 if (isLarge && large == BringInDialog.Choice.LEAVE) {
                     if (keepLink(u)) {
                         s.linked = true;
@@ -243,7 +288,7 @@ public class ShareInActivity extends AppCompatActivity {
                             ext == null ? null : "." + ext);
                     try (InputStream in = getContentResolver().openInputStream(u)) {
                         if (in == null) throw new java.io.IOException("couldn't read the shared file");
-                        rel = jf.addFile(dir, name, in, "share-in", progressFor(name, size, shared.size() > 1));
+                        rel = jf.addFile(dir, name, in, "share-in", progressFor(name, size, shared.size() > 1));   // a big drawing shows its progress too
                     }
                     // A source that stops part-way just ends its stream: a short copy, and nothing threw.
                     // A short copy is not a copy (work-loss audit 2026-11-10).
@@ -255,14 +300,21 @@ public class ShareInActivity extends AppCompatActivity {
                     }
                 }
                 s.name = Placement.nameOf(rel);
+                s.rel = rel;
                 s.uri = saf.documentUri(rel);
                 if (s.mime == null && s.uri != null) s.mime = getContentResolver().getType(s.uri);
                 saved.add(s);
                 if (isLarge && large == BringInDialog.Choice.MOVE && s.uri != null) toRemove.put(u.toString(), s.uri.toString());
             }
             jf.saveIndex();
+            listDrawings(saved);
         } catch (Exception e) {
             problem = com.fadcam.joyfolder.SpaceErrors.plain(e);   // "the phone ran out of room..." in plain words
+        }
+        if (!skipped.isEmpty()) {
+            problem = (problem == null ? "" : problem + ". ")
+                    + "Joy Creator keeps pictures, clips, sounds, drawings and looks, so these were left alone: "
+                    + android.text.TextUtils.join(", ", skipped);
         }
         // Move: the copy has landed and the index is saved; only now do the originals go.
         List<String> stuck = toRemove.isEmpty() ? new ArrayList<>() : OriginalsRemover.remove(this, toRemove);
@@ -274,6 +326,27 @@ public class ShareInActivity extends AppCompatActivity {
         final String err = problem;
         final String where = dirShown;
         runOnUiThread(() -> showResult(saved, err, where, projectId, projectName));
+    }
+
+    /**
+     * A drawing in the folder is Joy Brush's to list: bring it onto Joy Brush's list now, so the Library and "Open in Joy
+     * Brush" see it. A copy the list does not take (the same drawing as one already listed, or not a readable drawing)
+     * stays in the folder and keeps a null {@link Saved#drawingFile}. Never throws: the file is already safe.
+     */
+    private void listDrawings(List<Saved> saved) {
+        boolean any = false;
+        for (Saved s : saved) any |= s.home == ShareInRoute.Home.DRAWING && s.rel != null;
+        if (!any) return;
+        try {
+            cc.joycreator.joybrush.android.library.DrawingLibrary.syncFromFolder(this);
+            for (Saved s : saved) {
+                if (s.home == ShareInRoute.Home.DRAWING && s.rel != null) {
+                    s.drawingFile = cc.joycreator.joybrush.android.library.DrawingLibrary.fileForFolderPath(this, s.rel);
+                }
+            }
+        } catch (Throwable t) {
+            com.fadcam.FLog.w("ShareIn", "drawing not listed yet; Joy Brush finds it in the folder next time", t);
+        }
     }
 
     /**
@@ -309,6 +382,11 @@ public class ShareInActivity extends AppCompatActivity {
                 sb.append("   Large file, left where it is: linked, not copied, so your folder doesn't protect it.\n");
             } else if (s.copiedInstead) {
                 sb.append("   Large file: the app that shared it only lends it, so it was copied instead of linked.\n");
+            } else if (s.home == ShareInRoute.Home.DRAWING && s.drawingFile == null) {
+                sb.append("   Kept in your folder, but Joy Brush did not add it to its list: it is the same drawing as one you"
+                        + " already have, or not a drawing Joy Brush can read.\n");
+            } else if (s.home == ShareInRoute.Home.LOOK && openLookIn(s) == null) {
+                sb.append("   A look: find it in your Library under Supplies.\n");
             }
         }
         if (problem != null) sb.append("\nNote: ").append(problem).append('.');
@@ -320,7 +398,22 @@ public class ShareInActivity extends AppCompatActivity {
 
         ArrayList<Uri> uris = new ArrayList<>();
         for (Saved s : saved) {
-            if (s.uri != null) uris.add(s.uri);
+            // Only pictures, clips and sounds go into a project; a drawing or look has its own room.
+            if (s.uri != null && s.home == ShareInRoute.Home.MEDIA) uris.add(s.uri);
+        }
+        // DR4-c: one drawing or look shared on its own offers its own room, through the Library's opener.
+        boolean openOffered = false;
+        if (saved.size() == 1) {
+            final Saved only = saved.get(0);
+            final com.fadcam.ui.library.LibraryItem item = libraryItemOf(only);
+            final String room = only.home == ShareInRoute.Home.DRAWING ? "Joy Brush" : openLookIn(only);
+            if (item != null && room != null) {
+                openOffered = true;
+                addButton("Open in " + room, true, v -> {
+                    com.fadcam.ui.library.LibraryOpener.open(this, item);
+                    finish();
+                });
+            }
         }
         if (projectId != null && !uris.isEmpty()) {
             String label = projectName == null || projectName.trim().isEmpty() ? "the open project" : "“" + projectName + "”";
@@ -358,7 +451,38 @@ public class ShareInActivity extends AppCompatActivity {
                 v.setVisibility(View.GONE);
             });
         }
-        addButton("Done", projectId == null && uris.isEmpty(), v -> finish());
+        addButton("Done", projectId == null && uris.isEmpty() && !openOffered, v -> finish());
+    }
+
+    /** The room a shared look opens in ("VisLab", "TextLab"), or null for a look with no room of its own. */
+    private static String openLookIn(Saved s) {
+        if (s.home != ShareInRoute.Home.LOOK || s.name == null) return null;
+        String n = s.name.toLowerCase(java.util.Locale.ROOT);
+        if (n.endsWith(".vis.json")) return "VisLab";
+        if (n.endsWith(".text.json")) return "TextLab";
+        return null;
+    }
+
+    /** What the Library's opener needs to take a shared drawing or look into its room; null when it has no room. */
+    private static com.fadcam.ui.library.LibraryItem libraryItemOf(Saved s) {
+        long now = System.currentTimeMillis();
+        if (s.home == ShareInRoute.Home.DRAWING && s.drawingFile != null) {
+            com.fadcam.ui.library.LibraryItem it = new com.fadcam.ui.library.LibraryItem("drawing:" + s.drawingFile,
+                    com.fadcam.ui.library.LibraryKind.DRAWINGS, FileKind.baseOf(s.name), now, -1, true);
+            it.fileKind = FileKind.DRAWING;
+            it.drawingFile = s.drawingFile;
+            return it;
+        }
+        if (s.home == ShareInRoute.Home.LOOK && s.rel != null && openLookIn(s) != null) {
+            com.fadcam.ui.library.LibraryItem it = new com.fadcam.ui.library.LibraryItem("folder:" + s.rel,
+                    com.fadcam.ui.library.LibraryKind.SUPPLIES, FileKind.baseOf(s.name), now, -1, true);
+            it.fileKind = FileKind.LOOK;
+            it.fileName = s.name;
+            it.folderPath = s.rel;
+            it.uri = s.uri == null ? null : s.uri.toString();
+            return it;
+        }
+        return null;
     }
 
     // ── What was shared ──────────────────────────────────────────────────
@@ -366,7 +490,8 @@ public class ShareInActivity extends AppCompatActivity {
     private static List<Uri> sharedUris(Intent intent) {
         List<Uri> out = new ArrayList<>();
         if (intent == null) return out;
-        if (Intent.ACTION_SEND.equals(intent.getAction())) {
+        if (Intent.ACTION_SEND.equals(intent.getAction())
+                || com.fadcam.ui.library.ClipboardPicture.ACTION_PASTE_PICTURE.equals(intent.getAction())) {
             Uri u = intent.getParcelableExtra(Intent.EXTRA_STREAM);
             if (u != null) out.add(u);
         } else if (Intent.ACTION_SEND_MULTIPLE.equals(intent.getAction())) {

@@ -56,11 +56,15 @@ object BoardExport {
 
     fun stage(contents: JbContents, request: BoardExportRequest, cache: File,
         onWarning: (String) -> Unit = {}, onFrame: (Int, Int) -> Unit = { _, _ -> },
-        tweenRenderer: ((JbContents, TweenFrameSample, RectPx, Boolean) -> ByteArray)?): StagedBoardExport {
+        tweenRenderer: ((JbContents, TweenFrameSample, RectPx, Boolean) -> ByteArray)?,
+        /** TWEEN-LIVE: Play all's in-betweens, any clip; null leaves them out. */
+        sceneTweens: SceneTweenTiles? = null,
+        /** P028: writes the JPEG and WebP of a single picture from its PNG. */
+        stills: StillEncoder = AndroidStillEncoder): StagedBoardExport {
         val doc = contents.doc
         // Refuse before the cache exists. Only a tween renderer can draw what the region renderer cannot; with none, the
         // whole export is refused here (each branch below checks again for its own content).
-        if (tweenRenderer == null) RegionRenderer.unsupportedContentReason(doc)?.let { throw JbArchiveException(it) }
+        if (tweenRenderer == null && sceneTweens == null) RegionRenderer.unsupportedContentReason(doc)?.let { throw JbArchiveException(it) }
         DocOps.validate(doc).takeIf { it.isNotEmpty() }?.let { throw JbArchiveException(it.joinToString("; ")) }
         if (doc.id != request.documentId) throw JbArchiveException("the drawing changed; choose the board again")
         val board = doc.boards.singleOrNull { it.id == request.boardId }
@@ -77,6 +81,11 @@ object BoardExport {
             file.outputStream().use { it.write(bytes) }
             files += StagedExportFile(file, mime)
         }
+        /** One picture in the chosen still type: PNG as drawn, JPEG/WebP flattened from it. */
+        fun writeStill(base: String, png: ByteArray) {
+            val type = request.format.pictureFormat() ?: PictureFormat.PNG
+            sink.write(base + type.extension, type.mime, stills.reencode(png, type))
+        }
         try {
             val base = AnimExport.safeBaseName(board.name)
             when {
@@ -84,7 +93,7 @@ object BoardExport {
                     if(request.sceneSignature != BoardExportRequest.sceneSignature(doc)) throw JbArchiveException("The clips changed; choose Play all export again")
                     val plan=cc.joycreator.joybrush.core.export.SceneAnimExportPlan.build(doc,request.fullLoop)
                     if(plan.capped) onWarning("Full loop is capped at 600 frames")
-                    SceneAnimExportRunner.write(contents,plan,request.format == Export.Format.GIF,request.includePaper,sink,onWarning,onFrame)
+                    SceneAnimExportRunner.write(contents,plan,request.format == Export.Format.GIF,request.includePaper,sink,onWarning,onFrame,sceneTweens)
                 }
                 request.scope == Export.Scope.ALL_IMAGES -> {
                     RegionRenderer.unsupportedContentReason(doc)?.let { throw JbArchiveException(it) }
@@ -101,10 +110,10 @@ object BoardExport {
                 }
                 board.kind == BoardKind.ANIMATION -> {
                     require(request.scope in listOf(Export.Scope.ANIMATION, Export.Scope.RANGE, Export.Scope.FRAME))
-                    if (request.format == Export.Format.PNG) {
+                    if (request.format.pictureFormat() != null) {
                         require(request.scope == Export.Scope.FRAME)
                         RegionRenderer.unsupportedContentReason(doc)?.let { throw JbArchiveException(it) }
-                        sink.write("$base.png", "image/png", CanvasPng.encodeBoard(contents, board.id,
+                        writeStill(base, CanvasPng.encodeBoard(contents, board.id,
                             request.includePaper, request.frameId, onWarning = onWarning))
                     } else {
                         val plan = when (request.scope) {
@@ -132,9 +141,9 @@ object BoardExport {
                         }
                     }
                 }
-                board.kind == BoardKind.CANVAS && request.scope == Export.Scope.BOARD && request.format == Export.Format.PNG -> {
+                board.kind == BoardKind.CANVAS && request.scope == Export.Scope.BOARD && request.format.pictureFormat() != null -> {
                     RegionRenderer.unsupportedContentReason(doc)?.let { throw JbArchiveException(it) }
-                    sink.write("$base.png", "image/png", CanvasPng.encodeBoard(contents, board.id, request.includePaper, onWarning = onWarning))
+                    writeStill(base, CanvasPng.encodeBoard(contents, board.id, request.includePaper, onWarning = onWarning))
                 }
                 board.kind == BoardKind.SPRITE && request.scope == Export.Scope.BOARD && request.format == Export.Format.SPRITE_SHEET -> {
                     RegionRenderer.unsupportedContentReason(doc)?.let { throw JbArchiveException(it) }

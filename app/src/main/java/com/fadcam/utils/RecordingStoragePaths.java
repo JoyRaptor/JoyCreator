@@ -362,6 +362,22 @@ public final class RecordingStoragePaths {
      * @param ending including its dot, e.g. ".mp4"
      */
     @Nullable
+    /**
+     * The name for a new recording anywhere: inside the Joy Creator folder the folder's own free name, outside it
+     * (another picked folder, or inside the app when the folder cannot be reached) the same readable shape,
+     * "Camera 2026-12-09 11.30.mp4". FadCam_, FadRec_, FadShot_ and Faditor_ names are only read now (FR2-b, 12-09).
+     * Outside the folder the minute can repeat: plain files go through {@code ExportNames.freeFile}; a picked folder
+     * and MediaStore number a clash themselves.
+     */
+    @NonNull
+    public static String recordingName(@NonNull Context context, @Nullable String treeUriString,
+                                       @NonNull JoyKind kind, int part, @NonNull String ending) {
+        String joy = joyRecordingName(context, treeUriString, kind, part, ending);
+        if (joy != null) return joy;
+        return com.fadcam.joyfolder.ReadableNames.recording(kind.label, System.currentTimeMillis(),
+                java.util.TimeZone.getDefault(), (part > 1 ? " part " + part : "") + ending);
+    }
+
     public static String joyRecordingName(@NonNull Context context, @Nullable String treeUriString,
                                           @NonNull JoyKind kind, int part, @NonNull String ending) {
         if (!isJoyFolder(context, treeUriString)) return null;

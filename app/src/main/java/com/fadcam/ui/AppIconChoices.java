@@ -18,7 +18,10 @@ public final class AppIconChoices {
 
     // Keys as in Constants.APP_ICON_* (kept as literals so this class has no Android imports).
     private static final Set<String> RETIRED = new HashSet<>(Arrays.asList(
-            "pakistan", "noor", "bat", "faded", "redbinary", "football", "car", "jet", "fadseclab"));
+            "pakistan", "noor", "bat", "faded", "redbinary", "football", "car", "jet", "fadseclab",
+            // 12-09: Minimal is FadCam's red-eyed mascot and names the home-screen entry "FadCam";
+            // Alternative is FadCam's own detective-camera logo. Neither is a disguise.
+            "minimal", "alternative"));
 
     /** True when the picker should show {@code key}, given the icon {@code current}ly in use. */
     public static boolean isOffered(String key, String current) {

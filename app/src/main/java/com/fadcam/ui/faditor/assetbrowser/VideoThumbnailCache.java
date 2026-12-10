@@ -90,6 +90,13 @@ public final class VideoThumbnailCache {
 
     private VideoThumbnailCache() {}
 
+    /** Let go of the pictures held in memory (they are on disk and come back when needed). */
+    public static int trimMemory() {
+        int n = MEM_CACHE.size();
+        MEM_CACHE.evictAll();
+        return n;
+    }
+
     /**
      * Load a video thumbnail into {@code target}. Handles mem/disk cache,
      * placeholder, and failure icon. Call from {@code onBindViewHolder}.

@@ -23,7 +23,7 @@
 
   /* ── the maths (ShoulderStage.java) ── */
   P.SHRUG_L = 'shrugL'; P.SHRUG_R = 'shrugR'; P.SHRUG = 'shrug'; P.BODY = 'body'; P.LANE = 'shoulders';
-  P.EAR_L = 7; P.EAR_R = 8; P.SHOULDER_L = 11; P.SHOULDER_R = 12; P.COUNT = 33;
+  P.EYE_L = 2; P.EYE_R = 5; P.EAR_L = 7; P.EAR_R = 8; P.SHOULDER_L = 11; P.SHOULDER_R = 12; P.COUNT = 33;
   var SEEN = 0.5, SPAN = 0.13, DEAD = 0.04, HOLD = 0.35, EASE_OUT = 0.8, EASE_IN = 0.3, RATE = 30, NEUTRAL_FRAMES = 5, STILL = 0.03;
   function vis(p, i) { return p[i * 3 + 2]; }
   function px(p, i) { return p[i * 3]; }
@@ -34,11 +34,20 @@
     if (vis(xyv, P.SHOULDER_L) < SEEN || vis(xyv, P.SHOULDER_R) < SEEN) return null;
     var el = vis(xyv, P.EAR_L) >= SEEN, er = vis(xyv, P.EAR_R) >= SEEN;
     if (!el && !er) return null;
-    var earY = el && er ? (py(xyv, P.EAR_L, tall) + py(xyv, P.EAR_R, tall)) / 2 : py(xyv, el ? P.EAR_L : P.EAR_R, tall);
+    var earY = el && er ? (py(xyv, P.EAR_L, tall) + py(xyv, P.EAR_R, tall)) / 2 : P.oneEar(xyv, el ? P.EAR_L : P.EAR_R, tall);
     var dx = px(xyv, P.SHOULDER_L) - px(xyv, P.SHOULDER_R), dy = py(xyv, P.SHOULDER_L, tall) - py(xyv, P.SHOULDER_R, tall);
     var w = Math.sqrt(dx * dx + dy * dy);
     if (w < 1e-4) return null;
     return [(py(xyv, P.SHOULDER_R, tall) - earY) / w, (py(xyv, P.SHOULDER_L, tall) - earY) / w];
+  };
+  /** The ears' middle with one ear seen: the line through it with the eyes' slope, at the eyes' middle (SHR-b, 12-09). */
+  P.oneEar = function (p, ear, tall) {
+    if (vis(p, P.EYE_L) < SEEN || vis(p, P.EYE_R) < SEEN) return py(p, ear, tall);
+    var ex = px(p, P.EYE_L) - px(p, P.EYE_R);
+    if (Math.abs(ex) < 1e-4) return py(p, ear, tall);
+    var slope = (py(p, P.EYE_L, tall) - py(p, P.EYE_R, tall)) / ex;
+    var midX = (px(p, P.EYE_L) + px(p, P.EYE_R)) / 2;
+    return py(p, ear, tall) + slope * (midX - px(p, ear));
   };
   P.lift = function (nearer, sens) { return clamp((nearer - DEAD) * (sens == null ? 1 : sens) / (SPAN - DEAD), 0, 1); };
   function smooth(k) { return k * k * (3 - 2 * k); }

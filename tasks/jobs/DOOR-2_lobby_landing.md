@@ -127,3 +127,56 @@ stand-in shows). `ProjectSummary.coverUri` carries it; the lobby hero, its Recen
 `videoUri` is unchanged (the old mini list still opens the editor from it). Host test
 `tools/jvm-harness/run-projectcover.sh`: failed 5 of 9 with the spacer check removed, then 9/9. This is the likely
 cause of the Fold's "plain grey box" too (grey there, black here); not seen on the Fold.
+
+## Nav spec (DR2-e), 2026-12-09
+
+Branch `claude/nav-palette-20261209` (built on `joy-creator` a47a49e55). NAV_SPEC P2, P4, P9 and §5 destination 35.
+
+**Inventory first (what already existed):**
+- Live strip (P9): built (SHELL-20, `ui/livestrip/LiveStrip` + `LiveJobs`, attached in `MainActivity`). It heard
+  recording (camera and screen) and export only. Its TRANSCRIBE and AI kinds existed but **nothing ever reported to
+  them**. It shows on the main shell's screens, so it does survive leaving the editor; the room activities do not carry it.
+- Search: the lobby's magnifier opened the Library with its search focused. The Settings hub has its own search
+  (`SettingsSearch`). No palette anywhere.
+- Hold-to-fan: none. Floor words were tap-only (`addFloorWord`), each with a hover label.
+
+**Built:**
+1. **Search palette** (`ui/nav/SearchPalette`): swipe down anywhere on the lobby (`PullDown`, a frame around the
+   lobby's view; sideways drags stay with the marquee and recents) or tap the magnifier. Finds the 7 rooms (by name
+   and by what they make: "paint" finds Joy Brush), every Settings hub row (the hub's own rows through the new
+   `settingshub/SettingsLinks`, opened exactly as the hub opens them), the Library's things by name (`LibraryGlance.loadAll`,
+   the Library's own read, no second scan) and actions (new drawing, new video project, record, new music visual,
+   new character, new title words, Library, supplies, ask Joybot, Story Board, Remote, Settings). Offline, matches as
+   you type, one typing slip forgiven, initials ("jb"), recency-ranked (picks remembered in prefs `nav_palette`, Library
+   items by change time). Nothing typed shows recent picks, the 5 newest things, then the rooms. Enter opens the top
+   row (it wears the ON mark: solid cyan disc, glyph punched out). Last row is always "Search the Library for ...",
+   so the magnifier's old job is one tap away. Drawer fill (the shared see-through slider), Frost = blur on API 31+.
+   Ranking is pure Java: `PaletteRank`.
+2. **Hold-to-fan floor** (`ui/nav/FloorFan`): hold a floor word and its children arc out above the thumb; slide onto
+   one and let go to open it; let go on the word or anywhere else and nothing happens; a plain tap is unchanged.
+   Children: Detect = Detection settings, Story Board, Motion Lab; Remote = Camera settings, Remote, Record; Bits = QR
+   scan, Torch, Shortcuts; Packs = Sheets, Supplies, Characters (Library chips); Setup = Recording, Studio, Look, Folder
+   (hub sections). The most-wanted child sits in the middle. Fixed 140 dp reach, arc leans toward the screen's middle
+   (left-hand mirror), slides inside the screen. 140 ms press sink, 170 ms fan-out and lit-child change; lit = solid
+   cyan, glyph punched out; hover labels on every child. Geometry is pure Java: `FanGeometry`.
+3. **Live strip gap filled**: AI jobs (`AIJobService.start/update/stop`) and transcriptions (`TranscriptionEngine.transcribe`,
+   via `LiveTranscribe`) now report to the strip.
+
+**LobbyFragment touched (kept tiny for the parallel lobby branch):** `onCreateView` wraps the view in `PullDown` (1 line
++ comment); the magnifier's tooltip and click now open the palette (2 lines + comment); `addFloorWord` attaches the fan
+(1 line); two new small methods after it (`openPalette`, `openRoomByKey`, 15 lines).
+
+**Proof:** host tests `tools/jvm-harness/run-palette.sh` (29 checks) and `run-floorfan.sh` (28 checks) all pass;
+each was broken on purpose first (recency off, slips off, idle order, lean flipped, packed too tight, pick distance
+tiny, pick-anywhere, no slide-inside) and failed. Cloud debug build green (run 48389489355). Cloud emulator (phone
+profile, run 48389485659, script `nav_palette`): swipe-down opened the palette, "torch" found Torch first, the
+magnifier's palette found Joy Brush from "joy brsh", holding Bits fanned QR scan / Torch / Shortcuts, letting go on
+the word opened nothing, hold-and-slide up lit Torch and opened the Torch screen, Setup's fan leaned in from the right
+edge, a plain tap on Bits still opened Settings on its tools; no crash in the log. The emulator showed the lobby's big
+marquee words reading through the palette rows, so the rows now sit on a second layer of the same see-through fill.
+
+**Landed 12-09 (project lead):** the second see-through layer still let STUDIO read through row 1 (emulator run 48394779136), so the palette window now dims the lobby behind it (0.8; the palette keeps the drawer fill). Rows read cleanly in run 48408788193 and on the landing build, run 48412910091. POINTS -6, 2 left (below).
+
+**Not proven:** on the Note 9 (real touch, stylus hover labels, haptics, Frost blur), with real projects in the
+palette (the emulator had none), the transcribe and AI strip pills (no model runs on the emulator), the wide (tablet)
+lobby. Owner's taste on the children chosen per floor word and on the palette's look.

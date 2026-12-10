@@ -198,6 +198,8 @@ private const val PREF_TILT_PAD = "tilt_pad"
 private const val PREF_TILT_PHONE = "tilt_phone"
 /** UI-JBRAND: the group last open in Joybot's panel. */
 private const val PREF_MENU_GROUP = "menu_group"
+/** W1-P030/P031: what the pen's side button and remote button do (PenTricksSettings, five slots). */
+private const val PREF_PEN_TRICKS = "pen_tricks"
 /** UI-JBRAND: the tilt pad's mode, "phone" (the start) or "manual". */
 private const val PREF_TILT_PAD_MODE = "tilt_pad_mode"
 /** What "Tilt with phone" takes as level: "flat" (lying on a table; the default since 2026-11-11) or "hold" (how it was held). */
@@ -420,6 +422,47 @@ class JoyBrushActivity : Activity() {
     /** The brushes as the owner has tuned them: what the drawer shows and what the canvas draws with. */
     private fun tunedBrushes(): List<BrushPreset> = brushes.map { BrushTuning.apply(it, tuning) }
 
+    /** W1-P030/P031: the pen's side button and remote button (pure rules in core, events in androidkit; this is the wiring). */
+    private var penTricks: cc.joycreator.joybrush.core.input.PenTricksSettings? = null
+    private fun penTricksNow(): cc.joycreator.joybrush.core.input.PenTricksSettings =
+        penTricks ?: cc.joycreator.joybrush.core.input.PenTricksSettings.decode(prefs.getString(PREF_PEN_TRICKS, null)).also { penTricks = it }
+    private val penTrickAdapter by lazy {
+        cc.joycreator.joybrush.androidkit.input.PenTrickAdapter({ penTricksNow() }, { runPenTrick(it) })
+    }
+
+    private fun runPenTrick(trick: cc.joycreator.joybrush.core.input.PenTrick) {
+        when (trick) {
+            cc.joycreator.joybrush.core.input.PenTrick.KNIFE_FLIP -> {
+                val id = canvas.preset?.id ?: return
+                val shipped = brushes.firstOrNull { it.id == id }
+                val pos = shipped?.let { cc.joycreator.joybrush.core.chrome.KnifeFlip.nextPosition(BrushTuning.apply(it, tuning)) }
+                if (shipped == null || pos == null) { toast("This brush is not a knife, so the pen button has nothing to flip."); return }
+                tuning = tuning + (id to ((tuning[id] ?: emptyMap()) + (cc.joycreator.joybrush.core.chrome.KnifeFlip.KEY to pos)))
+                applyTool()
+                prefs.edit().putString(PREF_TUNING, BrushTuning.encode(tuning)).apply()
+                cc.joycreator.joybrush.core.chrome.KnifeFlip.say(BrushTuning.apply(shipped, tuning))?.let { toast(it) }
+            }
+            cc.joycreator.joybrush.core.input.PenTrick.NEXT_COLOUR -> {
+                // There is no stored pair of colours: the two most recent ones act as the pair, so each press swaps between them.
+                val recent = ColorRecents.get(this)
+                if (recent.size < 2) { toast("Draw with two colours first, then the pen button can swap between them."); return }
+                val c = recent[1]
+                canvas.colorArgb = c
+                canvas.onColorPicked?.invoke(c)
+            }
+            cc.joycreator.joybrush.core.input.PenTrick.UNDO -> canvas.undo()
+            cc.joycreator.joybrush.core.input.PenTrick.PLAY_PAUSE -> boardController?.togglePlaySelected()
+            cc.joycreator.joybrush.core.input.PenTrick.ONION -> boardController?.toggleOnionSelected()
+            cc.joycreator.joybrush.core.input.PenTrick.NONE -> Unit
+        }
+    }
+
+    override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent): Boolean =
+        penTrickAdapter.onKey(event) || super.onKeyDown(keyCode, event)
+
+    override fun onKeyUp(keyCode: Int, event: android.view.KeyEvent): Boolean =
+        penTrickAdapter.onKey(event) || super.onKeyUp(keyCode, event)
+
     /**
      * The drawer's pictures. A brush from the person's folder that has tip pictures hands them to the preview with its
      * request (the engines need them to draw it); without them the request threw and closed the app (tablet, 11-13).
@@ -578,6 +621,28 @@ class JoyBrushActivity : Activity() {
         @Suppress("DEPRECATION") super.onBackPressed()
     }
 
+    /** W1-P032: a Quick sketch made over the lock screen: drawing only, and it ends with the screen. */
+    private val lockedSketch: Boolean by lazy { intent?.getBooleanExtra(cc.joycreator.joybrush.android.quicksketch.QuickSketchPolicy.EXTRA_LOCKED, false) == true }
+
+    private fun refuseWhileLocked(): Boolean {
+        if (cc.joycreator.joybrush.android.quicksketch.QuickSketchPolicy.mayStartAnotherScreen(lockedSketch)) return false
+        toast("Unlock your phone to do that")
+        return true
+    }
+
+    override fun startActivity(intent: Intent?) { if (!refuseWhileLocked()) super.startActivity(intent) }
+    override fun startActivity(intent: Intent?, options: Bundle?) { if (!refuseWhileLocked()) super.startActivity(intent, options) }
+    @Deprecated("The picker route this screen uses")
+    override fun startActivityForResult(intent: Intent?, requestCode: Int, options: Bundle?) {
+        @Suppress("DEPRECATION") if (!refuseWhileLocked()) super.startActivityForResult(intent, requestCode, options)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // The screen turning off (or Back) ends a locked sketch; onPause has already asked for its save.
+        if (cc.joycreator.joybrush.android.quicksketch.QuickSketchPolicy.shouldFinishOnStop(lockedSketch, isChangingConfigurations)) finish()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         pendingBoardExport = cc.joycreator.joybrush.android.board.BoardExportCoordinator.restore(savedInstanceState?.getBundle("board_export"))
@@ -589,7 +654,12 @@ class JoyBrushActivity : Activity() {
                 psd = savedInstanceState.getBoolean("png_psd"),
                 format = cc.joycreator.joybrush.androidkit.io.PictureFormat.fromName(savedInstanceState.getString("png_format")))
         }
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        if (lockedSketch) {
+            // W1-P032: over the lock screen, which stays locked (no keyguard dismissal is ever requested). The screen
+            // is left to time out so the sketch ends and saves by itself.
+            if (android.os.Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true) }
+            else @Suppress("DEPRECATION") window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
+        } else window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         canvas = JbCanvasView(this)
         getSharedPreferences(CHROME_PREFS, MODE_PRIVATE).getString(PREF_NEW_PAPER,null)?.let { saved ->
@@ -787,7 +857,7 @@ class JoyBrushActivity : Activity() {
         updateHistoryButtons(false, false)
         // JB-0.06: the diagnostics overlay sees every pen event. It only stores numbers, and only
         // while it is visible, so drawing is untouched.
-        canvas.onRawEvent = { ev -> diag.onRawEvent(ev); boardController?.penEvent(ev) }
+        canvas.onRawEvent = { ev -> diag.onRawEvent(ev); boardController?.penEvent(ev); penTrickAdapter.onMotion(ev) }
         goFullScreen(overlays)
 
         // Debug: the owner's underpaint options as picture sheets (bench/UnderpaintSheetBench); nothing is read or saved.
@@ -907,6 +977,7 @@ class JoyBrushActivity : Activity() {
 
     override fun onDestroy() {
         WorkingFileOwners.release(this)
+        penTrickAdapter.stop()
         activeBench?.abortSelect(); activeBench = null
         JoybotHands.detach(joybotEnv)
         unibrush?.close(); unibrush = null
@@ -1605,6 +1676,16 @@ class JoyBrushActivity : Activity() {
             })
         }
         if (open == cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.PEN) {
+            // W1-P032: off until switched on. Needs no permission; it only lets the phone's notes button find JoyBrush.
+            if (!lockedSketch) {
+                val sketchOn = cc.joycreator.joybrush.android.quicksketch.QuickSketchSwitch.isOn(this)
+                box.addView(menuRow(if (sketchOn) "Quick sketch from the lock screen  ✓" else "Quick sketch from the lock screen",
+                    "Start a sketch with the pen while the phone is locked. The phone stays locked and only the drawing opens; it is saved as \"Quick sketch\" with the date. " +
+                        "Also choose Joy Creator as your Notes app in Android settings. Tap to turn " + (if (sketchOn) "off" else "on")) {
+                    cc.joycreator.joybrush.android.quicksketch.QuickSketchSwitch.set(this, !sketchOn)
+                    popovers.close(); moreMenu(anchor)
+                })
+            }
             unibrush?.let { controller ->
                 box.addView(menuRow("Stabilizer…", "Choose each brush's suggestion or your own canvas stabilizer") {
                     controller.openStabilizer()
@@ -1640,6 +1721,20 @@ class JoyBrushActivity : Activity() {
                 })
             }, LinearLayout.LayoutParams(MATCH, dp(40)))
 
+            // W1-P030/P031: what the pen's buttons do. Tap a row to go to its next choice; "Off" turns it off.
+            menuHeading(box, "Pen buttons")
+            box.addView(drawerText("The side button works while the pen hovers; the remote button needs the S Pen's Bluetooth remote. " +
+                "Neither does anything while you are drawing a line.", 11f).apply { setTextColor(kit.p.drawerDim) },
+                LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(dp(10), dp(2), dp(10), dp(4)) })
+            for (slot in cc.joycreator.joybrush.core.input.PenSlot.entries) {
+                val now = penTricksNow().of(slot)
+                box.addView(menuRow("${slot.label}: ${now.label}", "Tap to change what ${slot.label.lowercase()} does") {
+                    val next = penTricksNow().cycled(slot)
+                    penTricks = next
+                    prefs.edit().putString(PREF_PEN_TRICKS, next.encode()).apply()
+                    popovers.close(); moreMenu(anchor)
+                })
+            }
         }
         if (open == cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.TILT) addTiltRows(box)
         if (open == cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.PAINT) {
@@ -1691,7 +1786,7 @@ class JoyBrushActivity : Activity() {
                 popovers.close(); moreMenu(anchor)
             })
         }
-        if (open == cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.FILES) {
+        if (open == cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.FILES && !lockedSketch) {
             box.addView(menuRow("Save a copy…", "Save a copy of this drawing where you choose") { askWhereToSave() })
             box.addView(menuRow("Open…", "Bring a drawing in from your files as a new drawing; this one stays as it is") { askWhichToOpen() })
             box.addView(menuRow("Recent drawings…", "Recover one of the last drawings kept before Open") { recentDrawings(anchor) })
@@ -2366,6 +2461,44 @@ class JoyBrushActivity : Activity() {
         override fun selectedBoardId(): String? = boardController?.selectedBoardId
         override fun drawingName(): String? = workingFile()?.let { f ->
             cc.joycreator.joybrush.android.library.DrawingLibrary.list(this@JoyBrushActivity).firstOrNull { it.file == f.name }?.name
+        }
+        // BOT4-b: the top bar's Undo / Redo, the Guides menu, the Paper sheet and Send to Studio, as the buttons do them.
+        override fun canUndo() = guideHistory.canUndo(canvasCanUndo)
+        override fun canRedo() = guideHistory.canRedo(canvasCanRedo)
+        override fun guides(): GuideSettings = guides
+        override fun setGuides(next: GuideSettings) { popovers.close(); guides = next; guidesChanged() }
+        override fun launchGuide(name: String): GuideSettings? = guideOf(name).takeIf { it != guides }
+        override fun paperChanged() { noteChange(); refreshPaper(canvas.documentPaper) }
+        override fun sendToStudio(): String? {
+            val doc = canvas.boardDocument ?: return "The drawing is still opening; try again in a moment."
+            val page = if (studioReturn != null) doc.boards.firstOrNull { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.CANVAS }?.id else null
+            return startSendToStudio(doc, page, prefs.getBoolean(PREF_EXPORT_WITH_PAPER, true))
+        }
+        override fun selectTool() = selection?.tool
+        override fun traceToLines(loop: List<cc.joycreator.joybrush.core.shape.Pt>, keepPaint: Boolean, report: (String, Boolean) -> Unit): Boolean {
+            val s = selection ?: return false
+            s.traceToLines(loop, keepPaint, report); return true
+        }
+        override fun brushCanMakeLines(): Boolean = BrushLinePreferences.canSwitch(canvas.preset)
+        override fun pastePicture(clip: cc.joycreator.joybrush.androidkit.select.PaintClip): String? {
+            val s = selection ?: return "The Select tool isn't ready yet; try again in a moment."
+            return s.pasteOwnPaint(clip)
+        }
+        /** BOT4-c: the picture the Export menu would make, cut to [region] (null = the painted part), off the file thread. */
+        override fun regionPicture(region: cc.joycreator.joybrush.core.doc.RectPx?, paper: Boolean, done: (ByteArray?, String?) -> Unit) {
+            canvas.snapshotPicture({ snap ->
+                fileIo.execute {
+                    try {
+                        val shown = cc.joycreator.joybrush.androidkit.io.ExportPicture.asShown(snap)   // lines as they look, as Export does
+                        val r = region ?: cc.joycreator.joybrush.androidkit.io.ExportPicture.wholeDrawing(shown)
+                        done(CanvasPng.encodeRegion(shown, r, paper), null)
+                    } catch (_: OutOfMemoryError) {
+                        done(null, "This phone has too little memory to make that picture; try a smaller region.")
+                    } catch (e: Exception) {
+                        done(null, e.message ?: "The picture could not be made.")
+                    }
+                }
+            }, { why -> done(null, "Could not read the drawing: $why") })
         }
     }
 
@@ -3312,7 +3445,8 @@ class JoyBrushActivity : Activity() {
                         }
                         is SaveDest.BoardExport -> dest.warnings = cc.joycreator.joybrush.android.board.BoardExportCoordinator.write(
                             contentResolver,dest.uri,cc.joycreator.joybrush.androidkit.io.ExportPicture.asShown(contents),dest.target,cacheDir,
-                            tweenTiles = tweenTilesFor(contents, dest.target.boardId))
+                            tweenTiles = tweenTilesFor(contents, dest.target.boardId),
+                            sceneTweenTiles = if (dest.target.scene) sceneTweenTilesFor(contents) else null)
                         is SaveDest.BoardHandoff -> {
                             val prepared=cc.joycreator.joybrush.androidkit.io.BoardExport.stage(cc.joycreator.joybrush.androidkit.io.ExportPicture.asShown(contents),
                                 dest.target.copy(format=if(dest.image) cc.joycreator.joybrush.core.chrome.BoardExportLayout.Format.PNG
@@ -3886,18 +4020,24 @@ class JoyBrushActivity : Activity() {
         val page = if (back) doc.boards.firstOrNull { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.CANVAS }?.id else null
         if (back || (whole && !layered)) box.addView(menuRow(if (back) "Back to Studio  ›" else "Send to Studio  ›",
             if (back) "Put this drawing back into your Studio project as a new layer" else "Open the whole drawing in Studio as a picture") {
-            boardController?.stopPreview()
             popovers.close()
-            val name = workingFile()?.let { f -> cc.joycreator.joybrush.android.library.DrawingLibrary.list(this).firstOrNull { it.file == f.name }?.name } ?: doc.name
-            // The receiver owns exactly this kind of folder in the cache, and deletes it once it has the picture.
-            val stage = File(cacheDir, "jb-board-export-" + java.util.UUID.randomUUID())
-            if (!stage.mkdirs()) { toast("Couldn't prepare the picture"); return@menuRow }
-            toast("Preparing picture…")
-            saves.request(SaveReason.EXPLICIT, SaveDest.Png(
-                Uri.fromFile(File(stage, cc.joycreator.joybrush.core.export.AnimExport.safeBaseName(name) + ".png")),
-                PngTarget(doc.id, page, null, paper, layered = false, toStudio = true)))
+            startSendToStudio(doc, page, paper)?.let { toast(it) }
         })
         popovers.show(box, anchor, Popovers.Side.BESIDE, widthDp = 240f)
+    }
+
+    /** Send to / Back to Studio (the Export menu's row, and Joybot's hands): null = started, else why not, in words. */
+    private fun startSendToStudio(doc: cc.joycreator.joybrush.core.doc.JbDocument, page: String?, paper: Boolean): String? {
+        boardController?.stopPreview()
+        val name = workingFile()?.let { f -> cc.joycreator.joybrush.android.library.DrawingLibrary.list(this).firstOrNull { it.file == f.name }?.name } ?: doc.name
+        // The receiver owns exactly this kind of folder in the cache, and deletes it once it has the picture.
+        val stage = File(cacheDir, "jb-board-export-" + java.util.UUID.randomUUID())
+        if (!stage.mkdirs()) return "Couldn't prepare the picture"
+        toast("Preparing picture…")
+        saves.request(SaveReason.EXPLICIT, SaveDest.Png(
+            Uri.fromFile(File(stage, cc.joycreator.joybrush.core.export.AnimExport.safeBaseName(name) + ".png")),
+            PngTarget(doc.id, page, null, paper, layered = false, toStudio = true)))
+        return null
     }
 
     /** FX-1: the picture just written for Studio is handed over, as a board is (with a picture of this screen for the show). */
@@ -3928,6 +4068,14 @@ class JoyBrushActivity : Activity() {
         return { sample -> canvas.tweenExportTiles(boardId, frames, sample) }
     }
 
+    /** TWEEN-LIVE: Play all's in-betweens, any clip, by the same engine replay. Null when no clip tweens. */
+    private fun sceneTweenTilesFor(contents: cc.joycreator.joybrush.androidkit.io.JbContents): cc.joycreator.joybrush.androidkit.io.SceneTweenTiles? {
+        val clips = contents.doc.boards.filter { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.ANIMATION &&cc.joycreator.joybrush.core.anim.TweenPlayback.hasTween(it) }
+            .associate { it.id to it.frames }
+        if (clips.isEmpty()) return null
+        return { boardId, sample -> canvas.tweenExportTiles(boardId, clips.getValue(boardId), sample) }
+    }
+
     private fun exportBytes(shown: JbContents, t: PngTarget, onWarning: (String) -> Unit = {}): ByteArray {
         val board = t.boardId
         if (t.svg) {
@@ -3956,20 +4104,7 @@ class JoyBrushActivity : Activity() {
 
     /** JBX-20: the PNG just made, flattened onto white (JPEG/WebP-lossy keep no transparency) and re-encoded. File thread. */
     private fun flatPicture(png: ByteArray, format: cc.joycreator.joybrush.androidkit.io.PictureFormat): ByteArray {
-        val src = android.graphics.BitmapFactory.decodeByteArray(png, 0, png.size)
-            ?: throw cc.joycreator.joybrush.androidkit.io.JbArchiveException("the picture could not be prepared as ${format.label}")
-        try {
-            val px = IntArray(src.width * src.height)
-            src.getPixels(px, 0, src.width, 0, 0, src.width, src.height)
-            val flat = cc.joycreator.joybrush.androidkit.io.PictureFormat.flattenOnto(px, android.graphics.Color.WHITE)
-            val out = android.graphics.Bitmap.createBitmap(flat, src.width, src.height, android.graphics.Bitmap.Config.ARGB_8888)
-            try {
-                val kind = if (format == cc.joycreator.joybrush.androidkit.io.PictureFormat.JPEG) android.graphics.Bitmap.CompressFormat.JPEG
-                    else if (android.os.Build.VERSION.SDK_INT >= 30) android.graphics.Bitmap.CompressFormat.WEBP_LOSSY
-                    else @Suppress("DEPRECATION") android.graphics.Bitmap.CompressFormat.WEBP
-                return java.io.ByteArrayOutputStream().also { if (!out.compress(kind, 92, it)) throw cc.joycreator.joybrush.androidkit.io.JbArchiveException("the ${format.label} file could not be written") }.toByteArray()
-            } finally { out.recycle() }
-        } finally { src.recycle() }
+        return cc.joycreator.joybrush.androidkit.io.AndroidStillEncoder.reencode(png, format)
     }
 
     private fun pngOptions(anchor: View, boardId: String? = boardController?.selectedBoardId) {

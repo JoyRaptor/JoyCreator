@@ -42,7 +42,6 @@ import com.fadcam.MainActivity;
 import com.fadcam.R;
 import com.fadcam.ui.BaseFragment;
 import com.fadcam.ui.OverlayNavUtil;
-import com.fadcam.ui.TrashFragment;
 import com.fadcam.ui.faditor.FaditorEditorActivity;
 import com.fadcam.ui.faditor.project.ProjectStorage;
 import com.fadcam.SharedPreferencesManager;
@@ -212,7 +211,8 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
-        return inflater.inflate(R.layout.fragment_lobby, container, false);
+        // DR2-e: a downward swipe anywhere on the lobby opens the search palette.
+        return com.fadcam.ui.nav.PullDown.wrap(inflater.inflate(R.layout.fragment_lobby, container, false), this::openPalette);
     }
 
     @Override
@@ -442,8 +442,9 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         androidx.appcompat.widget.TooltipCompat.setTooltipText(libraryDoor, getString(R.string.hover_lobby_library));
         Motion.press(libraryDoor);
         Motion.press(v.findViewById(R.id.lobby_search));
-        androidx.appcompat.widget.TooltipCompat.setTooltipText(v.findViewById(R.id.lobby_search), getString(R.string.lobbyv2_search));
-        v.findViewById(R.id.lobby_search).setOnClickListener(b -> openLibrary(true));
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(v.findViewById(R.id.lobby_search), getString(R.string.nav_hover_search));
+        // DR2-e: the palette (rooms, settings, work, actions); its last row is still the Library's own search.
+        v.findViewById(R.id.lobby_search).setOnClickListener(b -> openPalette());
 
         // "On scroll gesture in screens it looks like he's watching and reacting."
         // The recents strip is the only thing on this screen the user scrolls, so it is
@@ -2429,7 +2430,23 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         androidx.appcompat.widget.TooltipCompat.setTooltipText(cell, hover);
         cell.setOnClickListener(v -> onTap.run());
         Motion.press(cell);
+        if (key != null) com.fadcam.ui.nav.FloorFan.attach(cell, key, this, this::openRoomByKey);   // DR2-e: hold fans its children
         floorRow.addView(cell);
+    }
+
+    /** DR2-e: the search palette, over the lobby. */
+    private void openPalette() {
+        if (isAdded()) com.fadcam.ui.nav.SearchPalette.show(this, this::openRoomByKey);
+    }
+
+    /** DR2-e: the palette and the floor fan enter a room (by its launch key) exactly as the dial and New do. */
+    private void openRoomByKey(@NonNull String key, boolean makeNew) {
+        for (int i = 0; i < rooms.size(); i++) {
+            if (!roomKey(rooms.get(i).id).equals(key)) continue;
+            active = i; paintMarquee(); paintHero();
+            if (makeNew) startNewInRoom(); else enterRoom();
+            return;
+        }
     }
 
 
@@ -2775,6 +2792,13 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         @Override protected int sizeOf(@NonNull String key, @NonNull Bitmap value) { return 1; }
     };
     private static final ExecutorService THUMB_IO = Executors.newFixedThreadPool(2);
+
+    /** Let go of the lobby's picture cache when the app goes to the background; cards reload their own. */
+    public static int trimMemory() {
+        int n = THUMBS.size();
+        THUMBS.evictAll();
+        return n;
+    }
 
     private void loadThumbInto(@NonNull ImageView target, @Nullable String uriString) {
         loadThumbInto(target, uriString, null);

@@ -41,6 +41,19 @@ export const PASTE_BRUSHES = {
   'Palette roller': { shape: 1, widthMm: 16, lenMm: 3, thickMm: 0.6, scrape: 0.9, hairDepth: 0, ridge: 0.6, rate: 3, mix: 0.15, swap: 0.4, loadLenMm: 120, wick: 0, bow: 0, lump: 0.35, rigid: 1, fingers: 0 },
   // Long soft wet bristles that pick up and drag the wet paint under them.
   'Wet bristles': { shape: 0, widthMm: 6, lenMm: 9, thickMm: 0.4, scrape: 0.3, hairDepth: 0.5, ridge: 0.2, rate: 2, mix: 0.4, swap: 0.7, loadLenMm: 150, wick: 0.004, bow: 0.5, lump: 0.05, rigid: 0, fingers: 0.8, force: 0.5, vary: 1, pull: 0.9, heap: 1 },
+  // Wish list batch 3 (P033, 12-10).
+  // A heavily loaded thick paint (Krita's thickpaint): it covers, stands up and drags the colour under it along (P034).
+  'Thick paint': { shape: 1, widthMm: 7, lenMm: 6, thickMm: 1, scrape: 0.3, hairDepth: 0.4, ridge: 0.7, rate: 2.8, mix: 0.3, swap: 0.6, loadLenMm: 200, wick: 0.003, bow: 0.6, lump: 0.35, rigid: 0, fingers: 0.6, force: 0.6, vary: 1, cover: 0.5, pull: 0.8, heap: 1 },
+  // Thick, stiff, nearly dry paint (Krita's thick-dry): broken ridged strokes that skip over the paper's dips.
+  'Thick dry': { shape: 1, widthMm: 7, lenMm: 4, thickMm: 0.8, scrape: 0.6, hairDepth: 0.6, ridge: 0.8, rate: 1.2, mix: 0.05, swap: 0.2, loadLenMm: 60, wick: 0, bow: 0.5, lump: 0.5, rigid: 0, fingers: 1, sparse: 0.5, force: 0.8, vary: 1, pull: 0.2, heap: 1 },
+  // Wet bristles with splayed, uneven hairs: it blends the wet paint under it and leaves a rough edge.
+  'Wet bristles rough': { shape: 0, widthMm: 7, lenMm: 8, thickMm: 0.45, scrape: 0.5, hairDepth: 0.7, ridge: 0.35, rate: 2, mix: 0.35, swap: 0.6, loadLenMm: 120, wick: 0.003, bow: 0.4, lump: 0.2, rigid: 0, fingers: 1, sparse: 0.3, force: 0.7, vary: 1, pull: 0.8, heap: 1 },
+  // Lots of fluid paint on soft hair (Krita's wet paint plus): long smooth strokes that melt into the wet paint around them.
+  'Wet paint plus': { shape: 0, widthMm: 8, lenMm: 10, thickMm: 0.6, scrape: 0.2, hairDepth: 0.3, ridge: 0.25, rate: 2.4, mix: 0.5, swap: 0.8, loadLenMm: 250, wick: 0.005, bow: 0.6, lump: 0.05, rigid: 0, fingers: 0.6, force: 0.5, vary: 0.6, cover: 0.4, pull: 1, heap: 1 },
+  // A stiff lumpy daub (Krita's rock): craggy, ragged patches of paint for stone, bark and rough ground.
+  'Rock': { shape: 1, widthMm: 9, lenMm: 3, thickMm: 0.9, scrape: 0.8, hairDepth: 0.2, ridge: 1, rate: 2, mix: 0.1, swap: 0.3, loadLenMm: 90, wick: 0, bow: 0.2, lump: 0.8, rigid: 0.6, fingers: 0.3, rag: 0.6, sparse: 0.25, force: 0.8, vary: 1, heap: 1 },
+  // Short loaded dabs that run out quickly (Krita's texture impressionism): broken touches of colour side by side.
+  'Impressionism': { shape: 1, widthMm: 5, lenMm: 4, thickMm: 0.7, scrape: 0.4, hairDepth: 0.5, ridge: 0.6, rate: 2.5, mix: 0.12, swap: 0.4, loadLenMm: 40, wick: 0.002, bow: 0.6, lump: 0.3, rigid: 0, fingers: 0.7, force: 0.6, vary: 1, cover: 0.8, pull: 0.4, heap: 1 },
 };
 
 // Opaque paint: the colour it covers with when thick. Strong scattering; K from the KM masstone.

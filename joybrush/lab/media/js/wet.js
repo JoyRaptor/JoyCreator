@@ -110,6 +110,8 @@ export const WET_BRUSHES = {
   'Light wash': { bellyMm: 6.5, tipMm: 2, waterPerMm: 0.12, capacityMm3: 280, load: 0.35, gran: 0.8, stain: 0.2, beadMm: 3, liftMm: 4, dwellMmPerS: 2 },
   // A big clear brush that soaks the paper, to drop colour into.
   'Wet paper': { bellyMm: 9, tipMm: 3, waterPerMm: 0.2, capacityMm3: 400, load: 1, gran: 1, stain: 0, beadMm: 5, liftMm: 5, dwellMmPerS: 3, clear: true },
+  // Soft wet wash on a strongly grained sheet (P033 12-10).
+  'Wet textured soft': { bellyMm: 7, tipMm: 2.5, waterPerMm: 0.16, capacityMm3: 320, load: 0.6, gran: 1, stain: 0.4, beadMm: 4, liftMm: 3, dwellMmPerS: 2.5 },
 };
 
 // A paint = the colour a full-strength wash dries to on white. Transparent pigment: K from Beer–Lambert,

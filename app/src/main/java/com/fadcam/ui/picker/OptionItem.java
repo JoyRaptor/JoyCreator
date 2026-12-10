@@ -21,6 +21,8 @@ public class OptionItem implements Parcelable {
     public final String badgeText; // nullable - optional small pill text under title
     public final Integer badgeBgResId; // nullable - drawable background for badge (rounded)
     public final Boolean disabled; // nullable - if true, row appears grayed-out and non-selecting
+    /** P094: nullable - a theme's preview colours (page, text, accent) drawn in the colour circle's place. */
+    public int[] swatch;
 
     public OptionItem(String id, String title) { this(id, title, null, null, null, null, null, null, null); }
     public OptionItem(String id, String title, String subtitle) { this(id, title, subtitle, null, null, null, null, null, null); }
@@ -73,6 +75,12 @@ public class OptionItem implements Parcelable {
         return new OptionItem(id, title, subtitle, null, null, null, null, null, iconLigature, badgeText, badgeBgResId, disabled);
     }
 
+    /** P094: this item with a theme preview swatch (page, text, accent colours). */
+    public OptionItem withSwatch(int[] colours) {
+        this.swatch = colours;
+        return this;
+    }
+
     protected OptionItem(Parcel in) {
         id = in.readString();
         title = in.readString();
@@ -86,6 +94,7 @@ public class OptionItem implements Parcelable {
     badgeText = in.readString();
     if(in.readInt()==1){ badgeBgResId = in.readInt(); } else { badgeBgResId = null; }
     if(in.readInt()==1){ disabled = in.readInt()==1; } else { disabled = null; }
+    swatch = in.createIntArray();
     }
 
     public static final Creator<OptionItem> CREATOR = new Creator<OptionItem>() {
@@ -107,5 +116,6 @@ public class OptionItem implements Parcelable {
     dest.writeString(badgeText);
     if(badgeBgResId!=null){ dest.writeInt(1); dest.writeInt(badgeBgResId); } else { dest.writeInt(0); }
     if(disabled!=null){ dest.writeInt(1); dest.writeInt(disabled ? 1 : 0); } else { dest.writeInt(0); }
+    dest.writeIntArray(swatch);
     }
 }

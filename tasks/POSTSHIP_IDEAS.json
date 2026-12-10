@@ -789,7 +789,8 @@
   "title": "Presets and settings in your folder, with version history",
   "detail": "Your presets and settings live in the Joy Creator folder, and you can go back to earlier versions of your work.",
   "size": 8,
-  "source": "tasks/jobs/FILE-1_folder_leftovers.md (Later, owner's list); tasks/audits/launch_triage_20261114.md SHELL-32"
+  "source": "tasks/jobs/FILE-1_folder_leftovers.md (Later, owner's list); tasks/audits/launch_triage_20261114.md SHELL-32",
+  "status": "underway"
  },
  {
   "id": "P085",

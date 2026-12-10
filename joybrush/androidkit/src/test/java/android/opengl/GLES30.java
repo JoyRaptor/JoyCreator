@@ -16,6 +16,13 @@ import java.util.Set;
 public class GLES30 {
     private static int nextName = 1;
     private static final java.util.TreeSet<Integer> freed = new java.util.TreeSet<>();
+    /** Freed names in the order they were freed, for {@link #reuseOldestFreedFirst}. */
+    private static final java.util.LinkedHashSet<Integer> freedOrder = new java.util.LinkedHashSet<>();
+    /**
+     * Some drivers hand back the name freed LONGEST ago instead of the lowest one (a free-list queue). Either way a name
+     * still listed by an owner must never come back; the order only decides which stale name a bug meets first.
+     */
+    public static boolean reuseOldestFreedFirst = false;
     private static final Set<Integer> alive = new HashSet<>();
     private static final Map<Integer, Integer> attached = new HashMap<>();
 
@@ -33,20 +40,28 @@ public class GLES30 {
     private static int boundTexture = 0;
 
     /** Forget every name (call at the start of a test). */
-    public static synchronized void reset() { nextName = 1; freed.clear(); alive.clear(); attached.clear(); failOneIn = 0; failures = new java.util.Random(1); refuseStorageAt = 0; storageless.clear(); boundTexture = 0; }
+    public static synchronized void reset() { nextName = 1; freed.clear(); freedOrder.clear(); reuseOldestFreedFirst = false; alive.clear(); attached.clear(); failOneIn = 0; failures = new java.util.Random(1); refuseStorageAt = 0; storageless.clear(); boundTexture = 0; }
     public static synchronized Set<Integer> liveTextures() { return new HashSet<>(alive); }
     /** Whether [t] is a texture with memory behind it (see {@link #refuseStorageAt}). */
     public static synchronized boolean hasStorage(int t) { return alive.contains(t) && !storageless.contains(t); }
 
     private static synchronized void gen(int n, int[] out, int offset) {
         for (int i = 0; i < n; i++) {
-            Integer reuse = freed.pollFirst();
+            Integer reuse;
+            if (reuseOldestFreedFirst) {
+                java.util.Iterator<Integer> it = freedOrder.iterator();
+                reuse = it.hasNext() ? it.next() : null;
+                if (reuse != null) { it.remove(); freed.remove(reuse); }
+            } else {
+                reuse = freed.pollFirst();
+                if (reuse != null) freedOrder.remove(reuse);
+            }
             out[offset + i] = reuse != null ? reuse : nextName++;
         }
     }
     public static synchronized void glGenTextures(int n, int[] t, int o) { gen(n, t, o); for (int i = 0; i < n; i++) alive.add(t[o + i]); }
     public static synchronized void glDeleteTextures(int n, int[] t, int o) {
-        for (int i = 0; i < n; i++) { int x = t[o + i]; if (x != 0 && alive.remove(x)) { freed.add(x); storageless.remove(x); } }
+        for (int i = 0; i < n; i++) { int x = t[o + i]; if (x != 0 && alive.remove(x)) { freed.add(x); freedOrder.add(x); storageless.remove(x); } }
     }
     public static synchronized boolean glIsTexture(int t) { return alive.contains(t); }
     public static synchronized void glFramebufferTexture2D(int target, int attachment, int texTarget, int tex, int level) { attached.put(target == 0x8D40 ? 0x8CA9 : target, tex); }
@@ -106,4 +121,23 @@ public class GLES30 {
     public static void glVertexAttribDivisor(int a, int b) {}
     public static void glVertexAttribPointer(int a, int b, int c, boolean d, int e, int f) {}
     public static void glViewport(int a, int b, int c, int d) {}
+    // Programs and uniforms: a test may stub a GlProgram (LineEditTextureOwnershipTest); nothing is drawn.
+    public static void glUseProgram(int a) {}
+    public static int glGetUniformLocation(int program, String name) { return -1; }
+    public static void glUniform2i(int a, int b, int c) {}
+    public static void glUniform4i(int a, int b, int c, int d, int e) {}
+    public static void glUniform2iv(int a, int b, int[] c, int d) {}
+    public static void glUniform4fv(int a, int b, float[] c, int d) {}
+    public static void glUniform4fv(int a, int b, java.nio.FloatBuffer c) {}
+    public static void glUniformMatrix2fv(int a, int b, boolean c, float[] d, int e) {}
+    public static void glBlendEquation(int a) {}
+    public static void glClearBufferfv(int a, int b, float[] c, int d) {}
+    public static void glClearBufferfv(int a, int b, java.nio.FloatBuffer c) {}
+    public static void glDisableVertexAttribArray(int a) {}
+    public static void glVertexAttrib2f(int a, float b, float c) {}
+    public static void glVertexAttrib4f(int a, float b, float c, float d, float e) {}
+    public static void glFlush() {}
+    public static void glGenerateMipmap(int a) {}
+    public static void glGetFloatv(int p, float[] v, int o) { v[o] = 0f; }
+    public static void glGetBooleanv(int p, boolean[] v, int o) { v[o] = false; }
 }

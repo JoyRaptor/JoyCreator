@@ -616,6 +616,11 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     /** With [mediaKeepsWater] on: the water the brush holds between strokes (the gauge at rest), or null when it starts full. */
     val mediaRestingWater: Double? get() = mediaCanvas.restingWater
 
+    /** P034: oil picks up the colour of the layer's own pixels it crosses (on by default; off = as before 12-09). */
+    var oilPicksUpUnderneath: Boolean
+        get() = cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.groundPick > 0f
+        set(v) { cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.groundPick = if (v) 1f else 0f }
+
     /** The jar: a brush that keeps its water starts its next stroke full. */
     fun mediaRefillWater() = onGl { mediaCanvas.refillWater() }
 

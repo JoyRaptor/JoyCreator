@@ -89,7 +89,8 @@
   "title": "Bend video and puppets on video",
   "detail": "Bend, mesh-warp and pin puppets on picture-in-picture video, text and the main video track.",
   "size": 13,
-  "source": "tasks/FUTURE_PLANS.md 1.2 S13; tasks/STATE.md section 2 (Bend VIDEO, Mesh bend 🔵); tasks/audits/launch_triage_20261114.md STU-G6, AN-18"
+  "source": "tasks/FUTURE_PLANS.md 1.2 S13; tasks/STATE.md section 2 (Bend VIDEO, Mesh bend 🔵); tasks/audits/launch_triage_20261114.md STU-G6, AN-18",
+  "status": "underway"
  },
  {
   "id": "P011",
@@ -774,7 +775,9 @@
   "title": "Free up space",
   "detail": "See each project's size and reclaim space from the list.",
   "size": 3,
-  "source": "tasks/ROADMAP.md After launch, Restored 10-28 (project sizes); tasks/INBOX.md 09-09"
+  "source": "tasks/ROADMAP.md After launch, Restored 10-28 (project sizes); tasks/INBOX.md 09-09",
+  "wave": 1,
+  "status": "underway"
  },
  {
   "id": "P084",
@@ -978,7 +981,9 @@
   "title": "Automatic tests for Studio",
   "detail": "Studio gets automatic tests that run on every change, like JoyBrush has.",
   "size": 5,
-  "source": "tasks/ROADMAP.md After launch, Restored 10-28; tasks/audits/launch_triage_20261114.md L21"
+  "source": "tasks/ROADMAP.md After launch, Restored 10-28; tasks/audits/launch_triage_20261114.md L21",
+  "wave": 1,
+  "status": "underway"
  },
  {
   "id": "P108",
@@ -1027,6 +1032,7 @@
   "title": "Mouth sheet to a talking mouth",
   "detail": "\"Here's a 4x4 mouth sheet\": Joybot sorts which mouth fits which sound, cuts the sheet, attaches it to your character and makes it work at every angle.",
   "size": 8,
-  "source": "Owner ideas 12-05 (sent 12-09)"
+  "source": "Owner ideas 12-05 (sent 12-09)",
+  "status": "underway"
  }
 ]

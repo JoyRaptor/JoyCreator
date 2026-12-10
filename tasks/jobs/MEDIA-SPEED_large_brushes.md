@@ -4,6 +4,16 @@
 
 Owner, 2026-10-31: larger brushes felt far too slow, wants 10-20x. He was on Palette knife 1 and large watercolour, Note 9.
 
+## 12-09: the first wash no longer waits for the wet sheet's programs (MED-d; branch `claude/jb-sheet-prewarm-20261209`, c8902d2c2)
+
+The first watercolour stroke of a session made the wet sheet and compiled all its programs before painting: "sheet made
+... in 1257 ms" on the Note 9 (queue 67). The idle prewarm that already compiled the atlas's programs one per idle moment
+(`MediaCanvas.prewarmStep`) now goes on to the wet sheet's (`WetSheet.prewarmStep`, an engine with programs only, no
+textures, taken over by the first sheet). Note 9, cold app, first oil stroke then first wash (queue 102): the sheet is made
+in **17 ms** when the stroke starts 6 s after the drawing opens (was 71), **23 ms** at 20 s (was 86), and **922 ms** at
+1.5 s (was 1257): in that case the first oil stroke starts before the prewarm is done. All strokes painted, 0 refused.
+Left in MED-d: a wash within the first 1.5 s still waits most of a second.
+
 ## 12-09: big knives, paste steps in bands (JB paint engine session; branch `claude/jb-knife-bands-20261209`)
 
 - **What:** a turned knife edge's paste step drew and copied its whole axis-aligned box, mostly empty corners. In the

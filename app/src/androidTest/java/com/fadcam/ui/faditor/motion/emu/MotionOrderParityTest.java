@@ -210,6 +210,58 @@ public final class MotionOrderParityTest {
                 + " as without the layer: " + log, worst < 0.03);
     }
 
+    /**
+     * STU-5l: a one-frame export inside a shader transition draws the blend. No layer: the film twice with a
+     * 400 ms Defocus on the seam, paused at 1700 ms (the middle of the blend, where Defocus blurs hardest). The
+     * export must differ from the same pictures over the film with no transition (one clip), and the paused
+     * preview must draw the export's frame.
+     *
+     * <p>Fails first (12-10): the one-frame export built its covering transition piece with the cursor of the
+     * truncated composition (0) while the piece's frames carry their full-export times (the lead filler pads
+     * them), so the shader read progress 1700/400, held at 1: no blur, the blend already over. The preview
+     * blurred (52% off on the emulator, STU-5k).</p>
+     */
+    @Test public void aShaderTransitionsOneFrameExportDrawsTheBlend() throws Exception {
+        Context app = MotionEmu.ins().getTargetContext();
+        File film = new File(app.getCacheDir(), "motion-emu-order-slide.mp4");
+        MotionFootageTransitionTest.film(film);
+        File green = new File(app.getCacheDir(), "motion-emu-order-green.png");
+        File magenta = new File(app.getCacheDir(), "motion-emu-order-magenta.png");
+        solid(green, Color.rgb(40, 220, 60));
+        solid(magenta, Color.rgb(230, 40, 200));
+        File dir = MotionEmu.dir("order-parity-defocus-frame");
+        Transition defocus = new Transition(Transition.Type.GL_SHADER, 400, 0);
+        defocus.glTransitionId = "DefocusBlur";
+        FaditorProject p = withoutLayers(project(film, green, magenta, true, 1f, defocus), "-nolayer");
+        FaditorProject plainProject = withoutLayers(project(film, green, magenta, true, 1f, (Transition) null),
+                "-nolayer");
+        Bitmap export = small(MotionFootageTransitionTest.render(app, p, 1700));
+        Bitmap plain = small(MotionFootageTransitionTest.render(app, plainProject, 1700));
+        MotionEmu.save(export, new File(dir, "defocus-export.png"));
+        MotionEmu.save(plain, new File(dir, "plain-export.png"));
+        double blend = MotionFootageTransitionTest.differs(export, plain);
+        String line = "order-parity-defocus-frame at 1700 ms, no layer: Defocus export vs no-transition export differ on "
+                + pct(blend) + "%";
+        MotionEmu.log(line);
+        Bitmap preview = pausedPreview(app, p, 1700);
+        MotionEmu.save(preview, new File(dir, "defocus-preview.png"));
+        double off = MotionFootageTransitionTest.differs(preview, export);
+        line += "; preview vs export " + pct(off) + "% (fault " + MotionEmu.fault() + ")";
+        MotionEmu.log(line);
+        assertTrue("the one-frame export inside a Defocus draws the blend (it differs from no transition): " + line,
+                blend > 0.10);
+        assertTrue("the paused preview inside a Defocus draws the export's frame: " + line, off < 0.03);
+    }
+
+    /** {@code p} without its adjustment layers, renamed with {@code suffix} so it saves as its own project. */
+    private static FaditorProject withoutLayers(FaditorProject p, String suffix) {
+        p.setName(p.getName() + suffix);
+        for (AdjustmentLayer l : new java.util.ArrayList<>(p.getTimeline().getAdjustmentLayers())) {
+            p.getTimeline().removeAdjustmentLayer(l);
+        }
+        return p;
+    }
+
     /** {@link MotionFootageTransitionTest#differs} inside the picture centred at {@code x} (inset from its edges). */
     private static double differsIn(Bitmap a, Bitmap b, float x) {
         int cx = Math.round(x * CW), cy = CH / 2, half = Math.round(CW * 0.08f); // the picture is ~72 px wide

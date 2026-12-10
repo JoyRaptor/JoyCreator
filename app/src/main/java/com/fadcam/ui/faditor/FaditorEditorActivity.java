@@ -14409,10 +14409,15 @@ public class FaditorEditorActivity extends AppCompatActivity {
             long sourceMs = previous.getInPointMs()
                     + Math.max(0L, Math.min(previous.getOutPointMs() - previous.getInPointMs(),
                     currentPos));
-            Bitmap from = decodeTransitionFrame(previous, sourceMs,
-                    previewWidth(), previewHeight(), true);
+            // STU-5l: letterbox onto the GL view's OWN shape. It is laid out to the canvas, and the
+            // quad fills it, so frames boxed into the taller player container came out squashed
+            // between black bars for the length of a paused shader transition. The view is still GONE
+            // here on the first paused frame (no width), so the shape comes from glTransitionFrameDims.
+            int[] glDims = glTransitionFrameDims();
+            int glW = glDims[0], glH = glDims[1];
+            Bitmap from = decodeTransitionFrame(previous, sourceMs, glW, glH, true);
             Bitmap to = decodeTransitionFrame(next, transitionNextSourceMs(transition, next, progress),
-                    previewWidth(), previewHeight(), true);
+                    glW, glH, true);
             if (from != null && to != null && glTransitionPreviewView != null) {
                 glTransitionPreviewView.render(from, to, transition, progress);
             } else {
@@ -14787,6 +14792,14 @@ public class FaditorEditorActivity extends AppCompatActivity {
      * the correct pillarbox at handoff (sandbox repro 2026-07-18, landscape canvas + vertical B).
      */
     private int[] glTransitionFrameDims() {
+        // STU-5l: the canvas rect sizeToCanvas gave the view. It holds while the view is still GONE (no
+        // width yet), which is exactly when a paused blend decodes its frames: render() shows the view
+        // only after them, so the old fall-back boxed a paused Defocus into the taller container (bars).
+        android.view.ViewGroup.LayoutParams glLp = glTransitionPreviewView != null
+                ? glTransitionPreviewView.getLayoutParams() : null;
+        if (glLp != null && glLp.width > 0 && glLp.height > 0) {
+            return new int[]{glLp.width, glLp.height};
+        }
         if (glTransitionPreviewView != null && glTransitionPreviewView.getWidth() > 0
                 && glTransitionPreviewView.getHeight() > 0) {
             return new int[]{glTransitionPreviewView.getWidth(), glTransitionPreviewView.getHeight()};

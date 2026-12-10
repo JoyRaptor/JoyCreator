@@ -167,6 +167,38 @@ public final class StarterOps {
         return h == 0 ? base : base + HUE_MARK + h;
     }
 
+    /**
+     * AVA-i3: takes out the turned copies of drawings ("base_h<degrees>", made by the walk-through's colours) that nothing in the file
+     * uses any more (another colour or an undo left them behind). Only those: every other picture stays, and a turned copy the file
+     * still names anywhere (a drawing, a pose, a frame) stays. For the copy that is written at save; the room keeps them while it is
+     * open, so Undo can still go back to them. Returns how many went.
+     */
+    public static int dropUnusedTurns(JSONObject doc) throws JSONException {
+        JSONObject pictures = doc.optJSONObject(PICTURES);
+        if (pictures == null) return 0;
+        List<String> turned = new ArrayList<>();
+        java.util.Iterator<String> keys = pictures.keys();
+        while (keys.hasNext()) {
+            String id = keys.next();
+            if (!baseOf(id, pictures).equals(id)) turned.add(id);
+        }
+        if (turned.isEmpty()) return 0;
+        JSONObject rest = new JSONObject(doc.toString());
+        rest.remove(PICTURES);
+        JSONObject fine = rest.optJSONObject("fine");
+        if (fine != null) for (String id : turned) fine.remove(id);
+        String used = rest.toString();
+        int gone = 0;
+        JSONObject docFine = doc.optJSONObject("fine");
+        for (String id : turned) {
+            if (used.contains(JSONObject.quote(id))) continue;
+            pictures.remove(id);
+            if (docFine != null) docFine.remove(id);
+            gone++;
+        }
+        return gone;
+    }
+
     /** What a colour needs that the file does not have yet: the new picture's id to the base picture's text (the phone turns these). */
     public static Map<String, String> needed(JSONObject doc, int hue) {
         Map<String, String> need = new LinkedHashMap<>();

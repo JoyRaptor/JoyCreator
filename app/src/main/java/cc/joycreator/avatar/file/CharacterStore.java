@@ -129,6 +129,8 @@ public final class CharacterStore {
             JSONObject out = Js.copy(doc.json);
             if (!Js.truthy(Js.get(out, "uid"))) out.put("uid", UUID.randomUUID().toString().replace("-", "").substring(0, 12));
             out.put("edited", System.currentTimeMillis());
+            int dropped = StarterOps.dropUnusedTurns(out);                   // AVA-i3: colours the walk-through left behind
+            if (dropped > 0) Log.i(TAG, "save: " + dropped + " unused turned pictures left out");
             String rel = path;
             if (rel == null || jf.fs.stat(rel) == null) {
                 String dir = jf.prepareDir(Placement.What.NEW_WORK, null, null, FileKind.CHARACTER);

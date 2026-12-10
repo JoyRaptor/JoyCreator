@@ -37,6 +37,30 @@ final class RestPose implements PoseRenderer {
         this.sample = Math.max(1, sample);
     }
 
+    /** Colour sets drawn on (AVA-j2, a look's card): stops from {@code Tone.stopsOn}; null or empty for the plain colours. */
+    private java.util.List<double[]> tones;
+    private final Map<String, Bitmap> toned = new HashMap<>();
+    /** Inside a part that keeps its own colours ({@code noTone}, inherited down as on the stage). */
+    private boolean keepColours;
+
+    void tones(java.util.List<double[]> stops) {
+        tones = stops == null || stops.isEmpty() ? null : stops;
+        toned.clear();
+    }
+
+    private Bitmap tonedBitmap(String img, Bitmap b) {
+        if (tones == null || keepColours) return b;
+        Bitmap t = toned.get(img);
+        if (t != null) return t;
+        int w = b.getWidth(), h = b.getHeight();
+        int[] px = new int[w * h];
+        b.getPixels(px, 0, w, 0, 0, w, h);
+        cc.joycreator.avatar.file.Tone.recolour(px, tones);
+        t = Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888);
+        toned.put(img, t);
+        return t;
+    }
+
     /** The same character after an edit of its tree: the pictures are the same, so the decoded ones are kept. */
     @Override
     public void retarget(CharacterDoc d) {
@@ -66,6 +90,16 @@ final class RestPose implements PoseRenderer {
 
     private void drawNode(Canvas c, CharacterDoc.Node n) {
         if (n.hidden) return;
+        boolean was = keepColours;
+        if (n.json.optBoolean("noTone", false)) keepColours = true;
+        try {
+            drawPlaced(c, n);
+        } finally {
+            keepColours = was;
+        }
+    }
+
+    private void drawPlaced(Canvas c, CharacterDoc.Node n) {
         org.json.JSONObject j = n.json;
         if (j.has("dx") || j.has("dy") || j.has("rot") || j.has("sc")) {
             // a part nudged by hand (the transform box): moved, turned and resized about its pivot
@@ -95,6 +129,7 @@ final class RestPose implements PoseRenderer {
                 Bitmap b = bitmap(n.img);
                 if (b == null) break;
                 float[] sz = shownSize(n.img, b);
+                b = tonedBitmap(n.img, b);
                 if (sz[0] == b.getWidth() && sz[1] == b.getHeight()) c.drawBitmap(b, n.x, n.y, paint);
                 else c.drawBitmap(b, null, new RectF(n.x, n.y, n.x + sz[0], n.y + sz[1]), paint);      // finer art: more pixels, the same size on the character
                 break;

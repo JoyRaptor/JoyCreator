@@ -48,6 +48,12 @@ final class MenuShelf {
      */
     static View character(Context c, String name, String caption, boolean open, String hover, String key, Supplier<CharacterDoc> load, boolean offFolder,
             View.OnClickListener tap) {
+        return character(c, name, caption, open, hover, key, load, offFolder, null, tap);
+    }
+
+    /** {@code buttonsOn}: buttons whose colour sets the picture shows (AVA-j2, a look's card); null for the plain colours. */
+    static View character(Context c, String name, String caption, boolean open, String hover, String key, Supplier<CharacterDoc> load, boolean offFolder,
+            java.util.Collection<String> buttonsOn, View.OnClickListener tap) {
         FrameLayout card = shell(c, open ? Studio.ARMED : 0);
         LinearLayout col = new LinearLayout(c);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -88,6 +94,7 @@ final class MenuShelf {
                 if (d != null && d.root != null) {
                     Thumbs t = new Thumbs();
                     t.use(d);
+                    if (buttonsOn != null) t.tones(cc.joycreator.avatar.file.Tone.stopsOn(d.json, buttonsOn));
                     b = t.ofDrawing(d.root, px(c, 84));
                 }
             } catch (Exception | OutOfMemoryError e) {

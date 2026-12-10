@@ -255,4 +255,77 @@ public final class Tone {
         while (stops.length() > MAX_STOPS) stops.remove(stops.length() - 1);
         return stops;
     }
+
+    // ── colour sets on still pictures (AVA-j2: a look card shows the look's colour sets) ─────────────────────────────
+
+    /**
+     * The stops of every colour set whose button is in {@code buttonsOn}, ready for {@link #recolour}: each {hue 0..1, hue turn
+     * -0.5..0.5, log sat, log val, reach 0..1}, at most 8 (as the shader). Empty when no set's button is on.
+     */
+    public static List<double[]> stopsOn(JSONObject doc, java.util.Collection<String> buttonsOn) {
+        List<double[]> out = new ArrayList<>();
+        JSONArray ps = doc == null || buttonsOn == null || buttonsOn.isEmpty() ? null : doc.optJSONArray("palettes");
+        for (int i = 0; ps != null && i < ps.length(); i++) {
+            JSONObject p = ps.optJSONObject(i);
+            if (p == null || !buttonsOn.contains(p.optString("trig", ""))) continue;
+            JSONArray ss = p.optJSONArray("stops");
+            for (int j = 0; ss != null && j < ss.length() && out.size() < MAX_STOPS; j++) {
+                JSONObject q = ss.optJSONObject(j);
+                if (q == null) continue;
+                double from = q.optDouble("from", 0), to = q.optDouble("to", 0);
+                double dh = ((((to - from) % 360) + 540) % 360) - 180;
+                out.add(new double[]{wrap(from) / 360, dh / 360, Math.log(Math.max(0.05, q.optDouble("sat", 1))),
+                        Math.log(Math.max(0.05, q.optDouble("val", 1))), Math.max(4, q.optDouble("width", 40)) / 360});
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Recolours ARGB pixels (not premultiplied) in place with {@code stops} from {@link #stopsOn}, as the stage's colour-set shader
+     * does once its wave has crossed the whole character (CharacterGlSource.FS_TONE with every front fully past).
+     */
+    public static void recolour(int[] argb, List<double[]> stops) {
+        if (stops == null || stops.isEmpty()) return;
+        for (int i = 0; i < argb.length; i++) {
+            int c = argb[i], a = c >>> 24;
+            if (a < 3) continue;
+            double[] h = hsv(c);
+            double hue = h[0] / 360, dh = 0, ls = 0, lv = 0, ws = 0;
+            for (double[] q : stops) {
+                double d = Math.abs(fract(hue - q[0] + 0.5) - 0.5);
+                double w = 1 - smooth(q[4] * 0.5, q[4], d);
+                dh += w * q[1];
+                ls += w * q[2];
+                lv += w * q[3];
+                ws += w;
+            }
+            if (ws <= 0) continue;
+            double k = 1 / Math.max(1, ws), g = smooth(0.06, 0.2, h[1]) * smooth(0.04, 0.14, h[2]);
+            if (g <= 0) continue;                                            // greys and near-black: the shader leaves them (no rounding drift)
+            double nh = fract(hue + dh * k * g + 1), ns = clamp(h[1] * Math.exp(ls * k * g), 0, 1), nv = clamp(h[2] * Math.exp(lv * k * g), 0, 1);
+            argb[i] = (a << 24) | rgb(nh, ns, nv);
+        }
+    }
+
+    private static double fract(double x) {
+        return x - Math.floor(x);
+    }
+
+    private static double smooth(double e0, double e1, double x) {
+        double t = clamp((x - e0) / (e1 - e0), 0, 1);
+        return t * t * (3 - 2 * t);
+    }
+
+    /** The shader's rgb(): hue 0..1, sat, val to an RGB int (no alpha). */
+    private static int rgb(double h, double s, double v) {
+        int out = 0;
+        double[] off = {1, 2 / 3.0, 1 / 3.0};
+        for (int i = 0; i < 3; i++) {
+            double p = clamp(Math.abs(fract(h + off[i]) * 6 - 3) - 1, 0, 1);
+            int ch = (int) Math.round(clamp(v * (1 + (p - 1) * s), 0, 1) * 255);
+            out = (out << 8) | ch;
+        }
+        return out;
+    }
 }

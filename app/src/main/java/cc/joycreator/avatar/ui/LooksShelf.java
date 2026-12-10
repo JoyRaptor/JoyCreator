@@ -165,7 +165,7 @@ public final class LooksShelf extends LinearLayout {
             final String id = look.optString("id"), name = look.optString("name", id);
             boolean worn = Looks.wearing(doc.json, look, on, mood);
             View card = MenuShelf.character(c, name, c.getString(worn ? R.string.avatar_kl_look_wearing : R.string.avatar_kl_look_caption), worn,
-                    c.getString(R.string.avatar_kl_hover_wear, name), "look:" + art + ":" + look.toString().hashCode(), () -> wornPicture(base, look), true,
+                    c.getString(R.string.avatar_kl_hover_wear, name), "look:" + art + ":" + look.toString().hashCode(), () -> wornPicture(base, look), true, onList(look),
                     v -> {
                         host.wear(id);
                         if (afterWear != null) afterWear.run();
@@ -176,6 +176,14 @@ public final class LooksShelf extends LinearLayout {
             });
             row.addView(card);
         }
+    }
+
+    /** The buttons the look has on (its colour sets show on its card). */
+    private static java.util.List<String> onList(JSONObject look) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        org.json.JSONArray on = look.optJSONArray("on");
+        for (int i = 0; on != null && i < on.length(); i++) out.add(on.optString(i));
+        return out;
     }
 
     /** The character wearing {@code look}, for its card's picture (off the main thread, on a copy). */

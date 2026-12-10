@@ -197,6 +197,34 @@ public class FirstRunWalkTest {
         ok(drawn[0], "As drawn: every drawing shows its own picture again");
         ok("as-drawn".equals(doc.getJSONObject("starter").optString("colour")), "...the record says as-drawn");
 
+        // AVA-i3: at save the turned pictures nothing uses any more go; every other picture stays
+        JSONObject saved = new JSONObject(doc.toString());
+        int turnedBefore = 0, allBefore = saved.getJSONObject("pictures").length();
+        for (String pk : saved.getJSONObject("pictures").keySet()) if (pk.matches(".*_h\\d+")) turnedBefore++;
+        int gone = StarterOps.dropUnusedTurns(saved);
+        int turnedAfter = 0;
+        for (String pk : saved.getJSONObject("pictures").keySet()) if (pk.matches(".*_h\\d+")) turnedAfter++;
+        ok(turnedBefore > 0 && gone == turnedBefore && turnedAfter == 0, "save after Sea, Moss, As drawn: the " + turnedBefore + " unused turned pictures go (" + gone + ")");
+        ok(saved.getJSONObject("pictures").length() == allBefore - gone && picturesWhole(saved), "...every other picture stays and every drawing still has its picture");
+        // a turned picture the file still uses stays: Sea on, then saved
+        JSONObject sea = new JSONObject(doc.toString());
+        Map<String, String> m4 = new HashMap<>();
+        for (String id : StarterOps.needed(sea, 180).keySet()) m4.put(id, "turned:" + id);
+        StarterOps.recolour(sea, 180, null, "sea");                          // (the pictures are already in the file from before)
+        int seaUsed = 0;
+        for (String pk : sea.getJSONObject("pictures").keySet()) if (pk.endsWith("_h180")) seaUsed++;
+        int seaGone = StarterOps.dropUnusedTurns(sea);
+        int seaLeft = 0;
+        for (String pk : sea.getJSONObject("pictures").keySet()) if (pk.endsWith("_h180")) seaLeft++;
+        ok(seaUsed > 0 && seaLeft == seaUsed && picturesWhole(sea), "...with Sea on, its pictures stay (" + seaLeft + "), only Moss's go (" + seaGone + ")");
+        // a turned picture named only outside the tree (a pose, a frame) stays too
+        JSONObject posed = new JSONObject(doc.toString());
+        String anyTurn = null;
+        for (String pk : posed.getJSONObject("pictures").keySet()) if (pk.endsWith("_h100")) { anyTurn = pk; break; }
+        posed.put("poses", new JSONArray().put(new JSONObject().put("id", "p1").put("img", anyTurn)));
+        StarterOps.dropUnusedTurns(posed);
+        ok(anyTurn != null && posed.getJSONObject("pictures").has(anyTurn), "...and one a pose still names stays");
+
         // a part that keeps its own colours is left alone
         JSONObject keeps = asset(StarterSet.PIP);
         JSONObject kept = StarterOps.find(keeps.getJSONObject("root"), "head");

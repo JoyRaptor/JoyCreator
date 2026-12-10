@@ -94,6 +94,6 @@ Every row is still DONE or open with its reason, and none of the open ones is a 
 - C2 (the corner widget): waits for the owner's screenshot.
 - C3 ("Everything" chip): by its own rule, built only if the absence is felt; no one has said so.
 - C4 (face and voice drivers): done outside this ledger (FACE-1, the face pins); on the Avatar side.
-- C5, C6: done in code (checked 11-13).
+- C5, C6: done in code (checked 11-13). **Seen 12-09** on the cloud emulator (run 48451284861, script `tools/cloud/emulator/scripts/puppet_donut.sh`): a ring picture with a thin arm hanging off it, three pins, Mesh on from the CHARACTER tab. The mesh covers the ring and leaves the hole empty (0 bright pixels in a 60 px band inside the hole; 2198 in the same-size band on the ring). The thin arm's triangles are even, a box split by a diamond with no slivers. The phone's GPU does not draw the mesh, so the emulator view stands.
 - C7 (hover-label sweep): done app-wide by HOVER-1 (`79cefb069`).
 - A phone finding the ledger does not list: the Puppet drawer covers the picture after the first pin on a phone-sized screen (F15, `tasks/audits/device_checks_20261115.md`); parked with the reason in the launch triage, batch 7.

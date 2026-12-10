@@ -432,7 +432,7 @@
   "size": 5,
   "source": "tasks/jobs/TEXT-1_textlab.md (owner's wish list)",
   "wave": 1,
-  "status": "moved"
+  "status": "underway"
  },
  {
   "id": "P046",
@@ -841,7 +841,8 @@
   "title": "Little gadgets: compass, sound meter, level",
   "detail": "Nine 'coming soon' gadgets: finish them or cut them (your call).",
   "size": 5,
-  "source": "tasks/FUTURE_PLANS.md 1.1 C2 and 2.12 D-2; tasks/NAV_SPEC.md D2"
+  "source": "tasks/FUTURE_PLANS.md 1.1 C2 and 2.12 D-2; tasks/NAV_SPEC.md D2",
+  "status": "underway"
  },
  {
   "id": "P091",
@@ -885,7 +886,8 @@
   "title": "Template gallery",
   "detail": "Ready-made project templates to start from.",
   "size": 5,
-  "source": "tasks/ROADMAP.md After launch; tasks/STATE.md section 10"
+  "source": "tasks/ROADMAP.md After launch; tasks/STATE.md section 10",
+  "status": "underway"
  },
  {
   "id": "P096",

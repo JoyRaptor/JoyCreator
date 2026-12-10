@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 721 points**
+**Total open: 723 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 58 |
+| Studio | 60 |
 | JoyBrush | 180 |
 | VisLab | 14 |
 | TextLab | 24 |
@@ -34,7 +34,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 58 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 133 |
-| **Total** | **721** |
+| **Total** | **723** |
 
 **Owner (needs the owner): 80 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 641.
@@ -47,6 +47,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 |---|---|---|---|---|
 | STU-1f | Owner listens to the ducked export of "Restore video test": does the music dip under the voice and come back | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1m | Push and Wipe (all four directions) squeeze the whole picture into the moving strip rather than sliding it / revealing it in place (Note 9 exports 12-09; the original author meant it, "sampled to fill"). Owner: keep the squeeze, or add a true slide and reveal beside it | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
+| STU-UNDO-a | One Undo emptied a whole project: on the Note 9 a TEST project (image clip plus one text object) showed Undo "1" after a reopen; one press left no clips at all and Redo was gone after reopening (12-10, phone queue 251, before/after pictures there). Undo must remove only the last step (owner rule: one press, one step), and undo history after a reopen must not hold a step that wipes the project. Fix with a fail-first test, then re-prove on a TEST project the check makes itself | 2 | [STU-1](jobs/STU-1_studio_export_and_reliability.md) | worker |
 | STU-1p | Owed after the rush: Note 9 look of STU-1n/1o (kill the export process mid-export: editor says it did not finish with Retry, the Library pill says "Export did not finish"; remove a transition and the total follows) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-1d | Rest of the STU-C6 phone checks | 2 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-2a | Owed after the rush: Note 9 look of STU-2 (Joybot title slide Undo/Redo keeps the preview right; volume or colour undo leaves the playhead; undo while playing) | 1 | [STU-2](jobs/STU-2_slide_preview_after_undo.md) | worker |
@@ -629,3 +630,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-15 STU-5l fixed 1d926e424 (adopted 88aa78394 + b1dee24cc, finished: one-frame export clock and paused GL letterbox; paused vs export 52% -> 0.35%): 2 -> 1
 - 2026-12-10 AVA-s Export picture chips landed (176158b6a), emulator-proven with two planted faults: -2
 - 2026-12-10 W1-P057 clip previews move, seen on the Note 9 (queue 1005: chips and big preview change 56-60% between shots 0.3 s apart, still controls 0%): -2; W1-P063 SpriteLab reload after a Joybot job keeps your edits, seen on the Note 9 (queue 1006, both planted faults caught) and the sheet-name-not-saved bug it found fixed: -3
+- 2026-12-10 STU-UNDO-a one Undo press emptied a whole project (queue 251): +2. Totals +2 by hand (no totals script).

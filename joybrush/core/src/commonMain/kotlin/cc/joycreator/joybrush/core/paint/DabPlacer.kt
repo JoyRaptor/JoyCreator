@@ -40,12 +40,17 @@ data class DabLook(val radius: Float, val angle: Float = 0f, val flow: Float = 1
  * order**, with the distance travelled along the stroke so far and the dab's index. So a brush may
  * keep state inside it (a random generator, a speed filter) without double-counting — the JB-0.03
  * builder caught the earlier version asking for the radius twice.
+ *
+ * A brush with connected lines passes a [DabLinker]: each main dab is still asked for and emitted
+ * exactly as without it, and its links follow right after it. Build one with `BrushDabber.placer()`.
  */
 class DabPlacer(
     private val spacing: Float,
     private val look: (sample: PenSample, distancePx: Float, index: Int) -> DabLook,
     private val cap: Float = 1f,
     private val minSpacingPx: Float = 0.5f,
+    /** Connected lines ([DabLinker]); null, every brush that does not ask, places exactly as before. */
+    private val linker: DabLinker? = null,
 ) {
     /** Convenience for brushes whose dabs depend only on the sample. */
     constructor(
@@ -103,7 +108,7 @@ class DabPlacer(
         // A brush file can only reach here after validation, but the placer must never hang or
         // explode on a bad number (review JB-0.03 F1: size 1e999 = Infinity froze the stroke).
         val radius = if (l.radius.isFinite()) l.radius.coerceIn(0f, MAX_RADIUS_PX) else 0f
-        emitDab(Dab(x = s.x, y = s.y, radius = radius, angle = if (l.angle.isFinite()) l.angle else 0f,
+        val dab = Dab(x = s.x, y = s.y, radius = radius, angle = if (l.angle.isFinite()) l.angle else 0f,
             flow = if (l.flow.isFinite()) l.flow.coerceIn(0f, 1f) else 0f,
             cap = if (l.cap.isNaN()) cap else l.cap.coerceIn(0f, 1f), pressure = s.pressure,
             tilt = s.tilt, azimuth = s.azimuth, travelX = travel.x, travelY = travel.y, travelKnown = true,
@@ -114,7 +119,9 @@ class DabPlacer(
             dual = l.dual,
             aspect = optional(l.aspect, -1f, 1f), hardness = optional(l.hardness, 0f, 1f),
             tipDepth = optional(l.tipDepth, 0f, 1f), paperDepth = optional(l.paperDepth, 0f, 1f),
-            anchor = optional(l.anchor, 0f, 1f)))
+            anchor = optional(l.anchor, 0f, 1f))
+        emitDab(dab)
+        linker?.after(dab, distance, spacing, minSpacingPx, emitDab)
         val baseStep = 2f * radius * spacing
         val multiplier = if (l.spacingMultiplier.isFinite()) l.spacingMultiplier.coerceIn(0f, 2f) else 1f
         val step = if (multiplier == 1f) baseStep else baseStep * multiplier

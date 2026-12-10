@@ -165,4 +165,7 @@ import kotlinx.serialization.ExperimentalSerializationApi
     /** v18: suggestion only; actual contact settings belong to the raw stroke record. */
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     val stabilizer: cc.joycreator.joybrush.core.input.StabilizerSpec? = null,
+    /** v19: connected lines (Harmony-style webs); null = dabs placed exactly as before. See [ConnectSpec]. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val connect: ConnectSpec? = null,
 )

@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 793 points**
+**Total open: 796 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 57 |
-| JoyBrush | 186 |
+| JoyBrush | 189 |
 | VisLab | 24 |
 | TextLab | 19 |
 | Avatar/puppets/SpriteLab | 71 |
@@ -75,7 +75,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | UI-TOPBAR | Note 9 sideways look of the top bar in the play row; side drawers on a tablet | 2 | [UI-TOPBAR](jobs/UI-TOPBAR_studio_top_bar_in_play_row.md) | worker |
 | S12 | Owner tries the Studio transitions and VisLab's 16 effects in Studio, signs off or names bad ones | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## JoyBrush (186)
+## JoyBrush (189)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -107,7 +107,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | PAP-b | Remove, pack or shrink papers by his picks | 3 | [JB-PAPER-RES](jobs/JB-PAPER-RES_resolution_evaluation.md) | worker |
 | PAP-c | Phone decode of grey JPEG heights; final ids; brush and save/export checks | 3 | [JB-PAPER-RES](jobs/JB-PAPER-RES_resolution_evaluation.md) | worker |
 | DRG-a | Owner try of brush-button drag with finger and S Pen | 1 | [BRUSH-DRAG](jobs/BRUSH-DRAG_brush_button_drag_and_vector_defaults.md) | owner |
-| DRG-b | Time editing a very large Soft / Airbrush line | 2 | [BRUSH-DRAG](jobs/BRUSH-DRAG_brush_button_drag_and_vector_defaults.md) | worker |
+| DRG-e | Editing a very large soft line is refused: one 300 px Soft airbrush wash = 749 unit + 408 composed tiles (~289 MB) over the 192 MB `LineEditBudget` (Note 9 queue 75, 12-09); edit it in batches or a smaller footprint (engine) | 5 | [BRUSH-DRAG](jobs/BRUSH-DRAG_brush_button_drag_and_vector_defaults.md) | worker |
 | DRG-c | Fill pen makes editable lines (engine job) | 5 | [BRUSH-DRAG](jobs/BRUSH-DRAG_brush_button_drag_and_vector_defaults.md) | worker |
 | DRG-d | Slice / Smudge on touched line sections (K25 smudge split, SLICE-SMUDGE) | 8 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | BUI-a | Owner tries the one brush editor with the S Pen | 1 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | owner |
@@ -496,4 +496,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-09 STU-5l shader transitions far from the export even without a layer (found by STU-5k): +2
 - 2026-12-09 W1-P085 Supplies and presets shelf in the Library (Brushes, Papers, Palettes, Grades, Packs; pack presets marked "in <pack>", their sheet says which pack): cloud emulator run 48426412185 seen: -2. Look note: the chosen Supplies chip is grey where other kinds wear their colour
 - 2026-12-09 W1-P013 playhead rework built (the July 10-point checklist all in code; bookmarks catch a scrubbing playhead; the time chip grows while scrubbing again; cloud Studio tests green), phone feel check left as W1-P013a: -3
+12-09 jb-tools: DRG-b answered (-2): a very large soft line's edit is refused, not slow (Note 9 queue 75); new DRG-e +5 for the engine fix. BUI-b: 47 shipped brushes paint on the Note 9 (queue 74; Scraper rightly does nothing on blank paper; watercolour refused only under a leftover symmetry guide, fixed in the bench); no brush says 'pattern has to be set' (Unibrush and imported brushes not on the bench shelf: still owed)
 12-09 jb-tools: SEL-f, L4a, FILL, SEL-g, SEL-h, JBR-e proven (Note 9 queue 72 all PASS: fill pen + bucket 5/5, paintLiftRegionProbe, selectPaint 12/12 incl. Box select; L4a host 769/0; Peek + Pen buttons help) -16

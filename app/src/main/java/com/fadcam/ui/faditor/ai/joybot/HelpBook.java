@@ -1114,6 +1114,11 @@ public final class HelpBook {
                     "In JoyBrush, hold any slider in a brush's settings (or Unibrush) and the panel fades away except "
                             + "that row, so you see the drawing while you set it. Let go and the panel comes back.",
                     "joybrush", null),
+            new Topic("joybrush_words", "text in joybrush|words in joybrush|type words|add text to my drawing|lettering"
+                    + "|text tool|write words on my drawing|textlab look in joybrush",
+                    "In JoyBrush, tap Joybot, Layers, then Words: type your words and pick a TextLab look. They go "
+                            + "on a new layer as paint, still selected so you can move or scale them, and one Undo takes "
+                            + "them back.", "joybrush", null),
             new Topic("joybrush_pen_button", "pen button|s pen button|side button|pen side button|button on the pen"
                     + "|remote button|knife scrape|flip the knife|swap colours|swap colors|pen buttons",
                     "In JoyBrush, open Joybot's menu, Pen, then the Pen buttons rows: tap a row to change what the S Pen's "

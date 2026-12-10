@@ -1505,6 +1505,8 @@ public final class JoybotAgent {
                                     NATIVE_NOTE);
                         }
                         sys = HelpPick.swap(sys, helpTopics);
+                        // P074: Settings, Joybot's language; on every request, so a change reaches any chat at once.
+                        sys = sys + JoybotLanguage.promptLine(app);
                         out.put(new JSONObject().put("role", "system").put("content", sys + "\n"
                                 + PromptBudget.trimContext(context(), budget().contextChars)));
                         continue;

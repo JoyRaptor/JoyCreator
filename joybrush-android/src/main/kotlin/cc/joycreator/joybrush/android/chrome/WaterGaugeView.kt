@@ -41,7 +41,8 @@ class WaterGaugeView(private val kit: ChromeKit) : View(kit.context) {
     }
 
     private fun relabel() = kit.label(this,
-        "Water: ${cc.joycreator.joybrush.core.media.WETNESS[model.step].name}. The brush's water now; it drops as you paint. Drag down for a drier brush, up for a wetter one")
+        "Water: ${cc.joycreator.joybrush.core.media.WETNESS[model.step].name}. The brush's water now; it drops as you paint. Drag down for a drier brush, up for a wetter one" +
+            (if (keepsWater) ". This brush keeps its water between strokes: tap to fill it from the jar" else ""))
 
     /** The brush in hand: its Water step, or null when it is not a watercolour brush (the gauge hides). */
     fun setBrush(step: Int?) {
@@ -59,10 +60,22 @@ class WaterGaugeView(private val kit: ChromeKit) : View(kit.context) {
      * 20 times a second, a cheap read of one number; the change from a reading to null is the pen coming up.
      */
     var liveSource: (() -> Double?)? = null
+
+    /**
+     * W1-P035: the water a brush that keeps its water holds between strokes (null: it starts full), read with the live
+     * water. [onRefill] is the jar: a tap on the drop (no drag) fills it again, offered only while [restingSource] says so.
+     */
+    var restingSource: (() -> Double?)? = null
+    var keepsWater: Boolean = false
+        set(v) { field = v; relabel() }
+    var onRefill: (() -> Unit)? = null
     private var inStroke = false
+    private var moved = 0f
     private val poll = object : Runnable {
         override fun run() {
             val w = liveSource?.invoke()
+            val r = if (keepsWater) restingSource?.invoke() else null
+            if (r != model.resting) { model.resting = r; invalidate() }
             if (w != null) { inStroke = true; live(w) } else if (inStroke) { inStroke = false; strokeEnded() }
             if (isAttachedToWindow && visibility == VISIBLE) postDelayed(this, POLL_MS)
         }
@@ -87,17 +100,26 @@ class WaterGaugeView(private val kit: ChromeKit) : View(kit.context) {
             MotionEvent.ACTION_DOWN -> {
                 parent?.requestDisallowInterceptTouchEvent(true)
                 lastY = e.rawY
+                moved = 0f
                 model.scrubStart()
                 onScrubName?.invoke(model.scrubName())
             }
             MotionEvent.ACTION_MOVE -> {
+                moved += Math.abs(e.rawY - lastY)
                 model.scrubBy(e.rawY - lastY, kit.dp(PX_PER_STEP_DP))
                 lastY = e.rawY
                 onScrubName?.invoke(model.scrubName())
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 onScrubName?.invoke(null)
-                model.scrubEnd()?.let { onStep?.invoke(it); relabel() }
+                val changed = model.scrubEnd()
+                changed?.let { onStep?.invoke(it); relabel() }
+                // A tap, not a drag, on a brush that keeps its water: the jar.
+                if (changed == null && e.actionMasked == MotionEvent.ACTION_UP && keepsWater &&
+                    moved < android.view.ViewConfiguration.get(context).scaledTouchSlop) {
+                    model.resting = null
+                    onRefill?.invoke()
+                }
             }
         }
         invalidate()

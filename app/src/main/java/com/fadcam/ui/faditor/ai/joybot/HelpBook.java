@@ -1108,6 +1108,11 @@ public final class HelpBook {
                     "In JoyBrush, hold any slider in a brush's settings (or Unibrush) and the panel fades away except "
                             + "that row, so you see the drawing while you set it. Let go and the panel comes back.",
                     "joybrush", null),
+            new Topic("joybot_language", "joybot language|other language|speak spanish|in my language|change language"
+                    + "|answer in french|idioma|langue|sprache|translate joybot",
+                    "Settings, Joybot's language: Automatic answers in your phone's language when Joybot speaks it, "
+                            + "or pick one of twenty. You can also just write to Joybot in your language and he answers "
+                            + "in it. Button and menu names stay in English, as they are on screen.", null, null),
             new Topic("joybrush_palettes", "palette in joybrush|colour palette|color palette|colour set|swatches"
                     + "|my colours in joybrush|palette from a pack",
                     "In JoyBrush, tap the colour button: your colour sets show under the wheel, one tap per colour. "

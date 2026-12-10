@@ -10,6 +10,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * The VisLab shader files, read from {@code assets/vislab/shaders} and assembled by the one
@@ -22,6 +23,13 @@ public final class ShaderLib {
     private static final String PRECISION = "precision highp float;\nprecision highp int;\nprecision highp sampler2D;\n";
 
     private final Map<String, String> files = new HashMap<>();
+    /**
+     * Shaders of elements from Joy packs that the person turned on (W1-P038), by their namespaced names
+     * ({@code com.fadcam.vislab.packs.ElementIds#shaderName}). Consulted only when no built-in file has the name, so a
+     * built-in shader can never be replaced. Every renderer made from this library (the room, Studio's preview and
+     * export, the recorder) sees the same ones.
+     */
+    private final Map<String, String> packs = new ConcurrentHashMap<>();
 
     /** Sources from the APK. Safe to call off the GL thread (it only reads text). */
     @NonNull
@@ -43,7 +51,23 @@ public final class ShaderLib {
     }
 
     public boolean has(@NonNull String name) {
-        return files.containsKey(name);
+        return files.containsKey(name) || packs.containsKey(name);
+    }
+
+    /** Add a turned-on pack element's shader (any thread). A built-in file's name is refused. */
+    public void putPack(@NonNull String name, @NonNull String source) {
+        if (files.containsKey(name)) throw new IllegalArgumentException("a built-in shader is called " + name);
+        packs.put(name, source);
+    }
+
+    /** This library plus one more pack shader, for testing an element before it is turned on. */
+    @NonNull
+    public ShaderLib with(@NonNull String name, @NonNull String source) {
+        ShaderLib lib = new ShaderLib();
+        lib.files.putAll(files);
+        lib.packs.putAll(packs);
+        lib.putPack(name, source);
+        return lib;
     }
 
     @NonNull
@@ -55,6 +79,7 @@ public final class ShaderLib {
     @NonNull
     public String assemble(@NonNull String name, @NonNull String defines) {
         String body = files.get(name);
+        if (body == null) body = packs.get(name);
         if (body == null) throw new IllegalArgumentException("missing shader " + name);
         String common = files.get("common.glsl");
         if (common == null) throw new IllegalStateException("missing common.glsl");

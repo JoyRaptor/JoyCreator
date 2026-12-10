@@ -90,6 +90,7 @@ public final class PackFolders {
             case "text-look":
             case "vis-look":
             case "vis-part":
+            case "vis-element":   // W1-P038: a VisLab element (type entry + shader); it is never copied out
             case "grade":
             case "caption-style":
                 return FileKind.LOOK;

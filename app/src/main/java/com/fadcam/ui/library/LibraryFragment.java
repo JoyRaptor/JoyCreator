@@ -25,7 +25,6 @@ import com.fadcam.MainActivity;
 import com.fadcam.R;
 import com.fadcam.ui.BaseFragment;
 import com.fadcam.ui.OverlayNavUtil;
-import com.fadcam.ui.TrashFragment;
 import com.fadcam.ui.faditor.SheetKit;
 import com.fadcam.ui.faditor.Studio;
 import com.fadcam.ui.studio.NewProjectFlow;

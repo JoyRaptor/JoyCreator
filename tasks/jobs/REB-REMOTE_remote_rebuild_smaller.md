@@ -7,7 +7,7 @@ Remote lets another phone or a browser watch and control the camera. It was kept
 about 6,500 lines of FadCam's code with its own web server, login and streaming.
 
 ## Done when
-- [ ] A list of what Remote must keep (watch live, start/stop, torch, login with throttling) and what is cut.
+- [x] A list of what Remote must keep (watch live, start/stop, torch, login with throttling) and what is cut.
 - [ ] The kept abilities rebuilt in small Joy Creator classes, with a JVM test for login throttling and stream
       start/stop, and a Note 9 + browser check on the home Wi-Fi.
 - [ ] Remote ring colours (decided 11-15: rings B) kept.
@@ -20,9 +20,73 @@ about 6,500 lines of FadCam's code with its own web server, login and streaming.
 - FLD-e (a remote phone as a second camera) is a separate design that may reuse the rebuilt pieces.
 
 ## What is left
-- [ ] Keep/cut list (code read + owner's 10-28 ruling).
+- [x] Keep/cut list (code read + owner's 10-28 ruling).
 - [ ] Rebuild, one piece per session, old code removed piece by piece.
 
 ## Files and traps
 - `streaming/*`, `services/RecordingService.java` (stream-and-save names and modes), web assets under `assets/web/`.
 - Security: the login and throttling must stay at least as strict; never expose the stream without a password.
+
+## Keep / cut list (code read 12-09)
+Read by code only (no build, no phone), against `777579f8f`. Owner rulings that bind this list: 10-17 Remote is a launch
+feature; 10-28 LAN Remote kept, FadCam's cloud/relay accounts gone (S19, see BOARD 10-28); 11-15 Remote Studio locked by
+default with a pairing code, rings B. The card's must-keep: watch live, start/stop, torch, login with throttling.
+Line counts are `wc -l` style counts of today's files. "Whole file" cuts are exact; "part" cuts are my estimate of what a rebuild drops.
+
+### What Remote does today (abilities)
+| Ability | Today's code | Call | Why |
+|---|---|---|---|
+| Watch live (HLS: `/live.m3u8`, `/init.mp4`, `/seg-N.m4s`, browser page) | `LiveM3U8Server` 1829 (playlist/init/fragment, lines 212-405), `RemoteStreamManager` 1765 (fragment ring buffer, lines 381-610), `assets/web` `HlsService.js` 402 | KEEP | Must-keep |
+| Start / stop recording from the web page (`/recording/toggle`, pause, resume) | `LiveM3U8Server` lines 162-166, `RemoteStreamManager` 244-345, `RecordingService` hooks | KEEP toggle; CUT pause/resume | Must-keep is start/stop; pause is extra |
+| Torch (`/torch/toggle`) | `LiveM3U8Server` line 160, `RemoteStreamManager` 944-966, `TorchService` 347 (shared with the app, stays) | KEEP | Must-keep |
+| Login with throttling (`/auth/login`, pairing code, 5 free tries then 30 s doubling to 15 min) | `LoginThrottle` 46, `RemoteAuthManager` 338, `SessionToken` 92, `LiveM3U8Server` 1325-1465 | KEEP all of it, as strict or stricter | Must-keep; card trap: never serve without a password |
+| Password change, auto-lock timeout, log-out-all (`/auth/changePassword`, `RemoteAuthManager` password + hash code) | `RemoteAuthManager` ~200 of 338, `LiveM3U8Server` 1466-1560, `RemoteFragment` rows ~900-940 | CUT | Pairing code alone is the 11-15 design; one secret, less code to get wrong |
+| Camera switch (`/camera/switch`) | `LiveM3U8Server` line 184 | KEEP (small; a phone has two cameras and the page already shows it) | Owner call welcome, see questions |
+| Zoom, exposure, mirror, AE lock, video codec, recording mode, stream quality, battery-warning config | `LiveM3U8Server` lines 168-192, web `DashboardViewModel.js` | CUT (one fixed stream quality) | Not on the must-keep list |
+| Audio volume, alarms (ring/stop/schedule, 7 alarm mp3 files) | `AlarmService` 306 (stays if used elsewhere), `RemoteStreamManager` 968-1070, web alarm UI (~211 hits in page + view model) | CUT | Find-my-phone toy, not on the list |
+| Battery and status readouts (`/status`: battery %, charging, uptime, recording state) | `RemoteStreamManager.getStatusJson` 626-935 (about 310 lines), `serveStatus` | KEEP a short status (recording, torch, battery %, camera); CUT the rest | Status is how the page knows start/stop state |
+| Connected-client stats, event log, data usage, network health, segments, uptime sheets | `ClientMetrics` 130, `ClientEvent` 58, `NetworkHealth` 159, `NetworkMonitor` 283, 6 bottom sheets | CUT | Debug dashboards |
+| Cloud / relay accounts, E2E, upload | already deleted by S19 (10-28); `StreamingModeMigration` 27 is the leftover | CUT leftover | Ruling: never bring back |
+| File browsing / downloads of recordings over Remote | none found: no such endpoint in `LiveM3U8Server` (only the routes above plus static `/css /js /assets`) | n/a (nothing to cut) | |
+| Remote screen on the phone (start server, address, copy link, pairing code) | `RemoteFragment` 1235 + `fragment_remote.xml` 837, `WatchRemoteFragment` 124 + layout 62 | KEEP, rebuilt smaller (ring colours B stay) | Must-keep shell |
+| Foreground service, free port, notification | `RemoteStreamService` 482 | KEEP, slim | Needed to stay alive with screen off |
+| Web page (index.html 5065, style.css 4527, 9 JS files about 2,900) | `assets/web/` | KEEP page, rebuild smaller | Browser side of watch/start/torch/login |
+| Web `assets/avatar` (css/js/demo/readme, 1206), 2 server-room images, spare fonts | `assets/web/assets/avatar`, `images/`, `fonts/` | CUT unless the Avatar lead says the page uses it | Not Remote |
+
+### Lines that would be cut
+| Group | Lines | Basis |
+|---|---|---|
+| Whole files in `streaming/` (`NetworkMonitor`, `NetworkHealth`, `ClientMetrics`, `ClientEvent`, `StreamQuality`, `AuthResponse`, `StreamingModeMigration`) | 866 | exact |
+| Whole bottom-sheet classes (client data, details, event logs, segments, battery info, quality preset, orientation, uptime) | 1,238 | exact |
+| Whole layouts for those sheets and endpoint lists (9 files) | 978 | exact |
+| Web `avatar/` folder | 1,206 | exact |
+| Part: `LiveM3U8Server` 1829 down to about 600 | about 1,200 | estimate |
+| Part: `RemoteStreamManager` 1765 down to about 600 | about 1,150 | estimate |
+| Part: `RemoteStreamService` 482 down to about 250 | about 230 | estimate |
+| Part: `RemoteAuthManager` 338 down to about 150 | about 190 | estimate |
+| Part: `RemoteFragment` 1235 down to about 350, `fragment_remote.xml` 837 down to about 250 | about 1,470 | estimate |
+| Part: web `index.html` and `style.css` (9,592 down to about 1,400) and JS (about 2,900 down to about 1,200) | about 9,900 | estimate |
+| **Total** | **about 17,200** (exact 4,288 + estimated about 12,900); Java and XML only about 6,100 | |
+
+Kept and rebuilt: about 1,950 Java + 250 layout + 2,600 web.
+
+### What a small rebuild needs
+Write, one piece per session, old class deleted when its replacement is proven:
+1. `LoginThrottle` stays as is (46 lines, no Android). Add `PairingCode` (make/verify, constant-time compare) from `RemoteAuthManager`.
+2. `RemoteSession` (token make/validate/revoke, in memory plus prefs) replacing the rest of `RemoteAuthManager` and `SessionToken`.
+3. `RemoteRoutes` (plain Java: path + method to action, auth gate: every route except the login page and static files needs a valid token) so the gate is testable without NanoHTTPD.
+4. `RemoteHttpServer` (NanoHTTPD shell, about 300 lines): login, status, torch, recording toggle, camera switch, playlist/init/segment, static files.
+5. `FragmentRing` (the fragment/init-segment buffer pulled out of `RemoteStreamManager`) plus `RemoteControls` (thin calls into `RecordingService` and `TorchService`).
+6. `RemoteStreamService` slimmed; `RemoteFragment` slimmed; one small web page.
+
+JVM tests (card asks for login throttling and stream start/stop). None exist today: no test file for `LoginThrottle` or Remote was found under `app/src/test`.
+- `LoginThrottleTest`: 5 free misses, 6th locks 30 s, doubling, cap 15 min, a right code clears, addresses independent.
+- `RemoteRoutesTest`: no token gets 401 on every control and stream route (never exposed without a password); wrong code 401 and throttled with wait time; right code gets a token.
+- `RemoteStreamStartStopTest`: toggle from stopped starts, from running stops; status shows the new state; init segment and fragments served only while running; ring drops oldest at its limit.
+- Then the Note 9 + browser check on home Wi-Fi from the card.
+
+### Questions for the owner
+1. Drop password change and log-out-all so the pairing code is the only secret? (I say yes.)
+2. Keep camera switch, or only watch/start-stop/torch? (I say keep, it is one route.)
+3. Drop alarms, zoom, exposure and mirror from the web page? (I say yes; any wanted later is a new row.)
+4. Web `avatar/` folder: the Avatar lead should confirm the page does not use it before it goes.

@@ -228,7 +228,7 @@ public final class WordSyncMode {
             long oldEnd = w.endMs;
             long dur = Math.max(0, oldEnd - oldStart);
             long ns = Math.max(0, after[i]);
-            t.words.set(i, new TranscriptWord(w.text, ns, ns + dur, w.struck, w.forceLineBreakAfter));
+            t.words.set(i, new TranscriptWord(w.text, ns, ns + dur, w.struck, w.forceLineBreakAfter, w.bold));
         }
         // Preserve chapter/speaker maps via copy? Transcript copy not needed — words list mutated in place.
         // Scrub audio follows the dragged word.
@@ -274,7 +274,7 @@ public final class WordSyncMode {
                     TranscriptWord w = t.words.get(i);
                     long dur = Math.max(0, w.endMs - w.startMs);
                     long ns = Math.max(0, dragBeforeStarts[i]);
-                    t.words.set(i, new TranscriptWord(w.text, ns, ns + dur, w.struck, w.forceLineBreakAfter));
+                    t.words.set(i, new TranscriptWord(w.text, ns, ns + dur, w.struck, w.forceLineBreakAfter, w.bold));
                 }
                 host.requestRedraw();
             }

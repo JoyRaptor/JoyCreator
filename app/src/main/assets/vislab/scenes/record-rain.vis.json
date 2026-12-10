@@ -1,0 +1,101 @@
+{
+  "format": "joy.vis/1",
+  "id": "record-rain",
+  "name": "Record Rain",
+  "family": "Game FX",
+  "description": "Every particle is a sprite: spinning records drift down through the stars and a burst of them pops out on every kick. Pick your own Sprite Lab sheet on either Particles layer.",
+  "palette": [
+    "#FAA03D",
+    "#FC6818",
+    "#FF3CAC",
+    "#784BA0",
+    "#2B86C5"
+  ],
+  "background": "#07060A",
+  "layers": [
+    {
+      "type": "stars",
+      "name": "Stars",
+      "p": {
+        "density": 0.3,
+        "twinkle": 2,
+        "colour": 0.4,
+        "shoot": 0.1
+      }
+    },
+    {
+      "type": "particles",
+      "name": "Record rain",
+      "add": 0,
+      "p": {
+        "count": 512,
+        "emitter": 2,
+        "ey": 1,
+        "esize": 1,
+        "dirMode": 0,
+        "dir": 0.5,
+        "spread": 0.05,
+        "speed": 0.18,
+        "speedVar": 0.4,
+        "audioSpeed": 0.4,
+        "life": 6,
+        "lifeVar": 0.3,
+        "gravity": 0.05,
+        "drag": 0.2,
+        "curl": 0.25,
+        "curlScale": 1.2,
+        "punch": 0.15,
+        "burst": 0,
+        "look": 9,
+        "spritePlay": 2,
+        "size": 0.045,
+        "sizeVar": 0.4,
+        "sizeLife": 0,
+        "brightness": 1,
+        "fadeIn": 0.1,
+        "fadeOut": 0.15
+      }
+    },
+    {
+      "type": "particles",
+      "name": "Kick pop",
+      "add": 0,
+      "p": {
+        "count": 512,
+        "emitter": 0,
+        "esize": 0.4,
+        "dirMode": 1,
+        "spread": 1,
+        "speed": 1.1,
+        "speedVar": 0.5,
+        "life": 1.6,
+        "lifeVar": 0.3,
+        "gravity": 0.6,
+        "drag": 1.2,
+        "curl": 0,
+        "rate": 0,
+        "burst": 0.25,
+        "punch": 0,
+        "look": 9,
+        "spritePlay": 1,
+        "spriteLife": 1,
+        "spriteTint": 0.7,
+        "spriteTurn": 1,
+        "colorMode": 2,
+        "size": 0.03,
+        "sizeVar": 0.5,
+        "sizeLife": 0.5,
+        "brightness": 1.2,
+        "fadeIn": 0.02,
+        "fadeOut": 0.4
+      }
+    }
+  ],
+  "post": {
+    "p": {
+      "bloom": 0.5,
+      "vignette": 0.4,
+      "grain": 0.1
+    }
+  }
+}

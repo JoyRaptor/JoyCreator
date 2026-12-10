@@ -355,16 +355,16 @@ Waves 2 to 4 come the same way from the owner's later picks.
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| W1-P100a | Light mode tokens and setting: Studio palette set at start from a Dark set (today, unchanged) and a Light set, moon/sun/phone switch + Paper white/Warm off-white in Settings, light twin of the XML theme, contrast host tests | 8 | [P100](jobs/P100_light_mode.md) | worker |
-| W1-P100b | Light mode shared kit: sheets, dialogs, chips, toasts, white-frost drawers, hover labels, Joybot bubble | 5 | [P100](jobs/P100_light_mode.md) | worker |
-| W1-P100c | Light mode sweep: lobby, Library, Settings, Space, Joybot chat (before/after shots) | 5 | [P100](jobs/P100_light_mode.md) | worker |
-| W1-P100d | Light mode sweep: Studio (timeline, drawers, bars; the video picture never changes) | 8 | [P100](jobs/P100_light_mode.md) | worker |
-| W1-P100e | Light mode sweep: JoyBrush (canvas and paper never change; JoyBrush lane agrees first) | 8 | [P100](jobs/P100_light_mode.md) | worker |
-| W1-P100f | Light mode sweep: VisLab and TextLab (renders never change) | 5 | [P100](jobs/P100_light_mode.md) | worker |
-| W1-P100g | Light mode sweep: Avatar and SpriteLab (stage and cells never change) | 5 | [P100](jobs/P100_light_mode.md) | worker |
-| W1-P100h | Light mode sweep: Capture, Records/player, Recently deleted and the other inherited screens | 3 | [P100](jobs/P100_light_mode.md) | worker |
-| W1-P100i | Light mode logo: a solid two-colour logo for white (visual-assets lane) | 2 | [P100](jobs/P100_light_mode.md) | worker |
-| W1-P100j | Light mode guards: colour ratchet host check, emulator script shooting every room dark and light | 3 | [P100](jobs/P100_light_mode.md) | worker |
+| W1-P100a | (parked by owner 12-10: build last) Light mode tokens and setting: Studio palette set at start from a Dark set (today, unchanged) and a Light set, moon/sun/phone switch + Paper white/Warm off-white in Settings, light twin of the XML theme, contrast host tests | 8 | [P100](jobs/P100_light_mode.md) | worker |
+| W1-P100b | (parked: last) Light mode shared kit: sheets, dialogs, chips, toasts, white-frost drawers, hover labels, Joybot bubble | 5 | [P100](jobs/P100_light_mode.md) | worker |
+| W1-P100c | (parked: last) Light mode sweep: lobby, Library, Settings, Space, Joybot chat (before/after shots) | 5 | [P100](jobs/P100_light_mode.md) | worker |
+| W1-P100d | (parked: last) Light mode sweep: Studio (timeline, drawers, bars; the video picture never changes) | 8 | [P100](jobs/P100_light_mode.md) | worker |
+| W1-P100e | (parked: last) Light mode sweep: JoyBrush (canvas and paper never change; JoyBrush lane agrees first) | 8 | [P100](jobs/P100_light_mode.md) | worker |
+| W1-P100f | (parked: last) Light mode sweep: VisLab and TextLab (renders never change) | 5 | [P100](jobs/P100_light_mode.md) | worker |
+| W1-P100g | (parked: last) Light mode sweep: Avatar and SpriteLab (stage and cells never change) | 5 | [P100](jobs/P100_light_mode.md) | worker |
+| W1-P100h | (parked: last) Light mode sweep: Capture, Records/player, Recently deleted and the other inherited screens | 3 | [P100](jobs/P100_light_mode.md) | worker |
+| W1-P100i | (parked: last) Light mode logo: a solid two-colour logo for white (visual-assets lane) | 2 | [P100](jobs/P100_light_mode.md) | worker |
+| W1-P100j | (parked: last) Light mode guards: colour ratchet host check, emulator script shooting every room dark and light | 3 | [P100](jobs/P100_light_mode.md) | worker |
 | W1-P003 | Studio: Automatic lip sync. A character's mouth moves to a voice track by itself. Built 12-09 (lips chip on a character: finds its voice, lips from that sound, keeps following it), cloud-tested; Note 9 check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P003 | worker |
 | W1-P005 | Studio: Luma key. Cut out the bright or dark parts of a clip (like the green-screen tool, but by brightness). Built (Colour / Dark / Bright chips in the key tab, run-key.sh); Note 9 check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P005 | worker |
 | W1-P007 | Studio: Any knob follows any object. Built 12-09 (adjustment-layer and title/picture FX sliders bake an object's across/up/size/turn into keys), cloud-tested; Note 9 check owed. Clip FX, PiP and VisLab not yet. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P007 | worker |

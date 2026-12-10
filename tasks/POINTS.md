@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 599 points**
+**Total open: 619 points**
 
 | Wing | Points |
 |---|---|
@@ -26,15 +26,15 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | JoyBrush | 174 |
 | VisLab | 14 |
 | TextLab | 19 |
-| Avatar/puppets/SpriteLab | 45 |
-| Joybot | 58 |
+| Avatar/puppets/SpriteLab | 50 |
+| Joybot | 61 |
 | Lobby/first-run | 21 |
 | FadCam freedom | 47 |
-| Library/files/safety | 28 |
+| Library/files/safety | 27 |
 | App-wide UI | 48 |
 | Play build | 10 |
-| Wave 1 (owner picks, after the current list) | 87 |
-| **Total** | **623** |
+| Wave 1 (owner picks, after the current list) | 100 |
+| **Total** | **619** |
 
 **Owner (needs the owner): 78 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 525.
@@ -162,7 +162,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-j | JoyBrush text tool | 8 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | TX-n | Water look draws in 50 ms in the app on the Note 9 (33 ms target): T13 is ported; the soften step's drip/splash edge walk (12.95 ms) now runs once per column (215a5fbf2): Fold 31.3 ms a frame, same picture (queue 72). **12-10 Note 9 (74): 56.6 ms a frame (old path 59.4), same picture; drip+splash 6.89 -> 4.11 ms, but shade alone is 19.0 ms of 35 ms GPU.** **12-10 shade fix landed (444f7b763; queue 76): unused ice/vessel code left out, flat relief in its own pass: shade 18.84 -> 12.5 ms, all 5 looks' pictures identical.** Frame still 55-61 ms against 34 ms GPU: next, a fair A/B (cooldown, alternating, timer off for one pair), then the CPU/GPU turn-taking or sync stall | 2 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 
-## Avatar/puppets/SpriteLab (45)
+## Avatar/puppets/SpriteLab (50)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -191,7 +191,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AVA-q | Side-by-side pass still owed on Layers, arm and eye Set up, the chair/new-scene sheet (menu, export, Joybot sheet, meadow scene done 12-09: menu and Joybot sheet match); each gap becomes a row (queued as entry 141-ava-q-side-by-side 12-10: shots on one device plus a contact sheet; the owner judges) | 3 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-s | Export opens as a centred card; the pilot's is a bottom sheet with 'What goes' ticks for a scene (PILOT_13 vs 08-export; may be intended in the kit, decide) | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 
-## Joybot (58)
+## Joybot (61)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -267,7 +267,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-g | Dual-stream webcam file rolls over with the screen file: built 12-04 (9184f2980, run-dualstream 22/22 re-run 12-09); phone check with auto-split on a small size | 1 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Library/files/safety (28)
+## Library/files/safety (27)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -279,7 +279,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | PACK-a | Owner's first try of Joy packs | 1 | [PACK-1](jobs/PACK-1_joypacks.md) | owner |
 | HYG1 | Land or record obsolete the tuft-tuning files and staged TWEEN review files | 2 | [HYG-1](jobs/HYG-1_main_folder_rescue.md) | worker |
 | HYG3-a | Rule on the unlanded backup branches; remove landed branches and idle worktrees | 3 | [HYG-3](jobs/HYG-3_cleanup.md) | worker |
-| HYG5-a | Whole-product STATE pass against the code. **12-10 code pass done** (84 old yellow/red rows: 62 hold, 6 corrected; header dated). Left: a sweep for features built since 10-01 with no row, and the 16 rows code cannot settle (HYG-5 card) | 2 | [HYG-5](jobs/HYG-5_state_sync.md) | worker |
+| HYG5-a | Whole-product STATE pass against the code. **12-10:** code pass done (84 old yellow/red rows: 62 hold, 6 corrected), sweep of features since 10-01 done (5 rows added). Left: the 16 rows code cannot settle (HYG-5 card) need a phone look | 1 | [HYG-5](jobs/HYG-5_state_sync.md) | worker |
 | HYG5-b | Re-prove inherited "~" rows; fix stale rows. **12-10 desk pass done** (19 upgraded on code + tests, 3 corrected). Left: the 26 rows still marked "~" need a device look or a test each (listed in STATE with what is missing) | 1 | [HYG-5](jobs/HYG-5_state_sync.md) | worker |
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
@@ -319,7 +319,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (87)
+## Wave 1 (100)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -564,3 +564,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 HYG5-a code pass (front door + files): every yellow/red STATE row older than 10-27 checked against the code (62 hold, 6 corrected), header dated: -3
 - 2026-12-10 STU-TAB-PREVIEW proven on the tablet (queue 32: picture 618 px tall above the grab bar at 6/15/30 s, cover gone, no player errors): -1, row closed
 - 2026-12-10 STU-5e/STU-6a Note 9 timing numbers in (queues 30/31): rows rewritten with the numbers, points unchanged
+- 2026-12-10 HYG5-a sweep of features since 10-01 (front door + files): 5 STATE rows added (STU-1n Retry, pen buttons, Quick sketch, Select brush swap, Joybot chat kept): -1

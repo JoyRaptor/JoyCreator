@@ -12,5 +12,6 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 SEP=":"; case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) SEP=";"; GSON=$(cygpath -w "$GSON");; esac
 javac -nowarn -encoding UTF-8 -cp "$GSON" -d "$OUT" \
   studiokit/src/main/java/com/fadcam/joyfolder/*.java \
-  tools/jvm-harness/versions/VersionsTest.java || exit 1
-java -cp "$OUT${SEP}$GSON" com.fadcam.joyfolder.VersionsTest
+  tools/jvm-harness/versions/VersionsTest.java tools/jvm-harness/versions/PresetFilesTest.java || exit 1
+java -cp "$OUT${SEP}$GSON" com.fadcam.joyfolder.VersionsTest || exit 1
+java -cp "$OUT${SEP}$GSON" com.fadcam.joyfolder.PresetFilesTest

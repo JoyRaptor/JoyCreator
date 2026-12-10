@@ -394,19 +394,32 @@ public class AudioBusesTest {
         // Every export path, in the source: no voice chain after volume, the pre-volume step before it.
         check(!em.contains("AudioFxChainFactory.addTo("), "export: no path adds the voice chain on its own (after volume)");
         check(!em.contains("AudioFxChainFactory.addCardsTo("), "export: no path adds cards without the voice step");
+        // The clip-piece helper every spine piece shares (E5), run for real: voice, cards, volume, group gain.
+        Clip piece = new Clip((android.net.Uri) null, 10_000L);
+        piece.setVoiceFxEnabled(true);
+        piece.getOrCreateAudioFx().add(AudioFxTypes.ECHO);
+        piece.setVolumeLevel(0.5f);
+        List<AudioProcessor> pp = new ArrayList<>();
+        com.fadcam.ui.faditor.export.ClipPieceSound.addTo(pp, piece, 0L, false, SR, 0.25f);
+        check(pp.size() == 4 && pp.get(0) instanceof FxChain && pp.get(1) instanceof AudioFxCardChain
+                        && pp.get(2) instanceof VolumeAudioProcessor && pp.get(3) instanceof VolumeAudioProcessor,
+                "ClipPieceSound: voice, cards, volume, then the group gain (" + pp.size() + ")");
+        List<AudioProcessor> pp1 = new ArrayList<>();
+        com.fadcam.ui.faditor.export.ClipPieceSound.addTo(pp1, piece, 0L, false, SR);
+        check(pp1.size() == 3, "ClipPieceSound without a group adds no gain step");
         String spine = region(em, "private EditedMediaItem buildClipItem(");
-        check(before(spine, "AudioFxChainFactory.addPreVolumeTo(", "audioProcessors.add(volumeProcessor)"),
-                "export spine: voice + cards before volume");
+        check(spine.contains("ClipPieceSound.addTo(") && spine.contains("filmBusGain())"),
+                "export spine: the shared piece helper, with the film's group gain");
         String master = region(em, "private EditedMediaItem masterAudioItem(");
-        check(before(master, "AudioFxChainFactory.addPreVolumeTo(", "VolumeAudioProcessor vp = new VolumeAudioProcessor()"),
-                "export master items (audio-only file and stems): voice + cards before volume");
+        check(master.contains("ClipPieceSound.addTo(") && master.contains("filmBusGain())"),
+                "export master items (audio-only file and stems): the shared piece helper + group gain");
         String loop = region(em, "private EditedMediaItem buildLoopExtensionItem(");
         check(before(loop, "AudioFxChainFactory.addPreVolumeTo(", "vp.setVolume(vol)"),
                 "export loop repeats: voice + cards before volume");
         int ti = em.indexOf("Audio: mirror the outgoing clip's mute/volume.");
         String trans = ti < 0 ? "" : em.substring(ti, Math.min(em.length(), ti + 2500));
-        check(before(trans, "AudioFxChainFactory.addPreVolumeTo(", "VolumeAudioProcessor.forPiece("),
-                "export transition tail: voice + cards before volume");
+        check(trans.contains("ClipPieceSound.addTo(") && trans.contains("filmBusGain())"),
+                "export transition tail: the shared piece helper + group gain");
         String pip = region(em, "private List<EditedMediaItemSequence> buildOverlayAudioSequences(");
         check(before(pip, "AudioFxChainFactory.addPreVolumeTo(", "processors.add(vp)"),
                 "export PiP: voice + cards before volume");

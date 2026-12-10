@@ -790,6 +790,8 @@ class JoyBrushActivity : Activity() {
         initializeUnibrush()
         applyTool()
         brushImports.load()
+        // P036: papers from the person's folder and Joy packs join the Paper sheet after the shipped ones.
+        cc.joycreator.joybrush.android.library.SuppliesPapers.install(this, { canvas.documentPaper }) { p -> canvas.applyDocumentPaper(p) }
         restoreReference()
         // Four fingers tap: the chrome goes, the picture stays (JB-2.02's gesture, JB-2.01's one toggle).
         canvas.onToggleUi = { toggleChrome() }
@@ -2495,6 +2497,17 @@ class JoyBrushActivity : Activity() {
         override fun brushes(): List<BrushPreset> = tunedBrushes()
         override fun tools(): ToolMemory = tools
         override fun setTools(next: ToolMemory) { tools = next; applyTool() }
+        // P064: the brush maker tunes through the settings sheet's own saved positions and saves into Supplies/Brushes.
+        override fun tuningOf(id: String): Map<String, Float> = tuning[id] ?: emptyMap()
+        override fun setTuning(id: String, positions: Map<String, Float>) {
+            tuning = tuning + (id to positions)
+            applyTool()
+            prefs.edit().putString(PREF_TUNING, BrushTuning.encode(tuning)).apply()
+        }
+        override fun brushImages(p: BrushPreset): cc.joycreator.joybrush.core.brush.FrozenBrushPngs? =
+            brushImports.imagesFor(p) ?: super.brushImages(p)
+        override fun saveBrush(p: BrushPreset, images: cc.joycreator.joybrush.core.brush.FrozenBrushPngs?,
+                               done: (BrushPreset?, String?) -> Unit) = brushImports.save(p, images, done)
         override fun colourChanged() = refreshColour()
         override fun selectedBoardId(): String? = boardController?.selectedBoardId
         override fun drawingName(): String? = workingFile()?.let { f ->

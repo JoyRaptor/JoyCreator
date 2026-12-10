@@ -17,6 +17,7 @@ import com.fadcam.ui.faditor.Studio;
  * shown, joined by the mask's lines. Big handles always show; the small points show when placed by you, picked, or with Show all.
  * A point you placed is solid cyan; one that follows the mask is faint; one not on this drawing is grey; hidden ones are drawn
  * dashed by the stage. Drag a point to place it (yours, one undo step on lifting); with Add a point on, a tap adds one there.
+ * With a pose open each point sits where the pose puts it (at See it at) and a drag poses him; while testing nothing is drawn.
  */
 public final class FaceMaskLayer implements StageView.LandmarkLayer {
 
@@ -42,6 +43,15 @@ public final class FaceMaskLayer implements StageView.LandmarkLayer {
 
         /** A point of your own added at (x, y) in the head's own frame: one undo step. */
         void maskAddAt(double x, double y);
+
+        /** Test is on: the head turns with your face, so one drawing's mask is not drawn. */
+        boolean maskTesting();
+
+        /** A pose is open: its face points show, and a drag is the pose's move (the host turns the drop into it). */
+        boolean maskPosing();
+
+        /** The open pose's move of point i here, already times See it at (head frame), or null. */
+        double[] maskPoseOffset(int i);
     }
 
     static final int CYAN = Studio.ARMED, FAINT = (Studio.ARMED & 0x00FFFFFF) | 0x99000000, GREY = Studio.INK_FAINT;
@@ -95,8 +105,9 @@ public final class FaceMaskLayer implements StageView.LandmarkLayer {
         JSONObject set = set();
         JSONObject mk = set == null || set.optJSONObject("marks") == null ? null : set.optJSONObject("marks").optJSONObject("");
         double[] m = set == null ? null : host.matrix(set.optString("id"));
-        if (mk == null || m == null) return out;
+        if (mk == null || m == null || host.maskTesting()) return out;
         String a = host.maskAngle();
+        boolean posing = host.maskPosing();
         JSONArray pts = mk.optJSONArray("pts"), row = mk.optJSONObject("at") == null ? null : mk.optJSONObject("at").optJSONArray(a);
         for (int i = 0; i < pts.length(); i++) {
             JSONArray q = row == null ? null : row.optJSONArray(i);
@@ -104,7 +115,8 @@ public final class FaceMaskLayer implements StageView.LandmarkLayer {
             JSONObject p = pts.optJSONObject(i);
             boolean ours = MaskModel.ours(p), mine = !ours || MaskModel.isMine(set, a, i);
             String st = cc.joycreator.avatar.file.Marks.stateOf(q);
-            double[] at = ap(m, q.optDouble(0), q.optDouble(1));
+            double[] off = posing ? host.maskPoseOffset(i) : null;
+            double[] at = ap(m, q.optDouble(0) + (off == null ? 0 : off[0]), q.optDouble(1) + (off == null ? 0 : off[1]));
             StageView.Dot dot = new StageView.Dot();
             dot.x = (float) at[0];
             dot.y = (float) at[1];
@@ -112,7 +124,8 @@ public final class FaceMaskLayer implements StageView.LandmarkLayer {
             dot.small = !p.optBoolean("handle", false);
             dot.color = "off".equals(st) ? GREY : !ours ? GREY : mine ? CYAN : FAINT;
             dot.ring = host.maskSel() == i ? 16 : 0;
-            boolean shown = !ours || p.optBoolean("handle", false) || p.optBoolean("mask", false) || host.maskAll() || host.maskSel() == i || mine;
+            boolean shown = !ours || p.optBoolean("handle", false) || p.optBoolean("mask", false) || host.maskAll() || host.maskSel() == i || mine
+                    || (posing && p.optJSONArray("face") != null && p.optJSONArray("face").length() > 0);
             dot.tag = shown ? i : null;
             out.add(dot);
         }

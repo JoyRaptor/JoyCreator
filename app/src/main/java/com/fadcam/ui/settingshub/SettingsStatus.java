@@ -146,7 +146,8 @@ final class SettingsStatus {
         }
 
         String theme = p.sharedPreferences.getString(Constants.PREF_APP_THEME, Constants.DEFAULT_APP_THEME);
-        if (!TextUtils.isEmpty(theme)) out.put(SettingsKey.APPEARANCE, line(c.getString(R.string.settingshub_status_theme, theme)));
+        if (!TextUtils.isEmpty(theme)) out.put(SettingsKey.APPEARANCE, line(c.getString(R.string.settingshub_status_theme,
+                com.fadcam.ui.AppearanceSettingsFragment.themeLabel(c, theme))));
 
         out.put(SettingsKey.SECURITY, line(c.getString(p.isAppLockEnabled()
                 ? R.string.settingshub_status_tab_lock_on : R.string.settingshub_status_tab_lock_off)));

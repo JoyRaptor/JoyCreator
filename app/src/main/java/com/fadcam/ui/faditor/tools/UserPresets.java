@@ -34,6 +34,8 @@ public final class UserPresets {
                             @NonNull JsonObject settings) {
         SharedPreferences p = prefs(ctx);
         p.edit().putString(kind, PresetBlob.put(p.getString(kind, null), name, settings)).apply();
+        com.fadcam.joyfolder.PresetFiles.Kind k = com.fadcam.joyfolder.android.PresetMirror.userKind(kind);
+        if (k != null) com.fadcam.joyfolder.android.PresetMirror.saved(ctx, k, name, settings.toString());   // P084: its copy in the folder
     }
 
     @Nullable
@@ -44,5 +46,7 @@ public final class UserPresets {
     public static void delete(@NonNull Context ctx, @NonNull String kind, @NonNull String name) {
         SharedPreferences p = prefs(ctx);
         p.edit().putString(kind, PresetBlob.remove(p.getString(kind, null), name)).apply();
+        com.fadcam.joyfolder.PresetFiles.Kind k = com.fadcam.joyfolder.android.PresetMirror.userKind(kind);
+        if (k != null) com.fadcam.joyfolder.android.PresetMirror.deleted(ctx, k, name);   // P084
     }
 }

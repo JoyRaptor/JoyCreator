@@ -20,6 +20,7 @@ import com.fadcam.ui.lobby.SlantDrawable;
 import com.fadcam.ui.type.Type;
 
 import cc.joycreator.avatar.file.CharacterDoc;
+import cc.joycreator.avatar.scene.ScenePath;
 
 import org.json.JSONObject;
 
@@ -130,16 +131,31 @@ public final class MapHeader extends LinearLayout {
     private String lastInHand, lastPose;
     private Host lastHost;
 
+    /** A scene in hand with nothing taken on its stage (see {@link #scene(String, String, boolean, Runnable)}). */
+    public void scene(String name) {
+        scene(name, null, false, null);
+    }
+
     /**
      * A scene in hand (lane I, checklist item 39, PILOT_14): the head is the scene's own, not the character's: no body map, no path
-     * of parts, no Layers button, no card shortcuts; one violet tab with the director's chair and the scene's name (the pilot's
-     * scene tab, al-scene-room.js {@code stages.path}). Null puts the character's head back as it was.
+     * of parts, no Layers button, no card shortcuts. The path is {@link ScenePath}: the scene's violet tab with the director's chair
+     * and the scene's name (the pilot's scene tab, al-scene-room.js {@code stages.path}), and when something on the stage is taken
+     * its tab after it, where you are; the scene's tab then backs out ({@code putDown}: the thing is put down, the scene in hand).
+     * A null name puts the character's head back as it was.
      */
-    public void scene(String name) {
+    public void scene(String name, String itemName, boolean itemTaken, Runnable putDown) {
         boolean was = sceneName != null;
         if (name == null && !was) return;
-        if (name != null && was && name.equals(sceneName)) return;
+        Context c = getContext();
+        List<ScenePath.Tab> want = name == null ? null
+                : ScenePath.of(name, c.getString(R.string.avatar_path_scene_fallback), itemName, c.getString(R.string.avatar_path_item_fallback), itemTaken);
+        if (name != null && was && want.equals(sceneTabs)) {
+            scenePutDown = putDown;                                          // (the same tabs: only the way back may have changed)
+            return;
+        }
         sceneName = name;
+        sceneTabs = want;
+        scenePutDown = putDown;
         syncSceneTile();
         if (name == null) {
             map.setVisibility(railOnly ? GONE : VISIBLE);
@@ -151,18 +167,42 @@ public final class MapHeader extends LinearLayout {
         map.setVisibility(GONE);
         if (trailing != null) trailing.setVisibility(GONE);
         jumpScroll.setVisibility(GONE);
-        shownPath = new ArrayList<>();
+        List<String> ids = new ArrayList<>();
+        for (int i = 0; i < want.size(); i++) ids.add(want.get(i).chair ? "scene" : "item");
+        int slide = RoomMotion.firstNew(shownPath, ids);                     // the character's path slides the same way: only what changed comes in
+        shownPath = ids;
         tabs.removeAllViews();
-        LinearLayout tab = (LinearLayout) tab(null, name, true, 0, null, null);
-        ImageView chair = new ImageView(getContext());
-        chair.setImageResource(R.drawable.av_scene_chair);
-        chair.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        LayoutParams lp = new LayoutParams(px(20), px(20));
-        lp.rightMargin = px(6);
-        tab.addView(chair, 0, lp);
-        tabs.addView(tab);
-        RoomAnim.crumbIn(tab);
+        for (int i = 0; i < want.size(); i++) {
+            ScenePath.Tab t = want.get(i);
+            LinearLayout tab = (LinearLayout) tab(null, t.label, t.here, i, null, null);
+            if (t.chair) {
+                ImageView chair = new ImageView(c);
+                chair.setImageResource(R.drawable.av_scene_chair);
+                chair.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                LayoutParams lp = new LayoutParams(px(20), px(20));
+                lp.rightMargin = px(6);
+                tab.addView(chair, 0, lp);
+                if (t.tappable()) {                                          // taking the scene back in hand
+                    String hover = c.getString(R.string.avatar_hover_path_scene_back, t.label);
+                    TooltipCompat.setTooltipText(tab, hover);
+                    tab.setContentDescription(hover);
+                    final int at = i;
+                    tab.setOnClickListener(v -> {
+                        if (ScenePath.tap(sceneTabs, at) != ScenePath.Tap.PUT_DOWN) return;
+                        Runnable go = scenePutDown;
+                        if (go == null) return;
+                        for (int k = at + 1; k < tabs.getChildCount(); k++) RoomAnim.crumbOut(tabs.getChildAt(k), k == tabs.getChildCount() - 1 ? go : null);
+                    });
+                }
+            }
+            tabs.addView(tab);
+        }
+        for (int i = slide; i < tabs.getChildCount(); i++) RoomAnim.crumbIn(tabs.getChildAt(i));
+        tabsScroll.post(() -> tabsScroll.fullScroll(FOCUS_RIGHT));
     }
+
+    private List<ScenePath.Tab> sceneTabs;
+    private Runnable scenePutDown;
 
     /**
      * The scene's Scenes tile (left of the scene's tab and the four-way row, where the body map stands on a character) and the stage's

@@ -37,6 +37,17 @@ public class AppearanceSettingsFragment extends Fragment implements com.fadcam.u
 
     private SharedPreferencesManager sharedPreferencesManager;
 
+    /**
+     * A stored theme's name as the screens show it, in the app's language: the stored id is English and may be one
+     * of the retired themes, so it goes through {@link com.fadcam.ui.theme.ThemeChoices#migrate} first. Settings'
+     * Appearance line uses this too (UI1-g 12-10), so it can never name a theme the app no longer has.
+     */
+    public static String themeLabel(android.content.Context c, String saved) {
+        String id = com.fadcam.ui.theme.ThemeChoices.migrate(saved);
+        if (com.fadcam.ui.theme.ThemeChoices.DARK.equals(id)) return c.getString(R.string.theme_fadednight);
+        return c.getString(R.string.theme_joycreator);
+    }
+
     @Nullable
     @Override
     public View onCreateView(
@@ -79,13 +90,17 @@ public class AppearanceSettingsFragment extends Fragment implements com.fadcam.u
         View row = view.findViewById(R.id.row_theme);
         TextView value = view.findViewById(R.id.value_theme);
         if (row == null || value == null) return;
-        String currentTheme =
+        String currentTheme = com.fadcam.ui.theme.ThemeChoices.migrate(
             sharedPreferencesManager.sharedPreferences.getString(
                 Constants.PREF_APP_THEME,
                 Constants.DEFAULT_APP_THEME
-            );
-        value.setText(currentTheme);
+            ));
+        value.setText(themeLabel(currentTheme));
         row.setOnClickListener(v -> showThemePicker(value));
+    }
+
+    private String themeLabel(String id) {
+        return themeLabel(requireContext(), id);
     }
 
     private void showThemePicker(TextView value) {
@@ -117,7 +132,7 @@ public class AppearanceSettingsFragment extends Fragment implements com.fadcam.u
                                 )
                                 .apply();
                             // Update visible value text now
-                            value.setText(id);
+                            value.setText(themeLabel(id));
                             // Defer activity recreate until after sheet dismissal animation finishes to preserve
                             // correct checkmark animation & keep user on Appearance screen.
                             View root = getView();
@@ -143,103 +158,30 @@ public class AppearanceSettingsFragment extends Fragment implements com.fadcam.u
             );
         java.util.ArrayList<com.fadcam.ui.picker.OptionItem> items =
             new java.util.ArrayList<>();
-        // FIRST, because it is the product's own and the new default for fresh installs.
-        // Everything else stays: the theme machinery was already what JoyRaptor asked for —
-        // "central control so users can theme easily (like Obsidian)" — it simply had no
-        // entry that looked like Joy Creator. Nobody's existing choice is touched, which is
-        // why an install that already chose Crimson Bloom still opens in Crimson Bloom.
+        // P101 (owner ask): Joy Creator, the product's own and the default, plus ONE dark
+        // alternative. The seven other FadCam themes were cut; a saved one is moved to the
+        // nearest kept theme on the next start (ThemeChoices.migrate, MainActivity.applyTheme).
         items.add(
             new com.fadcam.ui.picker.OptionItem(
-                "Joy Creator",
+                com.fadcam.ui.theme.ThemeChoices.JOY,
                 getString(R.string.theme_joycreator),
-                null,
+                getString(R.string.theme_joycreator_sub),
                 ContextCompat.getColor(requireContext(), R.color.s_go)
             )
         );
         items.add(
             new com.fadcam.ui.picker.OptionItem(
-                "Crimson Bloom",
-                getString(R.string.theme_red),
-                null,
-                ContextCompat.getColor(
-                    requireContext(),
-                    R.color.red_theme_primary
-                )
-            )
-        );
-        items.add(
-            new com.fadcam.ui.picker.OptionItem(
-                "Midnight Dusk",
-                "Midnight Dusk",
-                null,
-                ContextCompat.getColor(requireContext(), R.color.gray)
-            )
-        );
-        items.add(
-            new com.fadcam.ui.picker.OptionItem(
-                "Faded Night",
-                "Faded Night",
-                null,
+                com.fadcam.ui.theme.ThemeChoices.DARK,
+                getString(R.string.theme_fadednight),
+                getString(R.string.theme_fadednight_sub),
                 ContextCompat.getColor(requireContext(), R.color.amoled_surface)
             )
         );
-        items.add(
-            new com.fadcam.ui.picker.OptionItem(
-                "Premium Gold",
-                getString(R.string.theme_gold),
-                null,
-                ContextCompat.getColor(
-                    requireContext(),
-                    R.color.gold_theme_primary
-                )
-            )
-        );
-        items.add(
-            new com.fadcam.ui.picker.OptionItem(
-                "Silent Forest",
-                getString(R.string.theme_silentforest),
-                null,
-                ContextCompat.getColor(
-                    requireContext(),
-                    R.color.silentforest_theme_primary
-                )
-            )
-        );
-        items.add(
-            new com.fadcam.ui.picker.OptionItem(
-                "Shadow Alloy",
-                getString(R.string.theme_shadowalloy),
-                null,
-                ContextCompat.getColor(
-                    requireContext(),
-                    R.color.shadowalloy_theme_primary
-                )
-            )
-        );
-        items.add(
-            new com.fadcam.ui.picker.OptionItem(
-                "Pookie Pink",
-                getString(R.string.theme_pookiepink),
-                null,
-                ContextCompat.getColor(
-                    requireContext(),
-                    R.color.pookiepink_theme_primary
-                )
-            )
-        );
-        items.add(
-            new com.fadcam.ui.picker.OptionItem(
-                "Snow Veil",
-                getString(R.string.theme_snowveil),
-                null,
-                Color.WHITE
-            )
-        );
-        String currentTheme =
+        String currentTheme = com.fadcam.ui.theme.ThemeChoices.migrate(
             sharedPreferencesManager.sharedPreferences.getString(
                 Constants.PREF_APP_THEME,
                 Constants.DEFAULT_APP_THEME
-            );
+            ));
         com.fadcam.ui.picker.PickerBottomSheetFragment sheet =
             com.fadcam.ui.picker.PickerBottomSheetFragment.newInstanceGradient(
                 getString(R.string.settings_option_theme),

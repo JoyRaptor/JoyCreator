@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avatar Studio: three decisions</title>
+<meta name="claude:search" content="Mix-and-match design page for three open Avatar Studio decisions: a blank start (AVA-i), pose keys beside takes and a library of saved looks (AVA-j), and how Export opens (AVA-s). True-size phone previews, per-part swaps, Copy picks.">
+<style>
+:root {
+  --ground:#050507; --panel:#111114; --raised:#1c1c22; --raised2:#26262e; --line:#2c2c35;
+  --ink:#e4e4e7; --dim:#a1a1aa; --faint:#71717a; --on:#22d3ee; --mag:#f43f8e; --onink:#050507;
+  color-scheme: dark;
+}
+* { box-sizing:border-box; }
+html,body { margin:0; background:var(--ground); color:var(--ink); font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+main { max-width:760px; margin:0 auto; padding:16px 12px 150px; }
+h1 { font-size:22px; margin:0 0 4px; }
+.lede { color:var(--dim); margin:0 0 14px; }
+section { border-top:1px solid var(--line); padding:18px 0 8px; }
+h2 { font-size:17px; margin:0; }
+h2 span { color:var(--faint); font:500 12px ui-monospace,Consolas,monospace; margin-left:6px; }
+.why { color:var(--dim); margin:4px 0 10px; font-size:13px; }
+.today { color:var(--faint); font-size:12px; margin:0 0 10px; }
+.today b { color:var(--dim); font-weight:600; }
+.stagefit { overflow:hidden; border-radius:22px; outline:1px solid var(--line); width:fit-content; max-width:100%; }
+.phone { width:412px; position:relative; overflow:hidden; background:#000; transform-origin:0 0; font-size:13px; }
+.row { margin:14px 0 4px; }
+.row h3 { font-size:13px; margin:0 0 2px; }
+.row p { margin:0 0 6px; color:var(--faint); font-size:12px; }
+.opts { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:8px; }
+.opt { all:unset; cursor:pointer; box-sizing:border-box; padding:9px 10px; border-radius:12px; background:var(--raised); border:1px solid transparent; display:grid; gap:3px; align-content:start; min-height:44px; }
+.opt[aria-pressed="true"] { border-color:var(--on); box-shadow:inset 0 0 0 1px var(--on); }
+.opt:focus-visible,#copy:focus-visible,.mini:focus-visible { outline:2px solid var(--on); outline-offset:2px; }
+.opt .n { display:flex; gap:6px; align-items:center; flex-wrap:wrap; font-weight:600; font-size:13px; }
+.opt .k { font:500 10px ui-monospace,Consolas,monospace; padding:1px 7px; border-radius:99px; background:var(--raised2); color:var(--dim); }
+.opt[aria-pressed="true"] .k { background:var(--on); color:var(--onink); }
+.opt .d { color:var(--dim); font-size:12px; }
+.opt .add { color:var(--faint); font-size:11px; }
+.opt .add b { color:var(--dim); font-weight:600; }
+.lead { font:600 10px ui-monospace,Consolas,monospace; padding:1px 7px; border-radius:99px; border:1px solid var(--mag); color:var(--mag); }
+.pickwhy { font-size:12px; color:var(--dim); margin:6px 0 0; }
+.pickwhy b { color:var(--mag); font-weight:600; }
+.dirs { display:flex; gap:6px; flex-wrap:wrap; margin:0 0 10px; align-items:center; }
+.dirs span { color:var(--faint); font-size:12px; }
+.mini { all:unset; cursor:pointer; font-size:12px; padding:7px 12px; border-radius:99px; background:var(--raised); color:var(--dim); min-height:32px; }
+.foot { position:fixed; left:0; right:0; bottom:0; background:var(--panel); border-top:1px solid var(--line); padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px)); z-index:9; }
+.foot .in { max-width:760px; margin:0 auto; display:grid; gap:8px; }
+textarea { width:100%; background:var(--raised); color:var(--ink); border:1px solid var(--line); border-radius:10px; font:12px/1.4 ui-monospace,Consolas,monospace; padding:8px; resize:none; height:56px; }
+.btns { display:flex; gap:8px; flex-wrap:wrap; }
+#copy { all:unset; cursor:pointer; font-weight:600; font-size:13px; padding:10px 18px; border-radius:99px; background:var(--on); color:var(--onink); min-height:40px; }
+.btns .mini { background:var(--raised2); }
+/* preview parts, 1 css px = 1 dp */
+.frost { background:rgba(17,17,20,.55); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); border:1px solid rgba(255,255,255,.08); }
+.top { height:48px; display:flex; align-items:center; gap:10px; padding:0 14px; color:var(--ink); font-weight:600; }
+.pill { border-radius:99px; padding:0 16px; display:inline-flex; align-items:center; justify-content:center; min-height:40px; font-weight:600; }
+.cy { background:var(--on); color:var(--onink); }
+.gr { background:var(--raised2); color:var(--ink); }
+.mg { background:var(--mag); color:#fff; }
+.ol { border:1.5px solid var(--on); color:var(--on); }
+.card { border-radius:16px; padding:12px; }
+.fig { width:64px; height:84px; border-radius:30px 30px 14px 14px; background:linear-gradient(#3f3f46,#27272a); position:relative; flex:none; }
+.fig::before { content:""; position:absolute; left:16px; top:14px; width:32px; height:32px; border-radius:50%; background:#52525b; }
+.sm { color:var(--dim); font-size:12px; }
+.joy { width:34px; height:34px; border-radius:50%; background:#7c3aed; flex:none; display:inline-block; }
+.bub { background:rgba(124,58,237,.22); border:1px solid rgba(124,58,237,.5); border-radius:14px; padding:9px 12px; color:var(--ink); }
+.chip { display:inline-flex; align-items:center; gap:5px; min-height:34px; padding:0 13px; border-radius:99px; background:var(--raised2); color:var(--ink); font-size:12px; }
+.chip.on { background:var(--on); color:var(--onink); font-weight:600; }
+.tick { display:flex; align-items:center; gap:10px; min-height:40px; }
+.box { width:20px; height:20px; border-radius:5px; border:1.5px solid var(--faint); flex:none; display:grid; place-items:center; font-size:14px; line-height:1; }
+.box.on { background:var(--on); border-color:var(--on); color:var(--onink); font-weight:800; }
+.sw { display:flex; background:var(--raised); border-radius:99px; padding:3px; }
+.sw span { flex:1; text-align:center; padding:8px 4px; border-radius:99px; font-size:12px; color:var(--dim); }
+.sw span.on { background:var(--on); color:var(--onink); font-weight:600; }
+.thumb { width:96px; height:124px; border-radius:12px; background:linear-gradient(160deg,#3f3f46,#18181b); flex:none; display:flex; flex-direction:column; justify-content:flex-end; padding:8px; font-size:12px; border:1px solid rgba(255,255,255,.08); }
+.thumb.new { border:1.5px dashed var(--on); color:var(--on); align-items:center; justify-content:center; text-align:center; background:rgba(34,211,238,.06); }
+.lbl { font:600 11px ui-monospace,Consolas,monospace; color:var(--faint); padding:8px 14px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Avatar Studio: three decisions</h1>
+  <p class="lede">Three open rows, one page. In each part, tap the choice you like; the phone picture changes at once. Pictures are phone size (about 412 wide, sizes as drawn). Then press Copy picks and paste the line back to the lead. The lead's pick is marked on every choice, so you can also press "Use the lead's picks" and change only what you disagree with.</p>
+
+  <section id="s-i">
+    <h2>A blank start <span>AVA-i</span></h2>
+    <p class="why">Someone opens Avatar Studio with no art at all. What do they see first, and who walks them through?</p>
+    <p class="today"><b>Today:</b> the Avatar door in the Library opens Topps ready to play. "Create new avatar" is inside the room's menu: a blank page, or one of four doors (Joy Brush, PSD, pictures). Joybot has tips, but nothing leads a person with no art from empty to a moving character.</p>
+    <div class="dirs" id="dirs-i"></div>
+    <div id="pv-i"></div>
+    <div id="rows-i"></div>
+  </section>
+
+  <section id="s-j">
+    <h2>Pose keys and saved looks <span>AVA-j</span></h2>
+    <p class="why">Two separate asks that live in the same Perform panel. Pick one choice for each, or "Leave out" for either.</p>
+    <p class="today"><b>Today:</b> Perform records a take (your face and body moving the character). Stances (set poses) exist on the Arrange side but cannot be dropped into a take. There is no place to save "this whole outfit and face" and bring it back later or on another character.</p>
+    <div class="dirs" id="dirs-j"></div>
+    <div id="pv-j"></div>
+    <div id="rows-j"></div>
+  </section>
+
+  <section id="s-s">
+    <h2>How Export opens <span>AVA-s</span></h2>
+    <p class="why">The same Export (Joy Creator file / One frame / Video, with "What goes" ticks for a scene) in two possible shapes.</p>
+    <p class="today"><b>Today:</b> Export opens as a centred glass card with the three-way switch, the ticks (each character, The set), a go button and Send to Studio. The pilot opens the same thing as a sheet rising from the bottom.</p>
+    <div class="dirs" id="dirs-s"></div>
+    <div id="pv-s"></div>
+    <div id="rows-s"></div>
+  </section>
+</main>
+
+<div class="foot"><div class="in">
+  <textarea id="picks" readonly aria-label="Your picks, one line"></textarea>
+  <div class="btns"><button id="copy" type="button">Copy picks</button><button class="mini" id="lead" type="button">Use the lead's picks</button><button class="mini" id="leadline" type="button">Show lead's line</button></div>
+</div></div>
+
+<script>
+/* ============ the options ============ */
+/* each part: key, title, question, options {id, name, d (what it is), add (what it adds today), lead, why} */
+var SECTIONS = {
+  i: { ava:'AVA-i', parts: [
+    { key:'door', title:'First-run door', q:'The first thing a new person sees.', opts:[
+      { id:'A', name:'Three big doors', d:'Draw it in Joy Brush, Bring pictures or a PSD, or Play with Topps. Equal weight, plain words.', add:'<b>Adds:</b> one new first-run screen. The three doors already work.' },
+      { id:'B', name:'One big Start', d:'A single "Start a blank page" card. Small links under it for pictures, PSD, Joy Brush and Topps.', add:'<b>Adds:</b> one new screen; the quickest path in.', lead:true, why:'One obvious thing to press; the other doors stay close for people who have art.' },
+      { id:'C', name:'Topps first', d:'Topps fills the screen with "Play Topps". A second card says "Make your own".', add:'<b>Adds:</b> nothing new to build for Topps; he already opens today.' }
+    ]},
+    { key:'path', title:'Guided path for no art', q:'What happens after Start, for someone who cannot draw.', opts:[
+      { id:'A', name:'Just Joybot tips', d:'The blank page opens as today. Joybot offers a tip bubble: "Add pictures, or try a ready-made body".', add:'<b>Adds:</b> a few tip lines only. Smallest change.' },
+      { id:'B', name:'Joybot walks you', d:'Joybot asks one question at a time: pick a ready-made body, pick a face, pick colours. You can stop after any step and you have a character that moves.', add:'<b>Adds:</b> ready-made bodies and faces (a small starter set) plus the walk-through. Biggest build.', lead:true, why:'It is the only choice that turns "I have no art" into a moving character in a few taps.' },
+      { id:'C', name:'Checklist strip', d:'A thin strip across the top: 1 Body, 2 Face, 3 Move. Each step ticks when done. No assistant talking.', add:'<b>Adds:</b> the strip and the same starter set. Quieter than B.' }
+    ]}
+  ]},
+  j: { ava:'AVA-j', parts: [
+    { key:'keys', title:'Pose keys beside takes', q:'Dropping a set pose into a performed take.', opts:[
+      { id:'A', name:'Diamonds on the take line', d:'A thin line under each take. Tap it to drop a diamond; the pose holds there, then your performance carries on.', add:'<b>Adds:</b> a timeline line per take.' },
+      { id:'B', name:'Pose chips beside Record', d:'A row of your poses (Wave, Shrug, Smile) next to the Record button. Tap one while recording to hit that pose.', add:'<b>Adds:</b> one chip row. Works with one hand while performing.', lead:true, why:'Big thumb targets and it works live; a timeline line is fiddly on a phone.' },
+      { id:'C', name:'Add after recording', d:'Play the take back, pause, press "Pose here". Nothing on screen while recording.', add:'<b>Adds:</b> one button on playback.' },
+      { id:'N', name:'Leave out', d:'Not now. Stances stay on the Arrange side only.', add:'<b>Adds:</b> nothing.' }
+    ]},
+    { key:'looks', title:'A library of saved looks', q:'Save the character as it is now (parts, colours, face) and bring it back.', opts:[
+      { id:'A', name:'Shelf in the menu', d:'Cards 96 by 124, like the menu\'s others, with a "Save this look" card first. Tap a card to wear it.', add:'<b>Adds:</b> a shelf and a save card.', lead:true, why:'It matches the shelf of characters he already knows; one place to look.' },
+      { id:'B', name:'Chips inside Perform', d:'A row of look chips in the Perform panel (Day, Night, Party, + Save). Switch looks without leaving the stage.', add:'<b>Adds:</b> a chip row; saves are named at the moment.' },
+      { id:'C', name:'Shared across characters', d:'One shelf in the Joy Creator Library. Looks made on one character can be tried on another, where the parts match.', add:'<b>Adds:</b> a Library shelf and part-matching. Largest.' },
+      { id:'N', name:'Leave out', d:'Not now.', add:'<b>Adds:</b> nothing.' }
+    ]}
+  ]},
+  s: { ava:'AVA-s', parts: [
+    { key:'shape', title:'Where Export appears', q:'Which shape opens when you press Export.', opts:[
+      { id:'card', name:'Centred card', d:'A glass card in the middle with an X. What the phone does today.', add:'<b>Adds:</b> nothing. It is built and proved.' },
+      { id:'sheet', name:'Bottom sheet', d:'Rises from the bottom like the pilot, with a grab handle. Your thumb is already down there.', add:'<b>Adds:</b> the sheet shape on the same contents.', lead:true, why:'One-handed, the go button lands under the thumb; the card puts it mid-screen.' },
+      { id:'both', name:'Sheet upright, card sideways', d:'Bottom sheet on a phone held upright; centred card on a phone held sideways or a tablet.', add:'<b>Adds:</b> both shapes, switched by how you hold it.' }
+    ]},
+    { key:'ticks', title:'The "What goes" ticks', q:'How you say which characters and the set are left in.', opts:[
+      { id:'box', name:'Tick boxes', d:'A list with a tick box each (Topps, The set). On or off, so a tick box.', add:'<b>Adds:</b> nothing; as today.', lead:true, why:'It is on or off, and you ruled ticks for on/off.' },
+      { id:'chip', name:'Lit chips', d:'Each item a chip; lit cyan means included.', add:'<b>Adds:</b> chips in the sheet; the same meaning.' }
+    ]}
+  ]}
+};
+/* named directions set several parts at once */
+var DIRS = {
+  i: [ {n:'A. Simple and fast', set:{door:'B', path:'A'}}, {n:'B. Guided', set:{door:'B', path:'B'}}, {n:'C. Quiet checklist', set:{door:'A', path:'C'}} ],
+  j: [ {n:'A. Live and light', set:{keys:'B', looks:'A'}}, {n:'B. Everything on the stage', set:{keys:'B', looks:'B'}}, {n:'C. Big library', set:{keys:'A', looks:'C'}} ],
+  s: [ {n:'A. Keep the card', set:{shape:'card', ticks:'box'}}, {n:'B. Pilot sheet', set:{shape:'sheet', ticks:'box'}}, {n:'C. Both shapes', set:{shape:'both', ticks:'chip'}} ]
+};
+var LEAD = { i:{door:'B', path:'B'}, j:{keys:'B', looks:'A'}, s:{shape:'sheet', ticks:'box'} };
+var PICK = { i:{door:'B', path:'B'}, j:{keys:'B', looks:'A'}, s:{shape:'sheet', ticks:'box'} };
+/* start from the lead's picks so every part is always chosen */
+
+/* ============ previews (1 css px = 1 dp) ============ */
+function bar(t) { return '<div class="top"><span style="font-size:20px">&#9776;</span><span>' + t + '</span></div>'; }
+function stageBg(h) { return 'background:radial-gradient(120% 80% at 50% 0%,#17171d,#050507);height:' + h + 'px'; }
+
+function pvI(p) {
+  var door, path;
+  if (p.door === 'A') door =
+    '<div style="padding:8px 14px 0"><div style="font-size:18px;font-weight:700;margin:6px 0 10px">Make an avatar</div>' +
+    ['Draw it in Joy Brush','Bring pictures or a PSD','Play with Topps'].map(function (t, i) {
+      return '<div class="frost card" style="margin-bottom:8px;display:flex;align-items:center;gap:12px;min-height:64px"><span class="fig" style="width:34px;height:44px;border-radius:16px 16px 8px 8px"></span><b style="flex:1">' + t + '</b><span style="color:var(--on)">&rsaquo;</span></div>'; }).join('') + '</div>';
+  else if (p.door === 'B') door =
+    '<div style="padding:8px 14px 0"><div style="font-size:18px;font-weight:700;margin:6px 0 10px">Make an avatar</div>' +
+    '<div class="frost card" style="border-color:var(--on);height:130px;display:grid;place-items:center;text-align:center"><div><div style="font-size:40px;color:var(--on);line-height:1">+</div><b style="font-size:16px">Start a blank page</b><div class="sm">No art needed</div></div></div>' +
+    '<div style="display:flex;gap:8px;margin-top:10px"><span class="chip">Pictures</span><span class="chip">PSD</span><span class="chip">Joy Brush</span></div>' +
+    '<div class="sm" style="margin-top:12px">Or just play: <b style="color:var(--on)">meet Topps</b></div></div>';
+  else door =
+    '<div style="padding:8px 14px 0"><div class="frost card" style="height:150px;display:flex;align-items:center;gap:14px"><span class="fig" style="width:84px;height:110px"></span><div><b style="font-size:16px">Topps</b><div class="sm" style="margin:2px 0 10px">Ready to play</div><span class="pill cy">Play Topps</span></div></div>' +
+    '<div class="frost card" style="margin-top:10px;display:flex;align-items:center;gap:12px;min-height:64px"><b style="flex:1">Make your own</b><span style="color:var(--mag)">&rsaquo;</span></div></div>';
+  if (p.path === 'A') path =
+    '<div style="' + stageBg(190) + ';position:relative"><div style="position:absolute;left:0;right:0;top:46px;text-align:center" class="sm">A blank page</div>' +
+    '<div style="position:absolute;left:12px;right:12px;bottom:12px;display:flex;gap:8px;align-items:center"><span class="joy"></span><div class="bub sm" style="color:var(--ink)">Add pictures, or try a ready-made body.</div></div></div>';
+  else if (p.path === 'B') path =
+    '<div style="' + stageBg(190) + ';padding:12px 14px"><div style="display:flex;gap:8px;align-items:center"><span class="joy"></span><div class="bub" style="flex:1"><b>Step 1 of 3.</b> Pick a body.</div></div>' +
+    '<div style="display:flex;gap:8px;margin-top:10px"><div class="thumb" style="width:92px;height:96px;border-color:var(--on)"></div><div class="thumb" style="width:92px;height:96px"></div><div class="thumb" style="width:92px;height:96px"></div><span class="sm" style="align-self:center">Skip</span></div></div>';
+  else path =
+    '<div style="' + stageBg(190) + '"><div style="display:flex;gap:6px;padding:10px 14px"><span class="chip on">&#10003; 1 Body</span><span class="chip" style="border:1px solid var(--on)">2 Face</span><span class="chip">3 Move</span></div><div class="sm" style="text-align:center;margin-top:36px">Pick a face to go on</div></div>';
+  return '<div class="lbl">FIRST SCREEN</div><div style="' + stageBg(300) + '">' + bar('Avatar Studio') + door + '</div>' +
+         '<div class="lbl">AFTER START</div>' + path;
+}
+
+function pvJ(p) {
+  var take = '<div class="frost card" style="margin:0 14px"><div style="display:flex;justify-content:space-between;align-items:center"><b>Take 1</b><span class="sm">0:12</span></div>';
+  if (p.keys === 'A') take += '<div style="position:relative;height:26px;margin-top:10px"><div style="position:absolute;left:0;right:0;top:12px;height:2px;background:var(--line)"></div>' +
+    [18, 46, 80].map(function (x) { return '<span style="position:absolute;left:' + x + '%;top:5px;width:14px;height:14px;background:var(--on);transform:rotate(45deg)"></span>'; }).join('') + '</div>';
+  take += '</div>';
+  var rec = '<div style="display:flex;gap:8px;align-items:center;padding:10px 14px"><span class="pill mg" style="min-width:104px">&#9679; Record</span>';
+  if (p.keys === 'B') rec += '<span class="chip">Wave</span><span class="chip">Shrug</span><span class="chip on">Smile</span>';
+  else if (p.keys === 'C') rec += '<span class="sm">Pose keys are added on playback</span>';
+  rec += '</div>';
+  var play = (p.keys === 'C') ? '<div style="padding:0 14px 8px;display:flex;gap:8px"><span class="chip">&#9654; Play</span><span class="chip on">&#9670; Pose here</span></div>' : '';
+  var looks = '';
+  if (p.looks === 'B') looks = '<div style="padding:4px 14px 10px"><div class="sm" style="margin-bottom:4px">Looks</div><div style="display:flex;gap:8px;flex-wrap:wrap"><span class="chip on">Day</span><span class="chip">Night</span><span class="chip">Party</span><span class="chip" style="border:1px dashed var(--on);color:var(--on);background:none">+ Save</span></div></div>';
+  var stage = '<div style="' + stageBg(190) + ';display:grid;place-items:center"><span class="fig" style="width:84px;height:110px"></span></div>';
+  var main = '<div class="lbl">PERFORM</div>' + bar('Perform') + stage + '<div style="margin-top:10px">' + take + rec + play + looks + '</div>';
+  if (p.looks === 'A') main += '<div class="lbl">MENU: LOOKS SHELF</div><div style="display:flex;gap:10px;padding:8px 14px 14px;overflow:hidden"><div class="thumb new">Save this look</div><div class="thumb"><b>Day</b></div><div class="thumb"><b>Night</b></div><div class="thumb"><b>Party</b></div></div>';
+  if (p.looks === 'C') main += '<div class="lbl">LIBRARY: LOOKS FOR EVERY CHARACTER</div><div style="padding:8px 14px 14px"><div class="sm" style="margin-bottom:6px">Topps</div><div style="display:flex;gap:10px;overflow:hidden"><div class="thumb"><b>Day</b></div><div class="thumb"><b>Night</b></div><div class="thumb new">Try on another</div></div><div class="sm" style="margin:10px 0 6px">Lulu</div><div style="display:flex;gap:10px"><div class="thumb"><b>Party</b></div><div class="thumb new" style="border-style:solid">Try Day from Topps</div></div></div>';
+  if (p.keys === 'N' && p.looks === 'N') main += '<div class="sm" style="padding:12px 14px">Nothing new in Perform.</div>';
+  return main;
+}
+
+function pvS(p) {
+  var ticksOpts = [['Topps', 1], ['The set', 1], ['Lulu', 0]];
+  var ticks = '<div style="margin:8px 0 4px;font-weight:600">What goes</div>' + (p.ticks === 'box'
+    ? ticksOpts.map(function (t) { return '<div class="tick"><span class="box' + (t[1] ? ' on' : '') + '">' + (t[1] ? '&#10003;' : '') + '</span>' + t[0] + '</div>'; }).join('')
+    : '<div style="display:flex;gap:8px;flex-wrap:wrap;padding:4px 0 8px">' + ticksOpts.map(function (t) { return '<span class="chip' + (t[1] ? ' on' : '') + '">' + t[0] + '</span>'; }).join('') + '</div>');
+  function body(sheet) {
+    return (sheet ? '<div style="width:40px;height:4px;border-radius:2px;background:var(--faint);margin:0 auto 8px"></div>' : '') +
+      '<div style="display:flex;align-items:center"><b style="font-size:16px;flex:1">Export</b><span style="font-size:18px;color:var(--dim)">&times;</span></div>' +
+      '<div class="sw" style="margin:10px 0"><span class="on">Joy Creator file</span><span>One frame</span><span>Video</span></div>' + ticks +
+      '<div style="display:flex;gap:8px;margin-top:10px"><span class="pill cy" style="flex:1">Export file</span><span class="pill gr">Send to Studio</span></div>';
+  }
+  function frame(sheet, cap) {
+    var sc = '<div style="height:' + (sheet ? 560 : 500) + 'px;position:relative;background:radial-gradient(120% 60% at 50% 0%,#17171d,#050507)">' +
+      '<div style="position:absolute;inset:0;background:rgba(0,0,0,.45)"></div>' + bar('Meadow scene') +
+      '<div class="fig" style="position:absolute;left:174px;top:90px;width:64px;height:84px"></div>';
+    if (sheet) sc += '<div class="frost" style="position:absolute;left:0;right:0;bottom:0;border-radius:22px 22px 0 0;padding:10px 20px 20px">' + body(true) + '</div>';
+    else sc += '<div class="frost" style="position:absolute;left:20px;right:20px;top:120px;border-radius:22px;padding:16px 18px 18px">' + body(false) + '</div>';
+    return '<div class="lbl">' + cap + '</div>' + sc + '</div>';
+  }
+  if (p.shape === 'card') return frame(false, 'PHONE UPRIGHT: CENTRED CARD');
+  if (p.shape === 'sheet') return frame(true, 'PHONE UPRIGHT: BOTTOM SHEET');
+  return frame(true, 'PHONE UPRIGHT: BOTTOM SHEET') + '<div class="lbl" style="padding-top:12px">PHONE SIDEWAYS OR TABLET: the centred card above is used instead.</div>' + frame(false, 'SIDEWAYS: CENTRED CARD');
+}
+var PV = { i: pvI, j: pvJ, s: pvS };
+
+/* ============ page logic ============ */
+function render(id) {
+  var S = SECTIONS[id], box = document.getElementById('rows-' + id), pv = document.getElementById('pv-' + id);
+  var dirs = document.getElementById('dirs-' + id);
+  dirs.innerHTML = '<span>Whole direction:</span>';
+  DIRS[id].forEach(function (d) {
+    var b = document.createElement('button'); b.className = 'mini'; b.type = 'button'; b.textContent = d.n;
+    b.onclick = function () { for (var k in d.set) PICK[id][k] = d.set[k]; renderAll(); };
+    dirs.appendChild(b);
+  });
+  var lb = document.createElement('button'); lb.className = 'mini'; lb.type = 'button'; lb.textContent = "Lead's pick";
+  lb.onclick = function () { for (var k in LEAD[id]) PICK[id][k] = LEAD[id][k]; renderAll(); }; dirs.appendChild(lb);
+
+  box.innerHTML = '';
+  S.parts.forEach(function (part) {
+    var row = document.createElement('div'); row.className = 'row';
+    row.innerHTML = '<h3>' + part.title + '</h3><p>' + part.q + '</p>';
+    var g = document.createElement('div'); g.className = 'opts';
+    var leadOpt = null;
+    part.opts.forEach(function (o) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'opt';
+      b.setAttribute('aria-pressed', PICK[id][part.key] === o.id ? 'true' : 'false');
+      b.innerHTML = '<span class="n"><span class="k">' + (o.id.length === 1 ? o.id : '') + '</span>' + o.name + (o.lead ? '<span class="lead">Lead\'s pick</span>' : '') + '</span><span class="d">' + o.d + '</span><span class="add">' + o.add + '</span>';
+      b.onclick = function () { PICK[id][part.key] = o.id; renderAll(); };
+      g.appendChild(b); if (o.lead) leadOpt = o;
+    });
+    row.appendChild(g);
+    if (leadOpt) { var w = document.createElement('p'); w.className = 'pickwhy'; w.innerHTML = '<b>Lead\'s pick: ' + leadOpt.name + '.</b> ' + leadOpt.why; row.appendChild(w); }
+    box.appendChild(row);
+  });
+  pv.innerHTML = '<div class="stagefit"><div class="phone" id="ph-' + id + '">' + PV[id](PICK[id]) + '</div></div>';
+  fit();
+}
+function fit() {
+  var w = Math.min(412, document.documentElement.clientWidth - 24), z = w / 412;
+  ['i', 'j', 's'].forEach(function (id) {
+    var ph = document.getElementById('ph-' + id); if (!ph) return;
+    ph.style.zoom = z; /* only shrinks on a narrow screen */
+  });
+}
+function nameOf(id, key, val) {
+  var part = SECTIONS[id].parts.filter(function (p) { return p.key === key; })[0];
+  return part.opts.filter(function (o) { return o.id === val; })[0].name;
+}
+function lineFor(src) {
+  var p = src;
+  function dirLetter(id) {
+    var ds = DIRS[id];
+    for (var i = 0; i < ds.length; i++) {
+      var ok = true; for (var k in ds[i].set) if (ds[i].set[k] !== p[id][k]) ok = false;
+      if (ok) return ds[i].n.charAt(0);
+    }
+    return null;
+  }
+  var a = dirLetter('i') || ('door ' + p.i.door + ' + path ' + p.i.path);
+  var b = dirLetter('j') || ('keys ' + p.j.keys + ' + looks ' + p.j.looks);
+  var s = nameOf('s', 'shape', p.s.shape).toLowerCase() + ', ticks as ' + nameOf('s', 'ticks', p.s.ticks).toLowerCase();
+  var dj = dirLetter('j');
+  var jtxt = 'keys ' + (p.j.keys === 'N' ? 'none' : p.j.keys) + ' + looks ' + (p.j.looks === 'N' ? 'none' : p.j.looks);
+  return 'AVA-i: ' + (dirLetter('i') ? dirLetter('i') + ' (door ' + p.i.door + ' + path ' + p.i.path + ')' : 'door ' + p.i.door + ' + path ' + p.i.path) +
+    ', AVA-j: ' + (dj ? dj + ' (' + jtxt + ')' : jtxt) + ', AVA-s: ' + s;
+}
+function showLine() { document.getElementById('picks').value = lineFor(PICK); }
+function renderAll() { ['i', 'j', 's'].forEach(render); showLine(); }
+window.addEventListener('resize', fit);
+renderAll();
+
+document.getElementById('lead').onclick = function () { for (var id in LEAD) for (var k in LEAD[id]) PICK[id][k] = LEAD[id][k]; renderAll(); };
+document.getElementById('leadline').onclick = function () { document.getElementById('picks').value = "Lead's picks: " + lineFor(LEAD); };
+document.getElementById('copy').addEventListener('click', function () {
+  var ta = document.getElementById('picks'), btn = this;
+  showLine();
+  function done(t) { btn.textContent = t; setTimeout(function () { btn.textContent = 'Copy picks'; }, 1600); }
+  function fallback() {
+    ta.focus(); ta.select();
+    var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    done(ok ? 'Copied' : 'Selected: copy it');
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(function () { done('Copied'); }, fallback);
+  else fallback();
+});
+</script>
+</body>
+</html>

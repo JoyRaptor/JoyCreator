@@ -197,7 +197,8 @@ class GrainTextures(
         }
 
         /** The catalogue determines surface membership; arbitrary filename prefixes mean nothing. */
-        internal fun folderFor(name: String): String = if (name in surfaceFiles) "paper" else "grain"
+        internal fun folderFor(name: String): String =
+            if (name in surfaceFiles || cc.joycreator.joybrush.androidkit.io.PaperExtras.isPicture(name)) "paper" else "grain"
 
         /**
          * A surface whose file holds only its height (2026-10-06 photo papers) is packed here, once, at load — the same
@@ -205,7 +206,7 @@ class GrainTextures(
          * passes through unchanged.
          */
         fun expandSurface(file: String, rgba: ByteArray, w: Int, h: Int): ByteArray {
-            val entry = surfaceEntries[file] ?: return rgba
+            val entry = surfaceEntries[file] ?: cc.joycreator.joybrush.androidkit.io.PaperExtras.surfaceFor(file) ?: return rgba
             return cc.joycreator.joybrush.core.paper.SurfaceMaps.expand(entry, rgba, w, h)
         }
 
@@ -221,16 +222,20 @@ class GrainTextures(
         }
         /** Reads grain or surface PNGs from their packaged resource folder. The name is a plain file name (GrainMath.assetNameFor). */
         fun loadPackagedBitmap(folder: String, name: String): Bitmap? {
-            val stream = GrainTextures::class.java.getResourceAsStream("/joybrush/assets/$folder/$name") ?: return null
-            return stream.use {
-                val o = BitmapFactory.Options().apply {
-                    inScaled = false
-                    // Surface alpha is height² data: never multiply the slopes/height by it.
-                    inPremultiplied = false
-                    inPreferredConfig = Bitmap.Config.ARGB_8888
-                }
-                BitmapFactory.decodeStream(it, null, o)
+            val o = BitmapFactory.Options().apply {
+                inScaled = false
+                // Surface alpha is height² data: never multiply the slopes/height by it.
+                inPremultiplied = false
+                inPreferredConfig = Bitmap.Config.ARGB_8888
             }
+            val stream = GrainTextures::class.java.getResourceAsStream("/joybrush/assets/$folder/$name")
+            if (stream == null) {
+                // P036: a paper from the person's folder or a Joy pack, read through the folder (never a file path).
+                if (folder != "paper") return null
+                val bytes = cc.joycreator.joybrush.androidkit.io.PaperExtras.read(name) ?: return null
+                return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, o)
+            }
+            return stream.use { BitmapFactory.decodeStream(it, null, o) }
         }
     }
 }

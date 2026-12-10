@@ -169,3 +169,9 @@ Research 11-11 (read by a helper agent; mechanisms, not marketing):
 - Same APK (7254fae4e) and hour; scribble, each switch off then on (Impasto flat `jb_paste_cover`, Oil round `jb_paste_carry`, Filbert `jb_paste_force`). All six runs PASS: 1 stroke, nothing refused, no failed frame. Pictures: [covers](../screens/oil-receipts-20261210/covers-off-vs-on.jpg), [carries](../screens/oil-receipts-20261210/carries-off-vs-on.jpg), [leans](../screens/oil-receipts-20261210/leans-off-vs-on.jpg).
 - Not accepted yet: on the Note 9 "covers off" shows only a short piece of the stroke (the Fold's queue 112 drew the whole Z with the same setting before it rebooted), and the bench drew on a page that already had strokes and 4-way symmetry on. The bench clears before every stroke, so the extra strokes are mirrored copies: the phone had 4-way symmetry on. Re-run with `jb_symmetry 0` (queue 117) before OIL-e comes off POINTS. Carries and leans differ only subtly; their looks are the owner's.
 - The Fold rebooted mid-run in queue 112 (04:23); the Note 9 ran the same script cleanly.
+
+## 2026-12-10 OIL-e accepted: clean receipts, Note 9 queue 117
+- Same three pairs with `jb_symmetry 0` (APK 33ddbc223): all six PASS, and both sides now draw the whole stroke. Covers on lays
+  denser, blockier paint; Leans on fills the gaps between bristle streaks; Carries on differs least (a few light streaks change).
+  Pictures replaced in `tasks/screens/oil-receipts-20261210/`. Queue 113's short "covers off" stroke was the phone's 4-way symmetry.
+  The looks stay the owner's (OIL-a).

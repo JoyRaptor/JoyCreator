@@ -745,13 +745,12 @@
  },
  {
   "id": "P080",
-  "status": "done",
   "wing": "Lobby & first run",
   "title": "Hold a word to fan out choices",
   "detail": "Hold a lobby word or tile and its choices arc out under your thumb.",
   "size": 3,
   "source": "tasks/FUTURE_PLANS.md 1.4 L3; tasks/NAV_SPEC.md P4; tasks/audits/launch_triage_20261114.md SHELL-21",
-  "status": "underway"
+  "status": "done"
  },
  {
   "id": "P081",
@@ -774,7 +773,6 @@
  },
  {
   "id": "P083",
-  "status": "underway",
   "wing": "Library & files",
   "title": "Free up space",
   "detail": "See each project's size and reclaim space from the list.",

@@ -199,6 +199,13 @@ time.sleep(15)
 shot("after_send")
 top = subprocess.run(["adb", "shell", "dumpsys activity activities | grep -m1 -E \"mResumedActivity|topResumedActivity\""], capture_output=True, text=True, timeout=40).stdout
 results.append(("PASS" if (top.strip() and "JoyBrush" not in top) else "FAIL") + " JoyBrush handed the board over to Studio: " + top.strip()[-90:])
+# 6. P067/P068: another AI app opens with a ready-made prompt copied (no ChatGPT app on the emulator: its website opens).
+call("open_ai_app", {"app": "Midjourney", "prompt": "x"}, expect="no AI app called", name="aiapp_refused")
+call("open_ai_app", {"app": "chat gpt", "prompt": "A watercolour fox in snow"}, expect=["Opened ChatGPT", "prompt copied"], name="aiapp_open")
+time.sleep(6)
+shot("ai_app_opened")
+top = subprocess.run(["adb", "shell", "dumpsys activity activities | grep -m1 -E \"mResumedActivity|topResumedActivity\""], capture_output=True, text=True, timeout=40).stdout
+results.append(("PASS" if (top.strip() and "fadcam" not in top and "joycreator" not in top) else "FAIL") + " the AI app or its website is in front: " + top.strip()[-90:])
 with open(f"{out}/result.txt", "w") as f: f.write("\n".join(results) + "\n")
 print("SUMMARY: %d PASS, %d FAIL" % (sum(r.startswith("PASS") for r in results), sum(r.startswith("FAIL") for r in results)))
 PY

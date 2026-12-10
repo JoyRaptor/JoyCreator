@@ -29,7 +29,9 @@ public final class RoomDoorActivity extends Activity {
             Log.w(TAG, "unknown room: " + room);
         } else {
             try {
-                startActivity(open);
+                // The door lives in a task of its own (manifest taskAffinity ""), so the room goes to the app's own task;
+                // a door at the base of the app's task made every later door call only bring that task forward.
+                startActivity(open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                 Log.i(TAG, "opened " + room);
             } catch (RuntimeException e) {
                 Log.e(TAG, "could not open " + room + ": " + e);

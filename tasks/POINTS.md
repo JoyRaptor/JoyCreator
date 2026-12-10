@@ -18,30 +18,30 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 681 points**
+**Total open: 697 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 53 |
+| Studio | 48 |
 | JoyBrush | 185 |
 | VisLab | 15 |
 | TextLab | 19 |
 | Avatar/puppets/SpriteLab | 60 |
-| Joybot | 68 |
+| Joybot | 71 |
 | Lobby/first-run | 21 |
 | FadCam freedom | 51 |
 | Library/files/safety | 38 |
 | App-wide UI | 53 |
 | Play build | 10 |
-| Wave 1 (owner picks, after the current list) | 113 |
-| **Total** | **694** |
+| Wave 1 (owner picks, after the current list) | 112 |
+| **Total** | **697** |
 
 **Owner (needs the owner): 79 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 619.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 622.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (53)
+## Studio (48)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -196,7 +196,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AVA-q | Side-by-side pass still owed on Layers, arm and eye Set up, the chair/new-scene sheet (menu, export, Joybot sheet, meadow scene done 12-09: menu and Joybot sheet match); each gap becomes a row | 3 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-s | Export opens as a centred card; the pilot's is a bottom sheet with 'What goes' ticks for a scene (PILOT_13 vs 08-export; may be intended in the kit, decide) | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 
-## Joybot (68)
+## Joybot (71)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -330,7 +330,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (113)
+## Wave 1 (126)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -354,7 +354,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P011 | Studio: Move-in-time scrubber for every object. Built 12-03 by cloud job 20 (sprites, visualizers: object sheet; sound, picture-in-picture: Move tab); its test now runs in the studio suite (12-09); Note 9 check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P011 | worker |
 | W1-P004 | Studio: Live-performance polish. Built 12-09 (118e62c9c: takes follow the picture, no old frames left by a slow frame, a pass ends when Studio stops, voice lands where the Mic began, a puppet take closes on leaving), cloud-tested; Note 9 check owed (feel). | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P004 | worker |
 | W1-P019 | Studio: True surround sound export. Export 5.1 surround sound, not just stereo. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P019 | worker |
-| W1-P020 | Studio: Sound mixer: effects per object, routing, stems. A proper mixer: effects on each sound, send sounds to groups, and export separate stems. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P020 | worker |
+| W1-P020 | Studio: Sound mixer: effects per object, routing, stems. A proper mixer: effects on each sound, send sounds to groups, and export separate stems. | 4 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P020 | worker |
 | W1-P022 | Studio: Same landing feel for trims and moves. Built 12-09 (purple landing seam on reorder drops and clip/object trim edges), cloud-tested; Note 9 check owed. Lanes move by menu only. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P022 | worker |
 | W1-P023 | Studio: AI-made slide object. Built 12-09 (import sheet "Place it as" > object on top, validated EditScript, one undo); Note 9 check owed. SlideDeck spec not built. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P023 | worker |
 | W1-P024 | Studio: Media browser pin. Built 12-09 (folder star + chips, file pin badges sort first), cloud-tested; Note 9 check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P024 | worker |
@@ -385,6 +385,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P063 | SpriteLab: Reload after Joybot finishes a sheet. SpriteLab picks up a sheet Joybot changed while it was open, without losing your edits. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P063 (12-09: built on `claude/spritelab-p059-p060-p063`, rule host-tested and cloud-green, not phone-seen; points stay until a Joybot job finishing while SpriteLab is away is tried on the Note 9; P059 video sheet and P060 swipe panes are on the same branch, not in this table) | worker |
 | W1-P071 | Joybot: Joybot sends and receives sound, video and files. The AI can hand you pictures, sound and files, and take in video, not just text and pictures. Left: attach a video and a sound in the chat on a phone (save/read/share files proven on the emulator). | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P071 | worker |
 | W1-P072 | Joybot: Before and after pictures on results. Joybot's result cards show a small before and after picture. Left: a check with a live model. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P072 | worker |
+| W1-P067 | Joybot: Buttons to open other AI apps. Built (chat AI apps list: every service pickable by hand, add your own; Joybot open_ai_app proven on the emulator). Left: a phone look at the AI apps list. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P067 | worker |
 | W1-P086 | Library & files: look pictures travel (built 12-09): seen on a real phone after a reinstall, the look's sprite pictures back from the folder | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P086 | worker |
 
 ## Deferred (not counted)
@@ -488,6 +489,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-09 DR4-c share-in of drawings, looks, grades and packs (cloud emulator run 48418482916: saved by name, Library lists them, Open in VisLab works, PDF refused plainly): -2, 1 left to open a real shared drawing
 - 2026-12-09 DR4-d a picture-only project now exports in the picture's shape like the preview (NoFilmCanvas.fitPicture, 37 host checks; build 48424993651): -1, 1 left for an exported file checked
 - 2026-12-09 BOT4-b deeper JoyBrush landed (undo/redo, guides incl. radial symmetry, paper, Select move/scale/rotate/recolour/group/delete, trace to editable lines, Send to Studio; plus cut_out_picture): cloud emulator bridge check 38/38 in the real app: -5; BOT4-i real-phone look at it: +1
+- 2026-12-10 Joybot lane: W1-P067 AI-app buttons (3) and W1-P068 ready-made prompts (2) picked up; built and proven (AiAppsTest 36/0, emulator 71/0 opens ChatGPT's site with the prompt copied): P068 done, P067 left at 1 for a phone look: net +1.
 - 2026-12-09 Joybot lane landed: W1-P065 cell words in Joybot's sprite tools (harness 30/0, bench 73/73): -5; W1-P071 save_file/read_file/share_item + chat attach video/sound (emulator 68/0): -4; W1-P072 before/after pictures: -1 (live-model check left); BOT4-c joybrush_send_board + region to picture to layer: -3; BOT4-d design_picture (SVG drawn by the app, no picture model): -2; BOT4-c VisLab look on a Studio visualizer built (tests green, phone check left): -1.
 - 2026-12-09 BOT2-b landed (Joybot sends only the help that fits the question: about 4,000 characters a request instead of 56,749; `help_topic` reads one topic in full): HelpPickTest 32 + 7, bench 71/71 in cloud run 48418209149. -3.
 - 12-09 W1-P028 JPEG and WebP chips beside PNG in the board export sheet (image board and a single animation frame; flattened on white, greyed with a plain reason elsewhere; Send to Studio stays PNG), built and cloud-green; phone check owed, so the 2 points stay: 0
@@ -520,4 +522,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 12-09 jb-tools: DRG-b answered (refused, not slow) -2; DRG-e +5 engine row
 12-09 jb-tools: -16 SEL-f, SEL-g, SEL-h, JBR-e, L4a, FILL proven (Note 9 queue 72 all PASS; L4a host)
 - 2026-12-10 STU-5c D9 (a split of a sped clip keeps its length, SplitPointTest) and D11 (saved clip end held to its film on load, as the export does): 3 -> 1 (E5 left). STU-4b audit fixes 6-8 built: 3 -> 1 (Note 9 look). STU-2 code was already done: 2 -> 1 (Note 9 check queued). Cloud Studio 228/0: -5
-2026-12-10 AVA-c (mouth shapes, PARITY row 4) is built and picture-checked since 12-05 (AvatarCardsTest step parity-04-mouth, row marked done; its phone look is inside AVA-b): -3. AVA-d (further body angles by picture) built (file/BodyViews, BodyViewsTest 45 checks, 17 planted faults caught); its look on a screen stays: 3 -> 2, -1. AVA-e, AVA-i, AVA-j, AVA-k checked against the code: still open, unchanged
+- 2026-12-10 Echo and Reverb sound effect cards engine landed (56d5d04dd: per-clip ordered stack on audio and video clips, preview + export, AudioFxCardsTest 50/50, cloud 227/0; no UI until the audio drawer pick): W1-P020 5 -> 4
+2026-12-10 AVA-c (mouth shapes, PARITY row 4) is built and picture-checked since 12-05 (AvatarCardsTest step parity-04-mouth, row marked done; its phone look is inside AVA-b): -3. AVA-d (further body angles by picture) built (file/BodyViews, BodyViewsTest 45 checks, 17 planted faults caught, cloud Studio 322/0); its look on a screen stays: 3 -> 2, -1. AVA-e, AVA-i, AVA-j, AVA-k checked against the code: still open, unchanged

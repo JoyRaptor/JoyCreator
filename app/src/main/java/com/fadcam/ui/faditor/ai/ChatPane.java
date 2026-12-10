@@ -701,21 +701,33 @@ public final class ChatPane extends android.content.ContextWrapper {
      * installed app, or the browser when it isn't installed. Changes nothing in the project.
      */
     private void showAiApps() {
+        final String stored = com.fadcam.ui.faditor.ai.joybot.AiAppStore.kept(this);
         final java.util.List<com.fadcam.ui.faditor.ai.joybot.AiApps.App> list =
-                com.fadcam.ui.faditor.ai.joybot.AiApps.kept(com.fadcam.ui.faditor.ai.joybot.AiAppStore.kept(this));
-        final String[] items = new String[list.size() + 2];
-        for (int i = 0; i < list.size(); i++) items[i] = "↗  " + list.get(i).name;
-        items[list.size()] = getString(R.string.ai_apps_add_row);
-        items[list.size() + 1] = getString(R.string.ai_apps_remove_row);
+                com.fadcam.ui.faditor.ai.joybot.AiApps.kept(stored);
+        // P067: the services not kept yet are one tap away too: tapping keeps the button and opens the app.
+        final java.util.List<com.fadcam.ui.faditor.ai.joybot.AiApps.App> more =
+                com.fadcam.ui.faditor.ai.joybot.AiApps.notKept(stored);
+        final int kept = list.size(), extra = more.size();
+        final boolean canRemove = kept > 0;
+        final String[] items = new String[kept + extra + 1 + (canRemove ? 1 : 0)];
+        for (int i = 0; i < kept; i++) items[i] = "↗  " + list.get(i).name;
+        for (int i = 0; i < extra; i++) items[kept + i] = getString(R.string.ai_apps_more_row, more.get(i).name);
+        items[kept + extra] = getString(R.string.ai_apps_add_row);
+        if (canRemove) items[kept + extra + 1] = getString(R.string.ai_apps_remove_row);
         StudioDialog.builder(this)
                 .setTitle(R.string.ai_apps_title)
                 .setMessage(list.isEmpty()
                         ? getString(R.string.ai_apps_none)
                         : getString(R.string.ai_apps_hint))
                 .setItems(items, (d, which) -> {
-                    if (which < list.size()) {
+                    if (which < kept) {
                         openAiApp(list.get(which));
-                    } else if (which == list.size()) {
+                    } else if (which < kept + extra) {
+                        com.fadcam.ui.faditor.ai.joybot.AiApps.App app = more.get(which - kept);
+                        com.fadcam.ui.faditor.ai.joybot.AiAppStore.setKept(this, com.fadcam.ui.faditor.ai.joybot.AiApps.keep(
+                                com.fadcam.ui.faditor.ai.joybot.AiAppStore.kept(this), app.id));
+                        openAiApp(app);
+                    } else if (which == kept + extra) {
                         addOwnAiApp();
                     } else {
                         removeAiApp(list);

@@ -55,10 +55,16 @@ python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "TEST Sand"
 python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "TEST Stripes"
 python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -i "TEST" | head
 # The sheet scrolls sideways; the added papers come after the shipped ones.
-for i in 1 2 3 4 5 6 7 8; do
-    tap_text "Use TEST Stripes paper" >/dev/null 2>&1 && break
-    swipe 900 1500 150 1500 300; settle 1
+# The Background row's circles sit at about y 1335 on the phone profile (screen 1080x2220, the 12-10 shot).
+found=""
+for i in $(seq 1 14); do
+    dump paper_scroll >/dev/null 2>&1
+    if python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -q "Use TEST Stripes"; then found=1; break; fi
+    swipe 1000 1335 100 1335 250; settle 1
 done
+shot paper_row_end; dump paper_row_end
+python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -i "TEST" | head
+[ -n "$found" ] && tap_text "Use TEST Stripes paper" || echo "TEST PAPERS NOT IN THE SHEET"
 settle 4; shot paper_stripes_chosen; dump paper_stripes_chosen
 key 4; settle 2; shot paper_on_canvas
 

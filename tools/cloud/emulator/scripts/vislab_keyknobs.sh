@@ -10,9 +10,21 @@ has() { python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "$1" | grep -qv '^0$'; }
 
 seed_picture_project || { result "seed a Studio project" 0; echo "VISLAB_KEYKNOBS: $PASSN passed, $FAILN failed"; exit 1; }
 result "seed a Studio project" 1
-key KEYCODE_BACK; settle 2
-tap_text "=Add" >/dev/null 2>&1; settle 3
-shot add_sheet; list add_sheet 50
+# the seeded picture is selected, so its tools fill the strip: slide the strip to Add (tool_add_asset), as paint_roundtrip
+for i in 1 2 3 4 5 6; do
+    dump add_find
+    xy=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "tool_add_asset")
+    if [ -n "$xy" ] && [ "${xy%% *}" -gt 20 ] && [ "${xy%% *}" -lt 1060 ]; then tap $xy; echo "tap Add at $xy"; break; fi
+    swipe 950 2112 150 2112 400; settle 2
+    [ "$i" = 3 ] && { tap 780 1893; settle 2; tap_text "=Add" >/dev/null 2>&1 && { echo "tap Add after letting go"; break; }; }
+done
+settle 3
+shot add_sheet; list add_sheet 60
+for i in 1 2 3; do
+    dump add_sheet2
+    has "isuali" && break
+    swipe 540 1850 540 1100 500; settle 2
+done
 ok=0
 for n in "=Visualizer" "Add visualizer" "Visualiser" "Visualizer"; do
     if tap_text "$n" >/dev/null 2>&1; then ok=1; break; fi
@@ -21,8 +33,13 @@ settle 5
 result "Add > Visualizer" $ok
 shot vis_added; list vis_added
 
-# its drawer: hold the visualiser box (the preview's middle), then the Style tab
-hold 540 700 1100; settle 3
+# its drawer: the Style tab may already be open; else hold the visualiser's timeline bar, else the preview's middle
+dump vis_drawer
+if ! has "=Style"; then
+    xy=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "isuali")
+    if [ -n "$xy" ]; then hold $xy 1100; else hold 540 880 1100; fi
+    settle 3
+fi
 shot vis_held; list vis_held
 ok=0
 for n in "=Style" "Style"; do if tap_text "$n" >/dev/null 2>&1; then ok=1; break; fi; done

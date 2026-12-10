@@ -72,10 +72,28 @@ $fillerSrc = Join-Path $root 'sweep\lobby-sweep.ps1'
 $lastFiller = (Get-Date).AddMinutes(-30)
 $offlineSince = $null
 $blockedFile = Join-Path $root "BLOCKED-$Slot.txt"
+# Owner rule (12-10): the runner connects ONLY this slot's own device. A device it has never seen before (the owner's own
+# phone showed up over mdns once) is never connected. known-<slot>.txt (outside the repo) holds the hardware serial of
+# this slot's device, learned while it was on adb; an mdns service is dialled only when its name contains that serial.
+function Save-Known {
+  if (-not (DeviceUp)) { return }
+  $s = Serial; if (-not $s) { return }
+  $hw = ((& $adb -s $s shell getprop ro.serialno 2>$null) -join '').Trim()
+  if ($hw -and $hw -match '^[A-Za-z0-9]+$') { $hw | Out-File (Join-Path $root "known-$Slot.txt") -Encoding ascii }
+}
+function Connect-Known {
+  $kf = Join-Path $root "known-$Slot.txt"
+  if (-not (Test-Path $kf)) { Log "no known device serial for $Slot yet; not connecting anything"; return }
+  $hw = (Get-Content $kf -Raw).Trim()
+  foreach ($l in (& $adb mdns services 2>$null | Select-String '_adb-tls-connect')) {
+    if ($l.Line -like "*$hw*") { & $adb connect (($l.Line -split '\s+')[-1]) *> $null }
+  }
+}
 function Update-Offline {
   # Device gone from adb (wireless debugging off, cable out...): note it after 5 minutes. The loop already leaves the
   # shared bucket alone while DeviceUp is false, so the other devices take those entries; own-queue entries just wait.
   if (DeviceUp) {
+    if (-not (Test-Path (Join-Path $root "known-$Slot.txt"))) { Save-Known }
     $script:offlineSince = $null
     if ((Test-Path $blockedFile) -and ((Get-Content $blockedFile -Raw) -match '^OFFLINE')) { Remove-Item $blockedFile -Force -ErrorAction SilentlyContinue }
     return
@@ -137,7 +155,7 @@ while (-not (Test-Path (Join-Path $root 'STOP'))) {
   if (-not (DeviceUp)) {
     Log "$Slot not on adb; trying reconnect, waiting"
     if ($Slot -eq 'note9') { & 'C:\Users\JoyRaptor\PhoneTools\Reconnect-Note9.ps1' -Quiet *> $null }
-    else { foreach ($l in (& $adb mdns services | Select-String '_adb-tls-connect')) { & $adb connect (($l.Line -split '\s+')[-1]) *> $null } }
+    else { Connect-Known }
     Start-Sleep -Seconds 120; continue
   }
   $who = (& $phone who 2>$null) -join ' '

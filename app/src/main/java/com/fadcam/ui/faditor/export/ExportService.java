@@ -746,7 +746,7 @@ public class ExportService extends Service {
                 // the completion under its own id.
                 leaveForegroundUnlessQueued();
                 showCompletionNotification(audioOnly, outputPath, copyFailed);
-                com.fadcam.ui.lobby.JoybotShowOff.milestone(ExportService.this, com.fadcam.ui.lobby.JoybotShowOff.FIRST_EXPORT);   // BOT5-d: once ever
+                com.fadcam.ui.lobby.JoybotFirsts.reached(ExportService.this, com.fadcam.ui.lobby.JoybotFirsts.FIRST_EXPORT);   // BOT5-d: once ever
                 Intent broadcast = new Intent(ACTION_EXPORT_COMPLETED);
                 broadcast.putExtra(EXTRA_OUTPUT_PATH, outputPath);
                 broadcast.putExtra(EXTRA_AUDIO_ONLY, audioOnly);

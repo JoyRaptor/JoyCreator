@@ -47,6 +47,7 @@ expect_failure 'two PiPs: both draw true order' LaneRouteTest --refuse-two-pips
 expect_failure 'a transition elsewhere: preview ordered' LaneRouteTest --preview-whole-project-transitions
 expect_failure 'a 2x PiP 1 s in shows source 2500 ms' LaneRouteTest --pip-at-1x
 expect_failure 'a letter-animated title: export ordered' LaneRouteTest --refuse-letter-titles
+expect_failure 'a preset sprite: export ordered' LaneRouteTest --refuse-preset-sprites
 java @"$RUNARGS" LanePlanTest || exit 1
 java @"$RUNARGS" LaneRouteTest || exit 1
 

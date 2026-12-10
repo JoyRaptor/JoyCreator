@@ -118,6 +118,12 @@ object BrushValidate {
             out += "Unibrush screen-width wires need their renderer adapter; use length-based stroke ends"
         }
         p.stabilizer?.let { out += it.problems() }
+        p.connect?.let { connect ->
+            out += connect.problems()
+            // BrushDabber.placer attaches links only to these, so a file asking otherwise would silently draw none.
+            if (p.engine != "stamp") out += "Connected lines need engine stamp"
+            if (p.line != null) out += "Connected lines cannot be combined with a line section"
+        }
         p.tip.dual?.let { dual ->
             out += DualTips.problems(dual)
             if (p.engine != "stamp") out += "Dual tips need engine stamp"

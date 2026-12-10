@@ -2909,6 +2909,21 @@ public class ProjectStorage {
                     acJson.addProperty("bakedFromUri", ac.getBakedFromUri());
                     acJson.addProperty("bakedFromFile", ac.getBakedFromFile());
                 }
+                // AUD-1 (E1): channel choice and pan keys; omitted when Both / flat.
+                if (ac.getChannelMode() != com.fadcam.ui.faditor.model.PanShape.BOTH) acJson.addProperty("channelMode", ac.getChannelMode());
+                if (ac.hasPanKeys()) {
+                    JsonArray pk = new JsonArray();
+                    for (java.util.Map.Entry<Long, Float> e : ac.getPanKeys().entrySet()) {
+                        JsonArray one = new JsonArray();
+                        one.add(e.getKey());
+                        one.add(e.getValue());
+                        pk.add(one);
+                    }
+                    acJson.add("panKeys", pk);
+                }
+                // AUD-1 clean-up card: a parked (switched Off) processed file and its name; omit-at-null.
+                if (ac.getParkedBakeFile() != null) acJson.addProperty("parkedBakeFile", ac.getParkedBakeFile());
+                if (ac.getBakeKind() != null) acJson.addProperty("bakeKind", ac.getBakeKind());
                 // Serialize transcripts + caption settings
                 if (ac.hasTranscript()) {
                     JsonArray versionsArr = new JsonArray();
@@ -3921,6 +3936,21 @@ public class ProjectStorage {
                                     hasValue(acObj, "bakedFromFile")
                                             ? acObj.get("bakedFromFile").getAsString() : null);
                         }
+                        if (hasValue(acObj, "parkedBakeFile")) ac.setParkedBakeFile(acObj.get("parkedBakeFile").getAsString());
+                        if (hasValue(acObj, "channelMode")) ac.setChannelMode(acObj.get("channelMode").getAsInt());
+                        if (hasValue(acObj, "panKeys")) {
+                            try {
+                                java.util.Map<Long, Float> pk = new java.util.TreeMap<>();
+                                for (JsonElement el : acObj.getAsJsonArray("panKeys")) {
+                                    JsonArray one = el.getAsJsonArray();
+                                    pk.put(one.get(0).getAsLong(), one.get(1).getAsFloat());
+                                }
+                                ac.setPanKeys(pk);
+                            } catch (RuntimeException badKeys) {
+                                com.fadcam.FLog.w(TAG, "panKeys unreadable; pan stays flat", badKeys);
+                            }
+                        }
+                        if (hasValue(acObj, "bakeKind")) ac.setBakeKind(acObj.get("bakeKind").getAsString());
                         if (hasValue(acObj, "waveform")) {
                             JsonArray wfArr = acObj.getAsJsonArray("waveform");
                             int[] waveform = new int[wfArr.size()];

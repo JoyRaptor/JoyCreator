@@ -4243,7 +4243,8 @@ class GlPaintEngine(
     /**
      * Shows [floating] (premultiplied tiles, where they were lifted from) through the lift homography over [layerId], with
      * [shownInstead] in place of the layer's own tiles at those keys (null = nothing there). On a layer with animation
-     * frames or boards nothing is set aside: the float then draws over the unmoved paint until the move is written. GL thread.
+     * frames or boards (SEL-g) each cel that owns part of a key gets a set-aside copy with [shownInstead] over exactly the
+     * rectangles it owns there, as [replaceTiles] would write them, so the paint leaves its place while it floats. GL thread.
      */
     internal fun beginPaintLift(layerId: String, shownInstead: Map<Long, ByteArray?>, floating: Map<Long, ByteArray>) {
         settleLift()
@@ -4262,10 +4263,13 @@ class GlPaintEngine(
                     if (bytes == null) layer.tiles.remove(key)
                     else layer.tiles[key] = uploadTile(newLayerTile(), bytes).also(rest::add)
                 }
-                invalidateProjection(layer)
-            }
+            } else for ((key, bytes) in shownInstead) setAsideRegionTile(layer, key, bytes, originals, rest)
+            invalidateProjection(layer)
         } catch (e: Throwable) {
-            for ((at, tex) in originals) if (tex == null) layer.tiles.remove(at.second) else layer.tiles[at.second] = tex
+            for ((at, tex) in originals) {
+                val tiles = planeTiles(layer, engineCel(layer, at.first))
+                if (tex == null) tiles.remove(at.second) else tiles[at.second] = tex
+            }
             invalidateProjection(layer)
             rest.forEach(::recycleLayerTex)
             lifted.forEach { recycleLayerTex(it.second) }
@@ -4273,6 +4277,45 @@ class GlPaintEngine(
         }
         lift = Lift(emptySet(), originals, rest, lifted)
         liftMatrix = null
+    }
+
+    /** Debug proof only: the layer's tile as the screen shows it NOW, a lift included (unlike [readTile]). GL thread. */
+    internal fun readShownTileForProof(layerId: String, key: Long): ByteArray? =
+        storeOf(layerId)?.let { visibleTiles(it)[key] }?.let(::readTexture)
+
+    /**
+     * SEL-g: on a region layer, every cel owning part of [key] shows [shown] (the layer's visible tile without the float;
+     * null = nothing) over the rectangles it owns there and keeps its own pixels elsewhere. The cel's own tile goes into
+     * [originals] for [endLift]; the stand-in into [rest]. Display only: no history, nothing written. GL thread.
+     */
+    private fun setAsideRegionTile(layer: Layer, key: Long, shown: ByteArray?,
+                                   originals: MutableMap<Pair<LinePlane, Long>, Int?>, rest: MutableList<Int>) {
+        val source = shown?.let { uploadTile(newLayerTile(), it) }
+        try {
+            val slices = layer.plan?.tileSlices(key) ?: listOf(RegionTileSlice(RegionPlane(""), RegionTileRect(0, 0, size, size)))
+            for ((celId, owned) in slices.groupBy { it.plane.celId }) {
+                val plane = LinePlane(layer.id, layer.sharedCel?.let { celId })
+                val tiles = planeTiles(layer, engineCel(layer, plane))
+                if ((plane to key) in originals) continue
+                val before = tiles[key]
+                if (before == null && source == null) continue
+                val after = newLayerTile().also(rest::add)
+                initializeTile(after, before, layer.isMask)
+                try {
+                    for (slice in owned) {
+                        if (source != null) copyTextureRect(source, after, slice.rect) else {
+                            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, copyFbo); attach(after)
+                            GLES30.glEnable(GLES30.GL_SCISSOR_TEST)
+                            val r = slice.rect; GLES30.glScissor(r.x, r.y, r.w, r.h)
+                            GLES30.glClearColor(0f, 0f, 0f, 0f); GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
+                            GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
+                        }
+                    }
+                } finally { GLES30.glDisable(GLES30.GL_SCISSOR_TEST); GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0) }
+                originals[plane to key] = before
+                tiles[key] = after
+            }
+        } finally { source?.let(::recycleLayerTex) }
     }
 
     /**

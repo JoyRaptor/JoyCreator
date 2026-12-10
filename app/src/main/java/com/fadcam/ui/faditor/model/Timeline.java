@@ -491,6 +491,10 @@ public class Timeline {
         long minSplitMs = original.getInPointMs() + 100; // At least 100ms from start
         long maxSplitMs = original.getOutPointMs() - 100; // At least 100ms from end
         if (splitPointMs < minSplitMs || splitPointMs > maxSplitMs) return -1;
+        // A sped clip: move the cut by under a frame so the halves keep the clip's length (each half's length is
+        // cut off to whole ms separately, which pulled everything after the split 1 ms earlier; STU-5c, D9).
+        splitPointMs = SplitPoint.balanced(original.getInPointMs(), original.getOutPointMs(), splitPointMs,
+                original.getSpeedMultiplier(), minSplitMs, maxSplitMs);
 
         // Create two copies with the same effects
         Clip clipA = new Clip(original);

@@ -344,7 +344,8 @@
   "title": "Brushes, papers and palettes from packs",
   "detail": "JoyBrush gets a shelf that reads brushes, papers and palettes from installed Joy packs.",
   "size": 5,
-  "source": "tasks/jobs/PACK-1_joypacks.md (not decided here); tasks/audits/launch_triage_20261114.md TX-13, JBX-48"
+  "source": "tasks/jobs/PACK-1_joypacks.md (not decided here); tasks/audits/launch_triage_20261114.md TX-13, JBX-48",
+  "status": "underway"
  },
  {
   "id": "P037",
@@ -643,7 +644,9 @@
   "title": "Buttons to open other AI apps",
   "detail": "One-tap buttons for ChatGPT, Gemini, Claude, OpenArt, Copilot or your own, app first, browser second.",
   "size": 3,
-  "source": "tasks/FUTURE_PLANS.md 1.8 B-2; tasks/audits/launch_triage_20261114.md BOT-A34"
+  "source": "tasks/FUTURE_PLANS.md 1.8 B-2; tasks/audits/launch_triage_20261114.md BOT-A34",
+  "wave": 1,
+  "status": "underway"
  },
  {
   "id": "P068",
@@ -651,7 +654,9 @@
   "title": "Ready-made prompts for other AI apps",
   "detail": "Before opening an outside AI app, a prompt with your words plus size and 'no watermark' is copied for you.",
   "size": 2,
-  "source": "tasks/FUTURE_PLANS.md 1.8 B-3; tasks/audits/launch_triage_20261114.md BOT-A34"
+  "source": "tasks/FUTURE_PLANS.md 1.8 B-3; tasks/audits/launch_triage_20261114.md BOT-A34",
+  "wave": 1,
+  "status": "underway"
  },
  {
   "id": "P069",

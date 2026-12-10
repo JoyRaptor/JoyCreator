@@ -706,8 +706,10 @@ class JoyBrushActivity : Activity() {
 
         val root = object : FrameLayout(this) {
             // No stroke or layer edit can race startup restore or preservation-before-Open.
-            override fun dispatchTouchEvent(event: MotionEvent): Boolean =
-                if (loadingDrawing || replacingDrawing || recoveringDrawing || canvas.needsRecovery || drawingUnopened) true else super.dispatchTouchEvent(event)
+            override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+                restingFingers.seen(event) // G15: every pointer, before any child splits the stream
+                return if (loadingDrawing || replacingDrawing || recoveringDrawing || canvas.needsRecovery || drawingUnopened) true else super.dispatchTouchEvent(event)
+            }
         }
         root.addView(canvas, FrameLayout.LayoutParams(MATCH, MATCH))
         boardBackdrop=cc.joycreator.joybrush.android.board.BoardBackdrop(this,canvas)
@@ -917,6 +919,7 @@ class JoyBrushActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        loadPalettes()
         // Back in front after a newer screen had this drawing: what this one shows is older than the file. Start again
         // from the file, which claims it for this screen.
         if (workingSaveAllowed && !benchMode && workingPath()?.let { WorkingFileOwners.takenOver(it, this) } == true) {
@@ -1805,6 +1808,12 @@ class JoyBrushActivity : Activity() {
 
         }
         if (open == cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.LAYERS) {
+            // W1-P037: words with a TextLab look, put down as paint on a new layer (one Undo, still selected to move or scale).
+            if (cc.joycreator.joybrush.android.chrome.JbTextLooks.installed()) {
+                box.addView(menuRow("Words…", "Type words, pick a TextLab look, and put them on a new layer as paint") {
+                    popovers.close(); addWords()
+                })
+            }
             val flattenPref = prefs.getString(PREF_FLATTEN_HIDDEN, "ask") ?: "ask"
             box.addView(menuRow("Hidden layers on Flatten: ${mapOf("ask" to "Ask", "keep" to "Keep", "discard" to "Discard")[flattenPref]}",
                 "What Flatten does with hidden layers. Tap to change: Ask, Keep, Discard") {
@@ -2123,6 +2132,26 @@ class JoyBrushActivity : Activity() {
         hsv[1] = maxOf(hsv[1], 0.55f)
         hsv[2] = if (hsv[2] > 0.6f) 0.45f else 0.85f
         return android.graphics.Color.HSVToColor(hsv)
+    }
+
+    /**
+     * W1-P037: the app's TextLab host asks for words and a look and draws them; they go down through Joybot's own
+     * picture path (a new layer named for the words, Select's Paste, one Undo, left selected), fitted to the page.
+     */
+    private fun addWords() {
+        val host = cc.joycreator.joybrush.android.chrome.JbTextLooks.host() ?: return
+        endSelection()
+        host.ask(this) { picture, name, why ->
+            if (destroyed) { picture?.recycle(); return@ask }
+            if (picture == null) { why?.let { toast(it) }; return@ask }
+            try {
+                JoybotHands.placePicture(picture, name?.takeIf { it.isNotBlank() } ?: "Words", null, null)
+            } catch (e: HandsException) {
+                toast(e.message ?: "The words could not be put down")
+            } finally {
+                picture.recycle()
+            }
+        }
     }
 
     private fun menuRow(text: String, label: String, dot: Int? = null, icon: Int? = null, on: Boolean = false,
@@ -3178,8 +3207,29 @@ class JoyBrushActivity : Activity() {
         }
         box.addView(wheel, LinearLayout.LayoutParams(dp(WHEEL_DP), dp(WHEEL_DP)))
         box.addView(pair, LinearLayout.LayoutParams(dp(WHEEL_DP) - dp(24), dp(22)).apply { topMargin = dp(8) })
+        // W1-P036: the person's own colour sets (Supplies/Palettes) and installed packs', one tap each.
+        if (palettes.isNotEmpty()) box.addView(cc.joycreator.joybrush.android.chrome.PaletteRows.build(this, kit, palettes, dp(WHEEL_DP)) { c ->
+            canvas.colorArgb = c
+            pair.now = c
+            Color.colorToHSV(c, hsv)
+            wheel.setHsb(hsv[0], hsv[1], hsv[2])
+            refreshColour()
+        })
         box.addView(menuRow("More colours…", "Open the full colour picker: sliders, hex, and saved colours") { openFullColourPicker() })
         popovers.show(box, strip.swatch, Popovers.Side.BESIDE)
+    }
+
+    /** W1-P036: colour sets for the wheel, read again on every return (the person may have edited or added one). */
+    @Volatile private var palettes: List<cc.joycreator.joybrush.android.library.SuppliesPalettes.Palette> = emptyList()
+
+    private fun loadPalettes() {
+        if (benchMode) return
+        com.fadcam.joyfolder.android.JoyFolderHome.io().execute {
+            val jf = com.fadcam.joyfolder.android.JoyFolderHome.open(this)
+            val list = if (jf == null) emptyList() else try { cc.joycreator.joybrush.android.library.SuppliesPalettes.load(jf) }
+                catch (t: Throwable) { android.util.Log.w("JoyBrushSupplies", "palettes not read", t); emptyList() }
+            runOnUiThread { if (!destroyed) palettes = list }
+        }
     }
 
     /** The Studio's full picker (JB-2.03a Decision 1), one press away from the wheel. */
@@ -4263,6 +4313,7 @@ class JoyBrushActivity : Activity() {
 
     /** JB-2.06b: the strip's paint bucket is the tool in the hand: a tap on the canvas fills the closed shape there. */
     private var fillInHand = false
+    private val restingFingers = cc.joycreator.joybrush.android.select.RestingFingers()
     private fun leaveFill() {
         if (!fillInHand) return
         fillInHand = false
@@ -4414,8 +4465,8 @@ class JoyBrushActivity : Activity() {
 
         override fun setPaintMakesLines(on: Boolean) = setEditableLines(on)
 
-        // No resting-finger tracking exists yet; the + chip adds instead.
-        override fun hasRestingThumbForCount(): Boolean = false
+        // G15: a thumb resting anywhere while the pen scrubs the count adds, as the + chip does.
+        override fun hasRestingThumbForCount(): Boolean = restingFingers.count > 0
     }
 
     /** K25: the current brush's flag, also used by the brush sheet and badge; no global fallback. */

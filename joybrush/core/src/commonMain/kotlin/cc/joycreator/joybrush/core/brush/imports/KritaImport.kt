@@ -642,8 +642,10 @@ object KritaImport {
                 // **Every curve in the file is parsed and checked, mapped or not.** JB-8.03's finding was that
                 // checking only the mapped ones made a file's legality depend on which setting you looked at,
                 // and nothing here is allowed to depend on that.
-                val points = curvePoints(node)
+                val parsed = curvePoints(node)
                 val input = INPUTS[sensor.lowercase()]
+                // IMP-a: Krita's speed axis is ten times longer than Joy Brush's; see [kritaSpeedOnJoyAxis].
+                val points = if (input == BrushInput.speed) kritaSpeedOnJoyAxis(parsed) else parsed
                 if (input == null) {
                     // Decision 2: the rest have no `BrushInput` and are kept raw and named. **No new
                     // `BrushInput` constant here** — R3 makes that a `BRUSH_VERSION` bump and a validator
@@ -1730,6 +1732,43 @@ object KritaImport {
         }
         return if (written == out.size) out else out.copyOf(written)
     }
+
+    /**
+     * IMP-a ("fast strokes vanish"): Krita's speed sensor reads 1 at **30 px per millisecond**
+     * (`KisDynamicSensorSpeed`: "measured empirically … quite fast but still possible to get with a tablet"), while
+     * Joy Brush's [BrushInput.speed] reads 1 at 3000 px/s = **3 px/ms** (`Dynamics.kt`). The same stroke is ten
+     * times further along Joy Brush's axis, so a Krita curve that thins a line a little at the very fastest
+     * stroke thinned an ordinary quick stroke to nothing here. The curve is re-drawn on Joy Brush's axis: Joy
+     * Brush's x reads Krita's curve at x × [KRITA_SPEED_PER_JOY_SPEED]. Krita's curve past that point (faster
+     * than Joy Brush can tell apart) has no place on this axis and is dropped, which is what a pen ever reaches.
+     * The 30 px/ms is from memory of Krita's source (12-09: the source could not be fetched to confirm it); the
+     * phone retest of a real Krita ink preset is what settles it.
+     */
+    internal fun kritaSpeedOnJoyAxis(points: List<List<Float>>): List<List<Float>> {
+        if (points.isEmpty()) return points
+        val steps = SPEED_RESAMPLE_POINTS - 1
+        return (0..steps).map { i ->
+            val x = i.toFloat() / steps
+            listOf(x, linearAt(points, x * KRITA_SPEED_PER_JOY_SPEED))
+        }
+    }
+
+    /** A curve's y at [x], straight between its points and flat beyond its ends. Points are in x order. */
+    private fun linearAt(points: List<List<Float>>, x: Float): Float {
+        if (x <= points.first()[0]) return points.first()[1]
+        for (i in 1 until points.size) {
+            val (x1, y1) = points[i]
+            if (x <= x1) {
+                val (x0, y0) = points[i - 1]
+                return if (x1 <= x0) y1 else y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+            }
+        }
+        return points.last()[1]
+    }
+
+    /** Joy Brush full speed (3 px/ms) over Krita's (30 px/ms). */
+    internal const val KRITA_SPEED_PER_JOY_SPEED = 0.1f
+    private const val SPEED_RESAMPLE_POINTS = 9
 
     // ---- the small tables ----------------------------------------------------------------------------
 

@@ -18,34 +18,33 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 628 points**
+**Total open: 603 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 49 |
+| Studio | 48 |
 | JoyBrush | 176 |
 | VisLab | 14 |
 | TextLab | 19 |
-| Avatar/puppets/SpriteLab | 50 |
-| Joybot | 61 |
+| Avatar/puppets/SpriteLab | 45 |
+| Joybot | 58 |
 | Lobby/first-run | 21 |
 | FadCam freedom | 47 |
-| Library/files/safety | 31 |
+| Library/files/safety | 28 |
 | App-wide UI | 48 |
 | Play build | 10 |
-| Wave 1 (owner picks, after the current list) | 102 |
-| **Total** | **628** |
+| Wave 1 (owner picks, after the current list) | 89 |
+| **Total** | **603** |
 
 **Owner (needs the owner): 78 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 550.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 525.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (49)
+## Studio (48)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| STU-TAB-PREVIEW | Tablet landscape blank Studio preview: fixed facf8e496 (the Opening-project cover sat inside the editor column at full height so the picture got 0 px; a picture first clip went to the video player, error 3003, so the cover never dropped). Cloud tablet emulator: picture 956 px landscape / 1716 px portrait, title visible; TabPreviewTest 16/0 (9 failed before). Left: tablet re-check queued (picture was black at 00:00 on the emulator, likely the template's 0.5 s fade-in). | 1 | phone-queue 226 | worker |
 | STU-1f | Owner listens to the ducked export of "Restore video test": does the music dip under the voice and come back | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1m | Push and Wipe (all four directions) squeeze the whole picture into the moving strip rather than sliding it / revealing it in place (Note 9 exports 12-09; the original author meant it, "sampled to fill"). Owner: keep the squeeze, or add a true slide and reveal beside it | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1p | Owed after the rush: Note 9 look of STU-1n/1o (kill the export process mid-export: editor says it did not finish with Retry, the Library pill says "Export did not finish"; remove a transition and the total follows) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
@@ -59,11 +58,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-5a | Phone checks left: preview timing, snapping feel, and the moved text block redrawing at once after a drag trim (1f53ecd19; ripple line and picture-only length proved on the Tab S8 12-09) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5c | Time-authority edge cases (D9, D11 and E5 built 12-10; Note 9 listen left) | 1 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5d | Paths and text on a path: switch on and finish after the owner's picks | 5 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
-| STU-5e | Export speed: the one-pass GPU stage ("one tap, fast") | 8 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
+| STU-5e | Export speed: the one-pass GPU stage ("one tap, fast"). Note 9 numbers 12-10 (queue 30, 1080p 60 s TEST clip, phone at 75 C): 0 layers 18.3 s (3.29x real time), 3 layers 30.6 s (1.96x), 6 layers 32.0 s (1.88x); layers already ride in one GlImageOverlayEffect pass, so the cost is the first layer (+67%), not each layer; wall time for 6 layers was 100.5 s against 32 s of export (start-up) | 8 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
 | STU-5f | S23: pick path designs A to E; ripple pick | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | STU-5g | S22: overlapping transitions, where do the outgoing clip's captions end | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | STU-5l | Shader transitions (DefocusBlur and kin) in the paused editor are far from the export with or without a layer (emulator 12-09: 52% bare, 31% under a layer); emulator pictures show the one-frame export at 1700 ms has no transition at all (crisp, same bytes as a plain frame) while both previews blur, so first check whether a one-frame export inside a shader transition skips the shader (STU-4 saw the incoming clip wrong there too) before touching the preview; Note 9 look at wipes under a layer owed after the rush | 2 | [STU-5](jobs/STU-5_studio_structure_and_primitives.md) | worker |
-| STU-6a | Effect playback frame times (Steamed Glass first) and fix any slow ones | 3 | [STU-6](jobs/STU-6_effect_swatches_and_textlab_generators.md) | worker |
+| STU-6a | Effect playback frame times and fix the slow ones. Note 9 12-10 (queue 31, 1080p): plain p50 8 ms, 4% janky; Steamed Glass p50 19 ms, 70% janky (GL draw+swap only 8.8 ms); Caustics 18 ms, 63%; Stained Glass 14 ms, 40%: most of each frame is spent outside the effect's own GL draw | 3 | [STU-6](jobs/STU-6_effect_swatches_and_textlab_generators.md) | worker |
 | STU-6b | Owner look at the effect swatches and the twelve new effects | 1 | [STU-6](jobs/STU-6_effect_swatches_and_textlab_generators.md) | owner |
 | STU-7c | Motion blur 20-shot blind A/B (help topic, Joybot tip and STATE row are live: checked 12-09) | 1 | [STU-7](jobs/STU-7_motion_blur.md) | worker |
 | STU-7d | Owner looks #1 and #2 at motion blur defaults | 2 | [STU-7](jobs/STU-7_motion_blur.md) | owner |
@@ -163,7 +162,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-j | JoyBrush text tool | 8 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | TX-n | Water look draws in 50 ms in the app on the Note 9 (33 ms target): T13 is ported; the soften step's drip/splash edge walk (12.95 ms) now runs once per column (215a5fbf2): Fold 31.3 ms a frame, same picture (queue 72); Note 9 proof queued (74); shade next if still over | 2 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 
-## Avatar/puppets/SpriteLab (50)
+## Avatar/puppets/SpriteLab (45)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -192,7 +191,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AVA-q | Side-by-side pass still owed on Layers, arm and eye Set up, the chair/new-scene sheet (menu, export, Joybot sheet, meadow scene done 12-09: menu and Joybot sheet match); each gap becomes a row (queued as entry 141-ava-q-side-by-side 12-10: shots on one device plus a contact sheet; the owner judges) | 3 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-s | Export opens as a centred card; the pilot's is a bottom sheet with 'What goes' ticks for a scene (PILOT_13 vs 08-export; may be intended in the kit, decide) | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 
-## Joybot (61)
+## Joybot (58)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -268,7 +267,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-g | Dual-stream webcam file rolls over with the screen file: built 12-04 (9184f2980, run-dualstream 22/22 re-run 12-09); phone check with auto-split on a small size | 1 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Library/files/safety (31)
+## Library/files/safety (28)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -280,7 +279,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | PACK-a | Owner's first try of Joy packs | 1 | [PACK-1](jobs/PACK-1_joypacks.md) | owner |
 | HYG1 | Land or record obsolete the tuft-tuning files and staged TWEEN review files | 2 | [HYG-1](jobs/HYG-1_main_folder_rescue.md) | worker |
 | HYG3-a | Rule on the unlanded backup branches; remove landed branches and idle worktrees | 3 | [HYG-3](jobs/HYG-3_cleanup.md) | worker |
-| HYG5-a | Whole-product STATE pass against the code | 5 | [HYG-5](jobs/HYG-5_state_sync.md) | worker |
+| HYG5-a | Whole-product STATE pass against the code. **12-10 code pass done** (84 old yellow/red rows: 62 hold, 6 corrected; header dated). Left: a sweep for features built since 10-01 with no row, and the 16 rows code cannot settle (HYG-5 card) | 2 | [HYG-5](jobs/HYG-5_state_sync.md) | worker |
 | HYG5-b | Re-prove inherited "~" rows; fix stale rows. **12-10 desk pass done** (19 upgraded on code + tests, 3 corrected). Left: the 26 rows still marked "~" need a device look or a test each (listed in STATE with what is missing) | 1 | [HYG-5](jobs/HYG-5_state_sync.md) | worker |
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
@@ -320,7 +319,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (102)
+## Wave 1 (89)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -561,3 +560,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 BOT5-d swoop + show-off moves built to the owner's picks (harness 3006 checks): -1; phone look owed
 - 2026-12-10 BOT6-e pairing screen + plug badge built to the picks (bridge tests pass): 0; phone look owed
 - 2026-12-10 FX1-c VisLab/TextLab Send to Studio built (beat ball / banner tow; hand-off harness 408062 checks; room-send emulator pass): -1; phone check owed
+- 2026-12-10 HYG5-a code pass (front door + files): every yellow/red STATE row older than 10-27 checked against the code (62 hold, 6 corrected), header dated: -3
+- 2026-12-10 STU-TAB-PREVIEW proven on the tablet (queue 32: picture 618 px tall above the grab bar at 6/15/30 s, cover gone, no player errors): -1, row closed
+- 2026-12-10 STU-5e/STU-6a Note 9 timing numbers in (queues 30/31): rows rewritten with the numbers, points unchanged

@@ -136,6 +136,23 @@ class ShippedBrushFilesTest {
      * SET-b (12-10): a brush whose texture is a loaded picture names a file the app packs. A missing picture is drawn as
      * "no texture" on the phone (never as paint everywhere), so only this test would notice the brush lost its look.
      */
+    /**
+     * SET-b, Note 9 12-10: a shipped grain brush older than [VERSION_CONTACT] stays a line under a tilting pen only when
+     * [BrushBehaviors.forLine] can carry it to [VERSION_CONTACT], i.e. its depths and hardness are plain numbers (dynamics
+     * on them are ignored before 7 anyway). The Sponge first shipped with a pressure curve on its texture depth and every
+     * tilted stroke was kept as pixels.
+     */
+    @Test
+    fun everyShippedGrainBrushCanStayALineUnderATiltingPen() {
+        for (folder in brushesDir().listFiles().orEmpty().filter { File(it, "brush.json").isFile }) {
+            val p = BrushJson.decode(File(folder, "brush.json").readText())
+            if (p.engine != "stamp" || !(p.tipTexture.enabled || p.paperGrain.enabled)) continue
+            assertTrue(BrushBehaviors.forLine(p).version >= VERSION_CONTACT,
+                "${folder.name}/brush.json is a version ${p.version} grain brush with dynamics on a depth or hardness, so a line " +
+                    "of it under a tilting pen is kept as pixels; make them plain numbers or give it a version $VERSION_CONTACT word")
+        }
+    }
+
     @Test
     fun everyLoadedTexturePictureIsPackaged() {
         val grain = File(joybrushRoot(), "assets/grain")

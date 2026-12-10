@@ -14,7 +14,6 @@ import cc.joycreator.joybrush.core.grain.GrainMath
 import cc.joycreator.joybrush.core.input.PenSample
 import cc.joycreator.joybrush.core.paint.Accumulate
 import cc.joycreator.joybrush.core.paint.Dab
-import cc.joycreator.joybrush.core.paint.DabPlacer
 import cc.joycreator.joybrush.core.paint.StrokeBlend
 import cc.joycreator.joybrush.core.paint.TipShape
 
@@ -68,7 +67,7 @@ object StampPreview {
                 replay.strokeGrain, accumulateOf(shown), blendOf(shown), smudgeOf(shown))
         }
         val dabber = BrushDabber(shown, CannedStroke.SEED, colors, sampledTips, dualMask)
-        val placer = DabPlacer(spacing = dabber.spacing, look = dabber::look)
+        val placer = dabber.placer()
         val placed = placer.add(samples.map { shown.response.apply(it) })
         val dabs = Scatter.expand(placed, shown.scatter, SplitMix(CannedStroke.SEED xor CannedStroke.SCATTER_SALT)) { dab ->
             DabInputs(

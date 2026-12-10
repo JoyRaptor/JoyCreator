@@ -237,7 +237,7 @@ class SymmetryLane private constructor(
             dual: cc.joycreator.joybrush.core.brush.DualMask? = null,
         ): SymmetryLane {
             val dabber = BrushDabber(preset, seed, colors, sampled, dual, frame = frame)
-            val placer = DabPlacer(spacing = dabber.spacing, look = dabber::look)
+            val placer = dabber.placer()
             return SymmetryLane(
                 copy = copy,
                 frame = frame,

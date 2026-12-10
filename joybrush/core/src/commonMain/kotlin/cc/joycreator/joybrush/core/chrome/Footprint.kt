@@ -8,7 +8,6 @@ import cc.joycreator.joybrush.core.brush.ENGINE_WATERCOLOUR
 import cc.joycreator.joybrush.core.brush.StrokeColors
 import cc.joycreator.joybrush.core.input.PenSample
 import cc.joycreator.joybrush.core.media.HoverFootprint
-import cc.joycreator.joybrush.core.paint.DabPlacer
 import cc.joycreator.joybrush.core.paint.TipMath
 import cc.joycreator.joybrush.core.paint.TipShape
 import cc.joycreator.joybrush.core.paint.tipShape
@@ -72,7 +71,7 @@ object Footprint {
         val sized = ToolMemory.sized(preset, TRACE_SIZE, preset.opacity.base)
         val shown = sized.copy(tip = sized.tip.copy(sampled = null, dual = null))
         val dabber = BrushDabber(shown, 1L, StrokeColors(0xFF000000.toInt(), 0xFFFFFFFF.toInt()))
-        val placer = DabPlacer(spacing = dabber.spacing, look = dabber::look)
+        val placer = dabber.placer()
         // A straight drag along the pen's lean that ends at the pen point, so a tip that turns with the stroke has turned.
         val run = max(4.0 * TRACE_SIZE, 40.0)
         val samples = (0..DRAG_SAMPLES).map { i ->

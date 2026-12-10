@@ -3,7 +3,9 @@ package cc.joycreator.joybrush.core.brush
 import cc.joycreator.joybrush.core.input.DirectionTracker
 import cc.joycreator.joybrush.core.grain.GrainMath
 import cc.joycreator.joybrush.core.input.PenSample
+import cc.joycreator.joybrush.core.paint.DabLinker
 import cc.joycreator.joybrush.core.paint.DabLook
+import cc.joycreator.joybrush.core.paint.DabPlacer
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.max
@@ -51,7 +53,7 @@ import kotlin.math.max
  * about the same brush. A frame that kept its own copy of that switch was a lane turned by twice
  * the rotation — see [AngleFrame].
  */
-class BrushDabber(val preset: BrushPreset, seed: Long, colors: StrokeColors? = null,
+class BrushDabber(val preset: BrushPreset, private val seed: Long, colors: StrokeColors? = null,
                   sampledTips: SampledTipSet? = null, dualMask: DualMask? = null,
                   val frame: AngleFrame = AngleFrame.IDENTITY) {
 
@@ -98,6 +100,15 @@ class BrushDabber(val preset: BrushPreset, seed: Long, colors: StrokeColors? = n
 
     /** [cc.joycreator.joybrush.core.paint.DabPlacer]'s `spacing`: a fraction of the dab diameter. */
     val spacing: Float = preset.spacing
+
+    /**
+     * The placer for this stroke: `DabPlacer(spacing, ::look, cap, minSpacingPx)`, plus the brush's
+     * connected lines when its file asks for them ([ConnectSpec]; a stamp brush without a `line`
+     * section, which is what [BrushValidate] allows). A brush without `connect` gets exactly the placer
+     * every caller built by hand before. Build ONE per stroke, like the dabber.
+     */
+    fun placer(cap: Float = 1f, minSpacingPx: Float = 0.5f): DabPlacer = DabPlacer(spacing, this::look, cap, minSpacingPx,
+        linker = preset.connect?.takeIf { preset.engine == "stamp" && preset.line == null }?.let { DabLinker(it, seed) })
 
     /**
      * Hardness for the whole stroke, as the shader takes it: one uniform, so it is evaluated at the

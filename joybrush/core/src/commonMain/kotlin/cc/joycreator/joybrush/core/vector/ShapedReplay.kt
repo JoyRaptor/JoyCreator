@@ -106,7 +106,7 @@ object ShapedReplay {
                      limits: ShapedReplayLimits, frame: AngleFrame, emit: (Dab) -> Unit): BrushDabber {
         val dabber = BrushDabber(preset, record.seed,
             StrokeColors(record.colorArgb, record.secondaryColorArgb ?: -1), sampled, dual, frame)
-        val placer = DabPlacer(spacing = dabber.spacing, look = dabber::look)
+        val placer = dabber.placer()
         val smoother = cc.joycreator.joybrush.core.input.StrokeStabilizer(record.stabilizer, record.smoothing, record.screenPerDoc)
         var smoothed = 0
         var placed = 0

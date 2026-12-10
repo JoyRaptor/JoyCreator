@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 684 points**
+**Total open: 683 points**
 
 | Wing | Points |
 |---|---|
@@ -27,17 +27,17 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | VisLab | 15 |
 | TextLab | 19 |
 | Avatar/puppets/SpriteLab | 58 |
-| Joybot | 66 |
+| Joybot | 65 |
 | Lobby/first-run | 21 |
 | FadCam freedom | 51 |
 | Library/files/safety | 31 |
 | App-wide UI | 53 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 125 |
-| **Total** | **684** |
+| **Total** | **683** |
 
 **Owner (needs the owner): 79 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 605.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 604.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -197,7 +197,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AVA-q | Side-by-side pass still owed on Layers, arm and eye Set up, the chair/new-scene sheet (menu, export, Joybot sheet, meadow scene done 12-09: menu and Joybot sheet match); each gap becomes a row | 3 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 | AVA-s | Export opens as a centred card; the pilot's is a bottom sheet with 'What goes' ticks for a scene (PILOT_13 vs 08-export; may be intended in the kit, decide) | 1 | [Parity pass 12-09](avatar/PARITY_AUDIT_20261205.md) | worker |
 
-## Joybot (66)
+## Joybot (65)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -218,7 +218,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BOT4-d | Placed reference images to picture models; picture jobs keep their starting revision (free SVG design_picture is done) | 3 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
 | BOT4-e | Sprite background bake and export (GIF export built as sprite_to_gif 12-09; needs a phone check) | 3 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
 | BOT4-f | Avatar: pose matrix, mic lip-sync, the character library | 5 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
-| BOT4-g | Rest of naming on the card | 2 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
+| BOT4-g | Naming: all built (12-04 b5ab52949, 6e4e02d1c: rename in every drawer, sprite bars use the sheet name, sounds their file, name chip on the main strip, named relink lists and care report); phone look of rename + name chip owed | 1 | [BOT-4](jobs/BOT-4_joybot_reach.md) | worker |
 | BOT4-h | S15: confirm paid-picture defaults (Klein, always ask, read-aloud) | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | BOT5-a | Owner phone look at Joybot's character (flick, rest, pencil, options, pop-up flight, ring heat) | 1 | [BOT-5](jobs/BOT-5_joybot_character.md) | owner |
 | BOT5-b | Sprite sheet v6 | 3 | [BOT-5](jobs/BOT-5_joybot_character.md) | worker |
@@ -543,3 +543,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 BOT2-d Joybot orbs in the Library dock and Capture header landed, emulator 4/4 (Avatar already had one); phone look owed: -2
 - 2026-12-10 BOT5-e closed as already done: AvatarToggleView retired 11-13 (28da8b869 JoybotSwitch on every screen, ca3b84e5c removed; STATE "JoyBot switch" row), the Capture mascot replaced by CameraJoybot 12-08 (FREE-1); the last leftover id (watch_avatar_toggle) is a JoybotSwitch: -3
 - 2026-12-10 STU-TAB-PREVIEW: tablet landscape Studio shows no picture preview after 30 s (queue 226): +2. Totals re-added by script.
+- 2026-12-10 BOT4-g checked against the code: every PC item on the card is built (12-04 b5ab52949, 6e4e02d1c); long-press "Rename…" not built on purpose (holding a bar picks it up to move, bars have no long-press menu; rename opens from every drawer header); phone look owed: -1

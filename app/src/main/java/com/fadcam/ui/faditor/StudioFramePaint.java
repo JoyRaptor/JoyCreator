@@ -72,4 +72,55 @@ public final class StudioFramePaint {
             });
         }, "studio-frame-paint").start();
     }
+
+    /**
+     * W1-P027, main thread: one picture layer's own picture (at its own size, not the composed frame) becomes a new
+     * JoyBrush drawing that remembers this project and {@code layerId}; Back to Studio puts it in that layer's place.
+     */
+    public static void startPicture(@NonNull Activity from, @NonNull android.net.Uri picture, @NonNull String projectId,
+                                    @NonNull String label, @NonNull String layerId) {
+        final Context app = from.getApplicationContext();
+        JoyToast.makeText(from, R.string.studio_picture_edit_working, Toast.LENGTH_SHORT).show();
+        final String noDrawing = from.getString(R.string.studio_addimage_paint_no_drawing);
+        final String unreadable = from.getString(R.string.studio_picture_edit_unreadable);
+        new Thread(() -> {
+            Intent open = null;
+            String problem = null;
+            File png = new File(app.getCacheDir(), "studio-picture-" + UUID.randomUUID() + ".png");
+            try {
+                Bitmap bitmap;
+                // A bare path (no scheme) is a file the project owns.
+                try (java.io.InputStream in = picture.getScheme() == null
+                        ? new java.io.FileInputStream(picture.toString())
+                        : app.getContentResolver().openInputStream(picture)) {
+                    bitmap = in == null ? null : android.graphics.BitmapFactory.decodeStream(in);
+                }
+                if (bitmap == null) {
+                    problem = unreadable;
+                } else {
+                    try (FileOutputStream out = new FileOutputStream(png)) {
+                        bitmap.compress(Bitmap.CompressFormat.PNG, 100, out);
+                    } finally {
+                        bitmap.recycle();
+                    }
+                    open = cc.joycreator.joybrush.android.handoff.StudioReturn.drawingFromFrame(app, png, label,
+                            projectId, layerId);
+                    if (open == null) problem = noDrawing;
+                }
+            } catch (Exception e) {
+                problem = e.getMessage();
+            } finally {
+                //noinspection ResultOfMethodCallIgnored
+                png.delete();
+            }
+            final Intent go = open;
+            final String why = problem == null || problem.isEmpty() ? unreadable : problem;
+            from.runOnUiThread(() -> {
+                if (from.isFinishing() || from.isDestroyed()) return;
+                if (go != null) from.startActivity(go);
+                else JoyToast.error(from, from.getString(R.string.studio_picture_edit_failed,
+                        cc.joycreator.joybrush.android.chrome.PlainWords.forPerson(why)), Toast.LENGTH_LONG).show();
+            });
+        }, "studio-picture-paint").start();
+    }
 }

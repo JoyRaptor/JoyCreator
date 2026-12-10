@@ -199,6 +199,21 @@ public class AIChatState {
         return l == null ? new java.util.ArrayList<>() : l;
     }
 
+    // ── W1-P027: a picture layer's new picture, back from JoyBrush ("Edit in JoyBrush"): layer id → picture ──
+    private static final java.util.Map<String, java.util.LinkedHashMap<String, android.net.Uri>> LAYER_REPLACES =
+            new java.util.HashMap<>();
+
+    public static synchronized void putLayerReplace(String projectId, String layerId, android.net.Uri uri) {
+        java.util.LinkedHashMap<String, android.net.Uri> m = LAYER_REPLACES.get(projectId);
+        if (m == null) LAYER_REPLACES.put(projectId, m = new java.util.LinkedHashMap<>());
+        m.put(layerId, uri); // a second trip back before the editor opens: the newest picture wins
+    }
+
+    public static synchronized java.util.Map<String, android.net.Uri> takeLayerReplaces(String projectId) {
+        java.util.LinkedHashMap<String, android.net.Uri> m = LAYER_REPLACES.remove(projectId);
+        return m == null ? new java.util.LinkedHashMap<>() : m;
+    }
+
     // ── Outside files the person told Joybot to bring in: file → "COPY" / "MOVE" ──
     // The copy, the re-pointing and the move's clean-up are the editor's (bringInOutside); the chat
     // only parks the answer and closes, and the editor carries it out when it comes back.

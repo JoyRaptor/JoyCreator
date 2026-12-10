@@ -22,11 +22,19 @@ object StudioReturn {
     const val EXTRA_PROJECT = "joybrush_board_return_project"
 
     /**
-     * File thread. Makes the drawing from [png] (Studio's composed frame) and returns the intent that opens it, or null
-     * with nothing left behind (no drawing folder, a picture that cannot be read, a full disk).
+     * W1-P027: on JoyBrush's intent (and on to Studio's receiver), the picture layer this drawing was made from, so
+     * "Back to Studio" puts the drawing in that layer's place instead of on a new layer.
+     */
+    const val EXTRA_REPLACE = "joybrush_board_return_replace"
+
+    /**
+     * File thread. Makes the drawing from [png] (Studio's composed frame, or one picture layer's picture when
+     * [replaceId] names that layer) and returns the intent that opens it, or null with nothing left behind (no drawing
+     * folder, a picture that cannot be read, a full disk).
      */
     @JvmStatic
-    fun drawingFromFrame(context: Context, png: File, name: String, projectId: String): Intent? {
+    @JvmOverloads
+    fun drawingFromFrame(context: Context, png: File, name: String, projectId: String, replaceId: String? = null): Intent? {
         val opts = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888; inPremultiplied = true }
         val bitmap = BitmapFactory.decodeFile(png.path, opts) ?: return null
         val made = try {
@@ -46,6 +54,8 @@ object StudioReturn {
             return null
         }
         DrawingLibrary.rename(context, fresh, name)
-        return open.putExtra(EXTRA_PROJECT, projectId)
+        open.putExtra(EXTRA_PROJECT, projectId)
+        if (!replaceId.isNullOrEmpty()) open.putExtra(EXTRA_REPLACE, replaceId)
+        return open
     }
 }

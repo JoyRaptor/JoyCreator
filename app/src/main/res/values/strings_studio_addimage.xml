@@ -15,5 +15,11 @@
     <string name="studio_addimage_paint_untitled">Studio</string>
     <string name="studio_addimage_paint_no_drawing">JoyBrush could not make the drawing</string>
     <string name="studio_addimage_paint_no_frame">the frame could not be drawn</string>
+    <!-- W1-P027: a picture layer to JoyBrush and back in its place -->
+    <string name="studio_picture_edit_joybrush">Edit in JoyBrush</string>
+    <string name="studio_picture_edit_working">Opening the picture in JoyBrush…</string>
+    <string name="studio_picture_edit_failed">I could not open that picture in JoyBrush: %1$s</string>
+    <string name="studio_picture_edit_unreadable">the picture could not be read</string>
+    <string name="studio_picture_edit_undo">Edit in JoyBrush</string>
     <string name="studio_addimage_generate_prompt">"Make a picture of "</string>
 </resources>

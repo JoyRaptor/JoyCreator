@@ -2884,6 +2884,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
             for (Uri u : com.fadcam.ui.faditor.ai.AIChatState.takeLayerInserts(project.getId())) {
                 onImageAsNewLayerPicked(u);
             }
+            // W1-P027: pictures painted on in JoyBrush ("Edit in JoyBrush") go back in their own layer's place.
+            for (java.util.Map.Entry<String, Uri> e
+                    : com.fadcam.ui.faditor.ai.AIChatState.takeLayerReplaces(project.getId()).entrySet()) {
+                if (!replacePictureFromJoyBrush(e.getKey(), e.getValue())) onImageAsNewLayerPicked(e.getValue());
+            }
         }
 
         // Joybot glows when he has an idea for this project that hasn't been seen yet.
@@ -4870,6 +4875,43 @@ public class FaditorEditorActivity extends AppCompatActivity {
         saveProjectNow();
         StudioFramePaint.start(this, projectStorage.toJson(project), project.getId(), project.getName(),
                 Math.max(0, lastPlayheadAbsoluteMs));
+    }
+
+    /**
+     * W1-P027: a picture layer to JoyBrush. Its own picture (not the composed frame) becomes a new drawing that remembers
+     * this layer; Back to Studio then puts the painted picture in the layer's place ({@link #replacePictureFromJoyBrush}).
+     */
+    private void editPictureInJoyBrush(@NonNull com.fadcam.ui.faditor.model.TextOverlayItem picture) {
+        if (project == null || picture.getImageUri() == null) return;
+        if (playerManager != null) playerManager.pause();
+        saveProjectNow();
+        String label = picture.getName();
+        if (label == null || label.trim().isEmpty()) label = project.getName();
+        StudioFramePaint.startPicture(this, Uri.parse(picture.getImageUri()), project.getId(),
+                label == null || label.trim().isEmpty() ? getString(R.string.studio_addimage_paint_untitled) : label.trim(),
+                picture.getId());
+    }
+
+    /**
+     * W1-P027: the picture back from JoyBrush takes the place of layer {@code layerId}'s picture: same place, size, turn,
+     * timing and keyframes, one undo step. False when that layer is gone (the caller adds the picture as a new layer).
+     */
+    private boolean replacePictureFromJoyBrush(@NonNull String layerId, @NonNull Uri uri) {
+        if (project == null) return false;
+        com.fadcam.ui.faditor.model.TextOverlayItem picture = null;
+        for (com.fadcam.ui.faditor.model.TextOverlayItem o : project.getTimeline().getTextOverlays()) {
+            if (layerId.equals(o.getId()) && o.getImageUri() != null) { picture = o; break; }
+        }
+        if (picture == null) return false;
+        final com.fadcam.ui.faditor.model.TextOverlayItem target = picture;
+        final String was = target.getImageUri();
+        final String now = copyUriToInternalStorage(uri, "images").toString();
+        Runnable apply = () -> { resolvableCache.clear(); target.setImageUri(now); syncTimelineOverlays(); };
+        Runnable restore = () -> { resolvableCache.clear(); target.setImageUri(was); syncTimelineOverlays(); };
+        apply.run();
+        undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_picture_edit_undo), apply, restore));
+        saveProjectNow();
+        return true;
     }
 
     /**
@@ -32273,6 +32315,11 @@ public class FaditorEditorActivity extends AppCompatActivity {
                 ms -> o.animatedOpacity(ms)));
 
         java.util.List<ObjectMenuSheet.Action> actions = new java.util.ArrayList<>();
+        // W1-P027: a picture layer opens in JoyBrush to paint on, and comes back in its place.
+        if (o.getImageUri() != null) {
+            actions.add(new ObjectMenuSheet.Action(getString(R.string.studio_picture_edit_joybrush), false,
+                    () -> editPictureInJoyBrush(o)));
+        }
         addTimerActions(actions, o);
         // TRANSFORM_UI_FEEL used to hang a "Transform handles..." entry here. It is gone on
         // purpose: the smart handles are now simply what a SELECTED image shows in the preview

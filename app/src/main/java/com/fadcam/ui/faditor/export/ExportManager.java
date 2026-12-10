@@ -6265,7 +6265,7 @@ public class ExportManager {
      * where the old route does not draw it either.
      */
     @Nullable
-    private androidx.media3.effect.GlEffect laneVisualizer(
+    private VisualizerBlendGlEffect laneVisualizer(
             @NonNull WaveformOverlayInstance wf,
             @NonNull List<CompositeExportOverlay.WaveformSlot> plainSlots,
             @NonNull List<CompositeExportOverlay.WaveformSlot> blendSlots,

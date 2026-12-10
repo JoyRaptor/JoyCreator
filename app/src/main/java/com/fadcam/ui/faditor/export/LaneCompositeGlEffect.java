@@ -65,7 +65,7 @@ final class LaneCompositeGlEffect implements GlEffect {
     static Candidate create(Context context, LanePlan plan, long totalDurationMs, long editorOffsetMs,
                             long pieceStartMs, long motionDurationMs, int frameHeight,
                             List<SpriteSheet> sheets,
-                            Function<WaveformOverlayInstance, GlEffect> visualizers) {
+                            Function<WaveformOverlayInstance, VisualizerBlendGlEffect> visualizers) {
         var bindings = new ArrayList<Binding>();
         ExactScope exactScope = null;
         boolean replayablePrefix = true;
@@ -137,7 +137,7 @@ final class LaneCompositeGlEffect implements GlEffect {
                     replayablePrefix = false;
                     var wf = entry.item.getWaveform();
                     if (wf == null) return new Candidate(null, "visualizer " + entry.id);
-                    GlEffect effect = visualizers.apply(wf);
+                    VisualizerBlendGlEffect effect = visualizers.apply(wf);
                     if (effect == null) continue;
                     long start = wf.getStartMs(), end = wf.getEndMs();
                     bindings.add(new Binding(entry.kind.name() + ":" + entry.id, c -> effect.toGlShaderProgram(c, false),

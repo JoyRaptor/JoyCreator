@@ -18,13 +18,13 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 658 points**
+**Total open: 657 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 50 |
 | JoyBrush | 179 |
-| VisLab | 15 |
+| VisLab | 14 |
 | TextLab | 19 |
 | Avatar/puppets/SpriteLab | 56 |
 | Joybot | 63 |
@@ -34,10 +34,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 53 |
 | Play build | 10 |
 | Wave 1 (owner picks, after the current list) | 110 |
-| **Total** | **658** |
+| **Total** | **657** |
 
 **Owner (needs the owner): 79 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 579.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 578.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -141,18 +141,17 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SET-a | S8 + brush set: Proto Pencil 2 verdict, which brushes stay, the Unibrush name | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | SET-b | A brush with a loaded texture. **Built 12-10, landed 507e5bbbc:** Sponge (joybrush/brushes/sponge, grain picture sponge_256.png, also a Unibrush grain choice); its phone look owed | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 
-## VisLab (15)
+## VisLab (14)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | VL-a | Owner tries R1-R16 and signs off | 3 | [VisLab roadmap](VISLAB_ROADMAP.md) | owner |
 | VL-c | V3 / V4 speed and V1 forced timeout on the phone with the merged build | 2 | [VisLab roadmap](VISLAB_ROADMAP.md) (12-09: V1 forced timeout re-proved on the Note 9 with the merged build, queue 76: the export failed honestly, no crash; V3/V4 left) | worker |
 | VL-d | Phone checks of the 12-04 builds: a look's own key knobs, performing avatars in a look | 2 | [VisLab roadmap](VISLAB_ROADMAP.md) (12-09: key knobs seen on the emulator, run 48458609396: Studio's visualiser on Sound City shows This look's own Density/Swell/Height/Flow, and a drag moves Density 100% -> 188%; left: the look reacting on a real GPU, and performing avatars in a look) | worker |
-| VL-f | R1 audit (needs a recording) and R2 audit (Android 12+) | 2 | [VisLab roadmap](VISLAB_ROADMAP.md) (12-09 R2: Tab S8 run inconclusive, adb taps passed even through a full-opacity control window; needs a real finger) | worker |
+| VL-f | R1 audit (needs a recording) and R2 audit (Android 12+) | 2 | [VisLab roadmap](VISLAB_ROADMAP.md) (12-09 R2: Tab S8 run inconclusive, adb taps passed even through a full-opacity control window; needs a real finger) 12-10 R1 scripted entry (queue 1001, Note 9): stopped at its precondition, Android asks 'Start now' before a screen recording (PROJECT_MEDIA not allowed) and the queue never taps it; R1 needs the owner to tap Start now, or his call to allow capture without asking. R2 stays owed to a real finger (adb input bypasses obscured-touch filtering). | worker |
 | VL-g | R16 backdrop repeat seam check; Joybot bloom check on Wi-Fi | 1 | [VisLab roadmap](VISLAB_ROADMAP.md) (12-09: R16 backdrop seen with no seam on the phone emulator; the art repeats down the screen with no cut; left: Joybot bloom on Wi-Fi) | worker |
 | VL-h | S25: should a look's sprite pictures live in the Joy Creator folder | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | VL-i | Move a look's sprite pictures into the folder (survive reinstall) | 3 | [SAFE-1](jobs/SAFE-1_work_loss.md) | worker |
-| VL-k | Note 9 run of a VisLab pack element's turn-on test on a real GPU (W1-P038 landed emulator-proved) | 1 | [PACK-1](jobs/PACK-1_joypacks.md) | worker |
 
 ## TextLab (19)
 

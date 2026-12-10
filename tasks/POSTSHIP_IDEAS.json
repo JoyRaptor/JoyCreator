@@ -704,7 +704,8 @@
   "title": "Joybot in other languages",
   "detail": "Joybot's replies and tips in languages other than English.",
   "size": 5,
-  "source": "tasks/jobs/TEXT-1_textlab.md (Joybot is English-only for now)"
+  "source": "tasks/jobs/TEXT-1_textlab.md (Joybot is English-only for now)",
+  "status": "underway"
  },
  {
   "id": "P075",

@@ -1136,6 +1136,7 @@ public final class ChatPane extends android.content.ContextWrapper {
             // FadCam AI, it introduced itself as FadCam in answers nobody had reviewed —
             // a brand leak that regenerates itself on every reply.
             sb.append(PERSONA);
+            sb.append(com.fadcam.ui.faditor.ai.joybot.JoybotLanguage.promptLine(this)); // P074: Settings, Joybot's language
             sb.append(HelpBook.forModel()).append('\n');
 
             sb.append(AIToolExecutor.getToolDescriptions());

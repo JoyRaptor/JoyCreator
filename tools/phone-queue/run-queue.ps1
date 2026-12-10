@@ -45,12 +45,34 @@ function Get-FocusPkg {
 }
 function Claim { & $phone claim $name 'overnight phone queue' | Out-Null }
 
+function Test-ApkIntegrity([string]$p) {
+  if ($p -notmatch '\.apk$') { return $null }
+  try {
+    Add-Type -AssemblyName System.IO.Compression.FileSystem -ErrorAction SilentlyContinue
+    $z = [System.IO.Compression.ZipFile]::OpenRead($p)
+    try { if (-not ($z.Entries | Where-Object { $_.FullName -eq 'AndroidManifest.xml' })) { return 'CORRUPT: no AndroidManifest.xml' } } finally { $z.Dispose() }
+  } catch { return 'CORRUPT: not a readable zip' }
+  $side = "$p.sha256"
+  if (Test-Path -LiteralPath $side) {
+    $want = ((Get-Content -LiteralPath $side -Raw) -split '\s+')[0].Trim().ToLower()
+    $got = (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLower()
+    if ($want -and $got -ne $want) { return 'CORRUPT: sha256 differs from the one recorded at queue time' }
+  }
+  return $null
+}
 function Repair-ApkPaths([string]$file) {
   $text = Get-Content -LiteralPath $file -Raw
   $miss = New-Object System.Collections.Generic.List[string]
   foreach ($m in [regex]::Matches($text, '[A-Za-z]:\\[^"''\r\n<>|*?]+?\.(?:apk|aab)', 'IgnoreCase')) {
     $p = $m.Value
-    if ($p -match '[\$%]' -or (Test-Path -LiteralPath $p)) { continue }
+    if ($p -match '[\$%]') { continue }
+    if (Test-Path -LiteralPath $p) {
+      # D: corrupted files (12-10), so verify before installing: a .apk must open as a zip with its manifest, and match
+      # the .sha256 that phone-queue-add wrote beside its stable copy.
+      $bad = Test-ApkIntegrity $p
+      if ($bad) { if (-not $miss.Contains("$p ($bad)")) { $miss.Add("$p ($bad)") } }
+      continue
+    }
     $leaf = Split-Path $p -Leaf
     $hit = $null
     foreach ($r in 'C:\Temp\phone-queue\apk', 'C:\Temp\jc-cloud-cache') {

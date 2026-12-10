@@ -60,6 +60,13 @@ dump.steps.forEach((st, i) => {
     case 'removePoint': M.removePoint(set, x[0]); break;
     case 'follow': M.follow(set, x[0], x[1]); break;
     case 'resetAngle': M.resetAngle(set, x[0]); break;
+    case 'rename': M.rename(set, x[0], x[1]); break;
+    case 'setHandle': M.setHandle(set, x[0], x[1]); break;
+    case 'posCapture': MP.capture(set, x[0], x[1]); break;
+    case 'posGuess': MP.guess(set, x[0], x[1]); break;
+    case 'posClear': MP.clearAngle(set, x[0], x[1]); break;
+    case 'posRename': MP.rename(set, x[0], x[1]); break;
+    case 'posRemove': MP.remove(set, x[0]); break;
     default: throw new Error(op);
   }
   same(`step ${i + 1} ${op}`, dump.after[i], JSON.parse(JSON.stringify(set)));

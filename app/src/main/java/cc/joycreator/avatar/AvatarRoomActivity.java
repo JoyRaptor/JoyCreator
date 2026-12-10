@@ -206,6 +206,29 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         public void say(String s) {
             JoyToast.makeText(AvatarRoomActivity.this, s, Toast.LENGTH_SHORT).show();
         }
+
+        @Override
+        public void repaint() {
+            stage.invalidate();
+        }
+
+        @Override
+        public boolean cameraOn() {
+            return inputs.faceOn();
+        }
+
+        @Override
+        public void camera(boolean on) {                          // Test with your face: the room's own face camera, in Set up too
+            if (!on) faceOff();
+            else if (androidx.core.content.ContextCompat.checkSelfPermission(AvatarRoomActivity.this, android.Manifest.permission.CAMERA)
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{android.Manifest.permission.CAMERA}, REQ_CAMERA);
+            else faceOn();
+        }
+
+        @Override
+        public java.util.Map<String, double[]> faceRaw() {
+            return inputs.faceOn() ? inputs.faceDrive().maskRaw() : null;
+        }
     });
     private cc.joycreator.avatar.face.WalkerLegs legs;
     private cc.joycreator.avatar.perform.Walker legsOf;
@@ -3320,7 +3343,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         super.onRequestPermissionsResult(req, perms, results);
         roomChat.onRequestPermissionsResult(req, perms, results);
         if (req == REQ_CAMERA && results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED && !isFinishing()
-                && stageIndex >= 2) faceOn();
+                && (stageIndex >= 2 || faceMask.testing())) faceOn();   // (FACE-2: the face mask's Test asked for it in Set up)
         if (req == REQ_LIPCAL && results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED && !isFinishing()) lipCalibrate();
         if (req == REQ_MIC && results.length > 0&& results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED && !isFinishing()
                 && stageIndex >= 2) micOn();            // a permission granted late never starts capture outside Perform
@@ -3646,8 +3669,13 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             glStage.frame(heldPose, false, dt, stage.viewScale(), stage.viewX(), stage.viewY());
             return;
         }
-        if (stageIndex < 2) {                                   // building: the still pose, nothing moving (but Try: talk)
+        if (stageIndex < 2 && !faceMask.testing()) {            // building: the still pose, nothing moving (but Try: talk; the face mask's Test runs live)
             stage.setSignals(null);
+            java.util.Map<String, Object> posed = faceMask.stillLanes();   // FACE-2: a pose open on the mask shows at See it at
+            if (posed != null) {
+                glStage.frame(cc.joycreator.avatar.ui.SignalMap.toSignals(posed, inputs.time(), 0), true, dt, stage.viewScale(), stage.viewX(), stage.viewY());
+                return;
+            }
             if (testMouth > 0.001 || testLid[0] != 0 || testLid[1] != 0 || testLid[2] != 0) {
                 java.util.Map<String, Object> m = new java.util.HashMap<>();
                 if (testMouth > 0.001) m.put("mouth", testMouth);

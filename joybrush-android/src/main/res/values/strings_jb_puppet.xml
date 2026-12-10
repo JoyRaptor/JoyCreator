@@ -19,6 +19,15 @@
     <string name="jb_puppet_open_label">Make a character from this drawing, with these pins, and open it in Avatar Studio</string>
     <string name="jb_puppet_done">Done</string>
     <string name="jb_puppet_done_label">Stop placing pins and go back to drawing. The pins are kept with this drawing</string>
+    <string name="jb_puppet_boards_hint">Other boards: make each a mouth shape or a face button of the character. Draw it where the face is on the first board.</string>
+    <string name="jb_puppet_board_as">%1$s · %2$s</string>
+    <string name="jb_puppet_board_label">Choose what board %1$s is in the character</string>
+    <string name="jb_puppet_board_label_on">Board %1$s (chosen): pick what it is in the character below</string>
+    <string name="jb_puppet_slot_none">Not used</string>
+    <string name="jb_puppet_slot_none_label">Leave board %1$s out of the character</string>
+    <string name="jb_puppet_slot_button">Face button</string>
+    <string name="jb_puppet_slot_button_label">Board %1$s becomes a face with its own button in Avatar Studio, called %1$s</string>
+    <string name="jb_puppet_slot_sound_label">Board %1$s is the mouth for the sound %2$s: Avatar Studio shows it when the voice says it</string>
     <string name="jb_puppet_preparing">Preparing the character…</string>
     <string name="jb_puppet_not_ready">The drawing is still opening; try again in a moment.</string>
     <string name="jb_puppet_no_pins">Place at least one pin first, so Avatar Studio knows where the parts are.</string>

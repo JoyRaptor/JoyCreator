@@ -38,6 +38,18 @@ public final class FaceMaskRoom implements FaceMaskLayer.Host, FaceMaskSection.H
         void refresh();
 
         void say(String s);
+
+        /** Repaint the stage only (a view change while a finger is on a slider: the card is not rebuilt). */
+        void repaint();
+
+        /** The face camera runs. */
+        boolean cameraOn();
+
+        /** Start the face camera for Test (asking for it first when needed), or let go of it. */
+        void camera(boolean on);
+
+        /** How each mask point moves with your face now (point number to {x, y}, mask units), or null when no face is seen. */
+        java.util.Map<String, double[]> faceRaw();
     }
 
     /** An edit of the head that wears the mask. */
@@ -47,7 +59,8 @@ public final class FaceMaskRoom implements FaceMaskLayer.Host, FaceMaskSection.H
 
     private final Room room;
     private final FaceMaskLayer layer = new FaceMaskLayer(this);
-    private boolean open, all, adding;
+    private final FacePosesRoom poses = new FacePosesRoom(this);
+    private boolean open, all, adding, adj, testing, camOurs, posesTab;
     private String angle;
     private int sel = -1;
 
@@ -61,6 +74,20 @@ public final class FaceMaskRoom implements FaceMaskLayer.Host, FaceMaskSection.H
 
     public FaceMaskLayer layer() {
         return layer;
+    }
+
+    Room room() {
+        return room;
+    }
+
+    /** Test is on: your face drives the head (the room runs the face camera in Set up meanwhile). */
+    public boolean testing() {
+        return open && testing;
+    }
+
+    /** While a pose is open in Set up, the head shows it at See it at (the lanes for the still frame), else null. */
+    public java.util.Map<String, Object> stillLanes() {
+        return isOpen() && posesTab && !testing ? poses.stillLanes() : null;
     }
 
     /** The card's section, or null when the character has no turning head. */
@@ -104,17 +131,22 @@ public final class FaceMaskRoom implements FaceMaskLayer.Host, FaceMaskSection.H
             for (JSONObject k : kids) if (k.optString("id").equals(rest)) angle = rest;
             sel = -1;
             adding = false;
+            posesTab = false;
+            poses.reset();
             open = true;
             room.force(set.optString("id"), angle);
         } else close();
         room.refresh();
     }
 
-    /** Leave the mask screen (the head turns normally again). */
+    /** Leave the mask screen (the head turns normally again; Test stops). */
     public void close() {
         if (!open) return;
+        stopTest();
+        poses.reset();
         open = false;
         adding = false;
+        adj = false;
         sel = -1;
         JSONObject set = maskHead();
         if (set != null) room.force(set.optString("id"), null);
@@ -131,7 +163,7 @@ public final class FaceMaskRoom implements FaceMaskLayer.Host, FaceMaskSection.H
         sel = -1;
         adding = false;
         JSONObject set = maskHead();
-        if (set != null) room.force(set.optString("id"), angle);
+        if (set != null && !testing) room.force(set.optString("id"), angle);
         room.refresh();
     }
 
@@ -203,6 +235,96 @@ public final class FaceMaskRoom implements FaceMaskLayer.Host, FaceMaskSection.H
     }
 
     @Override
+    public boolean maskTesting() {
+        return testing();
+    }
+
+    /** Test (the pilot's {@code ms.test}): the camera on if it was off, the head let go so it turns with you; Stop puts it back. */
+    @Override
+    public void setMaskTesting(boolean on) {
+        if (on == testing || !isOpen()) return;
+        if (on) {
+            testing = true;
+            camOurs = !room.cameraOn();
+            if (camOurs) {
+                room.camera(true);
+                room.say(room.context().getString(com.fadcam.R.string.face_mask_neutral));
+            }
+            room.force(maskHead().optString("id"), null);
+        } else stopTest();
+        room.refresh();
+    }
+
+    private void stopTest() {
+        if (!testing) return;
+        testing = false;
+        if (camOurs) room.camera(false);
+        camOurs = false;
+        JSONObject set = maskHead();
+        if (set != null && open) room.force(set.optString("id"), angle);
+    }
+
+    @Override
+    public boolean maskPoses() {
+        return posesTab;
+    }
+
+    @Override
+    public void setMaskPoses(boolean on) {
+        if (on == posesTab) return;
+        posesTab = on;
+        sel = -1;
+        adding = false;
+        if (on) poses.opened();
+        else poses.reset();
+        room.refresh();
+    }
+
+    @Override
+    public FacePosesSection.Host poses() {
+        return poses;
+    }
+
+    @Override
+    public String maskPoseOpen() {
+        return posesTab ? poses.pose() : null;
+    }
+
+    @Override
+    public boolean maskAdj() {
+        return adj;
+    }
+
+    @Override
+    public void setMaskAdj(boolean on) {
+        adj = on;
+        room.refresh();
+    }
+
+    @Override
+    public MaskModel.Angle maskSolved() {
+        JSONObject set = maskHead();
+        return set == null || angle == null ? null : MaskModel.solve(set, sizes()).angles.get(angle);
+    }
+
+    @Override
+    public void maskTurn(double[] t) {
+        final String a = angle;
+        room.apply(t == null ? com.fadcam.R.string.avatar_step_mask_turn_worked : com.fadcam.R.string.avatar_step_mask_turn, (s, sz) -> MaskModel.setTurn(s, a, t, sz));
+    }
+
+    @Override
+    public void maskRename(int i, String name) {
+        if (name == null || name.isEmpty()) return;
+        room.apply(com.fadcam.R.string.avatar_step_mask_rename, (s, sz) -> MaskModel.rename(s, i, name));
+    }
+
+    @Override
+    public void maskHandle(int i, boolean on) {
+        room.apply(com.fadcam.R.string.avatar_step_mask_handle, (s, sz) -> MaskModel.setHandle(s, i, on));
+    }
+
+    @Override
     public void maskTakeOff() {
         close();
         room.apply(com.fadcam.R.string.avatar_step_mask_off, (s, sz) -> MaskModel.remove(s));
@@ -227,9 +349,23 @@ public final class FaceMaskRoom implements FaceMaskLayer.Host, FaceMaskSection.H
     }
 
     @Override
+    public boolean maskPosing() {
+        return maskPoseOpen() != null;
+    }
+
+    @Override
+    public double[] maskPoseOffset(int i) {
+        return maskPosing() ? poses.offset(i) : null;
+    }
+
+    @Override
     public void maskPlace(int i, double x, double y) {
         final String a = angle;
         sel = i;
+        if (maskPosing()) {                                     // posing: the point's move in this pose, at full strength
+            poses.move(i, x, y);
+            return;
+        }
         room.apply(com.fadcam.R.string.avatar_step_mask_place, (s, sz) -> MaskModel.place(s, a, i, x, y, sz));
     }
 

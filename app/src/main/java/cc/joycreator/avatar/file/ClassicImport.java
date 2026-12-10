@@ -83,6 +83,22 @@ public final class ClassicImport {
         return out;
     }
 
+    /** The classic sounds and the room's mouth shapes they draw (the classic REST is the resting picture, Neutral). */
+    static final String[][] SOUNDS = {{"AA", "Aa"}, {"EE", "Ee"}, {"OO", "Oh"}, {"CLOSURE", "M"}, {"FRIC", "S"}};
+
+    /**
+     * The classic mouth's cell for each of the room's shapes: the rig's viseme map, or (with none) the classic room's own
+     * order, where cell i is sound i (REST, AA, EE, OO, CLOSURE, FRIC), as the classic player reads an empty map.
+     */
+    static java.util.Map<String, Integer> mouthCells(java.util.Map<String, Integer> visemeMap) {
+        java.util.Map<String, Integer> out = new java.util.LinkedHashMap<>();
+        for (int i = 0; i < SOUNDS.length; i++) {
+            Integer cell = visemeMap == null || visemeMap.isEmpty() ? Integer.valueOf(i + 1) : visemeMap.get(SOUNDS[i][0]);
+            if (cell != null && cell >= 0) out.put(SOUNDS[i][1], cell);
+        }
+        return out;
+    }
+
     /** The classic pose cells as stances: every cell of every pose grid but each grid's resting middle. */
     static List<ClassicCharacter.Pose> posesOf(AvatarRig rig) {
         List<ClassicCharacter.Pose> out = new ArrayList<>();
@@ -122,7 +138,12 @@ public final class ClassicImport {
             SpriteSheet s = null;
             if (project != null) s = project.spriteSheetById(p.sheetId);
             else for (SpriteSheet t : sheets) if (t.getId().equals(p.sheetId)) s = t;
-            parts.add(new ClassicCharacter.Part(p.id, p.z, s == null ? null : restPicture(c, s, restCell(rig, p.id)), p.restPins));
+            ClassicCharacter.Part part = new ClassicCharacter.Part(p.id, p.z, s == null ? null : restPicture(c, s, restCell(rig, p.id)), p.restPins);
+            if (s != null && "mouth".equals(p.id) && s.cellCount() > 1) {
+                for (java.util.Map.Entry<String, Integer> v : mouthCells(rig.getVisemeMap()).entrySet())
+                    part.shapes.put(v.getKey(), restPicture(c, s, v.getValue()));
+            }
+            parts.add(part);
         }
         try {
             org.json.JSONObject doc = ClassicCharacter.build(rig.getName(), key, parts, posesOf(rig));

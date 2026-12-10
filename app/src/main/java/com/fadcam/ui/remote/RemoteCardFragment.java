@@ -61,7 +61,7 @@ public class RemoteCardFragment extends BaseFragment {
     private static final long TICK_MS = 1000L;
 
     private RemoteRingView ring;
-    private TextView note, address, code;
+    private TextView note, address, code, legend;
     private TextView copy;
     private LensRow lensRow;
     private MaterialCheckBox trust;
@@ -142,7 +142,7 @@ public class RemoteCardFragment extends BaseFragment {
         note = text(c, getString(R.string.remote_card_off_note), 12f, Studio.INK_FAINT, true);
         note.setGravity(Gravity.CENTER);
         card.addView(note, wrap(0, 6, d));
-        TextView legend = text(c, getString(R.string.remote_card_legend), 11f, Studio.INK_FAINT, true);
+        legend = text(c, getString(R.string.remote_card_legend), 11f, Studio.INK_FAINT, true);
         card.addView(legend, wrap(0, 2, d));
 
         address = text(c, "", 14f, Studio.INK, true);
@@ -275,9 +275,11 @@ public class RemoteCardFragment extends BaseFragment {
             String ip = service != null ? service.getDeviceIpWithPort() : null;
             address.setText(ip == null ? "" : "http://" + ip);
             note.setVisibility(View.GONE);
+            legend.setVisibility(View.VISIBLE);
         } else {
             address.setText("");
             note.setVisibility(View.VISIBLE);
+            legend.setVisibility(View.GONE);
         }
         address.setVisibility(running && address.length() > 0 ? View.VISIBLE : View.GONE);
         copy.setVisibility(address.getVisibility());

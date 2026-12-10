@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- P084 earlier versions kept in the Joy Creator folder (Library > item > Earlier versions). Own file so it never collides. -->
+<resources>
+    <string name="versions_row">Earlier versions</string>
+    <string name="versions_title">Earlier versions of %1$s</string>
+    <string name="versions_none">No earlier versions yet. One is kept each time you save, at most every ten minutes.</string>
+    <string name="versions_no_folder">The Joy Creator folder can\'t be reached right now.</string>
+    <string name="versions_confirm_title">Bring back the version from %1$s?</string>
+    <string name="versions_confirm_body">It comes back as a copy beside %1$s, which stays as it is.</string>
+    <string name="versions_confirm_go">Bring it back</string>
+    <string name="versions_close">Close</string>
+    <string name="versions_cancel">Cancel</string>
+    <string name="versions_done">Brought it back as “%1$s”.</string>
+    <string name="versions_failed">Couldn\'t bring that version back.</string>
+</resources>

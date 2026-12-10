@@ -18,34 +18,34 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 658 points**
+**Total open: 647 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 50 |
+| Studio | 49 |
 | JoyBrush | 179 |
-| VisLab | 15 |
+| VisLab | 14 |
 | TextLab | 19 |
 | Avatar/puppets/SpriteLab | 56 |
 | Joybot | 63 |
 | Lobby/first-run | 21 |
-| FadCam freedom | 51 |
+| FadCam freedom | 49 |
 | Library/files/safety | 31 |
 | App-wide UI | 53 |
 | Play build | 10 |
-| Wave 1 (owner picks, after the current list) | 110 |
-| **Total** | **658** |
+| Wave 1 (owner picks, after the current list) | 103 |
+| **Total** | **647** |
 
 **Owner (needs the owner): 79 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 579.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 556.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (50)
+## Studio (49)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| STU-TAB-PREVIEW | Tablet landscape: Studio opens a project with no picture preview at all, still blank after 30 s (TEST Slideshow (agent); timeline and tools show, clip thumbnails are placeholders; the grab bar sits at the very top, so the tool panel may cover the picture). Shots: phone-queue results 226-roomsweep-studio-preview-probe (6/15/30 s), 221 sweep. Handed to studio-bugs | 2 | phone-queue 226 | worker |
+| STU-TAB-PREVIEW | Tablet landscape blank Studio preview: fixed facf8e496 (the Opening-project cover sat inside the editor column at full height so the picture got 0 px; a picture first clip went to the video player, error 3003, so the cover never dropped). Cloud tablet emulator: picture 956 px landscape / 1716 px portrait, title visible; TabPreviewTest 16/0 (9 failed before). Left: tablet re-check queued (picture was black at 00:00 on the emulator, likely the template's 0.5 s fade-in). | 1 | phone-queue 226 | worker |
 | STU-1f | Owner listens to the ducked export of "Restore video test": does the music dip under the voice and come back | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1m | Push and Wipe (all four directions) squeeze the whole picture into the moving strip rather than sliding it / revealing it in place (Note 9 exports 12-09; the original author meant it, "sampled to fill"). Owner: keep the squeeze, or add a true slide and reveal beside it | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1p | Owed after the rush: Note 9 look of STU-1n/1o (kill the export process mid-export: editor says it did not finish with Retry, the Library pill says "Export did not finish"; remove a transition and the total follows) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
@@ -141,18 +141,17 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SET-a | S8 + brush set: Proto Pencil 2 verdict, which brushes stay, the Unibrush name | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | SET-b | A brush with a loaded texture. **Built 12-10, landed 507e5bbbc:** Sponge (joybrush/brushes/sponge, grain picture sponge_256.png, also a Unibrush grain choice); its phone look owed | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 
-## VisLab (15)
+## VisLab (14)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | VL-a | Owner tries R1-R16 and signs off | 3 | [VisLab roadmap](VISLAB_ROADMAP.md) | owner |
 | VL-c | V3 / V4 speed and V1 forced timeout on the phone with the merged build | 2 | [VisLab roadmap](VISLAB_ROADMAP.md) (12-09: V1 forced timeout re-proved on the Note 9 with the merged build, queue 76: the export failed honestly, no crash; V3/V4 left) | worker |
 | VL-d | Phone checks of the 12-04 builds: a look's own key knobs, performing avatars in a look | 2 | [VisLab roadmap](VISLAB_ROADMAP.md) (12-09: key knobs seen on the emulator, run 48458609396: Studio's visualiser on Sound City shows This look's own Density/Swell/Height/Flow, and a drag moves Density 100% -> 188%; left: the look reacting on a real GPU, and performing avatars in a look) | worker |
-| VL-f | R1 audit (needs a recording) and R2 audit (Android 12+) | 2 | [VisLab roadmap](VISLAB_ROADMAP.md) (12-09 R2: Tab S8 run inconclusive, adb taps passed even through a full-opacity control window; needs a real finger) | worker |
+| VL-f | R1 audit (needs a recording) and R2 audit (Android 12+) | 2 | [VisLab roadmap](VISLAB_ROADMAP.md) (12-09 R2: Tab S8 run inconclusive, adb taps passed even through a full-opacity control window; needs a real finger) 12-10 R1 scripted entry (queue 1001, Note 9): stopped at its precondition, Android asks 'Start now' before a screen recording (PROJECT_MEDIA not allowed) and the queue never taps it; R1 needs the owner to tap Start now, or his call to allow capture without asking. R2 stays owed to a real finger (adb input bypasses obscured-touch filtering). | worker |
 | VL-g | R16 backdrop repeat seam check; Joybot bloom check on Wi-Fi | 1 | [VisLab roadmap](VISLAB_ROADMAP.md) (12-09: R16 backdrop seen with no seam on the phone emulator; the art repeats down the screen with no cut; left: Joybot bloom on Wi-Fi) | worker |
 | VL-h | S25: should a look's sprite pictures live in the Joy Creator folder | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | VL-i | Move a look's sprite pictures into the folder (survive reinstall) | 3 | [SAFE-1](jobs/SAFE-1_work_loss.md) | worker |
-| VL-k | Note 9 run of a VisLab pack element's turn-on test on a real GPU (W1-P038 landed emulator-proved) | 1 | [PACK-1](jobs/PACK-1_joypacks.md) | worker |
 
 ## TextLab (19)
 
@@ -163,7 +162,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TX-e | Owner's own phone try (room, door, Edit in TextLab, Joybot) | 1 | [TextLab roadmap](TEXTLAB_ROADMAP.md) | owner |
 | TX-f | Look quality: fire toward the photograph (waiting on the owner's reference photo; water with splashes is built) | 5 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 | TX-j | JoyBrush text tool | 8 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
-| TX-n | Water look draws in 50 ms in the app on the Note 9 (33 ms target): T13 is ported; the soften step's drip/splash edge walk (12.95 ms) now runs once per column (215a5fbf2, device check 66 queued); shade 18.8 ms next if still over | 2 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
+| TX-n | Water look draws in 50 ms in the app on the Note 9 (33 ms target): T13 is ported; the soften step's drip/splash edge walk (12.95 ms) now runs once per column (215a5fbf2): Fold 31.3 ms a frame, same picture (queue 72); Note 9 proof queued (74); shade next if still over | 2 | [TEXT-1](jobs/TEXT-1_textlab.md) | worker |
 
 ## Avatar/puppets/SpriteLab (56)
 
@@ -252,7 +251,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape | 1 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (51)
+## FadCam freedom (49)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -268,7 +267,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FR2-c | Watermark and package-name decisions | 1 | [FREE-2](jobs/FREE-2_names_and_ids.md) | owner |
 | FLD-a | Note 9: motion-started take, Detect / loud marks, front and back as two files | 2 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-c | On sound learns the room (built 12-09, 27/27 host checks): Note 9 check that it pauses in a quiet room and starts on talk | 1 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
-| FLD-d | Story Board: design page and build | 8 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
+| FLD-d | Story Board: design page and build. **12-10 (front door + files):** the parts that need no picks are built (board data + store, Pin to Story Board from the Library, pin mark; emulator 10/10). Left: the owner's picks, then the board screen, tags and notes UI, Send to Studio, the Detect door (free1-screens) | 6 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-e | Multi-camera (a remote phone as a second camera): design page and build | 8 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-f | Annotation becomes a JoyBrush layer | 5 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-g | Dual-stream webcam file rolls over with the screen file: built 12-04 (9184f2980, run-dualstream 22/22 re-run 12-09); phone check with auto-split on a small size | 1 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
@@ -328,7 +327,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-d | Storage works without all-files access | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Wave 1 (110)
+## Wave 1 (103)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -369,14 +368,13 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P031 | JoyBrush: Pen remote button and air gestures. Use the S Pen's remote button and air motions for undo, play the animation, or flip onion skin. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P031 | built, cloud-green, pen check owed (12-09; plain key events only, no Samsung SDK air motions; see [PEN_TRICKS_20261209](joybrush/PEN_TRICKS_20261209.md)) |
 | W1-P032 | JoyBrush: Quick sketch from the lock screen. Start a quick sketch straight from the lock screen with the pen. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P032 | built, cloud-green, lock-screen pen check owed ([card](jobs/W1-P032_quick_sketch_lockscreen.md)) |
 | W1-P033 | JoyBrush: Owner's brush wish list. The brushes you named: dry brushing, charcoal pencil with edge shading, wet bristles, dip pen, flat oil, palette roller, light wash and more, from Krita and Infinite Painter. (12-09/10: 25 brushes landed in four batches; left: Elemental webs and chrome-style sketching, which need a connected-line brush that links to nearby earlier strokes) | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P033 | worker |
-| W1-P074 | Joybot in other languages. **12-10 (jb-tools):** the chat answers in the chosen or phone's language (Settings › Joybot's language; a prompt line, tested off device). Left: the app's own Joybot words (tips, greetings, help answers) in other languages (3), device check (1). | 4 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P074 | worker |
+| W1-P074 | Joybot in other languages. **12-10 (jb-tools):** slice 1, the chat answers in the chosen or phone's language (Settings › Joybot's language, 23 languages); slice 2, his own tips, first words and no-internet message in the app's 12 languages (assets/joybot/words). Left: offline help answers (HelpBook) in other languages (1), device check (1; Note 9 queue 86). | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P074 | worker |
 | W1-P037 | JoyBrush: A text tool in JoyBrush. Type words in JoyBrush and give them a TextLab look, or use hand-drawn ink as letters. **12-09 first slice (jb-tools):** Joybot > Layers > Words, a TextLab look onto a new layer as paint; device check, look pictures in the chooser and hand-drawn letters owed. | 8 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P037 | worker |
-| W1-P045 | TextLab: Vines, fur and things that grow along letters. Living elements that grow along the letters (more kinds than today). | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P045 | worker |
 | W1-P048 | Avatar & puppets: Lip calibration. Say a few sounds (Ah, Eh, Ee...) so the mouth matches your voice better. Built 12-09 (Lip match chip: say Ah, Ee, Oo, Ss; e76d6cf28), cloud-tested; phone check owed: a real voice tried. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P048 | worker |
 | W1-P049 | Avatar & puppets: Behaviour buttons while recording. A row of quick buttons (wave, jump, laugh) to trigger while performing. Built 12-09 (Wave / Jump / Laugh under Buttons in Perform; 3766cf567), JVM-tested; phone check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P049 | worker |
 | W1-P050 | Avatar & puppets: Mesh detail options. Choose how fine the bending mesh is per character. Built 12-09 (Coarse / Standard / Fine, settings.meshDetail; 3766cf567), solver parity tested; phone check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P050 | worker |
 | W1-P051 | Avatar & puppets: Automatic cut-out of parts. The app cuts characters and parts out of a picture for you. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P051 | worker (12-09: Cut out parts door built on `claude/w1-p051-cutout-20261209`, host-tested + cloud-green; points stay until the phone look; plain-background only, no MobileSAM) |
-| W1-P053 | Avatar & puppets: Per-key easing override. Change how one puppet key eases in or out when the automatic guess is wrong. Built 12-09 (pin row easing, one tap back to Automatic; cc9731846), tested; phone check owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P053 | worker |
+| W1-P053 | Avatar & puppets: Per-key easing override, built 12-09 (STATE; run-puppet.sh 16/16): the Note 9 look owed | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P053 | worker |
 | W1-P054 | Avatar & puppets: Shareable character file. A character's sheet, data and rig in one file you can share or reuse. Built 12-09 (Share in the Menu and on a card, one file with pictures inside; e76d6cf28), cloud-tested; Note 9 check queued. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P054 | worker |
 | W1-P055 | Avatar & puppets: Live motion blur on puppets. Motion blur on puppets live in the Avatar room, only if it can be made cheap. | 5 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P055 (12-09: built, off by default, on `claude/w1-p055-puppet-blur-20261209`; decision unit-tested; Note 9 frame numbers and the owner's look owed, points stay) | worker |
 | W1-P057 | SpriteLab: Animated preview per clip. See each sprite clip as a small moving GIF/WebP preview. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P057 (12-09: built with P058 and P061 on `claude/spritelab-post-20261209`, not phone-seen; points stay until the Note 9 look) (12-09 also: the picked clip's **Send as GIF**, `ClipGifShare`, cloud-emulator proved 7/7, run 48391529656; VisLab + SpriteLab worker) | worker |
@@ -519,6 +517,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-09 W1-P027 a Studio picture layer's Paint tab opens it in JoyBrush and Back to Studio puts the painting in its place (one undo step; a deleted picture comes back as a new layer; BoardReturnTest, cloud compile + suites): 8 -> 1 (Note 9 look), -7; W1-P026 pins + Open in Avatar Studio + receiver built (JoyBrushDoorTest 20/20 fails first, PuppetPinsTest in jb-core): 13 -> 6 + W1-P026c Note 9 look 1, -6
 - 2026-12-09 STU-7c help topic, Joybot tip and STATE row for motion blur are already live (launch hide list empty), card ticked: 3 -> 1 (the blind A/B is left)
 - 2026-12-10 P107 Studio JVM suite runs on every Studio push and pull request (new workflow studio-tests.yml): 310 suites green on the cloud (97 never-run suites added, 33 compiled red from stub drift, fixed); a deliberate break was caught by exportrange; two Avatar suites it found red are left out: new row AVA-t +2
+12-10 jb-tools: W1-P074 slice 2 (Joybot's own words in 12 languages): -2
 12-10 jb-tools: W1-P034-35 water/oil tick boxes built and tested (jb-android 813/0): -2
 12-10 jb-tools: +4 W1-P074 (Joybot chat language built; app's own Joybot words and device check left)
 12-09 jb-tools: +3 W1-P036 (palettes built; device check and pack papers left); W1-P037 first slice built
@@ -550,3 +549,8 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-10 AVA-r re-measure queued as entry 140-ava-r-scene-margin (any device; scans the scene thumbnail left margin in a 1:1 shot, writes LOOK left-margin-dp, pilot 8 dp); AVA-q queued as entry 141-ava-q-side-by-side; no points moved, the owner judges
 - 2026-12-10 BOT4-e bake_sprite_sheet built (SpriteLab's own Bake into a new sheet, original untouched, animations carried) and emulator-passed with sprite_to_gif, 12/12 (run 48505581059); phone check owed: -2
 - 2026-12-10 W1-P067 phone look done on the Note 9 (queue run p067-joybot-ai-apps-look-2: the AI apps sheet lists ChatGPT, Gemini, Claude, OpenArt, Copilot, Add your own): -1
+- 2026-12-10 W1-P045 growing things (toadstools, grass, frost along the letters) proven on the tablet (queue 71: Wildwood grass and leaves, Hoarfrost crystals, Overgrown still draws, no shader error): -5. Totals re-added by script.
+- 2026-12-10 TX-n edge table: same picture on the Fold, Water 31.3 ms a frame there (queue 72); the row stays until the Note 9 run (74).
+- 2026-12-10 STU-TAB-PREVIEW fixed facf8e496 (cover out of the editor column; picture first clip opens as a picture; any player error drops the cover); tablet re-check queued: 2 -> 1
+- 2026-12-10 FLD-d pick-free parts (front door + files): Story Board data model and store (StoryBoardTests 78; 5 fail with fingerprint relink broken) and Pin to Story Board from the Library with the card pin (emulator run 48511601194, 10/10 checks): -2
+- 2026-12-10 stale rows: W1-P048 lip calibration, W1-P049 quick moves, W1-P050 mesh detail and W1-P053 easing override were built and cloud-tested 12-09 (STATE rows) but still counted in full; re-run here (LipCalibrationTest 18/0, BehavioursTest 28/0, run-puppet 16/16), each now its Note 9 look at 1: 10 -> 4, -6

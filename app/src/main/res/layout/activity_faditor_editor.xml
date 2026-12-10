@@ -1675,6 +1675,11 @@
         </LinearLayout>
     </LinearLayout>
 
+</LinearLayout> <!-- end editor_root -->
+
+    <!-- STU-TAB-PREVIEW: OVER the editor column, not inside it. As a match_parent child of the vertical
+         column it took the picture's whole weighted share while it showed: the picture got 0 px and the cover
+         itself landed below the tool row, off screen (tablet sideways, 12-10). -->
     <!-- ─── Remux progress overlay (hidden by default) ────────────── -->
     <FrameLayout
         android:id="@+id/remux_progress_overlay"
@@ -1725,8 +1730,6 @@
                 android:layout_marginTop="20dp" />
         </LinearLayout>
     </FrameLayout>
-
-</LinearLayout> <!-- end editor_root -->
 
     <!-- ─── Export progress stripe (thin, top edge) ─────────────────
          Overlays the very top of the editor while a background export is

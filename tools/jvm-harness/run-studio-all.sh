@@ -21,6 +21,7 @@ STUDIO_SUITES="$STUDIO_SUITES timemove playheadclock" # P011 move-in-time (TimeM
 STUDIO_SUITES="$STUDIO_SUITES presetblob" # P017 saved looks (own line so the list above merges cleanly)
 STUDIO_SUITES="$STUDIO_SUITES lookpictures samepicture" # W1-P086, DR4-b (own line so the list above merges cleanly)
 STUDIO_SUITES="$STUDIO_SUITES ideas" # P002 lecture mode card + Joybot's suggestion tree (IdeaEngineTest; own line)
+STUDIO_SUITES="$STUDIO_SUITES templates" # P095 template gallery (TemplatesTest; own line so the list above merges cleanly)
 SUITES="${*:-$STUDIO_SUITES}"
 LOCK="${TEMP:-$HOME/AppData/Local/Temp}/jb-gradle.lock"
 [ -d "$HOME/AppData/Local/Temp" ] && LOCK="$HOME/AppData/Local/Temp/jb-gradle.lock"

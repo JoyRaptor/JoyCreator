@@ -38,6 +38,7 @@ import com.fadcam.SharedPreferencesManager;
 import com.fadcam.motion.domain.trigger.CaptureTrigger;
 import com.fadcam.ui.FullscreenPreviewActivity;
 import com.fadcam.ui.capture.CaptureRule.Mode;
+import com.fadcam.ui.capture.prompter.Prompter;
 import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.ui.faditor.SheetKit;
 import com.fadcam.ui.faditor.Studio;
@@ -87,6 +88,8 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     private CaptureWhen when;
     @Nullable private CameraJoybot joybot;
     @Nullable private VoicePane voice;
+    /** DOC-1d/e/q: the teleprompter over the picture (Camera mode). */
+    @Nullable private Prompter prompter;
 
     @Nullable private Surface surface;
     private int surfaceW, surfaceH;
@@ -219,6 +222,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         v.findViewById(R.id.capture_touch).setOnTouchListener(new CapturePicture(c, this));
 
         texture.setSurfaceTextureListener(surfaces);
+        prompter = new Prompter(this, v);
         joybot = CameraJoybot.replace(v.findViewById(R.id.capture_sleep_spot));
         if (joybot != null) joybot.show(false, false);
 
@@ -380,6 +384,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         }
         when.paint();
         applyMode(false);
+        if (prompter != null) prompter.onEnter();
         main.removeCallbacks(ticker);
         main.post(ticker);
     }
@@ -390,6 +395,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         main.removeCallbacks(previewAgain);
         main.removeCallbacks(hideHints);
         if (voice != null && mode == Mode.AUDIO) voice.onHidden();
+        if (prompter != null) prompter.onLeave();
         if (c == null) return;
         // Leaving for full screen hands the picture over; leaving anywhere else lets the idle preview go.
         if (!launchingFull && !camera.live() && (camera.previewOnly || previewAsked)) {
@@ -403,6 +409,10 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     @Override
     public void onDestroyView() {
         main.removeCallbacksAndMessages(null);
+        if (prompter != null) {
+            prompter.release();
+            prompter = null;
+        }
         if (voice != null) {
             voice.release();
             voice = null;
@@ -464,6 +474,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
             }
             if (shown()) voice.onShown();
         }
+        if (prompter != null) prompter.onMode(mode, shown());
         paintEye(animate);
         syncPreview();
         tick();
@@ -638,6 +649,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     @Override
     public void onFocusAt(float x, float y, int width, int height) {
         if (mode != Mode.CAMERA || !previewOn() || width <= 0 || height <= 0) return;
+        com.fadcam.FLog.i("CapturePicture", "focus at " + Math.round(x) + "," + Math.round(y));   // the prompter check reads it
         camera.focus(requireContext(), x / width, y / height);
         focusRing.setX(picture.getPaddingLeft() + x - focusRing.getWidth() / 2f);
         focusRing.setY(picture.getPaddingTop() + y - focusRing.getHeight() / 2f);

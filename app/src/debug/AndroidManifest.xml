@@ -22,6 +22,12 @@
         <receiver
             android:name="com.fadcam.doc.DocDrawProbe"
             android:exported="true" />
+        <!-- DOC-1d: the teleprompter is never in the recording: share of a colour in a take's frames or a screenshot
+             (tools/cloud/emulator/scripts/capture_prompter.sh); adb shell am broadcast -n
+             com.fadcam.beta/com.fadcam.ui.capture.prompter.PrompterFrameProbe -e path <mp4|png> -e colour F6F1E7 -->
+        <receiver
+            android:name="com.fadcam.ui.capture.prompter.PrompterFrameProbe"
+            android:exported="true" />
         <!-- Agents start an export over adb without tapping through the editor:
              adb shell am start -n com.fadcam.beta/com.fadcam.ui.faditor.export.ExportDebugActivity
                  -e project_id <uuid> [-\-el range_start_ms N -\-el range_end_ms M] [-\-ez audio_only true]

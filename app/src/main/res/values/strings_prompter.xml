@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- DOC-1d/e/q: Capture's teleprompter (ui/capture/prompter). -->
+<resources>
+    <string name="capture_prompter_show">Show the teleprompter</string>
+    <string name="capture_prompter_hide">Hide the teleprompter</string>
+    <string name="capture_prompter_words">Teleprompter: %1$s</string>
+    <string name="capture_prompter_strip">Speed: drag up or down from the middle (below reads on, above goes back, the middle stops). Hold, then drag, to move it.</string>
+
+    <string name="capture_prompter_pick">Choose a script</string>
+    <string name="capture_prompter_pick_tip">Choose the script the teleprompter shows</string>
+    <string name="capture_prompter_new">New script</string>
+    <string name="capture_prompter_new_name">Script.md</string>
+    <string name="capture_prompter_looking">Looking through your Joy Creator folder…</string>
+    <string name="capture_prompter_no_folder">Choose your Joy Creator folder first (Setup, then Joy Creator folder).</string>
+    <string name="capture_prompter_none">No documents in your Joy Creator folder yet. Make one with New script.</string>
+    <string name="capture_prompter_no_script">No script: tap to choose one</string>
+
+    <string name="capture_prompter_play">Start scrolling</string>
+    <string name="capture_prompter_pause">Stop scrolling</string>
+    <string name="capture_prompter_faster">Faster</string>
+    <string name="capture_prompter_slower">Slower</string>
+    <string name="capture_prompter_ahead">Ahead</string>
+    <string name="capture_prompter_back">Back</string>
+    <string name="capture_prompter_top">Back to the top</string>
+    <string name="capture_prompter_speed">%1$s lines/s</string>
+    <string name="capture_prompter_speed_tip">Scroll speed: %1$s lines a second</string>
+    <string name="capture_prompter_key_did">%1$s: %2$s</string>
+
+    <string name="capture_prompter_tune">Look, size and mirror</string>
+    <string name="capture_prompter_look_title">Look</string>
+    <string name="capture_prompter_look_pick">Show the words in the %1$s look</string>
+    <string name="capture_prompter_size_title">Word size</string>
+    <string name="capture_prompter_smaller">Smaller words</string>
+    <string name="capture_prompter_bigger">Bigger words</string>
+    <string name="capture_prompter_width_title">Column width</string>
+    <string name="capture_prompter_narrower">Narrower column</string>
+    <string name="capture_prompter_wider">Wider column</string>
+    <string name="capture_prompter_mirror">Mirror the words</string>
+    <string name="capture_prompter_mirror_tip">Mirror the words left to right, for prompter glass</string>
+</resources>

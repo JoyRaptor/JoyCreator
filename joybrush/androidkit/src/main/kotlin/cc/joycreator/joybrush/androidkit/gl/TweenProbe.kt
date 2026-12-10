@@ -6,6 +6,7 @@ import android.opengl.GLES30
 import cc.joycreator.joybrush.androidkit.io.BoardExport
 import cc.joycreator.joybrush.androidkit.io.BoardExportRequest
 import cc.joycreator.joybrush.androidkit.io.JbContents
+import cc.joycreator.joybrush.androidkit.io.SceneTweenTiles
 import cc.joycreator.joybrush.androidkit.io.TweenExportRenderer
 import cc.joycreator.joybrush.core.anim.TweenFrameSample
 import cc.joycreator.joybrush.core.chrome.BoardExportLayout as ExportLayout
@@ -197,6 +198,7 @@ internal object TweenProbe {
             check(exposures == 5) { "A 4-tick tween and a 1-tick frame make $exposures exposures, not 5" }
             val pixelsByFormat = LinkedHashMap<String, Map<Long, ByteArray>>()
             val fileCounts = JSONObject()
+            var boardPngs: List<ByteArray> = emptyList()
             for (format in listOf(ExportLayout.Format.GIF, ExportLayout.Format.PNG_FRAMES, ExportLayout.Format.SPRITE_SHEET)) {
                 val drawn = LinkedHashMap<Long, ByteArray>() // tick offset in frame A's hold to the exported picture
                 val tweenTiles = TweenExportRenderer({ s ->
@@ -222,6 +224,7 @@ internal object TweenProbe {
                         ExportLayout.Format.PNG_FRAMES -> {
                             val pngs = files.filter { it.name.endsWith(".png") }.sortedBy { it.name }
                             check(pngs.size == exposures) { "PNG frames wrote ${pngs.size} files, not $exposures" }
+                            boardPngs = pngs.map { it.readBytes() }
                             check(pngs.take(4).map { it.readBytes().contentHashCode() }.distinct().size == 4) {
                                 "A PNG in-between file equals frame A or another in-between"
                             }
@@ -247,6 +250,39 @@ internal object TweenProbe {
             untouched(phase); checkGl(phase)
             rows.put(JSONObject().put("phase", phase).put("exposures", exposures).put("files", fileCounts)
                 .put("inBetweensPerFormat", 3))
+
+            phase = "play_all_export_carries_in_betweens"
+            // TWN-c: Play all (the scene export, as BoardExportCoordinator.showScene asks for it) draws every clip's
+            // in-betweens through the same engine readback; with one clip it must equal that clip's own PNG frames file
+            // for file. A GIF keeps each in-between as its own picture.
+            val sceneTiles: SceneTweenTiles = { b, s ->
+                engine.tweenExportTiles(b, board.frames, s).entries.associate { (k, v) ->
+                    Triple(k.first, k.second, DocOps.key(Tiles.tx(k.third), Tiles.ty(k.third))) to v }
+            }
+            val sceneCounts = JSONObject()
+            for (format in listOf(ExportLayout.Format.PNG_FRAMES, ExportLayout.Format.GIF)) {
+                val request = BoardExportRequest(doc.id, boardId, BoardKind.ANIMATION, ExportLayout.Scope.ANIMATION, format,
+                    board.currentFrameId, null, null, board.frames.map { it.id }, emptyList(), false,
+                    scene = true, sceneSignature = BoardExportRequest.sceneSignature(doc))
+                BoardExport.stage(contents, request, context.cacheDir, tweenRenderer = null, sceneTweens = sceneTiles).use { staged ->
+                    val files = staged.files.map { it.file }
+                    if (format == ExportLayout.Format.GIF) {
+                        val pictures = gifImageCount(files.single().readBytes())
+                        check(pictures == exposures) { "The Play all GIF holds $pictures pictures, not $exposures" }
+                        sceneCounts.put("gifPictures", pictures)
+                    } else {
+                        val pngs = files.filter { it.name.endsWith(".png") }.sortedBy { it.name }.map { it.readBytes() }
+                        check(pngs.size == exposures) { "Play all wrote ${pngs.size} PNG frames, not $exposures" }
+                        check(pngs.take(4).map { it.contentHashCode() }.distinct().size == 4) { "A Play all in-between equals frame A or another" }
+                        val differ = pngs.indices.filter { !pngs[it].contentEquals(boardPngs[it]) }
+                        check(differ.isEmpty()) { "Play all frames $differ differ from the clip's own PNG frames export" }
+                        sceneCounts.put("pngFrames", pngs.size)
+                    }
+                }
+            }
+            check(engine.tweenHeldTextures == heldBeforeExport) { "Play all export changed the kept in-betweens" }
+            untouched(phase); checkGl(phase)
+            rows.put(JSONObject().put("phase", phase).put("files", sceneCounts).put("sameAsClipExport", true))
 
             phase = "stop_frees"
             engine.setFramePreviews(emptyMap())
